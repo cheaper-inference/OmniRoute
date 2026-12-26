@@ -1,97 +1,87 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
-import { buttonVariants } from "@omniroute/ui-kit/button";
 
-import Icon from "@/shared/components/Icon";
-import {
-  filterActiveRadarOffers,
-  localizeRadarOfferText,
-  type RadarOffer,
-  type RadarOfferBenefit,
-} from "@/lib/radar/offersFeedSchema";
-import { Card } from "@/shared/components";
+import { filterVisiblePromotions } from "@/lib/radar/promotionsCompute";
+import type { RadarPromotion } from "@/lib/radar/promotionsSchema";
 import Button from "@/shared/components/Button";
+import { Card } from "@/shared/components";
+import {
+  showStarUnlockCard,
+  StarUnlockCard,
+  type RadarStarStatus,
+} from "@/shared/components/StarUnlockCard";
+import { PromotionCard } from "./components/PromotionCard";
 
-interface OffersMeta {
+interface PromotionsMeta {
   version: string;
-  tier: "live";
   fetchedAt: string;
 }
 
-interface SettingsPayload {
-  hasSupporterKey?: boolean;
-  contributorClaimUrl?: string;
-  supporterPlansUrl?: string;
+async function loadStarStatus() {
+  const response = await fetch("/api/radar/status", { cache: "no-store" });
+  if (!response.ok) return undefined;
+  const body: { star?: RadarStarStatus } = await response.json();
+  return body.star ?? null;
 }
 
-export default function RadarOffersPage() {
-  const t = useTranslations("radarOffersPage");
-  const locale = useLocale();
-  const [offers, setOffers] = useState<RadarOffer[]>([]);
-  const [meta, setMeta] = useState<OffersMeta | null>(null);
-  const [hasSupporterKey, setHasSupporterKey] = useState(false);
-  const [contributorClaimUrl, setContributorClaimUrl] = useState<string | null>(null);
-  const [supporterPlansUrl, setSupporterPlansUrl] = useState<string | null>(null);
+function useRadarPromotions() {
+  const [promotions, setPromotions] = useState<RadarPromotion[]>([]);
+  const [meta, setMeta] = useState<PromotionsMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [flagOff, setFlagOff] = useState(false);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [star, setStar] = useState<RadarStarStatus | null>(null);
 
-  const loadOffers = useCallback(async () => {
-    const response = await fetch("/api/radar/offers");
+  const loadPromotions = useCallback(async () => {
+    const [response, status] = await Promise.all([
+      fetch("/api/radar/promotions"),
+      loadStarStatus().catch(() => undefined),
+    ]);
+    if (status !== undefined) setStar(status);
     if (response.status === 404) {
       setFlagOff(true);
       return;
     }
-    if (!response.ok) throw new Error("offers_load_failed");
-    const body = (await response.json()) as { offers?: RadarOffer[]; meta?: OffersMeta | null };
-    setOffers(Array.isArray(body.offers) ? body.offers : []);
+    if (!response.ok) throw new Error("promotions_load_failed");
+    const body = (await response.json()) as {
+      promotions?: RadarPromotion[];
+      meta?: PromotionsMeta | null;
+    };
+    setPromotions(Array.isArray(body.promotions) ? body.promotions : []);
     setMeta(body.meta ?? null);
   }, []);
 
   const syncAndLoad = useCallback(async () => {
     setRefreshing(true);
-    setError("");
+    setFailed(false);
     try {
-      const response = await fetch("/api/radar/offers/sync", { method: "POST" });
-      if (response.status === 404) {
-        setFlagOff(true);
-        return;
-      }
-      if (!response.ok) throw new Error("offers_sync_failed");
-      const status = (await response.json()) as { status?: string; reason?: string };
-      if (status.status === "no_key") {
-        setHasSupporterKey(false);
-        return;
-      }
-      if (
-        status.status === "error" ||
-        status.status === "invalid_signature" ||
-        status.status === "invalid_schema" ||
-        status.status === "wrong_tier" ||
-        status.status === "too_large"
-      ) {
-        setError(t("loadFailed"));
-      }
-      // Preserve availability: even when refresh fails, render the last
-      // verified local cache rather than clearing it.
-      await loadOffers();
-    } catch {
-      setError(t("loadFailed"));
       try {
-        await loadOffers();
+        const response = await fetch("/api/radar/promotions/sync", { method: "POST" });
+        if (response.status === 404) {
+          setFlagOff(true);
+          return;
+        }
+        if (!response.ok) throw new Error("promotions_sync_failed");
+        const { status } = (await response.json()) as { status?: string };
+        if (!["updated", "stale", "opt_out", "star_required"].includes(status ?? ""))
+          setFailed(true);
       } catch {
-        // The primary error already explains the failed local read.
+        setFailed(true);
       }
+      // A failed sync can still serve the last local cache.
+      await loadPromotions();
+    } catch {
+      setFailed(true);
     } finally {
       setRefreshing(false);
     }
-  }, [loadOffers, t]);
+  }, [loadPromotions]);
 
   useEffect(() => {
     async function load(): Promise<void> {
@@ -102,46 +92,36 @@ export default function RadarOffersPage() {
           return;
         }
         if (!response.ok) throw new Error("settings_load_failed");
-        const settings = (await response.json()) as SettingsPayload;
-        const hasKey = settings.hasSupporterKey === true;
-        setHasSupporterKey(hasKey);
-        setContributorClaimUrl(
-          typeof settings.contributorClaimUrl === "string" ? settings.contributorClaimUrl : null
-        );
-        setSupporterPlansUrl(
-          typeof settings.supporterPlansUrl === "string" ? settings.supporterPlansUrl : null
-        );
-        if (hasKey) await syncAndLoad();
+        const settings = (await response.json()) as { optIn?: boolean };
+        if (settings.optIn === true) await syncAndLoad();
+        else await loadPromotions();
       } catch {
-        setError(t("loadFailed"));
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     }
     void load();
-  }, [syncAndLoad, t]);
+  }, [loadPromotions, syncAndLoad]);
 
-  const activeOffers = useMemo(() => filterActiveRadarOffers(offers, new Date()), [offers]);
+  return { promotions, meta, loading, refreshing, flagOff, failed, star, syncAndLoad };
+}
 
-  const formatBenefit = useCallback(
-    (benefit: RadarOfferBenefit): string => {
-      if (benefit.kind === "percent_off") {
-        return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
-          benefit.basisPoints / 100
-        )}%`;
-      }
-      if (benefit.kind === "credit") {
-        return new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency: benefit.currency,
-        }).format(benefit.amountMinor / 100);
-      }
-      return t("trialDays", { days: benefit.days });
-    },
-    [locale, t]
-  );
+export default function RadarPromotionsPage() {
+  const t = useTranslations("radarOffersPage");
+  const locale = useLocale();
+  const { promotions, meta, loading, refreshing, flagOff, failed, star, syncAndLoad } =
+    useRadarPromotions();
+  const [justUnlocked, setJustUnlocked] = useState(false);
+  const visiblePromotions = filterVisiblePromotions(promotions, new Date());
 
   if (flagOff) notFound();
+  const locked = star?.state === "locked";
+
+  function handleUnlocked() {
+    setJustUnlocked(true);
+    void syncAndLoad();
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -158,110 +138,47 @@ export default function RadarOffersPage() {
         title={t("title")}
         description={t("subtitle")}
         actions={
-          hasSupporterKey ? (
-            <Button variant="outline" onClick={() => void syncAndLoad()} disabled={refreshing}>
-              {refreshing ? t("refreshing") : t("refresh")}
-            </Button>
-          ) : undefined
+          <Button
+            variant="outline"
+            onClick={() => void syncAndLoad()}
+            disabled={loading || refreshing}
+          >
+            {refreshing ? t("refreshing") : t("refresh")}
+          </Button>
         }
       />
-
-      {error && <div className="p-3 rounded-lg bg-error/10 text-error text-sm">{error}</div>}
-
-      {loading ? (
-        <div className="flex min-h-48 items-center justify-center text-text-muted">
-          {t("loading")}
-        </div>
-      ) : !hasSupporterKey ? (
-        <Card>
-          <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <Icon name="redeem" size={36} className="text-primary" />
-            <h2 className="text-xl">{t("keyRequiredTitle")}</h2>
-            <p className="max-w-xl text-text-muted">{t("keyRequiredDescription")}</p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              {contributorClaimUrl && (
-                <a
-                  href={contributorClaimUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  {t("contributorButton")}
-                </a>
-              )}
-              {supporterPlansUrl && (
-                <a
-                  href={supporterPlansUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants()}
-                >
-                  {t("supporterButton")}
-                </a>
-              )}
-            </div>
-          </div>
-        </Card>
-      ) : activeOffers.length === 0 ? (
-        <Card>
-          <p className="py-8 text-center text-text-muted">{t("empty")}</p>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {activeOffers.map((offer) => (
-            <Card key={`${offer.provider}:${offer.id}`}>
-              <div className="flex h-full flex-col gap-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-wide text-text-muted">
-                      {offer.provider}
-                    </p>
-                    <h2 className="text-lg">{localizeRadarOfferText(offer.title, locale)}</h2>
-                  </div>
-                  <span
-                    className={`rounded-full px-2 py-1 text-xs font-medium ${
-                      offer.partner ? "bg-primary/15 text-primary" : "bg-success/15 text-success"
-                    }`}
-                  >
-                    {offer.partner ? t("partnerBadge") : t("officialBadge")}
-                  </span>
-                </div>
-
-                <p className="text-2xl font-semibold text-primary">
-                  {formatBenefit(offer.benefit)}
-                </p>
-                <p className="text-sm text-text-muted">
-                  {localizeRadarOfferText(offer.description, locale)}
-                </p>
-                <div className="text-sm">
-                  <span className="font-medium">{t("conditionsLabel")}</span>{" "}
-                  <span className="text-text-muted">
-                    {localizeRadarOfferText(offer.conditions, locale)}
-                  </span>
-                </div>
-                <p className="text-xs text-text-muted">
-                  {offer.validUntil
-                    ? t("validUntil", {
-                        date: new Date(offer.validUntil).toLocaleDateString(locale),
-                      })
-                    : t("noExpiry")}
-                </p>
-                <a
-                  href={offer.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-auto inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
-                >
-                  {t("openOffer")}
-                  <Icon name="open_in_new" size={14} />
-                </a>
-              </div>
-            </Card>
-          ))}
-        </div>
+      <p className="text-sm text-text-muted">{t("weeklyUpdates")}</p>
+      {failed && (
+        <p role="alert" className="rounded-lg bg-error/10 p-3 text-sm text-error">
+          {t("loadFailed")}
+        </p>
       )}
-
-      {meta && (
+      {showStarUnlockCard(star, justUnlocked) && (
+        <StarUnlockCard
+          key={star.login ?? "authorization"}
+          state={star.state}
+          enforceAfter={star.enforceAfter}
+          login={star.login}
+          onUnlocked={handleUnlocked}
+        />
+      )}
+      {!locked &&
+        (loading ? (
+          <div className="flex min-h-48 items-center justify-center text-text-muted">
+            {t("loading")}
+          </div>
+        ) : visiblePromotions.length === 0 ? (
+          <Card>
+            <p className="py-8 text-center text-text-muted">{t("empty")}</p>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {visiblePromotions.map((promotion) => (
+              <PromotionCard key={`${promotion.provider}:${promotion.id}`} promotion={promotion} />
+            ))}
+          </div>
+        ))}
+      {!locked && meta && (
         <p className="text-xs text-text-muted">
           {meta.version} · {new Date(meta.fetchedAt).toLocaleString(locale)}
         </p>

@@ -21,6 +21,8 @@ export type ErrorRule = {
 };
 
 // OpenAI-compatible error types mapping (client-facing)
+export const CONTEXT_LENGTH_EXCEEDED_CODE = "context_length_exceeded";
+
 export const ERROR_TYPES: Record<number, ErrorInfo> = {
   400: { type: "invalid_request_error", code: "bad_request" },
   401: { type: "authentication_error", code: "invalid_api_key" },
@@ -92,6 +94,14 @@ export const COOLDOWN_MS = {
   // until the operator enters a Project ID, so keep the connection excluded
   // from selection for a long window (mirrors the geo-blocked treatment).
   gcpProjectRequired: 24 * 60 * 60 * 1000,
+  // Plan-harness refusal (#22914): nothing changes until the operator fixes the
+  // plan, so keep the connection excluded for a long window (mirrors
+  // geoBlocked/gcpProjectRequired). Not used for relay client allowlists, which
+  // depend on the calling client.
+  planHarnessRefusal: 24 * 60 * 60 * 1000,
+  // Kimi Coding login refused because the membership was not verified or the client was not
+  // accepted. Kimi's own advice for the first one is to wait a moment and retry.
+  kimiAccountRefusal: 2 * 60 * 1000,
 };
 
 /**
@@ -229,21 +239,6 @@ export function matchErrorRuleByText(message: unknown): ErrorRule | null {
 
 export function matchErrorRuleByStatus(statusCode: number): ErrorRule | null {
   return ERROR_RULES.find((rule) => rule.status === statusCode) || null;
-}
-
-/**
- * True when the text carries an account-quota signal ("out of extra usage", "quota exceeded",
- * ...). Providers such as Claude OAuth relay these as `invalid_request_error`, which would
- * otherwise read as a request-scoped failure and stop sibling-account failover.
- * Scans every quota rule instead of only the first text match, so an earlier rule
- * ("Rate limit exceeded: You're out of extra usage") cannot hide the quota signal.
- */
-export function isQuotaExhaustedText(message: unknown): boolean {
-  const lower = normalizeErrorMessage(message);
-  if (!lower) return false;
-  return ERROR_RULES.some(
-    (rule) => rule.reason === "quota_exhausted" && !!rule.text && lower.includes(rule.text)
-  );
 }
 
 export function findMatchingErrorRule(statusCode: number, message: unknown): ErrorRule | null {

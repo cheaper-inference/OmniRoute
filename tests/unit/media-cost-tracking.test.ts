@@ -22,6 +22,8 @@ const costRules = await import("../../src/domain/costRules.ts");
 const stt = await import("../../src/app/api/v1/audio/transcriptions/route.ts");
 const tts = await import("../../src/app/api/v1/audio/speech/route.ts");
 const images = await import("../../src/app/api/v1/images/generations/route.ts");
+const imageEdits = await import("../../src/app/api/v1/images/edits/route.ts");
+const videos = await import("../../src/app/api/v1/videos/generations/route.ts");
 const { priceMediaRequest, normalizeMediaUsage, safelyRecordMedia, recordMediaRequest } =
   await import("../../src/lib/usage/mediaRequestAccounting.ts");
 const { getApiKeyUsageLimitStatus } = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
@@ -575,4 +577,174 @@ test("accounting persistence failures never replace paid media responses or log 
   }
   assert.equal(messages.length, 1);
   assert.equal(JSON.stringify(messages).includes("private-synthetic-diagnostic"), false);
+});
+
+test("video combos charge the caller key's budget for the successful target", async () => {
+  const { key } = await seed("comfyui", "animatediff", { output_cost_per_video_per_second: 0.01 });
+  await providers.createProviderConnection({
+    provider: "comfyui",
+    authType: "none",
+    providerSpecificData: { baseUrl: "http://comfy.test:8188" },
+  });
+  await createCombo({
+    name: "synthetic-video-billing",
+    strategy: "priority",
+    models: ["comfyui/animatediff"],
+  });
+  globalThis.fetch = (async (url: unknown) => {
+    const u = String(url);
+    if (u.endsWith("/prompt")) return Response.json({ prompt_id: "p1" });
+    if (u.includes("/history/p1")) {
+      return Response.json({
+        p1: { outputs: { 1: [{ filename: "out.webp", subfolder: "", type: "output" }] } },
+      });
+    }
+    return new Response(new Uint8Array([1, 2, 3]));
+  }) as typeof fetch;
+  const response = await videos.POST(
+    jsonRequest("videos/generations", key.key, {
+      model: "synthetic-video-billing",
+      prompt: "a red cube",
+      duration: 5,
+    }),
+    {}
+  );
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal((await ledger(key.id)).length, 1);
+  near(costRules.checkBudget(key.id).periodUsed, 0.05);
+});
+
+test("Gemini image edits charge the caller key's budget", async () => {
+  const connection = await providers.createProviderConnection({
+    provider: "antigravity",
+    authType: "oauth",
+    accessToken: "ag-token",
+    refreshToken: "ag-refresh",
+    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    providerSpecificData: { projectId: "project-123" },
+    name: "Synthetic Gemini edit",
+    isActive: true,
+    testStatus: "active",
+  });
+  await updatePricing({
+    antigravity: { "gemini-3.1-flash-image-preview": { output_cost_per_image: 0.04 } },
+  });
+  const key = await apiKeys.createApiKey("Gemini edit billing", "synthetic-machine");
+  costRules.setBudget(key.id, { dailyLimitUsd: 10 });
+  apiKeys.clearApiKeyCaches();
+  globalThis.fetch = async () =>
+    Response.json({
+      response: {
+        candidates: [
+          { content: { parts: [{ inlineData: { mimeType: "image/png", data: "c3ludGhldGlj" } }] } },
+        ],
+        modelVersion: "gemini-3.1-flash-image",
+      },
+    });
+  const png = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]).toString("base64")}`;
+  const response = await imageEdits.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "antigravity/gemini-3.1-flash-image-preview",
+        prompt: "add a red hat",
+        images: [png],
+      }),
+    }),
+    {}
+  );
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(connection.provider, "antigravity");
+  assert.equal((await ledger(key.id)).length, 1);
+  near(costRules.checkBudget(key.id).periodUsed, 0.04);
+});
+
+test("SYNTX image edits are attributed to the caller key in usage history", async () => {
+  const jwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(
+    JSON.stringify({ sub: "1", exp: Math.floor(Date.now() / 1000) + 3600 })
+  ).toString("base64url")}.x`;
+  await providers.createProviderConnection({
+    provider: "syntx",
+    authType: "apikey",
+    apiKey: jwt,
+    name: "Synthetic SYNTX edit",
+    isActive: true,
+    testStatus: "active",
+  });
+  await updatePricing({ syntx: { "sora-images/gpt-image-2": { output_cost_per_image: 0.05 } } });
+  const key = await apiKeys.createApiKey("SYNTX edit billing", "synthetic-machine");
+  costRules.setBudget(key.id, { dailyLimitUsd: 10 });
+  apiKeys.clearApiKeyCaches();
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = (init?.method || "GET").toUpperCase();
+    if (url.endsWith("/api/v1/chats") && method === "POST")
+      return Response.json({ uuid: "chat-1" });
+    if (url.includes("/api/v1/design/generate")) return Response.json({ ok: true });
+    if (url.includes("/api/v1/chats/chat-1/messages")) {
+      return Response.json({
+        messages: [
+          {
+            author_id: -1,
+            created_at: "2026-01-01T00:00:00.000Z",
+            message_object: [
+              { object_type: "image", object_url: "https://r2.syntx.ai/out.png", completed: true },
+            ],
+          },
+        ],
+      });
+    }
+    return Response.json({ files: [{ url: "https://r2.syntx.ai/in.png" }] });
+  }) as typeof fetch;
+  const png = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]).toString("base64")}`;
+  const response = await imageEdits.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "syntx/sora-images/gpt-image-2",
+        prompt: "add a red hat",
+        images: [png],
+      }),
+    }),
+    {}
+  );
+  assert.equal(response.status, 200, await response.clone().text());
+  // SYNTX is a flat-rate subscription provider: the usage row carries the key and the tariff
+  // snapshot, and by design nothing is drawn from the dollar budget.
+  const rows = await getUsageHistory();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].apiKeyId, key.id);
+  assert.equal(rows[0].billingUnit, "image");
+  near(rows[0].calculatedCostUsd, 0.05);
+  assert.equal((await ledger(key.id)).length, 0);
+});
+
+test("control: unkeyed video combo and Gemini edit calls record nothing and do not throw", async () => {
+  await seed("comfyui", "animatediff", { output_cost_per_video_per_second: 0.01 });
+  await createCombo({
+    name: "synthetic-video-unkeyed",
+    strategy: "priority",
+    models: ["comfyui/animatediff"],
+  });
+  globalThis.fetch = (async (url: unknown) => {
+    const u = String(url);
+    if (u.endsWith("/prompt")) return Response.json({ prompt_id: "p1" });
+    if (u.includes("/history/p1")) {
+      return Response.json({
+        p1: { outputs: { 1: [{ filename: "out.webp", subfolder: "", type: "output" }] } },
+      });
+    }
+    return new Response(new Uint8Array([1, 2, 3]));
+  }) as typeof fetch;
+  const response = await videos.POST(
+    new Request("http://localhost/api/v1/videos/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "synthetic-video-unkeyed", prompt: "x", duration: 5 }),
+    }),
+    {}
+  );
+  assert.equal(response.status, 200, await response.clone().text());
 });

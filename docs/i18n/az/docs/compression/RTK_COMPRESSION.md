@@ -150,6 +150,67 @@ Hər filtr üzrə keçid əvvəlcə (filtrin daxilində), bütün mühərrik üz
 
 `rtkConfig.enableGrouping` `true` olduqda (standart olaraq `false`), RTK dublikatdan təmizlənmiş nəticə üzərində əlavə `groupSimilarLines` keçidi icra edir və _demək olar ki, ekvivalent_ (bayt səviyyəsində eyni olmayan) ardıcıl sətir seriyalarını birləşdirir. `rtkConfig.groupingThreshold` (standart olaraq `3`) qruplaşdırmanı başladan minimum seriya uzunluğudur. Bu, `deduplicateThreshold` parametrinin struktur analoqudur: dublikatdan təmizləmə dəqiq təkrarları, qruplaşdırma isə "kiçik fərqlərlə eyni formaya malik" sətirləri emal edir. Hər iki parametr `key_value` cədvəlində saxlanılan `rtkConfig` JSON obyektinin bir hissəsidir (yuxarıdakı Konfiqurasiya bölməsinə baxın), buna görə parametr yenidən başladılmalardan sonra da qorunur.
 
+## Struktur Rendererlər (qoşulmaq)
+
+Alətin nəticəsi filtrlərlə kəsilmək əvəzinə formatı ilə ümumiləşdirilə bilər. Bu, defolt olaraq deaktivdir və hamısına ehtiyac duyur: funksiya bayrağı `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (Bax [Xüsusiyyət Bayraqları](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` və sıxılma siyasəti RTK icazə verən sorğu ( `safe` sorğusu heç vaxt RTK işləmir, ona görə də heç vaxt bu yola çatmır). Onlardan hər hansı biri söndürüldükdə çıxış köhnə boru kəməri ilə bayt eynidir. Bayraq sıxılma giriş nöqtəsində hər sorğuda bir dəfə oxunur və sorğu ilə yadda saxlama açarına və sıxılma işçisinə gedir; `stepConfig` dən təyin edilə bilməz.
+
+Birinci format vahid `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). O, hər bir fayl başlığını, əhəmiyyətli metaməlumatları (yaradılmış, silinmiş, adı dəyişdirilmiş, kopyalanmış və rejimdə dəyişdirilmiş fayllar), hər bir başlıq başlığını və hər dəyişdirilmiş sətri saxlayır, bütün girişdən hesablanan fayl başına `# +N -M` sayını əlavə edir və blob id-lərini və dəyişməmiş konteksti azaldır. Dispatch `engines/rtk/renderers/structural.ts`-də yaşayır:
+
+- O, hər hansı bir filtrdən, silinmədən və ya kəsilmədən əvvəl orijinal çıxışda işləyir. Qəbul edilmiş xülasə birbaşa token uçotu və xammalın saxlanmasına gedir.
+- Format, biri olduqda əlaqəli qabıq əmrindən (`git diff` / `git show`), əks halda birinci sətirdəki fərq imzasından gəlir. Qeyri-qabıq alətləri, köməkçi mətn və kod blokları burada heç vaxt yönləndirilmir, bir istisna ilə: alət adı ilə seçilmiş yerli `Grep` aləti (aşağıdakı "Uyğunluqları axtar"a baxın); Cavablar orqanında yalnız uyğun `local_shell_call_output` var. `is_error: true` ilə işarələnmiş və ya `cache_control` daşıyan Anthropic `tool_result` blokları əvvəlki kimi toxunulmaz qaytarılır.
+- Sədaqətlə ümumiləşdirilə bilməyən tanınmış fərq qaytarılır** dəyişməz** : birləşdirilmiş (birləşən) fərqlər, konflikt markerləri, ikili bölmələr (`Binary files … differ`, `GIT binary patch`), elan edilmiş sətir sayları uyğun gəlməyən hissələr, söz fərqi çıxışı (`--word-diff`, `--color-words` və ya dəyişdirilməyən sətir), kəsilmiş bölmələr və ya arxadakı mətn. Xülasə `maxLinesPerResult` / `maxCharsPerResult` çox olduqda ( `effectiveMaxLines` intensivlik miqyasından sonra, heç vaxt bir sətirdən aşağı düşmür, ona görə də `maxLinesPerResult` `0` burada tam olaraq köhnə yolda olduğu kimi bir sətirli büdcədir) və ya nişanlarda daha kiçik olmayanda eyni şey tətbiq olunur.
+- Təhlil tavanı: bir sətirdə 512 KiB, 8,192 sətir və ya 16 KiB (UTF-8 bayt)-dan çox daxiletmə təhlilçini atlayır və köhnə RTK istifadə edir; `rtk:structural:over-budget` qaydası qeydə alınır ki, insident ölçülə bilsin.
+- Əmrə uyğun gələn layihə və ya qlobal filtr, hər hansı açıq şəkildə aktivləşdirilmiş filtr və ya uyğunlaşdırılmış filtr açıq şəkildə deaktiv edilərsə, köhnə yolu saxlayır. `rtkConfig.renderers` icazə siyahısı format adına (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, test çıxışı üçün qaçışçı adı və aşağıdakı siyahı formatları) uyğun gəlir.
+
+### Fayl siyahıları
+
+`engines/rtk/renderers/fileListing.ts` kataloq və fayl siyahılarını ümumiləşdirir. Hər ad və yol saxlanılır; yalnız heç bir yol məlumatı daşımayan sütunlar atılır. Mötərizədə adlara icazə verilir.
+
+| Mənbə (`rtkConfig.renderers` adı)                     | tərəfindən tanınır                                                                                                                                              | Xülasə                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                  | `l` ehtiva edən qısa seçim klasteri ilə əlaqəli əmr                                                                                                             | `total` xətti, sonra hər giriş üçün `mode size name` (simvollar `name -> target` saxlayır). Linklərin sayı və tarixləri silinir; hər sətirdə eyni owner/group bir `owner:group` xəttinə çevrilir, əks halda hər girişdə qalır.                                              |
+| `find` (`shell-find`)                                 | əlaqəli əmr                                                                                                                                                     | İlk görünmə sırasına görə `dir/ (N)` üstəgəl N girintili ad kimi kataloq üzrə qruplaşdırılmış yollar. 3-dən az girişi olan kataloq tam yollarını saxlayır.                                                                                                                  |
+| `tree` (`shell-tree`)                                 | əlaqəli əmr və ya (əmr yoxdur) kök sətir, 2-ci sətirdəki bağlayıcı və sayları uyğun gələn altbilgi                                                              | Çəkmə simvolları əvəzinə hər səviyyə üçün iki boşluq (Unicode, ASCII və qeyri-boşluq düzümləri), uşaqları olan qovluqdan sonra `/`, altbilgi hərfi saxlanılır.                                                                                                              |
+| Yerli `Glob` və kataloq siyahıları (`native-listing`) | alət adı `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` və ya `dir` (hər halda) | Hər sətir üçün bir yol, istəyə görə, sayı uyğun gələn `Found N files` başlığının arxasında. `find` üçün qruplaşdırılıb, lakin Glob nəticəsinin sırası mənalı olduğu üçün, kataloq dəyişdikdə yolların davamı bitir. `tool_result` / alət mesaj zərfinə heç vaxt toxunulmur. |
+
+Siyahı geri qaytarılır** dəyişməz** hər hansı sətir təsnif edilmədikdə: diaqnostik (`find: …: Permission denied`, `ls: cannot open …`), kəsilmə qeydi, axtarış uyğunluqları (`path:12:text`), yanlış `Found N` və ya ağac altbilgilərinin sayı, qarışıq CRLF/LF sonluqları (yalnız CR adın bir hissəsi ola bilər) və ya düzümü dəyişdirən seçim (`ls -i`/`-R` `-J` `--full-time`/ `find -exec` /`-printf`, /`-print0`, `tree -f`/`-ls`/`-F`/`-s`). CRLF siyahıları oxunur və LF ilə ümumiləşdirilir. `-l` olmadan `ls`, `head`/`tail`/`sort`/`uniq`/`cat` -dan başqa heç bir şeyə boru və korrelyasiya əmri olmayan `find` və ya `ls` nəticəsi köhnə yolda qalır. Tokenlərə qənaət etmədən və ya RTK xətti və simvol limitlərindən yuxarı, orijinal da saxlanılır.
+
+### Uyğunluqları axtarın (`rg`, `grep`, `ag`, yerli `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) məzmun rejimində axtarış çıxışını ümumiləşdirir, burada hər sətir `path:line:text` (`rg -n`, `grep -rn`). Hər fayl üçün ilk görünən qaydada o, yolu, uyğunluqların ümumi sayını, ilk beş uyğunluğu hərfi (sətir nömrəsi daxil edilir) və `(+N omitted)` sayını saxlayır; bir sətirlik `N matches in M files` başlığı xülasəni açır. Komanda əlaqəli qabıq çağırışından (`rg`, `grep`, `ag`) tanınır və çıxış da uyğunluq siyahısı kimi açılmalıdır, əks halda köhnə yol işləyəcək. `rg` və `grep` üçün komanda həmçinin sətir nömrələrini tələb etməlidir (`-n`, `--line-number`, `--vimgrep`; `-n` / `-N` / `--no-line-number` -in sonuncusu qalib gəlir): onlarsız rəqəmsal prefiks yer deyil, fayl məzmunudur, buna görə də çıxış dəyişməz olaraq geri qayıdır.
+
+Doğma `Grep` aləti alət adı ilə (hərf hərfinə həssas deyil) `structural.ts`-də `NATIVE_TOOL_ROUTES` vasitəsilə yönləndirilir, çünki RTK heç vaxt qabıq olmayan alətlərdə qabıq filtrlərini işlətmir. Məzmun rejimində çıxış eyni şəkildə ümumiləşdirilir; isteğe bağlı `Found N matches` başlığı və `[Showing results with pagination = …]` altbilgi hərfi saxlanılır, beləliklə zərf sağ qalır. `files_with_matches`, count və "uyğunluq yoxdur" çıxışları uyğunluq siyahısı kimi açılmır və köhnə yolda qalır.
+
+Renderer bütün siyahını təsdiq edir və uyğun gəlməyən birinci sətirdən imtina edir: kontekst xətti (`path-12-text`) və ya `--` ayırıcı, `Binary file … matches` bildirişi, `rg: … No such file or directory` kimi I/O xətası, boş sətir, qeyri-rəqəm sətir sahəsi və ya qeyri-müəyyən iki nöqtəli yol ( Windows sürücü yolu). Etibarlı başlayan və naməlum sətirlə bitən siyahı tam olaraq qaytarılır, heç vaxt qismən saymaqla.
+
+### Git statusu (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) yalnız mətn v1 formasını qəbul edir: isteğe bağlı `## branch` xətti, sonra `XY path` girişləri. O, budaq xəttini hərfi saxlayır və qeydləri hər biri öz cəmi ilə `staged`, `unstaged`, `unmerged`, `untracked` və `ignored`-a bölür. Hər iki oxda dəyişdirilmiş fayl (`MM`) hər iki oxun hərfi ilə hər ikisinin altında görünür; adını dəyişdirir və nüsxələri hər iki tərəfi saxlayır (`R old.ts -> new.ts`). Mərhələli, mərhələsiz və birləşdirilməmiş girişlər tam olaraq sadalanır; izlənilməyən və nəzərə alınmayan fayllar cəmi və ilk üç adı olan kataloq üzrə qruplaşdırılır. Sitatlanmış yollar (boşluq və ya xüsusi bayt olan adlar) heç vaxt yenidən qruplaşdırılmayan yazılı kimi siyahıya alınır.
+
+Komanda bu formatı tələb etməlidir (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); insan tərəfindən oxunan `git status` miras yolunda qalır. `-z` çıxışı (NUL ayrılıb), çini v2, rəng kodları, naməlum status hərfləri, hər iki tərəfi olmayan yenidən adlandırma, birinci və ya hər hansı bir azmış sətirdən sonrakı `##` sətri tam olaraq qaytarılır: `-z` və v2 yalnız əmrdən tanınır ki, onlar heç vaxt kəsilmə filtrinə çatmırlar.
+
+### Test qaçışçı çıxışı (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) sübut oluna bilər ki, keçilən sınaq işini yekunlaşdırır. Format korrelyasiya əmri ilə adlandırılır (`vitest`, `jest`, `pytest`, həmçinin `npx`, `pnpm exec`, `yarn`, `python -m` və `uv run` in arxasında ); `npm test` kimi paket skripti yalnız çıxışın özü qaçıcını müəyyən etdikdə marşrutlaşdırır. Əmr olmadan heç nə təxmin edilmir. `rtkConfig.renderers` icazə siyahısı adları `test-vitest`, `test-jest` və `test-pytest` və qəbul edilmiş xülasə `rtk-render:test-summary` ilə işarələnir .
+
+- **Saxlanılır:** qaçışçının öz yekunları (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` və son `N passed, M skipped in Xs` xətti), buraxılmış irəliləyiş xətlərinin sayı ilə bir sətirlik qeydin arxasında. Fayl başına keçid, hər test və irəliləyiş nöqtəsi xətləri atılır.
+- **Təsnifat sərtdir.** Çıxış ANSI kodları çıxarılmaqla oxunur (xülasə heç birini daşımır) və hər bir boş olmayan sətir qaçış üçün qaçışçının çap etdiyi bir xətt olmalıdır. Qaçışçının hesablamaları bir-biri ilə (elan edilmiş yekunlar nəticələrə bərabərdir) və irəliləyiş xətləri ilə (yekun saymalara qarşı pytest nöqtələri və `PASSED` xətləri, fayl və paketlərin sayına qarşı Vitest və Jest hər fayl sətirləri) uyğun olmalıdır və yekun xülasə mövcud olmalıdır. `failed: 0` / `0 failed` qəbul edilir; sıfırdan yuxarı olan hər hansı bir uğursuzluq və ya səhv sayı deyil. `renderTestGreen` (`hasFailureSignal`) uğursuzluq qoruyucuları saxlanılan xətlərin üzərindən keçir.
+- **Qalan hər şey tam olaraq qaytarılır** , köhnə filtrlərə təhvil verilməmişdir: nasazlıq, snapshot fərqi və ya yığın izi, konsol və ya `stdout |` bloku, pytest xəbərdarlıqları, əhatə cədvəlləri, çatışmayan və ya kəsilmiş xülasə, ətraflı Jest başlıqları, xdist və ya izləmə rejimi çıxışı, terminalın yenidən çəkilməsi kodları (kursor hərəkəti, sətir əlavə etməyən və ya qarışdırıcı sayma).
+- Yuxarıdakı analiz tavanı üzərindən daxiletmə hələ də köhnə RTK istifadə edir (tavan üzərində sınaq əmri `rtk:structural:over-budget` qeydləri).
+
+**Təkrarlanan qeydlər** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, format adı `docker-logs`). Format yalnız əlaqəli əmrdən gəlir. Renderer bayt-eyni, ardıcıl və rutin ( `TRACE`, `DEBUG`, `INFO`, `NOTICE` səviyyələri, əlavə tərtib prefiksi və vaxt damğası ilə) `>= 3` sətirlərinin ardıcıllığını birinci sətirə üstəgəl `[N repetições omitidas]` ə yığır, burada `N` buraxılan sətirlərin sayıdır. Çıxışı dəyişməz qalan köhnə təkmilləşdiricinin istifadə etdiyi eyni köməkçi ilə (`identicalRunLength`) qaçışları hesablayır. Qalan hər şey sözbəsöz və ardıcıllıqla kopyalanır: diaqnostik səviyyələr (`WARN`, `ERROR`, `FATAL`, ...) təkrarlananda belə, paylaşılan ciddilik lüğətindən uğursuz sözü qeyd edən və ya nəticə daşıyan adi sətirlər (`started`, `finished`, `listening`, ...), davam sətirləri, paylayıcı sətirlər və boş sətirlər davam xətləri. Hər hansı digər sətirlə ayrılmış iki partlayış ayrıca sayılır. Artıq buraxılma işarəsi kimi formalı sətirdən ibarət daxiletmə qeyri-müəyyəndir və yıxılmaq üçün qaçışı olmayan hər hansı mətn kimi dəyişməz olaraq qaytarılır.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) bir girintili JSON sənədini yığışdırır. O, bütün mətni `JSON.parse` ilə təsdiq edir və sonra xətti sətirdən xəbərdar olan skanla yalnız işarələr (boşluq, tab, CR, LF) arasındakı boşluğu aradan qaldırır, beləliklə, çıxış yenidən seriyalaşdırma deyil: açar sırası, dublikat düymələr, nömrə leksemləri (`9007199254740993`, `1.50`, out `1E+400`) onlar içəri girdilər və sətirlərin içərisində boşluq saxlanılır.
+
+- Marşrutlaşdırma: əlaqəli əmr `jq`, `cat <file>.json` və ya `--output` bayrağı və ya `--output json` olmadan `aws` olmalıdır (hər hansı digər `--output` köhnə yolda qalır). Mətn `{` və ya `[` ilə başlamalıdır. Heç bir əmri olmayan zəng heç vaxt JSON-yə yönləndirilmir. `rtkConfig.renderers` icazə siyahısı `jq`/`cat` üçün `json-output` və `aws` üçün `aws` ilə uyğun gəlir, köhnə detektorun istifadə etdiyi eyni adlar.
+- Artıq yığcam JSON və ya silinəcək boşluq olmayan sənəd qaytarılır** dəyişməz** . Nümunə götürmə və ya buraxma rejimi yoxdur.
+- Tam olaraq bir etibarlı sənəd olmayan mətn (kəsilmiş, arxadakı vergül, bir neçə birləşdirici sənəd, arxada gələn sözlər) dəyişdirilmədən qaytarılır.
+- `maxCharsPerResult` uyğun gəlməyən sıxlaşdırılmış sənəd, hər hansı digər formatda olduğu kimi, dəyişməz olaraq qaytarılır.
+- Təhlil tavanı üzərindən daxiletmə (512 KiB, 8,192 sətir, bir sətirdə 16 KiB ) təhlilçi çağırılmadan (`rtk:structural:over-budget`) miras RTK -ə keçir.
+- Struktur yolu aktiv olduqda, JSON ya yönləndirilmiş zəng artıq köhnə `structured-table` rendererinə çatmır: obyektlərin JSON massivi cədvələ kəsilmək əvəzinə hər sətir və sütunla sıxlaşdırılır və ya toxunulmaz saxlanılır. Cədvəl rendereri dəyişməzdir və hələ də bütün digər hallara xidmət edir (bayraq söndürülür, büdcədən artıq daxiletmə, fərqli əmr).
+
 ## Kod şərhlərinin silinməsi (`stripCodeComments` / `preserveDocstrings`)
 
 `rtkConfig.applyToCodeBlocks` aktivləşdirildikdə RTK hasarlanmış kod bloklarından şərhləri də silə bilər:
@@ -331,43 +392,53 @@ node --import tsx/esm --test \
 
 ---
 
-## İntensivlik Səviyyələri (v3.8.16+)
+## İntensivlik Səviyyələri (v3.8.16 +)
 
-RTK **kompressiya aqressivliyi** ilə **təhlükəsizlik** arasında balans yaradan **3 intensivlik səviyyəsini** dəstəkləyir. Səviyyə mühərrik konfiqurasiyasında `config.intensity` vasitəsilə təyin edilir.
+RTK dəstəkləyir** 3 intensivlik səviyyəsi** arasında ticarət edir** sıxılma aqressivliyi** və** təhlükəsizlik** . Səviyyə mühərrik konfiqurasiyasında `config.intensity` vasitəsilə təyin edilir.
 
 ### 3 Səviyyə
 
-| Səviyyə               | Kəsilmə həddi           | Token qənaəti | Risk      | Ən uyğun olduğu hal              |
-| --------------------- | ----------------------- | ------------- | --------- | -------------------------------- |
-| `minimal`             | hər bölmə üçün 24 sətir | ~20-40%       | Çox aşağı | Kritik kontekstli production     |
-| `standard` (standart) | hər bölmə üçün 24 sətir | ~50-70%       | Aşağı     | Gündəlik kodlaşdırma sessiyaları |
-| `aggressive`          | hər bölmə üçün 16 sətir | ~70-90%       | Orta      | Uzun sessiyalar, maksimal qənaət |
+| Səviyyə             | Xətt büdcəsi (`maxLinesPerResult` x) | Baş / quyruq saxlanılır | Token qənaət | Risk      | Üçün ən yaxşısı                |
+| ------------------- | ------------------------------------ | ----------------------- | ------------ | --------- | ------------------------------ |
+| `minimal`           | x1.5 (standart 120-də 180 sətir)     | 24 / 24                 | ~20-40%      | Çox aşağı | Kritik kontekstlə istehsal     |
+| `standard` (defolt) | x1 (120 sətir)                       | 24 / 24                 | ~50-70%      | Aşağı     | Gündəlik kodlaşdırma seansları |
+| `aggressive`        | x0.5 (60 sətir)                      | 16 / 16                 | ~70-90%      | Orta      | Uzun seanslar, maksimum qənaət |
 
-### Kəsilmə Harada Baş Verir
+İntensivlik yalnız tərəzi**line/char büdcəsi** . Bu təhlükəsizlik açarı deyil: hər filtr mərhələsi hər səviyyədə işləyir, buna görə də `minimal` hələ də filtrin `dropPatterns` uyğunluğu ilə sətirləri azaldır və yenə də `includePatterns` ni tətbiq edir.
 
-Kəsilmə həddi `lineFilter.ts` faylına təsir edir:
+### Kəsilmənin baş verdiyi yer
+
+Büdcə `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) ilə hesablanır, zəng yerində (`index.ts:369-374`) `maxLinesPerResult` / `maxCharsPerResult` üzərinə ölçülür və `smartTruncate()` (`engines/rtk/smartTruncate.ts`) ilə tətbiq edilir:
 
 ```ts
-// From open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Hər bölmənin həm **başı**, həm də **sonu** qorunur; kəsilmə tətbiq olunduqda orta məzmun atılır.
+Həm də** baş** və** quyruq** hər bir bölmə qorunur; Kəsilmə başlayanda orta məzmun silinir. Süzgəcin `preserve.*Patterns` uyğun gələn ciddilik sətirləri və sətirlər həmin dilimlərdən kənarda saxlanılır və `[rtk:truncated N lines]` işarəsi simvol keçidindən sonra təkrar hesablanır, ona görə də mətndəki nömrə həmişə çatışmayanlara uyğun gəlir.
 
-### Nə Qalır və Nə Kəsilir
+### Nə qalır və nə kəsilir
 
-| Məzmun                     | minimal    | standard   | aggressive |
-| -------------------------- | ---------- | ---------- | ---------- |
-| Səhvlər / stack trace-lər  | ✅ qorunur | ✅ qorunur | ✅ qorunur |
-| Test uğursuzluqları        | ✅ qorunur | ✅ qorunur | ✅ qorunur |
-| Build səhvləri             | ✅ qorunur | ✅ qorunur | ✅ qorunur |
-| Uğurlu testlər (ətraflı)   | ✅ qorunur | 🟡 yığılır | 🟡 yığılır |
-| Rutin çıxış (info logları) | 🟡 yığılır | 🟡 yığılır | ❌ atılır  |
-| Proqres çubuqları          | 🟡 yığılır | ❌ atılır  | ❌ atılır  |
-| Banner / ASCII art         | 🟡 yığılır | ❌ atılır  | ❌ atılır  |
+| Məzmun                         | minimal    | standart   | aqressiv   |
+| ------------------------------ | ---------- | ---------- | ---------- |
+| Səhvlər / yığın izləri         | ✅ qorunur | ✅ qorunur | ✅ qorunur |
+| Test uğursuzluqları            | ✅ qorunur | ✅ qorunur | ✅ qorunur |
+| Quraşdırma səhvləri            | ✅ qorunur | ✅ qorunur | ✅ qorunur |
+| Test keçidləri (ətraflı)       | ✅ qorunur | 🟡 çökdü   | 🟡 çökdü   |
+| Rutin çıxış (məlumat qeydləri) | 🟡 çökdü   | 🟡 çökdü   | ❌ düşdü   |
+| Tərəqqi çubuqları              | 🟡 çökdü   | ❌ düşdü   | ❌ düşdü   |
+| Banner / ASCII sənəti          | 🟡 çökdü   | ❌ düşdü   | ❌ düşdü   |
 
-### Düzgün İntensivliyin Seçilməsi
+### Xətt mərhələlərinin təminatları
+
+- **Nəticə xətləri sağ qalır.** Çıxış statusu xətti (`exit code 0` / `exit code 1`), skriptlərin keçən çekdə çap etdiyi kimi böyük hərf statusu işarəsi və boru kəmərinin öz `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` markerləri `dropPatterns`-dan azaddır, həmişə `includePatterns` tərəfindən saxlanılır və heç vaxt `severityVocabulary.ts:isOutcomeLine`, `lineFilter.ts` çağırılmır. Hər bir test üçün ətraflı sətirlər ( `ok` ilə bitən hər test sətri və ya test faylını adlandıran `PASS` sətri) hələ də buraxıla bilər: jest/cargo daxil olan siyahılar məhz budur.
+- **Filtr yalnız əmri təsdiq edildikdə sətirləri silə bilər.** Filtr seçimi də filtrin öz `match.patterns` sına qayıdır və məzmun hitlərindən biri `0.25` inamıdır. Sətir silmə mərhələləri (`includePatterns` / `dropPatterns` / `collapsePatterns`) buna görə də aşkar edilmiş əmrə (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`) uyğun gələn detektorun `>= 0.5` etibarlılığını və ya filtrin öz `commands` modelini tələb edir. Zəif sübutlarda filtr hələ də öz preserve/priority nümunələrinə töhfə verir, sadəcə heç nəyi silə bilmir.
+- **Çox fayllı nəticələr fayl başına silinir.** Bir neçə faylı (`--- path ---`, `=== path ===`, `<file path=...>`) birləşdirən alət nəticəsi seqmentlərə bölünür və hər biri öz başlığını və hər birinin öz düşmə sayına (`smartTruncate.ts:splitFileSegments`) malik olan öz məzmununun bir hissəsini saxlayır. İkidən az başlıq bölmənin olmaması deməkdir, buna görə də tək fayllı oxunuş heç vaxt dəyişdirilmir.
+- **Qeyri-qabıq oxuma məzmun detektorunun bir vuruşu ilə məhdudlaşmır.** `read`/`glob`/`grep` stil alətləri üçün ümumi line/char qapağı (`index.ts:isDocumentLikeRead`) tətbiq edilməzdən əvvəl təsnifata iki uyğunlaşdırılmış məzmun nümunəsi lazımdır.
+
+### Düzgün intensivliyin seçilməsi
 
 ```
                   Is losing context catastrophic?
@@ -393,9 +464,9 @@ Hər bölmənin həm **başı**, həm də **sonu** qorunur; kəsilmə tətbiq ol
       └──────┴─────────┘
 ```
 
-### İntensivliyin Konfiqurasiyası
+### İntensivliyin konfiqurasiyası
 
-**Kombo üzrə** (kombo konfiqurasiyasında):
+**Kombo başına** (kombo konfiqurasiyada):
 
 ```json
 {
@@ -408,11 +479,9 @@ Hər bölmənin həm **başı**, həm də **sonu** qorunur; kəsilmə tətbiq ol
 }
 ```
 
-**Proqramatik olaraq**:
+**Proqramlı olaraq** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) bir
-`CompressionEngine`-dir və `updateConfig` metoduna malik deyil. Bunun əvəzinə
-mühərrikin konfiqurasiyasını registry köməkçisi vasitəsilə yeniləyin:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) `CompressionEngine` dir və `updateConfig` metodu yoxdur. Bunun əvəzinə reyestr köməkçisi vasitəsilə mühərrikin konfiqurasiyasını yeniləyin:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -420,9 +489,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Effektin Yoxlanılması
+### Effektin yoxlanılması
 
-Filtrinizin seçdiyiniz intensivlikdə təhlükəsiz olduğunu təsdiqləmək üçün **Verify Gate**-dən (aşağıya baxın) istifadə edin:
+istifadə edin** Qapısını doğrulayın** Filtrinizin seçdiyiniz intensivlikdə təhlükəsiz olduğunu təsdiqləmək üçün (aşağıya baxın):
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -435,63 +504,63 @@ if (!result.passed) {
 
 ---
 
-## Fərdi Filtrlərin Hazırlanması (v3.8.16+)
+## Fərdi Filtr İnkişafı (v3.8.16 +)
 
-`engines/rtk/filters/` qovluğunda **49-dan çox daxili filtr JSON faylı** var. Standart filtrlərin əhatə etmədiyi fərdi alətlərin çıxışını sıxışdırmaq üçün öz filtrlərinizi əlavə edə bilərsiniz.
+`engines/rtk/filters/` kataloqu ehtiva edir** 49 + daxili filtr JSON faylları** . Defoltlarla əhatə olunmayan xüsusi alətlərdən çıxışı sıxışdırmaq üçün özünüz əlavə edə bilərsiniz.
 
-### Filtr Sxemi (Zod)
+### Filtr sxemi (Zod)
 
 ```ts
 {
-  "id": "string",                      // Məcburidir. Filtr identifikatoru (kebab-case, məsələn, "python-traceback")
-  "label": "string",                   // Məcburidir. İnsan tərəfindən oxuna bilən filtr adı
-  "description": "string",             // İxtiyaridir (standart: ""). Filtrin nə etdiyinin qısa təsviri
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // İxtiyaridir (0-100, standart: 50). İcra sırası (daha yüksək = əvvəl)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Uyğunlaşdırılacaq əmr adları (məsələn, "python", "pytest")
-    "patterns": ["string"],            // Çıxışla uyğunlaşdırılacaq regex nümunələri
-    "outputTypes": ["string"]          // Aşkarlanmış çıxış sinifləri (məsələn, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // İxtiyaridir (standart: false). ANSI rəng kodlarını silir
-    "replace": [                       // Axtarış və əvəzləmə qaydaları (standart: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Nümunə uyğun gəldikdə icranı qısa yolla dayandırır (standart: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Bu nümunə uyğun gələrsə, ötür
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Saxlanılacaq sətirlər (regex nümunələri, standart: [])
-    "dropPatterns": ["string"],        // Silinəcək sətirlər (regex nümunələri, standart: [])
-    "collapsePatterns": ["string"],    // Tək təkrara endiriləcək sətirlər (standart: [])
-    "deduplicate": boolean,            // İxtiyaridir (standart: false). Təkrarlanan sətirləri silir
-    "truncateLineAt": number,          // İxtiyaridir (standart: 0). Sətirləri maksimum simvol sayına qədər qısaldır
-    "maxLines": number,                // İxtiyaridir (standart: 0). Ümumi sətir sayı üçün sərt limit
-    "headLines": number,               // İxtiyaridir (standart: 20). Uyğun gələn çıxışın ilk N sətrini saxlayır
-    "tailLines": number,               // İxtiyaridir (standart: 20). Uyğun gələn çıxışın son N sətrini saxlayır
-    "onEmpty": "string",               // İxtiyaridir (standart: ""). Bütün sətirlər filtrlənərsə, ehtiyat mesaj
-    "filterStderr": boolean            // İxtiyaridir (standart: false). stderr çıxışını da filtrləyir
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Həmişə saxlanılmalı olan nümunələr (standart: [])
-    "summaryPatterns": ["string"]      // Yekun xülasə sətri üçün nümunələr (standart: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Yoxlama üçün daxili testlər (standart: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Məcburidir. Test adı
-      "input": "sample output",        // Məcburidir. Nümunə giriş mətni
-      "expected": "expected output",   // Məcburidir. Gözlənilən sıxışdırılmış çıxış
-      "command": "optional command"    // İxtiyaridir. Əmr konteksti
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Nümunə: Python Traceback Filtri
+### Nümunə: Python İzləmə Filtri
 
 ```json
 {
@@ -534,34 +603,34 @@ if (!result.passed) {
 }
 ```
 
-### Fərdi Filtrlərin Yüklənməsi
+### Fərdi Filtrlər Yüklənir
 
-Faylı tanınan qovluqlardan birinə yerləşdirin:
+Faylı tanınmış yerə yerləşdirin:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # İstifadəçi səviyyəsində
-<project>/.rtk/filters/my-filter.json      # Layihə səviyyəsində
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtrlər başlanğıc zamanı `open-sse/services/compression/engines/rtk/filterLoader.ts` faylındakı `loadRtkFilters()` vasitəsilə avtomatik yüklənir. Yükləyici filtrləri aşağıdakı mənbələrdə aşkar edir:
+Filtrlər `open-sse/services/compression/engines/rtk/filterLoader.ts`-də `loadRtkFilters()` vasitəsilə işə salındıqda avtomatik yüklənir. Yükləyici filtrləri aşkar edir:
 
-- Daxili kataloq: `open-sse/services/compression/engines/rtk/filters/`
-- İstifadəçi qovluğu: `~/.omniroute/rtk/filters/`
-- Layihə qovluğu: `<project>/.rtk/filters/`
+- Quraşdırılmış kataloq: `open-sse/services/compression/engines/rtk/filters/`
+- İstifadəçi kataloqu: `~/.omniroute/rtk/filters/`
+- Layihə kataloqu: `<project>/.rtk/filters/`
 
-Filtrləri proqram vasitəsilə yükləmək üçün:
+Filtrləri proqramlı yükləmək üçün:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Seçimlər: customFiltersEnabled (istifadəçi/layihə filtrlərini yükləyir, standart olaraq aktivdir),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Doğrulama
 
-Filtrlər yüklənərkən Zod sxeminə uyğunluğu yoxlanılır. Yanlış struktura malik filtr yüklənməyəcək və xəta qeydə alınacaq:
+Filtrlər yükdə Zod sxeminə uyğun olaraq təsdiqlənir. Səhv strukturlu filtr yüklənə bilməyəcək və xətanı qeyd edəcək:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -569,39 +638,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Quraşdırılmış bütün filtrləri yoxlamaq üçün `open-sse/services/compression/engines/rtk/verify.ts` faylından ixrac edilən `runRtkFilterTests()` funksiyasını çağırın.
+Bütün quraşdırılmış filtrləri yoxlamaq üçün `open-sse/services/compression/engines/rtk/verify.ts` dən ixrac edilən `runRtkFilterTests()` zəng edin.
 
-### Ən Yaxşı Təcrübələr
+### Ən yaxşı təcrübələr
 
 1. **Həmişə `tests[]` daxil edin** — onlar filtrinizin işlədiyini sübut edir və reqressiyaların qarşısını alır
-2. **Qısaqapanmalar üçün `matchOutput` istifadə edin** — əgər bir sətir mahiyyəti ifadə edirsə, bütün bloku əvəz edin
-3. **`strip` əvəzinə `keep` seçiminə üstünlük verin** — açıq şəkildə müəyyən edilmiş «həmişə qoruyub saxla» qaydaları «həmişə sil» qaydalarından daha təhlükəsizdir
-4. **Hər 3 intensivlik səviyyəsində sınaqdan keçirin** — `minimal` heç bir əməliyyat yerinə yetirməməli, `aggressive` isə yenə də xətaları qoruyub saxlamalıdır
-5. **`unless` sahəsindən istifadə edin** — qısaqapanmaları «X mövcuddursa, işə salma» şərti ilə qoruyun
+2. **Qısaqapanmalar üçün `matchOutput` istifadə edin** — bir sətir hekayəni izah edirsə, bütün bloku dəyişdirin
+3. **`strip` dan daha çox `keep` üstünlük verin** — açıq "həmişə qoruyun" qaydaları "həmişə silmək"dən daha təhlükəsizdir
+4. **Bütün 3 intensivlik səviyyəsində test edin** — `minimal` yalnız xətt büdcəsini genişləndirir, buna görə də çox silən filtr orada eyni dərəcədə görünür; `aggressive` hələ də səhvləri qorumalıdır
+5. **`unless` sahəsindən istifadə edin** — qoruyucu qısa qapanmaları "X varsa işə salmayın"
 
 ---
 
-## Xam Çıxışın Bərpası və Yoxlama Keçidi
+## Xam Çıxış Bərpası və Doğrulama Qapısı
 
-RTK çıxışı aqressiv şəkildə sıxdıqda, sazlama, audit və ya təkrar icra üçün **orijinal mətni bərpa edə bilərsiniz**.
+RTK çıxışı aqressiv şəkildə sıxdıqda, edə bilərsiniz** orijinal mətni bərpa edin** sazlama, yoxlama və ya təkrar oynatma üçün.
 
-### Xam Çıxışın Bərpası Necə İşləyir
+### Xam çıxışın bərpası necə işləyir
 
 ```
-Orijinal çıxış (10K token)
+Original output (10K tokens)
         │
         ▼
-RTK sıxılması (rawOutput.enabled=true ilə)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Sıxılmış çıxış (2K token)  ──▶ LLM-ə
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Orijinal çıxış (10K token) ──▶ DB-də saxlanılır
-                                                (request_id ilə əlaqələndirilir)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Xam Çıxışın Saxlanmasının Aktivləşdirilməsi
+### Xam Çıxış Yaddaşının Aktivləşdirilməsi
 
-**Hər sorğu üçün** (combo konfiqurasiyasında):
+**İstək üzrə** (kombo konfiqurasiyada):
 
 ```json
 {
@@ -610,43 +679,42 @@ RTK sıxılması (rawOutput.enabled=true ilə)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB limit
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Standart parametr**: `rawOutput.enabled: false` (yaddaş sahəsinə qənaət edir).
+**Defolt** : `rawOutput.enabled: false` (saxlamaya qənaət edir).
 
-### Saxlama Xərci
+### Saxlama dəyəri
 
-| Hər sorğu üçün       | 1MB limit    | 10MB limit    |
-| -------------------- | ------------ | ------------- |
-| Orta sıxılmış çıxış  | ~5KB         | ~5KB          |
-| Saxlanılan xam çıxış | ~50-500KB    | ~500KB-5MB    |
-| Gündə 1000 sorğu ilə | 50-500MB/gün | 500MB-5GB/gün |
+| İstək üzrə            | 1MB qapaq    | 10MB qapaq    |
+| --------------------- | ------------ | ------------- |
+| Orta sıxılmış çıxış   | ~ 5KB        | ~ 5KB         |
+| Xam çıxış saxlanılır  | ~ 50-500KB   | ~ 500KB-5MB   |
+| 1000 requests/day ilə | 50-500MB/day | 500MB-5GB/day |
 
-> **Tövsiyə**: Xam çıxışı daimi deyil, yalnız **sazlama sessiyaları** və ya **nümunələnmiş audit** üçün aktivləşdirin.
+> **Tövsiyə** : Yalnız xam çıxışı aktivləşdirin** sazlama seansları** və ya** nümunəvi audit** , həmişə aktiv deyil.
 
-### Orijinalın Bərpası
+### Orijinalın bərpası
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // sıxılma statistikasından əldə edilən pointerId
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` sıxılmadan sonra `CompressionStats.rtkRawOutputPointers[]` daxilində qaytarılır.
-Funksiya imzası üçün `open-sse/services/compression/engines/rtk/rawOutput.ts:102` faylına baxın.
+Sıxılmadan sonra `pointerId` `CompressionStats.rtkRawOutputPointers[]` -də qaytarılır. Funksiya imzası üçün `open-sse/services/compression/engines/rtk/rawOutput.ts:102` baxın.
 
-### Yoxlama Keçidi
+### Doğrulama Qapısı
 
-**RTK Filtr Yoxlaması** (`open-sse/services/compression/engines/rtk/verify.ts`) bütün filtrləri onların `tests[]` dəstləri əsasında yoxlayır və davranışın hər 3 intensivlik səviyyəsində düzgün olmasını təmin edir.
+The**RTK Filtr Doğrulaması** (`open-sse/services/compression/engines/rtk/verify.ts`) bütün filtrləri `tests[]` yə qarşı təsdiqləyir və davranışın bütün 3 intensivlik səviyyəsində düzgün olmasını təmin edir.
 
-Yoxlamanı icra etmək üçün **`runRtkFilterTests()` çağırın**:
+**`runRtkFilterTests()` zəng edin** doğrulamanı həyata keçirmək üçün:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -666,26 +734,26 @@ if (!result.passed) {
 }
 ```
 
-**Yoxladıqları**:
+**Nəyi təsdiqləyir** :
 
-1. Hər bir filtr yüklənir və sxem yoxlamasından keçir
-2. Hər bir `tests[]` elementi gözlənilən çıxışı yaradır
-3. `minimal` intensivlik heç bir əməliyyat həyata keçirmir (orijinalı qoruyur, yalnız struktur filtrlərini tətbiq edir)
-4. `aggressive` intensivlik xətaları, uğursuz testləri və stek izlərini qoruyur
-5. Sıxılmış çıxış heç vaxt orijinal girişdən böyük olmur
+1. Hər bir filtr şema təsdiqini yükləyir və keçir
+2. Hər `tests[]` girişi gözlənilən nəticəni verir
+3. `minimal` intensivliyi xətt büdcəsini genişləndirir (x1.5), lakin yenə də hər filtr mərhələsini tətbiq edir
+4. `aggressive` intensivliyi səhvləri, sınaq uğursuzluqlarını və yığın izlərini qoruyur
+5. Sıxılmış çıxış heç vaxt orijinal girişdən böyük deyil
 
-- Mənbə: `open-sse/services/compression/engines/rtk/` (63 fayl, ~70KB)
+- Mənbə: `open-sse/services/compression/engines/rtk/` (mühərrik modulları plus `filters/`)
 
-- **Filtr dəyişikliyini birləşdirməzdən əvvəl** — həmişə testlərin uğurla keçdiyinə əmin olun
-- **RTK mühərrikini təkmilləşdirdikdən sonra** — sxem dəyişmiş ola bilər
-- **Monitorinq zamanı periodik olaraq** — test qurğularındakı yayınmalardan qoruyur
-- **Yeni alət/əmr ailəsi əlavə edərkən** — yeni filtrin işlədiyini təsdiqləyir
+- **Filtr dəyişikliyini birləşdirmədən əvvəl** — həmişə testlərin keçməsini təmin edin
+- **RTK mühərrikini təkmilləşdirdikdən sonra** — sxemi dəyişmiş ola bilər
+- **Dövri olaraq monitorinqdə** — test qurğularında sürüşməyə qarşı qoruyur
+- **Yeni tool/command ailəsi əlavə edərkən** — yeni filtrin işlədiyini sübut edir
 
 ---
 
 ## Həmçinin baxın
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Tam sıxılma konveyerinə ümumi baxış
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Mühərrik reyestri və daxili mühərriklər
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Fərdi mühərriklər, dil paketləri, yığılmış konveyerlər
-- Mənbə: `open-sse/services/compression/engines/rtk/` (63 fayl, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Tam sıxılma boru kəmərinin icmalı
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Mühərrik reyestri və quraşdırılmış mühərriklər
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Xüsusi mühərriklər, dil paketləri, yığılmış boru kəmərləri
+- Mənbə: `open-sse/services/compression/engines/rtk/` (mühərrik modulları plus `filters/`)

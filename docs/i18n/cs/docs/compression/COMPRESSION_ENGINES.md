@@ -47,179 +47,120 @@ OmniRoute toto rozhodnutí nikdy nedeleguje: adaptér nastavuje bránu modelu na
 balíčku, takže nastavení hostitelského prostředí mohou seznam povolených položek pouze zúžit, nikdy jej
 nemohou rozšířit nad rámec naměřených výsledků OmniRoute.
 
-## Registr enginů
+## Registr motoru
 
-Registr se nachází v `open-sse/services/compression/engines/registry.ts`. Enginy poskytují společný
-kontrakt:
+Registr žije v `open-sse/services/compression/engines/registry.ts`. Motory odhalují sdílenou smlouvu:
 
-- `id`: stabilní ID enginu, například `caveman` nebo `rtk`
-- `apply(text, config)`: původní cesta spuštění používaná skládanými pipeline
-- `compress(input, config)`: primární cesta spuštění vracející text + statistiky
-- `getConfigSchema()`: vrací strukturu platné konfigurace podobnou JSON Schema
-- `validateConfig(config)`: vrací `{ valid, errors[] }`
+- `id`: stabilní ID motoru, jako je `caveman` nebo `rtk`
+- `apply(text, config)`: starší cesta provádění používaná skládanými potrubími
+- `compress(input, config)`: cesta primárního provedení vracející textové statistiky +
+- `getConfigSchema()`: Vrátí platný tvar konfigurace podobný JSON-Schema
+- `validateConfig(config)`: vrátí `{ valid, errors[] }`
 
-Registrace používá `registerCompressionEngine(engine)` (nebo `registerEngine` pro pokročilé případy),
-která před přijetím volá `assertValidEngine()` a `validateConfig(defaultConfig)`.
-K odebrání enginu za běhu použijte `unregisterCompressionEngine(id)`.
+Registrace používá `registerCompressionEngine(engine)` (nebo `registerEngine` pro pokročilé případy), který před přijetím volá `assertValidEngine()` a `validateConfig(defaultConfig)`. Pomocí `unregisterCompressionEngine(id)` odeberte motor za běhu.
 
-`strategySelector.ts` registruje vestavěné enginy před spuštěním komprese. Díky tomu mohou náhled,
-komprese za běhu, skládaný režim, testy i budoucí enginy používat stejnou cestu spuštění.
+`strategySelector.ts` registruje vestavěné motory před spuštěním komprese. To umožňuje náhled, kompresi za běhu, skládaný režim, testy a budoucí motory používat stejnou cestu provádění.
 
-### Komprese popisů MCP (související)
+### komprese popisu MCP (související)
 
-Samostatný registr komprimuje metadata popisů nástrojů MCP na úrovni registru — viz
-`open-sse/mcp-server/descriptionCompressor.ts` a [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Opakovaně používá
-pravidla Caveman, ale pracuje s metadaty nástrojů, nikoli s datovými částmi požadavků.
+Samostatný registr komprimuje metadata popisu nástroje MCP na úrovni registru — viz `open-sse/mcp-server/descriptionCompressor.ts` a [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Znovu používá pravidla Caveman, ale pracuje s metadaty nástroje, nikoli s daty požadavků.
 
-### Další vestavěné enginy
+### Další vestavěné motory
 
-Kromě enginů Caveman, RTK a LLMLingua-2 registr obsahuje několik specializovaných bezeztrátových /
-strukturálních enginů (používaných skládanými pipeline, playgroundem a testy):
+Kromě Caveman, RTK a LLMLingua-2 registr dodává několik specializovaných bezztrátových/strukturálních motorů (používaných naskládanými potrubími, hřišti a testy):
 
-| Engine        | Id              | Co dělá                                                                                                                                                                                |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): nahrazuje velké souvislé textové bloky odkazy adresovanými podle obsahu, takže se opakované/velké bloky odešlou jednou a poté se na ně pouze odkazuje. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): bezeztrátová tabulková kompakce datových částí obsahujících homogenní pole JSON do sloupcové podoby `[N rows]`.                                                |
-| ionizer       | `ionizer`       | Vzorkování řádků ze začátku, středu a konce velmi velkých homogenních bloků, přičemž vynechaný střed se uloží jako odkaz CCR adresovaný podle obsahu.                                  |
-| session-dedup | `session-dedup` | Deduplikace mezi tahy adresovaná podle obsahu (inspirovaná TokenMizerem): vynechává text, který se již objevil v předchozích tazích stejné relace.                                     |
+| Motor                | Id               | Co to dělá                                                                                                                                                                                         |
+| -------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                  | `ccr`            | Content-Compress-Retrieve (H4): Nahrazuje velké souvislé textové bloky odkazy s adresou obsahu, takže bloky repeated/large jsou odeslány jednou a poté se na ně odkazuje.                          |
+| světlá výška         | `headroom`       | SmartCrusher (H3 + N5): bezztrátové tabulkové zhutnění homogenního užitečného zatížení JSON-pole do sloupcové formy `[N rows]`.                                                                    |
+| ionizátor            | `ionizer`        | vzorkování řádků Head/middle/tail pro velmi velké homogenní bloky s uložením elidovaného středu jako odkazu s adresou obsahu CCR.                                                                  |
+| session-dedup        | `session-dedup`  | Křížová deduplikace zaměřená na obsah (inspirovaná TokenMizer): odstraňuje text, který se již zobrazil v dřívějších kolech stejné relace.                                                          |
+| životní cyklus čtení | `read-lifecycle` | Přihlásit se, ve výchozím nastavení vypnuto. Jakmile se Read/Write dotkne stejné cesty, sbalí výsledek nástroje čtení na krátký útržek. Ztrátové a sémantické: přepíše zprávu již odeslanou dříve. |
 
-**Instrukce protokolu načítání CCR (#8033):** když CCR poprvé nahradí v
-požadavku ≥1 blok, engine vloží na začátek jedinou idempotentní zprávu `system` (začínající
-sentinelem `[CCR protocol]`), která volajícímu vysvětluje kontrakt mezi značkou a nástrojem: co znamená
-značka `[CCR retrieve hash=<24hex> chars=N]`, že hash musí být zkopírován doslova
-(všech 24 hexadecimálních znaků — chybně zkopírované hashe jsou pravděpodobnou příčinou
-selhání „blok nenalezen“) a že značka `[dedup:ref sha=...]` znamená „vyhledej v historii“, nikoli „zavolej
-nástroj“. Poznámka je vložena **pouze tehdy, když inzerované `tools[]` volajícího prokazuje, že má
-skutečně přístup k `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` v
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — běžný
-volající kompatibilní s OpenAI bez tohoto nástroje nikdy neobdrží instrukci, aby volal něco,
-k čemu nemá přístup. Idempotence je zajištěna prohledáním historie zpráv na přítomnost sentinelu
-před vložením, takže požadavky s více tahy (které znovu přehrávají předchozí zprávy) nepřidávají
-poznámku při každém tahu.
+**instrukce CCR načítání protokolu (#8033):** když poprvé CCR nahradí ≥ 1 blok v požadavku, engine přidá jednu idempotentní zprávu `system` (vedoucí s hlídačem `[CCR protocol]` ), která volajícího naučí značku → tool contract: co značka `[CCR retrieve hash=<24hex> chars=N]` znamená, že hash musí být zkopírován doslovně (všech 24 hexadecimálních znaků, které nebyly nalezeny), jsou pravděpodobně chybně zkopírovány a `[dedup:ref sha=...]` — „ohlédnout se do historie“, nikoli „zavolat nástroj“. Poznámka je vstříknuta** pouze tehdy, když inzerovaný `tools[]` volajícího prokáže, že může skutečně dosáhnout `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčejný volající kompatibilní s OpenAI bez tohoto nástroje nikdy neobdrží pokyn k volání něčeho, na co nemůže dosáhnout. Idempotence je vynucena skenováním historie zpráv pro hlídače před podáním injekce, takže vícekolové požadavky (které přehrají předchozí zprávy) neskládají poznámku jednou za kolo.
 
-## Caveman
+### Relevance
 
-Režim Caveman se zaměřuje na sémantickou kondenzaci běžné prózy:
+Nastavení kroku `compressToolResults` je ve výchozím nastavení vypnuto. Toto ztrátové přihlášení hodnotí výsledky pouze textového chatu OpenAI a nástroje Anthropic o minimálně 1 000 znacích v porovnání s posledním uživatelem, který se obrátil s textem. Udržuje výsledky označené jako chyby a výstup, který vypadá jako zdrojový kód, neporušený. Prázdné řádky, záhlaví Markdown, vložený kód, chráněné bloky kódu a řádky s čísly, cestami, URLs, předponami chyb, rámečky zásobníku nebo páry `key=value` jsou zachovány mimo rozpočet znaků.
 
-- zachovává bloky kódu, adresy URL, JSON, cesty a strukturovaná data
-- odstraňuje výplňová slova, váhavé formulace, opakovaný kontext a rozvláčné spojovací fráze
-- podporuje jazykově specifické balíčky pravidel pro soubory v `open-sse/services/compression/rules/`
-- zůstává dostupný prostřednictvím starších režimů `standard`, `aggressive` a `ultra`
+## Barbar
 
-V řídicím panelu jej najdete v `Dashboard -> Context & Cache -> Caveman`.
+Režim Caveman se zaměřuje na sémantickou kondenzaci normální prózy:
 
-Upstream projektu Caveman uvádí přibližně o `~75%` méně výstupních tokenů a průměrnou úsporu výstupu `65%` v benchmarcích
-s rozsahem `22-87%`; nástroj pro kompresi vstupu dosahuje přibližně `~46%`. OmniRoute při dokumentování kombinovaných úspor
-promptu a kontextu používá hodnotu komprese vstupu Caveman; výstupní režim Caveman zůstává samostatnou funkcí
-ovlivňující chování odpovědí.
+- zachovává chráněné bloky kódu, URLs, JSON, cesty a strukturovaná data; nechráněný víceřádkový kód je chráněn pouze tehdy, když velká většina jeho řádků vypadá jako kód (`caveman.ts:241`)
+- odstraňuje výplň, hedging, opakovaný kontext a verbózní spojovací fráze
+- podporuje jazykové balíčky pravidel souborů v `open-sse/services/compression/rules/`
+- zůstává k dispozici prostřednictvím starších režimů `standard`, `aggressive` a `ultra`
+
+Povrch palubní desky je `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream hlásí `~75%` méně výstupních tokenů, průměrné úspory výstupu `65%` v benchmarcích s rozsahem `22-87%` a nástroj pro kompresi vstupu `~46%`. OmniRoute používá Caveman vstupní číslo při dokumentování skládaných úspor prompt/context ; Výstupní režim Caveman zůstává samostatnou funkcí odezvy a chování.
 
 ## RTK
 
 Režim RTK se zaměřuje na výstup příkazů a nástrojů:
 
-- rozpoznává třídy výstupu, jako jsou `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  testy Cargo/Go, sestavení TypeScript/Vite/Webpack, ESLint, audity/instalace npm, protokoly Dockeru,
-  shellové příkazy `find`/`grep`, trasování zásobníku a obecné protokoly
-- používá 49 filtrů JSON z `open-sse/services/compression/engines/rtk/filters/`
-- podporuje deklarativní pipeline ve stylu RTK: odstraňování ANSI sekvencí, nahrazování, zkrat při shodě výstupu,
-  odstraňování/zachovávání řádků, zkracování jednotlivých řádků, zkracování podle začátku/konce/maximálního počtu řádků a záložní hodnotu při prázdném výstupu
-- podporuje důvěrou řízené projektové filtry v `.rtk/filters.json` a globální filtry v
-  `DATA_DIR/rtk/filters.json`
-- odstraňuje ANSI sekvence, šum průběhu, opakované řádky a neužitečný standardní text
-- zachovává selhání vyžadující zásah, varování, souhrny, změněné soubory a kontext na konci
-- může volitelně uchovávat redigovaný nezpracovaný výstup pro obnovení a ladění prostřednictvím ověřených tras správy
+- detekuje výstupní třídy, jako jsou `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testy, sestavení TypeScript/Vite/Webpack, ESLint, npm audit/installs, Docker protokoly, shell `find`/`grep`, trasování zásobníku a obecné protokoly
+- použije vestavěné filtry JSON ze `open-sse/services/compression/engines/rtk/filters/` (spusťte `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` pro počítání)
+- podporuje deklarativní potrubí ve stylu RTK: ANSI stripping, replacement, match-output short-circuit, strip/keep lines, per-line zkrácení, head/tail/max-line zkrácení a záložní zdroj při vyprázdnění
+- podporuje důvěryhodné projektové filtry v `.rtk/filters.json` a globální filtry v `DATA_DIR/rtk/filters.json`
+- stripuje ANSI sekvence, progresivní šum, opakované řádky a neužitečné standardy
+- zachovává proveditelná selhání, varování, souhrny, změněné soubory a kontext
+- zachovává řádky výsledků běhu (`VET_OK`, `exit code 0`, `SUCCESS`, své vlastní značky `[rtk:...]` ) ve fázích řádku: dříve byla chráněna pouze diagnostika stylu `error`/`fail`, takže seznam zahrnutí, který odpovídal jednomu řádku `warning:` odstranil jediný důkaz, že běh prošel
+- spustí fáze mazání řádků filtru (`includePatterns` / `dropPatterns` / `collapsePatterns`) pouze v případě, že je příkaz potvrzen (důvěra detektoru `>= 0.5` nebo se shoduje vzor vlastního příkazu filtru), protože výběr filtru také spadá zpět do regulárních výrazů obsahu a jedním přístupem k obsahu je spolehlivost `0.25`: `cat README.md` se vracelo jako dva řádky `* bullet`, které odpovídaly filtru `git-branch`
+- eliminuje výsledek nástroje, který zřetězí několik souborů na soubor (`--- path ---`, `=== path ===`, `<file path=...>`), takže soubory uprostřed si ponechají hlavičku a obsah místo toho, aby zmizely za jedním řezem head/tail celého blobu
+- může volitelně zachovat redigovaný nezpracovaný výstup pro recovery/debugging prostřednictvím ověřených cest správy
 
-V řídicím panelu jej najdete v `Dashboard -> Context & Cache -> RTK`.
+Povrch palubní desky je `Dashboard -> Context & Cache -> RTK`.
 
-Provozní podrobnosti o vlastních filtrech, důvěře, ověřování a obnovení nezpracovaného výstupu jsou uvedeny v
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Provozní podrobnosti o vlastních filtrech, důvěře, ověřování a obnově nezpracovaného výstupu živě v [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Upstream projektu RTK uvádí úsporu `60-90%` při kompresi výstupu příkazů. Příklad v jeho souboru README ukazuje
-30minutovou relaci Claude Code, která se zmenšila z `~118,000` tokenů na `~23,900`, tedy o `79.7%`.
+RTK upstream hlásí úspory `60-90%` pro kompresi výstupu příkazů. Jeho příklad README ukazuje 30minutovou relaci kódu Claude přecházející z tokenů `~118,000` na `~23,900` nebo `79.7%` uložené.
 
 ## LLMLingua-2 (sémantické prořezávání)
 
-Režim LLMLingua-2 provádí **sémantické prořezávání tokenů** v próze pomocí malého tokenového
-klasifikátoru ONNX, a doplňuje tak pravidlové enginy Caveman a RTK:
+provede se režim LLMLingua-2** prořezávání sémantických tokenů** na próze pomocí malého klasifikátoru tokenu ONNX, který doplňuje enginy Caveman a RTK založené na pravidlech:
 
-- komprimuje prózu pouze v nesystémových zprávách; ohraničené bloky kódu a další zachovávané
-  konstrukce nikdy nemění
-- spouští backend `@atjsh/llmlingua-2` (ONNX prostřednictvím `@huggingface/transformers`) v
-  pracovním vlákně, takže inference modelu nikdy neblokuje smyčku událostí požadavku
-- lze jej **kombinovat** (`stackPriority` 35): v kombinované pipeline se spouští po
-  strukturálních enginech (CCR, session-dedup, headroom, Caveman), ale před `ultra`, protože
-  sémantické prořezávání je nejúčinnější u textu, který již prošel strukturální kompresí — např.
-  `rtk -> caveman -> llmlingua`
-- při **jakékoli chybě bezpečně pokračuje bez komprese** (chybějící volitelné závislosti, spuštění pracovního procesu, načtení modelu, inference
-  nebo vypršení časového limitu) → původní text se vrátí beze změny, nikdy se nevrátí chyba
+- komprimuje prózu pouze v nesystémových zprávách; oplocené bloky kódu a další zachované konstrukce se nikdy nemění
+- spouští backend `@atjsh/llmlingua-2` (ONNX přes `@huggingface/transformers`) v pracovním vláknu, takže odvození modelu nikdy neblokuje smyčku událostí požadavku
+- je** stohovatelné** (`stackPriority` 35): ve složeném potrubí běží za strukturálními motory (CCR, session-dedup, headroom, Caveman), ale před `ultra`, protože sémantické ořezávání je nejúčinnější u již strukturálně komprimovaného textu — např. `rtk -> caveman -> llmlingua`
+- **selhání se otevře při jakékoli chybě** (chybí volitelná deps, worker spawn, model load, inference nebo timeout) → původní text je vrácen nezměněn, nikdy chyba
 
-Umístění enginu: `open-sse/services/compression/engines/llmlingua/`. V řídicím panelu jej najdete
-v `Dashboard -> Context & Cache -> LLMLingua`.
+Umístění motoru: `open-sse/services/compression/engines/llmlingua/`. Povrch palubní desky je `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Modely
+### Modelky
 
-Výchozím modelem je **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rychlý). Přesnější model **BERT-base** (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) je dostupný prostřednictvím pole `model` v konfiguraci enginu. `@huggingface/transformers`
-při prvním volání líně stáhne vybraný model z HuggingFace Hub do
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); přepsání konfigurace pomocí `modelPath`
-jej místo toho nasměruje na místní kopii (pro offline / fyzicky izolované instalace).
+Výchozí model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rychle). Vyšší přesnost** BERT-základna** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) je k dispozici prostřednictvím pole konfigurace motoru `model`. `@huggingface/transformers` líně stáhne vybraný model z hubu HuggingFace do `${DATA_DIR}/models/llmlingua` při prvním volání (`modelStore.ts`); přepsání konfigurace `modelPath` jej místo toho nasměruje na místní kopii (offline / instalace se vzduchovou mezerou).
 
 ### Volitelné závislosti a instalace na vyžádání
 
-Odstranitelná sada běhových peer závislostí LLMLingua je **volitelná**. Dva balíčky jsou v
-`package.json` deklarovány jako `optionalDependencies` a produkční sestavení je ponechává
-jako **externí** (`scripts/build/prepublish.ts` je nespojuje do balíčku):
+Ořezatelný LLMLingua runtime peer stack je** volitelný** . Dva balíčky jsou deklarovány jako `optionalDependencies` v `package.json` a jsou uchovávány** externí** podle produkčního sestavení (`scripts/build/prepublish.ts` je nesdružuje):
 
-| Balíček              | Verze (pevně daná) | Poznámky                                                |
-| -------------------- | ------------------ | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Vstupní balíček; ostatní deklaruje jako peer závislosti |
-| `js-tiktoken`        | `^1.0.20`          | Tokenizátor                                             |
+| Balík                | Verze (pin) | Poznámky                                        |
+| -------------------- | ----------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Vstupní balíček; prohlásí ostatní za vrstevníky |
+| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                       |
 
-`@huggingface/transformers` je připnutý na `^4.2.0` (sdílí se s cestou místních embeddingů a
-je také zahrnut do trasování pro samostatný balíček); `@atjsh/llmlingua-2@2.0.5` na něm závisí
-jako na peer závislosti s verzí `"^3.5.2 || ^4.0.0"`, takže jsou podporovány Transformers.js v3 i v4. Od verze 2.0.4
-již `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, čímž byl ze sady SLM odstraněn její
-největší jednotlivý přispěvatel (TensorFlow.js). Odstranitelné peer závislosti SLM tvoří pouze
-dva výše uvedené balíčky. Standardní `npm install` (vývojové prostředí) nainstaluje volitelnou sadu automaticky, pokud nejsou volitelné
-závislosti vynechány.
+`@huggingface/transformers` je připnuto na `^4.2.0` (sdíleno s místní cestou vložení a také trasováno do samostatného balíčku); `@atjsh/llmlingua-2@2.0.5` se na něm shoduje s `"^3.5.2 || ^4.0.0"`, takže jsou podporovány Transformers.js v3 i v4. Od verze 2.0.4 již `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, což odstranilo největšího jediného přispěvatele (TensorFlow.js) ze zásobníku SLM. Pouze dva výše uvedené balíčky jsou ořezatelné SLM peery. Standardní `npm install` (dev) nainstaluje volitelný zásobník automaticky, pokud nejsou vynechány volitelné závislosti.
 
-**Proč na vyžádání:** balíček publikovaný na npm, samostatný balíček a obraz Dockeru se
-dodávají **bez** těchto závislostí, aby zůstaly malé. Pokud chybějí, kontrola závislostí
-pracovního procesu (pokus o vyřešení `@atjsh/llmlingua-2` v `worker.ts`) selže a engine
-**tiše pokračuje bez komprese** — výběr LLMLingua neprovede žádnou operaci (text se vrátí beze změny a nezaznamená se
-žádná chyba). Chcete-li jej aktivovat v prostředí s odstraněnými závislostmi, nainstalujte volitelnou sadu:
+**Proč na vyžádání:** balíček publikovaný npm, samostatný balíček a obrazová loď Docker** bez** tyto deps zůstat štíhlý. Když nejsou přítomny, brána závislosti pracovníka (sonda rozlišení `@atjsh/llmlingua-2` v `worker.ts`) selže a motor** selhání-otevře se tiše** — výběrem LLMLingua se stane neoperace (text vrácen nezměněn, žádná chyba zaznamenána). Chcete-li jej aktivovat v ořezaném prostředí, nainstalujte volitelný zásobník:
 
 ```bash
-# připnutí k verzím deklarovaným v package.json v optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Odstranění `@tensorflow/tfjs` (2.0.4+) eliminuje dříve dominantního přispěvatele o velikosti ~800 MB
-— zbývající prostor zabírají běhová prostředí transformers.js + onnxruntime-node
-a model TinyBERT (~57 MB), který se stáhne při prvním použití (nikoli prostřednictvím npm).
+Odstranění `@tensorflow/tfjs` (2.0.4 +) eliminuje dříve dominantního přispěvatele ~ 800 MB — zbývající stopa je běhová prostředí transformers.js + onnxruntime-node plus model TinyBERT (~ 57 MB) stažený při prvním použití (ne prostřednictvím npm).
 
-Pro jednotlivá prostředí:
+Pro prostředí:
 
-- **Vývoj / `npm install`** — nainstaluje se automaticky, pokud jste nepoužili `--omit=optional`
-  (nebo `--no-optional`). Není třeba nic dělat.
-- **Globální npm (`npm i -g omniroute`) / samostatná instalace** — spusťte výše uvedený instalační příkaz
-  v adresáři nainstalovaného balíčku nebo proveďte přeinstalaci bez vynechání volitelných závislostí.
-- **Docker** — přidejte instalační příkaz do vrstvy odvozeného obrazu; publikovaný obraz
-  je záměrně minimalistický.
-- **VPS (PM2)** — nainstalujte balíček do `node_modules` aplikace a poté restartujte proces, aby
-  worker znovu zkontroloval bránu.
-- **Nezabalený samostatný Next (`npm run build` → `.build/next/standalone/server.js`)** — trasování
-  samostatného sestavení neobsahuje ANI worker, ANI volitelné závislosti, takže se engine při selhání
-  bez upozornění přepne do otevřeného režimu. `scripts/build/colocate-standalone.mjs` znovu přidá obojí (sestavení workeru pomocí esbuild +
-  uzávěr volitelných závislostí do stromu samostatného sestavení); po každém sestavení se spustí automaticky prostřednictvím
-  npm hooku `postbuild`. Je idempotentní a při chybějících závislostech ukončí běh bez fatální chyby.
+- **Dev / `npm install`** — se nainstaluje automaticky, pokud jste neprošli `--omit=optional` (nebo `--no-optional`). Není potřeba žádná akce.
+- **Globální npm (`npm i -g omniroute`) / samostatný** — spusťte výše uvedený příkaz install v adresáři nainstalovaného balíčku nebo přeinstalujte bez vynechání volitelných deps.
+- **Docker** — přidat příkaz install do odvozené vrstvy obrazu; publikovaný obrázek je navržen jako tenký.
+- **VPS (PM2)** — nainstalujte do `node_modules` aplikace a poté restartujte proces, aby pracovník znovu otestoval bránu.
+- **Next.js samostatné (`npm run build` → `.build/next/standalone/server.js`)** . Příkaz zkontroluje nativní závislosti, sestaví Next.js a po úspěšném sestavení spustí `scripts/build/colocate-standalone.mjs`. Kolokační skript spojí pracovníka s esbuild a zkopíruje jeho volitelné závislosti do samostatného stromu, protože je trasování Next.js vynechává. Kolokace je idempotentní a motor se neotevře, když chybí jeho závislosti.
 
-**Ověření aktivity:** při vybraném LLMLingua se skutečný souvislý text opravdu zkrátí (engine
-se přestane při selhání přepínat do otevřeného režimu) a první požadavek spustí stažení modelu do
-`${DATA_DIR}/models/llmlingua`. Brána záměrně kontroluje pouze `@atjsh/llmlingua-2` —
-ostatní peer závislosti podporují pouze ESM a `require.resolve` u nich vyvolá výjimku, i když jsou přítomné — takže
-se worker nadále při selhání přepne do otevřeného režimu, pokud při volání `import()` skutečně chybí některá peer závislost.
+**Ověřte, zda je aktivní:** s vybraným LLMLingua se skutečná próza ve skutečnosti zmenší (motor se zastaví při selhání otevírání) a první požadavek spustí stažení modelu do `${DATA_DIR}/models/llmlingua`. Brána záměrně sonduje pouze `@atjsh/llmlingua-2` — ostatní peery jsou pouze ESM a `require.resolve` na ně hází, i když jsou přítomny — takže pracovník stále selže a otevře se, pokud některý z peerů v době `import()` skutečně chybí.
 
 ## Zřetězené pipeline
 

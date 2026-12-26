@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` leidžia tikrajai Claude Code vykdymo aplinkai naudoti OmniRoute vietinį Anthropic
-Messages galinį tašką, o oficiali Devin CLI per ACP stdio pateikia modelio atsakymus. Jis
-nekeičia esamų Anthropic, Claude OAuth, Claude Web ar `devin-cli` teikėjų.
+`devin-cli-agentic` leidžia tikram Claude kodo vykdymo laikui naudoti OmniRoute vietinį Anthropic pranešimų galinį tašką, o oficialus Devin CLI pateikia modelio atsakymus per ACP stdio. Tai nekeičia esamų Anthropic, Claude OAuth, Claude Web ar `devin-cli` teikėjų.
 
-Kliento valdomus įrankių iškvietimus nukreipkite per `devin-cli-agentic` (alternatyvusis vardas `dva`) –
-Claude formato teikėją, palaikantį įrankius. Senasis `devin-cli` (`dv`) ACP vykdytojas
-palaiko tik tekstą: jis paleidžia Devin santraukų kūrimo priemonę be įrankių ir negali grąžinti įrankių iškvietimų. Jo modelio
-metaduomenys atitinkamai pažymėti, todėl derinių maršruto parinkimas, kuriam būtini įrankiai, jo vengs.
+Jei norite iškviesti klientui priklausančius įrankius, nukreipkite per `devin-cli-agentic` (alias `dva`), Claude formato įrankį palaikantį teikėją. Pasenęs `devin-cli` (`dv`) ACP vykdytojas yra tik tekstas: jis paleidžia Devin be įrankių suvestinę ir negali grąžinti įrankių iškvietimų. Jo modelio metaduomenys yra atitinkamai pažymėti, todėl naudojant įrankį reikalingas kombinuotas maršrutas to išvengs.
 
-> **Dabartinė būsena: fiksuota Claude Code versija `2.1.258`; paskutinis autonominis ir tiesioginis patvirtinimas
-> užregistruotas naudojant `2.1.220`.** Naudojant fiksuotą `2.1.220` versiją buvo įvykdyti trys izoliuoti scenarijai per Devin CLI
-> `3000.2.17` ir modelį `swe-1-7-lightning`; šis galutinis tiesioginis vykdymas patvirtino kliento valdomus `Read`,
-> `Edit` ir `Bash` veiksmus, sėkmingus `npm test` rezultatus, projekto komandų ir gebėjimų
-> aptikimą, maršruto parinkimą tik per Devin ir tai, kad nebuvo jokio išeinančio Claude srauto. Tada fiksuota versija buvo pakelta iki `2.1.258`
-> (CLI kartos, kuria apsimeta OmniRoute Claude tapatybė, ir pirmosios versijos, kurioje
-> Fable 5.1 lygis pateikiamas savaime). Naudojant naują fiksuotą versiją, fiksuotame baziniame atvaizde buvo
-> patikrintas diegimo sluoksnis ir `claude --version`, o tilto vienetinių testų rinkinys, `compose config` ir
-> statinis izoliacijos įrodymas yra sėkmingi, tačiau autonominis maketinis scenarijus ir tiesioginis trijų scenarijų
-> rinkinys dar nebuvo paleisti iš naujo. Prieš pasikliaudami tiltu su šia fiksuota versija, paleiskite juos iš naujo
-> (žr. „Fiksuotų įrankių naujinimas“).
+> **Dabartinė būsena: prisegtas Claude kodas `2.1.337` ir Devin CLI `3000.16.16`; Patvirtinimas neprisijungus ir tiesioginis patvirtinimas paskutinį kartą įrašytas `2.1.220`.** `2.1.220` kaištis užbaigė tris atskirus scenarijus per Devin CLI `3000.2.17` ir modelį `swe-1-7-lightning`; paskutinis tiesioginis paleidimas parodė klientui priklausančius `Read`, `Edit` ir `Bash` posūkius, sėkmingus `npm test` rezultatus, projekto komandų ir įgūdžių atradimą, tik Devino maršruto parinkimą ir nulinį Claude išėjimą. Tada kaiščiai buvo pakelti į `2.1.258`, o vėliau į `2.1.337` su Devin CLI `3000.16.16` ir mazgas `26.15.1`. Ankstesnis prisegto pagrindinio vaizdo (linux/arm64) vietinis patvirtinimas apėmė įrankių diegimo sluoksnius, Devin archyvo kontrolinę sumą, `claude --version` / `devin --version` ir `compose config`; `26.15.1` mazgo patvirtinimas vis dar laukiamas. Scenarijus neprisijungus ir tiesioginis trijų scenarijų rinkinys nebuvo pakartotinai paleisti nuo `2.1.220`. Paleiskite juos dar kartą (žr. „Prisegtų įrankių atnaujinimas“), prieš pasikliaudami tilteliu su šiais kaiščiais.
 
 ## Architektūra
 
 ```text
-Claude Code 2.1.258 (izoliuotas ne root Linux konteineris)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude formato teikėjas be autentifikavimo)
-  -> devin acp --agent-type summarizer (oficialus ACP stdio, be Devin įrankių)
-  -> Devin paskyra specialiai jai skirtame devin-auth tome
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Oficialios CLI numatytasis ACP agentas gali vykdyti savo įrankius, todėl šis tiltas jo
-nenaudoja. Jis paleidžia fiksuotą `summarizer` ACP agentą, kurio oficialus CLI režimas neturi įrankių, ir
-suformuoja serializuotą Anthropic užklausą kaip vykdymo trasą. Kai reikia atlikti kitą Claude valdomą
-veiksmą, atsakyme turi būti lygiai vienas kliento įrankio apvalkalas. Bet koks ACP
-`tool_call` ar `tool_call_update` atmetamas prieš pranešant, kad atsakymas
-sėkmingas.
+Oficialus CLI numatytasis ACP agentas gali vykdyti savo įrankius, todėl šis tiltas jo nenaudoja. Jis paleidžia fiksuotą `summarizer` ACP agentą, kurio oficialus CLI režimas neturi įrankių, ir įrėmina nuosekliąją Anthropic užklausą kaip vykdymo pėdsaką. Kai reikalingas kitas Claude'ui priklausantis veiksmas, atsakyme turi būti tiksliai vienas kliento įrankio vokas. Bet koks ACP `tool_call` arba `tool_call_update` atmetamas, kol atsakymas gali būti paskelbtas kaip sėkmingas.
 
-Serializatorius faile `open-sse/executors/devin-agentic/serializer.ts` išsaugo `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` ir
-Claude Code pateiktus įrankius. Vaizdai ir nežinomi blokai aiškiai atmetami. Dideliuose įrankių rezultatuose
-naudojamas matomas sutrumpinimo žymeklis.
+Serializatorius `open-sse/executors/devin-agentic/serializer.ts` išsaugo `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` ir įrankius, kuriuos tiekia Claude Code. Vaizdai ir nežinomi blokai aiškiai sugenda. Dideliuose įrankių rezultatuose naudojamas matomas sutrumpinimo žymeklis.
 
-Analizatorius priima vieną atskirą `<tool>{...}</tool>` apvalkalą per kiekvieną modelio atsakymą. Jis patikrina
-pavadinimą pagal užklausos įrankių sąrašą, patvirtina argumentus pagal to įrankio JSON
-Schema, atmeta pasakojimo ir veiksmų mišinį bei leidžia vieną ribotą taisymo bandymą. Tada Claude Code
-vietoje įvykdo gautą Anthropic `tool_use` ir per OmniRoute išsiunčia
-`tool_result`.
+Analizatorius priima vieną atskirą `<tool>{...}</tool>` voką vienam modelio apsisukimui. Jis patikrina pavadinimą pagal užklausos įrankių sąrašą, patvirtina argumentus prieš to įrankio JSON schemą, atmeta mišrų narrative/actions ir leidžia vieną ribotą taisymą. Tada Claude kodas vykdo gautą Anthropic `tool_use` vietoje ir siunčia `tool_result` atgal per OmniRoute.
 
 ## Automatinis maršruto parinkimas
 
@@ -187,16 +160,11 @@ Pašalinkite visą šiam sprendimui priklausančią tilto aplinką, įskaitant v
 ./scripts/devin-bridge/clean --all
 ```
 
-## Apribojimai
+## Ribos
 
-- Tiltas remiasi fiksuotu, įrankių neturinčiu `summarizer` vaidmeniu, nes Devin CLI `3000.2.17`
-  nepateikia neutralaus, įrankių neturinčio ACP agento. Adapteris kompensuoja į santrauką panašius
-  tarpinius atsakymus, tačiau vienas apribotas taisymo bandymas vis tiek gali aiškiai nepavykti.
-- Tiesioginiai ACP iškvietimai gali grąžinti laikinuosius `502`/`504` atsakymus. Testavimo sistema daro tarpus tarp scenarijų;
-  nuolatinio gedimo atveju prieiga lieka užblokuota ir niekada nepasirenkamas kitas teikėjas.
-- ACP kontekstas atkuriamas iš kiekvienos Anthropic užklausos; nėra susiejimo su procesu / seansu.
-- Vienam modelio atsakymui palaikomas vienas įrankio iškvietimas; lygiagretūs iškvietimai atmetami.
-- Vaizdai aiškiai nepalaikomi. Vaizdų atpažinimas, mąstymo išvestis, pastangų valdikliai ir 1M
-  konteksto langas nėra deklaruojami.
-- SSE naudoja galiojančius Anthropic gyvavimo ciklo įvykius, tačiau jie siunčiami surinkus apribotą ACP iteraciją;
-  ACP fragmentai nėra persiunčiami palaipsniui.
+- Tiltas priklauso nuo fiksuoto be įrankių `summarizer` vaidmens, nes Devin CLI (patikrinta `3000.2.17`) neatskleidžia neutralaus be įrankių ACP agento. Adapteris kompensuoja suvestinės formos tarpinius atsakymus, tačiau vienas ribotas taisymas vis tiek gali nepavykti.
+- Tiesioginiai ACP skambučiai gali grąžinti trumpalaikius `502`/`504` atsakymus. Scenarijus su diržais; nuolatinis gedimas lieka neuždarytas ir niekada nepasirenka kito teikėjo.
+- ACP kontekstas atkuriamas iš kiekvienos Anthropic užklausos; process/session giminingumo nėra.
+- Vienam modelio atsakui palaikomas vienas įrankio iškvietimas; lygiagretūs skambučiai atmetami.
+- Vaizdai aiškiai nepalaikomi. Vizija, mąstymo rezultatai, pastangų valdymas ir 1M konteksto langas nėra reklamuojami.
+- SSE naudoja galiojančius Anthropic gyvavimo ciklo įvykius, bet skleidžiamas po to, kai surenkamas ribotas ACP posūkis; ACP gabalai nepersiunčiami laipsniškai.

@@ -4,11 +4,9 @@
 
 ---
 
-> **信頼できる唯一の情報源:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **最終更新:** 2026-09-02 — v3.8.51
-> **対象読者:** プロバイダー固有のステルス統合を保守するエンジニア。
+> **真実の情報源:** `open-sse/utils/tlsClient.ts`、 `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`、 `open-sse/config/cliFingerprints.ts`、 `src/mitm/`**観客：**プロバイダー固有のステルス統合を維持するエンジニア。
 
-OmniRoute は、非公式クライアントを能動的にフィンガープリントするエッジ（TLS JA3/JA4、ヘッダー順序、JSON ボディ形状、整合性トークン）を持つプロバイダーと統合します。このページでは、OmniRoute が公開するステルス機能の対象領域と、それらの実装場所について説明します。
+OmniRoute 、エッジが非公式クライアント (TLS JA3/JA4、ヘッダー順序付け、 JSONボディ形状、整合性トークン) を積極的にフィンガープリントするプロバイダーと統合します。このページでは、 OmniRoute公開するステルス サーフェスと、それらが実装されている場所について説明します。
 
 ## 法的および倫理的な注意事項
 
@@ -76,65 +74,68 @@ Web Cookie トランスポートで共有されるアダプターです。各軽
 
 ---
 
-## Claude Code ステルスバンドル
+## Claudeコード ステルス バンドル
 
-`cliCompatMode` が有効な場合、OmniRoute は送信する Claude リクエストを変形し、`claude-cli` のトラフィックと見分けがつかないようにします。以下の 3 つのモジュールが連携します。
+`cliCompatMode`がオンの場合、 OmniRoute発信Claudeリクエストを再形成して、 `claude-cli`トラフィックと区別できなくなります。 3 つのモジュールが連携します。
 
 ### `claudeCodeFingerprint.ts`
 
-課金ヘッダーに埋め込まれる 3 文字の `cc_version` フィンガープリントを計算します。
+請求ヘッダーに埋め込まれた 3 文字の`cc_version`フィンガープリントを計算します。
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"`（ハードコード済み。公式クライアントと一致）
-- 入力: 最初のユーザーメッセージ本文のインデックス 4、7、20 にある文字 + バージョン文字列
-- 出力: 3 文字の 16 進数プレフィックス
+- `FINGERPRINT_SALT = "59cf53e54c78"` (ハードコード; 公式クライアントと一致)
+- 入力: 最初のユーザー メッセージ テキストのインデックス 4、7、20 の文字+バージョン文字列
+- 出力: 3 文字の 16 進接頭辞
 
-### `claudeCodeCCH.ts`（クライアントコンテンツハッシュ）
+### `claudeCodeCCH.ts` (クライアント コンテンツ ハッシュ)
 
-公式 Claude Code CLI が Bun/Zig を介して計算する、サーバー側の整合性チェックです。OmniRoute はこれを `xxhash-wasm` で再実装しています。
+公式Claudeコードのサーバー側整合性チェックCLI Bun/Zig.経由で計算しますOmniRouteは`xxhash-wasm`で再実装されます。
 
-1. `cch=00000;` プレースホルダーを使用して本文をシリアライズ
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 5 文字になるようゼロ埋めした小文字の 16 進数
-4. `cch=00000;` を計算済みトークンに置換
+1. `cch=00000;`プレースホルダーを使用して本文をシリアル化する
+2. 2 つのプレーンテキスト置換をこの順序で使用してハッシュ ビューを構築します (`hashView()`)。
+   - `/"model":"[^"]*"/g`のすべての一致は`"model":""` —になります。一致は最初の`"`で停止します。そのため、エスケープされた引用符 (`"model":"a\"b"`) を含む値は、クライアントと同様に、その引用符までのみ空になります。
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g`の一致はすべて削除されます。 —任意の深さの数値のみです。
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. ゼロ埋めされた 5 文字の小文字 16 進数
+5. `cch=00000;`計算されたトークンに置き換えます
 
 定数:
 
-- シード: `0x6e52736ac806831e`
+- シード: `0x4d659218e32a3268` ( Claudeコード 2.1.252 および 2.1.322 のループバック キャプチャと一致)
 - パターン: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-「機密性の高い」クライアント名の最初の文字の後に Unicode の**ゼロ幅接合子**（`U+200D`）を挿入し、上流のフィルターが grep できないようにします。デフォルトの単語リスト:
+Unicodeを挿入します**ゼロ幅ジョイナー**(`U+200D`) が「機密」クライアント名の最初の文字の後ろにあるため、上流のフィルターはそれらを grep できません。デフォルトの単語リスト:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-適用対象: `system` ブロック、すべての `messages[].content`、および `tools[].description` / `tools[].function.description`。オペレーターは `setSensitiveWords()` を使用して上書きできます。
+適用対象: `system`ブロック、すべての`messages[].content`、および`tools[].description` / `tools[].function.description`。 `setSensitiveWords()`を介して演算子でオーバーライド可能。
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` プロバイダー
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`プロバイダー
 
-「本物の Claude Code」トラフィックのみを受け入れるサードパーティー製 Anthropic リレー向け:
+「実際のClaudeコード」トラフィックのみを受け入れるサードパーティのAnthropicリレーの場合:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- デフォルトでは `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- 接続ごとの「Enable redact-thinking beta」トグルは、CC Compatible の上流が編集済み思考ストリームを明示的に必要とする場合に、`redact-thinking-2026-02-12` を追加します
-- 接続ごとの「Enable summarized thinking display」トグルは `providerSpecificData.requestDefaults.summarizeThinking` を保存し、表示モードがまだ設定されていない CC Compatible の思考リクエストに `display: "summarized"` を追加します
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"`（Opus/Sonnet 4.x ファミリー）
-- デフォルトパス: `/v1/messages?beta=true`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- デフォルトでは`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- CC互換のアップストリームが特に編集された思考ストリームを必要とする場合、接続ごとの「編集思考ベータを有効にする」トグルにより`redact-thinking-2026-02-12`が追加されます。
+- 接続ごとの「要約された思考表示を有効にする」トグルは、 `providerSpecificData.requestDefaults.summarizeThinking`を保存し、 `display: "summarized"` CCに追加します まだ表示モードが設定されていない互換性のある思考リクエスト
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x ファミリ)
+- デフォルトのパス: `/v1/messages?beta=true`
 
-同じバンドル内の関連モジュール:
+同じバンドル内の姉妹モジュール:
 
-- `claudeCodeConstraints.ts` — temperature + cache-control のルール
-- `claudeCodeToolRemapper.ts` — ツール名の再マッピング
-- `claudeCodeExtraRemap.ts` — 追加のペイロード正規化
+- `claudeCodeConstraints.ts` —温度+キャッシュ制御ルール
+- `claudeCodeToolRemapper.ts` —ツール名の再マッピング
+- `claudeCodeExtraRemap.ts` —追加ペイロードの正規化
 
 ---
 
@@ -194,7 +195,31 @@ Please submit an appeal to continue using this product.
 
 - `open-sse/executors/antigravity.ts` —は`process.env.ANTIGRAVITY_CREDITS`を読み取ります
 - `src/lib/oauth/providers/antigravity.ts` —資格情報の配管
-- 元のインシデント レポート: ディスカッション[#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- 元のインシデント レポート: ディスカッション[#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli`プロファイル用のオプションの Go TLSサイドカー
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED`機能フラグ (デフォルトは`false`) は、小さな Go ヘルパーを通じて`antigravity`および`agy`プロバイダーの`cli`クライアント プロファイルのアウトバウンドHTTPリクエストを送信します。そのため、 TLSハンドシェイクとHTTP/1.1フレーミングは、 Antigravity CLI自体の場合と同様に、Go の標準ライブラリから取得されます。他のクライアント プロファイルやプロバイダーはこれを使用しません。これはオプトイントランスポートとして#21477で出荷され (サポートレビュー: #22565)、上記のアカウントリスクに関する注意事項は変更されません。
+
+**サポートされている環境**
+
+- ヘルパーは、ビルド ホストのプラットフォームが x64 または arm64 上のLinux、 macOS 、またはWindowsである場合、Go 1.22 以降で`open-sse/native/antigravity-go-tls/`からビルドされた別個のバイナリです。 `npm run build` 、 `go` PATH上にあるときにそれをビルドし、スタンドアロン バンドルにコピーします。 Go を使用しない場合、ビルドは`Antigravity Go TLS sidecar skipped`記録して続行されます。ソース チェックアウトでは、 `npm run build:native:antigravity-go-tls`それを適切な場所に構築します。
+- 起動時に、 OmniRouteアプリ ルート`next.config.mjs`に設定されたプロジェクト ルート、またはスタンドアロン ビルドの`server.js`のディレクトリ) で`open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows上の`antigravity-go-tls.exe` ) を検索します。
+- ビルドステージには Go ツールチェーンがないため、リポジトリ`Dockerfile`からビルドされたイメージにはヘルパーが含まれません。そこではフラグは何の効果もありません。
+
+**既知の制限事項**
+
+- ヘルパーはサーバーの起動時にのみ開始されるため、フラグをオンにするには再起動が必要です。
+- バイナリが見つからない場合、5 秒以内に準備完了と報告されない場合、または後で終了する場合、リクエストは標準の`fetch`パスを使用します。 OmniRoute 、サーバーが再起動するまでヘルパーを再起動しません。
+- A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or `FormData`, or when it needs a custom dispatcher or DNS pinning.
+- リクエストがヘルパーに到達しなかった場合、またはアップストリームに何も送信されなかったことを示すエラーがヘルパーから報告された場合、リクエストは標準の`fetch`パスにフォールバックします。つまり、接続が拒否された、ホストが見つからない、拒否されたTLS証明書、使用できないプロキシ設定、または読み取れないリクエストのメタデータです。呼び出し元がキャンセルしたリクエスト、アウトバウンド ガードによって宛先がブロックされた場合、およびリクエストで許可されていないリダイレクトは代わりに失敗します。タイムアウトを含むその他のエラーの後は、 `GET`、 `HEAD` 、および`OPTIONS`リクエストのみが再試行されます。チャット`POST`などの他のリクエストは 2 回送信されずに失敗します。
+- ヘルパーは、 OSが割り当てたポートで`127.0.0.1`のみをリッスンし、起動時にOmniRoute渡すトークンを運ぶリクエストのみを受け入れます。
+
+タッチポイント:
+
+- `open-sse/utils/antigravityGoFetch.ts` —どのリクエストがヘルパーを使用するか、およびフォールバック ルール
+- `open-sse/utils/antigravityGoTlsStartup.ts` —バイナリ ルックアップと起動
+- `scripts/build/build-antigravity-go-tls.mjs` —オプションのビルド
 
 ---
 
@@ -267,14 +292,16 @@ interface CliFingerprint {
 
 | 変数                | デフォルト                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(未設定; 以下の注を参照)_                    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 動的検索を介して`open-sse/executors/base.ts::buildHeaders()`によって消費されます。**プロバイダーが新しいCLIバージョンをリリースするときにこれらをバンプします**—古いUA文字列は、古いクライアントとして拒否され始めます。
+
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`、 machineIdアカウント識別子のハッシュ) で ID を構築し、ピンよりも新しいKiro IDEバージョンに名前を付ける場合にのみ、 `open-sse/executors/kiro.ts`で`KIRO_USER_AGENT`を適用します。 Kiroバージョンフロアのバンプに従うには、代わりに`KIRO_IDE_VERSION`を設定します。
 
 ## CLI 互換モードの切り替え（`.env.example` セクション 13）
 

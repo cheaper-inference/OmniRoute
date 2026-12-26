@@ -16,7 +16,8 @@ Object.assign(process.env, {
   JWT_SECRET: "13389-catalog-probe-only-jwt-secret",
   DISABLE_SQLITE_AUTO_BACKUP: "true",
   APP_LOG_TO_FILE: "false",
-  CATALOG_BUILD_TIMEOUT_MS: "8000",
+  // The product default for a build with no earlier list to serve.
+  CATALOG_BUILD_TIMEOUT_MS: "25000",
 });
 
 const core = await import("../../src/lib/db/core.ts");

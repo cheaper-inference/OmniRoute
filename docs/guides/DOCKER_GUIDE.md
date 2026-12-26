@@ -14,8 +14,10 @@ lastUpdated: 2026-10-16
 - [With Environment File](#with-environment-file)
 - [Docker Compose](#docker-compose)
 - [Available Profiles](#available-profiles)
+- [Container hardening](#container-hardening)
 - [Configuring host CLI tools when OmniRoute runs in Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Production Compose](#production-compose)
 - [Dockerfile Stages](#dockerfile-stages)
 - [Critical Environment Variables](#critical-environment-variables)
@@ -95,6 +97,42 @@ OmniRoute ships Compose profiles for the main deployment shapes. Pick the one th
 | `web`            | `omniroute-web`  | Web-session providers that need a browser: `gemini-web`, `claude-web`, `claude-turnstile` (builds `runner-web`, Chromium included) | `docker compose --profile web up -d`         |
 
 > Multiple profiles can be combined: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Container hardening
+
+The `base`, `web`, `cli`, and `host` app services in `docker-compose.yml` use
+`cap_drop: [ALL]` and the `no-new-privileges:true` security option. The image runs
+as the non-root user `node` and listens on high ports, so it needs no Linux
+capabilities. The security option prevents processes from gaining privileges
+through setuid binaries.
+
+Only the `cli` profile mounts the Docker socket for the auto-updater. See
+[Escape hatch: configure the container's own CLIs](#escape-hatch-configure-the-containers-own-clis-use-sparingly)
+for the security implications.
+
+The root filesystem stays writable by default. The `cli` profile writes CLI
+configuration and caches in the container's home directory, the `web` profile
+stores Chromium session state, and the Next.js runtime can write caches outside
+`/app/data`.
+
+To try a read-only root filesystem with the `base` profile, save this as
+`docker-compose.override.yml` next to `docker-compose.yml`. Compose reads the
+override automatically.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+The existing `/app/data` mount stays writable. Test your workload before using
+this override in production, since it may need to write to other paths.
 
 ## Configuring host CLI tools when OmniRoute runs in Docker
 
@@ -210,6 +248,49 @@ Related environment variables:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+The `memory` profile runs Qdrant as an optional vector store. See [Memory system](../frameworks/MEMORY.md) for when to use it.
+
+A new installation needs no extra step: `docker compose --profile memory up -d` creates an empty volume.
+
+### Upgrading an existing Qdrant volume
+
+Qdrant does not support skipping minor versions on a single node: each start migrates the storage from the previous minor. Starting the current image on an older volume can stop at startup with `Failed to read segment state`. Step the `omniroute-qdrant-data` volume through the latest patch of each minor before you start the new compose file.
+
+1. Stop the sidecar and save a copy of the volume in the current directory:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Start each version once, in order. The loop stops at the first version that does not start or does not become ready:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Start the sidecar again: `docker compose --profile memory up -d`.
+
+Skip the versions your volume has already run on. OmniRoute v3.8.55 and earlier shipped Qdrant v1.12.4, and v3.8.56 shipped v1.17.1; the loop starts at v1.17.1 because it opens storage written by v1.12.4.
+
+If a step fails, remove the `qdrant-upgrade` container and restore `qdrant-storage.tgz` into the volume before you try again. OmniRoute keeps working meanwhile: retrieval falls back to the local store when Qdrant is unreachable.
+
 ## Production Compose
 
 For an isolated production snapshot running alongside dev, use `docker-compose.prod.yml`.
@@ -220,7 +301,7 @@ For an isolated production snapshot running alongside dev, use `docker-compose.p
 | Default dashboard port | `PROD_DASHBOARD_PORT=20130` (mapped to internal `${DASHBOARD_PORT:-20128}`)        |
 | Default API port       | `PROD_API_PORT=20131`                                                              |
 | Image                  | `omniroute:prod` (built from `runner-cli` target)                                  |
-| Redis container        | `omniroute-redis-prod` (`redis:8.6.2`, dedicated `redis-prod-data` volume)         |
+| Redis container        | `omniroute-redis-prod` (`redis:8.8.6`, dedicated `redis-prod-data` volume)         |
 | Data volume            | `omniroute-prod-data` (named, persisted across rebuilds)                           |
 | Healthchecks           | `node healthcheck.mjs` + `redis-cli ping`, with `depends_on` gated on Redis health |
 
@@ -326,7 +407,7 @@ Memory behavior in Docker:
 
 ### Runtime RAM for coding agents
 
-The 1 GiB Docker default is a dashboard/light-chat floor, not a production size. Long `POST /v1/responses` bodies (hundreds of messages, tens of tools) retain multiple in-memory graphs during compression. Two overlapping ~3 MiB / ~750k-token requests have aborted V8 at a **12 GiB** old-space (`FATAL ERROR: Reached heap limit`) and also hit a 16 GiB cgroup OOM. See [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+The 1 GiB Docker default is a dashboard/light-chat floor, not a production size. Long `POST /v1/responses` bodies (hundreds of messages, tens of tools) retain multiple in-memory graphs during compression. Two overlapping ~3 MiB / ~750k-token requests have aborted V8 at a **12 GiB** old-space (`FATAL ERROR: Reached heap limit`) and also hit a 16 GiB cgroup OOM. See [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
 Size **cgroup `--memory` above the heap** — native buffers, SQLite, and compression intermediates sit outside V8.
 
@@ -496,10 +577,10 @@ Endpoint tunnel panels (Cloudflare, Tailscale, ngrok) can be shown or hidden fro
 
 ## Image Tags
 
-| Image                        | Tag      | Size   | Description                                          |
-| ---------------------------- | -------- | ------ | ---------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~250MB | Highest **published** stable SemVer (not git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~250MB | Pin this class of tag for GitOps                     |
+| Image                        | Tag      | Size               | Description                                          |
+| ---------------------------- | -------- | ------------------ | ---------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~530 MB compressed | Highest **published** stable SemVer (not git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~530 MB compressed | Pin this class of tag for GitOps                     |
 
 The same images are published to three repositories, with the same per-architecture digests:
 `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organization, from 3.8.53 on),
@@ -707,7 +788,7 @@ spec:
 
 `preStop` sleep lets kube drop Service endpoints before SIGTERM so **new** traffic stops hitting the dying process. In-flight `/v1/responses` SSE is drained up to `SHUTDOWN_TIMEOUT_MS` (default 30s) via heavyweight admission leases (#11015). New requests that still reach the process get `503` + `Retry-After: 5`. The Recreate empty-endpoint gap until the replacement is Ready remains a hard outage — that is the SQLite topology, not a probe misconfig.
 
-External Postgres / multi-writer HA is **not** a documented stock path. If you need HA, keep a single replica or run a topology the project has tested and documented separately. The Postgres/MySQL work lives in [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Until that ships, the only supported way to multiply **large** `/v1/responses` capacity is N independent processes (next section), not `replicas > 1` on one volume.
+External Postgres / multi-writer HA is **not** a documented stock path. If you need HA, keep a single replica or run a topology the project has tested and documented separately. The Postgres/MySQL work lives in [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Until that ships, the only supported way to multiply **large** `/v1/responses` capacity is N independent processes (next section), not `replicas > 1` on one volume.
 
 ## Scale-out: N independent processes
 
@@ -730,11 +811,11 @@ file. Passive imports store the supplied tokens without validating them at the
 token endpoint. Manual dashboard/API refresh returns `409 refresh_disabled`;
 new OAuth logins are unchanged. See [environment reference](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-One Node process is **one V8 heap**. Two overlapping ~3 MiB / ~750k-token coding-agent `POST /v1/responses` (RTK + Caveman) abort that heap at ~12 Gi (`FATAL ERROR: Reached heap limit`) and can OOM a 16 Gi cgroup. See [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). That measurement is a **memory-budget** warning, not a product hard-max of two concurrent long `/v1/responses`. Heavyweight chat admission is gated by an auto-derived ingest byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) sized from that same V8/cgroup ceiling — overriding it upward (or setting the legacy `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` request-count cap) on an already-sized process reintroduces the abort. Small chats, `/healthz`, `/v1/models`, and MCP are **not** in that cap.
+One Node process is **one V8 heap**. Two overlapping ~3 MiB / ~750k-token coding-agent `POST /v1/responses` (RTK + Caveman) abort that heap at ~12 Gi (`FATAL ERROR: Reached heap limit`) and can OOM a 16 Gi cgroup. See [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). That measurement is a **memory-budget** warning, not a product hard-max of two concurrent long `/v1/responses`. Heavyweight chat admission is gated by an auto-derived ingest byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) sized from that same V8/cgroup ceiling — overriding it upward (or setting the legacy `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` request-count cap) on an already-sized process reintroduces the abort. Small chats, `/healthz`, `/v1/models`, and MCP are **not** in that cap.
 
 ### One-process: more than two long `/v1/responses`
 
-A **healthy** process (heap below `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, default `0.75`) **may** run more than two concurrent long `POST /v1/responses` when the process-wide inflight-byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) still has room. Bodies at or above `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (default 256 KiB) take the same heavyweight lease as structure-heavy requests and use the same [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Tens of concurrent long SSE clients (operators often need 40–50) is a **memory-budget** question — size heap + primary/headroom slots + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — not a hard “max 2” product limit. A pressured heap still sheds with retryable `503` so #7849 does not return.
+A **healthy** process (heap below `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, default `0.75`) **may** run more than two concurrent long `POST /v1/responses` when the process-wide inflight-byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) still has room. Bodies at or above `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (default 256 KiB) take the same heavyweight lease as structure-heavy requests and use the same [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Tens of concurrent long SSE clients (operators often need 40–50) is a **memory-budget** question — size heap + primary/headroom slots + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — not a hard “max 2” product limit. A pressured heap still sheds with retryable `503` so #7849 does not return.
 
 To **multiply heaps** (independent V8 old-spaces) **today**:
 
@@ -833,7 +914,7 @@ volumes:
   omniroute-b-data:
 ```
 
-In-process density (compression off the HTTP isolate) is [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). One logical cluster on shared durable state is [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+In-process density (compression off the HTTP isolate) is [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). One logical cluster on shared durable state is [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
 ## Gemini regional errors inside Docker
 
@@ -874,7 +955,7 @@ error; only the authenticated model request tests Gemini eligibility.
 
 ### Host-level alternative: working IPv6 and resolver policy
 
-The reporter of [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) restored
+The reporter of [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) restored
 access in their environment by enabling container IPv6 and changing glibc address
 selection. Treat this as an environment-specific alternative. Confirm working host
 IPv6, container egress/routing and firewall rules before adjusting resolver preferences.

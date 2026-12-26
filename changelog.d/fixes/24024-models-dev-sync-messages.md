@@ -1,0 +1,1 @@
+- **fix(settings):** the messages of the Model Database card (sync result, saved, errors and "5m ago") follow the language of the dashboard. They stayed in English in every language. ([#24024](https://github.com/cheaper-inference/OmniRoute/pull/24024))

@@ -7,7 +7,6 @@ lastUpdated: 2026-09-22
 # Authorization Guide
 
 > **Source of truth:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Last updated:** 2026-09-22 — scope namespaces point at MCP-SERVER.md
 
 OmniRoute has a route-aware authorization pipeline that gates every API request. Classification is **deterministic** and **fail-closed** — anything that cannot be classified ends up as `MANAGEMENT` and demands a session or management-grade token. This page explains the model for engineers maintaining routes or designing new endpoints.
 
@@ -82,15 +81,18 @@ supplemented:
   Check the actual ID-token claim for this client before enabling role-only
   admission; the application does not read access-token roles. IdP-side token
   refusal can supplement but does not replace this application-side check.
-- On success it mints the **exact same** 30-day `auth_token` JWT the password
-  login issues (`src/app/api/auth/login/route.ts`), so the rest of the
-  dashboard session pipeline (auto-refresh, cookie flags) is unchanged —
-  OIDC only replaces how the cookie gets minted, not what it grants. Changes
-  to IdP roles/groups do not invalidate existing OmniRoute sessions; logout,
-  password rotation, or session expiry still govern their lifetime.
+- On success it mints the same 30-day `auth_token` JWT the password login
+  issues (`src/app/api/auth/login/route.ts`), plus an `oidc: true` claim that
+  marks how the session was opened. The rest of the dashboard session pipeline
+  (auto-refresh, cookie flags) is unchanged — OIDC only replaces how the cookie
+  gets minted, not what it grants. By default, changes to IdP roles/groups do
+  not invalidate existing OmniRoute sessions; logout, password rotation, or
+  session expiry still govern their lifetime. See
+  [OIDC session revalidation](#oidc-session-revalidation) to change that.
 - Every `oidc*` setting (`oidcEnabled`, `oidcDisablePasswordLogin`,
   `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) is in `SECURITY_IMPACTING_SETTINGS_KEYS`
+  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`,
+  `oidcSessionRevalidationMinutes`) is in `SECURITY_IMPACTING_SETTINGS_KEYS`
   (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
   answers `400 PASSWORD_REQUIRED` unless the body carries the management
   password as `currentPassword` (`401 PASSWORD_MISMATCH` when it is wrong).
@@ -117,9 +119,77 @@ supplemented:
 - `POST /api/settings/import-json` skips that re-auth, so it drops every key in
   `IMPORT_STRIPPED_SETTINGS_KEYS` (same file) before writing: the password and
   `currentPassword`, every `SECURITY_IMPACTING_SETTINGS_KEYS` entry, and the
-  dashboard session state (`sessionsValidAfter`, `revokedDashboardSessions`).
+  dashboard session state (`sessionsValidAfter`, `oidcSessionsValidAfter`,
+  `revokedDashboardSessions`).
   Importing an older backup therefore cannot revive a session that a password
   change or a sign-out already ended.
+
+#### OIDC session revalidation
+
+`oidcSessionRevalidationMinutes` (default `0` = off, at most `1440`) makes OmniRoute ask the
+identity provider again whether an OIDC dashboard session may continue. `15` is a reasonable
+start. Set it with `PATCH /api/settings`. It needs `STORAGE_ENCRYPTION_KEY`; without one the
+request fails with `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Password and passkey sessions and
+OIDC tokens on `/v1/*` are not affected.
+
+**How it works.** At sign-in the refresh token is stored on the server, encrypted, in the record
+of that session. It is never put in a cookie, a log or an API response. Once the interval has
+passed, the next request from a person using the dashboard triggers a standard
+`grant_type=refresh_token` call (`src/lib/auth/oidcSessionRevalidation.ts`). Parallel requests
+share one call, and a rotated refresh token is saved before the session continues.
+
+| Provider answer                                                                                | Result                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Success, with an ID token for the same `iss` and `sub` that passes the admission rules         | The session continues                                                                                                                        |
+| Success without an ID token                                                                    | The session continues if the current allowlist still matches the subject or verified email saved at sign-in; **roles are not checked again** |
+| An invalid ID token, another user, or a user who no longer passes admission                    | The session ends                                                                                                                             |
+| `invalid_grant`                                                                                | The session ends                                                                                                                             |
+| Timeout, network error, 5xx, or another error such as `invalid_client` (a wrong client secret) | Retried each minute; the session ends after 10 more minutes                                                                                  |
+
+An ended session is refused everywhere the cookie is accepted, and is audited as
+`auth.oidc.session_ended` with a `reason` and `sessionFingerprint`.
+
+**Revocation delay.** A user removed at the provider can keep using the dashboard until the next
+check, so for up to the interval. If the provider cannot be reached, or the tab is only polling,
+the limit is the interval plus 10 minutes. The normal session lifetime still applies: this mode
+can only end a session earlier.
+
+**Limits and side effects:**
+
+- **Refresh token required.** If the provider returns none, the sign-in fails with
+  `oidc_error=no_refresh_token` instead of opening a session that cannot be checked. Some
+  providers need `offline_access` in `oidcScopes`. Such a token may outlive the provider's own
+  SSO session, so signing out there may not end the OmniRoute session. Set
+  `oidcSessionRevalidationMinutes` shorter than the lifetime of the provider's refresh token;
+  otherwise each check meets an expired token and ends the session.
+- **Roles need a refreshed ID token.** OpenID Connect lets a provider omit it. Then the end of
+  the grant is still checked and the current subject/verified-email allowlist is applied to the
+  subject and verified email saved at sign-in, but a removed role is not noticed. A refreshed ID
+  token that lacks the claim or verified email your admission rule reads does not pass it, and
+  the session ends.
+- **Idle tabs.** A refresh can count as activity at the provider. Only opening a page, or a request
+  within a minute of pointer or keyboard input, triggers one. The dashboard signals input with the
+  short-lived `omniroute_active` cookie, which grants nothing. A tab left open keeps polling, but
+  is refused after the interval plus 10 minutes. When the person returns, the check is made then and
+  the session continues if it passes. After a failed check that deadline is final.
+- **Switching the mode on** ends existing OIDC sessions, because they have no stored refresh token.
+  Sessions opened by a release without this feature have no `oidc` mark and cannot be told apart
+  from password sessions: they last until sign-out, a password change or expiry. While one is kept
+  in use, the sliding session renewal moves its expiry forward, unless
+  `DASHBOARD_SESSION_MAX_AGE_HOURS` sets a shorter absolute limit. Change the management password
+  to end them at once. Turning the mode on is refused while password sign-in is disabled, because
+  the existing OIDC sessions end and the next sign-in would depend on the provider returning a
+  refresh token.
+- **Switching the mode off** deletes all stored refresh tokens. Sign-out, a password change and
+  the end of a session delete them too. An expired record is removed at the next session write or
+  scheduled cleanup (every 6 hours), whichever comes first.
+- **Changing `oidcIssuer` or `oidcClientId`** ends the affected sessions at their next check. The
+  token is never sent to the new provider.
+- **Changing the management password** from an OIDC session signs that browser out as well. It has
+  to sign in through the provider again.
+- **Sign-out is local.** It deletes the stored token but does not revoke it at the provider.
+- **Backups.** A full database backup contains the encrypted tokens, like other stored
+  credentials. The JSON part of an export does not.
 
 #### Optional TOTP two-factor login (#16619)
 
@@ -201,7 +271,7 @@ Each route class has a policy in `src/server/authz/policies/`:
 - **`publicPolicy`** (`policies/public.ts`) — always returns `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — extracts Bearer, validates via `validateApiKey()`. Falls through to anonymous only when the effective `REQUIRE_API_KEY` feature flag is disabled. The effective flag is resolved through `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) so Dashboard Feature Flags and environment variables govern `/api/v1/*`, `/api/v1beta/*`, and aliases consistently; resolver failures fail closed. Allows dashboard-session requests on client API routes (including `/api/v1/models`, used by the dashboard model catalog).
   When Entra ID SSO is enabled, a Bearer that is structurally an Entra token (three base64url segments, `RS*` alg, `kid`) is handled by the SSO branch **before** `validateApiKey()` and its verdict is final — it never falls through to the API-key path or the degrade-to-anonymous branch, so an identity-provider outage cannot become open access. Static API keys are unaffected. See [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — accepts dashboard session, internal model-sync requests (matched against `/api/providers/[name]/(sync-models|models)`), or skips entirely if `isAuthRequired()` returns false. Returns 403 (`AUTH_001`) when a Bearer token is present but invalid, 401 otherwise. Also enforces the route-guard tiers (LOCAL_ONLY / ALWAYS_PROTECTED) before any auth branch — see [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). LOCAL_ONLY paths in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (today: `/api/mcp/`) may be accessed from non-loopback when the Bearer key carries the `manage` scope; all other LOCAL_ONLY paths remain strict-loopback regardless of scope.
+- **`managementPolicy`** (`policies/management.ts`) — accepts dashboard session, internal model-sync requests (matched against `/api/providers/[name]/(sync-models|models)`), or skips entirely if `isAuthRequired()` returns false. Returns 403 (`AUTH_001`) when a Bearer token is present but invalid, 401 otherwise. Also enforces the route-guard tiers (LOCAL_ONLY / ALWAYS_PROTECTED) before any auth branch — see [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). LOCAL_ONLY paths in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (today: `/api/mcp/`) may be accessed from non-loopback when the Bearer key carries the `manage`/`admin` scope or the narrow `mcp:connect` scope (`hasMcpConnectOrManageScope`), or with an authenticated dashboard session; all other LOCAL_ONLY paths remain strict-loopback regardless of scope.
 
 A successful policy returns `AuthSubject` with `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Downstream handlers can read it via `assertAuth(request, "CLIENT_API")` in `src/server/authz/assertAuth.ts` instead of re-running auth logic.
 
@@ -320,7 +390,9 @@ Catalog and matching rules (identical string, or a granted scope ending in `*`):
 subset, not that full catalog. Enforcement runs in
 `open-sse/mcp-server/scopeEnforcement.ts` after `resolveCallerScopeContext()`
 resolves scopes from MCP auth info, request metadata, or `OMNIROUTE_MCP_SCOPES`.
-It stays off unless `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` turns it on globally (default `false`), but it is
+always enforced for an HTTP/SSE caller whose API key lacks `manage`/`admin` (see `shouldForceScopeEnforcement()` in `open-sse/mcp-server/scopeEnforcement.ts`),
+regardless of the flag.
 
 ### Access-token scopes
 

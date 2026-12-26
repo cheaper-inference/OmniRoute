@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute pakub OpenAI Codexi kasutamiseks **kahte** võimalust:
+OmniRoute paljastab** kaks** OpenAI Codex kasutamise viisid:
 
-| Pakkuja                | Kuidas see OpenAI-ga suhtleb                                                                                                                                                                | Kasutuspiirang                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **`codex`**            | Edastab teie ChatGPT/OpenAI OAuthi loa otse Responses API-le                                                                                                                                | **Jah** — ametlik seanss ei ole puhverserveri/ruuteri kaudu kasutamiseks volitatud |
-| **`codex-app-server`** | Juhib **Codex CLI enda `codex app-server`-it** JSON-RPC/WebSocketi kaudu; CLI haldab ja värskendab oma OAuthi (`~/.codex/auth.json`) automaatselt täpselt nagu interaktiivne `codex`-seanss | **Ei** — OmniRoute ei edasta kunagi luba API-le                                    |
+| Pakkuja                | Kuidas see OpenAI räägib                                                                                                                                                   | Kasutamise hoiatus                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`codex`**            | Taasesitab teie ChatGPT/OpenAI OAuth märgi otse kausta Responses API                                                                                                       | **Jah** — ametlik seanss ei ole proxy/router kasutamiseks lubatud |
+| **`codex-app-server`** | Ajendab**Codex CLI enda `codex app-server`** üle JSON-RPC/WebSocket; CLI omab ja värskendab ise oma OAuth (`~/.codex/auth.json`) täpselt nagu interaktiivne `codex` seanss | **Ei** — OmniRoute ei esita kunagi žetoone API                    |
 
-Kuna `codex-app-server` ei edasta kunagi luba, ei kaasne sellega
-seansi taasesitamise kasutuspiirangut. See nõuab siiski, et **Codex CLI oleks
-seadistatud app-serveri URL-il kättesaadav**, ning CLI peab olema **sisse logitud**.
+Kuna `codex-app-server` ei esita kunagi luba, ei sisalda see seansi taasesituse kasutamise hoiatust. See nõuab a**Codex CLI on saadaval konfigureeritud rakendusserveris URL** , ja see CLI peab olema** sisse logitud** .
 
 ---
 
 ## 1. Arhitektuur
 
 ```
-┌─ OmniRoute'i rakendus ───────────┐        ┌─ codex-app-server'i kõrvalkonteiner ─┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                    │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456          │
-│  (+ võimekusluba)                │  JSON  │  --ws-auth capability-token          │
-│                                  │  RPC   │  haldab ise OpenAI OAuthi            │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, automaatvärskendus) │
-        │ jagab (compose'i andmeköited)      └───────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS-i võimekusluba (mõlemad haagivad selle)
-  codex-appserver-home    → ~/.codex (auth.json-i kirjutab juhtpaneel,
-                             seda loeb kõrvalkonteineri codex app-server)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Kõrvalkonteiner kuulab **ainult** sisemises compose'i võrgus
-  (`ws://codex-app-server:1456`) võimekusloa taga. Seda **ei avaldata kunagi**
-  hostile ega internetti.
-- Codex CLI on `omniroute:base` tõmmisesse sisse ehitatud, mistõttu pole
-  kõrvalkonteineri käitamisel vaja codex'it hostile ega kasutaja arvutisse
-  installida.
+- Külgkorv kuulab** ainult** sisemises koostamisvõrgus (`ws://codex-app-server:1456`) võimete märgi taga. On küll** mitte kunagi** avaldatakse hostile või Internetile.
+- Külgkorv kasutab `omniroute:cli-no-docker`, mis on ehitatud `runner-cli-no-docker` sihtmärgist, mis hõlmab ka Codex CLI.
 
 ## 2. Käivitamine
 
@@ -53,38 +47,47 @@ Kõrvalkonteiner loob esmakordsel käivitamisel oma WS-i võimekusloa (jagatud
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE` kaudu. Luba pole vaja käsitsi
 ühendada ega seadistada.
 
-## 3. Ühendamine ja sisselogimine
+## 3. Ühendage + sisselogimine
 
-1. Lisage juhtpaneelil ühendus teenuse **OpenAI Codex (App-Server)** jaoks. API
-   võtit ega luba pole vaja (see on autentimiseta pakkuja — autentimist haldab
-   kõrvalkonteiner).
-2. Kui kõrvalkonteineri Codex CLI **pole veel sisse logitud**, kuvab ühenduse
-   seisundikontroll teate _„töötab, kuid pole sisse logitud“_ (mitte punast
-   autentimisviga). Kasutage valikut **Logi sisse ChatGPT-ga**: see käivitab
-   brauseris tavapärase Codexi seadme-OAuthi ja kirjutab seejärel
-   **Rakenda autentimine** kaudu faili `~/.codex/auth.json` jagatud andmeköitesse
-   (sama sisselogimine teenindab nii `codex`-i kui ka `codex-app-server`-i
-   pakkujat).
-3. Pärast sisselogimist muutub seisundikontroll roheliseks (see kontrollib nii
-   `/readyz` **kui ka** `account/read`-i — st teenus töötab _ja_ on autenditud)
-   ning ühendus hakkab tööle.
+1. Lisage armatuurlaual ühendus**OpenAI Codex (rakenduse server)** . API võtit ega luba pole vaja (see on autentimiseta pakkuja — autentimine kuulub külgkorvile).
+2. Kui külgkorvi Codex CLI on** pole veel sisse logitud** , teatab ühenduse tervisekontroll _"töötab, kuid pole sisse logitud"_ (pole punane autentimisviga). Kasuta** Logige sisse ChatGPT** : see käivitab teie brauseris standardse Codex seade-OAuthi ja kirjutab seejärel `~/.codex/auth.json` jagatud köitesse** Rakenda autentimine** (sama sisselogimisnimi teenindab nii `codex` kui ka `codex-app-server` pakkujaid).
+3. Käivitage pärast sisselogimist ühenduse test. Selleks, et `/readyz` tagastaks HTTP 200 ja OmniRouteWebSocket transport oleks saadaval, on vaja. See uurib `account/read` ja teatab sisselogimisnõudest, kui CLI on teadaolevalt välja logitud. Ebaselge kontoproov võib testi siiski roheliseks jätta.
 
-Juhtpaneel ei kirjuta kunagi üle toimivat olemasolevat faili
-`~/.codex/auth.json` — see kirjutab ainult siis, kui fail puudub või selle luba
-on aegunud (alati luuakse varukoopia).
+Armatuurlaud ei blokeeri kunagi tervet olemasolevat `~/.codex/auth.json` — see kirjutab ainult siis, kui fail puudub või selle tunnus on aegunud (alati tehakse varukoopia).
 
-## 4. Juurutusstsenaariumid
+### Konto kasutamine ja krediidid
 
-- **Operaator, kelle Codex CLI on juba autenditud** — haakige hosti
-  `~/.codex` kõrvalkonteinerisse (`codex-appserver-home`) ja jätke
-  sisselogimisetapp vahele.
-- **Avalik kasutaja, kellel pole codex'it kohalikult installitud** — see pole
-  oluline: CLI asub kõrvalkonteineris. Kasutaja autendib end ainult juhtpaneeli
-  kaudu.
-- **OmniRoute otse serveris (ilma kõrvalkonteinerita, codex hostis)** — suunake
-  `OMNIROUTE_CODEX_APPSERVER_WS` enda `codex app-server`-ile ja veenduge, et
-  hosti codex oleks sisse logitud; kui binaarfail puudub, kuvatakse vihje
-  „codex pole installitud“.
+Avatud** Kasutamise → pakkuja piirangud** et näha sisselogitud Codex App Serveri konto kasutusaknaid, makstud krediidijääki ja pangakonto lähtestamise krediite, kui need pakuvad Codex. See töötab ka Codex ühenduste puhul, mis on otseselt konfigureeritud kasutama App Serveri transporti. Logige armatuurlauale sisse, seejärel valige ja kinnitage krediidivalijas pangakrediit, et lähtestada App Serveri konto kasutuslimiidid. API kliendid vajavad pangakrediidi loetlemiseks või lunastamiseks haldusmandaati. Rakenduseserveri versioonid või kontod, millelt puuduvad lähtestamise-krediidi üksikasjad, võivad kuvada loenduse ilma lähtestamist pakkumata.
+
+Kinnitatud lähtestamine ei tühjenda vaikimisi OmniRoute kohaliku kvoodi jahtumist ühenduse jaoks: jahtumine kulgeb lõpuni. Selle kustutamiseks lülitage sisse `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funktsiooni lipp ja ühenduse Codex kvoodipere mudelilukk niipea, kui sama deemoni ja konto värske lugemine teatab, et tavakasutus on taas lubatud.
+
+### Püsiv režiim
+
+Saatke `persistent_mode: true` (või `reasoning.effort: "persistent"`) `POST /v1/responses`, et lasta pöörel töötada kuni 24 tundi. Rakenduseserveris peab töötama Codex CLI 0.178.0 või uuem, olema sisse logitud ja loendama `persistent` mudeli toetatud jõupingutuste hulgas. Muidu taotlus nurjub `persistent_*` veakoodiga enne pöörde algust.
+
+Mittevoogedastuse päringu korral lisage `background: true`, et saada vastuse ID tagasi pöörde ajal. Kasutage seda ID-d oleku lugemiseks, pöörde tühistamiseks või juhtimiseks. Vt [Taust ja püsivad vastused](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Kasutuselevõtu stsenaariumid
+
+- **Operaator juba autentitud Codex CLI** — paigaldage oma host `~/.codex` külgkorvi (`codex-appserver-home`) ja jätke sisselogimisetapp vahele.
+- **Avalik kasutaja, kohalikku koodeksit pole installitud** — pole asjakohane: külgkorvil on CLI. Kasutaja autentib ainult armatuurlaua kaudu.
+- **Paljasmetallist OmniRoute (külgkorvita, hostkoodeks)** — osutage `OMNIROUTE_CODEX_APPSERVER_WS` oma `codex app-server` ja veenduge, et hostikoodeks oleks sisse logitud; binaarfaili puudumisel kuvatakse vihje "koodeks pole installitud".
+
+### Taastage, kui uuem mudel ebaõnnestub
+
+Esmalt tuvastage mõjutatud ühenduse transport. Kohalik Codex CLI mis on konfigureeritud OmniRoute päringuid saatma, on a** klient** ; kontrollige selle versiooni masinas, kus selle käivitate. `codex-app-server` pakkuja (või rakenduse-serveri transporti kasutav `codex` -ühendus) kasutab selle asemel konfigureeritud rakenduse-serveri URL taga olevat CLI. Kontrollige seda käitusaega, mitte teistsugust `codex` oma tööjaamas või OmniRoute rakenduse konteineris. Lihtne `codex` -ühendus, mis kasutab HTTP või vastused WebSocket ei kasuta ülesvoolu päringute jaoks hosti CLI.
+
+- **Tarnitud Compose külgkorv:** Kontrollige koostamisprojekti kataloogist külgkorvile paigaldatud CLI :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Teie enda rakendusserver:** käivitage `codex --version` oma hostis sama kasutaja ja keskkonna all, mis teenuse käivitab. Kui selle käivituskäsk kasutab selgesõnalist käivitatava faili teed, käivitage see käivitatav fail selle asemel `--version`.
+
+Kui kinnitate, et käitusaeg on aegunud, värskendage seda olemasoleva installimeetodi abil. Tarnitud külgkorv pärib [Dockerfile'ilt](../../Dockerfile) täpse `@openai/codex` tihvti, seega jääb sama allika ümberehitamisel sama CLI versioon. Looge külgkorv uuesti ühilduvast pildist, mis juba sisaldab uuemat CLI, või ehitage enne selle uuesti loomist allikast uuema tihvti abil uuesti. Hosti installimiseks taaskäivitage rakendusserveri teenus pärast käivitatava faili värskendamist. Kontrollige versiooni uuesti, testige sama OmniRoute ühendust ja proovige uuesti sama mudelit.
+
+Roheline ühenduse test kinnitab valmisolekut, mitte tingimata sisselogimist ega juurdepääsu mudelile. Kui sama mudel ikka ebaõnnestub, veenduge, et CLI oleks sisse logitud ning et mudel oleks selle ühenduse ja konto jaoks saadaval, enne kui eeldate, et CLI on aegunud.
 
 ## 5. Koduvõrgu / UDP väljaminev liiklus (operaatori lisalahendus, ei kuulu väljalaskesse)
 

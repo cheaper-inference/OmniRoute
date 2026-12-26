@@ -7,11 +7,12 @@ import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
+import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
 import { getBestVisionModel, getFallbackModels, recordLatency } from "./visionBridgeRouter";
 import { combineCredentialChecks } from "./visionBridgeKeyScope";
 import { REGISTRY } from "@omniroute/open-sse/config/providers";
 import { fetch as undiciFetch } from "undici";
-import { isModelScoped400 } from "@omniroute/open-sse/services/modelAccessDenied.ts";
+import { isModelRefused400 } from "@omniroute/open-sse/services/modelRefused400.ts";
 import { lockModel } from "@omniroute/open-sse/services/accountFallback.ts";
 /**
  * Provider to environment variable mapping for API key resolution.
@@ -818,10 +819,10 @@ async function callVisionModelSingle(
       // When routing through OmniRoute's own API, omit the vision-bridge
       // guardrail on the sub-request to prevent infinite recursion.
       // OmniRoute's own listener authenticates the self-loop bearer (the env key or the
-      // per-process secret, both accepted by API-key validation), which the admission
-      // bypass below also requires. Any other endpoint — api.openai.com, or another
-      // localhost server set as VISION_BRIDGE_BASE_URL — gets only the provider key and
-      // never an OmniRoute credential; with no provider key the header is omitted.
+      // per-process secret, both accepted by API-key validation). Any other endpoint —
+      // api.openai.com, or another localhost server set as VISION_BRIDGE_BASE_URL — gets
+      // only the provider key and never an OmniRoute credential; with no provider key the
+      // header is omitted.
       // A bare-id call to our own listener keeps an operator VISION_BRIDGE_API_KEY.
       const selfLoopBearer =
         isOwnOmniRouteBaseUrl(baseUrl) && (useFullModelId || !resolvedApiKey)
@@ -851,10 +852,13 @@ async function callVisionModelSingle(
         // Internal self-loop sub-request: the parent request already holds the
         // single heavyweight admission lease (`CHAT_MAX_HEAVY_IN_FLIGHT=1`), so a
         // large base64-image describe body would be rejected with 503
-        // `chat_admission_busy` before it is described. The route only honors
-        // this header when the bearer is the self-loop bearer (set above), so
-        // external clients cannot use it to bypass admission.
+        // `chat_admission_busy` before it is described. The route grants the bypass
+        // only on the per-process token, never on this header or the bearer (the env
+        // key is a key clients can hold). Production injects undici fetch, which
+        // skips proxyFetch's own-listener stamp, so the token is set here; this branch
+        // only runs for our own listener, so the token never leaves the process.
         headers["x-omniroute-admission-bypass"] = "internal";
+        headers[SELF_HOP_HEADER] = ownListenerSelfHopToken();
         // Scope the sub-request to the caller's key: the receiving chat request
         // applies that key's connection/model policy (honored only alongside the
         // self-loop bearer, so it can only narrow access).
@@ -908,9 +912,12 @@ async function callVisionModelSingle(
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => "Unknown error");
-      if (response.status === 400 && isModelScoped400(errorText)) {
+      const separator = config.model.indexOf("/");
+      if (
+        response.status === 400 &&
+        isModelRefused400(errorText, config.model.slice(separator + 1))
+      ) {
         const connectionId = response.headers.get("x-omniroute-selected-connection-id")?.trim();
-        const separator = config.model.indexOf("/");
         if (connectionId && separator > 0) {
           lockModel(
             config.model.slice(0, separator),

@@ -2,8 +2,28 @@ import { z } from "zod";
 
 import { DEFAULT_MODEL_CACHE_TTL_MS } from "./cache.js";
 import type { ResolvedOptions } from "./catalog.js";
+import {
+  CATALOG_ORDER_DIRECTIONS,
+  CATALOG_ORDER_KEYS,
+  type CatalogOrderSpec,
+} from "./catalog-order.js";
 import { DEFAULT_FREE_SIGNALS, FREE_SIGNALS } from "./shared/free-signals.js";
 import { isHttpUrl } from "./shared/models-map.js";
+
+const catalogOrderSpecSchema = z
+  .object({
+    key: z.enum(CATALOG_ORDER_KEYS, {
+      error: (issue) =>
+        `invalid modelOrder key ${JSON.stringify(issue.input)}: expected one of ${CATALOG_ORDER_KEYS.join(" | ")}`,
+    }),
+    direction: z
+      .enum(CATALOG_ORDER_DIRECTIONS, {
+        error: (issue) =>
+          `invalid modelOrder direction ${JSON.stringify(issue.input)}: expected one of ${CATALOG_ORDER_DIRECTIONS.join(" | ")}`,
+      })
+      .optional(),
+  })
+  .strict();
 
 const apiFormatSchema = z
   .object({
@@ -52,6 +72,8 @@ const pluginOptionsSchema = z
     // Hide every combo when false: no /api/combos request and no combo
     // rows from /v1/models; models are unchanged.
     combos: z.boolean().default(true),
+    // Hide routing entries when false; direct models and combos are unchanged.
+    routers: z.boolean().default(true),
     // Combo source: "api" (default) folds /api/combos over each combo's
     // members, so a combo publishes only when every member passes the
     // filters. "models" skips that request and publishes the combo rows
@@ -82,6 +104,11 @@ const pluginOptionsSchema = z
     // declarations bound for a Gemini model. On by default — leaving them in
     // fails the whole request with 400 INVALID_ARGUMENT.
     geminiSanitization: z.boolean().default(true),
+    // Ordered list of catalog sort criteria; each carries an optional
+    // direction. Absent applies the default chain (provider, name, recency);
+    // an empty list means the same. An unknown key or direction is rejected
+    // at load, naming the offending value and the supported set.
+    modelOrder: z.array(catalogOrderSpecSchema).optional(),
     // Toggle for the trailing editor parenthesis. The provider (the route that
     // serves the model: Openrouter, Opencode-go, Nvidia for `nvidia/...` ids)
     // is always shown; the editor (who made the model: MoonshotAI, Meta,
@@ -152,7 +179,10 @@ export function parsePluginOptions(raw: unknown): PluginOptions {
     const unknown = issue.code === "unrecognized_keys" ? issue.keys.join(", ") : undefined;
     return unknown !== undefined ? `unknown option "${unknown}"` : `${at}: ${issue.message}`;
   });
-  throw new Error(`[omniroute-v2] invalid plugin options — ${problems.join("; ")}`);
+  throw new Error(
+    `[omniroute-v2] invalid plugin options — ${problems.join("; ")}; ` +
+      `valid options: ${pluginOptionsSchema.keyof().options.join(", ")}`
+  );
 }
 
 /**
@@ -183,6 +213,7 @@ export function toResolvedOptions(parsed: PluginOptions): ResolvedOptions {
     providersAllow: parsed.providersAllow,
     usableOnly: parsed.usableOnly,
     combos: parsed.combos ?? true,
+    routers: parsed.routers ?? true,
     combosSource: parsed.combosSource,
     freeOnly: parsed.freeOnly,
     freeSignals: parsed.freeSignals,
@@ -194,7 +225,28 @@ export function toResolvedOptions(parsed: PluginOptions): ResolvedOptions {
     freshWindowDays: parsed.freshWindowDays,
     usageMemory: parsed.usageMemory,
     enrichment: parsed.enrichment,
+    modelOrder: parsed.modelOrder,
   };
+}
+
+/**
+ * Warn at startup when `freeSignals` is supplied without `freeOnly`. The extra
+ * signals only matter under `freeOnly`, so with it off they are accepted by the
+ * schema but ignored: tell the operator instead of failing silently. Pure —
+ * the caller owns the sink, so tests can observe the message without booting
+ * the plugin. The published catalog is never changed by this notice.
+ */
+export function warnOnIgnoredFreeSignals(
+  raw: unknown,
+  parsed: PluginOptions,
+  warn: (message: string) => void
+): void {
+  if (raw === null || typeof raw !== "object") return;
+  if (!("freeSignals" in raw)) return;
+  if (parsed.freeOnly === true) return;
+  warn(
+    "freeSignals is set but freeOnly is false; the extra signals are ignored and the published catalog is unchanged."
+  );
 }
 
 /**

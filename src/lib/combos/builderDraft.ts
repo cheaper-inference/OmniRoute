@@ -1,4 +1,5 @@
 import type { ComboModelStep } from "@/lib/combos/steps";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -300,32 +301,28 @@ export function buildGlobalModelList(
 }
 
 /**
- * Case-insensitive substring filter over `buildGlobalModelList()` output,
- * matching against provider display name, provider id, model name and model
- * id combined. Empty/whitespace-only query returns the full list unfiltered.
+ * Filters `buildGlobalModelList()` output: every word of the query must appear, in any
+ * order, in the provider display name, provider id, model name or model id.
+ * Empty/whitespace-only query returns the full list unfiltered.
  */
 export function filterGlobalModelList(
   entries: ComboBuilderGlobalModelEntry[],
   query: string
 ): ComboBuilderGlobalModelEntry[] {
-  const normalizedQuery = (query || "").trim().toLowerCase();
-  if (!normalizedQuery) return entries;
-  return entries.filter((item) => {
-    const text =
-      `${item.providerName} ${item.providerId} ${item.modelName} ${item.modelId}`.toLowerCase();
-    return text.includes(normalizedQuery);
-  });
+  if (!(query || "").trim()) return entries;
+  const matches = createModelSearch(query);
+  return entries.filter((item) =>
+    matches([item.providerName, item.providerId, item.modelName, item.modelId])
+  );
 }
 
 /**
- * Appends a single global-search step to the combo's model list, skipping it
- * if an exact provider/model/account duplicate is already present. Returns
- * the original array reference when nothing changed so callers can skip a
- * state update.
+ * Appends one step, including an exact provider/model/account repeat. Repeats
+ * stay distinct entries so fusion can call each copy and fallback can walk
+ * A → B → A. Batch helpers still collapse accidental duplicates.
  */
 export function addGlobalModelStep(entries: unknown[], step: unknown): unknown[] {
-  if (hasExactModelStepDuplicate(entries, step)) return entries;
-  return [...entries, step];
+  return [...(entries || []), step];
 }
 
 /**

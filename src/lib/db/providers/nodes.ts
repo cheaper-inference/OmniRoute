@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { getDbInstance, rowToCamel } from "../core";
 import { selectProviderNodeForConnection } from "../providerNodeSelect";
 import { backupDbFile } from "../backup";
-import { invalidateDbCache } from "../readCache";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { toRecord, type JsonRecord } from "./columns";
 import { resetProviderNodePrefixCache } from "./nodePrefix";
 
@@ -246,6 +246,9 @@ export async function deleteProviderNode(id: string) {
   if (!existing) return null;
 
   db.prepare("DELETE FROM provider_nodes WHERE id = ?").run(id);
+  // A node's custom models live in key_value keyed by the node id; leaving the
+  // row behind keeps deleted nodes surfacing models (9router a8f63f4d).
+  db.prepare("DELETE FROM key_value WHERE namespace = 'customModels' AND key = ?").run(id);
   backupDbFile("pre-write");
   invalidateDbCache("nodes");
   resetProviderNodePrefixCache();

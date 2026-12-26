@@ -15,6 +15,7 @@ import {
   prefetchDashboardCsrfToken,
 } from "@/shared/utils/dashboardCsrf";
 import { installBasePathFetch } from "@/shared/utils/basePathFetch";
+import { trackDashboardActivity } from "@/shared/utils/dashboardActivity";
 import { useTranslations } from "next-intl";
 
 const isE2EMode = process.env.NEXT_PUBLIC_OMNIROUTE_E2E_MODE === "1";
@@ -59,6 +60,8 @@ export default function DashboardShell({
       uninstallBasePathFetch();
     };
   }, []);
+
+  useEffect(() => trackDashboardActivity(), []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -107,7 +110,7 @@ export default function DashboardShell({
             toggle (collapse on desktop, opens the Sheet on mobile). */}
         <Header onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
         {!isE2EMode && <MaintenanceBanner />}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-4 sm:p-6 lg:p-10">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-10">
           {/* Fluid up to a 4K cap (3840px), centred beyond it. */}
           <div className="max-w-[3840px] mx-auto w-full h-full min-h-0 flex flex-col">
             <Breadcrumbs />

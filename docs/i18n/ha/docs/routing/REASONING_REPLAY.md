@@ -4,7 +4,7 @@
 
 ---
 
-> **Tushen gaskiya:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** An sabunta ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute yana ɗaukar mataimakiyar `reasoning_content` wanda aka samar ta hanyar ƙirar yanayin tunani kuma yana sake kunna shi a bayyane akan buƙatun juyi da yawa lokacin da mai samarwa na sama ya buƙaci shi. Wannan yana kawar da kurakuran HTTP 400 waɗanda tsauraran masu samarwa ke ɗagawa lokacin da tarihin tattaunawar abokin ciniki ya ɓace tunanin farko.
 
@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Kamawa yana faruwa a cikin `open-sse/handlers/chatCore.ts` (shafukan biyu, a wuraren kiran `cacheReasoningFromAssistantMessage` guda biyu). Sake kunnawa yana faruwa a cikin `open-sse/translator/index.ts` bayan tilasta makirci amma kafin aikawa.
 
-Ana adana shigarwar-kiran kayan aiki a ƙarƙashin `buildToolCallCacheKey()`, narkar da iyakar buƙatu da id ɗin kiran kayan aiki, don haka id iri ɗaya da wani maɓalli API ko zaman ke amfani da shi baya zaɓi shigarwar. Iyalin ya fito daga `buildReasoningCacheScope()`: maɓalli API, da maɓallin zaman lokacin da buƙatar tana da ɗaya. Rukunin `tool_call_id` da dashboard don haka suna nuna wannan narkar da waɗancan shigarwar.
+Ana adana shigarwar-kiran kayan aiki a ƙarƙashin `buildToolCallCacheKey()`, narkar da iyakar buƙatun, mai samarwa da ƙira, da kuma id ɗin kiran kayan aiki, don haka id iri ɗaya da wani API, zaman, ko manufa ke amfani da shi baya zaɓi ko sake rubuta shigarwar. Iyalin ya fito daga `buildReasoningCacheScope()`: maɓalli API, da maɓallin zaman lokacin da buƙatar tana da ɗaya. Rukunin `tool_call_id` da dashboard don haka suna nuna wannan narkar da waɗancan shigarwar. Ɗauka da sake kunnawa duka biyu suna amfani da ainihin provider/model da ake buƙata, kafin sunayen laƙabi na rayuwa ko bambance-bambancen ƙoƙari su canza samfurin sama, don haka maɓalli na ɓangarorin biyu da inganta shigarwa iri ɗaya.
 
-Maɓalli (ba kayan aiki ba) maɓallai maɓallai ne daban-daban: `buildAssistantMessageCacheKey()` yana narkar da iyakar zaman tare da daidaitaccen kwafin tsarin OpenAI-har zuwa wancan lokacin, saboda DeepSeek yana buƙatar dalilin _kowane_ gaba ɗaya sau ɗaya `tools` ya kasance. Don Maƙasudin Manufofin-API (misali `opencode-go/deepseek-v4-flash`, wanda aka zagaya zuwa `/responses`) jiki na sama yana ɗaukar `input`, ba `messages`, don haka `translateRequest()` (`open-sse/translator/index.ts`) ya ba da rahoton kwafin pivot ɗin da ya narkar da shi ta hanyar zaɓin sake kira kuma wuraren da aka kama suna narkar da wannan kwafin. Fas ɗin sake kunna martani yana gudana akan pivot OpenAI don kowane tsari na tushe, don haka ana sake kunna abokan cinikin Anthropic Saƙonnin (Claude → OpenAI → Responses).
+A fili (ba kiran kayan aiki) mataimakan juyi suna maɓalli daban-daban: `buildAssistantMessageCacheKey()` yana narkar da iyakar zaman, mai samarwa da ƙirar, da ingantaccen kwafin tsarin OpenAI-har zuwa wancan lokacin, saboda DeepSeek yana buƙatar dalilin _every_ kafin juyawa da zarar `tools` ya kasance. Don Maƙasudin Manufofin-API (misali `opencode-go/deepseek-v4-flash`, wanda aka zagaya zuwa `/responses`) jiki na sama yana ɗaukar `input`, ba `messages`, don haka `translateRequest()` (`open-sse/translator/index.ts`) ya ba da rahoton kwafin pivot ɗin da ya narkar da shi ta hanyar zaɓin sake kira kuma wuraren da aka kama suna narkar da wannan kwafin. Fas ɗin sake kunna martani yana gudana akan pivot OpenAI don kowane tsari na tushe, don haka ana sake kunna abokan cinikin Anthropic Saƙonnin (Claude → OpenAI → Responses).
 
 ## Adana — Hybrid Memory + SQLite
 
@@ -158,9 +158,10 @@ Cache yana fallasa maki biyu na ƙarshe a ƙarƙashin `src/app/api/cache/reasoni
 
 - **Tsaftacewa:** `cleanupReasoningCache()` yana goge bayanan da suka ƙare kuma yana gudanar da `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Ma'aikatan kiwon lafiya suna kiran wannan lokaci-lokaci.
 - **Farfadowa da hatsari:** Bayan sake kunnawa, ƙwaƙwalwar ajiya ba ta da komai amma har yanzu DB tana riƙe da shigarwar da ba ta ƙare ba. Binciken farko na `tool_call_id` da aka ba shi shine bugun DB ; dubawa na gaba shine bugun ƙwaƙwalwar ajiya.
+- **Bayanan haɓakawa:** shigarwar ta ci gaba kafin canjin sunan provider/model ya yi amfani da narkar da ta baya kuma ba ta dace ba; suna zama a cikin SQLite har 2 h TTL ya ƙare sannan a tsaftace su.
 - **Babu dalili, babu cache:** `cacheReasoningFromAssistantMessage` yana dawo da `0` lokacin da saƙon mataimakin ba shi da filin `reasoning_content` / `reasoning`, don haka martanin da ba a yi tunani ba bai biya komai ba.
 - **Rubutun kuma an gated:** duka wuraren kira a cikin `chatCore.ts` (marasa yawo da yawo) suna kiran `cacheReasoningFromAssistantMessage()` kawai lokacin da `requiresReasoningReplay(provider, model)` yake `true` — iri ɗaya ne ke tantance bayanan gefen karantawa. Shigar da ba ta taɓa mai ba da maimaitawa ba ta daina biyan kuɗi don rubutawa, sabuntawar fihirisa, da try/catch akan kowane martani mai ɗaukar hankali.
-- **Masu ba da ƙayyadaddun ayyuka:** Lokacin da `requiresReasoningReplay` shine `false` kuma tsarin manufa shine OpenAI, mai fassara** tsiri** kowane filin `reasoning_content` daga saƙonnin masu fita — OpenAI Ƙarshen Taɗi baya karɓa.
+- **Masu ba da ƙayyadaddun ayyuka:** Lokacin da `requiresReasoningReplay` shine `false` kuma tsarin manufa shine OpenAI, mai fassara** tsiri** Duk wani filin `reasoning_content` daga saƙonnin masu fita — OpenAI Ƙarshen Taɗi baya karɓa.
 
 ## Muse Opaque-Mallakar Dalili
 
@@ -177,6 +178,22 @@ Muse (`muse-code`) ya dawo da tunani mara tushe (`encrypted_content`). Sake kunn
 - Duk buƙatun `muse-code` ta ƙetare karatun ma'auni-cache yana karantawa da rubutawa, gami da rubuce-rubucen yawo, don haka abin da aka ɓoye ɓoye ba zai iya samun maigidan zama na daban ba.
 
 Masu gadin koma baya: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, da `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Ci gaba da Yanke Rafi a Maƙasudi na gaba (ficewa)
+
+Combo yana aiwatar da manufa mai gudana da zarar ya samar da kayan aiki, don haka yanke wanda ya zo daga baya ana amfani da shi don isa ga abokin ciniki a matsayin gazawa. Don haɗe-haɗe waɗanda suka shiga, haɗin kai da kansa zai iya dawo da amsa a maƙasudinsa na gaba. Wannan ya bambanta da cache na tunani a sama (ba a taɓa rubuta shi ba) kuma daga dawo da manufa guda ɗaya a cikin `open-sse/services/streamRecovery.ts`.
+
+- **Kunna:** Tutar fasalin `COMBO_STREAM_CHECKPOINT_ENABLED` (default** kashe** ) da kuma, a cikin combos** nasa** config, `resumeStreamFromCheckpoint: true` da `reasoningCheckpointProviders` mara komai. Saitunan → Combo Predefinition ba su taɓa ba ko ɗaya ɗaya ba.
+- **Iyakar:** buqatar Kammala Taɗi, zaɓi guda ɗaya tare da tarihin rubutu a sarari (babu kayan aiki, sakamakon kayan aiki ko kafofin watsa labarai), babu zaman da aka ɗaure ko ƙira, aika jeri (ba shinge, babu fifikon fifiko), da kuma manufa na gaba wanda aka jera mai bada sabis. Wani abu kuma yana kiyaye halin yau. Ba a ci gaba da mayar da martani, saƙonni da Gemini rafukan ƙasa.
+- **Wurin dubawa:** yayin da rafi ke gudana, kowane cikakkar abin da ya faru ana tura shi baya canzawa kuma ana adana rubutunsa da bayyanannen dalilinsa a cikin ƙwaƙwalwar ajiya (akalla.** 64 KiB** , ba a taɓa shiga ba). Sa hannu, rufaffen ko ɓoyayyiyar dalili na nuna alamar binciken bai cika ba kuma ba a taɓa tura wurin binciken da bai cika ba.
+- **Yanke:** firam ɗin `stream_error` na ƙofar, kuskuren sufuri, ko jikin da ya ƙare ba tare da tasha ba. Ana riƙe wannan gazawar har sai haɗin gwiwar ya san ko sake dawowa yayi aiki. Kiran kayan aiki, ƙi, zaɓi da yawa, halal tasha, cire haɗin abokin ciniki ko duk wani firam ɗin haɗin da bai gane ba yana ƙare da'awar: rafi yana ci gaba da lalacewa.
+- **Mai maye:** aika daya, zuwa na gaba da aka jera manufa wanda ƙofofin gama gari suka yarda, ta yin amfani da ramin ɗaya na kasafin kuɗi na yunƙurin raba kuma babu haduwa, dangi ko sake gwadawa. Yana karɓar rubutun da aka kawo da kuma dalili kamar yadda aka nakalto bayanan da ba a amince da su ba a cikin babban saƙon tsarin (wanda aka sake canza kirtani mai siffa) da kuma ainihin.** anga** : maki 64 na ƙarshe na lambar da aka aika. Idan ba a isar da rubutu ba, mai maye gurbin yana amsawa kawai daga dalilin.
+- **Kabu:** An fara karanta duk maye gurbin (a mafi yawan** 64 KiB** kuma** 30s ku** daga yanke) kuma dole ne ya sami sanannen tasha (`stop` ko `length`), babu kiran kayan aiki da zaɓi ɗaya. Lokacin da aka isar da rubutu, haruffan farko dole ne su yi daidai da anka daidai (babu Unicode ko daidaitawar sararin samaniya); Ana cire amsawar sau ɗaya. Sa'an nan abokin ciniki ya karɓi kalmomin kawai bayan anga, a cikin ainihin (`id`, `model`, `created`) na rafin da yake karantawa, gungu na tasha ɗaya, tirelar amfani da mai maye idan ta aika ɗaya, da `[DONE]` guda ɗaya. Ba a gabatar da dalilinsa na maye gurbin ba.
+- **Lokacin da ba ya aiki:** babu maƙasudi da aka jera, anka da ya ɓace, wanda ya gaza ko babba, ko wurin binciken da bai cika ba. Abokin ciniki yana kiyaye prefix ɗin da ya rigaya yana da shi kuma ya karɓi na asali, riga-kafi da rashin sani.
+- **Gaba:** idan maido da manufa iri ɗaya ya riga ya warware yanke, haɗuwa ba ta ga yanke ba kuma ba ta yin komai. Don yanke haduwar na iya ci gaba da ci gaba, ci gaba da haduwar haduwar ita ce gaba a kan ci gaba da tsakiyar rafi guda daya (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): haduwar tana yin alamar aikewa da filin jiki na ciki wanda aka tube kafin buƙatun sama, kuma mai sarrafa na sama ya tsallake wannan ci gaba (sake gwadawa kafin duk wani fitarwa bai sami tasiri ba).
+- **Lissafi:** kowane yunƙuri na gaske, gami da maye gurbin da ba ya haifar da komai ga abokin ciniki, ana aika shi ta hanyar al'ada guda ɗaya kuma an rubuta shi azaman buƙatar haɗin gwiwa.
+
+Mai gadin koma baya: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Duba kuma
 

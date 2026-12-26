@@ -4,28 +4,24 @@
 
 ---
 
-> **Totuuden lähde:** `open-sse/utils/publicCreds.ts`
-> **Testit:** `tests/unit/publicCreds.test.ts`
-> **Viimeksi päivitetty:** 2026-08-07 — v3.8.50
-> **Kohderyhmä:** Kehittäjät, jotka integroivat palveluntarjoajia, joiden julkiset CLI-työkalut sisältävät julkisia OAuth-arvoja client_id / client_secret / Firebase Web API -avaimia.
-> **Tila:** **PAKOLLINEN** kaikelle uudelle koodille, joka upottaa ulkopuolisten palveluntarjoajien tunnisteita.
+> **Totuuden lähde:** `open-sse/utils/publicCreds.ts`** Testit:** `tests/unit/publicCreds.test.ts`** Yleisö:** Insinöörit, jotka integroivat palveluntarjoajia, jotka toimittavat julkisia OAuth client_id / client_secret / Firebase Web API -avaimia julkisiin CLIs tiedostoihinsa.** Status:****MANDATORY** kaikille uudelle koodille, joka upottaa alkupään tunnisteita.
 
 ## Miksi tämä on olemassa
 
-- [OAuth 2.0 natiivisovelluksille (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — Asennettujen sovellusten OAuth-arvot client_id / client_secret ovat julkisia; PKCE tarjoaa varsinaisen suojauksen.
-- [Firebase API -avaimet](https://firebase.google.com/docs/projects/api-keys) — Verkkosovellusten tunnisteet ovat tarkoituksellisesti julkisia.
+- [OAuth 2.0 alkuperäisille sovelluksille (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret asennetuille sovelluksille ovat julkisia; PKCE tarjoaa todellisen turvallisuuden.
+- [Firebase API -avaimet](https://firebase.google.com/docs/projects/api-keys) — Web-asiakastunnisteet ovat rakenteeltaan julkisia.
 
-OmniRouten täytyy upottaa nämä arvot, jotta käyttäjät, jotka eivät määritä `.env`-tiedostoa, saavat silti käyttövalmiin OAuth-kulun ilman lisäasetuksia. Ilman upotettua vara-arvoa Gemini- ja Antigravity-palveluntarjoajat lakkaavat toimimasta kaikilla käyttäjillä, jotka noudattavat ”kloonaa ja suorita” -polkua.
+OmniRoute on upotettava nämä arvot, jotta käyttäjät, jotka eivät määritä `.env` saavat silti toimivan OAuth virran laatikosta. Ilman upotettua varatoimintoa Gemini / Antigravity -palveluntarjoajat lakkaavat toimimasta kaikille käyttäjille, jotka seuraavat "vain kloonaa ja suorita" -polkua.
 
-Literaaliarvot, kuten `AIzaSy…`, `GOCSPX-…` ja `…apps.googleusercontent.com`, kuitenkin täsmäävät **GitHub Secret Scanningin**, **Semgrepin** ja vastaavien hahmontunnistukseen perustuvien tarkistimien sääntöihin. Jokainen julkaisu tuottaa runsaasti vääriä positiivisia tuloksia, push-suojaus estää hyväksyttäviä committeja ja ylläpitäjät lakkaavat luottamasta hälytesyötteeseen.
+Kuitenkin kirjaimelliset arvot, kuten `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` vastaavat**GitHub salainen skannaus** ,** Semgrep** , ja vastaavat kuvioskannerit. Jokaisesta julkaisusta tulee meluisa väärien positiivisten tulosten virta, työntösuojaus estää lailliset sitoumukset ja käyttäjät lakkaavat luottamasta hälytyssyötteeseen.
 
-`open-sse/utils/publicCreds.ts`-aputoiminto ratkaisee molemmat rajoitteet samanaikaisesti:
+`open-sse/utils/publicCreds.ts` apuohjelma ratkaisee molemmat rajoitteet kerralla:
 
-- Upottaa julkisen tunnisteen **XOR-maskattuna tavujonona** (lähdekoodissa ei ole tarkistimeen täsmäävää hahmoa).
-- Purkaa sen suorituksen aikana funktioilla `decodePublicCred` / `resolvePublicCred`.
-- Tunnistaa raakamuotoiset arvot, jotka jo noudattavat tunnettuja etuliitteitä (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), ja välittää ne muuttamattomina, joten käyttäjien nykyisissä `.env`-tiedostoissa olevat raakamuotoiset arvot toimivat edelleen **ilman minkäänlaista migraatiota**.
+- Upottaa julkisen tunnisteen a** XOR-naamioitu tavusekvenssi** (ei skannerikuviota lähteessä).
+- Purkaa ajon aikana `decodePublicCred` / `resolvePublicCred` kautta.
+- Tunnistaa raaka-arvot, jotka jo seuraavat hyvin tunnettuja etuliitteitä (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ja välittävät ne muuttumattomina, joten käyttäjät, joilla on raaka-arvot olemassa olevassa `.env` ssä, jatkavat työskentelyä** nolla migraatiota** .
 
-Tämä on **obfuskointia, ei salausta.** Kuka tahansa lähdekoodia lukeva voi palauttaa arvon — mikä on hyväksyttävää, koska arvo on tarkoituksellisesti julkinen. Ainoa tavoite on välttää tarkistimien regex-osumat.
+Tämä on** hämärtäminen, ei salaus.** Jokainen, joka lukee lähteen, voi palauttaa arvon — mikä on hyvä, koska arvo on suunniteltu julkiseksi. Ainoa tavoite on välttää skannerin regex-osumia.
 
 ## Pakollinen toimintamalli
 

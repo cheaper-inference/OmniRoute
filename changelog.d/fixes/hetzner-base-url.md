@@ -1,0 +1,1 @@
+- **fix(providers):** the Hetzner provider uses the base URL from the current Hetzner documentation, `https://inference.hetzner.com/v1`, for chat requests and model discovery instead of `https://inference.hetzner.com/api/v1`

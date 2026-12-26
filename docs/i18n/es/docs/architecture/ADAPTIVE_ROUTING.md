@@ -259,15 +259,11 @@ Archivos: `open-sse/services/routing/otel.ts`
 
 ## 5. Explicabilidad
 
-- `GET /v1/explain/routing` devuelve los `RoutingEvent` recientes (las decisiones
-  reales, comenzando por las más recientes) y la instantánea de calidad por proveedor/modelo.
-- La autenticación replica la de `/v1/combos` (clave de API Bearer o sesión del
-  panel; acceso anónimo en despliegues locales de un solo usuario con
-  `REQUIRE_API_KEY=false`).
-- Las trazas por invocación a nivel de combo siguen disponibles mediante el
-  `decisionTrace.ts` existente (cabecera `X-OmniRoute-Combo-Trace`).
-- Seguridad: los eventos solo contienen metadatos de enrutamiento, nunca prompts,
-  cuerpos ni credenciales.
+- `GET /v1/explain/routing` devuelve los `RoutingEvent` s recientes (las decisiones reales, las más recientes primero) y la instantánea de calidad per-provider/model.
+- Auth mirrors `/v1/combos` (clave portador API o sesión de panel; anónimo en implementaciones locales de un solo usuario con `REQUIRE_API_KEY=false`).
+- Un evento pertenece a la clave API de su solicitud. Una clave ordinaria lee sólo sus propios eventos. Una clave `manage` -scope y una sesión del panel sin clave leen todos los eventos. Una clave desconocida o revocada obtiene 401. Con `REQUIRE_API_KEY=false`, una lectura anónima obtiene todos los eventos, por lo que este alcance protege los eventos solo cuando se requieren claves API.
+- Los seguimientos por invocación a nivel combinado permanecen disponibles a través del `decisionTrace.ts` existente (encabezado `X-OmniRoute-Combo-Trace`).
+- Seguridad: los eventos solo transportan metadatos de enrutamiento, nunca prompts/bodies/credentials.
 
 ## 6. Integración del plano de evaluación (preparación para Future AGI)
 
@@ -333,11 +329,13 @@ gateway funciona completamente aunque el evaluador no esté presente.
 
 ## 8. Referencia de configuración
 
-| Variable                      | Valor predeterminado | Efecto                                                                                             |
-| ----------------------------- | -------------------- | -------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | sin definir          | Cuando se establece, habilita el exportador de trazas OTLP/HTTP (p. ej., `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | sin definir          | Alias alternativo para el endpoint OTLP.                                                           |
-| `OTEL_SERVICE_NAME`           | `omniroute`          | Atributo de recurso `service.name`.                                                                |
+| Variable                            | Por defecto | Efecto                                                                                                                                                                   |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | desarmado   | Cuando está configurado, habilita el exportador de seguimientos OTLP/HTTP (por ejemplo, `http://collector:4318`). No se siguen las redirecciones.                        |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | desarmado   | Alias alternativo para el punto final OTLP.                                                                                                                              |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | desarmado   | Encabezados para el exportador de seguimientos, como pares `name=value` con valores codificados en porcentaje.                                                           |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | desarmado   | Respaldo para los encabezados de seguimiento. Cuando se establece `OMNIROUTE_OTEL_ENDPOINT`, se envía solo si `OTEL_EXPORTER_OTLP_ENDPOINT` nombra al mismo recopilador. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | atributo de recurso `service.name`.                                                                                                                                      |
 
 ## 9. Pruebas
 

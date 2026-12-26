@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { FormatId, TranslateMode, TranslateNarratedResult } from "../types";
+import type { FormatId, TranslatedRequest, TranslateMode, TranslateNarratedResult } from "../types";
 
 export interface UseTranslateSessionInput {
   source: FormatId;
@@ -18,8 +18,7 @@ export interface UseTranslateSessionReturn {
 }
 
 function sanitizeError(raw: unknown): string {
-  const text =
-    raw instanceof Error ? raw.message : typeof raw === "string" ? raw : "Unknown error";
+  const text = raw instanceof Error ? raw.message : typeof raw === "string" ? raw : "Unknown error";
   return text
     .replace(/\sat\s\/[^\s]+/g, "")
     .replace(/sk-[A-Za-z0-9_-]{16,}/g, "[REDACTED]")
@@ -36,6 +35,7 @@ const initialResult = (target: FormatId): TranslateNarratedResult => ({
   intermediateJson: null,
   errorMessage: null,
   latencyMs: null,
+  request: null,
 });
 
 export function useTranslateSession(): UseTranslateSessionReturn {
@@ -53,6 +53,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
         } catch {
           parsed = { messages: [{ role: "user", content: inputText }] };
         }
+        // KEA-10222: kept with the result, so "see translated JSON" shows what this run translated.
+        const request: TranslatedRequest = { source, json: JSON.stringify(parsed, null, 2) };
 
         // 2. Detect format.
         let detected: FormatId | null = null;
@@ -153,20 +155,19 @@ export function useTranslateSession(): UseTranslateSessionReturn {
             translatedJson,
             intermediateJson,
             pipelinePath,
+            request,
             status: "sending",
           }));
           const sendRes = await fetch("/api/translator/send", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ provider, body: translatedResult }),
+            body: JSON.stringify({ provider, body: translatedResult, sourceFormat: source }),
           });
           if (!sendRes.ok) {
             const errorBody = (await sendRes.json().catch(() => ({
               error: `HTTP ${sendRes.status}`,
             }))) as { error?: unknown };
-            throw new Error(
-              typeof errorBody.error === "string" ? errorBody.error : "Send failed"
-            );
+            throw new Error(typeof errorBody.error === "string" ? errorBody.error : "Send failed");
           }
           const reader = sendRes.body?.getReader();
           if (reader) {
@@ -189,8 +190,14 @@ export function useTranslateSession(): UseTranslateSessionReturn {
                 /* ignore */
               }
             } finally {
-              try { reader.cancel(); } catch { /* swallow — connection might already be closed */ }
-              try { (reader as { releaseLock?: () => void }).releaseLock?.(); } catch { /* same */ }
+              void reader.cancel().catch(() => {
+                // The connection may already be closed.
+              });
+              try {
+                (reader as { releaseLock?: () => void }).releaseLock?.();
+              } catch {
+                /* same */
+              }
             }
           }
         }
@@ -206,6 +213,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
           intermediateJson,
           errorMessage: null,
           latencyMs,
+          request,
         });
       } catch (err) {
         const latencyMs = Math.round(performance.now() - start);

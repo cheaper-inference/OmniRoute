@@ -9,6 +9,7 @@
 
 import { saveCallLog } from "../../imageResult.ts";
 import { sleep } from "../../../utils/sleep.ts";
+import { clampPollIntervalMs, clampPollTimeoutMs } from "../../../utils/pollBounds.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import {
   UPSTREAM_MEDIA_LIMITS,
@@ -18,12 +19,6 @@ import {
 
 const DEFAULT_POLL_INTERVAL_MS = 4000;
 const DEFAULT_POLL_TIMEOUT_MS = 180000;
-
-function normalizePositiveNumber(value: unknown, fallback: number): number {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return fallback;
-  return Math.floor(n);
-}
 
 interface MagnificProviderConfig {
   baseUrl: string;
@@ -42,6 +37,7 @@ interface MagnificGenerationParams {
   body: Record<string, unknown>;
   credentials: MagnificCredentials;
   log?: { info: (tag: string, msg: string) => void; error: (tag: string, msg: string) => void };
+  signal?: AbortSignal | null;
 }
 
 interface MagnificImageResult {
@@ -77,6 +73,11 @@ async function logAndFail(params: {
   return { success: false, status, error: sanitized };
 }
 
+// A client disconnect ends the wait (the provider job keeps running upstream).
+function abortedResult(provider: string, model: string, startTime: number) {
+  return logAndFail({ provider, model, startTime, status: 499, error: "Request aborted" });
+}
+
 async function submitMysticTask(params: {
   providerConfig: MagnificProviderConfig;
   token: string;
@@ -104,11 +105,13 @@ async function pollMysticTask(params: {
   providerConfig: MagnificProviderConfig;
   token: string;
   taskId: string;
+  signal?: AbortSignal | null;
 }): Promise<{ status: string; imageUrl?: string }> {
-  const { providerConfig, token, taskId } = params;
+  const { providerConfig, token, taskId, signal } = params;
   const statusBase = providerConfig.statusUrl || providerConfig.baseUrl;
   const res = await fetch(`${statusBase}/${taskId}`, {
     headers: { ...magnificAuthHeader(providerConfig, token) },
+    ...(signal ? { signal } : {}),
   });
   const json = await res.json();
   const task = json?.data || json;
@@ -176,6 +179,7 @@ async function pollUntilDone(params: {
   startTime: number;
   pollIntervalMs: number;
   pollTimeoutMs: number;
+  signal?: AbortSignal | null;
 }): Promise<MagnificImageResult> {
   const {
     providerConfig,
@@ -186,12 +190,14 @@ async function pollUntilDone(params: {
     startTime,
     pollIntervalMs,
     pollTimeoutMs,
+    signal,
   } = params;
   const deadline = Date.now() + pollTimeoutMs;
 
   while (Date.now() < deadline) {
-    await sleep(pollIntervalMs);
-    const { status, imageUrl } = await pollMysticTask({ providerConfig, token, taskId });
+    await sleep(pollIntervalMs, signal);
+    if (signal?.aborted) return abortedResult(provider, model, startTime);
+    const { status, imageUrl } = await pollMysticTask({ providerConfig, token, taskId, signal });
 
     if (status === "COMPLETED") {
       return resolveCompletedResult({ provider, model, startTime, imageUrl });
@@ -263,12 +269,13 @@ export async function handleMagnificImageGeneration({
   body,
   credentials,
   log,
+  signal,
 }: MagnificGenerationParams): Promise<MagnificImageResult> {
   const startTime = Date.now();
   const token = credentials?.apiKey || "";
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
-  const pollIntervalMs = normalizePositiveNumber(body.poll_interval_ms, DEFAULT_POLL_INTERVAL_MS);
-  const pollTimeoutMs = normalizePositiveNumber(body.poll_timeout_ms, DEFAULT_POLL_TIMEOUT_MS);
+  const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, DEFAULT_POLL_INTERVAL_MS);
+  const pollTimeoutMs = clampPollTimeoutMs(body.poll_timeout_ms, DEFAULT_POLL_TIMEOUT_MS);
   if (log) {
     log.info(
       "IMAGE",
@@ -297,8 +304,10 @@ export async function handleMagnificImageGeneration({
       startTime,
       pollIntervalMs,
       pollTimeoutMs,
+      signal,
     });
   } catch (err) {
+    if (signal?.aborted) return abortedResult(provider, model, startTime);
     const message = (err as Error)?.message || String(err);
     if (log) log.error("IMAGE", `${provider} magnific error: ${sanitizeErrorMessage(message)}`);
     return logAndFail({

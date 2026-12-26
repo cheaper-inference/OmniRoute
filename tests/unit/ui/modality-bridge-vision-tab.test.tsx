@@ -10,6 +10,7 @@ import ModalityBridgeVisionTab from "@/app/(dashboard)/dashboard/settings/compon
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
 }));
 
 type MountedRoot = { root: Root; el: HTMLDivElement };
@@ -137,6 +138,18 @@ describe("ModalityBridgeVisionTab", () => {
     );
     return el;
   }
+
+  it("puts every switch at the end of its row, like the other settings pages", async () => {
+    const el = await render();
+    openAdvanced(el);
+    const rows = [...el.querySelectorAll("label[data-slot=switch]")];
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      expect(row.getAttribute("data-side")).toBe("right");
+      // `side` alone leaves the switch beside the text: the row has to span the card.
+      expect(row.classList.contains("w-full")).toBe(true);
+    }
+  });
 
   it("PATCHes only the new modalityBridge* key when toggling", async () => {
     const el = await render();

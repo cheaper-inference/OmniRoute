@@ -387,6 +387,40 @@ describe("useModelImportHandlers — import through the model sync", () => {
     expect(handleSetAlias).toHaveBeenCalledWith("a/foo", "foo", "openrouter");
   });
 
+  it("gives no bare alias to an added model that needs the provider prefix", async () => {
+    const handleSetAlias = vi.fn().mockResolvedValue(undefined);
+    const hook = renderHook(
+      buildParams({
+        providerId: "lmarena",
+        providerStorageAlias: "lma",
+        connections: [conn("arena-1", true)],
+        modelAliases: { "kept-model": "lma/kept-model" },
+        handleSetAlias,
+      })
+    );
+    vi.mocked(fetch).mockResolvedValue(
+      syncResponse(true, 200, {
+        ok: true,
+        source: "local_catalog",
+        intentional: true,
+        // `a/foo` needs the prefix, so `b/foo` can still take the `foo` alias.
+        addedModelIds: ["kimi-k3", "kept-model", "a/foo", "b/foo", "plain-model"],
+        prefixOnlyModelIds: ["kimi-k3", "kept-model", "a/foo"],
+      })
+    );
+
+    await act(async () => {
+      await hook.get().handleImportModels();
+    });
+
+    expect(handleSetAlias.mock.calls).toEqual([
+      ["b/foo", "foo", "lma"],
+      ["plain-model", "plain-model", "lma"],
+    ]);
+    // Every added model still counts as imported.
+    expect(hook.get().importProgress.importedCount).toBe(5);
+  });
+
   it("says the catalog is up to date when the listing holds nothing new", async () => {
     const hook = renderHook(buildParams({ connections: [conn("c-1", true)] }));
     vi.mocked(fetch).mockResolvedValue(
@@ -476,49 +510,62 @@ describe("useModelImportHandlers — no-auth listing import", () => {
     });
   }
 
-  function mockImport(catalog: Array<Record<string, unknown>>, failingIds: string[]) {
+  function mockImport(
+    catalog: Array<Record<string, unknown>>,
+    failingIds: string[],
+    prefixOnlyModelIds: string[] = []
+  ) {
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       if (input === "/api/provider-models" && init?.method === "POST") {
         const { modelId } = JSON.parse(String(init.body));
         return failingIds.includes(modelId) ? rejected : ({ ok: true } as Response);
       }
-      return { ok: true, json: async () => ({ models: catalog }) } as Response;
+      return {
+        ok: true,
+        json: async () => ({ models: catalog, prefixOnlyModelIds }),
+      } as Response;
     });
   }
 
   // #19337: the listing's vision flag and output cap reach the imported row. A provider with a
   // connection imports through the model sync instead (server-side, covered by the discovery tests).
-  it("forwards supportsVision and max_output_tokens to provider-models API", async () => {
-    const hook = renderHook(noAuthParams());
-    mockImport(
-      [
-        {
-          id: "pixtral-large-latest",
-          name: "Pixtral Large",
-          supportsVision: true,
-          outputTokenLimit: 4096,
-        },
-      ],
-      []
-    );
+  // Preserve an explicit false flag too: a truthiness check must not drop it.
+  it.each([true, false])(
+    "forwards supportsVision=%s and max_output_tokens to provider-models API",
+    async (supportsVision) => {
+      const hook = renderHook(noAuthParams());
+      mockImport(
+        [
+          {
+            id: "pixtral-large-latest",
+            name: "Pixtral Large",
+            supportsVision,
+            outputTokenLimit: 4096,
+          },
+        ],
+        []
+      );
 
-    await act(async () => {
-      await hook.get().handleImportModels();
-    });
+      await act(async () => {
+        await hook.get().handleImportModels();
+      });
 
-    const createCall = vi
-      .mocked(fetch)
-      .mock.calls.find(([url, init]) => url === "/api/provider-models" && init?.method === "POST");
-    expect(createCall).toBeDefined();
-    expect(JSON.parse(String(createCall?.[1]?.body))).toEqual(
-      expect.objectContaining({
-        provider: "aihorde",
-        modelId: "pixtral-large-latest",
-        supportsVision: true,
-        max_output_tokens: 4096,
-      })
-    );
-  });
+      const createCall = vi
+        .mocked(fetch)
+        .mock.calls.find(
+          ([url, init]) => url === "/api/provider-models" && init?.method === "POST"
+        );
+      expect(createCall).toBeDefined();
+      expect(JSON.parse(String(createCall?.[1]?.body))).toEqual(
+        expect.objectContaining({
+          provider: "aihorde",
+          modelId: "pixtral-large-latest",
+          supportsVision,
+          max_output_tokens: 4096,
+        })
+      );
+    }
+  );
 
   it("reads the provider's listing and preserves a discovered per-model targetFormat", async () => {
     const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
@@ -601,6 +648,19 @@ describe("useModelImportHandlers — no-auth listing import", () => {
     expect(progress.error).toContain("apiFormat: Invalid enum value");
     expect(progress.logs.some((line) => line.includes("tts-rt-v2"))).toBe(true);
     expect(handleSetAlias).not.toHaveBeenCalled();
+  });
+
+  it("gives no bare alias to a listed model that needs the provider prefix", async () => {
+    const handleSetAlias = vi.fn().mockResolvedValue(undefined);
+    const hook = renderHook(noAuthParams({ handleSetAlias }));
+    mockImport([{ id: "translate" }, { id: "plain-model" }], [], ["translate"]);
+
+    await act(async () => {
+      await hook.get().handleImportModels();
+    });
+
+    expect(handleSetAlias.mock.calls).toEqual([["plain-model", "plain-model", "aihorde"]]);
+    expect(hook.get().importProgress.importedCount).toBe(2);
   });
 
   it("counts only the models the server accepted and keeps the failures on screen", async () => {

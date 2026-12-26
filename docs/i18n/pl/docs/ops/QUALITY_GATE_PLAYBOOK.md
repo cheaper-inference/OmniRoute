@@ -1,4 +1,9 @@
+# Quality-Gate System — Critical Assessment, Catalog and Replication Playbook (Polski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇹 [am](../../../am/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇦 [ar](../../../ar/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇦🇿 [az](../../../az/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇬 [bg](../../../bg/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇩 [bn](../../../bn/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇦 [bs](../../../bs/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇨🇿 [cs](../../../cs/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇩🇰 [da](../../../da/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇩🇪 [de](../../../de/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇬🇷 [el](../../../el/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇸 [es](../../../es/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇪 [et](../../../et/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇷 [fa](../../../fa/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇫🇮 [fi](../../../fi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇫🇷 [fr](../../../fr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇪 [ga](../../../ga/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [gu](../../../gu/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [ha](../../../ha/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇱 [he](../../../he/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [hi](../../../hi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇭🇷 [hr](../../../hr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇭🇺 [hu](../../../hu/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇦🇲 [hy](../../../hy/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇩 [id](../../../id/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [ig](../../../ig/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇹 [it](../../../it/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇯🇵 [ja](../../../ja/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇬🇪 [ka](../../../ka/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇭 [km](../../../km/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [kn](../../../kn/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇷 [ko](../../../ko/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇹 [lt](../../../lt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇻 [lv](../../../lv/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [ml](../../../ml/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [mr](../../../mr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇾 [ms](../../../ms/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇹 [mt](../../../mt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇲 [my](../../../my/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇵 [ne](../../../ne/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇱 [nl](../../../nl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇴 [no](../../../no/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [or](../../../or/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [pa](../../../pa/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇭 [phi](../../../phi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇹 [pt](../../../pt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇴 [ro](../../../ro/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇺 [ru](../../../ru/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇰 [si](../../../si/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇰 [sk](../../../sk/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇮 [sl](../../../sl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇸 [sr](../../../sr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇪 [sv](../../../sv/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇪 [sw](../../../sw/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [ta](../../../ta/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [te](../../../te/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇭 [th](../../../th/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇷 [tr](../../../tr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇰 [ur](../../../ur/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇺🇿 [uz](../../../uz/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇻🇳 [vi](../../../vi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [yo](../../../yo/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/ops/QUALITY_GATE_PLAYBOOK.md)
+
 ---
+
 title: "Playbook bramek jakości"
 ---
 
@@ -90,71 +95,69 @@ zbieżności (nie skopiowaliśmy checklisty; zeszliśmy się na właściwych pra
 
 ---
 
-## Część 3 — Pełny katalog punktów kontrolnych jakości (przenośny)
+## Część 3 — Kompletny katalog punktów kontroli jakości (przenośny)
 
-Poniższe 12 kategorii to „system jakości” w formie wielokrotnego użytku. Każda wymienia
-**cel** (co chronić), **narzędzia, których używamy** oraz **odpowiednik niezależny od narzędzi**
-do replikacji na dowolnym stacku.
+Poniższe 12 kategorii to „system jakości” w formie wielokrotnego użytku. Każdy z nich wymienia** cel** (co chronić),** narzędzia, których używamy** i** odpowiednik niezależny od narzędzia** replikować na dowolnym stosie.
 
-### 1. Style & formatting (deterministyczne, szybkie)
+### 1. Styl i formatowanie (deterministyczne, szybkie)
 
-- **OmniRoute:** Prettier + ESLint przez lint-staged (pre-commit), 2-spaces/double-quotes/100col.
-- **Generic:** jeden auto-fixowalny formatter + jeden linter, w pre-commit na staged files.
+- **OmniRoute:** Prettier + ESLint poprzez lint-staged (przed zatwierdzeniem), 2-spaces/double-quotes/100col.
+- **Ogólny:** jeden program formatujący + funkcją automatycznego naprawiania, jeden linter, uruchamiany przed zatwierdzeniem plików przygotowanych.
 
-### 2. Types
+### 2. Typy
 
-- **OmniRoute:** `typecheck:core` (blocking) + `typecheck:noimplicit:core` (advisory) + `type-coverage` ratchet 92.17% + per-file any-budget.
-- **Generic:** ścisły typecheck w CI + ratcheted type-coverage metric + per-file budżet `any`/escape-hatch.
+- **OmniRoute:** `typecheck:core` (blokowanie) + `typecheck:noimplicit:core` (doradztwo) + `type-coverage` ratchet 92,17% + na plik dowolny budżet.
+- **Ogólny:** ścisła kontrola typu w CI + zapadkowa metryka pokrycia typu + na plik `any`/budżet-escape-hatch.
 
-### 3. Tests (intensity)
+### 3. Testy (intensywność)
 
-- **OmniRoute:** 2 niepokrywające się runnery (Node native + vitest), 8 shards, global coverage 60/60/60/60 + ratchet ~76% + **8 per-module floors for critical modules** + nightly property tests + **mutation testing** nightly.
-- **Generic:** test runner(s) + **absolute** coverage floor (anti-zero) + coverage **ratchet** (anti-regression) + **per-module floors for high-risk code** (anti-Goodhart) + property-based dla pure logic + **mutation testing** nightly jako prawdziwa miara jakości testów.
+- **OmniRoute:** 2 nienakładające się prowadnice (natywny węzeł + vitest), 16 fragmentów jednostek, zasięg globalny 60/60/60/60 + ratchet ~ 76% +** 8 pięter na moduł dla modułów krytycznych** + nocne testy właściwości +** badanie mutacji** nocny.
+- **Ogólny:** biegacz(-cy) testowy +** absolutny** pokrycie podłogowe (antyzero) pokrycie +** zapadkowy** (antyregresja) +** piętra na moduł w przypadku kodu wysokiego ryzyka** (anty-Goodhart) + oparty na właściwościach dla czystej logiki +** badanie mutacji** co wieczór jako rzeczywistą miarę jakości testu.
 
-### 4. Test policy (anti-gaming)
+### 4. Polityka testowa (anty-gamingowa)
 
-- **OmniRoute:** `pr-test-policy` (kod prod wymaga testu), `check-test-masking` (blokuje osłabione asercje), `pr-evidence` (claim sukcesu wymaga bloku evidence), `test-discovery` (każdy test zbierany przez runner).
-- **Generic:** bramka „new code ⇒ new test” + detektor usuniętych asercji/tautologii + wymóg evidence (TDD lub living test) + gwarancja, że żaden test nie jest sierotą poza globami.
+- **OmniRoute:** `pr-test-policy` (kod prod wymaga testu), `check-test-masking` (blokuje osłabione potwierdzenia), `pr-evidence` (twierdzenie sukcesu wymaga bloku dowodów), `test-discovery` (każdy test zebrany przez biegacza).
+- **Ogólny:** „nowy kod ⇒ nowy test” bramka + assert-removed/tautology detektor + wymóg dowodu (TDD lub test życia) + gwarantuje, że żaden test nie zostanie osierocony poza kulami.
 
-### 5. Complexity & code health (ratchets)
+### 5. Złożoność i stan kodu (zapadki)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), per-file file-size (frozen, shrink-only), circular-deps (custom Tarjan, blocking).
-- **Generic:** ratchetuj każdą metrykę zdrowia (warnings, duplication, cyclomatic **oraz** cognitive complexity, dead code, file size, import cycles). Kierunek zawsze „don't regress”.
+- **OmniRoute:** Ostrzeżenia ESLint (3769 ↓), duplikacja jscpd (5,72%↓), cyklomatyczna złożoność + max-lines (1800 ↓), złożoność poznawcza sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), rozmiar pliku na plik (zamrożony, tylko zmniejszanie), cykliczne deps (niestandardowy Tarjan, blokowanie).
+- **Ogólny:** zapadkowo każdą metrykę zdrowia (ostrzeżenia, powielanie, cykliczność** I** złożoność poznawcza, martwy kod, rozmiar pliku, cykle importu). Kierunek zawsze „nie cofaj się”.
 
-### 6. Static security (SAST + secrets)
+### 6. Bezpieczeństwo statyczne (tajemnice SAST + )
 
-- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — critical!), SonarQube, custom security rules (public-creds, error-helper, route-guard-membership, route-validation).
-- **Generic:** SAST (CodeQL/Sonar/semgrep) z alert ratchet + secrets scanner z **odziedziczonym default ruleset** (custom config nadpisujący default = ślepota) + project-specific Hard Rule security gates.
+- **OmniRoute:** CodeQL (alerty zapadkowe = 0), gitleaks (`[extend] useDefault=true` — krytyczne!), SonarQube, niestandardowe reguły bezpieczeństwa (public-creds, pomocnik błędów, członkostwo-strażnik trasy, walidacja trasy).
+- **Ogólny:** SAST (CodeQL/Sonar/semgrep) ze skanerem sekretów + z funkcją ostrzegania** odziedziczony domyślny zestaw reguł** (niestandardowa konfiguracja, która zastępuje domyślną = blind) + specyficzne dla projektu bramki bezpieczeństwa z twardą regułą.
 
-### 7. Supply-chain (dependencies)
+### 7. Łańcuch dostaw (zależności)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + age ≥72h).
-- **Generic:** multi-source SCA + license allowlist + lockfile integrity check + dependency allowlist z kontrolą age/typosquatting + grouped update bot.
+- **OmniRoute:** skaner osv + npm-audit + Trivy + Zależność (SCA), sprawdzanie licencji ( lista dozwolonych SPDX ), plik blokujący-lint ( rejestr HTTPS+ sha512 +), `check-deps` anti-slopsquatting (lista dozwolonych + wiek ≥ 72h).
+- **Ogólny:** wieloźródłowa lista dozwolonych licencji SCA + + sprawdzanie integralności plików blokujących lista dozwolonych zależności + z sprawdzaniem age/typosquatting + zgrupowany bot aktualizacji.
 
-### 8. Supply-chain (build & release)
+### 8. Łańcuch dostaw (kompilacja i wydanie)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (weekly), workflow hardening (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Generic:** generuj SBOM przy publish + signed provenance (SLSA L2+) + scheduled Scorecard + utwardź wszystkie workflowy (minimum-privilege tokens, brak persisted credentials na non-pusher checkout, actions pinowane po SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), pochodzenie SLSA (`--provenance`), OpenSSF Scorecard (tygodniowo), wzmocnienie przepływu pracy (zizmor: artipacked → `persist-credentials:false`, zatruwanie pamięci podręcznej, uprawnienia tokenów).
+- **Ogólny:** wygeneruj SBOM po opublikowaniu + podpisanego pochodzenia (SLSA L2 +) + zaplanowana karta wyników + wzmacnia wszystkie przepływy pracy (tokeny o minimalnych uprawnieniach, brak trwałych danych uwierzytelniających przy kasie bez wypychania, akcje przypinane przez SHA).
 
-### 9. Contracts & API
+### 9. Umowy i API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (contract fuzz nightly), openapi-coverage (% documented routes, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
-- **Generic:** breaking-change contract diff (oasdiff/buf) + property-based fuzz wobec spec (schemathesis) + ratcheted documentation coverage + spójność spec↔code.
+- **OmniRoute:** oasdiff (przełamanie-zmiana OpenAPI), schemat (kontrakt co wieczór), zasięg openapi (% udokumentowanych tras, ratchet 38,3%), poziomy bezpieczeństwa openapi (specyfikacja vs strażnik trasy).
+- **Ogólny:** różnica w kontrakcie zmiany (oasdiff/buf) + fuzz oparty na właściwościach w stosunku do specyfikacji (schemat) + zakres dokumentacji zapadkowej + specyfikacja ↔ spójność kodu.
 
-### 10. Docs & i18n (anti-rot)
+### 10. Dokumenty i i18n (anty-rot)
 
-- **OmniRoute:** docs-sync (mirrored versions), docs-counts-sync (numbers in docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Generic:** synchronizuj versions/counts/env-vars między docs a kodem (bramka, nie zaufanie) + waliduj linki wewnętrzne + ratcheted i18n coverage.
+- **OmniRoute:** docs-sync (wersje lustrzane), docs-counts-sync (liczby w dokumentach vs kod), env-doc-sync, doc-links, Fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Ogólny:** synchronizuj versions/counts/env-vars pomiędzy dokumentami i kodem (bramka, nie zaufanie) + sprawdzaj linki wewnętrzne + zwiększany zasięg i18n.
 
-### 11. Anti-hallucination / consistency (rzadka kategoria)
+### 11. Przeciw halucynacji/konsystencja (kategoria rzadka)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ living symbol), provider-consistency, fetch-targets (client fetch ⇒ real route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Generic:** dla każdego „zduplikowanego źródła prawdy” (registry, string dispatch, cross-layer references) bramka, która dowodzi zgodności obu stron. Łapie gnicie, którego typecheck/test nie widzą.
+- **OmniRoute:** znane symbole (wysyłanie ciągów znaków ⇒ Living Symbol), spójność dostawcy, cele pobierania (pobieranie klienta ⇒ rzeczywista trasa), symbole dokumentów, reguły db (Hard Rules #2/#5), numeracja migracji.
+- **Ogólny:** dla każdego „zduplikowanego źródła prawdy” (rejestr, wysyłanie ciągów znaków, odniesienia międzywarstwowe) bramka potwierdzająca dopasowanie obu stron. Łapie zgniliznę, której typecheck/test nie robi.
 
-### 12. Resilience & domain (product-specific)
+### 12. Odporność i domena (specyficzna dla produktu)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), the 3 resilience laws (circuit-breaker/cooldown/lockout).
-- **Generic:** zidentyfikuj tryby awarii **swojej** domeny i miej bramkę (nawet nightly) na każdy. Dla AI apps: injection red-team. Dla distributed systems: chaos + leak + soak.
+- **OmniRoute:** chaos (wstrzykiwanie błędów), wzrost sterty (wyciek), k6 (namoczenie), Promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 prawa odporności (circuit-breaker/cooldown/lockout).
+- **Ogólny:** zidentyfikować tryby awarii** twój** domenę i mieć bramę (nawet jeśli jest nocna) dla każdej. W przypadku aplikacji AI : wtrysk czerwony zespół. Dla systemów rozproszonych: chaos + wyciek + namoczenie.
 
 ---
 
@@ -299,15 +302,15 @@ najgorszym momencie.
 
 ---
 
-## Źródła (najlepsze praktyki branżowe)
+## Źródła (dobre praktyki branżowe)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Continuous Code Improvement Using Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mutation testing best practices (Stryker) — https://stryker-mutator.io
-- Coverage as anti-pattern (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 for LLM Applications (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Contract testing (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Model dojrzałości (DSOMM) — https://dsomm.owasp.org/about
+- OpenSSF Karta wyników / SLSA — https://openssf.org · https://slsa.dev
+- SonarQube „Wyczyść podczas kodowania” — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
+- Wysokiej jakości grzechotki (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
+- Ciągłe doskonalenie kodu przy użyciu mechanizmu zapadkowego (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
+- DORA 2024 Stan DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
+- Najlepsze praktyki w zakresie testowania mutacji (Stryker) — https://stryker-mutator.io
+- Pokrycie jako antywzorzec (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
+- OWASP Top 10 aplikacji LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
+- Testowanie kontraktowe (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io

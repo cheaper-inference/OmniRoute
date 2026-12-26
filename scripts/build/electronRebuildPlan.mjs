@@ -16,7 +16,7 @@
  * user machine.
  */
 
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 
 export const SQLITE_PREBUILD_PLATFORMS = ["darwin", "linux", "linuxmusl", "win32"];
@@ -57,17 +57,56 @@ export function isSqlitePrebuildSupported(platform, arch) {
 export function assertSqlitePrebuildExists(moduleDir, platform, arch, reportHeader) {
   if (!isSqlitePrebuildSupported(platform, arch)) return null;
 
-  const expected = join(
-    moduleDir,
-    "prebuilds",
-    sqlitePrebuildFileName(platform, arch, reportHeader)
-  );
-  if (!existsSync(expected)) {
+  return assertSqlitePrebuildFile(moduleDir, sqlitePrebuildFileName(platform, arch, reportHeader));
+}
+
+function assertSqlitePrebuildFile(moduleDir, fileName) {
+  const expected = join(moduleDir, "prebuilds", fileName);
+  const file = statSync(expected, { throwIfNoEntry: false });
+  if (!file?.isFile() || file.size === 0) {
     throw new Error(
-      `[electron] better-sqlite3 prebuild missing for ${platform}-${arch} ` +
-        `(${expected}). The packaged app would fall back to sql.js and OOM. ` +
+      `[electron] better-sqlite3 prebuild missing for ${fileName} (${expected}). ` +
         `Restore the prebuilds/ directory (npm cache / registry tarball) before packaging.`
     );
   }
   return expected;
+}
+
+/** Verify the staged package for the host and for any explicit electron-builder targets. */
+export function verifyElectronSqlitePrebuilds(
+  moduleDir,
+  {
+    hostPlatform = process.platform,
+    hostArch = process.arch,
+    hostReportHeader = process.report.getReport().header,
+    targetPlatform,
+    targetArchs,
+  } = {}
+) {
+  if (Boolean(targetPlatform) !== Boolean(targetArchs)) {
+    throw new Error(
+      "[electron] ELECTRON_TARGET_PLATFORM and ELECTRON_TARGET_ARCHS must be set together"
+    );
+  }
+
+  const prebuilds = new Set();
+  if (isSqlitePrebuildSupported(hostPlatform, hostArch)) {
+    prebuilds.add(sqlitePrebuildFileName(hostPlatform, hostArch, hostReportHeader));
+  }
+  if (targetPlatform) {
+    for (const arch of targetArchs.split(",").map((value) => value.trim())) {
+      if (!isSqlitePrebuildSupported(targetPlatform, arch)) {
+        throw new Error(`[electron] unsupported SQLite packaging target ${targetPlatform}-${arch}`);
+      }
+      // The release matrix's Linux installers target glibc even on a different host.
+      prebuilds.add(`${targetPlatform}-${arch}.node`);
+    }
+  }
+
+  const manifest = join(moduleDir, "package.json");
+  if (prebuilds.size > 0 && !statSync(manifest, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`[electron] better-sqlite3 package missing from standalone (${manifest}).`);
+  }
+  for (const fileName of prebuilds) assertSqlitePrebuildFile(moduleDir, fileName);
+  return [...prebuilds];
 }

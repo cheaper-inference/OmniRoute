@@ -25,42 +25,44 @@ export default definePlugin({
 });
 ```
 
-## Tham chiếu API
+## tham khảo API
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Hàm factory tạo một đối tượng Plugin với các giá trị mặc định.
+Hàm xuất xưởng tạo đối tượng Plugin có giá trị mặc định.
 
-**Tham số:**
+**Thông số:**
 
-- `name` (string, bắt buộc) — Tên plugin ở định dạng kebab-case
-- `priority` (number, tùy chọn, mặc định: 100) — Giá trị thấp hơn sẽ chạy trước
-- `enabled` (boolean, tùy chọn, mặc định: true) — Có bật khi khởi động không?
-- `onRequest` (function, tùy chọn) — Chạy trước trình xử lý chat
-- `onResponse` (function, tùy chọn) — Chạy sau trình xử lý chat
-- `onError` (function, tùy chọn) — Chạy khi trình xử lý gặp lỗi
+- `name` (chuỗi, bắt buộc) Tên plugin — trong trường hợp kebab
+- `priority` (số, tùy chọn, mặc định: 100) — Hạ chạy trước
+- `enabled` (boolean, tùy chọn, mặc định: true) — Đã bật tính năng Bắt đầu chưa?
+- `onRequest` (chức năng, tùy chọn) — Chạy trước trình xử lý trò chuyện
+- `onResponse` (chức năng, tùy chọn) — Chạy sau trình xử lý trò chuyện
+- `onError` (chức năng, tùy chọn) — Chạy do lỗi xử lý
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Chặn yêu cầu và tùy chọn trả về một phản hồi tùy chỉnh.
+Chặn yêu cầu và tùy ý trả về phản hồi tùy chỉnh.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Sửa đổi phần thân yêu cầu trước khi yêu cầu được chuyển đến nhà cung cấp.
+Sửa đổi nội dung yêu cầu trước khi nó đến nhà cung cấp.
 
 ```ts
 onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Kết quả hook là một bản vá có phạm vi cố định. `stream` luôn giữ giá trị mà yêu cầu được chấp nhận, do đó, hook không thể chuyển đổi cuộc gọi giữa phát trực tuyến và không phát trực tuyến. Một hook thay đổi `model` được kiểm tra lại theo quy tắc mô hình của khóa API : một mô hình mà khóa có thể sử dụng sẽ được áp dụng và một mô hình mà khóa có thể không sử dụng sẽ chặn yêu cầu có nhãn 403 `plugin_block` (dòng nhật ký `plugin_body_patch_denied` ghi lại nó). Yêu cầu không có khóa API hoặc khóa không có quy tắc mẫu sẽ không bị hạn chế. Các trường tin nhắn và mẫu vẫn có thể được thay đổi.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -72,17 +74,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Ngữ cảnh plugin (`PluginContext`)
+## Bối cảnh plugin (`PluginContext`)
 
-| Trường      | Kiểu                      | Mô tả                         |
-| ----------- | ------------------------- | ----------------------------- |
-| `requestId` | `string`                  | Mã định danh yêu cầu duy nhất |
-| `model`     | `string`                  | Tên mô hình được yêu cầu      |
-| `provider`  | `string`                  | ID nhà cung cấp đích          |
-| `body`      | `Record<string, unknown>` | Phần thân yêu cầu             |
-| `headers`   | `Record<string, string>`  | Các tiêu đề yêu cầu           |
-| `metadata`  | `Record<string, unknown>` | Siêu dữ liệu có thể thay đổi  |
-| `timestamp` | `number`                  | Dấu thời gian của yêu cầu     |
+| Cánh đồng    | Kiểu                      | Sự miêu tả                          |
+| ------------ | ------------------------- | ----------------------------------- |
+| `requestId`  | `string`                  | Mã định danh yêu cầu duy nhất       |
+| `model`      | `string`                  | Tên mẫu được yêu cầu                |
+| `provider`   | `string`                  | Nhà cung cấp mục tiêu ID            |
+| `body`       | `Record<string, unknown>` | Nội dung yêu cầu                    |
+| `headers`    | `Record<string, string>`  | Tiêu đề yêu cầu (xem ghi chú)       |
+| `metadata`   | `Record<string, unknown>` | Siêu dữ liệu có thể thay đổi        |
+| `timestamp`  | `number`                  | Yêu cầu dấu thời gian               |
+| `apiKeyInfo` | `object` (tùy chọn)       | Siêu dữ liệu khóa API (xem ghi chú) |
+
+Ngữ cảnh không bao giờ mang thông tin xác thực của khách hàng: các tiêu đề `authorization`, `x-api-key`, `proxy-authorization` và `cookie` bị xóa (bất kỳ cách viết hoa nào) và `apiKeyInfo` giữ siêu dữ liệu của khóa (chẳng hạn như `id`, `name` và `scopes`) nhưng không giữ giá trị khóa hoặc dấu vân tay của nó (`redactPluginContext()` trong `src/lib/plugins/hooks.ts`). Điều này áp dụng cho `onRequest`, `onResponse` và `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,28 +143,37 @@ Hoặc dưới dạng các giá trị boolean đơn giản (độ ưu tiên mặ
 }
 ```
 
-## Hệ thống quyền
+## Hệ thống cấp phép
 
-Các plugin chạy trong ngữ cảnh máy ảo được cô lập. Việc truy cập tài nguyên bên ngoài yêu cầu các quyền rõ ràng:
+Theo mặc định các plugin là** không có hộp cát** . Mỗi plugin hoạt động chạy như một quy trình con Node.js thông thường, riêng biệt (`loadPlugin()` trong `src/lib/plugins/loader.ts`) dưới cùng một người dùng hệ điều hành như OmniRoute, không có ngữ cảnh VM và không có cờ cấp phép Node.js. Mã plugin có thể sử dụng `node:fs`, `node:child_process`, `fetch` và mọi Node.js API khác : nó có thể đọc và ghi bất kỳ tệp nào mà người dùng OmniRoute có thể (bao gồm cả thư mục dữ liệu), chạy chương trình và truy cập mạng.
 
-| Quyền        | Cấp quyền                                                    |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Proxy `process.env` chỉ đọc                                  |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` của tệp kê khai chấp nhận `network`, `file-read`, `file-write`, `env` và `exec`. Với cài đặt mặc định, chỉ `env` có hiệu lực khi chạy.
 
-Nếu không có quyền, các biến toàn cục tương ứng đơn giản là không khả dụng trong sandbox.
+### Mô hình cấp phép chọn tham gia (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Cờ tính năng `PLUGIN_PERMISSION_MODEL_ENABLED` (danh mục `security`,** tắt theo mặc định** ) bắt đầu mỗi quy trình plugin với [mô hình cấp phép Node.js](https://nodejs.org/api/permissions.html) (`--permission`, được chấp nhận bởi mọi dòng Node.js được hỗ trợ: 22.22 +, 24 và 26). Các cờ được tạo từ tệp kê khai bởi `buildPermissionModelArgs()` trong `src/lib/plugins/permissionModel.ts`. Cờ được đọc khi plugin được kích hoạt, do đó, nó áp dụng cho các plugin được kích hoạt sau khi thay đổi; tắt và kích hoạt plugin đang chạy để áp dụng nó.
+
+Thư mục dữ liệu plugin là `plugin-data/<plugin-name>` bên cạnh root plugin (`~/.omniroute/plugin-data/<plugin-name>` theo mặc định, `getPluginDataDir()`). Khi cờ được bật, đường dẫn của nó được chuyển tới plugin dưới dạng `PLUGIN_DATA_DIR`.
+
+| Sự cho phép  | Tắt cờ (mặc định)                                                                                                                                                                                                                           | Gắn cờ                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (không có)   | Đặc quyền đầy đủ của người dùng OmniRoute.                                                                                                                                                                                                  | Tệp chỉ đọc bên trong thư mục plugin. Không ghi tập tin, không có tiến trình con, không có chuỗi công việc, không có addon gốc, không có WASI.                                                                                                                         |
+| `env`        | Quá trình plugin cũng nhận được `PORT`, `HOSTNAME`, `TZ` và `TMPDIR`. Không có nó, nó chỉ nhận được `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` và `PLUGIN_NAME` (cộng với `SystemRoot` và `windir` trên Windows). | Tương tự với việc tắt cờ.                                                                                                                                                                                                                                              |
+| `file-read`  | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Thư mục dữ liệu plugin cũng có thể đọc được (nó sẽ được tạo nếu thiếu).                                                                                                                                                                                                |
+| `file-write` | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Thư mục dữ liệu plugin trở nên có thể đọc và ghi được (`--allow-fs-write`). Không có gì khác có thể ghi được.                                                                                                                                                          |
+| `exec`       | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Quá trình con được phép (`--allow-child-process`). Node.js chuyển cờ cấp phép cho các tiến trình Node.js con thông qua `NODE_OPTIONS`, nhưng bất kỳ chương trình nào khác đều chạy mà không bị hạn chế, do đó `exec` nâng cao giới hạn hệ thống tệp một cách hiệu quả. |
+| `network`    | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Không có. Mô hình quyền Node.js không hạn chế quyền truy cập mạng bên ngoài, vì vậy `network` vẫn là một tuyên bố và không bao giờ được thực thi.                                                                                                                      |
+
+Việc bật cờ sẽ ngắt các plugin đọc tệp bên ngoài thư mục riêng của chúng (ví dụ: mô-đun được phân giải từ cha mẹ `node_modules`), ghi ở bất kỳ đâu ngoại trừ thư mục dữ liệu của chúng hoặc tạo ra các quy trình mà không khai báo `exec`. Ngay cả khi có cờ trên plugin vẫn giữ quyền truy cập mạng và chạy với tư cách là người dùng OmniRoute, vì vậy chỉ cài đặt các plugin có nguồn mà bạn tin cậy.
 
 ## Lược đồ cấu hình
 
-Định nghĩa các thiết lập có thể cấu hình trong `configSchema`:
+Xác định cài đặt có thể định cấu hình trong `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Khóa API bên ngoài" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -167,11 +181,15 @@ Nếu không có quyền, các biến toàn cục tương ứng đơn giản là
 }
 ```
 
-Các kiểu trường: `string`, `number`, `boolean`, `select`
+Các loại trường: `string`, `number`, `boolean`, `select`
 
-Các tùy chọn trường: `default`, `min`, `max`, `enum`, `description`
+Tùy chọn trường: `default`, `min`, `max`, `enum`, `description`
 
-Các giá trị cấu hình được lưu trữ trong cơ sở dữ liệu và có thể truy cập thông qua trang cấu hình của bảng điều khiển.
+Các giá trị cấu hình được lưu giữ trong cơ sở dữ liệu và có thể truy cập được thông qua trang cấu hình bảng điều khiển.
+
+Một plugin cài đặt trên đĩa sẽ nhận được cấu hình riêng của nó dưới dạng `ctx.config` trên mỗi hook: `configSchema` mặc định được ghi đè bởi các giá trị đã lưu, đọc tại thời điểm gọi. `onResponse` được gọi là `(ctx, response)` và `onError` gọi là `(ctx, error)`, với `error` được rút gọn thành `{ name, message }`; cả hai giá trị cũng có sẵn dưới dạng `ctx.response` và `ctx.error`.
+
+Những gì `onRequest` ghi vào `ctx.metadata`, dù được trả về hay không, đều hiển thị với `onResponse` và `onError` của cùng một yêu cầu khách hàng, bao gồm cả nỗ lực chuyển đổi dự phòng bỏ qua `onRequest`. Sự kiện hoàn thành luồng không mang siêu dữ liệu: tương quan với nó bằng `requestId`.
 
 ## Các sự kiện tích hợp sẵn
 
@@ -194,7 +212,7 @@ Các giá trị cấu hình được lưu trữ trong cơ sở dữ liệu và c
 
 ## Ví dụ
 
-### Trình ghi nhật ký yêu cầu
+### Trình ghi yêu cầu
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +225,7 @@ export default definePlugin({
 });
 ```
 
-### Trình giới hạn tốc độ
+### Giới hạn tỷ lệ
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +236,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 phút
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -228,16 +246,13 @@ export default definePlugin({
     requests.set(key, timestamps);
 
     if (timestamps.length > maxRequests) {
-      return blockRequest({
-        error: "Đã vượt quá giới hạn tốc độ",
-        status: 429,
-      });
+      return blockRequest({ error: "Rate limit exceeded", status: 429 });
     }
   },
 });
 ```
 
-### Trình chuyển đổi phản hồi
+### Máy biến áp đáp ứng
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

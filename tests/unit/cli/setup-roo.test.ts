@@ -20,7 +20,9 @@ test("buildRooImport falls back to a placeholder key", () => {
   assert.equal(buildRooImport({ baseUrl: "http://x/v1", apiKey: "", model: "m" }).providerProfiles.apiConfigs.OmniRoute.openAiApiKey, "sk_omniroute");
 });
 test("buildRooVscodeAutoImport sets the pointer, preserving other settings", () => {
-  const s = buildRooVscodeAutoImport({ "editor.tabSize": 2 }, "/home/u/.omniroute/roo-settings.json");
+  const s = JSON.parse(
+    buildRooVscodeAutoImport('{ "editor.tabSize": 2 }', "/home/u/.omniroute/roo-settings.json")
+  );
   assert.equal(s["editor.tabSize"], 2);
   assert.equal(s["roo-cline.autoImportSettingsPath"], "/home/u/.omniroute/roo-settings.json");
 });

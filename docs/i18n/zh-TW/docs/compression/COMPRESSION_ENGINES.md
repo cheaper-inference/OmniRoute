@@ -37,164 +37,120 @@ OmniRoute 壓縮以引擎契約為核心。每種模式可以直接執行單一�
 
 該套件從其環境配置中解析自己的模型範圍和設定檔。OmniRoute 從不委派決策：轉接器將模型閘門固定到套件最嚴格的範圍，因此主機環境設定只能縮小允許列表，而不能將其擴大超出 OmniRoute 測量的收據。
 
-## 引擎登錄檔
+## 引擎註冊表
 
-登錄檔位於 `open-sse/services/compression/engines/registry.ts`。引擎公開一套共用契約：
+註冊表位於`open-sse/services/compression/engines/registry.ts`。引擎公開共享合約：
 
-- `id`：穩定的引擎 ID，例如 `caveman` 或 `rtk`
-- `apply(text, config)`：堆疊管線使用的舊版執行路徑
-- `compress(input, config)`：主要執行路徑，回傳文字與統計資料
-- `getConfigSchema()`：回傳有效設定的類 JSON Schema 結構
-- `validateConfig(config)`：回傳 `{ valid, errors[] }`
+- `id`：穩定的引擎 ID，例如`caveman`或`rtk`
+- `apply(text, config)`：堆疊管道使用的遺留執行路徑
+- `compress(input, config)`：傳回文字+ stats 的主執行路徑
+- `getConfigSchema()`：傳回有效配置的類似 JSON 模式的形狀
+- `validateConfig(config)`：返回`{ valid, errors[] }`
 
-註冊使用 `registerCompressionEngine(engine)`（進階情況則使用 `registerEngine`），其會先呼叫 `assertValidEngine()` 和 `validateConfig(defaultConfig)`，然後才接受引擎。
-使用 `unregisterCompressionEngine(id)` 可在執行階段移除引擎。
+註冊使用`registerCompressionEngine(engine)` （或高級情況下的`registerEngine` ），它在接受之前呼叫`assertValidEngine()`和`validateConfig(defaultConfig)` 。使用`unregisterCompressionEngine(id)`在運行時刪除引擎。
 
-`strategySelector.ts` 會在壓縮執行前註冊內建引擎。如此一來，預覽、執行階段壓縮、堆疊模式、測試及未來的引擎皆可使用相同的執行路徑。
+`strategySelector.ts`在壓縮運轉之前註冊內建引擎。這使得預覽、運行時壓縮、堆疊模式、測試和未來的引擎可以使用相同的執行路徑。
 
-### MCP 描述壓縮（相關）
+### MCP描述壓縮（相關）
 
-另一個獨立的登錄檔會在登錄檔層級壓縮 MCP 工具描述中繼資料——請參閱
-`open-sse/mcp-server/descriptionCompressor.ts` 和 [MCP-SERVER.md](../frameworks/MCP-SERVER.md)。它會重複使用
-Caveman 規則，但作用於工具中繼資料，而非請求承載資料。
+單獨的註冊表在註冊表層級壓縮MCP工具描述元資料—請參閱`open-sse/mcp-server/descriptionCompressor.ts`和[MCP-SERVER.md](../frameworks/MCP-SERVER.md) 。它重複使用穴居人規則，但對工具元資料進行操作，而不是請求有效負載。
 
-### 其他內建引擎
+### 額外的內置引擎
 
-除了 Caveman、RTK 和 LLMLingua-2 之外，登錄檔還隨附數個專門的無損／
-結構化引擎（由堆疊管線、playground 和測試使用）：
+除了 Caveman、 RTK和LLMLingua-2之外，註冊中心還提供了幾個專門的無損/結構引擎（由堆疊管道、遊樂場和測試使用）：
 
-| 引擎          | ID              | 功能                                                                                                                |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve（H4）：以內容定址參照取代大型連續文字區塊，使重複／大型區塊僅傳送一次，之後均以參照表示。 |
-| headroom      | `headroom`      | SmartCrusher（H3 + N5）：將同質 JSON 陣列承載資料無損地壓縮為欄式 `[N rows]` 格式。                                 |
-| ionizer       | `ionizer`       | 對非常大型的同質區塊進行首／中／尾資料列取樣，並將省略的中間部分儲存為 CCR 內容定址參照。                           |
-| session-dedup | `session-dedup` | 跨輪次的內容定址去重（靈感來自 TokenMizer）：省略同一工作階段先前輪次中已出現的文字。                               |
+| 引擎             | ID               | 它的作用                                                                                                                     |
+| ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| CCR              | `ccr`            | 內容壓縮檢索 (H4)：用內容尋址引用取代大的連續文字區塊，因此repeated/large區塊發送一次並隨後引用。                            |
+| 淨空             | `headroom`       | SmartCrusher (H3 + N5)：將同質 JSON 陣列有效負載無損表格壓縮為柱狀`[N rows]`形式。                                           |
+| 離子產生器       | `ionizer`        | Head/middle/tail對非常大的同質區塊進行行採樣，將刪除的中間儲存為CCR內容尋址引用。                                            |
+| 會話重複資料刪除 | `session-dedup`  | 內容尋址的跨回合重複資料刪除（受 TokenMizer 啟發）：消除在同一會話的早期回合中已經看到的文字。                               |
+| 讀取生命週期     | `read-lifecycle` | 選擇加入，預設為關閉。一旦嚴格稍後的Read/Write觸及相同路徑，將讀取工具結果折疊為短存根。有損和語義：它重寫了先前發送的訊息。 |
 
-**CCR 擷取協定指示（#8033）：** 當 CCR 第一次在請求中取代 ≥1 個區塊時，
-引擎會在前方加上一則具冪等性的 `system` 訊息（以
-`[CCR protocol]` 哨兵標記開頭），向呼叫端說明標記 → 工具契約：何謂
-`[CCR retrieve hash=<24hex> chars=N]` 標記、雜湊值必須逐字複製
-（全部 24 個十六進位字元——誤抄雜湊值很可能是「找不到區塊」
-問題的原因），以及 `[dedup:ref sha=...]` 標記意指「回頭查看歷史記錄」，而非「呼叫
-工具」。只有當呼叫端宣告的 `tools[]` 證明它確實可存取
-`omniroute_ccr_retrieve` 時，才會注入此提示（請參閱
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts` 中的
-`callerSupportsCcrRetrieve()`）——無法使用該工具的一般
-OpenAI 相容呼叫端，絕不會收到要求呼叫其無法存取之工具的指示。
-注入前會掃描訊息歷史記錄以尋找該哨兵標記，藉此確保冪等性，
-因此多輪請求（會重播先前訊息）不會每輪都重複堆疊此提示。
+**CCR檢索協定指令 (#8033):** CCR第一次替換請求中的≥ 1 區塊時，引擎會在前面加上一個冪等`system`訊息（以`[CCR protocol]`哨兵開頭），向呼叫者傳授標記→工具合約： `[CCR retrieve hash=<24hex> chars=N]`標記的意思是什麼，必須逐字複製雜湊值（所有 24個十六進製字元—錯誤複製的雜湊值可能是“未找到區塊”遺漏的原因），而`[dedup:ref sha=...]`標記的含義是“回頭看”在歷史中”，而不是“呼叫工具”。註解被注入**只有當呼叫者通告的`tools[]`證明它確實可以到達`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —沒有該工具的普通 OpenAI 相容呼叫者永遠不會收到呼叫其無法到達的內容的指令。冪等性是透過在註入之前掃描哨兵的訊息歷史記錄來強制執行的，因此多輪請求（重播先前的訊息）不會每輪堆疊一次註解。
 
-## Caveman
+### 關聯
 
-Caveman 模式著重於一般散文的語意濃縮：
+預設情況下， `compressToolResults`步驟設定為關閉。這種有損選擇加入對純文字OpenAI聊天和Anthropic工具結果的評分至少為 1,000 個字符，與最新的用戶文字輪流相比。它保留標記為錯誤的結果和看起來像原始碼完整的輸出。空白行、Markdown 標題、內聯程式碼、隔離程式碼區塊以及帶有數字、路徑、 URLs、錯誤前綴、堆疊幀或`key=value`對的行都保留在字元預算之外。
 
-- 保留程式碼區塊、URL、JSON、路徑及結構化資料
-- 移除贅詞、保留語氣、重複脈絡及冗長的連接措辭
-- 支援位於 `open-sse/services/compression/rules/` 的語言感知檔案規則套件
-- 仍可透過舊版的 `standard`、`aggressive` 及 `ultra` 模式使用
+## 穴居人
 
-儀表板中的位置為 `Dashboard -> Context & Cache -> Caveman`。
+穴居人模式著重於普通散文的語意濃縮：
 
-Caveman 上游報告指出，其輸出 token 可減少 `~75%`，基準測試中的平均輸出節省量為 `65%`，
-範圍介於 `22-87%`，另有一項輸入壓縮工具可節省 `~46%`。OmniRoute 在記錄堆疊式提示詞／上下文
-節省量時，採用 Caveman 的輸入端數據；Caveman 輸出模式仍是獨立的回應行為功能。
+- 保留受隔離的程式碼區塊、 URLs、 JSON、路徑和結構化資料；只有當絕大多數行看起來像程式碼（`caveman.ts:241`）時，不受防護的多行程式碼才會受到保護
+- 刪除填充物、對沖、重複的上下文和冗長的連接短語
+- 支援`open-sse/services/compression/rules/`中的語言感知檔案規則包
+- 透過舊版`standard`、 `aggressive`和`ultra`模式仍然可用
+
+儀表板表面是`Dashboard -> Context & Cache -> Caveman`。
+
+Caveman 上游報告`~75%`更少的輸出令牌、 `65%`在具有`22-87%`範圍的基準中平均輸出節省以及`~46%`輸入壓縮工具。 OmniRoute在記錄堆積的prompt/context儲蓄時使用 Caveman 輸入端編號；穴居人輸出模式仍然是一個單獨的回應行為特徵。
 
 ## RTK
 
-RTK 模式著重於命令及工具輸出：
+RTK模式著重於指令和工具輸出：
 
-- 偵測 `git status`、`git branch`、`git diff`、Vitest/Jest/Pytest、
-  Cargo/Go 測試、TypeScript/Vite/Webpack 建置、ESLint、npm 稽核／安裝、Docker 日誌、
-  shell `find`/`grep`、堆疊追蹤及一般日誌等輸出類別
-- 套用來自 `open-sse/services/compression/engines/rtk/filters/` 的 49 個 JSON 篩選器
-- 支援 RTK 風格的宣告式管線：移除 ANSI、取代、符合輸出時短路、
-  移除／保留行、逐行截斷、開頭／結尾／最大行數截斷，以及空輸出時的備援
-- 支援 `.rtk/filters.json` 中受信任閘門控管的專案篩選器，以及
-  `DATA_DIR/rtk/filters.json` 中的全域篩選器
-- 移除 ANSI 序列、進度雜訊、重複行及無用的樣板文字
-- 保留可採取行動的失敗、警告、摘要、已變更檔案及結尾脈絡
-- 可選擇保留經遮蔽的原始輸出，以便透過經驗證的管理路由進行復原／偵錯
+- 偵測輸出類，例如`git status`、 `git branch`、 `git diff`、 Vitest/Jest/Pytest、 Cargo/Go測試、 TypeScript/Vite/Webpack建置、 ESLint、 npm audit/installs、 Docker日誌、shell `find`/`grep`、堆疊追蹤和通用日誌
+- 應用來自`open-sse/services/compression/engines/rtk/filters/`的內建JSON過濾器（運行`ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l`進行計數）
+- 支援 RTK 風格的聲明式管道： ANSI剝離、替換、匹配輸出短路、 strip/keep行、每行截斷、 head/tail/max-line截斷和空回退
+- 支援`.rtk/filters.json`中的信任閘控項目過濾器和`DATA_DIR/rtk/filters.json`中的全域過濾器
+- 移除ANSI序列、進度噪音、重複行和無用的樣板文件
+- 保留可操作的故障、警告、摘要、更改的文件和尾部上下文
+- 透過行階段保留運行結果行（`VET_OK`、 `exit code 0`、 `SUCCESS`、其自己的`[rtk:...]`標記）：之前僅保護`error`/`fail`樣式診斷，因此與一個`warning:`行匹配的包含列表刪除了運行通過的唯一證據
+- 只有當命令被確認（檢測器置信度`>= 0.5`或過濾器自己的命令模式匹配）時才運行過濾器的行刪除階段（`includePatterns` / `dropPatterns` / `collapsePatterns`），因為過濾器選擇也會回退到內容正則表達式，並且`* bullet`內容命中是置信度`0.25`： `cat README.md`作為與`git-branch`
+- 省略了每個檔案連接多個檔案的工具結果（`--- path ---`、 `=== path ===`、 `<file path=...>`），因此中間的檔案保留其標頭和內容，而不是消失在整個 blob head/tail剪切後面
+- 可以選擇透過經過驗證的管理路由保留recovery/debugging的經過編輯的原始輸出
 
-儀表板中的位置為 `Dashboard -> Context & Cache -> RTK`。
+儀表板表面是`Dashboard -> Context & Cache -> RTK`。
 
-自訂篩選器、信任、驗證及原始輸出復原的操作詳細資訊，請參閱
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md)。
+自訂過濾器、信任、驗證和原始輸出恢復的操作詳細資訊位於[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md)中。
 
-RTK 上游報告指出，命令輸出壓縮可節省 `60-90%`。其 README 範例顯示，一段
-30 分鐘的 Claude Code 工作階段可從 `~118,000` 個 token 降至 `~23,900`，即節省 `79.7%`。
+RTK上游報告`60-90%`用於命令輸出壓縮的節省。其README範例顯示了從`~118,000`令牌到`~23,900`或已儲存的`79.7%` 30 分鐘Claude程式碼會話。
 
-## LLMLingua-2（語意修剪）
+## LLMLingua-2 （語意剪枝）
 
-LLMLingua-2 模式使用小型 ONNX token 分類器，對散文執行**語意 token 修剪**，
-以補充以規則為基礎的 Caveman 與 RTK 引擎：
+LLMLingua-2模式執行**語意標記修剪**在散文上使用小型ONNX標記分類器，補充基於規則的 Caveman 和RTK引擎：
 
-- 僅壓縮非系統訊息中的散文；圍欄式程式碼區塊及其他受保留的結構絕不會被修改
-- 在工作執行緒中執行 `@atjsh/llmlingua-2` 後端（透過 `@huggingface/transformers` 使用 ONNX），
-  因此模型推論絕不會阻塞請求事件迴圈
-- **可堆疊**（`stackPriority` 35）：在堆疊式管線中，它會於
-  結構化引擎（CCR、工作階段去重、headroom、Caveman）之後、`ultra` 之前執行，因為
-  語意修剪對已完成結構壓縮的文字最為有效，例如
-  `rtk -> caveman -> llmlingua`
-- **遇到任何錯誤皆採失敗開放策略**（缺少選用相依套件、工作執行緒衍生、模型載入、推論
-  或逾時）→ 原始文字會原封不動地傳回，絕不傳回錯誤
+- compresses prose in non-system messages only; fenced code blocks and other preserved constructs are never altered
+- 在工作執行緒中執行`@atjsh/llmlingua-2`後端（ONNX透過`@huggingface/transformers`），因此模型推理永遠不會阻塞請求事件循環
+- 是**可堆疊**(`stackPriority` 35): in a stacked pipeline it runs after the structural engines (CCR, session-dedup, headroom, Caveman) but before `ultra`, since semantic pruning is most effective on already-structurally-compressed text — eg `rtk -> caveman -> llmlingua`
+- **出現任何錯誤時失敗打開**（缺少可選的 deps、worker spawn、模型加載、推理或超時） →原始文本原封不動地返回，從不出現錯誤
 
-引擎位置：`open-sse/services/compression/engines/llmlingua/`。儀表板中的位置
-為 `Dashboard -> Context & Cache -> LLMLingua`。
+引擎位置： `open-sse/services/compression/engines/llmlingua/`。儀表板表面是`Dashboard -> Context & Cache -> LLMLingua`。
 
-### 模型
+### 型號
 
-預設模型為 **TinyBERT**（`atjsh/llmlingua-2-js-tinybert-meetingbank`，約 57 MB，
-速度快）。可透過引擎設定的 `model` 欄位使用準確度更高的 **BERT-base** 模型
-（`Arcoldd/llmlingua4j-bert-base-onnx`，約 710 MB）。首次呼叫時，
-`@huggingface/transformers` 會延遲從 HuggingFace Hub 將所選模型下載至
-`${DATA_DIR}/models/llmlingua`（`modelStore.ts`）；也可透過 `modelPath` 設定覆寫，
-改為指向本機副本（用於離線／實體隔離安裝）。
+預設模型是**TinyBERT** （`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB，快）。更高的準確度**BERT基礎**model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) is available via the engine config `model` field. `@huggingface/transformers` downloads the selected model lazily from the HuggingFace Hub into `${DATA_DIR}/models/llmlingua` on the first call (`modelStore.ts`); a `modelPath` config override points it at a local copy instead (offline / air-gapped installs).
 
-### 選用相依套件與隨選安裝
+### 可選依賴項和按需安裝
 
-可修剪的 LLMLingua 執行階段 peer 堆疊為**選用項目**。有兩個套件在
-`package.json` 中宣告為 `optionalDependencies`，且在正式環境建置時維持為**外部相依**
-（`scripts/build/prepublish.ts` 不會將其綁定）：
+可修剪的LLMLingua運行時對等堆疊是**選修的**。兩個包在`package.json`中聲明為`optionalDependencies`並保留**外部的**透過生產構建（`scripts/build/prepublish.ts`不捆綁它們）：
 
-| 套件                 | 版本（固定） | 備註                                     |
-| -------------------- | ------------ | ---------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | 入口套件；將其他套件宣告為 peer 相依套件 |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                |
+| 包裹                 | 版本（引腳） | 筆記                     |
+| -------------------- | ------------ | ------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`      | 入門包；聲明其他人為同伴 |
+| `js-tiktoken`        | `^1.0.20`    | 分詞器                   |
 
-`@huggingface/transformers` 固定為 `^4.2.0`（與本機嵌入路徑共用，
-也會追蹤至獨立套件組合中）；`@atjsh/llmlingua-2@2.0.5` 對其採用
-`"^3.5.2 || ^4.0.0"` 的 peer 相依版本範圍，因此 Transformers.js v3 與 v4 均受支援。自 2.0.4 起，
-`@atjsh/llmlingua-2` 不再需要 `@tensorflow/tfjs`，因而從 SLM 堆疊中移除了占用空間最大的單一
-元件（TensorFlow.js）。只有上述兩個套件屬於可修剪的 SLM peer 相依套件。除非省略選用
-相依套件，否則標準的 `npm install`（開發環境）會自動安裝選用堆疊。
+`@huggingface/transformers` is pinned at `^4.2.0` (shared with the local embeddings path and also traced into the standalone bundle); `@atjsh/llmlingua-2@2.0.5` peers on it with `"^3.5.2 || ^4.0.0"`, so both Transformers.js v3 and v4 are supported. Since 2.0.4, `@atjsh/llmlingua-2` no longer requires `@tensorflow/tfjs`, which removed the largest single contributor (TensorFlow.js) from the SLM stack. Only the two packages above are prunable SLM peers. A standard `npm install` (dev) installs the optional stack automatically unless optional dependencies are omitted.
 
-**隨選安裝的原因：**透過 npm 發布的套件、獨立套件組合及 Docker 映像檔
-出貨時均**不包含**這些相依套件，以維持精簡。缺少這些套件時，工作執行緒的相依套件
-閘門（`worker.ts` 中的 `@atjsh/llmlingua-2` 解析探測）會失敗，而引擎會
-**以靜默方式採失敗開放策略**——選取 LLMLingua 將不會執行任何操作（文字原封不動地傳回，
-且不會記錄錯誤）。若要在經修剪的環境中啟用它，請安裝選用堆疊：
+**為什麼按需：** npm 發布的包、獨立包和Docker鏡像**沒有**這些部門保持苗條。当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失敗時靜默打開**— selecting LLMLingua becomes a no-op (text returned unchanged, no error logged). To activate it in a pruned environment, install the optional stack:
 
 ```bash
-# 固定為 package.json optionalDependencies 中宣告的版本
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-移除 `@tensorflow/tfjs`（2.0.4+）後，便消除了先前占主導地位、約 800 MB 的
-元件；剩餘空間占用來自 transformers.js 與 onnxruntime-node 執行階段，
-以及首次使用時下載的 TinyBERT 模型（約 57 MB，並非透過 npm 下載）。
+`@tensorflow/tfjs`刪除 (2.0.4 +) 消除了先前占主導地位的~ 800 MB貢獻者—剩餘的足跡是transformers.js + onnxruntime-node 運行時，加上第一次使用時下載的TinyBERT模型 (~ 57 MB) (不是透過 npm)。
 
-各環境：
+每個環境：
 
-- **開發環境 / `npm install`** — 除非您傳入 `--omit=optional`
-  （或 `--no-optional`），否則會自動安裝。無需採取任何動作。
-- **全域 npm（`npm i -g omniroute`）/ 獨立安裝** — 在已安裝的套件目錄內執行上述安裝命令，或重新安裝且不要省略選用相依套件。
-- **Docker** — 在衍生映像檔層中加入安裝命令；發布的映像檔依設計保持精簡。
-- **VPS（PM2）** — 安裝至應用程式的 `node_modules`，然後重新啟動程序，讓 worker 重新探測閘門。
-- **原始 Next 獨立版本（`npm run build` → `.build/next/standalone/server.js`）** — 獨立追蹤既不包含 worker，也不包含選用相依套件，因此引擎會悄然採取失敗開放策略。`scripts/build/colocate-standalone.mjs` 會重新套用兩者（worker esbuild + 將選用相依套件閉包納入獨立目錄樹）；每次建置後，它都會透過 `postbuild` npm 掛鉤自動執行。可重複執行，且在相依套件不存在時會柔性失敗。
+- **開發/ `npm install`**除非您透過`--omit=optional` （或`--no-optional`），否則—會自動安裝。無需採取任何行動。
+- **全域 npm (`npm i -g omniroute`) / 獨立**—在已安裝的軟體包目錄中執行上面的安裝命令，或重新安裝而不省略可選的 deps。
+- **Docker** —在衍生鏡像層新增install指令；所發佈的影像在設計上顯得很薄。
+- **VPS (PM2)** —安裝到應用程式的`node_modules`中，然後重新啟動進程，以便工作人員重新探測門。
+- **Next.js獨立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs` 。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
 
-**確認它已啟用：**選取 LLMLingua 後，實際的自然語言文字確實會縮短（引擎不再採取失敗開放策略），且第一次請求會觸發模型下載至
-`${DATA_DIR}/models/llmlingua`。此閘門刻意只探測 `@atjsh/llmlingua-2` —
-其他對等相依套件僅支援 ESM，即使存在，`require.resolve` 也會對它們擲回例外 — 因此，如果在 `import()` 時確實缺少任何對等相依套件，worker 仍會採取失敗開放策略。
+**驗證它是否處於活動狀態：**选择LLMLingua后，真正的散文实际上会缩小（引擎停止故障打开），并且第一个请求会触发模型下载到`${DATA_DIR}/models/llmlingua`中。門有意僅探測`@atjsh/llmlingua-2` —其他對等點僅支援 ESM，即使存在— ， `require.resolve`也會向它們拋出異常，因此，如果在`import()`時間確實缺少任何對等點，則工作線程仍會失敗打開。
 
 ## 堆疊式管線
 
@@ -442,7 +398,7 @@ Streamable-HTTP 工作階段在閒置後會逾時，伺服器也會清理這些�
 
 ## 驗證
 
-此區域的專注閘門如下：
+該區域的重點門是：
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

@@ -1,0 +1,1 @@
+- **fix(dashboard):** the notice under **Export prompts and responses**, in the log export destination dialog, and the log export guide now say what a payload holds: credential fields are redacted, and personal data is masked only in calls logged while `PII_RESPONSE_SANITIZATION` is on (it is off by default) ([#24114](https://github.com/cheaper-inference/OmniRoute/pull/24114))

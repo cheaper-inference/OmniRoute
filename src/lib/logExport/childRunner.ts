@@ -9,35 +9,74 @@ import { EXPORT_PROXY_TLS_ENV } from "./childEnvironment";
 import type { ExportChildStart, ExportChildReply } from "./childProtocol";
 
 interface ResolutionContext {
-  moduleDir?: string;
+  moduleDir?: string | null;
   cwd?: string;
   entryFile?: string | null;
   fileExists?: (candidate: string) => boolean;
 }
+
+function safeModuleDir(moduleUrl: string): string | null {
+  try {
+    return path.dirname(fileURLToPath(moduleUrl));
+  } catch {
+    return null;
+  }
+}
+
+const CHILD_JS_RELATIVE = "src/lib/logExport/exportChild.js";
+const CHILD_TS_RELATIVE = "src/lib/logExport/exportChild.ts";
+
+function defaultFileExists(candidate: string): boolean {
+  return Reflect.apply(fs.existsSync, fs, [candidate]) as boolean;
+}
+
+function resolveModuleDir(context: ResolutionContext): string | null {
+  return context.moduleDir !== undefined ? context.moduleDir : safeModuleDir(import.meta.url);
+}
+
+function resolveEntryFile(context: ResolutionContext): string | null | undefined {
+  return context.entryFile === undefined ? process.argv[1] : context.entryFile;
+}
+
+function moduleCandidate(moduleDir: string | null, fileName: string): string | null {
+  return moduleDir ? path.join(moduleDir, fileName) : null;
+}
+
+function firstExisting(
+  candidates: readonly (string | null)[],
+  exists: (candidate: string) => boolean
+): string | null {
+  for (const candidate of candidates) {
+    if (candidate && exists(candidate)) return candidate;
+  }
+  return null;
+}
+
 /** Same explicit packaging/runtime search order as resolveCallLogArtifactWorker. */
 export function resolveLogExportChild(context: ResolutionContext = {}) {
-  const moduleDir = context.moduleDir ?? path.dirname(fileURLToPath(import.meta.url));
+  const moduleDir = resolveModuleDir(context);
   const cwd = context.cwd ?? process.cwd();
-  const entryFile = context.entryFile === undefined ? process.argv[1] : context.entryFile;
-  const exists =
-    context.fileExists ??
-    ((candidate: string) => Reflect.apply(fs.existsSync, fs, [candidate]) as boolean);
-  const relative = "src/lib/logExport/exportChild.js";
-  const entryJs = entryFile ? path.join(path.dirname(path.resolve(entryFile)), relative) : null;
-  const cwdJs = path.resolve(cwd, relative);
-  for (const candidate of [path.join(moduleDir, "exportChild.js"), entryJs, cwdJs]) {
-    if (candidate && exists(candidate)) return { childFile: candidate, execArgv: [] as string[] };
-  }
-  for (const candidate of [
-    path.join(moduleDir, "exportChild.ts"),
-    path.resolve(cwd, "src/lib/logExport/exportChild.ts"),
-  ]) {
-    if (exists(candidate)) return { childFile: candidate, execArgv: ["--import", "tsx/esm"] };
-  }
+  const entryFile = resolveEntryFile(context);
+  const exists = context.fileExists ?? defaultFileExists;
+  const entryJs = entryFile
+    ? path.join(path.dirname(path.resolve(entryFile)), CHILD_JS_RELATIVE)
+    : null;
+  const cwdJs = path.resolve(cwd, CHILD_JS_RELATIVE);
+  const builtChild = firstExisting(
+    [moduleCandidate(moduleDir, "exportChild.js"), entryJs, cwdJs],
+    exists
+  );
+  if (builtChild) return { childFile: builtChild, execArgv: [] as string[] };
+  const sourceChild = firstExisting(
+    [moduleCandidate(moduleDir, "exportChild.ts"), path.resolve(cwd, CHILD_TS_RELATIVE)],
+    exists
+  );
+  if (sourceChild) return { childFile: sourceChild, execArgv: ["--import", "tsx/esm"] };
   return { childFile: entryJs ?? cwdJs, execArgv: [] as string[] };
 }
 interface TestOptions {
-  modulePath: string;
+  modulePath?: string;
+  coveragePreload?: string;
   beforeAck?: () => Promise<void>;
   onSpawn?: (child: ChildProcess) => void;
   config?: Record<string, unknown>;
@@ -122,11 +161,13 @@ function buildExportChildEnv(): NodeJS.ProcessEnv {
 function spawnExportChildProcess(): ChildProcess {
   const { childFile, execArgv } = resolveLogExportChild();
   const heapMb = positiveInteger(process.env.OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB, 1024);
+  const coveragePreload = testOptions?.coveragePreload;
   return spawn(
     process.execPath,
     [
       `--max-old-space-size=${heapMb}`,
       "--disable-warning=ExperimentalWarning",
+      ...(coveragePreload ? ["--import", coveragePreload] : []),
       ...execArgv,
       childFile,
     ],

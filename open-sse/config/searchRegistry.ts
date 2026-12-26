@@ -12,6 +12,17 @@
 
 import { parseAndValidateNonMetadataUrl } from "@/shared/network/outboundUrlGuard";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import { DEEPSEEK_SEARCH_URL, DEEPSEEK_TOOL_COST_USD } from "./deepseekSearch.ts";
+import {
+  AIMLAPI_SEARCH_PROVIDER_ID,
+  AIMLAPI_TOOLBOX_MAX_COST_USD,
+  AIMLAPI_TOOLBOX_URL,
+} from "./aimlapiToolbox.ts";
+import {
+  DESEARCH_API_BASE,
+  DESEARCH_AUTH_HEADER,
+  DESEARCH_SEARCH_PROVIDER_ID,
+} from "./desearch.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -27,18 +38,31 @@ export interface SearchProviderConfig {
   maxMaxResults: number;
   timeoutMs: number;
   cacheTTLMs: number;
+  /** Results per page when the API has no page-size parameter. */
+  fixedPageSize?: number;
+  /** Day the price and the free allowance were last read on the provider's own pages. */
+  checkedAt?: string;
   /**
    * Last-resort provider: excluded from automatic (cost-based) selection so a
    * cost-0 free provider never overrides a configured paid one. Only used when no
    * credentialed provider is available, or when requested explicitly by id.
    */
   fallbackOnly?: boolean;
+  /** Requires explicit selection, including when a related chat key is configured. */
+  explicitOnly?: boolean;
+  /** The upstream URL is fixed even when the stored connection has a base URL override. */
+  fixedBaseUrl?: boolean;
   /**
    * A fallbackOnly provider that becomes an ordinary cost-ranked auto-select candidate once
    * the operator stores a connection with a real base URL (see isOperatorConfiguredPrimary).
    */
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
+  /**
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
+   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   */
+  honorRetryAfter?: boolean;
   /**
    * May a CALLER-supplied `provider_options.baseUrl` redirect this provider?
    *
@@ -61,6 +85,8 @@ export interface SearchProviderConfig {
   /** Results included in the per-call price; each one above it adds `extraResultCost`. */
   includedResults?: number;
   extraResultCost?: number;
+  /** Empty successful responses are not billable for this provider. */
+  chargeForEmptyResults?: boolean;
   /**
    * Bill `costPerQuery` (or the mode price) once per started block of this many
    * returned results, with at least one block per call (Firecrawl: 2 credits per
@@ -75,6 +101,27 @@ export interface SearchProviderConfig {
 }
 
 export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
+  "deepseek-search": {
+    id: "deepseek-search",
+    name: "DeepSeek Search",
+    baseUrl: DEEPSEEK_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    costPerQuery: DEEPSEEK_TOOL_COST_USD,
+    // It borrows the operator's DeepSeek chat key and refuses country, offset and long
+    // queries, so automatic search must not move to it just because a chat key exists.
+    explicitOnly: true,
+    // DeepSeek bills a search only when it returns results:
+    // https://api-docs.deepseek.com/guides/search/#billing
+    chargeForEmptyResults: false,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+  },
   "serper-search": {
     id: "serper-search",
     name: "Serper Search",
@@ -83,7 +130,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "x-api-key",
     costPerQuery: 0.001,
-    freeMonthlyQuota: 2500,
+    // 2,500 queries at signup: https://serper.dev/
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -99,7 +147,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "x-subscription-token",
     costPerQuery: 0.005,
-    freeMonthlyQuota: 1000,
+    // $5 in monthly credits requires a card: https://brave.com/search/api/#pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 20,
@@ -217,7 +266,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // 2 credits per 10 results, rounded up (https://docs.firecrawl.dev/billing);
     // $0.002 is those 2 credits at $0.001 each.
     resultBlockSize: 10,
-    freeMonthlyQuota: 1000,
+    // 1,000 shared credits at 2 credits per block of up to 10 search results: https://www.firecrawl.dev/pricing
+    freeMonthlyQuota: 500,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -233,7 +283,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "key",
     costPerQuery: 0.005,
-    freeMonthlyQuota: 3000,
+    // 100/day for existing customers until 2027-01-01: https://developers.google.com/custom-search/v1/overview#pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 10,
@@ -253,7 +304,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // https://docs.linkup.so/pages/documentation/development/pricing
     costByMode: { deep: 0.05 },
     costModeField: "depth",
-    freeMonthlyQuota: 1000,
+    // The $20 top-up is limited to eligible accounts: https://docs.linkup.so/pages/documentation/platform/pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -269,7 +321,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "api_key",
     costPerQuery: 0.004,
-    freeMonthlyQuota: 100,
+    // 100 one-time trial requests on signup: https://www.searchapi.io/pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -361,7 +414,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     costPerQuery: 0.002,
-    freeMonthlyQuota: 1000,
+    // A key is required. Each new key gets 10M tokens once (up to 1,000 searches), shared across Jina APIs: https://jina.ai/api-dashboard/pricing/
+    freeMonthlyQuota: 0,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -515,13 +569,50 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "none",
     authHeader: "none",
     costPerQuery: 0,
-    freeMonthlyQuota: 0, // rate-limited per IP, not metered monthly; limits live in the catalog authHint
+    // 100,000 requests per organization for authenticated search and fetch: https://docs.keenable.ai/pricing
+    freeMonthlyQuota: 100_000,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
     timeoutMs: 10_000,
     cacheTTLMs: 5 * 60 * 1000,
     fallbackOnly: true,
+  },
+
+  [DESEARCH_SEARCH_PROVIDER_ID]: {
+    id: DESEARCH_SEARCH_PROVIDER_ID,
+    name: "Desearch",
+    baseUrl: `${DESEARCH_API_BASE}/web`,
+    method: "GET",
+    authType: "apikey",
+    authHeader: DESEARCH_AUTH_HEADER,
+    costPerQuery: 0.001,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  [AIMLAPI_SEARCH_PROVIDER_ID]: {
+    id: AIMLAPI_SEARCH_PROVIDER_ID,
+    name: "AI/ML API Toolbox",
+    baseUrl: AIMLAPI_TOOLBOX_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // Conservative estimate: the provider enforces this per-run ceiling.
+    costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
   },
 
   // Subscription-backed, not free: auto-selected as a credentialed last resort only when
@@ -542,19 +633,184 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 10 * 60 * 1000,
     fallbackOnly: true,
   },
+
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    name: "SerpSearch",
+    baseUrl: "https://api.serpsearch.com/api/v1/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://serpsearch.com/pricing: the Starter plan is $40 for 80,000 requests.
+    costPerQuery: 0.0005,
+    freeMonthlyQuota: 1_000,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    fixedPageSize: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  outcrawl: {
+    id: "outcrawl",
+    name: "Outcrawl",
+    baseUrl: "https://api.outcrawl.ai/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://outcrawl.ai/pricing: ten results cost 5 credits, and 10,000 credits cost $49.
+    // Outcrawl bills pro rata; the estimate rounds up to a started block of ten.
+    costPerQuery: 0.0245,
+    resultBlockSize: 10,
+    chargeForEmptyResults: false,
+    // 1,000 credits a month / 5 per ten-result search. Every Outcrawl tool draws on the same
+    // credits, so they are counted once, here.
+    freeMonthlyQuota: 200,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  // The host is the edition of the request's language; baseUrl is the English default.
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    name: "Wikipedia",
+    baseUrl: "https://en.wikipedia.org/w/api.php",
+    method: "GET",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    freeMonthlyQuota: 999_999,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    // An encyclopedia is not a web search, so it answers only a request that names it.
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    honorRetryAfter: true,
+  },
+
+  "serpbase-search": {
+    id: "serpbase-search",
+    name: "SerpBase",
+    baseUrl: "https://api.serpbase.dev/google/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://serpbase.dev/pricing: one credit per page; the entry plan is $3 for 10,000 credits.
+    costPerQuery: 0.0003,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    fixedPageSize: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  fastcrw: {
+    id: "fastcrw",
+    name: "fastCRW",
+    baseUrl: "https://api.fastcrw.com/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://fastcrw.com/pricing: a search costs 2 credits, at $0.0026 each on the entry plan.
+    costPerQuery: 0.0052,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    name: "API Serpent",
+    baseUrl: "https://apiserpent.com/api/search/quick",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://apiserpent.com/pricing, default tier: one charge per call at any depth.
+    // The page also says prices are "likely to rise 10×" from 2027-01-01; read it again then.
+    costPerQuery: 0.0006,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    name: "DataForSEO",
+    baseUrl: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "basic",
+    // https://dataforseo.com/pricing/google-serp/google-organic-serp-api: live mode, the first
+    // ten results of a search.
+    costPerQuery: 0.004,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
+
+/** Summarize published recurring search quotas, excluding the unmetered sentinel. */
+export function summarizeSearchFreeQuotas(
+  entries: readonly Pick<SearchProviderConfig, "name" | "freeMonthlyQuota">[]
+): { list: string; total: number } {
+  const format = new Intl.NumberFormat("en-US");
+  const recurring = entries
+    .filter(({ freeMonthlyQuota }) => freeMonthlyQuota > 0 && freeMonthlyQuota < 999_999)
+    .sort((a, b) => b.freeMonthlyQuota - a.freeMonthlyQuota);
+
+  return {
+    list: recurring
+      .map(({ name, freeMonthlyQuota }) => `${name} (${format.format(freeMonthlyQuota)}/mo)`)
+      .join(", "),
+    total: recurring.reduce((sum, { freeMonthlyQuota }) => sum + freeMonthlyQuota, 0),
+  };
+}
 
 /**
  * Credential fallback mapping — search providers that can reuse credentials
  * from a related provider (e.g., perplexity-search uses the same API key as perplexity chat).
  */
 export const SEARCH_CREDENTIAL_FALLBACKS: Record<string, string | string[]> = {
+  "deepseek-search": "deepseek",
   "perplexity-search": "perplexity",
   "ollama-search": "ollama-cloud",
   "zai-search": "zai",
   "jina-search": "jina-ai",
   "x-search": ["xai-oauth", "xao", "xai"],
   "codex-search": ["codex"],
+  [AIMLAPI_SEARCH_PROVIDER_ID]: "aimlapi",
 };
 
 export function getSearchCredentialFallbacks(providerId: string): string[] {
@@ -571,6 +827,7 @@ export function getSearchCredentialFallbacks(providerId: string): string[] {
  * catalog treat jina-ai as a search-only card (searchTypes → "web").
  */
 export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
+  deepseek: "deepseek-search",
   "jina-ai": "jina-search",
   jina: "jina-search",
   brave: "brave-search",
@@ -598,7 +855,10 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
   keenable: "keenable-search",
+  desearch: DESEARCH_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
+  aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
+  aiml: AIMLAPI_SEARCH_PROVIDER_ID,
 };
 
 export function resolveSearchProviderId(providerId: string): string {
@@ -695,6 +955,7 @@ export function autoSearchCandidates(searchType: string): SearchProviderConfig[]
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
+        !provider.explicitOnly &&
         (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
         supportsSearchType(provider, searchType)
     )
@@ -765,7 +1026,10 @@ export function selectProvider(
   // (`web`) so X-only providers are never cheapest-wins for generic queries.
   const effectiveType = searchType || "web";
   const providers = Object.values(SEARCH_PROVIDERS).filter(
-    (provider) => !provider.fallbackOnly && supportsSearchType(provider, effectiveType)
+    (provider) =>
+      !provider.explicitOnly &&
+      !provider.fallbackOnly &&
+      supportsSearchType(provider, effectiveType)
   );
   if (providers.length === 0) return null;
 

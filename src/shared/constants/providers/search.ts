@@ -3,6 +3,17 @@
  * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
  */
 export const SEARCH_PROVIDERS = {
+  "deepseek-search": {
+    id: "deepseek-search",
+    alias: "deepseek-search",
+    name: "DeepSeek Search",
+    icon: "search",
+    color: "#4D6BFE",
+    textIcon: "DS",
+    website: "https://api-docs.deepseek.com/guides/search/",
+    authHint: "Same API key as DeepSeek; Search and Fetch are billed per successful request",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
   "codex-search": {
     id: "codex-search",
     alias: "codex_search",
@@ -35,6 +46,8 @@ export const SEARCH_PROVIDERS = {
     textIcon: "SP",
     website: "https://serper.dev",
     hasFree: true,
+    // https://serper.dev/
+    freeNote: "Get 2,500 free queries once at signup. No card required.",
     authHint: "API key from serper.dev dashboard",
     serviceKinds: ["webSearch"],
   },
@@ -48,6 +61,8 @@ export const SEARCH_PROVIDERS = {
     textIcon: "BR",
     website: "https://brave.com/search/api",
     hasFree: false,
+    // https://brave.com/search/api/#pricing
+    freeNote: "The Search plan includes $5 in monthly credits and requires a card to activate.",
     authHint: "Subscription token from Brave Search API dashboard",
   },
   "exa-search": {
@@ -83,8 +98,10 @@ export const SEARCH_PROVIDERS = {
     textIcon: "AS",
     website: "https://anysearch.com",
     hasFree: true,
-    authHint:
-      "Optional API key from anysearch.com (as_sk_...) - free 1000/day; keyless tier has lower limits",
+    authHint: "Optional API key from anysearch.com (as_sk_...)",
+    // https://www.anysearch.com/docs/usage-and-rate-limits
+    freeNote:
+      "A free account gets 1,000 calls a day. Without a key, the limit is 20 per IP per day.",
     serviceKinds: ["webSearch", "webFetch"],
   },
   firecrawl: {
@@ -99,7 +116,8 @@ export const SEARCH_PROVIDERS = {
     authHint:
       "API key from firecrawl.dev/app/api-keys (or set your self-hosted Firecrawl base URL)",
     notice: {
-      text: "Free tier: 1,000 credits/month. Powers /v1/web/fetch and /v1/search.",
+      // https://www.firecrawl.dev/pricing
+      text: "Search and scrape share 1,000 free credits a month. Search uses 2 credits per block of up to 10 results.",
       apiKeyUrl: "https://firecrawl.dev/app/api-keys",
     },
     serviceKinds: ["webSearch", "webFetch"],
@@ -114,6 +132,9 @@ export const SEARCH_PROVIDERS = {
     textIcon: "GP",
     website: "https://developers.google.com/custom-search/v1/overview",
     authHint: "Requires a Google API key and your Programmable Search Engine ID (cx)",
+    // https://developers.google.com/custom-search/v1/overview#pricing
+    freeNote:
+      "Existing customers get 100 searches a day until the API shuts down on January 1, 2027.",
   },
   "nimble-search": {
     id: "nimble-search",
@@ -124,6 +145,8 @@ export const SEARCH_PROVIDERS = {
     textIcon: "NB",
     website: "https://docs.nimbleway.com/nimble-sdk/web-tools/search",
     authHint: "Bearer API key from the Nimble dashboard",
+    // https://docs.nimbleway.com/nimble-sdk/admin/pricing
+    freeNote: "The free plan includes 5,000 calls a month shared across eligible Nimble APIs.",
     serviceKinds: ["webSearch", "webFetch"],
   },
   "parallel-search": {
@@ -135,7 +158,20 @@ export const SEARCH_PROVIDERS = {
     textIcon: "PA",
     website: "https://parallel.ai",
     authHint: "API key from platform.parallel.ai (sent as x-api-key)",
+    // https://parallel.ai/pricing
+    freeNote: "Get up to $80 in signup credits. The $5 monthly credit requires a card on file.",
     serviceKinds: ["webSearch", "webFetch"],
+  },
+  "desearch-search": {
+    id: "desearch-search",
+    alias: "desearch",
+    name: "Desearch",
+    icon: "travel_explore",
+    color: "#1E4094",
+    textIcon: "DS",
+    website: "https://desearch.ai",
+    authHint: "API key from desearch.ai",
+    serviceKinds: ["webSearch"],
   },
   "keenable-search": {
     id: "keenable-search",
@@ -148,6 +184,9 @@ export const SEARCH_PROVIDERS = {
     hasFree: true,
     authHint:
       "API key optional (keen_...) - keyless works at 10 req/s and 1000 req/hour per IP; a key from keenable.ai lifts the limits",
+    // https://docs.keenable.ai/pricing
+    freeNote:
+      "With an API key, your organization gets 100,000 free requests a month across search and fetch without a card. Disposable or privacy email domains get 1,000 a month until you add a card.",
     serviceKinds: ["webSearch", "webFetch"],
   },
   "linkup-search": {
@@ -160,6 +199,9 @@ export const SEARCH_PROVIDERS = {
     textIcon: "LU",
     website: "https://docs.linkup.so",
     authHint: "Bearer API key from the Linkup dashboard",
+    // https://docs.linkup.so/pages/documentation/platform/pricing
+    freeNote:
+      "Sign up with a work email to get $20 in credits. Eligible accounts get topped up to $20 each month.",
   },
   "searchapi-search": {
     id: "searchapi-search",
@@ -170,6 +212,9 @@ export const SEARCH_PROVIDERS = {
     color: "#2563EB",
     textIcon: "SA",
     website: "https://www.searchapi.io/docs/google",
+    // https://www.searchapi.io/pricing
+    hasFree: true,
+    freeNote: "New accounts get a one-time trial of 100 requests.",
     authHint: "API key from SearchAPI (query param or Bearer auth)",
   },
   "youcom-search": {
@@ -181,6 +226,10 @@ export const SEARCH_PROVIDERS = {
     color: "#2563EB",
     textIcon: "YOU",
     website: "https://you.com/business/api/",
+    // https://you.com/compare/firecrawl-alternative and https://you.com/pricing
+    hasFree: true,
+    freeNote:
+      "Get $10 in API credits at signup and another $90 after verification. Credits expire after 60 days. The public MCP offers 100 searches a day.",
     authHint: "X-API-Key from the You.com platform dashboard",
   },
   "searxng-search": {
@@ -251,8 +300,110 @@ export const SEARCH_PROVIDERS = {
     textIcon: "C7",
     website: "https://context7.com",
     hasFree: true,
+    // https://context7.com/docs/plans-pricing
+    freeNote:
+      "A free API key includes 1,000 calls a month, then 20 calls a day until the next month.",
     authHint:
       "API key optional (ctx7sk-...) — anonymous tier works without a key; a key raises the rate limit",
     serviceKinds: ["webSearch", "webFetch"],
+  },
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    alias: "serpsearch-search",
+    name: "SerpSearch",
+    icon: "search",
+    color: "#2563EB",
+    textIcon: "SS",
+    website: "https://serpsearch.com",
+    hasFree: true,
+    // https://serpsearch.com/pricing
+    freeNote: "1,000 requests a month, with no credit card.",
+    authHint: "API key (gt_live_...) from the SerpSearch dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  outcrawl: {
+    id: "outcrawl",
+    alias: "outcrawl",
+    name: "Outcrawl",
+    icon: "travel_explore",
+    color: "#4B1BF3",
+    textIcon: "OC",
+    website: "https://outcrawl.ai",
+    hasFree: true,
+    // https://outcrawl.ai/pricing
+    freeNote:
+      "1,000 credits a month, with no credit card: about 200 searches of 10 results. Other Outcrawl tools spend the same credits.",
+    authHint: "API key (ock_...) from the Outcrawl console",
+    serviceKinds: ["webSearch"],
+  },
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    alias: "wikipedia-search",
+    name: "Wikipedia",
+    icon: "menu_book",
+    color: "#54595D",
+    textIcon: "W",
+    website: "https://www.wikipedia.org",
+    hasFree: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    freeNote: "Free, with no key and no monthly cap. Wikimedia limits requests per minute.",
+    authHint:
+      "No API key. Name it as the provider in /v1/search; the MCP tool needs a saved connection, which can stay without a key.",
+    serviceKinds: ["webSearch"],
+  },
+  "serpbase-search": {
+    id: "serpbase-search",
+    alias: "serpbase-search",
+    name: "SerpBase",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "SB",
+    website: "https://serpbase.dev",
+    hasFree: true,
+    // https://serpbase.dev/pricing
+    freeNote: "500 one-time credits at signup, with no card. One credit per search.",
+    authHint: "API key from the SerpBase dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  fastcrw: {
+    id: "fastcrw",
+    alias: "fastcrw",
+    name: "fastCRW",
+    icon: "travel_explore",
+    color: "#EA580C",
+    textIcon: "FC",
+    website: "https://fastcrw.com",
+    hasFree: true,
+    // https://docs.fastcrw.com/credit-costs
+    freeNote:
+      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits.",
+    authHint: "API key from the fastCRW dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    alias: "apiserpent-search",
+    name: "API Serpent",
+    icon: "travel_explore",
+    color: "#15803D",
+    textIcon: "AS",
+    website: "https://apiserpent.com",
+    authHint: "API key (sk_live_...) from the API Serpent dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    alias: "dataforseo-search",
+    name: "DataForSEO",
+    icon: "travel_explore",
+    color: "#1E3A8A",
+    textIcon: "DF",
+    website: "https://dataforseo.com",
+    hasFree: true,
+    // https://dataforseo.com/pricing
+    freeNote: "$1 one-time trial credit for new accounts.",
+    authHint:
+      "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
+    serviceKinds: ["webSearch"],
   },
 };

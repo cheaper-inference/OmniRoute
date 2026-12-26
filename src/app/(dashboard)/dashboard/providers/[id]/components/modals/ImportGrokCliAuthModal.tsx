@@ -11,6 +11,7 @@ import {
   SegmentedTabs,
   Textarea,
 } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface ImportGrokCliAuthModalProps {
   onClose: () => void;
@@ -119,7 +120,7 @@ export default function ImportGrokCliAuthModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t("grokImportFailed"));
+        setError(extractApiErrorMessage(data, t("grokImportFailed")));
         return;
       }
       notify.success(t("grokImportSuccess"));
@@ -170,7 +171,8 @@ export default function ImportGrokCliAuthModal({
           {/* Paste tab */}
           <SegmentedPanel value="paste" className="flex flex-col gap-3">
             <Textarea
-              className="h-32 resize-none font-mono text-sm"
+              mono
+              className="h-32 resize-none text-sm"
               aria-label={t("grokPasteJson")}
               placeholder='{"https://auth.x.ai::clientId": {"key": "eyJ...", ...}}'
               value={pasteText}

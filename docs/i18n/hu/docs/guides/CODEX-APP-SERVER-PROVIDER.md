@@ -4,41 +4,35 @@
 
 ---
 
-Az OmniRoute **kétféle** módot kínál az OpenAI Codex használatára:
+OmniRoute kiteszi** két** OpenAI Codex használatának módjai:
 
-| Szolgáltató            | Hogyan kommunikál az OpenAI-jal                                                                                                                                                                                                                    | Használati korlátozás                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **`codex`**            | A ChatGPT/OpenAI OAuth-tokenjét közvetlenül továbbítja a Responses API-nak                                                                                                                                                                         | **Igen** — a hivatalos munkamenet nem használható proxykon vagy routereken keresztül |
-| **`codex-app-server`** | A **Codex CLI saját `codex app-server` folyamatát** vezérli JSON-RPC/WebSocket kapcsolaton keresztül; az OAuth-hitelesítést (`~/.codex/auth.json`) a CLI kezeli és frissíti automatikusan, pontosan úgy, mint egy interaktív `codex` munkamenetben | **Nincs** — az OmniRoute soha nem továbbít tokent az API-nak                         |
+| Szolgáltató            | Hogyan beszél a OpenAI                                                                                                                                                                                  | Használati figyelmeztetés                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **`codex`**            | ChatGPT/OpenAI OAuth tokent közvetlenül a Responses API játssza le                                                                                                                                      | **Igen** — a hivatalos munkamenet nem engedélyezett proxy/router használatára |
+| **`codex-app-server`** | Hajtja a**Codex CLI saját `codex app-server`** JSON-RPC/WebSocket felett; a CLI birtokolja és automatikusan frissíti OAuth (`~/.codex/auth.json`), pontosan úgy, mint egy interaktív `codex` munkamenet | **Nem** — OmniRoute soha nem játssza le a tokent a API re                     |
 
-Mivel a `codex-app-server` soha nem továbbít tokent, nem vonatkozik rá a
-munkamenet-továbbítással kapcsolatos használati korlátozás. Ehhez azonban
-szükség van egy, a **beállított app-server URL-en elérhető Codex CLI-re**,
-amelybe **be kell jelentkezni**.
+Mivel `codex-app-server` soha nem játszik le tokent, nem tartalmazza a session-replay használatára vonatkozó figyelmeztetést. Szükséges hozzá a**Codex CLI elérhető a konfigurált URL alkalmazáskiszolgálón** , és ennek CLI kell lennie** bejelentkezve** .
 
 ---
 
-## 1. Architektúra
+## 1. Építészet
 
 ```
-┌─ OmniRoute alkalmazás ───────────┐        ┌─ codex-app-server segédkonténer ───┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ képességtoken)               │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  önállóan kezeli az OpenAI OAuth-ot │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, autom. friss.)│
-        │ megosztás (compose-kötetek)        └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → a WS-képességtoken (mindkettő csatolja)
-  codex-appserver-home    → ~/.codex (az auth.json fájlt a vezérlőpult írja,
-                             a segédkonténer codex app-server folyamata olvassa)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- A segédkonténer **kizárólag** a belső compose-hálózaton figyel
-  (`ws://codex-app-server:1456`), egy képességtoken védelme mögött. A szolgáltatás
-  **soha** nincs közzétéve a gazdagépen vagy az interneten.
-- A Codex CLI az `omniroute:base` lemezkép része, így a segédkonténer futtatásakor
-  sem a gazdagépen, sem a felhasználó gépén nem szükséges telepíteni a codexet.
+- Az oldalkocsi hallgat** csak** a belső írási hálózaton (`ws://codex-app-server:1456`) egy képességjogkivonat mögött. Ez az** soha** közzétesszük a gazdagépen vagy az interneten.
+- Az oldalkocsi `omniroute:cli-no-docker` használja, amely a `runner-cli-no-docker` targetből épül fel, amely magában foglalja a Codex CLI is.
 
 ## 2. Elindítás
 
@@ -53,38 +47,47 @@ A segédkonténer az első indításkor létrehozza a saját WS-képességtokenj
 tokent olvassa be az `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE` segítségével.
 Nincs szükség a token kézi bekötésére.
 
-## 3. Csatlakozás és bejelentkezés
+## 3. Csatlakoztassa + bejelentkezést
 
-1. A vezérlőpulton adjon hozzá egy kapcsolatot az **OpenAI Codex (App-Server)**
-   szolgáltatóhoz. Nincs szükség API-kulcsra vagy tokenre (ez egy hitelesítést
-   nem igénylő szolgáltató — a hitelesítést a segédkonténer kezeli).
-2. Ha a segédkonténer Codex CLI-jébe **még nincs bejelentkezve**, a kapcsolat
-   állapotellenőrzése a _„fut, de nincs bejelentkezve”_ üzenetet jeleníti meg
-   (nem pedig piros hitelesítési hibát). Használja a **Bejelentkezés ChatGPT-vel**
-   lehetőséget: ez elindítja a szabványos Codex eszköz-OAuth-folyamatot a
-   böngészőben, majd a **Hitelesítés alkalmazása** segítségével beírja a
-   `~/.codex/auth.json` fájlt a megosztott kötetbe (ugyanaz a bejelentkezés
-   kiszolgálja a `codex` és a `codex-app-server` szolgáltatót is).
-3. A bejelentkezés után az állapotellenőrzés zöldre vált (a `/readyz` **és** az
-   `account/read` végpontot is ellenőrzi — vagyis azt, hogy a szolgáltatás fut
-   _és_ hitelesítve van), és működésre kész.
+1. Az irányítópulton adjon hozzá egy kapcsolatot a következőhöz:**OpenAI Codex (alkalmazás-szerver)** . Nincs szükség API kulcsra vagy tokenre (ez egy hitelesítés nélküli szolgáltató — az oldalkocsi a hitelesítés tulajdonosa).
+2. Ha az oldalkocsi Codex CLI az** még nincs bejelentkezve** , a kapcsolat állapotellenőrzése azt jelenti, hogy _"fut, de nincs bejelentkezve"_ (nem piros hitelesítési hiba). Használat** Jelentkezzen be a ChatGPT** : ez futtatja a szabványos Codex device-OAuth parancsot a böngészőben, majd beírja `~/.codex/auth.json` a megosztott kötetbe** Hitelesítés alkalmazása** (ugyanaz a bejelentkezés szolgálja a `codex` és `codex-app-server` szolgáltatókat is).
+3. A bejelentkezés után futtassa a kapcsolódási tesztet. Ahhoz, hogy `/readyz` visszaadja HTTP 200-at, és OmniRouteWebSocket átvitele elérhető legyen. Megvizsgálja `account/read`, és bejelentkezési kötelezettséget jelent, ha a CLI ismert, hogy ki van jelentkezve. A nem meggyőző fiókvizsgálat továbbra is zölden hagyhatja el a tesztet.
 
-A vezérlőpult soha nem ír felül egy megfelelően működő, meglévő
-`~/.codex/auth.json` fájlt — csak akkor írja azt, ha a fájl hiányzik, vagy a benne
-lévő token elavult (mindig készül biztonsági másolat).
+A műszerfal soha nem zárja le az egészséges `~/.codex/auth.json` — csak akkor ír, ha a fájl hiányzik, vagy a token elavult (mindig készül biztonsági másolat).
 
-## 4. Telepítési forgatókönyvek
+### Számlahasználat és jóváírások
 
-- **Már hitelesített Codex CLI-vel rendelkező üzemeltető** — csatolja a gazdagép
-  `~/.codex` könyvtárát a segédkonténerbe (`codex-appserver-home`), és hagyja ki
-  a bejelentkezési lépést.
-- **Nyilvános felhasználó, helyileg telepített codex nélkül** — ez nem számít:
-  a segédkonténer tartalmazza a CLI-t. A felhasználó csak a vezérlőpulton
-  keresztül végez hitelesítést.
-- **Közvetlenül a gépre telepített OmniRoute (segédkonténer nélkül, gazdagépi codexszel)** —
-  állítsa az `OMNIROUTE_CODEX_APPSERVER_WS` értékét a saját `codex app-server`
-  példányára, és győződjön meg arról, hogy be van jelentkezve a gazdagépi
-  codexbe; ha a bináris hiányzik, megjelenik a „codex nincs telepítve” tipp.
+Nyitott** Használati → Szolgáltatói korlátok** hogy megtekinthesse a bejelentkezett Codex App Server-fiók használati ablakait, a kifizetett egyenleget és a banki visszaállítási jóváírásokat, ha Codex biztosítja. Ez olyan Codex kapcsolatoknál is működik, amelyek kifejezetten az App Server átvitelére vannak konfigurálva. Jelentkezzen be az irányítópultra, majd válassza ki és erősítse meg a banki jóváírást a hitelválasztóban az App Server-fiók használati korlátainak visszaállításához. API ügyfeleknek vezetői hitelesítő adatokra van szükségük a banki hitelek listázásához vagy beváltásához. Azon App Server-verziók vagy fiókok, amelyek nem tartalmazzák a visszaállítási jóváírás részleteit, a visszaállítás felajánlása nélkül is megjeleníthetnek számot.
+
+A megerősített visszaállítás alapértelmezés szerint nem törli OmniRoute helyi kvóta-lehűtését a kapcsolathoz: a leállás a végére fut. Kapcsolja be a `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funkciójelzőt a törléséhez, valamint a kapcsolat Codex kvóta-családmodell zárolását, amint ugyanabból a démonból és fiókból származó friss olvasat azt jelzi, hogy a szokásos használat ismét engedélyezett.
+
+### Állandó mód
+
+Küldje el `persistent_mode: true` (vagy `reasoning.effort: "persistent"`) `POST /v1/responses` re, hogy egy kanyar akár 24 órán keresztül működjön. Az alkalmazásszervernek Codex CLI 0.178.0-s vagy újabb verzióját kell futtatnia, be kell jelentkeznie, és fel kell tüntetnie `persistent` a modell által támogatott erőfeszítések között. Ellenkező esetben a kérés `persistent_*` hibakóddal meghiúsul a kör megkezdése előtt.
+
+Nem streaming kérés esetén adja hozzá `background: true`, hogy visszakapja a válaszazonosítót, miközben a kör fut. Használja ezt az azonosítót az állapot leolvasásához, a kanyar megszakításához vagy a kormányzáshoz. Lásd: [Háttér és állandó válaszok](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Üzembe helyezési forgatókönyvek
+
+- **Kezelő egy már hitelesített Codex CLI vel** — szerelje fel `~/.codex` gazdagépet az oldalkocsiba (`codex-appserver-home`), és hagyja ki a bejelentkezési lépést.
+- **Nyilvános felhasználó, nincs helyben telepített kódex** — lényegtelen: az oldalkocsin van a CLI. A felhasználó csak a műszerfalon keresztül hitelesít.
+- **Bare-metal OmniRoute (oldalkocsi nélkül, host codex)** — mutasson `OMNIROUTE_CODEX_APPSERVER_WS` a saját `codex app-server`, és győződjön meg arról, hogy a gazdagép kódex be van jelentkezve; a "kódex nincs telepítve" tipp jelenik meg, ha a bináris hiányzik.
+
+### Helyreállítás, ha egy újabb modell meghibásodik
+
+Először azonosítsa a szállítást az érintett kapcsolaton. A helyi Codex CLI amely kéréseket küld OmniRoute, a** ügyfél** ; ellenőrizze a verzióját azon a gépen, ahol elindítja. A `codex-app-server` szolgáltató (vagy az alkalmazás-szerver szállítást használó `codex` -kapcsolat) ehelyett a CLI használja a konfigurált alkalmazás-szerver URL mögött. Ezt a futási időt ellenőrizze, ne egy másik `codex` a munkaállomáson vagy a OmniRoute alkalmazástárolóban. A HTTP vagy a Responses WebSocket sima `codex` kapcsolat nem használ CLI gazdagépet az upstream kérésekhez.
+
+- **Szállított Compose oldalkocsi:** a Compose projekt könyvtárból ellenőrizze az oldalkocsiba szerelt CLI :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Saját alkalmazás-szerver:** futtassa `codex --version` a gazdagépen ugyanazon a felhasználón és környezetben, amely elindítja a szolgáltatást. Ha az indítási parancs explicit végrehajtható útvonalat használ, futtassa ezt a végrehajtható fájlt `--version` paranccsal.
+
+Ha megerősíti, hogy a futási környezet elavult, frissítse a meglévő telepítési módszerrel. A szállított oldalkocsi pontosan a `@openai/codex` tűt örökli a [Dockerfile-](../../Dockerfile) tól, így ugyanazon forrás újraépítése ugyanazt a CLI verziót tartja meg. Hozza létre újra az oldalkocsit egy olyan kompatibilis képből, amely már tartalmazza az újabb CLI, vagy építse újra a forrásból egy újabb tűvel, mielőtt újra létrehozná. Gazdatelepítéshez indítsa újra az alkalmazás-szerver szolgáltatást a végrehajtható fájl frissítése után. Ellenőrizze újra a verziót, tesztelje ugyanazt a OmniRoute kapcsolatot, és próbálja újra ugyanazt a modellt.
+
+A zöld kapcsolatteszt megerősíti a készenlétet, nem feltétlenül a bejelentkezést vagy a modellelérést. Ha ugyanaz a modell továbbra is sikertelen, ellenőrizze, hogy a CLI be van-e jelentkezve, és hogy a modell elérhető-e az adott kapcsolat és fiók számára, mielőtt feltételezné, hogy a CLI elavult.
 
 ## 5. Lakossági / UDP-kimenő forgalom (üzemeltetői kiegészítés, nincs mellékelve)
 

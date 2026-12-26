@@ -5,11 +5,13 @@ import {
   type GuardrailResult,
 } from "./base";
 import { PIIMaskerGuardrail } from "./piiMasker";
+import { resolveInjectionMode } from "./injectionMode";
 import { PromptInjectionGuardrail } from "./promptInjection";
 import { VisionBridgeGuardrail } from "./visionBridge";
 import { AudioBridgeGuardrail } from "./audioBridge";
 import { VideoBridgeGuardrail } from "./videoBridge";
 import { CredentialMaskerGuardrail } from "./credentialMasker";
+import { AgentGuardGuardrail } from "./agentGuard/guardrail";
 
 /**
  * `preCall`/`postCall` may legitimately return nothing — that is the documented
@@ -106,12 +108,19 @@ export function resolveDisabledGuardrails({
   const headerDisabled = getHeaderValue(headers, "x-omniroute-disabled-guardrails");
   const legacyHeaderDisabled = getHeaderValue(headers, "x-disabled-guardrails");
 
-  return [...coerceDisabledGuardrails(apiKeyDisabled)]
-    .concat(coerceDisabledGuardrails(bodyRecord?.disabledGuardrails))
-    .concat(coerceDisabledGuardrails(metadata?.disabledGuardrails))
-    .concat(coerceDisabledGuardrails(headerDisabled))
-    .concat(coerceDisabledGuardrails(legacyHeaderDisabled))
-    .filter((value, index, list) => list.indexOf(value) === index);
+  const requestDisabled = [
+    bodyRecord?.disabledGuardrails,
+    metadata?.disabledGuardrails,
+    headerDisabled,
+    legacyHeaderDisabled,
+  ].flatMap(coerceDisabledGuardrails);
+  // Block mode is the operator's choice, so the request itself cannot opt out of it (#16413).
+  const allowed =
+    requestDisabled.includes("prompt-injection") && resolveInjectionMode() === "block"
+      ? requestDisabled.filter((name) => name !== "prompt-injection")
+      : requestDisabled;
+
+  return [...new Set([...coerceDisabledGuardrails(apiKeyDisabled), ...allowed])];
 }
 
 export class GuardrailRegistry {
@@ -305,6 +314,7 @@ let defaultGuardrailsRegistered = false;
 export function registerDefaultGuardrails() {
   if (defaultGuardrailsRegistered) return guardrailRegistry;
 
+  guardrailRegistry.register(new AgentGuardGuardrail());
   guardrailRegistry.register(new VisionBridgeGuardrail());
   guardrailRegistry.register(new AudioBridgeGuardrail());
   guardrailRegistry.register(new VideoBridgeGuardrail());

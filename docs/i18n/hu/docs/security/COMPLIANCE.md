@@ -4,13 +4,11 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Legutóbbi frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-Az OmniRoute SQLite-alapú auditálási táblákban rögzíti az adminisztratív műveleteket, a hitelesítési eseményeket, a szolgáltatói hitelesítő adatok életciklusának változásait és az MCP-eszközök meghívásait. Ez az oldal bemutatja, hogy mi kerül naplózásra, hol találhatók az adatok, mennyi ideig őrzi meg őket a rendszer, hogyan tiltható le a naplózás API-kulcsonként, valamint hogyan kérdezhetők le az adatok.
+OmniRoute rögzíti az adminisztratív műveleteket, a hitelesítési eseményeket, a szolgáltatói hitelesítő adatok életciklusának változásait és MCP -eszköz-hívásokat az SQLite-támogatott ellenőrzési táblákhoz. Ez az oldal bemutatja, hogy mi kerül naplózásra, hol él, mennyi ideig őrzik meg, hogyan tilthatják le API kulcsokat, és hogyan lehet lekérdezni az adatokat.
 
-A megvalósítás a `src/lib/compliance/index.ts` (T-43 — „Megfelelőségi
-vezérlők”) és a `src/lib/compliance/providerAudit.ts` fájlokban található. Az auditbejegyzések írása soha nem dob kivételt: hiba esetén a rendszer csendben figyelmen kívül hagyja a hívást, így az auditnaplózás nem szakíthatja meg a fő kérésfeldolgozási folyamatot.
+A megvalósítás `src/lib/compliance/index.ts` (T-43 — "Megfelelőségi vezérlők") és `src/lib/compliance/providerAudit.ts` ben él. Az ellenőrzési írások soha nem dobnak: hiba esetén a hívás csendben lenyelődik, így az auditnaplózás nem tudja megszakítani a fő kérésfolyamatot.
 
 ## Mi kerül naplózásra
 
@@ -117,12 +115,7 @@ Két különálló megőrzési időszak van érvényben:
 | `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`       | Sorlimiten alapuló ritkítás a `call_logs` táblánál                |
 | `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`       | Sorlimiten alapuló ritkítás a `proxy_logs` táblánál               |
 
-A megőrzési tisztítást a `cleanupExpiredLogs()` hajtja végre. A rendszer a
-kiszolgáló indulásakor, a `src/instrumentation-node.ts` fájlból hívja meg.
-Minden futtatás egy `compliance.cleanup` auditálási eseményt naplóz, amely
-táblánként tartalmazza a törölt elemek számát. A proxy- és hívásnaplók ritkítása
-kötegekben (`BATCH_SIZE = 5000`) történik a hosszú írási zárolások elkerülése
-érdekében.
+`cleanupExpiredLogs()` futtatja a megtartási pass-ot. A kiszolgáló `src/instrumentation-node.ts` ről történő indítása után van ütemezve, várakozás nélkül, így az indítás nem várja meg a nagy lejárt `usage_history` hátralék összegyûjtését és törlését. A pass a háttérben fut egy UTC napon kivonatonként, és napok között hoz eredményt (minden nap összesítése és törlése továbbra is szinkronban fut le SQLite-n), és az ütemezett megőrzési út sorosodik mögötte az átfedés helyett. Minden egyes futtatás naplóz egy `compliance.cleanup` audit eseményt a táblánkénti törlési számokkal, a használati előzmények átadása pedig törölt naponként egy folyamatsort naplóz. A proxynapló-vágás kötegelt (`BATCH_SIZE = 5000`) történik a hosszú írási zárolások elkerülése érdekében. A lejárt `call_logs` sorok és a `call_logs` sapka feletti sorok egyszerre 500 törlődnek. A pass minden egyes köteg után átadja az eseményhurkot, így a kérelmek kiszolgálása közben történik.
 
 A kéréstörténet kézi tisztítása elkülönül a megőrzési folyamattól. A
 Kérésnaplók oldal a `POST /api/settings/purge-request-history` végpontot hívja
@@ -133,35 +126,33 @@ melléktermékeket.
 Az alapértelmezések a `src/lib/logEnv.ts` fájlban vannak meghatározva
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## `noLog` naplózásletiltás (API-kulcsonként)
+## `noLog` Opt-Out ( API kulcsonként)
 
-Az API-kulcsok megjelölhetők úgy, hogy a rendszer ne naplózza az általuk
-indított továbbított hívások forgalmát. A jelző az `api_keys` táblában
-található (`no_log INTEGER DEFAULT 0`), és a gyors elérés érdekében egy
-memóriában tárolt halmazba is tükröződik.
+API billentyűk megjelölhetők, így a lefelé irányuló hívásforgalmuk nem kerül naplózásra. A zászló a `api_keys` táblán (`no_log INTEGER DEFAULT 0`) él, és egy memóriakészletben tükröződik a hot-path keresésekhez.
 
 ```bash
-# Naplózás nélküli kulcs létrehozása (kezelői hitelesítés szükséges)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Segédfüggvények (`src/lib/compliance/index.ts`):
+Segítők (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — a memóriában tárolt bejegyzés be- vagy
-  kikapcsolása
-- `isNoLog(apiKeyId)` — a kérés feldolgozási útvonalán kerül ellenőrzésre;
-  szükség esetén az `api_keys.no_log` értékének 30 másodpercig gyorsítótárazott
-  kiolvasására tér át
-- `NO_LOG_API_KEY_IDS` (környezeti változó, vesszővel elválasztva) — induláskor
-  előre betöltődik a memóriában tárolt halmazba; akkor hasznos, ha az oszlop
-  közvetlenül nem módosítható
+- `setNoLog(apiKeyId, true|false)` — átkapcsolja a memóriabejegyzést
+- `isNoLog(apiKeyId)` — ellenőrizve a kérési útvonalon; visszaesik egy 30 másodperces gyorsítótárazott olvasásra `api_keys.no_log` ből
+- `NO_LOG_API_KEY_IDS` (env, vesszővel elválasztva) — előre betöltve a rendszerindításkor a memóriakészletbe; hasznos, ha nem tudja közvetlenül váltani az oszlop között
 
-Az adminisztratív auditálási eseményeket (bejelentkezés, szolgáltatói
-módosítások, MCP-eszközhívások stb.) a `noLog` **nem** érinti — a letiltás
-kizárólag a kérésenkénti forgalom naplózására vonatkozik.
+Az adminisztratív audit események (bejelentkezés, szolgáltatóváltások, MCP eszközhívások stb.) azok** nem** `noLog` által érintett — csak kérésenkénti forgalomnaplózás ki van kapcsolva.
+
+### Kérésenkénti leiratkozás (`x-omniroute-no-log`)
+
+A kliens egyetlen következtetési kérelmet választhat ki a hasznos terhelés megmaradásából anélkül, hogy dedikált kulcsot hozna létre. Küldje el `x-omniroute-no-log: true` a kérésre (`1` és `yes` is elfogadott, nem különbözik a kis- és nagybetűktől). Minden chat-családi útvonalra vonatkozik, amely a chatkezelőn keresztül fut: Csevegés befejezések, Válaszok, Üzenetek, Befejezések és a Gemini-kompatibilis útvonal. A hívásnapló sora továbbra is az időbélyeggel, a modellel, a szolgáltatóval, az állapottal, az időtartammal és a jogkivonatszámmal van írva, de `request_body`, `response_body`, a kérésösszegzések és a folyamat melléktermékei kimaradnak.
+
+A fejléc ORed a kulcs jelzővel: a no-log kulcs a fejléctől függetlenül nem naplózás marad, és a fejléc nem engedélyezheti újra a naplózást a no-log kulcshoz. A fejléc törlődik, mielőtt a kérést felfelé továbbítanák.
+
+Ez a fejléc igen** nem** tiltsa le a memória kibontását vagy a szemantikai gyorsítótárat. `x-omniroute-no-memory: true` és `x-omniroute-no-cache: true` elküldése mellé, ha a kérésnek nem szabad megmaradnia a tartalom ezekben az alrendszerekben sem.
 
 ## REST API
 

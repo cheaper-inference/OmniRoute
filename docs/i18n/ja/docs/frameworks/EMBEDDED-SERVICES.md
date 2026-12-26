@@ -4,7 +4,7 @@
 
 ---
 
-> **バージョン:** v3.8.44**最終更新日:** 2026-10-28**観客：**組み込みサービス (9Router、 CLIProxyAPI、Mux、Bifrost、open-wa、 LLMLingua、sing-box) を追加、保守、またはデバッグするエンジニア。
+> **バージョン:** v3.8.44**観客：**組み込みサービス (9Router、 CLIProxyAPI、Mux、Bifrost、open-wa、 LLMLingua、sing-box) を追加、保守、またはデバッグするエンジニア。
 
 組み込みサービスは、ローカルにインストールされるプロセス サイドカー ツールであり、 OmniRouteインストール、監視し、ファーストクラスのルーティング ターゲットとして公開します。外部プロバイダー ( APIキーを介してインターネット経由でアクセスされる) とは異なり、組み込みサービスはOmniRouteと同じマシン上で実行され、ループバック経由で通信します。
 
@@ -556,6 +556,8 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - HTML応答を書き換えて`<base href>`を挿入し、絶対パスを正規化します (`/foo` → `/dashboard/.../embed/foo`)
 
 組み込みダッシュボードのWebSocketアップグレードは、専用ポート上のコンパニオン サーバーによって処理されます ( `src/lib/services/embedWsProxy.ts`参照)。
+
+すべてのアップグレードはトンネルが開く前に承認され、 HTTP埋め込みルートと同じルールが適用されます。ピアはリバース プロキシ転送ヘッダーのないループバックである必要があり、ブラウザー`Origin`ダッシュボード起点である必要があり (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`ループバックのデフォルトを拡張します)、ダッシュボード ログインが無効になっていない限り、呼び出し元にはダッシュボード セッションまたは管理スコープのAPIキーが必要です。
 
 **安全：**埋め込みプロキシ ルートは`LOCAL_ONLY_API_PREFIXES`に分類され、ループバックからのみ到達できます。 Cloudflare/Ngrokトンネル経由でJWTを取得した攻撃者は、組み込みサービスにプロキシすることはできません。
 

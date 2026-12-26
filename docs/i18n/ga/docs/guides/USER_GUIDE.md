@@ -240,11 +240,19 @@ Múnlaí: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Comhoiripeanna
+## Comhcheangail 🎨
 
-Is féidir leat cártaí comhoiripe a athordú go díreach i **Dashboard → Combos** trí lámh gach cárta a tharraingt. Stóráiltear an t-ordú i SQLite agus athchóirítear é ar atosú.
+Is féidir leat cártaí teaglama a athordú go díreach isteach** Painéal na nIonstraimí →** tríd an hanla a tharraingt ar gach cárta. Stóráiltear an t-ordú i SQLite agus cuirtear ar ais é ar athlódáil.
 
-### Sampla 1: Uasmhéadaigh Síntiús → Tacaíocht Saor
+### Aimsigh soláthraí, samhail, nó cuntas
+
+In Cruthaigh nó Cuir Teaglama in Eagar, cuimsíonn an Soláthraí céim ar chéim, an Samhail, an Cuntas, agus na roghnóirí teaglama réimse cuardaigh áitiúil. Cuardaigh de réir ainm ar taispeáint, aitheantóir, ailias soláthraí, nó foinse mhúnla, ansin cliceáil ar thoradh nó úsáid na heochracha saigheada agus Iontráil. Ní mór do théarmaí cuardaigh iolracha a bheith ag teacht le chéile. Fágann an cuardach a ghlanadh nó a bhrú Escape an luach roghnaithe gan athrú.
+
+Fanann an rogha cuntais uathoibríoch infheicthe agus cuardach á dhéanamh. Tá scagaire ar leith ag a liosta srianta cuntas roghnach: fanann cuntais roghnaithe lasmuigh de na torthaí infheicthe roghnaithe, agus áirítear iad sa chomhaireamh. Ní féidir blúirí ríomhphoist ceilte a chuardach fad is atá príobháideacht ríomhphoist ar siúl. Cuir an chéim agus sábháil an teaglama mar is gnách; ní shábhálann nó ní thástálann tú ceist ar bith.
+
+Tá an cuardach áitiúil céanna ar fáil do mhúnlaí tástála nasc, samhlacha réamhshocraithe Custom CLI agus ailias, agus roghanna seachfhreastalaí a shábháil. Fanann na gníomhartha sábhála, cuir i bhfeidhm agus tástála reatha ar leithligh.
+
+### Sampla 1: Suibscríobh a uasmhéadú → Cúltaca Cheap
 
 ```
 Dashboard → Combos → Create New
@@ -258,7 +266,7 @@ Models:
 Use in CLI: premium-coding
 ```
 
-### Sampla 2: Saor-Amháin (Costas Náid)
+### Sampla 2: Saor in Aisce Amháin (Costas nialasach)
 
 ```
 Name: free-combo
@@ -424,7 +432,7 @@ Nuair nach bhfuil OmniRoute ag teastáil uait a thuilleadh, cuirimid dhá script
 ### VPS Imscaradh
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -506,8 +514,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -591,87 +599,105 @@ post_install() {
 
 ### Athróga Comhshaoil
 
-| Athróg                                  | Réamhshocrú              | Cur síos                                                                                                                                                        |
-| --------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(uathghinte)_           | JWT síniú rúnda — uathghinte ar an gcéad rith agus fós ag `server.env`; socraigh go sonrach é nuair atá an t-eolaire sonraí gearrthéarmach                      |
-| `INITIAL_PASSWORD`                      | _(díshuiteáil)_          | An chéad phasfhocal logáil isteach. Tosaíonn npm/source installs le `CHANGEME`: cuir ina ionad. Unset: draoi bordála                                            |
-| `DATA_DIR`                              | `~/.omniroute`           | Eolaire sonraí (db, úsáid, logaí)                                                                                                                               |
-| `PORT`                                  | réamhshocraithe creata   | Port seirbhíse (`20128` i samplaí)                                                                                                                              |
-| `HOSTNAME`                              | réamhshocraithe creata   | Ceangail óstach (Docker réamhshocraithe le `0.0.0.0`)                                                                                                           |
-| `NODE_ENV`                              | réamhshocraithe ama rite | Socraigh `production` le haghaidh imscaradh                                                                                                                     |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Dromchla poiblí URL ar an deais agus nochtaithe don fhreastalaí (a ionadaíonn oidhreacht `BASE_URL`)                                                            |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | bonn críochphointe scamall sioncronaithe URL (a ionadaíonn oidhreacht `CLOUD_URL`)                                                                              |
-| `API_KEY_SECRET`                        | _(uathghinte)_           | rún HMAC le haghaidh eochracha API ginte — uathghinte ar an gcéad rith agus lean sé go `server.env`                                                             |
-| `REQUIRE_API_KEY`                       | `false`                  | Íosluchtaigh eochair Iompróir API ar `/v1/*`                                                                                                                    |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Ceadaigh d’úsáideoirí fíordheimhnithe ar an deais eochairluachanna API stóráilte iomlána a nochtadh ar éileamh                                                  |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Dúnta athnuachana ar thaobh an fhreastalaí le haghaidh sonraí i dtaisce maidir le Teorainneacha Soláthraí; Spreagann cnaipí athnuachana UI sioncronú láimhe fós |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Díchumasaigh seatanna uathoibríocha SQLite roimh writes/import/restore; cúltacaí láimhe fós ag obair                                                            |
-| `APP_LOG_TO_FILE`                       | `true`                   | Cumasaíonn sé aschur logála feidhmchláir agus iniúchta chuig diosca                                                                                             |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Force `Secure` auth fianán (ar chúl seachfhreastalaí HTTPS )                                                                                                    |
-| `CLOUDFLARED_BIN`                       | neamhshonraithe          | Bain úsáid as dénártha `cloudflared` atá ann cheana féin in ionad íoslódáil bainistithe                                                                         |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Iompar do Tholláin Mhearbhainistithe (`http2`, `quic`, nó `auto`)                                                                                               |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | teorainn carn Node.js i MB                                                                                                                                      |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Uasmhéid iontrálacha taisce pras                                                                                                                                |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Uasmhéid iontrálacha taisce shéimeantacha                                                                                                                       |
+| Athróg                                         | Réamhshocrú                                         | Cur síos                                                                                                                                                                   |
+| ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(uathghinte)_                                      | JWT síniú rúnda — uathghinte ar an gcéad rith agus fós ag `server.env`; socraigh go sonrach é nuair atá an t-eolaire sonraí gearrthéarmach                                 |
+| `INITIAL_PASSWORD`                             | _(díshuiteáil)_                                     | An chéad phasfhocal logáil isteach. Folamh i `.env.example`, mar sin tosaíonn suiteálacha npm/source gan cheann agus iarrann an draoi bordála é                            |
+| `DATA_DIR`                                     | `~/.omniroute`                                      | Eolaire sonraí (db, úsáid, logaí)                                                                                                                                          |
+| `PORT`                                         | réamhshocraithe creata                              | Port seirbhíse (`20128` i samplaí)                                                                                                                                         |
+| `HOSTNAME`                                     | réamhshocraithe creata                              | Ceangail óstach (Docker réamhshocraithe le `0.0.0.0`)                                                                                                                      |
+| `NODE_ENV`                                     | réamhshocraithe am rite                             | Socraigh `production` le haghaidh imscaradh                                                                                                                                |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | Dromchla poiblí URL ar an deais agus nochtaithe don fhreastalaí (a ionadaíonn oidhreacht `BASE_URL`)                                                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | bonn críochphointe scamall sioncronaithe URL (a ionadaíonn oidhreacht `CLOUD_URL`)                                                                                         |
+| `API_KEY_SECRET`                               | _(uathghinte)_                                      | rún HMAC le haghaidh eochracha API ginte — uathghinte ar an gcéad rith agus lean sé go `server.env`                                                                        |
+| `REQUIRE_API_KEY`                              | `false`                                             | Íosluchtaigh eochair Iompróir API ar `/v1/*`                                                                                                                               |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                             | Ceadaigh d’úsáideoirí fíordheimhnithe ar an deais eochairluachanna API stóráilte iomlána a nochtadh ar éileamh                                                             |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                | Dúnta athnuachana ar thaobh an fhreastalaí le haghaidh sonraí i dtaisce maidir le Teorainneacha Soláthraí; Spreagann cnaipí athnuachana UI sioncronú láimhe fós            |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(leanann `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Dúnta athnuachana ar thaobh an fhreastalaí le haghaidh sonraí i dtaisce faoi Theorainneacha Soláthraí ar naisc API-eochair (neamh-OAuth); leanann unset an t-eatramh OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                             | Díchumasaigh seatanna uathoibríocha SQLite roimh writes/import/restore; cúltacaí láimhe fós ag obair                                                                       |
+| `APP_LOG_TO_FILE`                              | `true`                                              | Cumasaíonn sé aschur logála feidhmchláir agus iniúchta chuig diosca                                                                                                        |
+| `AUTH_COOKIE_SECURE`                           | `false`                                             | Force `Secure` auth fianán (ar chúl seachfhreastalaí HTTPS )                                                                                                               |
+| `CLOUDFLARED_BIN`                              | neamhlonnaithe                                      | Bain úsáid as dénártha `cloudflared` atá ann cheana féin in ionad íoslódáil bainistithe                                                                                    |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                             | Iompar do Tholláin Mhearbhainistithe (`http2`, `quic`, nó `auto`)                                                                                                          |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                               | teorainn carn Node.js i MB                                                                                                                                                 |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                | Uasmhéid iontrálacha taisce pras                                                                                                                                           |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                               | Uasmhéid iontrálacha taisce shéimeantacha                                                                                                                                  |
 
 Le haghaidh tagartha iomlán an athróg timpeallachta, féach an [README](../README.md).
 
 ---
 
-## 📊 Múnlaí atá ar fáil
+## 📊 Múnlaí Ar Fáil
 
 <details>
-<summary><b>Féach ar na múnlaí go léir atá ar fáil</b></summary>
+<summary><b>Féach ar na samhlacha go léir atá ar fáil</b></summary>
 
-> Tiomsaíodh an liosta thíos ó `open-sse/config/providerRegistry.ts` do v3.8.0. Déantar catalóga néil (Gemini, OpenRouter, srl.) a shioncronú go dinimiciúil — chun an catalóg bheo iomlán a fheiceáil, oscail **Deaischlár → Soláthraithe → [provider] → Múnlaí atá ar fáil** nó glaoigh ar `GET /api/models/catalog`.
+> Tá an liosta thíos coimeádta ó `open-sse/config/providerRegistry.ts` do v3.8.0. Déantar catalóga néal (Gemini, OpenRouter, etc.) a shioncronú go dinimiciúil — chun an chatalóg iomlán beo a oscailt** Soláthraithe Painéal → → [soláthraí] → Múnlaí ar Fáil** nó cuir glaoch ar `GET /api/models/catalog`.
 >
-> Má tá liosta ionsuite soláthraí imithe as sioncronú, úsáid **Iompórtáil ó /models** ar an leathanach sin (nó cumasaigh **Uath-Shioncronú**) chun catalóg bheo an fhoinseacháin réamhtheachtach a fháil. Fíoraíodh é seo i v3.8.50 le LLM7.io (`gemini-3.1-flash-lite`) agus UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); bhí rochtain anaithnid Pollinations teoranta ag an bhfoinseachán réamhtheachtach le linn an bhabhta tástála chéanna.
+> Má tá athrú tagtha ar liosta ionsuite soláthraí, bain úsáid as** Iompórtáil ó / samhlacha** ar an leathanach sin (nó cumasaigh** Uath-Sync** ) an chatalóg beo in aghaidh an tsrutha a tharraingt. Fíoraíodh é seo i v3.8.50 do LLM7.io (`gemini-3.1-flash-lite`) agus UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Bhí rochtain gan ainm ar phailniú teoranta in aghaidh an tsrutha le linn an pas tástála céanna.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Cód Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ sraitheanna iarrachta: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` ( sraitheanna iarracht + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth SAOR IN AISCE: bain úsáid as an gcatalóg bheo a thaispeántar faoi **Deaischlár → Soláthraithe → Kiro → Múnlaí atá ar fáil**. Braitheann an infhaighteacht ar an gcuntas agus ar an bplean.
+**Kiro (`kr/`)** — FREE OAuth: bain úsáid as an gcatalóg bheo a thaispeántar thíos** Soláthraithe Painéal → → Kiro → Múnlaí ar Fáil** . Braitheann infhaighteacht ar an gcuntas agus ar an bplean.
 
-**Qoder (`if/`)** — OAuth SAOR IN AISCE: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mí cothrom nó de réir úsáide: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo árasán nó in aghaidh na húsáide: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Eochair API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** eochair — API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Sárthapa: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Ultra-tapa: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok dúchasach: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok dúchais: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Óstáilte san AE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — arna óstáil ag an AE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (ar scor 2027-04-30; úsáid `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` ( scoireann Mistral Codestral ar 2026-12-31; diúltaíonn OmniRoute é le 410 ón dáta sin)
 
-**Perplexity (`pplx/`)** — Cuardach feabhsaithe: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Cuardach méadaithe: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Foinse oscailte: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (saor in aisce), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** foinse oscailte — : `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (saor in aisce), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Tátal tapa: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Ar scála sliseog: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scála: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Dírithe ar RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-dírithe: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Fiontraíoch: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Fiontar: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Déantar é a shioncronú beo de réir eochair API ó Google — níl aon liosta statach ann. Ceangail eochair faoi **Deaischlár → Soláthraithe** agus ansin úsáid **Múnlaí atá ar fáil** chun an chatalóg reatha a iompórtáil (e.g. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Scamall `gemini/`)** : sioncronaithe beo in aghaidh API eochair ó Google — gan aon liosta statach. Ceangail eochair isteach** Painéal na Soláthraithe →** úsáid ansin** Múnlaí ar Fáil** chun an chatalóg reatha a allmhairiú (m.sh. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Soláthraithe comhoiriúnacha eile** (roghnaithe): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (trí `aws-bedrock`), `azure-ai`, `openrouter` (catalóg passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Coinníonn gach ceann acu a liosta múnlaí féin in `providerRegistry.ts` agus is féidir é a shioncronú go huathoibríoch nuair a chuireann an soláthraí críochphointe `/models` ar fáil.
+#### Vertex AI le Dintiúir Réamhshocraithe Feidhmchláir
 
-**Nóta faoi aitheantóirí na múnlaí:** Úsáideann OmniRoute aitheantóirí dúchasacha soláthraithe (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Tá leaganacha poncaithe i roinnt aitheantóirí toisc gurb é sin an fhormáid a bhfuil súil ag an API réamhtheachtach leis. Mura bhfuil múnla liostaithe thuas, rith `omniroute models --search <term>` nó buail `GET /api/models/catalog` chun a dheimhniú an bhfuil sé ar fáil.
+tá ADC múchta de réir réamhshocraithe. Socraigh `OMNIROUTE_VERTEX_ADC=true` ar an bhfreastalaí ar dtús: ligeann sé do nasc Vertex gan eochair úsáid a bhaint as féiniúlacht Google Cloud an óstaigh OmniRoute féin.
+
+Le haghaidh freastalaí OmniRoute áitiúil, reáchtáil na horduithe seo mar an t-úsáideoir a ritheann an freastalaí:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Tosaigh OmniRoute leis an timpeallacht sin. I** Soláthraithe Deais →** , cuir a** rinn ingearach AI** nó** Comhpháirtithe Vertex AI** nasc. Fág an réimse dintiúir bán, cuir isteach tionscadal Google Cloud ID más mian leat tionscadal an fhreastalaí a shárú, agus roghnaigh réigiún. Is é `us-central1` an réigiún réamhshocraithe. Úsáid** Seiceáil** a dheimhniú gur féidir leis an bhfreastalaí comhartha a fháil roimh shábháil.
+
+Tá tosaíocht ag eochair API arna sholáthar nó ag cuntas seirbhíse. Nuair a bhíonn an réimse bán, seiceálann OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` le haghaidh cuntas seirbhíse nó comhad JSON úsáideora údaraithe, ansin an comhad ADC áitiúil cruthaithe ag cloud, ansin an cuntas seirbhíse ceangailte ar Google Cloud. Rith cloud áit ar féidir leis an bpróiseas OmniRoute a chomhad ADC a léamh. Maidir le cianfhreastalaí nó coimeádán, cuir dintiúir ar fáil sa timpeallacht sin.
+
+Tá tosaíocht ag an tionscadal nasctha ar `GOOGLE_CLOUD_PROJECT` agus `GCLOUD_PROJECT`. Mura bhfuil aon cheann socraithe, is féidir le comhad cuntais seirbhíse nó am rite Cloud Google a thionscadal a sholáthar. Is féidir le comhad ADC úsáideora cloud tionscadal cuóta a shocrú ar leithligh ó thionscadal acmhainní Vertex. Féach ar [threoir socraithe ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) agus [riachtanais tionscadail chuóta REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Soláthraithe comhoiriúnacha eile** (roghnaithe): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (catalóg passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai` `reka` `nous-research`, `volcengine`, `ai21` `gigachat` Coinníonn gach ceann acu a liosta samhlacha féin i `providerRegistry.ts` agus is féidir iad a uathshioncronú nuair a nochtar an soláthraí críochphointe `/models`.
+
+**Nóta ar mhúnla IDs:** Úsáideann OmniRoute IDs ó dhúchas soláthraí (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Cuimsíonn roinnt IDs leaganacha poncaithe mar is é sin an chaoi a bhfuil an API in aghaidh an tsrutha ag súil leo. Mura bhfuil samhail liostaithe thuas, rith `omniroute models --search <term>` nó buail `GET /api/models/catalog` chun infhaighteacht a dhearbhú.
 
 </details>
 
@@ -697,8 +723,14 @@ Nó bain úsáid as an Deais:** Soláthraithe → [Soláthraí] → Múnlaí Sai
 
 Nótaí:
 
-- déantar soláthraithe OpenRouter agus OpenAI/Anthropic-compatible a bhainistiú ó** Múnlaí ar Fáil** amháin. Cuir leis, iompórtáil agus sioncronú uathoibríoch an talamh go léir sa liosta samhlacha céanna atá ar fáil, mar sin níl aon roinn ar leith ar Mhúnlaí Custaim do na soláthraithe sin.
-- Tá an** Múnlaí Saincheaptha** Tá an rannán seo dírithe ar sholáthraithe nach nochtar allmhairí bainistithe de réir samhlacha atá ar fáil.
+- déantar soláthraithe OpenRouter agus OpenAI/Anthropic-compatible a bhainistiú ó** Múnlaí ar Fáil** amháin. Cuir leis, iompórtáil agus sioncronú uathoibríoch gach talamh sa liosta samhlacha céanna atá ar fáil, mar sin níl aon roinn ar leith ar Mhúnlaí Custaim do na soláthraithe sin.
+- Tá an** Múnlaí Saincheaptha** Tá an rannán seo dírithe ar sholáthróirí nach nochtar allmhairí bainistithe de réir samhlacha.
+
+### Anthropic ionsuite le críochphointe saincheaptha Teachtaireachtaí
+
+A sheoladh ionsuite**Anthropic** Nasc API-eochair trí gheata, cuir an nasc in eagar, roghnaigh** Casta: sáraigh bonn URL** , agus cuir isteach críochphointe Teachtaireachtaí iomlán an gheata, mar shampla `https://gateway.example/v1/messages?deployment=blue`. Úsáideann OmniRoute an URL sin le haghaidh iarratas agus chun an nasc a sheiceáil. Ní chuireann sé `beta=true` leis ach amháin nuair nach bhfuil aon pharaiméadar `beta` ag an gceist agus go bhfágann sé an chuid eile den cheist mar atá scríofa, agus mar sin coinníonn URL sínithe ag obair. Teipeann ar URL nach ndéanann parsáil, nó nach `http` nó `https`, an t-iarratas in ionad titim ar ais go `api.anthropic.com`.
+
+Baineann an críochphointe le heochracha API amháin. Coinníonn comhartha OAuth Claude (`sk-ant-oat…`) ar an gceangal seo críochphointe Anthropic féin. Baineann comharthaí socraithe le soláthraí an Chóid Claude, féach [Cód Claude le comhartha `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Soláthraithe Comhoiriúnacha OpenAI Saincheaptha
 
@@ -728,11 +760,13 @@ Roghnaigh réimír ar leith (`mygw`, `acme-proxy`). Má theipeann ar iarratais a
 Téann na heochracha seo isteach i `providerSpecificData` naisc (mar shampla trí `PUT /api/providers/{id}`):
 
 - `toolNameMaxLength` (slánuimhir, 1–1024) — le haghaidh naisc atá comhoiriúnach le formáid comhrá OpenAI a ndiúltaíonn a ngeata ainmneacha uirlisí fada. Seoltar ainmneacha níos faide mar ailiasanna gearra agus cuirtear ar ais iad sa fhreagra. OpenAI, Azure OpenAI, Teilgcheárta Azure AI, Mistral, NVIDIA, OpenCode Zen/Go agus Cód Muse cheana féin ainmneacha níos mó ná 64 carachtair gan aon socrú. Cuirtear luach nasc in ionad an réamhshocraithe Azure OpenAI / Azure AI Teilgcheárta (nasc Azure taobh thiar de gheata níos déine) agus socraíonn sé an teorainn le haghaidh nód comhoiriúnach saincheaptha; Coinníonn OpenAI, Mistral, NVIDIA, OpenCode Zen/Go agus Cód Muse a dteorainn clárlainne agus déan neamhaird de.
-- `quotaEndpoint` — críochphointe quota/credits an gheata, léigh le haghaidh stiall cuóta an deais agus ródú feasach ar chuóta. Oibreacha ar naisc OpenAI-comhoiriúnacha agus Antraipeacha; tá an cruth iomlán doiciméadaithe i `open-sse/services/usage/openaiCompatible.ts`.
+- `quotaEndpoint` — críochphointe quota/credits an gheata, léigh le haghaidh stiall cuóta an deais agus ródú feasach ar chuóta. Oibreacha ar naisc atá comhoiriúnach le OpenAI agus Antraipeach; tá an cruth iomlán doiciméadaithe i `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: socraigh go `"openai-format"` é chun marcóirí `cache_control` cliant a choinneáil in iarratais i bhformáid OpenAI, le haghaidh seoltaí in aghaidh srutha a ghlacann leo amhail seachvótálaithe LiteLLM nó Antraipeacha-comhoiriúnach. Tá sé múchta de réir réamhshocraithe. Tá naisc atá comhoiriúnach le OpenAI ar an deais freisin, mar** Pasfhocal rialaithe taisce** sa Cuir agus Cuir in Eagar dialóga nasc. Ní leor an rogha sin ina aonar. Le** Rialú Taisce Cliant** ar uathoibríoch (an réamhshocraithe), marcóirí a choinneáil ach amháin le haghaidh iarratais Cód Claude, agus ach amháin nuair a leagann an nasc freisin `cache.supportsPromptCaching` go `true`, mar atá sa sampla thíos. Chun iad a choinneáil do gach cliant, roghnaigh** Caomhnaigh i gcónaí** ina ionad. Tagann `PUT` in ionad an réad `cache` iomlán, mar sin seol an dá eochair.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -765,7 +799,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Ní fhaigheann ach iarratais a sheoltar chuig piara URL atá liostaithe go sainráite an ceanntásc `X-OmniRoute-Peer-Trace`. Diúltaíonn geata do chás arís agus arís eile ID nó buiséad hop ídithe le HTTP `508 Loop Detected`; Ní fhaigheann gnáthsholáthraithe réamhtheachtacha aon mheiteashonraí piaraí.
 
-Ní macasamhlú bunachar sonraí nó teip óstach é slabhraiú piaraí. Coinníonn gach geata stát SQLite neamhspleách, caches, cuntair rátaí, agus seisiúin. Bain úsáid as seachvótálaí droim ar ais atá seiceáilte ag an tsláinte nó teip tharchuir cliant le haghaidh infhaighteacht active/passive nó active/active, agus ná cuir aon bhunachar sonraí SQLite amháin isteach in ilchúinsí reatha OmniRoute.
+Ní macasamhlú bunachar sonraí nó teip óstach é slabhraiú piaraí. Coinníonn gach geata stát SQLite neamhspleách, caches, cuntair rátaí, agus seisiúin. Bain úsáid as seachvótálaí droim ar ais atá seiceáilte ag an tsláinte nó teip tharchuir cliant le haghaidh infhaighteacht active/passive nó active/active, agus ná cuir aon bhunachar sonraí SQLite amháin isteach i gcásanna iolracha OmniRoute reatha.
 
 ### Bealaí Soláthraí Tiomnaithe
 
@@ -833,7 +867,7 @@ Samhlacha tuairisceáin grúpáilte de réir soláthraí le cineálacha (`chat`,
 
 ### Clós Súgartha Aistritheoir
 
-Rochtain trí** Painéal → nIonstraimí** . Dífhabhtaigh agus léirshamhlú conas a aistríonn OmniRoute iarratais API idir soláthraithe.
+Rochtain trí** Aistritheoir → Deasc** . Dífhabhtaigh agus léirshamhlú conas a aistríonn OmniRoute iarratais API idir soláthraithe.
 
 | Mód                 | Cuspóir                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -875,8 +909,8 @@ Cumraigh via** Socruithe Painéal → → Ródú** . Nochtann an painéal na sé
 - `least-used` agus `cost-optimized`
 - `auto` — scór-tiomáinte ar fud na n-iarrthóirí go léir
 - `lkgp` (Soláthraí Dea-Aitheanta Deireanach) bioráin — chuig an soláthraí deireanach ar éirigh leis, agus ansin tagann sé ar ais chuig na rialacha
-- Roghnaíonn `context-optimized` — an tsamhail leis an bhfuinneog comhthéacs saor in aisce is mó
-- slabhraí `context-relay` — samhlacha comhthéacs fada le haghaidh casadh leantacha
+- Déanann `context-optimized` — iarracht an tsamhail leis an bhfuinneog comhthéacs is mó atá ar eolas ar dtús
+- ord tosaíochta `context-relay` — móide achoimre láimhe nuair a bhogann an comhrá go cuntas eile
 
 #### Ceanntásc Seachtrach Seisiún Greamaitheach
 
@@ -992,7 +1026,6 @@ Cuireann OmniRoute athléimneacht ar leibhéal an tsoláthraí i bhfeidhm le cú
    - **Bonn Cooldown** — Fuinneog fuarú réamhshocraithe le haghaidh teipeanna in-athsholáthair in aghaidh an tsrutha
    - **Úsáid Leideanna Atriail In aghaidh an tSrutha** — Onóracha údarásach `Retry-After` nó leideanna athshocrú nuair a chuirtear ar fáil iad
    - **Céimeanna Cúltaca Max** — Uasleibhéal easpónantúil cúlaithe do theipeanna arís agus arís eile
-
 3. **Soláthraí Circuit Breaker** — Rianaíonn sé teipeanna soláthraí ceann go ceann, marcáil soláthraí díghrádaithe ag an tairseach rabhaidh cumraithe, agus osclaíonn sé an scoradán nuair a shroichtear an tairseach teipe cumraithe:
    - **Tairseach Díghrádaithe** — Teipeanna soláthraí as a chéile roimh dul isteach `DEGRADED`
    - **Tairseach Teip** — Teipeanna soláthraí as a chéile roimh dul isteach `OPEN`
@@ -1006,7 +1039,7 @@ Cuireann OmniRoute athléimneacht ar leibhéal an tsoláthraí i bhfeidhm le cú
 
    Taispeántar staid ama rite an bhriseora an tsoláthraí ar** Dashboard → Sláinte** amháin.
 
-4. **Fan le haghaidh Cooldown** — Má tá gach nasc iarrthóra ag fuarú síos cheana féin, is féidir le OmniRoute fanacht leis an bhfionnuarú is luaithe agus an t-iarratas cliant céanna a dhéanamh arís go huathoibríoch.
+4. **Fan le haghaidh Cooldown** — Má tá gach nasc iarrthóra ag fuarú síos cheana féin, is féidir le OmniRoute fanacht leis an bhfuarú is luaithe agus an t-iarratas cliant céanna a dhéanamh arís go huathoibríoch.
 
 5. **Uathbhrath Teorainn Ráta** — Nuair a sheolann soláthraithe in aghaidh an tsrutha fuinneoga feithimh follasacha ar ais, sáraíonn na leideanna sin fuarú an naisc áitiúil nuair atá an socrú cumasaithe.
 
@@ -1038,6 +1071,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Bailíochtú Iompórtála:** Tá an comhad iompórtáilte bailíochtaithe maidir le sláine ( seiceáil pragma SQLite ), táblaí riachtanacha (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), agus méid (uasmhéid 100MB).
 
+**Eochracha córais API :** fágann an dá íoslódálacha amach rún na n-eochracha API faoi úinéireacht an chórais (eochracha a chruthaíonn gné freastalaí agus nach n-úsáideann ach taobh istigh den fhreastalaí). Coinníonn an comhad `.sqlite` agus an chartlann marcóir neamhrúnda ina ionad sin, mar sin tar éis comhad íoslódála a iompórtáil ní féidir na heochracha sin a úsáid a thuilleadh (`required_api_key_unavailable`) agus caithfidh an ghné ar leo iad a cheangal eochair nua. Coinníonn athbhunú cúltaca freastalaí trí id (`POST /api/db-backups`) iad. Déantar gnáth-eochracha API a onnmhairiú mar a rinneadh cheana.
+
 **Cásanna Úsáide:**
 
 - Aistrigh OmniRoute idir na meaisíní
@@ -1048,7 +1083,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 ### Painéal na Socruithe
 
-Eagraítear leathanach na socruithe isteach** 7 cluaisín** le haghaidh loingseoireachta éasca:
+Eagraítear leathanach na socruithe isteach** 7 cluaisín** le haghaidh nascleanúint éasca:
 
 | Cluaisín          | Clár ábhair                                                                                                                                                                                     |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1057,10 +1092,10 @@ Eagraítear leathanach na socruithe isteach** 7 cluaisín** le haghaidh loingseo
 | **AI**            | Buiséad machnaimh (pas tríd / auto-stiall / saincheaptha / oiriúnaitheach — féach [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), leid córais dhomhanda, stats taisce pras                        |
 | **Slándáil**      | socruithe Login/Password, Rialú Rochtana IP, API auth le haghaidh `/models`, Blocáil Soláthraí, garda pras-instealladh                                                                          |
 | **Ródú**          | Straitéis ródaithe dhomhanda (Líon an Chéad Bhabhta / Babhta Robin / P2C / Randamach / Is Lú Úsáidte / Optamaithe Costas), ailiasanna samhail saoróg, slabhraí cúl-ais, mainneachtainí teaglama |
-| **Athléimneacht** | Iarr scuaine, fuarú nasc, cumraíocht an tsoláthraí briste, agus iompar fanacht le haghaidh fuarú                                                                                                |
+| **Athléimneacht** | Iarratas scuaine, fuarú nasc, cumraíocht an soláthróir breaker, agus fanacht-le-fuarú iompar                                                                                                    |
 | **Casta**         | Sáraíonn cumraíocht seachfhreastalaí dhomhanda (HTTP/SOCKS5), seachfhreastalaí in aghaidh an tsoláthraí                                                                                         |
 
-Ní dhúblaíonn Ginearálta logáil inléite amháin agus nótaí taisce a thuilleadh. Leantar le socruithe coinneála bunachar sonraí agus barrfheabhsú trí `/api/settings/database`; Úsáideann imréitigh taisce láimhe `DELETE /api/cache`. Is iad `CALL_LOGS_TABLE_MAX_ROWS` agus `PROXY_LOGS_TABLE_MAX_ROWS` a rialaíonn caipíní ró loga iarratais agus seachfhreastalaí.
+Ní dhúblaíonn Ginearálta logáil inléite amháin agus nótaí taisce a thuilleadh. Leantar le socruithe coinneála agus barrfheabhsú bunachar sonraí trí `/api/settings/database`; Úsáideann imréitigh taisce láimhe `DELETE /api/cache`. Is iad `CALL_LOGS_TABLE_MAX_ROWS` agus `PROXY_LOGS_TABLE_MAX_ROWS` a rialaíonn caipíní ró loga iarratais agus seachfhreastalaí.
 
 ---
 
@@ -1117,7 +1152,7 @@ Is é `deepgram/nova-3` an bealach Deepgram dúchais agus tá eochair Deepgram A
 
 **Téacs-go-Caint (`POST /v1/audio/speech`)** soláthraithe:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` ( stopann OpenAI a mhúnlaí cainte ar 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` ( Magpie TTS)
@@ -1132,7 +1167,7 @@ Is é `deepgram/nova-3` an bealach Deepgram dúchais agus tá eochair Deepgram A
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-Formáidí fuaime le tacaíocht le haghaidh trascríobh: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Braitheann formáidí aschuir TTS ar an soláthraí (mp3, wav, opus, pcm, mulaw).
+Formáidí fuaime a dtacaítear leo le haghaidh trascríobh: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Braitheann formáidí aschuir TTS ar an soláthraí (mp3, wav, opus, pcm, mulaw).
 
 ---
 
@@ -1149,7 +1184,7 @@ Cumraigh in aghaidh na teaglama cothromú i** Painéal na nIonstraimí → combo
 | **Is Lú-Úsáidte**     | Bealaí chuig an tsamhail leis an líon is lú iarratas le déanaí (úsáidtear méadracht teaglama) |
 | **Costas-Optamaithe** | Bealaí chuig an tsamhail is saoire atá ar fáil (úsáidí tábla praghsála)                       |
 
-Is féidir mainneachtainí teaglama domhanda a shocrú isteach** Socruithe Deais → → Ródú → Réamhshocruithe Teaglama** . Faightear teorainn ama an iarratais reatha mar oidhreacht réamhshocraithe. Úsáid** Sprioc-am istigh (soicindí)** maidir le mainneachtainí teaglama nó teaglama aonair ach amháin nuair ba cheart go spreagfadh teorainn in aghaidh an sprice níos giorra cúlú níos tapúla.
+Is féidir mainneachtainí teaglama domhanda a shocrú isteach** Socruithe Deais → → Routing → Teaglama Réamhshocruithe** . Faightear teorainn ama an iarratais reatha mar oidhreacht réamhshocraithe. Úsáid** Sprioc-am istigh (soicindí)** maidir le mainneachtainí teaglama nó teaglama aonair ach amháin nuair ba cheart go spreagfadh teorainn in aghaidh an sprice níos giorra cúlú níos tapúla.
 
 Is rogha an diúltaithe iad optamaithe teaglama nialais-latency. Fág** Optimizations nialais-latency** díchumasaithe chun na gnéithe latency seo a chosc ó spriocanna aisghabhála rásaíochta, gan bacadh le spriocanna bunaithe ar stair TTFT, nó iarratais chúltaca a chomhbhrú; ag cur ar a chumas fálaithe cumraithe, scipeanna tuarthacha TTFT, agus comhbhrú réamhghníomhach aisiompaithe chun dílseacht routing/request a thrádáil le haghaidh latency eireaball níos ísle.
 
@@ -1159,7 +1194,7 @@ Díchumasaigh** Maolán comharthaí réasúnaíochta** nuair a éilíonn soláth
 
 ### Painéal na Sláinte
 
-Rochtain trí** Dashboard → Sláinte** . Forbhreathnú ar shláinte an chórais fíor-ama le 6 chárta:
+Rochtain trí** Dashboard → Sláinte** . Forbhreathnú fíor-ama ar shláinte an chórais le 6 chárta:
 
 | Cárta                      | Cad a thaispeánann sé                                                |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -1174,19 +1209,19 @@ Rochtain trí** Dashboard → Sláinte** . Forbhreathnú ar shláinte an chórai
 
 ---
 
-## 🤑 Auto-Routing (Zero-config)
+## 🤖 Uathródú (Zero-config)
 
-Seolann OmniRoute le **routálaí uathoibríoch scóráilte** a roghnaíonn an tsamhail is fearr do gach iarratas ar gach soláthraí ceangailte — gan aon combo a choimeád. Níl le déanamh ach an t-iarratas a sheoladh le ceann de na réamhshocruithe `auto/*` agus cuirfidh OmniRoute combo fíorúil le chéile ar an toirt, ag scóráil iarrthóirí ar moill, costas, ráta ratha, oiriúnacht comhthéacs, oiriúnacht samhail don tasc, teipeanna le déanaí, quota, agus stáid briseadh circuit.
+longa OmniRoute le a** uath-ródaire scór-tiomáinte** a roghnaíonn an tsamhail is fearr do gach iarratas ar fud gach soláthraí ceangailte — aon teaglama a choimeád ar bun. Seol an t-iarratas le ceann de na réimíreanna `auto/*` agus déanfaidh OmniRoute teaglama fíorúil a chur le chéile ar an eitilt, ag scóráil iarrthóirí maidir le latency, costas, ráta ratha, oiriúnacht comhthéacs, oiriúnacht samhail don tasc, teipeanna le déanaí, cuóta, agus staid breaker ciorcad.
 
-| Réamhshocrú    | Optamaíonn do                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Réamhshocrú cothrom (moill × costas × ráta ratha)                                                               |
-| `auto/coding`  | Tascanna ríomhchláraithe: roghnaíonn Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                      |
-| `auto/cheap`   | Íseal $/token, glacadh le moill níos airde                                                                      |
-| `auto/fast`    | Íseal moill, neamhshuim ar costas                                                                               |
-| `auto/offline` | Soláthraíte amháin áitiúil (Ollama, vLLM, llama.cpp) — úsáideach do shocrúcháin aer-ghlanta                     |
-| `auto/smart`   | Cáilíocht reasonála ar dtús (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                          |
-| `auto/lkgp`    | "Soláthraí Dea-Shannta Deireanach" — pionnáil leis an soláthraí rathúil deireanach, ansin tuilleadh ar rialacha |
+| Réimír         | Optimizes le haghaidh                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Réamhshocrú cothromaithe (ráta ratha costas latency × × )                                                                                                  |
+| `auto/coding`  | Tascanna códaithe: is fearr leis Claude, GPT-5, GLM, Kimi, Qwen Coder, códóirí DeepSeek                                                                    |
+| `auto/cheap`   | $/token is ísle, glacann sé le latency níos airde                                                                                                          |
+| `auto/fast`    | An latency is ísle, neamhaird ar chostas                                                                                                                   |
+| `auto/offline` | Is fearr leis an gcuóta agus an seomra cloiginn ráta (paca `offline-friendly` ). Ní go háitiúil amháin: téann iarratais chuig do sholáthraithe nasctha fós |
+| `auto/smart`   | Cáilíocht réasúnaíochta ar dtús (réasúnaíocht Opus, GPT-5 xhigh, R1, GLM 5.1)                                                                              |
+| `auto/lkgp`    | Pionna — "Soláthraí Dea-Aitheanta Deiridh" chuig an soláthraí deireanach ar éirigh leis, agus ansin tagann sé ar ais chuig na rialacha                     |
 
 Sampla:
 
@@ -1201,7 +1236,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Tá an t-uath-routálaí cur síos iomlán air i [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — lena n-áirítear conas meáchain scórála a choigeartú, soláthraíte a thoirmeasc, agus cinntí routála a scrúdú i **Painéal → Auto Combo**.
+Tá cur síos iomlán ar an ródaire uathoibríoch in [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — lena n-áirítear conas meáchain scórála a choigeartú, soláthraithe liosta dubh, agus cinntí ródaithe a iniúchadh i** Painéal na nIonstraimí → Auto teaglama** .
 
 ---
 
@@ -1240,7 +1275,7 @@ Sainmhíníonn MCP faoi láthair 32 scóip ainmnithe. Is féidir gach eochair Be
 
 ---
 
-## � Áiseanna Scileanna
+## 🧠 Áiseanna Scileanna
 
 Taispeánann OmniRoute **chreat scileanna in-infhiarmaithe** (`src/lib/skills/`) ionas go bhféadfaidh gníomhairí agus an críochfoirm A2A rithinne ábharshuímh (m.sh. `code-review`, `summarize`, `extract-facts`, `web-research`).
 
@@ -1328,7 +1363,9 @@ Seoltar OmniRoute CLI inmheánach (`omniroute …`) le haghaidh socruithe, diagn
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)
 omniroute setup --non-interactive  # CI-friendly
-omniroute doctor                   # Health diagnostics (data dir, DB, providers, ports)
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
 omniroute providers available      # List supported providers
 omniroute providers list           # List configured connections
 omniroute providers test <id>      # Live test a provider connection
@@ -1348,7 +1385,7 @@ omniroute --mcp                    # Start MCP server over stdio
 omniroute --port 3000              # Start the server on a custom port
 ```
 
-Leid: péire `omniroute doctor --json` le d’uirlis monatóireachta chun foláireamh a thabhairt faoi naisc sholáthraí míshláintiúla.
+Leid: péire `omniroute doctor --json` le d’uirlis monatóireachta chun foláireamh a thabhairt faoi shuiteáil áitiúil briste. ní dhéanann `doctor` tástáil ar naisc soláthraithe; úsáid `omniroute providers test <id>` chuige sin.
 
 ---
 

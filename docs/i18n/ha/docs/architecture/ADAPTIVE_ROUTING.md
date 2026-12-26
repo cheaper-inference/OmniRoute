@@ -247,15 +247,13 @@ Fayiloli: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`); in ba haka ba, ba za a yi rijistar sink ɗin ba
   kuma babu lambar OTel da za ta gudana.
 
-## 5. Bayyananniyar fahimta
+## 5. Bayyanawa
 
-- `GET /v1/explain/routing` yana mayar da `RoutingEvent`s na baya-bayan nan (ainihin
-  shawarwarin, daga sabo zuwa tsoho) da kuma hoton inganci na kowane provider/model.
-- Tantance izini yana kwaikwayon `/v1/combos` (Bearer API key ko zaman dashboard; ba tare da suna ba a
-  girke-girken gida na mai amfani guda ɗaya da ke da `REQUIRE_API_KEY=false`).
-- Traces na kowane kira a matakin combo suna nan ta hanyar
-  `decisionTrace.ts` da ake da shi (header `X-OmniRoute-Combo-Trace`).
-- Tsaro: events suna ɗauke da metadata na routing kawai, ba sa taɓa ɗaukar prompts/bodies/credentials.
+- `GET /v1/explain/routing` yana dawo da `RoutingEvent` s na baya-bayan nan (ainihin yanke shawara, sabon farkon farko) da hoton ingancin per-provider/model.
+- Auth madubin `/v1/combos` (Maɓallin API mai ɗaukar hoto ko zaman dashboard; wanda ba a san shi ba akan turawa gida mai amfani ɗaya tare da `REQUIRE_API_KEY=false`).
+- Wani abu na mabuɗin API ne na buƙatarsa. Maɓalli na yau da kullun yana karanta abubuwan da suka faru ne kawai. Maɓallin `manage` -scope da zaman dashboard ba tare da maɓalli ba karanta duk abubuwan da suka faru. Maɓallin da ba a sani ba ko da aka soke yana samun 401. Tare da `REQUIRE_API_KEY=false`, karatun da ba a san shi ba yana samun duk abubuwan da suka faru, don haka wannan yanki yana kare abubuwan da ke faruwa kawai lokacin da ake buƙatar maɓallan API.
+- Hanyoyin haɗin-matakin kowane kira suna kasancewa ta hanyar `decisionTrace.ts` data kasance (mai taken `X-OmniRoute-Combo-Trace`).
+- Tsaro: abubuwan da suka faru suna ɗauke da metadata kawai, ba prompts/bodies/credentials.
 
 ## 6. Haɗewar evaluation-plane (shirye-shiryen Future AGI)
 
@@ -312,13 +310,15 @@ cikakke ko da babu evaluator.
     - Rust `RoutingEvent` struct — data plane ɗin TypeScript ne; TS type ɗin
       shi ne makamancin da aka daidaita.
 
-## 8. Bayanin daidaitawa
+## 8. Maganar Kanfigareshan
 
-| Variable                      | Default       | Tasiri                                                                                       |
-| ----------------------------- | ------------- | -------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | ba a saita ba | Idan an saita, yana kunna mai fitar da traces na OTLP/HTTP (misali `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | ba a saita ba | Madadin alias na endpoint ɗin OTLP.                                                          |
-| `OTEL_SERVICE_NAME`           | `omniroute`   | Siffar albarkatun `service.name`.                                                            |
+| Mai canzawa                         | Tsohuwar          | Tasiri                                                                                                                                                |
+| ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | rashin daidaitawa | Lokacin da aka saita, yana bawa OTLP/HTTP damar gano mai fitarwa (misali `http://collector:4318`). Ba a biye da turawa.                               |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | rashin daidaitawa | Fallback wanda aka laƙafta don ƙarshen OTLP.                                                                                                          |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | rashin daidaitawa | Kanun labarai na masu fitar da saƙo, kamar yadda `name=value` ke haɗe tare da ƙima mai ƙima.                                                          |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | rashin daidaitawa | Komawa ga masu kan sawu. Lokacin da aka saita `OMNIROUTE_OTEL_ENDPOINT`, aika kawai idan `OTEL_EXPORTER_OTLP_ENDPOINT` ya ambaci mai tarawa iri ɗaya. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`       | `service.name` albarkatun sifa.                                                                                                                       |
 
 ## 9. Gwaje-gwaje
 
