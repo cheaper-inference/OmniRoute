@@ -101,7 +101,19 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T12:24:04Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b54-76190002badd",
+      "requestedAt": "2026-12-26T12:58:29.929Z",
+      "afterMs": 1798289578000,
+      "runIds": [
+        51947848125
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (2/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -179,46 +191,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 54,
-    "ciRuns": 54,
+    "batchSeq": 55,
+    "ciRuns": 55,
     "landedPrs": 181,
     "landedBatches": 47,
-    "redBatches": 5,
+    "redBatches": 6,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T16:34:56.922Z",
-      "type": "landed",
-      "batchId": "b3",
-      "prs": [
-        23997
-      ],
-      "sha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51625832024"
-    },
-    {
-      "at": "2026-12-24T16:42:37.997Z",
-      "type": "checks-green",
-      "batchId": "b4",
-      "prs": [
-        24002
-      ],
-      "sha": "9be4a7db2124d138ec73051ddee96c16168cf017",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51627160892"
-    },
-    {
-      "at": "2026-12-24T16:42:55.517Z",
-      "type": "land-blessed",
-      "batchId": "b4",
-      "prs": [
-        24002
-      ],
-      "sha": "9be4a7db2124d138ec73051ddee96c16168cf017",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51627160892"
-    },
     {
       "at": "2026-12-24T16:42:58.699Z",
       "type": "landed",
@@ -3436,9 +3417,174 @@
       ],
       "sha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51950461822"
+    },
+    {
+      "at": "2026-12-26T12:58:29.929Z",
+      "type": "checks-red",
+      "batchId": "b54",
+      "prs": [
+        24173
+      ],
+      "sha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "detail": "Gate / CI, Unit Tests (2/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51951001114"
+    },
+    {
+      "at": "2026-12-26T12:58:29.930Z",
+      "type": "flaky-rerun",
+      "batchId": "b54",
+      "prs": [
+        24173
+      ],
+      "sha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "detail": "re-running the failed jobs of b54 once (Gate / CI, Unit Tests (2/16)) before dequeuing #24173",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51951001114"
+    },
+    {
+      "at": "2026-12-26T12:59:09.262Z",
+      "type": "batch-started",
+      "batchId": "b55",
+      "prs": [
+        24213,
+        24219
+      ],
+      "sha": "321ade0064c9915fda220b892aef42b4ffb71e57",
+      "detail": "2 PR(s) on 76190002badd; window 12; stacked on b54, compared with 9954be33a7af",
+      "labeledAt": {
+        "24213": "2026-12-26T12:29:23Z",
+        "24219": "2026-12-26T12:44:21Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51951001114"
     }
   ],
-  "updatedAt": "2026-12-26T12:53:54.880Z",
+  "updatedAt": "2026-12-26T12:59:10.779Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T12:28:27.721Z"
+  "lastFullReadAt": "2026-12-26T12:58:33.073Z",
+  "stack": [
+    {
+      "batchId": "b55",
+      "candidateRef": "omni-queue/release-v3.8.57/b55-321ade0064c9",
+      "candidateSha": "321ade0064c9915fda220b892aef42b4ffb71e57",
+      "baseSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "compareSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
+      "treeSha": "579e6be31298c3646f6cdb87fbd189b05e2226e8",
+      "prs": [
+        {
+          "n": 24213,
+          "head": "ab25d6804eeb87eef038535a2da27ac2676192ee",
+          "title": "fix(dashboard): start the monthly forecast on Costs from the current month",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:29:23Z"
+        },
+        {
+          "n": 24219,
+          "head": "2bdde6b413717f8ea5a1817447d98e9d5b472f00",
+          "title": "fix(auth): warn at startup when INITIAL_PASSWORD is too long for the dashboard login",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:44:21Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24131,
+          "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
+          "title": "test: keep fake upstream events in order and measure only the requested wait",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:29:50Z"
+        },
+        {
+          "n": 24174,
+          "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
+          "title": "fix(bifrost): use the normal request path for keys with limits",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:31:14Z"
+        },
+        {
+          "n": 24186,
+          "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
+          "title": "fix(docker): ship the password reset command in the published image",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:35:06Z"
+        },
+        {
+          "n": 24189,
+          "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
+          "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-26T11:35:17Z"
+        },
+        {
+          "n": 24185,
+          "head": "22619c9713fa4d95c3eed4e74fd1632e3ffd61a4",
+          "title": "feat(pii): fit the stream window to the operator's patterns",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:37:38Z"
+        },
+        {
+          "n": 19980,
+          "head": "f1d21313c36be69547679ddc345dc4cfe5120128",
+          "title": "fix(sse): fail over on Claude \"out of extra usage\" 400 when a usage reading confirms it",
+          "author": "krzemienski",
+          "labeledAt": "2026-12-26T11:38:58Z"
+        },
+        {
+          "n": 24162,
+          "head": "aff7d353dcba6f9f2f607bc4c38ec377a153c83d",
+          "title": "fix(resilience): classify the key-scope-emptied 403 as request-scoped",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-26T11:39:12Z"
+        },
+        {
+          "n": 24195,
+          "head": "47a9c54c83a0376df9144f33b45907bcd631e1a9",
+          "title": "chore(check): translate the license and vulnerability gates into English",
+          "author": "drdixit",
+          "labeledAt": "2026-12-26T11:44:09Z"
+        },
+        {
+          "n": 24182,
+          "head": "d56a130960635d18a2e435fdcb714712a1dedc3e",
+          "title": "fix(models): move defaults off the OpenAI models that retire in January",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:53:08Z"
+        },
+        {
+          "n": 24176,
+          "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
+          "title": "fix(dashboard): show the refusal reason on eight more screens",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:13:48Z"
+        },
+        {
+          "n": 24212,
+          "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
+          "title": "fix(routing): deliver a finished combo video when a later write fails",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:24:04Z"
+        },
+        {
+          "n": 24173,
+          "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
+          "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:25:42Z"
+        }
+      ],
+      "startedAt": "2026-12-26T12:59:05.970Z",
+      "status": "testing"
+    }
+  ]
 }
