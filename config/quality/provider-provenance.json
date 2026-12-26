@@ -2115,13 +2115,13 @@
       "providerId": "unreal-speech",
       "addedOn": "2026-12-25",
       "discoveredVia": "provider-page",
-      "sourceUrl": "https://unrealspeech.com/pricing",
-      "checkedAt": "2026-12-25",
-      "checkedExcerpt": "Free plan with 250,000 characters per month; published audio needs a link to the site.",
+      "sourceUrl": "https://unrealspeech.com",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "Free characters are reset on the 1st of every month, and published audio needs a link to the site. The pricing page gives 250,000 characters.",
       "tos": {
         "verdict": "caution",
         "url": "https://unrealspeech.com/terms",
-        "checkedAt": "2026-12-25"
+        "checkedAt": "2026-12-26"
       }
     },
     {
@@ -13053,6 +13053,12 @@
           "checkedAt": "2026-12-25"
         },
         {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
+        },
+        {
           "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "maxOutput" },
           "source": "official-doc",
           "sourceUrl": "https://docs.moondream.ai/openai/",
@@ -13183,7 +13189,13 @@
           "fact": { "scope": "provider", "field": "terms" },
           "source": "official-doc",
           "sourceUrl": "https://unrealspeech.com/terms",
-          "checkedAt": "2026-12-25"
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "unreal-speech-v8", "field": "freeEligibility" },
+          "source": "official-doc",
+          "sourceUrl": "https://unrealspeech.com/pricing",
+          "checkedAt": "2026-12-26"
         }
       ],
       "historicalGaps": []

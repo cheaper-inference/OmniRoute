@@ -9,6 +9,7 @@ import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { AUDIO_ONLY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import type { AudioFreeQuota } from "../../src/shared/constants/providers/audio.ts";
+import { assertRiskNoticeWave } from "./_helpers/freeProviderWave.ts";
 import { assertMediaWave } from "./_helpers/mediaProviderWave.ts";
 import {
   API_KEY,
@@ -199,7 +200,7 @@ test("a Google service account key is exchanged for a token, never sent", async 
   assert.equal(calls.length, 4);
 });
 
-test("Google Cloud transcription completes the language and joins the results", async (t) => {
+test("Google Cloud transcription completes the language, joins the results and says what it billed", async (t) => {
   const calls = mockUpstream(
     t,
     Response.json({
@@ -207,11 +208,15 @@ test("Google Cloud transcription completes the language and joins the results", 
         { alternatives: [{ transcript: "olá" }] },
         { alternatives: [{ transcript: " mundo" }] },
       ],
+      totalBilledTime: "15s",
     }),
-    Response.json({ totalBilledTime: "1s" })
+    Response.json({})
   );
   const res = await googleTranscription({ language: "pt" });
-  assert.deepEqual(await res.json(), { text: "olá mundo" });
+  assert.deepEqual(await res.json(), {
+    text: "olá mundo",
+    usage: { type: "duration", seconds: 15 },
+  });
   const silence = await googleTranscription();
   assert.deepEqual(await silence.json(), { text: "" });
 
@@ -291,6 +296,22 @@ test("Voicegain failures keep only what is safe to show", (t) =>
     message: "Audio is longer than 60 seconds",
   }));
 
+test("subtitles are refused before any call by the services that cannot make them", async (t) => {
+  const calls = mockUpstream(t);
+  for (const model of [
+    "speechflow/speechflow-asr",
+    "voicegain/VoiceGain-omega",
+    "google-cloud-speech/cloud-speech-to-text-v1",
+  ]) {
+    for (const response_format of ["srt", "vtt"]) {
+      const res = await transcribe({ model, response_format }, { apiKey: "voice-unit-id:secret" });
+      assert.equal(res.status, 400, `${model} ${response_format}`);
+      assert.match(await errorMessage(res), new RegExp(`\\b${response_format}\\b`));
+    }
+  }
+  assert.equal(calls.length, 0);
+});
+
 test("a key is checked by listing voices, or reported as not checked", async (t) => {
   const reads = {
     "camb-ai": ["https://client.camb.ai/apis/list-voices", "x-api-key", API_KEY],
@@ -319,6 +340,10 @@ test("a key is checked by listing voices, or reported as not checked", async (t)
     assert.deepEqual({ valid, unsupported }, { valid: false, unsupported: true }, provider);
   }
   assert.equal(calls.length, 0);
+});
+
+test("Smallest AI warns that its terms restrict this kind of use", () => {
+  assertRiskNoticeWave([{ id: "smallest-ai", tos: "caution", riskNotice: "unofficial-service" }]);
 });
 
 test("the last five voice providers are registered with their free quotas", () => {

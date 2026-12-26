@@ -3,6 +3,7 @@ import {
   audioAdapter,
   base64File,
   postJson,
+  refuseSubtitles,
   textField,
   transcriptResponse,
   type TranscriptionRequest,
@@ -45,6 +46,7 @@ function languageWithRegion(language: string): string {
 export const handleGoogleCloudTranscription = audioAdapter(
   async (request: TranscriptionRequest) => {
     const { token, file, formData } = request;
+    refuseSubtitles(request);
     const payload = {
       config: {
         ...CODECS[audioFormat(request)],
@@ -56,8 +58,9 @@ export const handleGoogleCloudTranscription = audioAdapter(
     const res = await postJson(request, payload, { headers: await serviceAccountHeaders(token) });
     if (!res.ok) return upstreamErrorResponse(res, await res.text());
     // Audio without speech has no results.
-    const { results = [] } = await res.json();
+    const { results = [], totalBilledTime } = await res.json();
     const parts = results.map((result) => textField(result.alternatives?.[0]?.transcript));
-    return transcriptResponse(parts.filter(Boolean).join(" "));
+    // The billed time comes as "15s".
+    return transcriptResponse(parts.filter(Boolean).join(" "), Number.parseFloat(totalBilledTime));
   }
 );

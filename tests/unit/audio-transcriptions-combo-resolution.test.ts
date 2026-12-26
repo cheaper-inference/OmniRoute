@@ -23,7 +23,8 @@ process.env.API_KEY_SECRET = "audio-alias-unit-test-only";
 
 const core = await import("../../src/lib/db/core.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
-const { createProviderNode } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, createProviderNode } =
+  await import("../../src/lib/db/providers.ts");
 const route = await import("../../src/app/api/v1/audio/transcriptions/route.ts");
 
 const originalFetch = globalThis.fetch;
@@ -166,6 +167,57 @@ for (const [name, settings, requested] of [
       await (sent?.get("file") as File).arrayBuffer(),
       await makeWav().arrayBuffer()
     );
+  });
+}
+
+/** What fetch throws when a connection fails. Only a refused one proves that nothing was sent. */
+function connectionError(code: string) {
+  const cause = Object.assign(new Error(code), { code });
+  return Object.assign(new TypeError("fetch failed"), { cause });
+}
+
+const failedTask = (isUpload: boolean) => ({ code: isUpload ? 10000 : 9, taskId: "t" });
+
+for (const [failure, uploads, target, answer] of [
+  // The audio may already be billed.
+  ["a task fails after it was created", 1, "speechflow/speechflow-asr", failedTask],
+  ["the connection drops", 1, "lemonfox/whisper-large-v3", () => connectionError("ECONNRESET")],
+  ["the server times out", 1, "voicegain/VoiceGain-omega", () => 504],
+  ["the server fails", 1, "google-cloud-speech/cloud-speech-to-text-v1", () => 500],
+  // Nothing was billed.
+  ["a task is refused", 2, "speechflow/speechflow-asr", () => ({ code: 10001 })],
+  ["nobody answers", 2, "lemonfox/whisper-large-v3", () => connectionError("ECONNREFUSED")],
+  ["the rate limit is hit", 2, "voicegain/VoiceGain-omega", () => 429],
+] as const) {
+  const [provider, model] = target.split("/");
+  const times = uploads === 1 ? "only once" : "again";
+  test(`a combo with one target uploads the audio ${times} when ${failure}`, async () => {
+    await createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: provider,
+      apiKey: "test-key-id:test-key-secret",
+      isActive: true,
+      testStatus: "active",
+    });
+    await createCombo({
+      name: `stt-${provider}-${uploads}`,
+      strategy: "priority",
+      models: [{ provider, model }],
+      config: { maxRetries: 1, retryDelayMs: 0 },
+    } as Parameters<typeof createCombo>[0]);
+    let sent = 0;
+    globalThis.fetch = (async (_url, init) => {
+      const isUpload = init?.method === "POST";
+      if (isUpload) sent++;
+      const reply = answer(isUpload);
+      if (reply instanceof Error) throw reply;
+      return typeof reply === "number" ? new Response("", { status: reply }) : Response.json(reply);
+    }) as typeof fetch;
+
+    const res = await route.POST(transcriptionRequest(`stt-${provider}-${uploads}`));
+    assert.ok(res.status >= 429, await res.text());
+    assert.equal(sent, uploads);
   });
 }
 
