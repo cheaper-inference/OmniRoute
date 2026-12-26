@@ -2,7 +2,7 @@ import { lstatSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 // Next copies build-time env files into the standalone output and loads them at server startup.
-export const ELECTRON_BUNDLED_ENV_FILES = Object.freeze([
+const ELECTRON_BUNDLED_ENV_FILES = Object.freeze([
   ".env",
   ".env.local",
   ".env.production",

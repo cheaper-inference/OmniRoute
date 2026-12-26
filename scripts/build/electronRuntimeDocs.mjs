@@ -8,7 +8,7 @@ import { join, relative, resolve, sep } from "node:path";
 // mirrored for GitHub readers and never opened by the runtime, so it leaves
 // the bundle together with the translated CHANGELOG (~115 MB across 51
 // locales, 103 MB of it CHANGELOG). The translated `docs/**` tree stays.
-export const ELECTRON_RUNTIME_DOC_PRUNE_RULES = Object.freeze({
+const ELECTRON_RUNTIME_DOC_PRUNE_RULES = Object.freeze({
   localeRootFiles: Object.freeze([
     "CHANGELOG.md",
     "CLAUDE.md",
