@@ -356,8 +356,6 @@ export async function executeImageCombo(
 
   // 4. Build response
   if (run.outcome === "success") {
-    const selectedProvider = run.provider;
-    const selectedModel = run.model;
     // handleImageGeneration() already returns the public OpenAI images payload
     // ({ created, data: [...] }); count the images at that level (#12268).
     const payload = run.data as { created?: number; data?: unknown[] } | unknown[];
@@ -366,8 +364,8 @@ export async function executeImageCombo(
 
     const headers = new Headers({ "Content-Type": "application/json" });
     attachOmniRouteMetaHeaders(headers, {
-      provider: selectedProvider,
-      model: selectedModel,
+      provider: run.provider,
+      model: run.model,
       costUsd,
       latencyMs: Date.now() - startTime,
       requestId: bill?.requestId || generateRequestId(),

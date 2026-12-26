@@ -367,6 +367,8 @@ test("provider-scoped and combo generation preserve Leonardo reference output", 
   const combo = await imageGenerationRoute.POST(
     leonardoRequest("generations", key.key, { model: "leonardo-only-edits" })
   );
+  assert.equal(combo.headers.get("X-OmniRoute-Provider"), "leo");
+  assert.equal(combo.headers.get("X-OmniRoute-Model"), "phoenix");
 
   for (const response of [direct, combo]) {
     const payload = await response.json();
