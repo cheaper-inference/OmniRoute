@@ -1731,10 +1731,8 @@ async function handleChatCoreInner({
   // prompt-compression mode: even mode=off still runs reactive compaction, and a cacheable
   // upstream should let the client compact before the hard ceiling.
   let protectLiveZonePrefix = false;
-  // Hoisted to function scope (not just the compression-block scope below) so the
-  // combo-resolved override survives to the final enforceOutputTokenBudget() call
-  // further down — see #8378 (context limit resolved by the combo was silently
-  // discarded because it only existed inside this `if` block).
+  // Keep the combo-resolved override in function scope for the final enforceOutputTokenBudget()
+  // call (#8378); the compression-block scope formerly discarded it.
   // DotHoosh reports each model's own window in its catalog: a sourced number, so it is enforced.
   const dotHooshContextWindow =
     typeof dotHooshModel?.contextWindow === "number" ? dotHooshModel.contextWindow : null;
