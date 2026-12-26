@@ -1,0 +1,1 @@
+- **fix(memory):** clean-up now keeps memories for the retention set on the memory page. Before this, a value above 180 days was ignored and older memories were deleted. The longer of the page value and `retention.memoryEntries` applies. ([#24072](https://github.com/cheaper-inference/OmniRoute/pull/24072))

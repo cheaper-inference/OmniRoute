@@ -16,6 +16,7 @@ import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
+import { getSettings } from "./settings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
   describeReclaim,
@@ -373,7 +374,9 @@ export async function cleanupMemoryEntries(): Promise<CleanupResult> {
   const db = getDbInstance();
   const retention = getRetentionSettings();
 
-  const retentionDays = retention.memoryEntries;
+  // The memory page has its own retention value. Never delete inside the longer of the two.
+  const { memoryRetentionDays } = await getSettings();
+  const retentionDays = Math.max(retention.memoryEntries, Number(memoryRetentionDays) || 0);
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
   const cutoffISO = cutoffDate.toISOString();
