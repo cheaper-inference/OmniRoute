@@ -13,6 +13,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import ChaosConfigPage from "@/app/(dashboard)/dashboard/chaos/ChaosConfigPageClient";
+import CompressionCombosPage from "@/app/(dashboard)/dashboard/context/combos/CompressionCombosPageClient";
+import McpDashboardPage from "@/app/(dashboard)/dashboard/endpoint/components/MCPDashboard";
 import ObsidianSourceCard from "@/app/(dashboard)/dashboard/endpoint/components/ObsidianSourceCard";
 import OnboardingWizard from "@/app/(dashboard)/dashboard/onboarding/page";
 import EditCompatibleNodeModal from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/EditCompatibleNodeModal";
@@ -20,6 +22,9 @@ import { ImportCodexAuthModal } from "@/app/(dashboard)/dashboard/providers/[id]
 import AddCompatibleProviderModal from "@/app/(dashboard)/dashboard/providers/components/AddCompatibleProviderModal";
 import SecurityTab from "@/app/(dashboard)/dashboard/settings/components/SecurityTab";
 import GlobalConfigTab from "@/app/(dashboard)/dashboard/settings/components/proxy/GlobalConfigTab";
+import TestBenchAccordion from "@/app/(dashboard)/dashboard/translator/components/advanced/TestBenchAccordion";
+import CodexConnectClient from "@/app/connect/codex/[token]/CodexConnectClient";
+import KiroAuthModal from "@/shared/components/KiroAuthModal";
 import { createManagementSessionHeaders } from "../../helpers/managementSession";
 import { settleConnectionFollowUpsAfterEachTest } from "../../helpers/connectionFollowUps.vitest.ts";
 
@@ -37,6 +42,8 @@ vi.mock("@/shared/constants/providers", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   AI_PROVIDERS: {},
 }));
+// The top of the compression page: it loads its own data and takes no part in saving a combo.
+vi.mock("@/app/(dashboard)/dashboard/context/combos/CompressionHub", blank);
 // Runs the models. The route refuses before it gets here, and loading it takes most of the time.
 vi.mock("@/lib/chaos/chaosExecutor", () => ({ executeChaosRun: vi.fn() }));
 
@@ -56,6 +63,11 @@ const nodeCheck = await import("@/app/api/provider-nodes/validate/route");
 const codexImport = await import("@/app/api/providers/codex-auth/import/route");
 const chaosRun = await import("@/app/api/chaos/run/route");
 const webdav = await import("@/app/api/settings/obsidian/webdav/route");
+const compressionCombos = await import("@/app/api/context/combos/route");
+const comboById = await import("@/app/api/combos/[id]/route");
+const kiroImport = await import("@/app/api/oauth/kiro/import/route");
+const { createCombo } = await import("@/lib/db/combos");
+const { QUOTA_MODEL_PREFIX } = await import("@/lib/quota/quotaModelNaming");
 core.getDbInstance();
 
 type Handler = (request: NextRequest) => Promise<Response>;
@@ -263,6 +275,10 @@ it("the check of a saved compatible provider says which path is wrong", async ()
   await expectReason(/modelsPath: .*must start with "\/"/);
 });
 
+const openKiroImport = () => {
+  mount(<KiroAuthModal isOpen onMethodSelect={vi.fn()} onClose={vi.fn()} />);
+  press(/^Import Token/);
+};
 const openObsidian = () => {
   mount(<ObsidianSourceCard />);
   press(/Obsidian/);
@@ -328,6 +344,28 @@ const endedSessions: EndedSession[] = [
     },
   ],
   [
+    "applying a resilience profile",
+    "PATCH",
+    "/api/resilience",
+    {},
+    async () => {
+      mount(<McpDashboardPage />);
+      await pressOnceShown("Apply profile");
+      await pressOnceShown("Confirm");
+    },
+  ],
+  [
+    "resetting the circuit breakers",
+    "DELETE",
+    "/api/monitoring/health",
+    {},
+    async () => {
+      mount(<McpDashboardPage />);
+      await pressOnceShown("Reset all breakers");
+      await pressOnceShown("Confirm");
+    },
+  ],
+  [
     "testing the first provider",
     "POST",
     "/api/providers/first/test",
@@ -349,3 +387,94 @@ it.each(endedSessions)(
     await expectReason(/^Authentication required$/);
   }
 );
+
+it("the MCP page says why a Quota Share combo cannot be deactivated", async () => {
+  const combo = await createCombo({
+    name: `${QUOTA_MODEL_PREFIX}team/openai/gpt-x`,
+    models: [{ model: "openai/gpt-x" }],
+    strategy: "priority",
+  });
+  const id = String(combo.id);
+  const put: Handler = (request) => comboById.PUT(request, { params: Promise.resolve({ id }) });
+  serve("PUT", `/api/combos/${id}`, put, { combos: [combo] });
+  mount(<McpDashboardPage />);
+
+  await pressOnceShown("Deactivate combo");
+  await pressOnceShown("deactivate");
+
+  await expectReason(/managed by Quota Share and cannot be modified here/);
+});
+
+it("a compression combo says that its name is too long", async () => {
+  serve("POST", "/api/context/combos", compressionCombos.POST);
+  mount(<CompressionCombosPage />);
+
+  fill(await screen.findByLabelText("Name"), "n".repeat(121));
+  press("Create Compression Combo");
+
+  await expectReason(/name: .*120 characters/);
+});
+
+/** The guard's answer to a dashboard opened through a tunnel. The session is still valid. */
+const throughTunnel: Handler = ({ headers, method, nextUrl }) => {
+  const url = `https://omniroute.example.com${nextUrl.pathname}${nextUrl.search}`;
+  return runAuthzPipeline(new NextRequest(url, { headers, method }), { enforce: true });
+};
+
+it("the Kiro import says that finding the token needs localhost access", async () => {
+  serve("GET", "/api/oauth/kiro/auto-import?targetProvider=kiro", throughTunnel);
+  openKiroImport();
+
+  await expectReason(/^This endpoint requires localhost access$/);
+});
+
+it("importing a Kiro token after the session ended says that it needs a login", async () => {
+  // The guard lets this path through, and the route itself asks for the login.
+  serve("POST", "/api/oauth/kiro/import?targetProvider=kiro", (request) => {
+    request.cookies.delete("auth_token");
+    return kiroImport.POST(request);
+  });
+  openKiroImport();
+
+  fill(await screen.findByLabelText(/^Refresh Token/), "a-token");
+  press("Import Token");
+
+  await expectReason(/^Authentication required$/);
+});
+
+it.each([
+  ["translation", "/api/translator/translate", /Translation failed: Authentication required$/],
+  ["request", "/api/translator/send", /^❌ Authentication required$/],
+])("a Test Bench %s after the session ended says that it needs a login", async (_, url, reason) => {
+  serve("POST", url, sessionEnded, { success: true, result: {} });
+  mount(<TestBenchAccordion forceOpen />);
+
+  await pressOnceShown("Run Test Simple Chat");
+
+  await expectReason(reason);
+});
+
+it("a Codex link opened while the server stops says so", async () => {
+  serve("GET", "/api/codex/connect/a-link", serverStopping);
+  mount(<CodexConnectClient token="a-link" />);
+
+  await expectReason(/^Server is shutting down$/);
+});
+
+it("a Codex account saved while the server stops says so", async () => {
+  // Holds what each step of OpenAI's own login answers. That login runs in the browser.
+  const openAi = {
+    device_auth_id: "device",
+    user_code: "CODE",
+    interval: 0.01,
+    authorization_code: "code",
+    code_verifier: "verifier",
+    access_token: "token",
+  };
+  serve("POST", "/api/codex/connect/a-link", serverStopping, openAi);
+  mount(<CodexConnectClient token="a-link" />);
+
+  await pressOnceShown("Start");
+
+  await expectReason(/^Server is shutting down$/);
+});
