@@ -1,0 +1,1 @@
+- **feat(providers):** Add the DropRouter OpenAI-compatible provider. (#24224 — thanks @JaredStivala)
