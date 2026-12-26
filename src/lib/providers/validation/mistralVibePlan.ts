@@ -33,9 +33,15 @@ function isMistralHostedEndpoint(endpoint: unknown): boolean {
 function usesForeignEndpoint(modelsUrl: unknown): boolean {
   if (typeof modelsUrl !== "string") return false;
   const trimmed = modelsUrl.trim();
-  // A relative value rides on the base URL, which the caller already checked.
-  if (trimmed === "" || !/^https?:\/\//i.test(trimmed)) return false;
-  return !isMistralHostedEndpoint(trimmed);
+  if (trimmed === "") return false;
+  // Parse the override with the same URL rules as the request. Resolve a
+  // relative path against the already checked origin. Skip uncertain lookups.
+  try {
+    const endpoint = URL.canParse(trimmed) ? new URL(trimmed) : new URL(trimmed, MISTRAL_ORIGIN);
+    return !isMistralHostedEndpoint(endpoint.href);
+  } catch {
+    return true;
+  }
 }
 
 /**
