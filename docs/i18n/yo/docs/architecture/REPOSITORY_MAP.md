@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Agbegbe, ti ipilẹṣẹ tabi awọn ipa ọna ikọkọ (gbogbo awọn ti a kọ silẹ, ko ṣe adehun, ko ṣe apejuwe siwaju):
+Agbegbe, ti ipilẹṣẹ tabi awọn ipa ọna ikọkọ (gbogbo awọn gitignored, ko ṣe adehun, ko ṣe apejuwe siwaju):
 
 ```
 node_modules/            # npm dependencies
@@ -68,14 +68,14 @@ Gbogbo awọn faili ti a tọpa ni gbongbo ibi ipamọ (`git ls-files | grep -v 
 | `CONTRIBUTING.md`        | Itọsọna olùkópa: iṣeto, awọn adehun aṣa, matrix idanwo, ṣiṣan PR              |
 | `SECURITY.md`            | Ilana ijabọ ipalara                                                           |
 | `CODE_OF_CONDUCT.md`     | Awọn ireti ihuwasi agbegbe                                                    |
-| `llm.txt`                | Akopọ ise agbese ọrọ pẹtẹlẹ fun LLM crawlers ati awọn oluranlọwọ              |
+| `llm.txt`                | Akopọ ise agbese-ọrọ pẹlẹbẹ fun awọn crawlers LLM ati awọn oluranlọwọ         |
 
 ### AI-iranlọwọ awọn ilana
 
 | Faili       | Idi                                                                                           |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Orisun otitọ nikan fun gbogbo oluranlọwọ AI : awọn apejọ, awọn ẹnubode didara, Awọn ofin Lile |
-| `CLAUDE.md` | Claude Code – deltas kan pato; agbewọle `AGENTS.md`                                           |
+| `CLAUDE.md` | Claude Code – deltas kan pato; gbe wọle `AGENTS.md`                                           |
 | `GEMINI.md` | Gemini-pato deltas; ojuami pada si `AGENTS.md`                                                |
 
 Awọn itọsọna itẹle tun wa lẹgbẹẹ koodu ti wọn ṣapejuwe: `open-sse/services/AGENTS.md` ati `src/lib/db/AGENTS.md`.
@@ -109,15 +109,15 @@ Awọn itọsọna itẹle tun wa lẹgbẹẹ koodu ti wọn ṣapejuwe: `open-
 
 ### Lint ati kika
 
-| Faili                                     | Idi                                                                                                  |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | Eto alapin ESLint akọkọ (`npm run lint`, pẹlu `config/quality/eslint-suppressions.json`)             |
-| `eslint.complexity-ratchets.config.mjs`   | Iṣeto imurasilẹ ti a lo nipasẹ idiju ati awọn ratchets-iṣojuuwọn ninu ESLint kọja ọkan               |
-| `eslint.complexity.config.mjs`            | Iṣeto ni imurasilẹ pẹlu `complexity` + `max-lines-per-function` mojuto nikan (lo nipasẹ awọn idanwo) |
-| `prettier.config.mjs` / `.prettierignore` | Prettier ofin ati awọn imukuro                                                                       |
-| `.editorconfig`                           | Awọn aṣiṣe olootu (iṣafihan aaye 2)                                                                  |
-| `.markdownlint.json`                      | Isamisi imọran (`npm run lint:md`)                                                                   |
-| `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), fokabulari ni `.vale/`                                   |
+| Faili                                     | Idi                                                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | Eto alapin ESLint akọkọ (`npm run lint`, pẹlu `config/quality/eslint-suppressions.json`)                  |
+| `eslint.complexity-ratchets.config.mjs`   | Iṣeto ni imurasilẹ ti a lo nipasẹ awọn idiju ati awọn ratchets-iṣojuuwọn ninu ESLint kọja ọkan            |
+| `eslint.complexity.config.mjs`            | Iṣeto ni imurasilẹ pẹlu `complexity` + `max-lines-per-function` mojuto nikan (ti a lo nipasẹ awọn idanwo) |
+| `prettier.config.mjs` / `.prettierignore` | Prettier ofin ati awọn imukuro                                                                            |
+| `.editorconfig`                           | Awọn aṣiṣe olootu (iṣafihan aaye 2)                                                                       |
+| `.markdownlint.json`                      | Isamisi imọran imọran lint (`npm run lint:md`), awọn faili ti o fo ni `.markdownlint-cli2.jsonc`          |
+| `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), fokabulari ni `.vale/`                                        |
 
 ### Idanwo, igbelewọn ati agbegbe
 
@@ -262,14 +262,14 @@ Awọn modulu ipele oke ti o yẹ lati mọ:
 
 ### `src/lib/db/` — database
 
-| Ona                   | Idi                                                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL iwe iroyin)                                                                                 |
-| `db/migrations/`      | Nọmba, awọn iṣiwa `.sql` ti o lagbara (awọn faili 236 ni akoko kikọ; nọmba awọn oluso `check-migration-numbering.mjs` )      |
-| `db/migrationRunner/` | Isare ijira                                                                                                                  |
-| `db/adapters/`        | awọn oluyipada awakọ SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                              |
-| `db/repositories/`    | awọn imuse ibi ipamọ SQLite (combos, awọn tito tẹlẹ ibi-iṣere, atunto ipa-ọna)                                               |
-| `db/<domain>.ts`      | Nipa awọn modulu agbegbe 213 (awọn olupese, awọn akojọpọ, apiKeys, awọn eto, lilo,…) — nigbagbogbo gbe awọn wọnyi wọle taara |
+| Ona                   | Idi                                                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (irohin WAL )                                                                                          |
+| `db/migrations/`      | Nọmba, awọn iṣiwa `.sql` ti o lagbara (awọn faili 236 ni akoko kikọ; nọmba awọn oluso `check-migration-numbering.mjs` )            |
+| `db/migrationRunner/` | Isare ijira                                                                                                                        |
+| `db/adapters/`        | awọn oluyipada awakọ SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                                    |
+| `db/repositories/`    | awọn imuse ibi ipamọ SQLite (combos, awọn tito tẹlẹ ibi-iṣere, atunto ipa-ọna)                                                     |
+| `db/<domain>.ts`      | Nipa awọn modulu agbegbe 213 (awọn olupese, awọn akojọpọ, apiKeys, awọn eto, lilo,…) — nigbagbogbo gbe awọn wọnyi wọle taara taara |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -277,7 +277,7 @@ Awọn modulu ipele oke ti o yẹ lati mọ:
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | engine imulo                                                                                                                                    |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Awọn ipinnu ifẹhinti, eto imulo titiipa, awọn ofin idiyele                                                                                      |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kaṣe ipin ati itẹramọṣẹ aworan                                                                                                                  |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kaṣe ipin ati itẹramọṣẹ fọtoyiya                                                                                                                |
 | `domain/assessment/`                                           | Iṣayẹwo awoṣe (oluyẹwo, olutọpa, alara-ara ẹni)                                                                                                 |
 | `server/authz/`                                                | Opopona aṣẹ ati oluso ipa ọna (`routeGuard.ts`) — wo [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | ipinnu orisun Public/MCP/WS ati CORS — wo [CORS.md](../security/CORS.md)                                                                        |

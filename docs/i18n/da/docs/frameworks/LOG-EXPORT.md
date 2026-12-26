@@ -68,7 +68,11 @@ Som standard bærer eksporten kun oversigtsfelterne Logs** liste** viser. Tænde
 | `pipeline_error`                 | Fejldetaljer på rørledningsniveau for et mislykket opkald     |
 | `bodies_truncated`               | Sandt, når et felt ovenfor rammer `maxBodyBytes`              |
 
-Dette er hurtigt indhold, så det er det** slukket som standard** og bevidst et valg pr-destination. Det, der sendes, er, hvad dashboardet viser, fordi eksport og `getCallLogById` deler detaljeopløsning: nyttelaster er allerede PII-sanitiseret og hemmeligt-redigeret, når de er skrevet, og et opkald foretaget med en `noLog` API nøgle lagrer slet ingen nyttelast, så der er ikke noget at eksportere.
+Dette er hurtigt indhold, så det er det** slået fra som standard** og bevidst et valg pr-destination. Det, der sendes, er, hvad dashboardet viser, fordi eksport og `getCallLogById` deler detaljeopløsning. Redaktion sker, når et opkald logges, ikke når det eksporteres:
+
+- **Akkreditiver:** felter som `api_key`, `authorization` og `password` gemmes som `[REDACTED]`. En nøgle indsat i en prompt er tekst, ikke et felt, så den gemmes som skrevet.
+- **Personlige data:** gemt som modtaget som standard. Med `PII_RESPONSE_SANITIZATION` aktiveret, i `redact` (standardtilstanden) eller `block` tilstanden, er de valgte typer i** Dashboard → Indstillinger → Sikkerhed → PII maskering** er maskeret i anmodninger og svar. `PII_REDACTION_ENABLED` alene er ikke nok: det maskerer anmodningen sendt til udbyderen, mens anmodningen som klienten sendte den og svarene gemmes som modtaget. Aktivering af et flag ændrer ikke opkald, der allerede er logget.
+- **Ingen-log nøgler:** et opkald foretaget med en `noLog` API nøgle lagrer ingen nyttelast overhovedet, så der er ikke noget at eksportere.
 
 Nyttebelastninger læses pr. række fra filsystemartefakten, så hydrering kører kun for destinationer, der bad om det. En manglende eller korrupt artefakt eksporterer sin oversigt med null-nyttelast i stedet for at fejle batchen og strande markøren.
 

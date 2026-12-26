@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` son API primero y, por lo tanto, funcionan en el contexto local o remoto activo. La entrada de credenciales debe utilizar `--credential-stdin` o `--credential-env`; `--dry-run --json` informa solo presence/shape. redactado `providers available` lee el catálogo OmniRoute ; `providers list/test/test-all/validate` conserva su comportamiento SQLite local y no requiere que el servidor esté en ejecución.
+`providers add/import/auth/edit/remove` son API primero y, por lo tanto, funcionan en el contexto local o remoto activo. La entrada de credenciales debe utilizar `--credential-stdin` o `--credential-env`; `--dry-run --json` informa solo presence/shape. redactado `providers available` lee el catálogo OmniRoute ; `providers list/test/test-all/validate` lee la base de datos de esta máquina y no requiere que el servidor esté en ejecución. Para un servidor remoto, consulte [Comandos que permanecen en su máquina](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Para un nodo personalizado compatible con OpenAI o Anthropic, adjunte las credenciales al nodo ID devuelto por `omniroute nodes add`, usando `omniroute keys add "$NODE_ID" --stdin`. Esto requiere un servidor en ejecución y autenticación de administración para el contexto activo. El CLI usa `POST /api/providers`, que valida el nodo y copia la configuración de su punto final en la conexión. Un nodo faltante, un error de autorización o un servidor no disponible devuelven un error sin crear una credencial alternativa local.
 

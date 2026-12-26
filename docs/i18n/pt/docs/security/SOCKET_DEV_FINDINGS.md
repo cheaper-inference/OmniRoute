@@ -4,67 +4,44 @@
 
 ---
 
-> **Nota de âmbito:** `socket.yml` configura a análise pós-publicação, no lado do registo, efetuada pelo Socket.dev ao artefacto npm (caminhos ignorados para conteúdo não distribuído, como `tests/`, `docs/` e relatórios de compilação). Não configura qualquer bloqueio de integração de CI/PR — nenhum fluxo de trabalho em `.github/workflows`, nenhum script de `package.json` e nenhum alvo de `Makefile` invoca o Socket.dev.
+> **Nota de âmbito:** `socket.yml` configura a verificação pós-publicação do lado do registo do Socket.dev do artefacto npm (ignorar caminhos para conteúdo não enviado, como `tests/`, `docs/` e relatórios de construção). Não liga um portão de fusão CI/PR — nenhum fluxo de trabalho em `.github/workflows`, nenhum script `package.json` e nenhum destino `Makefile` invoca Socket.dev.
 
-Este documento constitui a declaração, redigida pelos responsáveis pela manutenção, relativa às seis
-deteções de `potencial malware detetado por IA` assinaladas em `omniroute@3.8.5` e
-às medidas de mitigação aplicadas em `omniroute@3.8.6`. Existe para que:
+Este documento é o certificado de autoria do mantenedor para as seis descobertas `AI-detected potential malware` levantadas contra `omniroute@3.8.5` e as mitigações aplicadas no `omniroute@3.8.6`. Existe assim:
 
-1. Os operadores do pipeline de segurança tenham uma referência única que possam citar quando precisarem
-   de avaliar as deteções face ao código-fonte efetivo.
-2. Os futuros analisadores de IA possam identificar a declaração assinada pelos responsáveis pela manutenção de que cada
-   caminho assinalado é intencional, opcional e está documentado.
-3. Tenhamos um registo escrito do _motivo_ pelo qual cada local de chamada está estruturado dessa forma —
-   para que uma futura refatoração não volte a introduzir acidentalmente uma assinatura que
-   foi deliberadamente removida.
+1. Os operadores de pipeline de segurança têm uma única referência para citar quando precisam de avaliar as conclusões em relação à fonte real.
+2. Os futuros scanners AI podem captar a afirmação assinada pelo mantenedor de que cada caminho sinalizado é intencional, opcional e documentado.
+3. Temos um registo escrito de _porquê_ cada site de chamada é moldado da forma que é — para que um refatorador futuro não reintroduza acidentalmente uma impressão digital que foi removida deliberadamente.
 
-Se utiliza um analisador que volte a assinalar qualquer um dos locais de chamada abaixo após a
-disponibilização das medidas de mitigação da v3.8.6, abra um problema com o rastreio da análise e
-alargaremos esta declaração aqui.
+Se operar um scanner que sinaliza novamente qualquer um dos sites de chamada abaixo após o envio das mitigações da v3.8.6, abra um problema com o rastreio de digitalização e estenderemos o atestado aqui.
 
 ---
 
-## §1 — Instalação da AC raiz para MITM (`77484.js`)
+## §1 instalação — MITM root-CA (`77484.js`)
 
-**Ficheiros de código-fonte**:
+**Arquivos de origem** :
 
-- `src/mitm/cert/install.ts` — funções públicas `installCert()` / `uninstallCert()`,
-  e `installCertWindows/Mac/Linux` específicas de cada plataforma.
-- `src/mitm/systemCommands.ts` — funções auxiliares partilhadas de `execFile` / `spawn` / PowerShell,
-  utilizadas pelos caminhos de instalação.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, por plataforma `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — partilhou auxiliares `execFile` / `spawn` / PowerShell utilizados pelos caminhos de instalação.
 
-**Acionamento**: o utilizador clica em "Ativar proxy MITM" no painel local em
-`/dashboard/cli-tools/mitm`. A rota está limitada à interface de loopback — consulte a regra rígida n.º 17 em
-`CLAUDE.md` e `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Um JWT exposto
-através de um túnel **não pode** acionar este caminho de código.
+**Gatilho** : o utilizador inicia o servidor MITM no painel local, em `/dashboard/tools/agent-bridge` ou no cartão Antigravity de `/dashboard/cli-code/antigravity`, ou clica** Certificado de confiança** na primeira página. As rotas são apenas locais — consulte a regra rígida #17 em `CLAUDE.md` e `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Um JWT vazado exposto através de um túnel** não pode** desencadear esse caminho de código.
 
-**Operações privilegiadas executadas (por plataforma)**:
+**Operações privilegiadas realizadas (por plataforma)** :
 
-| SO                     | Comando(s)                                                                                                        |
+| OS                     | Comando(s)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` através do UAC                                                                   |
+| Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | atualização da base de dados NSS de cada perfil através de `certutil -d sql:<profile>`                            |
+| Linux+Firefox/Chromium | DB NSS por perfil via `certutil -d sql:<profile>`                                                                 |
 
-Estes são os mesmos comandos utilizados pelo `mitmproxy`, Charles Proxy, Fiddler e
-Caddy. A sua existência no OmniRoute está documentada em
-`docs/security/STEALTH_GUIDE.md`.
+Estes são os mesmos comandos utilizados pelo `mitmproxy`, Charles Proxy, Fiddler e Caddy. O facto de existirem em OmniRoute está documentado em `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigação na v3.8.6**:
+**mitigação v3.8.6** :
 
-- `runElevatedPowerShell()` deixou de utilizar `-EncodedCommand <base64utf16le>`.
-  O payload elevado é escrito num ficheiro `.ps1` temporário por chamada (modo 0o600,
-  dentro de um diretório `mkdtempSync` privado) e referenciado através de `-File`. O
-  ficheiro é removido em `finally`. Isto elimina a assinatura clássica de
-  elevação através de PowerShell com base64 assinalada pelo classificador de IA do
-  Socket.dev.
-- `installCertWindows` inclui um bloco `SECURITY-AUDITOR-NOTE:` inline
-  que remete para este documento.
+- `runElevatedPowerShell()` já não usa `-EncodedCommand <base64utf16le>`. A carga elevada é gravada num ficheiro `.ps1` temporário por chamada (modo 0o600, dentro de um diretório `mkdtempSync` privado) e referenciada através do `-File`. O ficheiro está desvinculado em `finally`. Isto remove a impressão digital base64-elevation-via-PowerShell do livro sinalizada pelo classificador AI do Socket.dev.
+- `installCertWindows` carrega um bloco `SECURITY-AUDITOR-NOTE:` incorporado apontando aqui.
 
-**Motivo para o mantermos**: o proxy MITM é uma funcionalidade documentada, utilizada por
-`docs/security/STEALTH_GUIDE.md` e `docs/frameworks/MITM-PROXY.md`. A sua remoção
-quebraria o conjunto de funcionalidades da ponte de agentes.
+**Por que razão o mantemos** : o proxy MITM é uma funcionalidade documentada utilizada pelo `docs/security/STEALTH_GUIDE.md` e `docs/frameworks/AGENTBRIDGE.md`. Removê-lo quebraria o conjunto de características da ponte de agentes.
 
 ---
 
@@ -138,42 +115,26 @@ MITM (§1) e por `execFileWithPassword` para a execução de comandos `sudo`.
 
 ---
 
-## §4 / §6 — Supervisor do serviço 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9supervisor de serviço do router (`api/services/9router/{start,restart}/route.js`)
 
-**Ficheiros de origem**:
+**Arquivos de origem** :
 
-- `src/app/api/services/9router/_lib.ts` — fábrica do supervisor.
+- fábrica de supervisor `src/app/api/services/9router/_lib.ts` —.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — mecanismo genérico de criação de processos / consulta periódica do estado de funcionamento / memória intermédia de registos.
+- `src/lib/services/ServiceSupervisor.ts` — spawn genérico/pesquisa de saúde/buffer de registo.
 
-**Acionador**: o utilizador clica em "Instalar" / "Iniciar" na página de serviços
-incorporada no painel de controlo local.
+**Gatilho** : o utilizador clica em "Instalar"/"Iniciar" na página de serviços incorporados no painel local.
 
-**Proteções já existentes**:
+**Proteções já implementadas** :
 
-- Todas as rotas `/api/services/*` são LOCAL_ONLY, de acordo com
-  `src/server/authz/routeGuard.ts` (regra rígida n.º 17). A restrição ao
-  endereço de loopback ocorre antes de qualquer verificação de autenticação —
-  um JWT comprometido não consegue aceder-lhes.
-- A linha do 9router na base de dados é criada com
-  `status='not_installed', auto_start=0` (consulte
-  `src/lib/db/migrations/071_services.sql:19`). O serviço **não** é iniciado
-  na primeira execução.
-- `spawn()` é chamado com o caminho do binário devolvido por
-  `resolveSpawnArgs(apiKey, PORT)` em `src/lib/services/installers/ninerouter.ts`,
-  que utiliza uma lista fixa de binários suportados.
-- stdout/stderr é mantido numa memória intermédia (limite de 5 MB, consulte
-  `_lib.ts`) — não existe qualquer escrita no disco, a menos que o utilizador
-  ative os registos no painel de controlo.
+- Todas as rotas `/api/services/*` são LOCAL_ONLY por `src/server/authz/routeGuard.ts` (regra rígida #17). A aplicação de loopback acontece antes que qualquer verificação de autenticação — um JWT vazado não os consiga alcançar.
+- A linha 9router DB é propagada como `status='not_installed', auto_start=0` (consulte `src/lib/db/migrations/071_services.sql:19`). O serviço faz** não** iniciar no primeiro lançamento.
+- `spawn()` é chamado com o caminho binário devolvido por `resolveSpawnArgs(apiKey, PORT)` em `src/lib/services/installers/ninerouter.ts`, que é uma lista fixa de binários suportados.
+- Stdout/stderr é armazenado em buffer na memória (5 MB cap, ver `_lib.ts`) — nenhuma escrita no disco, a menos que o utilizador ative o registo no painel.
 
-**Mitigação da v3.8.6**: nenhuma alteração funcional. O perfil de compilação
-mínimo (`OMNIROUTE_BUILD_PROFILE=minimal`) substitui
-`src/lib/services/installers/ninerouter.ts` por um stub para os utilizadores
-que pretendam remover fisicamente do bundle os caminhos privilegiados.
+**mitigação v3.8.6** : sem alteração funcional. O perfil de construção mínimo (`OMNIROUTE_BUILD_PROFILE=minimal`) substitui `src/lib/services/installers/ninerouter.ts` por um stub para os utilizadores que pretendem que os caminhos privilegiados sejam fisicamente removidos do pacote configurável.
 
-**Porque o mantemos**: o 9router é um serviço complementar opcional, instalável
-localmente (semelhante a um plugin do WordPress) — adesão estritamente
-voluntária.
+**Por que razão o mantemos** : O 9router é um serviço complementar opcional que pode ser instalado localmente (pense: plugin estilo WordPress) — uma adesão estrita.
 
 ---
 

@@ -166,7 +166,7 @@ Mga scope (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -214,7 +214,7 @@ Mga tala sa saklaw:
 - Ang mga `--check-coverage` flag nito ay nagpapatupad ng 60% statements/lines/functions/branches. Iyon ang ganap na palapag ng Hard Rule 9 sa [`AGENTS.md`](../../../AGENTS.md), hindi ang bar na nagpapasya sa isang pull request.
 - Ang blocking bar ay ang coverage ratchet: ang `coverage.*` metrics sa [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), hinuhusgahan ng CI** Saklaw** suriin. Basahin ang kasalukuyang mga halaga mula sa file na iyon, hindi mula sa isang doc: ang release ay humihigpit sa mga ito gamit ang `npm run quality:ratchet -- --update`. Ang isang run na pumasa sa 60% floor ay maaari pa ring mabigo sa ratchet.
 - Sa isang tipikal na makina ng pag-unlad ang monolitikong `npm run test:coverage` ay maaaring hindi matapos. Nagsusulat ang buong suite ng sampu-sampung gigabytes ng raw V8 coverage, at tinitiklop `c8` ang lahat ng ito sa pagtatapos ng run. Hindi ito pinapatakbo CI sa ganoong paraan. Ang bawat unit shard ay nakatiklop ng sarili nitong saklaw, at ang Coverage job ay pinagsasama ang mga resulta ng shard sa isang ulat ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), mga seksyong "Unit coverage: merged per shard" at "The coverage ratchet runs in `test-coverage`").
-- Upang basahin ang resulta na nagpapasya sa isang pull request, buksan ito** Saklaw** suriin. Ang buod ng trabaho ay naglalaman ng ulat sa saklaw at ang resulta ng ratchet, at ang `coverage-report` artifact ay mayroong `coverage-summary.json` at `coverage-report.md`. Ang trabaho ay tumatakbo lamang kapag ang bawat unit shard ay tumakbo at pumasa. Sa isang draft na pull request, sa isang pull request ang CI ay inuuri bilang walang pagbabago sa code, o pagkatapos ng red shard,** Saklaw** mga palabas bilang nilaktawan, na walang buod o artifact. Sa isang non-draft pull request na nagbabago ng code at binuksan mula sa isang sangay ng repositoryong ito, ang**PR Komento sa Saklaw** Ipino-post ng trabaho ang ulat bilang komento. Kapag hindi tumakbo ang Coverage, sinasabi ng komentong iyon na hindi available ang coverage artifact.
+- Upang basahin ang resulta na nagpapasya sa isang pull request, buksan ito** Saklaw** suriin. Ang buod ng trabaho ay naglalaman ng ulat sa saklaw at ang resulta ng ratchet, at ang `coverage-report` artifact ay mayroong `coverage-summary.json` at `coverage-report.md`. Ang trabaho ay tumatakbo lamang kapag ang bawat unit shard ay tumakbo at pumasa. Sa isang draft na pull request, sa isang pull request, ang CI ay inuuri bilang walang pagbabago sa code, o pagkatapos ng red shard,** Saklaw** mga palabas bilang nilaktawan, na walang buod o artifact. Sa isang non-draft pull request na nagbabago ng code at binuksan mula sa isang sangay ng repositoryong ito, ang**PR Komento sa Saklaw** Ipino-post ng trabaho ang ulat bilang komento. Kapag hindi tumakbo ang Coverage, sinasabi ng komentong iyon na hindi available ang coverage artifact.
 - Kung binago ng isang PR ang production code sa `src/`, `open-sse/`, `electron/`, o `bin/`, dapat itong magdagdag o mag-update ng mga awtomatikong pagsubok sa parehong PR
 - Ini-print ng `npm run coverage:report` ang detalyadong ulat ng file-by-file mula sa pinakabagong coverage run
 - Pinapanatili ng `npm run test:coverage:legacy` ang mas lumang sukatan para sa makasaysayang paghahambing
@@ -224,7 +224,7 @@ Mga tala sa saklaw:
 
 Bago magbukas ng PR, gamitin ang [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para patakbuhin ang nakatutok na loop para sa binago mo. Ang buong unit suite (sharded sa CI, tingnan [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ang coverage floor at ratchet (tingnan ang "Mga tala sa saklaw" sa itaas), at ang production build ay responsibilidad ng CI— na patakbuhin ang mga ito nang lokal ay hindi nagdaragdag ng signal na hindi na ibibigay sa iyo ng mga PR checks, at sa mas maliliit na makina maaari itong mababad sa host (#8084):
 
-- Patakbuhin ang mga test file na sumasaklaw sa iyong pagbabago: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Patakbuhin ang mga test file na sumasaklaw sa iyong pagbabago: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - tumakbo `npm run lint`
 - Isama o i-update ang mga automated na pagsubok sa parehong PR sa tuwing nagbabago ang production code
 - Sa `node:test` file, ilagay ang bawat top-level `await` (gaya ng `await import(...)`) bago ang unang `test()` / `describe()`: sa ilalim ng `--test-force-exit`, ang mga pagsubok na nakarehistro pagkatapos na ito ay hindi maaaring tumakbo nang tahimik (#18045; ipinapatupad ng `npm run check:test-tla-order`)
@@ -403,7 +403,7 @@ Sumulat ng mga unit test sa `tests/unit/` na sumasaklaw, bilang minimum, sa:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Buksan ang PR at idagdag `Closes #<issue>` sa paglalarawan nito.

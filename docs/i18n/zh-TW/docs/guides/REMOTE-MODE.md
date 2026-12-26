@@ -4,19 +4,15 @@
 
 ---
 
-在您的筆記型電腦上執行 `omniroute` CLI，而 OmniRoute 本身則執行於其他位置
-（VPS、家用伺服器，或 Tailnet 上的另一台機器）。您只需透過
-`omniroute connect` 登入一次，之後的**每一個** CLI 命令都會以該遠端
-伺服器為目標——命令相同、輸出相同，只是在遠端執行。
+在您的筆記型電腦上執行`omniroute` CLI而OmniRoute本身在其他地方運作（ VPS、家庭伺服器、Tailnet 上的另一台機器）。您使用`omniroute connect`登入一次，從那時起， CLI命令將目標指向遠端伺服器—相同的命令，相同的輸出，只是針對遠端執行。少數只能在它們運行的機器上運行：請參閱[保留在您機器上的命令](#commands-that-stay-on-your-machine)。
 
-無須安裝第二套工具：遠端模式就是一般的 `omniroute` CLI
-搭配限定範圍的**存取權杖**。
+無需安裝第二個工具：遠端模式是常規`omniroute` CLI加上範圍**訪問令牌**。
 
 ```bash
-npm install -g omniroute                 # 一般的 CLI
-omniroute connect 192.168.0.15           # 登入（密碼 → 限定範圍的權杖）
-omniroute models list                    # ← 現在會列出遠端伺服器的模型
-omniroute configure codex                # ← 根據遠端目錄寫入本機 Codex 設定檔
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI透過`GET /api/cli/whoami`驗證它並將其儲存為活動上下文。
 
 ---
 
-## 權限範圍
+## 範圍
 
-共有三個階層式等級（`admin ⊃ write ⊃ read`）：
+三個級別，分層（`admin ⊃ write ⊃ read`）：
 
-| 權限範圍 | 可執行的操作                                                               |
-| -------- | -------------------------------------------------------------------------- |
-| `read`   | 列出／檢視——`models list`、`providers status`、`logs`、`usage`、`cost`     |
-| `write`  | read **加上**設定／套用——`setup-codex`、`keys add`、`config set`、組合功能 |
-| `admin`  | write **加上**管理——`tokens` CRUD、新增提供者、服務、原則、oauth           |
+| 範圍    | 可以做                                                                    |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | 讀**+** configure/apply — `setup-codex`, `config set`, 組合               |
+| `admin` | 寫**+**管理— `tokens` CRUD，新增提供者、服務、策略、oauth                 |
 
-伺服器會根據 HTTP 方法推斷每個路由所需的權限範圍
-（`GET`→read、變更操作→write），並針對敏感介面套用 admin 允許清單
-（`/api/cli/tokens`、`/api/providers` 變更操作、`/api/oauth`、`/api/services`、……）。
-權限範圍不足的權杖會收到 `403`，並附上清楚的訊息。
+伺服器從HTTP方法（`GET` →讀取、突變→寫入）以及敏感表面的管理允許清單（`/api/cli/tokens`、 `/api/providers`突變、 `/api/oauth`、 `/api/services`等）推斷每個路由所需的範圍。範圍不足的令牌會獲得帶有明確訊息的`403` 。
 
-> 會啟動程序的路由（`/api/services/*`、`/api/mcp/*`、……）仍然
-> **僅限迴環位址**——無論權限範圍為何，遠端權杖都永遠無法存取這些路由。
+> 產生進程的路由（`/api/services/*`， `/api/mcp/*`，...）保留**僅環回**—遠端令牌永遠無法到達它們，無論範圍如何。
+
+---
+
+## 保留在您機器上的命令
+
+這些命令適用於資料庫、檔案或它們運行的機器的進程：
+
+| 命令                                                                                                                                                     | 對於遠端伺服器，請使用                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` （`keys add`確實達到了相容節點） |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                          |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                             |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`            |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                 |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | 同一台機器上的相同命令                                      |
+
+當您使用`--context`或`--base-url`命名遠端伺服器時，它們會停止，不進行任何更改並列印要使用的命令。當它只來自活動情境或環境時， `keys add`、 `keys list`、 `keys remove`和`providers rotate`也會停止；其他人在你的機器上行動並這麼說。
+
+只有當目標是您電腦自己的伺服器且該伺服器關閉時`keys add`、 `keys list`、 `keys remove`、 `providers rotate`和`combo`命令才會轉向您電腦的資料庫。當該伺服器沒有所需的路由時，這三個`keys`命令也會執行此操作。您機器自己的伺服器意味著`PORT` （預設`20128`）、 `DASHBOARD_PORT`或`API_PORT`上的環回位址。任何其他環回連接埠都可能是通往遠端伺服器的隧道，因此它算是一個。您電腦自己的連接埠之一上的隧道無法區分：在執行這些命令之前將其關閉。
+
+如果您在儲存上下文後變更`PORT` ，則`default`上下文將保留舊連接埠並也算作遠端伺服器。使用新連接埠儲存上下文並切換到它：
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -313,7 +331,7 @@ opencode -m omniroute/glm/glm-5.2 "..."          # 請先匯出 OMNIROUTE_API_KE
 
 ## 管理上下文（在伺服器之間切換）
 
-**上下文**是已儲存的伺服器（baseUrl + 憑證 + 範圍）。`omniroute connect` 會建立一個並使其啟用；從那時起，每個命令都將針對它。使用 `omniroute contexts` 來管理和切換它們：
+一個**情境**是已儲存的伺服器（baseUrl +憑證+範圍）。 `omniroute connect`建立一個並使其處於活動狀態；從那時起，命令就以它為目標。使用`omniroute contexts`管理它們並在它們之間切換：
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -326,17 +344,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**切換伺服器** — 每個後續命令都將遵循作用中的上下文：
+**切換伺服器**—指令遵循活動上下文，[但保留在您電腦上的指令](#commands-that-stay-on-your-machine)除外：
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**手動新增上下文**（而不是 `connect`）、檢查或重新命名：
+**手動新增上下文**（而非`connect`）、檢查或重新命名：
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -345,15 +363,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**移除上下文** — 會提示確認；傳遞 `--yes` 以跳過（腳本/非互動式 shell 所需，否則會安全地拒絕）：
+**刪除上下文**—提示確認；傳遞`--yes`來跳過它（腳本/非互動式 shell 需要，否則會安全拒絕）：
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) 無法移除。移除作用中的上下文會回退到 `default`。提示：移除上下文只會刪除**本機**儲存的憑證 — 使用 `omniroute tokens revoke <id>` 在伺服器上撤銷令牌以實際終止存取。
+> `default` (localhost) 無法刪除。刪除活動上下文回退到`default`。提示：刪除上下文只會刪除**當地的**儲存的憑證—使用`omniroute tokens revoke <id>`撤銷伺服器上的令牌以實際終止存取。
 
-**匯出/匯入上下文**（例如，在機器之間移動它們）。匯出預設會省略憑證，包括透過檔案備用儲存的憑證。當需要可攜帶憑證的備份時，請明確使用 `--include-secrets`：
+**出口/進口**上下文（例如在機器之間移動它們）。預設情況下，匯出會忽略憑證，包括檔案後備儲存的憑證。當需要便攜式憑證備份時明確使用`--include-secrets` ：
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -362,7 +380,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` 在匯出前解析金鑰鏈參考，如果任何參考的憑證無法讀取，則會失敗。`--no-secrets` 始終優先。匯出檔案以 `0600` 模式原子寫入。將明確包含秘密的匯出視為秘密資料。在沒有可用作業系統金鑰鏈的無頭系統上，CLI 會回退到 `config.json` 並以 `0600` 模式儲存，並列印一次性警告；在此模式下，預設匯出仍會被編輯。
+`--include-secrets`在匯出之前解析鑰匙串引用，如果無法讀取任何引用的憑證，則會失敗。 `--no-secrets`始終優先。匯出檔案以`0600`模式原子寫入。將明確包含秘密的匯出視為秘密資料。在沒有可用OS鑰匙圈的無頭系統上， CLI會回退到`0600`模式的`config.json`並列印一次性警告；在此模式下，預設匯出仍保持編輯狀態。
 
 ---
 

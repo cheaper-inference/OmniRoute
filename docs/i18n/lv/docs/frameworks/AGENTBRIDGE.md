@@ -237,7 +237,7 @@ Daži IDEs — īpaši**Antigravity IDE** , un citas Electron / VS koda atvasin�
    ```
 2. **Palaidiet IDE no šī apvalka.** To veic no darbvirsmas ikonas / Dock / Start menu** nē** manto čaulas eksportu, un `~/.config/environment.d/*.conf` tiek lietots tikai pēc jaunas grafiskās pieteikšanās. Pilnībā iziet no IDE pirmās — Electron vienvirziena bloķēšanas nozīmē, ka otrā palaišana tikai fokusē esošo procesu, un jaunā vide tiek ignorēta.
 
-Iepriekš minētā operētājsistēmas uzticamības + NSS darbība joprojām ir nepieciešama (dažās autentifikācijas plūsmās izmantotā Chromium tīkla steks nolasa katra lietotāja NSS krātuvi, un tai ir savas statiskās tapas `*.googleapis.com`, ko lokāli uzticamais CA ignorē). `NODE_EXTRA_CA_CERTS` aptver mezgla `fetch` ceļu virs tā.
+Iepriekš minētā operētājsistēmas uzticamības + NSS darbība joprojām ir nepieciešama (dažās autentifikācijas plūsmās izmantotā Chromium tīkla steks nolasa katra lietotāja NSS krātuvi, un tai ir savas statiskās tapas `*.googleapis.com`, ko lokāli uzticamais CA ignorē). `NODE_EXTRA_CA_CERTS` pārklāj mezgla `fetch` ceļu virs tā.
 
 ### 3.3 DNS maršrutēšana
 
@@ -317,7 +317,7 @@ Eksportēšana ietver tieši trīs gabalus (iebūvētie noklusējuma iestatījum
 }
 ```
 
-**Importēšanas uzvedība** (`POST /api/tools/agent-bridge/config`): apiešanas modeļi un katra aģenta kartējumi** aizstāt vairumtirdzniecību** ; tiek pievienoti pielāgoti saimniekdatori** idempotenciāli** (`INSERT OR IGNORE`). Atbildē tiek ziņots, cik no katra tika piemērota:
+**Importēšanas uzvedība** (`POST /api/tools/agent-bridge/config`): apiešanas modeļi un katra aģenta kartējumi** aizstāt vairumtirdzniecību** ; tiek pievienoti pielāgoti saimniekdatori** idempotenciāli** (`INSERT OR IGNORE`). Fails, kas vairāk nekā vienu reizi kartē vienu un to pašu modeli vienam aģentam, tiek noraidīts ar `400`, un nekas netiek saglabāts. Atbildē tiek ziņots, cik no katra tika piemērota:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -478,38 +478,38 @@ Ja AgentBridge pārtver, bet visi pieprasījumi neizdodas:
 
 ## §7 API atsauce
 
-Visi maršruti ir `LOCAL_ONLY` (pieejami tikai atgriezeniskās cilpas saskarnē; tas tiek nodrošināts pirms autentifikācijas) un `SPAWN_CAPABLE`. Skatiet `src/server/authz/routeGuard.ts`.
+Visi maršruti ir `LOCAL_ONLY` (tikai atgriezeniskā cilpa, piespiedu kārtā pirms autentifikācijas) un `SPAWN_CAPABLE`. Skatiet `src/server/authz/routeGuard.ts`.
 
 Bāzes ceļš: `/api/tools/agent-bridge/`
 
-| Metode              | Ceļš                                           | Apraksts                                                                                                                               |
-| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Servera globālais stāvoklis un katra aģenta noteikšanas rezultāts/statuss                                                              |
-| GET                 | `/api/tools/agent-bridge/agents`               | Reģistrēto aģentu saraksts (ID, nosaukums, resursdatori, dzīvotspēja, stāvoklis)                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Viena aģenta stāvoklis (mērķa konfigurācija, noteikšanas rezultāts un saglabātais stāvoklis)                                           |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atjaunināt aģenta `setup_completed`                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Palaist aģenta noteikšanas pārbaudi (`installed`, `version?`, `path?`)                                                                 |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Iespējot/atspējot aģenta DNS (`{enabled: boolean}`)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Aģenta modeļu kartējumi                                                                                                                |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Aizstāt modeļu kartējumus                                                                                                              |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Atjaunot noklusējuma iestatījumus: atcelt šī aģenta DNS viltošanu, notīrīt tā kartējumus un atiestatīt tā stāvokli (skatiet §3.6)      |
-| POST                | `/api/tools/agent-bridge/server`               | Palaist/apturēt/restartēt serveri (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                              |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikāta statuss (`exists`, `trusted`, `path`)                                                                                      |
-| POST                | `/api/tools/agent-bridge/cert`                 | Uzticēties MITM saknes CA (instalēt to)                                                                                                |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Atcelt uzticēšanos MITM saknes CA (noņemt to) — idempotenta darbība (skatiet §3.6)                                                     |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | No jauna ģenerēt aktīvo sertifikātu, nemainot sertifikāta modeli (mantotais gala sertifikāts vai saknes CA rotācija — skatiet §3.1)    |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Straumēt aktīvo PEM sertifikātu lejupielādei (`ca.crt` saknes CA modelī, `server.crt` mantotā gala sertifikāta instalācijā)            |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Uzskaitīt apiešanas modeļus (`default` + `user`)                                                                                       |
-| POST                | `/api/tools/agent-bridge/bypass`               | Pilnībā aizstāt lietotāja definētos apiešanas modeļus                                                                                  |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Noņemt vienu lietotāja definētu apiešanas modeli                                                                                       |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Tveršanas konveijera pašpārbaude (skatiet §3.6)                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | Atsaukt bez piesaistes palikušo MITM sistēmas stāvokli (skatiet §3.6)                                                                  |
-| GET                 | `/api/tools/agent-bridge/config`               | Eksportēt pārnesamu konfigurācijas JSON (skatiet §3.7)                                                                                 |
-| POST                | `/api/tools/agent-bridge/config`               | Importēt pārnesamu konfigurācijas JSON (skatiet §3.7)                                                                                  |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Iegūt konfigurēto augšupstraumes CA ceļu                                                                                               |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validēt un saglabāt augšupstraumes CA ceļu                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tikai validēt augšupstraumes CA ceļu (izmēģinājuma režīmā), to nesaglabājot                                                            |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY caurspīdīgās atšifrēšanas tveršanas režīms — skatiet `docs/security/MITM-TPROXY-DECRYPT.md` (git; nav kompilēts sadaļā `/docs`) |
+| Metode              | Ceļš                                           | Apraksts                                                                                                                       |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET                 | `/api/tools/agent-bridge/state`                | Globālā servera stāvoklis + katram aģentam detection/status                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | Reģistrēto aģentu saraksts (ID, vārds, saimnieki, dzīvotspēja, valsts)                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Viena aģenta stāvoklis (mērķa konfigurācijas + noteikšanas + saglabātais stāvoklis)                                            |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atjauniniet `setup_completed` aģentam                                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Palaidiet aģenta noteikšanas zondi (`installed`, `version?`, `path?`)                                                          |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS aģentam (`{enabled: boolean}`)                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modeļu kartējumi aģentam                                                                                                       |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nomainiet modeļu kartējumus                                                                                                    |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Atjaunot noklusējumu: noņemiet šī aģenta DNS viltošanu, notīriet tā kartējumus, atiestatiet tā stāvokli (skatiet 3.6. punktu). |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart serveris (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                            |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikāta statuss (`exists`, `trusted`, `path`)                                                                              |
+| POST                | `/api/tools/agent-bridge/cert`                 | Uzticieties (instalējiet) MITM saknes CA                                                                                       |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Neuzticieties (noņemiet) MITM sakni CA — idempotent (skatiet 3.6. §)                                                           |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Atjaunojiet aktīvo sertifikātu, nemainot sertifikāta modeli (mantotā lapa vai saknes-CA rotācija — skatiet 3.1. punktu).       |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Straumējiet aktīvo PEM sertifikātu lejupielādei (`ca.crt` zem saknes CA modeļa, `server.crt` mantotās lapas instalācijā)       |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Uzskaitiet apiešanas modeļus (`default` + `user`)                                                                              |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Aizstāt lietotāja definētus apvedceļa modeļus vairumtirdzniecībā; serveris tos nolasa, kad tas sākas                           |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Noņemiet vienu lietotāja definētu apiešanas shēmu                                                                              |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Uztveršanas cauruļvada pašpārbaude (skatiet 3.6. punktu)                                                                       |
+| POST                | `/api/tools/agent-bridge/repair`               | Atsaukt bāreņa MITM sistēmas stāvokli (skatiet 3.6. punktu)                                                                    |
+| GET                 | `/api/tools/agent-bridge/config`               | Eksportēt portatīvo konfigurāciju JSON (skatiet 3.7. punktu)                                                                   |
+| POST                | `/api/tools/agent-bridge/config`               | Importēt portatīvo konfigurāciju JSON (skatiet 3.7. punktu)                                                                    |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Iegūstiet konfigurāciju augšpus CA ceļam                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Apstipriniet + persist upstream CA ceļu                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tikai validācija (sausā darbība) augšpus CA ceļš — nepastāv                                                                    |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY caurspīdīgs-atšifrēt uztveršanas režīmu — skatiet `docs/security/MITM-TPROXY-DECRYPT.md` (git; nav kompilēts `/docs`)   |
 
 Pilnas OpenAPI shēmas: `docs/openapi.yaml` → tags `AgentBridge`.
 

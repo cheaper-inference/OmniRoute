@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI මෙවලම් වින්යාසය
+## CLI මෙවලම් වින්‍යාසය
 
-### 1) සපයන්නන් සම්බන්ධ කර API යතුරක් සාදන්න
+### 1) සපයන්නන් සම්බන්ධ කර API යතුර සාදන්න
 
-1. උපකරණ පුවරුව → `Providers` විවෘත කර අවම වශයෙන් එක් සපයන්නෙකු හෝ සම්බන්ධ කරන්න (OAuth හෝ API යතුරක්).
+1. උපකරණ පුවරුව → `Providers` විවෘත කර අවම වශයෙන් එක් සැපයුම්කරුවෙකු සම්බන්ධ කරන්න (OAuth හෝ API යතුර).
 2. උපකරණ පුවරුව → `Endpoints` විවෘත කර API යතුරක් සාදන්න.
-3. (විකල්ප) උපකරණ පුවරුව → `Combos` විවෘත කර ඔබේ විකල්ප දාමය සකසන්න.
+3. (විකල්ප) උපකරණ පුවරුව → `Combos` විවෘත කර ඔබේ පසුබැසීම දාමය සකසන්න.
 
 ### 2) ඔබේ කේතීකරණ මෙවලම යොමු කරන්න
 
 ```txt
-මූලික URL: http://localhost:20128/v1
-API යතුර:  [Endpoint පිටුවෙන් පිටපත් කරන්න]
-මාදිලිය:   if/qwen3.8-max-preview (හෝ ඕනෑම සපයන්නා/මාදිලි උපසර්ගයක්)
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-ඔබේ සංස්කාරකයට `Authorization: Bearer ...` යැවිය නොහැකි නම්, ඒ වෙනුවට ටෝකනගත කළ අනුකූලතා මූලික ලිපිනය භාවිත කරන්න:
+ඔබේ සංස්කාරකයට `Authorization: Bearer ...` යැවිය නොහැකි නම්, ඒ වෙනුවට ටෝකනීකරණය කළ අනුකූලතා පදනම භාවිතා කරන්න:
 
 ```txt
-මූලික URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-මාදිලි URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-සංවාද URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama ටැග් URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode සහ OpenAI-අනුකූල SDK සමඟ ක්රියා කරයි.
+ඉල්ලීම් ලොගය සහ භාවිත ඉතිහාසය යතුර වෙනුවට `[redacted]` සමඟ මෙම මාර්ග ගබඩා කරයි. ප්‍රතිලෝම ප්‍රොක්සියක් හෝ OmniRoute ඉදිරිපිට ඇති ප්‍රවේශ ලොගයක් තවමත් සම්පූර්ණ URL දකියි, එබැවින් සංස්කාරකට යැවිය හැකි සෑම විටම `Authorization` ශීර්ෂයට වැඩි කැමැත්තක් දක්වන්න.
 
-#### `setup-*` සමඟ ස්වයංක්රීයව වින්යාස කරන්න
+Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, සහ OpenAI-අනුකූල SDKs සමඟ ක්‍රියා කරයි.
 
-මූලික URL එක සහ යතුර අතින් ඇලවීම වෙනුවට, සජීවී මාදිලි නාමාවලියෙන් එක් එක් මෙවලමෙහි
-ස්වකීය වින්යාසය ලිවීමට OmniRoute හට ඉඩ දෙන්න. එක් මෙවලමකට එක් විධානයක්:
+#### `setup-*` සමඟ ස්වයංක්‍රීයව වින්‍යාස කරන්න
+
+මූලික URL සහ යතුර අතින් ඇලවීම වෙනුවට, සජීවී ආකෘති නාමාවලියෙන් එක් එක් මෙවලමෙහිම වින්‍යාසය ලිවීමට OmniRoute ඉඩ දෙන්න. මෙවලමකට එක් විධානයක්:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml පැතිකඩ
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-අනුකූල)
-omniroute setup-cline        # Cline CLI + VS Code දිගුවේ සැකසුම්
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor යෙදුම තුළ සිදු කළ යුතු පියවර මුද්රණය කරයි
-omniroute setup-roo          # Roo Code ආයාතය + autoImport දර්ශකය
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-දේශීය මෙවලමක් **දුරස්ථ** OmniRoute එකකට එරෙහිව වින්යාස කිරීම සඳහා සෑම විධානයක්ම `--remote <url> --api-key <key>` පිළිගන්නා අතර, පෙරදසුනක් සඳහා `--dry-run` ද පිළිගනී. නිවැරදි
-පරිසර විචල්ය ඇතුළත් කර, කිසිදු වින්යාසයක් නොලියා CLI එකක් දියත් කිරීමට, සාමාන්ය දියත්කය වන
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) භාවිත කරන්න;
-පැරණි, එක් එක් මෙවලමට වෙන්වූ `omniroute launch` (Claude Code) සහ
-`omniroute launch-codex` (Codex) දියත්කයන් තවමත් ලබා ගත හැක.
+a ට එරෙහිව දේශීය මෙවලමක් වින්‍යාස කිරීමට එක් එක් `--remote <url> --api-key <key>` පිළිගනී** දුරස්ථ** පෙරදසුන් කිරීමට OmniRoute, plus `--dry-run`. නිවැරදි env එන්නත් කර ඇති සහ වින්‍යාසයකින් තොරව CLI දියත් කිරීමට, සාමාන්‍ය දියත් කිරීමේ `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) භාවිතා කරන්න; ලෙගසි පර්-ටූල් දියත් කිරීම් `omniroute launch` (Claude කේතය) සහ `omniroute launch-codex` (Codex) පවතී.
 
-සම්පූර්ණ වගුව සඳහා (එක් එක් විධානය ලියන්නේ කුමක්ද, සියලු සලකුණු, දේශීය හා දුරස්ථ වෙනස්කම්, මූලික-URL
-`/v1` සම්මුතීන්), **[CLI ඒකාබද්ධ කිරීම්](./CLI-INTEGRATIONS.md)** බලන්න.
+සම්පූර්ණ වගුව සඳහා (එක් එක් විධානය ලියන දේ, සෑම ධජයක්ම, ප්‍රාදේශීය එදිරිව දුරස්ථ, මූලික-URL `/v1` සම්මුතීන්), බලන්න** [CLI ඒකාබද්ධ කිරීම්](./CLI-INTEGRATIONS.md)** .
 
-එක් එක් මෙවලම සඳහා සවිස්තරාත්මක වින්යාසය (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot සහ තවත්) සඳහා, වෙන් කළ **[CLI මෙවලම් මාර්ගෝපදේශය](../reference/CLI-TOOLS.md)** බලන්න.
+සවිස්තරාත්මක එක් මෙවලමක් වින්‍යාස කිරීම සඳහා (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, සහ තවත්), කැපවූ බලන්න** [CLI මෙවලම් මාර්ගෝපදේශය](../reference/CLI-TOOLS.md)** .
 
 ---
 

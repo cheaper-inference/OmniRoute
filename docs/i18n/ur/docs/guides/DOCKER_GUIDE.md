@@ -15,6 +15,7 @@
 - [کنٹینر سخت کرنا](#container-hardening)
 - [جب OmniRoute Docker میں چلتا ہے تو میزبان CLI ٹولز کو ترتیب دینا](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis سائڈکار](#redis-sidecar)
+- [Qdrant سائڈکار](#qdrant-sidecar)
 - [پروڈکشن کمپوز](#production-compose)
 - [ڈاکر فائل کے مراحل](#dockerfile-stages)
 - [اہم ماحولیاتی متغیرات](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute تقسیم شدہ ریٹ لمیٹر اور مشترکہ کیش کے ل
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant سائڈکار
+
+`memory` پروفائل Qdrant اختیاری ویکٹر اسٹور کے طور پر چلاتا ہے۔ اسے کب استعمال کرنا ہے اس کے لیے [میموری سسٹم](../frameworks/MEMORY.md) دیکھیں۔
+
+ایک نئی تنصیب کو کسی اضافی قدم کی ضرورت نہیں ہے: `docker compose --profile memory up -d` ایک خالی حجم بناتا ہے۔
+
+### موجودہ Qdrant والیوم کو اپ گریڈ کرنا
+
+Qdrant ایک نوڈ پر معمولی ورژن کو چھوڑنے کی حمایت نہیں کرتا ہے: ہر ایک آغاز پچھلے مائنر سے اسٹوریج کو منتقل کرتا ہے۔ موجودہ تصویر کو پرانے والیوم پر شروع کرنا `Failed to read segment state` کے ساتھ شروع ہونے پر رک سکتا ہے۔ نئی کمپوز فائل شروع کرنے سے پہلے ہر نابالغ کے تازہ ترین پیچ کے ذریعے `omniroute-qdrant-data` والیوم کو آگے بڑھائیں۔
+
+1. سائڈ کار کو روکیں اور موجودہ ڈائرکٹری میں والیوم کی ایک کاپی محفوظ کریں:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ہر ورژن کو ایک بار ترتیب سے شروع کریں۔ لوپ پہلے ورژن پر رک جاتا ہے جو شروع نہیں ہوتا یا تیار نہیں ہوتا:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. سائڈ کار دوبارہ شروع کریں: `docker compose --profile memory up -d`۔
+
+ان ورژنز کو چھوڑیں جن پر آپ کا والیوم پہلے ہی چل چکا ہے۔ OmniRoute v3.8.55 اور پہلے بھیجے گئے Qdrant v1.12.4، اور v3.8.56 بھیجے گئے v1.17.1؛ لوپ v1.17.1 سے شروع ہوتا ہے کیونکہ یہ v1.12.4 کے ذریعہ لکھا ہوا اسٹوریج کھولتا ہے۔
+
+اگر کوئی مرحلہ ناکام ہو جاتا ہے تو، دوبارہ کوشش کرنے سے پہلے `qdrant-upgrade` کنٹینر کو ہٹا دیں اور `qdrant-storage.tgz` والیوم میں بحال کریں۔ اس دوران OmniRoute کام کرتا رہتا ہے: جب Qdrant ناقابل رسائی ہو تو بازیافت دوبارہ مقامی اسٹور پر آتی ہے۔
+
 ## پروڈکشن کمپوز
 
 dev کے ساتھ چلنے والے الگ تھلگ پروڈکشن اسنیپ شاٹ کے لیے، `docker-compose.prod.yml` استعمال کریں۔
@@ -239,7 +283,7 @@ dev کے ساتھ چلنے والے الگ تھلگ پروڈکشن اسنیپ ش
 | ڈیفالٹ ڈیش بورڈ پورٹ | `PROD_DASHBOARD_PORT=20130` (اندرونی `${DASHBOARD_PORT:-20128}` پر نقشہ بنایا گیا) |
 | ڈیفالٹ API پورٹ      | `PROD_API_PORT=20131`                                                              |
 | تصویر                | `omniroute:prod` ( `runner-cli` ہدف سے بنایا گیا)                                  |
-| Redis کنٹینر         | `omniroute-redis-prod` (`redis:8.8.5`, وقف شدہ `redis-prod-data` والیوم)           |
+| Redis کنٹینر         | `omniroute-redis-prod` (`redis:8.8.6`, وقف شدہ `redis-prod-data` والیوم)           |
 | ڈیٹا کا حجم          | `omniroute-prod-data` (نام دیا گیا، تعمیر نو میں برقرار)                           |
 | ہیلتھ چیکس           | `node healthcheck.mjs` + `redis-cli ping`، `depends_on` کے ساتھ Redis صحت پر گیٹڈ  |
 
@@ -411,7 +455,7 @@ Docker ہیلتھ چیک ہلکے وزن کے `/healthz` لائف سائیکل �
 
 ## Docker کیڈی کے ساتھ کمپوز کریں (HTTPS آٹو-TLS)
 
-OmniRoute Caddy کی خودکار SSL پروویژننگ کا استعمال کرتے ہوئے محفوظ طریقے سے بے نقاب کیا جا سکتا ہے۔ یقینی بنائیں کہ آپ کے ڈومین کا DNS A ریکارڈ آپ کے سرور کے IP کی طرف اشارہ کرتا ہے۔
+Caddy کی خودکار SSL پروویژننگ کا استعمال کرتے ہوئے OmniRoute محفوظ طریقے سے بے نقاب کیا جا سکتا ہے۔ یقینی بنائیں کہ آپ کے ڈومین کا DNS A ریکارڈ آپ کے سرور کے IP کی طرف اشارہ کرتا ہے۔
 
 ```yaml
 services:

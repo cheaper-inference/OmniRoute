@@ -43,7 +43,7 @@ npm run test:integration
 
 משתני מפתח לפיתוח:
 
-| מִשְׁתַנֶה             | ברירת מחדל לפיתוח        | תֵאוּר                                                                                                 |
+| מִשְׁתַנֶה                  | ברירת מחדל לפיתוח        | תֵאוּר                                                                                                   |
 | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
 | `PORT`                 | `20128`                  | יציאת שרת                                                                                              |
 | `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | בסיס URL לחזית                                                                                         |
@@ -55,7 +55,7 @@ npm run test:integration
 
 לוח המחוונים מספק מתג UI עבור תכונות שניתן להגדיר גם באמצעות משתני סביבה:
 
-| הגדרת מיקום       | לְמַתֵג          | תֵאוּר                            |
+| הגדרת מיקום       | לְמַתֵג             | תֵאוּר                              |
 | ----------------- | ---------------- | --------------------------------- |
 | הגדרות → Advanced | מצב ניפוי באגים  | אפשר יומני בקשות ניפוי באגים (UI) |
 | הגדרות → כללי     | נראות של סרגל צד | קטעי סרגל צד של Show/hide         |
@@ -86,11 +86,11 @@ PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 
 ### בניית פריסת פלט
 
-| מַדרִיך   | תוֹכֶן                                                               | במעקב |
+| מַדרִיך     | תוֹכֶן                                                                 | במעקב |
 | --------- | -------------------------------------------------------------------- | ----- |
-| `src/`    | מקור יישום (TypeScript / TSX)                                        | כֵּן  |
-| `.build/` | פלט ביניים — `next build` (gitignored, `distDir = .build/next`)      | לֹא   |
-| `dist/`   | חבילת — הניתן למשלוח מורכבת על ידי `assembleStandalone` (gitignored) | לֹא   |
+| `src/`    | מקור יישום (TypeScript / TSX)                                        | כֵּן    |
+| `.build/` | פלט ביניים — `next build` (gitignored, `distDir = .build/next`)      | לֹא    |
+| `dist/`   | חבילת — הניתן למשלוח מורכבת על ידי `assembleStandalone` (gitignored) | לֹא    |
 
 צינור הבנייה הוא מעבר יחיד:
 
@@ -159,14 +159,14 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## הפעלת בדיקות
+## הפעלת מבחנים
 
 ```bash
 # All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 לפני פתיחת PR, השתמש ב- [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) כדי להפעיל את הלולאה הממוקדת עבור מה ששינית. חבילת היחידה המלאה (שמפוצלת ב- CI, ראה [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, רצפת PR והמחגר (#8084"הערות כיסוי" למעלה), ומבנה הייצור הם באחריות CI להריץ אותם באופן מקומי —
 
-- הפעל את קבצי הבדיקה המכסים את השינוי שלך: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- הפעל את קבצי הבדיקה המכסים את השינוי שלך: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - רץ `npm run lint`
 - כלול או עדכן בדיקות אוטומטיות באותו PR בכל פעם שקוד הייצור משתנה
 - בקבצי `node:test`, שים כל `await` ברמה העליונה (כגון `await import(...)`) לפני `test()` / `describe()` הראשון: תחת `--test-force-exit`, בדיקות שנרשמו לאחריו לעולם לא יוכלו לפעול בשקט (#18045; נאכף על ידי `npm run check:test-tla-order`)
@@ -398,12 +398,12 @@ docs/
 
    הוסף את ה- JSON למערך `evidence` ב- `config/quality/free-catalog-evidence.json`, תוך החלפת כל ערך עבור אותה שורה. מלא כל `TODO` עם קטע המקור אם תתבקש, תקציר, המגבלות והשם או הידית שלך GitHub. הסר את המפתח הישן של השורה מ- `debt` אם קיים. הסר רשומות מיושנות עבור דגם IDs שהוסרו, שונה שם או סומנו כ- `discontinued`.
 
-4. באותו PR, עדכן את הבדיקה של הספק ב- `scripts/quality/catalog-drift/manifest.json`. עדכן את הביטוי הצפוי או הצהרת JSON, `excerpt.sha256_16` ו- `backs` לפי העניין. הוסף בדיקה אם לספק אין כזה. השתמש ב- GET ציבורי לדף או API בדומיין של הספק עצמו. אם המקור של היום סותר את הקטלוג והתיקון צריך להמתין, אל תשנה `backs` כדי להסתיר אותו. אמור זאת בגיליון ובתיאור PR. אם הבדיקה עדיין מזהה את אותו השינוי לאחר סגירת בעיה כשהושלמה, הגלאי מעיר שהבדיקה עדיין רואה את קו הבסיס הישן.
+4. באותו PR, עדכן את הבדיקה של הספק ב- `scripts/quality/catalog-drift/manifest.json`. עדכן את הביטוי הצפוי או הצהרת JSON, `excerpt.sha256_16` ו- `backs` לפי העניין. הוסף בדיקה אם לספק אין כזה. השתמש ב- GET ציבורי לדף או API בדומיין של הספק עצמו. אם המקור של היום סותר את הקטלוג והתיקון צריך להמתין, אל תשנה `backs` כדי להסתיר אותו. אמור זאת בגיליון ובתיאור PR. אם הבדיקה עדיין מזהה את אותו השינוי לאחר סגירת בעיה כשהיא הושלמה, הגלאי מעיר שהבדיקה עדיין רואה את קו הבסיס הישן.
 5. הפעל את שני הבדיקות.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. פתח את PR והוסף `Closes #<issue>` לתיאור שלו.

@@ -313,13 +313,13 @@ AgentBridge ተከታታይ ማድረግ ይችላል።** ከዋኝ-ተስተ�
 }
 ```
 
-**የማስመጣት ባህሪ** (`POST /api/tools/agent-bridge/config`): ቅጦችን ማለፍ እና የወኪል ካርታዎች** በጅምላ መተካት** ; ብጁ አስተናጋጆች ታክለዋል** በብቃት** (`INSERT OR IGNORE`) ምላሹ ከእያንዳንዳቸው ውስጥ ምን ያህሉ እንደተተገበሩ ሪፖርት ያደርጋል፡-
+**የማስመጣት ባህሪ** (`POST /api/tools/agent-bridge/config`): ቅጦችን ማለፍ እና የወኪል ካርታዎች** በጅምላ መተካት** ; ብጁ አስተናጋጆች ታክለዋል** በብቃት** (`INSERT OR IGNORE`) ለአንድ ወኪል አንድ አይነት ሞዴል ከአንድ ጊዜ በላይ የሚያዘጋጅ ፋይል በ `400` ውድቅ ተደርጓል እና ምንም ነገር አይከማችም። ምላሹ ከእያንዳንዳቸው ውስጥ ምን ያህሉ እንደተተገበሩ ሪፖርት ያደርጋል፡-
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-ምንድነው**NOT** በማዋቀር ውስጥ፡ የአገልጋይ ማስኬጃ ሁኔታ፣ የምስክር ወረቀት መንገዶች፣ በተወካይ DNS ሁኔታ፣ ወደላይ CA መንገድ እና TPROXY መቼቶች — እነዚያ host/runtime ሁኔታ እንጂ ተንቀሳቃሽ ምርጫዎች አይደሉም።
+ምንድነው**NOT** በማዋቀር ውስጥ፡ የአገልጋይ አሂድ ሁኔታ፣ ሰርተፊኬት መንገዶች፣ በተወካይ DNS ሁኔታ፣ ወደላይ CA መንገድ እና TPROXY መቼቶች — እነዚያ host/runtime ሁኔታ እንጂ ተንቀሳቃሽ ምርጫዎች አይደሉም።
 
 ---
 
@@ -474,40 +474,40 @@ AgentBridge ከተቋረጠ ግን ሁሉም ጥያቄዎች ካልተሳኩ፡-
 
 ## §7 API ማጣቀሻ
 
-ሁሉም መንገዶች `LOCAL_ONLY` (ለloopback ብቻ፣ ከማረጋገጫ በፊት የሚተገበር) እና `SPAWN_CAPABLE` ናቸው። `src/server/authz/routeGuard.ts`ን ይመልከቱ።
+ሁሉም መንገዶች `LOCAL_ONLY` (loopback-ብቻ፣ ከሕግ በፊት የሚተገበሩ) እና `SPAWN_CAPABLE` ናቸው። `src/server/authz/routeGuard.ts` ይመልከቱ።
 
-መሠረታዊ ዱካ፦ `/api/tools/agent-bridge/`
+የመሠረት መንገድ: `/api/tools/agent-bridge/`
 
-| ዘዴ                  | ዱካ                                             | መግለጫ                                                                                                      |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | የአገልጋዩ አጠቃላይ ሁኔታ + የእያንዳንዱ agent ማወቂያ/ሁኔታ                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents`               | የተመዘገቡ agentsን ይዘረዝራል (id፣ ስም፣ hosts፣ ተግባራዊነት፣ ሁኔታ)                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | የአንድ agent ሁኔታ (የዒላማ ውቅር + ማወቂያ + የተከማቸ ሁኔታ)                                                              |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ለagent `setup_completed`ን ያዘምናል                                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ለagent የማወቂያ ምርመራ ያከናውናል (`installed`፣ `version?`፣ `path?`)                                               |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | ለagent DNSን ያነቃል/ያሰናክላል (`{enabled: boolean}`)                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ለagent የሞዴል mappings                                                                                      |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | የሞዴል mappingsን ይተካል                                                                                       |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ነባሪውን ይመልሳል፦ የዚህን agent DNS spoofing ይቀለብሳል፣ mappingsን ያጸዳል፣ ሁኔታውን ዳግም ያስጀምራል (§3.6ን ይመልከቱ)               |
-| POST                | `/api/tools/agent-bridge/server`               | አገልጋዩን ያስጀምራል/ያቆማል/ዳግም ያስጀምራል (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)     |
-| GET                 | `/api/tools/agent-bridge/cert`                 | የcert ሁኔታ (`exists`፣ `trusted`፣ `path`)                                                                   |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM root CAን እምነት ያጎናጽፋል (ይጭናል)                                                                          |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | ከMITM root CA እምነትን ያነሳል (ያስወግዳል) — idempotent (§3.6ን ይመልከቱ)                                              |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | የcert ሞዴሉን ሳይቀይር ንቁውን cert እንደገና ያመነጫል (legacy leaf፣ ወይም root-CA rotation — §3.1ን ይመልከቱ)                  |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | ንቁውን PEM cert ለማውረድ በstream ይልካል (በroot-CA ሞዴል ሥር `ca.crt`፣ በlegacy-leaf ጭነት ላይ `server.crt`)             |
-| GET                 | `/api/tools/agent-bridge/bypass`               | የbypass ቅጦችን ይዘረዝራል (`default` + `user`)                                                                  |
-| POST                | `/api/tools/agent-bridge/bypass`               | በተጠቃሚ የተገለጹ የbypass ቅጦችን ሙሉ በሙሉ ይተካል                                                                      |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | አንድ በተጠቃሚ የተገለጸ የbypass ቅጥ ያስወግዳል                                                                         |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | የcapture-pipeline ራስ-ምርመራ (§3.6ን ይመልከቱ)                                                                   |
-| POST                | `/api/tools/agent-bridge/repair`               | ያለባለቤት የቀረውን የMITM ስርዓት ሁኔታ ይቀለብሳል (§3.6ን ይመልከቱ)                                                          |
-| GET                 | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ የconfig JSON ወደ ውጭ ይልካል (§3.7ን ይመልከቱ)                                                              |
-| POST                | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ የconfig JSON ያስገባል (§3.7ን ይመልከቱ)                                                                   |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | የተዋቀረውን upstream CA ዱካ ያገኛል                                                                               |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | upstream CA ዱካን ያረጋግጣል + በቋሚነት ያስቀምጣል                                                                     |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | upstream CA ዱካን ማረጋገጥ ብቻ (dry-run) ያደርጋል — በቋሚነት አያስቀምጥም                                                  |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY ግልጽ-decrypt capture ሁነታ — `docs/security/MITM-TPROXY-DECRYPT.md`ን ይመልከቱ (git፤ ወደ `/docs` አልተቀናበረም) |
+| ዘዴ                  | መንገድ                                           | መግለጫ                                                                                                 |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | የአለምአቀፍ አገልጋይ ሁኔታ + በተወካይ detection/status                                                           |
+| GET                 | `/api/tools/agent-bridge/agents`               | የተመዘገቡ ወኪሎችን ይዘርዝሩ (መታወቂያ፣ ስም፣ አስተናጋጆች፣ አዋጭነት፣ ግዛት)                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | የአንድ ወኪል ሁኔታ (የዒላማ ውቅር + ማወቂያ + የተከማቸ ሁኔታ)                                                           |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | `setup_completed` ለወኪሉ ያዘምኑ                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ለወኪሉ (`installed`፣ `version?`፣ `path?`) የማወቂያ ፍተሻን ያሂዱ                                               |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS ለወኪል (`{enabled: boolean}`)                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ለተወካይ ሞዴል ካርታዎች                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | የሞዴል ካርታዎችን ይተኩ                                                                                      |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ነባሪውን ወደነበረበት ይመልሱ፡ የዚህን ወኪል DNS ይንቀሉ፣ ካርታዎቹን ያፅዱ፣ ሁኔታውን ዳግም ያስጀምሩ (§3.6 ይመልከቱ)                      |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart አገልጋይ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)     |
+| GET                 | `/api/tools/agent-bridge/cert`                 | የእውቅና ማረጋገጫ ሁኔታ (`exists`, `trusted`, `path`)                                                        |
+| POST                | `/api/tools/agent-bridge/cert`                 | የ MITM ስርወ CA ይመኑ (ጫን)                                                                               |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | አለመተማመን (አስወግድ) MITM ስርወ CA — idempotent (§3.6 ይመልከቱ)                                                |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | የእውቅና ማረጋገጫውን ሞዴል ሳይቀይሩ የነቃውን ሰርተፍኬት ያድሱ (የቆየ ቅጠል፣ ወይም የስር-CA ሽክርክሪት — §3.1 ይመልከቱ)                   |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | ገባሪውን PEM ሰርተፍኬት ለማውረድ በዥረት ይልቀቁ (`ca.crt` በስር-CA ሞዴል፣ `server.crt` በቅርስ-ቅጠል መጫኛ ላይ)                 |
+| GET                 | `/api/tools/agent-bridge/bypass`               | የማለፊያ ንድፎችን ይዘርዝሩ (`default` + `user`)                                                               |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | በተጠቃሚ የተገለጹ የማለፊያ ቅጦችን በጅምላ ይተኩ; አገልጋዩ ሲጀምር ያነባቸዋል።                                                  |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | አንድ ነጠላ በተጠቃሚ የተገለጸ የማለፊያ ጥለት ያስወግዱ                                                                  |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | ቀረጻ-ቧንቧ ራስን መሞከር (§3.6 ይመልከቱ)                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | ወላጅ አልባ MITM ስርዓት ሁኔታ ይቀልብስ (§3.6 ይመልከቱ)                                                             |
+| GET                 | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ ውቅረት JSON ወደ ውጭ ይላኩ (§3.7 ይመልከቱ)                                                              |
+| POST                | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ ውቅረት JSON አስመጣ (§3.7 ይመልከቱ)                                                                   |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | ወደላይ የዝቃ CA አዋቅር                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | + አረጋግጥ ወደ ላይኛው CA መንገድ                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | አረጋግጥ-ብቻ (ደረቅ አሂድ) ወደ ላይ ያለ CA መንገድ — አይጸናም።                                                         |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY ግልጽ-ዲክሪፕት ቀረጻ ሁነታ — ን ይመልከቱ `docs/security/MITM-TPROXY-DECRYPT.md` (git; ወደ `/docs` አልተጠናቀረም) |
 
-ሙሉ የOpenAPI schemas፦ `docs/openapi.yaml` → tag `AgentBridge`።
+ሙሉ OpenAPI ንድፎች `docs/openapi.yaml` → መለያ `AgentBridge`.
 
 ---
 

@@ -4,19 +4,15 @@
 
 ---
 
-הפעילו את ה-CLI של `omniroute` במחשב הנייד שלכם, בעוד OmniRoute עצמו פועל במקום אחר
-(שרת VPS, שרת ביתי, מחשב אחר ב-Tailnet שלכם). מתחברים פעם אחת באמצעות
-`omniroute connect`, ומאותו רגע **כל** פקודת CLI מופנית לשרת המרוחק —
-אותן פקודות, אותו פלט, רק שהן מבוצעות מול השרת המרוחק.
+הפעל את ה- `omniroute` CLI במחשב הנייד שלך בזמן ש- OmniRoute עצמו פועל במקום אחר ( VPS, שרת ביתי, מכונה אחרת ב-Tailnet שלך). אתה נכנס פעם אחת עם `omniroute connect`, ומכאן ואילך פקודות CLI מכוונות לאותו שרת מרוחק — אותן פקודות, אותו פלט, רק מבוצעות נגד השלט. מעטים יכולים לפעול רק על המחשב שעליו הם פועלים: ראה [פקודות שנשארות במחשב שלך](#commands-that-stay-on-your-machine).
 
-אין צורך להתקין כלי נוסף: מצב מרוחק הוא ה-CLI הרגיל של `omniroute`
-בתוספת **אסימוני גישה** עם היקף הרשאות מוגדר.
+אין כלי שני להתקנה: מצב מרוחק הוא ה- `omniroute` CLI plus scoped הרגיל** אסימוני גישה** .
 
 ```bash
-npm install -g omniroute                 # ה-CLI הרגיל
-omniroute connect 192.168.0.15           # התחברות (סיסמה ← אסימון עם היקף הרשאות)
-omniroute models list                    # ← כעת מציג את המודלים של השרת המרוחק
-omniroute configure codex                # ← כותב פרופיל Codex מקומי מהקטלוג המרוחק
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 
 ---
 
-## היקפי הרשאות
+## היקפים
 
-שלוש רמות, במבנה היררכי (`admin ⊃ write ⊃ read`):
+שלוש רמות, היררכית (`admin ⊃ write ⊃ read`):
 
-| היקף    | פעולות מותרות                                                              |
-| ------- | -------------------------------------------------------------------------- |
-| `read`  | הצגה/בדיקה — `models list`, `providers status`, `logs`, `usage`, `cost`    |
-| `write` | קריאה **+** הגדרה/החלה — `setup-codex`, `keys add`, `config set`, שילובים  |
-| `admin` | כתיבה **+** ניהול — CRUD של `tokens`, הוספת ספקים, שירותים, מדיניות, oauth |
+| תְחוּם    | יכול לעשות                                                                |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | לִקְרוֹא**+** configure/apply — `setup-codex`, `config set`, שילובים         |
+| `admin` | לִכתוֹב**+** ניהול — `tokens` CRUD, הוספת ספקים, שירותים, מדיניות, oauth    |
 
-השרת מסיק את היקף ההרשאות הנדרש לכל נתיב משיטת ה-HTTP
-(`GET`←קריאה, שינויים←כתיבה), בתוספת רשימת הרשאה של admin עבור ממשקים רגישים
-(שינויים ב-`/api/cli/tokens`, ב-`/api/providers`, וכן `/api/oauth`, `/api/services`, …).
-אסימון בעל היקף הרשאות לא מספיק מקבל `403` עם הודעה ברורה.
+השרת מסיק את ההיקף שכל מסלול דורש משיטת HTTP (`GET` → read, mutations → write) בתוספת רשימת הרשאות אדמין עבור משטחים רגישים (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …). אסימון עם היקף לא מספיק מקבל `403` עם מסר ברור.
 
-> נתיבים שמפעילים תהליכים (`/api/services/*`, `/api/mcp/*`, …) נשארים
-> **מוגבלים ל-loopback בלבד** — אסימון מרוחק לעולם לא יוכל לגשת אליהם, ללא קשר להיקף ההרשאות.
+> מסלולים שמולידים תהליכים (`/api/services/*`, `/api/mcp/*`, ...) נשארים** loopback בלבד** — אסימון מרוחק לעולם לא יכול להגיע אליהם, ללא קשר להיקף.
+
+---
+
+## פקודות שנשארות במחשב שלך
+
+פקודות אלו פועלות על מסד הנתונים, הקבצים או התהליכים של המחשב שעליו הם פועלים:
+
+| פְּקוּדָה                                                                                                                                                    | עבור השרת המרוחק, השתמש                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` אכן מגיע אליו עבור צומת תואם) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                   |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                      |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                     |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                          |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | אותה פקודה, במכונה הזו                                               |
+
+כאשר אתה שם לשרת מרוחק עם `--context` או `--base-url`, הם עוצרים, לא משנים דבר ומדפיסים את הפקודה לשימוש במקום. כאשר זה מגיע רק מההקשר הפעיל או מהסביבה, גם `keys add`, `keys list`, `keys remove` ו- `providers rotate` עוצרים; האחרים פועלים על המחשב שלך ואומרים זאת.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` והפקודות `combo` פונות למסד הנתונים של המחשב שלך רק כאשר היעד הוא השרת של המחשב שלך והשרת הזה כבוי. שלוש הפקודות `keys` עושות את זה גם כאשר לשרת הזה אין את המסלול שהם צריכים. השרת של המחשב שלך פירושו כתובת loopback ב- `PORT` (ברירת מחדל `20128`), `DASHBOARD_PORT` או `API_PORT`. כל יציאת loopback אחרת עשויה להיות מנהרה לשרת מרוחק, כך שהיא נחשבת כאחת. לא ניתן להבדיל בין מנהרה באחת מהיציאות של המחשב שלך: סגור אותה לפני שתפעיל את הפקודות הללו.
+
+אם תשנה `PORT` לאחר שמירת הקשר, ההקשר של `default` שומר על היציאה הישנה ונחשב גם כשרת מרוחק. שמור הקשר עם היציאה החדשה ועבור אליה:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -321,56 +339,56 @@ opencode -m omniroute/glm/glm-5.2 "..."          # ייצאו קודם את OMNI
 
 ## ניהול הקשרים (מעבר בין שרתים)
 
-**הקשר** הוא שרת שמור (baseUrl + אישור + טווח). `omniroute connect` יוצר אחד והופך אותו לפעיל; מאז כל פקודה מכוונת אליו. נהל ועבור ביניהם באמצעות `omniroute contexts`:
+א** הֶקשֵׁר** הוא שרת שמור (baseUrl + credential + scope). `omniroute connect` יוצר אחד והופך אותו לפעיל; מכאן ואילך פקודות מכוונות אליו. נהל והחלף ביניהם עם `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # כל ההקשרים; הפעיל מסומן ב-●
-omniroute contexts current         # השרת הפעיל, סטטוס אימות, טווח
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | OmniRoute מרוחק (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**החלף שרתים** — כל פקודה עוקבת תפעל לפי ההקשר הפעיל:
+**החלף שרתים** פקודות — עוקבות אחר ההקשר הפעיל, מלבד [אלו שנשארות במחשב שלך](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # ← כל הפקודות יופנו כעת ל-VPS המרוחק
-omniroute tokens list              #   (פועל מול ה-VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # ← חזרה ל-localhost
-omniroute tokens list              #   (פועל מול השרת המקומי)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**הוסף הקשר ידנית** (במקום `connect`), בדוק, או שנה שם:
+**הוסף הקשר באופן ידני** (במקום `connect`), בדוק או שנה שם:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # פרטים מלאים עבור הקשר אחד
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**הסר הקשר** — מבקש אישור; העבר `--yes` כדי לדלג עליו (נדרש עבור סקריפטים / מעטפות לא אינטראקטיביות, אשר אחרת ידחו בבטחה):
+**הסר הקשר** — מבקש אישור; העבר `--yes` כדי לדלג עליו (נדרש עבור סקריפטים / קונכיות לא אינטראקטיביות, שאחרת נדחה בבטחה):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) לא ניתן להסיר. הסרת ההקשר הפעיל חוזרת ל-`default`. טיפ: הסרת הקשר רק משמיטה את האישור השמור **המקומי** — בטל את האסימון בשרת עם `omniroute tokens revoke <id>` כדי לבטל גישה בפועל.
+> לא ניתן להסיר `default` (localhost). הסרת ההקשר הפעיל נופלת בחזרה ל- `default`. טיפ: הסרת הקשר רק מורידה את** מְקוֹמִי** אישור שמור — לבטל את האסימון בשרת עם `omniroute tokens revoke <id>` כדי למעשה להרוג את הגישה.
 
-**ייצוא / ייבוא הקשרים** (לדוגמה, כדי להעביר אותם בין מכונות). ייצוא משמיט אישורים כברירת מחדל, כולל אישורים שנשמרו על ידי גיבוי הקבצים. השתמש ב-`--include-secrets` במפורש כאשר נדרש גיבוי נייד הנושא אישורים:
+**ייצוא / ייבוא** הקשרים (למשל כדי להעביר אותם בין מכונות). יצוא משמיט אישורים כברירת מחדל, כולל אישורים המאוחסנים על ידי הקובץ החלופי. השתמש `--include-secrets` במפורש כאשר יש צורך בגיבוי נייד נושא אישורים:
 
 ```bash
-omniroute contexts export --out contexts.json     # מצונזר; יעד ברירת מחדל: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # דרוס; --merge כדי לשמור קיימים
-omniroute contexts migrate --yes                  # העבר אסימוני טקסט רגיל מדור קודם למחזיק מפתחות
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` פותר הפניות למחזיק מפתחות לפני הייצוא ונכשל אם לא ניתן לקרוא אישור מפנה כלשהו. `--no-secrets` תמיד מקבל עדיפות. קבצי ייצוא נכתבים באופן אטומי עם מצב `0600`. התייחס לייצוא מפורש הנושא סודות כחומר סודי. במערכות ללא ממשק משתמש גרפי (headless) ללא מחזיק מפתחות מערכת הפעלה שמיש, ה-CLI חוזר לשימוש ב-`config.json` עם מצב `0600` ומדפיס אזהרה חד-פעמית; ייצוא ברירת מחדל נשאר מצונזר במצב זה.
+`--include-secrets` פותר הפניות למחזיק מפתחות לפני הייצוא ונכשל אם לא ניתן לקרוא אישורים מסויימים. `--no-secrets` תמיד מקבל עדיפות. קבצי ייצוא נכתבים בצורה אטומית עם mode `0600`. התייחס לייצוא מפורש הנושא סוד כאל חומר סודי. במערכות חסרות ראש ללא מחזיק מפתחות OS שמיש, ה- CLI חוזר ל- `config.json` עם mode `0600` ומדפיס אזהרה חד-פעמית; ייצוא ברירת מחדל נשאר מסודר במצב זה.
 
 ---
 

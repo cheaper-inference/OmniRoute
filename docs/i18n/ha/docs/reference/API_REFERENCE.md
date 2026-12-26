@@ -1592,63 +1592,41 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Rubuta fayilolin sauti ta amfani da kowane mai samar da STT da aka tsara. Sashin farko na hanyar
-yana zaɓar mai samarwa na asali (`openai/…`, `deepgram/…`). Ƙofofin da ke sake fitar da samfurin
-wani mai sayarwa suna amfani da ingantaccen id
-(`openrouter/deepgram/nova-3`).
+Kwafi fayilolin mai jiwuwa ta amfani da kowane mai bada STT da aka saita. Bangare na farko yana zaɓar mai ba da gida (`openai/…`, `deepgram/…`). Ƙofofin da ke sake fitar da samfurin wani mai siyarwa suna amfani da ingantaccen id (`openrouter/deepgram/nova-3`).
 
-Zaɓi **Codex Transcribe (OAuth)** a shafin **Speech to Text**, ko aika
-`model=cx/transcribe` (`codex/transcribe` ma yana aiki). OmniRoute yana sake amfani da haɗin
-Codex OAuth da ke akwai, sannan ya aika rikodin zuwa wurin ƙarshen rubutun cikin gida na ChatGPT.
+Zaɓi**Codex (OAuth)** a cikin** Magana zuwa Rubutu** tab, ko aika `model=cx/transcribe` (`codex/transcribe` shima yana aiki). OmniRoute yana sake yin amfani da haɗin Codex OAuth da ke wanzu kuma yana aika rikodi zuwa ƙarshen rubutun ChatGPT na ciki.
 
-> **Wurin ƙarshen da ba na hukuma ba.** Wannan ba OpenAI API ne da aka rubuta a takardu ba. Ana aika sautin zuwa
-> OpenAI ƙarƙashin asusun Codex OAuth (ta hanyar wakilin haɗin da aka tsara), kuma
-> wurin ƙarshen na iya canzawa ko daina aiki ba tare da sanarwa ba. Ana kunna shi ne kawai ta samfurin:
-> `cx/transcribe` ba a taɓa zaɓarsa ta atomatik ba. Yi amfani da shi kawai don sautin da kake da izinin
-> aikawa zuwa OpenAI.
+> **Ƙarshen ƙarshe mara izini.** Wannan ba a rubuce ba ne OpenAI API. Ana aika sautin zuwa OpenAI a ƙarƙashin asusun Codex OAuth (ta hanyar haɗin haɗin da aka saita), kuma ƙarshen ƙarshen zai iya canzawa ko dakatar da aiki ba tare da sanarwa ba. Ana shigar da shi ta samfuri kawai: `cx/transcribe` ba a taɓa zaɓa ta atomatik ba. Yi amfani da shi kawai don sautin da aka ba ku izini don aikawa zuwa OpenAI.
 
-Wannan samfurin yana karɓar `file` na multipart mai girman har zuwa 25 MiB da tsawon daƙiƙa 120. Zaɓin
-`response_format` na zaɓi shi ne `json` (na tsohuwa, tare da filin `text`) ko `text`. Harshe,
-umarnin jagora, tambarin lokaci, da tsarin taken bidiyo ba su da tallafi. FFmpeg yana maida
-sautin a gida zuwa mono 16 kHz PCM16 WAV. Dole ne FFmpeg ya kasance a kan `PATH`: hoton Docker na tsohuwa
-ba ya ƙunsa, saboda haka gina shi da `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Idan babu FFmpeg, buƙatar za ta gaza da 503.
+Wannan ƙirar tana karɓar `file` da yawa har zuwa 25 MiB da 120 seconds. `response_format` na zaɓi shine `json` (tsoho, tare da filin `text` ) ko `text`. Harshe, faɗakarwa, tambarin lokaci, da tsarin rubutu ba su da tallafi. FFmpeg yana canza sautin a gida zuwa mono 16 kHz PCM16 WAV. FFmpeg dole ne ya kasance akan `PATH`: tsohon hoton Docker bai haɗa da shi ba, don haka gina da `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ba tare da FFmpeg ba buƙatun ya gaza tare da 503.
 
-**Buƙata:**
+**nema:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Amsa:**
+**Martani:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Misalan ids na samfurai:** `openai/whisper-1` (yana buƙatar maɓallin OpenAI),
-`openrouter/deepgram/nova-3` (yana buƙatar maɓallin OpenRouter),
-`deepgram/nova-3` (yana buƙatar maɓallin Deepgram na asali). Buƙatar
-`deepgram/nova-3` kai tsaye ba ta amfani da OpenRouter.
+**Misali ids:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefix yana zaɓar mai bayarwa. Lokacin da mai ba da sabis ɗin ba shi da maɓalli, buƙatar ta je wurin mai ba da haɗin kai na farko wanda ke jera samfurin iri ɗaya kuma maɓallin API ku baya toshewa, don haka `deepgram/nova-3` yana wucewa ta OpenRouter idan kawai OpenRouter yana da maɓalli. Sauti don mai ba da sabis na al'ada yana zama tare da mai bayarwa.
 
-**Tsarukan da ake tallafawa:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+**Siffofin tallafi:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** rubutun fayil ta hanyar Gemini Live
-WebSocket (yana buƙatar maɓallin Gemini API). Ana maida abin da aka loda zuwa 16 kHz mono PCM ta `ffmpeg`
-(dole ne ya kasance a kan `PATH`, sai dai idan fayil ɗin ya riga ya kasance 16 kHz mono PCM WAV), ana
-watsa shi zuwa zaman, sannan a dawo da rubutun da aka kammala a matsayin `{ "text": "..." }`. Filayen
-`language` da `prompt` na zaɓi ana tura su gaba. Iyakoki: abubuwan da aka loda sama da 25 MiB ko
-sautin da aka warware wanda ya fi tsawon mintuna 10 suna amsa da `413`; idan maida fayil ɗin ya ɗauki
-fiye da daƙiƙa 60, ana kashe shi kuma a amsa da `504`. Ana aika maɓallin API a cikin taken
-`x-goog-api-key` kawai, ba a taɓa saka shi a cikin URL na WebSocket ba.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** yi amfani da tsarin `json` tare da `gpt-transcribe`. Yana ɗaukar filayen `languages[]` da `keywords[]` maimaitawa; ana gabatar da `language` guda kamar `languages[]`. Don tambarin lokaci, `verbose_json`, `srt` ko `vtt`, yi amfani da `whisper-1`, wanda OpenAI ke rufe ranar 2027-02-26 tare da `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fassarar yanayin fayil akan Gemini Live WebSocket (yana buƙatar API Gemini. Ana jujjuya abubuwan zuwa 16 kHz mono PCM tare da `ffmpeg` (dole ne ya kasance akan `PATH`, sai dai idan fayil ɗin ya riga ya kasance 16 kHz mono PCM WAV), zazzagewa zuwa zaman kuma ana mayar da rubutun da aka kammala azaman `{ "text": "..." }`. Ana tura filayen `language` da `prompt` na zaɓi. Iyaka: loda sama da 25 MiB ko faifan sauti fiye da mintuna 10 amsa `413`; an kashe jujjuyawar da tayi fiye da 60 s kuma tana amsa `504`. Ana aika maɓallin API a cikin taken `x-goog-api-key` kawai, ba a cikin WebSocket URL.
+
+---
 
 ## Ollama Daidaituwa
 
@@ -1748,7 +1726,7 @@ Content-Type: application/json
 
 > **Bayanan tsare-tsare** (`setBudgetSchema`): ana buƙatar `apiKeyId` ; aƙalla ɗaya daga cikin `dailyLimitUsd`, `weeklyLimitUsd`, ko `monthlyLimitUsd` dole ne ya fi sifili. Filayen zaɓi: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Siffar `{keyId, limit, period}` na gado tana komawa `400 Bad Request`.
 
-> Kowane iyaka sama da sifili ana aiwatar da shi akan nasa lokacin (ranar, satin da ya fara Litinin, watan kalanda; UTC, canja shi ta hanyar `resetTime`). `resetInterval` yana zaɓar lokacin da taƙaitaccen rahoto da rahoton gargadi a kai. Wata tsohuwar doka har yanzu tana aiki a saman: lokacin da `resetInterval` ya kasance `weekly` ko `monthly` kuma iyakar lokacin zero, ana kuma duba `dailyLimitUsd` akan duk lokacin da aka kashe. Buƙatun da aka ƙi `Retry-After` shine sake saita iyaka wanda ya ƙi shi; lokacin da dama suka yi, na baya-bayan nan.
+> Kowane iyaka sama da sifili ana aiwatar da shi akan nasa lokacin (ranar, satin da ya fara Litinin, watan kalanda; UTC, canja shi ta hanyar `resetTime`). `resetInterval` yana zaɓar lokacin da taƙaitaccen rahoto da rahoton gargadi a kai. Wata tsohuwar doka har yanzu tana aiki a saman: lokacin da `resetInterval` ya kasance `weekly` ko `monthly` kuma iyakar lokacin ba zero ba, ana kuma duba `dailyLimitUsd` akan duk lokacin da aka kashe. Buƙatun da aka ƙi `Retry-After` shine sake saita iyaka wanda ya ƙi shi; lokacin da dama suka yi, na baya-bayan nan.
 
 ## Iyakokin Token
 

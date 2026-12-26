@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -28,10 +28,10 @@ OmniRoute प्रोफाइल (`base`, `web`, `cli`, `host`, `cliproxyapi`,
 
 `docker-compose.selfhost.yml` KISS ओवरले है:** एक आदेश, प्रकाशित छवि, लूपबैक-केवल, Redis शामिल, कोई प्रोफ़ाइल विकल्प नहीं, कोई निर्माण चरण नहीं।** जब आप इसे बढ़ा लें, तो पूर्ण [DOCKER_GUIDE](../guides/DOCKER_GUIDE.md) प्रोफाइल पर ग्रेजुएट हो जाएं।
 
-| श्रोता                                                  | यहाँ से शुरू    | तक स्नातक                     |
-| ------------------------------------------------------- | --------------- | ----------------------------- |
-| स्व-होस्टर, एकल उपयोगकर्ता                              | यह मार्गदर्शिका | —                             |
-| पावर उपयोगकर्ता, CLI उपकरण / वेब-कुकी प्रदाता / साइडकार | —               | `docker-compose.yml` प्रोफाइल |
+| श्रोता                                               | यहाँ से शुरू      | तक स्नातक                     |
+| --------------------------------------------------- | ------------- | ---------------------------- |
+| स्व-होस्टर, एकल उपयोगकर्ता                             | यह मार्गदर्शिका | —                            |
+| पावर उपयोगकर्ता, CLI उपकरण / वेब-कुकी प्रदाता / साइडकार | —             | `docker-compose.yml` प्रोफाइल |
 
 ---
 
@@ -47,17 +47,17 @@ OmniRoute प्रोफाइल (`base`, `web`, `cli`, `host`, `cliproxyapi`,
 
 ## चरण 1 — कॉन्फ़िगर करें (1 मिनट)
 
-दो सेल्फ-होस्ट फ़ाइलों को एक खाली निर्देशिका में डाउनलोड करें, रिलीज़ टैग पर पिन करें, और टेम्पलेट से अपना `.env` बनाएं:
+दो सेल्फ-होस्ट फ़ाइलों को एक खाली निर्देशिका में डाउनलोड करें और टेम्पलेट से अपना `.env` बनाएं। `main` शाखा में नवीनतम रिलीज़ है:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(v3.8.51 या उसके बाद के git क्लोन से काम कर रहा है? दोनों फ़ाइलें रेपो रूट पर हैं; बस `cp` चलाएँ।)
+(v3.8.51 या बाद के संस्करण के git क्लोन से काम कर रहा है? दोनों फ़ाइलें रेपो रूट पर हैं; बस `cp` चलाएँ।)
 
 कंपोज़ फ़ाइल पढ़ती है**`./.env` `docker-compose.selfhost.yml` के बगल में** (`env_file: .env`). ऐसा होता है** नहीं** `~/.omniroute/.env` पढ़ें: वह फ़ाइल npm CLI इंस्टॉल (`omniroute` कमांड, [स्थानीय बाइनरी बिल्ड](#local-binary-build-optional) देखें) से संबंधित है और Docker प्रवाह पर कोई प्रभाव नहीं पड़ता है।
 
@@ -74,7 +74,7 @@ APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 docker logs omniroute | grep BOOTSTRAP
 ```
 
-अन्य चर (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) में पहले से ही उचित डिफ़ॉल्ट हैं। उन्हें तब तक छोड़ें जब तक आप नहीं जानते कि आपको उन्हें बदलने की आवश्यकता है।
+अन्य चर (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) में पहले से ही उचित डिफ़ॉल्ट हैं। उन्हें तब तक छोड़ दें जब तक आप नहीं जानते कि आपको उन्हें बदलने की आवश्यकता है।
 
 ---
 
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (मल्टी-आर्क AMD64 + ARM64, ~ 530 MB संपीड़ित) और `redis:8.8.5-alpine` खींचता है, दोनों को शुरू करता है, और ऐप बूट होने से पहले Redis के स्वस्थ होने की प्रतीक्षा करता है।
+`cheaperinference/omniroute:latest` (मल्टी-आर्क AMD64 + ARM64, ~ 530 MB संपीड़ित) और `redis:8.8.6-alpine` खींचता है, दोनों को शुरू करता है, और ऐप बूट होने से पहले Redis के स्वस्थ होने की प्रतीक्षा करता है।
 
 ### चरण 3 — सत्यापित करें (30 सेकंड)
 
@@ -108,11 +108,11 @@ http://127.0.0.1:20128
 
 ## बंदरगाहों
 
-| पत्तन   | क्या                                             | डिफ़ॉल्ट बाइंड |
-| ------- | ------------------------------------------------ | -------------- |
-| `20128` | डैशबोर्ड + `/v1` LLM प्रॉक्सी (एकीकृत प्रविष्टि) | `127.0.0.1`    |
-| `20129` | API पोर्ट (सर्वर-टू-सर्वर)                       | `127.0.0.1`    |
-| `20132` | लाइव WebSocket (रीयलटाइम डैशबोर्ड अपडेट)         | `127.0.0.1`    |
+| पत्तन    | क्या                                       | डिफ़ॉल्ट बाइंड |
+| ------- | ----------------------------------------- | ----------- |
+| `20128` | डैशबोर्ड + `/v1` LLM प्रॉक्सी (एकीकृत प्रविष्टि) | `127.0.0.1` |
+| `20129` | API पोर्ट (सर्वर-टू-सर्वर)                    | `127.0.0.1` |
+| `20132` | लाइव WebSocket (रीयलटाइम डैशबोर्ड अपडेट)     | `127.0.0.1` |
 
 तीनों आपस में जुड़ते हैं** केवल लूपबैक** डिफ़ॉल्ट रूप से। Redis है** नहीं** सभी — पर होस्ट को प्रकाशित किया गया ऐप कंपोज़ नेटवर्क पर उस तक पहुंचता है। यह जानबूझकर किया गया है: `0.0.0.0` पर एक अप्रमाणित Redis भेजना एक फ़ुटगन है।
 
@@ -204,7 +204,7 @@ TLS /एक डोमेन के लिए, Caddy या ट्रैफ़ि
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-सेल्फ-होस्ट फ़ाइलें आपकी वर्तमान निर्देशिका में नहीं हैं। पहले उन्हें डाउनलोड करें ( [चरण 1](#step-1--configure-1-min) देखें); वे v3.8.51 से शिप करते हैं, इसलिए टैग-पिन किया गया URLs v3.8.50 या इससे पहले के लिए मौजूद नहीं है। v3.8.50 पर [`docker run` प्रवाह का](../guides/DOCKER_GUIDE.md#quick-run) उपयोग करें।
+सेल्फ-होस्ट फ़ाइलें आपकी वर्तमान निर्देशिका में नहीं हैं। पहले उन्हें डाउनलोड करें ( [चरण 1](#step-1--configure-1-min) देखें)। वे v3.8.51 और बाद के संस्करण के लिए हैं। v3.8.50 पर [`docker run` प्रवाह का](../guides/DOCKER_GUIDE.md#quick-run) उपयोग करें।
 </details>
 
 <details>

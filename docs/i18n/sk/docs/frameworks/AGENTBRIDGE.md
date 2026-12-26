@@ -275,7 +275,7 @@ Prístrojová doska odhaľuje a** Údržba a diagnostika** karta (`AgentBridgeMa
 | **Exportovať konfiguráciu** | `GET /api/tools/agent-bridge/config`   | Stiahne prenosnú konfiguráciu JSON (pozri § 3.7).                                                                                                                                                   |
 | **Importovať konfiguráciu** | `POST /api/tools/agent-bridge/config`  | Nahrá predtým exportovanú konfiguráciu JSON (pozri § 3.7).                                                                                                                                          |
 
-Každá karta agenta má tiež svoju vlastnú** Obnoviť predvolené** tlačidlo (`POST /api/tools/agent-bridge/agents/{id}/reset`) — jedno kliknutie pre každého agenta, ktoré zruší spoof iba hostiteľov daného agenta, vymaže jeho uložené modelové mapovania a resetuje jeho stav `dns_enabled`/`setup_completed`, takže IDE po úplnom reštartovaní znova hovorí so skutočným upstreamom. áno** nie** dotknite sa zdieľaného servera MITM alebo root CA (ostatní agenti môžu od nich stále závisieť) — tí zostávajú dostupní prostredníctvom karty servera a** Odstráňte CA** vyššie uvedená akcia. Na Windows tiež beží `ipconfig /flushdns`, pretože klient Windows DNS ukladá položky súborov hostiteľov do vyrovnávacej pamäte a inak nezahodí práve odstránený spoof.
+Každá karta agenta má tiež svoju vlastnú** Obnoviť predvolené** tlačidlo (`POST /api/tools/agent-bridge/agents/{id}/reset`) — jedno kliknutie pre každého agenta, ktoré zruší spoof iba hostiteľov daného agenta, vymaže jeho uložené modelové mapovania a resetuje jeho stav `dns_enabled`/`setup_completed`, takže IDE po úplnom reštartovaní znova hovorí so skutočným upstreamom. To robí** nie** dotknite sa zdieľaného servera MITM alebo root CA (iní agenti môžu od nich stále závisieť) — tí zostávajú dostupní prostredníctvom karty servera a** Odstráňte CA** vyššie uvedená akcia. Na Windows tiež beží `ipconfig /flushdns`, pretože klient Windows DNS ukladá položky súborov hostiteľov do vyrovnávacej pamäte a inak nezahodí práve odstránený spoof.
 
 **Diagnostické kontroly** (`summarizeDiagnostics()` v `src/mitm/inspector/diagnostics.ts`). Trasa spúšťa efektívnu sondu pre každú z nich a zavádza boolovské hodnoty do čistého sumarizátora; vráti sa jeden verdikt `healthy` plus nápoveda pre prípad zlyhania:
 
@@ -284,10 +284,10 @@ Každá karta agenta má tiež svoju vlastnú** Obnoviť predvolené** tlačidlo
 | `server-running`   | Proces servera MITM je aktívny                              | "Server MITM nebeží. Spustite ho z karty AgentBridge."                                                                                            |
 | `server-reachable` | Server MITM prijíma pripojenia na svojom porte (probe TCP ) | "Server MITM neprijíma pripojenia na svojom porte. Skontrolujte, či je port voľný a či máte privilégiá na jeho prepojenie."                       |
 | `cert-exists`      | Certifikát MITM bol vygenerovaný na disku                   | "Zatiaľ nebol vygenerovaný žiadny certifikát MITM. Vygenerujte ho na karte AgentBridge."                                                          |
-| `cert-trusted`     | Koreň MITM CA sa nachádza v dôveryhodnom obchode OS         | "Koreň MITM CA nie je dôveryhodný úložiskom OS, takže zachytenie TLS zlyhá. Dôverujte certifikátu z karty AgentBridge."                           |
+| `cert-trusted`     | Koreň MITM CA je v dôveryhodnom obchode OS                  | "Koreň MITM CA nie je dôveryhodný úložiskom OS, takže zachytenie TLS zlyhá. Dôverujte certifikátu z karty AgentBridge."                           |
 | `dns-configured`   | Cieľové názvy hostiteľov sú sfalšované v `/etc/hosts`       | "Cieľové názvy hostiteľov nie sú sfalšované v /etc/hosts, takže prenos nikdy nedosiahne proxy. Povoľte DNS pre agentov, ktorých chcete zachytiť." |
 
-**Banner v osirotenom stave:** keď stránka zistí stav, ktorý zostal po zlyhaní (DNS spoof / CA / proxy systému), na karte sa zobrazí oranžový banner — _"Predchádzajúca relácia zanechala stav systému za sebou (DNS spoof, CA alebo server proxy). Vyčistite ho spustením opravy."_ — a zvýrazní** Oprava** tlačidlo. `Repair` je analóg na aplikačnej vrstve príznaku ProxyBridge `--cleanup` (deleguje na `repairMitm()` v `src/mitm/manager.ts`).
+**Banner v osirotenom stave:** keď stránka zistí stav, ktorý zostal po zlyhaní (DNS spoof / CA / systémový proxy), na karte sa zobrazí žltý banner — _"Predchádzajúca relácia zanechala stav systému (DNS spoof, CA alebo systémový proxy). Vyčistite ho spustením opravy."_ — a zvýrazní** Oprava** tlačidlo. `Repair` je analóg na aplikačnej vrstve príznaku ProxyBridge `--cleanup` (deleguje na `repairMitm()` v `src/mitm/manager.ts`).
 
 > Koreňový CA MITM je nainštalovaný cez stop/start, aby sa predišlo opakovaným výzvam sudo (rovnaké správanie ako mitmproxy/Charles), takže jeho odstránenie je explicitné** Odstrániť CA** namiesto niečoho, čo sa deje automaticky pri zastavení.
 
@@ -313,7 +313,7 @@ Export obsahuje presne tri kusy (vstavané predvolené hodnoty sú zámerne**NOT
 }
 ```
 
-**Správanie importu** (`POST /api/tools/agent-bridge/config`): vzory premostenia a mapovania podľa agentov** nahradiť veľkoobchod** ; pridávajú sa vlastní hostitelia** idempotentne** (`INSERT OR IGNORE`). Odpoveď uvádza, koľko z nich bolo použitých:
+**Správanie importu** (`POST /api/tools/agent-bridge/config`): vzory premostenia a mapovania podľa agentov** nahradiť veľkoobchod** ; pridávajú sa vlastní hostitelia** idempotentne** (`INSERT OR IGNORE`). Súbor, ktorý mapuje rovnaký model viac ako raz pre jedného agenta, je odmietnutý s `400` a nič sa neuloží. Odpoveď uvádza, koľko z nich bolo použitých:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Ak AgentBridge zachytí, ale všetky požiadavky zlyhajú:
 
 ---
 
-## §7 Referencia API
+## §7 API odkaz
 
-Všetky trasy sú `LOCAL_ONLY` (iba pre loopback, vynútené pred autentifikáciou) a `SPAWN_CAPABLE`. Pozrite si `src/server/authz/routeGuard.ts`.
+Všetky cesty sú `LOCAL_ONLY` (iba spätná slučka, vynútené pred overením) a `SPAWN_CAPABLE`. Pozri `src/server/authz/routeGuard.ts`.
 
 Základná cesta: `/api/tools/agent-bridge/`
 
-| Metóda              | Cesta                                          | Popis                                                                                                                                                 |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globálny stav servera + detekcia/stav jednotlivých agentov                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents`               | Zoznam registrovaných agentov (ID, názov, hostitelia, použiteľnosť, stav)                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stav jedného agenta (cieľová konfigurácia + detekcia + uložený stav)                                                                                  |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizácia `setup_completed` pre agenta                                                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Spustenie detekčnej sondy pre agenta (`installed`, `version?`, `path?`)                                                                               |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Povolenie/zakázanie DNS pre agenta (`{enabled: boolean}`)                                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapovania modelov pre agenta                                                                                                                          |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nahradenie mapovaní modelov                                                                                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Obnovenie predvoleného stavu: zrušenie podvrhnutia DNS tohto agenta, vymazanie jeho mapovaní a resetovanie jeho stavu (pozrite §3.6)                  |
-| POST                | `/api/tools/agent-bridge/server`               | Spustenie/zastavenie/reštartovanie servera (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                    |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Stav certifikátu (`exists`, `trusted`, `path`)                                                                                                        |
-| POST                | `/api/tools/agent-bridge/cert`                 | Nastavenie dôveryhodnosti (inštalácia) koreňovej CA MITM                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Zrušenie dôveryhodnosti (odstránenie) koreňovej CA MITM — idempotentné (pozrite §3.6)                                                                 |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Opätovné vygenerovanie aktívneho certifikátu bez zmeny modelu certifikátu (starší koncový certifikát alebo rotácia koreňovej CA — pozrite §3.1)       |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Streamovanie aktívneho certifikátu PEM na stiahnutie (`ca.crt` pri modeli koreňovej CA, `server.crt` pri inštalácii so starším koncovým certifikátom) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Zoznam vzorov obídenia (`default` + `user`)                                                                                                           |
-| POST                | `/api/tools/agent-bridge/bypass`               | Úplné nahradenie používateľom definovaných vzorov obídenia                                                                                            |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Odstránenie jedného používateľom definovaného vzoru obídenia                                                                                          |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Automatický test spracovateľského reťazca zachytávania (pozrite §3.6)                                                                                 |
-| POST                | `/api/tools/agent-bridge/repair`               | Zrušenie osiroteného systémového stavu MITM (pozrite §3.6)                                                                                            |
-| GET                 | `/api/tools/agent-bridge/config`               | Export prenosnej konfigurácie JSON (pozrite §3.7)                                                                                                     |
-| POST                | `/api/tools/agent-bridge/config`               | Import prenosnej konfigurácie JSON (pozrite §3.7)                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Získanie nakonfigurovanej cesty k nadradenej CA                                                                                                       |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Overenie a trvalé uloženie cesty k nadradenej CA                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Iba overenie (skúšobné spustenie) cesty k nadradenej CA — bez trvalého uloženia                                                                       |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Režim zachytávania s transparentným dešifrovaním TPROXY — pozrite `docs/security/MITM-TPROXY-DECRYPT.md` (git; nekompiluje sa do `/docs`)             |
+| Metóda              | Cesta                                          | Popis                                                                                                                          |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET                 | `/api/tools/agent-bridge/state`                | Globálny stav servera + na agenta detection/status                                                                             |
+| GET                 | `/api/tools/agent-bridge/agents`               | Zoznam registrovaných agentov (id, meno, hostitelia, životaschopnosť, stav)                                                    |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stav jedného agenta (cieľová konfigurácia + detekcia + uložený stav)                                                           |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizujte `setup_completed` pre agenta                                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Spustiť detekčnú sondu pre agenta (`installed`, `version?`, `path?`)                                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS pre agenta (`{enabled: boolean}`)                                                                           |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modelové mapovania pre agenta                                                                                                  |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nahradiť mapovania modelov                                                                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Obnoviť predvolené: zrušte sfalšovanie DNS tohto agenta, vymažte jeho mapovania, resetujte jeho stav (pozri § 3.6)             |
+| POST                | `/api/tools/agent-bridge/server`               | server Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                              |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Stav certifikátu (`exists`, `trusted`, `path`)                                                                                 |
+| POST                | `/api/tools/agent-bridge/cert`                 | Dôverujte (nainštalujte) koreňu MITM CA                                                                                        |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Zrušte dôveru (odstráňte) koreň MITM CA — idempotent (pozri § 3.6)                                                             |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Obnovte aktívny certifikát bez zmeny modelu certifikátu (starý list alebo rotácia koreňového CA — pozri § 3.1)                 |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Streamujte aktívny certifikát PEM na stiahnutie (`ca.crt` pod modelom root-CA, `server.crt` na starej inštalácii)              |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Zoznam vzorov obídenia (`default` + `user`)                                                                                    |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Veľkoobchodne nahradiť užívateľom definované vzory premostenia; server ich prečíta pri spustení                                |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Odstráňte jeden užívateľom definovaný vzor vynechania                                                                          |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest zachytávacieho potrubia (pozri § 3.6)                                                                                 |
+| POST                | `/api/tools/agent-bridge/repair`               | Vrátiť späť stav osiroteného systému MITM (pozri § 3.6)                                                                        |
+| GET                 | `/api/tools/agent-bridge/config`               | Exportovať prenosnú konfiguráciu JSON (pozri § 3.7)                                                                            |
+| POST                | `/api/tools/agent-bridge/config`               | Importovať prenosnú konfiguráciu JSON (pozri § 3.7)                                                                            |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Získajte konfiguráciu upstream CA cestu                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Overte + persist upstream CA path                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Validate-only (dry-run) an upstream CA path — does not persist                                                                 |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY režim snímania transparent-decrypt — pozri `docs/security/MITM-TPROXY-DECRYPT.md` (git; nie je skompilovaný do `/docs`) |
 
-Úplné schémy OpenAPI: `docs/openapi.yaml` → značka `AgentBridge`.
+Úplné schémy OpenAPI : značka `docs/openapi.yaml` → `AgentBridge`.
 
 ---
 

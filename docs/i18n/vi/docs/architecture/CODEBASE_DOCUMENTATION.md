@@ -645,28 +645,28 @@ Hai tệp nhị phân được khai báo trong `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Thư mục                                              | Loại                                                                                                            |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Kiểm thử đơn vị qua trình chạy kiểm thử gốc của Node (1821 tệp, cùng các thư mục con `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Kiểm thử liên mô-đun + trạng thái DB                                                                            |
-| `tests/e2e/`                                         | Kiểm thử giao diện người dùng bằng Playwright                                                                   |
-| `tests/e2e/protocol-clients.test.ts`                 | Kiểm thử e2e giao thức MCP/A2A                                                                                  |
-| `tests/translator/`                                  | Kiểm thử dành riêng cho trình dịch                                                                              |
-| `tests/security/`                                    | Kiểm thử hồi quy bảo mật                                                                                        |
-| `tests/load/`                                        | Kiểm thử tải / chịu tải                                                                                         |
-| `tests/golden-set/`                                  | Đầu ra tham chiếu cho kiểm thử hồi quy trình dịch                                                               |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Hỗ trợ                                                                                                          |
+| Thư mục                                              | Kiểu                                                                                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Kiểm tra đơn vị thông qua trình chạy thử nghiệm gốc của Node (tệp 1821, cộng với các thư mục con `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Kiểm tra trạng thái DB + đa mô-đun                                                                                           |
+| `tests/e2e/`                                         | kiểm tra Playwright UI                                                                                                       |
+| `tests/e2e/protocol-clients.test.ts`                 | giao thức MCP/A2A e2e                                                                                                        |
+| `tests/translator/`                                  | Bài kiểm tra dành riêng cho người dịch                                                                                       |
+| `tests/security/`                                    | Hồi quy bảo mật                                                                                                              |
+| `tests/load/`                                        | Kiểm tra tải/căng thẳng                                                                                                      |
+| `tests/golden-set/`                                  | Kết quả đầu ra tham chiếu cho hồi quy của trình dịch                                                                         |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Ủng hộ                                                                                                                       |
 
-Các lệnh thường dùng:
+Các lệnh phổ biến:
 
-| Lệnh                                                     | Nội dung thực thi                                                             |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Tất cả `tests/unit/*.test.ts` qua trình chạy kiểm thử Node (mức đồng thời 10) |
-| `npm run test:vitest`                                    | Bộ kiểm thử Vitest (MCP, autoCombo, bộ nhớ đệm)                               |
-| `npm run test:e2e`                                       | Bộ kiểm thử giao diện người dùng Playwright                                   |
-| `npm run test:protocols:e2e`                             | Kiểm thử e2e giao thức MCP + A2A                                              |
-| `npm run test:coverage`                                  | Ngưỡng độ bao phủ (≥60% dòng/câu lệnh/hàm/nhánh)                              |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Chạy một tệp duy nhất                                                         |
+| Yêu cầu                                                                                                                                       | Nó chạy cái gì                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Tất cả `tests/unit/*.test.ts` thông qua trình chạy thử Node (đồng thời 10) |
+| `npm run test:vitest`                                                                                                                         | bộ Vitest (MCP, autoCombo, bộ đệm)                                         |
+| `npm run test:e2e`                                                                                                                            | Playwright UI                                                              |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A e2e                                                              |
+| `npm run test:coverage`                                                                                                                       | Cổng phủ sóng (≥ 60% lines/statements/functions/branches)                  |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Chạy một tập tin                                                           |
 
 ---
 

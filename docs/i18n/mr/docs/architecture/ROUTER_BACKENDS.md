@@ -34,13 +34,13 @@
 
 `domain/routing/routerBackends.ts` करार ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) सह कोड उतरतो) प्रत्येक इंजिनला त्याचे जीवनचक्र, क्षमता, सेवा ओळख, डीफॉल्ट पोर्ट, हेल्थ कॉन्फिगरेशन आणि टेलीमेट्री सपोर्टसह एकदाच घोषित करतो. ग्राहक प्रत्येक साइडकारला स्पेशल-केसिंगऐवजी `getRouterBackend(id)`, `listRouterBackends()` आणि `listRouterBackendsByCapability(cap)` द्वारे इंजिन पाहतात.
 
-| बॅकएंड      | जीवनचक्र     | सेवा (अक्ष A) | रिले बॅकएंड (अक्ष B) | आरोग्य        | डीफॉल्ट पोर्ट |
-| ----------- | ------------ | ------------- | -------------------- | ------------- | ------------- |
-| `ts`        | `in-process` | —             | `ts` (मूळ)           | —             | —             |
-| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`   | `/health`     | —             |
-| `cliproxy`  | `supervised` | `cliproxy`    | — (प्रदाता)          | `/v1/models`  | 8317          |
-| `9router`   | `supervised` | `9router`     | — (प्रदाता)          | `/api/health` | 20130         |
-| `vibeproxy` | `external`   | —             | — (प्रदाता अडॅप्टर)  | `/v1/models`  | —             |
+| बॅकएंड        | जीवनचक्र      | सेवा (अक्ष A) | रिले बॅकएंड (अक्ष B)   | आरोग्य         | डीफॉल्ट पोर्ट |
+| ----------- | ------------ | ----------- | ------------------ | ------------- | ----------- |
+| `ts`        | `in-process` | —           | `ts` (मूळ)          | —             | —           |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto` | `/health`     | —           |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (प्रदाता)         | `/v1/models`  | 8317        |
+| `9router`   | `supervised` | `9router`   | — (प्रदाता)         | `/api/health` | 20130       |
+| `vibeproxy` | `external`   | —           | — (प्रदाता अडॅप्टर)   | `/v1/models`  | —           |
 
 ¹ `supervised` एम्बेडेड सेवेसाठी बिफ्रॉस्टची जाहिरात ( `/api/services/bifrost/` वरून installable/startable ) [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) मध्ये ट्रॅक केली जाते; जोपर्यंत ते विलीन होत नाही तोपर्यंत, Bifrost हे `external` -only आहे (केवळ `BIFROST_BASE_URL` द्वारे पोहोचता येते).
 
@@ -66,15 +66,15 @@
 स्थिती कोड हे **रचना हेतूपूर्वक state/verb/path-विशिष्ट आहेत** — हा करार आहे,
 विसंगती नाही:
 
-| कॉल                           | अट                                | स्थिती                               |
-| ----------------------------- | --------------------------------- | ------------------------------------ |
-| `POST .../start`              | सेवा `not_installed`              | **409** (पूर्वअट)                    |
-| `POST .../stop`               | आधीपासून थांबलेली                 | **200** (आयडेम्पोटंट नो-ऑप)          |
-| `GET .../status`              | ठीक                               | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`              | स्पॉन अयशस्वी                     | **503** (तात्पुरते)                  |
-| `GET .../status`, `.../stop`  | न पकडलेली त्रुटी                  | **500**                              |
-| `GET /api/services/<x>/logs`  | अज्ञात साधन `<x>`                 | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`   | `X-Reveal-Confirm: yes` अनुपस्थित | **403** (केवळ 9router)               |
+| कॉल                          | अट                                | स्थिती                                |
+| ---------------------------- | --------------------------------- | ------------------------------------ |
+| `POST .../start`             | सेवा `not_installed`               | **409** (पूर्वअट)                      |
+| `POST .../stop`              | आधीपासून थांबलेली                    | **200** (आयडेम्पोटंट नो-ऑप)             |
+| `GET .../status`             | ठीक                               | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | स्पॉन अयशस्वी                       | **503** (तात्पुरते)                     |
+| `GET .../status`, `.../stop` | न पकडलेली त्रुटी                     | **500**                              |
+| `GET /api/services/<x>/logs` | अज्ञात साधन `<x>`                  | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` अनुपस्थित   | **403** (केवळ 9router)                |
 | **कोणतेही** `/api/services/*` | कॉलर loopback/private-LAN वर नाही | **403 LOCAL_ONLY**                   |
 
 सर्व त्रुटी बॉडी `createErrorResponse()` द्वारे संरचित केल्या जातात →
@@ -91,7 +91,7 @@
 
 ## Axis B — रिले राउटिंग बॅकएंड (डिस्पॅच साइड)
 
-फक्त रिले प्रॉक्सी पथ `/api/v1/relay/chat/completions` डिस्पॅच बॅकएंड निवडतो; मुख्य `/api/v1/chat/completions` पृष्ठभाग कधीही `routingBackend.ts` सल्ला घेत नाही.
+रिले प्रॉक्सी पथ `/api/v1/relay/chat/completions` डिस्पॅच बॅकएंड निवडतो. `/v1/chat/completions` आणि `/v1/messages` समान सेटिंग `src/shared/services/bifrost/bifrostRouting.ts` द्वारे वाचतात आणि मूळ पाइपलाइनवर काही विनंत्या ठेवतात: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) पहा.
 
 - **निवड** (`resolveRelayRoutingBackend`): सिंगल ग्लोबल एनव्ही टॉगल — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. सेट न केल्यास, Bifrost कॉन्फिगर केलेले असताना `auto` + सक्षम केले आहे, अन्यथा `ts`.
 - **वर्तन:**

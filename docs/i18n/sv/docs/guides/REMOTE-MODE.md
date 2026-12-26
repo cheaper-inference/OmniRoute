@@ -4,19 +4,15 @@
 
 ---
 
-Kör CLI-verktyget `omniroute` på din bärbara dator medan OmniRoute körs någon annanstans
-(en VPS, en hemmaserver eller en annan dator i ditt Tailnet). Du loggar in en gång med
-`omniroute connect`, och därefter riktas **alla** CLI-kommandon mot fjärrservern
-— samma kommandon, samma utdata, men körda mot fjärrservern.
+Kör `omniroute` CLI på din bärbara dator medan OmniRoute själv körs någon annanstans (en VPS, en hemmaserver, en annan maskin på ditt Tailnet). Du loggar in en gång med `omniroute connect`, och från och med då — CLI kommandon riktade mot den fjärrservern. Ett fåtal kan bara agera på den maskin de kör på: se [Kommandon som finns kvar på din maskin](#commands-that-stay-on-your-machine).
 
-Det finns inget ytterligare verktyg att installera: fjärrläget använder det vanliga CLI-verktyget
-`omniroute` tillsammans med omfångsbegränsade **åtkomsttoken**.
+Det finns inget andra verktyg att installera: fjärrläge är det vanliga `omniroute` CLI plus scoped** åtkomsttokens** .
 
 ```bash
-npm install -g omniroute                 # det vanliga CLI-verktyget
-omniroute connect 192.168.0.15           # logga in (lösenord → omfångsbegränsad token)
-omniroute models list                    # ← listar nu FJÄRRSERVERNS modeller
-omniroute configure codex                # ← skapar en lokal Codex-profil från fjärrkatalogen
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI validerar det via `GET /api/cli/whoami` och sparar det som det aktiva samman
 
 ---
 
-## Omfång
+## Omfattningar
 
-Tre hierarkiska nivåer (`admin ⊃ write ⊃ read`):
+Tre nivåer, hierarkiska (`admin ⊃ write ⊃ read`):
 
-| Omfång  | Tillåtna åtgärder                                                                          |
-| ------- | ------------------------------------------------------------------------------------------ |
-| `read`  | lista/inspektera — `models list`, `providers status`, `logs`, `usage`, `cost`              |
-| `write` | läsa **+** konfigurera/tillämpa — `setup-codex`, `keys add`, `config set`, kombinationer   |
-| `admin` | skriva **+** hantera — CRUD för `tokens`, lägga till leverantörer, tjänster, policy, oauth |
+| Omfattning | Kan göra                                                                             |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `read`     | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`            |
+| `write`    | läsa**+** configure/apply — `setup-codex`, `config set`, combos                      |
+| `admin`    | skriva**+** hantera — `tokens` CRUD, lägg till leverantörer, tjänster, policy, oauth |
 
-Servern avgör vilket omfång varje route kräver utifrån HTTP-metoden
-(`GET`→read, ändringar→write) samt en admin-tillåtelselista för känsliga ytor
-(ändringar av `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-En token med otillräckligt omfång får `403` med ett tydligt meddelande.
+Servern härleder omfattningen varje rutt kräver från HTTP metoden (`GET` → read, mutations → write) plus en administratörstillståndslista för känsliga ytor (`/api/cli/tokens`, `/api/providers` mutationer, `/api/oauth`, `/api/services`, ...). En token med otillräcklig räckvidd får `403` med ett tydligt budskap.
 
-> Routes som startar processer (`/api/services/*`, `/api/mcp/*`, …) förblir
-> **begränsade till loopback** — en fjärrtoken kan aldrig nå dem, oavsett omfång.
+> Rutter som skapar processer (`/api/services/*`, `/api/mcp/*`, …) stannar** endast loopback** — en fjärrtoken kan aldrig nå dem, oavsett omfattning.
+
+---
+
+## Kommandon som stannar på din maskin
+
+Dessa kommandon fungerar på databasen, filerna eller processerna på maskinen de körs på:
+
+| Kommando                                                                                                                                                 | För fjärrservern, använd                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` når det för en kompatibel nod) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                    |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                       |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                      |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                           |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | samma kommando på den maskinen                                        |
+
+När du namnger en fjärrserver med `--context` eller `--base-url` stoppas de, ändrar ingenting och skriver ut kommandot att använda istället. När det bara kommer från det aktiva sammanhanget eller från miljön, stoppar även `keys add`, `keys list`, `keys remove` och `providers rotate` ; de andra agerar på din maskin och säger det.
+
+kommandona `keys add`, `keys list`, `keys remove`, `providers rotate` och `combo` vänder sig till din maskins databas endast när målet är din maskins egen server och den servern är avstängd. De tre `keys` -kommandona gör det också när den servern inte har den rutt de behöver. Din maskins egen server betyder en loopback-adress på `PORT` (standard `20128`), `DASHBOARD_PORT` eller `API_PORT`. Alla andra loopback-portar kan vara en tunnel till en fjärrserver, så den räknas som en. En tunnel på en av din maskins egna portar kan inte skiljas åt: stäng den innan du kör dessa kommandon.
+
+Om du ändrar `PORT` efter att ha sparat en kontext, behåller `default` kontexten den gamla porten och räknas också som en fjärrserver. Spara ett sammanhang med den nya porten och växla till den:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -320,9 +338,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # exportera OMNIROUTE_API_KEY f
 
 ---
 
-## Hantera kontexter (växla mellan servrar)
+## Hantera sammanhang (växla mellan servrar)
 
-En **kontext** är en sparad server (baseUrl + autentiseringsuppgifter + scope). `omniroute connect` skapar en och gör den aktiv; från och med då riktas varje kommando mot den. Hantera och växla mellan dem med `omniroute contexts`:
+A** sammanhang** är en sparad server (baseUrl + credential + scope). `omniroute connect` skapar en och gör den aktiv; från och med då kommandon riktar sig mot det. Hantera och växla mellan dem med `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -335,17 +353,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Växla servrar** — varje efterföljande kommando följer den aktiva kontexten:
+**Byt server** — -kommandon följer det aktiva sammanhanget, förutom de [som stannar på din maskin](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**Lägg till en kontext manuellt** (istället för `connect`), inspektera eller byt namn:
+**Lägg till ett sammanhang manuellt** (istället för `connect`), inspektera eller byt namn på:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -354,15 +372,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Ta bort en kontext** — frågar om bekräftelse; skicka med `--yes` för att hoppa över den (krävs för skript / icke-interaktiva skal, som annars säkert nekar):
+**Ta bort ett sammanhang** — frågar efter bekräftelse; skicka `--yes` för att hoppa över det (krävs för skript / icke-interaktiva skal, som annars avvisar säkert):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) kan inte tas bort. Att ta bort den aktiva kontexten återgår till `default`. Tips: att ta bort en kontext tar bara bort de **lokalt** sparade autentiseringsuppgifterna — återkalla token på servern med `omniroute tokens revoke <id>` för att faktiskt avsluta åtkomsten.
+> `default` (localhost) kan inte tas bort. Att ta bort det aktiva sammanhanget faller tillbaka till `default`. Tips: om du tar bort ett sammanhang försvinner bara** lokal** sparade referenser — återkallar token på servern med `omniroute tokens revoke <id>` för att faktiskt döda åtkomst.
 
-**Exportera / importera** kontexter (t.ex. för att flytta dem mellan maskiner). Exporter utelämnar autentiseringsuppgifter som standard, inklusive autentiseringsuppgifter som lagras via fil-fallback. Använd `--include-secrets` explicit när en portabel säkerhetskopia med autentiseringsuppgifter behövs:
+**Exportera / importera** sammanhang (t.ex. för att flytta dem mellan maskiner). Exporter utelämnar autentiseringsuppgifter som standard, inklusive autentiseringsuppgifter som lagras av reservfilen. Använd `--include-secrets` uttryckligen när en bärbar säkerhetskopia med autentiseringsuppgifter behövs:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -371,7 +389,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` löser nyckelringsreferenser före export och misslyckas om någon refererad autentiseringsuppgift inte kan läsas. `--no-secrets` har alltid företräde. Exportfiler skrivs atomärt med läge `0600`. Behandla en explicit hemlighetsbärande export som hemligt material. På huvudlösa system utan en användbar OS-nyckelring, faller CLI tillbaka till `config.json` med läge `0600` och skriver ut en engångsvarning; en standardexport förblir redigerad i detta läge.
+`--include-secrets` löser nyckelringsreferenser före export och misslyckas om någon refererad referens inte kan läsas. `--no-secrets` har alltid företräde. Exportfiler skrivs atomiskt med mode `0600`. Behandla en explicit hemlighetsbärande export som hemligt material. På huvudlösa system utan en användbar OS nyckelring, faller CLI tillbaka till `config.json` med läge `0600` och skriver ut en engångsvarning; en standardexport förblir redigerad i detta läge.
 
 ---
 

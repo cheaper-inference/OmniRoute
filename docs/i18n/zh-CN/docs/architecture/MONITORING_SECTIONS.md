@@ -30,13 +30,12 @@ API 密钥
 
 路径前缀： `/dashboard/costs/`
 
-| 物品     | URL                                  | 描述                                |
-| -------- | ------------------------------------ | ----------------------------------- |
-| 概述     | `/dashboard/costs`                   | 汇总成本仪表板（从 Analytics 移出） |
-| 定价     | `/dashboard/costs/pricing`           | 每个型号的定价表                    |
-| 预算     | `/dashboard/costs/budget`            | 预算阈值+警报                       |
-| 配额共享 | `/dashboard/costs/quota-share`       | 配额共享池+使用情况                 |
-| 计划配置 | `/dashboard/costs/quota-share/plans` | 每个提供者的计划覆盖                |
+| 物品     | URL                            | 描述                                |
+| -------- | ------------------------------ | ----------------------------------- |
+| 概述     | `/dashboard/costs`             | 汇总成本仪表板（从 Analytics 移出） |
+| 定价     | `/dashboard/costs/pricing`     | 每个型号的定价表                    |
+| 预算     | `/dashboard/costs/budget`      | 预算阈值+警报                       |
+| 配额共享 | `/dashboard/costs/quota-share` | 配额共享池、计划限制和使用情况      |
 
 **基本原理**：定价、预算和配额共享以前属于`Monitoring > Costs Parameters`。将它们移至专用的顶级部分使它们无需通过可观察性工具导航即可被发现。
 

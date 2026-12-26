@@ -286,14 +286,14 @@ Katso siirtoyhteyden määritys ja käyttöoikeuksien kohdistukset tiedostosta [
 
 ---
 
-## Käyttövinkkejä
+## Toimintavinkkejä
 
-- **Pääkytkin:** `settings.skillsEnabled = false` estää kaikki suoritukset ja palauttaa HTTP `503` -vastauksen reitillä `/api/skills/executions`. Rekisterin lataaminen jatkuu.
-- **Rajoita ulospäin suuntautuvaa liikennettä:** pidä `SKILLS_SANDBOX_NETWORK_ENABLED` määrittämättömänä (oletus), jotta hiekkalaatikko on täysin eristetty verkosta. Kutsukohtainen `networkEnabled: true` edellyttää silti pääkytkimen sallintaa.
-- **Salli tietyt näköistiedostot:** laajenna sallittujen luetteloa asettamalla `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`.
-- **Tarkasta suoritukset:** sekä `/dashboard/skills/executions` että `omniroute_skills_executions` tekevät kyselyn `skill_executions`-kohteeseen. Onnistuneet suoritukset sisältävät `durationMs`-arvon, epäonnistuneet suoritukset `errorMessage`-arvon.
-- **Välimuistin mitätöinti:** kutsu `skillRegistry.invalidateCache()` manuaalisten tietokantamuutosten jälkeen; muussa tapauksessa odota 60 s.
-- **Anonyymi työtila:** kun `apiKeyId` on tyhjä, kaikki kutsut hajautetaan samaan `"anonymous"`-työtilaan — jakamisen huomioivan koodin tulee aina välittää oikea avain.
+- **Pääkytkin:** `settings.skillsEnabled = false` estää kaiken suorituksen ja palauttaa HTTP `503` `/api/skills/executions`:lle. Rekisterin lataaminen jatkuu.
+- **Lukitse uloskäynti:** pidä `SKILLS_SANDBOX_NETWORK_ENABLED` asettamatta (oletus) täysin ilmarakoista hiekkalaatikkoa varten. Puhelukohtainen `networkEnabled: true` vaatii edelleen pääportin.
+- **Salli tietyt kuvat:** aseta `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` laajentamaan sallittujen luetteloa.
+- **Tarkastuksen suoritukset:** `/dashboard/omni-skills` n Suoritukset-välilehti ja `omniroute_skills_executions` MCP -työkalu tekevät molemmat kyselyn `skill_executions`. Onnistuneet juoksut sisältävät `durationMs`; vikoja ovat `errorMessage`.
+- **Välimuistin mitätöinti:** kutsu `skillRegistry.invalidateCache()` manuaalisten DB muokkausten jälkeen; muuten odota 60 s.
+- **Anonyymi työtila:** kun `apiKeyId` on tyhjä, kaikkien puheluiden hajautus samaan `"anonymous"` työtilaan — share-aware -koodin tulee aina välittää oikea avain.
 
 ---
 

@@ -12,70 +12,57 @@ OmniRoute бележи административне радње, догађај
 
 ## Шта се евидентира
 
-### Административни догађаји ревизије (`audit_log`)
+### Догађаји административне ревизије (`audit_log`)
 
-Сваки позив функције `logAuditEvent({ action, actor, target, details, ... })` производи
-један ред. Стрингови радњи прате образац `domain.verb` (или
-`domain.verb.outcome`). Потврђени типови радњи у коду укључују:
+Сваки позив на `logAuditEvent({ action, actor, target, details, ... })` производи један ред. Низови радње прате `domain.verb` (или `domain.verb.outcome`) образац. Потврђени типови радњи у стаблу укључују:
 
-| Радња                                | Извор                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Акција                               | Извор                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Сваки унос бележи `action`, `actor` (подразумевана вредност је `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` и `timestamp`. Осетљиви кључеви (`apiKey`, `accessToken`,
-`refreshToken`, `password`, све што се подудара са `*token`/`*secret`/`*apikey`,
-итд.) рекурзивно се редигују у `"[redacted]"` пре уписивања реда.
+Сваки унос обухвата `action`, `actor` (подразумевано на `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` и `timestamp`. Осетљиви кључеви (`apiKey`, `accessToken`, `refreshToken`, `password`, било шта што одговара `*token`/`*secret`/`*apikey`, итд.) се рекурзивно редигују у `"[redacted]"` пре него што се ред упише.
 
-Редови `api_key.auth.touch` бележе успешна очитавања метаподатака API кључа и
-очитавања за откривање (GET/HEAD) која никада не доспевају у дневник захтева:
-који кључ, када и нормализовану путању, обједињено и ограничено на највише
-1.000 редова. Кључеви са `noLog` и кључ окружења се прескачу. IP адреса и
-user-agent позиваоца додају се само када је заставица функције
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` укључена (подразумевано је искључена).
+`api_key.auth.touch` редови бележе успешне метаподатке АПИ-кључа и читања за откривање (GET/HEAD) која никада не доспевају у дневник захтева: који кључ, када и нормализована путања, спојени и ограничени на 1.000 редова. Кључеви са `noLog` и кључем окружења се прескачу. IP адреса позиваоца и кориснички агент се додају само када је ознака `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` функције укључена (подразумевано искључена).
 
-### Позиви MCP алата (`mcp_tool_audit`)
+### MCP позива алатке (`mcp_tool_audit`)
 
-Свако позивање MCP алата уписује ред преко
-`open-sse/mcp-server/audit.ts`. Шема (из
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Свако позивање MCP алата уписује ред кроз `open-sse/mcp-server/audit.ts`. Шема (из `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Колона           | Напомене                                     |
-| ---------------- | -------------------------------------------- |
-| `id`             | аутоматско повећавање                        |
-| `tool_name`      | идентификатор MCP алата                      |
-| `input_hash`     | sha256 улазних података (садржај се не чува) |
-| `output_summary` | кратак, скраћени сажетак                     |
-| `duration_ms`    | протекло време                               |
-| `api_key_id`     | позивалац (може бити `null`)                 |
-| `success`        | `1` / `0`                                    |
-| `error_code`     | коначни код грешке при неуспеху              |
-| `created_at`     | ISO временска ознака                         |
+| Колона           | Напомене                             |
+| ---------------- | ------------------------------------ |
+| `id`             | аутоинкремент                        |
+| `tool_name`      | MCP идентификатор алата              |
+| `input_hash`     | сха256 уноса (без похрањеног терета) |
+| `output_summary` | кратак, скраћени резиме              |
+| `duration_ms`    | зидно време                          |
+| `api_key_id`     | позивалац (незначавање)              |
+| `success`        | `1` / `0`                            |
+| `error_code`     | код грешке терминала при квару       |
+| `created_at`     | ISO тиместамп                        |
 
 ### Дневници захтева / коришћења
 
-Ово су оперативни телеметријски подаци (нису стриктно административна ревизија), али деле исти
-процес задржавања:
+Ово су оперативна телеметрија (не стриктно администраторска ревизија) али деле исти цевовод задржавања:
 
-- `usage_history` — збирни подаци о коришћењу по захтеву
-- `call_logs` — потпуни дневник по захтеву (подлеже ограничењу броја редова, погледајте испод)
-- `proxy_logs` — дневник прокси саобраћаја (подлеже ограничењу броја редова)
-- `request_detail_logs` — застарели детаљни дневник захтева (и даље се чисти ако постоји)
+- `usage_history` — сакупљање по захтеву
+- `call_logs` — пун дневник по захтеву (подложно ограничењу редова, погледајте испод)
+- `proxy_logs` — проки евиденција саобраћаја (подложно ограничењу редова)
+- `request_detail_logs` — наслијеђени детаљни дневник захтјева (и даље је скраћен ако постоји)
 
 ## Шема складиштења
 

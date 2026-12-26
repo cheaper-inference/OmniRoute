@@ -14,146 +14,87 @@ OmniRoute turi maršrutą žinomą autorizavimo vamzdyną, kuris perduoda kiekvi
 
 ## Du autentifikavimo režimai
 
-### 1. API raktas (Bearer)
+### 1. API raktas (nešiklis)
 
-Naudojamas su OpenAI/Anthropic/Gemini suderinamomis klientų API ir keliais administravimo maršrutais, kai raktas turi `manage` aprėptį.
+Naudojamas OpenAI/Anthropic/Gemini-compatible klientui APIs ir keliems valdymo maršrutams, kai raktas turi `manage` taikymo sritį.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Tikrinamas naudojant `isValidApiKey()` / `extractApiKey()` faile `src/sse/services/auth.ts` ir pakartotinai eksportuojamas per `src/shared/utils/apiAuth.ts`. Tikrintuvas taip pat priima `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` aplinkos kintamuosius kaip nuolatinius tiesioginio perdavimo raktus (issue #1350).
+Patvirtino `isValidApiKey()` / `extractApiKey()` `src/sse/services/auth.ts` ir reeksportavo per `src/shared/utils/apiAuth.ts`. Tikrinimo priemonė taip pat priima `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars kaip nuolatinius perdavimo raktus ( #1350 problema).
 
-### 2. Prietaisų skydelio sesija (auth_token slapukas)
+### 2. Prietaisų skydelio seansas (auth_token slapukas)
 
-Skirta prietaisų skydelio puslapiams ir administratoriaus operacijoms.
+Prietaisų skydelio puslapiams ir administratoriaus operacijoms.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Slapukas laikomas sesija tik tada, kai JWT patikrinamas **ir** jame yra `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kiekvienas
-slapuko naudotojas (prietaisų skydelio maršrutų apsauga (`isDashboardSessionAuthenticated()`), autorizacijos
-konvejerio atnaujinimas, WebSocket ryšio užmezgimas, tiesioginis serveris,
-`/api/settings/require-login`, `/api/auth/status`) naudoja šį pagalbinį įrankį.
-Egzistuoja ir kitų JWT, pasirašytų naudojant `JWT_SECRET` — Cursor CLI tiesioginio perdavimo funkcija
-raktų turėtojams sugeneruoja prieigos raktus su `iss "omniroute" / aud "cursor-cli"` — ir jie niekada nėra
-sesijos (#13298).
+Slapukas yra seansas tik tada, kai JWT patvirtina** ir** neša `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kiekvienas slapuko vartotojas (prietaisų skydelio maršruto apsauga (`isDashboardSessionAuthenticated()`), autentifikavimo dujotiekio atnaujinimas, WebSocket rankos paspaudimas, tiesioginis serveris, `/api/settings/require-login`, `/api/auth/status`) eina per tą pagalbininką. Kiti JWTs pasirašyti su `JWT_SECRET` egzistuoja — the Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` žetonus raktų turėtojams — ir niekada nėra sesijos (#13298).
 
-Tikrinama naudojant `isDashboardSessionAuthenticated()` faile `src/shared/utils/apiAuth.ts`. Konvejeris automatiškai
-atnaujina JWT, kai iki jo 30 dienų galiojimo pabaigos lieka mažiau nei 7 dienos.
+Patvirtino `isDashboardSessionAuthenticated()` in `src/shared/utils/apiAuth.ts`. Dujotiekis automatiškai atnaujina JWT kai jam liko mažiau nei 7 dienos per 30 dienų.
 
-Sesija taip pat gali baigtis nepasibaigus 30 dienų laikotarpiui, nes kiekvienas jos išdavėjas naudoja
-`mintDashboardSessionToken` (išdavimo laiko `iat` ir ID `jti`), o tikrintuvas tikrina du nustatymus:
-`sessionsValidAfter`, nustatomą pakeitus slaptažodį, todėl kiekviena iki jo išduota sesija nebegali būti patikrinta
-(slaptažodį pakeitusi naršyklė gauna naują slapuką), ir `revokedDashboardSessions`, į kurį
-`POST /api/auth/logout` įtraukia atsijungusios sesijos `jti`. Senesnės versijos išduotose sesijose nėra nė vieno iš šių
-teiginių, todėl jos galioja iki pirmojo slaptažodžio pakeitimo. Jei nustatymų nepavyksta perskaityti, sesija nelaikoma patikima.
+Sesija taip pat gali baigtis nepasibaigus 30 dienų, nes kiekvienas kaltuvas pereina `mintDashboardSessionToken` (išdavimo laikas `iat` ir ID `jti`), o tikrintojas patikrina du nustatymus: `sessionsValidAfter`, nustatytas pakeitus slaptažodį, kad kiekviena sesija, išleista prieš nustodama tikrinti (slaptažodį pakeitusi naršyklė gauna naują slapuką), ir `revokedDashboardSessions`-g-out seansai, prie kurių pridedamas `POST /api/auth/logout` `jti`. Seansai, sukurti naudojant senesnį leidimą, nekelia jokių pretenzijų ir galioja iki pirmojo slaptažodžio pakeitimo. Jei nustatymų negalima nuskaityti, seansas nepasitiki.
 
-Kai kurie administravimo maršrutai priima **bet kurį** režimą: slapuką ARBA `Bearer <key>`, kai API raktas turi `manage` (arba `admin`) aprėptį. Tai įgalina „konfigūruojama naudojant API iškvietimus“ darbo eigą, pridėtą v3.8 versijoje.
+Kai kurie valdymo maršrutai priimami** arba** režimas: slapukas OR `Bearer <key>` kai API klavišas turi `manage` (arba `admin`) taikymo sritį. Tai įgalina darbo eigą „konfigūruojama naudojant API skambučius“, pridėtą 3.8 versijoje.
 
-#### Pasirinktinis OIDC prisijungimo vartas (#6973)
+#### Pasirenkami OIDC prisijungimo vartai (#6973)
 
-Prietaisų skydelio administratoriaus prisijungimas taip pat palaiko **pasirinktinai įjungiamą** OIDC (OpenID Connect) eigą
-šalia numatytojo prisijungimo naudojant slaptažodį — prisijungimas naudojant slaptažodį niekada nepašalinamas, tik
-papildomas:
+Prietaisų skydelio administratoriaus prisijungimas taip pat palaiko** pasirinkti** OIDC (OpenID Connect) srautas kartu su numatytuoju prisijungimo slaptažodžiu — slaptažodžio prisijungimas niekada nepašalinamas, tik papildomas:
 
-- Išjungta, nebent `settings.oidcEnabled === true` **ir** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` yra visi sukonfigūruoti (Nustatymai → Autentifikavimas).
-  `GET /api/auth/oidc/login` kitu atveju grąžina `400`.
-- `GET /api/auth/oidc/login` išdavėjo `/.well-known/openid-configuration` faile aptinka
-  `authorization_endpoint` (atsarginis variantas – `<issuer>/authorize`), sukuria
-  peradresavimo URI pagal gaunamą užklausą (atsižvelgiant į `x-forwarded-proto`) ir
-  peradresuoja į IdP, atsitiktinę `state` reikšmę išsaugodamas `httpOnly` slapuke
-  `oidc_state`.
-- `GET /api/auth/oidc/callback` patikrina `state`, pakeičia autorizacijos kodą ir
-  patikrina ID žetono parašą naudodamas išdavėjo JWKS
-  (`jose`'s `createRemoteJWKSet`, spartinančiąją atmintį taikant kiekvienam JWKS URI),
-  taip pat atlikdamas `issuer` / `audience` patikras. Patekimas į valdymo skydą
-  leidžiamas tik tada, kai yra ne tuščias `oidcAllowedSubjects` sąrašas, nustatyta
-  `oidcAdmissionClaim` politika arba tenkinamos abi sąlygos. Subjektų sąrašas sutampa
-  su `sub` arba `email` tik tada, kai `email_verified === true`. Pasirinktinė teisių
-  suteikimo politika priima taškais atskirtą ID žetono teiginio kelią (pavyzdžiui,
-  `realm_access.roles`) ir priimtinų reikšmių masyvą; išspręstas teiginys turi būti
-  eilučių masyvas, kuriame yra bent viena priimtina reikšmė. Jei sukonfigūruotos abi
-  politikos, abi turi būti įvykdytos. Trūkstami arba netinkamo formato teiginiai
-  atmetami saugiai, o nesant nė vienos politikos, atgalinis iškvietimas atsisako
-  prisijungimo (`not_configured`). Esamos tik subjektais pagrįstos konfigūracijos
-  veikia nepakitusios.
-- Keycloak paprastai susieja srities roles su prieigos žetonais, bet nebūtinai su ID
-  žetonais. Norėdami reikalauti srities rolės `admin`, sukonfigūruokite šiam klientui
-  protokolo susiejimą, kuris įtraukia `realm_access.roles` į jo **ID žetoną**, tada
-  nustatykite `oidcAdmissionClaim` į `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Prieš įjungdami tik rolėmis pagrįstą teisių suteikimą patikrinkite faktinį šio kliento
-  ID žetono teiginį; programa neskaito prieigos žetono rolių. IdP pusėje taikomas
-  žetono atsisakymas gali papildyti, bet nepakeičia šios programos atliekamos patikros.
-- Sėkmės atveju sukuriamas **lygiai toks pats** 30 dienų `auth_token` JWT, kokį išduoda
-  prisijungimas naudojant slaptažodį (`src/app/api/auth/login/route.ts`), todėl likęs
-  valdymo skydelio sesijos procesas (automatinis atnaujinimas, slapukų vėliavėlės)
-  nesikeičia — OIDC pakeičia tik tai, kaip sukuriamas slapukas, o ne tai, ką jis suteikia.
-  Pakeitus IdP roles ar grupes, esamos OmniRoute sesijos nepanaikinamos; jų galiojimo
-  trukmę ir toliau lemia atsijungimas, slaptažodžio pakeitimas arba sesijos
-  galiojimo pabaiga.
-- Kiekvienas `oidc*` nustatymas (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) yra įtrauktas į
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  atsako `400 PASSWORD_REQUIRED`, nebent užklausoje kaip `currentPassword` pateiktas
-  valdymo slaptažodis (`401 PASSWORD_MISMATCH`, kai jis neteisingas).
-  `oidcDisablePasswordLogin` atsisako slaptažodinio _prisijungimo_ (`POST /api/auth/login`),
-  tačiau išsaugo slaptažodžio maišą, o pakartotinio autentifikavimo metu vis tiek
-  tikrina `currentPassword` pagal jį.
-- `corsOrigins` ir `bruteForceProtection` taip pat įtraukti į
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: sušvelninus bet kurį iš jų susilpnėja
-  prisijungimo apsauga, todėl jiems taikomas toks pats pakartotinis autentifikavimas
-  naudojant `currentPassword` (saugos skirtukas jo paprašo), o JSON importas juos
-  pašalina.
-- Kiekvienas saugos politikos raktas — `SECURITY_IMPACTING_SETTINGS_KEYS` įrašai,
-  kiekvienas `oidc*` raktas ir valdymo skydelio sesijos būsena — `PATCH /api/settings`
-  yra skirtas **tik operatoriui**: valdymo srities API raktas arba `oma_` prieigos
-  žetonas atmetamas su `403`, net jei pateikia teisingą `currentPassword`, o
-  atmetimas audituojamas kaip `settings.update_failed` su
-  `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` faile `src/lib/api/operatorCredential.ts`).
-  Įprastus nustatymus (temą, rodymo nuostatas) ir toliau galima keisti naudojant
-  `manage` raktą arba `admin` prieigos žetoną. Kiekvienai pačios `/api/settings`
-  (ir `/api/settings/require-login`) mutacijai taip pat reikalinga `admin` prieigos
-  žetono sritis (`ADMIN_MUTATION_EXACT_PATHS` faile
-  `src/server/authz/accessScopes.ts`, taikant tikslų kelio sutapimą); `GET` ir toliau
-  lieka `read`, o kituose `/api/settings/*` antriniuose maršrutuose (tarpiniuose
-  serveriuose, jungtiniuose numatytuosiuose nustatymuose, modelių pseudonimuose,
-  glaudinime, išvalymuose…) išlieka pagal metodą nustatoma `write` sritis.
-- `POST /api/settings/import-json` praleidžia šį pakartotinį autentifikavimą, todėl
-  prieš įrašydamas pašalina kiekvieną raktą iš `IMPORT_STRIPPED_SETTINGS_KEYS`
-  (to paties failo): slaptažodį ir `currentPassword`, kiekvieną
-  `SECURITY_IMPACTING_SETTINGS_KEYS` įrašą bei valdymo skydelio sesijos būseną
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Todėl importuojant senesnę
-  atsarginę kopiją neįmanoma atkurti sesijos, kurią jau nutraukė slaptažodžio
-  pakeitimas arba atsijungimas.
+- Išjungtas, nebent `settings.oidcEnabled === true`** ir** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` yra sukonfigūruoti (Nustatymai → Auth). `GET /api/auth/oidc/login` grąžina `400` kitaip.
+- `GET /api/auth/oidc/login` atranda `authorization_endpoint` iš leidėjo `/.well-known/openid-configuration` (grąžina į `<issuer>/authorize`), sukuria peradresavimo URI iš gaunamos užklausos (`x-forwarded-proto` -aware) ir nukreipia į IdP su atsitiktiniu `state` saugomu `httpOnly` `oidc_state` slapuke.
+- `GET /api/auth/oidc/callback` patvirtina `state`, pakeičia autorizacijos kodą ir patikrina ID prieigos rakto parašą per emitento JWKS (`jose`'s `createRemoteJWKSet`, talpykloje per JWKS URI) su `issuer`/`audience` patikrinimais. Norint patekti į prietaisų skydelį, reikia turėti tuščią `oidcAllowedSubjects` sąrašą, `oidcAdmissionClaim` politiką arba abu. Temų sąrašas atitinka `sub` arba `email` tik tada, kai `email_verified === true`. Pasirenkama paraiškos politika naudoja taškais atskirtą ID-žetono paraiškos kelią (pvz., `realm_access.roles`) ir priimtų reikšmių masyvą; išspręstas reikalavimas turi būti eilučių masyvas, turintis bent vieną priimtą reikšmę. Jei sukonfigūruotos abi strategijos, abi turi atitikti. Missing/malformed pretenzijos nepavyksta uždaryti, o be jokių taisyklių atgalinis skambutis atsisako prisijungti (`not_configured`). Esamos tik temų konfigūracijos išlieka nepakitusios.
+- Keycloak paprastai susieja srities vaidmenis į prieigos prieigos raktus, nebūtinai ID prieigos raktus. Norėdami reikalauti srities vaidmens `admin`, sukonfigūruokite šio kliento protokolo atvaizdavimo priemonę, į kurią įtrauktas `realm_access.roles`**ID tokenas** , tada nustatykite `oidcAdmissionClaim` į `{ "path": "realm_access.roles", "values": ["admin"] }`. Prieš įgalindami tik vaidmenų priėmimą, patikrinkite faktinę šio kliento ID-žetono paraišką; programa neskaito prieigos rakto vaidmenų. IdP pusės prieigos rakto atsisakymas gali papildyti, bet nepakeičia šį programos pusės patikrinimą.
+- Sėkmės atveju jis užfiksuoja tas pačias 30 dienų `auth_token` JWT slaptažodžio prisijungimo problemas (`src/app/api/auth/login/route.ts`) ir `oidc: true` paraišką, nurodantį, kaip seansas buvo atidarytas. Likusi ataskaitų suvestinės seanso dalis (automatinis atnaujinimas, slapukų žymos) nesikeičia. — OIDC pakeičia tik tai, kaip slapukas sukuriamas, o ne tai, ką jis suteikia. Pagal numatytuosius nustatymus IdP roles/groups pakeitimai nepanaikina esamų OmniRoute seansų; Atsijungimas, slaptažodžio kaitaliojimas arba seanso galiojimo laikas vis tiek priklauso nuo jų veikimo laiko. Norėdami tai pakeisti, žr. [OIDC seanso patvirtinimą](#oidc-session-revalidation).
+- Kiekvienas `oidc*` nustatymas `401 PASSWORD_MISMATCH` `oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) yra `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` atsako `400 PASSWORD_REQUIRED` (nebent korpusas perkeltų slaptažodį `currentPassword` ). `oidcDisablePasswordLogin` atsisako slaptažodžio _login_ (`POST /api/auth/login`), bet išsaugo saugomą slaptažodžio maišą, o pakartotinis autentifikavimas vis tiek tikrina `currentPassword`.
+- `corsOrigins` ir `bruteForceProtection` taip pat yra `SECURITY_IMPACTING_SETTINGS_KEYS` : atlaisvinus arba susilpnėja prisijungimo apsauga, todėl jie atlieka tą patį `currentPassword` re-auth (saugumo skirtukas to prašo), o JSON importas jas atmeta.
+- Kiekvienas saugos politikos raktas — `SECURITY_IMPACTING_SETTINGS_KEYS` įrašus, kiekvienas `oidc*` raktas ir prietaisų skydelio seanso būsena — yra** tik operatoriui** `PATCH /api/settings`: valdymo apimties API raktas arba `oma_` prieigos raktas atmetamas naudojant `403` net kai jis siunčia tinkamą `currentPassword`, o atsisakymas tikrinamas kaip `settings.update_failed` su `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`). Įprastus nustatymus (temą, rodymo nuostatas) galima įrašyti naudojant `manage` raktą arba `admin` prieigos raktą. Kiekvienai pačiai `/api/settings` (ir `/api/settings/require-login`) mutacijai taip pat reikalinga `admin` prieigos rakto apimtis (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, tikslios kelio atitiktis); `GET` lieka `read`, o kiti `/api/settings/*` antriniai maršrutai (tarpiniai serveriai, kombinuoti numatytieji nustatymai, modelio slapyvardžiai, glaudinimas, išvalymas...) išlaiko metodu nuvestą `write` apimtį.
+- `POST /api/settings/import-json` praleidžia tą pakartotinį autentifikavimą, todėl prieš rašydamas atmeta kiekvieną `IMPORT_STRIPPED_SETTINGS_KEYS` (tame pačiame faile) esantį klavišą: slaptažodį ir `currentPassword`, kiekvieną `SECURITY_IMPACTING_SETTINGS_KEYS` įrašą ir prietaisų skydelio seanso būseną (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Todėl senesnės atsarginės kopijos importavimas negali atgaivinti seanso, kai buvo pakeistas slaptažodis arba atsijungimas jau baigėsi.
 
-#### Pasirinktinis TOTP dviejų veiksnių prisijungimas (#16619)
+#### OIDC seanso patvirtinimas
 
-Užregistruojamas per Nustatymai → Saugumas; išjungtas, kol operatorius jo neįjungia
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (numatytasis `0` = išjungtas, daugiausia `1440`) verčia OmniRoute dar kartą paklausti tapatybės teikėjo, ar OIDC prietaisų skydelio sesija gali tęstis. `15` yra protinga pradžia. Nustatykite jį su `PATCH /api/settings`. Tam reikia `STORAGE_ENCRYPTION_KEY`; be vieno užklausa nepavyksta naudojant `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Slaptažodžio ir prieigos rakto seansai bei OIDC raktai `/v1/*` neturi įtakos.
 
-- **Kas aptariama:** prisijungimas naudojant slaptažodį (`POST /api/auth/login`, kuriam vėliau reikia
-  `POST /api/auth/mfa/verify`) ir `omniroute connect` (`POST /api/cli/connect`,
-  kuris atsisako vien slaptažodžio mainų ir priima kodą kaip `totp`).
-- **Kas neaptariama:** OIDC / SSO prisijungimas (`/api/auth/oidc/callback`) neprašo „OmniRoute“ TOTP. Jis
-  remiasi paties tapatybės teikėjo antruoju veiksniu, todėl, jei įjungtas OIDC, įgalinkite MFA tapatybės
-  teikėjuje.
-- **Atkūrimas** (pamestas įrenginys, nebelikę atkūrimo kodų arba veiksnys nebegali būti
-  patvirtintas, pavyzdžiui, pasikeitus `STORAGE_ENCRYPTION_KEY`):
-  1. Paleiskite serverį iš naujo su `OMNIROUTE_DISABLE_MFA=true`.
-  2. Pačiame pagrindiniame kompiuteryje (grįžtamojo ryšio lygiarangis ir grįžtamojo ryšio `Host`, pvz.,
-     `http://localhost:20128`) prisijunkite naudodami slaptažodį. Antrasis veiksnys praleidžiamas tik tai
-     kilmei; visoms kitoms kilmėms kodo vis tiek reikės.
-  3. Eikite į Nustatymai → Saugumas → Išjungti, įveskite slaptažodį ir kodo lauką palikite tuščią. `POST /api/auth/mfa/disable` priima užklausos turinį be `code` tik tada, kai kintamasis nustatytas ir užklausa gaunama iš pagrindinio kompiuterio; vis tiek reikalinga skydelio sesija ir dabartinis slaptažodis, o veiksmas užregistruojamas audite kaip
-     `auth.mfa.disabled` su `secondFactor: "recovery_switch"`.
-  4. Pašalinkite `OMNIROUTE_DISABLE_MFA` reikšmę, paleiskite serverį iš naujo ir, jei reikia, dar kartą
-     užregistruokite veiksnį.
+**Kaip tai veikia.** Prisijungiant atnaujinimo prieigos raktas saugomas serveryje, užšifruotas, tos sesijos įraše. Jis niekada nededamas į slapuką, žurnalą ar API atsakymą. Pasibaigus intervalui, kita prietaisų skydelį naudojančio asmens užklausa suaktyvina standartinį `grant_type=refresh_token` skambutį (`src/lib/auth/oidcSessionRevalidation.ts`). Lygiagrečios užklausos dalijasi vienu skambučiu, o prieš tęsiant seansą išsaugomas pasuktas atnaujinimo prieigos raktas.
+
+| Teikėjo atsakymas                                                                                                   | Rezultatas                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sėkmės, su ID žetonu tam pačiam `iss` ir `sub`, kuris atitinka priėmimo taisykles                                   | Sesija tęsiasi                                                                                                                                                 |
+| Sėkmė be ID žetono                                                                                                  | Sesija tęsiama, jei dabartinis leidimų sąrašas vis dar atitinka temą arba patvirtintą el. laišką, išsaugotą prisijungiant;** vaidmenys dar kartą netikrinami** |
+| Neteisingas ID prieigos raktas, kitas vartotojas arba naudotojas, kuris nebeišlaiko prieigos                        | Sesija baigiasi                                                                                                                                                |
+| `invalid_grant`                                                                                                     | Sesija baigiasi                                                                                                                                                |
+| Baigėsi skirtasis laikas, tinklo klaida, 5xx arba kita klaida, pvz., `invalid_client` (netinkama kliento paslaptis) | Kiekvieną minutę bandoma iš naujo; sesija baigiasi dar po 10 minučių                                                                                           |
+
+Užbaigtas seansas atmetamas visur, kur priimamas slapukas, ir yra tikrinamas kaip `auth.oidc.session_ended` su `reason` ir `sessionFingerprint`.
+
+**Atšaukimo vėlavimas.** Naudotojas, pašalintas iš teikėjo, gali toliau naudotis prietaisų skydeliu iki kito patikrinimo, taigi iki tam tikro intervalo. Jei teikėjas nepasiekiamas arba skirtukas tik apklausia, riba yra intervalas plius 10 minučių. Vis dar galioja įprastas seanso laikas: šis režimas gali baigti seansą anksčiau.
+
+**Ribos ir šalutinis poveikis:**
+
+- **Būtina atnaujinti prieigos raktą.** Jei teikėjas nepateikia jokio, prisijungti nepavyksta naudojant `oidc_error=no_refresh_token` o ne atidaryti seansą, kurio negalima patikrinti. Kai kuriems teikėjams reikia `offline_access` `oidcScopes`. Toks prieigos raktas gali išgyventi ilgiau nei paties teikėjo SSO seansas, todėl atsijungimas OmniRoute seansas gali nesibaigti. Nustatyti `oidcSessionRevalidationMinutes` trumpesnį nei teikėjo atnaujinimo prieigos rakto galiojimo laikas; kitu atveju kiekvienas patikrinimas atitinka pasibaigusio galiojimo žetoną ir baigia seansą.
+- **Vaidmenims reikalingas atnaujintas ID ženklas.** OpenID Connect leidžia teikėjui jo praleisti. Tada vis tiek tikrinama dotacijos pabaiga ir dabartinis subject/verified-email leidimų sąrašas taikomas temai ir patvirtintam el. laiškui, išsaugotam prisijungiant, tačiau pašalintas vaidmuo nepastebimas. Atnaujintas ID prieigos raktas, kuriame nėra paraiškos arba patvirtinto el. laiško, kurį nuskaito jūsų priėmimo taisyklė, jo nepraleidžia ir seansas baigiasi.
+- **Neveikiantys skirtukai.** Atnaujinimas gali būti laikomas paslaugų teikėjo veikla. Tik atidarius puslapį arba užklausą per minutę po žymeklio ar klaviatūros įvedimo, jis suaktyvinamas. Prietaisų skydelis įvestį signalizuoja trumpalaikiu `omniroute_active` slapuku, kuris nieko nesuteikia. Atidarytas skirtukas tęsia apklausą, bet po 10 minučių intervalo atmetamas. Kai žmogus grįžta, tada atliekamas patikrinimas ir seansas tęsiamas, jei jis praeina. Po nesėkmingo patikrinimo šis terminas yra galutinis.
+- **Režimo įjungimas** baigia esamas OIDC sesijas, nes jose nėra išsaugoto atnaujinimo prieigos rakto. Seansai, kuriuos atidarė leidimas be šios funkcijos, neturi `oidc` ženklo ir negali būti atskirti nuo slaptažodžio seansų: jie trunka iki atsijungimo, slaptažodžio pakeitimo arba galiojimo pabaigos. Kol vienas yra naudojamas, slankiojantis seanso atnaujinimas perkelia jo galiojimo pabaigą, nebent `DASHBOARD_SESSION_MAX_AGE_HOURS` nustato trumpesnę absoliučią ribą. Pakeiskite valdymo slaptažodį, kad baigtumėte juos iš karto. Įjungti režimą atsisakoma, kai slaptažodžio prisijungimas yra išjungtas, nes esami OIDC seansai baigiasi ir kitas prisijungimas priklausys nuo to, ar teikėjas grąžins atnaujinimo prieigos raktą.
+- **Režimo išjungimas** ištrina visus išsaugotus atnaujinimo prieigos raktus. Atsijungimas, slaptažodžio pakeitimas ir seanso pabaiga taip pat ištrina juos. Įrašas, kurio galiojimo laikas pasibaigęs, pašalinamas per kitą rašymo seansą arba suplanuotą valymą (kas 6 valandas), atsižvelgiant į tai, kas įvyksta anksčiau.
+- **Keisti `oidcIssuer` arba `oidcClientId`** baigia paveiktus seansus kito patikrinimo metu. Žetonas niekada nesiunčiamas naujam teikėjui.
+- **Valdymo slaptažodžio keitimas** iš OIDC seanso taip pat išjungia tą naršyklę. Jis turi vėl prisijungti per teikėją.
+- **Atsijungimas yra vietinis.** Jis ištrina saugomą prieigos raktą, bet neatšaukia jo tiekėjui.
+- **Atsarginės kopijos.** Visoje duomenų bazės atsarginėje kopijoje yra užšifruoti prieigos raktai, kaip ir kiti saugomi kredencialai. Eksporto JSON dalis ne.
+
+#### Pasirenkamas TOTP dviejų faktorių prisijungimas (#16619)
+
+Užsiregistravote iš „Settings → Security“; išjungti, kol operatorius jį įjungs (`src/server/auth/dashboardMfa.ts`).
+
+- **Ką jis apima:** prisijungimo slaptažodžiu (`POST /api/auth/login`, kuriam tada reikia `POST /api/auth/mfa/verify`) ir `omniroute connect` (`POST /api/cli/connect`, kuris atsisako keisti tik slaptažodį ir paima kodą kaip `totp`).
+- **Kas neapima:** OIDC / SSO prisijungimas (`/api/auth/oidc/callback`) neprašo OmniRoute TOTP. Jis priklauso nuo paties tapatybės teikėjo antruoju veiksniu, todėl IdP įjunkite MFA jei OIDC įjungtas.
+- **Atsigavimas** (pamestas įrenginys, neliko atkūrimo kodų arba veiksnys, kurio nebegalima patikrinti, pavyzdžiui, pakeitus `STORAGE_ENCRYPTION_KEY` ):
+  1. Iš naujo paleiskite serverį naudodami `OMNIROUTE_DISABLE_MFA=true`.
+  2. Pačiame priegloboje (angl. loopback peer ir loopback `Host`, pvz., `http://localhost:20128`) prisijunkite naudodami slaptažodį. Antrasis veiksnys praleidžiamas tik tai kilmei; kiekvienai kitai kilmei vis tiek reikia kodo.
+  3. Nustatymuose → Security → Disable įveskite slaptažodį ir palikite kodą tuščią. `POST /api/auth/mfa/disable` priima kūną be `code` tik tada, kai nustatytas kintamasis ir užklausa gaunama iš pagrindinio kompiuterio; jai vis tiek reikalinga prietaisų skydelio sesija ir dabartinis slaptažodis, be to, jis tikrinamas kaip `auth.mfa.disabled` su `secondFactor: "recovery_switch"`.
+  4. Atšaukite `OMNIROUTE_DISABLE_MFA` nustatymą, paleiskite iš naujo ir, jei reikia, vėl užsiregistruokite.
 
 ## Maršruto klasės
 

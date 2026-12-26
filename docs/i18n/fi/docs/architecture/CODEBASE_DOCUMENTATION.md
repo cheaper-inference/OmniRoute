@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| Hakemisto                                            | Tyyppi                                                                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Yksikkötestit Noden omalla testiajourilla (1821 tiedostoa sekä `api/`-, `auth/`- ja `authz/`-alihakemistot) |
-| `tests/integration/`                                 | Moduulien väliset ja tietokannan tilaa koskevat testit                                                      |
-| `tests/e2e/`                                         | Playwright-käyttöliittymätestit                                                                             |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A-protokollien päästä päähän -testit                                                                  |
-| `tests/translator/`                                  | Kääntäjäkohtaiset testit                                                                                    |
-| `tests/security/`                                    | Tietoturvan regressiotestit                                                                                 |
-| `tests/load/`                                        | Kuormitus- ja rasitustestit                                                                                 |
-| `tests/golden-set/`                                  | Kääntäjän regressiotestien vertailutulosteet                                                                |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Tukitiedostot                                                                                               |
+| Hakemisto                                            | Tyyppi                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Yksikkötestit Noden alkuperäisen testiajoohjelman kautta (1821 tiedostoa sekä `api/`, `auth/`, `authz/` alihakemistot) |
+| `tests/integration/`                                 | Moduulien väliset + DB-tilatestit                                                                                      |
+| `tests/e2e/`                                         | Playwright UI testit                                                                                                   |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolla e2e                                                                                                 |
+| `tests/translator/`                                  | Kääntäjäkohtaiset testit                                                                                               |
+| `tests/security/`                                    | Turvallisuusregressio                                                                                                  |
+| `tests/load/`                                        | Kuorma/rasitustestit                                                                                                   |
+| `tests/golden-set/`                                  | Kääntäjän regressioiden viitetulosteet                                                                                 |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Tukea                                                                                                                  |
 
 Yleiset komennot:
 
-| Komento                                                  | Mitä se suorittaa                                                            |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Kaikki `tests/unit/*.test.ts`-testit Noden testiajourilla (rinnakkaisuus 10) |
-| `npm run test:vitest`                                    | Vitest-testikokonaisuus (MCP, autoCombo, välimuisti)                         |
-| `npm run test:e2e`                                       | Playwright-käyttöliittymätestikokonaisuus                                    |
-| `npm run test:protocols:e2e`                             | MCP- ja A2A-protokollien päästä päähän -testit                               |
-| `npm run test:coverage`                                  | Kattavuusraja (≥60 % riveistä/lauseista/funktioista/haaroista)               |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Yksittäisen tiedoston suoritus                                               |
+| Komento                                                                                                                                       | Mitä se ajaa                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Kaikki `tests/unit/*.test.ts` Node-testirunnerin kautta (samanaikaisuus 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, välimuisti)                                   |
+| `npm run test:e2e`                                                                                                                            | Playwright UI -sviitti                                                      |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokolla e2e                                                    |
+| `npm run test:coverage`                                                                                                                       | Peittoportti (≥ 60% lines/statements/functions/branches)                    |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Yhden tiedoston ajo                                                         |
 
 ---
 

@@ -35,7 +35,7 @@ OmniRoute의 기존 배포 구성은 이미 간결하고 검증되었습니다:
 
 | 서비스   | 영상                    | 포트        | 메모                                         |
 | -------- | ----------------------- | ----------- | -------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW 지수; 영구 볼륨 `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW 지수; 영구 볼륨 `omniroute-qdrant-data` |
 
 **활성화:** 설정 UI 에서 `qdrantEnabled = true` 뒤집기** 또는** `QDRANT_HOST=qdrant` 환경을 설정하십시오. 우선순위 규칙은 [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) 참조하세요(설정 테이블 → env var → 기본값).
 

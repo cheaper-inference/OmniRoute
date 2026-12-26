@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| ማውጫ                                                  | ዓይነት                                                                                           |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | በNode ተወላጅ የሙከራ አስኪያጅ የሚከናወኑ የዩኒት ሙከራዎች (1821 ፋይሎች፣ እንዲሁም `api/`, `auth/`, `authz/` ንዑስ ማውጫዎች) |
-| `tests/integration/`                                 | ተሻጋሪ-ሞጁል + የDB ሁኔታ ሙከራዎች                                                                       |
-| `tests/e2e/`                                         | የPlaywright UI ሙከራዎች                                                                           |
-| `tests/e2e/protocol-clients.test.ts`                 | የMCP/A2A ፕሮቶኮል e2e                                                                             |
-| `tests/translator/`                                  | ለተርጓሚው የተለዩ ሙከራዎች                                                                              |
-| `tests/security/`                                    | የደህንነት ድግመት ሙከራዎች                                                                              |
-| `tests/load/`                                        | የጭነት / የጫና ሙከራዎች                                                                               |
-| `tests/golden-set/`                                  | ለተርጓሚ ድግመት ሙከራዎች የማጣቀሻ ውጤቶች                                                                    |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | ድጋፍ                                                                                            |
+| ማውጫ                                                  | ዓይነት                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `tests/unit/`                                        | የዩኒት ሙከራዎች በመስቀለኛ መንገድ ቤተኛ የሙከራ ሯጭ (1821 ፋይሎች፣ እና `api/`፣ `auth/`፣ `authz/` subdirs) |
+| `tests/integration/`                                 | ተሻጋሪ ሞዱል + DB-ግዛት ሙከራዎች                                                              |
+| `tests/e2e/`                                         | Playwright UI ሙከራዎች                                                                  |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A ፕሮቶኮል e2e                                                                    |
+| `tests/translator/`                                  | ተርጓሚ-የተወሰኑ ሙከራዎች                                                                     |
+| `tests/security/`                                    | የደህንነት ድጋፎች                                                                          |
+| `tests/load/`                                        | ጭነት / የጭንቀት ሙከራዎች                                                                    |
+| `tests/golden-set/`                                  | ለተርጓሚ ድግግሞሾች የማጣቀሻ ውጤቶች                                                              |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | ድጋፍ                                                                                  |
 
-የተለመዱ ትዕዛዞች፦
+የተለመዱ ትዕዛዞች
 
-| ትዕዛዝ                                                     | የሚያስኬደው                                                       |
-| -------------------------------------------------------- | ------------------------------------------------------------- |
-| `npm run test:unit`                                      | ሁሉንም `tests/unit/*.test.ts` በNode የሙከራ አስኪያጅ ያስኬዳል (ትይዩነት 10) |
-| `npm run test:vitest`                                    | የVitest ስብስብ (MCP, autoCombo, cache)                          |
-| `npm run test:e2e`                                       | የPlaywright UI ስብስብ                                           |
-| `npm run test:protocols:e2e`                             | የMCP + A2A ፕሮቶኮል e2e                                          |
-| `npm run test:coverage`                                  | የሽፋን መግቢያ መስፈርት (≥60% መስመሮች/መግለጫዎች/ፈንክሽኖች/ቅርንጫፎች)             |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | አንድ ፋይል ማስኬድ                                                  |
+| ትዕዛዝ                                                                                                                                          | ምን ይሰራል                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | ሁሉም `tests/unit/*.test.ts` በኖድ የሙከራ ሯጭ በኩል (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP፣ autoCombo፣ መሸጎጫ)                         |
+| `npm run test:e2e`                                                                                                                            | Playwright UI Suite                                         |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A ፕሮቶኮል e2e                                         |
+| `npm run test:coverage`                                                                                                                       | የሽፋን በር (≥ 60% lines/statements/functions/branches)         |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | ነጠላ ፋይል አሂድ                                                 |
 
 ---
 

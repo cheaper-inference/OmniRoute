@@ -576,14 +576,14 @@ Jei grąžinama bet kokia kita reikšmė nei `ok`, **nedelsdami nustokite naudot
 
 ---
 
-## Atkūrimas po gedimo
+## Atkūrimas po nelaimių
 
-### 1 scenarijus: prarastas WAL failas
+### 1 scenarijus: WAL failas prarastas
 
-`-wal` failo nėra, tačiau `-shm` failas ir pagrindinė DB nepažeisti:
+Trūksta `-wal` failo, bet `-shm` ir pagrindinis DB yra nepažeisti:
 
 ```bash
-# Automatiškai atkuriama kitą kartą atidarius
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 2 scenarijus: sugadintas pagrindinis DB failas
+### 2 scenarijus: pagrindinis DB failas sugadintas
 
-Atkurkite iš atsarginės kopijos:
+Atkurti iš atsarginės kopijos:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` tik atsisiunčia visą `.tar.gz` archyvą iš veikiančio serverio
-(`GET /api/db-backups/exportAll`, reikalingi operatoriaus prisijungimo duomenys); ši komanda nieko neatkuria.
+`omniroute sync pull [outPath]` tik atsisiunčia visą `.tar.gz` archyvą iš veikiančio serverio (`GET /api/db-backups/exportAll`, reikalingi operatoriaus kredencialai); tai nieko neatkuria.
 
-### 3 scenarijus: prarastas šifravimo raktas
+### 3 scenarijus: pamestas šifravimo raktas
 
-Be rakto **atkurti neįmanoma**. Užšifruotų laukų perskaityti negalima. Rankiniu būdu iš naujo pridėkite visus teikėjus naudodami naujus prisijungimo duomenis.
+**Atsigavimas neįmanomas** be rakto. Šifruoti laukai neįskaitomi. Iš naujo pridėkite visus teikėjus rankiniu būdu su naujais kredencialais.
 
-> **Rizikos mažinimas**: visada atskirai kurkite atsarginę šifravimo rakto kopiją, geriausia – slaptažodžių tvarkytuvėje arba KMS.
+> **Sušvelninimas** : Visada kurkite atsarginę šifravimo rakto kopiją atskirai, geriausia slaptažodžių tvarkyklėje arba KMS.
 
 ### 4 scenarijus: pilnas diskas
 
-SQLite grąžins `SQLITE_FULL` klaidas. Atlaisvinkite vietos diske, tada vykdykite:
+SQLite grąžins `SQLITE_FULL` klaidas. Laisvos vietos diske, tada:
 
 ```bash
-# Sukurkite WAL kontrolinį tašką, kad atlaisvintumėte vietos
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

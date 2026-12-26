@@ -15,6 +15,7 @@
 - [கொள்கலன் கடினப்படுத்துதல்](#container-hardening)
 - [OmniRoute Docker இல் இயங்கும் போது ஹோஸ்ட் CLI கருவிகளை கட்டமைக்கிறது](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis சைட்கார்](#redis-sidecar)
+- [Qdrant சைட்கார்](#qdrant-sidecar)
 - [தயாரிப்பு தொகுத்தல்](#production-compose)
 - [Dockerfile நிலைகள்](#dockerfile-stages)
 - [முக்கியமான சுற்றுச்சூழல் மாறிகள்](#critical-environment-variables)
@@ -229,6 +230,49 @@ CLI-கள் உண்மையிலேயே கண்டெய்னரு�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant சைட்கார்
+
+`memory` சுயவிவரமானது Qdrant ஒரு விருப்ப வெக்டர் ஸ்டோராக இயக்குகிறது. [நினைவக அமைப்பை](../frameworks/MEMORY.md) எப்போது பயன்படுத்த வேண்டும் என்பதைப் பார்க்கவும்.
+
+ஒரு புதிய நிறுவலுக்கு கூடுதல் படி தேவையில்லை: `docker compose --profile memory up -d` ஒரு வெற்று தொகுதியை உருவாக்குகிறது.
+
+### ஏற்கனவே உள்ள Qdrant தொகுதியை மேம்படுத்துகிறது
+
+ஒரு முனையில் சிறிய பதிப்புகளைத் தவிர்ப்பதைQdrant ஆதரிக்காது: ஒவ்வொரு தொடக்கமும் முந்தைய மைனரில் இருந்து சேமிப்பகத்தை மாற்றுகிறது. பழைய தொகுதியில் தற்போதைய படத்தைத் தொடங்குவது `Failed to read segment state` உடன் தொடக்கத்தில் நிறுத்தப்படலாம். புதிய கம்போஸ் கோப்பைத் தொடங்கும் முன், ஒவ்வொரு மைனரின் லேட்டஸ்ட் பேட்ச் மூலம் `omniroute-qdrant-data` வால்யூம் படியுங்கள்.
+
+1. சைட்காரை நிறுத்தி, தற்போதைய கோப்பகத்தில் தொகுதியின் நகலைச் சேமிக்கவும்:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ஒவ்வொரு பதிப்பையும் ஒரு முறை, வரிசையில் தொடங்கவும். தொடங்காத அல்லது தயாராகாத முதல் பதிப்பில் லூப் நிறுத்தப்படும்:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. சைட்காரை மீண்டும் தொடங்கவும்: `docker compose --profile memory up -d`.
+
+உங்கள் தொகுதி ஏற்கனவே இயங்கிய பதிப்புகளைத் தவிர்க்கவும். OmniRoute v3.8.55 மற்றும் முந்தைய Qdrant v1.12.4, மற்றும் v3.8.56 அனுப்பப்பட்டது v1.17.1; லூப் v1.17.1 இல் தொடங்குகிறது, ஏனெனில் இது v1.12.4 எழுதிய சேமிப்பிடத்தைத் திறக்கிறது.
+
+ஒரு படி தோல்வியுற்றால், நீங்கள் மீண்டும் முயற்சிக்கும் முன், `qdrant-upgrade` கொள்கலனை அகற்றி, `qdrant-storage.tgz` தொகுதிக்குள் மீட்டெடுக்கவும். இதற்கிடையில் OmniRoute தொடர்ந்து வேலை செய்கிறது: Qdrant அடைய முடியாதபோது மீட்டெடுப்பு உள்ளூர் கடைக்கு திரும்பும்.
+
 ## தயாரிப்பு தொகுத்தல்
 
 dev உடன் இயங்கும் தனிமைப்படுத்தப்பட்ட தயாரிப்பு ஸ்னாப்ஷாட்டுக்கு, `docker-compose.prod.yml` பயன்படுத்தவும்.
@@ -239,7 +283,7 @@ dev உடன் இயங்கும் தனிமைப்படுத்�
 | இயல்புநிலை டாஷ்போர்டு போர்ட் | `PROD_DASHBOARD_PORT=20130` (உள் `${DASHBOARD_PORT:-20128}` க்கு வரைபடம்)          |
 | இயல்புநிலை API போர்ட்      | `PROD_API_PORT=20131`                                                           |
 | படம்                     | `omniroute:prod` ( `runner-cli` இலக்கிலிருந்து கட்டப்பட்டது)                         |
-| Redis கொள்கலன்            | `omniroute-redis-prod` (`redis:8.8.5`, அர்ப்பணிக்கப்பட்ட `redis-prod-data` தொகுதி)   |
+| Redis கொள்கலன்            | `omniroute-redis-prod` (`redis:8.8.6`, அர்ப்பணிக்கப்பட்ட `redis-prod-data` தொகுதி)   |
 | தரவு அளவு               | `omniroute-prod-data` (பெயரிடப்பட்டது, மறுகட்டமைப்பு முழுவதும் நீடித்தது)              |
 | சுகாதார சோதனைகள்         | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` gated on Redis ஆரோக்கியம் |
 
@@ -411,7 +455,7 @@ Docker ஹெல்த்செக், செயலில் உள்ள `OMNIR
 
 ## கேடியுடன்Docker கம்போஸ் (HTTPS Auto-TLS)
 
-கேடியின் தானியங்கி SSL வழங்குதலைப் பயன்படுத்திOmniRoute பாதுகாப்பாக வெளிப்படுத்தலாம். உங்கள் டொமைனின் DNS A பதிவு உங்கள் சேவையகத்தின் IP க்கு சுட்டிக்காட்டுகிறது என்பதை உறுதிப்படுத்தவும்.
+கேடியின் தானியங்கி SSL வழங்குதலைப் பயன்படுத்திOmniRoute பாதுகாப்பாக வெளிப்படும். உங்கள் டொமைனின் DNS A பதிவு உங்கள் சேவையகத்தின் IP க்கு சுட்டிக்காட்டுகிறது என்பதை உறுதிப்படுத்தவும்.
 
 ```yaml
 services:
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-கேடி அப்ஸ்ட்ரீம் கொள்கலனுக்கான நிலையான பகிர்தல் தலைப்புகளை அமைக்கிறது. OmniRoute `NEXT_PUBLIC_BASE_URL` OAuth கால்பேக்குகள் மற்றும் உருவாக்கப்பட்ட பொது இணைப்புகளுக்கு நியமன பொது தோற்றமாக பயன்படுத்துகிறது; அங்கீகரிக்கப்பட்ட டாஷ்போர்டு எழுதும் அதே தோற்றம் கோரிக்கைகள் மற்றும் அமர்வுக்கு உட்பட்ட CSRF பாதுகாப்பைப் பயன்படுத்துகிறது. வெளிப்படையான உள்ளமைவுக்குப் பதிலாக நம்பகமான முன்னனுப்பப்பட்ட தலைப்புகளில் இருந்து பொது மூலத்தை OmniRoute பெற வேண்டுமென நீங்கள் வேண்டுமென்றே விரும்பும் மேம்பட்ட வரிசைப்படுத்தல்களுக்கு மட்டும் `OMNIROUTE_TRUST_PROXY` இயக்கவும்.
+கேடி அப்ஸ்ட்ரீம் கண்டெய்னருக்கான நிலையான பகிர்தல் தலைப்புகளை அமைக்கிறது. OmniRoute `NEXT_PUBLIC_BASE_URL` OAuth கால்பேக்குகள் மற்றும் உருவாக்கப்பட்ட பொது இணைப்புகளுக்கு நியமன பொது தோற்றமாக பயன்படுத்துகிறது; அங்கீகரிக்கப்பட்ட டாஷ்போர்டு எழுதும் அதே தோற்றம் கோரிக்கைகள் மற்றும் அமர்வுக்கு உட்பட்ட CSRF பாதுகாப்பைப் பயன்படுத்துகிறது. வெளிப்படையான உள்ளமைவுக்குப் பதிலாக நம்பகமான முன்னனுப்பப்பட்ட தலைப்புகளில் இருந்து பொது மூலத்தை OmniRoute பெற வேண்டுமென நீங்கள் வேண்டுமென்றே விரும்பும் மேம்பட்ட வரிசைப்படுத்தல்களுக்கு மட்டும் `OMNIROUTE_TRUST_PROXY` இயக்கவும்.
 
 ## Cloudflare Quick Tunnel
 

@@ -8,77 +8,76 @@
 
 ## Tóm tắt điều hành
 
-OmniRoute là một cổng định tuyến AI cục bộ và bảng điều khiển được xây dựng trên Next.js.  
-Nó cung cấp một endpoint tương thích với OpenAI duy nhất (`/v1/*`) và định tuyến lưu lượng qua nhiều nhà cung cấp upstream với khả năng dịch, chuyển hướng dự phòng, làm mới token và theo dõi mức sử dụng.
+OmniRoute là cổng định tuyến và bảng điều khiển AI cục bộ được xây dựng trên Next.js. Nó cung cấp một điểm cuối tương thích với OpenAI (`/v1/*`) và định tuyến lưu lượng truy cập trên nhiều nhà cung cấp ngược dòng với tính năng dịch thuật, dự phòng, làm mới mã thông báo và theo dõi việc sử dụng.
 
-Các khả năng chính:
+Khả năng cốt lõi:
 
-- Bề mặt API tương thích với OpenAI cho CLI/công cụ (541 nhà cung cấp, 159 mô-đun thực thi)
-- Dịch yêu cầu/phản hồi giữa các định dạng của nhà cung cấp
-- Chuyển hướng dự phòng theo tổ hợp mô hình (chuỗi nhiều mô hình)
-- Các bước tổ hợp có cấu trúc (`provider + model + connection`) với thứ tự chạy bằng `compositeTiers`
-- Chuyển hướng dự phòng cấp tài khoản (nhiều tài khoản cho mỗi nhà cung cấp)
-- Kiểm tra quota trước yêu cầu và lựa chọn tài khoản P2C có nhận biết quota trong luồng trò chuyện chính
-- Quản lý kết nối nhà cung cấp OAuth + API key (27 mô-đun nhà cung cấp OAuth)
-- Tạo embedding qua `/v1/embeddings` (18 nhà cung cấp)
-- Tạo hình ảnh qua `/v1/images/generations` (hơn 10 nhà cung cấp, hơn 20 mô hình)
+- Bề mặt API tương thích OpenAI cho CLI/tools (541 nhà cung cấp, 159 mô-đun thực thi)
+- dịch Request/response trên các định dạng của nhà cung cấp
+- Dự phòng kết hợp mô hình (trình tự nhiều mô hình)
+- Các bước kết hợp có cấu trúc (`provider + model + connection`) với thứ tự thời gian chạy theo `compositeTiers`
+- Dự phòng cấp tài khoản (nhiều tài khoản cho mỗi nhà cung cấp)
+- Lựa chọn tài khoản P2C nhận biết hạn ngạch và nhận biết hạn ngạch trong đường dẫn trò chuyện chính
+- quản lý kết nối nhà cung cấp khóa API OAuth + (27 mô-đun nhà cung cấp OAuth )
+- Nhúng thế hệ qua `/v1/embeddings` (18 nhà cung cấp)
+- Tạo hình ảnh qua `/v1/images/generations` (10 nhà cung cấp +, 20 mô hình + )
 - Phiên âm âm thanh qua `/v1/audio/transcriptions` (18 nhà cung cấp)
-- Chuyển văn bản thành giọng nói qua `/v1/audio/speech` (24 nhà cung cấp tích hợp sẵn)
+- Chuyển văn bản thành giọng nói qua `/v1/audio/speech` (24 nhà cung cấp tích hợp)
 - Tạo video qua `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Tạo nhạc qua `/v1/music/generations` (ComfyUI)
-- Tìm kiếm web qua `/v1/search` (20 nhà cung cấp)
-- Kiểm duyệt qua `/v1/moderations`
+- Tìm kiếm trên web qua `/v1/search` (20 nhà cung cấp)
+- Kiểm duyệt thông qua `/v1/moderations`
 - Xếp hạng lại qua `/v1/rerank`
-- Phân tích thẻ suy luận (`<think>...</think>`) cho các mô hình suy luận
-- Làm sạch phản hồi để đảm bảo khả năng tương thích nghiêm ngặt với OpenAI SDK
-- Chuẩn hóa vai trò (developer→system, system→user) để tương thích giữa các nhà cung cấp
+- Hãy suy nghĩ phân tích thẻ (`<think>...</think>`) cho các mô hình lý luận
+- Khử trùng phản hồi để tương thích OpenAI SDK nghiêm ngặt
+- Chuẩn hóa vai trò (hệ thống → của nhà phát triển, người dùng → hệ thống) để tương thích với nhiều nhà cung cấp
 - Chuyển đổi đầu ra có cấu trúc (json_schema → Gemini responseSchema)
-- Lưu trữ cục bộ cho nhà cung cấp, khóa, bí danh, tổ hợp, cài đặt và bảng giá (122 mô-đun DB)
-- Theo dõi mức sử dụng/chi phí và ghi nhật ký yêu cầu
-- Đồng bộ đám mây tùy chọn để đồng bộ nhiều thiết bị/trạng thái
-- Danh sách cho phép/chặn IP để kiểm soát quyền truy cập API
-- Quản lý ngân sách suy luận (passthrough/auto/custom/adaptive)
-- Chèn system prompt toàn cục
-- Theo dõi phiên và tạo dấu vân tay
-- Giới hạn tốc độ nâng cao theo từng tài khoản với các cấu hình riêng cho nhà cung cấp
-- Mẫu circuit breaker để tăng khả năng chống chịu của nhà cung cấp
-- Bảo vệ chống thundering herd bằng khóa mutex
-- Bộ nhớ đệm loại bỏ trùng lặp yêu cầu dựa trên chữ ký
-- Tầng domain: quy tắc chi phí, chính sách chuyển hướng dự phòng, chính sách khóa
-- Context Relay: các bản tóm tắt bàn giao phiên để duy trì tính liên tục khi luân phiên tài khoản
-- Lưu trữ trạng thái domain (bộ nhớ đệm ghi xuyên SQLite cho chuyển hướng dự phòng, ngân sách, trạng thái khóa và circuit breaker)
-- Công cụ chính sách để đánh giá yêu cầu tập trung (khóa → ngân sách → chuyển hướng dự phòng)
-- Telemetry yêu cầu với tổng hợp độ trễ p50/p95/p99
-- Telemetry mục tiêu tổ hợp và tình trạng mục tiêu tổ hợp trong lịch sử qua `combo_execution_key` / `combo_step_id`
-- Correlation ID (X-Request-Id) để theo dõi đầu cuối
-- Ghi nhật ký kiểm toán tuân thủ với tùy chọn tắt theo từng API key
-- Framework đánh giá để đảm bảo chất lượng LLM
-- Bảng điều khiển tình trạng với trạng thái circuit breaker của nhà cung cấp theo thời gian thực
-- Máy chủ MCP (110 công cụ) với 3 giao thức truyền tải (stdio/SSE/Streamable HTTP)
-- Máy chủ A2A (JSON-RPC 2.0 + SSE) với các kỹ năng và vòng đời tác vụ
+- Tính bền vững cục bộ cho nhà cung cấp, khóa, bí danh, tổ hợp, cài đặt, giá cả (122 mô-đun DB )
+- theo dõi Usage/cost và yêu cầu ghi nhật ký
+- Đồng bộ hóa đám mây tùy chọn để đồng bộ hóa multi-device/state
+- IP allowlist/blocklist để kiểm soát truy cập API
+- Tư duy quản lý ngân sách (passthrough/auto/custom/adaptive)
+- Tiêm nhắc nhở hệ thống toàn cầu
+- Theo dõi phiên và lấy dấu vân tay
+- Giới hạn tỷ lệ nâng cao cho mỗi tài khoản với hồ sơ dành riêng cho nhà cung cấp
+- Mô hình ngắt mạch cho khả năng phục hồi của nhà cung cấp
+- Bảo vệ đàn chống sét bằng khóa mutex
+- Bộ đệm chống trùng lặp yêu cầu dựa trên chữ ký
+- Lớp miền: quy tắc chi phí, chính sách dự phòng, chính sách khóa
+- Chuyển tiếp bối cảnh: tóm tắt chuyển giao phiên để liên tục xoay vòng tài khoản
+- Tính bền vững của trạng thái miền (bộ đệm ghi SQLite dành cho dự phòng, ngân sách, khóa, bộ ngắt mạch)
+- Công cụ chính sách để đánh giá yêu cầu tập trung (khóa ngân sách → dự phòng → )
+- Yêu cầu đo từ xa với tổng hợp độ trễ p50/p95/p99
+- Kết hợp đo từ xa mục tiêu và sức khỏe mục tiêu kết hợp lịch sử thông qua `combo_execution_key` / `combo_step_id`
+- Tương quan ID (X-Request-Id) để theo dõi từ đầu đến cuối
+- Ghi nhật ký kiểm tra tuân thủ với tính năng chọn không tham gia trên mỗi khóa API
+- Khung đánh giá để đảm bảo chất lượng LLM
+- Bảng thông tin tình trạng với trạng thái ngắt mạch của nhà cung cấp theo thời gian thực
+- Máy chủ MCP (110 công cụ) với 3 lần vận chuyển (stdio/SSE/Streamable HTTP)
+- Máy chủ A2A (JSON-RPC 2.0 + SSE) với các kỹ năng và vòng đời nhiệm vụ
 - Hệ thống bộ nhớ (trích xuất, chèn, truy xuất, tóm tắt)
-- Hệ thống kỹ năng (registry, executor, sandbox, các kỹ năng tích hợp sẵn)
-- Proxy MITM với quản lý chứng chỉ và xử lý DNS
-- Middleware bảo vệ chống chèn prompt
-- Pipeline nén prompt với Caveman, RTK, pipeline xếp chồng, tổ hợp nén, gói ngôn ngữ và phân tích
-- Registry ACP (Agent Communication Protocol)
-- Các nhà cung cấp OAuth dạng mô-đun (22 mô-đun riêng lẻ trong `src/lib/oauth/providers/`)
-- Các script gỡ cài đặt/gỡ cài đặt hoàn toàn
-- Tác vụ sửa chữa môi trường OAuth
-- Cầu nối WebSocket cho các máy khách WS tương thích với OpenAI (`/v1/ws`)
-- Quản lý token đồng bộ (cấp/thu hồi, tải xuống gói cấu hình có phiên bản ETag)
-- GLM Thinking (`glmt`) dưới dạng preset nhà cung cấp hạng nhất
-- Đếm token lai (sử dụng `/messages/count_tokens` phía nhà cung cấp với phương án dự phòng ước tính)
-- Tự động khởi tạo bí danh mô hình (hơn 30 chuẩn hóa dialect xuyên proxy khi khởi động)
-- Tải đi an toàn ra bên ngoài với bảo vệ SSRF, chặn URL riêng tư và khả năng thử lại có thể cấu hình
-- Thử lại trò chuyện có nhận biết thời gian cooldown với `requestRetry` và `maxRetryIntervalSec` có thể cấu hình
-- Xác thực môi trường runtime bằng Zod khi khởi động
-- Kiểm toán tuân thủ v2 với phân trang, sự kiện CRUD của nhà cung cấp và ghi nhật ký xác thực bị chặn do SSRF
+- Hệ thống kỹ năng (đăng ký, người thực thi, hộp cát, kỹ năng tích hợp)
+- proxy MITM với quản lý chứng chỉ và xử lý DNS
+- Phần mềm trung gian bảo vệ tiêm nhắc nhở
+- Quy trình nén nhanh chóng với Caveman, RTK, quy trình xếp chồng, tổ hợp nén, gói ngôn ngữ và phân tích
+- đăng ký ACP (Giao thức truyền thông đại lý)
+- Nhà cung cấp OAuth mô-đun (22 mô-đun riêng lẻ theo `src/lib/oauth/providers/`)
+- tập lệnh Uninstall/full-uninstall
+- hành động sửa chữa môi trường OAuth
+- cầu WebSocket dành cho máy khách WS tương thích với OpenAI (`/v1/ws`)
+- Đồng bộ hóa quản lý mã thông báo (issue/revoke, tải xuống gói cấu hình phiên bản ETag)
+- cài đặt sẵn của nhà cung cấp hạng nhất GLM Thought (`glmt`)
+- Đếm mã thông báo kết hợp ( `/messages/count_tokens` phía nhà cung cấp với dự phòng ước tính)
+- Tự động gieo hạt bí danh mô hình (30 chuẩn hóa phương ngữ proxy chéo + khi khởi động)
+- Tìm nạp ra ngoài an toàn với tính năng bảo vệ SSRF, chặn URL riêng tư và thử lại có thể định cấu hình
+- Thử lại trò chuyện có nhận biết thời gian hồi chiêu với `requestRetry` và `maxRetryIntervalSec` có thể định cấu hình
+- Xác thực môi trường thời gian chạy với Zod khi khởi động
+- Kiểm tra tuân thủ v2 với phân trang, sự kiện CRUD của nhà cung cấp và ghi nhật ký xác thực bị chặn SSRF
 
-Mô hình runtime chính:
+Mô hình thời gian chạy chính:
 
-- Các route ứng dụng Next.js dưới `src/app/api/*` triển khai cả API bảng điều khiển và API tương thích
-- Lõi SSE/định tuyến dùng chung trong `src/sse/*` + `open-sse/*` xử lý việc thực thi nhà cung cấp, dịch, streaming, chuyển hướng dự phòng và mức sử dụng
+- các tuyến ứng dụng Next.js trong `src/app/api/*` triển khai cả bảng điều khiển APIs và khả năng tương thích APIs
+- Lõi SSE/routing được chia sẻ trong `src/sse/*` + `open-sse/*` xử lý việc thực thi, dịch thuật, phát trực tuyến, dự phòng và sử dụng của nhà cung cấp
 
 ## Sơ đồ tham chiếu
 
@@ -112,51 +111,46 @@ các sơ đồ còn lại được liên kết từ những hướng dẫn dành
 - SLA/mặt phẳng điều khiển của nhà cung cấp bên ngoài tiến trình cục bộ
 - Bản thân các tệp nhị phân CLI bên ngoài (Claude CLI, Codex CLI, v.v.)
 
-## Giao diện Dashboard (Hiện tại)
+## Bề mặt bảng điều khiển (Hiện tại)
 
-Các trang chính trong `src/app/(dashboard)/dashboard/`:
+Các trang chính dưới `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — bắt đầu nhanh + tổng quan về nhà cung cấp
-- `/dashboard/endpoint` — các tab proxy endpoint + MCP + A2A + API endpoint
-- `/dashboard/providers` — kết nối và thông tin xác thực của nhà cung cấp
-- `/dashboard/combos` — chiến lược combo, mẫu, trình dựng theo từng bước, quy tắc định tuyến mô hình, thứ tự được lưu thủ công
-- `/dashboard/auto-combo` — Auto Combo Engine: trọng số chấm điểm, gói chế độ, cấu hình sẵn cho nhà máy ảo, dữ liệu đo từ xa
-- `/dashboard/costs` — tổng hợp chi phí và khả năng hiển thị giá
-- `/dashboard/analytics` — phân tích mức sử dụng, đánh giá, tình trạng mục tiêu combo
-- `/dashboard/limits` — kiểm soát hạn ngạch/tần suất
-- `/dashboard/cli-tools` — hướng dẫn thiết lập CLI, phát hiện runtime, tạo cấu hình
-- `/dashboard/agents` — các agent ACP đã phát hiện + đăng ký agent tùy chỉnh
-- `/dashboard/cloud-agents` — tác vụ agent được lưu trữ trên đám mây (Codex Cloud, Devin, Jules) và vòng đời tác vụ
-- `/dashboard/skills` — sổ đăng ký kỹ năng A2A, thực thi trong sandbox, danh mục kỹ năng tích hợp sẵn
-- `/dashboard/memory` — kiểm tra và truy xuất bộ nhớ hội thoại liên tục
-- `/dashboard/webhooks` — đăng ký webhook gửi đi, luân chuyển bí mật, thống kê thử lại
-- `/dashboard/batch` — gửi tác vụ hàng loạt và theo dõi tiến trình
-- `/dashboard/cache` — thống kê bộ nhớ đệm đọc xuyên qua và bộ nhớ đệm suy luận, các tùy chọn loại bỏ
-- `/dashboard/playground` — môi trường trò chuyện tương tác với bất kỳ combo/mô hình nào đã được cấu hình
+- `/dashboard` — bắt đầu nhanh tổng quan về nhà cung cấp +
+- `/dashboard/endpoint` — proxy điểm cuối + MCP + A2A + API điểm cuối
+- kết nối và thông tin đăng nhập của nhà cung cấp `/dashboard/providers` —
+- chiến lược kết hợp `/dashboard/combos` —, mẫu, trình tạo dựa trên bước, quy tắc định tuyến mô hình, thứ tự liên tục thủ công
+- Công cụ kết hợp tự động `/dashboard/auto-combo` — : tính điểm trọng lượng, gói chế độ, cài đặt trước của nhà máy ảo, đo từ xa
+- `/dashboard/costs` — tổng hợp chi phí và khả năng hiển thị giá cả
+- phân tích sử dụng `/dashboard/analytics` —, đánh giá, sức khỏe mục tiêu kết hợp
+- điều khiển `/dashboard/limits` — quota/rate
+- giới thiệu `/dashboard/cli-tools` — CLI, phát hiện thời gian chạy, tạo cấu hình
+- `/dashboard/agents` — đã phát hiện đại lý ACP đăng ký đại lý tùy chỉnh +
+- `/dashboard/cloud-agents` — tác vụ tác nhân được lưu trữ trên đám mây (Codex Cloud, Devin, Jules) và vòng đời tác vụ
+- `/dashboard/skills` — A2A đăng ký kỹ năng, thực thi hộp cát, danh mục kỹ năng tích hợp
+- `/dashboard/memory` — kiểm tra và truy xuất bộ nhớ đàm thoại liên tục
+- `/dashboard/webhooks` — đăng ký webhook gửi đi, xoay bí mật, thử lại số liệu thống kê
+- `/dashboard/batch` — gửi và tiến độ công việc hàng loạt
+- `/dashboard/cache` — đọc qua và thống kê bộ đệm lý luận, kiểm soát trục xuất
+- sân chơi trò chuyện tương tác `/dashboard/playground` — với mọi combo/model được định cấu hình
 - `/dashboard/changelog` — trình xem nhật ký thay đổi trong ứng dụng (hiển thị `CHANGELOG.md`)
-- `/dashboard/system` — chẩn đoán runtime, thông tin phiên bản, giao diện xác thực môi trường
-- `/dashboard/onboarding` — trình hướng dẫn thiết lập lần chạy đầu tiên cho các bản cài đặt mới
-- `/dashboard/media` — môi trường thử nghiệm hình ảnh/video/âm nhạc
-- `/dashboard/search-tools` — kiểm thử nhà cung cấp tìm kiếm và lịch sử
-- `/dashboard/health` — thời gian hoạt động, bộ ngắt mạch, giới hạn tần suất, các phiên được giám sát hạn ngạch
-- `/dashboard/logs` — nhật ký yêu cầu/proxy/kiểm tra/console
-- `/dashboard/settings` — các tab cài đặt hệ thống (chung, định tuyến, giá trị mặc định của combo, v.v.)
-- `/dashboard/context/caveman` — quy tắc nén Caveman, gói ngôn ngữ, bản xem trước và chế độ đầu ra
-- `/dashboard/context/rtk` — bộ lọc đầu ra lệnh RTK, bản xem trước và cài đặt an toàn runtime
-- `/dashboard/context/combos` — các pipeline nén có tên được gán cho combo định tuyến
-- `/dashboard/translator` — kiểm tra trình biên dịch và xem trước việc chuyển đổi định dạng yêu cầu
-- `/dashboard/audit` — trình duyệt nhật ký kiểm tra tuân thủ với phân trang và siêu dữ liệu có cấu trúc
-- `/dashboard/usage` — trình duyệt mức sử dụng theo từng yêu cầu được liên kết với `usage_history`
-- `/dashboard/compression` — phân tích nén, thống kê và gán pipeline
-- `/dashboard/api-manager` — vòng đời khóa API và quyền mô hình
+- `/dashboard/runtime` — ngắt mạch trực tiếp, thời gian hồi chiêu, khóa mô hình, phiên và cảnh báo hạn ngạch
+- cài đặt proxy ngược dòng `/dashboard/system/proxy` — cho các kết nối nhà cung cấp bên ngoài
+- `/dashboard/onboarding` — trình hướng dẫn thiết lập chạy lần đầu cho các cài đặt mới
+- Các nhà cung cấp `/dashboard/media-providers` — được nhóm theo loại phương tiện, chẳng hạn như hình ảnh, video, âm nhạc và lời nói
+- lịch sử và thử nghiệm nhà cung cấp dịch vụ tìm kiếm `/dashboard/search-tools` —
+- thời gian hoạt động `/dashboard/health` —, bộ ngắt mạch, giới hạn tốc độ, phiên được giám sát hạn ngạch
+- `/dashboard/logs` — request/proxy/audit/console
+- tab cài đặt hệ thống `/dashboard/settings` — (chung, định tuyến, mặc định kết hợp, v.v.)
+- `/dashboard/context/caveman` — Quy tắc nén Caveman, gói ngôn ngữ, chế độ xem trước và chế độ đầu ra
+- `/dashboard/context/rtk` — RTK bộ lọc đầu ra lệnh, xem trước và cài đặt an toàn thời gian chạy
+- `/dashboard/context/combos` — có tên đường ống nén được gán cho tổ hợp định tuyến
+- kiểm tra trình dịch `/dashboard/translator` — và yêu cầu xem trước chuyển đổi định dạng
+- trình duyệt nhật ký kiểm tra tuân thủ `/dashboard/audit` — với siêu dữ liệu phân trang và có cấu trúc
+- `/dashboard/usage` — trình duyệt sử dụng theo yêu cầu được gắn với `usage_history`
+- phân tích nén `/dashboard/compression` —, thống kê và phân công đường ống
+- quyền của mô hình và vòng đời khóa `/dashboard/api-manager` — API
 
-Lớp giao diện người dùng: mọi trang đều được hiển thị bên trong một shell — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-của bộ công cụ, cùng `Sidebar.tsx` và `Header.tsx` của OmniRoute). Các trang nhập những khối cấu thành
-từ `@/shared/components` (các adapter bao quanh Keak CI UI Kit được cung cấp trong
-`packages/ui-kit`) hoặc từ các đường dẫn con của thành phần trong bộ công cụ (`@omniroute/ui-kit/table`, `…/page-header`), và
-các biểu tượng thông qua `<Icon>` (`ICON_MAP` → Lucide). Chủ đề (`system` theo mặc định, sáng/tối) và các token được cung cấp
-từ bộ công cụ thông qua cầu nối trong `src/app/globals.css`. Chi tiết: `docs/architecture/DESIGN_SYSTEM.md`.
+Lớp UI : mỗi trang hiển thị bên trong một shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset`, OmniRoute của `Sidebar.tsx` và `Header.tsx`). Các trang nhập các khối xây dựng của chúng từ `@/shared/components` (bộ điều hợp trên Keak CI UI Kit được bán trong `packages/ui-kit`) hoặc từ các đường dẫn phụ của thành phần bộ công cụ (`@omniroute/ui-kit/table`, `…/page-header`) và các biểu tượng thông qua `<Icon>` (`ICON_MAP` → Lucide). Chủ đề (`system` theo mặc định, light/dark) và mã thông báo đến từ bộ thông qua cầu nối trong `src/app/globals.css`. Thông tin chi tiết: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Bối cảnh hệ thống cấp cao
 
@@ -369,7 +363,7 @@ Các khả năng chính:
 
 - **22 chiến lược định tuyến** (ưu tiên, có trọng số, điền trước, quay vòng, P2C, ngẫu nhiên, ít được sử dụng nhất, tối ưu hóa chi phí, nhận biết lại, thời hạn đặt lại, hết hạn trước, khoảng trống, trọng số hạn ngạch, ngẫu nhiên nghiêm ngặt,** tự động** , lkgp, tối ưu hóa theo ngữ cảnh, tối ưu hóa bộ đệm, chuyển tiếp ngữ cảnh,** sự hợp nhất** , pipe, jev) — auto là phần bổ sung tiêu đề trong v3.8.0; `fusion` (tổng hợp đánh giá + phân bổ bảng điều khiển, `open-sse/services/fusion.ts`) là tính năng mới trong v3.8.36.
 - **Chấm điểm 16 yếu tố** : hạn ngạch, tình trạng, chi phí nghịch đảo, độ trễ nghịch đảo, mức độ phù hợp với nhiệm vụ và hơn thế nữa. Bảng chính tắc gồm các thừa số và trọng số mặc định của chúng nằm trong [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) —, việc trình bày lại nó ở đây sẽ khiến nó trở thành cũ kỹ.
-- **Nhà máy ảo** hiện thực hóa các tổ hợp phù du khi không có tổ hợp có tên phù hợp nào tồn tại, tìm nguồn cung ứng ứng viên từ các kết nối nhà cung cấp hoạt động lành mạnh.
+- **Nhà máy ảo** hiện thực hóa các tổ hợp phù du khi không có tổ hợp có tên phù hợp nào tồn tại, tìm nguồn ứng viên từ các kết nối nhà cung cấp hoạt động lành mạnh.
 - **Tiền tố tự động** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — mỗi cái được hỗ trợ bởi một cấu hình trọng số đã điều chỉnh.
 - **6 gói chế độ** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` và `chaos-mode` — cấu hình trọng lượng đặt trước có thể gọi được từ bảng điều khiển. (Đừng nhầm lẫn với các tiền tố `auto/*` ở trên, là các biến thể theo thời gian yêu cầu.)
 
@@ -416,7 +410,7 @@ Không gian tên `src/domain/` chứa các dịch vụ miền và hợp đồng 
 - Trình nối quy tắc Connection/model : `src/domain/connectionModelRules.ts`
 - Ảnh chụp nhanh về tình trạng sẵn có của mẫu: `src/domain/modelAvailability.ts`
 - Theo dõi hết hạn của nhà cung cấp: `src/domain/providerExpiration.ts`
-- Bộ đệm hạn ngạch: `src/domain/quotaCache.ts`. Các nhà cung cấp thêm và xóa khoảng thời gian hạn ngạch (OpenAI đã bỏ cửa sổ Codex 5 giờ đối với một số gói), do đó việc sử dụng đọc bộ điều hợp của nhà cung cấp chứng thực là hoàn tất (`quotasComplete`, xem `src/lib/usage/usageReading.ts`) là tập hợp cửa sổ đầy đủ của tài khoản: một cửa sổ đã biết trước đó nhưng không có trong đó đã bị loại bỏ, trong bộ đệm, trong `quota_snapshots` khởi động lại sẽ bù nước (bản ghi nghỉ hưu được nối thêm), ở trạng thái hạn ngạch Codex được duy trì và trong các nhóm bão hòa của Claude. Bằng chứng một phần (tiêu đề phản hồi, bản sao cũ) chỉ cập nhật các cửa sổ mà nó mang theo.
+- Bộ đệm hạn ngạch: `src/domain/quotaCache.ts`. Các nhà cung cấp thêm và xóa khoảng thời gian hạn ngạch (OpenAI đã bỏ cửa sổ Codex 5 giờ đối với một số gói), do đó việc sử dụng đọc bộ điều hợp của nhà cung cấp chứng thực là hoàn tất (`quotasComplete`, xem `src/lib/usage/usageReading.ts`) là tập hợp cửa sổ đầy đủ của tài khoản: một cửa sổ đã biết trước đó nhưng không có trong đó đã bị loại bỏ, trong bộ đệm, trong `quota_snapshots` khởi động lại sẽ bù nước (bản ghi nghỉ hưu được nối thêm), ở trạng thái hạn ngạch Codex được duy trì và trong giới hạn bão hòa của Claude. Bằng chứng một phần (tiêu đề phản hồi, bản sao cũ) chỉ cập nhật các cửa sổ mà nó mang theo.
 - Trạng thái xuống cấp: `src/domain/degradation.ts`
 - Kiểm tra cấu hình: `src/domain/configAudit.ts`
 - Trình tạo siêu dữ liệu phản hồi OmniRoute : `src/domain/omnirouteResponseMeta.ts`
@@ -441,6 +435,8 @@ Các tuyến công khai và quản lý là một ranh giới cứng: agent/coold
 ### F. Quy trình làm việc FSM và Bộ định tuyến nhận biết nhiệm vụ
 
 Bộ định tuyến được điều khiển bằng máy trạng thái hữu hạn được xếp lớp phía trên lựa chọn kết hợp để điều hướng lưu lượng truy cập dựa trên giai đoạn quy trình làm việc được phát hiện (lập kế hoạch, thực hiện, đánh giá) và mối quan hệ giữa tác vụ nền.
+
+Khi bộ định tuyến nhận biết tác vụ chọn tuyến `auto` sẽ bị [từ chối](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), yêu cầu sẽ giữ nguyên mô hình mà nó yêu cầu (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Quy trình làm việc FSM: `open-sse/services/workflowFSM.ts`
 - Bộ định tuyến nhận biết tác vụ: `open-sse/services/taskAwareRouter.ts`

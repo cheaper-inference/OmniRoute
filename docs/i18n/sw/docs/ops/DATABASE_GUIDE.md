@@ -577,18 +577,18 @@ Ikiwa inarejesha chochote tofauti na `ok`, **acha kutumia hifadhidata mara moja*
 
 ---
 
-## Urejeshaji Baada ya Maafa
+## Ahueni ya Maafa
 
-### Hali ya 1: Faili la WAL Limepotea
+### Tukio la 1: WAL Faili Imepotea
 
-Faili la `-wal` halipo, lakini `-shm` na hifadhidata kuu bado ziko salama:
+Faili `-wal` haipo lakini `-shm` na DB kuu ziko sawa:
 
 ```bash
-# Hujirejesha kiotomatiki inapofunguliwa tena
+# Recovers automatically on next open
 omniroute
 ```
 
-Ikiwa SQLite haiwezi kujirejesha kiotomatiki:
+Ikiwa SQLite haiwezi kurejesha kiotomatiki:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Hali ya 2: Faili Kuu la Hifadhidata Limeharibika
+### Tukio la 2: Faili Kuu DB Imeharibika
 
-Rejesha kutoka kwenye nakala rudufu:
+Rejesha kutoka kwa chelezo:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` hupakua tu jalada kamili la `.tar.gz` kutoka kwenye seva inayoendeshwa
-(`GET /api/db-backups/exportAll`, kitambulisho cha mwendeshaji kinahitajika); hairejeshi chochote.
+`omniroute sync pull [outPath]` inapakua tu kumbukumbu kamili `.tar.gz` kutoka kwa seva inayoendesha (`GET /api/db-backups/exportAll`, kitambulisho cha opereta kinahitajika); hairejeshi chochote.
 
-### Hali ya 3: Ufunguo wa Usimbaji Fiche Umepotea
+### Tukio la 3: Ufunguo wa Usimbaji Umepotea
 
-**Urejeshaji hauwezekani** bila ufunguo. Sehemu zilizosimbwa kwa njia fiche haziwezi kusomeka. Ongeza tena watoa huduma wote wewe mwenyewe ukitumia vitambulisho vipya.
+**Hakuna urejeshaji unaowezekana** bila ufunguo. Sehemu zilizosimbwa hazisomeki. Ongeza tena watoa huduma wote ukitumia vitambulisho vipya.
 
-> **Hatua ya kupunguza athari**: Daima hifadhi nakala rudufu ya ufunguo wa usimbaji fiche kando, ikiwezekana kwenye kidhibiti cha nywila au KMS.
+> **Kupunguza** : Hifadhi nakala rudufu ya ufunguo wa usimbaji kando kila wakati, haswa katika kidhibiti cha nenosiri au KMS.
 
-### Hali ya 4: Diski Imejaa
+### Tukio la 4: Diski Imejaa
 
-SQLite itarudisha hitilafu za `SQLITE_FULL`. Futa nafasi kwenye diski, kisha:
+SQLite itarudisha makosa `SQLITE_FULL`. Nafasi ya bure ya diski, basi:
 
 ```bash
-# Weka kituo hakikishi cha WAL ili kufungua nafasi
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

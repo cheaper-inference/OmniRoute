@@ -500,18 +500,18 @@ Nếu một nhà cung cấp liên tục chuyển sang trạng thái OPEN:
 
 ---
 
-## Sự cố phiên âm
+## Sự cố phiên âm âm thanh
 
-### Lỗi "Unsupported model"
+### Lỗi "Mô hình không được hỗ trợ"
 
-- Sử dụng mã định danh mô hình có phân đoạn đầu tiên là một nhà cung cấp mà bạn có thông tin xác thực (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Chỉ riêng `deepgram/nova-3` yêu cầu khóa Deepgram gốc.
-- Xác minh nhà cung cấp đã được kết nối trong **Dashboard → Providers**
+- Sử dụng id mô hình có phân đoạn đầu tiên là nhà cung cấp mà bạn có thông tin xác thực (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) hoặc một id mà nhà cung cấp được kết nối khác cũng liệt kê.
+- Xác minh nhà cung cấp được kết nối trong** Bảng điều khiển → Nhà cung cấp**
 
-### Kết quả phiên âm trống hoặc phiên âm thất bại
+### Phiên âm trả về trống hoặc không thành công
 
 - Kiểm tra các định dạng âm thanh được hỗ trợ: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 - Xác minh kích thước tệp nằm trong giới hạn của nhà cung cấp (thường là < 25MB)
-- Kiểm tra tính hợp lệ của khóa API nhà cung cấp trong thẻ nhà cung cấp
+- Kiểm tra tính hợp lệ của khóa API của nhà cung cấp trong thẻ nhà cung cấp
 
 ---
 

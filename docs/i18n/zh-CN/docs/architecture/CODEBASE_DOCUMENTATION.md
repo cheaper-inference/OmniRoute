@@ -585,26 +585,26 @@ bin/
 
 | 目录                                                 | 类型                                                                                         |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | 通过 Node 原生测试运行器执行的单元测试（1821 个文件，另含 `api/`、`auth/`、`authz/` 子目录） |
-| `tests/integration/`                                 | 跨模块 + 数据库状态测试                                                                      |
-| `tests/e2e/`                                         | Playwright UI 测试                                                                           |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A 协议端到端测试                                                                       |
-| `tests/translator/`                                  | 翻译器专用测试                                                                               |
-| `tests/security/`                                    | 安全回归测试                                                                                 |
-| `tests/load/`                                        | 负载 / 压力测试                                                                              |
-| `tests/golden-set/`                                  | 翻译器回归测试的参考输出                                                                     |
-| `tests/helpers/`、`tests/fixtures/`、`tests/manual/` | 支持                                                                                         |
+| `tests/unit/`                                        | 通过 Node 本机测试运行程序进行单元测试（1821 个文件，加上`api/`、 `auth/`、 `authz/`子目录） |
+| `tests/integration/`                                 | 跨模块+ DB 状态测试                                                                          |
+| `tests/e2e/`                                         | Playwright UI测试                                                                            |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A协议e2e                                                                               |
+| `tests/translator/`                                  | 特定于译者的测试                                                                             |
+| `tests/security/`                                    | 安全回归                                                                                     |
+| `tests/load/`                                        | 负载/压力测试                                                                                |
+| `tests/golden-set/`                                  | 翻译器回归的参考输出                                                                         |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | 支持                                                                                         |
 
 常用命令：
 
-| 命令                                                     | 执行内容                                                           |
-| -------------------------------------------------------- | ------------------------------------------------------------------ |
-| `npm run test:unit`                                      | 通过 Node 测试运行器执行所有 `tests/unit/*.test.ts`（并发数为 10） |
-| `npm run test:vitest`                                    | Vitest 测试套件（MCP、autoCombo、缓存）                            |
-| `npm run test:e2e`                                       | Playwright UI 测试套件                                             |
-| `npm run test:protocols:e2e`                             | MCP + A2A 协议端到端测试                                           |
-| `npm run test:coverage`                                  | 覆盖率门槛（行/语句/函数/分支覆盖率均 ≥60%）                       |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | 运行单个文件                                                       |
+| 命令                                                                                                                                          | 它运行什么                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | 所有`tests/unit/*.test.ts`通过 Node 测试运行器（并发度 10） |
+| `npm run test:vitest`                                                                                                                         | Vitest套件（MCP、 autoCombo、缓存）                         |
+| `npm run test:e2e`                                                                                                                            | Playwright UI套件                                           |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A协议 e2e                                           |
+| `npm run test:coverage`                                                                                                                       | 覆盖范围门 (≥ 60% lines/statements/functions/branches)      |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | 单文件运行                                                  |
 
 ---
 

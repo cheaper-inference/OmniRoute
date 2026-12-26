@@ -367,7 +367,7 @@ Pada ipo + DB laaye laaye pẹlu ẹya metadata ati awotẹlẹ bọtini API.
 
 #### `POST /api/services/9router/auto-start`
 
-Yi asia ibere-laifọwọyi pada. Nigbati `enabled: true`, iṣẹ naa yoo bẹrẹ laifọwọyi nigbamii ti bata bata OmniRoute (ti o ba ti fi iṣẹ naa sori ẹrọ).
+Yipada asia ibere-laifọwọyi. Nigbati `enabled: true`, iṣẹ naa yoo bẹrẹ laifọwọyi nigbamii ti bata bata OmniRoute (ti o ba ti fi iṣẹ naa sori ẹrọ).
 
 **Beere ara:**
 
@@ -470,6 +470,16 @@ Bifrost ni a Go AI-ẹnu-ọna relay backend (`@maximhq/bifrost`). O nlo apẹr�
 
 **Asopọmọra onirin:** Nigbati `BIFROST_BASE_URL` ko ba ṣeto ati pe apẹẹrẹ Bifrost ti a nṣe abojuto n ṣiṣẹ, `getBifrostRoutingConfig()` (ninu `routingBackend.ts`) nlo `http://127.0.0.1:{port}` ni aaṣe gẹgẹbi ipilẹ iṣipopada URL. Ti o fojuhan `BIFROST_BASE_URL` env nigbagbogbo gba iṣaaju.
 
+**Awọn ibeere ti o duro lori opo gigun ti epo abinibi:** Bifrost yan akọọlẹ olupese tirẹ. Awọn ibeere ti o nilo akọọlẹ tabi awọn igbasilẹ OmniRoute jẹ iranṣẹ nipasẹ OmniRoute funrararẹ. Lori `/v1/chat/completions` ati `/v1/messages` wọn gbe akọsori `X-Routing-Fallback: bifrost-ineligible`, bakanna nigbati `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- iyipada isọdọtun wa ni titan (ibere PII, esi PII tabi awọn iwe-ẹri);
+- kio ibere-ṣaaju agbaye tabi ohun itanna kan n ṣiṣẹ;
+- bọtini ti gedu pa, tabi awọn ìbéèrè gbe `x-omniroute-no-log`;
+- awoṣe jẹ konbo tabi ọna `auto`, tabi bọtini tabi ibeere ṣe atunṣe awoṣe miiran;
+- Bọtini API ti gba laaye tabi awọn akọọlẹ ti o fẹran, aṣoju ti njade, awọn adagun omi ipin, opin lori awọn akoko igbakana, isuna (tira rẹ, ti ẹgbẹ rẹ tabi ti ẹgbẹ rẹ), opin ami ami, tabi ipin-iṣẹju kan tabi ipin bọtini oṣooṣu.
+
+Iru ibeere bẹ nilo akọọlẹ olupese ni OmniRoute; akọọlẹ kan ti o wa nikan ni iṣeto Bifrost ko ṣe iranṣẹ rẹ. Awọn awoṣe, awọn aaye ipari, iṣeto ati awọn opin ibeere ti bọtini kan ni a ṣayẹwo ṣaaju ki a to pe ọkọ ẹgbẹ.
+
 ---
 
 ### 4.5 Awọn aaye ipari Dario (awọn ipa-ọna 12)
@@ -505,7 +515,7 @@ LLMLingua jẹ itọka-kiakia sidecar wiwu `@atjsh/llmlingua-2` (awoṣe ikasi a
 | ------ | ---------------------------------------------- | --------------------------------------------------------------------------------- |
 | `POST` | `/api/services/llmlingua/install`              | npm-fi sori ẹrọ awọn ẹlẹgbẹ `@atjsh/llmlingua-2` +, kọ iwe afọwọkọ olupin sidecar |
 | `POST` | `/api/services/llmlingua/start`                | Bẹrẹ ọkọ ayọkẹlẹ ẹgbẹ lori ibudo 20135 (aiyipada)                                 |
-| `POST` | `/api/services/llmlingua/stop`                 | Duro ọkọ ayọkẹlẹ naa                                                              |
+| `POST` | `/api/services/llmlingua/stop`                 | Duro ọkọ ayọkẹlẹ                                                                  |
 | `POST` | `/api/services/llmlingua/restart`              | Tun ọkọ ayọkẹlẹ naa bẹrẹ                                                          |
 | `POST` | `/api/services/llmlingua/update`               | Ṣe imudojuiwọn si ẹya tuntun ti package                                           |
 | `GET`  | `/api/services/llmlingua/status`               | Live + DB ipo                                                                     |

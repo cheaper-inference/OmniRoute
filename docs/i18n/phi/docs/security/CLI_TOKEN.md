@@ -30,15 +30,15 @@ password sa bawat invocation.
    inaasahang token gamit ang parehong salt at ikinukumpara ito sa pamamagitan ng `timingSafeEqual`
    upang maiwasan ang timing-based extraction.
 
-## Mga katangian ng seguridad
+## Mga ari-arian ng seguridad
 
-| Katangian                               | Detalye                                                                                                                                                                                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback lamang**                     | Tinatanggap lamang kapag sinasabi ng pinagkakatiwalaang peer-locality stamp ng server (na nagmula sa tunay na TCP peer address) na loopback ito. Hindi kailanman pinagkakatiwalaan ang client-controlled na `Host` header para sa locality. |
-| **Constant-time na paghahambing**       | Pinipigilan ng `crypto.timingSafeEqual` ang mga timing attack.                                                                                                                                                                              |
-| **Non-reversible**                      | Hindi magagamit ang HMAC output upang mabawi ang machine-id.                                                                                                                                                                                |
-| **Walang bypass sa `always`-protected** | Sinusuri ang `isAlwaysProtectedPath()` bago ang CLI token check. Palaging nangangailangan ng JWT ang `/api/shutdown` at `/api/settings/database`.                                                                                           |
-| **Hindi nae-export**                    | Hindi kailanman isinusulat sa disk o itinatala sa log ang token.                                                                                                                                                                            |
+| Ari-arian                           | Detalye                                                                                                                                                                                                                                            |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-lamang**                 | Tinatanggap lamang kapag ang pinagkakatiwalaang selyo ng peer-locality ng server (nagmula sa tunay TCP peer address) ay nagsasabing loopback. Ang `Host` header na kinokontrol ng kliyente ay hindi kailanman pinagkakatiwalaan para sa lokalidad. |
+| **Constant-time na paghahambing**   | pinipigilan `crypto.timingSafeEqual` ang mga pag-atake sa oras.                                                                                                                                                                                    |
+| **Hindi maibabalik**                | Hindi mabawi HMAC output ang machine-id.                                                                                                                                                                                                           |
+| **Sa mga ruta `always` -protected** | Tinanggap, tulad ng sa iba pang mga ruta ng pamamahala: ang token ay sinusuri bago `isAlwaysProtectedPath()`, na pinapanatili lamang na naka-lock ang mga rutang ito kapag hindi pinagana ang pag-login.                                           |
+| **Hindi na-export**                 | Ang Token ay hindi kailanman nakasulat sa disk o naka-log.                                                                                                                                                                                         |
 
 ## Default na salt (random sa bawat pag-install)
 

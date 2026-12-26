@@ -502,16 +502,16 @@ Dacă un furnizor intră în mod repetat în starea OPEN:
 
 ## Probleme cu transcrierea audio
 
-### Eroarea „Model neacceptat”
+### Eroare „Model neacceptat”.
 
-- Utilizați un ID de model al cărui prim segment este un furnizor pentru care aveți date de autentificare (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Valoarea simplă `deepgram/nova-3` necesită o cheie Deepgram nativă.
-- Verificați dacă furnizorul este conectat în **Tablou de bord → Furnizori**
+- Utilizați un ID de model al cărui prim segment este un furnizor pentru care aveți acreditări (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) sau unul pe care îl listează și un alt furnizor conectat.
+- Verificați că furnizorul este conectat** Tabloul de bord → Furnizori**
 
-### Transcrierea este goală sau eșuează
+### Transcrierea revine goală sau eșuează
 
 - Verificați formatele audio acceptate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Verificați dacă dimensiunea fișierului se încadrează în limitele furnizorului (de obicei < 25MB)
-- Verificați validitatea cheii API a furnizorului în cardul acestuia
+- Verificați că dimensiunea fișierului este în limitele furnizorului (de obicei < 25 MB)
+- Verificați valabilitatea cheii API a furnizorului în cardul furnizorului
 
 ---
 

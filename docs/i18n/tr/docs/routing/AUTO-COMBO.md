@@ -23,7 +23,7 @@ Kombinasyon oluşturmaya gerek yoktur. Doğrudan istemcinizde `auto` veya `auto/
 | `auto/subscription` | Yalnızca plana dahil kota, canlı olarak doğrulandı; boş bir havuz HTTP 503'ü döndürür, asla faturalandırılmış bir geri dönüş olmaz                           |
 | `auto/thrifty`      | abonelik → anahtarsız → ücretsiz → ucuz → premium, her seferinde bir basamak; fatura edebilir                                                                |
 | `auto/offline`      | Kota kullanılabilirliğini ve sağlayıcı sağlığını destekler (`offline-friendly` paketi); çevrimdışı çıkarım değil — istekleri hâlâ uzak sağlayıcılara gidiyor |
-| `auto/smart`        | %10 keşif oranına sahip kalite öncelikli ağırlıklar                                                                                                          |
+| `auto/smart`        | %10 keşif oranına sahip, kalite öncelikli ağırlıklar                                                                                                         |
 | `auto/lkgp`         | Varsayılan `auto` ile aynı ağırlıklara sahip açık LKGP                                                                                                       |
 | `auto/chaos`        | Sağlayıcı başına bir model içeren, varsayılan olarak beşe kadar, bir yanıt döndüren paralel panel                                                            |
 
@@ -44,11 +44,11 @@ OpenRouter tarzı son ekler ayrı** ne tür bir rota** (kategori) itibaren** nas
 | `auto/vision`          | Kaliteye öncelik veren ağırlıklara sahip görüş özellikli modeller                 |
 | `auto/multimodal:free` | multimodal özellikli modeller, yalnızca ücretsiz kullanım                         |
 
-Geçerli herhangi bir `auto/<category>[:<tier>]` talep üzerine çözümlenir; seçilmiş bir alt küme `/v1/models` ve kontrol panelinde (`AUTO_SUFFIX_VARIANTS` `open-sse/services/autoCombo/builtinCatalog.ts`) tanıtılır. Category/tier filtreleme** varsayılan olarak arızalı olarak kapatıldı** : uygun modellerden hiçbiri eşleşmezse, sanal birleşimin boş bir havuzu olur ve sohbet çözümleyici HTTP 503 (`src/sse/handlers/chatHelpers.ts`) değerini döndürür. Filtre `open-sse/services/autoCombo/virtualFactory.ts` cinsinden `narrowPoolByCategoryTier`.
+Geçerli herhangi bir `auto/<category>[:<tier>]` talep üzerine çözümlenir; seçilmiş bir alt küme `/v1/models` ve kontrol panelinde (`AUTO_SUFFIX_VARIANTS` `open-sse/services/autoCombo/builtinCatalog.ts`) tanıtılır. Category/tier filtreleme** varsayılan olarak arızalı olarak kapatıldı** : Uygun modellerden hiçbiri eşleşmezse rota [HTTP 503 ile reddedilir](#when-an-auto-route-is-refused-http-503). Filtre `open-sse/services/autoCombo/virtualFactory.ts` cinsinden `narrowPoolByCategoryTier`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` filtre hiçbir şeyle eşleşmediğinde eski category/tier geri dönüşünü tam havuza geri yükler; bu, istenen katmanı veya yetenek kısıtlamasını ortadan kaldırabilir. Model ailesi filtreleri hiçbir zaman bu geri dönüşü kullanmaz ve yalnızca aboneliğe yönelik yönlendirme yine de planın dahil olduğu doğrulanmış kapasiteyi gerektirir.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` filtre hiçbir şeyle eşleşmediğinde eski category/tier geri dönüşünü tam havuza geri yükler; bu, istenen katmanı veya yetenek kısıtlamasını ortadan kaldırabilir. Model ailesi filtreleri bu geri dönüşü hiçbir zaman kullanmaz; yalnızca aboneliğe yönelik yönlendirme hâlâ planın dahil olduğu doğrulanmış kapasiteyi gerektirir ve bir operatör ayarı veya API anahtarının hesabın hariç tutulmasıyla kapatılan bir rota kapalı kalır.
 
-> **Canlı model zekası:** otomatik yönlendirme uygunluğu canlı olarak bilgilendirilir** Arena ELO** +** modeller.dev** `ARENA_ELO_SYNC_ENABLED` bayrağı açıkken katman verileri (aksi takdirde statik uygunluk haritasına geri döner).
+> **Canlı model zekası:** otomatik yönlendirme uygunluğu canlı olarak bilgilendirilir** Arena ELO** +** modeller.dev** `ARENA_ELO_SYNC_ENABLED` bayrağı açıkken katman verileri (aksi halde statik uygunluk haritasına geri döner).
 
 **Nasıl kullanılır:**
 
@@ -81,15 +81,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Çoklu hesap bilinci:** Mantıksal provider/model adayları uygun hesap izin verilenler listelerini korur
 - ✅** Kaydedilmiş kombinasyona gerek yok:** Sanal yapılandırma bellekte kalır; normal yönlendirme ölçümleri ve çalışma zamanı durumu hala devam edebilir
 
+### Bir `auto` rotası reddedildiğinde (HTTP 503)
+
+Bazı `auto` rotaları** kapalı** : Kimse onlara hizmet edemediğinde OmniRoute, aktif kataloğun geri kalanından rotayı doldurmak yerine HTTP 503'ü yanıtlar. İstek hiçbir sağlayıcıya ulaşmaz ve küresel geri dönüş modeli de buna yanıt vermez. Boş bir rota şu durumlarda kapatılır:
+
+- model ailesine (`auto/glm`), yeteneğe (`auto/vision`) veya `free`/`pro` katmanına (`auto/coding:free`) göre filtreler veya `auto/subscription`;
+- kimin hizmet verebileceğine bir operatör ayarı karar verir: `freeAccessPolicy: "strict"` her zaman yapar ve bir model görünürlük listesi olan `hidePaidModels` ve `excludeTosAvoid`, duraklatılmış veya `auto` dışarıda bırakılmış olsa bile bağlı bir hesabın bir modelini atladıklarında bunu yapar;
+- API anahtarı o kanaldaki bir hesabı hariç tutar (sonraki bölüme bakın).
+
+Diğer boş rotalar hâlâ etkin bağlantılara doğru genişliyor.
+
+Yalnızca eksik bir kota okuması kapalı bir rotayı boş bıraktığında, istek önce kotayı sorar ve gerekiyorsa hesabın süresi dolan oturum açma işlemini yeniler. 2,5 saniyeye kadar bekler ve reddedilmeden önce rotayı tekrar kontrol eder.
+
+Yalnızca bir ayar veya anahtarla kapatılan ve kendisine ait bir filtre bulunmayan bir rota, kilitli bir modelin geri gelmesini de bekler (varsayılan olarak 90 saniyeye kadar), ancak yalnızca bir [kombinasyonun beklediği](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry) kilitler için. OmniRoute model başına limitleri olmayan (örneğin OpenAI veya Mistral) bir sağlayıcıdan 429 tarafından bırakılan kilit bunlardan biri değil. Böyle bir kilit ve duraklatılmış bir hesap için ret anında gerçekleşir ve kalan süreyi taşır.
+
+Mesaj, hesaplara isim vermeden sebebini veriyor. Bunun nedeni yalnızca anahtarın kullanabileceği hesaplara bakar:
+
+| Sebep                                                               | Ne yardımcı olur?                                                                                                                      |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Kalan kota henüz bilinmiyor                                         | Kısa süre sonra tekrar deneyin; devam ederse hesapta tekrar oturum açın                                                                |
+| Eşleşen hesaplar duraklatıldı                                       | Duraklatma sona erdiğinde tekrar deneyin                                                                                               |
+| Eşleşen hesaplarda kota kalmadı                                     | Sıfırlamadan sonra tekrar deneyin                                                                                                      |
+| Bağlı hesaplar ToS "kaçın" olarak işaretlenmiş sağlayıcılara aittir | Kombinasyonlar sayfasında " ToS işaretli sağlayıcıları dahil et: otomatik olarak kaçının" seçeneğini açın veya modeli doğrudan isteyin |
+| Geçerli yönlendirme ayarları veya anahtar, kimseyi                  | Bunları değiştirin veya başka bir hesap bağlayın                                                                                       |
+| Bağlı sağlayıcı eşleşmesi yok                                       | Birini bağlayın veya farklı bir rota kullanın                                                                                          |
+
+Bekleme bilindiğinde cevap `Retry-After` taşır. `x-should-retry: false` bekleme süresinin bilinmemesi veya 60 saniyeden uzun olması nedeniyle istemciye isteği tekrarlamamasını söyler. Bekleyen bir akış isteğinin bağlantısı zaten açık olabilir: bu başlıklar olmadan bir hata olayıyla aynı nedeni alır.
+
+Bir `auto` rotasının model takma adı da aynı ret sonucunu alır, kota için aynı beklemeyi yapar ve aynı hariç tutulan hesapları alır. Rotanın kendisinin kilitli bir modeli bekleyeceği durumlarda hemen reddedilebilir.
+
+Saklanan bir birleşimin bir adımı reddedilmez: rotası boş olduğunda bir sonraki adım yanıt verir ve hiçbir adım yanıt veremiyorsa, genel geri dönüş modeli yine de yanıt verebilir. Sade bir `auto` adımı önce kotayı bekler; bir `auto/…` adımı bunu yapmaz. Anahtarın hariç tutulan hesapları, depolanan bir birleşimin adımları için, `auto` olarak ayarlanmış genel bir geri dönüş modeli için veya otomatik yönlendirme kapalıyken kullanılan bir takma ad için okunmaz.
+
 ### Anahtar başına aday kontrolü (#7819, Düzey 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` sonraki son ek veya temel kanal için `auto` ) bir** salt okunur** mevcut esneklik okumalarını yeniden kullanarak, canlı erişilebilirlikle süslenmiş bir `auto/*` kanalının mevcut aday havuzunu listeleyen uç nokta (hiçbir zaman ham kesici `state` değil):
 
 - sağlayıcı devre kesici — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- çözümlenen `provider_connections` satırında bağlantı bekleme süresi — `rateLimitedUntil` / `testStatus`
+- çözümlenen `provider_connections` satırında — `rateLimitedUntil` / `testStatus` bağlantı bekleme süresi ( `unavailable` durumu duraklatmadan yaklaşık bir dakika daha uzun süre dayanabilir, rotalar zaten hesabı kullanır)
 - model kilitleme — `isModelLocked(provider, connectionId, model)`
 
-Her aday aynı zamanda bu API anahtarının `excluded` bayrağını da taşır. Hariç tutmalar API anahtarı başına depolanır (`auto_candidate_overrides` tablosu, geçiş `128`) — OmniRoute `users` tablosu olmayan tek kiracılıdır, dolayısıyla `apiKeyId` arayan başına en yakın gerçek kimlik — ve saf, birim testli `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) aracılığıyla `open-sse/services/autoCombo/virtualFactory.ts` aday havuzu geçiş noktasında uygulanır. Filtre** arızalı açma** : ayarlanmamış bir apiKeyId/channel veya bir DB arama hatasının her ikisi de havuzu filtrelenmemiş halde bırakır; dolayısıyla hiçbir geçersiz kılma yapılandırılmamış bir operatör, bu özellikten önceki yönlendirme baytının aynısını görür.
+Her aday aynı zamanda bu API anahtarının `excluded` bayrağını da taşır. Hariç tutmalar API anahtarı başına depolanır (`auto_candidate_overrides` tablosu, geçiş `128`) — OmniRoute `users` tablosu olmayan tek kiracılıdır, dolayısıyla `apiKeyId` arayan başına en yakın gerçek kimlik — ve saf, birim testli `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) aracılığıyla `open-sse/services/autoCombo/virtualFactory.ts` aday havuzu geçiş noktasında uygulanır. Filtre** arızalı açma** : ayarlanmamış bir apiKeyId/channel veya bir DB arama hatasının her ikisi de havuzu filtrelenmemiş halde bırakır; dolayısıyla hiçbir geçersiz kılma yapılandırılmamış bir operatör, bu özellikten önceki yönlendirme baytının aynısını görür. Bir anahtar, kanaldaki bir hesabı hariç tuttuğunda, orada boş bir havuz kalır: hariç tutulan hesaba ulaşmak yerine istek [reddedilir](#when-an-auto-route-is-refused-http-503).
 
 **Bir takip sorununa ertelendi:** aday başına ağırlıklar + açık sıralaması (Seviye 3 — mevcut weighted/priority strateji yollarına beslenir) ve `auto/*` kanalı başına belirli bir `combo.ts` stratejisinin sabitlenmesi (Seviye 4). Tek kiracılı model göz önüne alındığında geçersiz kılmaların API anahtarı başına mı kalması yoksa küresel mi olması gerektiği hakkındaki açık soru için #7819 planına bakın.
 
@@ -284,20 +315,20 @@ OmniRoute birleşik motor destekleri** 22 yönlendirme stratejisi** ( `src/share
 | `reset-aware` ⭐    | Kalan oturumu ve haftalık kotayı puanlayın ve aciliyeti sıfırlayın; yakın bağların dönmesi                                                                                                                                                                                                                                                                                                        |
 | `reset-window`      | Kota penceresi en kısa sürede sıfırlanan hedefleri tercih edin                                                                                                                                                                                                                                                                                                                                    |
 | `expiry-first`      | Aksi takdirde kotası kullanılmadan dolacak olan hesabı ilk önce harcayın — en yakın sıfırlama tarihine kadar kalan en yüksek miktar ilk önce gider                                                                                                                                                                                                                                                |
-| `headroom`          | En fazla kota boşluğuna sahip hedefi seçin                                                                                                                                                                                                                                                                                                                                                        |
+| `headroom`          | En fazla kalan kota payına sahip hedefi seçin                                                                                                                                                                                                                                                                                                                                                     |
 | `quota-weighted`    | İstekleri kota kullanılabilirliğine ve uçuş sırasındaki yüke göre dağıtın; oturum benzeşimini koru                                                                                                                                                                                                                                                                                                |
 | `strict-random`     | Kombo başına karıştırılan deste: her hedef yeniden karıştırmadan önce bir kez kullanılır; bir döngünün sonuncusu asla bir sonrakini başlatmaz                                                                                                                                                                                                                                                     |
 | `auto`              | Otomatik Birleşik puanlamayı (16 faktörlü) — kullanın** tavsiye edilen**                                                                                                                                                                                                                                                                                                                          |
-| `lkgp`              | Bilinen Son İyi Yol (en son başarılı sağlayıcıya sabitlenir, ardından kurallara geri döner)                                                                                                                                                                                                                                                                                                       |
+| `lkgp`              | Bilinen Son İyi Yol (son başarılı sağlayıcıya sabitlenir, ardından kurallara geri döner)                                                                                                                                                                                                                                                                                                          |
 | `context-optimized` | Önce bilinen en büyük bağlam penceresini deneyin (çözümlenmiş model yeteneği sınırları)                                                                                                                                                                                                                                                                                                           |
-| `cache-optimized`   | İstem önekini önbellekte tutabilecek uygun bağlantıyı tercih edin (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                       |
+| `cache-optimized`   | Bilgi istemi önekini önbellekte tutabilecek uygun bağlantıyı tercih edin (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                |
 | `fusion` 🧬         | Modellerden oluşan bir paneli paralel olarak genişletin, ardından bir jüri aracılığıyla bir cevabı sentezleyin (aşağıya bakın)                                                                                                                                                                                                                                                                    |
 | `pipeline`          | Her adımın çıktısını bir sonraki adımın girdisine aktararak hedefleri sırayla çalıştırın; yalnızca son yanıt döndürülür (#6396)                                                                                                                                                                                                                                                                   |
 | `jev`               | Kullanıcı dereceli tercih listesi; TypeSafe Jev, bu istek için hangi girişlerin çalıştırıldığını kabul ediyor. Önce kazanan, diğer kabul edilen hedefler siparişinizi korur. Katılım ve ücretli: yalnızca `COMBO_JEV_STRATEGY_ENABLED` açıkken çağrılır (varsayılan olarak kapalı); her çağrı api.typesafe.ai'ye sınırlı bir alıntı gönderir. Kullanılamadığında siparişinize geri döner (#15276) |
 
 ⭐ = v3.8.0'daki yenilikler · 🧬 = v3.8.36'daki yenilikler
 
-`jev` stratejisi, yalnızca `COMBO_JEV_STRATEGY_ENABLED` etkinleştirildiğinde ücretli TypeSafe çağrıları yapar. Saklanan bir TypeSafe anahtarı tek başına bunu etkinleştirmez. Bayrak kapalıyken kombo, operatörün emrini o çağrıyı yapmadan (`open-sse/services/combo/jevAsk.ts`) tutar.
+`jev` stratejisi, yalnızca `COMBO_JEV_STRATEGY_ENABLED` etkinleştirildiğinde ücretli TypeSafe çağrıları yapar. Saklanan bir TypeSafe anahtarı tek başına bunu etkinleştirmez. Bayrak kapalıyken kombo, operatörün emrini o çağrıyı yapmadan (`open-sse/services/combo/jevAsk.ts`) tutar. OmniRoute gönderilecek kullanıcı metni bulamadığında, kombo çağrı olmadan da bu sırayı korur. Yalnızca `messages`, `input` ve `prompt` okur; dolayısıyla bu, bir aramayı, bir sayfa getirmeyi, bir yeniden sıralamayı, `input` bir liste olan bir yerleştirme isteğini ve bir konuşmadaki metin içermeyen bir resmi kapsar.
 
 ### Öncelik sırası ve istek uyumluluğu
 
@@ -305,27 +336,28 @@ OmniRoute birleşik motor destekleri** 22 yönlendirme stratejisi** ( `src/share
 
 Örneğin, kısa bir istek kayıtlı siparişi koruyabilirken, uzun bir istek önce daha düşük dereceli bir modeli deneyebilir. İsteğin bir hedefin bilinen bağlam sınırını aştığı tahmin ediliyorsa ve birden fazla aday kalırsa uyumluluk filtresi uygun görünen hedefleri destekleyebilir. Tahmin hem girdiyi hem de talep edilen çıktı bütçesini içerebilir. Yükseltilen hedefler kayıtlı sıralarını korur ve küçük boyutlu veya bilinmeyen bağlam penceresine sahip hedefler de onları kayıtlı sırayla takip eder. Küçük boyutlu veya bilinmeyen bir bağlam penceresi tek başına kesin bir dışlama değildir. Bir durumda hala uydurma hedefleri yeniden sıralanıyor: Tahmin, manuel bağlam geçersiz kılmanın üzerindeyse ancak bunun beş katından fazla değilse, ilk önce kayıtlı geçersiz kılma ile uydurma hedefleri, ardından manuel geçersiz kılma hedefi ve ardından limiti yalnızca katalogdan gelen uydurma hedefleri gider. Saklanan geçersiz kılma, operatör düzenlemesinin yanı sıra otomatik model keşfinden de gelebilir.
 
-Varsayılan olarak kapalı olan `demoteZeroOutputHeadroom` birleşik seçeneği, istenen çıktının sırasını da değiştirmesine olanak tanır. Bununla birlikte, bir talep muhakeme istediğinde ve muhakeme hedefinin bilinen çıktı tavanı `max_tokens` eşit olduğunda, daha büyük tavanı olduğu bilinen daha sonraki hedefler ondan önce denenir, çünkü muhakeme, cevap başlamadan önce bütçenin tamamını kullanabilir. Bunu kombonun gelişmiş ayarlarından açın ("Önce daha fazla çıkış odası olan modelleri deneyin") veya kombonun `config` ayarlayın. Genel birleşik varsayılanlar ve sağlayıcı geçersiz kılmaları bunu reddeder.
+Varsayılan olarak kapalı olan `demoteZeroOutputHeadroom` birleşik seçeneği, istenen çıktının sırasını da değiştirmesine olanak tanır. Bununla birlikte, bir istek muhakeme istediğinde ve muhakeme hedefinin bilinen çıktı tavanı `max_tokens` eşit olduğunda, daha büyük tavanı olduğu bilinen daha sonraki hedefler ondan önce denenir, çünkü muhakeme cevap başlamadan önce bütçenin tamamını kullanabilir. Bunu kombonun gelişmiş ayarlarından açın ("Önce daha fazla çıkış odası olan modelleri deneyin") veya kombonun `config` ayarlayın. Genel birleşik varsayılanlar ve sağlayıcı geçersiz kılmaları bunu reddeder.
 
 Bu seçenek yalnızca sırayı değiştirir. Hiçbir zaman müşterinin `max_tokens` yükseltmez, bu nedenle kendi başına aynı değeri daha büyük tavana (`open-sse/services/reasoningTokenBuffer.ts`) sahip hedefe gönderir. Daha büyük tavan iki durumda kullanılır:
 
 - OpenAI formatındaki bir istek, sayısal düşünme bütçesine sahip Claude formatındaki bir hedefe gider. Çevirmen bu bütçeyi hedefin tavanına (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`) kadar `max_tokens` ekler.
 - `OMNIROUTE_REASONING_MIN_BUDGET` istenen değerin üzerinde ayarlandı. OmniRoute daha sonra `max_tokens` o kata, hedefin tavanına kadar yükseltir.
 
-Dört şey değişimi sınırlıyor:
+Beş şey değişimi sınırlıyor:
 
 - Yalnızca kota dolduğunda ilerleyecek şekilde belirlenen hedef yerini korur ve daha sonra hiçbir hedef onun önüne geçemez.
 - `weighted` kombosunda adım ağırlığı `0` olan hedef asla ileri gitmez. Bir geri dönüş olarak kalıyor.
 - Bilinmeyen bir bağlam penceresine sahip bir hedef, sığdığı bilinen bir pencereyi asla geçemez.
+- Hiçbir hedef bir bağlam grubundan diğerine geçmez. İsteğin bir hedefin bilinen bağlam sınırını aştığı tahmin edildiğinde, depolanan bağlam geçersiz kılma ile eşleşen hedefler, hiçbir çıktı odası kalmasa bile yalnızca katalogdan oluşanların önünde kalan bir grup oluşturur. `priority` ve `auto` grupları yalnızca tahmin manuel bağlam geçersiz kılmanın üzerinde olduğunda, ancak bunun beş katından fazla olmadığında (`open-sse/services/combo/comboStructure.ts`) ayırır.
 - `outputLimitAdvisory: true` kaydedilen siparişi korur.
 
-Bu seçeneğin `round-robin`, `jev`, `fusion` ve `pipeline` kombinasyonlarında hiçbir etkisi yoktur. Ayrıca `nestedComboMode: "execute"` ile iç içe bir birleşimi çalıştıran bir birleşimin girişlerini de yeniden sıralamaz; iç içe geçmiş kombinasyon kendi ayarını takip eder. `cost-optimized`, `least-used` ve `random` gibi stratejilerde, istem önbellek benzeşimi daha sonra çalışır ve hedefleri yeniden sıralayabilir.
+Bu seçeneğin `round-robin`, `jev`, `fusion` ve `pipeline` kombinasyonlarında hiçbir etkisi yoktur. Ayrıca `nestedComboMode: "execute"` ile iç içe bir birleşimi çalıştıran bir birleşimin girişlerini de yeniden sıralamaz; iç içe geçmiş kombinasyon kendi ayarını takip eder. `cost-optimized`, `least-used` ve `random` gibi stratejilerde, istem önbellek benzeşimi daha sonra çalışır ve hedefleri yeniden sıralayabilir. `context-relay` bu yalnızca istemci en üst düzeyde veya `metadata` (`open-sse/services/combo/targetResolution.ts`) biçiminde bir `prompt_cache_key` gönderdiğinde gerçekleşir.
 
 Ayrı olarak, `evalRouting` etkinleştirilirse uygun son değerlendirme sonuçları, uyumluluk filtresi çalıştırılmadan önce hedefleri yeniden sıralayabilir.
 
 Sırayla bir değişikliği araştırırken, gerçek istek için denenen hedefleri kayıtlı listeyle karşılaştırın. Değerlendirme odaklı yönlendirmenin yanı sıra hedeflerin bağlam pencerelerini ve geçersiz kılmalarını da kontrol edin. `Trying model N/M` günlüğü, yapılandırılan yuvayı değil, isteğin deneme sırasındaki konumu verir. MCP aracı `omniroute_simulate_route` yapılandırılmış listeden bir geri dönüş ağacı bildirir. Maliyet hesaplaması için istek gövdesini değil belirteç tahminini kabul eder ve canlı istek uyumluluk filtresini çalıştırmaz. Bu nedenle kısa bir prob veya simülasyon, uzun bir talepten farklı bir sıra gösterebilir.
 
-### `weighted` semantiği
+### `weighted` anlambilimi
 
 `weighted` bir** istek başına orantılı rastgele çekiliş** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ekolayzır değil:
 
@@ -384,7 +416,7 @@ Tek bir modelde çoklu hesap rotasyonu için şunu tercih edin:** tek dinamik he
 
 Varsayılan olarak bir kombo, ilk olayının mantık taşıdığı anda bir akış hedefini taahhüt eder. Bir süre mantık yürüten ve daha sonra kesilen bir hedef, akışı zaten taahhüt etmiştir, dolayısıyla kombo temiz bir şekilde devredilemez. Engelleme, bunu isteyen kombinasyonlar için bu boşluğu kapatır:
 
-- Özellik bayrağı `COMBO_REASONING_HOLDBACK_ENABLED` ihtiyacı var (varsayılan** kapalı** ) ve `retainReasoningBeforeAnswer: true` kombolarda** sahip olmak** yapılandırma Ayarlar → Combo varsayılanları bunu asla vermez.
+- `COMBO_REASONING_HOLDBACK_ENABLED` özellik bayrağına ihtiyacı var (varsayılan** kapalı** ) ve `retainReasoningBeforeAnswer: true` kombolarda** sahip olmak** yapılandırma Ayarlar → Combo varsayılanları bunu asla vermez.
 - Kapsam: Düz metin geçmişine sahip (araç, araç sonuçları veya medya yok), bağlantılı oturum veya sabitlenmiş model olmayan ve sıralı gönderim (korunma yok, korumalı öncelik hedefi yok) içeren akışlı, tek seçenekli Sohbet Tamamlama isteği. Diğer her şey bugünkü davranışı korur. Hedef başına ilk çıkış kapısının içinde çalışır, bu nedenle `0` üzerinde hedef başına bir zaman aşımına da ihtiyacı vardır: zaman aşımı devre dışı bırakıldığında, engelleme uygulanmaz (her zamanki gibi akıl yürütme akışları) ve koşucu, hedefi adlandıran bir uyarıyı günlüğe kaydeder.
 - Hedef yalnızca muhakeme, rol olayları veya yorumları gönderirken akış tutulur. İlk yanıt jetonu, araç çağrısı, ret, bitiş nedeni veya tanınmayan çerçeve bunu taahhüt eder ve tutulan her bayt, müşteriye sırayla bir kez ulaşır. En fazla** 64 KiB** tutulur ve hedefin kalan ilk çıktı bütçesi hâlâ geçerlidir.
 - Hedef kesilirse, zaman aşımına uğrarsa veya mantık yürütme sırasında sınırı aşarsa kombo bir sonraki hedefe geçer. Aynı durum, yalnızca mantık yürütme sonrasında dönüş çıkış sınırında (`finish_reason` `length` veya ham `max_tokens`) kapandığında da olur: bu hedefin hiçbir şeyi istemciye ulaşmaz ve daha sonra hedef yanıt vermediğinde kombo, toplu `502` hatasını döndürür. Yalnızca bir kesme veya zaman aşımı bir taslak bırakır; taşma ve çıkış sınırı asla birini iletmez. Taslak yalnızca sağlayıcısı kombonun `reasoningCheckpointProviders` dosyasında listelenen, kimlik bilgisi şeklindeki dizelerin redakte edildiği bir öncü sistem mesajında güvenilmeyen JSON verileri olarak alıntılanan bir hedefe iletilir. Listelenmeyen bir hedef veya araçları çağırabilecek bir istek orijinal gövdeyi alır. İmzalı, şifreli veya gizli gerekçeler asla bir taslağın parçası değildir.
@@ -406,7 +438,7 @@ Varsayılan olarak bir kombo, ilk olayının mantık taşıdığı anda bir akı
 
 Yukarıdaki engelleme, akıl yürütme sırasındaki bir kesintiyi ele alır. Müşteriye ulaşan yanıtın bir kısmının kesilmesi farklı bir durumdur: kombo bir sonraki hedefte devam edebilir.
 
-- Özellik bayrağı `COMBO_STREAM_CHECKPOINT_ENABLED` ihtiyacı var (varsayılan** kapalı** ), kombinasyondaki `resumeStreamFromCheckpoint: true`** sahip olmak** config ve boş olmayan bir `reasoningCheckpointProviders`; yalnızca listelenen bir sağlayıcının daha sonraki bir hedefi görevi devralabilir. `retainReasoningBeforeAnswer` ihtiyacı yoktur.
+- `COMBO_STREAM_CHECKPOINT_ENABLED` özellik bayrağına ihtiyacı var (varsayılan** kapalı** ), kombinasyondaki `resumeStreamFromCheckpoint: true`** sahip olmak** config ve boş olmayan bir `reasoningCheckpointProviders`; yalnızca listelenen bir sağlayıcının daha sonraki bir hedefi görevi devralabilir. `retainReasoningBeforeAnswer` ihtiyacı yoktur.
 - Kapsam, engel ile aynıdır (akış, tek seçimli Sohbet Tamamlamaları, düz metin geçmişi, bağlı oturum veya sabitlenmiş model yok, sıralı gönderim).
 - Kesim başına bir değiştirme, normal geçitler tarafından bir `maxGlobalAttempts` yuvası kullanılarak kabul edilir. Teslim edilen metinden tam bir bağlantı yankılanmalıdır; müşteri daha sonra yalnızca aşağıdakileri alır. Eşleşen bir bağlantı olmadan veya herhangi bir hata durumunda, istemci önekini korur ve orijinal hatayı alır.
 

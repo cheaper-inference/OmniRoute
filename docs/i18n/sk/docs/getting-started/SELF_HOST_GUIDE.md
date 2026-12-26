@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nevyžaduje sa žiadny reťazec nástrojov na zostavovanie, žiadny uzol ani klo
 
 ## Krok 1 — Konfigurácia (1 min)
 
-Stiahnite si dva súbory vlastného hostiteľa do prázdneho adresára pripnutého k značke vydania a vytvorte si `.env` zo šablóny:
+Stiahnite si dva súbory vlastného hostiteľa do prázdneho adresára a vytvorte si `.env` zo šablóny. Pobočka `main` obsahuje najnovšie vydanie:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -59,7 +59,7 @@ cp .env.selfhost.example .env
 
 (Pracujete z git klonu verzie 3.8.51 alebo novšej? Oba súbory sú v koreňovom adresári úložiska; stačí spustiť `cp`.)
 
-Súbor na zostavenie sa prečíta**`./.env` vedľa `docker-compose.selfhost.yml`** (`env_file: .env`). áno** nie** read `~/.omniroute/.env`: tento súbor patrí k npm CLI install (príkaz `omniroute`, pozrite si [Lokálne binárne zostavenie](#local-binary-build-optional) ) a nemá žiadny vplyv na tok Docker.
+Súbor na zostavenie sa prečíta**`./.env` vedľa `docker-compose.selfhost.yml`** (`env_file: .env`). To robí** nie** read `~/.omniroute/.env`: tento súbor patrí k npm CLI install (príkaz `omniroute`, pozri [Lokálne binárne zostavenie](#local-binary-build-optional) ) a nemá žiadny vplyv na tok Docker.
 
 Upravte presne** dve** riadky v `.env`:
 
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` spôsobuje, že požiadavky `/v1` vyžadujú kľúč API (funguje aj relácia prihláseného ovládacieho panela) a ovládací panel vyžaduje prihlásenie, keď existuje heslo. Pri prvej návšteve si vytvoríte prihlasovacie heslo v sprievodcovi vstupom na dashboard; preskočením tohto kroku vypnete prihlásenie do dashboardu, dokonca aj pri `REQUIRE_API_KEY=true`. Docker port-forwarding spôsobí, že váš prehliadač nebude pre kontajner vyzerať lokálne, takže po odoslaní hesla vás sprievodca požiada o jednorazový bootstrap token, ktorý kontajner v danom momente vytlačí do svojho denníka:
+`REQUIRE_API_KEY=true` spôsobuje, že požiadavky `/v1` vyžadujú kľúč API (funguje aj prihlásená relácia dashboardu) a dashboard vyžaduje prihlásenie, keď existuje heslo. Pri prvej návšteve si vytvoríte prihlasovacie heslo v sprievodcovi vstupom na dashboard; preskočením tohto kroku vypnete prihlásenie do dashboardu, dokonca aj pri `REQUIRE_API_KEY=true`. Docker port-forwarding spôsobí, že váš prehliadač nebude pre kontajner vyzerať lokálne, takže po odoslaní hesla vás sprievodca požiada o jednorazový bootstrap token, ktorý kontajner v danom momente vytlačí do svojho denníka:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Ostatné premenné (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Stiahne `cheaperinference/omniroute:latest` (multi-oblúkové AMD64 + ARM64, ~ 530 MB komprimované) a `redis:8.8.5-alpine`, spustí obe a pred spustením aplikácie čaká, kým bude Redis v poriadku.
+Stiahne `cheaperinference/omniroute:latest` (multi-oblúkové AMD64 + ARM64, ~ 530 MB komprimované) a `redis:8.8.6-alpine`, spustí obe a pred spustením aplikácie čaká, kým bude Redis v poriadku.
 
 ### Krok 3 — Overenie (30 s)
 
@@ -204,7 +204,7 @@ Pre TLS / doménu spustite Caddyho alebo Traefika vpredu a `APP_BIND_HOST` necha
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Súbory vlastného hostiteľa sa nenachádzajú vo vašom aktuálnom adresári. Najprv si ich stiahnite (pozri [krok 1](#step-1--configure-1-min) ); dodávajú sa od verzie 3.8.51, takže pripnuté značky URLs pre verziu 3.8.50 alebo staršiu neexistujú. Vo verzii 3.8.50 použite [tok `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Súbory vlastného hostiteľa sa nenachádzajú vo vašom aktuálnom adresári. Najprv si ich stiahnite (pozri [krok 1](#step-1--configure-1-min) ). Sú pre verziu 3.8.51 a novšiu. Vo verzii 3.8.50 použite [tok `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -247,7 +247,7 @@ Zvýšte `OMNIROUTE_MEMORY_MB` v `.env` (napr. `4096`), potom `docker compose -f
 
 Dva spôsoby, ako to opraviť, bez zmeny zdokumentovaného predvoleného nastavenia:
 
-- **`chown` hostiteľ r** používateľovi kontajnera, takže pripojenie väzby je zapisovateľné. Obrázok beží ako používateľ `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
+- **`chown` hostiteľ r** používateľovi kontajnera, takže pripojenie na väzbu je zapisovateľné. Obrázok beží ako používateľ `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Prihláste sa do pomenovaného zväzku spravovaného Dockerom** namiesto pripojenia väzby: v `docker-compose.selfhost.yml` zakomentujte riadok `- ./data:/app/data` a odkomentujte alternatívu `- omniroute-data:/app/data` priamo pod ním, plus záznam `omniroute-data:` pod `volumes:` najvyššej úrovne. Upozorňujeme, že toto sa zmení, kde sú uložené vaše údaje:
   - spustí sa nový pomenovaný zväzok** prázdny** — na existujúcej inštalácii, najskôr do nej skopírujte `./data`, inak sa OmniRoute zavedie ako nová inštancia;
   - `bin/snapshot-data.sh` a `bin/restore-data.sh` read/write `./data` priamo na hostiteľovi, takže neuvidia obsah pomenovaného zväzku, pokiaľ ho nezálohujete samostatne, napríklad:
@@ -275,7 +275,7 @@ Pozrite si [dostupné profily DOCKER_GUIDE —](../guides/DOCKER_GUIDE.md#availa
 <details>
 <summary>Port 20128 sa už používa</summary>
 
-Nastavte `DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT` v `.env` na uvoľnenie portov a znova spustite `up -d`.
+Nastavte `DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT` v `.env` na voľné porty a znova spustite `up -d`.
 </details>
 
 ---

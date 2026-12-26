@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **집중 루프**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **집중 루프**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ npm run lint
 **집중 루프**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ npm run lint
 **집중 루프**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-변경 사항이 컴파일, 독립형 어셈블리, 자산 또는 런타임 번들링에 영향을 미치는 경우에만 `npm run build` 로컬로 사용하세요. release/deploy 검증에만 `npm run build:release` 사용하십시오. CI 의 빌드는 최종 크로스 플랫폼 신호입니다. 플랫폼별 Electron 변경에는 일치하는 집중된 빌드 또는 연기 증거가 필요합니다.
+변경 사항이 컴파일, 독립형 어셈블리, 자산 또는 런타임 번들링에 영향을 미치는 경우에만 로컬로 `npm run build` 사용하세요. release/deploy 검증에만 `npm run build:release` 사용하십시오. CI 의 빌드는 최종 크로스 플랫폼 신호입니다. 플랫폼별 Electron 변경에는 일치하는 집중된 빌드 또는 연기 증거가 필요합니다.
 
 ## 공유 머신용 개발자 스크립트
 

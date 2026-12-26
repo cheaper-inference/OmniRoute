@@ -241,7 +241,7 @@ Request ──▶ quotaCheck()
 | `resetAt` | När fönstret återställs |
 | `createdAt` | När ögonblicksbilden togs |
 
-Ögonblicksbilder tas** på varje begäran** som använder kostnaden > 0 och används för att:
+Ögonblicksbilder tas** på varje begäran** som använder > 0-kostnad och används för att:
 
 - Återge kvotförloppsindikatorn i instrumentpanelen
 - Visa trenddiagram för 30-dagarskvoter
@@ -382,7 +382,7 @@ Lagring av användningshistorik konfigureras via databasinställningarna i UI el
 
 Som standard behålls användningshistorik för** 90 dagar** .
 
-Ögonblicksbilder av leverantörskvoter sopas separat, med en inbyggd cut-off på 90 dagar. Ett sparat värde ersätter det:** Kvotsögonblicksbilder (dagar)** i Databasinställningar accepterar 1 till 365, och `retention.quotaSnapshots` i API accepterar 1 till 3650. Alla sparar på den instrumentpanelsidan lagrar också värdet som visas i fältet.
+Ögonblicksbilder av leverantörskvoter sopas separat, med en inbyggd cut-off på 90 dagar. Ett sparat värde ersätter det:** Kvotsögonblicksbilder (dagar)** i databasinställningarna accepterar 1 till 365, och `retention.quotaSnapshots` i API accepterar 1 till 3650. Om du sparar databasinställningarna i instrumentpanelen lagras också värdet som visas i det fältet.
 
 ### Rengöring
 

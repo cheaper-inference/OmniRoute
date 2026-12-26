@@ -10,73 +10,59 @@ OmniRoute jirreġistra azzjonijiet amministrattivi, avvenimenti ta’ awtentikaz
 
 L-implimentazzjoni tgħix `src/lib/compliance/index.ts` (T-43 — "Kontrolli ta' Konformità") u `src/lib/compliance/providerAudit.ts`. Il-kitba tal-awditjar qatt ma tarmi: fuq kwalunkwe falliment is-sejħa tinbela’ fis-skiet sabiex il-logging tal-awditjar ma jkunx jista’ jkisser il-fluss tat-talba prinċipali.
 
-## X’jiġi rreġistrat
+## What Gets Logged
 
-### Avvenimenti tal-verifika amministrattiva (`audit_log`)
+### Avvenimenti ta' verifika amministrattiva (`audit_log`)
 
-Kull sejħa lil `logAuditEvent({ action, actor, target, details, ... })` tipproduċi
-ringiela waħda. Is-sekwenzi tal-azzjonijiet isegwu mudell
-`domain.verb` (jew `domain.verb.outcome`). It-tipi ta’ azzjonijiet ikkonfermati
-fis-siġra tal-kodiċi jinkludu:
+Kull sejħa għal `logAuditEvent({ action, actor, target, details, ... })` tipproduċi ringiela waħda. Kordi ta' azzjoni jsegwu mudell `domain.verb` (jew `domain.verb.outcome`). Tipi ta’ azzjoni ikkonfermati fis-siġra jinkludu:
 
-| Azzjoni                              | Sors                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Azzjoni                              | Sors                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kull entrata taqbad `action`, `actor` (b’valur awtomatiku ta’ `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, u `timestamp`. Iċ-ċwievet sensittivi (`apiKey`, `accessToken`,
-`refreshToken`, `password`, kull ħaġa li taqbel ma’ `*token`/`*secret`/`*apikey`,
-eċċ.) jiġu moħbija b’mod rikorsiv għal `"[redacted]"` qabel ma tinkiteb ir-ringiela.
+Kull dħul jaqbad `action`, `actor` (defaults għal `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, u `timestamp`. Iċ-ċwievet sensittivi (`apiKey`, `accessToken`, `refreshToken`, `password`, kull ħaġa li taqbel `*token`/`*secret`/`*apikey`, eċċ.) huma rediġjati b'mod rikorsiv għal `"[redacted]"` qabel ma tinkiteb ir-ringiela.
 
-Ir-ringieli `api_key.auth.touch` jirreġistraw metadata taċ-ċwievet API li ntużaw
-b’suċċess u qari ta’ skoperta (GET/HEAD) li qatt ma jaslu fir-reġistru tat-talbiet:
-liema ċavetta, meta, u l-mogħdija normalizzata, miġbura flimkien u limitati għal
-1,000 ringiela. Iċ-ċwievet b’`noLog` u ċ-ċavetta tal-ambjent jinqabżu. L-indirizz
-IP u l-user agent tas-sejjieħ jiżdiedu biss meta l-bandiera tal-karatteristika
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` tkun attivata (mhux attivata awtomatikament).
+ringieli `api_key.auth.touch` jirreġistraw metadata ta 'ċavetta API u qari ta' skoperta b'suċċess (GET/HEAD) li qatt ma jilħqu l-ġurnal tat-talba: liema ċavetta, meta, u l-mogħdija normalizzata, ngħaqdu u b'limitu ta '1,000 ringiela. Iċ-ċwievet `noLog` u ċ-ċavetta tal-ambjent jinqabżu. L-indirizz IP ta' min iċempel u l-utent-aġent huma miżjuda biss meta l-bandiera tal-karatteristika `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` tkun mixgħula (mitfi b'mod awtomatiku).
 
-### Sejħiet tal-għodod MCP (`mcp_tool_audit`)
+### MCP tool calls (`mcp_tool_audit`)
 
-Kull invokazzjoni ta’ għodda MCP tikteb ringiela permezz ta’
-`open-sse/mcp-server/audit.ts`. L-iskema (minn
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`) hija:
+Kull invokazzjoni għodda MCP tikteb ringiela permezz `open-sse/mcp-server/audit.ts`. Skema (minn `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolonna          | Noti                                                 |
-| ---------------- | ---------------------------------------------------- |
-| `id`             | awto-inkrement                                       |
-| `tool_name`      | identifikatur tal-għodda MCP                         |
-| `input_hash`     | sha256 tal-input (l-ebda payload ma jinħażen)        |
-| `output_summary` | sommarju qasir u mqassar                             |
-| `duration_ms`    | il-ħin totali                                        |
-| `api_key_id`     | is-sejjieħ (jista’ jkun null)                        |
-| `success`        | `1` / `0`                                            |
-| `error_code`     | kodiċi tal-iżball terminali meta jkun hemm falliment |
-| `created_at`     | timbru taż-żmien ISO                                 |
+| Kolonna          | Noti                                        |
+| ---------------- | ------------------------------------------- |
+| `id`             | awtoinkrement                               |
+| `tool_name`      | MCP għodda identifikatur                    |
+| `input_hash`     | sha256 tal-input (l-ebda tagħbija maħżuna)  |
+| `output_summary` | sommarju qasir u maqtugħ                    |
+| `duration_ms`    | ħin tal-ħajt                                |
+| `api_key_id`     | min iċempel (nullable)                      |
+| `success`        | `1` / `0`                                   |
+| `error_code`     | kodiċi ta 'żball tat-terminal mal-falliment |
+| `created_at`     | ISO timestamp                               |
 
-### Reġistri tat-talbiet / tal-użu
+### Talba / zkuk tal-użu
 
-Dawn huma telemetrija operattiva (mhux verifika amministrattiva stretta), iżda
-jaqsmu l-istess pipeline taż-żamma:
+Dawn huma telemetrija operattiva (mhux strettament verifika amministrattiva) iżda jaqsmu l-istess pipeline ta 'żamma:
 
-- `usage_history` — sommarju tal-użu għal kull talba
-- `call_logs` — reġistru sħiħ għal kull talba (suġġett għal limitu ta’ ringieli, ara hawn taħt)
-- `proxy_logs` — reġistru tat-traffiku tal-proxy (suġġett għal limitu ta’ ringieli)
-- `request_detail_logs` — reġistru dettaljat talbiet legat (xorta jitnaddaf jekk ikun preżenti)
+- `usage_history` — per-request usage roll-up
+- `call_logs` — reġistru sħiħ għal kull talba (suġġett għal row-cap, ara hawn taħt)
+- `proxy_logs` — proxy traffic log (suġġett għal row-cap)
+- `request_detail_logs` — wirt reġistru dettaljat tar-rikjesta (għadu maqtugħ jekk preżenti)
 
 ## Skema tal-Ħażna
 

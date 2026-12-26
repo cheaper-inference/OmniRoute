@@ -12,154 +12,89 @@ OmniRoute پاس روٹ سے آگاہی کی اجازت دینے والی پائ
 
 > ماخذ: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## تصدیق کے دو طریقے
+## دو آتھ موڈز
 
-### 1. API کلید (Bearer)
+### 1. API کلید (بردار)
 
-OpenAI/Anthropic/Gemini سے مطابقت رکھنے والی کلائنٹ APIs اور چند انتظامی روٹس کے لیے استعمال ہوتی ہے، جب کلید کے پاس `manage` scope ہو۔
+OpenAI/Anthropic/Gemini-compatible کلائنٹ APIs اور کچھ انتظامی راستوں کے لیے استعمال کیا جاتا ہے جب کلید میں `manage` گنجائش ہو۔
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` میں `isValidApiKey()` / `extractApiKey()` کے ذریعے توثیق کی جاتی ہے اور اسے `src/shared/utils/apiAuth.ts` کے ذریعے دوبارہ برآمد کیا جاتا ہے۔ ویلیڈیٹر `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` ماحول کے متغیرات کو مستقل passthrough کلیدوں کے طور پر بھی قبول کرتا ہے (issue #1350)۔
+`isValidApiKey()` / `extractApiKey()` کے ذریعے `src/sse/services/auth.ts` میں تصدیق شدہ اور `src/shared/utils/apiAuth.ts` کے ذریعے دوبارہ برآمد کیا گیا۔ توثیق کنندہ `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars کو بھی مستقل پاس تھرو کیز (مسئلہ #1350) کے طور پر قبول کرتا ہے۔
 
-### 2. ڈیش بورڈ سیشن (auth_token cookie)
+### 2. ڈیش بورڈ سیشن (auth_token کوکی)
 
-ڈیش بورڈ صفحات اور ایڈمن آپریشنز کے لیے۔
+ڈیش بورڈ پیجز اور ایڈمن آپریشنز کے لیے۔
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-کوکی صرف اسی وقت سیشن ہوتی ہے جب JWT کی تصدیق ہو جائے **اور** اس میں `authenticated: true` شامل ہو
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)۔ کوکی استعمال کرنے والا ہر
-صارف (ڈیش بورڈ روٹ گارڈ (`isDashboardSessionAuthenticated()`)، authz پائپ لائن ریفریش، WebSocket ہینڈ شیک، لائیو
-سرور، `/api/settings/require-login`، `/api/auth/status`) اسی مددگار کے ذریعے گزرتا ہے۔
-`JWT_SECRET` سے دستخط شدہ دیگر JWTs بھی موجود ہیں — Cursor CLI passthrough کلید رکھنے والوں کے لیے
-`iss "omniroute" / aud "cursor-cli"` ٹوکن بناتا ہے — اور یہ کبھی سیشن نہیں ہوتے
-(#13298)۔
+کوکی صرف اس وقت سیشن ہے جب JWT تصدیق کرتا ہے۔** اور** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) لے جاتا ہے۔ کوکی (ڈیش بورڈ روٹ گارڈ (`isDashboardSessionAuthenticated()`)، authz پائپ لائن ریفریش، WebSocket ہینڈ شیک، لائیو سرور، `/api/settings/require-login`، `/api/auth/status`) کا ہر صارف اس مددگار سے گزرتا ہے۔ `JWT_SECRET` کے ساتھ دستخط شدہ دیگر JWTs موجود ہیں — the Cursor CLI پاس تھرو mints — ہولڈرز کے لیے `iss "omniroute" / aud "cursor-cli"` ٹوکن ہیں اور یہ کبھی بھی سیشن نہیں ہوتے (#13298)۔
 
-`src/shared/utils/apiAuth.ts` میں `isDashboardSessionAuthenticated()` کے ذریعے تصدیق کی جاتی ہے۔ پائپ لائن 30 دن کی مدت میں
-7 دن سے کم وقت باقی ہونے پر JWT کو خودکار طور پر ریفریش کر دیتی ہے۔
+`src/shared/utils/apiAuth.ts` میں `isDashboardSessionAuthenticated()` سے تصدیق شدہ۔ جب اس کی 30 دن کی زندگی میں 7 دن سے کم باقی رہ جاتا ہے تو پائپ لائن JWT کو خود بخود تازہ کر دیتی ہے۔
 
-سیشن اپنے 30 دن پورے ہونے سے پہلے بھی ختم ہو سکتا ہے، کیونکہ ہر منٹر `mintDashboardSessionToken` کے ذریعے گزرتا ہے (جس میں
-جاری ہونے کا وقت `iat` اور ایک شناخت `jti` شامل ہوتی ہے) اور ویری فائر دو سیٹنگز چیک کرتا ہے: `sessionsValidAfter`، جسے پاس ورڈ
-تبدیل ہونے پر مقرر کیا جاتا ہے تاکہ اس سے پہلے جاری ہونے والا ہر سیشن ویری فائی ہونا بند ہو جائے (پاس ورڈ تبدیل کرنے والے
-براؤزر کو نئی کوکی ملتی ہے)، اور `revokedDashboardSessions`، جس میں `POST /api/auth/logout` سائن آؤٹ کیے گئے سیشن کا
-`jti` شامل کرتا ہے۔ پرانے ریلیز سے بنائے گئے سیشنز میں ان میں سے کوئی claim شامل نہیں ہوتا اور پہلے پاس ورڈ تبدیل ہونے تک
-درست رہتے ہیں۔ اگر سیٹنگز پڑھی نہ جا سکیں تو سیشن پر اعتماد نہیں کیا جاتا۔
+ایک سیشن اس کے 30 دن ختم ہونے سے پہلے بھی ختم ہو سکتا ہے، کیونکہ ہر منٹر `mintDashboardSessionToken` (مسئلہ کا وقت `iat` اور ایک id `jti`) سے گزرتا ہے اور تصدیق کنندہ دو سیٹنگز چیک کرتا ہے: `sessionsValidAfter`، پاس ورڈ کی تبدیلی کے ذریعے سیٹ کیا جاتا ہے اس لیے ہر سیشن کی تصدیق بند ہونے سے پہلے جاری کیا جاتا ہے (پاس ورڈ کو تبدیل کرنے والے `POST /api/auth/logout` ایک تازہ کوکی ملتی ہے)، اور `revokedDashboardSessions`' سیشن کو سائن آؤٹ کرنے کے لیے۔ `jti` پرانی ریلیز کے ذریعے بنائے گئے سیشنز میں کوئی بھی دعوی نہیں ہوتا ہے اور پہلے پاس ورڈ کی تبدیلی تک درست رہتے ہیں۔ اگر ترتیبات کو نہیں پڑھا جا سکتا ہے، تو سیشن پر بھروسہ نہیں کیا جاتا ہے۔
 
-کچھ انتظامی روٹس دونوں میں سے **کسی ایک** طریقے کو قبول کرتے ہیں: کوکی یا `Bearer <key>`، جب API کلید کے پاس
-`manage` (یا `admin`) scope ہو۔ یہی v3.8 میں شامل کیے گئے "API calls کے ذریعے قابلِ تشکیل" ورک فلو کو فعال کرتا ہے۔
+کچھ انتظامی راستے قبول کرتے ہیں۔** یا تو** موڈ: کوکی OR `Bearer <key>` جب API کلید میں `manage` (یا `admin`) گنجائش ہو۔ یہ وہی ہے جو v3.8 میں شامل " API کالز کے ذریعے قابل ترتیب" ورک فلو کو قابل بناتا ہے۔
 
-#### اختیاری OIDC لاگ اِن گیٹ (#6973)
+#### اختیاری OIDC لاگ ان گیٹ (#6973)
 
-ڈیش بورڈ ایڈمن لاگ اِن، پہلے سے طے شدہ پاس ورڈ لاگ اِن کے ساتھ، **اختیاری طور پر فعال کیے جانے والے** OIDC (OpenID Connect) فلو کو بھی سپورٹ کرتا ہے
-— پاس ورڈ لاگ اِن کبھی ختم نہیں کیا جاتا، صرف اس کے ساتھ اضافی طریقہ فراہم کیا جاتا ہے:
+ڈیش بورڈ ایڈمن لاگ ان بھی سپورٹ کرتا ہے۔** آپٹ ان** OIDC (OpenID Connect) پہلے سے طے شدہ پاس ورڈ لاگ ان کے ساتھ بہاؤ — پاس ورڈ لاگ ان کبھی نہیں ہٹایا جاتا ہے، صرف ضمیمہ ہوتا ہے:
 
-- غیر فعال رہتا ہے، جب تک `settings.oidcEnabled === true` **اور** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` سبھی تشکیل شدہ نہ ہوں (Settings → Auth)۔
-  بصورتِ دیگر `GET /api/auth/oidc/login`، `400` واپس کرتا ہے۔
-- `GET /api/auth/oidc/login` issuer کی
-  `/.well-known/openid-configuration` سے `authorization_endpoint` دریافت کرتا ہے
-  (بصورتِ دیگر `<issuer>/authorize` استعمال کرتا ہے)، آنے والی درخواست سے
-  redirect URI بناتا ہے (`x-forwarded-proto` کو مدِنظر رکھتے ہوئے)، اور ایک
-  بے ترتیب `state` کے ساتھ IdP کو redirect کرتا ہے جسے `httpOnly`
-  `oidc_state` cookie میں محفوظ کیا جاتا ہے۔
-- `GET /api/auth/oidc/callback`، `state` کی توثیق کرتا ہے، authorization code
-  کا تبادلہ کرتا ہے، اور issuer کے JWKS کے ذریعے ID token کے دستخط کی تصدیق
-  کرتا ہے (`jose` کا `createRemoteJWKSet`، جو ہر JWKS URI کے لیے cache ہوتا ہے)
-  اور `issuer`/`audience` کی جانچ کرتا ہے۔ Dashboard میں داخلے کے لیے
-  غیر خالی `oidcAllowedSubjects` فہرست، `oidcAdmissionClaim` پالیسی، یا دونوں
-  کا ہونا ضروری ہے۔ Subject فہرست `sub` یا `email` سے صرف اسی وقت match کرتی
-  ہے جب `email_verified === true` ہو۔ اختیاری claim پالیسی، نقطوں سے جدا شدہ
-  ID-token claim path (مثلاً، `realm_access.roles`) اور قابلِ قبول values کی
-  ایک array لیتی ہے؛ resolved claim، strings کی ایک array ہونا چاہیے جس میں کم
-  از کم ایک قابلِ قبول value شامل ہو۔ اگر دونوں پالیسیاں تشکیل شدہ ہوں تو دونوں
-  کا کامیاب ہونا ضروری ہے۔ غائب یا malformed claims کی صورت میں رسائی محفوظ
-  انداز میں مسترد کر دی جاتی ہے، اور دونوں میں سے کوئی پالیسی نہ ہونے پر
-  callback login (`not_configured`) مسترد کرتا ہے۔ موجودہ صرف-sub
-  configurations بدستور بغیر تبدیلی کے کام کرتی ہیں۔
-- Keycloak عموماً realm roles کو access tokens میں map کرتا ہے، ضروری نہیں کہ
-  ID tokens میں بھی کرے۔ `admin` realm role درکار ہونے کے لیے، اس client کے
-  لیے ایک protocol mapper تشکیل دیں جو `realm_access.roles` کو اس کے **ID
-  token** میں شامل کرے، پھر `oidcAdmissionClaim` کو
-  `{ "path": "realm_access.roles", "values": ["admin"] }` پر سیٹ کریں۔
-  صرف role کی بنیاد پر admission فعال کرنے سے پہلے اس client کے اصل ID-token
-  claim کی جانچ کریں؛ application access-token roles نہیں پڑھتی۔ IdP کی جانب
-  سے token refusal اس application-side جانچ کی تکمیل کر سکتا ہے، لیکن اس کی
-  جگہ نہیں لے سکتا۔
-- کامیابی پر یہ بالکل وہی **30 دن کا** `auth_token` JWT جاری کرتا ہے جو password
-  login جاری کرتا ہے (`src/app/api/auth/login/route.ts`)، اس لیے باقی dashboard
-  session pipeline (auto-refresh، cookie flags) میں کوئی تبدیلی نہیں ہوتی —
-  OIDC صرف cookie جاری کرنے کا طریقہ بدلتا ہے، اس سے ملنے والی اجازتیں نہیں۔
-  IdP roles/groups میں تبدیلیاں موجودہ OmniRoute sessions کو invalidate نہیں
-  کرتیں؛ logout، password rotation، یا session expiry اب بھی ان کی مدت
-  متعین کرتے ہیں۔
-- ہر `oidc*` setting (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) کو
-  `SECURITY_IMPACTING_SETTINGS_KEYS` میں شامل کیا گیا ہے
-  (`src/shared/constants/securityImpactingSettings.ts`):
-  `PATCH /api/settings`، `400 PASSWORD_REQUIRED` واپس کرتا ہے، جب تک body
-  میں management password بطور `currentPassword` موجود نہ ہو
-  (`401 PASSWORD_MISMATCH` اس وقت واپس ہوتا ہے جب password غلط ہو)۔
-  `oidcDisablePasswordLogin`، password _login_ (`POST /api/auth/login`) کو
-  مسترد کرتا ہے، لیکن محفوظ شدہ password hash برقرار رکھتا ہے، اور re-auth
-  اب بھی `currentPassword` کو اس کے مقابل چیک کرتا ہے۔
-- `corsOrigins` اور `bruteForceProtection` بھی
-  `SECURITY_IMPACTING_SETTINGS_KEYS` میں شامل ہیں: ان میں سے کسی کو نرم کرنا
-  login defenses کو کمزور کرتا ہے، اس لیے ان کے لیے بھی وہی
-  `currentPassword` re-auth درکار ہے (Security tab اسے طلب کرتا ہے) اور JSON
-  import انہیں خارج کر دیتا ہے۔
-- ہر security-policy key — `SECURITY_IMPACTING_SETTINGS_KEYS` کی entries،
-  ہر `oidc*` key، اور dashboard session state — `PATCH /api/settings` پر
-  **صرف operator** کے لیے ہے: manage-scoped API key یا `oma_` access token کو
-  `403` کے ساتھ مسترد کر دیا جاتا ہے، چاہے وہ درست `currentPassword` بھی بھیجے،
-  اور اس refusal کو `settings.update_failed` کے طور پر
-  `reason: OPERATOR_REQUIRED` کے ساتھ audit کیا جاتا ہے
-  (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`)۔
-  عام settings (theme، display preferences) کسی `manage` key یا `admin` access
-  token کے لیے writable رہتی ہیں۔ `/api/settings` خود (اور
-  `/api/settings/require-login`) کی ہر mutation کے لیے بھی `admin` access-token
-  scope درکار ہے (`ADMIN_MUTATION_EXACT_PATHS` in
-  `src/server/authz/accessScopes.ts`، exact-path match)؛ `GET` بدستور `read`
-  رہتا ہے، جبکہ دیگر `/api/settings/*` sub-routes (proxies، combo defaults،
-  model aliases، compression، purges…) method-inferred `write` scope برقرار
-  رکھتے ہیں۔
-- `POST /api/settings/import-json` اس re-auth کو skip کرتا ہے، اس لیے لکھنے سے
-  پہلے `IMPORT_STRIPPED_SETTINGS_KEYS` (اسی file میں) کی ہر key خارج کر دیتا
-  ہے: password اور `currentPassword`، `SECURITY_IMPACTING_SETTINGS_KEYS` کی
-  ہر entry، اور dashboard session state
-  (`sessionsValidAfter`, `revokedDashboardSessions`)۔ پرانا backup import کرنے
-  سے اس لیے کوئی ایسا session دوبارہ فعال نہیں ہو سکتا جسے password change یا
-  sign-out پہلے ہی ختم کر چکا ہو۔
+- غیر فعال ہے جب تک کہ `settings.oidcEnabled === true` نہ ہو۔** اور** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` سبھی کنفیگرڈ ہیں (ترتیبات → Auth)۔ `GET /api/auth/oidc/login` دوسری صورت میں `400` لوٹاتا ہے۔
+- `GET /api/auth/oidc/login` جاری کنندہ کے `/.well-known/openid-configuration` سے `authorization_endpoint` دریافت کرتا ہے (واپس `<issuer>/authorize` پر آتا ہے)، آنے والی درخواست (`x-forwarded-proto` -aware) سے ری ڈائریکٹ URI بناتا ہے، اور `httpOnly` `oidc_state` کوکی میں ذخیرہ شدہ بے ترتیب `state` کے ساتھ IdP کو ری ڈائریکٹ کرتا ہے۔
+- `GET /api/auth/oidc/callback` `state` کی توثیق کرتا ہے، اجازت کے کوڈ کا تبادلہ کرتا ہے، اور `issuer`/`audience` چیک کے ساتھ جاری کنندہ کے JWKS (`jose`'s `createRemoteJWKSet`، کیشڈ فی JWKS URI) کے ذریعے ID ٹوکن کے دستخط کی تصدیق کرتا ہے۔ ڈیش بورڈ میں داخلے کے لیے `oidcAllowedSubjects` فہرست، ایک `oidcAdmissionClaim` پالیسی، یا دونوں کی ضرورت ہوتی ہے۔ موضوع کی فہرست صرف `sub` یا `email` سے ملتی ہے جب `email_verified === true`۔ اختیاری دعوے کی پالیسی ڈاٹ سے الگ کردہ ID ٹوکن کلیم پاتھ (مثال کے طور پر `realm_access.roles`) اور قبول شدہ اقدار کی ایک صف لیتی ہے۔ حل شدہ دعوی کم از کم ایک قبول شدہ قدر پر مشتمل تاروں کی ایک صف ہونی چاہیے۔ اگر دونوں پالیسیاں ترتیب دی گئی ہیں، تو دونوں کو پاس ہونا چاہیے۔ Missing/malformed کے دعوے ناکام ہو جاتے ہیں، اور بغیر کسی پالیسی کے کال بیک لاگ ان (`not_configured`) سے انکار کر دیتا ہے۔ صرف موضوع کی موجودہ کنفیگریشنز بغیر تبدیلی کے جاری ہیں۔
+- کی کلوک عام طور پر دائرے کے کرداروں کو رسائی ٹوکن میں نقشہ بناتا ہے، ضروری نہیں کہ ID ٹوکنز ہوں۔ ریئل رول `admin` کی ضرورت کے لیے، اس کلائنٹ کے لیے ایک پروٹوکول میپر تشکیل دیں جس میں اس میں `realm_access.roles` شامل ہو**ID ٹوکن** ، پھر `oidcAdmissionClaim` کو `{ "path": "realm_access.roles", "values": ["admin"] }` پر سیٹ کریں۔ صرف رول داخلہ کو فعال کرنے سے پہلے اس کلائنٹ کے لیے اصل ID ٹوکن کا دعویٰ چیک کریں۔ ایپلیکیشن رسائی ٹوکن رولز کو نہیں پڑھتی ہے۔ آئی ڈی پی سائیڈ ٹوکن سے انکار ضمیمہ کر سکتا ہے لیکن اس ایپلیکیشن سائیڈ چیک کو تبدیل نہیں کرتا ہے۔
+- کامیابی پر یہ وہی 30 دن کے `auth_token` JWT پاس ورڈ لاگ ان ایشوز (`src/app/api/auth/login/route.ts`) کے علاوہ ایک `oidc: true` دعویٰ کرتا ہے جو اس بات کی نشاندہی کرتا ہے کہ سیشن کیسے کھولا گیا تھا۔ ڈیش بورڈ سیشن کی بقیہ پائپ لائن (آٹو ریفریش، کوکی فلیگ) میں کوئی تبدیلی نہیں کی گئی — OIDC صرف اس بات کی جگہ لیتا ہے کہ کوکی کو کس طرح مائنٹ کیا جاتا ہے، نہ کہ اسے کیا دیا جاتا ہے۔ پہلے سے طے شدہ طور پر، IdP roles/groups میں تبدیلیاں موجودہ OmniRoute سیشنز کو باطل نہیں کرتی ہیں۔ لاگ آؤٹ، پاس ورڈ کی گردش، یا سیشن کی میعاد ختم ہونے پر اب بھی ان کی زندگی کا انتظام ہے۔ اسے تبدیل کرنے کے لیے [OIDC سیشن کی توثیق](#oidc-session-revalidation) دیکھیں۔
+- ہر `oidc*` ترتیب (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) میں ہے : `PATCH /api/settings` جواب دیتا ہے `400 PASSWORD_REQUIRED` جب تک کہ یہ باڈی پاس ورڈ کے طور پر غلط `currentPassword` ہو ( جب یہ باڈی پاس ورڈ کے طور پر غلط `401 PASSWORD_MISMATCH` ہو)۔ `oidcDisablePasswordLogin` پاس ورڈ _login_ (`POST /api/auth/login`) سے انکار کرتا ہے لیکن ذخیرہ شدہ پاس ورڈ ہیش رکھتا ہے، اور دوبارہ auth پھر بھی اس کے خلاف `currentPassword` چیک کرتا ہے۔
+- `corsOrigins` اور `bruteForceProtection` بھی `SECURITY_IMPACTING_SETTINGS_KEYS` میں ہیں: ڈھیلا کرنا یا تو لاگ ان کے دفاع کو کمزور کر دیتا ہے، لہذا وہ وہی `currentPassword` دوبارہ تصنیف کرتے ہیں (سیکیورٹی ٹیب اس کے لیے پوچھتا ہے) اور JSON درآمد انہیں چھوڑ دیتا ہے۔
+- ہر سیکیورٹی پالیسی کلید — the `SECURITY_IMPACTING_SETTINGS_KEYS` اندراجات، ہر `oidc*` کلید اور ڈیش بورڈ سیشن کی حالت — ہے** صرف آپریٹر** `PATCH /api/settings` پر: مینیج کے دائرہ کار والی API کلید یا `oma_` رسائی ٹوکن کو `403` کے ساتھ رد کر دیا جاتا ہے یہاں تک کہ جب یہ صحیح `currentPassword` بھیجتا ہے، اور انکار کا آڈٹ `reason: OPERATOR_REQUIRED` کے ساتھ `settings.update_failed` کے طور پر کیا جاتا ہے ( `src/lib/api/operatorCredential.ts` میں `requireOperatorCredential()` )۔ عام ترتیبات (تھیم، ڈسپلے کی ترجیحات) `manage` کلید یا `admin` رسائی ٹوکن کے لیے قابل تحریر رہتی ہیں۔ خود `/api/settings` کے ہر اتپریورتن (اور `/api/settings/require-login` کے) کو بھی `admin` رسائی ٹوکن اسکوپ (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`، exact-path match) کی ضرورت ہوتی ہے۔ `GET` `read` رہتا ہے، اور دیگر `/api/settings/*` ذیلی راستے (پراکسیز، کومبو ڈیفالٹس، ماڈل عرفی نام، کمپریشن، پرجز…) طریقہ سے قیاس شدہ `write` دائرہ کار کو برقرار رکھتے ہیں۔
+- `POST /api/settings/import-json` اس دوبارہ تصنیف کو چھوڑ دیتا ہے، لہذا یہ لکھنے سے پہلے `IMPORT_STRIPPED_SETTINGS_KEYS` (ایک ہی فائل) میں ہر کلید کو چھوڑ دیتا ہے: پاس ورڈ اور `currentPassword`، ہر `SECURITY_IMPACTING_SETTINGS_KEYS` اندراج، اور ڈیش بورڈ سیشن کی حالت (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`)۔ اس لیے پرانے بیک اپ کو درآمد کرنا اس سیشن کو بحال نہیں کر سکتا جس میں پاس ورڈ کی تبدیلی یا سائن آؤٹ پہلے ہی ختم ہو چکا ہو۔
 
-#### اختیاری TOTP دو-فریقی login (#16619)
+#### OIDC سیشن کی توثیق
 
-Settings → Security سے enroll کیا جاتا ہے؛ operator کے اسے فعال کرنے تک بند
-رہتا ہے (`src/server/auth/dashboardMfa.ts`)۔
+`oidcSessionRevalidationMinutes` (پہلے سے طے شدہ `0` = بند، زیادہ سے زیادہ `1440`) OmniRoute شناخت فراہم کرنے والے سے دوبارہ پوچھتا ہے کہ آیا OIDC ڈیش بورڈ سیشن جاری رہ سکتا ہے۔ `15` ایک معقول آغاز ہے۔ اسے `PATCH /api/settings` کے ساتھ سیٹ کریں۔ اسے `STORAGE_ENCRYPTION_KEY` کی ضرورت ہے۔ ایک کے بغیر درخواست `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` کے ساتھ ناکام ہوجاتی ہے۔ `/v1/*` پر پاس ورڈ اور پاس کی سیشنز اور OIDC ٹوکنز متاثر نہیں ہوتے ہیں۔
 
-- **اس میں شامل ہے:** پاس ورڈ لاگ اِن (`POST /api/auth/login`، جس کے بعد
-  `POST /api/auth/mfa/verify` درکار ہوتا ہے) اور `omniroute connect` (`POST /api/cli/connect`،
-  جو صرف پاس ورڈ کے تبادلے کو مسترد کرتا ہے اور کوڈ کو `totp` کے طور پر لیتا ہے)۔
-- **اس میں شامل نہیں ہے:** OIDC / SSO سائن اِن (`/api/auth/oidc/callback`) کے لیے
-  OmniRoute TOTP درکار نہیں ہوتا۔ یہ شناخت فراہم کنندہ کے اپنے دوسرے عامل پر انحصار کرتا ہے،
-  اس لیے اگر OIDC فعال ہو تو IdP میں MFA نافذ کریں۔
-- **بحالی** (ڈیوائس گم ہو جانے، ریکوری کوڈز ختم ہو جانے، یا کسی ایسے عامل کی صورت میں جس کی
-  مزید تصدیق نہ ہو سکے، مثلاً `STORAGE_ENCRYPTION_KEY` تبدیل ہونے کے بعد):
-  1. سرور کو `OMNIROUTE_DISABLE_MFA=true` کے ساتھ دوبارہ شروع کریں۔
-  2. خود میزبان پر (لوپ بیک پیئر اور لوپ بیک `Host` کے ساتھ، جیسے
-     `http://localhost:20128`) پاس ورڈ کے ذریعے سائن اِن کریں۔ دوسرے عامل کو صرف اسی اصل کے
-     لیے چھوڑ دیا جاتا ہے؛ ہر دوسری اصل کے لیے اب بھی کوڈ درکار ہوتا ہے۔
-  3. ترتیبات → سیکیورٹی → غیر فعال کریں میں پاس ورڈ درج کریں اور کوڈ خالی چھوڑ دیں۔
-     `POST /api/auth/mfa/disable` صرف اس وقت `code` کے بغیر باڈی قبول کرتا ہے جب یہ
-     متغیر سیٹ ہو اور درخواست میزبان سے آئی ہو؛ اس کے لیے اب بھی ڈیش بورڈ سیشن اور موجودہ
-     پاس ورڈ درکار ہوتا ہے، اور اسے `auth.mfa.disabled` کے طور پر
-     `secondFactor: "recovery_switch"` کے ساتھ آڈٹ کیا جاتا ہے۔
-  4. `OMNIROUTE_DISABLE_MFA` کو ان سیٹ کریں، دوبارہ شروع کریں، اور ضرورت ہو تو دوبارہ
-     اندراج کریں۔
+**یہ کیسے کام کرتا ہے۔** سائن ان کرتے وقت ریفریش ٹوکن اس سیشن کے ریکارڈ میں سرور پر محفوظ کیا جاتا ہے، خفیہ کردہ۔ اسے کبھی بھی کوکی، لاگ یا API جواب میں نہیں ڈالا جاتا ہے۔ وقفہ گزر جانے کے بعد، ڈیش بورڈ استعمال کرنے والے شخص کی اگلی درخواست معیاری `grant_type=refresh_token` کال (`src/lib/auth/oidcSessionRevalidation.ts`) کو متحرک کرتی ہے۔ متوازی درخواستیں ایک کال کا اشتراک کرتی ہیں، اور سیشن جاری رہنے سے پہلے ایک گھمایا ہوا ریفریش ٹوکن محفوظ ہوجاتا ہے۔
+
+| فراہم کنندہ کا جواب                                                                              | نتیجہ                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| کامیابی، اسی `iss` اور `sub` کے لیے ID ٹوکن کے ساتھ جو داخلے کے قوانین کو پاس کرتا ہے            | سیشن جاری ہے۔                                                                                                                                                   |
+| ID ٹوکن کے بغیر کامیابی                                                                          | سیشن جاری رہتا ہے اگر موجودہ اجازت کی فہرست اب بھی مضمون یا سائن ان کے وقت محفوظ کردہ تصدیق شدہ ای میل سے مماثل ہے؛** کرداروں کی دوبارہ جانچ نہیں کی جاتی ہے۔** |
+| ایک غلط ID ٹوکن، دوسرا صارف، یا ایسا صارف جو اب داخلہ پاس نہیں کرتا ہے۔                          | سیشن ختم ہوتا ہے۔                                                                                                                                               |
+| `invalid_grant`                                                                                  | سیشن ختم ہوتا ہے۔                                                                                                                                               |
+| ٹائم آؤٹ، نیٹ ورک کی خرابی، 5xx، یا کوئی اور خرابی جیسے `invalid_client` (ایک غلط کلائنٹ کا راز) | ہر منٹ دوبارہ کوشش کی؛ سیشن مزید 10 منٹ کے بعد ختم ہو جاتا ہے۔                                                                                                  |
+
+جہاں بھی کوکی کو قبول کیا جاتا ہے ایک ختم شدہ سیشن سے انکار کر دیا جاتا ہے، اور `auth.oidc.session_ended` کے ساتھ `reason` اور `sessionFingerprint` کے ساتھ آڈٹ کیا جاتا ہے۔
+
+**منسوخی میں تاخیر۔** فراہم کنندہ پر ہٹایا گیا صارف اگلی جانچ تک ڈیش بورڈ کا استعمال جاری رکھ سکتا ہے، اس لیے وقفہ تک۔ اگر فراہم کنندہ تک نہیں پہنچ سکتا، یا ٹیب صرف پولنگ کر رہا ہے، تو حد وقفہ کے علاوہ 10 منٹ ہے۔ عام سیشن لائف ٹائم اب بھی لاگو ہوتا ہے: یہ موڈ صرف ایک سیشن پہلے ختم کر سکتا ہے۔
+
+**حدود اور ضمنی اثرات:**
+
+- **ریفریش ٹوکن درکار ہے۔** اگر فراہم کنندہ کوئی واپس نہیں کرتا ہے، تو سائن ان سیشن کھولنے کے بجائے `oidc_error=no_refresh_token` کے ساتھ ناکام ہو جاتا ہے جسے چیک نہیں کیا جا سکتا۔ کچھ فراہم کنندگان کو `oidcScopes` میں `offline_access` ضرورت ہے۔ ایسا ٹوکن فراہم کنندہ کے اپنے SSO سیشن کو ختم کر سکتا ہے، اس لیے وہاں سائن آؤٹ کرنے سے OmniRoute سیشن ختم نہیں ہو سکتا۔ `oidcSessionRevalidationMinutes` فراہم کنندہ کے ریفریش ٹوکن کی زندگی سے چھوٹا مقرر کریں؛ بصورت دیگر ہر چیک ایک ختم شدہ ٹوکن کو پورا کرتا ہے اور سیشن کو ختم کرتا ہے۔
+- **کرداروں کے لیے ایک تازہ ترین ID ٹوکن کی ضرورت ہے۔** OpenID Connect ایک فراہم کنندہ کو اسے چھوڑنے دیتا ہے۔ پھر گرانٹ کے اختتام کی جانچ پڑتال کی جاتی ہے اور موجودہ subject/verified-email کی اجازت کی فہرست کو موضوع پر لاگو کیا جاتا ہے اور سائن ان پر محفوظ شدہ ای میل کی تصدیق کی جاتی ہے، لیکن ہٹائے گئے کردار کو نہیں دیکھا جاتا ہے۔ ایک تازہ کیا ہوا ID ٹوکن جس میں دعوی یا تصدیق شدہ ای میل کی کمی ہے جو آپ کے داخلہ کے اصول کو پڑھتا ہے اسے پاس نہیں کرتا ہے، اور سیشن ختم ہو جاتا ہے۔
+- **بیکار ٹیبز۔** ریفریش کو فراہم کنندہ کی سرگرمی کے طور پر شمار کیا جا سکتا ہے۔ صرف ایک صفحہ کھولنا، یا پوائنٹر یا کی بورڈ ان پٹ کے ایک منٹ کے اندر ایک درخواست، ایک کو متحرک کرتی ہے۔ ڈیش بورڈ قلیل المدتی `omniroute_active` کوکی کے ساتھ ان پٹ کا اشارہ کرتا ہے، جو کچھ بھی نہیں دیتا ہے۔ کھلا چھوڑ دیا گیا ٹیب پولنگ جاری رکھتا ہے، لیکن وقفہ کے علاوہ 10 منٹ کے بعد انکار کر دیا جاتا ہے۔ جب وہ شخص واپس آجاتا ہے، تب چیک کیا جاتا ہے اور اگر یہ گزر جاتا ہے تو سیشن جاری رہتا ہے۔ ایک ناکام چیک کے بعد کہ آخری تاریخ آخری ہے۔
+- **موڈ کو آن کر رہا ہے۔** موجودہ OIDC سیشنز کو ختم کرتا ہے، کیونکہ ان کے پاس کوئی ذخیرہ شدہ ریفریش ٹوکن نہیں ہے۔ اس خصوصیت کے بغیر ریلیز کے ذریعہ کھولے گئے سیشنز میں کوئی `oidc` نشان نہیں ہوتا ہے اور پاس ورڈ سیشن کے علاوہ انہیں نہیں بتایا جا سکتا: وہ سائن آؤٹ، پاس ورڈ کی تبدیلی یا ختم ہونے تک جاری رہتے ہیں۔ جبکہ ایک استعمال میں رکھا جاتا ہے، سلائیڈنگ سیشن کی تجدید اس کی میعاد ختم ہونے کو آگے بڑھاتی ہے، جب تک کہ `DASHBOARD_SESSION_MAX_AGE_HOURS` ایک مختصر مطلق حد متعین نہ کرے۔ ان کو ایک ساتھ ختم کرنے کے لیے انتظامی پاس ورڈ تبدیل کریں۔ پاس ورڈ سائن ان غیر فعال ہونے پر موڈ کو آن کرنے سے انکار کر دیا جاتا ہے، کیونکہ موجودہ OIDC سیشن ختم ہو جاتے ہیں اور اگلا سائن ان فراہم کنندہ پر انحصار کرے گا جو ریفریش ٹوکن واپس کرے گا۔
+- **موڈ کو آف کرنا** تمام ذخیرہ شدہ ریفریش ٹوکنز کو حذف کرتا ہے۔ سائن آؤٹ، پاس ورڈ کی تبدیلی اور سیشن کے اختتام پر انہیں بھی حذف کر دیں۔ ایک میعاد ختم ہونے والے ریکارڈ کو اگلے سیشن لکھنے یا طے شدہ صفائی (ہر 6 گھنٹے بعد) میں ہٹا دیا جاتا ہے، جو بھی پہلے آئے۔
+- **`oidcIssuer` یا `oidcClientId` کو تبدیل کرنا** متاثرہ سیشنوں کو ان کے اگلے چیک پر ختم کرتا ہے۔ ٹوکن کبھی بھی نئے فراہم کنندہ کو نہیں بھیجا جاتا ہے۔
+- **انتظامی پاس ورڈ تبدیل کرنا** OIDC سیشن سے اس براؤزر کو بھی سائن آؤٹ کرتا ہے۔ اسے فراہم کنندہ کے ذریعے دوبارہ سائن ان کرنا ہوگا۔
+- **سائن آؤٹ مقامی ہے۔** یہ ذخیرہ شدہ ٹوکن کو حذف کرتا ہے لیکن فراہم کنندہ پر اسے منسوخ نہیں کرتا ہے۔
+- **بیک اپس۔** ایک مکمل ڈیٹا بیس بیک اپ میں دیگر ذخیرہ شدہ اسناد کی طرح خفیہ کردہ ٹوکنز ہوتے ہیں۔ برآمد کا JSON حصہ نہیں ہے۔
+
+#### اختیاری TOTP ٹو فیکٹر لاگ ان (#16619)
+
+سیٹنگز → سیکیورٹی سے اندراج؛ جب تک آپریٹر اسے آن نہیں کرتا (`src/server/auth/dashboardMfa.ts`)
+
+- **یہ کیا احاطہ کرتا ہے:** پاس ورڈ لاگ ان (`POST /api/auth/login`، جس کے بعد `POST /api/auth/mfa/verify` کی ضرورت ہوتی ہے ) اور `omniroute connect` (`POST /api/cli/connect`، جو صرف پاس ورڈ کے تبادلے سے انکار کرتا ہے اور کوڈ کو `totp` کے طور پر لیتا ہے)۔
+- **اس میں کیا شامل نہیں ہے:** OIDC / SSO سائن ان (`/api/auth/oidc/callback`) OmniRoute TOTP کے لئے نہیں پوچھتا ہے۔ یہ شناخت فراہم کرنے والے کے اپنے دوسرے عنصر پر انحصار کرتا ہے، لہذا اگر OIDC فعال ہو تو IdP میں MFA نافذ کریں۔
+- **بازیابی۔** (گمشدہ ڈیوائس، کوئی ریکوری کوڈ نہیں بچا، یا ایسا عنصر جس کی مزید تصدیق نہیں کی جاسکتی، مثال کے طور پر `STORAGE_ENCRYPTION_KEY` تبدیل ہونے کے بعد):
+  1. `OMNIROUTE_DISABLE_MFA=true` کے ساتھ سرور کو دوبارہ شروع کریں۔
+  2. میزبان پر ہی (loopback peer اور loopback `Host`، جیسے `http://localhost:20128`)، پاس ورڈ کے ساتھ سائن ان کریں۔ دوسرا عنصر صرف اس اصل کے لیے چھوڑ دیا گیا ہے۔ ہر دوسری اصل کو اب بھی کوڈ کی ضرورت ہے۔
+  3. سیٹنگز → Security → ڈس ایبل میں، پاس ورڈ درج کریں اور کوڈ کو خالی چھوڑ دیں۔ `POST /api/auth/mfa/disable` صرف `code` کے بغیر کسی باڈی کو قبول کرتا ہے جب متغیر سیٹ ہو اور درخواست میزبان کی طرف سے آتی ہو۔ اسے اب بھی ڈیش بورڈ سیشن اور موجودہ پاس ورڈ کی ضرورت ہے، اور `secondFactor: "recovery_switch"` کے ساتھ `auth.mfa.disabled` بطور آڈٹ کیا جاتا ہے۔
+  4. `OMNIROUTE_DISABLE_MFA` غیر سیٹ کریں، دوبارہ شروع کریں، اور اگر ضرورت ہو تو دوبارہ اندراج کریں۔
 
 ## روٹ کلاسز
 

@@ -6,79 +6,78 @@
 
 🌐 **Kielet:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## Yhteenveto
+## Tiivistelmä
 
-OmniRoute on Next.js-pohjainen paikallinen tekoälyn reititysyhdyskäytävä ja hallintapaneeli.
-Se tarjoaa yhden OpenAI-yhteensopivan päätepisteen (`/v1/*`) ja reitittää liikennettä useiden upstream-palveluntarjoajien välillä käännösten, varajärjestelyjen, tunnisteiden päivityksen ja käytön seurannan avulla.
+OmniRoute on paikallinen AI -reititysyhdyskäytävä ja kojelauta, joka on rakennettu Next.js. Se tarjoaa yhden OpenAI-yhteensopivan päätepisteen (`/v1/*`) ja reitittää liikenteen useiden ylävirran palveluntarjoajien kesken kääntämisen, varaosion, tunnuksen päivityksen ja käytön seurannan avulla.
 
-Keskeiset ominaisuudet:
+Ydinominaisuudet:
 
-- OpenAI-yhteensopiva API-pinta CLI-työkaluille (541 palveluntarjoajaa, 159 suoritusmoduulia)
-- Pyyntöjen ja vastausten käännös palveluntarjoajien muotojen välillä
-- Malliyhdistelmän varajärjestely (usean mallin sarja)
-- Rakenteiset yhdistelmävaiheet (`provider + model + connection`), joiden suoritusjärjestys määräytyy ajonaikaisesti kohteen `compositeTiers` perusteella
-- Tilikohtainen varajärjestely (useita tilejä palveluntarjoajaa kohden)
-- Kiintiön ennakkotarkistus ja kiintiöt huomioiva P2C-tilin valinta pääasiallisessa chat-polussa
-- OAuth- ja API-avaimiin perustuvien palveluntarjoajayhteyksien hallinta (27 OAuth-palveluntarjoajamoduulia)
-- Upotusten luonti päätepisteen `/v1/embeddings` kautta (18 palveluntarjoajaa)
-- Kuvien luonti päätepisteen `/v1/images/generations` kautta (yli 10 palveluntarjoajaa, yli 20 mallia)
-- Äänen transkriptio päätepisteen `/v1/audio/transcriptions` kautta (18 palveluntarjoajaa)
-- Teksti puheeksi -muunnos päätepisteen `/v1/audio/speech` kautta (24 sisäänrakennettua palveluntarjoajaa)
-- Videoiden luonti päätepisteen `/v1/videos/generations` kautta (ComfyUI + SD WebUI)
-- Musiikin luonti päätepisteen `/v1/music/generations` kautta (ComfyUI)
-- Verkkohaku päätepisteen `/v1/search` kautta (20 palveluntarjoajaa)
-- Moderoinnit päätepisteen `/v1/moderations` kautta
-- Uudelleenjärjestäminen päätepisteen `/v1/rerank` kautta
-- Think-tunnisteiden jäsennys (`<think>...</think>`) päättelymalleja varten
-- Vastausten puhdistus tiukan OpenAI SDK -yhteensopivuuden varmistamiseksi
-- Roolien normalisointi (developer→system, system→user) palveluntarjoajien välisen yhteensopivuuden varmistamiseksi
-- Rakenteisen tulosteen muunnos (json_schema → Gemini responseSchema)
-- Palveluntarjoajien, avainten, aliasten, yhdistelmien, asetusten ja hinnoittelun paikallinen tallennus (122 tietokantamoduulia)
-- Käytön ja kustannusten seuranta sekä pyyntöjen kirjaus
-- Valinnainen pilvisynkronointi useiden laitteiden ja tilan synkronointia varten
-- IP-sallittujen ja -estettyjen luettelo API-käytön hallintaa varten
-- Ajattelubudjetin hallinta (passthrough/auto/custom/adaptive)
-- Globaalin järjestelmäkehotteen lisääminen
-- Istuntojen seuranta ja sormenjälkien muodostaminen
-- Tilikohtainen tehostettu nopeuden rajoitus palveluntarjoajakohtaisilla profiileilla
-- Circuit breaker -malli palveluntarjoajien vikasietoisuutta varten
-- Thundering herd -ilmiön estäminen mutex-lukituksella
-- Allekirjoituksiin perustuva pyyntöjen deduplikointivälimuisti
-- Toimialuekerros: kustannussäännöt, varajärjestelykäytäntö, lukituskäytäntö
-- Context Relay: istunnon siirtokoosteet tilien vaihdon jatkuvuutta varten
-- Toimialueen tilan pysyvä tallennus (SQLite write-through -välimuisti varajärjestelyille, budjeteille, lukituksille ja circuit breakereille)
-- Käytäntömoottori keskitettyä pyyntöjen arviointia varten (lockout → budget → fallback)
-- Pyyntötelemetria p50/p95/p99-viiveiden koontia varten
-- Yhdistelmäkohteiden telemetria ja yhdistelmäkohteiden historiallinen kunto kohteiden `combo_execution_key` / `combo_step_id` avulla
-- Korrelaatiotunnus (X-Request-Id) päästä päähän -jäljitystä varten
-- Vaatimustenmukaisuuden auditointikirjaus, jonka voi poistaa käytöstä API-avainkohtaisesti
-- Eval-kehys LLM-laadunvarmistusta varten
-- Kuntohallintapaneeli palveluntarjoajien circuit breaker -tilan reaaliaikaista seurantaa varten
-- MCP Server (110 työkalua) kolmella siirtotavalla (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE), jossa on taidot ja tehtävien elinkaari
-- Muistijärjestelmä (poiminta, lisääminen, haku, tiivistäminen)
-- Taitojärjestelmä (rekisteri, suorittaja, hiekkalaatikko, sisäänrakennetut taidot)
-- MITM-välityspalvelin sertifikaattien hallinnalla ja DNS-käsittelyllä
-- Kehoteinjektioiden estävä middleware
-- Kehotteiden pakkausputki, jossa on Caveman, RTK, pinotut putket, pakkausyhdistelmät, kielipaketit ja analytiikka
+- OpenAI-yhteensopiva API pinta CLI/tools (541 tarjoajaa, 159 toteuttajamoduulia)
+- Request/response -käännös eri palveluntarjoajien formaateissa
+- Mallin yhdistelmävara (usean mallin sarja)
+- Strukturoidut yhdistelmäaskeleet (`provider + model + connection`) `compositeTiers`:n ajonaikaisessa järjestyksessä
+- Tilitason varavaihtoehto (useita tiliä palveluntarjoajaa kohti)
+- Kiintiön esitarkastus ja kiintiötietoinen P2C tilin valinta pääkeskustelupolulla
+- OAuth + API-avain tarjoajan yhteydenhallinta (27 OAuth toimittajamoduulia)
+- Upottaminen sukupolven `/v1/embeddings` kautta (18 palveluntarjoajaa)
+- Kuvien luominen `/v1/images/generations` kautta (10 + toimittajaa, 20 + -mallia)
+- Äänen transkriptio `/v1/audio/transcriptions` kautta (18 palveluntarjoajaa)
+- Tekstistä puheeksi `/v1/audio/speech` kautta (24 sisäänrakennettua palveluntarjoajaa)
+- Videon luominen `/v1/videos/generations` kautta (ComfyUI + SD WebUI)
+- Musiikin luominen `/v1/music/generations` kautta (ComfyUI)
+- Verkkohaku `/v1/search` kautta (20 palveluntarjoajaa)
+- Moderointi `/v1/moderations` kautta
+- Uudelleenjärjestys `/v1/rerank` kautta
+- Ajattele tagien jäsentämistä (`<think>...</think>`) päättelymalleille
+- Vastauksen desinfiointi tiukan OpenAI SDK -yhteensopivuuden takaamiseksi
+- Roolin normalisointi (kehittäjä-→ järjestelmä, järjestelmän → käyttäjä) palveluntarjoajien välisen yhteensopivuuden varmistamiseksi
+- Strukturoidun lähdön muunnos (json_schema → Gemini responseSchema)
+- Paikallinen pysyvyys tarjoajille, avaimille, aliaksille, yhdistelmille, asetuksille, hinnoittelulle (122 DB moduulia)
+- Usage/cost -seuranta ja pyyntöjen kirjaaminen
+- Valinnainen pilvisynkronointi multi-device/state synkronointiin
+- IP allowlist/blocklist : API kulunvalvontaan
+- Ajatteleva budjetin hallinta (passthrough/auto/custom/adaptive)
+- Globaali järjestelmän nopea ruiskutus
+- Istunnon seuranta ja sormenjäljet
+- Tilikohtainen tehostettu hintarajoitus tarjoajakohtaisilla profiileilla
+- Katkaisijakuvio palveluntarjoajan joustavuuden parantamiseksi
+- Ukkosta estävä laumasuoja mutex-lukolla
+- Allekirjoituspohjainen pyyntöjen duplikoinnin välimuisti
+- Verkkotunnustaso: kustannussäännöt, varakäytäntö, lukituskäytäntö
+- Kontekstivälitys: istunnon vaihdon yhteenvedot tilin vuorottelun jatkuvuudesta
+- Verkkotunnuksen tilan pysyvyys (SQLite -välimuisti varauksille, budjeteille, lukituksille, katkaisimille)
+- Käytäntömoottori keskitettyä pyyntöjen arviointia varten (lockout → budget → backback)
+- Pyydä telemetriaa p50/p95/p99 -latenssikoostumuksella
+- Yhdistelmäkohdetelemetria ja historiallinen yhdistelmäkohdekuvio `combo_execution_key` / `combo_step_id` kautta
+- Korrelaatio ID (X-Request-Id) päästä päähän -jäljitykseen
+- Vaatimustenmukaisuuden tarkastuksen kirjaaminen opt-out-toiminnolla API -avaimella
+- Eval-kehys LLM -laadunvarmistukselle
+- Terveyskojelauta, jossa on reaaliaikainen palveluntarjoajan katkaisijan tila
+- MCP palvelin (110 työkalua), 3 siirtoa (stdio/SSE/Streamable HTTP)
+- A2A palvelin (JSON-RPC 2.0 + SSE) taitojen ja tehtävien elinkaarella
+- Muistijärjestelmä (poisto, injektio, haku, yhteenveto)
+- Taitojärjestelmä (rekisteri, toimeenpanija, hiekkalaatikko, sisäänrakennetut taidot)
+- MITM -välityspalvelin varmenteiden hallinnan ja DNS -käsittelyn kanssa
+- Nopea ruiskutussuojan väliohjelmisto
+- Nopea pakkausputki, jossa on Caveman, RTK, pinotut putkistot, pakkausyhdistelmät, kielipaketit ja analytiikka
 - ACP (Agent Communication Protocol) -rekisteri
-- Modulaariset OAuth-palveluntarjoajat (22 yksittäistä moduulia hakemistossa `src/lib/oauth/providers/`)
-- Poisto- ja täydellisen poiston komentosarjat
-- OAuth-ympäristön korjaustoiminto
-- WebSocket-silta OpenAI-yhteensopiville WS-asiakkaille (`/v1/ws`)
-- Synkronointitunnisteiden hallinta (myönnä/peruuta, ETag-versioidun asetuskokonaisuuden lataus)
-- GLM Thinking (`glmt`) ensiluokkaisena palveluntarjoajan esiasetuksena
-- Hybridi tunnisteiden laskenta (palveluntarjoajan puolen `/messages/count_tokens` ja arviointiin perustuva varamenetelmä)
-- Mallialiasten automaattinen alustaminen (yli 30 välityspalvelinten välistä murre-normalisointia käynnistyksen yhteydessä)
-- Turvallinen lähtevien pyyntöjen haku SSRF-suojauksella, yksityisten URL-osoitteiden estolla ja määritettävällä uudelleenyrityksellä
-- Viiveajan huomioivat chat-uudelleenyritykset määritettävillä asetuksilla `requestRetry` ja `maxRetryIntervalSec`
-- Ajonaikaisen ympäristön validointi Zodilla käynnistyksen yhteydessä
-- Vaatimustenmukaisuuden auditointi v2 sivutuksella, palveluntarjoajien CRUD-tapahtumilla ja SSRF-estettyjen validointien kirjauksella
+- Modulaariset OAuth toimittajat (22 yksittäistä moduulia `src/lib/oauth/providers/` n alla)
+- Uninstall/full-uninstall -skriptit
+- OAuth ympäristön korjaustoimet
+- WebSocket silta OpenAI-yhteensopiville WS asiakkaille (`/v1/ws`)
+- Synkronointitunnuksen hallinta (issue/revoke, ETag-version määrityspaketin lataus)
+- GLM Thinking (`glmt`) ensiluokkainen palveluntarjoajan esiasetus
+- Hybriditunnusten laskenta (palveluntarjoajan puoleinen `/messages/count_tokens` arvioinnin varalla)
+- Mallin aliaksen automaattinen kylvö (30 + välityspalvelinten välisen murteen normalisoinnit käynnistyksen yhteydessä)
+- Turvallinen lähtevä nouto SSRF -suojalla, yksityinen URL -esto ja konfiguroitava uudelleenyritys
+- Cooldown-tietoinen chat-yritys uudelleen määritettävillä `requestRetry` ja `maxRetryIntervalSec` painikkeilla
+- Ajonaikaisen ympäristön validointi Zod käynnistyksen yhteydessä
+- Vaatimustenmukaisuuden tarkastus v2, jossa on sivutus, palveluntarjoajan CRUD -tapahtumat ja SSRF-estämä vahvistusloki
 
-Ensisijainen ajonaikainen malli:
+Ensisijainen suoritusaikamalli:
 
-- Next.js-sovellusreitit hakemistossa `src/app/api/*` toteuttavat sekä hallintapaneelin API:t että yhteensopivuus-API:t
-- Jaettu SSE-/reititysydin hakemistoissa `src/sse/*` + `open-sse/*` käsittelee palveluntarjoajien suorittamisen, käännökset, suoratoiston, varajärjestelyt ja käytön
+- Next.js -sovellusreitit `src/app/api/*` alla toteuttavat sekä kojelaudan APIs että yhteensopivuuden APIs
+- Jaettu SSE/routing -ydin `src/sse/*` :ssä + `open-sse/*` hoitaa palveluntarjoajan suorittamisen, käännöksen, suoratoiston, varatoiminnon ja käytön
 
 ## Viitekaaviot
 
@@ -112,51 +111,46 @@ muihin on linkit niiden aihekohtaisissa oppaissa.
 - Paikallisen prosessin ulkopuolinen palveluntarjoajan SLA-/hallintataso
 - Itse ulkoiset CLI-binäärit (Claude CLI, Codex CLI jne.)
 
-## Hallintapaneelin näkymä (nykyinen)
+## Kojelaudan pinta (nykyinen)
 
-Pääsivut hakemistossa `src/app/(dashboard)/dashboard/`:
+Pääsivut `src/app/(dashboard)/dashboard/` n alla:
 
-- `/dashboard` — pika-aloitus + palveluntarjoajien yleiskatsaus
-- `/dashboard/endpoint` — päätepistevälityspalvelin + MCP + A2A + API-päätepisteiden välilehdet
-- `/dashboard/providers` — palveluntarjoajien yhteydet ja tunnistetiedot
-- `/dashboard/combos` — yhdistelmästrategiat, mallit, vaiheittainen rakennustyökalu, mallien reitityssäännöt, manuaalisesti säilytettävä järjestys
-- `/dashboard/auto-combo` — Auto Combo Engine: pisteytyspainot, tilapaketit, virtuaalitehtaiden esiasetukset, telemetria
-- `/dashboard/costs` — kustannusten koostaminen ja hinnoittelun näkyvyys
-- `/dashboard/analytics` — käyttöanalytiikka, arvioinnit, yhdistelmäkohteiden tila
-- `/dashboard/limits` — kiintiöiden ja pyyntörajojen hallinta
-- `/dashboard/cli-tools` — CLI-käyttöönotto, ajoympäristön tunnistus, määritysten luonti
-- `/dashboard/agents` — havaitut ACP-agentit + mukautettujen agenttien rekisteröinti
-- `/dashboard/cloud-agents` — pilvipalvelussa suoritettavat agenttitehtävät (Codex Cloud, Devin, Jules) ja tehtävien elinkaari
-- `/dashboard/skills` — A2A-taitorekisteri, hiekkalaatikkosuoritus, sisäänrakennettujen taitojen luettelo
-- `/dashboard/memory` — pysyvän keskustelumuistin tarkastelu ja haku
-- `/dashboard/webhooks` — lähtevien webhook-kutsujen tilaukset, salaisuuksien kierrätys, uudelleenyritysten tilastot
-- `/dashboard/batch` — eräajotöiden lähetys ja edistyminen
-- `/dashboard/cache` — läpiluku- ja päättelyvälimuistin tilastot, tyhjennyksen hallinta
-- `/dashboard/playground` — vuorovaikutteinen keskustelukokeiluympäristö mille tahansa määritetylle yhdistelmälle tai mallille
-- `/dashboard/changelog` — sovelluksen sisäinen muutoslokin katselin (renderöi tiedoston `CHANGELOG.md`)
-- `/dashboard/system` — ajoympäristön diagnostiikka, versiotiedot, ympäristön validointinäkymä
-- `/dashboard/onboarding` — uusien asennusten ensimmäisen käyttökerran ohjattu määritys
-- `/dashboard/media` — kuvien, videoiden ja musiikin kokeiluympäristö
-- `/dashboard/search-tools` — hakupalveluntarjoajien testaus ja historia
-- `/dashboard/health` — käytettävyysaika, katkaisijat, pyyntörajat, kiintiövalvotut istunnot
-- `/dashboard/logs` — pyyntö-, välityspalvelin-, auditointi- ja konsolilokit
-- `/dashboard/settings` — järjestelmäasetusten välilehdet (yleiset asetukset, reititys, yhdistelmien oletusarvot jne.)
-- `/dashboard/context/caveman` — Caveman-pakkaussäännöt, kielipaketit, esikatselu ja tulostila
-- `/dashboard/context/rtk` — RTK:n komentotulosteiden suodattimet, esikatselu ja ajoympäristön turvallisuusasetukset
-- `/dashboard/context/combos` — nimetyt pakkausputket, jotka on määritetty reititysyhdistelmille
-- `/dashboard/translator` — kääntäjän tarkastelu ja pyyntömuodon muunnoksen esikatselu
-- `/dashboard/audit` — vaatimustenmukaisuuden auditointilokien selain sivutuksella ja rakenteisilla metatiedoilla
-- `/dashboard/usage` — pyyntökohtainen käyttötietojen selain, joka on sidottu kohteeseen `usage_history`
-- `/dashboard/compression` — pakkausanalytiikka, tilastot ja pakkausputkien määritykset
-- `/dashboard/api-manager` — API-avainten elinkaari ja mallien käyttöoikeudet
+- `/dashboard` — pika-aloitus + palveluntarjoajan yleiskatsaus
+- `/dashboard/endpoint` — päätepisteen välityspalvelin + MCP + A2A + API päätepistevälilehdet
+- `/dashboard/providers` — palveluntarjoajan yhteydet ja tunnistetiedot
+- `/dashboard/combos` — -yhdistelmästrategiat, mallit, vaiheittainen rakentaja, mallin reitityssäännöt, manuaalinen jatkuva tilaus
+- `/dashboard/auto-combo` — Auto Combo Engine: pisteytyspainot, tilapaketit, virtuaaliset tehdasasetukset, telemetria
+- `/dashboard/costs` — -kustannusten yhdistäminen ja hinnoittelun näkyvyys
+- `/dashboard/analytics` — käyttöanalytiikka, arvioinnit, yhdistelmäkohdeterveys
+- `/dashboard/limits` — quota/rate -ohjaimet
+- `/dashboard/cli-tools` — CLI käyttöönotto, ajonaikainen tunnistus, asetusten luominen
+- `/dashboard/agents` — havaitsi ACP -agentit + mukautetun agentin rekisteröinti
+- `/dashboard/cloud-agents` — -pilvessä isännöidyt agenttitehtävät (Codex Cloud, Devin, Jules) ja tehtävien elinkaari
+- `/dashboard/skills` — A2A -taitorekisteri, hiekkalaatikon suoritus, sisäänrakennettu taitoluettelo
+- `/dashboard/memory` — jatkuva keskustelumuistin tarkastus ja haku
+- `/dashboard/webhooks` — lähtevät webhook-tilaukset, salainen kierto, uudelleenyritystilastot
+- `/dashboard/batch` — erätyön lähettäminen ja edistyminen
+- `/dashboard/cache` — läpiluku- ja päättelyvälimuistitilastot, häätöohjaimet
+- `/dashboard/playground` — interaktiivinen chat-leikkikenttä mitä tahansa määritettyä combo/model vastaan
+- `/dashboard/changelog` — sovelluksen sisäinen muutoslokin katseluohjelma (muokkaa `CHANGELOG.md`)
+- `/dashboard/runtime` — live-katkaisijat, jäähdyttelyt, mallien lukitukset, istunnot ja kiintiöhälytykset
+- `/dashboard/system/proxy` — ylävirran välityspalvelinasetukset lähteville palveluntarjoajan yhteyksille
+- `/dashboard/onboarding` — ensimmäisen käynnistyksen ohjattu asennustoiminto uusille asennuksille
+- `/dashboard/media-providers` — -palveluntarjoajat ryhmiteltynä mediatyypin mukaan, kuten kuva, video, musiikki ja puhe
+- `/dashboard/search-tools` — -hakupalveluntarjoajan testaus ja historia
+- `/dashboard/health` — käyttöaika, katkaisijat, nopeusrajoitukset, kiintiövalvotut istunnot
+- `/dashboard/logs` — request/proxy/audit/console lokit
+- `/dashboard/settings` — järjestelmäasetusten välilehdet (yleiset, reititys, yhdistelmäoletusasetukset jne.)
+- `/dashboard/context/caveman` — Caveman-pakkaussäännöt, kielipaketit, esikatselu ja tulostustila
+- `/dashboard/context/rtk` — RTK komento-lähtösuodattimet, esikatselu ja ajonaikaiset suojausasetukset
+- `/dashboard/context/combos` — nimesi reititysyhdistelmille määritetyt pakkausputket
+- `/dashboard/translator` — -kääntäjän tarkastus ja muodon muuntamisen esikatselupyyntö
+- `/dashboard/audit` — -vaatimustenmukaisuuden tarkastuslokiselain, jossa on sivutus ja jäsennellyt metatiedot
+- `/dashboard/usage` — pyyntökohtainen käyttöselain, joka on sidottu `usage_history`
+- `/dashboard/compression` — -pakkausanalytiikka, tilastot ja liukuhihnan määritys
+- `/dashboard/api-manager` — API -avaimen elinkaaren ja mallin käyttöoikeudet
 
-Käyttöliittymäkerros: jokainen sivu renderöidään yhden kuoren sisällä — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (paketin
-`SidebarProvider`/`SidebarInset`, OmniRouten `Sidebar.tsx` ja `Header.tsx`). Sivut tuovat
-rakennusosansa moduulista `@/shared/components` (sovittimet hakemistossa
-`packages/ui-kit` olevaan Keak CI UI Kit -pakettiin) tai paketin komponenttien alipoluista (`@omniroute/ui-kit/table`, `…/page-header`) ja
-kuvakkeet `<Icon>`-komponentin kautta (`ICON_MAP` → Lucide). Teema (oletusarvoisesti `system`, vaalea/tumma) ja tunnukset tulevat
-paketista tiedostossa `src/app/globals.css` olevan sillan kautta. Lisätietoja: `docs/architecture/DESIGN_SYSTEM.md`.
+UI kerros: jokainen sivu renderöityy yhden kuoren sisällä — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (sarjan `SidebarProvider`/`SidebarInset`, OmniRoute:n `Sidebar.tsx` ja `Header.tsx`). Sivut tuovat rakennuspalikoitaan `@/shared/components` (sovittimet myydyn Keak CI UI Kitin kautta `packages/ui-kit`:ssä) tai sarjakomponenttien alipoluista (`@omniroute/ui-kit/table`, `…/page-header`) ja kuvakkeet `<Icon>` kautta (`ICON_MAP` → Lucide). Teema (oletuksena `system`, light/dark) ja tunnukset tulevat pakkauksesta `src/app/globals.css`:n sillan kautta. Yksityiskohdat: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Järjestelmän yleiskuva
 
@@ -367,7 +361,7 @@ Automaattinen yhdistelmä tekee dynaamisesti pisteytyksen ja valitsee reititysko
 
 Tärkeimmät ominaisuudet:
 
-- **22 reititysstrategiaa** (prioriteetti, painotettu, täytä ensin, round-robin, P2C, satunnainen, vähiten käytetty, kustannusoptimoitu, reset-tietoinen, nollausikkuna, vanheneminen ensin, varatila, kiintiöpainotettu, tiukka satunnainen,** auto** , lkp, kontekstioptimoitu, välimuistiin optimoitu, kontekstivälitys,** fuusio** , pipeline, jev) — auto on otsikon lisäys versiossa 3.8.0; `fusion` (paneelin fan-out + tuomarin synteesi, `open-sse/services/fusion.ts`) on uusi versiossa 3.8.36.
+- **22 reititysstrategiaa** (prioriteetti, painotettu, täytä ensin, round-robin, P2C, satunnainen, vähiten käytetty, kustannusoptimoitu, reset-tietoinen, nollausikkuna, vanheneminen ensin, varatila, kiintiöpainotettu, tiukka satunnainen,** auto** , lkp, kontekstioptimoitu, välimuistiin optimoitu, kontekstivälitys,** fuusio** , pipeline, jev) — auto on otsikon lisäys versiossa 3.8.0; `fusion` (paneelin fan-out + tuomarisynteesi, `open-sse/services/fusion.ts`) on uusi versiossa 3.8.36.
 - **16-tekijän pisteytys** : kiintiö, terveys, käänteinen hinta, käänteinen latenssi, tehtävän sovitus ja kymmenen muuta. Kanoninen tekijöiden taulukko ja niiden oletuspainot elävät muodossa [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) —, jos se toistetaan tässä, se antaisi sille toisen paikan vanhentua.
 - **Virtuaalinen tehdas** toteuttaa lyhytaikaisia komboja, kun vastaavaa nimettyä yhdistelmää ei ole olemassa, hankkien ehdokkaat terveistä aktiivisista palveluntarjoajan yhteyksistä.
 - **Automaattiset etuliitteet** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — joista kutakin tukee viritetty painoprofiili.
@@ -403,14 +397,14 @@ Katso sääntöjoukkojen luomisesta ja kynnyksen virityksestä [`docs/security/G
 
 `src/domain/` nimitila sisältää verkkotunnuspalvelut ja varatut arviointisopimukset. Se ei ole yksi pakollinen politiikan aloituspiste jokaiselle pyynnölle.
 
-Live-chat-polku kutsuu `enforceApiKeyPolicy()` sta `src/shared/utils/apiKeyPolicy.ts`; ratkaistujen mallien ja yhdistelmäjäsenten valtuutus on toteutettu `src/sse/handlers/chat/resolvedModelPolicy.ts` ssä. Itseisännöity merkintä `src/app/api/v1/chat/completions/route.ts` ssä pakottaa myös API-avainkäytännön ennen lähettämistä. Yhdistelmäresoluutio kulkee `open-sse/services/combo.ts` läpi.
+Live-chat-polku kutsuu `enforceApiKeyPolicy()` sta `src/shared/utils/apiKeyPolicy.ts`:stä; ratkaistujen mallien ja yhdistelmäjäsenten valtuutus on toteutettu `src/sse/handlers/chat/resolvedModelPolicy.ts` ssä. Itseisännöity merkintä `src/app/api/v1/chat/completions/route.ts` ssä pakottaa myös API-avainkäytännön ennen lähettämistä. Yhdistelmäresoluutio kulkee `open-sse/services/combo.ts` läpi.
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` ja `src/lib/container.ts` ovat testattuja sopimuksia, eivät kyseisen pyyntöpolun johdotusta. Säilö rekisteröi käytäntömoottorin, mutta tarkastettu tuotantopyyntöpolku ei ratkaise sitä. Näiden sopimusten muuttaminen yksin ei muuta live-chat-käytäntöä tai yhdistelmäreititystä. niiden liittäminen tai poistaminen vaatii erillisen suunnittelupäätöksen.
 
 - Varattu käytäntömoottori: `src/domain/policyEngine.ts` — lockout → budjetti → varaarviointi
 - Kustannussäännöt: `src/domain/costRules.ts`
 - Varakäytäntö: `src/domain/fallbackPolicy.ts`
-- Työsulkupolitiikka: `src/domain/lockoutPolicy.ts`
+- Työsulkukäytäntö: `src/domain/lockoutPolicy.ts`
 - Tunnistepohjainen reititys: `src/domain/tagRouter.ts`
 - Varattu yhdistelmäratkaisu: `src/domain/comboResolver.ts` — standalone valintasopimus; live-yhdistelmäreititys on toteutettu `open-sse/services/combo.ts` ssä
 - Connection/model -säännön liittäjä: `src/domain/connectionModelRules.ts`
@@ -441,6 +435,8 @@ Katso täydelliset reitin luokittelusäännöt kohdasta [`docs/architecture/AUTH
 ### F. Workflow FSM ja Task-Aware Router
 
 Äärillisen tilan koneohjattu reititin, joka on kerrostettu yhdistelmävalinnan yläpuolelle ohjaamaan liikennettä havaitun työnkulkuvaiheen (suunnittelu, suoritus, tarkistus) ja taustatehtävän affiniteetin perusteella.
+
+Kun tehtävätietoinen reititin valitsee `auto` reitin, joka [hylättäisiin](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), pyyntö säilyttää pyytämänsä mallin (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Työnkulku FSM: `open-sse/services/workflowFSM.ts`
 - Tehtävätietoinen reititin: `open-sse/services/taskAwareRouter.ts`

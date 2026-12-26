@@ -161,9 +161,9 @@ Modul `usageAnalytics.ts` na-agbakọ wijetị dashboard site na data ojiji raw.
 | `7d`     | Ụbọchị 7 gara aga              | Nyocha kwa izu                 |
 | `30d`    | Ụbọchị 30 gara aga             | Ịgba ụgwọ kwa ọnwa             |
 | `90d`    | Ụbọchị 90 gara aga             | Nyocha nke nkeji anọ           |
-| `ytd`    | Kemgbe Jan 1 nke afọ ugbu a    | Nyocha mmefu ego kwa afọ       |
+| `ytd`    | Kemgbe Jan 1 nke afọ ugbu a    | Nleba mmefu ego kwa afọ        |
 | `all`    | Oge niile                      | Ndụ stats                      |
-| `custom` | Akọwapụtara onye ọrụ start/end | Nyocha, ajụjụ ad-hoc           |
+| `custom` | start/end akọwapụtara onye ọrụ | Nyocha, ajụjụ ad-hoc           |
 
 ### Agbakọrọ wijetị dashboard
 
@@ -241,7 +241,7 @@ Request ──▶ quotaCheck()
 | `resetAt` | Mgbe windo tọgharịa |
 | `createdAt` | Mgbe ewere foto ahụ |
 
-A na-ese foto** na arịrịọ ọ bụla** nke na-eji ego > 0, ma jiri:
+A na-ese foto** na arịrịọ ọ bụla** nke na-eji > 0 efu, ma jiri:
 
 - Nyegharịa ogwe ọganihu oke na dashboard
 - Gosi chaatị na-emekarị oke nke ụbọchị 30
@@ -382,7 +382,7 @@ A na-ahazi njide akụkọ ihe mere eme site na Ntọala nchekwa data dị na UI
 
 Site na ndabara, a na-edobe akụkọ ihe mere eme maka ya** Ụbọchị 90** .
 
-A na-ekpochapụ snapshot ndị na-enye ndị na-eweta ya iche, yana mbelata arụnyere n'ime ụbọchị 90. Ọnụ ahịa echekwara dochie ya:** Kpọtụrụ Snapshots (ụbọchị)** na Ntọala nchekwa data na-anabata 1 ruo 365, `retention.quotaSnapshots` na API na-anabata 1 ruo 3650. Nkwakọ ọ bụla na ibe dashboard ahụ na-echekwa uru egosiri n'ọhịa.
+A na-ekpochapụ snapshot ndị na-enye ndị na-eweta ya iche, yana mbelata arụnyere n'ime ụbọchị 90. Ọnụ ahịa echekwara dochie ya:** Kpọtụrụ Snapshots (ụbọchị)** na Database Settings na-anabata 1 ruo 365, na `retention.quotaSnapshots` na API na-anabata 1 ruo 3650. Ịchekwa Ntọala Database na dashboard na-echekwa uru egosiri na mpaghara ahụ.
 
 ### Hichapụ
 

@@ -15,6 +15,7 @@
 - [Kalenie nádoby](#container-hardening)
 - [Konfigurácia nástrojov hostiteľa CLI, keď OmniRoute beží v Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Production Compose](#production-compose)
 - [Dockerfile Stages](#dockerfile-stages)
 - [Kritické premenné prostredia](#critical-environment-variables)
@@ -229,6 +230,49 @@ Súvisiace premenné prostredia:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profil `memory` spúšťa Qdrant ako voliteľné vektorové úložisko. Informácie o tom, kedy ho použiť, nájdete v [časti Systém pamäte](../frameworks/MEMORY.md).
+
+Nová inštalácia nevyžaduje žiadny ďalší krok: `docker compose --profile memory up -d` vytvorí prázdny zväzok.
+
+### Aktualizácia existujúceho zväzku Qdrant
+
+Qdrant nepodporuje preskakovanie vedľajších verzií na jednom uzle: pri každom spustení sa migruje úložisko z predchádzajúcej vedľajšej verzie. Spustenie aktuálneho obrazu na staršom zväzku sa môže zastaviť pri spustení pomocou `Failed to read segment state`. Pred spustením nového komponovaného súboru prejdite na zväzok `omniroute-qdrant-data` cez najnovšiu opravu každého maloletého.
+
+1. Zastavte postranný vozík a uložte kópiu zväzku do aktuálneho adresára:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Spustite každú verziu raz, v poradí. Cyklus sa zastaví pri prvej verzii, ktorá sa nespustí alebo nie je pripravená:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Znovu naštartujte sajdkáru: `docker compose --profile memory up -d`.
+
+Preskočte verzie, na ktorých váš zväzok už bežal. OmniRoute v3.8.55 a staršie dodané Qdrant v1.12.4 a v3.8.56 dodané v1.17.1; slučka začína vo verzii 1.17.1, pretože otvára úložisko napísané vo verzii 1.12.4.
+
+Ak niektorý krok zlyhá, pred opätovným pokusom odstráňte kontajner `qdrant-upgrade` a obnovte `qdrant-storage.tgz` do zväzku. OmniRoute medzitým naďalej funguje: ak je Qdrant nedostupný, vyhľadávanie sa vráti späť do miestneho obchodu.
+
 ## Production Compose
 
 Pre izolovanú produkčnú snímku spustenú spolu s vývojom použite `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Pre izolovanú produkčnú snímku spustenú spolu s vývojom použite `docker-c
 | Predvolený port palubnej dosky | `PROD_DASHBOARD_PORT=20130` (mapované na interné `${DASHBOARD_PORT:-20128}`)                 |
 | Predvolený port API            | `PROD_API_PORT=20131`                                                                        |
 | Obrázok                        | `omniroute:prod` (postavené z cieľa `runner-cli` )                                           |
-| Redis kontajner                | `omniroute-redis-prod` (`redis:8.8.5`, vyhradený objem `redis-prod-data` )                   |
+| Redis kontajner                | `omniroute-redis-prod` (`redis:8.8.6`, vyhradený objem `redis-prod-data` )                   |
 | Objem dát                      | `omniroute-prod-data` (pomenovaný, pretrvávajúci počas prestavieb)                           |
 | Zdravotné kontroly             | `node healthcheck.mjs` + `redis-cli ping`, pričom `depends_on` je hradlované na zdraví Redis |
 

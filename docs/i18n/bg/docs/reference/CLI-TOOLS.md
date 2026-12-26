@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` са API-първи и следователно работят срещу активния локален или отдалечен контекст. Въвеждането на идентификационни данни трябва да използва `--credential-stdin` или `--credential-env`; `--dry-run --json` отчита само редактиран presence/shape. `providers available` чете OmniRoute каталога; `providers list/test/test-all/validate` запазват своето локално SQLite поведение и не изискват сървърът да работи.
+`providers add/import/auth/edit/remove` са API-първи и следователно работят срещу активния локален или отдалечен контекст. Въвеждането на идентификационни данни трябва да използва `--credential-stdin` или `--credential-env`; `--dry-run --json` отчита само редактиран presence/shape. `providers available` чете OmniRoute каталога; `providers list/test/test-all/validate` чете базата данни на тази машина и не изисква сървърът да работи. За отдалечен сървър вижте [Команди, които остават на вашата машина](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 За персонализиран възел, съвместим с OpenAI или Anthropic, прикачете идентификационни данни към възела ID, върнат от `omniroute nodes add`, като използвате `omniroute keys add "$NODE_ID" --stdin`. Това изисква работещ сървър и удостоверяване на управлението за активния контекст. CLI използва `POST /api/providers`, който валидира възела и копира настройките му за крайна точка във връзката. Липсващ възел, неуспешно оторизиране или недостъпен сървър връща грешка, без да създава локални резервни идентификационни данни.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` е** само местно** (директно SQLite четене, без HTTP маршрут) и умишлено prints/writes** обикновен текст** `apiKey`/`accessToken`/`refreshToken`/`idToken` стойности — това е функцията, а не грешка. Нищо не се чете от базата данни и нищо не се дешифрира без `--force`. Винаги се отпечатва предупредителен банер за stderr, преди да бъде излъчен обикновен текст. Изисква да бъде зададен `STORAGE_ENCRYPTION_KEY`. Поле, което не успява да декриптира (остарял ключ, повреден шифрован текст), се докладва като `<field>DecryptFailed: true` вместо да се прекъсне цялото експортиране или изтичане на основната грешка.
+`auth export` е** само местно** (директно SQLite четене, без HTTP маршрут) и умишлено prints/writes** обикновен текст** `apiKey`/`accessToken`/`refreshToken`/`idToken` стойности — това е функцията, а не грешка. Нищо не се чете от базата данни и нищо не се дешифрира без `--force`. Предупредителен банер за stderr винаги се отпечатва, преди да бъде излъчен обикновен текст. Изисква да бъде зададен `STORAGE_ENCRYPTION_KEY`. Поле, което не успява да декриптира (остарял ключ, повреден шифрован текст), се докладва като `<field>DecryptFailed: true` вместо да се прекъсне цялото експортиране или изтичане на основната грешка.
 
 ### Други подкоманди
 

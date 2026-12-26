@@ -12,141 +12,89 @@ OmniRoute má autorizační kanál, který hlídá každý požadavek API. Klasi
 
 > Zdroj: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Dva režimy autentizace
+## Dva režimy ověření
 
-### 1. Klíč API (Bearer)
+### 1. klíč API (nosič)
 
-Používá se pro klientská rozhraní API kompatibilní s OpenAI/Anthropic/Gemini a pro některé administrační trasy, když má klíč rozsah `manage`.
+Používá se pro klienta OpenAI/Anthropic/Gemini-compatible APIs a několik tras správy, když má klíč rozsah `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Ověřuje se pomocí `isValidApiKey()` / `extractApiKey()` v `src/sse/services/auth.ts` a znovu exportuje prostřednictvím `src/shared/utils/apiAuth.ts`. Validátor také přijímá proměnné prostředí `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` jako trvalé průchozí klíče (issue #1350).
+Ověřeno `isValidApiKey()` / `extractApiKey()` v `src/sse/services/auth.ts` a reexportováno přes `src/shared/utils/apiAuth.ts`. Validátor také přijímá proměnné env `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` jako trvalé průchozí klíče (problém #1350).
 
-### 2. Relace řídicího panelu (cookie auth_token)
+### 2. Relace hlavního panelu (auth_token cookie)
 
-Pro stránky řídicího panelu a administrátorské operace.
+Pro stránky řídicího panelu a operace správce.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie je relací pouze tehdy, když se JWT ověří **a** obsahuje `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Každý
-spotřebitel cookie (ochrana trasy řídicího panelu (`isDashboardSessionAuthenticated()`), obnovení v autorizačním
-kanálu, navázání WebSocketu, živý
-server, `/api/settings/require-login`, `/api/auth/status`) prochází touto pomocnou funkcí.
-Existují i další JWT podepsané pomocí `JWT_SECRET` — předávání přes Cursor CLI vytváří tokeny
-s hodnotami `iss "omniroute" / aud "cursor-cli"` pro držitele klíčů — a ty nikdy nejsou relacemi
-(#13298).
+Soubor cookie je relace pouze tehdy, když JWT ověří** a** nese `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Každý uživatel souboru cookie (hlídač trasy řídicího panelu (`isDashboardSessionAuthenticated()`), obnovení potrubí authz, handshake WebSocket, živý server, `/api/settings/require-login`, `/api/auth/status`) prochází tímto pomocníkem. Jiné JWTs podepsané pomocí `JWT_SECRET` existují — Cursor CLI passthrough razí `iss "omniroute" / aud "cursor-cli"` tokeny pro držitele klíčů — a nikdy se nejedná o relace (#13298).
 
-Ověřuje se pomocí `isDashboardSessionAuthenticated()` v `src/shared/utils/apiAuth.ts`. Kanál automaticky obnoví JWT, když mu v jeho 30denní životnosti zbývá méně než 7 dní.
+Ověřeno `isDashboardSessionAuthenticated()` v `src/shared/utils/apiAuth.ts`. Potrubí automaticky obnoví JWT, když mu zbývá méně než 7 dní do jeho 30denní životnosti.
 
-Relace může skončit i před uplynutím 30 dnů, protože každý vydavatel prochází přes `mintDashboardSessionToken` (čas vydání `iat` a ID `jti`) a ověřovatel kontroluje dvě nastavení: `sessionsValidAfter`, nastavené změnou hesla, takže se přestanou ověřovat všechny relace vydané před touto změnou (prohlížeč, který heslo změnil, získá nový cookie), a `revokedDashboardSessions`, do kterého `POST /api/auth/logout` přidá `jti` odhlášené relace. Relace vydané starší verzí neobsahují žádný z těchto claimů a zůstávají platné až do první změny hesla. Pokud nastavení nelze načíst, relace se nepovažuje za důvěryhodnou.
+Relace může také skončit před uplynutím 30 dnů, protože každý minter prochází `mintDashboardSessionToken` (čas problému `iat` a id `jti`) a ověřovatel kontroluje dvě nastavení: `sessionsValidAfter`, nastavené změnou hesla, takže každá relace spuštěná před ukončením ověřování (prohlížeč, který změnil heslo, získá nový soubor cookie) a `revokedDashboardSessions`, do kterého `POST /api/auth/logout` ' session přidá podepsané `jti`. Relace vytvořené starší verzí nemají žádný nárok a zůstávají v platnosti až do první změny hesla. Pokud nastavení nelze přečíst, relace není důvěryhodná.
 
-Některé administrační trasy přijímají **kterýkoli** režim: cookie NEBO `Bearer <key>`, když má klíč rozsah `manage` (nebo `admin`). To umožňuje pracovní postup „konfigurovatelné prostřednictvím volání API“, přidaný ve verzi v3.8.
+Některé cesty vedení akceptují** buď** režim: cookie OR `Bearer <key>` když má klíč API rozsah `manage` (nebo `admin`). To umožňuje pracovní postup „konfigurovatelné pomocí volání API “ přidaný ve verzi 3.8.
 
 #### Volitelná přihlašovací brána OIDC (#6973)
 
-Přihlášení správce řídicího panelu také podporuje **volitelný** tok OIDC (OpenID Connect)
-vedle výchozího přihlášení heslem — přihlášení heslem se nikdy neodstraňuje, pouze
-doplňuje:
+Přihlášení správce dashboardu také podporuje** přihlásit se** OIDC (OpenID Connect) tok spolu s výchozím přihlašovacím heslem — password login není nikdy odstraněn, pouze doplněn:
 
-- Zakázáno, pokud `settings.oidcEnabled === true` **a zároveň** nejsou nakonfigurovány všechny hodnoty `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` (Nastavení → Ověření).
-  `GET /api/auth/oidc/login` jinak vrací `400`.
-- `GET /api/auth/oidc/login` zjistí `authorization_endpoint` z
-  `/.well-known/openid-configuration` poskytovatele issuer (v opačném případě použije
-  `<issuer>/authorize`), sestaví URI pro přesměrování z příchozího požadavku
-  (zohledňuje `x-forwarded-proto`) a přesměruje na IdP s náhodným `state`,
-  uloženým v cookie `oidc_state` s příznakem `httpOnly`.
-- `GET /api/auth/oidc/callback` ověří `state`, vymění autorizační
-  kód a ověří podpis ID tokenu prostřednictvím JWKS poskytovatele issuer
-  (`createRemoteJWKSet` z `jose`, uložené v mezipaměti podle URI JWKS)
-  s kontrolami `issuer`/`audience`. Přístup na dashboard vyžaduje neprázdný seznam
-  `oidcAllowedSubjects`, zásadu `oidcAdmissionClaim`, nebo obojí. Seznam subjektů
-  porovnává `sub` nebo `email` pouze tehdy, když `email_verified === true`.
-  Volitelná zásada claimu používá tečkami oddělenou cestu k claimu ID tokenu
-  (například `realm_access.roles`) a pole akceptovaných hodnot; výsledný claim
-  musí být polem řetězců obsahujícím alespoň jednu akceptovanou hodnotu. Pokud jsou
-  nakonfigurovány obě zásady, musí projít obě. Chybějící nebo nesprávně formátované
-  claimy vedou k zamítnutí a bez kterékoli zásady callback odmítne přihlášení
-  (`not_configured`). Stávající konfigurace založené pouze na subjektu zůstávají
-  beze změny.
-- Keycloak obvykle mapuje role realmů do access tokenů, nikoli nutně do ID tokenů.
-  Chcete-li vyžadovat roli realmu `admin`, nakonfigurujte pro tohoto klienta
-  protocol mapper, který zahrne `realm_access.roles` do jeho **ID tokenu**, a poté
-  nastavte `oidcAdmissionClaim` na `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Před povolením přístupu pouze na základě role ověřte skutečný claim ID tokenu
-  tohoto klienta; aplikace nečte role z access tokenu. Odmítnutí tokenu na straně IdP
-  může tuto kontrolu doplnit, ale nenahrazuje ji.
-- Po úspěšném přihlášení vytvoří **přesně stejný** 30denní JWT `auth_token`, jaký
-  vydává přihlášení heslem (`src/app/api/auth/login/route.ts`), takže zbytek
-  procesu relace dashboardu (automatické obnovování, příznaky cookie) zůstává
-  beze změny — OIDC pouze nahrazuje způsob vytvoření cookie, nikoli oprávnění,
-  která uděluje. Změny rolí/skupin na straně IdP nezneplatní existující relace
-  OmniRoute; jejich trvání je stále řízeno odhlášením, změnou hesla nebo vypršením
-  relace.
-- Každé nastavení `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) je v
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  odpovídá `400 PASSWORD_REQUIRED`, pokud tělo požadavku neobsahuje heslo pro správu
-  jako `currentPassword` (`401 PASSWORD_MISMATCH`, pokud je nesprávné).
-  `oidcDisablePasswordLogin` odmítá přihlášení heslem (`POST /api/auth/login`),
-  ale zachovává uložený hash hesla a opětovné ověření stále kontroluje
-  `currentPassword` proti němu.
-- `corsOrigins` a `bruteForceProtection` jsou také v `SECURITY_IMPACTING_SETTINGS_KEYS`:
-  uvolnění kteréhokoli z nich oslabuje ochranu přihlášení, takže vyžadují stejné
-  opětovné ověření pomocí `currentPassword` (záložka Zabezpečení ho vyžaduje)
-  a import JSON je zahodí.
-- Každý klíč bezpečnostní zásady — položky v `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  každý klíč `oidc*` a stav relace dashboardu — je při `PATCH /api/settings`
-  **pouze pro operátora**: API klíč s oprávněním manage nebo přístupový token
-  `oma_` je odmítnut s `403` i v případě, že odešle správné `currentPassword`,
-  a odmítnutí se zapíše do auditu jako `settings.update_failed` s hodnotou
-  `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` v `src/lib/api/operatorCredential.ts`).
-  Běžná nastavení (motiv, předvolby zobrazení) lze nadále zapisovat pomocí klíče
-  `manage` nebo přístupového tokenu `admin`. Každá změna samotného `/api/settings`
-  (a také `/api/settings/require-login`) navíc vyžaduje rozsah přístupového tokenu
-  `admin` (`ADMIN_MUTATION_EXACT_PATHS` v `src/server/authz/accessScopes.ts`,
-  přesná shoda cesty); `GET` zůstává v rozsahu `read` a ostatní podcesty
-  `/api/settings/*` (proxy, výchozí nastavení kombinací, aliasy modelů, komprese,
-  mazání…) si zachovávají rozsah `write` odvozený z metody.
-- `POST /api/settings/import-json` toto opětovné ověření obchází, takže před
-  zápisem zahodí každý klíč v `IMPORT_STRIPPED_SETTINGS_KEYS` (stejný soubor):
-  heslo a `currentPassword`, každou položku `SECURITY_IMPACTING_SETTINGS_KEYS`
-  a stav relace dashboardu (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Import starší zálohy proto nemůže znovu aktivovat relaci, kterou již ukončila
-  změna hesla nebo odhlášení.
+- Zakázáno, pokud není `settings.oidcEnabled === true`** a** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` jsou všechny nakonfigurovány (Nastavení → Auth). `GET /api/auth/oidc/login` jinak vrátí `400`.
+- `GET /api/auth/oidc/login` objeví `authorization_endpoint` ze `/.well-known/openid-configuration` emitenta (spadá zpět na `<issuer>/authorize`), vytvoří přesměrování URI z příchozího požadavku (`x-forwarded-proto` -aware) a přesměruje na IdP pomocí náhodného `state` uloženého v `httpOnly` `oidc_state` cookie.
+- `GET /api/auth/oidc/callback` ověřuje `state`, vyměňuje autorizační kód a ověřuje podpis tokenu ID prostřednictvím JWKS vydavatele (`jose` `createRemoteJWKSet`, uložené v mezipaměti na JWKS URI) pomocí kontrol `issuer`/`audience`. Přijetí řídicího panelu vyžaduje neprázdný seznam `oidcAllowedSubjects`, zásady `oidcAdmissionClaim` nebo obojí. Seznam předmětů odpovídá `sub` nebo `email` pouze v případě, že `email_verified === true`. Volitelná zásada deklarace přebírá cestu deklarace ID tokenu oddělenou tečkami (například `realm_access.roles`) a pole akceptovaných hodnot; vyřešený nárok musí být polem řetězců obsahujících alespoň jednu přijatou hodnotu. Pokud jsou nakonfigurovány obě zásady, musí projít obě. Missing/malformed nároky se nezdaří a bez kterékoli zásady zpětné volání odmítne přihlášení (`not_configured`). Stávající konfigurace pouze pro předmět zůstávají beze změny.
+- Keycloak normálně mapuje role sfér na přístupové tokeny, ne nutně na tokeny ID. Chcete-li vyžadovat roli sféry `admin`, nakonfigurujte mapovač protokolů pro tohoto klienta, který obsahuje `realm_access.roles`**ID token** , poté nastavte `oidcAdmissionClaim` na `{ "path": "realm_access.roles", "values": ["admin"] }`. Před povolením přístupu pouze pro roli zkontrolujte skutečný nárok na token ID pro tohoto klienta; aplikace nečte role přístupového tokenu. Odmítnutí tokenu na straně IdP může tuto kontrolu na straně aplikace doplnit, ale nenahrazuje.
+- Po úspěchu vyrazí stejné 30denní `auth_token` JWT problémy s přihlášením k heslu (`src/app/api/auth/login/route.ts`), plus tvrzení `oidc: true`, které označuje, jak byla relace otevřena. Zbytek kanálu relace řídicího panelu (automatické obnovení, příznaky souborů cookie) se nemění — OIDC pouze nahrazuje způsob, jakým je soubor cookie ražen, nikoli to, co poskytuje. Ve výchozím nastavení změny IdP roles/groups neruší platnost existujících relací OmniRoute ; odhlášení, rotace hesla nebo vypršení platnosti relace stále řídí jejich životnost. Chcete-li to změnit, viz [opětovné ověření relace OIDC](#oidc-session-revalidation).
+- Každé nastavení `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) je v `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` odpovídá `400 PASSWORD_REQUIRED` pokud tělo nenese heslo pro správu jako `currentPassword` (`401 PASSWORD_MISMATCH` když je špatné). `oidcDisablePasswordLogin` odmítne heslo _login_ (`POST /api/auth/login`), ale ponechá uložený hash hesla a re-auth proti němu stále kontroluje `currentPassword`.
+- `corsOrigins` a `bruteForceProtection` jsou také v `SECURITY_IMPACTING_SETTINGS_KEYS` : uvolnění buď oslabí obranu přihlášení, takže provedou stejné opětovné ověření `currentPassword` (vyžádá si to karta Zabezpečení) a import JSON je zruší.
+- Každý klíč bezpečnostní politiky — položky `SECURITY_IMPACTING_SETTINGS_KEYS`, každý klíč `oidc*` a stav relace řídicího panelu — je** pouze pro operátora** na `PATCH /api/settings`: klíč API s rozsahem správy nebo přístupový token `oma_` je odmítnut pomocí `403` i když posílá správné `currentPassword`, a odmítnutí je auditováno jako `settings.update_failed` se `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` v `src/lib/api/operatorCredential.ts`). Běžná nastavení (téma, předvolby zobrazení) zůstávají zapisovatelná pro klíč `manage` nebo přístupový token `admin`. Každá mutace samotného `/api/settings` (a `/api/settings/require-login`) také potřebuje rozsah přístupového tokenu `admin` (`ADMIN_MUTATION_EXACT_PATHS` v `src/server/authz/accessScopes.ts`, shoda přesné cesty); `GET` zůstává `read` a ostatní podcesty `/api/settings/*` (proxy, výchozí nastavení komba, aliasy modelu, komprese, čištění…) si zachovávají rozsah `write` odvozený z metody.
+- `POST /api/settings/import-json` toto opětovné ověření přeskočí, takže před zápisem zahodí každý klíč v `IMPORT_STRIPPED_SETTINGS_KEYS` (stejný soubor): heslo a `currentPassword`, každý záznam `SECURITY_IMPACTING_SETTINGS_KEYS` a stav relace řídicího panelu (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Import starší zálohy proto nemůže oživit relaci, u které již skončila změna hesla nebo odhlášení.
 
-#### Volitelné dvoufaktorové přihlášení TOTP (#16619)
+#### opětovné ověření relace OIDC
 
-Nastavuje se v Nastavení → Zabezpečení; je vypnuté, dokud ho operátor nezapne
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (výchozí `0` = vypnuto, maximálně `1440`) způsobí, že OmniRoute znovu požádá poskytovatele identity, zda může relace řídicího panelu OIDC pokračovat. `15` je rozumný začátek. Nastavte jej pomocí `PATCH /api/settings`. Potřebuje `STORAGE_ENCRYPTION_KEY`; bez jednoho požadavek selže s `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Relace hesla a přístupového klíče a tokeny OIDC na `/v1/*` nejsou ovlivněny.
 
-- **Co pokrývá:** přihlášení heslem (`POST /api/auth/login`, které pak vyžaduje
-  `POST /api/auth/mfa/verify`) a `omniroute connect` (`POST /api/cli/connect`,
-  které odmítá výměnu pouze s heslem a přijímá kód jako `totp`).
-- **Co nepokrývá:** přihlášení přes OIDC / SSO (`/api/auth/oidc/callback`)
-  nevyžaduje OmniRoute TOTP. Spoléhá na vlastní druhý faktor poskytovatele
-  identity, takže pokud je OIDC povoleno, vynuťte MFA v IdP.
-- **Obnovení** (ztracené zařízení, žádné zbývající kódy pro obnovení nebo faktor,
-  který již nelze ověřit, například po změně `STORAGE_ENCRYPTION_KEY`):
-  1. Restartujte server s nastavením `OMNIROUTE_DISABLE_MFA=true`.
-  2. Na samotném hostiteli (peer loopback a loopback `Host`, například
-     `http://localhost:20128`) se přihlaste heslem. Druhý faktor se pro tento
-     origin přeskočí; každý jiný origin stále vyžaduje kód.
-  3. V Nastavení → Zabezpečení → Deaktivovat zadejte heslo a kód ponechte
-     prázdný. `POST /api/auth/mfa/disable` přijímá tělo bez `code` pouze tehdy,
-     když je proměnná nastavena a požadavek přichází z hostitele; stále vyžaduje
-     relaci řídicího panelu a aktuální heslo a je auditován jako
-     `auth.mfa.disabled` s `secondFactor: "recovery_switch"`.
-  4. Zrušte nastavení `OMNIROUTE_DISABLE_MFA`, restartujte server a v případě
-     potřeby proveďte registraci znovu.
+**Jak to funguje.** Při přihlášení je obnovovací token uložen na serveru, zašifrován, v záznamu této relace. Nikdy se nevkládá do souboru cookie, protokolu nebo odpovědi API. Po uplynutí intervalu spustí další požadavek od osoby používající řídicí panel standardní volání `grant_type=refresh_token` (`src/lib/auth/oidcSessionRevalidation.ts`). Paralelní požadavky sdílejí jeden hovor a před pokračováním relace se uloží otočený obnovovací token.
+
+| Odpověď poskytovatele                                                                                  | Výsledek                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Úspěch, s tokenem ID pro stejné `iss` a `sub`, které splňují pravidla pro přijetí                      | Relace pokračuje                                                                                                                                           |
+| Úspěch bez tokenu ID                                                                                   | Relace pokračuje, pokud aktuální seznam povolených stále odpovídá předmětu nebo ověřenému e-mailu uloženému při přihlášení;** role se znovu nekontrolují** |
+| Neplatný token ID, jiný uživatel nebo uživatel, který již neprošel přístupem                           | Relace končí                                                                                                                                               |
+| `invalid_grant`                                                                                        | Relace končí                                                                                                                                               |
+| Časový limit, chyba sítě, 5xx nebo jiná chyba, jako je `invalid_client` (nesprávný tajný klíč klienta) | Zkoušeno každou minutu; relace končí po dalších 10 minutách                                                                                                |
+
+Ukončená relace je odmítnuta všude, kde je soubor cookie přijat, a je auditována jako `auth.oidc.session_ended` se `reason` a `sessionFingerprint`.
+
+**Zpoždění odvolání.** Uživatel odebraný u poskytovatele může dál používat řídicí panel až do příští kontroly, takže až do intervalu. Pokud není poskytovatel dosažitelný nebo je na kartě pouze dotazování, je limitem interval plus 10 minut. Stále platí normální doba trvání relace: tento režim může relaci ukončit pouze dříve.
+
+**Limity a vedlejší účinky:**
+
+- **Je vyžadován obnovovací token.** Pokud poskytovatel nevrátí žádné, přihlášení se nezdaří s `oidc_error=no_refresh_token` namísto otevření relace, kterou nelze zkontrolovat. Někteří poskytovatelé potřebují `offline_access` v `oidcScopes`. Takový token může přežít vlastní relaci SSO poskytovatele, takže odhlášení z této relace nemusí ukončit relaci OmniRoute. Nastavte `oidcSessionRevalidationMinutes` kratší než životnost obnovovacího tokenu poskytovatele; jinak každá kontrola splňuje token, jehož platnost vypršela, a ukončuje relaci.
+- **Role potřebují obnovený token ID.** OpenID Connect umožňuje poskytovateli jej vynechat. Poté se ještě zkontroluje konec udělení a na předmět se použije aktuální seznam povolených subject/verified-email a ověřený e-mail se uloží při přihlášení, ale odstraněná role není zaznamenána. Obnovený token ID, který postrádá nárok nebo ověřený e-mail, který si přečtete v pravidle přístupu, neprojde a relace skončí.
+- **Nečinné karty.** Obnovení se může počítat jako aktivita u poskytovatele. Pouze otevření stránky nebo požadavek do minuty po zadání ukazatele nebo klávesnice. Řídicí panel signalizuje vstup pomocí krátkotrvajícího cookie `omniroute_active`, který nic neuděluje. Otevřená karta pokračuje v dotazování, ale po uplynutí intervalu plus 10 minut je odmítnuta. Když se osoba vrátí, je provedena kontrola a relace pokračuje, pokud projde. Po neúspěšné kontrole je tento termín konečný.
+- **Zapnutí režimu** ukončí existující relace OIDC, protože nemají uložený obnovovací token. Relace otevřené vydáním bez této funkce nemají značku `oidc` a nelze je odlišit od relací hesla: trvají do odhlášení, změny hesla nebo vypršení platnosti. Zatímco jeden je udržován v provozu, klouzavé obnovení relace posune jeho vypršení dopředu, pokud `DASHBOARD_SESSION_MAX_AGE_HOURS` nestanoví kratší absolutní limit. Změňte heslo pro správu a ukončete je okamžitě. Zapnutí režimu je odmítnuto, když je přihlášení heslem zakázáno, protože existující relace OIDC skončí a další přihlášení bude záviset na poskytovateli, který vrátí obnovovací token.
+- **Vypnutí režimu** odstraní všechny uložené obnovovací tokeny. Odhlášení, změna hesla a konec relace je také odstraní. Záznam s prošlou platností je odstraněn při příštím zápisu relace nebo plánovaném čištění (každých 6 hodin), podle toho, co nastane dříve.
+- **Změna `oidcIssuer` nebo `oidcClientId`** ukončí dotčené relace při jejich další kontrole. Token se nikdy neodešle novému poskytovateli.
+- **Změna hesla pro správu** z relace OIDC odhlásí i tento prohlížeč. Musí se znovu přihlásit přes poskytovatele.
+- **Odhlášení je místní.** Smaže uložený token, ale neodvolá ho u poskytovatele.
+- **Zálohy.** Úplná záloha databáze obsahuje zašifrované tokeny, stejně jako ostatní uložené přihlašovací údaje. Část JSON exportu ne.
+
+#### Volitelné TOTP dvoufaktorové přihlášení (#16619)
+
+Registrováno z Nastavení → Zabezpečení; vypnuto, dokud jej operátor nezapne (`src/server/auth/dashboardMfa.ts`).
+
+- **Co zahrnuje:** přihlašovací heslo (`POST /api/auth/login`, které pak potřebuje `POST /api/auth/mfa/verify`) a `omniroute connect` (`POST /api/cli/connect`, které odmítá výměnu pouze hesla a bere kód jako `totp`).
+- **Na co se nevztahuje:** Přihlášení OIDC / SSO (`/api/auth/oidc/callback`) nepožaduje OmniRoute TOTP. Spoléhá na vlastní druhý faktor poskytovatele identity, takže pokud je povoleno OIDC, vynucujte MFA v IdP.
+- **Zotavení** (ztracené zařízení, nezůstaly žádné obnovovací kódy nebo faktor, který již nelze ověřit, například po změně `STORAGE_ENCRYPTION_KEY` ):
+  1. Restartujte server pomocí `OMNIROUTE_DISABLE_MFA=true`.
+  2. Na samotném hostiteli (loopback peer a loopback `Host`, jako je `http://localhost:20128`), se přihlaste pomocí hesla. Druhý faktor je přeskočen pouze pro tento původ; každý jiný původ stále potřebuje kód.
+  3. V Nastavení → Zabezpečení → Zakázat zadejte heslo a ponechte kód prázdný. `POST /api/auth/mfa/disable` přijímá tělo bez `code` pouze tehdy, když je proměnná nastavena a požadavek přichází od hostitele; stále vyžaduje relaci řídicího panelu a aktuální heslo a je auditován jako `auth.mfa.disabled` pomocí `secondFactor: "recovery_switch"`.
+  4. Zrušte nastavení `OMNIROUTE_DISABLE_MFA`, restartujte a v případě potřeby znovu zaregistrujte.
 
 ## Třídy trasy
 

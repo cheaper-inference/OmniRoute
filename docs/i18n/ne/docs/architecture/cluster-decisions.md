@@ -33,9 +33,9 @@ OmniRoute को विद्यमान परिनियोजन संर�
 
 **यसले के थप्छ:**
 
-| सेवा     | छवि                     | पोर्टहरू    | नोटहरू                                               |
-| -------- | ----------------------- | ----------- | ---------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW सूचकांक; लगातार भोल्युम `omniroute_qdrant_data` |
+| सेवा      | छवि                     | पोर्टहरू      | नोटहरू                                            |
+| -------- | ----------------------- | ----------- | ------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW सूचकांक; लगातार भोल्युम `omniroute-qdrant-data` |
 
 **सक्रियता:** सेटिङ UI मा `qdrantEnabled = true` फ्लिप गर्नुहोस्** वा** सेट `QDRANT_HOST=qdrant` env। प्राथमिकता नियमहरूको लागि [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) हेर्नुहोस् (सेटिङ तालिका → env var → पूर्वनिर्धारित)।
 
@@ -45,15 +45,15 @@ OmniRoute को विद्यमान परिनियोजन संर�
 
 **कहिले फ्लिप गर्ने:**
 
-- तपाइँ ≥ 3 `omniroute` प्रतिकृतिहरू चलाउनुहुन्छ र एकल Go प्रक्रियामा प्रदायक रोटेशन केन्द्रीकृत चाहनुहुन्छ।
+- तपाईं ≥ 3 `omniroute` प्रतिकृतिहरू चलाउनुहुन्छ र एकल Go प्रक्रियामा प्रदायक रोटेशन केन्द्रीकृत चाहनुहुन्छ।
 - तपाईं सबै प्रतिकृतिहरूमा अपस्ट्रिम-प्रदायक अनुरोधहरूको लागि एकल audit/logging सतह चाहनुहुन्छ।
 - तपाइँ Tier-1 राउटिङ तहको तेर्सो मापन OmniRoute प्रतिकृतिहरूबाट स्वतन्त्र चाहनुहुन्छ।
 
 **यसले के थप्छ:**
 
-| सेवा      | छवि                               | पोर्टहरू | नोटहरू                                                             |
-| --------- | --------------------------------- | -------- | ------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | गो-आधारित Tier-1 राउटर; लगातार लग भोल्युम `omniroute_bifrost_logs` |
+| सेवा       | छवि                               | पोर्टहरू | नोटहरू                                                            |
+| --------- | --------------------------------- | ------ | ---------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | गो-आधारित Tier-1 राउटर; लगातार लग भोल्युम `omniroute_bifrost_logs` |
 
 **सक्रियता:** `.env.example` मा `BIFROST_BASE_URL=http://bifrost:8080` सेट गर्नुहोस्। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ( PR #4381 मा थपिएको) मा अवस्थित साइडकार प्रोक्सी मार्गले यसलाई स्वचालित रूपमा उठाउनेछ।
 
@@ -63,14 +63,14 @@ OmniRoute को विद्यमान परिनियोजन संर�
 
 मूल issue thread मा अझ ठूलो cluster rewrite प्रस्ताव गरिएको थियो। वास्तविक workload को स्वरूप audit गरेपछि, दिइएका कारणहरूका आधारमा निम्न विकल्पहरू **अस्वीकृत** गरिएका छन्:
 
-| कम्पोनेन्ट                           | निर्णय     | कारण                                                                                                                        |
-| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **हटाउने** | production scale को rate-limit workload का लागि `redis:7-alpine` पहिल्यै पर्याप्त छ; पार गर्नुपर्ने कुनै सीमा छैन।          |
-| **NATS**                             | **हटाउने** | प्रत्येक `omniroute` replica एउटै Node.js process हो; कुनै multi-process pub/sub workload छैन।                              |
-| **PostgreSQL**                       | **हटाउने** | SQLite + sqlite-vec + FTS5 ले सबै 3 use case समेट्छन्; 97 migrations + Electron packaging ले migration रोक्छन्।             |
-| **Neo4j**                            | **हटाउने** | Routing एउटा 5-table join हो; SQLite मा recursive CTE पर्याप्त छ।                                                           |
-| **MinIO**                            | **हटाउने** | कुनै multi-MB blob workload छैन; images/audio passthrough proxies हुन्।                                                     |
-| **pgvector / pg_ai / pg_textsearch** | **हटाउने** | PostgreSQL कै जस्तो SQLite-ceiling कारण; pgvector ecosystem खण्डित छ।                                                       |
+| कम्पोनेन्ट                              | निर्णय     | कारण                                                                                                         |
+| ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------ |
+| **Dragonfly**                        | **हटाउने** | production scale को rate-limit workload का लागि `redis:7-alpine` पहिल्यै पर्याप्त छ; पार गर्नुपर्ने कुनै सीमा छैन।      |
+| **NATS**                             | **हटाउने** | प्रत्येक `omniroute` replica एउटै Node.js process हो; कुनै multi-process pub/sub workload छैन।                      |
+| **PostgreSQL**                       | **हटाउने** | SQLite + sqlite-vec + FTS5 ले सबै 3 use case समेट्छन्; 97 migrations + Electron packaging ले migration रोक्छन्।      |
+| **Neo4j**                            | **हटाउने** | Routing एउटा 5-table join हो; SQLite मा recursive CTE पर्याप्त छ।                                              |
+| **MinIO**                            | **हटाउने** | कुनै multi-MB blob workload छैन; images/audio passthrough proxies हुन्।                                           |
+| **pgvector / pg_ai / pg_textsearch** | **हटाउने** | PostgreSQL कै जस्तो SQLite-ceiling कारण; pgvector ecosystem खण्डित छ।                                           |
 | **HAProxy / Envoy**                  | **हटाउने** | Caddy ले पहिल्यै LB + TLS गर्छ; दुवैलाई Tier-1 routers का रूपमा स्पष्ट रूपमा अस्वीकार गरिएको थियो (`AGENTS.md` हेर्नुहोस्)। |
 
 यदि भविष्यको कुनै use case ले यीमध्ये कुनै एकको औचित्य प्रमाणित गर्छ भने, संशोधन गर्ने स्थान यही doc हो।
@@ -84,14 +84,14 @@ OmniRoute को विद्यमान परिनियोजन संर�
 
 ## यो PR मा परिवर्तन गरिएका फाइलहरू
 
-| फाइल                                               | परिवर्तन                                                                                                                                                                                                        |
+| फाइल                                               | परिवर्तन                                                                                                                                                                                                         |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docker-compose.yml`                               | +30 lines: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks।                                                                                                            |
 | `.env.example`                                     | +24 lines: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars)।                                                                                                                                                           |
 | `docs/reference/ENVIRONMENT.md`                    | `QDRANT_*` env vars का लागि section 25 मा +6 rows।                                                                                                                                                              |
 | `src/lib/memory/qdrant.ts`                         | +33 lines: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` का लागि env-var fallback chain (settings → env → default)। |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`   | +88 lines: env-var fallback precedence स्थिर गर्ने 9 नयाँ test cases।                                                                                                                                           |
-| `docs/architecture/cluster-decisions.md` (यो फाइल) | नयाँ — opt-in profiles का लागि decision record।                                                                                                                                                                 |
-| `AGENTS.md`                                        | +1 line: reference documentation table मा यो doc तर्फ pointer।                                                                                                                                                  |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts`   | +88 lines: env-var fallback precedence स्थिर गर्ने 9 नयाँ test cases।                                                                                                                                               |
+| `docs/architecture/cluster-decisions.md` (यो फाइल) | नयाँ — opt-in profiles का लागि decision record।                                                                                                                                                                  |
+| `AGENTS.md`                                        | +1 line: reference documentation table मा यो doc तर्फ pointer।                                                                                                                                                   |
 
 **कुल छोइएका code:** 4 production files (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), 1 test file (`qdrant-wiring.test.ts`), 2 doc files (`cluster-decisions.md`, `AGENTS.md`)।

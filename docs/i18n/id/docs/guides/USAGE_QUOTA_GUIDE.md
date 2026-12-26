@@ -382,7 +382,7 @@ Retensi riwayat penggunaan dikonfigurasi melalui Pengaturan Basis Data di UI ata
 
 Secara default, riwayat penggunaan dipertahankan** 90 hari** .
 
-Cuplikan kuota penyedia disapu secara terpisah, dengan batas waktu bawaan selama 90 hari. Nilai tersimpan menggantikannya:** Cuplikan Kuota (hari)** di Pengaturan Basis Data menerima 1 hingga 365, dan `retention.quotaSnapshots` di API menerima 1 hingga 3650. Setiap penyimpanan di halaman dasbor tersebut juga menyimpan nilai yang ditampilkan di bidang.
+Cuplikan kuota penyedia disapu secara terpisah, dengan batas waktu bawaan selama 90 hari. Nilai tersimpan menggantikannya:** Cuplikan Kuota (hari)** di Pengaturan Basis Data menerima 1 hingga 365, dan `retention.quotaSnapshots` di API menerima 1 hingga 3650. Menyimpan Pengaturan Basis Data di dasbor juga menyimpan nilai yang ditampilkan di bidang itu.
 
 ### Pembersihan
 
@@ -476,7 +476,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 - Periksa pengaturan retensi DB di bawah Dashboard → Database → Cleanup — catatan lama dihapus oleh tugas pembersihan berkala (`src/lib/db/cleanup.ts`)
 - Periksa kesalahan di `src/lib/db/usage*.ts` — DB kegagalan tulis dicatat tetapi tidak muncul
-- Verifikasikan permintaan benar-benar mencapai `chatCore` — periksa perutean kombo
+- Verifikasi permintaan benar-benar mencapai `chatCore` — periksa perutean kombo
 
 ### "Kuota tidak diberlakukan"
 

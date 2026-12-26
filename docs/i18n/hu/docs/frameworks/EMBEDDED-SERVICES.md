@@ -329,7 +329,7 @@ Létrehoz egy új API kulcsot a 9Router számára, nyugalmi állapotban titkosí
 | `200`   | `{ keyRotated: true, restarted: boolean }` |
 | `500`   | A forgatás nem sikerült                    |
 
-**Biztonság:** Az új kulcsot soha nem adják vissza a válaszban (nincs hitelesítő adatszivárgás). A `version_manager` táblában titkosítva (AES-256-GCM) tárolva.
+**Biztonság:** Az új kulcsot soha nem adják vissza a válaszban (nincs hitelesítő adatszivárgás). A `version_manager` táblában titkosítva (AES-256-GCM) tároljuk.
 
 ---
 
@@ -368,7 +368,7 @@ Kombinált élő + DB állapotot ad vissza, beleértve a verzió metaadatait és
 
 #### `POST /api/services/9router/auto-start`
 
-Az automatikus indítás jelzőjének váltása. Amikor `enabled: true`, a szolgáltatás automatikusan elindul a OmniRoute következő indításakor (ha a szolgáltatás telepítve van).
+Kapcsolja be az automatikus indítás jelzőt. Amikor `enabled: true`, a szolgáltatás automatikusan elindul a OmniRoute következő indításakor (ha a szolgáltatás telepítve van).
 
 **Kérelem törzse:**
 
@@ -471,6 +471,16 @@ A Bifrost egy Go AI-gateway relé háttérrendszer (`@maximhq/bifrost`). Ugyanaz
 
 **Vezetékezési útvonal:** Ha `BIFROST_BASE_URL` nincs beállítva, és a felügyelt Bifrost példány fut, `getBifrostRoutingConfig()` ( `routingBackend.ts`-ben) automatikusan `http://127.0.0.1:{port}` használja URL közvetítőbázisként. Az explicit `BIFROST_BASE_URL` env mindig elsőbbséget élvez.
 
+**A natív folyamatban maradó kérések:** A Bifrost kiválasztja a saját szolgáltatói fiókját. A fiókot vagy a OmniRoute rekordjait igénylő kéréseket maga OmniRoute szolgálja ki. `/v1/chat/completions` és `/v1/messages` esetén a `X-Routing-Fallback: bifrost-ineligible` fejlécet hordozzák, akkor is, ha `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- a szerkesztési kapcsoló be van kapcsolva ( PII kérése, PII válasz vagy hitelesítő adatok);
+- globális előkérés hook vagy bővítmény aktív;
+- a kulcs kijelentkezett, vagy a kérés `x-omniroute-no-log` hordoz;
+- a modell egy kombó vagy egy `auto` útvonal, vagy a kulcs vagy a kérés egy másik modellt javít;
+- a API kulcs engedélyezett vagy preferált fiókokat, kimenő proxyt, kvótakészleteket, egyidejű munkamenetek korlátját, költségkeretet (saját, csoportjának vagy csapatának), tokenkorlátot vagy percenkénti vagy havi kulcskvótát tartalmaz.
+
+Az ilyen kéréshez szolgáltatói fiókra van szükség OmniRoute ban; egy fiók, amely csak a Bifrost konfigurációban létezik, nem szolgálja ki. A modellek, a végpontok, az ütemezés és a kulcskérési korlátok ellenőrzése az oldalkocsi hívása előtt megtörténik.
+
 ---
 
 ### 4.5 Dario végpontok (12 útvonal)
@@ -530,7 +540,7 @@ sing-box ugyanaz a végpont alakja, mint a Mux — no `rotate-key` route, nincs 
 | `POST`  | `/api/services/singbox/start`                | Sing-box indítása (`sing-box run -c config.json`)                                     |
 | `POST`  | `/api/services/singbox/stop`                 | Állítsd le az éneklődobozt                                                            |
 | `POST`  | `/api/services/singbox/restart`              | Indítsa újra a sing-boxot                                                             |
-| `POST`  | `/api/services/singbox/update`               | Re-verify/reinstall a feltűzött kioldó                                                |
+| `POST`  | `/api/services/singbox/update`               | Re-verify/reinstall a rögzített kioldó                                                |
 | `GET`   | `/api/services/singbox/status`               | Élő + DB állapot                                                                      |
 | `POST`  | `/api/services/singbox/auto-start`           | Kapcsolja be az automatikus indítást                                                  |
 | `POST`  | `/api/services/singbox/auto-restart-adopted` | Kapcsolja be az automatikus újraindítást egy elfogadott (korábban létező) folyamathoz |
@@ -540,7 +550,7 @@ sing-box ugyanaz a végpont alakja, mint a Mux — no `rotate-key` route, nincs 
 
 ---
 
-### 4.9 Fordított proxy (9 Router irányítópult beágyazása)
+### 4.9 Fordított proxy (9. Router irányítópult beágyazása)
 
 Az irányítópult a 9Router web UI egy iframe-be ágyazza egy belső fordított proxyn keresztül a következő címen:
 
@@ -550,7 +560,7 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 
 Ez a proxy:
 
-- Továbbítja a kérelmet `http://127.0.0.1:{port}/{path}` (csak visszacsatolás)
+- Továbbítja a kérést `http://127.0.0.1:{port}/{path}` (csak visszacsatolás)
 - Eltávolítja a bejövő `cookie` és `authorization` fejléceket (nincs OmniRoute munkamenet szivárgása)
 - `Authorization: Bearer {apiKey}` t fecskendez be a 9Router hitelesítéshez
 - A `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` kivonása a válaszból
@@ -558,7 +568,7 @@ Ez a proxy:
 
 A beágyazott műszerfal WebSocket frissítéseit egy társszerver kezeli egy dedikált porton (lásd: `src/lib/services/embedWsProxy.ts`). Minden frissítés engedélyezve van az alagút megnyitása előtt, ugyanazokkal a szabályokkal, mint a HTTP beágyazási útvonala: a peer-nek visszacsatolásnak kell lennie fordított proxy továbbítási fejléc nélkül, a böngésző `Origin` irányítópult-eredetűnek kell lennie (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` kiterjeszti a visszahurkolási alapértékeket), és a hívónak egy irányítópult-munkamenetre vagy egy daqgco loginless API login-nélküli dashboard-billentyűzetre van szüksége.
 
-**Biztonság:** A beágyazott proxyútvonalak `LOCAL_ONLY_API_PREFIXES` kategóriába vannak besorolva, és csak visszacsatolásból érhetők el. Az a támadó, aki JWT Cloudflare/Ngrok alagúton keresztül szerez meg, nem tud proxyt beágyazni a beágyazott szolgáltatásokba.
+**Biztonság:** A beágyazott proxy útvonalak `LOCAL_ONLY_API_PREFIXES` alá vannak besorolva, és csak visszacsatolásból érhetők el. Az a támadó, aki JWT Cloudflare/Ngrok alagúton keresztül szerez meg, nem tud proxyt beágyazni a beágyazott szolgáltatásokba.
 
 ---
 

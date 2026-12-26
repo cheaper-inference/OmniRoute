@@ -93,72 +93,43 @@ aka cire daga kundin shima zai ɓace ta hanya ɗaya. Duba
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` don hujjar hana komawar matsalar (ta hanyar
 fixtures da za a iya allurawa, ba ta hanyar sauya kundin ainihi ba).
 
-## Adana quota a cache (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Caching Quota (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Yana sake amfani da `getUsageForProvider()` — babu wani tsarin quota na biyu. Wani cache na ɗan gajeren lokaci,
-a cikin memory, mai tsawon rayuwar process yana gabansa (TTL daidai da tsohon ƙimar
-`autoRefreshProviderQuotaInterval`) don kada yawan buƙatu irin na Telegram ya taɓa jawo kiran billing-API kai
-tsaye ga kowane ɗan takara a kowace buƙata. Karantawa na synchronous ne: idan ba a samu a cache ba, ana mayar
-da `undefined` (→ an cire, gazawa-a-rufe) sannan a fara sabuntawa a bango domin karantawa na _gaba_ — babu wani
-abu a cikin hanyar gina tarin ’yan takara da ke jiran kiran network.
+Yana sake yin amfani da `getUsageForProvider()` — ba tsarin keɓantacce na biyu. Wani ɗan gajeren lokaci, a cikin ƙwaƙwalwar ajiya, tsari-rayuwa cache yana zaune a gabansa (TTL daidai da tsoho `autoRefreshProviderQuotaInterval`) don haka ƙimar buƙatun sikelin Telegram baya haifar da kiran cajin-API mai rai ga kowane ɗan takara kowane buƙata. Karatun yayi aiki tare: cache miss dawo `undefined` (→ ware, kasa-rufe) kuma ya fara wartsakewa na baya don _na gaba_ karanta — ba komai a hanyar ginin ɗan takara-pool wanda ya taɓa jiran kiran hanyar sadarwa. Buƙatar kanta tana jira sau ɗaya: idan karatun da ya ɓace shine abin da ya bar rufaffiyar hanya babu kowa, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) ya karanta shi, har zuwa daƙiƙa 2.5, kuma ya sake gina tafkin kafin a [ƙi](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) hanyar. Wannan karatun yana sabunta alamar OAuth da ya ƙare da farko; baya wadanda basu taba yi ba.
 
-Ana kiran `invalidateFreeAccessState(provider, connectionId)` daga
-`src/sse/services/auth.ts::markAccountUnavailable()` da zarar haɗi ya gaza saboda kowane dalili, don haka
-ginin tarin na gaba nan take zai karanta rashin samu mai tsabta a cache maimakon tsohuwar shigarwar `SAFE` —
-ba sai an jira TTL ya ƙare bayan amsar 402/403/quota-exhausted ba.
+Ana kiran `invalidateFreeAccessState(provider, connectionId)` daga `src/sse/services/auth.ts::markAccountUnavailable()` a lokacin da haɗin gwiwa ya kasa ga kowane dalili, don haka ginin tafkin na gaba yana karanta kuskuren cache mai tsabta maimakon madaidaicin shigarwar `SAFE` ba a jira TTL — bayan amsa 402/403/quota-exhausted.
 
-## Kariyar ToS (mai zaman kanta daga amincin tattalin arziki)
+## ToS guard (mai zaman kansa na tattalin arziki)
 
-`excludeTosAvoid` (tsoho `false`) yana cire duk wani ɗan takara wanda hukuncin `tos` da aka tantance
-(`FreeModelBudget.tos`) yake `"avoid"` — yana sake amfani da filin da takardun ɗan'uwan `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) suka riga suka cika. An ware shi da gangan daga
-`freeAccessPolicy`: ɗan takara na iya kasancewa `SAFE` ta fuskar tattalin arziki amma har yanzu a cire shi a nan saboda
-dalilan yarjejeniya, ko kuma a bar shi idan wannan kariyar a kashe take ko da an kunna `freeAccessPolicy: "strict"`.
+`excludeTosAvoid` (default `true`) ya sauke duk wani ɗan takara wanda aka yanke hukuncin `tos` (`FreeModelBudget.tos`) shine `"avoid"` — ya sake yin amfani da filin guda ɗaya takardun ƴan'uwan `hidePaidModels`(`docs/reference/FREE_TIERS.md`) sun riga sun cika. Da gangan keɓe da `freeAccessPolicy`: ɗan takara na iya zama `SAFE` na tattalin arziki kuma har yanzu ana cire shi a nan saboda dalilai na kwangila, ko kuma a bar shi a lokacin da aka kashe wannan gadin ko da a kunna `freeAccessPolicy: "strict"`.
 
-## Ganin abin da kariyar ke cirewa
+## Ganin abinda mai gadi ya ware
 
-`GET /v1/auto-combo/{channel}/candidates` yana jera kowane ɗan takara, har da waɗanda wannan kariyar
-za ta hana turawa, kuma kowannensu yana ɗauke da `freeAccessExclusion` — `null` idan an
-cika sharadin kariyar, in ba haka ba kuma dalilin. Jerin yana bayar da rahoto ne kawai; ba ya tilasta ƙa'ida. Kashe manufofin
-yana barin filin a matsayin `null` a ko'ina kuma ba ya jawo wani kuɗi.
+`GET /v1/auto-combo/{channel}/candidates` ta lissafo kowane dan takara, gami da wadanda wannan mai gadin zai kiyaye ba a aika ba, kuma kowanne yana dauke da `freeAccessExclusion` — `null` idan mai gadi ya gamsu, in ba haka ba dalili. Rahoton lissafin; baya tilastawa. Kashe manufofin yana barin filin `null` a ko'ina kuma bai biya komai ba.
 
-| `freeAccessExclusion`  | Abin da yake nufi                                                                                                         | Abin da za a yi game da shi                                                                                                                       |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `not-in-catalog`       | Babu haɗin mai bayarwa/samfuri a cikin `FREE_MODEL_BUDGETS`.                                                              | Ƙara shigarwar da aka tantance, ko a amince cewa sabbin haɗe-haɗe suna farawa a cire — haka aka tsara tsarin.                                     |
-| `regime-not-free`      | Yana cikin kundin, amma `freeType` ɗinsa ba nau'in da ke ba da damar amfani kyauta ba ne (misali, matakin da aka daina).  | Babu abin da za a gyara. Samfurin yana cin kuɗi.                                                                                                  |
-| `no-hard-stop`         | Tsari ne na kyauta, amma `hardStopGuaranteed` ba `true` ba ne, don haka wuce adadin da aka ware na iya fara caji a ɓoye.  | Tabbatar da sharuɗɗan mai bayarwa sannan a sa tutar tare da madogara a cikin sharhi — kada a taɓa yin haka don faɗaɗa kundin.                     |
-| `contradictory-noauth` | Ɗan takara mara tantancewa wanda shigarwarsa a kundin ba `keyless` ba ce. Ana rufe damar idan metadata ba su da daidaito. | Gyara shigarwar kundin; bayanan biyu ba su yi daidai ba.                                                                                          |
-| `exhausted`            | Sabon karatu ya nuna cewa an ƙare adadin da aka ware.                                                                     | Jira sake saitawa. Wannan yana warware kansa.                                                                                                     |
-| `state-unknown`        | Babu karatun ƙayyadadden adadi, ko kuma karatun ya tsufa fiye da yadda za a amince da shi.                                | Je a bincika: mai bayarwar na iya rashin adaftar amfani da aka yi wa rajista, ko kuma ɗauko bayanan ƙayyadadden adadin yana gazawa.               |
-| `no-connection`        | Ɗan takarar ba ya ɗauke da wani asusu da za a bincika ko kaɗan.                                                           | Wannan ba matsalar ƙayyadadden adadi ba ce: an gina ɗan takarar ba tare da haɗi ba, don haka ba a taɓa neman komai ba. Duba yadda aka haɗa tarin. |
+| `freeAccessExclusion`  | Abin da ake nufi                                                                                                               | Me za a yi game da shi                                                                                                                  |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Biyu provider/model ba ya nan daga `FREE_MODEL_BUDGETS`.                                                                       | Ƙara shigarwar da aka keɓe, ko yarda cewa sababbin nau'i-nau'i sun fara cire — wanda shine ƙira.                                        |
+| `regime-not-free`      | Katalogued, amma `freeType` ba shine wanda ke ba da damar shiga kyauta ba (misali matakin da aka dakatar).                     | Babu abin da zai gyara. Samfurin yana kashe kuɗi.                                                                                       |
+| `no-hard-stop`         | Tsarin mulki kyauta, amma `hardStopGuaranteed` ba `true` ba ne, don haka wucewar alawus na iya fara lissafin kuɗi cikin shiru. | Tabbatar da sharuɗɗan mai badawa kuma saita tuta tare da tushen a cikin sharhi — kada ku taɓa haɓaka kasida.                            |
+| `contradictory-noauth` | Dan takarar da ba shi da izini wanda shigarwar kasida ba `keyless` ba ce. Rashin-rufe akan metadata mara daidaituwa.           | Gyara shigarwar kasida; hujjoji biyu sun saba.                                                                                          |
+| `exhausted`            | Wani sabon karatu ya ce an yi amfani da alawus.                                                                                | Jira sake saiti. Wannan ya warware kansa.                                                                                               |
+| `state-unknown`        | Babu karatun kaso, ko wanda ya yi yawa don amincewa.                                                                           | Jeka: mai yiwuwa mai ba da sabis ba shi da rijistar adaftar amfani, ko abin da ake samu yana kasawa.                                    |
+| `no-connection`        | Dan takarar ba shi da asusu don dubawa kwata-kwata.                                                                            | Ba matsalar ƙididdiga ba: an gina ɗan takarar ba tare da haɗin gwiwa ba, don haka ba a taɓa ganin komai ba. Duba yadda aka hada tafkin. |
 
-Biyu na ƙarshe su ne waɗanda ya dace a bambanta. Adadin da aka ƙare yana sake saitawa da kansa; karatun
-da bai taɓa zuwa ba yana nufin binciken kansa ya lalace, kuma har zuwa yanzu dukansu suna kama iri ɗaya daga
-waje — ɗan takarar kawai yana ɓacewa.
+Biyu na ƙarshe sune biyun da suka cancanci rabuwa. Izinin da ya ƙare yana sake saitawa da kansa; karatun da bai zo ba yana nufin duban kansa ya karye, kuma har zuwa yanzu duka biyun sun yi kama da juna daga waje — dan takarar ya bace.
 
-**Har yanzu akwai gibi guda, kuma na ganganci ne.** `excludeTosAvoid` har yanzu yana cire 'yan takara kafin a
-gina jerin, don haka samfurin da aka tantance da `tos: "avoid"` ba ya bayyana ba tare da bayar da dalili ba — irin
-rashin ganuwar da wannan sashe ya warware yanzu ga kariyar rashin kuɗi. Rufe wannan gibin ma yana buƙatar yanke shawarar abin da
-wariyar ToS ya kamata ta bayar da rahoto, wanda tambaya ce dabam da amincin tattalin arziki; wannan shafin yana ambaton
-gibin maimakon ya yi kamar babu shi.
+**Rata daya ya rage, kuma da gangan ne.** `excludeTosAvoid` har yanzu tana cire ƴan takara kafin a gina jeri, don haka ƙirar `tos: "avoid"` da aka ƙera ba ya nan ba tare da wani dalili da aka ba — iri ɗaya wannan sashe an rufe shi don gadin farashin sifili. Rufe shi kuma yana nufin yanke shawarar abin da keɓancewar ToS ya kamata ya ba da rahoto, wanda wata tambaya ce daban daga amincin tattalin arziki; wannan shafin ya sanya sunan ratar maimakon a ce babu shi.
 
-Don gwajin kafin/bayan ba tare da layi ba, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` har yanzu yana aiki
-da fitarwar 'yan takara ta wata instance mai aiki; yana karanta ainihin `connectionId` na kowane ɗan takara, don haka yana
-kuma gwada hanyar amincin haɗi. Dole ne 'yan takara na `keyless` su zo da `connectionId` na no-auth na roba,
-ba ainihin haɗi ba. ainihin adadin 'yan takara
-har yanzu ya dogara da gano samfura kai tsaye kuma ya kamata a auna shi a deployment ɗin da ake nufi maimakon
-a kwafe shi daga tsohon gwaji. Ɗan takarar `recurring-*` yana wucewa ne kawai idan yana da duka adaftar
-amfani da aka yi wa rajista da kuma `hardStopGuaranteed: true`; metadata marasa cikawa suna ci gaba da haifar da rufewa.
+Don before/after na layi, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` har yanzu yana aiki a kan fitowar ƴan takara na kai tsaye; yana karanta ainihin `connectionId` na kowane ɗan takara, don haka kuma yana motsa hanyar haɗin kai-aminci. Dole ne 'yan takarar da ba su da maɓalli su zo tare da na'urar babu-auth `connectionId`, ba za ta taɓa kasancewa ta haƙiƙa ba. Ƙididdiga na ɗan takara har yanzu yana dogara ne akan gano samfurin rayuwa kuma yakamata a auna shi akan abin da aka yi niyya maimakon a kwafi daga tsohuwar gudu. Dan takarar `recurring-*` yana wucewa ne kawai idan yana da adaftar amfani da rajista da `hardStopGuaranteed: true`; metadata bai cika ba ya rage-rufe.
 
-Tare da `excludeTosAvoid: true`, ana cire kowane ɗan takara da aka tantance a matsayin `tos: "avoid"`. Wannan sakamakon musaya ne da ake tsammani daga kunna kariyar ToS, ba matsalar software ba ce: kariyar tana `false`
-ta tsohuwa saboda wannan dalilin kai tsaye (duba "Kariyar ToS" a sama).
+Tare da `excludeTosAvoid: true`, tsoho, kowane ɗan takarar da aka zaɓa azaman `tos: "avoid"` an cire shi, wanda zai iya kwashe ragowar wuraren tafki mara maɓalli. Wannan shine cinikin da ake sa ran mai tsaron ToS, ba kwaro ba. Don karɓar waɗannan masu samarwa a hanyoyin `auto`, kunna "Haɗa masu samarwa masu alamar ToS: kaucewa cikin atomatik" akan shafin Combos, ko ajiye `excludeTosAvoid: false`.
 
-## Kunnawa
+## Yin kunnawa
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Sabbin saitunan biyu suna amfani da tsoffin ƙimominsu na kafin wannan fasalin (`"off"` / `false`) ta tsohuwa — rashin kunna ko ɗayansu
-ba ya canza kowane halin da ake da shi na sarrafa hanyar `auto/*`.
+`freeAccessPolicy` ya gaza zuwa `"off"`, wanda ba zai canza kome ba a cikin hanyar `auto/*`. `excludeTosAvoid` ba daidai ba zuwa `true`; misalin da ke sama yana kashe shi.

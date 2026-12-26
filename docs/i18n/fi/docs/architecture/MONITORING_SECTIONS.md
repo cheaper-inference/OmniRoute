@@ -30,13 +30,12 @@ Valvonta       ← JÄRJESTELTY UUDELLEEN (ryhmä B, suunnitelma 16)
 
 Polun etuliite: `/dashboard/costs/`
 
-| Tuote              | URL                                  | Kuvaus                                                           |
-| ------------------ | ------------------------------------ | ---------------------------------------------------------------- |
-| Yleiskatsaus       | `/dashboard/costs`                   | Koottujen kustannusten hallintapaneeli (siirretty Analyticsista) |
-| Hinnoittelu        | `/dashboard/costs/pricing`           | Mallikohtainen hintataulukko                                     |
-| Budjetti           | `/dashboard/costs/budget`            | Budjetin kynnykset + -ilmoitukset                                |
-| Kiintiön jakaminen | `/dashboard/costs/quota-share`       | Quota Share pools + käyttö                                       |
-| Plan Config        | `/dashboard/costs/quota-share/plans` | Palveluntarjoajakohtainen suunnitelma ohittaa                    |
+| Tuote              | URL                            | Kuvaus                                                           |
+| ------------------ | ------------------------------ | ---------------------------------------------------------------- |
+| Yleiskatsaus       | `/dashboard/costs`             | Koottujen kustannusten hallintapaneeli (siirretty Analyticsista) |
+| Hinnoittelu        | `/dashboard/costs/pricing`     | Mallikohtainen hintataulukko                                     |
+| Budjetti           | `/dashboard/costs/budget`      | Budjetin kynnysarvot + -ilmoitukset                              |
+| Kiintiön jakaminen | `/dashboard/costs/quota-share` | Quota Share poolit, suunnitelman rajoitukset ja käyttö           |
 
 **Perustelut** : Hinnoittelu, budjetti ja kiintiöiden jakaminen olivat aiemmin alle `Monitoring > Costs Parameters`. Niiden siirtäminen erityiseen ylätason osioon tekee niistä löydettävissä ilman havainnointityökalujen selaamista.
 

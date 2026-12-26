@@ -92,65 +92,37 @@ kataloga izņemts elements pazūd tādā pašā veidā. Regresijas apliecinājum
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (izmantojot
 ievadāmus testa datus, nevis mainot īsto katalogu).
 
-## Kvotu kešošana (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Kvotas kešatmiņa (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Atkārtoti izmanto `getUsageForProvider()` — netiek veidota otra kvotu sistēma. Pirms tās darbojas īslaicīga,
-atmiņā glabāta kešatmiņa, kas pastāv procesa darbības laikā (TTL ir vienāds ar noklusējuma
-`autoRefreshProviderQuotaInterval`), tādēļ Telegram mēroga pieprasījumu intensitāte nekad neizraisa tiešu
-norēķinu API izsaukumu katram kandidātam katrā pieprasījumā. Nolasīšana ir sinhrona: ja kešatmiņā nav ieraksta,
-tiek atgriezts `undefined` (→ izslēgts, kļūmes gadījumā piekļuve liegta) un fonā sākta atsvaidzināšana _nākamajai_ nolasīšanai —
-kandidātu kopas izveides ceļā nekad netiek gaidīts tīkla izsaukums.
+Atkārtoti izmanto `getUsageForProvider()` — bez otrās kvotu sistēmas. Tā priekšā atrodas īsa, atmiņā esoša procesa mūža kešatmiņa (TTL vienāds ar noklusējuma `autoRefreshProviderQuotaInterval`), tāpēc telegrammas mēroga pieprasījuma likme nekad neizraisa reāllaika norēķinu API izsaukumu katram kandidātam vienā pieprasījumā. Lasījumi ir sinhroni: kešatmiņas izlaidums atgriež `undefined` (izslēgts →, atteices aizvērts) un sāk fona atsvaidzināšanu _next_ read — kandidātu kopas veidošanas ceļā nekad negaida tīkla zvanu. Pats pieprasījums tiek gaidīts vienreiz: ja trūkstošais rādījums ir viss, kas atstāj slēgto maršrutu tukšu, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) to nolasa līdz 2,5 sekundēm un vēlreiz izveido kopu, pirms maršruts tiek [noraidīts](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Šī lasīšana vispirms atjauno OAuth pilnvaru, kurai beidzies derīguma termiņš; fona tie nekad nedara.
 
-`invalidateFreeAccessState(provider, connectionId)` tiek izsaukta no
-`src/sse/services/auth.ts::markAccountUnavailable()` brīdī, kad savienojums jebkāda iemesla dēļ neizdodas,
-tāpēc jau nākamā kopas izveide nolasa tīru kešatmiņas iztrūkumu, nevis novecojušu `SAFE` ierakstu —
-pēc 402/403/kvotas izsmelšanas atbildes nav jāgaida TTL termiņa beigas.
+`invalidateFreeAccessState(provider, connectionId)` tiek izsaukts no `src/sse/services/auth.ts::markAccountUnavailable()` brīdī, kad savienojums kāda iemesla dēļ neizdodas, tāpēc jau nākamajā pūla versijā tiek nolasīts tīrs kešatmiņas trūkums, nevis novecojis `SAFE` ieraksts. — nav jāgaida TTL pēc 402/403/quota-exhausted atbildes.
 
-## ToS aizsardzība (neatkarīga no ekonomiskās drošības)
+## ToS aizsargs (neatkarīgs no ekonomiskās drošības)
 
-`excludeTosAvoid` (pēc noklusējuma `false`) atmet visus kandidātus, kuru pārvaldītais `tos` verdikts
-(`FreeModelBudget.tos`) ir `"avoid"` — tiek atkārtoti izmantots tas pats lauks, kuru jau aizpilda `hidePaidModels` saistītā dokumentācija
-(`docs/reference/FREE_TIERS.md`). Tas ir apzināti nodalīts no
-`freeAccessPolicy`: kandidāts var būt ekonomiski `SAFE` un tomēr tikt šeit izslēgts
-līgumisku iemeslu dēļ, vai arī palikt iekļauts, ja šī aizsardzība ir izslēgta, pat ja ir ieslēgts `freeAccessPolicy: "strict"`.
+`excludeTosAvoid` (noklusējuma `true`) atmet visus kandidātus, kuru atlasītais `tos` spriedums (`FreeModelBudget.tos`) ir `"avoid"` — atkārtoti izmanto to pašu lauku `hidePaidModels` brāļu un māsu dokumenti (`docs/reference/FREE_TIERS.md`), kas jau ir aizpildīti. Apzināti nošķirt no `freeAccessPolicy`: kandidāts var būt ekonomiski `SAFE` un joprojām izslēgts šeit līguma iemeslu dēļ vai atstāts, ja šis aizsargs ir izslēgts pat ar ieslēgtu `freeAccessPolicy: "strict"`.
 
-## Aizsardzības izslēgto kandidātu apskate
+## Redzot, ko apsargs izslēdz
 
-`GET /v1/auto-combo/{channel}/candidates` uzskaita visus kandidātus, tostarp tos, kurus šī aizsardzība
-neielaistu nosūtīšanā, un katram ir lauks `freeAccessExclusion` — `null`, ja aizsardzības nosacījumi ir
-izpildīti, bet citādi tajā ir norādīts iemesls. Saraksts tikai ziņo; tas neko nepiemēro. Politikas izslēgšana
-visur atstāj lauku `null` un neko nemaksā.
+`GET /v1/auto-combo/{channel}/candidates` uzskaita visus kandidātus, tostarp tos, kurus šis apsargs neļautu nosūtīt, un katrs nes `freeAccessExclusion` — `null` kad apsargs ir apmierināts, pretējā gadījumā iemesls. Uzskaites ziņojumi; tas nekad neīsteno. Polises izslēgšana atstāj laukumu `null` visur un neko nemaksā.
 
-| `freeAccessExclusion`  | Ko tas nozīmē                                                                                                                            | Ko ar to darīt                                                                                                                                        |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Pakalpojuma sniedzēja/modeļa pāris nav atrodams `FREE_MODEL_BUDGETS`.                                                                    | Pievienojiet pārvaldītu ierakstu vai pieņemiet, ka jauni pāri sākotnēji tiek izslēgti — tā tas ir paredzēts.                                          |
-| `regime-not-free`      | Tas ir iekļauts katalogā, bet tā `freeType` nav bezmaksas piekļuvi nodrošinošs tips (piemēram, pārtraukts līmenis).                      | Nekas nav jālabo. Modelis maksā naudu.                                                                                                                |
-| `no-hard-stop`         | Bezmaksas režīms, bet `hardStopGuaranteed` nav `true`, tādēļ limita pārsniegšana var nemanāmi sākt maksas uzskaiti.                      | Pārbaudiet pakalpojuma sniedzēja noteikumus un iestatiet karodziņu, komentārā norādot avotu — nekad nedariet to tikai kataloga paplašināšanas nolūkā. |
-| `contradictory-noauth` | Kandidāts bez autentifikācijas, kura kataloga ieraksts nav `keyless`. Pretrunīgu metadatu gadījumā piekļuve pēc noklusējuma tiek liegta. | Izlabojiet kataloga ierakstu; šie divi fakti ir pretrunā.                                                                                             |
-| `exhausted`            | Jauns nolasījums liecina, ka limits ir iztērēts.                                                                                         | Gaidiet atiestatīšanu. Šī problēma atrisinās pati.                                                                                                    |
-| `state-unknown`        | Kvotas nolasījuma nav vai tas ir pārāk vecs, lai tam uzticētos.                                                                          | Pārbaudiet: pakalpojuma sniedzējam, iespējams, nav reģistrēts lietojuma adapteris vai arī kvotas izgūšana neizdodas.                                  |
-| `no-connection`        | Kandidātam vispār nav pārbaudāma konta.                                                                                                  | Tā nav kvotas problēma: kandidāts tika izveidots bez savienojuma, tāpēc nekas netika uzmeklēts. Pārbaudiet, kā tika izveidots kopums.                 |
+| `freeAccessExclusion`  | Ko tas nozīmē                                                                                                    | Ko darīt ar to                                                                                                                |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Pāra provider/model nav `FREE_MODEL_BUDGETS`.                                                                    | Pievienojiet atlasītu ierakstu vai piekrītiet, ka jauni pāri sāk izslēgto —, kas ir dizains.                                  |
+| `regime-not-free`      | Katalogs, bet tā `freeType` nav tāds, kas nodrošina bezmaksas piekļuvi (piemēram, pārtraukts līmenis).           | Nav ko labot. Modelis maksā naudu.                                                                                            |
+| `no-hard-stop`         | Brīvais režīms, bet `hardStopGuaranteed` nav `true`, tāpēc, pārsniedzot pielaidi, var klusībā sākt norēķināties. | Pārbaudiet pakalpojumu sniedzēja noteikumus un komentārā iestatiet karogu ar avotu — lai nekad nepalielinātu katalogu.        |
+| `contradictory-noauth` | Kandidāts bez autorizācijas, kura kataloga ieraksts nav `keyless`. Neizdevās aizvērt nekonsekventu metadatu dēļ. | Labot kataloga ierakstu; divi fakti nesakrīt.                                                                                 |
+| `exhausted`            | Jauns lasījums saka, ka pabalsts ir izlietots.                                                                   | Pagaidiet atiestatīšanu. Šis atrisinās pats no sevis.                                                                         |
+| `state-unknown`        | Nav kvotu nolasīšanas vai ir pārāk vecs, lai uzticētos.                                                          | Apskatiet: pakalpojumu sniedzējam, iespējams, nav reģistrēts lietošanas adapteris vai arī neizdodas iegūt kvotu.              |
+| `no-connection`        | Kandidātam vispār nav konta, ko pārbaudīt.                                                                       | Nav kvotu problēma: kandidāts tika uzbūvēts bez savienojuma, tāpēc nekas netika meklēts. Pārbaudiet, kā baseins tika salikts. |
 
-Pēdējos divus gadījumus ir vērts nošķirt. Iztērēts limits atiestatās pats; ja nolasījums
-nekad netiek saņemts, ir bojāta pati uzmeklēšana, un līdz šim abi gadījumi no ārpuses izskatījās vienādi —
-kandidāts vienkārši pazuda.
+Pēdējie divi ir pāris, kuru vērts atdalīt. Iztērētais pabalsts tiek atiestatīts pats no sevis; rādījums, kas nekad nenonāk, nozīmē, ka pats meklējums ir bojāts, un līdz šim abi no ārpuses izskatījās identiski — kandidāts vienkārši pazuda.
 
-**Joprojām ir viena nepilnība, un tā ir apzināta.** `excludeTosAvoid` joprojām noņem kandidātus pirms
-saraksta izveides, tāpēc modelis ar pārvaldīto `tos: "avoid"` nav redzams un netiek norādīts iemesls — tā ir tā pati
-neredzamība, kuru šī sadaļa tikko novērsa nulles izmaksu aizsardzībai. Lai novērstu arī to, jāizlemj, kas
-būtu jāziņo par ToS izslēgšanu, un tas ir no ekonomiskās drošības nodalīts jautājums; šajā lapā
-nepilnība tiek nosaukta, nevis izlikts, ka tās nav.
+**Viena plaisa paliek, un tas ir apzināti.** `excludeTosAvoid` joprojām noņem kandidātus pirms ieraksta izveides, tāpēc `tos: "avoid"` atlasītā modeļa nav bez iemesla, jo — ir tāda pati neredzamība, šī sadaļa tikko tika aizvērta nulles izmaksu aizsardzībai. Arī tā slēgšana nozīmē izlemt, par ko ziņot ToS izslēgšanai, kas ir atsevišķs jautājums no ekonomiskās drošības; šī lapa nosauc plaisu, nevis izliekas, ka tās nav.
 
-Lai bezsaistē salīdzinātu stāvokli pirms un pēc izmaiņām, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` joprojām darbojas
-ar aktīvas instances kandidātu izvadi; tas nolasa katra kandidāta īsto `connectionId`, tāpēc
-pārbauda arī savienojuma drošības ceļu. Kandidātiem bez atslēgas ir jāsaņem sintētiskais
-bezautentifikācijas `connectionId`, nevis īsts savienojums. precīzs kandidātu skaits
-joprojām ir atkarīgs no aktīvās modeļu atklāšanas, un tas jāmēra mērķa izvietojumā, nevis
-jākopē no vecākas izpildes. `recurring-*` kandidāts tiek pieņemts tikai tad, ja tam ir gan reģistrēts
-lietojuma adapteris, gan `hardStopGuaranteed: true`; nepilnīgu metadatu gadījumā piekļuve joprojām pēc noklusējuma tiek liegta.
+Bezsaistes before/after gadījumā `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` joprojām darbojas pret aktīvas instances kandidātu izvadi; tas nolasa katra kandidāta reālo `connectionId`, tāpēc tas arī izmanto savienojuma drošības ceļu. Kandidātiem bez atslēgas ir jāierodas ar sintētisko bezautentēšanas `connectionId`, taču nekad nav izveidots īsts savienojums. Precīzs kandidātu skaits joprojām ir atkarīgs no reāllaika modeļa atklāšanas, un tas jāmēra mērķa izvietošanai, nevis jākopē no vecākas darbības. `recurring-*` kandidāts iztur tikai tad, ja tam ir gan reģistrēts lietošanas adapteris, gan `hardStopGuaranteed: true`; nepilnīgi metadati paliek kļūdaini aizvērti.
 
-Ja `excludeTosAvoid: true`, tiek noņemts katrs kandidāts, kas pārvaldītajos datos atzīmēts ar `tos: "avoid"`. Tas ir paredzams kompromiss, ieslēdzot ToS aizsardzību, nevis kļūda: tieši šī iemesla dēļ aizsardzības noklusējuma vērtība ir `false`
-(skatiet iepriekš sadaļu „ToS aizsardzība”).
+Izmantojot noklusējuma iestatījumu `excludeTosAvoid: true`, katrs kandidāts, kas atlasīts kā `tos: "avoid"`, tiek noņemts, tādējādi var iztukšot izvietošanas atlikušo bezatslēgas kopu. Tas ir paredzamais ToS aizsarga kompromiss, nevis kļūda. Lai pieņemtu šos pakalpojumu sniedzējus `auto` maršrutos, kombināciju lapā ieslēdziet opciju Iekļaut pakalpojumu sniedzējus, kas atzīmēti ToS: izvairīties in auto, vai saglabājiet `excludeTosAvoid: false`.
 
 ## Iespējošana
 
@@ -159,5 +131,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Abiem jaunajiem iestatījumiem pēc noklusējuma tiek izmantotas vērtības, kas bija spēkā pirms šīs funkcijas ieviešanas (`"off"` / `false`), tādēļ neviena no tiem neiespējošana
-nemaina esošo `auto/*` maršrutēšanas darbību.
+`freeAccessPolicy` noklusējuma vērtība ir `"off"`, kas `auto/*` maršrutēšanā neko nemaina. `excludeTosAvoid` noklusējuma vērtība ir `true`; iepriekš minētais piemērs to izslēdz.

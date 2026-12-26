@@ -137,7 +137,7 @@ git push -u origin feat/your-feature-name
 | ----------- | ----------------------- |
 | `feat/`     | نئی خصوصیات             |
 | `fix/`      | بگ کی اصلاحات           |
-| `refactor/` | کوڈ کی تنظیمِ نو        |
+| `refactor/` | کوڈ کی تنظیمِ نو         |
 | `docs/`     | دستاویزات میں تبدیلیاں  |
 | `test/`     | ٹیسٹس میں اضافے/اصلاحات |
 | `chore/`    | ٹولنگ، CI، dependencies |
@@ -165,7 +165,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -213,7 +213,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - اس کے `--check-coverage` جھنڈے 60% statements/lines/functions/branches. کو نافذ کرتے ہیں یہ [`AGENTS.md`](../../../AGENTS.md) میں ہارڈ رول 9 کی مطلق منزل ہے، نہ کہ وہ بار جو پل کی درخواست کا فیصلہ کرتی ہے۔
 - بلاکنگ بار کوریج ریچیٹ ہے: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) میں `coverage.*` میٹرکس، CI کے ذریعے پرکھا جاتا ہے** کوریج** چیک کریں اس فائل سے موجودہ اقدار پڑھیں، کسی دستاویز سے نہیں: ریلیز انہیں `npm run quality:ratchet -- --update` کے ساتھ سخت کرتی ہے۔ ایک دوڑ جو 60% منزل سے گزرتی ہے پھر بھی شافٹ کو ناکام کر سکتی ہے۔
 - ایک عام ڈیولپمنٹ مشین پر یک سنگی `npm run test:coverage` ختم نہیں ہو سکتا۔ پورا سویٹ خام V8 کوریج کے دسیوں گیگا بائٹس لکھتا ہے، اور `c8` رن کے اختتام پر اس سب کو فولڈ کر دیتا ہے۔ CI اسے اس طرح نہیں چلاتا ہے۔ ہر یونٹ شارڈ اپنی کوریج کو فولڈ کرتا ہے، اور کوریج جاب شارڈ کے نتائج کو ایک رپورٹ میں جوڑتا ہے ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ، سیکشنز "یونٹ کوریج: ضم شدہ فی شارڈ" اور "کوریج ریچیٹ `test-coverage` میں چلتا ہے")۔
-- پل کی درخواست کا فیصلہ کرنے والا نتیجہ پڑھنے کے لیے، اسے کھولیں۔** کوریج** چیک کریں کام کا خلاصہ کوریج کی رپورٹ اور ریچیٹ کا نتیجہ رکھتا ہے، اور `coverage-report` آرٹفیکٹ `coverage-summary.json` اور `coverage-report.md` رکھتا ہے۔ کام صرف اس وقت چلتا ہے جب ہر یونٹ شارڈ بھاگ کر گزر جاتا ہے۔ ڈرافٹ پل کی درخواست پر، پل کی درخواست پر CI درجہ بندی کرتا ہے کہ کوڈ میں کوئی تبدیلی نہیں ہوئی، یا سرخ شارڈ کے بعد،** کوریج** بغیر کسی خلاصے یا نمونے کے دکھاتا ہے غیر مسودہ پل کی درخواست پر جو کوڈ کو تبدیل کرتی ہے اور اسے اس ذخیرے کی ایک شاخ سے کھولا گیا تھا۔**PR کوریج تبصرہ** نوکری ایک تبصرہ کے طور پر رپورٹ پوسٹ کرتی ہے۔ جب کوریج نہیں چلی، تو اس تبصرہ میں کہا گیا ہے کہ کوریج کا نمونہ دستیاب نہیں تھا۔
+- پل کی درخواست کا فیصلہ کرنے والے نتیجہ کو پڑھنے کے لیے، اسے کھولیں۔** کوریج** چیک کریں کام کا خلاصہ کوریج کی رپورٹ اور ریچیٹ کا نتیجہ رکھتا ہے، اور `coverage-report` آرٹفیکٹ `coverage-summary.json` اور `coverage-report.md` رکھتا ہے۔ کام صرف اس وقت چلتا ہے جب ہر یونٹ شارڈ بھاگ کر گزر جاتا ہے۔ ڈرافٹ پل کی درخواست پر، پل کی درخواست پر CI درجہ بندی کرتا ہے کہ کوڈ میں کوئی تبدیلی نہیں ہوئی، یا سرخ شارڈ کے بعد،** کوریج** بغیر کسی خلاصے یا نمونے کے دکھاتا ہے نان ڈرافٹ پل درخواست پر جو کوڈ کو تبدیل کرتی ہے اور اسے اس ذخیرے کی ایک شاخ سے کھولا گیا تھا۔**PR کوریج تبصرہ** نوکری ایک تبصرہ کے طور پر رپورٹ پوسٹ کرتی ہے۔ جب کوریج نہیں چلی، تو اس تبصرہ میں کہا گیا ہے کہ کوریج کا نمونہ دستیاب نہیں تھا۔
 - اگر PR `src/`، `open-sse/`، `electron/`، یا `bin/` میں پروڈکشن کوڈ کو تبدیل کرتا ہے، تو اسے اسی PR میں خودکار ٹیسٹ شامل کرنا یا اپ ڈیٹ کرنا چاہیے۔
 - `npm run coverage:report` تازہ ترین کوریج رن سے تفصیلی فائل بہ فائل رپورٹ پرنٹ کرتا ہے۔
 - `npm run test:coverage:legacy` تاریخی موازنہ کے لیے پرانے میٹرک کو محفوظ رکھتا ہے۔
@@ -223,11 +223,11 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 PR کھولنے سے پہلے، [کنٹریبیوشن گولڈن پاتھ کا](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) استعمال کریں تاکہ آپ نے جو تبدیل کیا ہے اس کے لیے فوکسڈ لوپ کو چلائیں۔ مکمل یونٹ سوٹ ( CI میں شارڈڈ، [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) دیکھیں)، Vitest، کوریج فلور اور ریچیٹ (اوپر "کوریج نوٹس" دیکھیں)، اور پروڈکشن کی تعمیر CI کی ذمہ داری ہے — انہیں مقامی طور پر چلانا کوئی اشارہ نہیں دیتا ہے کہ PR چیک آپ کو پہلے سے نہیں دے گا، اور چھوٹی مشینوں پر یہ #8084 کر سکتا ہے:
 
-- ان ٹیسٹ فائلوں کو چلائیں جو آپ کی تبدیلی کا احاطہ کرتی ہیں: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- ان ٹیسٹ فائلوں کو چلائیں جو آپ کی تبدیلی کا احاطہ کرتی ہیں: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` چلائیں۔
 - جب بھی پروڈکشن کوڈ تبدیل ہوتا ہے اسی PR میں خودکار ٹیسٹ شامل کریں یا اپ ڈیٹ کریں۔
 - `node:test` فائلوں میں، ہر اعلی سطحی `await` (جیسے `await import(...)`) کو پہلے `test()` / `describe()` سے پہلے رکھیں: `--test-force-exit` کے تحت، اس کے بعد رجسٹرڈ ٹیسٹ خاموشی سے کبھی نہیں چل سکتے (#18045؛ `npm run check:test-tla-order` کے ذریعے نافذ کردہ)
-- پروڈکشن کوڈ تبدیل ہونے پر PR تفصیل میں تبدیل شدہ یا اضافی ٹیسٹ فائلیں شامل کریں۔
+- پروڈکشن کوڈ تبدیل ہونے پر تبدیل شدہ یا شامل کردہ ٹیسٹ فائلوں کو PR کی تفصیل میں شامل کریں۔
 - SonarQube نتیجہ PR پر چیک کریں جب پروجیکٹ کے راز CI میں کنفیگر ہوں
 
 موجودہ ٹیسٹ کی حیثیت:** 122 یونٹ ٹیسٹ فائلیں۔** کورنگ:
@@ -389,7 +389,7 @@ OAuth اسناد `src/lib/oauth/constants/oauth.ts` میں اور سروس `src/
 ## 10 منٹ میں مفت پلان طے کریں۔
 
 1. فراہم کنندہ کا آفیشل صفحہ کھولیں۔ اس جملے یا JSON فیلڈ کو کاپی کریں جو تبدیلی کو ظاہر کرتا ہے۔
-2. `open-sse/config/freeModelCatalog.data.ts` میں قطار تلاش کریں۔ `monthlyTokens`، `freeType`، یا IDs کو ضرورت کے مطابق اپ ڈیٹ کریں۔ `// evidence:` تبصرہ کو URL، تاریخ اور اقتباس کے ساتھ اپ ڈیٹ کریں۔ `FREE_CATALOG_CURATED_AT` اس تاریخ پر سیٹ کریں جب آپ نے ماخذ کو چیک کیا تھا۔
+2. `open-sse/config/freeModelCatalog.data.ts` میں قطار تلاش کریں۔ `monthlyTokens`، `freeType`، یا IDs کو ضرورت کے مطابق اپ ڈیٹ کریں۔ `// evidence:` تبصرہ کو URL، تاریخ، اور اقتباس کے ساتھ اپ ڈیٹ کریں۔ `FREE_CATALOG_CURATED_AT` اس تاریخ پر سیٹ کریں جب آپ نے ماخذ کو چیک کیا تھا۔
 3. ایک قطار کے لیے جو اب بھی مفت رسائی فراہم کرتی ہے، مددگار کو اپ ڈیٹ کردہ فراہم کنندہ اور ماڈل IDs اور آفیشل سورس URL کے ساتھ چلائیں۔
 
    ```bash
@@ -403,7 +403,7 @@ OAuth اسناد `src/lib/oauth/constants/oauth.ts` میں اور سروس `src/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR کھولیں اور اس کی تفصیل میں `Closes #<issue>` شامل کریں۔

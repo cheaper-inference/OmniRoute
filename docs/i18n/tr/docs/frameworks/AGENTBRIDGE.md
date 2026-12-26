@@ -267,25 +267,25 @@ AgentBridge IDE yukarı akış sağlayıcılarında kimlik doğrulaması yapmak 
 
 Kontrol paneli bir şeyi ortaya çıkarır** Bakım ve Teşhis** Daha önce UI olmayan operasyonel MITM yollarını gösteren kart (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`). Alt başlığı: _"Yakalama hattını kendi kendine test edin, kalan sistem durumunu geri alın ve kurulumunuzu makineler arasında taşıyın."_ Kart istemci yardımcıları `src/lib/inspector/agentBridgeMaintenanceApi.ts` yaşıyor.
 
-| Düğme                         | Rota                                   | Ne işe yarar                                                                                                                                                                                                         |
-| ----------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Teşhis**                    | `GET /api/tools/agent-bridge/diagnose` | Yakalama kanalı hattı kendi kendine testini çalıştırır ve denetim başına bir rapor (✓/✗ + iyileştirme ipucu) gösterir.                                                                                               |
-| **Tamirat**                   | `POST /api/tools/agent-bridge/repair`  | Bir kilitlenme veya SIGKILL nedeniyle geride kalan artık MITM sistem durumunu (DNS sahte girişler, kök CA, sistem proxy'si) geri alır. Idempotent — durum temiz olduğunda "Onarılacak bir şey yok" raporunu veriyor. |
-| **CA kaldır**                 | `DELETE /api/tools/agent-bridge/cert`  | MITM kökü CA güvenini kaldırır ve OS güven deposundan kaldırır (açık, idempotent). Yalnızca CA şu anda güvenildiğinde gösterilir; satır içi " CA kaldırılsın mı?" gerektirir onay.                                   |
-| **Yapılandırmayı dışa aktar** | `GET /api/tools/agent-bridge/config`   | Taşınabilir yapılandırma JSON indirir (bkz. §3.7).                                                                                                                                                                   |
-| **Yapılandırmayı içe aktar**  | `POST /api/tools/agent-bridge/config`  | Daha önce dışa aktarılan bir yapılandırma JSON yükler (bkz. §3.7).                                                                                                                                                   |
+| Düğme                         | Rota                                   | Ne işe yarar                                                                                                                                                                                                 |
+| ----------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Teşhis**                    | `GET /api/tools/agent-bridge/diagnose` | Yakalama hattı kendi kendine testini çalıştırır ve denetim başına bir rapor (✓/✗ + düzeltme ipucu) gösterir.                                                                                                 |
+| **Tamirat**                   | `POST /api/tools/agent-bridge/repair`  | Bir çökmenin veya SIGKILL geride bıraktığı artık MITM sistem durumunu (DNS sahte girişler, kök CA, sistem proxy'si) geri alır. Idempotent — durum temiz olduğunda "Onarılacak bir şey yok" raporunu veriyor. |
+| **CA kaldır**                 | `DELETE /api/tools/agent-bridge/cert`  | MITM kökü CA güvenini kaldırır ve OS güven deposundan kaldırır (açık, idempotent). Yalnızca CA şu anda güvenildiğinde gösterilir; satır içi " CA kaldırılsın mı?" gerektirir onay.                           |
+| **Yapılandırmayı dışa aktar** | `GET /api/tools/agent-bridge/config`   | Taşınabilir yapılandırma JSON indirir (bkz. §3.7).                                                                                                                                                           |
+| **Yapılandırmayı içe aktar**  | `POST /api/tools/agent-bridge/config`  | Daha önce dışa aktarılan bir yapılandırma JSON yükler (bkz. §3.7).                                                                                                                                           |
 
 Her temsilci kartının ayrıca kendine ait** Varsayılanı geri yükle** düğmesi (`POST /api/tools/agent-bridge/agents/{id}/reset`) — yalnızca o aracının ana bilgisayarlarının sahtekarlığını ortadan kaldıran, kayıtlı model eşlemelerini temizleyen ve `dns_enabled`/`setup_completed` durumunu sıfırlayan, aracı başına tek tıklamayla bir geri alma işlemidir, böylece IDE tamamen yeniden başlatıldığında gerçek yukarı akışla tekrar konuşur. öyle** Olumsuz** paylaşılan MITM sunucusuna veya kök CA dokunun (diğer aracılar yine de bunlara bağlı olabilir) — Kartı ve** CA kaldır** yukarıdaki eylem. Windows DNS istemcisi ana bilgisayar dosyası girişlerini önbelleğe aldığından ve aksi takdirde yeni kaldırılan bir sahtekarlığı bırakmayacağından, Windows üzerinde de en iyi çaba `ipconfig /flushdns` çalıştırır.
 
 **Teşhis kontrolleri** (`summarizeDiagnostics()` `src/mitm/inspector/diagnostics.ts`). Rota, her biri için etkili araştırmayı çalıştırır ve boolean'ları saf özetleyiciye besler; tek bir `healthy` kararı artı başarısızlık başına bir ipucu döndürülür:
 
-| Adı kontrol et     | Neyi doğruluyor                                                          | Başarısızlıkla ilgili ipucu                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM sunucu işlemi aktif                                                 | " MITM sunucusu çalışmıyor. AgentBridge sekmesinden başlatın."                                                                                                                    |
-| `server-reachable` | MITM sunucusu, bağlantı noktasındaki bağlantıları kabul eder (TCP probu) | " MITM sunucusu, bağlantı noktasındaki bağlantıları kabul etmiyor. Bağlantı noktasının boş olup olmadığını ve onu bağlama ayrıcalıklarına sahip olup olmadığınızı kontrol edin."  |
-| `cert-exists`      | MITM sertifikası diskte oluşturuldu                                      | "Henüz MITM sertifikası oluşturulmadı. AgentBridge sekmesinden bir tane oluşturun."                                                                                               |
-| `cert-trusted`     | MITM kökü CA OS güven mağazasındadır                                     | " OS deposu MITM kökü CA güvenmiyor, bu nedenle TLS müdahalesi başarısız olacak. AgentBridge sekmesindeki sertifikaya güvenin."                                                   |
-| `dns-configured`   | Hedef ana makine adları `/etc/hosts` sahtedir                            | "Hedef ana bilgisayar adları /etc/hosts dosyasında sahtekarlık yapmaz, bu nedenle trafik hiçbir zaman proxy'ye ulaşmaz. Yakalamak istediğiniz aracı(lar) için DNS etkinleştirin." |
+| Adı kontrol et     | Neyi doğruluyor                                                          | Başarısızlıkla ilgili ipucu                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM sunucu işlemi aktif                                                 | " MITM sunucusu çalışmıyor. AgentBridge sekmesinden başlatın."                                                                                                                     |
+| `server-reachable` | MITM sunucusu, bağlantı noktasındaki bağlantıları kabul eder (TCP probu) | " MITM sunucusu, bağlantı noktasındaki bağlantıları kabul etmiyor. Bağlantı noktasının boş olup olmadığını ve onu bağlama ayrıcalıklarına sahip olup olmadığınızı kontrol edin."   |
+| `cert-exists`      | MITM sertifikası diskte oluşturuldu                                      | "Henüz MITM sertifikası oluşturulmadı. AgentBridge sekmesinden bir tane oluşturun."                                                                                                |
+| `cert-trusted`     | MITM kökü CA OS güven mağazasındadır                                     | " OS deposu MITM kökü CA güvenmiyor, bu nedenle TLS müdahalesi başarısız olacak. AgentBridge sekmesindeki sertifikaya güvenin."                                                    |
+| `dns-configured`   | Hedef ana makine adları `/etc/hosts` sahtedir                            | "Hedef ana bilgisayar adları /etc/hosts dosyasında sahtekarlık yapmaz, dolayısıyla trafik hiçbir zaman proxy'ye ulaşmaz. Yakalamak istediğiniz aracı(lar) için DNS etkinleştirin." |
 
 **Yetim devlet pankartı:** sayfa bir kilitlenmenin geride bıraktığı durumu (DNS sahtekarlığı / CA / sistem proxy'si) algıladığında, kart sarı renkli bir banner gösterir — _"Önceki bir oturum sistem durumunu geride bıraktı (DNS sahtekarlığı, CA veya sistem proxy'si). Temizlemek için Onarımı çalıştırın."_ — ve vurgular** Tamirat** düğme. `Repair` ProxyBridge `--cleanup` bayrağının uygulama katmanı analoğudur ( `src/mitm/manager.ts` `repairMitm()` yetki verir).
 
@@ -295,13 +295,13 @@ Her temsilci kartının ayrıca kendine ait** Varsayılanı geri yükle** düğm
 
 AgentBridge seri hale getirebilir** operatör tarafından ayarlanabilir** durumu sürümlendirilmiş bir JSON blob'a aktarın, böylece bir kurulum makineler arasında kopyalanabilir. Serileştirici `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), `AgentBridgeConfigSchema` tarafından doğrulanmıştır.
 
-Dışa aktarma tam olarak üç parça içerir (yerleşik varsayılanlar kasıtlı olarak**NOT** dışa aktarıldığından, içe aktarma hiçbir zaman bunları kopyalamaz veya bunlarla mücadele etmez):
+Dışa aktarma tam olarak üç parça içerir (yerleşik varsayılanlar kasıtlı olarak**NOT** dışa aktarıldığından, içe aktarma hiçbir zaman bunları çoğaltmaz veya bunlarla mücadele etmez):
 
-| Alan             | Kaynak                                                               | Notlar                                                               |
-| ---------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `bypassPatterns` | kullanıcı tanımlı bypass modelleri (`agent_bridge_bypass`)           | varsayılan bank/gov/okta kalıpları hariçtir                          |
-| `customHosts`    | Traffic Inspector özel ana bilgisayarları (`inspector_custom_hosts`) | her biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`           |
-| `agentMappings`  | Aracı başına model eşlemeleri (`agent_bridge_mappings`)              | Eşlemeleri olan her aracı için `{ [agentId]: [{ source, target }] }` |
+| Alan             | Kaynak                                                               | Notlar                                                                  |
+| ---------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `bypassPatterns` | kullanıcı tanımlı bypass modelleri (`agent_bridge_bypass`)           | varsayılan bank/gov/okta kalıpları hariçtir                             |
+| `customHosts`    | Traffic Inspector özel ana bilgisayarları (`inspector_custom_hosts`) | her biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`              |
+| `agentMappings`  | Aracı başına model eşlemeleri (`agent_bridge_mappings`)              | Eşlemeleri olan her temsilci için `{ [agentId]: [{ source, target }] }` |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -313,7 +313,7 @@ Dışa aktarma tam olarak üç parça içerir (yerleşik varsayılanlar kasıtl�
 }
 ```
 
-**İçe aktarma davranışı** (`POST /api/tools/agent-bridge/config`): baypas kalıpları ve aracı başına eşlemeler** toptan değiştir** ; özel ana bilgisayarlar eklendi** kayıtsız şartsız** (`INSERT OR IGNORE`). Yanıt, her birinden kaç tanesinin uygulandığını bildiriyor:
+**İçe aktarma davranışı** (`POST /api/tools/agent-bridge/config`): baypas kalıpları ve aracı başına eşlemeler** toptan değiştir** ; özel ana bilgisayarlar eklendi** kayıtsız şartsız** (`INSERT OR IGNORE`). Aynı modeli bir aracı için birden fazla kez eşleyen bir dosya `400` ile reddedilir ve hiçbir şey saklanmaz. Yanıt, her birinden kaç tanesinin uygulandığını bildiriyor:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -474,40 +474,40 @@ AgentBridge araya girer ancak tüm istekler başarısız olursa:
 
 ## §7 API referansı
 
-Tüm rotalar `LOCAL_ONLY` (yalnızca loopback; kimlik doğrulamadan önce uygulanır) ve `SPAWN_CAPABLE` özelliğindedir. Bkz. `src/server/authz/routeGuard.ts`.
+Tüm rotalar `LOCAL_ONLY` (yalnızca geridöngü, kimlik doğrulamadan önce uygulanır) ve `SPAWN_CAPABLE`. Bkz. `src/server/authz/routeGuard.ts`.
 
 Temel yol: `/api/tools/agent-bridge/`
 
-| Yöntem              | Yol                                            | Açıklama                                                                                                             |
-| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Genel sunucu durumu + ajan bazında algılama/durum                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents`               | Kayıtlı ajanları listele (id, ad, ana makineler, kullanılabilirlik, durum)                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Tek bir ajanın durumu (hedef yapılandırması + algılama + saklanan durum)                                             |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ajan için `setup_completed` değerini güncelle                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ajan için algılama yoklamasını çalıştır (`installed`, `version?`, `path?`)                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Ajan için DNS'yi etkinleştir/devre dışı bırak (`{enabled: boolean}`)                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ajanın model eşlemeleri                                                                                              |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model eşlemelerini değiştir                                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Varsayılanı geri yükle: bu ajanın DNS sahteciliğini kaldır, eşlemelerini temizle ve durumunu sıfırla (bkz. §3.6)     |
-| POST                | `/api/tools/agent-bridge/server`               | Sunucuyu başlat/durdur/yeniden başlat (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)        |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifika durumu (`exists`, `trusted`, `path`)                                                                       |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM kök CA'sına güven (yükle)                                                                                       |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM kök CA'sına güvenmeyi bırak (kaldır) — idempotent (bkz. §3.6)                                                   |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifika modelini değiştirmeden etkin sertifikayı yeniden oluştur (eski yaprak veya kök CA rotasyonu — bkz. §3.1)   |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Etkin PEM sertifikasını indirilmek üzere aktar (kök CA modelinde `ca.crt`, eski yaprak kurulumunda `server.crt`)     |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Atlama kalıplarını listele (`default` + `user`)                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Kullanıcı tanımlı atlama kalıplarının tamamını değiştir                                                              |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Tek bir kullanıcı tanımlı atlama kalıbını kaldır                                                                     |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Yakalama işlem hattı öz sınaması (bkz. §3.6)                                                                         |
-| POST                | `/api/tools/agent-bridge/repair`               | Sahipsiz kalmış MITM sistem durumunu geri al (bkz. §3.6)                                                             |
-| GET                 | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON'unu dışa aktar (bkz. §3.7)                                                             |
-| POST                | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON'unu içe aktar (bkz. §3.7)                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Yapılandırılmış üst kaynak CA yolunu al                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Üst kaynak CA yolunu doğrula + kalıcı olarak kaydet                                                                  |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Bir üst kaynak CA yolunu yalnızca doğrula (deneme çalıştırması) — kalıcı olarak kaydetmez                            |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY şeffaf şifre çözme yakalama modu — bkz. `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` içine derlenmez) |
+| Yöntem              | Yol                                            | Tanım                                                                                                                     |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Aracı başına genel sunucu durumu + detection/status                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents`               | Kayıtlı temsilcileri listeleyin (kimlik, ad, ana bilgisayarlar, uygulanabilirlik, durum)                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bir aracının durumu (hedef yapılandırma + algılama + depolanan durumu)                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Temsilci için `setup_completed` güncelleyin                                                                               |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Aracı için algılama araştırmasını çalıştırın (`installed`, `version?`, `path?`)                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | temsilci için Enable/disable DNS (`{enabled: boolean}`)                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Aracı için model eşlemeleri                                                                                               |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model eşlemelerini değiştirin                                                                                             |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Varsayılanı geri yükle: bu aracının DNS sahtekarlığını kaldırın, eşlemelerini temizleyin, durumunu sıfırlayın (bkz. §3.6) |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart sunucusu (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                       |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifika durumu (`exists`, `trusted`, `path`)                                                                            |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM kökü CA güvenin (yükleyin)                                                                                           |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM köküne güvenmeyin (kaldırın) CA — idempotent (bkz. §3.6)                                                             |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifika modelini değiştirmeden aktif sertifikayı yeniden oluşturun (eski yaprak veya kök CA rotasyonu — bkz. §3.1)      |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | İndirmek için aktif PEM sertifikasını yayınlayın (kök CA modeli altında `ca.crt`, eski yaprak kurulumunda `server.crt` )  |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Baypas modellerini listele (`default` + `user`)                                                                           |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Kullanıcı tanımlı bypass modellerini toptan değiştirin; sunucu başladığında bunları okur                                  |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Kullanıcı tanımlı tek bir bypass modelini kaldırın                                                                        |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Yakalama hattı kendi kendine testi (bkz. §3.6)                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | Artık MITM sistem durumunu geri alın (bkz. §3.6)                                                                          |
+| GET                 | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON dışa aktarın (bkz. §3.7)                                                                    |
+| POST                | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON içe aktarın (bkz. §3.7)                                                                     |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Yapılandırılmış yukarı akış CA yolunu alın                                                                                |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | + kalıcı yukarı akış CA yolunu doğrulama                                                                                  |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yalnızca doğrulama (kuru çalışma) yukarı akışlı CA yolu — kalıcı değil                                                    |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY şeffaf-şifre çözme yakalama modu — bkz. `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` olarak derlenmemiş)   |
 
-Tam OpenAPI şemaları: `docs/openapi.yaml` → `AgentBridge` etiketi.
+Tam OpenAPI şemaları: `docs/openapi.yaml` → etiketi `AgentBridge`.
 
 ---
 

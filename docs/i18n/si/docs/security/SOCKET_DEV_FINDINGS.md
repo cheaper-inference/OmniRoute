@@ -24,46 +24,32 @@ v3.8.6 අවමකිරීම් නිකුත් කිරීමෙන් �
 
 ---
 
-## §1 — MITM මූල-CA ස්ථාපනය (`77484.js`)
+## §1 — MITM root-CA ස්ථාපනය (`77484.js`)
 
-**මූලාශ්ර ගොනු**:
+**මූලාශ්ර ගොනු** :
 
-- `src/mitm/cert/install.ts` — පොදු `installCert()` / `uninstallCert()`,
-  වේදිකා-විශේෂිත `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — ස්ථාපන මාර්ග භාවිත කරන හවුල් `execFile` / `spawn` / PowerShell
-  උපකාරක.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per-platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — විසින් ස්ථාපන මාර්ග විසින් භාවිතා කරන ලද `execFile` / `spawn` / PowerShell සහායකයින් බෙදා ගන්නා ලදී.
 
-**ප්රේරකය**: පරිශීලකයා `/dashboard/cli-tools/mitm` හි දේශීය උපකරණ පුවරුවේ
-"MITM ප්රොක්සිය සක්රිය කරන්න" මත ක්ලික් කරයි. මෙම මාර්ගය loopback සඳහා පමණි — `CLAUDE.md` හි
-දැඩි නීතිය #17 සහ `src/server/authz/routeGuard.ts::isLocalOnlyPath()` බලන්න. tunnel එකක් හරහා නිරාවරණය වූ
-JWT එකකට මෙම කේත මාර්ගය ප්රේරණය කිරීමට **නොහැකිය**.
+**අවුලුවාලීම** : පරිශීලකයා MITM සේවාදායකය දේශීය උපකරණ පුවරුවේ, `/dashboard/tools/agent-bridge` හෝ `/dashboard/cli-code/antigravity` හි Antigravity කාඩ්පත මත හෝ ක්ලික් කිරීම් ආරම්භ කරයි.** විශ්වාස සහතිකය** පළමු පිටුවේ. මාර්ග දේශීය-පමණි — දෘඪ රීතිය #17 බලන්න `CLAUDE.md` සහ `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. කාන්දු වූ JWT උමගක් හරහා නිරාවරණය විය** බැහැ** මෙම කේත මාර්ගය ක්‍රියාත්මක කරන්න.
 
-**සිදු කරන වරප්රසාදිත මෙහෙයුම් (එක් එක් වේදිකාව අනුව)**:
+**සිදු කරන ලද වරප්‍රසාදිත මෙහෙයුම් (වේදිකාවකට)** :
 
-| මෙහෙයුම් පද්ධතිය       | විධාන                                                                                                             |
+| OS                     | විධාන(ය)                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC හරහා `certutil -addstore Root <cert>`                                                                         |
+| Windows                | `certutil -addstore Root <cert>` හරහා UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` හරහා එක් එක් පැතිකඩ සඳහා NSS DB යාවත්කාලීන කිරීම                                      |
+| Linux+Firefox/Chromium | එක් පැතිකඩක් NSS DB යාවත්කාලීන කිරීම `certutil -d sql:<profile>` හරහා                                                    |
 
-මේවා `mitmproxy`, Charles Proxy, Fiddler, සහ Caddy භාවිත කරන විධානම වේ.
-ඒවා OmniRoute තුළ පවතින බව
-`docs/security/STEALTH_GUIDE.md` හි ලේඛනගත කර ඇත.
+මේවා `mitmproxy`, Charles Proxy, Fiddler සහ Caddy විසින් භාවිතා කරන එකම විධාන වේ. ඒවා OmniRoute හි පවතින බව `docs/security/STEALTH_GUIDE.md` හි ලේඛනගත කර ඇත.
 
-**v3.8.6 අවම කිරීම**:
+**v3.8.6 අවම කිරීම** :
 
-- `runElevatedPowerShell()` තවදුරටත් `-EncodedCommand <base64utf16le>` භාවිත නොකරයි.
-  උසස් වරප්රසාද සහිත payload එක එක් එක් ඇමතුම සඳහා වන තාවකාලික `.ps1` ගොනුවකට (ප්රකාරය 0o600,
-  පුද්ගලික `mkdtempSync` නාමාවලියක් තුළ) ලියා `-File` හරහා යොමු කෙරේ. එම
-  ගොනුව `finally` තුළ සබැඳියෙන් ඉවත් කෙරේ. මෙය Socket.dev හි AI
-  වර්ගීකාරකය විසින් සලකුණු කරන ලද සාම්ප්රදායික PowerShell හරහා base64-වරප්රසාද-උසස්කිරීමේ ඇඟිලි සලකුණ ඉවත් කරයි.
-- `installCertWindows` තුළ මෙතැනට යොමු කරන inline `SECURITY-AUDITOR-NOTE:` කොටසක්
-  අඩංගු වේ.
+- `runElevatedPowerShell()` තවදුරටත් `-EncodedCommand <base64utf16le>` භාවිතා නොකරයි. උස් වූ ගෙවීමක් එක් ඇමතුමකට temp `.ps1` ගොනුවකට ලියා ඇත (0o600 මාදිලිය, පුද්ගලික `mkdtempSync` නාමාවලියක් ඇතුළත) සහ `-File` හරහා යොමු කෙරේ. ගොනුව `finally` හි විසන්ධි කර ඇත. මෙය Socket.dev හි AI වර්ගීකාරකය මගින් සලකුණු කරන ලද පෙළපොත base64-elevation-via-PowerShell ඇඟිලි සලකුණ ඉවත් කරයි.
+- `installCertWindows` මෙහි පෙන්වා ඇති පේළිගත `SECURITY-AUDITOR-NOTE:` බ්ලොක් එකක් දරයි.
 
-**අප එය තබාගන්නේ ඇයි**: MITM ප්රොක්සිය යනු
-`docs/security/STEALTH_GUIDE.md` සහ `docs/frameworks/MITM-PROXY.md` භාවිත කරන ලේඛනගත විශේෂාංගයකි. එය ඉවත් කිරීමෙන්
-agent-bridge විශේෂාංග කට්ටලය බිඳ වැටෙනු ඇත.
+**ඇයි අපි එය තබා ගන්නේ** : MITM proxy යනු `docs/security/STEALTH_GUIDE.md` සහ `docs/frameworks/AGENTBRIDGE.md` විසින් භාවිතා කරන ලේඛනගත අංගයකි. එය ඉවත් කිරීම නියෝජිත පාලම් විශේෂාංග කට්ටලය බිඳ දමනු ඇත.
 
 ---
 
@@ -209,7 +195,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack හි `NormalModuleReplacementPlugin` මඟින් මොඩියුල හතරක් ස්ටබ් වෙත අන්වර්ථ කරයි:
 
-| මොඩියුලය                                    | ස්ටබ්                                            |
+| මොඩියුලය                                      | ස්ටබ්                                              |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

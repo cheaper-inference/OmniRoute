@@ -768,7 +768,7 @@ Queste chiavi vanno nella `providerSpecificData` di una connessione (ad esempio 
 
 - `toolNameMaxLength` (intero, 1–1024) — per connessioni compatibili con il formato chat OpenAI il cui gateway rifiuta nomi di strumenti lunghi. I nomi più lunghi vengono inviati come alias brevi e ripristinati nella risposta. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go e Muse Code hanno già nomi alias di oltre 64 caratteri senza alcuna impostazione. Un valore di connessione sostituisce l'impostazione predefinita di Azure OpenAI /Azure AI Foundry (una connessione di Azure dietro un gateway più rigido) e imposta il limite per un nodo compatibile personalizzato; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go e Muse Code mantengono il limite del registro e lo ignorano.
 - `quotaEndpoint` — l'endpoint quota/credits del gateway, leggere per la striscia di quota del dashboard e il routing in base alla quota. Funziona su connessioni compatibili sia con OpenAI che con Anthropic; la forma completa è documentata in `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: impostalo su `"openai-format"` per mantenere i marcatori `cache_control` del client nelle richieste in formato OpenAI, per gli upstream che li accettano come LiteLLM o proxy compatibili con Anthropic. È disattivato per impostazione predefinita. Anche le connessioni compatibili con OpenAI lo hanno nella dashboard, come** Passthrough del controllo della cache** nelle finestre di dialogo Aggiungi e Modifica connessione. Questa opzione da sola non è sufficiente. Con** Controllo della cache del client** in automatico (impostazione predefinita), i marcatori vengono mantenuti solo per le richieste di codice Claude e solo quando la connessione imposta anche `cache.supportsPromptCaching` su `true`, come nell'esempio seguente. Per conservarli per ogni cliente, scegli** Conserva sempre** Invece. `PUT` sostituisce l'intero oggetto `cache`, quindi invia entrambe le chiavi.
+- `cache.cacheControlPassthrough`: impostalo su `"openai-format"` per mantenere i marcatori `cache_control` del client nelle richieste in formato OpenAI, per gli upstream che li accettano come LiteLLM o proxy compatibili con Anthropic. È disattivato per impostazione predefinita. Anche le connessioni compatibili con OpenAI lo hanno nella dashboard, come** Passthrough del controllo della cache** nelle finestre di dialogo Aggiungi e Modifica connessione. Questa opzione da sola non è sufficiente. Con** Controllo della cache del client** in automatico (impostazione predefinita), i marcatori vengono mantenuti solo per le richieste di codice Claude e solo quando la connessione imposta anche `cache.supportsPromptCaching` su `true`, come nell'esempio seguente. Per mantenerli per ogni cliente, lascia attivo il passthrough e impostalo** Controllo della cache del client** A** Conserva sempre** . `PUT` sostituisce l'intero oggetto `cache`, quindi invia entrambe le chiavi.
 
 ```json
 {
@@ -1078,7 +1078,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Convalida dell'importazione:** Il file importato viene convalidato per l'integrità (SQLite pragma check), le tabelle richieste (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) e le dimensioni (max 100 MB).
 
-**Tasti del sistema API :** entrambi i download tralasciano il segreto delle chiavi API di proprietà del sistema (chiavi che una funzionalità del server crea e utilizza solo all'interno del server). Il file `.sqlite` e l'archivio contengono invece un indicatore non segreto, quindi dopo aver importato un file scaricato quelle chiavi non possono più essere utilizzate (`required_api_key_unavailable`) e la funzione che le possiede deve associare una nuova chiave. Il ripristino di un backup del server tramite id (`POST /api/db-backups`) li mantiene. Le chiavi API ordinarie vengono esportate come prima.
+**Tasti del sistema API :** entrambi i download tralasciano il segreto delle chiavi API di proprietà del sistema (chiavi che una funzionalità del server crea e utilizza solo all'interno del server). Il file `.sqlite` e l'archivio contengono invece un indicatore non segreto, quindi dopo aver importato un file scaricato quelle chiavi non possono più essere utilizzate (`required_api_key_unavailable`) e la funzionalità che le possiede deve associare una nuova chiave. Il ripristino di un backup del server tramite id (`POST /api/db-backups`) li mantiene. Le chiavi API ordinarie vengono esportate come prima.
 
 **Casi d'uso:**
 
@@ -1099,7 +1099,7 @@ La pagina delle impostazioni è organizzata in** 7 schede** per una facile navig
 | **AI**            | Pensare al budget (passthrough/auto-strip/personalizzato/adattivo — vedi [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), prompt di sistema globale, statistiche della cache dei prompt                                      |
 | **Sicurezza**     | Impostazioni Login/Password, controllo accessi IP, autenticazione API per `/models`, blocco provider, protezione prompt-injection                                                                                         |
 | **Instradamento** | Strategia di routing globale (Fill First / Round Robin / P2C / Casuale / Meno utilizzato / Ottimizzato in termini di costi), alias di modelli con caratteri jolly, catene di fallback, impostazioni predefinite combinate |
-| **Resilienza**    | Coda delle richieste, tempo di attesa della connessione, configurazione dell'interruttore del provider e comportamento di attesa del tempo di attesa                                                                      |
+| **Resilienza**    | Coda delle richieste, tempo di attesa della connessione, configurazione dell'interruzione del provider e comportamento di attesa del tempo di attesa                                                                      |
 | **Avanzato**      | Configurazione proxy globale (HTTP/SOCKS5), override del proxy per provider                                                                                                                                               |
 
 Generale non duplica più la registrazione di sola lettura e le note della cache. Le impostazioni di conservazione e ottimizzazione del database vengono mantenute tramite `/api/settings/database`; la cancellazione manuale della cache utilizza `DELETE /api/cache`. I limiti delle righe di log delle richieste e dei proxy sono controllati da `CALL_LOGS_TABLE_MAX_ROWS` e `PROXY_LOGS_TABLE_MAX_ROWS`.
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` è il percorso nativo di Deepgram e necessita di una chiave API di Deepgram. Se è configurato solo OpenRouter, utilizzare `openrouter/deepgram/nova-3`.
+Il prefisso seleziona il provider. Quando quel provider non ha una chiave, la richiesta va al primo provider connesso che elenca lo stesso modello, quindi `deepgram/nova-3` passa attraverso OpenRouter se solo OpenRouter ha una chiave.
 
 **Discorso in testo (trascrizione)** fornitori:
 

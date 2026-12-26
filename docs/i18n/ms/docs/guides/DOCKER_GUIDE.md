@@ -15,6 +15,7 @@
 - [Pengerasan bekas](#container-hardening)
 - [Mengkonfigurasi alat CLI hos apabila OmniRoute berjalan dalam Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Karang Pengeluaran](#production-compose)
 - [Peringkat Dockerfile](#dockerfile-stages)
 - [Pembolehubah Persekitaran Kritikal](#critical-environment-variables)
@@ -229,9 +230,52 @@ Pemboleh ubah persekitaran berkaitan:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profil `memory` menjalankan Qdrant sebagai kedai vektor pilihan. Lihat [Sistem memori](../frameworks/MEMORY.md) untuk mengetahui masa untuk menggunakannya.
+
+Pemasangan baharu tidak memerlukan langkah tambahan: `docker compose --profile memory up -d` mencipta volum kosong.
+
+### Menaik taraf volum Qdrant sedia ada
+
+Qdrant tidak menyokong melangkau versi minor pada satu nod: setiap permulaan memindahkan storan daripada minor sebelumnya. Memulakan imej semasa pada volum yang lebih lama boleh berhenti pada permulaan dengan `Failed to read segment state`. Langkah volum `omniroute-qdrant-data` melalui tampung terkini setiap minor sebelum anda memulakan fail karang baharu.
+
+1. Hentikan kereta sisi dan simpan salinan volum dalam direktori semasa:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Mulakan setiap versi sekali, mengikut urutan. Gelung berhenti pada versi pertama yang tidak bermula atau tidak bersedia:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Mulakan sidecar semula: `docker compose --profile memory up -d`.
+
+Langkau versi kelantangan anda telah dijalankan. OmniRoute v3.8.55 dan lebih awal dihantar Qdrant v1.12.4, dan v3.8.56 dihantar v1.17.1; gelung bermula pada v1.17.1 kerana ia membuka storan yang ditulis oleh v1.12.4.
+
+Jika langkah gagal, keluarkan bekas `qdrant-upgrade` dan pulihkan `qdrant-storage.tgz` ke dalam kelantangan sebelum anda mencuba lagi. OmniRoute terus berfungsi sementara itu: pengambilan kembali ke kedai tempatan apabila Qdrant tidak dapat dicapai.
+
 ## Karang Pengeluaran
 
-Untuk syot kilat pengeluaran terpencil yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
+Untuk gambar pengeluaran terpencil yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
 
 | Perincian               | Nilai                                                                                        |
 | ----------------------- | -------------------------------------------------------------------------------------------- |
@@ -239,7 +283,7 @@ Untuk syot kilat pengeluaran terpencil yang berjalan bersama dev, gunakan `docke
 | Port papan pemuka lalai | `PROD_DASHBOARD_PORT=20130` (dipetakan ke `${DASHBOARD_PORT:-20128}` dalaman )               |
 | Port API lalai          | `PROD_API_PORT=20131`                                                                        |
 | Imej                    | `omniroute:prod` (dibina daripada sasaran `runner-cli` )                                     |
-| bekas Redis             | `omniroute-redis-prod` (`redis:8.8.5`, volum `redis-prod-data` khusus)                       |
+| bekas Redis             | `omniroute-redis-prod` (`redis:8.8.6`, volum `redis-prod-data` khusus)                       |
 | Jumlah data             | `omniroute-prod-data` (bernama, berterusan merentasi binaan semula)                          |
 | Pemeriksaan kesihatan   | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` berpagar pada kesihatan Redis |
 
@@ -256,7 +300,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-Timbunan prod berjalan selari dengan karang dev (nama bekas, port dan jilid yang berbeza), jadi anda boleh terus mengulang secara tempatan sementara pengeluaran kekal.
+Timbunan prod berjalan selari dengan karang dev (nama bekas, port dan volum yang berbeza), jadi anda boleh terus mengulang secara tempatan semasa pengeluaran kekal.
 
 ## Peringkat Dockerfile
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy menetapkan pengepala pemajuan standard untuk bekas huluan. OmniRoute menggunakan `NEXT_PUBLIC_BASE_URL` sebagai asal awam berkanun untuk panggilan balik OAuth dan pautan awam yang dijana; penulisan papan pemuka yang disahkan menggunakan permintaan asal yang sama serta perlindungan CSRF terikat sesi. Hanya dayakan `OMNIROUTE_TRUST_PROXY` untuk penempatan lanjutan di mana anda sengaja mahu OmniRoute memperoleh sumber awam daripada pengepala yang dimajukan dipercayai dan bukannya konfigurasi eksplisit.
+Caddy menetapkan pengepala pemajuan standard untuk bekas huluan. OmniRoute menggunakan `NEXT_PUBLIC_BASE_URL` sebagai asal awam berkanun untuk panggilan balik OAuth dan pautan awam yang dijana; penulisan papan pemuka yang disahkan menggunakan permintaan asal yang sama serta perlindungan CSRF terikat sesi. Hanya dayakan `OMNIROUTE_TRUST_PROXY` untuk penempatan lanjutan di mana anda sengaja mahu OmniRoute memperoleh asal umum daripada pengepala yang dimajukan dipercayai dan bukannya konfigurasi eksplisit.
 
 ## Terowong Pantas Cloudflare
 

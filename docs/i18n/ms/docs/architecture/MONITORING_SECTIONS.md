@@ -30,13 +30,12 @@ Pemantauan     ← DISUSUN SEMULA (Kumpulan B, pelan 16)
 
 Awalan laluan: `/dashboard/costs/`
 
-| item                  | URL                                  | Penerangan                                             |
-| --------------------- | ------------------------------------ | ------------------------------------------------------ |
-| Gambaran keseluruhan  | `/dashboard/costs`                   | Papan pemuka kos agregat (dialihkan daripada Analitis) |
-| penentuan harga       | `/dashboard/costs/pricing`           | Jadual harga setiap model                              |
-| Bajet                 | `/dashboard/costs/budget`            | Makluman + ambang belanjawan                           |
-| Perkongsian Kuota     | `/dashboard/costs/quota-share`       | Kongsi Kuota mengumpulkan penggunaan +                 |
-| Konfigurasi Rancangan | `/dashboard/costs/quota-share/plans` | Pelan per-pembekal mengatasi                           |
+| item                 | URL                            | Penerangan                                             |
+| -------------------- | ------------------------------ | ------------------------------------------------------ |
+| Gambaran keseluruhan | `/dashboard/costs`             | Papan pemuka kos agregat (dialihkan daripada Analitis) |
+| penetapan harga      | `/dashboard/costs/pricing`     | Jadual harga setiap model                              |
+| Bajet                | `/dashboard/costs/budget`      | Makluman + ambang belanjawan                           |
+| Perkongsian Kuota    | `/dashboard/costs/quota-share` | Kumpulan Kongsi Kuota, had pelan dan penggunaan        |
 
 **Rasional** : Harga, Belanjawan dan Perkongsian Kuota sebelum ini berada di bawah `Monitoring > Costs Parameters`. Mengalihkannya ke bahagian peringkat atas yang berdedikasi menjadikan mereka boleh ditemui tanpa menavigasi melalui alatan kebolehmerhatian.
 

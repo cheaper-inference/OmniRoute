@@ -69,7 +69,7 @@ REDIS_KEY_PREFIX=omniroute:
 
 ### 1. Yhteysallas/asiakasasetukset (ioredis `Redis` constructor)
 
-Nykyinen koodi luo yhden `new Redis(url)` ilman mukautettuja vaihtoehtoja. Usean replikan tuotantokäyttöönottoa varten välitä asiakastehdas koodiin tai rivitä `getRedisClient()`:
+Nykyinen koodi luo yhden `new Redis(url)` ilman mukautettuja vaihtoehtoja. Tuotavissa usean replikan käyttöönotoissa välitä asiakastehdas koodissa tai rivitä `getRedisClient()`:
 
 ```typescript
 const redis = new Redis(REDIS_URL, {
@@ -117,11 +117,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Luo asetukset
 
-Tuotantomuodossa (`docker-compose.prod.yml`) käytetään `redis:8.8.5-alpine`. Lisätä:
+Tuotantomuodossa (`docker-compose.prod.yml`) käytetään `redis:8.8.6-alpine`. Lisätä:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -144,7 +144,7 @@ redis:
 
 ### 4. Moniinstanssi-/skaalausnäkökohdat
 
-**Yksi Redis kaikille kopioille** — nopeudenrajoittimen Lua-skripti riippuu yhdestä arvovaltaisesta avainavaruudesta. Useat Redis instanssit replikoiden takana menettäisivät atomisuutensa ja kaksinkertaistavat budjetin. Käytä yhtä Redis (tai Redis Sentinel -klusteria, jossa on vikasietoisuus) kaikille sovelluskopioille.
+**Yksittäinen Redis kaikille kopioille** — nopeudenrajoittimen Lua-skripti riippuu yhdestä arvovaltaisesta avainavaruudesta. Useat Redis instanssit replikoiden takana menettäisivät atomisuutensa ja kaksinkertaistavat budjetin. Käytä yhtä Redis (tai Redis Sentinel -klusteria, jossa on vikasietoisuus) kaikille sovelluskopioille.
 
 **Yhteysmäärä:** Jokainen sovelluksen replika avautuu** 2 TCP liitäntää** Redis (rate limiter client + quota store client). 10 kopiolla → 20 yhteyksiä, oletusarvoisen Redis instanssin 10 000 yhteyskaton sisällä.
 
@@ -200,7 +200,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Todennus välimuisti — Redis→SQLite vara                                     |
 | `src/lib/quota/redisQuotaStore.ts` | Erillinen Redis asiakas valinnaista kiintiökauppaa varten                   |
 | `src/lib/quota/storeFactory.ts`    | Vaihtaa `sqlite` ja `redis` -kiintiöohjainten välillä                       |
-| `docker-compose.prod.yml`          | Prod Redis -säiliö (kuva `redis:8.8.5-alpine`)                              |
+| `docker-compose.prod.yml`          | Prod Redis -säiliö (kuva `redis:8.8.6-alpine`)                              |
 | `.env.example`                     | Redis env vars -dokumentaatio                                               |
 | `src/app/api/local/redis/`         | API -reitit kehittäjän kontin orkestrointiin                                |
 | `bin/cli/commands/redis.mjs`       | CLI -komennot dev-säilön orkestrointiin                                     |

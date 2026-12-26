@@ -142,44 +142,46 @@ omniroute providers validate
 
 ## CLI գործիքի կազմաձևում
 
-### 1) Միացրեք մատակարարները և ստեղծեք API բանալի
+### 1) Միացրեք մատակարարներին և ստեղծեք API բանալին
 
-1. Բացեք Dashboard → `Providers` և միացրեք առնվազն մեկ մատակարար (OAuth-ի կամ API բանալու միջոցով)։
-2. Բացեք Dashboard → `Endpoints` և ստեղծեք API բանալի։
-3. (Ըստ ցանկության) Բացեք Dashboard → `Combos` և սահմանեք պահուստային անցումների ձեր շղթան։
+1. Բացեք Dashboard → `Providers` և միացրեք առնվազն մեկ մատակարարի (OAuth կամ API ստեղնը):
+2. Բացեք Dashboard → `Endpoints` և ստեղծեք API բանալի:
+3. (Ըստ ցանկության) Բացեք Dashboard → `Combos` և սահմանեք ձեր հետադարձ շղթան:
 
-### 2) Կարգավորեք ձեր ծրագրավորման գործիքը
+### 2) Նշեք ձեր կոդավորման գործիքը
 
 ```txt
-Հիմնական URL: http://localhost:20128/v1
-API բանալի:   [պատճենեք Endpoint էջից]
-Մոդել:        if/qwen3.8-max-preview (կամ մատակարարի/մոդելի ցանկացած նախածանց)
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Եթե ձեր խմբագրիչը չի կարող ուղարկել `Authorization: Bearer ...`, փոխարենն օգտագործեք թոքեն պարունակող համատեղելիության հիմնական հասցեն․
+Եթե ձեր խմբագիրը չի կարող ուղարկել `Authorization: Bearer ...`, փոխարենը օգտագործեք տոկոնացված համատեղելիության բազան.
 
 ```txt
-Հիմնական URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Մոդելների URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Զրույցի URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Աշխատում է Claude Code-ի, Codex CLI-ի, Cursor-ի, Cline-ի, OpenClaw-ի, OpenCode-ի և OpenAI-ի հետ համատեղելի SDK-ների հետ։
+Հարցումների գրանցամատյանը և օգտագործման պատմությունը պահում են այս ուղիները `[redacted]` ով բանալու փոխարեն: Հակադարձ վստահված անձը կամ OmniRoute ի առջև գտնվող մուտքի մատյանը դեռ տեսնում է ամբողջական URL, այնպես որ նախընտրեք `Authorization` վերնագիրը, երբ խմբագրիչը կարող է ուղարկել այն:
 
-#### Ինքնաշխատ կազմաձևում `setup-*`-ի միջոցով
+Աշխատում է Claude Code-ի, Codex CLI, Cursor, Cline, OpenClaw, OpenCode և OpenAI-ի հետ համատեղելի SDKs հետ:
 
-Հիմնական URL-ն և բանալին ձեռքով տեղադրելու փոխարեն թույլ տվեք OmniRoute-ին ընթացիկ մոդելների կատալոգից ստեղծել յուրաքանչյուր գործիքի սեփական կազմաձևը։ Յուրաքանչյուր գործիքի համար՝ մեկ հրաման․
+#### Ավտոմատ կարգավորել `setup-*` հետ
+
+Հիմնական URL և բանալին ձեռքով կպցնելու փոխարեն, թույլ տվեք OmniRoute գրել յուրաքանչյուր գործիքի սեփական կազմաձևը կենդանի մոդելների կատալոգից: Մեկ հրաման յուրաքանչյուր գործիքի համար.
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml պրոֆիլներ
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-ի հետ համատեղելի)
-omniroute setup-cline        # Cline CLI + VS Code ընդլայնման կարգավորումներ
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # ցուցադրում է Cursor-ի ներկառուցված քայլերը
-omniroute setup-roo          # Roo Code ներմուծում + autoImport ցուցիչ
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Յուրաքանչյուրն ընդունում է `--remote <url> --api-key <key>`՝ տեղական գործիքը **հեռակա** OmniRoute-ի հետ աշխատելու համար կազմաձևելու նպատակով, ինչպես նաև `--dry-run`՝ նախադիտման համար։ CLI-ն ճիշտ ներդրված միջավայրի փոփոխականներով և առանց որևէ կազմաձև գրելու գործարկելու համար օգտագործեք ընդհանուր գործարկիչը՝ `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini)։ Նախկին՝ առանձին գործիքների գործարկիչները՝ `omniroute launch` (Claude Code) և `omniroute launch-codex` (Codex), շարունակում են հասանելի մնալ։
+Յուրաքանչյուրն ընդունում է `--remote <url> --api-key <key>` a-ի դեմ տեղական գործիքը կարգավորելու համար** հեռավոր** OmniRoute, գումարած `--dry-run` նախադիտման համար: CLI գործարկելու համար, որտեղ ներարկված է ճիշտ env և ընդհանրապես գրված չէ կազմաձևեր, օգտագործեք ընդհանուր գործարկիչ `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); Հնացած մեկ գործիքի գործարկիչները `omniroute launch` (Claude Code) և `omniroute launch-codex` (Codex) մնում են հասանելի:
 
-Ամբողջական աղյուսակի համար (ինչ է գրում յուրաքանչյուր հրաման, բոլոր դրոշակները, տեղական և հեռակա տարբերակները, հիմնական URL-ի `/v1` կանոնները) տե՛ս **[CLI ինտեգրումներ](./CLI-INTEGRATIONS.md)**։
+Ամբողջական աղյուսակը (ինչ է գրում յուրաքանչյուր հրամանը, յուրաքանչյուր դրոշ, տեղական ընդդեմ հեռավոր, բազային-URL `/v1` կոնվենցիաները), տես.** [CLI Ինտեգրումներ](./CLI-INTEGRATIONS.md)** .
 
-Յուրաքանչյուր գործիքի մանրամասն կազմաձևման համար (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot և այլն) տե՛ս առանձին **[CLI գործիքների ուղեցույցը](../reference/CLI-TOOLS.md)**։
+Մեկ գործիքի համար մանրամասն կազմաձևման համար (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot և ավելին), տես նվիրված** [CLI Գործիքների ուղեցույց](../reference/CLI-TOOLS.md)** .
 
 ---
 

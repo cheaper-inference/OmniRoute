@@ -108,11 +108,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### Docker撰寫設置
 
-產品組合 (`docker-compose.prod.yml`) 使用`redis:8.8.5-alpine`。添加：
+產品組合 (`docker-compose.prod.yml`) 使用`redis:8.8.6-alpine`。添加：
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -162,7 +162,7 @@ redis:
 
 這裡使用的任何伺服器都必須執行 Lua 腳本：速率限制器是`EVAL`。在沒有 Lua 的伺服器上， `checkRateLimit()`記錄`[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting`並按進程進行計數，因此每個副本都會自行實施限制。選擇加入共用會話關聯儲存 (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) 也可以使用`EVAL`讀取和更新 pin；如果沒有 Lua，它會記錄`[SESSION_AFFINITY] Redis error; falling back to SQLite.`並且每個副本都保留自己的引腳。其他工作負載使用普通指令（`SET ... EX`、 `GET`、 `DEL`、 `MGET`、 `EXPIRE`、 `INCRBYFLOAT`、雜湊和集合），且語意快取的Redis後端不傳送`FT.*`指令。
 
-使用OmniRoute 3.8.52 進行測試： KiviDB 1.2.0 及其 Lua 映像 (`kividb/kividb:v1.2.0-lua`)。速率限制器（包括共享計數器的第二個進程）、身份驗證快取、配額儲存、預熱斷路器、語義快取儲存以及透過聊天處理程序的`/v1/chat/completions`請求通過了Redis 8.10.3 上通過的 19 項檢查中的 18 項。不同之處在於： `INCRBYFLOAT`將`0.1 + 0.2`儲存為`0.30000000000000004` ，其中Redis儲存`0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )。配額儲存使用`parseFloat`解析這兩個數字，但兩個數字的最後一位數字不同，因此恰好落在配額邊界上的比較可能會產生不同的結果。會話關聯儲存不是該運行的一部分。 （[設置](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md)，[結果](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat)）
+使用OmniRoute 3.8.52 進行測試： KiviDB 1.2.0 及其 Lua 映像 (`kividb/kividb:v1.2.0-lua`)。速率限制器（包括共享計數器的第二個進程）、身份驗證快取、配額儲存、預熱斷路器、語義快取儲存以及透過聊天處理程序的`/v1/chat/completions`請求通過了Redis 8.10.3 上通過的 19 項檢查中的 18 項。不同之處在於： `INCRBYFLOAT`將`0.1 + 0.2`儲存為`0.30000000000000004` ，其中Redis儲存`0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )。配額儲存使用`parseFloat`解析這兩個數字，但兩個數字的最後一位數字不同，因此恰好落在配額邊界上的比較可能會產生不同的結果。會話關聯儲存不是該運行的一部分。 （[設定](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md)、[結果](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat)）
 
 ---
 
@@ -191,7 +191,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | 驗證快取— Redis→SQLite後備                    |
 | `src/lib/quota/redisQuotaStore.ts` | 用於可選配額存儲的單獨Redis客戶端             |
 | `src/lib/quota/storeFactory.ts`    | 在`sqlite`和`redis`配額驅動程式之間切換       |
-| `docker-compose.prod.yml`          | Prod Redis容器（映像`redis:8.8.5-alpine`）    |
+| `docker-compose.prod.yml`          | Prod Redis容器（映像`redis:8.8.6-alpine`）    |
 | `.env.example`                     | Redis環境變數文件                             |
 | `src/app/api/local/redis/`         | 用於開發容器編排的API路由                     |
 | `bin/cli/commands/redis.mjs`       | 用於開發容器編排的CLI指令                     |

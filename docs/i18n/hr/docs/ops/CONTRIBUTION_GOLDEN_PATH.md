@@ -47,8 +47,8 @@ Naredbe ispod su minimalne fokusirane provjere, a ne dopuštenje za preskakanje 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Također testirajte svaku pogođenu obitelj zahtjeva: chat, odgovore, slike, ugr
 **Fokusirana petlja**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,13 +86,13 @@ Lokalno koristite determinističke lažne upstream testove. Kombinirani dimovi u
 **Fokusirana petlja**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
 ```
 
-Pokrenite aplikaciju za interakciju ili vizualne promjene i provjerite uske i široke prozore. CI vodi proizvodnu izgradnju i šire pakete; vizualno ponašanje i dalje treba fokusiranu komponentu, Playwright ili dokumentiranu ručnu provjeru koja odgovara promjeni.
+Pokrenite aplikaciju za interakciju ili vizualne promjene i provjerite i uske i široke prozore. CI vodi proizvodnu izgradnju i šire pakete; vizualno ponašanje i dalje treba fokusiranu komponentu, Playwright ili dokumentiranu ručnu provjeru koja odgovara promjeni.
 
 ### i18n
 
@@ -102,7 +102,7 @@ Pokrenite aplikaciju za interakciju ili vizualne promjene i provjerite uske i š
 - CLI katalozi žive odvojeno pod `bin/cli/locales/`.
 - Točno sačuvajte ICU rezervirana mjesta i oznake. Nemojte prevoditi product/provider/model nazive, nazive protokola i zaglavlja, naredbe, code/JSON identifikatore, URLs, varijable okoline ili zaštićene termine kao što su `OmniRoute`, `OAuth`, `MCP` i `A2A`. Trenutni popis izvora je `scripts/i18n/glossary/protected-terms.json`.
 
-Značajka PR uređuje samo `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); ostale lokalne postavke dovršavaju se jednom po izdanju osvježavanjem izdanja ili valom prijevoda (`docs/guides/I18N.md` → "Samo značajka PRs dodir `en.json` "). `npm run check:pr-derived-paths` ne uspijeva značajku PR koja uređuje drugi katalog lokaliteta.
+Značajka PR uređuje samo `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); ostale lokalne postavke dovršavaju se jednom po izdanju osvježavanjem izdanja ili valom prijevoda (`docs/guides/I18N.md` → "Samo značajka PRs dodir `en.json` "). `npm run check:pr-derived-paths` ne uspijeva značajku PR koja uređuje drugi katalog lokalizacije.
 
 **Fokusirana petlja**
 
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-Bez `--mode=pr` ova vrata rade lokalno u načinu otpuštanja i prijavljuju svaki ključ koji je ciklus dodao ili prepisao u `en.json`; to je posao osvježavanja izdanja, a ne vašeg PR-a.
+Bez `--mode=pr` ova vrata rade u načinu otpuštanja lokalno i izvješćuju o svakom ključu koji je ciklus dodao ili prepisao u `en.json`; to je posao osvježavanja izdanja, a ne vašeg PR-a.
 
 Ovo je smjernica za postojeći sustav, a ne poziv na proširenje alata ili ključnog modela. Neka i18n flasteri budu kirurški dok se dizajnira zamjenski sustav. Nemojte pokretati naredbe prijevoda koje pozivaju vanjske usluge osim ako zadatak izričito zahtijeva generirane prijevode i ako ste pregledali rezultirajući diff.
 
@@ -131,7 +131,7 @@ Ovo je smjernica za postojeći sustav, a ne poziv na proširenje alata ili klju�
 **Fokusirana petlja**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Koristite točnu naredbu u privremenom podatkovnom direktoriju kada ponašanje o
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ Testirajte svježu bazu podataka i nadogradite prethodnu shemu prilikom dodavanj
 **Fokusirana petlja**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

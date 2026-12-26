@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` er API-first og fungerer derfor mot den aktive lokale eller eksterne konteksten. Legitimasjonsinndata bør bruke `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterer kun redigert presence/shape. `providers available` leser OmniRoute -katalogen; `providers list/test/test-all/validate` beholder sin lokale SQLite adferd og krever ikke at serveren kjører.
+`providers add/import/auth/edit/remove` er API-first og fungerer derfor mot den aktive lokale eller eksterne konteksten. Legitimasjonsinndata bør bruke `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterer kun redigert presence/shape. `providers available` leser OmniRoute -katalogen; `providers list/test/test-all/validate` leser denne maskinens database og krever ikke at serveren kjører. For en ekstern server, se [Kommandoer som blir værende på maskinen din](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 For en tilpasset OpenAI-kompatibel eller Antropisk-kompatibel node, legg ved legitimasjon til noden ID returnert av `omniroute nodes add`, ved å bruke `omniroute keys add "$NODE_ID" --stdin`. Dette krever en kjørende server og administrasjonsautentisering for den aktive konteksten. CLI bruker `POST /api/providers`, som validerer noden og kopierer endepunktinnstillingene til tilkoblingen. En manglende node, autorisasjonsfeil eller utilgjengelig server returnerer en feil uten å opprette en lokal reservelegitimasjon.
 

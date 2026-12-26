@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Cədvəl** — bir `JobRegistry` cron işi, `log_export`, defolt olaraq `0 * * * *` (saatlıq, UTC). `src/lib/initCloudSync.ts`-də qeydiyyatdan keçmişdir; `OMNIROUTE_LOG_EXPORT_CRON` ilə əvəz edilə bilər. Hər gənə hər drains** aktivləşdirildi** təyinat, ardıcıl olaraq.
+- **Cədvəl** — bir `JobRegistry` cron işi, `log_export`, defolt olaraq `0 * * * *` (saatlıq, UTC). `src/lib/initCloudSync.ts`-də qeydiyyatdan keçmişdir; `OMNIROUTE_LOG_EXPORT_CRON` ilə əvəz edilə bilər. Hər bir gənə hər drains** aktivləşdirilib** təyinat, ardıcıl olaraq.
 - **Cursor** — SQLite- nin gizli `call_logs.rowid`, `log_export_destinations.cursor_row_id` də hər təyinat üçün davam etdi . `timestamp` qəsdən kursor deyil: zəng edənlər öz dəyərini verə bilər, belə ki, sonradan başlayan daha sürətli sorğudan sonra yavaş sorğu yazıla bilər və zaman damğası kursoru onu atlayar.
 - **Partiya** hər sorğu üçün — `batch_size` sətirləri (standart 500), hər qaçış üçün `max_rows_per_run` sətirləri (defolt 10000) beləliklə, böyük bir geriləmə birini bloklamaq əvəzinə bir neçə gənə üzərindən boşaldılır.
 - **Çatdırılma** — kursor yalnız `send()` həll edildikdən sonra irəliləyir. Uğursuz toplu kursoru olduğu yerdə tərk edir, beləliklə, eyni sətirlər növbəti qaçışda yenidən yoxlanılır. Zəmanət ən azı bir dəfə üstəgəl təyinat tərəfinin dublikasiyasıdır, dəqiq bir dəfə doğru deyil: BigQuery hər cərgəni zəng qeydinin identifikatoru ilə klaviş edir və bu, öz dedup pəncərəsində ən yaxşı səy əsasında qiymətləndirir.
@@ -56,7 +56,7 @@ Təyinat modulları Next.js/server-only asılılığı olmadan idxal edilə bil�
 
 Varsayılan olaraq, ixrac yalnız jurnalların xülasə sahələrini daşıyır** siyahı** göstərir. Yandırılır** İxrac sorğuları və cavablar** (`includeBodies`) əlavə olaraq Logs nə göndərir** təfərrüat** panel hər zəng üçün göstərilir:
 
-| Sahə                             | Nə saxlayır                                                |
+| Sahə                             | Nə tutur                                                   |
 | -------------------------------- | ---------------------------------------------------------- |
 | `request_body` / `response_body` | İdarə paneli onları göstərdiyi kimi zəng faydalı yüklənir  |
 | `pipeline_route_decision`        | Router hansı hədəfi və modeli seçdi                        |
@@ -68,11 +68,15 @@ Varsayılan olaraq, ixrac yalnız jurnalların xülasə sahələrini daşıyır*
 | `pipeline_error`                 | Uğursuz zəng üçün boru kəməri səviyyəsində xəta detalı     |
 | `bodies_truncated`               | Yuxarıdakı hər hansı sahə `maxBodyBytes` vurduqda doğrudur |
 
-Bu operativ məzmundur, belədir** default olaraq söndürülür** və bilərəkdən hər bir təyinat yeri seçimi. Gəmilər tablosunun göstərdiyi şeydir, çünki ixrac və `getCallLogById` detal həllini paylaşır: faydalı yüklər yazıldıqda artıq PII-dən təmizlənir və məxfi redaktə edilir və `noLog` API açarı ilə edilən zəng heç bir yükü saxlamır, buna görə də ixrac ediləcək heç nə yoxdur.
+Bu operativ məzmundur, belədir** default olaraq söndürülür** və bilərəkdən hər bir təyinat yeri seçimi. Nə gəmilər tablosunun göstərdiyi şeydir, çünki ixrac və `getCallLogById` detal həllini paylaşır. Redaksiya zəng ixrac edildikdə deyil, qeydiyyata alındıqda baş verir:
+
+- **Etibarnamələr:** `api_key`, `authorization` və `password` kimi sahələr `[REDACTED]` kimi saxlanılır . Sorğuya yapışdırılan açar sahə deyil, mətndir, ona görə də o, yazılmış kimi saxlanılır.
+- **Şəxsi məlumatlar:** standart olaraq qəbul edildiyi kimi saxlanılır. `PII_RESPONSE_SANITIZATION` aktiv olduqda, `redact` (defolt rejim) və ya `block` rejimində, növlər** İdarə paneli → Parametrlər → Təhlükəsizlik → PII maskalanması** sorğu və cavablarda maskalanır. Təkcə `PII_REDACTION_ENABLED` kifayət deyil: o, provayderə göndərilən sorğunu gizlədir, sorğu isə müştəri tərəfindən göndərildiyi kimi və cavablar alınan kimi saxlanılır. Bayrağın yandırılması artıq daxil edilmiş zəngləri dəyişmir.
+- **Qeydsiz düymələr:** `noLog` API açarı ilə edilən zəng heç bir yük saxlamır, ona görə də ixrac ediləcək heç nə yoxdur.
 
 Faydalı yüklər fayl sistemi artefaktından hər cərgə oxunur, buna görə nəmləndirmə yalnız bunu tələb edən istiqamətlər üçün işləyir. Çatışmayan və ya pozulmuş artefakt, topluda uğursuzluq və kursoru bağlamaq əvəzinə, öz xülasəsini sıfır faydalı yüklərlə ixrac edir.
 
-`maxBodyBytes` (defolt 262144) hər sahəni əhatə edir. Daha uzun faydalı yüklər var** azaltmaq əvəzinə kəsildi** — kəsilmiş sorğu hələ də "nə soruşulub" sualına cavab verir — və sıra `bodies_truncated` ilə işarələnir. Streamed chunk-by-chunk deltalar ixrac edilmir; yığılmış cavab artıq `pipeline_provider_response` və `pipeline_client_response` dədir.
+`maxBodyBytes` (defolt 262144) hər sahəni əhatə edir. Daha uzun faydalı yüklər** azaltmaq əvəzinə kəsildi** — kəsilmiş sorğu hələ də "nə soruşulub" sualına cavab verir — və sıra `bodies_truncated` ilə işarələnir. Streamed chunk-by-chunk deltalar ixrac edilmir; yığılmış cavab artıq `pipeline_provider_response` və `pipeline_client_response` dədir.
 
 ---
 

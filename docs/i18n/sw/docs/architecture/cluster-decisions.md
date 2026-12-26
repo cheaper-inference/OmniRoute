@@ -35,7 +35,7 @@ Profaili hizi mbili ni **chaguo za kupanua uwezo kwa usawa kwa usanidi unaofikia
 
 | Huduma   | Picha                   | Bandari     | Vidokezo                                                 |
 | -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; kiasi kinachoendelea `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW index; kiasi kinachoendelea `omniroute-qdrant-data` |
 
 **Uwezeshaji:** geuza `qdrantEnabled = true` katika Mipangilio UI** au** weka `QDRANT_HOST=qdrant` env. Tazama [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) kwa sheria za utangulizi (jedwali la mipangilio → env var → chaguomsingi).
 

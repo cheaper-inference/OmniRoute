@@ -780,21 +780,20 @@ Gbogbo ọ̀nà ń tẹ̀lé àpẹẹrẹ boṣewa OmniRoute:
 
 ---
 
-## Àwọn Irinṣẹ́ MCP (8)
+## Awọn irinṣẹ MCP (8)
 
-A forúkọsílẹ̀ sínú `open-sse/mcp-server/` pẹ̀lú àwọn irinṣẹ́ tó ti wà tẹ́lẹ̀. A fi wọ́n sábẹ́
-ààyè ìyọ̀ǹda `gamification`.
+Ti forukọsilẹ ni [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Iforukọsilẹ n kede `read:gamification` fun awọn irinṣẹ kika ati `write:gamification` fun gbigbe ati pe ẹda. A `?` samisi ohun kikọ sii ti o le wa ni ti lọ kuro.
 
-| Irinṣẹ́                     | Àpèjúwe                                        | Ètò Ìwọlé                    |           |
-| -------------------------- | ---------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Gba tábìlì aṣáájú fún ààyè/àsìkò kan           | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Gba ipò olùpè àti àwọn tó wà lẹ́gbẹ̀ẹ́ rẹ̀         | `{ scope }`                  |
-| `gamification_profile`     | Gba àkótán XP, ipele, oyè, àti ọ̀wọ̀ọ̀wọ́ ọjọ́      | `{}`                         |
-| `gamification_badges`      | Ṣàkójọ àwọn báàjì tí a ti rí tàbí gbogbo ìtumọ̀ | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Fi àwọn token ránṣẹ́ sí aṣàmúlò mìíràn          | `{ to, amount }`             |
-| `gamification_invite`      | Ṣẹ̀dá tàbí ṣàkójọ àwọn kóòdù ìpè                | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Ṣàkójọ tàbí sopọ̀ mọ́ àwọn server àwùjọ          | `{ action, token? }`         |
-| `gamification_anomalies`   | Wo àwọn ìròyìn àìbáradé (ààyè admin)           | `{ limit?, since? }`         |
+| Irinṣẹ                     | Apejuwe                                                             | Eto igbewọle                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `gamification_leaderboard` | Gba awọn ipo adari fun iwọn kan                                     | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; aiyipada `global`), `limit?` (nọmba, 1–100; aiyipada 50) |
+| `gamification_rank`        | Gba ipo bọtini API ni aaye adari                                    | `apiKeyId` (okun), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; aiyipada `global`)                    |
+| `gamification_profile`     | Gba XP, ipele, akọle, ṣiṣan ati awọn baaji fun bọtini API kan       | `apiKeyId` (okun)                                                                                                        |
+| `gamification_badges`      | Ṣe atokọ awọn asọye baaji tabi awọn ami ti o gba fun bọtini API kan | `apiKeyId?` (okun), `category?` (okun)                                                                                   |
+| `gamification_transfer`    | Gbigbe awọn ami laarin awọn bọtini API                              | `fromApiKeyId` (okun), `toApiKeyId` (okun), `amount` (nọmba rere), `reason?` (okun)                                      |
+| `gamification_invite`      | Ṣẹda ami ifiwepe fun asopọ olupin kan                               | `apiKeyId` (okun), `serverUrl?` (okun), `maxUses?` (nọmba rere; aiyipada 1)                                              |
+| `gamification_servers`     | Ṣe atokọ awọn olupin agbegbe ti a ti sopọ                           | `{}`                                                                                                                     |
+| `gamification_anomalies`   | Gba iṣẹ ṣiṣe XP ailorukọ ti asia (abojuto nikan)                    | `{}`                                                                                                                     |
 
 ---
 

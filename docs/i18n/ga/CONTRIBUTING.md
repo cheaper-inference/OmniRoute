@@ -171,7 +171,7 @@ Scóip (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Nótaí clúdaigh:
 
 Sula n-osclaíonn tú PR, bain úsáid as [Conair Órga na Ranníocaíochta](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) chun an lúb dírithe a rith don rud a d'athraigh tú. Cuireann an tsraith aonad iomlán (sharded i CI, féach [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, an t-urlár clúdach agus an ratchet (féach "Nótaí clúdaigh" thuas), agus an tógáil táirgeachta freagracht CI— iad a rith go háitiúil ní chuireann sé aon chomhartha nach dtabharfaidh na seiceálacha PR duit cheana féin, agus ar mheaisíní níos lú is féidir leis an ósta a sháithiú (#8084):
 
-- Rith na comhaid tástála a chlúdaíonn d'athrú: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Rith na comhaid tástála a chlúdaíonn d'athrú: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Rith `npm run lint`
 - Cuir san áireamh nó nuashonraigh tástálacha uathoibrithe sa PR céanna aon uair a athraíonn an cód táirgthe
 - I gcomhaid `node:test`, cuir gach `await` barrleibhéil (mar shampla `await import(...)`) roimh an gcéad `test()` / `describe()`: faoi `--test-force-exit`, ní féidir tástálacha a cláraíodh tar éis dó a rith go ciúin (#18045; forfheidhmithe ag `npm run check:test-tla-order`)
@@ -408,7 +408,7 @@ Scríobh tástálacha aonaid in `tests/unit/` a chlúdaíonn, ar a laghad:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Oscail an PR agus cuir `Closes #<issue>` lena chur síos.

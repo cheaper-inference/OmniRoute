@@ -75,7 +75,7 @@ Alle sporede filer ved lagerroden (`git ls-files | grep -v /`), grupperet efter 
 | Fil         | Formål                                                                                        |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | En enkelt kilde til sandhed for hver AI assistent: konventioner, kvalitetsporte, hårde regler |
-| `CLAUDE.md` | Claude Kode-specifikke deltaer; importerer `AGENTS.md`                                        |
+| `CLAUDE.md` | Claude Kodespecifikke deltaer; importerer `AGENTS.md`                                         |
 | `GEMINI.md` | Gemini-specifikke deltaer; peger tilbage på `AGENTS.md`                                       |
 
 Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/services/AGENTS.md` og `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/se
 | `eslint.complexity.config.mjs`            | Standalone konfiguration med kun kerne `complexity` + `max-lines-per-function` (bruges af test)              |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regler og undtagelser                                                                               |
 | `.editorconfig`                           | Editorstandarder (indrykning med 2 mellemrum)                                                                |
-| `.markdownlint.json`                      | Rådgivende markdown fnug (`npm run lint:md`)                                                                 |
+| `.markdownlint.json`                      | Rådgivende markdown lint (`npm run lint:md`), filer den springer over i `.markdownlint-cli2.jsonc`           |
 | `.vale.ini`                               | Rådgivende prosa lint (`npm run lint:prose`), ordforråd i `.vale/`                                           |
 
 ### Tests, evaluering og dækning
@@ -258,7 +258,7 @@ Top-niveau moduler værd at vide:
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Sundhedstjek af baggrundslegitimationsoplysninger og opdateringskredsløb |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Streaming af desinfektionsmidler                                         |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Proces livscyklus                                                        |
-| `*.stub.ts`                                                    | Build-profil stubber byttet ind med aliaser i `next.config.mjs`          |
+| `*.stub.ts`                                                    | Build-profil stubbe byttet ind med aliaser i `next.config.mjs`           |
 
 ### `src/lib/db/` — database
 

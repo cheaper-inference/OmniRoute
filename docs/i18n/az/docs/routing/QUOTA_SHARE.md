@@ -439,17 +439,16 @@ Bütün digər xal faktorlarından sonra cəza tətbiq edilir. Doymuş açarı �
 
 Komponentlər (hamısı `src/app/(dashboard)/dashboard/costs/quota-share/`-da):
 
-| Komponent              | Məqsəd                                                                     |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Yeni istifadəçilər üçün kvota paylaşımını izah edən giriş kartı            |
-| `CreatePoolModal`      | Yeni kvota hovuzu yaradın (bağlantı + adı + ilkin ayırmalar)               |
-| `PoolCard`             | Hovuz başına xülasə: ad, əlaqə, ayırma sayı                                |
-| `DimensionBar`         | Hər ölçüyə yığılmış çubuq: hər bir açarın qlobal istifadədə +              |
-| `AllocationTable`      | İstehlak olunan, ədalətli pay, deficit/surplus, borc alma bayrağı ilə masa |
-| `BurnRateChart`        | EMA yanma dərəcəsi xətti qrafiki ( `dynamic()` vasitəsilə tənbəl Recharts) |
-| `EditAllocationsModal` | Hovuz üçün ayırma çəkilərini, hədlərini və siyasətlərini redaktə edin      |
-| `BorrowModeField`      | Sihirbazda rejim seçicisini (`saturation` və ya `consent`) götürün         |
-| `LendingBadge`         | Yalnız `consent` hovuzlarında borc verən açarda yalnız oxumaq üçün nişan   |
+| Komponent          | Məqsəd                                                                        |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Yeni istifadəçilər üçün kvota paylaşımını izah edən giriş kartı               |
+| `PoolWizard`       | Hovuz yaradın və ya redaktə edin: hesab, plan limitləri, açarlar və ayırmalar |
+| `PoolCard`         | Hovuz başına xülasə: ad, əlaqə, ayırma sayı                                   |
+| `DimensionBar`     | Hər ölçüyə yığılmış çubuq: hər bir açarın qlobal istifadədə +                 |
+| `AllocationTable`  | İstehlak olunan, ədalətli pay, deficit/surplus, borc alma bayrağı ilə masa    |
+| `BurnRateChart`    | EMA yanma dərəcəsi xətti qrafiki ( `dynamic()` vasitəsilə tənbəl Recharts)    |
+| `BorrowModeField`  | Sihirbazda rejim seçicisini (`saturation` və ya `consent`) götürün            |
+| `LendingBadge`     | Yalnız `consent` hovuzlarında borc verən açarda yalnız oxumaq üçün nişan      |
 
 Kredit nişanı faiz dərəcəsini və təyin olunduqda son tarixi zona ilə birlikdə UTC -da göstərir. O, istifadə anlıq görüntüsü zamanı son tarixi mühakimə edir. Vaxtı keçmiş və ya oxunmayan son tarix `lending expired` kimi göstərilir.
 
@@ -459,13 +458,13 @@ Səhifə qarmaqları:
 - `usePoolUsage` — `GET /api/quota/pools/[id]/usage` istəyə uyğun gətirir.
 - `useLocalStoragePoolMigration` — köhnə LS datasını köçürmək üçün montajda bir dəfə işləyir.
 
-Hovuz sehrbazının düymələri addımında `Show usage by member to key holders` qutusu var. O, hovuzun `memberBreakdown` seçimini təyin edir ( [Üzvün istifadəsinə](#member-usage) baxın). Bunun altında sehrbaz xəbərdarlıq edir ki, hansı düymədən istifadə edildiyini bilən bir çubuq həmin düyməyə uyğunlaşdırıla bilər. Qutunun işarələnməsi ilə, addım üçdən az və ya 20-dən çox düyməni siyahıya saldıqda belə deyir, çünki barlar gizli qalır. O, addımda açarları sayır və onlardan hansının sorğu verə biləcəyini deyə bilmir.
+Hovuz sehrbazının düymələri addımında `Show usage by member to key holders` qutusu var. O, hovuzun `memberBreakdown` seçimini təyin edir ( [Üzvün istifadəsinə](#member-usage) baxın). Bunun altında sehrbaz xəbərdarlıq edir ki, bir düymənin hansı düymədən istifadə edildiyini bilən bir çubuq həmin düyməyə uyğunlaşdırıla bilər. Qutu işarələndikdə, addım üçdən az və ya 20-dən çox düyməni siyahıya saldıqda belə deyir, çünki barlar gizli qalır. O, addımda açarları sayır və onlardan hansının sorğu verə biləcəyini deyə bilmir.
 
-### `/dashboard/costs/quota-share/plans` — Provayder planı konfiqurasiyası
+### Provayder planının konfiqurasiyası
 
-- `ProviderPlanConfigClient.tsx`: provayderi seçmək, həll edilmiş plana baxmaq (kataloqdan avtomatik və ya əl ilə ləğvetmə) və ölçüləri redaktə etmək üçün açılan menyu.
+- Hovuz sehrbazının ikinci addımı hovuzun ilk bağlantısının plan ölçülərini redaktə edir.
 - Dəyişikliklər `PUT /api/quota/plans/[connectionId]`-ya yazılır.
-- Silinmə kataloqa və ya boş plana qayıdır.
+- eyni yolda `DELETE` kataloqa və ya boş plana qayıdır.
 
 ---
 

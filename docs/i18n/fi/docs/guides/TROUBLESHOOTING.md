@@ -500,18 +500,18 @@ Jos palveluntarjoaja siirtyy toistuvasti OPEN-tilaan:
 
 ---
 
-## Äänen litterointiin liittyvät ongelmat
+## Äänen transkriptioongelmat
 
-### "Unsupported model" -virhe
+### "Ei tuettu malli" -virhe
 
-- Käytä mallitunnusta, jonka ensimmäinen osa on palveluntarjoaja, jonka tunnistetiedot sinulla on (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Pelkkä `deepgram/nova-3` edellyttää alkuperäistä Deepgram-avainta.
-- Varmista kohdasta **Hallintapaneeli → Palveluntarjoajat**, että palveluntarjoaja on yhdistetty
+- Käytä mallitunnusta, jonka ensimmäinen segmentti on palveluntarjoaja, jonka tunnistetiedot sinulla on (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), tai sellaista, jonka toinen yhdistetty toimittaja myös ilmoittaa.
+- Varmista, että palveluntarjoaja on yhdistetty** Dashboard → Providers**
 
-### Litterointi palauttaa tyhjän tuloksen tai epäonnistuu
+### Transkriptio palautuu tyhjänä tai epäonnistuu
 
-- Tarkista tuetut äänitiedostomuodot: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Varmista, että tiedostokoko on palveluntarjoajan rajojen sisällä (tavallisesti < 25MB)
-- Tarkista API-avaimen kelvollisuus palveluntarjoajan kortista
+- Tarkista tuetut äänimuodot: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Varmista, että tiedostokoko on palveluntarjoajan rajoissa (yleensä < 25 Mt)
+- Tarkista palveluntarjoajan API -avaimen voimassaolo palveluntarjoajakortista
 
 ---
 

@@ -15,6 +15,7 @@
 - [კონტეინერის გამკვრივება](#container-hardening)
 - [ჰოსტის CLI ინსტრუმენტების კონფიგურაცია, როდესაც OmniRoute მუშაობს Docker ში](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [წარმოება შედგენა](#production-compose)
 - [Dockerfile ეტაპები](#dockerfile-stages)
 - [კრიტიკული გარემოს ცვლადები](#critical-environment-variables)
@@ -230,19 +231,62 @@ OmniRoute იყენებს Redis-ს განაწილებული �
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+`memory` პროფილი მუშაობს Qdrant როგორც სურვილისამებრ ვექტორული მაღაზია. იხილეთ [მეხსიერების სისტემა](../frameworks/MEMORY.md) მისი გამოყენებისთვის.
+
+ახალ ინსტალაციას არ სჭირდება დამატებითი ნაბიჯი: `docker compose --profile memory up -d` ქმნის ცარიელ მოცულობას.
+
+### არსებული Qdrant მოცულობის განახლება
+
+Qdrant არ უჭერს მხარს მცირე ვერსიების გამოტოვებას ერთ კვანძზე: ყოველი დაწყება გადააქვს მეხსიერებას წინა მინორიდან. მიმდინარე სურათის უფრო ძველ ტომზე დაწყება შეიძლება შეჩერდეს `Failed to read segment state` ით გაშვებისას. გადაიტანეთ `omniroute-qdrant-data` მოცულობა ყოველი მინორის უახლესი პაჩის მეშვეობით, სანამ დაიწყებთ ახალი შედგენის ფაილის დაწყებას.
+
+1. გააჩერეთ გვერდითი კარა და შეინახეთ მოცულობის ასლი მიმდინარე დირექტორიაში:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. დაიწყეთ თითოეული ვერსია ერთხელ, თანმიმდევრობით. მარყუჟი ჩერდება პირველ ვერსიაზე, რომელიც არ იწყება ან არ არის მზად:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. ხელახლა ჩართეთ გვერდითი მანქანა: `docker compose --profile memory up -d`.
+
+გამოტოვეთ ვერსიები, რომლებზეც თქვენი მოცულობა უკვე გაშვებულია. OmniRoute v3.8.55 და უფრო ადრე გაიგზავნა Qdrant v1.12.4 და v3.8.56 გაიგზავნა v1.17.1; მარყუჟი იწყება v1.17.1-დან, რადგან ის ხსნის საცავს დაწერილი v1.12.4-ით.
+
+თუ ნაბიჯი ვერ მოხერხდა, ამოიღეთ `qdrant-upgrade` კონტეინერი და აღადგინეთ `qdrant-storage.tgz` მოცულობაში, სანამ ხელახლა ცდით. OmniRoute ამასობაში აგრძელებს მუშაობას: მოძიება უბრუნდება ადგილობრივ მაღაზიას, როდესაც Qdrant მიუწვდომელია.
+
 ## წარმოება შედგენა
 
 იზოლირებული წარმოების სნეპშოტისთვის, რომელიც მუშაობს dev-თან ერთად, გამოიყენეთ `docker-compose.prod.yml`.
 
-| დეტალი                   | ღირებულება                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| ფაილი                    | `docker-compose.prod.yml`                                                                |
-| დაფის ნაგულისხმევი პორტი | `PROD_DASHBOARD_PORT=20130` (დასახულია შიდა `${DASHBOARD_PORT:-20128}` ზე)               |
-| ნაგულისხმევი API პორტი   | `PROD_API_PORT=20131`                                                                    |
-| გამოსახულება             | `omniroute:prod` (აშენებული `runner-cli` სამიზნედან)                                     |
-| Redis კონტეინერი         | `omniroute-redis-prod` (`redis:8.8.5`, გამოყოფილი `redis-prod-data` ტომი)                |
-| მონაცემთა მოცულობა       | `omniroute-prod-data` (დასახელებული, გაგრძელდა აღდგენის დროს)                            |
-| ჯანმრთელობის შემოწმებები | `node healthcheck.mjs` + `redis-cli ping`, ერთად `depends_on` gated on Redis ჯანმრთელობა |
+| დეტალი                   | ღირებულება                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| ფაილი                    | `docker-compose.prod.yml`                                                            |
+| დაფის ნაგულისხმევი პორტი | `PROD_DASHBOARD_PORT=20130` (დასახულია შიდა `${DASHBOARD_PORT:-20128}` ზე)           |
+| ნაგულისხმევი API პორტი   | `PROD_API_PORT=20131`                                                                |
+| გამოსახულება             | `omniroute:prod` (აშენებული `runner-cli` სამიზნედან)                                 |
+| Redis კონტეინერი         | `omniroute-redis-prod` (`redis:8.8.6`, გამოყოფილი `redis-prod-data` ტომი)            |
+| მონაცემთა მოცულობა       | `omniroute-prod-data` (დასახელებული, გაგრძელდა აღდგენის დროს)                        |
+| ჯანმრთელობის შემოწმებები | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` ჭიშკარით Redis ჯანმრთელობაზე |
 
 როგორ გამოვიყენოთ:
 

@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` huma l-ewwel API u għalhekk jaħdmu kontra l-kuntest lokali jew remot attiv. Id-dħul tal-kredenzjali għandu juża `--credential-stdin` jew `--credential-env`; `--dry-run --json` jirrapporta biss redat presence/shape. `providers available` jaqra l-katalgu OmniRoute ; `providers list/test/test-all/validate` iżommu l-imġieba SQLite lokali tagħhom u ma jeħtiġux li s-server ikun qed jaħdem.
+`providers add/import/auth/edit/remove` huma l-ewwel API u għalhekk jaħdmu kontra l-kuntest lokali jew remot attiv. Id-dħul tal-kredenzjali għandu juża `--credential-stdin` jew `--credential-env`; `--dry-run --json` jirrapporta biss redat presence/shape. `providers available` jaqra l-katalgu OmniRoute ; `providers list/test/test-all/validate` aqra d-database ta 'din il-magna u ma jeħtiġux li s-server ikun qed jaħdem. Għal server remot, ara [Kmandi li jibqgħu fuq il-magna tiegħek](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Għal node tad-dwana kompatibbli mal-OpenAI jew kompatibbli mal-Antropiku, waħħal il-kredenzjali man-node ID mibgħut lura minn `omniroute nodes add`, billi tuża `omniroute keys add "$NODE_ID" --stdin`. Dan jeħtieġ server li jaħdem u awtentikazzjoni tal-ġestjoni għall-kuntest attiv. L- CLI juża `POST /api/providers`, li jivvalida n-nodu u jikkopja s-settings tal-endpoint tiegħu fil-konnessjoni. Nodu nieqes, nuqqas ta' awtorizzazzjoni, jew server mhux disponibbli jirritorna żball mingħajr ma toħloq kredenzjali ta' riżerva lokali.
 

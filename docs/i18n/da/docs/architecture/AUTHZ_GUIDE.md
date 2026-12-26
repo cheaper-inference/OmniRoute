@@ -12,142 +12,89 @@ OmniRoute har en rutebevidst autorisationspipeline, der porterer hver API anmodn
 
 > Kilde: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## To godkendelsestilstande
+## To Auth Modes
 
-### 1. API-nøgle (Bearer)
+### 1. API nøgle (bærer)
 
-Bruges til de OpenAI-/Anthropic-/Gemini-kompatible klient-API'er og enkelte administrationsruter, når nøglen har scopet `manage`.
+Bruges til OpenAI/Anthropic/Gemini-compatible klienten APIs og nogle få administrationsruter, når nøglen har `manage` omfanget.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Valideres af `isValidApiKey()` / `extractApiKey()` i `src/sse/services/auth.ts` og eksporteres igen via `src/shared/utils/apiAuth.ts`. Validatoren accepterer også miljøvariablerne `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` som permanente passthrough-nøgler (issue #1350).
+Valideret af `isValidApiKey()` / `extractApiKey()` i `src/sse/services/auth.ts` og reeksporteret gennem `src/shared/utils/apiAuth.ts`. Validatoren accepterer også `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars som vedvarende passthrough-nøgler (problem #1350).
 
 ### 2. Dashboard-session (auth_token-cookie)
 
-Til dashboardsider og administratorhandlinger.
+Til dashboard-sider og admin-handlinger.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-En cookie er kun en session, når JWT'et valideres **og** indeholder `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Alle
-forbrugere af cookien (dashboard-rutebeskyttelse (`isDashboardSessionAuthenticated()`), opdatering i authz-pipelinen, WebSocket-håndtryk, live-serveren, `/api/settings/require-login`, `/api/auth/status`) går gennem denne hjælper.
-Der findes andre JWT'er, der er signeret med `JWT_SECRET` — Cursor CLI-passthrough genererer tokens med
-`iss "omniroute" / aud "cursor-cli"` til nøgleindehavere — og de er aldrig sessioner
-(#13298).
+En cookie er kun en session, når JWT bekræfter** og** bærer `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Hver forbruger af cookien (dashboard route guard (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live server, `/api/settings/require-login`, `/api/auth/status`) går gennem denne hjælper. Andre JWTs signeret med `JWT_SECRET` eksisterer — Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` tokens for nøgleholdere — og er aldrig sessioner (#13298).
 
-Valideres af `isDashboardSessionAuthenticated()` i `src/shared/utils/apiAuth.ts`. Pipelinen opdaterer automatisk JWT'et, når der er mindre end 7 dage tilbage af dets levetid på 30 dage.
+Verificeret af `isDashboardSessionAuthenticated()` i `src/shared/utils/apiAuth.ts`. Pipelinen genopfrisker automatisk JWT, når den har færre end 7 dage tilbage i sin 30-dages levetid.
 
-En session kan også slutte, før de 30 dage er gået, fordi alle udstedere går gennem `mintDashboardSessionToken` (et udstedelsestidspunkt `iat` og et id `jti`), og validatoren kontrollerer to indstillinger: `sessionsValidAfter`, der sættes ved ændring af en adgangskode, så alle sessioner, der er udstedt før ændringen, ikke længere valideres (den browser, der ændrede adgangskoden, får en ny cookie), samt `revokedDashboardSessions`, som `POST /api/auth/logout` tilføjer den udloggede sessions `jti` til. Sessioner, der er oprettet af en ældre version, indeholder ingen af disse claims og forbliver gyldige indtil den første ændring af adgangskoden. Hvis indstillingerne ikke kan læses, betragtes sessionen ikke som betroet.
+En session kan også afsluttes, før dens 30 dage er gået, fordi hver minter går gennem `mintDashboardSessionToken` (en udgivelsestid `iat` og en id `jti`), og verifikatoren kontrollerer to indstillinger: `sessionsValidAfter`, indstillet af en adgangskodeændring, så hver session, der udstedes, før den stopper med at bekræfte (browseren, der ændrede adgangskoden, får en ny cookie), og `revokedDashboardSessions`, som `POST /api/auth/logout` -sessionen `jti` til. Sessioner, der er præget af en ældre udgivelse, har ingen krav og forbliver gyldige, indtil den første adgangskodeændring. Hvis indstillingerne ikke kan læses, er sessionen ikke tillid.
 
-Nogle administrationsruter accepterer **enten** tilstand: cookie ELLER `Bearer <key>`, når API-nøglen har scopet `manage` (eller `admin`). Det er dette, der muliggør arbejdsgangen "konfigurerbar via API-kald", som blev tilføjet i v3.8.
+Nogle ledelsesruter accepterer** enten** tilstand: cookie OR `Bearer <key>` når API tasten har `manage` (eller `admin`) omfanget. Dette er, hvad der aktiverer arbejdsgangen "konfigurerbar via API -opkald" tilføjet i v3.8.
 
-#### Valgfri OIDC-login-gate (#6973)
+#### Valgfri OIDC login gate (#6973)
 
-Dashboardets administratorlogin understøtter også et **tilvalgsbaseret** OIDC-flow (OpenID Connect)
-ud over standardlogin med adgangskode — login med adgangskode fjernes aldrig, men
-suppleres kun:
+Dashboard admin login understøtter også en** opt-in** OIDC (OpenID Connect) flow sammen med standard password login — password login fjernes aldrig, kun suppleret:
 
-- Deaktiveret, medmindre `settings.oidcEnabled === true` **og** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` alle er konfigureret (Indstillinger → Godkendelse).
-  `GET /api/auth/oidc/login` returnerer ellers `400`.
-- `GET /api/auth/oidc/login` finder `authorization_endpoint` fra issuerens
-  `/.well-known/openid-configuration` (falder tilbage til
-  `<issuer>/authorize`), opbygger omdirigerings-URI'en ud fra den indkommende
-  forespørgsel (`x-forwarded-proto`-bevidst) og omdirigerer til IdP'en med en tilfældig `state`,
-  der gemmes i en `httpOnly`-cookie med navnet `oidc_state`.
-- `GET /api/auth/oidc/callback` validerer `state`, udveksler autorisationskoden
-  og verificerer ID-tokenets signatur via issuerens JWKS
-  (`jose`'s `createRemoteJWKSet`, cachet pr. JWKS-URI) med kontrol af `issuer`/`audience`.
-  Adgang til kontrolpanelet kræver en ikke-tom liste med `oidcAllowedSubjects`,
-  en `oidcAdmissionClaim`-politik eller begge dele. Subjektlisten matcher kun
-  `sub` eller `email`, når `email_verified === true`. Den valgfrie claim-politik
-  tager en punktumsepareret sti til et ID-token-claim (f.eks.
-  `realm_access.roles`) og et array med accepterede værdier; det fundne claim
-  skal være et array af strenge, der indeholder mindst én accepteret værdi. Hvis
-  begge politikker er konfigureret, skal begge bestås. Manglende eller forkert
-  udformede claims afviser adgangen som standard, og uden nogen af politikkerne
-  afviser callback-login (`not_configured`). Eksisterende konfigurationer, der
-  kun bruger subjects, fortsætter uændret.
-- Keycloak mapper normalt realm-roller til access-tokens, ikke nødvendigvis
-  ID-tokens. Hvis realm-rollen `admin` skal kræves, skal du konfigurere en
-  protocol mapper for denne klient, som inkluderer `realm_access.roles` i dens
-  **ID-token**, og derefter indstille `oidcAdmissionClaim` til `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Kontrollér det faktiske ID-token-claim for denne klient, før du aktiverer
-  rollebaseret adgang alene; applikationen læser ikke roller fra access-tokens.
-  Tokenafvisning på IdP-siden kan supplere, men erstatter ikke denne kontrol på
-  applikationssiden.
-- Ved succes udsteder den det **præcis samme** 30-dages `auth_token`-JWT, som
-  password-login udsteder (`src/app/api/auth/login/route.ts`), så resten af
-  session-pipelinen for kontrolpanelet (automatisk fornyelse, cookie-flag) er
-  uændret — OIDC erstatter kun, hvordan cookien udstedes, ikke hvad den giver
-  adgang til. Ændringer af IdP-roller/-grupper ugyldiggør ikke eksisterende
-  OmniRoute-sessioner; logout, ændring af adgangskode eller sessionens udløb
-  styrer fortsat deres levetid.
-- Alle `oidc*`-indstillinger (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) findes i
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  svarer `400 PASSWORD_REQUIRED`, medmindre body'en indeholder
-  administrationsadgangskoden som `currentPassword` (`401 PASSWORD_MISMATCH`,
-  når den er forkert). `oidcDisablePasswordLogin` afviser password-_login_
-  (`POST /api/auth/login`), men bevarer den gemte adgangskodehash, og
-  genautentificering kontrollerer stadig `currentPassword` mod den.
-- `corsOrigins` og `bruteForceProtection` findes også i
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: En lempelse af en af dem svækker
-  loginbeskyttelsen, så de kræver den samme genautentificering med
-  `currentPassword` (fanen Sikkerhed beder om den), og JSON-importen fjerner dem.
-- Alle sikkerhedspolitiknøgler — posterne i
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, alle `oidc*`-nøgler og sessionstilstanden
-  for kontrolpanelet — er **kun for operatører** ved `PATCH /api/settings`: En
-  API-nøgle med manage-scope eller et `oma_`-access-token afvises med `403`,
-  selv når den sender den korrekte `currentPassword`, og afvisningen logges som
-  `settings.update_failed` med `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` i `src/lib/api/operatorCredential.ts`).
-  Almindelige indstillinger (tema, visningsindstillinger) kan fortsat skrives
-  med en `manage`-nøgle eller et `admin`-access-token. Enhver ændring af
-  `/api/settings` selv (og af `/api/settings/require-login`) kræver også
-  `admin`-access-token-scope (`ADMIN_MUTATION_EXACT_PATHS` i
-  `src/server/authz/accessScopes.ts`, match på nøjagtig sti); `GET` forbliver
-  `read`, og de øvrige `/api/settings/*`-underruter (proxyer,
-  kombinationsstandarder, modelaliaser, komprimering, oprydninger …) beholder
-  den metodedetekterede `write`-scope.
-- `POST /api/settings/import-json` springer denne genautentificering over, så
-  den fjerner alle nøgler i `IMPORT_STRIPPED_SETTINGS_KEYS` (samme fil), før
-  den skriver: adgangskoden og `currentPassword`, alle poster i
-  `SECURITY_IMPACTING_SETTINGS_KEYS` samt sessionstilstanden for kontrolpanelet
-  (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Import af en ældre sikkerhedskopi kan derfor ikke genaktivere en session, som
-  allerede blev afsluttet ved en ændring af adgangskoden eller en udlogning.
+- Deaktiveret, medmindre `settings.oidcEnabled === true`** og** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` er alle konfigureret (Settings → Auth). `GET /api/auth/oidc/login` returnerer `400` ellers.
+- `GET /api/auth/oidc/login` opdager `authorization_endpoint` fra udstederens `/.well-known/openid-configuration` (falder tilbage til `<issuer>/authorize`), bygger omdirigeringen URI fra den indkommende anmodning (`x-forwarded-proto` -aware), og omdirigerer til IdP med en tilfældig `state` gemt i en `httpOnly` `oidc_state` cookie.
+- `GET /api/auth/oidc/callback` validerer `state`, udveksler autorisationskoden og verificerer ID tokenets signatur via udstederens JWKS (`jose`'s `createRemoteJWKSet`, cachelagret pr. JWKS URI) med `issuer`/`audience` checks. Adgang til dashboard kræver en ikke-tom `oidcAllowedSubjects` liste, en `oidcAdmissionClaim` -politik eller begge dele. Emnelisten matcher kun `sub` eller `email` når `email_verified === true`. Den valgfrie kravpolitik tager en punktsepareret ID-token-kravsti (for eksempel `realm_access.roles`) og en række accepterede værdier; det løste krav skal være en række strenge, der indeholder mindst én accepteret værdi. Hvis begge politikker er konfigureret, skal begge bestå. Missing/malformed kravene fejler lukket, og uden nogen af politikkerne nægter tilbagekaldet login (`not_configured`). Eksisterende emnekonfigurationer fortsætter uændret.
+- Keycloak kortlægger normalt realm-roller til adgangstokens, ikke nødvendigvis ID -tokens. For at kræve realm-rollen `admin` skal du konfigurere en protokolmapper for denne klient, der inkluderer `realm_access.roles` i sin**ID token** , og indstil derefter `oidcAdmissionClaim` til `{ "path": "realm_access.roles", "values": ["admin"] }`. Tjek det faktiske ID-tokenkrav for denne klient, før du aktiverer kun rolle-adgang; applikationen læser ikke adgangstoken-roller. IdP-side token-afslag kan supplere, men erstatter ikke dette applikationsside-tjek.
+- Ved succes giver det den samme 30-dages `auth_token` JWT problemer med adgangskodelogin (`src/app/api/auth/login/route.ts`), plus en `oidc: true` påstand, der markerer, hvordan sessionen blev åbnet. Resten af dashboard-sessionspipelinen (automatisk opdatering, cookie-flag) er uændret — OIDC erstatter kun, hvordan cookien bliver præget, ikke hvad den giver. Som standard ugyldiggør ændringer af IdP roles/groups ikke eksisterende OmniRoute sessioner; logout, adgangskoderotation eller sessionsudløb styrer stadig deres levetid. Se [OIDC session genvalidering](#oidc-session-revalidation) for at ændre det.
+- Hver `oidc*` indstilling (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) er i `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` svarer `400 PASSWORD_REQUIRED` medmindre kroppen bærer administrationsadgangskoden som `currentPassword` (`401 PASSWORD_MISMATCH` når den er forkert). `oidcDisablePasswordLogin` nægter adgangskode _login_ (`POST /api/auth/login`), men beholder den gemte adgangskode hash, og re-auth tjekker stadig `currentPassword` mod det.
+- `corsOrigins` og `bruteForceProtection` er også i `SECURITY_IMPACTING_SETTINGS_KEYS` : Løsning enten svækker login-forsvaret, så de tager den samme `currentPassword` -gengodkendelse (fanen Sikkerhed beder om det), og JSON importen dropper dem.
+- Hver sikkerhedspolitiknøgle — `SECURITY_IMPACTING_SETTINGS_KEYS` posterne, hver `oidc*` nøgle og dashboardsessionstilstanden — er** kun operatør** på `PATCH /api/settings`: en API -nøgle med styringsområde eller et `oma_` adgangstoken afvises med `403` selv når det sender den rigtige `currentPassword`, og afslaget revideres som `settings.update_failed` med `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` i `src/lib/api/operatorCredential.ts`). Almindelige indstillinger (tema, visningspræferencer) forbliver skrivbare for en `manage` nøgle eller et `admin` -adgangstoken. Enhver mutation af `/api/settings` selv (og af `/api/settings/require-login`) har også brug for `admin` -adgangstoken-omfanget (`ADMIN_MUTATION_EXACT_PATHS` i `src/server/authz/accessScopes.ts`, nøjagtig-sti-match); `GET` forbliver `read`, og de andre `/api/settings/*` -underruter (proxies, combo-standarder, modelaliaser, komprimering, udrensninger...) beholder det metodeudledte `write` omfang.
+- `POST /api/settings/import-json` springer den gengodkendelse over, så den slipper hver tast i `IMPORT_STRIPPED_SETTINGS_KEYS` (samme fil) før skrivning: adgangskoden og `currentPassword`, hver `SECURITY_IMPACTING_SETTINGS_KEYS` indgang og dashboard-sessionstilstanden (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Import af en ældre backup kan derfor ikke genoplive en session, hvor en adgangskodeændring eller en log-out allerede er afsluttet.
 
-#### Valgfrit TOTP-tofaktor-login (#16619)
+#### OIDC session genvalidering
 
-Aktiveres fra Indstillinger → Sikkerhed; deaktiveret, indtil operatøren
-slår det til (`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (standard `0` = off, højst `1440`) får OmniRoute til at spørge identitetsudbyderen igen, om en OIDC dashboard-session må fortsætte. `15` er en fornuftig start. Indstil den med `PATCH /api/settings`. Den har brug for `STORAGE_ENCRYPTION_KEY`; uden en anmodning mislykkes med `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Adgangskode- og adgangsnøglesessioner og OIDC tokens på `/v1/*` påvirkes ikke.
 
-- **Hvad det dækker:** login med adgangskode (`POST /api/auth/login`, som derefter kræver
-  `POST /api/auth/mfa/verify`) og `omniroute connect` (`POST /api/cli/connect`,
-  som afviser en udveksling, der kun bruger adgangskode, og tager koden som
-  `totp`).
-- **Hvad det ikke dækker:** OIDC- / SSO-login (`/api/auth/oidc/callback`) beder
-  ikke om OmniRoute-TOTP. Det er afhængigt af identitetsudbyderens eget ekstra
-  godkendelsestrin, så håndhæv MFA i IdP'en, hvis OIDC er aktiveret.
-- **Gendannelse** (mistet enhed, ingen gendannelseskoder tilbage eller en faktor, der ikke længere
-  kan verificeres, f.eks. efter at `STORAGE_ENCRYPTION_KEY` er ændret):
+**Hvordan det virker.** Ved login gemmes opdateringstokenet på serveren, krypteret, i registreringen af den pågældende session. Det bliver aldrig lagt i en cookie, en log eller et API -svar. Når intervallet er gået, udløser den næste anmodning fra en person, der bruger dashboardet, et standard `grant_type=refresh_token` -opkald (`src/lib/auth/oidcSessionRevalidation.ts`). Parallelle anmodninger deler et opkald, og et roteret opdateringstoken gemmes, før sessionen fortsætter.
+
+| Udbyder svar                                                                                         | Resultat                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Succes, med et ID token for den samme `iss` og `sub`, der overholder adgangsreglerne                 | Sessionen fortsætter                                                                                                                                                  |
+| Succes uden et ID token                                                                              | Sessionen fortsætter, hvis den aktuelle tilladelsesliste stadig matcher emnet eller den bekræftede e-mail, der blev gemt ved login;** roller kontrolleres ikke igen** |
+| Et ugyldigt ID token, en anden bruger eller en bruger, der ikke længere består adgangen              | Sessionen slutter                                                                                                                                                     |
+| `invalid_grant`                                                                                      | Sessionen slutter                                                                                                                                                     |
+| Timeout, netværksfejl, 5xx eller en anden fejl såsom `invalid_client` (en forkert klienthemmelighed) | Forsøgte igen hvert minut; sessionen slutter efter 10 minutter mere                                                                                                   |
+
+En afsluttet session afvises overalt, hvor cookien accepteres, og revideres som `auth.oidc.session_ended` med `reason` og `sessionFingerprint`.
+
+**Tilbagekaldelsesforsinkelse.** En bruger, der er fjernet hos udbyderen, kan fortsætte med at bruge dashboardet indtil næste kontrol, så i op til intervallet. Hvis udbyderen ikke kan nås, eller fanen kun poller, er grænsen intervallet plus 10 minutter. Den normale sessions levetid gælder stadig: denne tilstand kan kun afslutte en session tidligere.
+
+**Grænser og bivirkninger:**
+
+- **Opdater token påkrævet.** Hvis udbyderen ikke returnerer nogen, mislykkes login med `oidc_error=no_refresh_token` i stedet for at åbne en session, der ikke kan kontrolleres. Nogle udbydere har brug for `offline_access` i `oidcScopes`. Et sådant token kan overleve udbyderens egen SSO session, så det at logge ud der afslutter muligvis ikke OmniRoute sessionen. Indstil `oidcSessionRevalidationMinutes` kortere end levetiden for udbyderens opdateringstoken; ellers møder hver check et udløbet token og afslutter sessionen.
+- **Roller har brug for et opdateret ID token.** OpenID Connect lader en udbyder udelade det. Så er slutningen af bevillingen stadig kontrolleret, og den aktuelle subject/verified-email tilladelsesliste påføres emnet og bekræftet e-mail gemt ved login, men en fjernet rolle bemærkes ikke. Et opdateret ID token, der mangler kravet eller den bekræftede e-mail, som din adgangsregel læser, passerer ikke den, og sessionen slutter.
+- **Inaktive faner.** En opdatering kan tælle som aktivitet hos udbyderen. Kun åbning af en side eller en anmodning inden for et minut efter markør- eller tastaturindtastning udløser en. Dashboardet signalerer input med den kortvarige `omniroute_active` cookie, som ikke giver noget. En fane, der står åben, fortsætter med at stemme, men afvises efter intervallet plus 10 minutter. Når personen vender tilbage, foretages kontrollen derefter, og sessionen fortsætter, hvis den passerer. Efter en mislykket kontrol er fristen endelig.
+- **Tænd for tilstanden** afslutter eksisterende OIDC -sessioner, fordi de ikke har noget gemt opdateringstoken. Sessioner, der åbnes af en udgivelse uden denne funktion, har intet `oidc` mærke og kan ikke skelnes fra adgangskodesessioner: de varer indtil log-out, en adgangskodeændring eller udløb. Mens en forbliver i brug, flytter den glidende sessionsfornyelse sin udløb fremad, medmindre `DASHBOARD_SESSION_MAX_AGE_HOURS` sætter en kortere absolut grænse. Skift administrationsadgangskoden for at afslutte dem med det samme. Aktivering af tilstanden afvises, mens adgangskodelogon er deaktiveret, fordi de eksisterende OIDC sessioner slutter, og det næste login vil afhænge af, at udbyderen returnerer et opdateringstoken.
+- **Deaktivering af tilstanden** sletter alle gemte opdateringstokens. Log ud, en adgangskodeændring og slutningen af en session sletter dem også. En udløbet registrering fjernes ved næste sessionsskrivning eller planlagte oprydning (hver 6. time), alt efter hvad der kommer først.
+- **Ændring af `oidcIssuer` eller `oidcClientId`** afslutter de berørte sessioner ved deres næste kontrol. Tokenet sendes aldrig til den nye udbyder.
+- **Ændring af administrationsadgangskoden** fra en OIDC session logger den browser også ud. Den skal logge ind via udbyderen igen.
+- **Log-out er lokalt.** Det sletter det gemte token, men tilbagekalder det ikke hos udbyderen.
+- **Sikkerhedskopier.** En fuld database backup indeholder de krypterede tokens, ligesom andre gemte legitimationsoplysninger. JSON delen af en eksport gør det ikke.
+
+#### Valgfri TOTP to-faktor login (#16619)
+
+Tilmeldt fra Indstillinger → Security; slukket, indtil operatøren tænder (`src/server/auth/dashboardMfa.ts`).
+
+- **Hvad det dækker:** password login (`POST /api/auth/login`, som så har brug for `POST /api/auth/mfa/verify`) og `omniroute connect` (`POST /api/cli/connect`, som nægter en adgangskode-kun udveksling og tager koden som `totp`).
+- **Hvad det ikke dækker:** OIDC / SSO -logon (`/api/auth/oidc/callback`) beder ikke om OmniRoute TOTP. Den er afhængig af identitetsudbyderens egen anden faktor, så håndhæv MFA i IdP, hvis OIDC er aktiveret.
+- **Genopretning** (tabt enhed, ingen gendannelseskoder tilbage eller en faktor, der ikke længere kan verificeres, for eksempel efter `STORAGE_ENCRYPTION_KEY` ændret):
   1. Genstart serveren med `OMNIROUTE_DISABLE_MFA=true`.
-  2. Log ind på selve værten (loopback-peer og loopback-`Host`, f.eks.
-     `http://localhost:20128`) med adgangskoden. Det ekstra godkendelsestrin springes
-     kun over for denne oprindelse; alle andre oprindelser kræver stadig koden.
-  3. Gå til Indstillinger → Sikkerhed → Deaktivér, indtast adgangskoden, og lad koden
-     stå tom. `POST /api/auth/mfa/disable` accepterer kun en anmodning uden `code`, mens
-     variablen er angivet, og anmodningen kommer fra værten; den kræver stadig
-     dashboardsessionen og den aktuelle adgangskode og logges som
-     `auth.mfa.disabled` med `secondFactor: "recovery_switch"`.
-  4. Fjern indstillingen af `OMNIROUTE_DISABLE_MFA`, genstart, og tilmeld igen efter behov.
+  2. På selve værten (loopback peer og loopback `Host`, såsom `http://localhost:20128`), skal du logge ind med adgangskoden. Den anden faktor springes kun over for denne oprindelse; hver anden oprindelse har stadig brug for koden.
+  3. I Indstillinger → Security → Deaktiver skal du indtaste adgangskoden og lade koden være tom. `POST /api/auth/mfa/disable` accepterer kun en body uden `code`, mens variablen er indstillet, og anmodningen kommer fra værten; det kræver stadig dashboard-sessionen og den aktuelle adgangskode og revideres som `auth.mfa.disabled` med `secondFactor: "recovery_switch"`.
+  4. Fjern `OMNIROUTE_DISABLE_MFA`, genstart, og tilmeld dig igen, hvis det er nødvendigt.
 
 ## Rute klasser
 

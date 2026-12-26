@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Pertukaran untuk `maxmemory-policy allkeys-lru`:** Entri cache autentikasi mungkin dikeluarkan karena tekanan memori. Ini aman — `setCachedApiKey` selalu terisi kembali jika terlewat, dan fallback SQLite bersifat otoritatif. Skrip Lua pembatas kecepatan menciptakan kunci-kunci kecil yang dirancang untuk berumur pendek.
+**Pertukaran untuk `maxmemory-policy allkeys-lru`:** Entri cache autentikasi mungkin dikeluarkan karena tekanan memori. Ini aman — `setCachedApiKey` selalu terisi kembali jika terlewat, dan cadangan SQLite bersifat otoritatif. Skrip Lua pembatas kecepatan menciptakan kunci-kunci kecil yang dirancang untuk berumur pendek.
 
 ### 3. Pengaturan Penulisan Docker
 
-Pembuatan prod (`docker-compose.prod.yml`) menggunakan `redis:8.8.5-alpine`. Menambahkan:
+Pembuatan prod (`docker-compose.prod.yml`) menggunakan `redis:8.8.6-alpine`. Menambahkan:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ Metrik utama yang harus diperhatikan:
 
 ### 6. Server yang Kompatibel dengan Redis
 
-Server mana pun yang digunakan di sini harus menjalankan skrip Lua: pembatas laju adalah satu `EVAL`. Pada server tanpa Lua, `checkRateLimit()` mencatat `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` dan menghitung per proses, sehingga setiap replika menerapkan batasannya sendiri. Penyimpanan afinitas sesi bersama (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) juga membaca dan memperbarui pin dengan `EVAL`; tanpa Lua ia mencatat `[SESSION_AFFINITY] Redis error; falling back to SQLite.` dan setiap replika menyimpan pinnya sendiri. Beban kerja lainnya menggunakan perintah biasa (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes dan set), dan backend Redis cache semantik tidak mengirimkan perintah `FT.*`.
+Server mana pun yang digunakan di sini harus menjalankan skrip Lua: pembatas lajunya adalah satu `EVAL`. Pada server tanpa Lua, `checkRateLimit()` mencatat `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` dan menghitung per proses, sehingga setiap replika menerapkan batasannya sendiri. Penyimpanan afinitas sesi bersama (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) juga membaca dan memperbarui pin dengan `EVAL`; tanpa Lua ia mencatat `[SESSION_AFFINITY] Redis error; falling back to SQLite.` dan setiap replika menyimpan pinnya sendiri. Beban kerja lainnya menggunakan perintah biasa (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes dan set), dan backend Redis cache semantik tidak mengirimkan perintah `FT.*`.
 
 Diuji dengan OmniRoute 3.8.52: KiviDB 1.2.0 dengan gambar Lua-nya (`kividb/kividb:v1.2.0-lua`). Pembatas kecepatan (termasuk proses kedua yang berbagi penghitung), cache auth, penyimpanan kuota, pemutus sirkuit pemanasan, penyimpanan cache semantik, dan permintaan `/v1/chat/completions` melalui pengendali obrolan melewati 18 dari 19 pemeriksaan yang meneruskan Redis 8.10.3. Yang berbeda: `INCRBYFLOAT` menyimpan `0.1 + 0.2` sebagai `0.30000000000000004` di mana Redis menyimpan `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Penyimpanan kuota menguraikan keduanya dengan `parseFloat`, namun kedua angka tersebut berbeda pada digit terakhirnya, sehingga perbandingan yang berada tepat pada batas kuota dapat menghasilkan hasil yang berbeda. Penyimpanan afinitas sesi bukan bagian dari proses tersebut. ( [pengaturan](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [hasil](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache autentikasi — Redis→SQLite cadangan                            |
 | `src/lib/quota/redisQuotaStore.ts` | Pisahkan klien Redis untuk penyimpanan kuota opsional                |
 | `src/lib/quota/storeFactory.ts`    | Beralih antara driver kuota `sqlite` dan `redis`                     |
-| `docker-compose.prod.yml`          | Wadah produksi Redis (gambar `redis:8.8.5-alpine`)                   |
+| `docker-compose.prod.yml`          | Wadah produksi Redis (gambar `redis:8.8.6-alpine`)                   |
 | `.env.example`                     | dokumentasi Redis env vars                                           |
 | `src/app/api/local/redis/`         | rute API untuk orkestrasi kontainer dev                              |
 | `bin/cli/commands/redis.mjs`       | perintah CLI untuk orkestrasi wadah dev                              |

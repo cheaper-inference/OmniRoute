@@ -60,106 +60,57 @@ heti `filterPaidOnlyCandidates`-kutsun jälkeen):
      arvo), ja ilmoitettu `remainingFreeAllowance` ylittää pienen turvamarginaalin.
 4. **`freeType: "discontinued"`** → suljetaan aina pois.
 
-## Yhteyksien turvallisuus (yhteyskohtainen varmennus, ei koskaan ehdokaskohtainen)
+## Yhteyden turvallisuus (yhteyskohtainen tarkistus, ei koskaan ehdokaskohtainen)
 
-Automaattiyhdistelmän ehdokasjoukossa oleva ehdokas ei aina ole sidottu yhteen yhteyteen. "Loogisella" ehdokkaalla
-(`connectionId: null`) on `allowedConnectionIds`-sallittujen luettelo — yksi tai useampi todellinen
-palveluntarjoajan yhteys/tili, joista mikä tahansa voi palvella pyynnön — ja tosiasiassa käytettävä tili
-päätetään myöhemmin lähetysvaiheessa tiedostossa `open-sse/services/combo/autoStrategy.ts`
-(leikkaamalla `allowedConnectionIds` sen oman yhteydenvalintalogiikan kanssa, noin rivit 315–331).
+Automaattiyhdistelmän ehdokas ei ole aina sidottu yhteen yhteyteen. "Looginen" ehdokas (`connectionId: null`) sisältää `allowedConnectionIds` sallittujen listan — yhden tai useamman todellisen palveluntarjoajan connections/accounts joista mikä tahansa voisi palvella pyyntöä —, ja tosiasiallisesti käytetyn tilin päättää myöhemmin, lähetyshetkellä, `open-sse/services/combo/autoStrategy.ts` (leikkaa `allowedConnectionIds` omaa yhteydenvalintalogiikkaansa vastaan, ~ rivi 315-331).
 
-STRICT_ZERO_COST varmentaa vapaan käytön tilan **erikseen jokaiselle kyseisen luettelon yhteydelle**
-(`evaluateCandidateConnections()` tiedostossa `strictZeroCostFilter.ts`) ja rajaa
-`allowedConnectionIds`-luettelon täsmälleen siihen osajoukkoon, joka sai tuloksen `SAFE` — ei koskaan
-alkuperäiseen täydelliseen luetteloon eikä yhteen mielivaltaisesti valittuun jäseneen. Käytännössä:
+STRICT_ZERO_COST tarkistaa vapaan pääsyn tilan** jokainen yhteys sallittujen luettelossa yksitellen** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) ja kirjoittaa `allowedConnectionIds` uudelleen täsmälleen takaisin palaneeseen osajoukkoon `SAFE` — ei koskaan täydellistä alkuperäistä luetteloa eikä koskaan yhtäkään mielivaltaisesti valittua jäsentä. Konkreettisesti:
 
-- Tili A on `SAFE`, tili B on `UNKNOWN` / käyttörajansa saavuttanut / maksullinen → vain A säilyy valittavana.
-- Kaikki tilit ovat `UNKNOWN` → ehdokas poistetaan kokonaan (turvallinen joukko on tyhjä).
-- Yhden yhteyden ehdokas (`connectionId` asetettu suoraan, ei sallittujen luetteloa), joka ei läpäise tarkistusta,
-  poistetaan suoraan eikä sitä koskaan palauteta tyhjällä `allowedConnectionIds`-luettelolla.
+- Tili A `SAFE`, tili B `UNKNOWN`/lopettu/laskutettava → vain A jää valittavaksi.
+- Kaikki tilit `UNKNOWN` → ehdokas hylätään kokonaan (tyhjä kassakaappi).
+- Epäonnistunut yhden yhteyden ehdokas (`connectionId` asetettu suoraan, ei sallittujen luetteloa), joka hylätään, eikä sitä koskaan palauteta tyhjällä `allowedConnectionIds` llä.
 
-Koska `autoStrategy.ts` käsittelee jo `allowedConnectionIds`-arvoa ehdottomana sallittujen luettelona ennen
-lähetysyhteyden valitsemista, sen rajaaminen varmennettuun `SAFE`-osajoukkoon riittää takaamaan,
-että lähetyksessä tosiasiassa käytettävä yhteys on aina tämän suodattimen itsensä varmentama —
-ei koskaan saman ehdokkaan jokin toinen, varmentamaton tili. Katso regressiotodistus tiedostosta
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`
-(avaimettoman ohituksen tapaukset A/B/C, usean tilin tapaukset 1–5).
+Koska `autoStrategy.ts` pakottaa `allowedConnectionIds` jo kovana sallittuna luettelona ennen yhteyden valitsemista lähetettäväksi, sen uudelleenkirjoittaminen varmennettu-SAFE-alijoukkoon riittää takaamaan, että lähetyksen yhteydessä tosiasiallisesti käytetty yhteys on aina yksi, tämä suodatin itse vahvisti — ei koskaan eri, vahvistamaton tili samassa ehdokkaassa. Katso `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` regressiotodistuksesta (avaimeton ohitustapaukset A/B/C, usean tilin tapaukset 1-5).
 
-`löydetään automaattisesti`: huomenna julkaistu palveluntarjoaja/malli, jolla on oikeat metatiedot
-(luettelossa, käyttösovittimen kanssa, `hardStopGuaranteed: true`), on käytettävissä heti, kun OmniRoute
-tietää siitä — ei koodimuutosta, ei sallittujen luettelon merkintää eikä mitään muokattavaa tässä moduulissa.
-Luettelosta poistettu palveluntarjoaja/malli katoaa samalla tavalla. Katso regressiotodistus tiedostosta
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (injektoitavien testiaineistojen kautta,
-ei todellista luetteloa muuttamalla).
+`discovered automatically`: provider/model joka toimitetaan huomenna oikeilla metatiedoilla (luettelossa, käyttösovittimella, `hardStopGuaranteed: true`) on käyttökelpoinen heti, kun OmniRoute tietää siitä — ei koodin muutosta, ei sallittujen listan merkintää, ei mitään muokattavaa tässä moduulissa. Luettelosta poistettu katoaa samalla tavalla. Katso regressiotodistus kohdasta `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (injektoitavien kiinnikkeiden kautta, ei todellista luetteloa muuntamalla).
 
 ## Kiintiön välimuisti (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Käyttää uudelleen funktiota `getUsageForProvider()` — ei toista kiintiöjärjestelmää. Sen edessä on lyhyt,
-muistissa oleva prosessin eliniän kestävä välimuisti (TTL vastaa oletusarvoista
-`autoRefreshProviderQuotaInterval`-arvoa), joten Telegramin mittakaavan pyyntömäärä ei koskaan käynnistä
-reaaliaikaista laskutusrajapintakutsua jokaista ehdokasta ja pyyntöä kohden. Lukeminen on synkronista:
-välimuistihuti palauttaa arvon `undefined` (→ suljetaan pois, virhetilanteessa estävä toimintatapa) ja
-käynnistää taustapäivityksen _seuraavaa_ lukukertaa varten — mikään ehdokasjoukon muodostuspolulla ei
-koskaan odota verkkokutsua.
+Käyttää uudelleen `getUsageForProvider()` — ei toista kiintiöjärjestelmää. Sen edessä on lyhyt, muistissa oleva prosessin elinikäinen välimuisti (TTL yhtä suuri kuin oletusarvo `autoRefreshProviderQuotaInterval`), joten Telegram-mittakaavainen pyyntönopeus ei koskaan käynnistä suoraa laskutussovellusliittymäkutsua ehdokasta ja pyyntöä kohti. Lukemat ovat synkronisia: välimuistin puuttuminen palauttaa `undefined` (→ poissuljettu, vikasuljettu) ja käynnistää taustapäivityksen _seuraavaksi_ luettavaksi — Mikään ehdokaspoolin koontipolussa ei koskaan odota verkkopuhelua. Itse pyyntö odottaa kerran: kun puuttuva lukema on ainoa asia, joka jättää suljetun reitin tyhjäksi, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) lukee sen enintään 2,5 sekuntia ja rakentaa poolin uudelleen ennen kuin reitti [hylätään](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Tämä luku uusii ensin vanhentuneen OAuth tunnuksen; taustalla olevat eivät koskaan tee.
 
-`invalidateFreeAccessState(provider, connectionId)` kutsutaan funktiosta
-`src/sse/services/auth.ts::markAccountUnavailable()` heti, kun yhteys epäonnistuu mistä tahansa syystä,
-joten aivan seuraava ehdokasjoukon muodostus näkee puhtaan välimuistihudin vanhentuneen `SAFE`-merkinnän
-sijaan — 402/403-vastauksen tai kiintiön loppumisesta kertovan vastauksen jälkeen TTL:n umpeutumista ei
-tarvitse odottaa.
+`invalidateFreeAccessState(provider, connectionId)` kutsutaan `src/sse/services/auth.ts::markAccountUnavailable()` heti, kun yhteys katkeaa jostain syystä, joten heti seuraava poolin koontiversio lukee puhtaan välimuistin miss-ilmoituksen vanhentuneen `SAFE` merkinnän sijaan — ei odota TTL 402/403/quota-exhausted -vastauksen jälkeen.
 
-## ToS-suojaus (riippumaton taloudellisesta turvallisuudesta)
+## ToS vartija (riippumaton taloudellisesta turvallisuudesta)
 
-`excludeTosAvoid` (oletusarvo `false`) poistaa kaikki ehdokkaat, joiden kuratoitu `tos`-arvio
-(`FreeModelBudget.tos`) on `"avoid"` — se käyttää samaa kenttää, jonka `hidePaidModels`-toiminnon rinnakkaisdokumentaatio
-(`docs/reference/FREE_TIERS.md`) jo täyttää. Se on tarkoituksella erillinen
-`freeAccessPolicy`-käytännöstä: ehdokas voi olla taloudellisesti `SAFE` ja silti tulla tässä suljetuksi pois
-sopimuksellisista syistä, tai se voidaan jättää mukaan tämän suojauksen ollessa pois käytöstä, vaikka `freeAccessPolicy: "strict"` olisi käytössä.
+`excludeTosAvoid` (oletus `true`) hylkää kaikki ehdokkaat, joiden kuratoitu `tos` -tuomio (`FreeModelBudget.tos`) on `"avoid"` — käyttää uudelleen samaa kenttää `hidePaidModels`:n sisardokumentit (`docs/reference/FREE_TIERS.md`), jotka on jo täytetty. Tarkoituksellisesti erillään `freeAccessPolicy`:stä: ehdokas voidaan taloudellisesti `SAFE` ja silti sulkea pois täältä sopimussyistä tai jättää sisään, kun tämä vartija on pois päältä vaikka `freeAccessPolicy: "strict"` on päällä.
 
-## Suojauksen pois sulkemien ehdokkaiden tarkasteleminen
+## Katsotaan mitä vartija sulkee pois
 
-`GET /v1/auto-combo/{channel}/candidates` luettelee kaikki ehdokkaat, myös ne, jotka tämä suojaus
-jättäisi pois välityksestä, ja jokaisella on `freeAccessExclusion` — `null`, kun suojauksen
-ehdot täyttyvät, muussa tapauksessa syy. Luettelo raportoi; se ei koskaan pakota käytäntöä. Käytännön poistaminen käytöstä
-jättää kentän kaikkialla arvoon `null` eikä maksa mitään.
+`GET /v1/auto-combo/{channel}/candidates` listaa kaikki ehdokkaat, mukaan lukien ne, jotka tämä vartija ei lähettäisi, ja jokainen kantaa `freeAccessExclusion` — `null` kun vartija on tyytyväinen, muuten syy. Listausraportit; se ei koskaan pakota. Käytännön poistaminen käytöstä jättää kentän `null` kaikkialle eikä maksa mitään.
 
-| `freeAccessExclusion`  | Mitä se tarkoittaa                                                                                                                        | Mitä sille pitäisi tehdä                                                                                                                 |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Palveluntarjoajan ja mallin yhdistelmä puuttuu `FREE_MODEL_BUDGETS`-luettelosta.                                                          | Lisää kuratoitu merkintä tai hyväksy, että uudet yhdistelmät suljetaan aluksi pois — tämä on tarkoituksellista.                          |
-| `regime-not-free`      | Se on luetteloitu, mutta sen `freeType` ei ole maksuttoman käytön sallivaa tyyppiä (esimerkiksi lopetettu taso).                          | Mitään korjattavaa ei ole. Malli maksaa.                                                                                                 |
-| `no-hard-stop`         | Maksuton käyttömalli, mutta `hardStopGuaranteed` ei ole `true`, joten käyttörajan ylittäminen saattaa käynnistää laskutuksen huomaamatta. | Tarkista palveluntarjoajan ehdot ja aseta lippu niin, että lähde mainitaan kommentissa — älä koskaan tee tätä luettelon kasvattamiseksi. |
-| `contradictory-noauth` | Ehdokas ei vaadi tunnistautumista, mutta sen luettelomerkintä ei ole `keyless`. Ristiriitaiset metatiedot käsitellään estävästi.          | Korjaa luettelomerkintä; nämä kaksi tietoa ovat ristiriidassa.                                                                           |
-| `exhausted`            | Tuore lukema kertoo, että käyttöraja on käytetty loppuun.                                                                                 | Odota nollausta. Tämä korjaantuu itsestään.                                                                                              |
-| `state-unknown`        | Kiintiölukemaa ei ole, tai se on liian vanha ollakseen luotettava.                                                                        | Selvitä asia: palveluntarjoajalle ei ehkä ole rekisteröity käytön sovitinta, tai kiintiön nouto epäonnistuu.                             |
-| `no-connection`        | Ehdokkaalla ei ole lainkaan tarkistettavaa tiliä.                                                                                         | Kyse ei ole kiintiöongelmasta: ehdokas luotiin ilman yhteyttä, joten mitään ei koskaan haettu. Tarkista, miten joukko koottiin.          |
+| `freeAccessExclusion`  | Mitä se tarkoittaa                                                                                                        | Mitä tehdä asialle                                                                                                         |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | provider/model pari puuttuu `FREE_MODEL_BUDGETS`:stä.                                                                     | Lisää kuratoitu merkintä tai hyväksy, että uudet parit alkavat poissuljetulla —, joka on malli.                            |
+| `regime-not-free`      | Luettelossa, mutta sen `freeType` ei ole sellainen, joka antaa vapaan pääsyn (esimerkiksi lopetettu taso).                | Ei mitään korjattavaa. Malli maksaa.                                                                                       |
+| `no-hard-stop`         | Vapaa järjestelmä, mutta `hardStopGuaranteed` ei ole `true`, joten rajan ylittäminen saattaa hiljaa aloittaa laskutuksen. | Tarkista palveluntarjoajan ehdot ja aseta lippu lähteen kanssa kommentissa — ei koskaan kasvata luetteloa.                 |
+| `contradictory-noauth` | Auth-ehdokas, jonka luettelomerkintä ei ole `keyless`. Epäonnistunut sulkeminen epäjohdonmukaisten metatietojen vuoksi.   | Korjaa luettelomerkintä; kaksi tosiasiaa ovat eri mieltä.                                                                  |
+| `exhausted`            | Tuoreen lukeman mukaan korvaus on käytetty.                                                                               | Odota nollausta. Tämä selviää itsestään.                                                                                   |
+| `state-unknown`        | Ei kiintiöiden lukemista tai se on liian vanha luotettavaksi.                                                             | Mene katsomaan: palveluntarjoajalla ei ehkä ole rekisteröitynyt käyttösovitinta tai kiintiön haku epäonnistuu.             |
+| `no-connection`        | Ehdokkaalla ei ole tiliä tarkastettavaksi ollenkaan.                                                                      | Ei kiintiöongelma: ehdokas rakennettiin ilman yhteyttä, joten mitään ei koskaan etsitty. Tarkista, kuinka allas on koottu. |
 
-Kaksi viimeistä on syytä erottaa toisistaan. Loppuun käytetty käyttöraja nollautuu itsestään; lukema,
-jota ei koskaan saada, tarkoittaa, että itse haku on rikki. Tähän asti molemmat näyttivät ulospäin
-samoilta — ehdokas vain katosi.
+Kaksi viimeistä ovat erottamisen arvoisia pareja. Loppunut avustus nollautuu itsestään; lukema, jota ei koskaan saavu, tarkoittaa, että itse haku on rikki, ja tähän asti molemmat näyttivät identtisiltä ulkopuolelta — ehdokas yksinkertaisesti katosi.
 
-**Yksi puute on jäljellä, ja se on tarkoituksellinen.** `excludeTosAvoid` poistaa ehdokkaita edelleen ennen
-luettelon muodostamista, joten mallia, jonka kuratoitu arvo on `tos: "avoid"`, ei näy eikä syytä ilmoiteta — kyseessä on sama
-näkymättömyys, jonka tämä osio juuri poisti kustannuksettoman käytön suojaukselta. Myös tämän korjaaminen edellyttää päätöstä siitä,
-mitä ToS-poissulkemisen pitäisi raportoida, mikä on taloudellisesta turvallisuudesta erillinen kysymys; tällä sivulla
-puute nimetään sen sijaan, että teeskenneltäisiin, ettei sitä ole.
+**Yksi aukko jää, ja se on tahallista.** `excludeTosAvoid` poistaa silti ehdokkaat ennen kuin listaus on rakennettu, joten mallin kuratoitu `tos: "avoid"` puuttuu ilman syytä — sama näkymättömyys, tämä osio suljettiin juuri nollakustannusvartiosta varten. Sen sulkeminen tarkoittaa myös sen päättämistä, mitä ToS poissulkemisen tulee raportoida, mikä on taloudellisesta turvallisuudesta erillinen kysymys; Tämä sivu nimeää aukon sen sijaan, että teeskentelee, ettei sitä ole olemassa.
 
-Offline-tilassa tehtävää ennen/jälkeen-vertailua varten `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` toimii edelleen
-aktiivisen instanssin ehdokastulostetta vasten; se lukee jokaisen ehdokkaan todellisen `connectionId`-arvon, joten se
-testaa myös yhteyden turvallisuuspolun. Avaimettomien ehdokkaiden mukana on oltava synteettinen
-tunnistautumista käyttämätön `connectionId`, ei koskaan todellista yhteyttä. ehdokkaiden tarkat määrät
-riippuvat edelleen reaaliaikaisesta mallien hausta, ja ne pitäisi mitata kohdeympäristössä sen sijaan, että
-ne kopioitaisiin vanhemmasta ajosta. `recurring-*`-ehdokas hyväksytään vain, kun sillä on sekä rekisteröity
-käytön sovitin että `hardStopGuaranteed: true`; puutteelliset metatiedot käsitellään edelleen estävästi.
+Offline- before/after:ssa `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` toimii edelleen elävän ilmentymän ehdokastulosteita vastaan; se lukee jokaisen ehdokkaan todellisen `connectionId`, joten se harjoittaa myös yhteyden turvapolkua. Avaimettomien ehdokkaiden tulee saapua käyttämällä synteettistä no-ath `connectionId`, ei koskaan todellista yhteyttä. Tarkat ehdokkaiden määrät riippuvat edelleen reaaliaikaisesta mallin etsinnästä, ja ne tulisi mitata kohdekäyttöönoton perusteella sen sijaan, että ne olisi kopioitu vanhemmasta ajosta. `recurring-*` ehdokas läpäisee vain, kun sillä on sekä rekisteröity käyttösovitin että `hardStopGuaranteed: true`; epätäydelliset metatiedot pysyvät epäonnistuneena suljettuina.
 
-Kun `excludeTosAvoid: true`, kaikki ehdokkaat, joiden kuratoitu arvo on `tos: "avoid"`, poistetaan. Tämä on ToS-suojauksen käyttöönoton odotettu kompromissi, ei ohjelmistovirhe: suojauksen oletusarvo on `false`
-juuri tästä syystä (katso yllä oleva kohta "ToS-suojaus").
+Kun `excludeTosAvoid: true` on oletusarvo, kaikki `tos: "avoid"` ksi kuratoidut ehdokkaat poistetaan, mikä voi tyhjentää käyttöönoton jäljellä olevan avaimettoman poolin. Tämä on ToS suojan odotettu kompromissi, ei vika. Jos haluat hyväksyä kyseiset palveluntarjoajat `auto` -reiteillä, laita "Sisällytä palveluntarjoajat, jotka on merkitty ToS: vältä in auto" päälle yhdistelmäsivulla tai tallenna `excludeTosAvoid: false`.
 
-## Käyttöönotto
+## Otetaan käyttöön
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Molempien uusien asetusten oletusarvot ovat ominaisuuden käyttöönottoa edeltävät arvot (`"off"` / `false`) — kummankaan
-käyttöönotto ei muuta nykyistä `auto/*`-reititystoimintaa.
+`freeAccessPolicy` oletuksena on `"off"`, mikä ei muuta mitään `auto/*` reitityksessä. `excludeTosAvoid` oletuksena on `true`; yllä oleva esimerkki sammuttaa sen.

@@ -286,14 +286,14 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## 運用上のヒント
+## 操作上のヒント
 
-- **マスタースイッチ:** `settings.skillsEnabled = false` にすると、すべての実行がブロックされ、`/api/skills/executions` は HTTP `503` を返します。レジストリの読み込みは継続されます。
-- **外向き通信の制限:** 完全にエアギャップされたサンドボックスを維持するには、`SKILLS_SANDBOX_NETWORK_ENABLED` を未設定（デフォルト）のままにします。呼び出しごとの `networkEnabled: true` でも、マスターゲートが有効である必要があります。
-- **特定イメージの許可:** 許可リストを拡張するには、`SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` を設定します。
-- **実行の監査:** `/dashboard/skills/executions` と `omniroute_skills_executions` は、どちらも `skill_executions` をクエリします。成功した実行には `durationMs`、失敗した実行には `errorMessage` が含まれます。
-- **キャッシュの無効化:** DB を手動で編集した後は `skillRegistry.invalidateCache()` を呼び出します。それ以外の場合は 60 秒待ちます。
-- **匿名ワークスペース:** `apiKeyId` が空の場合、すべての呼び出しは同じ `"anonymous"` ワークスペースにハッシュされます。共有を考慮するコードでは、常に実際のキーを渡す必要があります。
+- **マスタースイッチ:** `settings.skillsEnabled = false`すべての実行をブロックし、 `/api/skills/executions`でHTTP `503`を返します。レジストリの読み込みが続行されます。
+- **出口をロックダウンする:**完全にエアギャップされたサンドボックスの場合は、 `SKILLS_SANDBOX_NETWORK_ENABLED`未設定 (デフォルト) のままにします。呼び出しごとの`networkEnabled: true`には依然としてマスター ゲートが必要です。
+- **特定の画像を許可します。** `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`を設定してホワイトリストを拡張します。
+- **監査の実行:** `/dashboard/omni-skills`の [実行] タブと`omniroute_skills_executions` MCPツールは両方とも`skill_executions`をクエリします。成功した実行には`durationMs`が含まれます。失敗には`errorMessage`が含まれます。
+- **キャッシュの無効化:** DB手動で編集した後に`skillRegistry.invalidateCache()`を呼び出します。それ以外の場合は 60 秒待ちます。
+- **匿名ワークスペース:** `apiKeyId`が空の場合、同じ`"anonymous"`ワークスペースへのハッシュ呼び出しはすべて、 —共有対応コードで常に実際のキーを渡す必要があります。
 
 ---
 

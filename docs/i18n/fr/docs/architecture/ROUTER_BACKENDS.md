@@ -67,7 +67,7 @@ Tous les corps d'erreur sont façonnés par `createErrorResponse()` → `{ error
 
 ## Backend de routage de relais — l'axe B (côté expédition)
 
-Seul le chemin du proxy relais `/api/v1/relay/chat/completions` sélectionne un backend de répartition ; la surface principale `/api/v1/chat/completions` ne consulte jamais `routingBackend.ts`.
+Le chemin du proxy relais `/api/v1/relay/chat/completions` sélectionne un backend de répartition. `/v1/chat/completions` et `/v1/messages` lisent le même paramètre via `src/shared/services/bifrost/bifrostRouting.ts` et conservent certaines requêtes sur le pipeline natif : voir [Points de terminaison Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Sélection** (`resolveRelayRoutingBackend`) : une seule bascule d'environnement globale — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. S'il n'est pas défini, `auto` lorsque Bifrost est configuré + activé, sinon `ts`.
 - **Comportement:**

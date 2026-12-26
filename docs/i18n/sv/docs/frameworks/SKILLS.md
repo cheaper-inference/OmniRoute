@@ -286,14 +286,14 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) för konfiguration av transport och tilldeln
 
 ---
 
-## Driftstips
+## Drifttips
 
-- **Huvudströmbrytare:** `settings.skillsEnabled = false` blockerar all körning och returnerar HTTP `503` på `/api/skills/executions`. Registret fortsätter att läsas in.
-- **Lås utgående trafik:** låt `SKILLS_SANDBOX_NETWORK_ENABLED` vara ej angiven (standard) för en helt nätverksisolerad sandlåda. `networkEnabled: true` för ett enskilt anrop kräver fortfarande att huvudspärren är öppen.
-- **Tillåt specifika avbildningar:** ange `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` för att utöka listan över tillåtna avbildningar.
-- **Granska körningar:** `/dashboard/skills/executions` och `omniroute_skills_executions` frågar båda mot `skill_executions`. Lyckade körningar inkluderar `durationMs`; misslyckanden inkluderar `errorMessage`.
-- **Cacheinvalidering:** anropa `skillRegistry.invalidateCache()` efter manuella databasändringar; vänta annars 60 s.
-- **Anonym arbetsyta:** när `apiKeyId` är tomt hashas alla anrop till samma `"anonymous"`-arbetsyta — kod som hanterar delning bör alltid skicka en riktig nyckel.
+- **Huvudströmbrytare:** `settings.skillsEnabled = false` blockerar all exekvering och returnerar HTTP `503` på `/api/skills/executions`. Registret fortsätter att laddas.
+- **Låsa utgående:** håll `SKILLS_SANDBOX_NETWORK_ENABLED` avstängd (standard) för sandlådor med helt luftglapp. Per-call `networkEnabled: true` kräver fortfarande master gate.
+- **Tillåt specifika bilder:** ställ in `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` för att utöka godkännandelistan.
+- **Revisionsutföranden:** fliken Executions i `/dashboard/omni-skills` och `omniroute_skills_executions` MCP verktyget frågar båda `skill_executions`. Framgångsrika körningar inkluderar `durationMs`; fel inkluderar `errorMessage`.
+- **Cache-ogiltigförklaring:** anrop `skillRegistry.invalidateCache()` efter manuella DB -redigeringar; annars vänta 60 s.
+- **Anonym arbetsyta:** när `apiKeyId` är tom ska alla anrop hash till samma `"anonymous"` arbetsyta — share-aware-kod alltid skicka en riktig nyckel.
 
 ---
 

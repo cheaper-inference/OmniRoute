@@ -34,13 +34,13 @@ ett lösenord vid varje körning.
 
 ## Säkerhetsegenskaper
 
-| Egenskap                                  | Detalj                                                                                                                                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Endast loopback**                       | Accepteras endast när serverns betrodda stämpel för peer-lokalitet (härledd från den verkliga TCP-peeradressen) anger loopback. Det klientstyrda `Host`-huvudet betros aldrig för lokalitet. |
-| **Jämförelse i konstant tid**             | `crypto.timingSafeEqual` förhindrar tidsattacker.                                                                                                                                            |
-| **Icke-reversibel**                       | Maskin-ID:t kan inte återvinnas från HMAC-utdata.                                                                                                                                            |
-| **Ingen förbikoppling av `always`-skydd** | `isAlwaysProtectedPath()` utvärderas före kontrollen av CLI-token. `/api/shutdown` och `/api/settings/database` kräver alltid JWT.                                                           |
-| **Kan inte exporteras**                   | Token skrivs aldrig till disk eller loggas.                                                                                                                                                  |
+| Egendom                           | Detalj                                                                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Endast loopback**               | Accepteras endast när serverns betrodda peer-locality-stämpel (härledd från den verkliga TCP peer-adressen) säger loopback. Den klientstyrda `Host` huvudet är aldrig pålitligt för lokalitet. |
+| **Konstant-tid jämföra**          | `crypto.timingSafeEqual` förhindrar tajmingsattacker.                                                                                                                                          |
+| **Ej reversibel**                 | HMAC utgången kan inte återställa maskin-id.                                                                                                                                                   |
+| **På `always` -protected rutter** | Accepterat, som på de andra hanteringsvägarna: token kontrolleras före `isAlwaysProtectedPath()`, vilket endast håller dessa rutter låsta när inloggning är inaktiverad.                       |
+| **Ej exportbar**                  | Token skrivs aldrig till disk eller loggas.                                                                                                                                                    |
 
 ## Standardsalt (slumpmässigt per installation)
 

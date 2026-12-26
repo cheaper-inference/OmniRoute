@@ -8,12 +8,12 @@
 
 Redis అనేది ఒక** ఐచ్ఛికం, మృదువైన ఆధారపడటం** OmniRoute — లో Redis అందుబాటులో లేనప్పుడు అప్లికేషన్ సునాయాసంగా (ఇన్-మెమరీ ఫాల్బ్యాక్లు) క్షీణిస్తుంది. ఉత్పత్తిలో, ట్యూనింగ్ Redis నాలుగు విభిన్న పనిభారాల కోసం జాప్యాన్ని తగ్గిస్తుంది:
 
-| పనిభారం                   | డ్రైవర్                       | క్లయింట్ ఫ్యాక్టరీ                                 | కీ నమూనా                                        |
-| ------------------------- | ----------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| రేటు పరిమితి              | `rateLimiter.ts`              | `getRedisClient()` — సోమరి `ioredis` సింగిల్టన్    | `<prefix>rl:*` Lua-అటామిక్ రేట్ పరిమితి విండోస్ |
-| ప్రామాణీకరణ కాష్          | `apiKeys.ts`                  | `rateLimiter` యొక్క క్లయింట్ని మళ్లీ ఉపయోగిస్తుంది | TTL తో`<prefix>auth:api_key:<sha256>`           |
-| కోటా స్టోర్               | `redisQuotaStore.ts`          | ప్రత్యేక `getRedisClient(url)` సింగిల్టన్          | `<prefix>quota:*` కాన్ఫిగర్ చేయగల ప్రతి ఉదాహరణ  |
-| వార్మప్ సర్క్యూట్ బ్రేకర్ | `redisCircuitBreakerStore.ts` | `circuitBreakerFactory.ts` లో ప్రత్యేక క్లయింట్    | `<prefix>warmup:cb:<connectionId>`              |
+| పనిభారం            | డ్రైవర్                          | క్లయింట్ ఫ్యాక్టరీ                               | కీ నమూనా                                 |
+| ---------------- | ----------------------------- | ----------------------------------------- | -------------------------------------- |
+| రేటు పరిమితి         | `rateLimiter.ts`              | `getRedisClient()` — సోమరి `ioredis` సింగిల్టన్ | `<prefix>rl:*` Lua-అటామిక్ రేట్ పరిమితి విండోస్   |
+| ప్రామాణీకరణ కాష్       | `apiKeys.ts`                  | `rateLimiter` యొక్క క్లయింట్ని మళ్లీ ఉపయోగిస్తుంది    | TTL తో`<prefix>auth:api_key:<sha256>`   |
+| కోటా స్టోర్           | `redisQuotaStore.ts`          | ప్రత్యేక `getRedisClient(url)` సింగిల్టన్        | `<prefix>quota:*` కాన్ఫిగర్ చేయగల ప్రతి ఉదాహరణ |
+| వార్మప్ సర్క్యూట్ బ్రేకర్ | `redisCircuitBreakerStore.ts` | `circuitBreakerFactory.ts` లో ప్రత్యేక క్లయింట్  | `<prefix>warmup:cb:<connectionId>`     |
 
 మొత్తం నాలుగు వర్క్లోడ్లు ఒక నేమ్స్పేస్ ఉపసర్గను పంచుకుంటాయి కాబట్టి OmniRoute ఇతర యాప్లతో ఒకే Redis సందర్భంలో (ఉదా `127.0.0.1:6379`) సహజీవనం చేయగలదు. [కీ నేమ్స్పేసింగ్](#key-namespacing) చూడండి.
 
@@ -21,18 +21,18 @@ Redis అనేది ఒక** ఐచ్ఛికం, మృదువైన ఆ�
 
 ## ప్రస్తుత కాన్ఫిగరేషన్ (కోడ్ డిఫాల్ట్లు)
 
-| సెట్టింగ్                       | విలువ                                                           | ఎక్కడ                                                                                 |
-| ------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `REDIS_URL` env var             | `redis://redis:6379` (కంపోజ్), ఐచ్ఛికం                          | `rateLimiter.ts:5`, `.env.example`                                                    |
-| `REDIS_KEY_PREFIX` env var      | `omniroute:` (డిఫాల్ట్)                                         | `rateLimiter.ts`, `redisQuotaStore.ts`, `redisCircuitBreakerStore.ts`, `.env.example` |
-| `QUOTA_STORE_REDIS_URL` env var | వేరు, `REDIS_URL` నుండి భిన్నంగా ఉండవచ్చు                       | `quota/storeFactory.ts`                                                               |
-| `QUOTA_STORE_DRIVER`            | `"sqlite"` (డిఫాల్ట్), `"redis"` ఐచ్ఛికం                        | `quota/storeFactory.ts`                                                               |
-| ioredis `maxRetriesPerRequest`  | `3`                                                             | `rateLimiter.ts` క్లయింట్ సృష్టి                                                      |
-| `enableReadyCheck`              | సెట్ చేయబడలేదు (ioredis డిఫాల్ట్: `true`)                       | —                                                                                     |
-| `lazyConnect`                   | సెట్ చేయబడలేదు (ioredis డిఫాల్ట్: `false`)                      | —                                                                                     |
+| సెట్టింగ్                           | విలువ                                           | ఎక్కడ                                                                                  |
+| ------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `REDIS_URL` env var             | `redis://redis:6379` (కంపోజ్), ఐచ్ఛికం             | `rateLimiter.ts:5`, `.env.example`                                                    |
+| `REDIS_KEY_PREFIX` env var      | `omniroute:` (డిఫాల్ట్)                            | `rateLimiter.ts`, `redisQuotaStore.ts`, `redisCircuitBreakerStore.ts`, `.env.example` |
+| `QUOTA_STORE_REDIS_URL` env var | వేరు, `REDIS_URL` నుండి భిన్నంగా ఉండవచ్చు            | `quota/storeFactory.ts`                                                               |
+| `QUOTA_STORE_DRIVER`            | `"sqlite"` (డిఫాల్ట్), `"redis"` ఐచ్ఛికం             | `quota/storeFactory.ts`                                                               |
+| ioredis `maxRetriesPerRequest`  | `3`                                            | `rateLimiter.ts` క్లయింట్ సృష్టి                                                           |
+| `enableReadyCheck`              | సెట్ చేయబడలేదు (ioredis డిఫాల్ట్: `true`)              | —                                                                                     |
+| `lazyConnect`                   | సెట్ చేయబడలేదు (ioredis డిఫాల్ట్: `false`)             | —                                                                                     |
 | `retryStrategy`                 | సెట్ చేయబడలేదు (ioredis డిఫాల్ట్: 200ms బేస్, ఎక్స్పోనెన్షియల్) | —                                                                                     |
-| TLS / పాస్వర్డ్ / DB సూచిక      | **కాన్ఫిగర్ చేయబడలేదు**                                         | —                                                                                     |
-| సెంటినెల్ / క్లస్టర్            | **కాన్ఫిగర్ చేయబడలేదు** — స్వతంత్ర సింగిల్-నోడ్ మాత్రమే         | —                                                                                     |
+| TLS / పాస్వర్డ్ / DB సూచిక           | **కాన్ఫిగర్ చేయబడలేదు**                              | —                                                                                     |
+| సెంటినెల్ / క్లస్టర్                   | **కాన్ఫిగర్ చేయబడలేదు** — స్వతంత్ర సింగిల్-నోడ్ మాత్రమే        | —                                                                                     |
 
 ---
 
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker కంపోజ్ సెట్టింగ్లు
 
-ఉత్పత్తి కంపోజ్ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ఉపయోగిస్తుంది. జోడించు:
+ఉత్పత్తి కంపోజ్ (`docker-compose.prod.yml`) `redis:8.8.6-alpine` ఉపయోగిస్తుంది. జోడించు:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -143,7 +143,7 @@ redis:
 
 **అన్ని ప్రతిరూపాలకు ఒకే Redis** — రేటు-పరిమితి Lua స్క్రిప్ట్ ఒకే అధికారిక కీ స్థలంపై ఆధారపడి ఉంటుంది. ప్రతిరూపాల వెనుక ఉన్న బహుళ Redis ఉదంతాలు అణుశక్తిని కోల్పోతాయి మరియు బడ్జెట్ని రెట్టింపు చేస్తాయి. అన్ని అప్లికేషన్ ప్రతిరూపాల కోసం ఒకే Redis (లేదా ఫెయిల్ఓవర్తో Redis సెంటినెల్ క్లస్టర్) ఉపయోగించండి.
 
-**కనెక్షన్ కౌంట్:** ప్రతి అప్లికేషన్ ప్రతిరూపం తెరవబడుతుంది** 2 TCP కనెక్షన్లు** Redis కి (రేట్ లిమిటర్ క్లయింట్ + కోటా స్టోర్ క్లయింట్). 10 ప్రతిరూపాలు → 20 కనెక్షన్ల వద్ద, డిఫాల్ట్ Redis ఉదాహరణ యొక్క 10k కనెక్షన్ సీలింగ్లో.
+**కనెక్షన్ కౌంట్:** ప్రతి అప్లికేషన్ ప్రతిరూపం తెరవబడుతుంది** 2 TCP కనెక్షన్లు** Redis కి (రేటు పరిమితి క్లయింట్ + కోటా స్టోర్ క్లయింట్). 10 ప్రతిరూపాలు → 20 కనెక్షన్ల వద్ద, డిఫాల్ట్ Redis ఉదాహరణ యొక్క 10k కనెక్షన్ సీలింగ్లో.
 
 ### 5. పర్యవేక్షణ
 
@@ -191,13 +191,13 @@ flowchart LR
 
 ## సూచనలు
 
-| ఫైల్                               | ప్రయోజనం                                                                   |
-| ---------------------------------- | -------------------------------------------------------------------------- |
+| ఫైల్                                 | ప్రయోజనం                                              |
+| ---------------------------------- | --------------------------------------------------- |
 | `src/shared/utils/rateLimiter.ts`  | ప్రాథమిక Redis క్లయింట్, Lua రేటు-పరిమితి స్క్రిప్ట్, ఇన్-మెమరీ ఫాల్బ్యాక్ |
-| `src/lib/db/apiKeys.ts`            | ప్రామాణీకరణ కాష్ — Redis→SQLite ఫాల్బ్యాక్                                 |
-| `src/lib/quota/redisQuotaStore.ts` | ఐచ్ఛిక కోటా స్టోర్ కోసం ప్రత్యేక Redis క్లయింట్                            |
-| `src/lib/quota/storeFactory.ts`    | `sqlite` మరియు `redis` కోటా డ్రైవర్ల మధ్య స్విచ్లు                         |
-| `docker-compose.prod.yml`          | ఉత్పత్తి Redis కంటైనర్ (చిత్రం `redis:8.8.5-alpine`)                       |
-| `.env.example`                     | Redis env vars డాక్యుమెంటేషన్                                              |
-| `src/app/api/local/redis/`         | దేవ్ కంటైనర్ ఆర్కెస్ట్రేషన్ కోసంAPI మార్గాలు                               |
-| `bin/cli/commands/redis.mjs`       | dev కంటైనర్ ఆర్కెస్ట్రేషన్ కోసంCLI ఆదేశాలు                                 |
+| `src/lib/db/apiKeys.ts`            | ప్రామాణీకరణ కాష్ — Redis→SQLite ఫాల్బ్యాక్                     |
+| `src/lib/quota/redisQuotaStore.ts` | ఐచ్ఛిక కోటా స్టోర్ కోసం ప్రత్యేక Redis క్లయింట్                   |
+| `src/lib/quota/storeFactory.ts`    | `sqlite` మరియు `redis` కోటా డ్రైవర్ల మధ్య స్విచ్లు            |
+| `docker-compose.prod.yml`          | ఉత్పత్తి Redis కంటైనర్ (చిత్రం `redis:8.8.6-alpine`)       |
+| `.env.example`                     | Redis env vars డాక్యుమెంటేషన్                            |
+| `src/app/api/local/redis/`         | దేవ్ కంటైనర్ ఆర్కెస్ట్రేషన్ కోసంAPI మార్గాలు                      |
+| `bin/cli/commands/redis.mjs`       | dev కంటైనర్ ఆర్కెస్ట్రేషన్ కోసంCLI ఆదేశాలు                     |

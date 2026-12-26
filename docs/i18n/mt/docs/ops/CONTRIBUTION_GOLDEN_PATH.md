@@ -47,8 +47,8 @@ Kmandi hawn taħt huma kontrolli minimi ffukati, mhux permess biex taqbeż test 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Ittestja wkoll kull familja ta 'talba affettwata: chat, Risposti, stampi, inkorp
 **Loop iffukat**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Uża testijiet deterministiċi mocked-upstream lokalment. It-tipjip live combo j
 **Loop iffukat**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ Mexxi l-app għall-interazzjoni jew bidliet viżwali u iċċekkja kemm viewports
 - katalgi CLI jgħixu separatament taħt `bin/cli/locales/`.
 - Ippreserva ICU placeholders u tags eżattament. Tittraduċix ismijiet product/provider/model, ismijiet ta' protokoll u header, kmandi, identifikaturi code/JSON, URLs, varjabbli ambjentali, jew termini protetti bħal `OmniRoute`, `OAuth`, `MCP`, u `A2A`. Il-lista tas-sors kurrenti hija `scripts/i18n/glossary/protected-terms.json`.
 
-Karatteristika PR teditja biss `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); il-lokalijiet l-oħra jitlestew darba għal kull rilaxx mill-aġġornament tar-rilaxx jew mewġa ta 'traduzzjoni (`docs/guides/I18N.md` → "Feature PRs touch `en.json` biss"). `npm run check:pr-derived-paths` jonqos karatteristika PR li teditja katalgu lokali ieħor.
+Karatteristika PR teditja biss `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); il-lokal l-oħra jitlestew darba għal kull rilaxx mill-aġġornament tar-rilaxx jew mewġa ta 'traduzzjoni (`docs/guides/I18N.md` → "Feature PRs touch `en.json` biss"). `npm run check:pr-derived-paths` jonqos karatteristika PR li teditja katalgu lokali ieħor.
 
 **Loop iffukat**
 
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-Mingħajr `--mode=pr` dawn il-gradi jimxu fil-modalità ta’ rilaxx lokalment u jirrappurtaw kull ċavetta ċ-ċiklu miżjud jew miktub mill-ġdid `en.json`; dak huwa x-xogħol tal-aġġornament tar-rilaxx, mhux PR tiegħek.
+Mingħajr `--mode=pr` dawn il-gradi jimxu fil-modalità ta' rilaxx lokalment u jirrappurtaw kull ċavetta ċ-ċiklu miżjud jew miktub mill-ġdid `en.json`; dak huwa x-xogħol tal-aġġornament tar-rilaxx, mhux PR tiegħek.
 
 Din hija gwida għas-sistema eżistenti, mhux stedina biex tespandi l-għodda jew il-mudell ewlieni tagħha. Żomm irqajja i18n kirurġiċi waqt li s-sistema ta' sostituzzjoni tkun qed tiġi ddisinjata. Tħaddimx kmandi tat-traduzzjoni li jsejħu servizzi esterni sakemm il-kompitu ma jirrikjedix b'mod espliċitu traduzzjonijiet iġġenerati u tkun irrevedjajt id-differenza li tirriżulta.
 
@@ -131,7 +131,7 @@ Din hija gwida għas-sistema eżistenti, mhux stedina biex tespandi l-għodda je
 **Loop iffukat**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Uża l-kmand eżatt f'direttorju tad-dejta temporanju meta l-imġieba tiddependi
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ Ittestja kemm database ġdida kif ukoll aġġorna mill-iskema preċedenti meta �
 **Loop iffukat**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

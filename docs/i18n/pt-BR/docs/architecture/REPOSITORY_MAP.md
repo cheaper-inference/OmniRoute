@@ -75,8 +75,8 @@ Todos os arquivos rastreados na raiz do repositório (`git ls-files | grep -v /`
 | Arquivo     | Propósito                                                                                         |
 | ----------- | ------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Fonte única de verdade para cada assistente AI : convenções, portões de qualidade, regras rígidas |
-| `CLAUDE.md` | Deltas específicos do Código Claude; importa `AGENTS.md`                                          |
-| `GEMINI.md` | Deltas específicos do Gemini; aponta de volta para `AGENTS.md`                                    |
+| `CLAUDE.md` | Deltas específicos do código Claude ; importa `AGENTS.md`                                         |
+| `GEMINI.md` | Deltas específicos de Gêmeos; aponta de volta para `AGENTS.md`                                    |
 
 Guias aninhados também existem próximos ao código que descrevem: `open-sse/services/AGENTS.md` e `src/lib/db/AGENTS.md`.
 
@@ -116,7 +116,7 @@ Guias aninhados também existem próximos ao código que descrevem: `open-sse/se
 | `eslint.complexity.config.mjs`            | Configuração autônoma apenas com núcleo `complexity` + `max-lines-per-function` (usado por testes)         |
 | `prettier.config.mjs` / `.prettierignore` | regras e exclusões Prettier                                                                                |
 | `.editorconfig`                           | Padrões do editor (recuo de 2 espaços)                                                                     |
-| `.markdownlint.json`                      | Lint de marcação consultiva (`npm run lint:md`)                                                            |
+| `.markdownlint.json`                      | Markdown consultivo lint (`npm run lint:md`), arquivos que ele ignora no `.markdownlint-cli2.jsonc`        |
 | `.vale.ini`                               | Lint de prosa consultiva (`npm run lint:prose`), vocabulário em `.vale/`                                   |
 
 ### Testes, avaliação e cobertura
@@ -138,7 +138,7 @@ Guias aninhados também existem próximos ao código que descrevem: `open-sse/se
 | Arquivo                           | Propósito                                                                            |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | `Dockerfile`                      | Imagem em vários estágios (`builder` → `runner-base` → `runner-web` / `runner-cli*`) |
-| `Dockerfile.bun`                  | Imagem alternativa no tempo de execução Bun (construída por `docker-publish.yml`)    |
+| `Dockerfile.bun`                  | Imagem alternativa no tempo de execução Bun (criada por `docker-publish.yml`)        |
 | `docker-compose.yml`              | Composição padrão com perfis (base, web, cli, host, memória, cliproxyapi,…)          |
 | `docker-compose.prod.yml`         | Instância separada de instantâneo de produção na porta 20130                         |
 | `docker-compose.selfhost.yml`     | Auto-host de loopback de um comando (pares com `.env.selfhost.example`)              |
@@ -213,7 +213,7 @@ src/
 | Caminho                                                             | Propósito                                                                                                                                                                                            |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/api/v1/`                                                       | API público compatível com OpenAI: bate-papo, conclusões, respostas, mensagens, incorporações, imagens, áudio, vídeos, música, reclassificação, moderações, pesquisa, arquivos, lotes, ws, modelos,… |
-| `app/api/v1beta/`                                                   | Pontos de extremidade estilo Gemini                                                                                                                                                                  |
+| `app/api/v1beta/`                                                   | Pontos de extremidade estilo Gêmeos                                                                                                                                                                  |
 | `app/api/` (outras pastas)                                          | Rotas de gerenciamento e administração: provedores, combos, configurações, chaves, uso, logs, mcp, a2a, acp, memória, habilidades, avaliações, webhooks, túneis, plugins, radar, ferramentas,…       |
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — veja [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                           |
 | `app/api/tools/traffic-inspector/`                                  | Inspetor de tráfego REST API — consulte [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                   |
@@ -239,7 +239,7 @@ Aproximadamente 90 subpastas mais cerca de 90 módulos de nível superior. Grupo
 | OAuth e credenciais          | `oauth/` (provedores/, serviços/, utilitários/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`           | `resolvePublicCred()` (documento do operador, não veiculado publicamente)                                                                   |
 | Segurança e governança       | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                      |
 | Recursos do agente           | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| Plug-ins e serviços          | `plugins/`, `services/` (instaladores e supervisores de serviços incorporados)                                      | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
+| Plug-ins e serviços          | `plugins/`, `services/` (instaladores e supervisores de serviços integrados)                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
 | Roteamento e resiliência     | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                     |
 | Proxies e redes              | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, módulos de túnel                               | [PROXY_GUIDE](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE](../ops/TUNNELS_GUIDE.md)                                                              |
 | Trabalhos e agendamento      | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                             |

@@ -12,19 +12,19 @@ OmniRoute nwere pipeline ikike mara ụzọ nke na-emechi arịrịọ API ọ b
 
 > Isi mmalite: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Ụdị Nyocha Abụọ
+## Ụdị nkwenye abụọ
 
-### 1. Igodo API (Bearer)
+### 1. igodo API (onye na-ebu)
 
-A na-eji ya maka API ndị ahịa dakọtara na OpenAI/Anthropic/Gemini yana ụfọdụ ụzọ njikwa mgbe igodo ahụ nwere scope `manage`.
+Ejiri ya maka OpenAI/Anthropic/Gemini-compatible ahịa APIs yana ụzọ njikwa ole na ole mgbe igodo nwere oke `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`isValidApiKey()` / `extractApiKey()` dị na `src/sse/services/auth.ts` na-enyocha ya, a na-ebupụkwa ha ọzọ site na `src/shared/utils/apiAuth.ts`. Onye na-enyocha ya na-anabatakwa mgbanwe gburugburu `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` dị ka igodo passthrough na-adịgide adịgide (issue #1350).
+`isValidApiKey()` / `extractApiKey()` kwadoro na `src/sse/services/auth.ts` wee bugharịa ya ọzọ site na `src/shared/utils/apiAuth.ts`. Onye nkwado ahụ na-anabatakwa `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars dị ka igodo ngafe na-adịgide adịgide ( mbipụta #1350).
 
-### 2. Seshọn Dashboard (kuki auth_token)
+### 2. Oge dashboard (kuki auto_token)
 
 Maka ibe dashboard na ọrụ nchịkwa.
 
@@ -32,68 +32,69 @@ Maka ibe dashboard na ọrụ nchịkwa.
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Kuki na-abụ seshọn naanị mgbe JWT ahụ nyochara nke ọma **ma** nwee `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Onye
-ọ bụla na-eji kuki ahụ (onye na-echekwa ụzọ dashboard (`isDashboardSessionAuthenticated()`), pipeline authz refresh, njikọ aka WebSocket, sava na-arụ ọrụ ozugbo, `/api/settings/require-login`, `/api/auth/status`) na-agafe helper ahụ.
-JWT ndị ọzọ ejiri `JWT_SECRET` bịanye aka dịkwa — Cursor CLI passthrough na-emepụta
-tokens `iss "omniroute" / aud "cursor-cli"` maka ndị nwere igodo — ha adịghị abụkwa seshọn
-(#13298).
+Kuki bụ nnọkọ naanị mgbe JWT gosipụtara** na** na-ebu `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Onye ọ bụla na-eji kuki (dashboard ụzọ nche (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live server, `/api/settings/require-login`, `/api/auth/status`) na-agafe onye inyeaka ahụ. JWTs ndị ọzọ bịanyere aka na `JWT_SECRET` dị — Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` token maka isi ji — na ọ dịghị mgbe nnọkọ (#13298).
 
-`isDashboardSessionAuthenticated()` dị na `src/shared/utils/apiAuth.ts` na-enyocha ya. Pipeline ahụ na-emegharị JWT ahụ na-akpaghị aka mgbe ụbọchị fọdụrụ ya erughị 7 n’ime ndụ ya nke ụbọchị 30.
+Kwadoro site na `isDashboardSessionAuthenticated()` na `src/shared/utils/apiAuth.ts`. Pipeline akpaaka na-enye ume ọhụrụ JWT mgbe ọ nwere ihe na-erughị ụbọchị 7 fọdụrụ na ndụ ụbọchị 30 ya.
 
-Seshọn nwekwara ike ịkwụsị tupu ụbọchị 30 ya agwụ, n’ihi na onye ọ bụla na-emepụta ya na-agafe `mintDashboardSessionToken` (oge mbipụta `iat` na id `jti`), onye na-enyochakwa ntọala abụọ: `sessionsValidAfter`, nke mgbanwe paswọọdụ na-edobe ka seshọn ọ bụla e nyere tupu ya gharazi ịgafe nyocha (browser nke gbanwere paswọọdụ na-enweta kuki ọhụrụ), na `revokedDashboardSessions`, nke `POST /api/auth/logout` na-etinye `jti` seshọn e ji pụọ. Seshọn ndị e mepụtara na mwepụta ochie enweghị claim abụọ a, ha na-adịkwa irè ruo mgbe mgbanwe paswọọdụ mbụ. Ọ bụrụ na enweghị ike ịgụ ntọala ndị ahụ, a naghị atụkwasị seshọn ahụ obi.
+Otu nnọkọ nwekwara ike kwụsị tupu ụbọchị 30 ya agwụ, n'ihi na onye ọ bụla minter na-agafe `mintDashboardSessionToken` (oge okwu `iat` na id `jti`) na onye nyocha na-enyocha ntọala abụọ: `sessionsValidAfter`, nke edobere site na mgbanwe paswọọdụ ka oge ọ bụla ewepụtara tupu ya akwụsị ịchọpụta (ihe nchọgharị ahụ gbanwere paswọọdụ na-enweta kuki ọhụrụ), na `revokedDashboardSessions`, nke `POST /api/auth/logout` na-agbakwụnye nnọkọ `jti`'s. Ọgbakọ ndị ntọhapụ megoro mere anaghị ebu nkwupụta ma na-adị irè ruo mgbe mgbanwe paswọọdụ mbụ. Ọ bụrụ na enweghị ike ịgụ ntọala ahụ, atụkwasịghị obi nnọkọ ahụ.
 
-Ụfọdụ ụzọ njikwa na-anabata **ụdị abụọ ahụ**: kuki MA ọ bụ `Bearer <key>` mgbe igodo API nwere scope `manage` (ma ọ bụ `admin`). Nke a bụ ihe na-eme ka usoro “configurable via API calls” agbakwunyere na v3.8 nwee ike ịrụ ọrụ.
+Ụfọdụ ụzọ njikwa na-anabata** ma** ụdịdị: kuki OR `Bearer <key>` mgbe igodo API nwere oke `manage` (ma ọ bụ `admin`). Nke a bụ ihe na-enyere aka "configurable site na oku API " agbakwunyere na v3.8.
 
 #### Ọnụ ụzọ nbanye OIDC nhọrọ (#6973)
 
-Nbanye nchịkwa dashboard na-akwadokwa usoro OIDC (OpenID Connect) nke onye ọrụ họọrọ
-tinyere nbanye paswọọdụ nke ndabara — a naghị ewepụ nbanye paswọọdụ, kama a na-agbakwunye naanị:
+Nbanye nchịkwa dashboard na-akwadokwa otu** Nwepu** OIDC (OpenID Connect) na-asọ n'akụkụ ndabara paswọọdụ nbanye — paswọọdụ nbanye adịghị ewepụ ya, naanị agbakwunyere:
 
-- A na-ewepụ ya ruo mgbe `settings.oidcEnabled === true` **na** hazie `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` niile (Ntọala → Nyocha). `GET /api/auth/oidc/login` na-eweghachi `400` ma ọ bụghị otú ahụ.
-- `GET /api/auth/oidc/login` na-achọpụta `authorization_endpoint` site na `/.well-known/openid-configuration` nke issuer (ọ bụrụ na nke ahụ adịghị, ọ na-eji `<issuer>/authorize`), na-ewulite redirect URI site na arịrịọ na-abata (`x-forwarded-proto`-aware), ma na-eziga redirect na IdP site na `state` random echekwara n’ime kuki `oidc_state` nke bụ `httpOnly`.
-- `GET /api/auth/oidc/callback` na-enyocha `state`, na-agbanwe koodu ikike, ma na-enyocha mbinye aka ID token site na JWKS nke issuer (`jose`'s `createRemoteJWKSet`, nke a na-echekwa kwa JWKS URI) yana nlele `issuer`/`audience`. Ịbanye na dashboard chọrọ ndepụta `oidcAllowedSubjects` na-enweghị oghere, iwu `oidcAdmissionClaim`, ma ọ bụ ha abụọ. Ndepụta subject na-adaba naanị na `sub` ma ọ bụ `email` mgbe `email_verified === true` gasịrị. Iwu claim nhọrọ na-ewere ụzọ claim ID-token nke kewara site na ntụpọ (dịka ọmụmaatụ, `realm_access.roles`) na nhazi ụkpụrụ ndị a nabatara; claim a chọtara ga-abụrịrị array nke strings nwere opekata mpe otu ụkpụrụ a nabatara. Ọ bụrụ na ahaziela iwu abụọ ahụ, ha abụọ ga-agafe. Claim ndị na-efu ma ọ bụ ndị e haziri n’ụzọ na-adịghị mma na-ada n’ụzọ nchekwa, ma ọ bụrụ na enweghị iwu ọ bụla, callback na-ajụ nbanye (`not_configured`). Nhazi ndị dịbu naanị maka subject na-aga n’ihu n’enweghị mgbanwe.
-- Keycloak na-etinyekarị ọrụ realm n’ime access tokens, ọ bụghị mgbe niile n’ime ID tokens. Iji chọọ ọrụ realm `admin`, hazie protocol mapper maka client a nke na-etinye `realm_access.roles` n’ime **ID token** ya, ma debe `oidcAdmissionClaim` ka ọ bụrụ `{ "path": "realm_access.roles", "values": ["admin"] }`. Lelee claim ID-token n’ezie maka client a tupu ịgbalite nnabata dabere naanị n’ọrụ; ngwa ahụ anaghị agụ ọrụ access-token. Ịjụ token n’akụkụ IdP nwere ike ịgbakwunye nlele a, mana ọ naghị anọchi nlele ngwa a.
-- Mgbe ọ gara nke ọma, ọ na-emepụta JWT `auth_token` nke ụbọchị 30 **kachasị otu** nke nbanye okwuntughe na-emepụta (`src/app/api/auth/login/route.ts`), ya mere pipeline nnọkọ dashboard ndị ọzọ (imegharị onwe ya, flags kuki) anaghị agbanwe — OIDC na-agbanwe naanị otu esi emepụta kuki ahụ, ọ bụghị ihe ọ na-enye ohere ime. Mgbanwe n’ọrụ/otu IdP anaghị emebi nnọkọ OmniRoute ndị dị adị; ịpụ, ịgbanwe okwuntughe, ma ọ bụ ngafe nnọkọ ka na-achịkwa ogologo ndụ ha.
-- Ntọala `oidc*` niile (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) dị na `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  na-aza `400 PASSWORD_REQUIRED` belụsọ na ahụ ahụ nwere okwuntughe njikwa dị ka `currentPassword` (`401 PASSWORD_MISMATCH` mgbe ọ na-ezighi ezi). `oidcDisablePasswordLogin` na-ajụ nbanye okwuntughe (_login_ `POST /api/auth/login`) mana ọ na-edobe hash okwuntughe echekwara, re-auth ka na-enyochakwa `currentPassword` megide ya.
-- `corsOrigins` na `bruteForceProtection` dịkwa na `SECURITY_IMPACTING_SETTINGS_KEYS`
-  kwa: ime ka nke ọ bụla ghara isi ike na-eme ka nchebe nbanye daa, ya mere ha na-achọkwa re-auth `currentPassword` (taabụ Security na-arịọ ya), JSON import na-ewepụkwa ha.
-- Igodo iwu nchebe ọ bụla — ntinye ndị dị na `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  igodo `oidc*` niile na ọnọdụ nnọkọ dashboard — bụ **naanị maka onye ọrụ** na `PATCH /api/settings`: igodo API nwere scope manage ma ọ bụ access token `oma_` ka a na-ajụ ya na `403` ọbụna mgbe o zitere `currentPassword` ziri ezi, a na-edekwa ajụjụ ahụ n’akwụkwọ ndekọ dị ka `settings.update_failed` nke nwere `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` na `src/lib/api/operatorCredential.ts`).
-  Ntọala nkịtị (isiokwu, mmasị ngosi) ka igodo `manage` ma ọ bụ access token `admin` nwere ike idegharị. Mgbanwe ọ bụla nke `/api/settings` n’onwe ya (na nke `/api/settings/require-login`) chọkwara scope access-token `admin`
-  (`ADMIN_MUTATION_EXACT_PATHS` na `src/server/authz/accessScopes.ts`, nke na-adaba naanị na exact path); `GET` ka bụ `read`, sub-route ndị ọzọ nke `/api/settings/*` (proxies, combo defaults, model aliases, compression, purges…) na-ejigide scope `write` nke a na-enweta site na method.
-- `POST /api/settings/import-json` na-awụpụ re-auth ahụ, ya mere ọ na-ewepụ igodo niile dị na `IMPORT_STRIPPED_SETTINGS_KEYS` (faịlụ ahụ), tupu o dee ha: okwuntughe na `currentPassword`, ntinye `SECURITY_IMPACTING_SETTINGS_KEYS` niile, na ọnọdụ nnọkọ dashboard (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Ya mere, ibubata nkwado ochie enweghị ike ịkpọlite nnọkọ nke mgbanwe okwuntughe ma ọ bụ ịpụla kwụsịrị.
+- Agbanyụrụ belụsọ `settings.oidcEnabled === true`** na** Ahaziri `oidcIssuer` / `oidcClientId` / `oidcClientSecret` niile (Ntọala → Auth). `GET /api/auth/oidc/login` na-alaghachi `400` ọzọ.
+- `GET /api/auth/oidc/login` na-achọpụta `authorization_endpoint` site na `/.well-known/openid-configuration` onye wepụtara (dabere azụ na `<issuer>/authorize`), wulite redirect URI site na arịrịọ mbata (`x-forwarded-proto` -aware), wee bugharịa IdP na `state` random echekwara na kuki `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` kwadoro `state`, gbanwee koodu ikike, wee nyochaa akara akara ID site na JWKS onye wepụtara (`jose`'s `createRemoteJWKSet`, cached per JWKS URI) na ndenye `issuer`/`audience`. Nbanye dashboard chọrọ ndepụta `oidcAllowedSubjects` na-adịghị efu, amụma `oidcAdmissionClaim`, ma ọ bụ ha abụọ. Ndepụta isiokwu dabara `sub` ma ọ bụ `email` naanị mgbe `email_verified === true`. Amụma nkwuputa nhọrọ na-ewere ụzọ nkwuwapụta akara ngosi ID-ntụpọ (dịka ọmụmaatụ, `realm_access.roles`) yana ọtụtụ ụkpụrụ anabatara; nkwuputa nke edoziri ga-abụrịrị ọtụtụ eriri nwere opekata mpe otu uru anabatara. Ọ bụrụ na ha abụọ atumatu, ha abụọ ga-agafe. Missing/malformed na-ekwu na-ada mechiri, na-enweghị nke ọ bụla amụma, oku na-aga na-ajụ nbanye (`not_configured`). Nhazi naanị isiokwu dị adị na-aga n'ihu anaghị agbanwe agbanwe.
+- Keycloak na-ejikarị maapụ mpaghara ọrụ iji nweta akara ngosi, ọ bụchaghị ID token. Iji chọọ ọrụ `admin`, hazie mapper protocol maka onye ahịa a nke gụnyere `realm_access.roles` na ya.**ID akara** , wee tọọ `oidcAdmissionClaim` ka ọ bụrụ `{ "path": "realm_access.roles", "values": ["admin"] }`. Lelee ihe nrịbama akara ngosi ID maka onye ahịa a tupu ị nwee ike nnabata naanị ọrụ; ngwa anaghị agụ ọrụ ohere-token. Ọjụjụ token n'akụkụ IdP nwere ike ịgbakwunye mana ọ naghị edochi nlele n'akụkụ ngwa a.
+- Na ihe ịga nke ọma ọ na-ewepụta otu ụbọchị 30 `auth_token` JWT okwu nbanye okwuntughe (`src/app/api/auth/login/route.ts`), gbakwunyere nkwupụta `oidc: true` nke na-egosi ka esi mepee nnọkọ ahụ. Ọkpụkpọ ọkpọkọ nnọkọ dashboard ndị ọzọ (na-enye ume ọhụrụ, ọkọlọtọ kuki) agbanwebeghị — OIDC naanị na-edochi ka esi eme kuki ahụ, ọ bụghị ihe ọ na-enye. Site na ndabara, mgbanwe na IdP roles/groups anaghị emebi oge OmniRoute dị adị; ọpụpụ, ntụgharị okwuntughe, ma ọ bụ ngwụcha nnọkọ ka na-achịkwa oge ndụ ha. Hụ [nkwado ndabere nke oge OIDC](#oidc-session-revalidation) iji gbanwee nke ahụ.
+- Ntọala `oidc*` ọ bụla (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) dị na `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` na-aza `400 PASSWORD_REQUIRED` belụsọ ma anụ ahụ na-ebu paswọọdụ njikwa dịka `currentPassword` (`401 PASSWORD_MISMATCH` mgbe ọ na-ezighi ezi). `oidcDisablePasswordLogin` jụrụ paswọọdụ _login_ (`POST /api/auth/login`) mana ọ na-edobe hash okwuntughe echekwara, na nyochagharị ka na-enyocha `currentPassword` megide ya.
+- `corsOrigins` na `bruteForceProtection` nọkwa na `SECURITY_IMPACTING_SETTINGS_KEYS` : ịtọpụ ma ọ bụ na-ebelata ihe nchebe nbanye, ya mere, ha na-ewere otu `currentPassword` re-auth (Taabụ Nche na-arịọ ya) na mbubata JSON tụfuru ha.
+- Igodo nchekwa ọ bụla — ndenye `SECURITY_IMPACTING_SETTINGS_KEYS`, igodo `oidc*` ọ bụla na nnọkọ dashboard steeti — bụ** onye ọrụ naanị** na `PATCH /api/settings`: a na-ajụ igodo API nke njikwa-scoped ma ọ bụ akara ohere `oma_` na `403` ọbụlagodi mgbe ọ na-eziga `currentPassword` ziri ezi, a na-enyocha ọjụjụ ahụ dị ka `settings.update_failed` na `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` na `src/lib/api/operatorCredential.ts`). Ntọala nkịtị (isiokwu, mmasị ngosi) ka enwere ike ịdere maka igodo `manage` ma ọ bụ akara ohere `admin`. Mgbanwe ọ bụla nke `/api/settings` n'onwe ya (na nke `/api/settings/require-login`) chọkwara ohere ohere-token `admin` (`ADMIN_MUTATION_EXACT_PATHS` na `src/server/authz/accessScopes.ts`, egwuregwu egwuregwu ziri ezi); `GET` na-anọ `read`, na nke ọzọ `/api/settings/*` ụzọ ụzọ (proxies, combo defaults, model aliases, compression, purges...) dowe usoro-echere `write`.
+- `POST /api/settings/import-json` na-awụgharị ọzọ, ya mere ọ na-atụba igodo ọ bụla na `IMPORT_STRIPPED_SETTINGS_KEYS` (otu faịlụ) tupu ịde: paswọọdụ na `currentPassword`, ntinye `SECURITY_IMPACTING_SETTINGS_KEYS` ọ bụla, na ọnọdụ nnọkọ dashboard (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Ya mere, ibubata nkwado ndabere na mpaghara enweghị ike ịtụte nnọkọ nke mgbanwe paswọọdụ ma ọ bụ ọpụpụ akwụsịla.
 
-#### Nbanye TOTP nwere ihe abụọ nke nhọrọ (#16619)
+#### ntughari oge OIDC
 
-A na-edebanye ya site na Ntọala → Nchebe; ọ na-anọchi anya ya ruo mgbe onye ọrụ ga-agbanye ya
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (ndabara `0` = kwụsịrị, na kacha `1440`) na-eme ka OmniRoute jụọ onye na-eweta njirimara ọzọ ma nnọkọ dashboard OIDC nwere ike ịga n'ihu. `15` bụ mmalite ezi uche dị na ya. Tọọ ya na `PATCH /api/settings`. Ọ chọrọ `STORAGE_ENCRYPTION_KEY`; na-enweghị otu arịrịọ a na-ada na `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. A naghị emetụta okwuntughe na okwuntughe yana akara OIDC na `/v1/*`.
 
-- **Ihe ọ na-ekpuchi:** nbanye site na okwuntughe (`POST /api/auth/login`, nke chọrọzi
-  `POST /api/auth/mfa/verify`) na `omniroute connect` (`POST /api/cli/connect`,
-  nke na-ajụ mgbanwe okwuntughe naanị ma were koodu ahụ dị ka `totp`).
-- **Ihe ọ naghị ekpuchi:** nbanye OIDC / SSO (`/api/auth/oidc/callback`) adịghị
-  arịọ OmniRoute TOTP. Ọ na-adabere n’ihe nke abụọ nke onye na-enye njirimara n’onwe ya,
-  yabụ manye MFA na IdP ma ọ bụrụ na agbanyere OIDC.
-- **Nweghachi** (ngwaọrụ furu efu, enweghị koodu mweghachi fọdụrụ, ma ọ bụ ihe nkwenye
-  a na-apụghịzi ịchọpụta, dịka mgbe `STORAGE_ENCRYPTION_KEY` gbanwere):
-  1. Malite sava ahụ ọzọ site na `OMNIROUTE_DISABLE_MFA=true`.
-  2. N’ime host ahụ n’onwe ya (onye mmekọ loopback na `Host` loopback, dịka
-     `http://localhost:20128`), jiri okwuntughe banye. A na-awụpụ ihe nke abụọ naanị maka
-     mmalite ahụ; mmalite ọ bụla ọzọ ka chọrọ koodu ahụ.
-  3. Na Ntọala → Nchekwa → Gbanyụọ, tinye okwuntughe ma hapụ koodu ahụ
-     oghere. `POST /api/auth/mfa/disable` na-anabata ahụ na-enweghị `code` naanị mgbe
-     edobere mgbanwe ahụ nakwa mgbe arịrịọ ahụ si na host bịa; ọ ka na-achọ nnọkọ dashboard
-     na okwuntughe dị ugbu a, a na-edekwa ya n’akwụkwọ ndekọ dị ka
-     `auth.mfa.disabled` na `secondFactor: "recovery_switch"`.
-  4. Wepụ `OMNIROUTE_DISABLE_MFA`, malite ọzọ, ma debanye aha ọzọ ma ọ dị mkpa.
+**Ka o si arụ ọrụ.** Mgbe nbanye, a na-echekwa akara ngosi ume ọhụrụ na nkesa, ezoro ezo, na ndekọ nke nnọkọ ahụ. A naghị etinye ya na kuki, ndekọ ma ọ bụ nzaghachi API. Ozugbo etiti oge gafere, arịrịọ na-esote onye na-eji dashboard na-akpalite oku `grant_type=refresh_token` ọkọlọtọ (`src/lib/auth/oidcSessionRevalidation.ts`). Arịrịọ ndị yiri ya na-ekekọrịta otu oku, a na-echekwa akara ntughari agbagharịrị tupu nnọkọ ahụ aga n'ihu.
+
+| Azịza onye na-eweta                                                                                           | Nsonaazụ                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ihe ịga nke ọma, jiri akara ID maka otu `iss` na `sub` nke na-agafe iwu nnabata                               | Nzukọ ahụ na-aga n'ihu                                                                                                                                    |
+| Ihe ịga nke ọma na-enweghị akara ID                                                                           | Oge a na-aga n'ihu ma ọ bụrụ na ndepụta ikike dị ugbu a ka dabara na isiokwu ahụ ma ọ bụ ozi-e echekwara echekwara na nbanye;** A naghị enyocha ọrụ ọzọ** |
+| Ihe akara ID na-ezighi ezi, onye ọrụ ọzọ, ma ọ bụ onye ọrụ na-agaghịzi agafe nnabata                          | Oge ngwụcha                                                                                                                                               |
+| `invalid_grant`                                                                                               | Oge ngwụcha                                                                                                                                               |
+| Oge agwụla, njehie netwọkụ, 5xx, ma ọ bụ njehie ọzọ dị ka `invalid_client` (ihe nzuzo ndị ahịa na-ezighi ezi) | A na-anwalekwa nkeji ọ bụla; nnọkọ ahụ agwụ mgbe nkeji iri ọzọ gachara                                                                                    |
+
+A na-ajụ nnọkọ emechiri ebe ọ bụla anabatara kuki, a na-enyocha ya dị ka `auth.oidc.session_ended` jiri `reason` na `sessionFingerprint`.
+
+**Nkwụghachi oge.** Onye ọrụ ewepụrụ na onye na-eweta ya nwere ike ịga n'ihu na-eji dashboard ruo nlele na-esote, ya mere ruo oge. Ọ bụrụ na enweghị ike iru onye na-eweta ya, ma ọ bụ taabụ bụ naanị ntuli aka, oke bụ nkeji gbakwunyere nkeji iri. Oge ndụ nnọkọ nkịtị ka na-emetụta: ọnọdụ a nwere ike kwụsị naanị otu nnọkọ na mbụ.
+
+**Oke na mmetụta ndị ọzọ:**
+
+- **Achọrọ ihe ngosi ume ọhụrụ.** Ọ bụrụ na onye na-eweta ya alaghachighị nke ọ bụla, nbanye ahụ ga-ada na `oidc_error=no_refresh_token` kama imepe nnọkọ enweghị ike ịlele. Ụfọdụ ndị na-eweta chọrọ `offline_access` na `oidcScopes`. Ihe ngosi dị otú ahụ nwere ike ịfefe oge SSO nke onye na-eweta ya, yabụ ịbanye ebe ahụ nwere ike ọ gaghị akwụsị oge OmniRoute. Tọọ `oidcSessionRevalidationMinutes` dị mkpụmkpụ karịa oge ndụ nke ihe ngosi ume ọhụrụ nke onye na-eweta; ma ọ bụghị ya, nlele ọ bụla na-ezute akara emebiela ma mechie nnọkọ ahụ.
+- **Ọrụ chọrọ akara ID ume ọhụrụ.** OpenID Connect na-ahapụ onye na-eweta ya hapụ ya. Mgbe ahụ, a ka na-enyocha njedebe nke onyinye ahụ ma tinye akwụkwọ ikike subject/verified-email dị ugbu a na isiokwu ahụ yana nkwenye email echekwara na nbanye, mana anaghị ahụ ọrụ wepụrụ. Ihe ngosi ID ume ọhụrụ nke na-enweghị nkwupụta ma ọ bụ ozi email ekwenyesiri ike na iwu nnabata gị na-agụ anaghị agafe ya, na nnọkọ ahụ kwụsịrị.
+- **Taabụ na-adịghị arụ ọrụ.** Enwere ike ịgụta ume ọhụrụ dị ka ọrụ na onye na-eweta ya. Naanị imepe ibe, ma ọ bụ arịrịọ n'ime nkeji nkeji ma ọ bụ ntinye ahụigodo, na-ebute otu. Dashboard ahụ na-egosi ntinye ya na kuki `omniroute_active` dị mkpụmkpụ, nke na-enyeghị ihe ọ bụla. Otu taabụ nke mepere emepe na-eme ntuli aka, mana a jụrụ ya ma nkeji oge gbakwunyere nkeji iri. Mgbe onye ahụ lọghachiri, a na-eme nlele ahụ ma nnọkọ ahụ na-aga n'ihu ma ọ bụrụ na ọ gafere. Mgbe nlele dara na njedebe ikpeazụ.
+- **Ịgbanye ọnọdụ ahụ** mechie nnọkọ OIDC dị ugbu a, n'ihi na ha enweghị akara ngosi ume ọhụrụ echekwara. Oge emepere site na ntọhapụ na-enweghị njirimara a enweghị akara `oidc` na enweghị ike ịgwa ya na-abụghị oge okwuntughe: ha na-adịgide ruo mgbe ọpụpụ, mgbanwe paswọọdụ ma ọ bụ ngafe. Mgbe a na-eji otu eme ihe, mmeghari oge na-amị amị na-ebuli njedebe ya n'ihu, ọ gwụla ma `DASHBOARD_SESSION_MAX_AGE_HOURS` edobere oke zuru oke. Gbanwee paswọọdụ njikwa iji kwụsị ha ozugbo. Ajụrụ ịgbanye ọnọdụ ahụ mgbe nbanye okwuntughe nwere nkwarụ, n'ihi na oge OIDC dị adị na-akwụsị na nbanye na-esote ga-adabere na onye na-eweta ya na-eweghachi akara ngosi ume ọhụrụ.
+- **Gbanyụọ ọnọdụ ahụ** na-ehichapụ akara ngosi ume ọhụrụ echekwara. Wepụ, mgbanwe okwuntughe na njedebe nke nnọkọ hichapụkwa ha. A na-ewepụ ndekọ emebiela na nnọkọ na-esote dee ma ọ bụ nhazi nhazi (awa 6 ọ bụla), nke ọ bụla na-abịa.
+- **Ịgbanwe `oidcIssuer` ma ọ bụ `oidcClientId`** mechie nnọkọ ndị emetụtara na nlele ọzọ ha. Agaghị ezigara ndị na-eweta ọhụrụ akara ngosi ahụ.
+- **Ịgbanwe paswọọdụ njikwa** site na nnọkọ OIDC na-egosi na ihe nchọgharị ahụ pụtakwara. Ọ ga-esi n'aka onye na-eweta ya banye ọzọ.
+- **Nbanye bụ mpaghara.** Ọ na-ehichapụ akara ngosi echekwara mana ọ naghị akagbu ya na ndị na-eweta ya.
+- **Ndabere.** Nkwado nchekwa data zuru ezu nwere akara ezoro ezo, dị ka nzere ndị ọzọ echekwara. Akụkụ JSON nke mbupụ adịghị.
+
+#### Nhọrọ TOTP nbanye ihe abụọ (#16619)
+
+Debanye aha site na Ntọala → Nche; gbanyụọ ruo mgbe onye ọrụ gbanyere ya (`src/server/auth/dashboardMfa.ts`).
+
+- **Ihe ọ na-ekpuchi:** nbanye paswọọdụ (`POST /api/auth/login`, nke ga-achọ `POST /api/auth/mfa/verify`) na `omniroute connect` (`POST /api/cli/connect`, nke na-ajụ mgbanwe naanị paswọọdụ wee were koodu dị ka `totp`).
+- **Ihe ọ na-adịghị ekpuchi:** nbanye OIDC / SSO (`/api/auth/oidc/callback`) anaghị arịọ maka OmniRoute TOTP. Ọ na-adabere na ihe nke abụọ nke onye na-eweta njirimara, yabụ manye MFA na IdP ma ọ bụrụ na agbanyere OIDC.
+- **mgbake** (ngwaọrụ furu efu, enweghị koodu mgbake fọdụrụ, ma ọ bụ ihe na-enweghị ike ịchọpụta ọzọ, dịka ọmụmaatụ mgbe `STORAGE_ENCRYPTION_KEY` gbanwere):
+  1. Jiri `OMNIROUTE_DISABLE_MFA=true` malitegharịa ihe nkesa ahụ.
+  2. Na onye ọbịa n'onwe ya (loopback peer and loopback `Host`, dị ka `http://localhost:20128`), jiri paswọọdụ banye. A na-amafe ihe nke abụọ maka mmalite ahụ naanị; mmalite ọ bụla ka chọrọ koodu ahụ.
+  3. Na Ntọala → Nche → Gbanyụọ, tinye paswọọdụ wee hapụ koodu ahụ oghere. `POST /api/auth/mfa/disable` na-anabata ahụ na-enweghị `code` naanị mgbe agbanwere mgbanwe na arịrịọ sitere n'aka onye ọbịa; ọ ka na-achọ nnọkọ dashboard na okwuntughe dị ugbu a, ma na-enyocha ya dị ka `auth.mfa.disabled` na `secondFactor: "recovery_switch"`.
+  4. Wepụ `OMNIROUTE_DISABLE_MFA`, malitegharịa, wee debanye aha ọzọ ma ọ bụrụ na achọrọ ya.
 
 ## Klas ụzọ
 

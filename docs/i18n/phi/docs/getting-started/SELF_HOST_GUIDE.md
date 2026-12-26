@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Walang build toolchain, walang Node, walang git clone na kinakailangan: magda-do
 
 ## Hakbang 1 — I-configure (1 min)
 
-I-download ang dalawang self-host na file sa isang walang laman na direktoryo, na naka-pin sa release tag, at gawin ang iyong `.env` mula sa template:
+I-download ang dalawang self-host na file sa isang walang laman na direktoryo at gawin ang iyong `.env` mula sa template. Ang `main` branch ang may hawak ng pinakabagong release:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` ay gumagawa ng mga kahilingan `/v1` na nangangailangan ng API key (ang isang naka-log-in na sesyon ng dashboard ay gumagana rin), at ang dashboard ay nangangailangan ng pag-login kapag may isang password. Sa unang pagbisita, gagawa ka ng password sa pag-log in sa onboarding wizard ng dashboard; Ang paglaktaw sa hakbang na iyon ay pinapatay ang pag-login sa dashboard, kahit na may `REQUIRE_API_KEY=true`. Ginagawa ng Docker port-forwarding na hindi lokal ang iyong browser sa container, kaya pagkatapos mong isumite ang password ang wizard ay humihingi ng isang beses na bootstrap token, na ipi-print ng container sa log nito sa sandaling iyon:
+`REQUIRE_API_KEY=true` ay gumagawa ng mga kahilingan `/v1` na nangangailangan ng isang API key (ang isang naka-log-in na sesyon ng dashboard ay gumagana rin), at ang dashboard ay nangangailangan ng pag-login kapag mayroong isang password. Sa unang pagbisita, gagawa ka ng password sa pag-log in sa onboarding wizard ng dashboard; Ang paglaktaw sa hakbang na iyon ay magpapasara sa pag-log in sa dashboard, kahit na may `REQUIRE_API_KEY=true`. Ang Docker port-forwarding ay ginagawang hindi lokal ang iyong browser sa container, kaya pagkatapos mong isumite ang password ang wizard ay humihingi ng isang beses na bootstrap token, na ipi-print ng container sa log nito sa sandaling iyon:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Ang iba pang mga variable (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIRO
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Hilahin ang `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) at `redis:8.8.5-alpine`, magsisimula pareho, at hintaying maging malusog Redis bago mag-boot ang app.
+Hilahin ang `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) at `redis:8.8.6-alpine`, magsisimula pareho, at hintaying maging malusog Redis bago mag-boot ang app.
 
 ### Hakbang 3 — I-verify (30 s)
 
@@ -204,7 +204,7 @@ Para sa TLS / isang domain, patakbuhin ang Caddy o Traefik sa harap at iwanan `A
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Ang mga self-host na file ay wala sa iyong kasalukuyang direktoryo. I-download muna ang mga ito (tingnan [ang Hakbang 1](#step-1--configure-1-min) ); nagpapadala sila mula sa v3.8.51 sa, kaya ang tag-pin URLs ay hindi umiiral para sa v3.8.50 o mas maaga. Sa v3.8.50 gamitin ang [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+Ang mga self-host na file ay wala sa iyong kasalukuyang direktoryo. I-download muna ang mga ito (tingnan [ang Hakbang 1](#step-1--configure-1-min) ). Ang mga ito ay para sa v3.8.51 at mas bago. Sa v3.8.50 gamitin ang [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

@@ -225,7 +225,7 @@ Arba naudokite mygtuką „Trust Cert“ prietaisų skydelyje (paleidžia atitin
 
 #### Elektronų pagrindu sukurta IDEs nepaiso OS pasitikėjimo saugyklos (`NODE_EXTRA_CA_CERTS`)
 
-Kai kurie IDEs — pastebimai**Antigravity IDE** , ir kitos Electron / VS kodo sukurtos programos — sujungia savo Node.js vykdymo laiką, kuris** nesikreipia į OS pasitikėjimo parduotuvę** siunčiamiems `fetch`/HTTPS. Pakanka pasitikėti CA OS/NSS lygiu IDE gimtajam** backend** (pvz., Go kalbos serveris, kuris naudoja OS CA paketą. Pranešama, kad Antigravity 2.25.0 versijoje esantis macOS atmeta OS patikimą CA, žr. Žinomi apribojimai §5), bet**Electron priekinė dalis** vis tiek nepavyks TLS — ji pasirodo, nes programa _atsijungiama_ arba rodoma _"ryšio klaida"_, net jei MITM žurnale rodomi užpakalinės programos įkrovos iškvietimai, grąžinantys `200`. Būtina atlikti du veiksmus ir abu svarbūs:
+Kai kurie IDEs — ypač**Antigravity IDE** , ir kitos Electron / VS kodo sukurtos programos — sujungia savo Node.js vykdymo laiką, kuris** nesikreipia į OS pasitikėjimo parduotuvę** siunčiamiems `fetch`/HTTPS. Pakanka pasitikėti CA OS/NSS lygiu IDE gimtajam** backend** (pvz., Go kalbos serveris, kuris naudoja OS CA paketą. Buvo pranešta, kad Antigravity 2.25.0 versijoje esantis macOS atmeta OS patikimą CA, žr. Žinomi apribojimai §5), bet**Electron priekinė dalis** vis tiek nepavyks TLS — ji pasirodo, nes programa _atsijungiama_ arba rodoma _"ryšio klaida"_, net jei MITM žurnale rodomi užpakalinės programos įkrovos iškvietimai, grąžinantys `200`. Būtina atlikti du veiksmus ir abu svarbūs:
 
 1. Aiškiai nurodykite vykdymo laiką į CA :
    ```bash
@@ -313,7 +313,7 @@ Eksportuojame tiksliai tris dalis (įtaisytieji numatytieji nustatymai yra sąmo
 }
 ```
 
-**Importavimo elgsena** (`POST /api/tools/agent-bridge/config`): apėjimo šablonai ir agentų atvaizdai** pakeisti didmenine prekyba** ; pridedami pasirinktiniai pagrindiniai kompiuteriai** idempotiškai** (`INSERT OR IGNORE`). Atsakyme nurodoma, kiek jų buvo pritaikyta:
+**Importavimo elgsena** (`POST /api/tools/agent-bridge/config`): apėjimo šablonai ir agentų atvaizdai** pakeisti didmenine prekyba** ; pridedami pasirinktiniai pagrindiniai kompiuteriai** idempotiškai** (`INSERT OR IGNORE`). Failas, kuris daugiau nei vieną kartą susieja tą patį modelį vienam agentui, atmetamas naudojant `400` ir nieko neišsaugoma. Atsakyme nurodoma, kiek jų buvo pritaikyta:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Jei AgentBridge perima, bet visos užklausos nepavyksta:
 
 ---
 
-## §7 API žinynas
+## §7 API nuoroda
 
-Visi maršrutai yra `LOCAL_ONLY` (pasiekiami tik per grįžtamąją sąsają; tai užtikrinama prieš autentifikavimą) ir `SPAWN_CAPABLE`. Žr. `src/server/authz/routeGuard.ts`.
+Visi maršrutai yra `LOCAL_ONLY` (tik grįžtamasis ryšys, vykdomas prieš autentifikavimą) ir `SPAWN_CAPABLE`. Žiūrėkite `src/server/authz/routeGuard.ts`.
 
 Bazinis kelias: `/api/tools/agent-bridge/`
 
-| Metodas             | Kelias                                         | Aprašymas                                                                                                                                               |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Visuotinė serverio būsena + kiekvieno agento aptikimo informacija ir būsena                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents`               | Registruotų agentų sąrašas (ID, pavadinimas, pagrindiniai kompiuteriai, tinkamumas, būsena)                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Vieno agento būsena (paskirties konfigūracija + aptikimo informacija + išsaugota būsena)                                                                |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atnaujinti agento `setup_completed`                                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Paleisti agento aptikimo patikrą (`installed`, `version?`, `path?`)                                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Įjungti arba išjungti agento DNS (`{enabled: boolean}`)                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agento modelių susiejimai                                                                                                                               |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pakeisti modelių susiejimus                                                                                                                             |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Atkurti numatytąją būseną: atšaukti šio agento DNS klastojimą, išvalyti jo susiejimus ir iš naujo nustatyti jo būseną (žr. §3.6)                        |
-| POST                | `/api/tools/agent-bridge/server`               | Paleisti, sustabdyti arba paleisti iš naujo serverį (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikato būsena (`exists`, `trusted`, `path`)                                                                                                        |
-| POST                | `/api/tools/agent-bridge/cert`                 | Patikėti (įdiegti) MITM šakninę CA                                                                                                                      |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Atšaukti pasitikėjimą MITM šaknine CA (pašalinti ją) — idempotentinė operacija (žr. §3.6)                                                               |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Iš naujo sugeneruoti aktyvų sertifikatą nekeičiant sertifikato modelio (senasis galutinio subjekto sertifikatas arba šakninės CA rotacija — žr. §3.1)   |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Srautiniu būdu pateikti aktyvų PEM sertifikatą atsisiųsti (`ca.crt` šakninės CA modelyje, `server.crt` senojo galutinio subjekto sertifikato dieginyje) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Išimčių šablonų sąrašas (`default` + `user`)                                                                                                            |
-| POST                | `/api/tools/agent-bridge/bypass`               | Visiškai pakeisti naudotojo apibrėžtus išimčių šablonus                                                                                                 |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Pašalinti vieną naudotojo apibrėžtą išimties šabloną                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Perėmimo konvejerio savitikra (žr. §3.6)                                                                                                                |
-| POST                | `/api/tools/agent-bridge/repair`               | Atšaukti našlaitinę MITM sistemos būseną (žr. §3.6)                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/config`               | Eksportuoti perkeliamą konfigūraciją JSON formatu (žr. §3.7)                                                                                            |
-| POST                | `/api/tools/agent-bridge/config`               | Importuoti perkeliamą konfigūraciją JSON formatu (žr. §3.7)                                                                                             |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Gauti sukonfigūruotą aukštesniojo lygmens CA kelią                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Patikrinti ir išsaugoti aukštesniojo lygmens CA kelią                                                                                                   |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tik patikrinti aukštesniojo lygmens CA kelią (bandomasis vykdymas) — neišsaugoma                                                                        |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY skaidraus iššifravimo perėmimo režimas — žr. `docs/security/MITM-TPROXY-DECRYPT.md` (git; nekompiliuojama į `/docs`)                             |
+| Metodas             | Kelias                                         | Aprašymas                                                                                                                          |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Pasaulinė serverio būsena + vienam agentui detection/status                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents`               | Išvardykite registruotus agentus (ID, vardas, priegloba, gyvybingumas, būsena)                                                     |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Vieno agento būsena (tikslinė konfigūracija + aptikimo + saugoma būsena)                                                           |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atnaujinkite agento `setup_completed`                                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Paleiskite agento aptikimo zondą (`installed`, `version?`, `path?`)                                                                |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS agentui (`{enabled: boolean}`)                                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agento modelių žemėlapiai                                                                                                          |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pakeiskite modelio atvaizdus                                                                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Atkurti numatytuosius nustatymus: panaikinkite šio agento DNS klaidą, išvalykite atvaizdus, iš naujo nustatykite būseną (žr. §3.6) |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart serveris (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikato būsena (`exists`, `trusted`, `path`)                                                                                   |
+| POST                | `/api/tools/agent-bridge/cert`                 | Pasitikėkite (įdiekite) MITM root CA                                                                                               |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Nepasitikėkite (pašalinkite) MITM šaknį CA — idempotent (žr. §3.6)                                                                 |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Atkurkite aktyvųjį sertifikatą nekeisdami sertifikato modelio (senas lapas arba šaknies-CA sukimasis — žr. §3.1)                   |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Perduokite aktyvųjį PEM sertifikatą, kad galėtumėte atsisiųsti (`ca.crt` pagal šakninio CA modelį, `server.crt` įdiegus seną lapą) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Išvardykite apėjimo modelius (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Pakeiskite vartotojo apibrėžtus apėjimo modelius didmenine prekyba; serveris juos nuskaito, kai jis prasideda                      |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Pašalinkite vieną vartotojo nustatytą apėjimo šabloną                                                                              |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Užfiksavimo vamzdyno savikontrolė (žr. §3.6)                                                                                       |
+| POST                | `/api/tools/agent-bridge/repair`               | Anuliuoti našlaičių MITM sistemos būseną (žr. §3.6)                                                                                |
+| GET                 | `/api/tools/agent-bridge/config`               | Eksportuoti nešiojamą konfigūraciją JSON (žr. §3.7)                                                                                |
+| POST                | `/api/tools/agent-bridge/config`               | Importuoti nešiojamą konfigūraciją JSON (žr. §3.7)                                                                                 |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Sukonfigūruokite CA kelią prieš srovę                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Patvirtinkite + persist prieš srovę CA kelią                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tik patvirtinimas (sausasis paleidimas) prieš srovę CA kelias — neišlieka                                                          |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY skaidriai iššifruoti fiksavimo režimą — žr. `docs/security/MITM-TPROXY-DECRYPT.md` (git; nesukompiliuotas į `/docs`)        |
 
-Išsamios OpenAPI schemos: `docs/openapi.yaml` → žyma `AgentBridge`.
+Visos OpenAPI schemos: `docs/openapi.yaml` → žyma `AgentBridge`.
 
 ---
 

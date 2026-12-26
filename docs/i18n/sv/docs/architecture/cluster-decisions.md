@@ -35,7 +35,7 @@ De två profilerna här är **alternativ för horisontell skalning av driftsätt
 
 | Service  | Bild                    | Hamnar      | Anteckningar                                        |
 | -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; ihållande volym `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW index; ihållande volym `omniroute-qdrant-data` |
 
 **Aktivering:** vänd `qdrantEnabled = true` i Inställningar UI** eller** ställ in `QDRANT_HOST=qdrant` env. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) för prioritetsreglerna (inställningstabell → env var → default).
 

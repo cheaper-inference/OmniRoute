@@ -4,62 +4,44 @@
 
 ---
 
-> **Catatan Lingkup:** `socket.yml` mengonfigurasi pemindaian pasca-publikasi sisi registri Socket.dev terhadap artefak npm (jalur-abaikan untuk konten yang tidak dikirim seperti `tests/`, `docs/`, dan laporan build). Ini tidak menghubungkan gerbang penggabungan CI/PR — tidak ada alur kerja di `.github/workflows`, tidak ada skrip `package.json`, dan tidak ada target `Makefile` yang memanggil Socket.dev.
+> **Catatan ruang lingkup:** `socket.yml` mengonfigurasi pemindaian pasca-publikasi sisi registri Socket.dev atas artefak npm (jalur abaikan untuk konten yang tidak dikirimkan seperti `tests/`, `docs/`, dan laporan pembuatan). Itu tidak menghubungkan gerbang penggabungan CI/PR — tidak ada alur kerja di `.github/workflows`, tidak ada skrip `package.json`, dan tidak ada target `Makefile` yang memanggil Socket.dev.
 
-Dokumen ini adalah atestasi yang dibuat oleh pemelihara untuk enam temuan `potensi malware yang terdeteksi AI` yang diajukan terhadap `omniroute@3.8.5` dan mitigasi yang diterapkan di `omniroute@3.8.6`. Tujuannya adalah agar:
+Dokumen ini adalah pengesahan yang ditulis oleh pengelola untuk enam temuan `AI-detected potential malware` yang diajukan terhadap `omniroute@3.8.5` dan mitigasi yang diterapkan di `omniroute@3.8.6`. Itu ada seperti ini:
 
-1. Operator pipeline keamanan memiliki satu referensi untuk dikutip ketika mereka perlu mengevaluasi temuan terhadap sumber sebenarnya.
-2. Pemindai AI di masa mendatang dapat mengambil klaim yang ditandatangani pemelihara bahwa setiap jalur yang ditandai adalah disengaja, opt-in, dan didokumentasikan.
-3. Kami memiliki catatan tertulis tentang _mengapa_ setiap situs panggilan dibentuk seperti itu — sehingga refaktor di masa mendatang tidak secara tidak sengaja memperkenalkan kembali sidik jari yang sengaja dihapus.
+1. Operator saluran keamanan memiliki satu referensi untuk dikutip ketika mereka perlu mengevaluasi temuan dibandingkan dengan sumber sebenarnya.
+2. Pemindai AI di masa depan dapat mengambil klaim yang ditandatangani oleh pengelola bahwa setiap jalur yang ditandai adalah disengaja, ikut serta, dan didokumentasikan.
+3. Kami memiliki catatan tertulis tentang _mengapa_ setiap situs panggilan dibentuk seperti — sehingga pemfaktor ulang di masa mendatang tidak secara tidak sengaja memasukkan kembali sidik jari yang sengaja dihapus.
 
-Jika Anda mengoperasikan pemindai yang menandai ulang salah satu situs panggilan di bawah ini setelah mitigasi v3.8.6 telah dirilis, harap buka masalah dengan jejak pemindaian dan kami akan memperluas atestasi di sini.
+Jika Anda mengoperasikan pemindai yang menandai ulang salah satu situs panggilan di bawah setelah mitigasi v3.8.6 dikirimkan, silakan buka masalah dengan jejak pemindaian dan kami akan memperluas pengesahan di sini.
 
 ---
 
-## §1 — Instalasi root CA MITM (`77484.js`)
+## §1 — MITM root-CA instal (`77484.js`)
 
-**File sumber**:
+**File sumber** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` publik,
-  serta `installCertWindows/Mac/Linux` khusus per platform.
-- `src/mitm/systemCommands.ts` — helper bersama `execFile` / `spawn` /
-  PowerShell yang digunakan oleh jalur instalasi.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — berbagi pembantu `execFile` / `spawn` / PowerShell yang digunakan oleh jalur instalasi.
 
-**Pemicu**: pengguna mengeklik "Aktifkan proksi MITM" di dasbor lokal pada
-`/dashboard/cli-tools/mitm`. Rute tersebut hanya dapat diakses melalui loopback
-— lihat aturan tegas #17 di `CLAUDE.md` dan
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT yang bocor dan
-terekspos melalui tunnel **tidak dapat** memicu jalur kode ini.
+**Pemicu** : pengguna memulai server MITM di dasbor lokal, di `/dashboard/tools/agent-bridge` atau di kartu Antigravity `/dashboard/cli-code/antigravity`, atau mengklik** Sertifikat Kepercayaan** di halaman pertama. Rutenya hanya lokal — lihat aturan keras #17 di `CLAUDE.md` dan `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT yang bocor terekspos melalui terowongan** tidak bisa** memicu jalur kode ini.
 
-**Operasi dengan hak istimewa yang dilakukan (per platform)**:
+**Operasi istimewa dilakukan (per platform)** :
 
 | OS                     | Perintah                                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` melalui UAC                                                                      |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | pembaruan DB NSS per profil melalui `certutil -d sql:<profile>`                                                   |
+| Linux+Firefox/Chromium | pembaruan NSS DB per profil melalui `certutil -d sql:<profile>`                                                   |
 
-Ini adalah perintah yang sama dengan yang digunakan oleh `mitmproxy`, Charles
-Proxy, Fiddler, dan Caddy. Keberadaan perintah tersebut di OmniRoute
-didokumentasikan dalam `docs/security/STEALTH_GUIDE.md`.
+Ini adalah perintah yang sama yang digunakan oleh `mitmproxy`, Charles Proxy, Fiddler, dan Caddy. Fakta bahwa mereka ada di OmniRoute didokumentasikan di `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigasi v3.8.6**:
+**v3.8.6 mitigasi** :
 
-- `runElevatedPowerShell()` tidak lagi menggunakan
-  `-EncodedCommand <base64utf16le>`. Payload yang dijalankan dengan hak istimewa
-  ditulis ke file `.ps1` sementara untuk setiap pemanggilan (mode 0o600, di
-  dalam direktori privat `mkdtempSync`) dan dirujuk melalui `-File`. File
-  tersebut dihapus dalam `finally`. Perubahan ini menghilangkan sidik klasik
-  eskalasi-via-PowerShell-dengan-base64 yang ditandai oleh pengklasifikasi AI
-  Socket.dev.
-- `installCertWindows` memuat blok inline `SECURITY-AUDITOR-NOTE:` yang
-  mengarah ke dokumen ini.
+- `runElevatedPowerShell()` tidak lagi menggunakan `-EncodedCommand <base64utf16le>`. Payload yang ditinggikan ditulis ke file temp `.ps1` per panggilan (mode 0o600, di dalam direktori `mkdtempSync` pribadi) dan direferensikan melalui `-File`. Tautan file dibatalkan di `finally`. Ini menghapus sidik jari base64-elevation-via-PowerShell buku teks yang ditandai oleh pengklasifikasi AI Socket.dev.
+- `installCertWindows` membawa blok `SECURITY-AUDITOR-NOTE:` sebaris yang menunjuk ke sini.
 
-**Alasan kami mempertahankannya**: proksi MITM adalah fitur terdokumentasi yang
-digunakan oleh `docs/security/STEALTH_GUIDE.md` dan
-`docs/frameworks/MITM-PROXY.md`. Menghapusnya akan merusak rangkaian fitur
-agent-bridge.
+**Mengapa kami menyimpannya** : proksi MITM adalah fitur terdokumentasi yang digunakan oleh `docs/security/STEALTH_GUIDE.md` dan `docs/frameworks/AGENTBRIDGE.md`. Menghapusnya akan merusak kumpulan fitur jembatan agen.
 
 ---
 

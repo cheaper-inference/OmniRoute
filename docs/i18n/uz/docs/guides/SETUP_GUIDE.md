@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI vositasini sozlash
+## CLI Tool Configuration
 
 ### 1) Provayderlarni ulang va API kalitini yarating
 
-1. Boshqaruv paneli → `Providers` bo‘limini oching va kamida bitta provayderni ulang (OAuth yoki API kaliti orqali).
-2. Boshqaruv paneli → `Endpoints` bo‘limini oching va API kalitini yarating.
-3. (Ixtiyoriy) Boshqaruv paneli → `Combos` bo‘limini oching va zaxira zanjiringizni sozlang.
+1. Boshqaruv paneli → `Providers` oching va kamida bitta provayderni ulang (OAuth yoki API tugmasi).
+2. Boshqaruv paneli → `Endpoints` oching va API kalitini yarating.
+3. (Ixtiyoriy) Boshqaruv paneli → `Combos` oching va zaxira zanjirni o'rnating.
 
-### 2) Dasturlash vositangizni yo‘naltiring
-
-```txt
-Asosiy URL: http://localhost:20128/v1
-API kaliti: [Endpoint sahifasidan nusxalang]
-Model:      if/qwen3.8-max-preview (yoki istalgan provayder/model prefiksi)
-```
-
-Agar muharriringiz `Authorization: Bearer ...` yubora olmasa, uning o‘rniga token qo‘shilgan moslik asosiy URL manzilidan foydalaning:
+### 2) Kodlash vositasini ko'rsating
 
 ```txt
-Asosiy URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modellar URL manzili: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Chat URL manzili: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama teglari URL manzili: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode va OpenAI bilan mos SDK’lar bilan ishlaydi.
+Agar muharriringiz `Authorization: Bearer ...` yubora olmasa, o'rniga tokenlashtirilgan moslik bazasidan foydalaning:
 
-#### `setup-*` yordamida avtomatik sozlash
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Asosiy URL va kalitni qo‘lda kiritish o‘rniga, OmniRoute har bir vositaning
-o‘z konfiguratsiyasini amaldagi modellar katalogi asosida yozishiga ruxsat bering. Har bir vosita uchun bitta buyruq:
+So'rovlar jurnali va foydalanish tarixi ushbu yo'llarni kalit o'rniga `[redacted]` bilan saqlaydi. Teskari proksi-server yoki OmniRoute oldidagi kirish jurnali hali ham to'liq URL ko'radi, shuning uchun muharrir uni yuborishi mumkin bo'lsa, `Authorization` sarlavhasini afzal ko'ring.
+
+Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode va OpenAI-ga mos SDKs bilan ishlaydi.
+
+#### `setup-*` bilan avtomatik sozlash
+
+Asosiy URL va kalitni qo'lda joylashtirish o'rniga, OmniRoute jonli modellar katalogidan har bir asbobning o'z konfiguratsiyasini yozsin. Har bir vosita uchun bitta buyruq:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profillari
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai bilan mos)
-omniroute setup-cline        # Cline CLI + VS Code kengaytmasi sozlamalari
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor ilovasidagi amallarni ko‘rsatadi
-omniroute setup-roo          # Roo Code importi + autoImport ko‘rsatkichi
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Har bir buyruq mahalliy vositani **masofaviy** OmniRoute bilan ishlashga sozlash uchun `--remote <url> --api-key <key>` parametrlarini, shuningdek, oldindan ko‘rish uchun `--dry-run` parametrini qabul qiladi. CLI’ni to‘g‘ri
-muhit o‘zgaruvchilari kiritilgan holda va hech qanday konfiguratsiyani yozmasdan ishga tushirish uchun
-umumiy `omniroute run <target>` ishga tushirgichidan foydalaning (claude, codex, aider, goose, opencode, qwen, gemini);
-har bir vosita uchun eski `omniroute launch` (Claude Code) va
-`omniroute launch-codex` (Codex) ishga tushirgichlari hamon mavjud.
+Har biri a ga qarshi mahalliy vositani sozlash uchun `--remote <url> --api-key <key>` qabul qiladi** masofaviy** OmniRoute, plus `--dry-run` oldindan ko'rish uchun. To'g'ri env kiritilgan va hech qanday konfiguratsiya yozilmagan CLI ishga tushirish uchun `omniroute run <target>` umumiy ishga tushirgichidan foydalaning (claude, codex, aider, goose, opencode, qwen, gemini); `omniroute launch` (Claude Code) va `omniroute launch-codex` (Codex) har bir asbob uchun eski ishga tushirish moslamalari mavjud bo'lib qoladi.
 
-To‘liq jadvalni (har bir buyruq nimalarni yozishi, barcha parametrlar, mahalliy va masofaviy rejimlar, asosiy URL
-uchun `/v1` qoidalari) ko‘rish uchun **[CLI integratsiyalari](./CLI-INTEGRATIONS.md)** sahifasiga qarang.
+To'liq jadval uchun (har bir buyruq nima yozadi, har bir bayroq, mahalliy va masofaviy, asosiy URL `/v1` konventsiyalari), qarang.** [CLI integratsiyalari](./CLI-INTEGRATIONS.md)** .
 
-Har bir vosita uchun batafsil konfiguratsiya (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot va boshqalar) bilan tanishish uchun maxsus **[CLI vositalari qo‘llanmasi](../reference/CLI-TOOLS.md)** sahifasiga qarang.
+Har bir asbob uchun batafsil konfiguratsiya (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot va boshqalar) uchun maxsus bo‘limga qarang.** [CLI asboblar bo'yicha qo'llanma](../reference/CLI-TOOLS.md)** .
 
 ---
 

@@ -641,28 +641,28 @@ bin/
 
 ## 7. `tests/`
 
-| ไดเรกทอรี                                             | ประเภท                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | การทดสอบหน่วยผ่านตัวรันการทดสอบเนทีฟของ Node (1821 ไฟล์ รวมถึงไดเรกทอรีย่อย `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | การทดสอบข้ามโมดูลและสถานะฐานข้อมูล                                                                |
-| `tests/e2e/`                                         | การทดสอบ UI ด้วย Playwright                                                                    |
-| `tests/e2e/protocol-clients.test.ts`                 | การทดสอบ e2e ของโปรโตคอล MCP/A2A                                                              |
-| `tests/translator/`                                  | การทดสอบเฉพาะสำหรับตัวแปล                                                                       |
-| `tests/security/`                                    | การทดสอบการถดถอยด้านความปลอดภัย                                                                 |
-| `tests/load/`                                        | การทดสอบโหลด/ความเค้น                                                                          |
-| `tests/golden-set/`                                  | เอาต์พุตอ้างอิงสำหรับการทดสอบการถดถอยของตัวแปล                                                      |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | เครื่องมือสนับสนุน                                                                                 |
+| ไดเรกทอรี                                             | พิมพ์                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | การทดสอบหน่วยผ่านทาง Node Native Test Runner (ไฟล์ 1821 ไฟล์ รวมถึง `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | การทดสอบสถานะ DB + ข้ามโมดูล                                                                        |
+| `tests/e2e/`                                         | การทดสอบ Playwright UI                                                                            |
+| `tests/e2e/protocol-clients.test.ts`                 | โปรโตคอล MCP/A2A e2e                                                                              |
+| `tests/translator/`                                  | การทดสอบเฉพาะนักแปล                                                                                |
+| `tests/security/`                                    | การถดถอยด้านความปลอดภัย                                                                             |
+| `tests/load/`                                        | การทดสอบโหลด / ความเครียด                                                                          |
+| `tests/golden-set/`                                  | ผลลัพธ์อ้างอิงสำหรับการถดถอยของนักแปล                                                                   |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | สนับสนุน                                                                                            |
 
-คำสั่งที่ใช้บ่อย:
+คำสั่งทั่วไป:
 
-| คำสั่ง                                                     | สิ่งที่เรียกใช้                                                                   |
-| -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | `tests/unit/*.test.ts` ทั้งหมดผ่านตัวรันการทดสอบของ Node (ทำงานพร้อมกัน 10 รายการ) |
-| `npm run test:vitest`                                    | ชุดการทดสอบ Vitest (MCP, autoCombo, cache)                                   |
-| `npm run test:e2e`                                       | ชุดการทดสอบ UI ของ Playwright                                                |
-| `npm run test:protocols:e2e`                             | การทดสอบ e2e ของโปรโตคอล MCP + A2A                                          |
-| `npm run test:coverage`                                  | เกณฑ์ความครอบคลุม (บรรทัด/คำสั่ง/ฟังก์ชัน/สาขา ≥60%)                                |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | เรียกใช้ไฟล์เดียว                                                               |
+| สั่งการ                                                                                                                                         | มันทำงานอะไร                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | `tests/unit/*.test.ts` ทั้งหมดผ่าน Node test runner (พร้อมกัน 10) |
+| `npm run test:vitest`                                                                                                                         | ชุด Vitest (MCP, autoCombo, แคช)                              |
+| `npm run test:e2e`                                                                                                                            | Playwright UI สวีท                                            |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + โปรโตคอล A2A e2e                                       |
+| `npm run test:coverage`                                                                                                                       | ประตูความครอบคลุม (≥ 60% lines/statements/functions/branches)  |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | เรียกใช้ไฟล์เดียว                                                |
 
 ---
 

@@ -4,19 +4,15 @@
 
 ---
 
-اپنے لیپ ٹاپ پر `omniroute` CLI چلائیں جبکہ OmniRoute خود کسی اور جگہ چل رہا ہو
-(ایک VPS، ہوم سرور، یا آپ کے Tailnet پر کوئی دوسری مشین)۔ آپ
-`omniroute connect` کے ذریعے ایک بار لاگ اِن کرتے ہیں، اور اس کے بعد **ہر** CLI کمانڈ اسی ریموٹ
-سرور کو ہدف بناتی ہے — وہی کمانڈز، وہی آؤٹ پٹ، بس ریموٹ پر چلائی جاتی ہیں۔
+اپنے لیپ ٹاپ پر `omniroute` CLI چلائیں جب کہ OmniRoute خود کہیں اور چلتا ہے (ایک VPS، ایک ہوم سرور، آپ کے ٹیل نیٹ پر ایک اور مشین)۔ آپ `omniroute connect` کے ساتھ ایک بار لاگ ان ہوتے ہیں، اور اس کے بعد سے CLI کمانڈز کو ٹارگٹ کرتے ہیں کہ ریموٹ سرور — وہی کمانڈز، وہی آؤٹ پٹ، جو صرف ریموٹ کے خلاف عمل میں آئے۔ کچھ صرف اس مشین پر کام کر سکتے ہیں جس پر وہ چلتے ہیں: [وہ کمانڈ دیکھیں جو آپ کی مشین پر رہتے ہیں](#commands-that-stay-on-your-machine) ۔
 
-انسٹال کرنے کے لیے کوئی دوسرا ٹول نہیں ہے: ریموٹ موڈ باقاعدہ `omniroute` CLI
-اور محدود دائرۂ اختیار والے **access tokens** استعمال کرتا ہے۔
+انسٹال کرنے کے لیے کوئی دوسرا ٹول نہیں ہے: ریموٹ موڈ ریگولر `omniroute` CLI پلس اسکوپڈ ہے** ٹوکن تک رسائی حاصل کریں۔** .
 
 ```bash
-npm install -g omniroute                 # معمول کا CLI
-omniroute connect 192.168.0.15           # لاگ اِن کریں (پاس ورڈ → محدود دائرۂ اختیار والا ٹوکن)
-omniroute models list                    # ← اب ریموٹ سرور کے ماڈلز کی فہرست دکھاتا ہے
-omniroute configure codex                # ← ریموٹ کیٹلاگ سے مقامی Codex پروفائل لکھتا ہے
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI اسے `GET /api/cli/whoami` کے ذریعے توثیق کرتا ہے اور
 
 ---
 
-## دائرۂ اختیار
+## دائرہ کار
 
-تین درجہ وار سطحیں (`admin ⊃ write ⊃ read`):
+تین درجے، درجہ بندی (`admin ⊃ write ⊃ read`):
 
-| دائرۂ اختیار | کیا کر سکتا ہے                                                                        |
-| ------------ | ------------------------------------------------------------------------------------- |
-| `read`       | فہرست/معائنہ — `models list`، `providers status`، `logs`، `usage`، `cost`             |
-| `write`      | read **+** کنفیگر/لاگو کرنا — `setup-codex`، `keys add`، `config set`، combos         |
-| `admin`      | write **+** انتظام کرنا — `tokens` CRUD، providers شامل کرنا، services، policy، oauth |
+| دائرہ کار | کر سکتے ہیں۔                                                                       |
+| --------- | ---------------------------------------------------------------------------------- |
+| `read`    | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write`   | پڑھیں**+** configure/apply — `setup-codex`، `config set`، combos                   |
+| `admin`   | لکھنا**+** — `tokens` CRUD نظم کریں، فراہم کنندگان، خدمات، پالیسی، اوتھ شامل کریں۔ |
 
-سرور ہر روٹ کے لیے درکار دائرۂ اختیار کا تعین HTTP method
-(`GET`→read، تبدیلیاں→write) کے ساتھ حساس حصوں کی admin allowlist
-(`/api/cli/tokens`، `/api/providers` کی تبدیلیاں، `/api/oauth`، `/api/services`، …)
-سے کرتا ہے۔ ناکافی دائرۂ اختیار والے ٹوکن کو واضح پیغام کے ساتھ `403` ملتا ہے۔
+سرور HTTP طریقہ (`GET` → read، mutations → write) کے علاوہ حساس سطحوں (`/api/cli/tokens`، `/api/providers` اتپریورتنوں، `/api/oauth`، `/api/services`، …) کے لیے منتظم کی اجازت کی فہرست سے ہر راستے کے لیے درکار دائرہ کار کا اندازہ لگاتا ہے۔ ناکافی گنجائش والا ٹوکن واضح پیغام کے ساتھ `403` ہو جاتا ہے۔
 
-> وہ روٹس جو پراسیسز شروع کرتے ہیں (`/api/services/*`، `/api/mcp/*`، …)
-> **صرف loopback** تک محدود رہتے ہیں — دائرۂ اختیار سے قطع نظر، ریموٹ ٹوکن کبھی ان تک رسائی حاصل نہیں کر سکتا۔
+> وہ راستے جو عمل کو جنم دیتے ہیں (`/api/services/*`, `/api/mcp/*`, …) ٹھہرتے ہیں۔** صرف لوپ بیک** — ایک ریموٹ ٹوکن کبھی بھی ان تک نہیں پہنچ سکتا، دائرہ کار سے قطع نظر۔
+
+---
+
+## وہ کمانڈ جو آپ کی مشین پر رہتے ہیں۔
+
+یہ کمانڈز ڈیٹا بیس، فائلوں یا مشین کے عمل پر کام کرتی ہیں جس پر وہ چلتی ہیں:
+
+| حکم                                                                                                                                                      | ریموٹ سرور کے لیے استعمال کریں۔                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` مطابقت پذیر نوڈ کے لیے اس تک پہنچتا ہے) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                             |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                               |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | وہی حکم، اس مشین پر                                                            |
+
+جب آپ `--context` یا `--base-url` کے ساتھ ریموٹ سرور کا نام دیتے ہیں، تو وہ رک جاتے ہیں، کچھ نہیں بدلتے اور اس کے بجائے استعمال کرنے کے لیے کمانڈ پرنٹ کرتے ہیں۔ جب یہ صرف فعال سیاق و سباق سے یا ماحول سے آتا ہے، `keys add`، `keys list`، `keys remove` اور `providers rotate` بھی رک جاتا ہے۔ دوسرے آپ کی مشین پر کام کرتے ہیں اور کہتے ہیں۔
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` اور `combo` کمانڈز آپ کی مشین کے ڈیٹا بیس کی طرف تبھی آتے ہیں جب ہدف آپ کی مشین کا اپنا سرور ہو اور وہ سرور بند ہو۔ تین `keys` کمانڈز بھی ایسا کرتے ہیں جب اس سرور کے پاس وہ راستہ نہیں ہوتا جس کی انہیں ضرورت ہوتی ہے۔ آپ کی مشین کے اپنے سرور کا مطلب ہے `PORT` (پہلے سے طے شدہ `20128`)، `DASHBOARD_PORT` یا `API_PORT` پر ایک لوپ بیک ایڈریس۔ کوئی دوسرا لوپ بیک پورٹ ریموٹ سرور کے لیے سرنگ ہو سکتا ہے، اس لیے اس کا شمار ایک کے طور پر ہوتا ہے۔ آپ کی مشین کی اپنی بندرگاہوں میں سے کسی ایک پر سرنگ کو الگ نہیں کیا جا سکتا: ان کمانڈز کو چلانے سے پہلے اسے بند کر دیں۔
+
+اگر آپ سیاق و سباق کو محفوظ کرنے کے بعد `PORT` تبدیل کرتے ہیں تو، `default` سیاق و سباق پرانے پورٹ کو برقرار رکھتا ہے اور اسے ریموٹ سرور کے طور پر بھی شمار کیا جاتا ہے۔ نئے پورٹ کے ساتھ سیاق و سباق کو محفوظ کریں اور اس پر سوئچ کریں:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -288,13 +306,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # پہلے OMNIROUTE_API_KEY ex
 
 ---
 
-## کانٹیکسٹس کا انتظام (سرورز کے درمیان سوئچ کریں)
+## سیاق و سباق کا انتظام (سرور کے درمیان سوئچ)
 
-ایک **کانٹیکسٹ** ایک محفوظ شدہ سرور ہے (baseUrl + credential + scope)۔ `omniroute connect` ایک کانٹیکسٹ بناتا ہے اور اسے فعال کرتا ہے؛ اس کے بعد ہر کمانڈ اسی کو ہدف بناتی ہے۔ ان کا انتظام اور ان کے درمیان سوئچ `omniroute contexts` کے ساتھ کریں:
+اے** سیاق و سباق** ایک محفوظ شدہ سرور ہے (baseUrl + سندی + دائرہ کار)۔ `omniroute connect` ایک تخلیق کرتا ہے اور اسے فعال بناتا ہے۔ تب سے کمانڈز اسے نشانہ بناتی ہیں۔ `omniroute contexts` کے ساتھ ان کا نظم کریں اور ان کے درمیان سوئچ کریں:
 
 ```bash
-omniroute contexts list            # تمام کانٹیکسٹس؛ فعال کو ● سے نشان زد کیا گیا ہے
-omniroute contexts current         # فعال سرور، تصدیق کی حیثیت، اسکوپ
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -303,43 +321,43 @@ omniroute contexts current         # فعال سرور، تصدیق کی حیث�
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**سرورز سوئچ کریں** — ہر اگلی کمانڈ فعال کانٹیکسٹ کی پیروی کرتی ہے:
+**سرورز کو سوئچ کریں۔** — کمانڈز فعال سیاق و سباق کی پیروی کرتے ہیں، سوائے [ان کے جو آپ کی مشین پر رہتے ہیں](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → اب تمام کمانڈز ریموٹ VPS کو ہٹ کریں گی
-omniroute tokens list              #   (VPS کے خلاف چلتی ہے)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → لوکل ہوسٹ پر واپس
-omniroute tokens list              #   (مقامی سرور کے خلاف چلتی ہے)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**دستی طور پر ایک کانٹیکسٹ شامل کریں** (`connect` کے بجائے)، معائنہ کریں، یا نام تبدیل کریں:
+**دستی طور پر سیاق و سباق شامل کریں۔** ( `connect` کی بجائے)، معائنہ کریں، یا نام تبدیل کریں:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # ایک کانٹیکسٹ کے لیے مکمل تفصیلات
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**ایک کانٹیکسٹ ہٹائیں** — تصدیق کے لیے اشارہ کرتا ہے؛ اسے چھوڑنے کے لیے `--yes` پاس کریں (اسکرپٹس / نان-انٹرایکٹو شیلز کے لیے ضروری ہے، جو بصورت دیگر محفوظ طریقے سے انکار کر دیتے ہیں):
+**سیاق و سباق کو ہٹا دیں۔** — تصدیق کے لیے اشارہ کرتا ہے۔ اسے چھوڑنے کے لیے `--yes` پاس کریں (اسکرپٹس / غیر انٹرایکٹو شیلز کے لیے درکار ہے، جو بصورت دیگر محفوظ طریقے سے رد ہو جاتے ہیں):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) کو ہٹایا نہیں جا سکتا۔ فعال کانٹیکسٹ کو ہٹانے سے `default` پر واپس آ جاتا ہے۔ ٹپ: ایک کانٹیکسٹ کو ہٹانے سے صرف **مقامی** محفوظ شدہ کریڈینشل ختم ہوتا ہے — رسائی کو مکمل طور پر ختم کرنے کے لیے سرور پر ٹوکن کو `omniroute tokens revoke <id>` کے ساتھ منسوخ کریں۔
+> `default` (localhost) کو ہٹایا نہیں جا سکتا۔ فعال سیاق و سباق کو ہٹانا `default` پر واپس آتا ہے۔ ٹپ: سیاق و سباق کو ہٹانے سے صرف گرتا ہے۔** مقامی** محفوظ کردہ اسناد — نے اصل میں رسائی کو ختم کرنے کے لیے `omniroute tokens revoke <id>` کے ساتھ سرور پر موجود ٹوکن کو منسوخ کر دیا۔
 
-**کانٹیکسٹس ایکسپورٹ / امپورٹ کریں** (مثلاً انہیں مشینوں کے درمیان منتقل کرنے کے لیے)۔ ایکسپورٹس بطور ڈیفالٹ کریڈینشلز کو چھوڑ دیتے ہیں، بشمول فائل فال بیک کے ذریعے محفوظ کردہ کریڈینشلز۔ جب ایک پورٹیبل کریڈینشل پر مشتمل بیک اپ کی ضرورت ہو تو واضح طور پر `--include-secrets` استعمال کریں:
+**برآمد / درآمد** سیاق و سباق (مثلاً انہیں مشینوں کے درمیان منتقل کرنا)۔ برآمدات بطور ڈیفالٹ اسناد کو چھوڑ دیتی ہیں، بشمول فائل فال بیک کے ذریعے محفوظ کردہ اسناد۔ جب پورٹیبل کریڈینشل بیئرنگ بیک اپ کی ضرورت ہو تو `--include-secrets` واضح طور پر استعمال کریں:
 
 ```bash
-omniroute contexts export --out contexts.json     # پوشیدہ؛ ڈیفالٹ منزل: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # اوور رائٹ کریں؛ موجودہ کو برقرار رکھنے کے لیے --merge
-omniroute contexts migrate --yes                  # پرانے سادہ ٹیکسٹ ٹوکنز کو کیچین میں منتقل کریں
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ایکسپورٹ کرنے سے پہلے کیچین ریفرنسز کو حل کرتا ہے اور اگر کوئی حوالہ شدہ کریڈینشل پڑھا نہیں جا سکتا تو ناکام ہو جاتا ہے۔ `--no-secrets` ہمیشہ ترجیح لیتا ہے۔ ایکسپورٹ فائلیں موڈ `0600` کے ساتھ ایٹمی طور پر لکھی جاتی ہیں۔ ایک واضح راز پر مشتمل ایکسپورٹ کو رازدارانہ مواد سمجھیں۔ قابل استعمال OS کیچین کے بغیر ہیڈ لیس سسٹمز پر، CLI موڈ `0600` کے ساتھ `config.json` پر واپس آ جاتا ہے اور ایک بار کی وارننگ پرنٹ کرتا ہے؛ اس موڈ میں ایک ڈیفالٹ ایکسپورٹ کو پوشیدہ رکھا جاتا ہے۔
+`--include-secrets` برآمد کرنے سے پہلے کیچین حوالہ جات کو حل کرتا ہے اور اگر کوئی حوالہ شدہ اسناد پڑھا نہیں جا سکتا تو ناکام ہو جاتا ہے۔ `--no-secrets` ہمیشہ ترجیح لیتا ہے۔ ایکسپورٹ فائلیں جوہری طور پر موڈ `0600` کے ساتھ لکھی جاتی ہیں۔ ایک صریح سیکرٹ بیئرنگ ایکسپورٹ کو خفیہ مواد سمجھیں۔ بغیر استعمال کے قابل OS کیچین کے بغیر ہیڈ لیس سسٹمز پر، CLI واپس `config.json` موڈ `0600` کے ساتھ آتا ہے اور ایک بار کی وارننگ پرنٹ کرتا ہے۔ اس موڈ میں پہلے سے طے شدہ برآمد کو دوبارہ تبدیل کیا جاتا ہے۔
 
 ---
 

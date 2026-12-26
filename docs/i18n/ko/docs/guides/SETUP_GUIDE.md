@@ -144,43 +144,44 @@ omniroute providers validate
 
 ### 1) 공급자 연결 및 API 키 생성
 
-1. Dashboard → `Providers`를 열고 하나 이상의 공급자를 연결합니다(OAuth 또는 API 키).
-2. Dashboard → `Endpoints`를 열고 API 키를 생성합니다.
-3. (선택 사항) Dashboard → `Combos`를 열고 폴백 체인을 설정합니다.
+1. 대시보드 → `Providers` 열고 하나 이상의 공급자(OAuth 또는 API 키)를 연결하세요.
+2. 대시보드 → `Endpoints` 를 열고 API 키를 생성합니다.
+3. (선택 사항) 대시보드 → `Combos` 를 열고 폴백 체인을 설정합니다.
 
-### 2) 코딩 도구 연결
-
-```txt
-기본 URL: http://localhost:20128/v1
-API 키:   [Endpoint 페이지에서 복사]
-모델:     if/qwen3.8-max-preview (또는 임의의 공급자/모델 접두사)
-```
-
-편집기에서 `Authorization: Bearer ...`를 전송할 수 없다면 토큰이 포함된 호환성 기본 URL을 대신 사용하세요.
+### 2) 코딩 도구를 지정하십시오
 
 ```txt
-기본 URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-모델 URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-채팅 URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama 태그 URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode 및 OpenAI 호환 SDK와 함께 사용할 수 있습니다.
+편집자가 `Authorization: Bearer ...` 보낼 수 없는 경우 대신 토큰화된 호환성 기반을 사용하세요.
 
-#### `setup-*`으로 자동 구성
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-기본 URL과 키를 직접 붙여 넣는 대신, OmniRoute가 실시간 모델 카탈로그를 바탕으로 각 도구의
-구성을 작성하도록 할 수 있습니다. 도구마다 하나의 명령을 사용합니다.
+요청 로그와 사용 기록은 키 대신 `[redacted]` 사용하여 이러한 경로를 저장합니다. OmniRoute 앞의 역방향 프록시 또는 액세스 로그에는 여전히 전체 URL 표시되므로 편집자가 보낼 수 있을 때마다 `Authorization` 헤더를 선호합니다.
+
+Claude 코드, Codex CLI, Cursor, Cline, OpenClaw, OpenCode 및 OpenAI 호환 SDKs 와 함께 작동합니다.
+
+#### `setup-*` 로 자동 구성
+
+기본 URL 와 키를 직접 붙여넣는 대신 OmniRoute 라이브 모델 카탈로그에서 각 도구의 자체 구성을 작성하도록 합니다. 도구당 하나의 명령:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml 프로필
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI 호환)
-omniroute setup-cline        # Cline CLI + VS Code 확장 프로그램 설정
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor의 앱 내 단계를 출력
-omniroute setup-roo          # Roo Code 가져오기 + autoImport 포인터
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-각 명령은 로컬 도구가 **원격** OmniRoute를 사용하도록 구성하는 `--remote <url> --api-key <key>`와 구성을 미리 확인하기 위한 `--dry-run`을 지원합니다. 올바른
-환경 변수를 주입하여 구성 파일을 전혀 작성하지 않고 CLI를 실행하려면 범용 실행 명령인
-`omniroute run <target>`(claude, codex, aider, goose, opencode, qwen, gemini)을 사용하세요.
-기존의 도구별 실행 명령인 `omniroute launch`(Claude Code)와
-`omniroute launch-codex`(Codex)도 계속 사용할 수 있습니다.
+각각은 `--remote <url> --api-key <key>` 허용하여 로컬 도구를 구성합니다.** 원격** OmniRoute, `--dry-run` 추가하여 미리 봅니다. 올바른 환경이 주입되고 구성이 전혀 작성되지 않은 상태에서 CLI 실행하려면 일반 실행기 `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini)를 사용하십시오. 레거시 도구별 실행 프로그램 `omniroute launch` (Claude Code) 및 `omniroute launch-codex` (Codex)는 계속 사용할 수 있습니다.
 
-전체 표(각 명령이 작성하는 내용, 모든 플래그, 로컬 및 원격, 기본 URL
-`/v1` 규칙)는 **[CLI 통합](./CLI-INTEGRATIONS.md)**을 참조하세요.
+전체 표(각 명령이 작성하는 내용, 모든 플래그, 로컬 대 원격, 기본 URL `/v1` 규칙)를 보려면 다음을 참조하세요.** [CLI 통합](./CLI-INTEGRATIONS.md)** .
 
-도구별 세부 구성(Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot 등)은 전용 **[CLI 도구 가이드](../reference/CLI-TOOLS.md)**를 참조하세요.
+도구별 구성에 대한 자세한 내용(Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot 등)은 전용 문서를 참조하세요.** [CLI 도구 가이드](../reference/CLI-TOOLS.md)** .
 
 ---
 

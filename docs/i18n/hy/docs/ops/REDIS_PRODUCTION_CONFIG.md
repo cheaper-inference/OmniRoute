@@ -58,7 +58,7 @@ REDIS_KEY_PREFIX=omniroute:
 
 ### 1. Միացման լողավազան / Հաճախորդի ընտրանքներ (ioredis `Redis` կոնստրուկտոր)
 
-Ընթացիկ կոդը ստեղծում է մեկ `new Redis(url)` առանց հատուկ ընտրանքների: Արտադրության բազմակի կրկնօրինակների տեղակայման համար փոխանցեք հաճախորդի գործարանը ծածկագրով կամ փաթեթավորեք `getRedisClient()`.
+Ընթացիկ կոդը ստեղծում է մեկ `new Redis(url)` առանց հատուկ ընտրանքների: Արտադրության բազմակի կրկնօրինակների տեղադրման համար փոխանցեք հաճախորդի գործարանը ծածկագրով կամ փաթեթավորեք `getRedisClient()`.
 
 ```typescript
 const redis = new Redis(REDIS_URL, {
@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) օգտագործում է `redis:8.8.5-alpine`: Ավելացնել:
+Prod compose (`docker-compose.prod.yml`) օգտագործում է `redis:8.8.6-alpine`: Ավելացնել:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite հետադարձ                                                       |
 | `src/lib/quota/redisQuotaStore.ts` | Առանձին Redis հաճախորդ կամընտիր քվոտա խանութի համար                                      |
 | `src/lib/quota/storeFactory.ts`    | Անցում `sqlite` և `redis` քվոտայի դրայվերների միջև                                       |
-| `docker-compose.prod.yml`          | Prod Redis կոնտեյներ (պատկեր `redis:8.8.5-alpine`)                                       |
+| `docker-compose.prod.yml`          | Prod Redis կոնտեյներ (պատկեր `redis:8.8.6-alpine`)                                       |
 | `.env.example`                     | Redis env vars փաստաթղթերը                                                               |
 | `src/app/api/local/redis/`         | API երթուղիներ ծրագրավորող կոնտեյներների կազմակերպման համար                              |
 | `bin/cli/commands/redis.mjs`       | CLI հրամաններ մշակող կոնտեյներների կազմակերպման համար                                    |

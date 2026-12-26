@@ -438,19 +438,18 @@ Penalti barcha boshqa ball omillaridan keyin qo'llaniladi. Bu to'yingan kalitni 
 
 Komponentlar (barchasi `src/app/(dashboard)/dashboard/costs/quota-share/` da):
 
-| Komponent              | Maqsad                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Yangi foydalanuvchilarga kvota taqsimotini tushuntiruvchi kirish kartasi             |
-| `CreatePoolModal`      | Yangi kvota pulini yarating (ulanish + nomi + boshlang'ich ajratmalar)               |
-| `PoolCard`             | Har bir hovuz uchun xulosa: ism, ulanish, ajratish soni                              |
-| `DimensionBar`         | Har bir o'lchovli stacked bar: har bir kalitning + foydalanishdagi ulushi            |
-| `AllocationTable`      | Iste'mol qilingan, adolatli ulush, deficit/surplus, qarz olish bayrog'i bilan jadval |
-| `BurnRateChart`        | EMA kuyish tezligi chiziqli diagrammasi ( `dynamic()` orqali dangasa Recharts)       |
-| `EditAllocationsModal` | Hovuz uchun taqsimlash og'irliklari, cheklar va siyosatlarni tahrirlang              |
-| `BorrowModeField`      | Sehrgarda qarz olish rejimi selektori (`saturation` yoki `consent`).                 |
-| `LendingBadge`         | Kredit beruvchi kalitda faqat oʻqish uchun nishon, faqat `consent` hovuzlarida       |
+| Komponent          | Maqsad                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Yangi foydalanuvchilarga kvota taqsimotini tushuntiruvchi kirish kartasi             |
+| `PoolWizard`       | Hovuz yarating yoki tahrirlang: hisob, reja limitlari, kalitlar va ajratmalar        |
+| `PoolCard`         | Har bir hovuz uchun xulosa: ism, ulanish, ajratish soni                              |
+| `DimensionBar`     | Har bir o'lchovli stacked bar: har bir kalitning + foydalanishdagi ulushi            |
+| `AllocationTable`  | Iste'mol qilingan, adolatli ulush, deficit/surplus, qarz olish bayrog'i bilan jadval |
+| `BurnRateChart`    | EMA kuyish tezligi chiziqli diagrammasi ( `dynamic()` orqali dangasa Recharts)       |
+| `BorrowModeField`  | Sehrgarda qarz olish rejimi selektori (`saturation` yoki `consent`).                 |
+| `LendingBadge`     | Kredit beruvchi kalitda faqat oʻqish uchun nishon, faqat `consent` hovuzlarida       |
 
-Kredit nishoni foizni va belgilangan muddatni UTC zona nomi bilan ko'rsatadi. U foydalanish oniy tasvirini olish vaqtida oxirgi muddatni belgilaydi. Muddati o'tgan yoki o'qib bo'lmaydigan muddat `lending expired` sifatida ko'rsatiladi.
+Kredit nishoni foizni va belgilangan muddatni UTC zona nomi bilan ko'rsatadi. U foydalanish snapshoti vaqtida oxirgi muddatni belgilaydi. Muddati o'tgan yoki o'qib bo'lmaydigan muddat `lending expired` sifatida ko'rsatiladi.
 
 Sahifa bog'lanadi:
 
@@ -460,11 +459,11 @@ Sahifa bog'lanadi:
 
 Hovuz ustasining kalitlari qadamida `Show usage by member to key holders` qutisi mavjud. U hovuzning `memberBreakdown` opsiyasini o'rnatadi ( [A'zolar foydalanishiga](#member-usage) qarang). Uning ostida, sehrgar qaysi kalitni ishlatganini biladigan kishi ushbu kalitga satrni moslashtirishi mumkinligi haqida ogohlantiradi. Belgilangan katak bilan, qadam uchtadan kam yoki 20 dan ortiq tugmalar ro'yxatini ko'rsatsa, shunday deydi, chunki barlar yashirin qoladi. U qadamdagi kalitlarni sanaydi va ulardan qaysi biri so'rov yuborishi mumkinligini ayta olmaydi.
 
-### `/dashboard/costs/quota-share/plans` — Provayder rejasi konfiguratsiyasi
+### Provayder rejasini sozlash
 
-- `ProviderPlanConfigClient.tsx`: provayderni tanlash, hal qilingan rejani ko‘rish (katalogdan avtomatik yoki qo‘lda bekor qilish) va o‘lchamlarni tahrirlash uchun ochiladigan menyu.
+- Hovuz ustasining ikkinchi bosqichi hovuzning birinchi ulanishining reja o'lchamlarini tahrirlaydi.
 - O'zgarishlar `PUT /api/quota/plans/[connectionId]` ga yoziladi.
-- Oʻchirish katalogga yoki boʻsh rejaga qaytadi.
+- Xuddi shu yo'lda `DELETE` katalogga yoki bo'sh rejaga qaytadi.
 
 ---
 

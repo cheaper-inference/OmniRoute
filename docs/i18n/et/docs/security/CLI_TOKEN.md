@@ -31,15 +31,15 @@ parooli sisestama.
    loa sama soolaga uuesti ja võrdleb seda funktsiooniga `timingSafeEqual`, et
    vältida ajastuspõhist tuletamist.
 
-## Turbeomadused
+## Turvaomadused
 
-| Omadus                               | Üksikasjad                                                                                                                                                                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ainult loopback**                  | Aktsepteeritakse ainult siis, kui serveri usaldusväärne partneri lokaalsuse märge (tuletatud tegelikust TCP-partneri aadressist) näitab loopback-aadressi. Kliendi juhitavat päist `Host` ei usaldata kunagi lokaalsuse määramiseks. |
-| **Konstantse ajaga võrdlus**         | `crypto.timingSafeEqual` takistab ajastusründeid.                                                                                                                                                                                    |
-| **Pöördumatu**                       | HMAC-i väljundist ei saa masina ID-d taastada.                                                                                                                                                                                       |
-| **`always`-kaitse möödaviik puudub** | `isAlwaysProtectedPath()` käivitatakse enne CLI loa kontrolli. `/api/shutdown` ja `/api/settings/database` nõuavad alati JWT-d.                                                                                                      |
-| **Mitteeksporditav**                 | Luba ei kirjutata kunagi kettale ega logita.                                                                                                                                                                                         |
+| Kinnisvara                           | Detail                                                                                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Ainult loopback**                  | Aktsepteeritakse ainult siis, kui serveri usaldusväärse partneri asukoha tempel (tuletatud tegelikust TCP partneri aadressist) ütleb loopback. Kliendi juhitud `Host` päist ei usaldata kunagi asukoha osas. |
+| **Pideva aja võrdlus**               | `crypto.timingSafeEqual` hoiab ära ajastusrünnakud.                                                                                                                                                          |
+| **Mittepööratav**                    | HMAC väljund ei saa masina ID-d taastada.                                                                                                                                                                    |
+| **`always` -protected marsruutidel** | Aktsepteeritud, nagu ka teistel haldusmarsruutidel: luba kontrollitakse enne `isAlwaysProtectedPath()`, mis hoiab need marsruudid lukus ainult siis, kui sisselogimine on keelatud.                          |
+| **Mitteeksporditav**                 | Tokenit ei kirjutata kunagi kettale ega logita.                                                                                                                                                              |
 
 ## Vaikimisi sool (iga installi puhul juhuslik)
 

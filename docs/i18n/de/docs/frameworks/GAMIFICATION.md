@@ -786,21 +786,20 @@ Route → CORS-Preflight → Body-Validierung (Zod) → Authentifizierung (extra
 
 ---
 
-## MCP-Tools (8)
+## MCP Tools (8)
 
-Registriert in `open-sse/mcp-server/` neben bestehenden Tools. Dem
-Berechtigungsbereich `gamification` zugeordnet.
+Registriert in [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Die Registrierung deklariert `read:gamification` für die Lesetools und `write:gamification` für die Übertragung und Einladungserstellung. Ein `?` markiert eine Eingabe, die weggelassen werden darf.
 
-| Tool                       | Beschreibung                                           | Eingabeschema                |           |
-| -------------------------- | ------------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Bestenliste für einen Bereich/Zeitraum abrufen         | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Rang und Nachbarn des Aufrufers abrufen                | `{ scope }`                  |
-| `gamification_profile`     | Zusammenfassung von XP, Level, Titel und Serie abrufen | `{}`                         |
-| `gamification_badges`      | Verdiente Abzeichen oder alle Definitionen auflisten   | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Token an einen anderen Benutzer senden                 | `{ to, amount }`             |
-| `gamification_invite`      | Einladungscodes generieren oder auflisten              | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Community-Server auflisten oder verbinden              | `{ action, token? }`         |
-| `gamification_anomalies`   | Anomalieberichte anzeigen (Admin-Berechtigungsbereich) | `{ limit?, since? }`         |
+| Werkzeug                   | Beschreibung                                                                      | Eingabeschema                                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Erhalten Sie Bestenlisten-Ranglisten für einen Bereich                            | `scope?` (Enum: `global`, `weekly`, `monthly`, `tokens_shared`; Standard `global`), `limit?` (Zahl, 1–100; Standard 50) |
+| `gamification_rank`        | Ermitteln Sie den Rang eines API -Schlüssels im Bestenlistenbereich               | `apiKeyId` (Zeichenfolge), `scope?` (Enum: `global`, `weekly`, `monthly`, `tokens_shared`; Standard `global`)           |
+| `gamification_profile`     | Holen Sie sich XP, Level, Titel, Streak und Abzeichen für einen API -Schlüssel    | `apiKeyId` (Zeichenfolge)                                                                                               |
+| `gamification_badges`      | Listen Sie Badge-Definitionen oder verdiente Badges für einen API -Schlüssel auf  | `apiKeyId?` (Zeichenfolge), `category?` (Zeichenfolge)                                                                  |
+| `gamification_transfer`    | Übertragen Sie Token zwischen API -Schlüsseln                                     | `fromApiKeyId` (Zeichenfolge), `toApiKeyId` (Zeichenfolge), `amount` (positive Zahl), `reason?` (Zeichenfolge)          |
+| `gamification_invite`      | Erstellen Sie ein Einladungstoken für eine Serververbindung                       | `apiKeyId` (Zeichenfolge), `serverUrl?` (Zeichenfolge), `maxUses?` (positive Zahl; Standard 1)                          |
+| `gamification_servers`     | Listen Sie verbundene Community-Server auf                                        | `{}`                                                                                                                    |
+| `gamification_anomalies`   | Erhalten Sie eine Meldung über ungewöhnliche XP Aktivitäten (nur Administratoren) | `{}`                                                                                                                    |
 
 ---
 

@@ -4,19 +4,15 @@
 
 ---
 
-Patakbuhin ang `omniroute` CLI sa iyong laptop habang tumatakbo naman ang OmniRoute sa ibang lugar
-(isang VPS, home server, o ibang machine sa iyong Tailnet). Mag-log in nang isang beses gamit ang
-`omniroute connect`, at mula noon, **bawat** CLI command ay nakatuon sa remote
-server na iyon — parehong mga command, parehong output, ngunit isinasagawa laban sa remote.
+Patakbuhin ang `omniroute` CLI sa iyong laptop habang OmniRoute mismo ay tumatakbo sa ibang lugar (isang VPS, isang home server, isa pang makina sa iyong Tailnet). Mag-log in ka ng isang beses gamit ang `omniroute connect`, at mula noon ang mga utos CLI ay nagta-target sa malayong server — parehong mga utos, parehong output, naisakatuparan lamang laban sa remote. Ang ilan ay maaari lamang kumilos sa machine na pinapatakbo nila: tingnan [ang Mga Command na nananatili sa iyong makina](#commands-that-stay-on-your-machine).
 
-Walang pangalawang tool na kailangang i-install: ang remote mode ay ang karaniwang `omniroute` CLI
-kasama ang mga **access token** na may saklaw.
+Walang pangalawang tool na mai-install: ang remote mode ay ang regular `omniroute` CLI plus scoped** mga token sa pag-access** .
 
 ```bash
-npm install -g omniroute                 # ang karaniwang CLI
-omniroute connect 192.168.0.15           # mag-log in (password → token na may saklaw)
-omniroute models list                    # ← inililista na ngayon ang mga modelo ng REMOTE server
-omniroute configure codex                # ← nagsusulat ng lokal na Codex profile mula sa remote catalog
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ Pinapatunayan ito ng CLI sa pamamagitan ng `GET /api/cli/whoami` at sine-save it
 
 ---
 
-## Mga saklaw
+## Saklaw
 
-Tatlong antas, na may hierarchy (`admin ⊃ write ⊃ read`):
+Tatlong antas, hierarchical (`admin ⊃ write ⊃ read`):
 
-| Saklaw  | Maaaring gawin                                                                              |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `read`  | maglista/magsiyasat — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** mag-configure/mag-apply — `setup-codex`, `keys add`, `config set`, mga combo     |
-| `admin` | write **+** mamahala — CRUD ng `tokens`, magdagdag ng mga provider, serbisyo, policy, oauth |
+| Saklaw  | Magagawa                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                       |
+| `write` | basahin**+** configure/apply — `setup-codex`, `config set`, combos                              |
+| `admin` | magsulat**+** pamahalaan — `tokens` CRUD, magdagdag ng mga provider, serbisyo, patakaran, oauth |
 
-Tinutukoy ng server ang kinakailangang saklaw ng bawat route mula sa HTTP method
-(`GET`→read, mutations→write), kasama ang isang admin allowlist para sa mga sensitibong bahagi
-(mga mutation sa `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Ang token na walang sapat na saklaw ay makakatanggap ng `403` na may malinaw na mensahe.
+Inihihinuha ng server ang saklaw na kailangan ng bawat ruta mula sa HTTP method (`GET` → read, mutations → write) at isang admin allowlist para sa mga sensitibong surface (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …). Ang isang token na may hindi sapat na saklaw ay nakakakuha ng `403` na may malinaw na mensahe.
 
-> Ang mga route na nagpapatakbo ng mga proseso (`/api/services/*`, `/api/mcp/*`, …) ay nananatiling
-> **loopback-only** — hindi kailanman maa-access ng remote token ang mga ito, anuman ang saklaw.
+> Nananatili ang mga rutang nagdudulot ng mga proseso (`/api/services/*`, `/api/mcp/*`, …).** loopback-lamang** — ang isang malayuang token ay hindi kailanman makakarating sa kanila, anuman ang saklaw.
+
+---
+
+## Mga utos na nananatili sa iyong makina
+
+Gumagana ang mga utos na ito sa database, sa mga file o sa mga proseso ng makina na pinapatakbo nila:
+
+| Utos                                                                                                                                                     | Para sa malayong server, gamitin                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (naaabot ito ng `keys add` para sa isang katugmang node) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                                  |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                     |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                                    |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                         |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ang parehong utos, sa makina na iyon                                                |
+
+Kapag pinangalanan mo ang isang malayuang server ng `--context` o `--base-url`, hihinto sila, walang babaguhin at ipi-print ang command na gagamitin sa halip. Kapag ito ay nagmula lamang sa aktibong konteksto o mula sa kapaligiran, `keys add`, `keys list`, `keys remove` at `providers rotate` ay humihinto din; ang iba ay kumilos sa iyong makina at sabihin ito.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` at ang mga `combo` command ay bumaling sa database ng iyong makina kapag ang target ay ang sariling server ng iyong makina at naka-off ang server na iyon. Ginagawa rin ito ng tatlong `keys` command kapag ang server na iyon ay walang rutang kailangan nila. Ang sariling server ng iyong makina ay nangangahulugan ng loopback address sa `PORT` (default `20128`), `DASHBOARD_PORT` o `API_PORT`. Anumang iba pang loopback port ay maaaring isang tunnel sa isang malayuang server, kaya ito ay binibilang bilang isa. Ang isang tunnel sa isa sa mga sariling port ng iyong machine ay hindi maaaring sabihin na magkahiwalay: isara ito bago mo patakbuhin ang mga command na ito.
+
+Kung babaguhin mo `PORT` pagkatapos mag-save ng konteksto, pinapanatili ng konteksto `default` ang lumang port at binibilang din bilang isang malayuang server. Mag-save ng konteksto gamit ang bagong port at lumipat dito:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -313,58 +331,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # i-export muna ang OMNIROUTE_A
 
 ---
 
-## Pamamahala ng mga context (paglipat sa pagitan ng mga server)
+## Pamamahala ng mga konteksto (lumipat sa pagitan ng mga server)
 
-Ang isang **context** ay isang naka-save na server (baseUrl + credential + scope). Ang `omniroute connect` ay lumilikha ng isa at ginagawa itong aktibo; mula noon, bawat command ay dito nakatutok. Pamahalaan at lumipat sa pagitan ng mga ito gamit ang `omniroute contexts`:
+A** konteksto** ay isang naka-save na server (baseUrl + credential + scope). `omniroute connect` ay lumilikha ng isa at ginagawa itong aktibo; mula noon ay pinupuntirya ito ng mga utos. Pamahalaan at lumipat sa pagitan ng mga ito gamit ang `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # lahat ng context; ang aktibo ay minarkahan ng ●
-omniroute contexts current         # ang aktibong server, status ng auth, scope
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | Remote na OmniRoute (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Lumipat ng mga server** — bawat susunod na command ay susunod sa aktibong context:
+**Lumipat ng mga server** Ang mga utos — ay sumusunod sa aktibong konteksto, maliban sa [mga nananatili sa iyong makina](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → lahat ng command ay tatama na ngayon sa remote na VPS
-omniroute tokens list              #   (tumatakbo laban sa VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → pabalik sa localhost
-omniroute tokens list              #   (tumatakbo laban sa lokal na server)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Magdagdag ng context nang manu-mano** (sa halip na `connect`), suriin, o palitan ang pangalan:
+**Manu-manong magdagdag ng konteksto** (sa halip na `connect`), siyasatin, o palitan ang pangalan:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # buong detalye para sa isang context
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Mag-alis ng context** — humihingi ng kumpirmasyon; ipasa ang `--yes` upang laktawan ito (kinakailangan para sa mga script / non-interactive shell, na kung hindi ay ligtas na tatanggi):
+**Mag-alis ng konteksto** — prompt para sa kumpirmasyon; ipasa ang `--yes` upang laktawan ito (kinakailangan para sa mga script / non-interactive na shell, na kung hindi man ay ligtas na tanggihan):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> Hindi maaaring alisin ang `default` (localhost). Ang pag-alis ng aktibong context ay babalik sa `default`. Tip: ang pag-alis ng context ay nagtatanggal lamang ng **lokal** na naka-save na credential — bawiin ang token sa server gamit ang `omniroute tokens revoke <id>` upang tuluyang patayin ang access.
+> `default` (localhost) ay hindi maalis. Ang pag-alis ng aktibong konteksto ay bumabalik sa `default`. Tip: ang pag-aalis ng isang konteksto ay bumaba lamang sa** lokal** ang naka-save na kredensyal — ay bawiin ang token sa server na may `omniroute tokens revoke <id>` upang aktwal na patayin ang pag-access.
 
-**I-export / i-import ang mga context** (hal. upang ilipat ang mga ito sa pagitan ng mga makina). Ang mga export ay hindi kasama ang mga credential bilang default, kabilang ang mga credential na naka-imbak ng file fallback. Gamitin ang `--include-secrets` nang tahasan kapag kailangan ang isang portable na backup na may dalang credential:
+**I-export / import** konteksto (hal. upang ilipat ang mga ito sa pagitan ng mga makina). Ang mga pag-export ay nag-aalis ng mga kredensyal bilang default, kabilang ang mga kredensyal na nakaimbak ng file fallback. Gamitin `--include-secrets` nang tahasan kapag kailangan ang isang portable na backup na may dalang kredensyal:
 
 ```bash
-omniroute contexts export --out contexts.json     # binawasan; default na destinasyon: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # i-overwrite; --merge upang panatilihin ang kasalukuyan
-omniroute contexts migrate --yes                  # ilipat ang mga lumang plaintext token sa keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-Ang `--include-secrets` ay nagre-resolve ng mga reference ng keychain bago i-export at mabibigo kung hindi mabasa ang anumang reference na credential. Ang `--no-secrets` ay laging mas nangingibabaw. Ang mga export file ay isinusulat nang atomically na may mode na `0600`. Ituring ang isang tahasang export na may dalang sikreto bilang sikretong materyal. Sa mga headless system na walang magagamit na OS keychain, ang CLI ay babalik sa `config.json` na may mode na `0600` at magpi-print ng isang beses na babala; ang isang default na export ay mananatiling binawasan sa mode na ito.
+Niresolba `--include-secrets` ang mga sanggunian sa keychain bago i-export at nabigo kung hindi mababasa ang anumang naka-refer na kredensyal. laging inuuna `--no-secrets`. Ang mga file sa pag-export ay nakasulat sa atomically na may mode na `0600`. Tratuhin ang isang tahasang lihim na pag-export bilang sikretong materyal. Sa mga walang ulo na system na walang magagamit na OS keychain, ang CLI ay bumabalik sa `config.json` na may mode na `0600` at nagpi-print ng isang beses na babala; isang default na pag-export ay nananatiling redacted sa mode na ito.
 
 ---
 

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Ingen byggeverktøykjede, ingen node, ingen git-klon nødvendig: du laster ned t
 
 ## Trinn 1 — Konfigurer (1 min)
 
-Last ned de to selvvertsfilene til en tom katalog, festet til utgivelseskoden, og lag `.env` din fra malen:
+Last ned de to selvvertsfilene til en tom katalog og lag din `.env` fra malen. `main` -grenen har den siste utgivelsen:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ De andre variablene (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Trekker `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimert) og `redis:8.8.5-alpine`, starter begge og venter på at Redis er frisk før appen starter.
+Trekker `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimert) og `redis:8.8.6-alpine`, starter begge og venter på at Redis er frisk før appen starter.
 
 ### Trinn 3 — Bekreft (30 s)
 
@@ -204,7 +204,7 @@ For TLS / a-domene, kjør Caddy eller Traefik foran og la `APP_BIND_HOST` stå p
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Selvvertsfilene er ikke i din nåværende katalog. Last dem ned først (se [trinn 1](#step-1--configure-1-min) ); de sendes fra v3.8.51, så den tag-pinnede URLs eksisterer ikke for v3.8.50 eller tidligere. På v3.8.50 bruker du [`docker run` flyten](../guides/DOCKER_GUIDE.md#quick-run).
+Selvvertsfilene er ikke i din nåværende katalog. Last dem ned først (se [trinn 1](#step-1--configure-1-min) ). De er for v3.8.51 og nyere. På v3.8.50 bruker du [`docker run` flyten](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

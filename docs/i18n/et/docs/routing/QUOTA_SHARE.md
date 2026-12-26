@@ -433,21 +433,20 @@ Karistust rakendatakse pärast kõiki muid punktiarvestuse tegureid. See vähend
 
 ## UI Läbikäik
 
-### `/dashboard/costs/quota-share` — Basseinide põhileht
+### `/dashboard/costs/quota-share` — Põhibasseinide leht
 
 Komponendid (kõik `src/app/(dashboard)/dashboard/costs/quota-share/` keeles):
 
-| Komponent              | Eesmärk                                                                     |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Sissejuhatav kaart, mis selgitab uutele kasutajatele kvoodi jagamist        |
-| `CreatePoolModal`      | Looge uus kvoodikogum (ühenduse + nimi + esialgsed jaotused)                |
-| `PoolCard`             | Kogumipõhine kokkuvõte: nimi, ühendus, jaotuste arv                         |
-| `DimensionBar`         | Dimensioonide kaupa virnastatud riba: iga võtme osakaal + globaalne kasutus |
-| `AllocationTable`      | Tabel tarbitud, õiglase osaga, deficit/surplus, laenulipuga                 |
-| `BurnRateChart`        | EMA põlemissageduse joondiagramm (laisk taasgraafikud `dynamic()` kaudu)    |
-| `EditAllocationsModal` | Redigeerige kogumi jaotuse kaalusid, ülemmäärasid ja eeskirju               |
-| `BorrowModeField`      | Laenamisrežiimi valija (`saturation` või `consent`) viisardis               |
-| `LendingBadge`         | Kirjutuskaitstud märk võtmel, mis laenab, ainult `consent` basseinides      |
+| Komponent          | Eesmärk                                                                     |
+| ------------------ | --------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Sissejuhatav kaart, mis selgitab uutele kasutajatele kvoodi jagamist        |
+| `PoolWizard`       | Looge või muutke kogumit: konto, plaani limiidid, võtmed ja jaotused        |
+| `PoolCard`         | Kogumipõhine kokkuvõte: nimi, ühendus, jaotuste arv                         |
+| `DimensionBar`     | Dimensioonide kaupa virnastatud riba: iga võtme osakaal + globaalne kasutus |
+| `AllocationTable`  | Tabel tarbitud, õiglase osaga, deficit/surplus, laenulipuga                 |
+| `BurnRateChart`    | EMA põlemissageduse joondiagramm (laisk taasgraafikud `dynamic()` kaudu)    |
+| `BorrowModeField`  | Laenamisrežiimi valija (`saturation` või `consent`) viisardis               |
+| `LendingBadge`     | Kirjutuskaitstud märk võtmel, mis laenab, ainult `consent` basseinides      |
 
 Laenumärk näitab protsenti ja, kui see on määratud, tähtaega UTC koos tsooniga. See hindab tähtaega kasutamise hetkeseisu ajal. Aegunud või loetamatu tähtaeg kuvatakse kui `lending expired`.
 
@@ -459,11 +458,11 @@ Lehe konksud:
 
 Basseini viisardi võtmete sammul on `Show usage by member to key holders` kast. See määrab basseini `memberBreakdown` valiku (vt [Liikmete kasutamine](#member-usage) ). Selle all hoiatab viisard, et keegi, kes teab, mida üks võti kasutas, saab selle klahviga riba sobitada. Kui ruut on märgitud, siis see ütleb nii, kui sammus on loetletud vähem kui kolm või rohkem kui 20 klahvi, kuna ribad jäävad siis peidetuks. See loendab etapi võtmeid ega suuda öelda, milline neist saab taotlusi esitada.
 
-### `/dashboard/costs/quota-share/plans` — Pakkuja plaani konfiguratsioon
+### Pakkuja plaani konfiguratsioon
 
-- `ProviderPlanConfigClient.tsx`: rippmenüü pakkuja valimiseks, lahendatud plaani vaatamiseks (automaatne kataloogist või käsitsi alistamine) ja mõõtmete muutmiseks.
+- Puuliviisardi teine samm muudab basseini esimese ühenduse plaani mõõtmeid.
 - Muudatused kirjuta `PUT /api/quota/plans/[connectionId]`.
-- Kustutamine naaseb kataloogi või tühja plaani.
+- `DELETE` samal teel naaseb kataloogi või tühja plaani.
 
 ---
 

@@ -738,7 +738,7 @@ Mga Tala:
 
 ### Built-in na Anthropic na may custom na Messages endpoint
 
-Upang magpadala ng built-in**Anthropic** API-key na koneksyon sa pamamagitan ng gateway, i-edit ang koneksyon, pumili** Advanced: i-override ang base URL** , at ilagay ang kumpletong Messages endpoint ng gateway, halimbawa `https://gateway.example/v1/messages?deployment=blue`. Ginagamit OmniRoute ang URL na iyon para sa mga kahilingan at para sa pagsusuri ng koneksyon. Nagdaragdag lamang ito ng `beta=true` kapag ang query ay walang `beta` parameter at iniiwan ang natitirang query bilang nakasulat, kaya ang isang nilagdaang URL ay patuloy na gumagana. Ang isang URL na hindi nag-parse, o na hindi `http` o `https`, ay nabigo sa kahilingan sa halip na bumalik sa `api.anthropic.com`.
+Upang magpadala ng built-in**Anthropic** API-key na koneksyon sa pamamagitan ng gateway, i-edit ang koneksyon, pumili** Advanced: i-override ang base URL** , at ilagay ang kumpletong Messages endpoint ng gateway, halimbawa `https://gateway.example/v1/messages?deployment=blue`. Ginagamit OmniRoute ang URL na iyon para sa mga kahilingan at para sa pagsusuri ng koneksyon. Nagdaragdag lamang ito ng `beta=true` kapag walang `beta` parameter ang query at iniiwan ang natitirang query bilang nakasulat, kaya patuloy na gumagana ang isang nilagdaang URL. Ang isang URL na hindi nag-parse, o na hindi `http` o `https`, ay nabigo sa kahilingan sa halip na bumalik sa `api.anthropic.com`.
 
 Nalalapat lang ang endpoint sa mga API key. Ang isang Claude OAuth token (`sk-ant-oat…`) sa koneksyon na ito ay nagpapanatili ng sariling endpoint ni Anthropic. Ang mga token ng setup ay nabibilang sa provider ng Claude Code, tingnan [ang Claude Code na may `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
@@ -771,7 +771,7 @@ Ang mga key na ito ay napupunta sa `providerSpecificData` ng isang koneksyon (ha
 
 - `toolNameMaxLength` (integer, 1–1024) — para sa OpenAI chat-format compatible na koneksyon na ang gateway ay tinatanggihan ang mahabang pangalan ng tool. Ang mas mahahabang pangalan ay ipinapadala bilang maiikling alyas at ibinabalik sa tugon. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go at Muse Code ay may mga pangalan nang alias na higit sa 64 na character na walang setting. Pinapalitan ng value ng koneksyon ang default ng Azure OpenAI / Azure AI Foundry (isang Azure na koneksyon sa likod ng mas mahigpit na gateway) at nagtatakda ng limitasyon para sa custom na katugmang node; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go at Muse Code ay pinapanatili ang kanilang limitasyon sa pagpapatala at huwag pansinin ito.
 - `quotaEndpoint` — ang quota/credits endpoint ng gateway, basahin para sa dashboard quota strip at quota-aware na pagruruta. Gumagana sa parehong OpenAI- at Anthropic-compatible na koneksyon; ang buong hugis ay nakadokumento sa `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: itakda ito sa `"openai-format"` upang mapanatili ang mga marker `cache_control` ng kliyente sa mga kahilingan sa OpenAI-format, para sa mga upstream na tumatanggap sa kanila tulad ng mga proxy na tugma LiteLLM o Anthropic. Naka-off ito bilang default. Ang mga koneksyon na katugma sa OpenAI ay mayroon din nito sa dashboard, bilang** Passthrough ng kontrol sa cache** sa mga dialog na Magdagdag at Mag-edit ng koneksyon. Ang pagpipiliang iyon ay hindi sapat sa sarili nitong. Sa** Client Cache Control** sa awtomatiko (ang default), ang mga marker ay pinananatili lamang para sa mga kahilingan ng Claude Code, at kapag ang koneksyon ay nagtakda rin `cache.supportsPromptCaching` sa `true`, tulad ng sa halimbawa sa ibaba. Upang panatilihin ang mga ito para sa bawat kliyente, pumili** Palaging Ingatan** sa halip. Pinapalitan `PUT` ang buong `cache` object, kaya ipadala ang parehong mga key.
+- `cache.cacheControlPassthrough`: itakda ito sa `"openai-format"` upang mapanatili ang mga marker `cache_control` ng kliyente sa mga kahilingan sa OpenAI-format, para sa mga upstream na tumatanggap sa kanila tulad ng mga proxy na tugma LiteLLM o Anthropic. Naka-off ito bilang default. Ang mga koneksyon na katugma sa OpenAI ay mayroon din nito sa dashboard, bilang** Passthrough ng kontrol sa cache** sa mga dialog na Magdagdag at Mag-edit ng koneksyon. Ang pagpipiliang iyon ay hindi sapat sa sarili nitong. Sa** Client Cache Control** sa awtomatiko (ang default), ang mga marker ay pinananatili lamang para sa mga kahilingan ng Claude Code, at kapag ang koneksyon ay nagtakda rin `cache.supportsPromptCaching` sa `true`, tulad ng sa halimbawa sa ibaba. Upang panatilihin ang mga ito para sa bawat kliyente, iwanan ang passthrough na naka-on at nakatakda** Client Cache Control** sa** Palaging Ingatan** . Pinapalitan `PUT` ang buong `cache` object, kaya ipadala ang parehong mga key.
 
 ```json
 {
@@ -789,7 +789,7 @@ Ang mga key na ito ay napupunta sa `providerSpecificData` ng isang koneksyon (ha
 
 ### Pagkakadena OmniRoute Mga Kapantay
 
-Ang isa pang OmniRoute gateway ay maaaring idagdag bilang a** Custom na OpenAI-compatible** provider. Gamitin ang `/v1` base na URL ng peer at isang dedikadong API key na may pinakamababang pribilehiyo na ibinigay ng peer na iyon.
+Ang isa pang OmniRoute gateway ay maaaring idagdag bilang a** Custom na OpenAI-compatible** provider. Gamitin ang `/v1` base na URL ng peer at isang nakalaang, pinakakaunting pribilehiyong API key na ibinigay ng peer na iyon.
 
 Para sa reciprocal o multi-hop chain, paganahin ang opt-in loop guard sa bawat gateway:
 
@@ -807,7 +807,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Ang mga kahilingan lang na ipinadala sa isang tahasang pinahihintulutang peer URL ang makakatanggap ng `X-OmniRoute-Peer-Trace` header. Tinatanggihan ng gateway ang paulit-ulit na pagkakataon ID o naubos na hop na badyet na may HTTP `508 Loop Detected`; Ang mga ordinaryong upstream provider ay hindi tumatanggap ng peer metadata.
+Ang mga kahilingan lang na ipinadala sa isang tahasang pinahihintulutang peer URL ang makakatanggap ng `X-OmniRoute-Peer-Trace` header. Tinatanggihan ng gateway ang paulit-ulit na instance ID o naubos na hop budget na may HTTP `508 Loop Detected`; Ang mga ordinaryong upstream provider ay hindi tumatanggap ng peer metadata.
 
 Ang peer chaining ay hindi pagtitiklop ng database o host failover. Ang bawat gateway ay nagpapanatili ng independiyenteng estado SQLite, mga cache, mga counter ng rate, at mga session. Gumamit ng reverse proxy na sinusuri sa kalusugan o failover ng kliyente para sa availability active/passive o active/active, at huwag na huwag mag-mount ng isang database SQLite sa maraming mga tumatakbong OmniRoute instance.
 
@@ -858,13 +858,13 @@ Ibinabalik ang mga modelong nakapangkat ayon sa provider na may mga uri (`chat`,
 ### Cloudflare Mabilis na Tunnel
 
 - Available sa** Dashboard → Endpoints** para sa Docker at iba pang self-hosted deployment
-- Lumilikha ng pansamantalang `https://*.trycloudflare.com` URL na nagpapasa sa iyong kasalukuyang OpenAI-compatible `/v1` endpoint
+- Gumagawa ng pansamantalang `https://*.trycloudflare.com` URL na nagpapasa sa iyong kasalukuyang OpenAI-compatible `/v1` endpoint
 - Unang paganahin ang pag-install ng `cloudflared` lamang kapag kinakailangan; sa paglaon ay magsisimula muli ang paggamit ng parehong pinamamahalaang binary
 - Ang Mga Mabilisang Tunnel ay hindi awtomatikong nire-restore pagkatapos mag-restart ang isang OmniRoute o container; muling paganahin ang mga ito mula sa dashboard kung kinakailangan
 - Ang tunnel URLs ay ephemeral at nagbabago sa tuwing stop/start mo ang tunnel
 - Default ang Managed Quick Tunnels sa HTTP/2 transport para maiwasan ang maingay na QUIC UDP buffer na babala sa mga pinipigilang container
 - Itakda ang `CLOUDFLARED_PROTOCOL=quic` o `auto` kung gusto mong i-override ang pinamamahalaang pagpipilian sa transportasyon
-- Itakda ang `CLOUDFLARED_BIN` kung mas gusto mong gumamit ng naka-preinstall na `cloudflared` binary sa halip na ang pinamamahalaang pag-download
+- Itakda ang `CLOUDFLARED_BIN` kung mas gusto mong gumamit ng paunang naka-install `cloudflared` binary sa halip na ang pinamamahalaang pag-download
 - Cloudflare Quick Tunnel, Tailscale Funnel, at ngrok Tunnel panel ay maaaring ipakita o itago sa** Mga Setting → Hitsura** . Ang pagtatago ng isang panel ay hindi humihinto sa isang tumatakbong lagusan.
 
 ### LLM Gateway Intelligence (Phase 9)
@@ -909,7 +909,7 @@ I-configure sa pamamagitan ng** Dashboard → Mga Setting → Pagruruta** . Inil
 | **Hindi gaanong nagamit**      | Mga ruta patungo sa account na may pinakamatandang `lastUsedAt` timestamp, na namamahagi ng trapiko nang pantay-pantay                      |
 | **Na-optimize ang Gastos**     | Mga ruta patungo sa account na may pinakamababang halaga ng priyoridad, na nag-o-optimize para sa mga provider na may pinakamababang halaga |
 
-**Mga advanced na diskarte sa combo at auto** (nako-configure sa bawat combo o sa pamamagitan ng `auto/*` prefixes — tingnan [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**Mga advanced na diskarte sa combo at auto** (nako-configure sa bawat combo o sa pamamagitan ng mga prefix `auto/*` — tingnan [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
 - `priority` — mahigpit na utos, hindi kailanman round-robins
 - `weighted` — proporsyonal na trapiko na hinati ayon sa mga timbang ng bawat modelo
@@ -968,7 +968,7 @@ Narito ang mga halimbawang pattern para sa pagsasama-sama ng maraming provider a
 
 #### 1. Coding Agent Combo: High-End Reasoning na may Cost/Speed Fallback
 
-Tamang-tama para sa mga ahente ng coding (OpenCode, Claude Code, Cursor, Cline). Mga ruta sa simula sa mga frontier na mga modelo ng pangangatwiran, bumabalik sa mabilis na mga modelo ng coding sa pagkaubos ng quota o mga error.
+Tamang-tama para sa mga ahente ng coding (OpenCode, Claude Code, Cursor, Cline). Mga ruta sa una sa mga frontier na mga modelo ng pangangatwiran, bumabalik sa mabilis na mga modelo ng coding sa pagkaubos ng quota o mga error.
 
 - **Dashboard** : Combos → Bagong Combo → Pangalan: `agent-coding` → Diskarte: `Priority`
 - **Mga modelo** :
@@ -1011,7 +1011,7 @@ omniroute combo create free-stack \
 
 #### 3. Multimodal / Vision at Text Pipeline
 
-Pagpapares ng mga dalubhasang modelo ng paningin na may mataas na bilis ng pagbuo ng teksto para sa mga daloy ng trabaho na kinasasangkutan ng pag-unawa sa imahe at pagbuo ng code.
+Pagpapares ng mga espesyal na modelo ng pangitain na may mataas na bilis ng pagbuo ng teksto para sa mga daloy ng trabaho na kinasasangkutan ng pag-unawa sa imahe at pagbuo ng code.
 
 - **Pattern** : Isang `Priority` combo na naglilista ng mga modelong may kakayahang pangitain muna at isang high-throughput text/code na modelo ang huli.
 - **Mga modelo** :
@@ -1025,7 +1025,7 @@ Pagpapares ng mga dalubhasang modelo ng paningin na may mataas na bilis ng pagbu
 
 I-configure sa pamamagitan ng** Dashboard → Mga Setting → Katatagan** .
 
-Ipinapatupad ng OmniRoute ang pagiging matatag sa antas ng provider na may limang bahagi:
+Ipinapatupad ng OmniRoute ang katatagan sa antas ng provider na may limang bahagi:
 
 1. **Humiling ng Queue at Pacing** — Paghubog ng kahilingan sa antas ng system:
    - **Mga Kahilingan Bawat Minuto (RPM)** — Pinakamataas na kahilingan kada minuto bawat account
@@ -1145,10 +1145,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ay ang katutubong ruta ng Deepgram at nangangailangan ng Deepgram API key. Kung OpenRouter lang ang naka-configure, gamitin `openrouter/deepgram/nova-3`.
+Pinipili ng prefix ang provider. Kapag walang susi ang provider na iyon, mapupunta ang kahilingan sa unang konektadong provider na naglilista ng parehong modelo, kaya dumaan `deepgram/nova-3` sa OpenRouter kung may key lang OpenRouter.
 
 **Speech-to-Text (transkripsyon)** provider:
 
@@ -1198,7 +1198,7 @@ Maaaring itakda ang mga default na global combo** Mga Setting ng Dashboard → �
 
 Ang mga zero-latency combo optimization ay opt-in. umalis** Zero-latency optimizations** hindi pinagana upang pigilan ang mga feature na ito ng latency na makipagkarera sa mga fallback na target, paglaktaw sa mga target batay sa kasaysayan TTFT, o pag-compress ng mga fallback na kahilingan; ang pagpapagana nito ay nagbibigay-daan sa naka-configure na hedging, predictive TTFT skips, at proactive fallback compression na i-trade routing/request fidelity para sa mas mababang tail latency.
 
-Huwag paganahin** Reasoning token buffer** kapag ang mga upstream provider ay nangangailangan ng mahigpit na mga limitasyon `max_tokens` / `maxOutputTokens`. Kapag naka-enable, ang combo routing ay nagdaragdag lamang ng reasoning-model headroom para sa mga modelong may kilalang output cap at iniiwan ang limitasyon ng token ng kliyente na hindi nagbabago kapag ang ligtas na buffered na halaga ay lalampas sa cap na iyon. Kung ang limitasyon ng kliyente ay lampas na sa kilalang cap, i-clamp ito ng OmniRoute sa cap na iyon bago ipadala ang upstream na kahilingan.
+Huwag paganahin** Reasoning token buffer** kapag ang mga upstream provider ay nangangailangan ng mahigpit na mga limitasyon `max_tokens` / `maxOutputTokens`. Kapag naka-enable, ang combo routing ay nagdaragdag lamang ng reasoning-model headroom para sa mga modelong may kilalang output cap at iniiwan ang limitasyon ng token ng kliyente na hindi nagbabago kapag ang ligtas na buffered na halaga ay lalampas sa cap na iyon. Kung lampas na sa kilalang cap ang limitasyon ng kliyente, i-clamp ito ng OmniRoute sa cap na iyon bago ipadala ang upstream na kahilingan.
 
 ---
 

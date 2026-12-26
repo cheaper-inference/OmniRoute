@@ -761,7 +761,7 @@ Téann na heochracha seo isteach i `providerSpecificData` naisc (mar shampla tr�
 
 - `toolNameMaxLength` (slánuimhir, 1–1024) — le haghaidh naisc atá comhoiriúnach le formáid comhrá OpenAI a ndiúltaíonn a ngeata ainmneacha uirlisí fada. Seoltar ainmneacha níos faide mar ailiasanna gearra agus cuirtear ar ais iad sa fhreagra. OpenAI, Azure OpenAI, Teilgcheárta Azure AI, Mistral, NVIDIA, OpenCode Zen/Go agus Cód Muse cheana féin ainmneacha níos mó ná 64 carachtair gan aon socrú. Cuirtear luach nasc in ionad an réamhshocraithe Azure OpenAI / Azure AI Teilgcheárta (nasc Azure taobh thiar de gheata níos déine) agus socraíonn sé an teorainn le haghaidh nód comhoiriúnach saincheaptha; Coinníonn OpenAI, Mistral, NVIDIA, OpenCode Zen/Go agus Cód Muse a dteorainn clárlainne agus déan neamhaird de.
 - `quotaEndpoint` — críochphointe quota/credits an gheata, léigh le haghaidh stiall cuóta an deais agus ródú feasach ar chuóta. Oibreacha ar naisc atá comhoiriúnach le OpenAI agus Antraipeach; tá an cruth iomlán doiciméadaithe i `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: socraigh go `"openai-format"` é chun marcóirí `cache_control` cliant a choinneáil in iarratais i bhformáid OpenAI, le haghaidh seoltaí in aghaidh srutha a ghlacann leo amhail seachvótálaithe LiteLLM nó Antraipeacha-comhoiriúnach. Tá sé múchta de réir réamhshocraithe. Tá naisc atá comhoiriúnach le OpenAI ar an deais freisin, mar** Pasfhocal rialaithe taisce** sa Cuir agus Cuir in Eagar dialóga nasc. Ní leor an rogha sin ina aonar. Le** Rialú Taisce Cliant** ar uathoibríoch (an réamhshocraithe), marcóirí a choinneáil ach amháin le haghaidh iarratais Cód Claude, agus ach amháin nuair a leagann an nasc freisin `cache.supportsPromptCaching` go `true`, mar atá sa sampla thíos. Chun iad a choinneáil do gach cliant, roghnaigh** Caomhnaigh i gcónaí** ina ionad. Tagann `PUT` in ionad an réad `cache` iomlán, mar sin seol an dá eochair.
+- `cache.cacheControlPassthrough`: socraigh go `"openai-format"` é chun marcóirí `cache_control` cliant a choinneáil in iarratais i bhformáid OpenAI, le haghaidh seoltaí in aghaidh srutha a ghlacann leo amhail seachvótálaithe LiteLLM nó Antraipeacha-comhoiriúnach. Tá sé múchta de réir réamhshocraithe. Tá naisc atá comhoiriúnach le OpenAI ar an deais freisin, mar** Pasfhocal rialaithe taisce** sa Cuir agus Cuir in Eagar dialóga nasc. Ní leor an rogha sin ina aonar. Le** Rialú Taisce Cliant** ar uathoibríoch (an réamhshocraithe), marcóirí a choinneáil ach amháin le haghaidh iarratais Cód Claude, agus ach amháin nuair a leagann an nasc freisin `cache.supportsPromptCaching` go `true`, mar atá sa sampla thíos. Chun iad a choinneáil do gach cliant, fág an pasfhocal ar aghaidh agus socraigh** Rialú Taisce Cliant** chuig** Caomhnaigh i gcónaí** . Tagann `PUT` in ionad an réad `cache` iomlán, mar sin seol an dá eochair.
 
 ```json
 {
@@ -1091,11 +1091,11 @@ Eagraítear leathanach na socruithe isteach** 7 cluaisín** le haghaidh nasclean
 | **Dealramh**      | Rialuithe téama (light/dark/system), infheictheacht an bharra taoibh, scoránaigh painéil le haghaidh cártaí tolláin Cloudflare/Tailscale/ngrok                                                  |
 | **AI**            | Buiséad machnaimh (pas tríd / auto-stiall / saincheaptha / oiriúnaitheach — féach [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), leid córais dhomhanda, stats taisce pras                        |
 | **Slándáil**      | socruithe Login/Password, Rialú Rochtana IP, API auth le haghaidh `/models`, Blocáil Soláthraí, garda pras-instealladh                                                                          |
-| **Ródú**          | Straitéis ródaithe dhomhanda (Líon an Chéad Bhabhta / Babhta Robin / P2C / Randamach / Is Lú Úsáidte / Optamaithe Costas), ailiasanna samhail saoróg, slabhraí cúl-ais, mainneachtainí teaglama |
+| **Ródú**          | Straitéis ródaithe dhomhanda (Líon An Chéad Bhabhta / Babhta Robin / P2C / Randamach / Is Lú Úsáidte / Optamaithe Costas), ailiasanna samhail saoróg, slabhraí cúl-ais, mainneachtainí teaglama |
 | **Athléimneacht** | Iarratas scuaine, fuarú nasc, cumraíocht an soláthróir breaker, agus fanacht-le-fuarú iompar                                                                                                    |
 | **Casta**         | Sáraíonn cumraíocht seachfhreastalaí dhomhanda (HTTP/SOCKS5), seachfhreastalaí in aghaidh an tsoláthraí                                                                                         |
 
-Ní dhúblaíonn Ginearálta logáil inléite amháin agus nótaí taisce a thuilleadh. Leantar le socruithe coinneála agus barrfheabhsú bunachar sonraí trí `/api/settings/database`; Úsáideann imréitigh taisce láimhe `DELETE /api/cache`. Is iad `CALL_LOGS_TABLE_MAX_ROWS` agus `PROXY_LOGS_TABLE_MAX_ROWS` a rialaíonn caipíní ró loga iarratais agus seachfhreastalaí.
+Ní dhúblaíonn Ginearálta logáil inléite amháin agus nótaí taisce a thuilleadh. Leantar le socruithe coinneála agus barrfheabhsú bunachar sonraí trí `/api/settings/database`; Úsáideann imréitigh taisce láimhe `DELETE /api/cache`. Is iad `CALL_LOGS_TABLE_MAX_ROWS` agus `PROXY_LOGS_TABLE_MAX_ROWS` a rialaíonn caipíní sraitheanna loga iarratais agus seachfhreastalaí.
 
 ---
 
@@ -1135,10 +1135,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-Is é `deepgram/nova-3` an bealach Deepgram dúchais agus tá eochair Deepgram API ag teastáil uaidh. Mura bhfuil ach OpenRouter cumraithe, úsáid `openrouter/deepgram/nova-3`.
+Roghnaíonn an réimír an soláthraí. Nuair nach bhfuil eochair ag an soláthraí sin, téann an t-iarratas chuig an gcéad soláthraí nasctha a liostaíonn an tsamhail chéanna, mar sin téann `deepgram/nova-3` trí OpenRouter mura bhfuil ach eochair ag OpenRouter.
 
 **Óráid go Téacs (trascríobh)** soláthraithe:
 
@@ -1188,7 +1188,7 @@ Is féidir mainneachtainí teaglama domhanda a shocrú isteach** Socruithe Deais
 
 Is rogha an diúltaithe iad optamaithe teaglama nialais-latency. Fág** Optimizations nialais-latency** díchumasaithe chun na gnéithe latency seo a chosc ó spriocanna aisghabhála rásaíochta, gan bacadh le spriocanna bunaithe ar stair TTFT, nó iarratais chúltaca a chomhbhrú; ag cur ar a chumas fálaithe cumraithe, scipeanna tuarthacha TTFT, agus comhbhrú réamhghníomhach aisiompaithe chun dílseacht routing/request a thrádáil le haghaidh latency eireaball níos ísle.
 
-Díchumasaigh** Maolán comharthaí réasúnaíochta** nuair a éilíonn soláthraithe in aghaidh an tsrutha teorainneacha dochta `max_tokens` / `maxOutputTokens`. Nuair a bhíonn sé cumasaithe, ní chuireann ródú teaglama ach spás cúltaca réasúnaíochta do mhúnlaí a bhfuil caipín aschuir aitheanta acu agus fágann sé teorainn chomharthaí an chliaint gan athrú nuair a sháródh an luach maolánach sábháilte an teorainn sin. Má tá teorainn na gcliant os cionn caipín aithnid cheana féin, teannann OmniRoute síos go dtí an caipín sin é sula seoltar an t-iarratas in aghaidh an tsrutha.
+Díchumasaigh** Maolán comharthaí réasúnaíochta** nuair a éilíonn soláthraithe in aghaidh an tsrutha teorainneacha dochta `max_tokens` / `maxOutputTokens`. Nuair a bhíonn sé cumasaithe, ní chuireann ródú teaglama ach spás cúltaca réasúnaíochta do mhúnlaí a bhfuil caipín aschuir aitheanta acu agus fágann sé teorainn chomharthaí an chliaint gan athrú nuair a sháródh an luach maolánach sábháilte an teorainn sin. Má tá teorainn na gcliant os cionn na caidhpe atá ar eolas cheana féin, teannann OmniRoute síos go dtí an caipín sin é sula seoltar an t-iarratas in aghaidh an tsrutha.
 
 ---
 

@@ -605,28 +605,28 @@ bin/
 
 ## 7. `tests/`
 
-| ディレクトリ                                         | 種類                                                                                                            |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Node ネイティブテストランナーによる単体テスト（1821ファイルに加え、`api/`、`auth/`、`authz/` サブディレクトリ） |
-| `tests/integration/`                                 | モジュール横断および DB 状態のテスト                                                                            |
-| `tests/e2e/`                                         | Playwright UI テスト                                                                                            |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A プロトコルの E2E テスト                                                                                 |
-| `tests/translator/`                                  | トランスレーター固有のテスト                                                                                    |
-| `tests/security/`                                    | セキュリティのリグレッションテスト                                                                              |
-| `tests/load/`                                        | 負荷／ストレステスト                                                                                            |
-| `tests/golden-set/`                                  | トランスレーターのリグレッション用参照出力                                                                      |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | サポート                                                                                                        |
+| ディレクトリ                                         | タイプ                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `tests/unit/`                                        | Node ネイティブ テスト ランナーによる単体テスト (1821 ファイル、および`api/`、 `auth/`、 `authz/`サブディレクトリ) |
+| `tests/integration/`                                 | クロスモジュール+ DB 状態テスト                                                                                    |
+| `tests/e2e/`                                         | Playwright UIテスト                                                                                                |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2Aプロトコル e2e                                                                                              |
+| `tests/translator/`                                  | 翻訳者固有のテスト                                                                                                 |
+| `tests/security/`                                    | セキュリティの後退                                                                                                 |
+| `tests/load/`                                        | 負荷/ストレステスト                                                                                                |
+| `tests/golden-set/`                                  | トランスレータ回帰のリファレンス出力                                                                               |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | サポート                                                                                                           |
 
-よく使用するコマンド：
+一般的なコマンド:
 
-| コマンド                                                 | 実行内容                                                                |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Node テストランナーですべての `tests/unit/*.test.ts` を実行（並行数10） |
-| `npm run test:vitest`                                    | Vitest スイート（MCP、autoCombo、キャッシュ）                           |
-| `npm run test:e2e`                                       | Playwright UI スイート                                                  |
-| `npm run test:protocols:e2e`                             | MCP + A2A プロトコルの E2E テスト                                       |
-| `npm run test:coverage`                                  | カバレッジゲート（行／ステートメント／関数／分岐が60%以上）             |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | 単一ファイルの実行                                                      |
+| 指示                                                                                                                                          | 実行内容                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | ノードテストランナー経由のすべての`tests/unit/*.test.ts` (同時実行数 10) |
+| `npm run test:vitest`                                                                                                                         | Vitestスイート (MCP、 autoCombo、キャッシュ)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UIスイート                                                    |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2Aプロトコル e2e                                                  |
+| `npm run test:coverage`                                                                                                                       | カバレッジ ゲート (≥ 60% lines/statements/functions/branches)            |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | 単一ファイルの実行                                                       |
 
 ---
 

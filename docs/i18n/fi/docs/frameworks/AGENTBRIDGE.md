@@ -313,7 +313,7 @@ Vienti sisältää tarkalleen kolme kappaletta (sisäänrakennettu oletusarvo on
 }
 ```
 
-**Tuontikäyttäytyminen** (`POST /api/tools/agent-bridge/config`): ohituskuviot ja agenttikohtaiset kartoitukset** korvata tukkumyynti** ; mukautettuja isäntiä lisätään** kyvyttömästi** (`INSERT OR IGNORE`). Vastauksessa kerrotaan, kuinka monta kutakin on käytetty:
+**Tuontikäyttäytyminen** (`POST /api/tools/agent-bridge/config`): ohituskuviot ja agenttikohtaiset kartoitukset** korvata tukkumyynti** ; mukautettuja isäntiä lisätään** kyvyttömästi** (`INSERT OR IGNORE`). Tiedosto, joka kartoittaa saman mallin useammin kuin kerran yhdelle agentille, hylätään komennolla `400`, eikä mitään tallenneta. Vastauksessa kerrotaan, kuinka monta kutakin on käytetty:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Jos AgentBridge sieppaa, mutta kaikki pyynnöt epäonnistuvat:
 
 ---
 
-## §7 API-viite
+## §7 API viittaus
 
-Kaikki reitit ovat `LOCAL_ONLY` (vain loopback-yhteydet, valvotaan ennen todennusta) ja `SPAWN_CAPABLE`. Katso `src/server/authz/routeGuard.ts`.
+Kaikki reitit ovat `LOCAL_ONLY` (vain silmukka, pakotettu ennen todennusta) ja `SPAWN_CAPABLE`. Katso `src/server/authz/routeGuard.ts`.
 
 Peruspolku: `/api/tools/agent-bridge/`
 
-| Menetelmä           | Polku                                          | Kuvaus                                                                                                                                                 |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET                 | `/api/tools/agent-bridge/state`                | Palvelimen yleinen tila sekä agenttikohtainen tunnistus/tila                                                                                           |
-| GET                 | `/api/tools/agent-bridge/agents`               | Luettele rekisteröidyt agentit (tunniste, nimi, isännät, käyttökelpoisuus, tila)                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Yhden agentin tila (kohdemääritys + tunnistus + tallennettu tila)                                                                                      |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Päivitä agentin `setup_completed`                                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Suorita agentin tunnistustarkistus (`installed`, `version?`, `path?`)                                                                                  |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Ota agentin DNS käyttöön tai poista se käytöstä (`{enabled: boolean}`)                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agentin mallimääritykset                                                                                                                               |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Korvaa mallimääritykset                                                                                                                                |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Palauta oletustila: poista tämän agentin DNS-huijaus, tyhjennä sen määritykset ja nollaa sen tila (katso §3.6)                                         |
-| POST                | `/api/tools/agent-bridge/server`               | Käynnistä/pysäytä/uudelleenkäynnistä palvelin (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                  |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Varmenteen tila (`exists`, `trusted`, `path`)                                                                                                          |
-| POST                | `/api/tools/agent-bridge/cert`                 | Luota MITM-juurivarmenteeseen (asenna se)                                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Poista MITM-juurivarmenteen luottamus (poista se) — idempotentti (katso §3.6)                                                                          |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Luo aktiivinen varmenne uudelleen muuttamatta varmennemallia (vanha lehtivarmenne tai juurivarmenteen vaihto — katso §3.1)                             |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Suoratoista aktiivinen PEM-varmenne ladattavaksi (`ca.crt` juurivarmennemallissa, `server.crt` vanhassa lehtivarmenneasennuksessa)                     |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Luettele ohitusmallit (`default` + `user`)                                                                                                             |
-| POST                | `/api/tools/agent-bridge/bypass`               | Korvaa kaikki käyttäjän määrittämät ohitusmallit                                                                                                       |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Poista yksittäinen käyttäjän määrittämä ohitusmalli                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Kaappaamisketjun itsetesti (katso §3.6)                                                                                                                |
-| POST                | `/api/tools/agent-bridge/repair`               | Kumoa orvoksi jäänyt järjestelmän MITM-tila (katso §3.6)                                                                                               |
-| GET                 | `/api/tools/agent-bridge/config`               | Vie siirrettävä määritys JSON-muodossa (katso §3.7)                                                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | Tuo siirrettävä määritys JSON-muodossa (katso §3.7)                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Hae määritetty ylävirran CA-polku                                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Vahvista ja tallenna ylävirran CA-polku                                                                                                                |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Vahvista ylävirran CA-polku vain kokeiluna (dry-run) — ei tallenna sitä                                                                                |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Läpinäkyvän salauksenpurkukaappauksen TPROXY-tila — katso `docs/security/MITM-TPROXY-DECRYPT.md` (gitissä; ei käännetä osaksi `/docs`-dokumentaatiota) |
+| Menetelmä           | Polku                                          | Kuvaus                                                                                                                           |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Globaali palvelimen tila + agenttikohtaisesti detection/status                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents`               | Listaa rekisteröidyt edustajat (tunnus, nimi, isännät, elinkelpoisuus, osavaltio)                                                |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Yhden agentin tila (kohdekonfiguraatio + -tunnistus + -tallennettu tila)                                                         |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Päivitä `setup_completed` agentille                                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Suorita tunnistusanturi agentille (`installed`, `version?`, `path?`)                                                             |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS agentille (`{enabled: boolean}`)                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mallikartoitukset agentille                                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Vaihda mallikartoitukset                                                                                                         |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Palauta oletus: poista tämän agentin DNS huijaus, tyhjennä sen kartoitukset, nollaa sen tila (katso §3.6)                        |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart palvelin (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                              |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Varmenteen tila (`exists`, `trusted`, `path`)                                                                                    |
+| POST                | `/api/tools/agent-bridge/cert`                 | Luota (asenna) MITM -juureen CA                                                                                                  |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Älä luota (poista) MITM -juureen CA — idempotent (katso §3.6)                                                                    |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Luo aktiivinen varmenne uudelleen muuttamatta sertifikaattimallia (perintölehti tai juuri-CA-kierto — katso §3.1)                |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Striimaa aktiivinen PEM sertifikaatti ladattavaksi (`ca.crt` juuri-CA-mallissa, `server.crt` vanhan lehden asennuksessa)         |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Listaa ohituskuviot (`default` + `user`)                                                                                         |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Korvaa käyttäjän määrittelemät ohituskuviot tukku; palvelin lukee ne käynnistyessään                                             |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Poista yksittäinen käyttäjän määrittämä ohituskuvio                                                                              |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline-itsetesti (katso §3.6)                                                                                          |
+| POST                | `/api/tools/agent-bridge/repair`               | Kumoa orpo MITM -järjestelmän tila (katso §3.6)                                                                                  |
+| GET                 | `/api/tools/agent-bridge/config`               | Vie kannettava konfiguraatio JSON (katso §3.7)                                                                                   |
+| POST                | `/api/tools/agent-bridge/config`               | Tuo kannettava konfiguraatio JSON (katso §3.7)                                                                                   |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Määritä ylävirran CA polku                                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Vahvista + persist ylävirran CA polku                                                                                            |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Vain vahvistus (kuivakäynti) ylävirran CA polku — ei säily                                                                       |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY läpinäkyvä ja salauksen purku kaappaustila — katso `docs/security/MITM-TPROXY-DECRYPT.md` (git; ei käännetty `/docs` ksi) |
 
-Täydelliset OpenAPI-skeemat: `docs/openapi.yaml` → tunniste `AgentBridge`.
+Täydelliset OpenAPI -skeemat: `docs/openapi.yaml` → -tunniste `AgentBridge`.
 
 ---
 

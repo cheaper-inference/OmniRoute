@@ -470,6 +470,16 @@ Bifrost huwa Go AI-gateway relay backend (`@maximhq/bifrost`). Juża l-istess fo
 
 **Rotot tal-wajers:** Meta `BIFROST_BASE_URL` ma jkunx issettjat u l-istanza Bifrost sorveljata tkun qed taħdem, `getBifrostRoutingConfig()` ( `routingBackend.ts`) awtomatikament juża `http://127.0.0.1:{port}` bħala l-bażi tar-relay URL. `BIFROST_BASE_URL` env espliċitu dejjem jieħu preċedenza.
 
+**Talbiet li jibqgħu fuq il-pipeline nattiv:** Bifrost jagħżel il-kont tal-fornitur tiegħu stess. It-talbiet li jehtieg il-kont jew ir-records taz OmniRoute jigu moqdija minn OmniRoute stess. Fuq `/v1/chat/completions` u `/v1/messages` iġorru l-header `X-Routing-Fallback: bifrost-ineligible`, ukoll meta `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- swiċċ ta' redazzjoni huwa mixgħul (talba PII, rispons PII jew kredenzjali);
+- ganċ globali ta' pre-talba jew plugin huwa attiv;
+- iċ-ċavetta għandha logging off, jew it-talba ġġorr `x-omniroute-no-log`;
+- il-mudell huwa combo jew rotta `auto`, jew iċ-ċavetta jew it-talba tiffissa mudell ieħor;
+- iċ-ċavetta API ppermettiet jew ippreferiet kontijiet, prokura 'l barra, ġabriet ta' kwoti, limitu fuq sessjonijiet simultanji, baġit (tagħha, tal-grupp tagħha jew tat-tim tagħha), limitu ta' token, jew kwota ta 'ċavetta kull minuta jew kull xahar.
+
+Talba bħal din teħtieġ account provider fi OmniRoute; kont li jeżisti biss fil-konfigurazzjoni Bifrost ma jservihx. Mudelli, endpoints, skeda u l-limiti tat-talba ta 'ċavetta huma ċċekkjati qabel is-sidecar tissejjaħ.
+
 ---
 
 ### 4.5 Dario endpoints (12-il rotta)
@@ -485,13 +495,13 @@ open-wa (`@open-wa/wa-automate`) imexxi istanza Chromium bla ras (permezz Puppet
 | `POST` | `/api/services/openwa/install`    | Installa open-wa minn npm (`@open-wa/wa-automate`)                |
 | `POST` | `/api/services/openwa/start`      | Ibda open-wa fuq il-port 8323 (default)                           |
 | `POST` | `/api/services/openwa/stop`       | Waqqaf open-wa                                                    |
-| `POST` | `/api/services/openwa/restart`    | Ibda mill-ġdid open-wa                                            |
+| `POST` | `/api/services/openwa/restart`    | Erġa ibda open-wa                                                 |
 | `POST` | `/api/services/openwa/update`     | Aġġorna għal verżjoni aktar ġdida                                 |
 | `GET`  | `/api/services/openwa/status`     | Live + DB status                                                  |
 | `POST` | `/api/services/openwa/auto-start` | Aqleb il-bidu awtomatiku                                          |
 | `GET`  | `/api/services/openwa/logs`       | SSE log tail (permezz ta' rotta dinamika `[name]/logs` kondiviża) |
 
-**API key:** injettat bħala `WA_KEY` — open-wa's `WA_*` -prefixed env override ġeneriku jimmappah fuq l-għażla `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, verifikata mal-pakkett 4.76.0 installat). `ow_` prefissat meta ġġenerat minn `generateServiceApiKey()`. open-wa jaqra ċ-ċavetta lura minn header `key`/`api_key` HTTP (mhux `Authorization: Bearer`); `/api-docs*` huwa eżentat b'mod espliċitu mill-kontroll (`setupAuthenticationLayer` `dist/cli/server.js`), għalhekk is-sonda tas-saħħa ma teħtieġ l-ebda header awth.
+**API key:** injettat bħala `WA_KEY` — open-wa's `WA_*` -prefixed env override ġeneriku jimmappah fuq l-għażla `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, verifikata mal-pakkett 4.76.0 installat). `ow_` prefissat meta ġġenerat minn `generateServiceApiKey()`. open-wa jaqra ċ-ċavetta lura minn header `key`/`api_key` HTTP (mhux `Authorization: Bearer`); `/api-docs*` huwa eżentat b'mod espliċitu mill-kontroll (`setupAuthenticationLayer` `dist/cli/server.js`), għalhekk is-sonda tas-saħħa m'għandha bżonn l-ebda header awth.
 
 **Tqabbil:** open-wa mhux uffiċjali u mhux affiljat ma ' WhatsApp — in-numru konness iġorr riskju ta' projbizzjoni mill-iskoperta ta 'awtomazzjoni ta' WhatsApp stess. Fl-ewwel bidu, il-kodiċi QR ta 'tqabbil jiġi stampat fuq stdout u wiċċu permezz tar-Zkuk eżistenti panel/SSE stream — għad m'hemm l-ebda punt ta' tmiem tal-immaġni QR dedikat f'din l-integrazzjoni.
 
@@ -499,7 +509,7 @@ open-wa (`@open-wa/wa-automate`) imexxi istanza Chromium bla ras (permezz Puppet
 
 ### 4.7 LLMLingua endpoints (8 rotot)
 
-LLMLingua huwa tgeżwir ta 'sidecar b'kompressjoni fil-pront `@atjsh/llmlingua-2` (mudell ta' klassifikazzjoni ta 'token ONNX reali, imniżżel minn Hugging Face fl-ewwel sejħa `/compress` ). Juża l-istess forma tal-endpoint bħal Bifrost (l-ebda ċavetta API — `needsApiKey: false`, qatt ma tieħu ħsieb il-kredenzjali).
+LLMLingua huwa tgeżwir ta 'sidecar b'kompressjoni fil-pront `@atjsh/llmlingua-2` (mudell ta' klassifikazzjoni ta 'token ONNX reali, imniżżel minn Hugging Face fl-ewwel sejħa `/compress` ). Juża l-istess forma ta' endpoint bħal Bifrost (l-ebda ċavetta API — `needsApiKey: false`, qatt ma tieħu ħsieb il-kredenzjali).
 
 | Metodu | Mogħdija                                       | Deskrizzjoni                                                                    |
 | ------ | ---------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -513,7 +523,7 @@ LLMLingua huwa tgeżwir ta 'sidecar b'kompressjoni fil-pront `@atjsh/llmlingua-2
 | `POST` | `/api/services/llmlingua/auto-restart-adopted` | Aqleb il-bidu mill-ġdid awtomatiku ta' istanza adottata (preeżistenti).         |
 | `GET`  | `/api/services/llmlingua/logs`                 | SSE log tail (permezz ta' rotta dinamika `[name]/logs` kondiviża)               |
 
-**Kuntratt sidecar:** l-iskrittura tas-server jesponi `GET /health` ( — instantanju ma jistenniex fuq il-mudell) u `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Il-mudell jgħabbi għażżien fuq l-ewwel sejħa `/compress`.
+**Kuntratt sidecar:** l-iskrittura tas-server jesponi `GET /health` ( — instantanju ma jistenniex fuq il-mudell) u `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Il-mudell jgħabbi bil-għażżen fuq l-ewwel sejħa `/compress`.
 
 **Wajer tal-kompressjoni:** `open-sse/services/compression/engines/llmlingua/index.ts`'s `httpSidecarBackend` isejjaħ `LLMLINGUA_BASE_URL` (default `http://127.0.0.1:20135`) u jaċċetta biss ir-rispons tas-sidecar meta jkun strettament iqsar mill-input; kwalunkwe falliment (mhux qed jaħdem, timeout, rispons no-op) jaqa' lura għall-backend worker-thread fil-proċess (`./worker.ts`).
 
@@ -528,11 +538,11 @@ sing-box għandha l-istess forma ta 'endpoint bħal Mux — no `rotate-key` rout
 | `POST` | `/api/services/singbox/install`              | Niżżel + jivverifika l-pinned sing-box release                    |
 | `POST` | `/api/services/singbox/start`                | Start sing-box (`sing-box run -c config.json`)                    |
 | `POST` | `/api/services/singbox/stop`                 | Stop sing-box                                                     |
-| `POST` | `/api/services/singbox/restart`              | Erġa ibda sing-box                                                |
-| `POST` | `/api/services/singbox/update`               | Re-verify/reinstall ir-rilaxx ippinjat                            |
+| `POST` | `/api/services/singbox/restart`              | Erġa' ibda sing-box                                               |
+| `POST` | `/api/services/singbox/update`               | Re-verify/reinstall ir-rilaxx pinned                              |
 | `GET`  | `/api/services/singbox/status`               | Live + DB status                                                  |
 | `POST` | `/api/services/singbox/auto-start`           | Aqleb il-bidu awtomatiku                                          |
-| `POST` | `/api/services/singbox/auto-restart-adopted` | Toggle auto-ristart għal proċess adottat (preeżistenti).          |
+| `POST` | `/api/services/singbox/auto-restart-adopted` | Aqleb l-awto-restart għal proċess adottat (preeżistenti).         |
 | `GET`  | `/api/services/singbox/logs`                 | SSE log tail (permezz ta' rotta dinamika `[name]/logs` kondiviża) |
 
 **TPROXY wiring:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) jikteb `config.json` u jibda s-superviżur qabel `applyTproxy()` jinstalla r-regoli tal-firewall TPROXY. Jekk is-superviżur ikun nieqes jew jonqos milli jilħaq `running`, issa jirreġistra fil-livell ta 'żball (aktar milli jibla' l-falliment fis-skiet) sabiex operatur ikun jista' jgħid li r-regoli TPROXY ġew applikati mingħajr semmiegħ li jaħdem warajhom.
@@ -541,7 +551,7 @@ sing-box għandha l-istess forma ta 'endpoint bħal Mux — no `rotate-key` rout
 
 ### 4.9 Reverse proxy (9Router dashboard inkorporat)
 
-Id-daxxbord jinkorpora l-9Router web UI ġewwa iframe permezz ta’ prokura inversa interna fuq:
+Id-dashboard jinkorpora l-9Router web UI ġewwa iframe permezz ta’ prokura inversa interna fuq:
 
 ```
 GET|POST|... /dashboard/providers/services/9router/embed/[...path]
@@ -550,14 +560,12 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 Dan il-prokura:
 
 - Tgħaddi t-talba lil `http://127.0.0.1:{port}/{path}` (loopback biss)
-- Strixxi `cookie` u headers deħlin `authorization` (l-ebda tnixxija tas-sessjoni OmniRoute )
+- Strixxi `cookie` u `authorization` headers deħlin (l-ebda tnixxija tas-sessjoni OmniRoute )
 - Injetta `Authorization: Bearer {apiKey}` għall-awtentikazzjoni 9Router
 - Strixxi `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` mir-risposta
 - Jikteb mill-ġdid tweġibiet HTML biex jinjetta `<base href>` u jinnormalizza mogħdijiet assoluti (`/foo` → `/dashboard/.../embed/foo`)
 
-L-aġġornamenti ta'WebSocket għad-dashboard inkorporat huma mmaniġġjati minn server anëillari fuq port iddedikat (ara `src/lib/services/embedWsProxy.ts`).
-
-Kull titjib huwa awtorizzat qabel ma tiftaħ il-mina, bl-istess regoli bħar-rotta embed HTTP : il-peer għandu jkun loopback mingħajr l-ebda header reverse-proxy forwarding, browser `Origin` għandu jkun oriġini dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` jestendu l-loopback defaults), u min iċempel jeħtieġ sessjoni dashboard jew ġestjoni-scope dishboard API key un login.
+L-aġġornamenti ta'WebSocket għad-daxxbord inkorporat huma mmaniġġjati minn server anëillari fuq port iddedikat (ara `src/lib/services/embedWsProxy.ts`). Kull titjib huwa awtorizzat qabel tiftaħ il-mina, bl-istess regoli bħar-rotta HTTP embed: il-peer għandu jkun loopback mingħajr l-ebda header reverse-proxy forwarding, browser `Origin` għandu jkun oriġini dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` jestendu l-loopback defaults), u min iċempel jeħtieġ sessjoni dashboard jew ġestjoni mingħajr skop API key login dashboard.
 
 **Sigurtà:** Ir-rotot proxy embed huma kklassifikati taħt `LOCAL_ONLY_API_PREFIXES` u jistgħu jintlaħqu biss minn loopback. Attakkant li jikseb JWT permezz ta' mina Cloudflare/Ngrok ma jistax proxy f'servizzi inkorporati.
 

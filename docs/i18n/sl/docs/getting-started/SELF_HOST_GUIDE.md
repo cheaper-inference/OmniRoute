@@ -4,13 +4,13 @@
 
 ---
 
-> **TL;DR** — trije ukazi, ena lokalna končna točka, nič mesečnih stroškov. Brez zaračunavanja SaaS, brez izolacije več najemnikov, brez gostujočega skoka hitre obdelave. Vaši pozivi gredo naravnost k ponudniku, ki ga izberete.
+> **TL;DR** — trije ukazi, ena lokalna končna točka, nič mesečnih stroškov. Brez zaračunavanja SaaS, brez izolacije več najemnikov, brez gostujočega skoka s hitro obdelavo. Vaši pozivi gredo naravnost k ponudniku, ki ga izberete.
 
 > **Opomba različice:** ta tok velja od** v3.8.51** na. Dve datoteki, ki ju uporablja (`docker-compose.selfhost.yml` in `.env.selfhost.example`), nista v različici 3.8.50 ali kateri koli starejši oznaki. V različici 3.8.50 namesto tega uporabite [tok `docker run` z enim vsebnikom v vodniku Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -18,7 +18,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 open http://127.0.0.1:20128
 ```
 
-To je** samogostiteljski prevoznik** za obrazec izdelka OmniRoute»零月费+自托管«: pakiran container/binary, ki ga zaženete na svojem računalniku v 5 minutah.
+To je** samogostiteljski prevoznik** za obliko izdelka OmniRoute»零月费+自托管«: zapakiran container/binary ki ga zaženete na svojem računalniku v 5 minutah.
 
 ---
 
@@ -47,11 +47,11 @@ Ni potrebna veriga orodij za gradnjo, vozlišče ali klon git: prenesete dve dat
 
 ## 1. korak Konfiguracija — (1 min)
 
-Prenesite dve samogostiteljski datoteki v prazen imenik, pripeti na oznako izdaje, in ustvarite svoj `.env` iz predloge:
+Prenesite dve samogostiteljski datoteki v prazen imenik in ustvarite svoj `.env` iz predloge. Podružnica `main` ima najnovejšo izdajo:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -61,14 +61,14 @@ cp .env.selfhost.example .env
 
 Datoteka za sestavljanje bere**`./.env` poleg `docker-compose.selfhost.yml`** (`env_file: .env`). Res je** ne** read `~/.omniroute/.env`: ta datoteka pripada namestitvi npm CLI (ukaz `omniroute`, glejte [Lokalna binarna zgradba](#local-binary-build-optional) ) in nima vpliva na tok Docker.
 
-Uredi natančno** dva** vrstice v `.env`:
+Uredi točno** dva** vrstice v `.env`:
 
 ```dotenv
 REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` naredi, da zahteve `/v1` zahtevajo ključ API (deluje tudi prijavljena seja nadzorne plošče), nadzorna plošča pa zahteva prijavo, ko obstaja geslo. Ob prvem obisku ustvarite geslo za prijavo v čarovniku za vkrcanje na nadzorni plošči; preskok tega koraka izklopi prijavo na nadzorno ploščo, tudi z `REQUIRE_API_KEY=true`. Posredovanje vrat Docker povzroči, da je vaš brskalnik videti nelokalen za vsebnik, tako da po predložitvi gesla čarovnik zahteva enkratni zagonski žeton, ki ga vsebnik v tistem trenutku natisne v svoj dnevnik:
+`REQUIRE_API_KEY=true` naredi, da zahteve `/v1` zahtevajo ključ API (deluje tudi prijavljena seja nadzorne plošče), nadzorna plošča pa zahteva prijavo, ko obstaja geslo. Ob prvem obisku ustvarite geslo za prijavo v čarovniku za vkrcanje na nadzorni plošči; preskok tega koraka izklopi prijavo na nadzorno ploščo, tudi z `REQUIRE_API_KEY=true`. Posredovanje vrat Docker povzroči, da je vaš brskalnik vsebniku videti nelokalen, tako da po predložitvi gesla čarovnik zahteva enkratni zagonski žeton, ki ga vsebnik v tistem trenutku natisne v svoj dnevnik:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Druge spremenljivke (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Potegne `cheaperinference/omniroute:latest` (več-arch AMD64 + ARM64, ~ 530 MB stisnjen) in `redis:8.8.5-alpine`, zažene oba in počaka, da je Redis zdrav, preden se aplikacija zažene.
+Potegne `cheaperinference/omniroute:latest` (več-arch AMD64 + ARM64, ~ 530 MB stisnjen) in `redis:8.8.6-alpine`, zažene oba in počaka, da je Redis zdrav, preden se aplikacija zažene.
 
 ### 3. korak — Verify (30 s)
 
@@ -204,7 +204,7 @@ Za domeno TLS /a zaženite Caddy ali Traefik spredaj in pustite `APP_BIND_HOST` 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Datoteke samogostitelja niso v vašem trenutnem imeniku. Najprej jih prenesite (glejte [1. korak](#step-1--configure-1-min) ); pošiljajo se od v3.8.51 naprej, tako da z oznako pripeti URLs ne obstaja za v3.8.50 ali starejše. Na različici 3.8.50 uporabite [tok `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Datoteke samogostitelja niso v vašem trenutnem imeniku. Najprej jih prenesite (glejte [1. korak](#step-1--configure-1-min) ). So za v3.8.51 in novejše. Na različici 3.8.50 uporabite [tok `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -263,7 +263,7 @@ Dva načina za popravilo, ne da bi spremenili dokumentirano privzeto vrednost:
 <summary>Ponudniki spletnih piškotkov (Gemini Web, Claude Turnstile) ne uspejo
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-Slika `base` je dobavljena brez Chromiuma. Samostojno sestavljanje uporablja objavljeno sliko `base`. Za ponudnike spletnih piškotkov preklopite na polno sestavljanje s profilom `web` (ki združuje Playwright/Chromium):
+Slika `base` je dobavljena brez Chromiuma. Samostojno sestavljanje uporablja objavljeno sliko `base`. Za ponudnike spletnih piškotkov preklopite na popolno sestavljanje s profilom `web` (ki združuje Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d

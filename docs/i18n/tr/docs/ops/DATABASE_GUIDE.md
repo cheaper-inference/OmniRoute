@@ -579,14 +579,14 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ### Senaryo 1: WAL Dosyası Kayboldu
 
-`-wal` dosyası eksik ancak `-shm` ve ana veritabanı sağlam:
+`-wal` dosyası eksik ancak `-shm` ve ana DB sağlam:
 
 ```bash
-# Bir sonraki açılışta otomatik olarak kurtarılır
+# Recovers automatically on next open
 omniroute
 ```
 
-SQLite otomatik kurtarma yapamazsa:
+SQLite otomatik olarak kurtaramazsa:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -594,29 +594,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Senaryo 2: Ana Veritabanı Dosyası Bozuldu
+### Senaryo 2: Ana DB Dosyası Bozuk
 
-Yedekten geri yükleyin:
+Yedekten geri yükleme:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]`, çalışan bir sunucudan yalnızca tam bir `.tar.gz` arşivi indirir
-(`GET /api/db-backups/exportAll`, operatör kimlik bilgileri gereklidir); herhangi bir geri yükleme işlemi gerçekleştirmez.
+`omniroute sync pull [outPath]` yalnızca çalışan bir sunucudan tam `.tar.gz` arşivini indirir (`GET /api/db-backups/exportAll`, operatör kimlik bilgisi gereklidir); hiçbir şeyi geri yüklemez.
 
 ### Senaryo 3: Şifreleme Anahtarı Kayboldu
 
-Anahtar olmadan **kurtarma mümkün değildir**. Şifrelenmiş alanlar okunamaz. Tüm sağlayıcıları yeni kimlik bilgileriyle manuel olarak yeniden ekleyin.
+**Kurtarma mümkün değil** anahtar olmadan. Şifrelenmiş alanlar okunamıyor. Tüm sağlayıcıları yeni kimlik bilgileriyle manuel olarak yeniden ekleyin.
 
-> **Risk azaltma**: Şifreleme anahtarını her zaman ayrı olarak, tercihen bir parola yöneticisinde veya KMS'de yedekleyin.
+> **Azaltma** : Şifreleme anahtarını her zaman ayrı olarak, tercihen bir şifre yöneticisinde veya KMS yedekleyin.
 
 ### Senaryo 4: Disk Dolu
 
-SQLite, `SQLITE_FULL` hataları döndürür. Diskte yer açtıktan sonra şunu çalıştırın:
+SQLite `SQLITE_FULL` hataları döndürecektir. Boş disk alanı, ardından:
 
 ```bash
-# Alan açmak için WAL denetim noktası oluşturun
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

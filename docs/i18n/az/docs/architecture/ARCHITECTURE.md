@@ -6,79 +6,78 @@
 
 🌐 **Dillər:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## İcra xülasəsi
+## İcra Xülasəsi
 
-OmniRoute Next.js üzərində qurulmuş lokal AI marşrutlaşdırma şlüzü və idarə panelidir.
-O, vahid OpenAI-uyğun son nöqtə (`/v1/*`) təqdim edir və trafiki tərcümə, ehtiyat keçid, token yeniləmə və istifadə izləmə imkanları ilə bir neçə yuxarı axın provayderi arasında yönləndirir.
+OmniRoute Next.js üzərində qurulmuş yerli AI marşrutlaşdırma şlüzü və idarə panelidir. O, tək OpenAI-a uyğun son nöqtəni (`/v1/*`) təmin edir və tərcümə, geri qaytarma, işarənin yenilənməsi və istifadənin izlənməsi ilə çoxsaylı yuxarı provayderlər üzrə trafiki yönləndirir.
 
 Əsas imkanlar:
 
-- CLI/alətlər üçün OpenAI-uyğun API səthi (541 provayder, 159 icra modulu)
-- Provayder formatları arasında sorğu/cavab tərcüməsi
-- Model kombinasiyası üzrə ehtiyat keçid (çoxmodellli ardıcıllıq)
-- Strukturlaşdırılmış kombinasiya addımları (`provider + model + connection`) və `compositeTiers` vasitəsilə icra zamanı sıralama
-- Hesab səviyyəsində ehtiyat keçid (hər provayder üçün çoxsaylı hesab)
-- Əsas söhbət axınında kvota üzrə ilkin yoxlama və kvotadan xəbərdar P2C hesab seçimi
-- OAuth və API açarı əsaslı provayder bağlantılarının idarə edilməsi (27 OAuth provayder modulu)
-- `/v1/embeddings` vasitəsilə embedding yaradılması (18 provayder)
-- `/v1/images/generations` vasitəsilə şəkil yaradılması (10-dan çox provayder, 20-dən çox model)
-- `/v1/audio/transcriptions` vasitəsilə audio transkripsiyası (18 provayder)
-- `/v1/audio/speech` vasitəsilə mətndən nitqə çevirmə (24 daxili provayder)
-- `/v1/videos/generations` vasitəsilə video yaradılması (ComfyUI + SD WebUI)
-- `/v1/music/generations` vasitəsilə musiqi yaradılması (ComfyUI)
-- `/v1/search` vasitəsilə veb axtarışı (20 provayder)
+- CLI/tools üçün OpenAI uyğun API səthi (541 provayder, 159 icraçı modul)
+- provayder formatları arasında Request/response tərcüməsi
+- Model kombinasiyası (çox model ardıcıllığı)
+- Strukturlaşdırılmış kombinasiya addımları (`provider + model + connection`) `compositeTiers` tərəfindən iş vaxtı sifarişi ilə
+- Hesab səviyyəsində geri dönüş (bir provayder üçün çox hesab)
+- Əsas söhbət yolunda kvota əvvəlcədən uçuş və kvotadan xəbərdar P2C hesabı seçimi
+- OAuth + API-açar provayder bağlantısı idarəetməsi (27 OAuth provayder modulu)
+- `/v1/embeddings` vasitəsilə yerləşdirmə generasiyası (18 provayder)
+- `/v1/images/generations` vasitəsilə görüntünün yaradılması (10 + provayder, 20 + model)
+- `/v1/audio/transcriptions` vasitəsilə audio transkripsiya (18 provayder)
+- `/v1/audio/speech` vasitəsilə mətndən nitqə (24 daxili provayder)
+- `/v1/videos/generations` (ComfyUI + SD WebUI) vasitəsilə videonun yaradılması
+- `/v1/music/generations` (ComfyUI) vasitəsilə musiqi nəsli
+- `/v1/search` vasitəsilə internet axtarışı (20 provayder)
 - `/v1/moderations` vasitəsilə moderasiya
 - `/v1/rerank` vasitəsilə yenidən sıralama
-- Düşünmə modelləri üçün think teqlərinin (`<think>...</think>`) təhlili
-- OpenAI SDK ilə sərt uyğunluq üçün cavabların təmizlənməsi
-- Provayderlərarası uyğunluq üçün rolların normallaşdırılması (developer→system, system→user)
-- Strukturlaşdırılmış çıxışın çevrilməsi (json_schema → Gemini responseSchema)
-- Provayderlər, açarlar, ləqəblər, kombinasiyalar, parametrlər və qiymətlər üçün lokal davamlı saxlama (122 DB modulu)
-- İstifadə/xərc izləmə və sorğu jurnallaşdırması
-- Çoxcihazlı/vəziyyət sinxronizasiyası üçün istəyə bağlı bulud sinxronizasiyası
-- API girişinə nəzarət üçün IP icazə siyahısı/blok siyahısı
-- Düşünmə büdcəsinin idarə edilməsi (passthrough/auto/custom/adaptive)
-- Qlobal sistem promptunun inyeksiyası
-- Sessiya izləmə və barmaq izi çıxarılması
-- Provayderə xas profillərlə hesab başına təkmilləşdirilmiş sürət məhdudlaşdırması
-- Provayder dayanıqlılığı üçün elektrik açarı nümunəsi
-- Mutex kilidləməsi ilə eyni vaxtda çoxsaylı sorğu artımından qorunma
-- İmza əsaslı sorğu dublikatlarının keşlənməsi
-- Domen qatı: xərc qaydaları, ehtiyat keçid siyasəti, bloklama siyasəti
-- Context Relay: hesab rotasiyasının fasiləsizliyi üçün sessiyanın təhvil xülasələri
-- Domen vəziyyətinin davamlı saxlanması (ehtiyat keçidlər, büdcələr, bloklamalar və elektrik açarları üçün SQLite write-through keşi)
-- Mərkəzləşdirilmiş sorğu qiymətləndirməsi üçün siyasət mühərriki (bloklama → büdcə → ehtiyat keçid)
-- p50/p95/p99 gecikmə aqreqasiyası ilə sorğu telemetriyası
-- `combo_execution_key` / `combo_step_id` vasitəsilə kombinasiya hədəfi telemetriyası və tarixi kombinasiya hədəfinin vəziyyəti
-- Başdan-başa izləmə üçün korrelyasiya identifikatoru (X-Request-Id)
-- Hər API açarı üzrə imtina seçimi ilə uyğunluq auditi jurnallaşdırması
-- LLM keyfiyyət təminatı üçün qiymətləndirmə infrastrukturu
-- Provayderlərin elektrik açarlarının real vaxt statusu ilə sağlamlıq idarə paneli
-- 3 nəqliyyat protokolu ilə MCP Server (110 alət) (stdio/SSE/Streamable HTTP)
-- Bacarıqlar və tapşırıq həyat dövrü ilə A2A Server (JSON-RPC 2.0 + SSE)
-- Yaddaş sistemi (çıxarış, inyeksiya, axtarış, xülasələşdirmə)
+- Düşüncə modelləri üçün etiket təhlilini (`<think>...</think>`) düşünün
+- Ciddi OpenAI SDK uyğunluğu üçün cavab sanitarizasiyası
+- Provayderlər arası uyğunluq üçün rolun normallaşdırılması (developer → sistemi, sistem → istifadəçisi)
+- Strukturlaşdırılmış çıxış çevrilməsi (json_schema → Gemini responseSchema)
+- Provayderlər, açarlar, ləqəblər, kombinlər, parametrlər, qiymətlər üçün yerli davamlılıq (122 DB modulu)
+- Usage/cost izləmə və sorğu qeydi
+- multi-device/state sinxronizasiyası üçün əlavə bulud sinxronizasiyası
+- API giriş nəzarəti üçün IP allowlist/blocklist
+- Düşünən büdcə idarəçiliyi (passthrough/auto/custom/adaptive)
+- Qlobal sistem tez inyeksiya
+- Sessiya izləmə və barmaq izi
+- Provayderə məxsus profillərlə hesab başına artırılmış tarif məhdudiyyəti
+- Provayderin davamlılığı üçün dövrə açarı nümunəsi
+- Muteks kilidləmə ilə ildırımdan qorunma
+- İmza əsaslı sorğu təkmilləşdirmə keşi
+- Domen təbəqəsi: xərc qaydaları, ehtiyat siyasəti, bloklama siyasəti
+- Kontekst ötürülməsi: hesabın fırlanmasının davamlılığı üçün sessiyanın ötürülməsi xülasələri
+- Domen vəziyyətinin davamlılığı (qaytarmalar, büdcələr, blokajlar, elektrik açarları üçün SQLite yazma keşi)
+- Mərkəzləşdirilmiş sorğunun qiymətləndirilməsi üçün siyasət mühərriki (lockout → büdcə → backback)
+- p50/p95/p99 gecikmə aqreqasiyası ilə telemetriya tələb edin
+- Kombo hədəf telemetriyası və `combo_execution_key` / `combo_step_id` vasitəsilə tarixi birləşmiş hədəf sağlamlığı
+- Başdan sona izləmə üçün korrelyasiya ID (X-Request-Id).
+- Hər API açarından imtina ilə uyğunluq auditinin qeydiyyatı
+- LLM keyfiyyət təminatı üçün qiymətləndirmə çərçivəsi
+- Real vaxt rejimində provayderin elektrik açarı statusu olan sağlamlıq tablosu
+- 3 daşıma ilə MCP Server (110 alət) (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) bacarıqları və tapşırıq ömrü ilə
+- Yaddaş sistemi (çıxarma, inyeksiya, axtarış, ümumiləşdirmə)
 - Bacarıqlar sistemi (reyestr, icraçı, sandbox, daxili bacarıqlar)
-- Sertifikatların idarə edilməsi və DNS emalı ilə MITM proksisi
-- Prompt inyeksiyasının qarşısını alan middleware
-- Caveman, RTK, steklənmiş konveyerlər, sıxılma kombinasiyaları, dil paketləri və analitika ilə prompt sıxılması konveyeri
-- ACP (Agent Communication Protocol) reyestri
-- Modul OAuth provayderləri (`src/lib/oauth/providers/` altında 22 fərdi modul)
-- Silmə/tam silmə skriptləri
-- OAuth mühitinin bərpası əməliyyatı
-- OpenAI-uyğun WS klientləri üçün WebSocket körpüsü (`/v1/ws`)
-- Sinxronizasiya tokenlərinin idarə edilməsi (buraxma/ləğv etmə, ETag versiyalı konfiqurasiya paketinin endirilməsi)
-- Birinci dərəcəli provayder preset-i kimi GLM Thinking (`glmt`)
-- Hibrid token hesablanması (təxmini ehtiyat keçidi ilə provayder tərəfli `/messages/count_tokens`)
-- Model ləqəblərinin avtomatik ilkin yaradılması (başlanğıcda proksilərarası 30-dan çox dialekt normallaşdırması)
-- SSRF qoruması, şəxsi URL-lərin bloklanması və konfiqurasiya edilə bilən təkrar cəhd ilə təhlükəsiz xarici `fetch`
-- Konfiqurasiya edilə bilən `requestRetry` və `maxRetryIntervalSec` ilə soyuma müddətindən xəbərdar söhbət təkrar cəhdləri
-- Başlanğıcda Zod ilə iş vaxtı mühitinin yoxlanılması
-- Səhifələndirmə, provayder CRUD hadisələri və SSRF tərəfindən bloklanmış doğrulama jurnallaşdırması ilə uyğunluq auditi v2
+- sertifikat idarəetməsi və DNS idarəsi ilə MITM proxy
+- Tez injection mühafizəsi ara proqram
+- Caveman, RTK, yığılmış boru kəmərləri, sıxılma kombinləri, dil paketləri və analitika ilə operativ sıxılma boru kəməri
+- ACP (Agent Əlaqə Protokolu) reyestri
+- Modul OAuth provayderləri ( `src/lib/oauth/providers/` altında 22 fərdi modul)
+- Uninstall/full-uninstall skriptləri
+- OAuth ətraf mühitin təmiri aksiyası
+- OpenAI uyğun WS müştəriləri üçün WebSocket körpüsü (`/v1/ws`)
+- Sinxronizasiya nişanının idarə edilməsi (issue/revoke, ETag versiyalı konfiqurasiya paketinin endirilməsi)
+- GLM Thinking (`glmt`) birinci dərəcəli provayderin əvvəlcədən təyini
+- Hibrid token hesablanması (təxminən geriləmə ilə provayder tərəfi `/messages/count_tokens` )
+- Model ləqəbinin avtomatik əkilməsi (başlanğıcda 30 + cross-proxy dialekt normallaşdırmaları)
+- SSRF mühafizəsi, şəxsi URL bloklaması və konfiqurasiya edilə bilən təkrar cəhd ilə təhlükəsiz çıxış gətirmə
+- Konfiqurasiya edilə bilən `requestRetry` və `maxRetryIntervalSec` ilə soyutma müddətindən xəbərdar söhbət yenidən cəhd edir
+- Başlanğıcda Zod ilə iş mühitinin yoxlanılması
+- Səhifələmə, provayder CRUD hadisələri və SSRF tərəfindən bloklanmış doğrulama qeydi ilə uyğunluq auditi v2
 
 Əsas iş vaxtı modeli:
 
-- `src/app/api/*` altındakı Next.js tətbiq marşrutları həm idarə paneli API-lərini, həm də uyğunluq API-lərini həyata keçirir
-- `src/sse/*` + `open-sse/*` daxilindəki paylaşılan SSE/marşrutlaşdırma nüvəsi provayder icrasını, tərcüməni, axın ötürülməsini, ehtiyat keçidi və istifadəni idarə edir
+- `src/app/api/*` altında Next.js tətbiq marşrutları həm tablosuna APIs, həm də uyğunluq APIs tətbiq edir
+- `src/sse/*` + `open-sse/*` -də paylaşılan SSE/routing nüvəsi provayderin icrası, tərcüməsi, yayımı, geri qaytarılması və istifadəsini idarə edir
 
 ## İstinad Diaqramları
 
@@ -112,51 +111,46 @@ qalanlarına müvafiq sahə üzrə təlimatlardan keçid verilir.
 - Lokal prosesdən kənar provayder SLA-sı/idarəetmə müstəvisi
 - Xarici CLI binar fayllarının özləri (Claude CLI, Codex CLI və s.)
 
-## İdarəetmə Paneli İnterfeysi (Cari)
+## İdarə Paneli Səthi (Cari)
 
-`src/app/(dashboard)/dashboard/` altında yerləşən əsas səhifələr:
+`src/app/(dashboard)/dashboard/` altında əsas səhifələr:
 
-- `/dashboard` — sürətli başlanğıc + provayder icmalı
-- `/dashboard/endpoint` — son nöqtə proksisi + MCP + A2A + API son nöqtəsi vərəqləri
-- `/dashboard/providers` — provayder bağlantıları və giriş məlumatları
-- `/dashboard/combos` — kombinasiya strategiyaları, şablonlar, addım əsaslı konstruktor, model marşrutlaşdırma qaydaları, əl ilə saxlanılan sıralama
-- `/dashboard/auto-combo` — Auto Combo Engine: qiymətləndirmə çəkiləri, rejim paketləri, virtual fabrik ilkin ayarları, telemetriya
-- `/dashboard/costs` — xərclərin aqreqasiyası və qiymət görünüşü
-- `/dashboard/analytics` — istifadə analitikası, qiymətləndirmələr, kombinasiya hədəflərinin vəziyyəti
-- `/dashboard/limits` — kvota/tezlik idarəetmələri
-- `/dashboard/cli-tools` — CLI ilkin quraşdırması, icra mühitinin aşkarlanması, konfiqurasiya generasiyası
-- `/dashboard/agents` — aşkarlanmış ACP agentləri + fərdi agent qeydiyyatı
-- `/dashboard/cloud-agents` — buludda yerləşdirilən agent tapşırıqları (Codex Cloud, Devin, Jules) və tapşırığın həyat dövrü
-- `/dashboard/skills` — A2A bacarıq reyestri, sandbox icrası, daxili bacarıqlar kataloqu
-- `/dashboard/memory` — davamlı danışıq yaddaşının yoxlanılması və məlumatların əldə edilməsi
-- `/dashboard/webhooks` — gedən webhook abunəlikləri, məxfi açarların rotasiyası, təkrar cəhd statistikası
-- `/dashboard/batch` — paket tapşırıqlarının göndərilməsi və gedişatı
-- `/dashboard/cache` — oxuma zamanı keşləmə və mühakimə keşinin statistikası, təmizləmə idarəetmələri
-- `/dashboard/playground` — konfiqurasiya edilmiş istənilən kombinasiya/model üçün interaktiv söhbət sınaq mühiti
-- `/dashboard/changelog` — tətbiqdaxili dəyişiklik jurnalı görüntüləyicisi (`CHANGELOG.md` faylını render edir)
-- `/dashboard/system` — icra mühiti diaqnostikası, versiya məlumatları, mühitin doğrulanması interfeysi
-- `/dashboard/onboarding` — yeni quraşdırmalar üçün ilk işəsalma quraşdırma köməkçisi
-- `/dashboard/media` — şəkil/video/musiqi sınaq mühiti
-- `/dashboard/search-tools` — axtarış provayderinin sınaqdan keçirilməsi və tarixçə
-- `/dashboard/health` — fasiləsiz işləmə müddəti, dövrə açarları, tezlik limitləri, kvotası izlənən sessiyalar
-- `/dashboard/logs` — sorğu/proksi/audit/konsol jurnalları
-- `/dashboard/settings` — sistem parametrləri vərəqləri (ümumi, marşrutlaşdırma, standart kombinasiya ayarları və s.)
+- `/dashboard` — sürətli başlanğıc + provayderinə ümumi baxış
+- `/dashboard/endpoint` — son nöqtə proxy + MCP + A2A + API nöqtə nişanları
+- `/dashboard/providers` — provayder əlaqələri və etimadnamələri
+- `/dashboard/combos` — kombinasiya strategiyaları, şablonlar, addım-əsaslı qurucu, model marşrutlaşdırma qaydaları, əl ilə davamlı sifariş
+- `/dashboard/auto-combo` — Avtomatik Kombo Mühərrik: hesablama çəkiləri, rejim paketləri, virtual zavod parametrləri, telemetriya
+- `/dashboard/costs` — xərclərin toplanması və qiymətlərin görünməsi
+- `/dashboard/analytics` — istifadə analitikası, qiymətləndirmələr, birləşmiş hədəf sağlamlıq
+- `/dashboard/limits` — quota/rate nəzarətləri
+- `/dashboard/cli-tools` — CLI onboarding, runtime aşkarlanması, konfiqurasiya yaradılması
+- `/dashboard/agents` — ACP agentləri + xüsusi agent qeydiyyatını aşkar etdi
+- `/dashboard/cloud-agents` — buludda yerləşdirilən agent tapşırıqları (Codex Cloud, Devin, Jules) və tapşırıqların həyat dövrü
+- `/dashboard/skills` — A2A bacarıq reyestri, sandbox icrası, daxili bacarıq kataloqu
+- `/dashboard/memory` — davamlı danışıq yaddaşının yoxlanılması və axtarışı
+- `/dashboard/webhooks` — gedən webhook abunəlikləri, gizli fırlanma, yenidən cəhd statistikası
+- `/dashboard/batch` — toplu işin təqdim edilməsi və irəliləməsi
+- `/dashboard/cache` — oxunması və əsaslandırılması keş statistikası, çıxarılma nəzarəti
+- `/dashboard/playground` — hər hansı konfiqurasiya edilmiş combo/model qarşı interaktiv söhbət meydançası
+- `/dashboard/changelog` — tətbiqdaxili dəyişiklik qeydinə baxıcı ( `CHANGELOG.md` göstərir)
+- `/dashboard/runtime` — canlı elektrik açarları, soyuducular, model kilidləri, sessiyalar və kvota xəbərdarlıqları
+- gedən provayder əlaqələri üçün `/dashboard/system/proxy` — upstream proksi parametrləri
+- `/dashboard/onboarding` — yeni quraşdırmalar üçün ilk işə salınan quraşdırma ustası
+- `/dashboard/media-providers` — provayderləri şəkil, video, musiqi və nitq kimi media növlərinə görə qruplaşdırılıb
+- `/dashboard/search-tools` — axtarış provayderi sınağı və tarixçəsi
+- `/dashboard/health` — iş vaxtı, elektrik açarları, sürət limitləri, kvota ilə nəzarət edilən sessiyalar
+- `/dashboard/logs` — request/proxy/audit/console qeydləri
+- `/dashboard/settings` — sistem parametrləri nişanları (ümumi, marşrutlaşdırma, kombinasiya standartları və s.)
 - `/dashboard/context/caveman` — Caveman sıxılma qaydaları, dil paketləri, önizləmə və çıxış rejimi
-- `/dashboard/context/rtk` — RTK əmr çıxışı filtrləri, önizləmə və icra mühitinin təhlükəsizlik parametrləri
-- `/dashboard/context/combos` — marşrutlaşdırma kombinasiyalarına təyin edilmiş adlandırılmış sıxılma konveyerləri
-- `/dashboard/translator` — tərcüməçinin yoxlanılması və sorğu formatının çevrilməsi üçün önizləmə
-- `/dashboard/audit` — səhifələmə və strukturlaşdırılmış metadata ilə uyğunluq auditi jurnalı brauzeri
-- `/dashboard/usage` — `usage_history` ilə əlaqəli hər sorğu üzrə istifadə brauzeri
-- `/dashboard/compression` — sıxılma analitikası, statistika və konveyer təyinatı
-- `/dashboard/api-manager` — API açarının həyat dövrü və model icazələri
+- `/dashboard/context/rtk` — RTK əmr-çıxış filtrləri, önizləmə və iş vaxtı təhlükəsizlik parametrləri
+- `/dashboard/context/combos` — marşrutlaşdırma kombinlərinə təyin edilmiş sıxılma boru kəmərləri adlanır
+- `/dashboard/translator` — tərcüməçi yoxlaması və sorğu formatına çevrilmə önizləməsi
+- səhifələmə və strukturlaşdırılmış metadata ilə `/dashboard/audit` — uyğunluq audit jurnalı brauzeri
+- `/dashboard/usage` — hər sorğu üçün istifadə brauzeri `usage_history` ilə bağlıdır
+- `/dashboard/compression` — sıxılma analitikası, statistikası və boru kəməri təyinatı
+- `/dashboard/api-manager` — API əsas həyat dövrü və model icazələri
 
-UI qatı: hər səhifə vahid bir örtük daxilində render edilir — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (dəstin
-`SidebarProvider`/`SidebarInset` komponentləri, OmniRoute-un `Sidebar.tsx` və `Header.tsx` komponentləri). Səhifələr öz
-qurucu bloklarını `@/shared/components` daxilindən (`packages/ui-kit` daxilindəki təchiz edilmiş Keak CI UI Kit üzərində
-adapterlər) və ya dəst komponentlərinin alt yollarından (`@omniroute/ui-kit/table`, `…/page-header`) idxal edir,
-ikonları isə `<Icon>` (`ICON_MAP` → Lucide) vasitəsilə istifadə edir. Mövzu (standart olaraq `system`, açıq/tünd) və tokenlər
-dəstdən `src/app/globals.css` daxilindəki körpü vasitəsilə gəlir. Təfərrüatlar: `docs/architecture/DESIGN_SYSTEM.md`.
+UI qatı: hər səhifə bir qabığın içərisində göstərilir — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kitin `SidebarProvider`/`SidebarInset`, OmniRoute-in `Sidebar.tsx` və `Header.tsx`). Səhifələr tikinti bloklarını `@/shared/components` dən ( `packages/ui-kit` satılan Keak CI UI Kit üzərindəki adapterlər) və ya dəst komponentinin alt yollarından (`@omniroute/ui-kit/table`, `…/page-header`) və ikonları `<Icon>` (`ICON_MAP` → Lucide) vasitəsilə idxal edir. Mövzu (defolt olaraq `system`, light/dark) və tokenlər `src/app/globals.css`-dəki körpü vasitəsilə dəstdən gəlir. Ətraflı: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Yüksək Səviyyəli Sistem Konteksti
 
@@ -366,7 +360,7 @@ Auto Combo statik kombin tərifinə etibar etmək əvəzinə, sorğu zamanı yö
 
 Əsas imkanlar:
 
-- **22 marşrutlaşdırma strategiyası** (prioritet, ölçülmüş, birinci doldurma, round-robin, P2C, təsadüfi, ən az istifadə edilən, xərc optimallaşdırılmış, sıfırlama xəbərdarlığı, sıfırlama pəncərəsi, ilk istifadə müddəti, boşluq, kvota ilə ölçülmüş, ciddi təsadüfi,** avto** , lkgp, kontekst üçün optimallaşdırılmış, keş-optimallaşdırılmış, kontekst-rele,** birləşmə** , boru kəməri, jev) — auto v3.8.0-da başlıq əlavəsidir; `fusion` (panel fan-out + hakim sintezi, `open-sse/services/fusion.ts`) v3.8.36-da yenidir.
+- **22 marşrutlaşdırma strategiyası** (prioritet, ölçülmüş, birinci doldurma, round-robin, P2C, təsadüfi, ən az istifadə edilən, xərc optimallaşdırılmış, sıfırlama xəbərdarlığı, sıfırlama pəncərəsi, ilk istifadə müddəti, boşluq, kvota ilə ölçülmüş, ciddi təsadüfi,** avto** , lkgp, kontekst üçün optimallaşdırılmış, keş-optimallaşdırılmış, kontekst-relay,** birləşmə** , boru kəməri, jev) — auto v3.8.0-da başlıq əlavəsidir; `fusion` (panel fan-out + hakim sintezi, `open-sse/services/fusion.ts`) v3.8.36-da yenidir.
 - **16 faktorlu xal** : kvota, sağlamlıq, tərs xərc, tərs gecikmə, tapşırıq uyğunluğu və daha çox. Faktorların kanonik cədvəli və onların standart çəkiləri [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — -də yaşayır, burada onu təkrarlamaq ona köhnəlmək üçün ikinci yer verəcəkdir.
 - **Virtual fabrik** heç bir uyğunluq adlı kombo olmadıqda efemer kombinasiyaları reallaşdırır, sağlam aktiv provayder bağlantılarından namizədlər əldə edir.
 - **Avtomatik prefikslər** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — hər biri tənzimlənmiş çəki profili ilə dəstəklənir.
@@ -402,9 +396,9 @@ Qaydalar toplusunun yaradılması və həddi tənzimləmək üçün [`docs/secur
 
 `src/domain/` ad məkanında domen xidmətləri və qorunan qiymətləndirmə müqavilələri var. Bu, hər sorğu üçün bir məcburi siyasət giriş nöqtəsi deyil.
 
-Canlı söhbət yolu `src/shared/utils/apiKeyPolicy.ts` dən `enforceApiKeyPolicy()` çağırır; həll edilmiş modellərin və kombin üzvlərinin icazəsi `src/sse/handlers/chat/resolvedModelPolicy.ts`-də həyata keçirilir. `src/app/api/v1/chat/completions/route.ts` -də öz-özünə yerləşdirilən giriş göndərilməzdən əvvəl API açarı siyasətini də tətbiq edir. Combo həlli `open-sse/services/combo.ts` vasitəsilə çalışır.
+Canlı söhbət yolu `src/shared/utils/apiKeyPolicy.ts` dən `enforceApiKeyPolicy()` çağırır; həll edilmiş modellərin və kombin üzvlərin icazəsi `src/sse/handlers/chat/resolvedModelPolicy.ts`-də həyata keçirilir. `src/app/api/v1/chat/completions/route.ts` -də öz-özünə yerləşdirilən giriş göndərilməzdən əvvəl API açarı siyasətini də tətbiq edir. Combo həlli `open-sse/services/combo.ts` vasitəsilə çalışır.
 
-`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` və `src/lib/container.ts` sınaqdan keçmiş müqavilələr olaraq qalır, sorğu yolunun naqilləri deyil. Konteyner siyasət mühərrikini qeyd edir, lakin yoxlanılan istehsal sorğusu yolu onu həll etmir. Təkcə həmin müqavilələrin dəyişdirilməsi canlı söhbət siyasətini və ya kombinasiya marşrutunu dəyişmir; onların birləşdirilməsi və ya çıxarılması ayrıca dizayn qərarı tələb edir.
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` və `src/lib/container.ts` sınaqdan keçmiş müqavilələr olaraq qalır, həmin sorğu yolunun naqilləri deyil. Konteyner siyasət mühərrikini qeyd edir, lakin yoxlanılan istehsal sorğusu yolu onu həll etmir. Yalnız bu müqavilələrin dəyişdirilməsi canlı söhbət siyasətini və ya kombinasiya marşrutunu dəyişmir; onların birləşdirilməsi və ya çıxarılması ayrıca dizayn qərarı tələb edir.
 
 - Qorunan siyasət mühərriki: `src/domain/policyEngine.ts` — lockout → büdcə → ehtiyat qiymətləndirməsi
 - Xərc qaydaları: `src/domain/costRules.ts`
@@ -440,6 +434,8 @@ Tam marşrut təsnifatı qaydaları üçün [`docs/architecture/AUTHZ_GUIDE.md`]
 ### F. İş axını FSM və Task-Aware Router
 
 Aşkar edilmiş iş axını mərhələsi (planlaşdırma, icra, nəzərdən keçirmə) və fon tapşırığına yaxınlıq əsasında trafiki yönləndirmək üçün kombo seçimin üstündə qatlanmış sonlu dövlət maşın idarəedici marşrutlaşdırıcı.
+
+Tapşırıqdan xəbərdar olan marşrutlaşdırıcı [rədd](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) ediləcək `auto` marşrutu seçdikdə, sorğu tələb etdiyi modeli (`src/sse/handlers/chat/taskAwareRoute.ts`) saxlayır.
 
 - İş axını FSM: `open-sse/services/workflowFSM.ts`
 - Tapşırığı bilən marşrutlaşdırıcı: `open-sse/services/taskAwareRouter.ts`

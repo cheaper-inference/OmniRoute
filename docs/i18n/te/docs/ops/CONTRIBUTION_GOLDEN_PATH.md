@@ -40,15 +40,15 @@
 - `src/shared/constants/providers/` లో ప్రొవైడర్ నిర్వచనం మరియు `src/shared/constants/providers.ts` లో దాని కూర్పు.
 - `open-sse/config/providerRegistry.ts` లేదా దాని సంగ్రహించిన రిజిస్ట్రీ ఫైల్లలో మోడల్లు మరియు సామర్థ్యాలు.
 - Executor/translator ఎంపిక, OAuth లేదా API-కీ కాన్ఫిగరేషన్ మరియు డాష్బోర్డ్ ఆస్తులు. పునరుత్పత్తి చేయబడిన `docs/reference/PROVIDER_REFERENCE.md` లేదా README రేఖాచిత్రాలను చేయవద్దు: విడుదల రిఫ్రెష్ వాటిని తిరిగి వ్రాస్తుంది (`check:pr-derived-paths` వాటిని కలిగి ఉన్న PR ఫీచర్లో విఫలమవుతుంది).
-- పబ్లిక్ ఆధారాలు తప్పనిసరిగా `resolvePublicCred()` ఉపయోగించాలి; లోపం ప్రతిస్పందనలు తప్పనిసరిగా షేర్ చేయబడిన శానిటైజ్ చేసిన ఎర్రర్ హెల్పర్లను ఉపయోగించాలి. `docs/security/PUBLIC_CREDS.md` (git; `/docs` లోకి కంపైల్ చేయబడలేదు) మరియు [ఎర్రర్ శానిటైజేషన్](../security/ERROR_SANITIZATION.md) చూడండి.
+- పబ్లిక్ ఆధారాలు తప్పనిసరిగా `resolvePublicCred()` ఉపయోగించాలి; లోపం ప్రతిస్పందనలు తప్పక షేర్ చేయబడిన శానిటైజ్ చేసిన ఎర్రర్ హెల్పర్లను ఉపయోగించాలి. `docs/security/PUBLIC_CREDS.md` (git; `/docs` లోకి కంపైల్ చేయబడలేదు) మరియు [ఎర్రర్ శానిటైజేషన్](../security/ERROR_SANITIZATION.md) చూడండి.
 
 **ఫోకస్డ్ లూప్**
 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **ఫోకస్డ్ లూప్**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ఫోకస్డ్ లూప్**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -125,13 +125,13 @@ npm run lint
 **ఒప్పందాలు**
 
 - `bin/cli/` లో పబ్లిక్ కమాండ్లు మరియు ఫ్లాగ్లు, జెనరేట్ చేయబడిన API ఆదేశాలు, నిష్క్రమణ కోడ్లు, stdout/stderr మరియు JSON అవుట్పుట్ ఆకారాలు, config/environment ప్రవర్తన మరియు ప్యాక్ చేసిన ఫైల్లు.
-- CLI యూజర్ ఫేసింగ్ స్ట్రింగ్లు తప్పనిసరిగా CLI i18n లేయర్ని ఉపయోగించాలి ( `bin/cli/locales/en.json` లో ఉన్న `t()` కీలు). ఒక ఫీచర్ PR `en.json` మాత్రమే ఎడిట్ చేస్తుంది; `pt-BR` మరియు ఇతర లొకేల్లు విడుదల సమయంలో పూర్తయ్యాయి.
-- మద్దతు ఉన్న రన్టైమ్ మరియు ప్రచురించబడిన బైనరీ కాంట్రాక్ట్గా నోడ్ను సంరక్షించండి.
+- CLI యూజర్ ఫేసింగ్ స్ట్రింగ్స్ తప్పనిసరిగా CLI i18n లేయర్ని ఉపయోగించాలి ( `bin/cli/locales/en.json` లో ఉన్న `t()` కీలు). ఒక ఫీచర్ PR `en.json` మాత్రమే ఎడిట్ చేస్తుంది; `pt-BR` మరియు ఇతర లొకేల్లు విడుదల సమయంలో పూర్తయ్యాయి.
+- మద్దతు ఉన్న రన్టైమ్గా మరియు ప్రచురించబడిన బైనరీ కాంట్రాక్ట్గా నోడ్ను సంరక్షించండి.
 
 **ఫోకస్డ్ లూప్**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **ఫోకస్డ్ లూప్**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -253,11 +253,11 @@ installation మరియు దాని data directory ఎప్పటిక�
 
 ## స్థానిక లూప్ మరియు CI మధ్య తేడా
 
-| ప్రతి ప్యాచ్కు స్థానికంగా అమలు చేయాల్సినవి                                      | CI అందించే విస్తృత సంకేతం                                                         |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| పైన పేర్కొన్న ప్రత్యక్ష ప్రవర్తన పరీక్షలు మరియు కేటగిరీ గేట్లు                  | షార్డ్ చేసిన పూర్తి యూనిట్ సూట్ మరియు సీరియల్ పరీక్షలు                            |
-| `npm run lint`                                                                  | Vitest సూట్లు మరియు కవరేజ్/నాణ్యత రాచెట్లు                                        |
-| ప్రభావిత కాంట్రాక్ట్ అవసరమైనప్పుడు మాత్రమే టైప్చెక్ లేదా బిల్డ్                 | ప్రొడక్షన్ బిల్డ్, భద్రత, డాక్స్, డిపెండెన్సీ మరియు PR-పాలసీ గేట్లు               |
+| ప్రతి ప్యాచ్కు స్థానికంగా అమలు చేయాల్సినవి                              | CI అందించే విస్తృత సంకేతం                                |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| పైన పేర్కొన్న ప్రత్యక్ష ప్రవర్తన పరీక్షలు మరియు కేటగిరీ గేట్లు              | షార్డ్ చేసిన పూర్తి యూనిట్ సూట్ మరియు సీరియల్ పరీక్షలు              |
+| `npm run lint`                                            | Vitest సూట్లు మరియు కవరేజ్/నాణ్యత రాచెట్లు                   |
+| ప్రభావిత కాంట్రాక్ట్ అవసరమైనప్పుడు మాత్రమే టైప్చెక్ లేదా బిల్డ్                 | ప్రొడక్షన్ బిల్డ్, భద్రత, డాక్స్, డిపెండెన్సీ మరియు PR-పాలసీ గేట్లు      |
 | ఆటోమేషన్ ప్రవర్తనను నిరూపించలేనప్పుడు మాత్రమే మాన్యువల్ ఇంటరాక్షన్/లైవ్ తనిఖీలు | వర్క్ఫ్లో ద్వారా కాన్ఫిగర్ చేసిన క్రాస్-జాబ్ ఇంటిగ్రేషన్ మరియు ప్లాట్ఫామ్ తనిఖీలు |
 
 విజయవంతమైన ఫోకస్డ్ లూప్ అనేది మార్చిన కాంట్రాక్ట్కు సంబంధించిన ఆధారం మాత్రమే; సంబంధం లేని CI తనిఖీలు

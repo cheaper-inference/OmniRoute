@@ -574,18 +574,18 @@ Ako vrati bilo šta osim `ok`, odmah prestanite da koristite bazu podataka i vra
 
 ---
 
-## Oporavak od katastrofe
+## Disaster Recovery
 
-### Scenarij 1: WAL datoteka je izgubljena
+### Scenario 1: Izgubljena datoteka WAL
 
-Datoteka `-wal` nedostaje, ali su `-shm` i glavna baza podataka netaknute:
+`-wal` fajl nedostaje, ali `-shm` i glavni DB su netaknuti:
 
 ```bash
-# Automatski se oporavlja pri sljedećem otvaranju
+# Recovers automatically on next open
 omniroute
 ```
 
-Ako SQLite ne može izvršiti automatski oporavak:
+Ako SQLite ne može automatski oporaviti:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -593,29 +593,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenarij 2: Glavna datoteka baze podataka je oštećena
+### Scenario 2: Glavni DB fajl je oštećen
 
-Vratite je iz sigurnosne kopije:
+Vrati iz sigurnosne kopije:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` samo preuzima kompletnu `.tar.gz` arhivu sa pokrenutog servera
-(`GET /api/db-backups/exportAll`, potrebne su pristupne informacije operatera); ne vraća nikakve podatke.
+`omniroute sync pull [outPath]` preuzima samo punu `.tar.gz` arhivu sa pokrenutog servera (`GET /api/db-backups/exportAll`, potreban je akreditiv operatera); ne vraća ništa.
 
-### Scenarij 3: Ključ za šifriranje je izgubljen
+### Scenario 3: Izgubljeni ključ šifriranja
 
-**Oporavak nije moguć** bez ključa. Šifrirana polja su nečitljiva. Ručno ponovo dodajte sve pružaoce usluga s novim pristupnim podacima.
+**Nije moguć oporavak** bez ključa. Šifrovana polja su nečitljiva. Ponovo dodajte sve provajdere ručno s novim vjerodajnicama.
 
-> **Ublažavanje rizika**: Uvijek zasebno napravite sigurnosnu kopiju ključa za šifriranje, idealno u upravitelju lozinki ili KMS-u.
+> **Ublažavanje** : Uvijek zasebno napravite sigurnosnu kopiju ključa za šifriranje, idealno u upravitelju lozinki ili KMS.
 
-### Scenarij 4: Disk je pun
+### Scenario 4: Disk pun
 
-SQLite će vratiti greške `SQLITE_FULL`. Oslobodite prostor na disku, a zatim izvršite:
+SQLite će vratiti `SQLITE_FULL` greške. Oslobodite prostor na disku, a zatim:
 
 ```bash
-# Izvršite kontrolnu tačku WAL-a kako biste oslobodili prostor
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

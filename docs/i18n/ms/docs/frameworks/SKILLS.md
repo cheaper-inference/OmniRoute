@@ -288,12 +288,12 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk persediaan pengangkutan dan penetap
 
 ## Petua Operasi
 
-- **Suis induk:** `settings.skillsEnabled = false` menyekat semua pelaksanaan dan mengembalikan HTTP `503` pada `/api/skills/executions`. Daftar terus dimuatkan.
-- **Sekat keluar rangkaian:** biarkan `SKILLS_SANDBOX_NETWORK_ENABLED` tidak ditetapkan (lalai) untuk pengkotakpasiran yang terasing sepenuhnya daripada rangkaian. `networkEnabled: true` bagi setiap panggilan masih memerlukan get induk.
-- **Benarkan imej tertentu:** tetapkan `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` untuk memperluas senarai yang dibenarkan.
-- **Audit pelaksanaan:** `/dashboard/skills/executions` dan `omniroute_skills_executions` kedua-duanya menanyakan `skill_executions`. Larian yang berjaya menyertakan `durationMs`; kegagalan menyertakan `errorMessage`.
-- **Pembatalan cache:** panggil `skillRegistry.invalidateCache()` selepas pengeditan DB secara manual; jika tidak, tunggu 60 s.
-- **Ruang kerja tanpa nama:** apabila `apiKeyId` kosong, semua panggilan dicincang kepada ruang kerja `"anonymous"` yang sama — kod yang mengambil kira perkongsian hendaklah sentiasa menghantar kunci sebenar.
+- **Suis induk:** `settings.skillsEnabled = false` menyekat semua pelaksanaan dan mengembalikan HTTP `503` pada `/api/skills/executions`. Pendaftaran terus dimuatkan.
+- **Kunci pintu keluar:** pastikan `SKILLS_SANDBOX_NETWORK_ENABLED` tidak ditetapkan (lalai) untuk kotak pasir bergap udara sepenuhnya. Setiap panggilan `networkEnabled: true` masih memerlukan gerbang induk.
+- **Benarkan imej tertentu:** tetapkan `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` untuk melanjutkan senarai yang dibenarkan.
+- **Pelaksanaan audit:** tab Pelaksanaan `/dashboard/omni-skills` dan alat `omniroute_skills_executions` MCP kedua-dua pertanyaan `skill_executions`. Larian yang berjaya termasuk `durationMs`; kegagalan termasuk `errorMessage`.
+- **Cache tidak sah:** panggil `skillRegistry.invalidateCache()` selepas suntingan DB manual; jika tidak tunggu 60 s.
+- **Ruang kerja tanpa nama:** apabila `apiKeyId` kosong, semua cincangan panggilan ke ruang kerja `"anonymous"` yang sama kod sedar kongsi — hendaklah sentiasa menghantar kunci sebenar.
 
 ---
 

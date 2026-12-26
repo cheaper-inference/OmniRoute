@@ -8,130 +8,145 @@
 
 > Itsehallinnoituvat malliketjut mukautuvalla pisteytyksellä ja ilman määrityksiä toimivalla automaattisella reitityksellä
 
-## Nollamäärityksinen automaattinen reititys (`auto/`-etuliite)
+## Zero-Config Auto-Routing (`auto/` etuliite)
 
-Yhdistelmän luomista ei tarvita. Käytä `auto`-tunnistetta tai jotakin `auto/`-muunnelmaa suoraan asiakasohjelmassasi.
+Yhdistelmän luomista ei vaadita. Käytä `auto` tai `auto/` -varianttia suoraan asiakkaassasi.
 
-### Lyhyet esimerkit
+### Pikaisia esimerkkejä
 
-| Mallin tunnus       | Toiminta                                                                                                                                                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | Kelvolliset palveluntarjoajien mallit, LKGP-strategia ja tasapainotetut painot                                                                                               |
-| `auto/coding`       | Laatua suosivat painot koodaustehtäviin                                                                                                                                      |
-| `auto/fast`         | Suosii pienempää viivettä ja hyväkuntoisia palveluntarjoajia                                                                                                                 |
-| `auto/cheap`        | Kustannuksia säästävät painot: suosii luettelon halvempia hintoja; säilyttää LKGP-kiinnittyvyyden, ei ole tiukka halvimmasta alkaen -järjestys                               |
-| `auto/subscription` | Vain tilaukseen sisältyvä kiintiö, varmennettu reaaliajassa; tyhjä joukko palauttaa HTTP 503:n, eikä laskutettua varavaihtoehtoa käytetä                                     |
-| `auto/thrifty`      | tilaus → avaimeton → ilmainen → halpa → premium, yksi porras kerrallaan; voi olla maksullinen                                                                                |
-| `auto/offline`      | Suosii kiintiön saatavuutta ja palveluntarjoajan kuntoa (`offline-friendly`-paketti); ei tarkoita paikallista päättelyä — pyynnöt lähetetään edelleen etäpalveluntarjoajille |
-| `auto/smart`        | Laatua suosivat painot ja 10 %:n tutkimusaste                                                                                                                                |
-| `auto/lkgp`         | Nimenomainen LKGP samoilla painoilla kuin oletusarvoinen `auto`                                                                                                              |
-| `auto/chaos`        | Rinnakkainen paneeli, jossa on yksi malli palveluntarjoajaa kohden, oletusarvoisesti enintään viisi, ja joka palauttaa yhden vastauksen                                      |
+| Malli ID            | Käyttäytyminen                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Sopivat toimittajamallit, LKGP strategia ja tasapainotetut painot                                                                                                       |
+| `auto/coding`       | Laatupainot koodaustehtäviin                                                                                                                                            |
+| `auto/fast`         | Suosii alhaisempaa latenssia ja terveitä tarjoajia                                                                                                                      |
+| `auto/cheap`        | Kustannussäästöpainot: suosii alhaisempia luettelohintoja; säilyttää LKGP tahmeuden, ei tiukasti halvin ensin -lajittelua                                               |
+| `auto/subscription` | Vain suunnitelmaan sisältyvä kiintiö, vahvistettu livenä; tyhjä allas palauttaa HTTP 503:n, ei koskaan laskutettua varaosaa                                             |
+| `auto/thrifty`      | tilaus → avaimeton → ilmainen → halpa → premium, yksi pulma kerrallaan; voi laskuttaa                                                                                   |
+| `auto/offline`      | Suosittelee kiintiöiden saatavuutta ja palveluntarjoajan terveyttä (`offline-friendly` paketti); ei offline-päätelmä — -pyynnöt menevät edelleen etäpalveluntarjoajille |
+| `auto/smart`        | Laatupainot 10 %:n etsintäasteella                                                                                                                                      |
+| `auto/lkgp`         | Eksplisiittinen LKGP, samoilla painoilla kuin oletusarvoinen `auto`                                                                                                     |
+| `auto/chaos`        | Rinnakkaispaneeli, jossa on yksi malli palveluntarjoajaa kohden, oletusarvoisesti enintään viisi, palauttaen yhden vastauksen                                           |
 
-Painomuunnelmat säilyttävät LKGP-kiinnittyvyyden, joten `fast` ja `cheap` ilmaisevat mieltymyksiä
-eivätkä takaa pienintä viivettä tai hintaa jokaisella pyynnöllä. `auto/chaos` tekee useita
-kutsuja ylävirtaan. `auto/thrifty` saattaa käyttää maksullista kapasiteettia; palaaminen
-tilauksen kiintiöön riippuu uudelleen saavutetusta kelvollisuudesta ja yhteyden jäähdytysajasta,
-ei pelkästään nollausajasta. Katso [Tilaukseen perustuva reititys](./SUBSCRIPTION_LADDER.md).
+Painovaihtoehdot säilyttävät LKGP -tahmeuden, joten `fast` ja `cheap` ilmaisevat mieltymykset sen sijaan, että ne takaavat alhaisimman viiveen tai hinnan jokaiselle pyynnöstä. `auto/chaos` soittaa useita upstream-puheluita. `auto/thrifty` voi käyttää maksettua kapasiteettia; suunnitelmakiintiöön paluu riippuu uusitusta kelpoisuudesta ja yhteyden jäähtymisestä, ei vain nollausajasta. Katso [Tilaus-ensin reititys](./SUBSCRIPTION_LADDER.md).
 
-### Luokka × taso -koostaminen (`auto/<category>:<tier>`)
+### Luokka × Tason kokoonpano (`auto/<category>:<tier>`)
 
-OpenRouter-tyyliset jälkiliitteet erottavat **millainen reitti** (luokka) on kyseessä siitä,
-**miten sitä optimoidaan** (taso), joten voit yhdistellä niitä vapaasti (#4235 Phase B,
-`open-sse/services/autoCombo/suffixComposition.ts`):
+OpenRouter-tyyliset jälkiliitteet eroavat toisistaan** millainen reitti** (luokka) alkaen** miten se optimoidaan** (taso), jotta voit säveltää ne vapaasti (#4235 Vaihe B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Luokat**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` säilyttävät näkökykyä tukevat mallit; `reasoning` säilyttää päättelyä/ajattelua tukevat mallit. `coding` ja `chat` eivät lisää ominaisuussuodatinta. Muut kuin chat-luokat valitsevat laatua suosivat painot ennen mahdollisia taso-ohituksia.
-- **Tasot** (valitse pisteytyspainot / joukon suodatin): `fast` (ship-fast) · `cheap` (alias `floor`, kustannuksia säästävä) · `reliable` (katkaisijan kunto + viiveen vakaus) · `free` / `pro` (suodata joukko mallitasojen mukaan `classifyTier`-toiminnolla — ilmaistaso vs. premium). `subscription` ja `thrifty` soveltavat yhteyteen perustuvaa [tilausporrastusta](./SUBSCRIPTION_LADDER.md).
+- **Luokat** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` pitää näkökykyiset mallit; `reasoning` säilyttää reasoning/thinking malleja. `coding` ja `chat` eivät lisää ominaisuussuodatinta. Muut kuin chat-luokat valitsevat laadun etusijalla olevat painot ennen tason ohittamista.
+- **Tasot** (valitse pisteytyspainot / allassuodatin): `fast` (laivan nopea) · `cheap` (alias `floor`, kustannussäästö) · `reliable` (katkaisijan kunto + latenssin vakaus) · `free` / `pro` (suodata allas mallitason mukaan `classifyTier` — free-tier -palvelun kautta). `subscription` ja `thrifty` käyttävät yhteyspohjaisia [tilaustikkaita](./SUBSCRIPTION_LADDER.md).
 
-| Esimerkki              | Ratkeaa muotoon                                                               |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `auto/coding:fast`     | kelvollinen joukko, pienen viiveen painot                                     |
-| `auto/coding:cheap`    | kelvollinen joukko, kustannuksia säästävät painot (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | vain päättelyä/ajattelua tukevat mallit, premium-taso                         |
-| `auto/vision`          | näkökykyä tukevat mallit ja laatua suosivat painot                            |
-| `auto/multimodal:free` | multimodaalisuutta tukevat mallit, vain ilmaistaso                            |
+| Esimerkki              | Päättyy                                                              |
+| ---------------------- | -------------------------------------------------------------------- |
+| `auto/coding:fast`     | kelvollinen pooli, alhaisen latenssin painot                         |
+| `auto/coding:cheap`    | kelvollinen allas, kustannussäästöpainot (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | Vain reasoning/thinking -mallit, premium-taso                        |
+| `auto/vision`          | näkökykyiset mallit, joissa on laatu etusijalla                      |
+| `auto/multimodal:free` | multimodaaliset mallit, vain ilmainen taso                           |
 
-Mikä tahansa kelvollinen `auto/<category>[:<tier>]` ratkaistaan tarvittaessa; kuratoitu osajoukko
-ilmoitetaan `/v1/models`-päätepisteessä ja hallintapaneelissa
-(`AUTO_SUFFIX_VARIANTS` tiedostossa
-`open-sse/services/autoCombo/builtinCatalog.ts`). Luokka-/tasosuodatus on oletusarvoisesti
-**sulkeva**: jos yksikään kelvollinen malli ei täsmää, virtuaalisella yhdistelmällä on tyhjä
-joukko ja chat-ratkaisija palauttaa HTTP 503:n (`src/sse/handlers/chatHelpers.ts`). Suodatin on
-`narrowPoolByCategoryTier` tiedostossa `open-sse/services/autoCombo/virtualFactory.ts`.
+Mikä tahansa kelvollinen `auto/<category>[:<tier>]` ratkeaa pyynnöstä; kuratoitua osajoukkoa mainostetaan `/v1/models` ssä ja kojelaudassa (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier on** oletusarvoisesti epäonnistunut** : jos kelvollisia malleja ei löydy, reitti [hylätään HTTP 503:lla](#when-an-auto-route-is-refused-http-503). Suodatin on `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` palauttaa aiemman luokka-/tasovarmistuksen,
-jossa siirrytään koko joukkoon, jos suodatin ei löydä osumia; tämä voi hylätä pyydetyn tason tai
-ominaisuusrajoitteen. Malliperhesuodattimet eivät koskaan käytä tätä varmistusta, ja
-vain tilaukseen perustuva reititys edellyttää edelleen varmennettua tilaukseen sisältyvää
-kapasiteettia.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` palauttaa vanhan category/tier -varan koko pooliin, kun suodatin ei vastaa mitään; tämä voi hylätä pyydetyn tason tai kykyrajoituksen. Malliperheen suodattimet eivät koskaan käytä tätä varavaihtoehtoa, vain tilausreititys vaatii edelleen vahvistettua suunnitelmaan sisältyvää kapasiteettia, ja operaattorin asetuksella tai API avaimen tilin poissulkemalla suljettu reitti pysyy suljettuna.
 
-> **Reaaliaikainen mallien älykkyys:** automaattisen reitityksen soveltuvuuteen vaikuttavat reaaliaikaiset **Arena ELO** -sijoitukset ja **models.dev**-tasotiedot, kun `ARENA_ELO_SYNC_ENABLED`-lippu on käytössä (muussa tapauksessa käytetään staattista soveltuvuuskarttaa).
+> **Elävän mallin älykkyys:** auto-routing kunto ilmoitetaan livenä** Arena ELO** rankingissa +** mallit.dev** tason tiedot, kun `ARENA_ELO_SYNC_ENABLED` -lippu on päällä (muutoin putoaa takaisin staattiseen kuntokarttaan).
 
-**Käyttö:**
+**Käyttöohjeet:**
 
 ```bash
-# Mikä tahansa OpenAI-muotoa tukeva IDE tai CLI-työkalu
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# Aseta malliksi koodissa/määrityksissä:
-model: "auto"                 # tasapainotettu oletus
-model: "auto/coding"          # suosi soveltuvuutta koodaustehtäviin
-model: "auto/fast"            # suosi pienempää viivettä
-model: "auto/cheap"           # suosi pienempiä luettelokustannuksia
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
 **Mitä tapahtuu:**
 
-1. OmniRoute havaitsee `auto/`-etuliitteen tiedostossa `src/sse/handlers/chat.ts`
-2. Kysely hakee tietokannasta kaikki **aktiiviset palveluntarjoajien yhteydet**
-3. Käyttöoikeus-, mallin näkyvyys- ja kelvollisuussuodattimia sovelletaan
-4. Saatavilla olevista malleista muodostetaan loogiset palveluntarjoaja-/malliehdokkaat, ja lähettämistä varten säilytetään kelvollisten tilien sallitut listat
-5. Muistiin muodostetaan **virtuaalinen yhdistelmä** (sitä ei tallenneta tietokantaan)
-6. Reititys käyttää valitun muunnelman painoprofiilia ja LKGP-strategiaa
+1. OmniRoute havaitsee `auto/` -etuliitteen `src/sse/handlers/chat.ts` ssä
+2. Kyselee kaikki** aktiiviset palveluntarjoajan yhteydet** tietokannasta
+3. Käyttää tunnistetietojen, mallin näkyvyys- ja kelpoisuussuodattimia
+4. Rakentaa loogisia provider/model ehdokkaita saatavilla olevista malleista ja pitää kelvollisten tilien sallitut luettelot lähetettäväksi
+5. Rakentaa a** virtuaalinen yhdistelmä** muistissa (ei tallennettu DB)
+6. Reitit käyttäen valitun muunnelman painoprofiilia + LKGP -strategiaa
 
-**Keskeiset ominaisuudet:**
+**Tärkeimmät ominaisuudet:**
 
-- ✅ **Aina käytössä:** Ei valintakytkintä, yhdistelmän luomista tai määrityksiä tarvita
-- ✅ **Dynaaminen:** Heijastaa yhdistetyt palveluntarjoajat automaattisesti
-- ✅ **Istunnon pysyvyys:** LKGP varmistaa, että viimeksi onnistuneesti käytetty palveluntarjoaja asetetaan etusijalle
-- ✅ **Usean tilin huomioiva:** Loogiset palveluntarjoaja-/malliehdokkaat säilyttävät kelvollisten tilien sallittujen luetteloiden tiedot
-- ✅ **Tallennettua yhdistelmää ei tarvita:** Virtuaalinen määritys säilyy muistissa; normaalit reititysmittarit ja ajonaikainen tila voivat silti säilyä
+- ✅** Aina päällä:** Ei vaihtokytkintä, ei yhdistelmän luomista, ei konfigurointia
+- ✅** Dynaaminen:** Heijastaa automaattisesti nykyisiä yhdistettyjä palveluntarjoajia
+- ✅** Istunnon tahmeus:** LKGP varmistaa, että viimeinen onnistunut tarjoaja asetetaan etusijalle
+- ✅** Usean tilin tietoinen:** Loogiset provider/model ehdokkaat säilyttävät kelvollisten tilien sallittujen luettelot
+- ✅** Ei vaadi tallennettua yhdistelmää:** Virtuaalinen konfiguraatio säilyy muistissa; normaalit reititystiedot ja ajonaikainen tila voivat silti säilyä
 
-### Avainkohtainen ehdokkaiden hallinta (#7819, tasot 1+2)
+### Kun `auto` -reitti evätään (HTTP 503)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = päätteenä oleva osa `auto/`-etuliitteen jälkeen tai kirjaimellinen `auto` peruskanavaa varten) on **vain lukuun tarkoitettu** päätepiste, joka luettelee `auto/*`-kanavan nykyisen ehdokasjoukon ja täydentää sen reaaliaikaisilla tavoitettavuustiedoilla käyttäen olemassa olevia vikasietoisuuden lukuoperaatioita (ei koskaan käsittelemätöntä katkaisijan `state`-tilaa):
+Jotkut `auto` -reitit ovat** suljettu** : kun kukaan ei voi palvella heitä, OmniRoute vastaa HTTP 503 sen sijaan, että täyttäisi reitin muusta aktiivisesta luettelosta. Pyyntö ei tavoita palveluntarjoajaa, eikä globaali varamalli myöskään vastaa siihen. Tyhjä reitti suljetaan, kun:
 
-- palveluntarjoajan virtapiirin katkaisija — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- yhteyden jäähdytysaika — ratkaistun `provider_connections`-rivin `rateLimitedUntil` / `testStatus`
-- mallin lukitus — `isModelLocked(provider, connectionId, model)`
+- se suodattaa malliperheen (`auto/glm`), kyvyn (`auto/vision`) tai `free`/`pro` -tason (`auto/coding:free`) mukaan tai se on `auto/subscription`;
+- operaattoriasetus päättää, kuka voi palvella: `freeAccessPolicy: "strict"` tekee aina, ja `hidePaidModels`, mallin näkyvyysluettelo ja `excludeTosAvoid` tekevät, kun ne ohittavat yhdistetyn tilin mallin, jopa sellaisen, joka on keskeytetty tai jonka `auto` jättää pois;
+- API -näppäin sulkee pois tilin kyseisellä kanavalla (katso seuraava osa).
 
-Jokainen ehdokas sisältää myös tämän API-avaimen `excluded`-lipun. Poissulkemiset tallennetaan API-avainkohtaisesti (`auto_candidate_overrides`-taulu, migraatio `128`) — OmniRoute on yhden vuokraajan järjestelmässä ilman `users`-taulua, joten `apiKeyId` on lähin todellinen kutsukohtainen identiteetti — ja niitä sovelletaan ehdokasjoukon pullonkaulakohdassa tiedostossa `open-sse/services/autoCombo/virtualFactory.ts` puhtaan ja yksikkötesteillä testatun `filterExcludedCandidates()`-funktion avulla (`open-sse/services/autoCombo/candidateOverrides.ts`). Suodatin on **salliva häiriötilanteissa**: määrittämätön apiKeyId/channel tai tietokantahaun virhe jättää joukon suodattamatta, joten operaattori, jolle ei ole määritetty ohituksia, näkee reitityksen tavutasolla identtisenä aiempaan toimintaan verrattuna.
+Mikä tahansa muu tyhjä reitti laajenee edelleen aktiivisille yhteyksille.
 
-**Jätetty myöhempään jatkokehitystehtävään:** ehdokaskohtaiset painot + eksplisiittinen järjestys (taso 3 — syötetään olemassa oleviin painotettuihin/prioriteettipohjaisiin strategiakulkuihin) sekä tietyn `combo.ts`-strategian kiinnittäminen kutakin `auto/*`-kanavaa varten (taso 4). Katso #7819-suunnitelmasta avoin kysymys siitä, pitäisikö ohitusten pysyä API-avainkohtaisina vai muuttua yleisiksi yhden vuokraajan mallin vuoksi.
+Kun vain puuttuva kiintiöluku jättää suljetun reitin tyhjäksi, pyyntö kysyy ensin kiintiötä ja uusii tarvittaessa tilin vanhentuneen kirjautumisen. Se odottaa jopa 2,5 sekuntia ja tarkistaa sitten reitin uudelleen ennen kuin se hylätään.
 
-**Taustalla:**
+Vain asetuksella tai avaimella suljettu reitti, jossa ei ole omaa suodatinta, odottaa myös lukitun mallin paluuta, oletusarvoisesti jopa 90 sekuntia, mutta vain niiden lukkojen osalta [, joita yhdistelmä odottaa](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Lukko, jonka jättää 429 toimittajalta, jolla ei ole mallikohtaisia rajoituksia OmniRoute ssa (esimerkiksi OpenAI tai Mistral) ei ole yksi niistä. Tällaisen lukon ja keskeytetyn tilin hylkääminen on välitön ja sisältää jäljellä olevan ajan.
+
+Viesti kertoo syyn nimeämättä tilejä. Syy koskee vain tilejä, joita avain voi käyttää:
+
+| Syy                                                                          | Mikä auttaa                                                                                                                                |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Jäljellä oleva kiintiö ei ole vielä tiedossa                                 | Yritä hetken kuluttua uudelleen; jos se jatkuu, kirjaudu tilille uudelleen                                                                 |
+| Vastaavat tilit on keskeytetty                                               | Yritä uudelleen, kun tauko päättyy                                                                                                         |
+| Vastaavilla tileillä ei ole kiintiötä                                        | Yritä uudelleen nollauksen jälkeen                                                                                                         |
+| Yhdistetyt tilit kuuluvat palveluntarjoajille, jotka on merkitty ToS "avoid" | Ota yhdistelmäsivulla käyttöön "Sisällytä palveluntarjoajat, jotka on merkitty ToS: vältä automaattisesti" päälle tai pyydä mallia suoraan |
+| Nykyiset reititysasetukset tai avain eivät jätä ketään                       | Muuta niitä tai yhdistä toinen tili                                                                                                        |
+| Ei vastaavia yhdistettyjä tarjoajia                                          | Yhdistä yksi tai käytä toista reittiä                                                                                                      |
+
+Kun odotus on tiedossa, vastaus sisältää `Retry-After`. `x-should-retry: false` kehottaa asiakasta olemaan toistamatta pyyntöä, koska odotusaika on tuntematon tai yli 60 sekuntia. Odottaneen suoratoistopyynnön yhteys saattaa olla jo auki: se vastaanottaa saman syyn kuin virhetapahtuma ilman näitä otsikoita.
+
+`auto` -reitin mallialias saa saman kieltäytymisen, saman odotuskiintiön ja samat poissuljetut tilit. Se voidaan kieltäytyä heti, jos itse reitti odottaisi lukittua mallia.
+
+Tallennetun yhdistelmän askelta ei hylätä: kun sen reitti on tyhjä, seuraava askel vastaa, ja jos mikään askel ei voi, globaali varamalli voi silti. Tavallinen `auto` askel odottaa kiintiötä ensin; `auto/…` askel ei. Avaimen poissuljettuja tilejä ei lueta tallennetun yhdistelmän vaiheille, globaalille varamallille, jonka arvo on `auto`, tai aliasta, jota käytetään, kun automaattinen reititys on pois päältä.
+
+### Avainkohtainen ehdokashallinta (#7819, taso 1 + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = pääte `auto/` jälkeen tai kirjaimellinen `auto` peruskanavalle) on** vain luku -tilassa** päätepiste, joka luettelee `auto/*` kanavan nykyisen ehdokasjoukon, joka on koristeltu live-saatatavuudella ja käyttää uudelleen olemassa olevia joustavuuslukuja (ei koskaan raaka-katkaisijaa `state`):
+
+- toimittajan katkaisija — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- yhteyden jäähtyminen — `rateLimitedUntil` / `testStatus` ratkaistulla `provider_connections` rivillä ( `unavailable` -tila voi kestää noin minuutin tauon kauemmin, kun taas reitit käyttävät jo tiliä)
+- malli lockout — `isModelLocked(provider, connectionId, model)`
+
+Jokainen ehdokas kantaa mukanaan myös tämän API -avaimen `excluded` lippua. Poissulkemiset tallennetaan API-avaimeen (`auto_candidate_overrides` taulukko, siirto `128`) — OmniRoute on yksivuokraaja, jolla ei ole `users` taulukkoa, joten `apiKeyId` on lähin todellinen soittajakohtainen identiteetti —, ja se pakotetaan ehdokaspoolin kuristuspisteessä `open-sse/services/autoCombo/virtualFactory.ts` :ssä puhtaan, yksikkötestatun `filterExcludedCandidates()` :`open-sse/services/autoCombo/candidateOverrides.ts` kautta. Suodatin on** epäonnistunut** : määrittämätön apiKeyId/channel tai DB -hakuvirhe jättävät poolin suodattamatta, joten operaattori, jolla ei ole määritettyjä ohituksia, näkee reititystavun identtisen ennen tätä ominaisuutta. Kun avain sulkee pois tilin kanavalla, tyhjä pooli jää tyhjäksi: pyyntö [hylätään](#when-an-auto-route-is-refused-http-503) sen sijaan, että se saavuttaisi poissuljetun tilin.
+
+**Siirretty jatkoon:** ehdokaskohtaiset painot + selkeä järjestys (taso 3 — syöttää olemassa oleviin weighted/priority -strategiapolkuihin) ja tietyn `combo.ts` -strategian kiinnittäminen `auto/*` kanavaa kohti (taso 4). Katso #7819 suunnitelma avoimesta kysymyksestä, pitäisikö ohitusten pysyä API-avaimessa vai tulla maailmanlaajuisiksi yhden vuokralaisen mallin perusteella.
+
+**Kulissien takana:**
 
 ```txt
-Pyyntö: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts tunnistaa etuliitteen
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool aktiivisista yhteyksistä
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (sama moottori kuin tallennetuissa yhdistelmissä)
+handleComboChat (same engine as persisted combos)
    ↓
-Automaattinen pisteytys valitsee parhaan palveluntarjoajan/mallin pyyntöä kohden
+Auto-scoring selects best provider/model per request
 ```
 
 **Toteutustiedostot:**
 
-| Tiedosto                                                  | Käyttötarkoitus                                     |
-| --------------------------------------------------------- | --------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Etuliitteen jäsennin (`parseAutoPrefix`)            |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Luo virtuaalisia `AutoComboConfig`-objekteja        |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testikoukku palveluntarjoajarekisterin simulointiin |
-| `src/sse/handlers/chat.ts`                                | Integraatio: automaattisen etuliitteen ohitus       |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto`-järjestelmämerkintä         |
+| Tiedosto                                                  | Tarkoitus                                        |
+| --------------------------------------------------------- | ------------------------------------------------ |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Etuliitteen jäsentäjä (`parseAutoPrefix`)        |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Luo virtuaalisia `AutoComboConfig` objekteja     |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testaa palveluntarjoajan rekisterin pilkkaamista |
+| `src/sse/handlers/chat.ts`                                | Integrointi: automaattinen etuliitteen oikosulku |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` järjestelmän sisääntulo  |
 
 ## Tallennettujen automaattisten yhdistelmien tiliasetukset
 
@@ -333,7 +348,7 @@ OmniRoute yhdistelmämoottori tukee** 22 reititysstrategiaa** (ilmoitettu muodos
 | `random`            | Tuore Fisher-Yates shuffle pyynnöstä; peräkkäiset pyynnöt voivat alkaa samasta kohteesta                                                                                                                                                                                                                                                                                                           |
 | `least-used`        | Valitse kohde, jolla on vähiten tallennettuja pyyntöjä tässä yhdistelmässä (per malli + -tiliä)                                                                                                                                                                                                                                                                                                    |
 | `cost-optimized`    | Kokeile ensin alhaisinta luettelosyötteen hintaa. tuntemattomat hinnat jäävät viimeiseksi (ei lopullinen pyynnön hinta)                                                                                                                                                                                                                                                                            |
-| `reset-aware` ⭐    | Pisteet jäljellä oleva istunto ja viikoittainen kiintiö sekä nollaus kiireellisyys; läheiset siteet pyörivät                                                                                                                                                                                                                                                                                       |
+| `reset-aware` ⭐    | Pisteet jäljellä oleva istunto ja viikoittainen kiintiö sekä nollaus kiireellisyyteen; lähellä siteet pyörivät                                                                                                                                                                                                                                                                                     |
 | `reset-window`      | Suosi tavoitteita, joiden kiintiöikkuna nollautuu pian                                                                                                                                                                                                                                                                                                                                             |
 | `expiry-first`      | Käytä tili, jonka kiintiö muuten vanhentuisi käyttämättömänä ensin —                                                                                                                                                                                                                                                                                                                               |
 | `headroom`          | Valitse kohde, jolla on eniten jäljellä olevaa kiintiövaraa                                                                                                                                                                                                                                                                                                                                        |
@@ -349,7 +364,7 @@ OmniRoute yhdistelmämoottori tukee** 22 reititysstrategiaa** (ilmoitettu muodos
 
 ⭐ = Uutta v3.8.0:ssa · 🧬 = Uutta v3.8.36:ssa
 
-`jev` strategia tekee maksullisia TypeSafe -puheluita vain, kun `COMBO_JEV_STRATEGY_ENABLED` on käytössä. Pelkästään tallennettu TypeSafe -avain ei ota sitä käyttöön. Kun lippu ei ole käytössä, yhdistelmä säilyttää operaattorin järjestyksen soittamatta puhelua (`open-sse/services/combo/jevAsk.ts`).
+`jev` strategia tekee maksullisia TypeSafe -puheluita vain, kun `COMBO_JEV_STRATEGY_ENABLED` on käytössä. Pelkästään tallennettu TypeSafe -avain ei ota sitä käyttöön. Kun lippu ei ole käytössä, yhdistelmä säilyttää operaattorin järjestyksen soittamatta puhelua (`open-sse/services/combo/jevAsk.ts`). Kun OmniRoute ei löydä lähetettävää käyttäjätekstiä, yhdistelmä säilyttää myös tämän järjestyksen ilman puhelua. Se lukee vain `messages`, `input` ja `prompt`, joten tämä kattaa haun, sivun haun, uudelleensijoituksen, upotuspyynnön, jonka `input` on luettelo, ja kuvan keskustelussa, jossa ei ole tekstiä.
 
 ### Tärkeysjärjestys ja pyyntöjen yhteensopivuus
 
@@ -364,14 +379,15 @@ Vaihtoehto muuttaa vain järjestystä. Se ei koskaan nosta asiakkaan `max_tokens
 - OpenAI-muotoinen pyyntö menee Claude-muotoiseen kohteeseen, jossa on numeerinen ajattelubudjetti. Kääntäjä lisää budjetin `max_tokens` kohteen kattoon (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`) saakka.
 - `OMNIROUTE_REASONING_MIN_BUDGET` on asetettu pyydetyn arvon yläpuolelle. OmniRoute nostaa sitten `max_tokens` kyseiseen kerrokseen, kohteen kattoon asti.
 
-Muutosta rajoittaa neljä asiaa:
+Viisi asiaa rajoittaa muutosta:
 
 - Tavoite, joka on asetettu etenemään vain kiintiön umpeutuessa, säilyttää paikkansa, eikä myöhempi tavoite etene sitä edellä.
 - `weighted` kombossa kohde, jonka askeleella on paino `0` ei koskaan liiku eteenpäin. Se pysyy varana.
 - Kohde, jolla on tuntematon kontekstiikkuna, ei koskaan ohita sellaista, jonka tiedetään sopivan.
+- Mikään kohde ei siirry kontekstiryhmästä toiseen. Kun pyynnön arvioidaan ylittävän kohteen tunnetun kontekstin rajan, sovituskohteet, joilla on tallennettu kontekstin ohitus, muodostavat ryhmän, joka pysyy vain luetteloita edeltävinä, vaikka tulostustilaa ei olisikaan jäljellä. `priority` ja `auto` jakavat ryhmät vain, kun estimaatti on manuaalisen kontekstin ohituksen yläpuolella, mutta enintään viisi kertaa suurempi (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` säilyttää tallennetun järjestyksen.
 
-Vaihtoehto ei vaikuta `round-robin`, `jev`, `fusion` ja `pipeline` komboihin. Se ei myöskään järjestä uudelleen sellaisen yhdistelmän merkintöjä, joka suorittaa sisäkkäisen yhdistelmän `nestedComboMode: "execute"` kanssa; sisäkkäinen yhdistelmä noudattaa omaa asetustaan. Strategioissa, kuten `cost-optimized`, `least-used` ja `random`, välimuistin affiniteetti suoritetaan myöhemmin ja voi järjestää kohteet uudelleen.
+Vaihtoehto ei vaikuta `round-robin`, `jev`, `fusion` ja `pipeline` komboihin. Se ei myöskään järjestä uudelleen sellaisen yhdistelmän merkintöjä, joka suorittaa sisäkkäisen yhdistelmän `nestedComboMode: "execute"` kanssa; sisäkkäinen yhdistelmä noudattaa omaa asetustaan. Strategioissa, kuten `cost-optimized`, `least-used` ja `random`, välimuistin affiniteetti suoritetaan myöhemmin ja voi järjestää kohteet uudelleen. `context-relay` ssä tämä tapahtuu vain, kun asiakas lähettää `prompt_cache_key`, ylimmällä tasolla tai `metadata` ssä (`open-sse/services/combo/targetResolution.ts`).
 
 Jos `evalRouting` on käytössä, kelvolliset viimeaikaiset arviointitulokset voivat järjestää kohteet uudelleen ennen yhteensopivuussuodattimen suorittamista.
 
@@ -426,7 +442,7 @@ Toimeenpanija voi lähettää useita itsenäisiä kutsuja yhdessä vastauksessa.
 
 Round-robin on jaettu, ei yksi pyyntö per vaihe:
 
-- `stickyRoundRobinLimit` (combo config, sitten `comboStickyRoundRobinLimit`, sitten `settings.stickyRoundRobinLimit`, oletus** 3** ) säilyttää saman tavoitteen useille peräkkäisille onnistumisille ennen kiertoa. Aseta yhdistelmäohitus arvoon `1` yhden pyynnön kiertoa varten. Yhdistelmäeditori näyttää tehollisen arvon ja mistä tasosta se tuli.
+- `stickyRoundRobinLimit` (combo config, sitten `comboStickyRoundRobinLimit`, sitten `settings.stickyRoundRobinLimit`, oletus** 3** ) säilyttää saman tavoitteen useille peräkkäisille onnistumisille ennen kiertoa. Aseta yhdistelmäohitus arvoon `1` yhden pyynnön kiertoa varten. Yhdistelmäeditori näyttää tehollisen arvon ja mistä kerroksesta se tuli.
 - `connectionAwareExpansion` (yhdistelmäkokoonpano, sitten asetukset, oletus** väärä** ) laajentaa jokaisen tarjoajatason vaiheen tilikohtaisiksi tavoitteiksi ennen vuorottelua. Ryhmän B strategiat (prioriteetti, painotettu, round-robin, satunnainen, p2c, vähiten käytetty, kustannusoptimoitu, lkgp, täytä ensin, tiukka satunnainen, kontekstioptimoitu, välimuistioptimoitu, kontekstivälitys, fuusio, liukuhihna, jev) säilyttävät palveluntarjoajatason näkymän, kunnes tämä on käytössä. Yhdistelmäeditori paljastaa inherit / on / off; inherit käyttää yleistä oletusarvoa (pois päältä).
 - Välimuistin paikallisreititys (`promptCacheAffinityEnabled`, oletus** totta** ) järjestää kiinnitetyt yhteydet uudelleen, joten vastaavat välimuistiavaimet pysyvät yhdellä tilillä. Se on etusijalla kiertoon ja painotettuun kiertoon nähden kiinnitettyjen tilikohtaisten vaiheiden välillä. Sammuta se kohdasta Asetukset → Combo oletusasetukset, jos tarvitset tiukkaa kiertoa. Yhdistelmäkohtaista ohitusta ei ole.
 
@@ -456,11 +472,11 @@ Oletusarvoisesti yhdistelmä sitoo suoratoistokohteen heti, kun sen ensimmäinen
 
 ### Jatketaan leikattua striimiä (osallistu)
 
-Yllä oleva pito käsittelee päättelyn aikana tapahtuvaa leikkausta. Leikkaus sen jälkeen, kun osa vastauksesta on saavuttanut asiakkaan, on eri tapaus: yhdistelmä voi jatkaa sitä seuraavassa kohteessa.
+Yllä oleva rajoitin käsittelee leikkauksen päättelyn aikana. Leikkaus sen jälkeen, kun osa vastauksesta on saavuttanut asiakkaan, on eri tapaus: yhdistelmä voi jatkaa sitä seuraavassa kohteessa.
 
 - Se tarvitsee ominaisuuslipun `COMBO_STREAM_CHECKPOINT_ENABLED` (oletus** pois** ), `resumeStreamFromCheckpoint: true` yhdistelmässä** oma** config ja ei-tyhjä `reasoningCheckpointProviders`; vain listatun palveluntarjoajan myöhempi kohde voi ottaa haltuunsa. Se ei tarvitse `retainReasoningBeforeAnswer`.
 - Laajuus on sama kuin rajoituksella (suoratoisto, yksivalintaiset keskustelun päättymiset, pelkkä tekstihistoria, ei sidottua istuntoa tai kiinnitettyä mallia, peräkkäinen lähetys).
-- Yksi vaihto leikkausta kohti, sallitaan normaaleissa porteissa, käyttäen yhtä `maxGlobalAttempts`-aukkoa. Sen on toistettava täsmällinen ankkuri toimitetusta tekstistä; asiakas saa sitten vain sen, mitä seuraavaksi. Ilman vastaavaa ankkuria tai vikatilanteessa asiakas säilyttää etuliitteensä ja saa alkuperäisen virheen.
+- Yksi vaihto leikkausta kohti, sallitaan normaaleissa porteissa, käyttämällä yhtä `maxGlobalAttempts`-aukkoa. Sen on toistettava täsmällinen ankkuri toimitetusta tekstistä; asiakas saa sitten vain sen, mitä seuraavaksi. Ilman vastaavaa ankkuria tai vikatilanteessa asiakas säilyttää etuliitteensä ja saa alkuperäisen virheen.
 
 Yksityiskohdat, rajat ja etusija samaan tavoitteeseen verrattuna: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
 

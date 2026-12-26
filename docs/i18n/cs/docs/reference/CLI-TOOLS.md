@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` jsou API-first, a proto fungují proti aktivnímu místnímu nebo vzdálenému kontextu. Vstup pověření by měl používat `--credential-stdin` nebo `--credential-env`; `--dry-run --json` hlásí pouze redigované presence/shape. `providers available` čte katalog OmniRoute ; `providers list/test/test-all/validate` si zachovají své místní chování SQLite a nevyžadují, aby server běžel.
+`providers add/import/auth/edit/remove` jsou API-first, a proto fungují proti aktivnímu místnímu nebo vzdálenému kontextu. Vstup pověření by měl používat `--credential-stdin` nebo `--credential-env`; `--dry-run --json` hlásí pouze redigované presence/shape. `providers available` čte katalog OmniRoute ; `providers list/test/test-all/validate` čte databázi tohoto stroje a nevyžaduje, aby server běžel. Informace o vzdáleném serveru naleznete v [části Příkazy, které zůstávají na vašem počítači](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 U vlastního uzlu kompatibilního s OpenAI nebo Anthropic připojte přihlašovací údaje k uzlu ID vrácenému `omniroute nodes add` pomocí `omniroute keys add "$NODE_ID" --stdin`. To vyžaduje spuštěný server a ověření správy pro aktivní kontext. CLI používá `POST /api/providers`, který ověřuje uzel a zkopíruje jeho nastavení koncového bodu do připojení. Chybějící uzel, selhání autorizace nebo nedostupný server vrátí chybu bez vytvoření místního záložního pověření.
 

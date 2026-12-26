@@ -437,17 +437,16 @@ Pokuta se uplatní po všech ostatních bodovacích faktorech. Snižuje pravděp
 
 Komponenty (vše v `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Účel                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Úvodní karta vysvětlující sdílení kvót novým uživatelům                         |
-| `CreatePoolModal`      | Vytvořte nový fond kvót (počáteční přidělení + název + )                        |
-| `PoolCard`             | Souhrn podle fondu: název, připojení, počet přidělení                           |
-| `DimensionBar`         | Skládaný pruh podle dimenze: podíl každého klíče + globální využití             |
-| `AllocationTable`      | Tabulka se spotřebovanými, spravedlivý podíl, deficit/surplus, půjčování vlajky |
-| `BurnRateChart`        | Spojnicový graf rychlosti vypalování EMA (líné grafy přes `dynamic()`)          |
-| `EditAllocationsModal` | Upravte alokační váhy, limity a zásady pro fond                                 |
-| `BorrowModeField`      | Volič režimu výpůjčky (`saturation` nebo `consent`) v průvodci                  |
-| `LendingBadge`         | Odznak pouze pro čtení na klíči, který půjčuje, pouze ve fondech `consent`      |
+| Komponent          | Účel                                                                            |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Úvodní karta vysvětlující sdílení kvót novým uživatelům                         |
+| `PoolWizard`       | Vytvořte nebo upravte fond: účet, limity plánu, klíče a alokace                 |
+| `PoolCard`         | Souhrn podle fondu: název, připojení, počet přidělení                           |
+| `DimensionBar`     | Skládaný pruh podle dimenze: podíl každého klíče + globální využití             |
+| `AllocationTable`  | Tabulka se spotřebovanými, spravedlivý podíl, deficit/surplus, půjčování vlajky |
+| `BurnRateChart`    | Spojnicový graf rychlosti vypalování EMA (líné grafy přes `dynamic()`)          |
+| `BorrowModeField`  | Volič režimu výpůjčky (`saturation` nebo `consent`) v průvodci                  |
+| `LendingBadge`     | Odznak pouze pro čtení na klíči, který půjčuje, pouze ve fondech `consent`      |
 
 Odznak půjčování ukazuje procento a, je-li nastaven, termín v UTC s pojmenovanou zónou. Posuzuje lhůtu v době snímku použití. Prošlý nebo nečitelný termín se zobrazí jako `lending expired`.
 
@@ -459,11 +458,11 @@ Stránka se zavěšuje:
 
 Klíčový krok průvodce bazénem má pole `Show usage by member to key holders`. Nastavuje možnost `memberBreakdown` fondu (viz [Použití členů](#member-usage) ). Pod ním průvodce varuje, že někdo, kdo ví, jakou klávesu používal, může k této klávese přiřadit pruh. Když je políčko zaškrtnuté, říká to, když krok uvádí méně než tři nebo více než 20 kláves, protože pruhy pak zůstanou skryté. Počítá klíče v kroku a nedokáže říct, který z nich může zadávat požadavky.
 
-### `/dashboard/costs/quota-share/plans` — Konfigurace plánu poskytovatele
+### Konfigurace plánu poskytovatele
 
-- `ProviderPlanConfigClient.tsx`: rozevírací seznam pro výběr poskytovatele, zobrazení vyřešeného plánu (automaticky z katalogu nebo ruční přepsání) a úpravu rozměrů.
+- Druhý krok průvodce fondem upraví půdorysné rozměry prvního připojení fondu.
 - Změny zapište do `PUT /api/quota/plans/[connectionId]`.
-- Smazání se vrátí do katalogu nebo prázdného plánu.
+- `DELETE` na stejné cestě se vrátí do katalogu nebo do prázdného plánu.
 
 ---
 

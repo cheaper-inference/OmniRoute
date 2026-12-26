@@ -437,17 +437,16 @@ Sods tiek piemērots pēc visiem pārējiem punktu skaitīšanas faktoriem. Tas 
 
 Sastāvdaļas (visas `src/app/(dashboard)/dashboard/costs/quota-share/` formātā):
 
-| Komponents             | Mērķis                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Ievadkarte, kas izskaidro kvotu koplietošanu jauniem lietotājiem                            |
-| `CreatePoolModal`      | Izveidot jaunu kvotu kopu (savienojuma + nosaukums + sākotnējie piešķīrumi)                 |
-| `PoolCard`             | Kopsavilkums par katru fondu: nosaukums, savienojums, piešķīrumu skaits                     |
-| `DimensionBar`         | Kategorijas josla: katras atslēgas daļa + globāla izmantošana                               |
-| `AllocationTable`      | Galds ar patērēto, godīgu daļu, deficit/surplus, aizņēmuma karogu                           |
-| `BurnRateChart`        | EMA izdegšanas ātruma līniju diagramma (slinka atkārtota diagramma, izmantojot `dynamic()`) |
-| `EditAllocationsModal` | Rediģēt pūla piešķiršanas svarus, ierobežojumus un politikas                                |
-| `BorrowModeField`      | Aizņemšanās režīma atlasītājs (`saturation` vai `consent`) vednī                            |
-| `LendingBadge`         | Tikai lasāma emblēma uz atslēgas, kas aizdod, tikai `consent` baseinos                      |
+| Komponents         | Mērķis                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Ievadkarte, kas izskaidro kvotu koplietošanu jauniem lietotājiem                            |
+| `PoolWizard`       | Izveidojiet vai rediģējiet pūlu: kontu, plāna ierobežojumus, atslēgas un piešķīrumus        |
+| `PoolCard`         | Kopsavilkums par katru fondu: nosaukums, savienojums, piešķīrumu skaits                     |
+| `DimensionBar`     | Kategorijas josla: katras atslēgas daļa + globāla izmantošana                               |
+| `AllocationTable`  | Galds ar patērēto, godīgu daļu, deficit/surplus, aizņēmuma karogu                           |
+| `BurnRateChart`    | EMA izdegšanas ātruma līniju diagramma (slinka atkārtota diagramma, izmantojot `dynamic()`) |
+| `BorrowModeField`  | Aizņemšanās režīma atlasītājs (`saturation` vai `consent`) vednī                            |
+| `LendingBadge`     | Tikai lasāma emblēma uz atslēgas, kas aizdod, tikai `consent` baseinos                      |
 
 Aizdevuma žetons parāda procentuālo daļu un, ja tas ir iestatīts, termiņu UTC ar nosaukto zonu. Tā nosaka termiņu lietošanas momentuzņēmuma laikā. Beidzies vai nenolasāms termiņš tiek rādīts kā `lending expired`.
 
@@ -459,11 +458,11 @@ Lapas āķi:
 
 Baseina vedņa taustiņu solim ir `Show usage by member to key holders` lodziņš. Tas iestata pūla `memberBreakdown` opciju (skatiet [sadaļu Dalībnieku lietojums](#member-usage) ). Zem tā vednis brīdina, ka kāds, kurš zina, kāda atslēga tika izmantota, var saskaņot joslu ar šo taustiņu. Ja izvēles rūtiņa ir atzīmēta, tas norāda, ka solī ir norādīti mazāk nekā trīs vai vairāk nekā 20 taustiņi, jo stieņi paliek paslēpti. Tas saskaita atslēgas solī un nevar noteikt, kura no tām var veikt pieprasījumus.
 
-### `/dashboard/costs/quota-share/plans` — Pakalpojumu sniedzēja plāna konfigurācija
+### Pakalpojumu sniedzēja plāna konfigurācija
 
-- `ProviderPlanConfigClient.tsx`: nolaižamā izvēlne, lai atlasītu pakalpojumu sniedzēju, skatītu atrisināto plānu (automātiski no kataloga vai manuāla ignorēšana) un rediģētu izmērus.
+- Otrajā pūla vedņa darbībā tiek rediģēti pūla pirmā savienojuma plāna izmēri.
 - Izmaiņas rakstiet uz `PUT /api/quota/plans/[connectionId]`.
-- Dzēšot, tiek atjaunots katalogs vai tukšs plāns.
+- `DELETE` tajā pašā ceļā atgriežas katalogā vai tukšā plānā.
 
 ---
 

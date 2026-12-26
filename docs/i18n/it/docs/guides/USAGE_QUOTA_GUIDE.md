@@ -380,7 +380,7 @@ La conservazione della cronologia di utilizzo è configurata tramite Impostazion
 
 Per impostazione predefinita, la cronologia di utilizzo viene conservata per** 90 giorni** .
 
-Gli snapshot delle quote dei provider vengono analizzati separatamente, con un limite predefinito di 90 giorni. Un valore salvato lo sostituisce:** Istantanee quota (giorni)** nelle Impostazioni database accetta da 1 a 365 e `retention.quotaSnapshots` in API accetta da 1 a 3650. Qualsiasi salvataggio su quella pagina del dashboard memorizza anche il valore mostrato nel campo.
+Gli snapshot delle quote dei provider vengono analizzati separatamente, con un limite predefinito di 90 giorni. Un valore salvato lo sostituisce:** Istantanee quota (giorni)** nelle Impostazioni database accetta da 1 a 365 e `retention.quotaSnapshots` in API accetta da 1 a 3650. Il salvataggio delle Impostazioni database nel dashboard memorizza anche il valore mostrato in quel campo.
 
 ### Ripulire
 

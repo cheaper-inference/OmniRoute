@@ -4,19 +4,15 @@
 
 ---
 
-Jalankan CLI `omniroute` pada komputer riba anda sementara OmniRoute itu sendiri berjalan di tempat lain
-(VPS, pelayan rumah, mesin lain dalam Tailnet anda). Anda log masuk sekali dengan
-`omniroute connect`, dan selepas itu **setiap** perintah CLI menyasarkan pelayan
-jauh tersebut — perintah yang sama, output yang sama, cuma dilaksanakan terhadap pelayan jauh.
+Jalankan `omniroute` CLI pada komputer riba anda manakala OmniRoute sendiri berjalan di tempat lain (a VPS, pelayan rumah, mesin lain pada Tailnet anda). Anda log masuk sekali dengan `omniroute connect`, dan sejak itu perintah CLI menyasarkan pelayan jauh — arahan yang sama, output yang sama, hanya dilaksanakan terhadap alat kawalan jauh. Beberapa hanya boleh bertindak pada mesin yang mereka jalankan: lihat [Perintah yang kekal pada mesin anda](#commands-that-stay-on-your-machine).
 
-Tiada alat kedua yang perlu dipasang: mod jauh menggunakan CLI `omniroute` biasa
-bersama **token akses** berskop.
+Tiada alat kedua untuk dipasang: mod jauh ialah `omniroute` CLI plus biasa berskop** token akses** .
 
 ```bash
-npm install -g omniroute                 # CLI biasa
-omniroute connect 192.168.0.15           # log masuk (kata laluan → token berskop)
-omniroute models list                    # ← kini menyenaraikan model pada pelayan JAUH
-omniroute configure codex                # ← menulis profil Codex setempat daripada katalog jauh
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -80,21 +76,43 @@ CLI mengesahkannya melalui `GET /api/cli/whoami` dan menyimpannya sebagai kontek
 
 ## Skop
 
-Tiga peringkat, secara hierarki (`admin ⊃ write ⊃ read`):
+Tiga peringkat, hierarki (`admin ⊃ write ⊃ read`):
 
-| Skop    | Boleh dilakukan                                                                       |
-| ------- | ------------------------------------------------------------------------------------- |
-| `read`  | senarai/periksa — `models list`, `providers status`, `logs`, `usage`, `cost`          |
-| `write` | read **+** konfigurasi/guna pakai — `setup-codex`, `keys add`, `config set`, gabungan |
-| `admin` | write **+** urus — CRUD `tokens`, tambah penyedia, perkhidmatan, dasar, oauth         |
+| Skop    | boleh buat                                                                     |
+| ------- | ------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`      |
+| `write` | membaca**+** configure/apply — `setup-codex`, `config set`, kombo              |
+| `admin` | menulis**+** urus — `tokens` CRUD, tambah pembekal, perkhidmatan, dasar, oauth |
 
-Pelayan menentukan skop yang diperlukan oleh setiap laluan berdasarkan kaedah HTTP
-(`GET`→read, mutasi→write), serta senarai dibenarkan admin untuk bahagian sensitif
-(mutasi `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token dengan skop yang tidak mencukupi menerima `403` dengan mesej yang jelas.
+Pelayan menyimpulkan skop yang diperlukan oleh setiap laluan daripada kaedah HTTP (`GET` → baca, mutasi → tulis) serta senarai dibenarkan pentadbir untuk permukaan sensitif (`/api/cli/tokens`, mutasi `/api/providers`, `/api/oauth`, `/api/services`, …). Token dengan skop yang tidak mencukupi mendapat `403` dengan mesej yang jelas.
 
-> Laluan yang mencetuskan proses (`/api/services/*`, `/api/mcp/*`, …) kekal
-> **untuk gelung balik sahaja** — token jauh tidak boleh mengaksesnya, tanpa mengira skop.
+> Laluan yang menghasilkan proses (`/api/services/*`, `/api/mcp/*`, …) kekal** gelung balik sahaja** — token jauh tidak boleh sampai kepada mereka, tanpa mengira skop.
+
+---
+
+## Perintah yang kekal pada mesin anda
+
+Perintah ini berfungsi pada pangkalan data, fail atau proses mesin yang mereka jalankan:
+
+| Perintah                                                                                                                                                 | Untuk pelayan jauh, gunakan                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` mencapainya untuk nod yang serasi) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                        |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                           |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                          |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                               |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | arahan yang sama, pada mesin itu                                          |
+
+Apabila anda menamakan pelayan jauh dengan `--context` atau `--base-url`, mereka berhenti, tidak mengubah apa-apa dan mencetak arahan untuk digunakan sebaliknya. Apabila ia hanya datang dari konteks aktif atau dari persekitaran, `keys add`, `keys list`, `keys remove` dan `providers rotate` berhenti juga; yang lain bertindak pada mesin anda dan berkata demikian.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` dan perintah `combo` beralih kepada pangkalan data mesin anda hanya apabila sasarannya ialah pelayan mesin anda sendiri dan pelayan itu dimatikan. Tiga arahan `keys` juga melakukannya apabila pelayan itu tidak mempunyai laluan yang mereka perlukan. Pelayan mesin anda sendiri bermaksud alamat gelung balik pada `PORT` ( lalai `20128`), `DASHBOARD_PORT` atau `API_PORT`. Mana-mana port loopback lain mungkin merupakan terowong ke pelayan jauh, jadi ia dikira sebagai satu. Terowong pada salah satu port mesin anda sendiri tidak boleh dipisahkan: tutupnya sebelum anda menjalankan arahan ini.
+
+Jika anda menukar `PORT` selepas menyimpan konteks, konteks `default` menyimpan port lama dan dikira sebagai pelayan jauh juga. Simpan konteks dengan port baharu dan tukar kepadanya:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -317,15 +335,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # eksport OMNIROUTE_API_KEY dah
 
 ---
 
-## Mengurus konteks (bertukar antara pelayan)
+## Menguruskan konteks (bertukar antara pelayan)
 
-**Konteks** ialah pelayan yang disimpan (baseUrl + kelayakan + skop). `omniroute connect`
-mencipta satu dan menjadikannya aktif; selepas itu setiap arahan menyasarkannya. Urus dan
-bertukar antara mereka dengan `omniroute contexts`:
+A** konteks** ialah pelayan yang disimpan (skop + kelayakan baseUrl + ). `omniroute connect` mencipta satu dan menjadikannya aktif; sejak itu arahan menyasarkannya. Urus dan tukar antara mereka dengan `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # semua konteks; yang aktif ditandakan ●
-omniroute contexts current         # pelayan aktif, status pengesahan, skop
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -334,54 +350,43 @@ omniroute contexts current         # pelayan aktif, status pengesahan, skop
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Tukar pelayan** — setiap arahan berikutnya mengikut konteks aktif:
+**Tukar pelayan** perintah — mengikut konteks aktif, kecuali [yang kekal pada mesin anda](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → semua arahan kini mengenai VPS jauh
-omniroute tokens list              #   (berjalan terhadap VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → kembali ke localhost
-omniroute tokens list              #   (berjalan terhadap pelayan tempatan)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Tambah konteks secara manual** (bukannya `connect`), periksa, atau namakan semula:
+**Tambahkan konteks secara manual** (bukan `connect`), periksa atau namakan semula:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # butiran penuh untuk satu konteks
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Buang konteks** — meminta pengesahan; luluskan `--yes` untuk melangkauinya
-(diperlukan untuk skrip / shell bukan interaktif, yang sebaliknya menolak dengan selamat):
+**Alih keluar konteks** — menggesa untuk pengesahan; lulus `--yes` untuk melangkaunya (diperlukan untuk skrip / cangkerang bukan interaktif, yang sebaliknya menolak dengan selamat):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) tidak boleh dibuang. Membuang konteks aktif akan kembali
-> kepada `default`. Petua: membuang konteks hanya menggugurkan kelayakan yang disimpan **secara tempatan** —
-> batalkan token pada pelayan dengan `omniroute tokens revoke <id>` untuk benar-benar
-> mematikan akses.
+> `default` (localhost) tidak boleh dialih keluar. Mengalih keluar konteks aktif akan kembali kepada `default`. Petua: mengalih keluar konteks hanya menggugurkan** tempatan** kelayakan yang disimpan — membatalkan token pada pelayan dengan `omniroute tokens revoke <id>` untuk benar-benar membunuh akses.
 
-**Eksport / import** konteks (cth. untuk memindahkannya antara mesin). Eksport tidak menyertakan
-kelayakan secara lalai, termasuk kelayakan yang disimpan oleh fallback fail. Gunakan
-`--include-secrets` secara eksplisit apabila sandaran yang mengandungi kelayakan mudah alih diperlukan:
+**Eksport / import** konteks (cth untuk mengalihkannya antara mesin). Eksport meninggalkan bukti kelayakan secara lalai, termasuk bukti kelayakan yang disimpan oleh sandaran fail. Gunakan `--include-secrets` secara eksplisit apabila sandaran galas kelayakan mudah alih diperlukan:
 
 ```bash
-omniroute contexts export --out contexts.json     # disunting; destinasi lalai: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # timpa; --merge untuk mengekalkan yang sedia ada
-omniroute contexts migrate --yes                  # pindahkan token plaintext lama ke keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` menyelesaikan rujukan keychain sebelum mengeksport dan gagal jika mana-mana
-kelayakan yang dirujuk tidak dapat dibaca. `--no-secrets` sentiasa diutamakan.
-Fail eksport ditulis secara atomik dengan mod `0600`. Anggap eksport yang mengandungi
-rahsia secara eksplisit sebagai bahan rahsia. Pada sistem tanpa kepala tanpa keychain OS yang boleh digunakan,
-CLI akan kembali kepada `config.json` dengan mod `0600` dan mencetak amaran sekali sahaja;
-eksport lalai kekal disunting dalam mod ini.
+`--include-secrets` menyelesaikan rujukan rantai kunci sebelum mengeksport dan gagal jika mana-mana bukti kelayakan yang dirujuk tidak boleh dibaca. `--no-secrets` sentiasa diutamakan. Fail eksport ditulis secara atom dengan mod `0600`. Anggap eksport rahsia yang jelas sebagai bahan rahsia. Pada sistem tanpa kepala tanpa rantai kunci OS yang boleh digunakan, CLI kembali kepada `config.json` dengan mod `0600` dan mencetak amaran sekali; eksport lalai kekal disunting dalam mod ini.
 
 ---
 

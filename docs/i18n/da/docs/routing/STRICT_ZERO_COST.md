@@ -99,74 +99,43 @@ kataloget, forsvinder på samme måde. Se
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` for regressionstesten (via
 injicerbare testdata, ikke ved at ændre det virkelige katalog).
 
-## Kvotecache (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Kvotecaching (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Genbruger `getUsageForProvider()` — intet separat kvotesystem. En kortvarig cache i hukommelsen,
-som eksisterer i hele processens levetid, placeres foran den (med en TTL svarende til standardværdien for
-`autoRefreshProviderQuotaInterval`), så en anmodningsfrekvens på Telegram-skala aldrig udløser et direkte
-kald til fakturerings-API'et pr. kandidat pr. anmodning. Læsninger er synkrone: Et cache-miss returnerer
-`undefined` (→ ekskluderet, fail-closed) og starter en baggrundsopdatering til den _næste_ læsning —
-intet i opbygningen af kandidatpuljen afventer nogensinde et netværkskald.
+Genbruger `getUsageForProvider()` — intet andet kvotesystem. En kort, i hukommelsen, proces-lifetime cache sidder foran den (TTL lig med standard `autoRefreshProviderQuotaInterval`), så en Telegram-skala anmodningshastighed udløser aldrig et live fakturerings-API-kald pr. kandidat pr. anmodning. Læsninger er synkrone: en cache-miss returnerer `undefined` (→ ekskluderet, fail-closed) og starter en baggrundsopdatering for den _next_ read — intet i kandidatpuljens byggesti venter nogensinde på et netværksopkald. Selve anmodningen venter én gang: når en manglende læsning er alt, der efterlader en lukket rute tom, læser `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) den i op til 2,5 sekunder og bygger poolen igen, før ruten [afvises](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Denne læsning fornyer først et udløbet OAuth token; det gør de i baggrunden aldrig.
 
-`invalidateFreeAccessState(provider, connectionId)` kaldes fra
-`src/sse/services/auth.ts::markAccountUnavailable()` i samme øjeblik, en forbindelse fejler af en hvilken som helst
-årsag, så den allernæste opbygning af puljen læser et rent cache-miss i stedet for en forældet `SAFE`-post —
-ingen ventetid på, at TTL'en udløber efter et 402/403/quota-exhausted-svar.
+`invalidateFreeAccessState(provider, connectionId)` kaldes fra `src/sse/services/auth.ts::markAccountUnavailable()` i det øjeblik, en forbindelse mislykkes af en eller anden grund, så den næste puljebygning læser en ren cache-miss i stedet for en forældet `SAFE` -post — no waiting out the TTL efter et 402/403/quota-exhausted svar.
 
-## ToS-værn (uafhængigt af økonomisk sikkerhed)
+## ToS guard (uafhængig af økonomisk sikkerhed)
 
-`excludeTosAvoid` (standardværdi `false`) frasorterer enhver kandidat, hvis kuraterede `tos`-vurdering
-(`FreeModelBudget.tos`) er `"avoid"` — og genbruger det samme felt, som dokumentationen for `hidePaidModels`
-i samme gruppe (`docs/reference/FREE_TIERS.md`) allerede udfylder. Det er bevidst adskilt fra
-`freeAccessPolicy`: En kandidat kan være økonomisk `SAFE` og stadig blive udelukket her af
-kontraktmæssige årsager eller forblive medtaget, når dette værn er slået fra, selv med
-`freeAccessPolicy: "strict"` slået til.
+`excludeTosAvoid` (standard `true`) dropper enhver kandidat, hvis kurerede `tos` beslutning (`FreeModelBudget.tos`) er `"avoid"` — genbruger det samme felt, som `hidePaidModels` søskendedokumenter (`docs/reference/FREE_TIERS.md`) allerede er udfyldt. Bevidst adskilt fra `freeAccessPolicy`: en kandidat kan være økonomisk `SAFE` og stadig udelukkes her af kontraktmæssige årsager, eller efterlades, når denne vagt er slukket, selv med `freeAccessPolicy: "strict"` tændt.
 
-## Se, hvad værnet udelukker
+## At se hvad vagten udelukker
 
-`GET /v1/auto-combo/{channel}/candidates` viser alle kandidater, herunder dem, som dette værn
-ville holde ude af dispatch, og hver af dem indeholder `freeAccessExclusion` — `null`, når værnets
-krav er opfyldt, ellers årsagen. Oversigten rapporterer; den håndhæver aldrig. Når politikken slås
-fra, er feltet `null` overalt, og det koster intet.
+`GET /v1/auto-combo/{channel}/candidates` lister alle kandidater, inklusive dem, denne vagt ville holde ude af afsendelse, og hver bærer `freeAccessExclusion` — `null` når vagten er tilfreds, ellers årsagen. Listen rapporterer; den håndhæver aldrig. Deaktivering af politikken efterlader feltet `null` overalt og koster ingenting.
 
-| `freeAccessExclusion`  | Hvad det betyder                                                                                                                  | Hvad du skal gøre ved det                                                                                                                                |
-| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Udbyder-/modelparret findes ikke i `FREE_MODEL_BUDGETS`.                                                                          | Tilføj en kurateret post, eller acceptér, at nye par som udgangspunkt udelukkes — det er tilsigtet.                                                      |
-| `regime-not-free`      | Det findes i kataloget, men dets `freeType` er ikke en type, der giver gratis adgang (f.eks. et udgået niveau).                   | Intet skal rettes. Modellen koster penge.                                                                                                                |
-| `no-hard-stop`         | Gratis ordning, men `hardStopGuaranteed` er ikke `true`, så en overskridelse af kvoten kan starte fakturering uden varsel.        | Kontrollér udbyderens vilkår, og angiv flaget med kilden i en kommentar — aldrig blot for at udvide kataloget.                                           |
-| `contradictory-noauth` | En kandidat uden godkendelse, hvis katalogpost ikke er `keyless`. Lukker som sikkerhedsforanstaltning ved inkonsistente metadata. | Ret katalogposten; de to oplysninger er modstridende.                                                                                                    |
-| `exhausted`            | En aktuel aflæsning viser, at kvoten er opbrugt.                                                                                  | Vent på nulstillingen. Dette løser sig selv.                                                                                                             |
-| `state-unknown`        | Der findes ingen kvoteaflæsning, eller den er for gammel til at være pålidelig.                                                   | Undersøg det: Udbyderen har muligvis ingen registreret forbrugsadapter, eller hentningen af kvoten mislykkes.                                            |
-| `no-connection`        | Kandidaten har slet ingen konto, der kan kontrolleres.                                                                            | Det er ikke et kvoteproblem: Kandidaten blev oprettet uden en forbindelse, så intet blev nogensinde slået op. Kontrollér, hvordan puljen blev sammensat. |
+| `freeAccessExclusion`  | Hvad det betyder                                                                                                                    | Hvad skal man gøre ved det                                                                                                         |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | provider/model parret er fraværende i `FREE_MODEL_BUDGETS`.                                                                         | Tilføj en kureret post, eller accepter, at nye par starter ekskluderet — det er designet.                                          |
+| `regime-not-free`      | Katalogiseret, men dens `freeType` er ikke en, der giver gratis adgang (for eksempel et udgået niveau).                             | Intet at rette. Modellen koster penge.                                                                                             |
+| `no-hard-stop`         | Gratis regime, men `hardStopGuaranteed` er ikke `true`, så overskridelse af godtgørelsen kan stille og roligt begynde at fakturere. | Bekræft udbyderens vilkår og sæt flaget med kilden i en kommentar — aldrig at vokse kataloget.                                     |
+| `contradictory-noauth` | En no-auth-kandidat, hvis katalogindgang ikke er `keyless`. Fejl-lukket på inkonsistente metadata.                                  | Ret katalogindgangen; de to fakta er uenige.                                                                                       |
+| `exhausted`            | En frisk læsning siger, at godtgørelsen er brugt op.                                                                                | Vent på nulstillingen. Denne løser sig selv.                                                                                       |
+| `state-unknown`        | Ingen kvotelæsning, eller en for gammel til at stole på.                                                                            | Se: Udbyderen har muligvis ingen brugsadapter registreret, eller kvotehentningen mislykkes.                                        |
+| `no-connection`        | Kandidaten har ingen konto at kontrollere overhovedet.                                                                              | Ikke et kvoteproblem: kandidaten blev bygget uden forbindelse, så der blev aldrig slået noget op. Tjek hvordan poolen blev samlet. |
 
-De sidste to er det par, der er vigtigt at skelne mellem. En opbrugt kvote nulstilles af sig selv;
-en aflæsning, der aldrig ankommer, betyder, at selve opslaget er defekt, og indtil nu så begge
-tilfælde ens ud udefra — kandidaten forsvandt ganske enkelt.
+De sidste to er parret, der er værd at adskille. En opbrugt godtgørelse nulstilles af sig selv; en læsning, der aldrig når frem, betyder, at selve opslag er brudt, og indtil nu så begge ud identiske udefra — kandidaten simpelthen forsvandt.
 
-**Der er stadig ét hul, og det er tilsigtet.** `excludeTosAvoid` fjerner stadig kandidater, før
-oversigten opbygges, så en model kurateret med `tos: "avoid"` mangler, uden at der angives nogen
-årsag — den samme usynlighed, som dette afsnit netop har fjernet for værnet vedrørende nulomkostninger.
-At lukke dette hul kræver også en beslutning om, hvad en ToS-udelukkelse skal rapportere, hvilket er
-et separat spørgsmål fra økonomisk sikkerhed; denne side påpeger hullet i stedet for at lade, som
-om det ikke findes.
+**Der er et hul tilbage, og det er bevidst.** `excludeTosAvoid` fjerner stadig kandidater, før listen er bygget, så en model-kurateret `tos: "avoid"` er fraværende uden grund givet — den samme usynlighed, som denne sektion netop har lukket for nul-omkostningsvagten. At lukke det betyder også at beslutte, hvad en ToS ekskludering skal rapportere, hvilket er et separat spørgsmål fra økonomisk sikkerhed; denne side navngiver hullet i stedet for at lade som om, det ikke er der.
 
-Til en offline før/efter-sammenligning fungerer `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`
-stadig mod kandidatoutputtet fra en aktiv instans; det læser hver kandidats faktiske `connectionId`,
-så det afprøver også stien for forbindelsessikkerhed. Kandidater uden nøgle skal leveres med det
-syntetiske `connectionId` for ingen godkendelse, aldrig en rigtig forbindelse. de nøjagtige kandidatantal afhænger stadig af aktiv
-modelregistrering og bør måles på målimplementeringen i stedet for at blive kopieret fra en ældre
-kørsel. En `recurring-*`-kandidat godkendes kun, når den både har en registreret forbrugsadapter og
-`hardStopGuaranteed: true`; ufuldstændige metadata medfører fortsat sikkerhedsafvisning.
+For en offline before/after virker `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` stadig mod en live-instanss kandidatudgang; den læser hver kandidats rigtige `connectionId`, så den udøver også forbindelsessikkerhedsstien. Nøgleløse kandidater skal ankomme med den syntetiske no-auth `connectionId`, aldrig en reel forbindelse. Det nøjagtige antal kandidater afhænger stadig af opdagelse af levende modeller og bør måles på målimplementeringen i stedet for at kopieres fra en ældre kørsel. En `recurring-*` kandidat består kun, når den har både en registreret brugsadapter og `hardStopGuaranteed: true`; ufuldstændige metadata forbliver fail-closed.
 
-Med `excludeTosAvoid: true` fjernes alle kandidater, der er kurateret som `tos: "avoid"`. Dette er en forventet afvejning ved at slå ToS-værnet til, ikke en fejl: Værnet er
-som standard `false` netop af denne grund (se "ToS-værn" ovenfor).
+Med `excludeTosAvoid: true`, standarden, fjernes hver kandidat, der er kurateret som `tos: "avoid"`, hvilket kan tømme en implementerings resterende nøglefri pulje. Dette er den forventede afvejning af ToS vagten, ikke en fejl. For at acceptere disse udbydere i `auto` -ruter skal du slå "Inkluder udbydere markeret ToS: undgå i auto" til på Combos-siden eller gemme `excludeTosAvoid: false`.
 
-## Aktivering
+## Aktiverer
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Begge nye indstillinger har som standard deres værdier fra før funktionen (`"off"` / `false`) — hvis ingen af dem aktiveres,
-ændres den eksisterende `auto/*`-routingadfærd ikke.
+`freeAccessPolicy` er standard til `"off"`, hvilket ikke ændrer noget i `auto/*` routing. `excludeTosAvoid` er standard til `true`; eksemplet ovenfor slår det fra.

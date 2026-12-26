@@ -10,74 +10,59 @@ OmniRoute ପ୍ରଶାସନିକ କାର୍ଯ୍ୟ, ପ୍ରାମା�
 
 କାର୍ଯ୍ୟକାରିତା `src/lib/compliance/index.ts` (T-43 — "ନିୟନ୍ତ୍ରଣ ନିୟନ୍ତ୍ରଣ") ଏବଂ `src/lib/compliance/providerAudit.ts` ରେ ବାସ କରେ। ଅଡିଟ୍ ଲେଖେ କଦାପି ଫୋପାଡିବ ନାହିଁ: କ failure ଣସି ବିଫଳତା ଉପରେ କଲ୍ ଚୁପଚାପ୍ ଗିଳିଯାଏ ତେଣୁ ଅଡିଟ୍ ଲଗିଂ ମୁଖ୍ୟ ଅନୁରୋଧ ପ୍ରବାହକୁ ଭାଙ୍ଗି ପାରିବ ନାହିଁ।
 
-## କ’ଣ ଲଗ୍ ହୁଏ
+## ଯାହା ଲଗ୍ ହୋଇଛି।
 
-### ପ୍ରଶାସନିକ ଅଡିଟ୍ ଘଟଣା (`audit_log`)
+### ପ୍ରଶାସନିକ ଅଡିଟ୍ ଇଭେଣ୍ଟଗୁଡିକ (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })`-ର ପ୍ରତ୍ୟେକ କଲ୍
-ଗୋଟିଏ ଧାଡ଼ି ସୃଷ୍ଟି କରେ। ଆକ୍ସନ୍ ଷ୍ଟ୍ରିଙ୍ଗ୍ଗୁଡ଼ିକ `domain.verb` (କିମ୍ବା
-`domain.verb.outcome`) ପ୍ୟାଟର୍ନ୍ ଅନୁସରଣ କରେ। ଟ୍ରିରେ ନିଶ୍ଚିତ ହୋଇଥିବା ଆକ୍ସନ୍ ପ୍ରକାରଗୁଡ଼ିକ:
+`logAuditEvent({ action, actor, target, details, ... })` କୁ ପ୍ରତ୍ୟେକ କଲ୍ ଗୋଟିଏ ଧାଡି ଉତ୍ପାଦନ କରେ। କ୍ରିୟା ଷ୍ଟ୍ରିଙ୍ଗଗୁଡ଼ିକ ଏକ `domain.verb` (କିମ୍ବା `domain.verb.outcome`) pattern ାଞ୍ଚାକୁ ଅନୁସରଣ କରେ। ନିଶ୍ଚିତ ହୋଇଥିବା ବୃକ୍ଷ କାର୍ଯ୍ୟ ପ୍ରକାରଗୁଡ଼ିକ ଅନ୍ତର୍ଭୁକ୍ତ:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| କାର୍ଯ୍ୟ                                | ଉତ୍ସ                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ପ୍ରତ୍ୟେକ ଏଣ୍ଟ୍ରିରେ `action`, `actor` (ଡିଫଲ୍ଟ ଭାବେ `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, ଏବଂ `timestamp` ରହେ। ସମ୍ବେଦନଶୀଳ କୀଗୁଡ଼ିକ (`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey`-ସହ ମେଳ ଖାଉଥିବା ଯେକୌଣସି
-କୀ ଇତ୍ୟାଦି) ଧାଡ଼ି ଲେଖାଯିବା ପୂର୍ବରୁ ପୁନରାବୃତ୍ତିମୂଳକ ଭାବେ `"[redacted]"` ଦ୍ୱାରା
-ଲୁଚାଯାଏ।
+ପ୍ରତ୍ୟେକ ଏଣ୍ଟ୍ରି `action`, `actor` (ଡିଫଲ୍ଟ `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, ଏବଂ `timestamp` କୁ କ୍ୟାପଚର୍ କରିଥାଏ। ଧାଡ଼ି ଲେଖିବା ପୂର୍ବରୁ ସମ୍ବେଦନଶୀଳ କିଗୁଡ଼ିକ (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`, ଇତ୍ୟାଦି ସହିତ ମେଳ ଖାଉଥିବା ଯେକ anything ଣସି ଜିନିଷ) ବାରମ୍ବାର `"[redacted]"` ରେ ପୁନ da ନିର୍ମାଣ କରାଯାଇଥାଏ।
 
-`api_key.auth.touch` ଧାଡ଼ିଗୁଡ଼ିକ ସଫଳ API-କୀ ମେଟାଡାଟା ଏବଂ ଅନୁସନ୍ଧାନ
-ରିଡ୍ଗୁଡ଼ିକ (GET/HEAD) ରେକର୍ଡ କରେ, ଯେଉଁଗୁଡ଼ିକ ଅନୁରୋଧ ଲଗ୍ରେ କେବେ ପହଞ୍ଚେ ନାହିଁ:
-କେଉଁ କୀ, କେବେ, ଏବଂ ସାଧାରଣୀକୃତ ପଥ; ଏଗୁଡ଼ିକୁ ଏକତ୍ର କରାଯାଇ ସର୍ବାଧିକ
-1,000 ଧାଡ଼ିରେ ସୀମିତ କରାଯାଏ। `noLog` ଥିବା କୀ ଏବଂ ପରିବେଶ କୀଗୁଡ଼ିକୁ
-ଛାଡ଼ି ଦିଆଯାଏ। କଲର୍ଙ୍କ IP ଠିକଣା ଏବଂ user-agent କେବଳ
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ଫିଚର୍ ଫ୍ଲାଗ୍ ଚାଲୁ ଥିଲେ ଯୋଡ଼ାଯାଏ
-(ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ)।
+`api_key.auth.touch` ଧାଡିଗୁଡିକ ସଫଳ API- କି ମେଟାଡାଟା ରେକର୍ଡ କରିଥାଏ ଏବଂ ଆବିଷ୍କାର ପ read ଼ିଥାଏ (GET/HEAD) ଯାହା କେବେବି ଅନୁରୋଧ ଲଗରେ ପହଞ୍ଚେ ନାହିଁ: କେଉଁ ଚାବି, କେବେ, ଏବଂ ସାଧାରଣ ପଥ, 1000 ଧାଡିରେ ମିଳିତ ହୋଇ କ୍ୟାପ୍ ହୋଇଗଲା। `noLog` ସହିତ ଚାବି ଏବଂ ପରିବେଶ ଚାବି ଏଡ଼ାଇ ଦିଆଯାଏ। କଲର୍ ର IP ଠିକଣା ଏବଂ ୟୁଜର୍-ଏଜେଣ୍ଟ୍ କେବଳ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` feature ଶିଷ୍ଟ୍ୟ ଫ୍ଲାଗ୍ ଅନ୍ (ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍) ଥିବାବେଳେ ଯୋଡା ଯାଇଥାଏ।
 
-### MCP ଟୁଲ୍ କଲ୍ଗୁଡ଼ିକ (`mcp_tool_audit`)
+### MCP ଟୁଲ୍ କଲ୍ (`mcp_tool_audit`)
 
-ପ୍ରତ୍ୟେକ MCP ଟୁଲ୍ ଆହ୍ୱାନ `open-sse/mcp-server/audit.ts` ମାଧ୍ୟମରେ ଗୋଟିଏ
-ଧାଡ଼ି ଲେଖେ। ସ୍କିମା (ଏଠାରୁ
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+ପ୍ରତ୍ୟେକ MCP ସାଧନ ଆହ୍ z ାନ `open-sse/mcp-server/audit.ts` ମାଧ୍ୟମରେ ଏକ ଧାଡି ଲେଖେ। ସ୍କିମା ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` ରୁ):
 
-| Column           | Notes                                       |
-| ---------------- | ------------------------------------------- |
-| `id`             | ସ୍ୱୟଂ-ବୃଦ୍ଧିଶୀଳ                             |
-| `tool_name`      | MCP ଟୁଲ୍ ପରିଚୟକର୍ତ୍ତା                       |
-| `input_hash`     | ଇନ୍ପୁଟ୍ର sha256 (ପେଲୋଡ୍ ସଂରକ୍ଷିତ ହୁଏ ନାହିଁ) |
-| `output_summary` | ସଂକ୍ଷିପ୍ତ, କାଟଛାଟ କରାଯାଇଥିବା ସାରାଂଶ         |
-| `duration_ms`    | ୱାଲ୍ ସମୟ                                    |
-| `api_key_id`     | କଲର୍ (ନଲ୍ ହୋଇପାରେ)                          |
-| `success`        | `1` / `0`                                   |
-| `error_code`     | ବିଫଳତା ସମୟର ଚୂଡ଼ାନ୍ତ ତ୍ରୁଟି କୋଡ୍            |
-| `created_at`     | ISO ଟାଇମ୍ଷ୍ଟାମ୍ପ                            |
+| ସ୍ତମ୍ଭ             | ଟିପ୍ପଣୀ।                                |
+| ---------------- | ------------------------------------- |
+| `id`             | ସ୍ୱୟଂ ସଙ୍କୋଚନ।                          |
+| `tool_name`      | MCP ଉପକରଣ ପରିଚାୟକ।                     |
+| `input_hash`     | sha256 ଇନପୁଟ୍ (କ pay ଣସି ପେଲୋଡ୍ ଗଚ୍ଛିତ ନାହିଁ) |
+| `output_summary` | ସଂକ୍ଷିପ୍ତ, ଛୋଟ ସାରାଂଶ                    |
+| `duration_ms`    | କାନ୍ଥ ସମୟ                              |
+| `api_key_id`     | କଲର୍ (ନଲ୍ଲେବଲ୍)                          |
+| `success`        | `1` / `0`                             |
+| `error_code`     | ବିଫଳତା ଉପରେ ଟର୍ମିନାଲ୍ ତ୍ରୁଟି କୋଡ୍।            |
+| `created_at`     | ISO ଟାଇମଷ୍ଟ୍ୟାମ୍ପ।                       |
 
-### ଅନୁରୋଧ / ବ୍ୟବହାର ଲଗ୍ଗୁଡ଼ିକ
+### ଅନୁରୋଧ / ବ୍ୟବହାର ଲଗ୍।
 
-ଏଗୁଡ଼ିକ ପରିଚାଳନାତ୍ମକ ଟେଲିମେଟ୍ରି (କଠୋର ଭାବେ ପ୍ରଶାସନିକ ଅଡିଟ୍ ନୁହେଁ), କିନ୍ତୁ
-ସମାନ ରିଟେନ୍ସନ୍ ପାଇପ୍ଲାଇନ୍ ଅଂଶୀଦାର କରେ:
+ଏଗୁଡ଼ିକ କାର୍ଯ୍ୟକ୍ଷମ ଟେଲିମେଟ୍ରି (କଠୋର ଆଡମିନି ଅଡିଟ୍ ନୁହେଁ) କିନ୍ତୁ ସମାନ ଧାରଣ ପାଇପଲାଇନ ଅଂଶୀଦାର କରେ:
 
-- `usage_history` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ବ୍ୟବହାରର ସାରାଂଶ
-- `call_logs` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ସମ୍ପୂର୍ଣ୍ଣ ଲଗ୍ (ଧାଡ଼ି-ସୀମାର ଅଧୀନ, ନିମ୍ନରେ ଦେଖନ୍ତୁ)
-- `proxy_logs` — ପ୍ରକ୍ସି ଟ୍ରାଫିକ୍ ଲଗ୍ (ଧାଡ଼ି-ସୀମାର ଅଧୀନ)
-- `request_detail_logs` — ପୁରୁଣା ବିସ୍ତୃତ ଅନୁରୋଧ ଲଗ୍ (ଉପସ୍ଥିତ ଥିଲେ ଏବେ ମଧ୍ୟ ପ୍ରୁନ୍ କରାଯାଏ)
+- `usage_history` — ପ୍ରତି ଅନୁରୋଧ ବ୍ୟବହାର ରୋଲ-ଅପ୍।
+- `call_logs` — ପ୍ରତି ଅନୁରୋଧ ଲଗ୍ (ଧାଡି-କ୍ୟାପ୍ ଅନୁଯାୟୀ, ତଳେ ଦେଖନ୍ତୁ)
+- `proxy_logs` — ପ୍ରକ୍ସି ଟ୍ରାଫିକ୍ ଲଗ୍ (ଧାଡି-କ୍ୟାପ୍ ଅନୁଯାୟୀ)
+- `request_detail_logs` — ପୁରୁଣା ବିସ୍ତୃତ ଅନୁରୋଧ ଲଗ୍ (ଯଦି ଉପସ୍ଥିତ ଥାଏ ତଥାପି ଛେଦନ କରାଯାଇଥାଏ)
 
 ## ସ୍ଟୋରେଜ୍ ସ୍କିମା
 
@@ -105,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ଦୁଇଟି ପୃଥକ ଧାରଣ ୱିଣ୍ଡୋକୁ ସମ୍ମାନିତ କରାଯାଇଛି:
 
-| Env var                     | ଡିଫଲ୍ଟ।  | ପାଇଁ ପ୍ରଯୁଜ୍ୟ।                                                    |
+| Env var                     | ଡିଫଲ୍ଟ।    | ପାଇଁ ପ୍ରଯୁଜ୍ୟ।                                                        |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ପାଇଁ ଧାଡି-କ୍ୟାପ୍ ଟ୍ରିମ୍।                              |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ପାଇଁ ଧାଡି-କ୍ୟାପ୍ ଟ୍ରିମ୍।                             |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ପାଇଁ ଧାଡି-କ୍ୟାପ୍ ଟ୍ରିମ୍।                                     |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ପାଇଁ ଧାଡି-କ୍ୟାପ୍ ଟ୍ରିମ୍।                                    |
 
 `cleanupExpiredLogs()` ଧାରଣ ପାସ୍ ଚଲାଇଥାଏ। ଏହା ଅପେକ୍ଷା ନକରି `src/instrumentation-node.ts` ରୁ ସର୍ଭର ଷ୍ଟାର୍ଟଅପ୍ ପରେ ନିର୍ଦ୍ଧାରିତ ହୋଇଛି, ତେଣୁ ଷ୍ଟାର୍ଟଅପ୍ ଏକ ବୃହତ ମିଆଦ ପୂର୍ଣ୍ଣ `usage_history` ବ୍ୟାକ୍ଲଗ୍ ଗଡ଼ାଯିବା ଏବଂ ବିଲୋପ ହେବା ପାଇଁ ଅପେକ୍ଷା କରେ ନାହିଁ। ପାସ୍ ପୃଷ୍ଠଭୂମିରେ ଗୋଟିଏ UTC ଦିନ ପ୍ରତି ଷ୍ଟେଟମେଣ୍ଟରେ ଚାଲିଥାଏ ଏବଂ ଦିନ ମଧ୍ୟରେ ଅମଳ କରିଥାଏ (ପ୍ରତ୍ୟେକ ଦିନର ରୋଲଅପ୍ ଏବଂ ଡିଲିଟ୍ ତଥାପି SQLite ରେ ସିଙ୍କ୍ରୋନାଇଜ୍ ଏକଜେକ୍ୟୁଟ୍ ହୁଏ), ଏବଂ ଧାର୍ଯ୍ୟ ଧାରଣ ପାସ୍ ଓଭରଲିପ୍ କରିବା ପରିବର୍ତ୍ତେ ଏହା ପଛରେ କ୍ରମିକ ହୋଇଯାଏ। ପ୍ରତ୍ୟେକ ରନ୍ ପ୍ରତି ଟେବୁଲ୍ ଡିଲିଟ୍ ଗଣନା ସହିତ ଏକ `compliance.cleanup` ଅଡିଟ୍ ଇଭେଣ୍ଟ ଲଗ୍ କରେ, ଏବଂ ବ୍ୟବହାର-ଇତିହାସ ପାସ୍ ବିଲୋପ ଦିନରେ ଗୋଟିଏ ପ୍ରଗତି ରେଖା ଲଗ୍ କରେ। ଲମ୍ବା ଲେଖା ତାଲାକୁ ଏଡାଇବା ପାଇଁ ପ୍ରକ୍ସି ଲଗ୍ ଟ୍ରିମିଂ ବ୍ୟାଚ୍ (`BATCH_SIZE = 5000`)। `call_logs` କ୍ୟାପ୍ ଉପରେ ମିଆଦ ପୂର୍ଣ୍ଣ ହୋଇଥିବା `call_logs` ଧାଡି ଏବଂ ଧାଡିଗୁଡିକ ଏକ ସମୟରେ 500 ବିଲୋପ ହୁଏ। ଏହି ପ୍ରତ୍ୟେକ ବ୍ୟାଚ୍ ପରେ ପାସ୍ ଇଭେଣ୍ଟ ଲୁପ୍ ରେ ଅମଳ କରେ, ତେଣୁ ଅନୁରୋଧଗୁଡିକ ମଧ୍ୟରେ ପରିବେଷଣ କରାଯାଏ।
 
@@ -148,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| ଏଣ୍ଡପଏଣ୍ଟ                   | ପଦ୍ଧତି | ବିବରଣୀ                                             | ପ୍ରାମାଣିକରଣ |
-| --------------------------- | ------ | -------------------------------------------------- | ----------- |
-| `/api/compliance/audit-log` | `GET`  | ଫିଲ୍ଟର ସହିତ ପୃଷ୍ଠାଙ୍କିତ ଆଡମିନ୍ ଅଡିଟ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ | ପରିଚାଳନା    |
-| `/api/mcp/audit`            | `GET`  | ପୃଷ୍ଠାଙ୍କିତ MCP ଟୁଲ୍ ଅଡିଟ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ           | (open-sse)  |
-| `/api/mcp/audit/stats`      | `GET`  | ସମନ୍ୱିତ MCP ଅଡିଟ୍ ପରିସଂଖ୍ୟାନ                       | (open-sse)  |
+| ଏଣ୍ଡପଏଣ୍ଟ                     | ପଦ୍ଧତି  | ବିବରଣୀ                             | ପ୍ରାମାଣିକରଣ  |
+| --------------------------- | ----- | --------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET` | ଫିଲ୍ଟର ସହିତ ପୃଷ୍ଠାଙ୍କିତ ଆଡମିନ୍ ଅଡିଟ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ | ପରିଚାଳନା    |
+| `/api/mcp/audit`            | `GET` | ପୃଷ୍ଠାଙ୍କିତ MCP ଟୁଲ୍ ଅଡିଟ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ        | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET` | ସମନ୍ୱିତ MCP ଅଡିଟ୍ ପରିସଂଖ୍ୟାନ            | (open-sse) |
 
 ବର୍ତ୍ତମାନ କୌଣସି CSV ରପ୍ତାନି ଏଣ୍ଡପଏଣ୍ଟ ପ୍ରଦାନ କରାଯାଇନାହିଁ — ଡ୍ୟାସବୋର୍ଡରୁ ରପ୍ତାନି କରନ୍ତୁ କିମ୍ବା
 SQLite ଡାଟାବେସ୍କୁ ସିଧାସଳଖ କ୍ୱେରି କରନ୍ତୁ।

@@ -500,18 +500,18 @@ Si un proveedor entra repetidamente en estado OPEN:
 
 ---
 
-## Problemas con la transcripción de audio
+## Problemas de transcripción de audio
 
-### Error "Modelo no compatible"
+### Error "modelo no compatible"
 
-- Utilice un id de modelo cuyo primer segmento corresponda a un proveedor para el que tenga credenciales (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Usar únicamente `deepgram/nova-3` requiere una clave nativa de Deepgram.
-- Verifique que el proveedor esté conectado en **Panel de control → Proveedores**
+- Utilice una identificación de modelo cuyo primer segmento sea un proveedor para el que tenga credenciales (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), o uno que también incluya otro proveedor conectado.
+- Verifique que el proveedor esté conectado en** Panel de control → Proveedores**
 
-### La transcripción devuelve un resultado vacío o falla
+### La transcripción vuelve vacía o falla
 
-- Compruebe los formatos de audio compatibles: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Verifique que el tamaño del archivo esté dentro de los límites del proveedor (normalmente < 25MB)
-- Compruebe la validez de la clave de API del proveedor en la tarjeta correspondiente
+- Verifique los formatos de audio compatibles: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Verifique que el tamaño del archivo esté dentro de los límites del proveedor (normalmente < 25 MB)
+- Verifique la validez de la clave API del proveedor en la tarjeta del proveedor
 
 ---
 

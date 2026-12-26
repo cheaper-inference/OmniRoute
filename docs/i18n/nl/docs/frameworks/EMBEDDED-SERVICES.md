@@ -470,6 +470,16 @@ Bifrost is een Go AI-gateway relay-backend (`@maximhq/bifrost`). Het gebruikt de
 
 **Bedrading routeren:** Wanneer `BIFROST_BASE_URL` is uitgeschakeld en de bewaakte Bifrost-instantie actief is, gebruikt `getBifrostRoutingConfig()` (in `routingBackend.ts`) automatisch `http://127.0.0.1:{port}` als de relay-basis URL. Expliciete `BIFROST_BASE_URL` env heeft altijd voorrang.
 
+**Verzoeken die in de native pijplijn blijven:** Bifrost kiest zijn eigen provideraccount. De verzoeken waarvoor de account of de administratie van OmniRoute nodig is, worden door OmniRoute zelf afgehandeld. Op `/v1/chat/completions` en `/v1/messages` dragen ze de header `X-Routing-Fallback: bifrost-ineligible`, ook wanneer `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- een redactieschakelaar staat aan (verzoek PII, antwoord PII of inloggegevens);
+- er is een globale pre-request hook of een plug-in actief;
+- de sleutel is uitgelogd, of het verzoek draagt `x-omniroute-no-log`;
+- het model is een combo of een `auto` -route, of de sleutel of het verzoek repareert een ander model;
+- de API sleutel heeft accounts toegestaan of geprefereerd, een uitgaande proxy, quotapools, een limiet op gelijktijdige sessies, een budget (zijn eigen budget, van zijn groep of van zijn team), een tokenlimiet, of een sleutelquotum per minuut of maandelijks.
+
+Voor een dergelijk verzoek is een provideraccount in OmniRoute nodig; een account dat alleen bestaat in de Bifrost-configuratie bedient dit niet. Modellen, eindpunten, planning en de verzoeklimieten van een sleutel worden gecontroleerd voordat de zijspan wordt aangeroepen.
+
 ---
 
 ### 4.5 Dario-eindpunten (12 routes)
@@ -493,7 +503,7 @@ open-wa (`@open-wa/wa-automate`) stuurt een headless Chromium-instantie aan (via
 
 **API sleutel:** geïnjecteerd als `WA_KEY` — open-wa's generieke `WA_*` -prefixed env override wijst het toe aan de `--key`/`-k` CLI optie (`dist/cli/setup.js::envArgs()`, geverifieerd tegen het geïnstalleerde 4.76.0 pakket). Voorafgegaan door `ow_` wanneer gegenereerd door `generateServiceApiKey()`. open-wa leest de sleutel terug uit een `key`/`api_key` HTTP header (niet `Authorization: Bearer`); `/api-docs*` is expliciet vrijgesteld van de controle (`setupAuthenticationLayer` in `dist/cli/server.js`), dus de statustest heeft geen auth-header nodig.
 
-**Koppelen:** open-wa is niet officieel en niet gelieerd aan WhatsApp — Het aangesloten nummer brengt een verbanningsrisico met zich mee door WhatsApp's eigen automatiseringsdetectie. Bij de eerste start wordt de QR koppelingscode afgedrukt naar stdout en opgedoken via de bestaande Logs panel/SSE stream — Er is nog geen speciaal QR-image-eindpunt in deze integratie.
+**Koppelen:** open-wa is niet officieel en niet gelieerd aan WhatsApp — Het aangesloten nummer brengt een verbodsrisico met zich mee door WhatsApp's eigen automatiseringsdetectie. Bij de eerste start wordt de QR koppelingscode afgedrukt naar stdout en opgedoken via de bestaande Logs panel/SSE stream — Er is nog geen speciaal QR-image-eindpunt in deze integratie.
 
 ---
 
@@ -555,9 +565,7 @@ Deze proxy:
 - Verwijdert `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` uit het antwoord
 - Herschrijft HTML reacties om `<base href>` te injecteren en absolute paden te normaliseren (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket upgrades voor het ingebedde dashboard worden afgehandeld door een begeleidende server op een speciale poort (zie `src/lib/services/embedWsProxy.ts`).
-
-Elke upgrade wordt geautoriseerd voordat de tunnel wordt geopend, met dezelfde regels als de HTTP insluitingsroute: de peer moet loopback zijn zonder reverse-proxy forwarding header, een browser `Origin` moet een dashboardoorsprong zijn (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` breidt de loopback-standaardinstellingen uit), en de beller heeft een dashboardsessie of een API -sleutel voor managementbereik nodig, tenzij inloggen op het dashboard is uitgeschakeld.
+WebSocket upgrades voor het ingebedde dashboard worden afgehandeld door een begeleidende server op een speciale poort (zie `src/lib/services/embedWsProxy.ts`). Elke upgrade wordt geautoriseerd voordat de tunnel wordt geopend, met dezelfde regels als de HTTP insluitingsroute: de peer moet loopback zijn zonder reverse-proxy forwarding header, een browser `Origin` moet een dashboardoorsprong zijn (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` breidt de loopback-standaardinstellingen uit), en de beller heeft een dashboardsessie of een API -sleutel voor managementbereik nodig, tenzij inloggen op het dashboard is uitgeschakeld.
 
 **Beveiliging:** De embed proxy-routes zijn geclassificeerd onder `LOCAL_ONLY_API_PREFIXES` en zijn alleen bereikbaar via loopback. Een aanvaller die via een Cloudflare/Ngrok tunnel een JWT verkrijgt, kan geen toegang krijgen tot ingebedde services.
 

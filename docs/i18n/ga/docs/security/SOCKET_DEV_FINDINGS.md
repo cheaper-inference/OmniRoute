@@ -24,46 +24,32 @@ leathnóimid an fianú anseo.
 
 ---
 
-## §1 — Suiteáil fréamh-CA MITM (`77484.js`)
+## §1 — MITM root-CA shuiteáil (`77484.js`)
 
-**Comhaid foinse**:
+**Comhaid foinse** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` poiblí,
-  `installCertWindows/Mac/Linux` de réir ardáin.
-- `src/mitm/systemCommands.ts` — cúntóirí comhroinnte `execFile` / `spawn` / PowerShell
-  a úsáideann na cosáin suiteála.
+- `src/mitm/cert/install.ts` — poiblí `installCert()` / `uninstallCert()`, in aghaidh an ardáin `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — roinnte cúntóirí `execFile` / `spawn` / PowerShell a úsáideann na cosáin suiteála.
 
-**Truicear**: cliceálann an t-úsáideoir "Cumasaigh seachfhreastalaí MITM" sa deais áitiúil ag
-`/dashboard/cli-tools/mitm`. Tá an bealach teoranta don lúb-ais amháin — féach riail dhocht #17 in
-`CLAUDE.md` agus `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. **Ní féidir** le JWT sceite
-a nochtar trí thollán an cosán cóid seo a spreagadh.
+**Truicear** : tosaíonn an t-úsáideoir an freastalaí MITM sa deais áitiúil, ag `/dashboard/tools/agent-bridge` nó ar an gcárta Antigravity de `/dashboard/cli-code/antigravity`, nó cliceáil** Deimhniú Iontaobhais** ar an gcéad leathanach. Is iad na bealaí áitiúla amháin — féach riail chrua #17 i `CLAUDE.md` agus `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. A JWT leaked nochta trí tollán** ní féidir** spreag an cosán cód seo.
 
-**Oibríochtaí faoi phribhléid a dhéantar (de réir ardáin)**:
+**Oibríochtaí faoi phribhléid a dhéantar (in aghaidh an ardáin)** :
 
-| CO                     | Ordú/Orduithe                                                                                                     |
+| OS                     | Ordú(s)                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` trí UAC                                                                          |
+| Windows                | `certutil -addstore Root <cert>` tríd UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | nuashonrú DB NSS de réir próifíle trí `certutil -d sql:<profile>`                                                 |
+| Linux+Firefox/Chromium | nuashonrú in aghaidh an phróifíle NSS DB via `certutil -d sql:<profile>`                                          |
 
-Is ionann iad seo agus na horduithe a úsáideann `mitmproxy`, Charles Proxy, Fiddler, agus
-Caddy. Tá sé doiciméadaithe ag
-`docs/security/STEALTH_GUIDE.md` go bhfuil siad ann in OmniRoute.
+Seo iad na horduithe céanna a úsáideann `mitmproxy`, Charles Proxy, Fiddler, agus Caddy. Tá an fhíric go bhfuil siad ann i OmniRoute doiciméadaithe ag `docs/security/STEALTH_GUIDE.md`.
 
-**Maolú v3.8.6**:
+**v3.8.6 maolaithe** :
 
-- Ní úsáideann `runElevatedPowerShell()` `-EncodedCommand <base64utf16le>` a thuilleadh.
-  Scríobhtar an t-ualach ardaithe chuig comhad sealadach `.ps1` do gach glao (mód 0o600,
-  taobh istigh d'eolaire príobháideach `mkdtempSync`) agus déantar tagairt dó trí `-File`. Baintear
-  nasc an chomhaid in `finally`. Cuireann sé seo deireadh leis an méarlorg clasaiceach
-  ardaithe-trí-PowerShell-le-base64 a bhrataigh aicmitheoir IS Socket.dev.
-- Tá bloc inlíne `SECURITY-AUDITOR-NOTE:` in `installCertWindows`
-  a threoraíonn anseo.
+- Ní úsáideann `runElevatedPowerShell()` `-EncodedCommand <base64utf16le>` a thuilleadh. Scríobhtar an pálasta ardaithe chuig comhad temp `.ps1` in aghaidh an ghlao (modh 0o600, taobh istigh d’eolaire príobháideach `mkdtempSync` ) agus déantar tagairt dó trí `-File`. Tá an comhad dínasctha i `finally`. Baineann sé seo as an téacsleabhar méarloirg base64-elevation-via-PowerShell atá faoi bhratach aicmitheora AI Socket.dev.
+- Iompraíonn `installCertWindows` bloc inlíne `SECURITY-AUDITOR-NOTE:` atá dírithe anseo.
 
-**An fáth a gcoinnímid é**: is gné dhoiciméadaithe é an seachfhreastalaí MITM a úsáideann
-`docs/security/STEALTH_GUIDE.md` agus `docs/frameworks/MITM-PROXY.md`. Dá mbainfí
-é, bhrisfí tacar gnéithe an droichid gníomhairí.
+**Cén fáth a choinneáil orainn é** : is gné doiciméadaithe é an seachfhreastalaí MITM a úsáideann `docs/security/STEALTH_GUIDE.md` agus `docs/frameworks/AGENTBRIDGE.md`. Dá mbainfí é bhrisfí an tacar gné-droichead gníomhaire.
 
 ---
 

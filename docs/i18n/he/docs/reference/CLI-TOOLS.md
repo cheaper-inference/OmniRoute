@@ -6,7 +6,7 @@
 
 OmniRoute משתלב עם שלוש קטגוריות של כלי CLI הפרוסות על פני שלושה דפי לוח מחוונים ייעודיים:
 
-| עַמוּד      | מַסלוּל                 | מוּשָׂג                                                               | לִסְפּוֹר |
+| עַמוּד        | מַסלוּל                   | מוּשָׂג                                                                  | לִסְפּוֹר     |
 | ----------- | ----------------------- | --------------------------------------------------------------------- | --------- |
 | **קוד CLI** | `/dashboard/cli-code`   | כלי קידוד שאתה מצביע על OmniRoute (לקוח → CLI → OmniRoute → ספק)      | 26        |
 | **CLI**     | `/dashboard/cli-agents` | סוכנים אוטונומיים שאתה מצביע על OmniRoute (אותה זרימה, היקף רחב יותר) | 11        |
@@ -109,36 +109,36 @@ omniroute setup-omp
 
 כל הכלים המופיעים ב- `/dashboard/cli-code`. אלה עם `baseUrlSupport: none` מחוברים דרך MITM או מדריך ידני במקום URL בסיס מותאם אישית:
 
-| תְעוּדַת זֶהוּת | שֵׁם                      | מוֹכֵר              | baseUrlSupport | configType        | acpSpawnable |
-| --------------- | ------------------------- | ------------------- | -------------- | ----------------- | ------------ |
-| קלוד            | קוד Claude                | Anthropic           | מָלֵא          | env               | נָכוֹן       |
-| קודקס           | OpenAI Codex CLI          | OpenAI              | מָלֵא          | מִנְהָג           | נָכוֹן       |
-| zcode           | ZCode (תוכנית קידוד GLM ) | ז.אי                | אַף לֹא אֶחָד  | מִנְהָג           | שֶׁקֶר       |
-| קליינט          | Cline                     | OSS (לשעבר קלוד דב) | מָלֵא          | מִנְהָג           | נָכוֹן       |
-| קִילוֹ          | קוד קילו                  | קילו-אורג           | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| roo             | Roo Code                  | רו (OSS)            | מָלֵא          | מַדְרִיך          | שֶׁקֶר       |
-| לְהַמשִׁיך      | לְהַמשִׁיך                | continue.dev        | מָלֵא          | מַדְרִיך          | שֶׁקֶר       |
-| מסייע           | עוזר                      | OSS (פ. גוטייה)     | מָלֵא          | מַדְרִיך          | נָכוֹן       |
-| לְהַחשִׁיל      | ForgeCode                 | אנטינומיה HQ        | מָלֵא          | מִנְהָג           | נָכוֹן       |
-| jcode           | jcode                     | 1jehuang (OSS)      | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| deepseek-tui    | DeepSeek TUI              | האנטר בון (OSS)     | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| לוויתן קוד      | CodeWhale                 | Hmbown (OSS)        | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| קוד פתוח        | OpenCode                  | אנומליה (לשעבר SST) | מָלֵא          | מַדְרִיך          | נָכוֹן       |
-| דרואיד          | דרואיד מפעל               | מפעל AI             | חֶלקִי         | מַדְרִיך          | שֶׁקֶר       |
-| טייס משנה       | GitHub Copilot CLI        | GitHub/MS           | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| cursor-cli      | Cursor CLI                | בכל תחום            | חֶלקִי         | מַדְרִיך          | נָכוֹן       |
-| לְהַתִיך        | לְהַתִיך                  | Leonardcser (OSS)   | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| פַּיִי          | Pi (פי-קידוד-סוכן)        | זכנר (OSS)          | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| גרוק-בנה        | Grok Build                | xAI                 | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| לִמְחוֹץ        | לִמְחוֹץ                  | OSS (קסם)           | מָלֵא          | מִנְהָג           | שֶׁקֶר       |
-| qwen            | קוד Qwen                  | Alibaba             | מָלֵא          | מַדְרִיך          | נָכוֹן       |
-| פתוח קלאוד      | OpenClaude                | Gitlawb (OSS)       | מָלֵא          | מַדְרִיך          | שֶׁקֶר       |
-| זד              | Zed                       | תעשיות Zed          | מָלֵא          | מַדְרִיך          | שֶׁקֶר       |
-| סַמָן           | Cursor                    | בכל תחום            | אַף לֹא אֶחָד  | מַדְרִיך          | שֶׁקֶר       |
-| אנטי כבידה      | Antigravity               | Google              | אַף לֹא אֶחָד  | מיטמ              | שֶׁקֶר       |
-| הרמס            | הרמס                      | Nous Research       | אַף לֹא אֶחָד  | מַדְרִיך          | שֶׁקֶר       |
-| קירו            | Kiro AI                   | Amazon              | אַף לֹא אֶחָד  | מיטמ              | שֶׁקֶר       |
-| מִנְהָג         | CLI מותאם אישית           | —                   | מָלֵא          | בונה בהתאמה אישית | שֶׁקֶר       |
+| תְעוּדַת זֶהוּת   | שֵׁם                        | מוֹכֵר                | baseUrlSupport | configType        | acpSpawnable |
+| ------------ | ------------------------- | ------------------- | -------------- | ----------------- | ------------ |
+| קלוד         | קוד Claude                | Anthropic           | מָלֵא            | env               | נָכוֹן         |
+| קודקס        | OpenAI Codex CLI          | OpenAI              | מָלֵא            | מִנְהָג              | נָכוֹן         |
+| zcode        | ZCode (תוכנית קידוד GLM ) | ז.אי                | אַף לֹא אֶחָד      | מִנְהָג              | שֶׁקֶר          |
+| קליינט       | Cline                     | OSS (לשעבר קלוד דב) | מָלֵא            | מִנְהָג              | נָכוֹן         |
+| קִילוֹ         | קוד קילו                  | קילו-אורג           | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| roo          | Roo Code                  | רו (OSS)            | מָלֵא            | מַדְרִיך             | שֶׁקֶר          |
+| לְהַמשִׁיך       | לְהַמשִׁיך                    | continue.dev        | מָלֵא            | מַדְרִיך             | שֶׁקֶר          |
+| מסייע        | עוזר                      | OSS (פ. גוטייה)     | מָלֵא            | מַדְרִיך             | נָכוֹן         |
+| לְהַחשִׁיל       | ForgeCode                 | אנטינומיה HQ        | מָלֵא            | מִנְהָג              | נָכוֹן         |
+| jcode        | jcode                     | 1jehuang (OSS)      | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| deepseek-tui | DeepSeek TUI              | האנטר בון (OSS)     | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| לוויתן קוד   | CodeWhale                 | Hmbown (OSS)        | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| קוד פתוח     | OpenCode                  | אנומליה (לשעבר SST) | מָלֵא            | מַדְרִיך             | נָכוֹן         |
+| דרואיד       | דרואיד מפעל               | מפעל AI             | חֶלקִי           | מַדְרִיך             | שֶׁקֶר          |
+| טייס משנה    | GitHub Copilot CLI        | GitHub/MS           | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| cursor-cli   | Cursor CLI                | בכל תחום            | חֶלקִי           | מַדְרִיך             | נָכוֹן         |
+| לְהַתִיך        | לְהַתִיך                     | Leonardcser (OSS)   | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| פַּיִי          | Pi (פי-קידוד-סוכן)        | זכנר (OSS)          | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| גרוק-בנה     | Grok Build                | xAI                 | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| לִמְחוֹץ        | לִמְחוֹץ                     | OSS (קסם)           | מָלֵא            | מִנְהָג              | שֶׁקֶר          |
+| qwen         | קוד Qwen                  | Alibaba             | מָלֵא            | מַדְרִיך             | נָכוֹן         |
+| פתוח קלאוד   | OpenClaude                | Gitlawb (OSS)       | מָלֵא            | מַדְרִיך             | שֶׁקֶר          |
+| זד           | Zed                       | תעשיות Zed          | מָלֵא            | מַדְרִיך             | שֶׁקֶר          |
+| סַמָן          | Cursor                    | בכל תחום            | אַף לֹא אֶחָד      | מַדְרִיך             | שֶׁקֶר          |
+| אנטי כבידה   | Antigravity               | Google              | אַף לֹא אֶחָד      | מיטמ              | שֶׁקֶר          |
+| הרמס         | הרמס                      | Nous Research       | אַף לֹא אֶחָד      | מַדְרִיך             | שֶׁקֶר          |
+| קירו         | Kiro AI                   | Amazon              | אַף לֹא אֶחָד      | מיטמ              | שֶׁקֶר          |
+| מִנְהָג         | CLI מותאם אישית           | —                   | מָלֵא            | בונה בהתאמה אישית | שֶׁקֶר          |
 
 כלים עם `baseUrlSupport: "partial"` מציגים את התג "⚠ Base URL parcial" בכרטיס לוח המחוונים.
 ---
@@ -147,19 +147,19 @@ omniroute setup-omp
 
 סוכנים אוטונומיים המופיעים ב- `/dashboard/cli-agents`:
 
-| תְעוּדַת זֶהוּת | שֵׁם            | מוֹכֵר                   | baseUrlSupport | acpSpawnable |
-| --------------- | --------------- | ------------------------ | -------------- | ------------ |
-| הרמס-סוכן       | סוכן הרמס       | Nous Research            | מָלֵא          | שֶׁקֶר       |
-| openclaw        | OpenClaw        | OSS (פ. שטיינברגר)       | מָלֵא          | נָכוֹן       |
-| אווז            | אווז            | Block / Linux Foundation | מָלֵא          | נָכוֹן       |
-| מְתוּרגְמָן     | פתח את המתורגמן | OSS                      | מָלֵא          | נָכוֹן       |
-| לְעַקֵם         | Warp AI         | Warp Inc.                | חֶלקִי         | נָכוֹן       |
-| סוכן-סיפון      | הסוכן דק        | אששגופלני (OSS)          | מָלֵא          | שֶׁקֶר       |
-| אומפ            | אוי פיי שלי     | OSS                      | מָלֵא          | נָכוֹן       |
-| letta           | לטה CLI         | לטה                      | מָלֵא          | שֶׁקֶר       |
-| סוכן ראשי       | סוכן ראשי       | ראש אינטלקט (OSS)        | מָלֵא          | שֶׁקֶר       |
-| 5 צלילה         | 5 צלילה         | OSS (5dive-ai)           | מָלֵא          | שֶׁקֶר       |
-| קודים למה       | WhyCodes        | למה תאגיד                | מָלֵא          | שֶׁקֶר       |
+| תְעוּדַת זֶהוּת | שֵׁם              | מוֹכֵר                     | baseUrlSupport | acpSpawnable |
+| ---------- | --------------- | ------------------------ | -------------- | ------------ |
+| הרמס-סוכן  | סוכן הרמס       | Nous Research            | מָלֵא            | שֶׁקֶר          |
+| openclaw   | OpenClaw        | OSS (פ. שטיינברגר)       | מָלֵא            | נָכוֹן         |
+| אווז       | אווז            | Block / Linux Foundation | מָלֵא            | נָכוֹן         |
+| מְתוּרגְמָן    | פתח את המתורגמן | OSS                      | מָלֵא            | נָכוֹן         |
+| לְעַקֵם       | Warp AI         | Warp Inc.                | חֶלקִי           | נָכוֹן         |
+| סוכן-סיפון | הסוכן דק        | אששגופלני (OSS)          | מָלֵא            | שֶׁקֶר          |
+| אומפ       | אוי פיי שלי     | OSS                      | מָלֵא            | נָכוֹן         |
+| letta      | לטה CLI         | לטה                      | מָלֵא            | שֶׁקֶר          |
+| סוכן ראשי  | סוכן ראשי       | ראש אינטלקט (OSS)        | מָלֵא            | שֶׁקֶר          |
+| 5 צלילה    | 5 צלילה         | OSS (5dive-ai)           | מָלֵא            | שֶׁקֶר          |
+| קודים למה  | WhyCodes        | למה תאגיד                | מָלֵא            | שֶׁקֶר          |
 
 ---
 
@@ -222,13 +222,13 @@ interface ToolBatchStatus {
 
 לכלים חדשים עם `configType: "custom"` יש מסלולי API ייעודיים:
 
-| מַסלוּל                                     | כְּלִי                                                           |
+| מַסלוּל                                       | כְּלִי                                                              |
 | ------------------------------------------- | ---------------------------------------------------------------- |
 | `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                          |
 | `POST /api/cli-tools/jcode-settings`        | jcode (דגל --base-url )                                          |
 | `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL, legacy)                           |
 | `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL, סנכרון + מדור קודם `~/.deepseek` )   |
-| `POST /api/cli-tools/smelt-settings`        | לְהַתִיך                                                         |
+| `POST /api/cli-tools/smelt-settings`        | לְהַתִיך                                                            |
 | `POST /api/cli-tools/pi-settings`           | סוכן קידוד Pi (`~/.pi/agent/models.json`, `providers.omniroute`) |
 | `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)            |
 | `POST /api/cli-tools/qwen-settings`         | קוד Qwen (מפתח + `.env` `~/.qwen/settings.json`                  |
@@ -475,7 +475,7 @@ irm https://omp.sh/install.ps1 | iex
 
 עשרת התפקידים וכיצד להצמיד כל אחד מהם (הערכים הם `omniroute/<id>` עם סיומת `:thinking` אופציונלית; הפניות `@alias` מתקבלות ומצוטות ב- YAML):
 
-| תַפְקִיד  | הצמד אותו עם                           |
+| תַפְקִיד     | הצמד אותו עם                           |
 | --------- | -------------------------------------- |
 | `default` | `--model <id>` (או `--role default=…`) |
 | `smol`    | `--role smol=<id>`                     |
@@ -653,7 +653,7 @@ kiro-cli status
 
 ---
 
-## 10. OmniRoute CLI
+## 10. OmniRoute פנימית CLI
 
 הבינארי `omniroute` מספק פקודות למחזור חיי השרת, הגדרה, אבחון וניהול ספקים. נקודת כניסה: `bin/omniroute.mjs`.
 
@@ -684,7 +684,7 @@ omniroute setup --add-provider \
 
 משתני סביבה מזוהים עבור הגדרה לא אינטראקטיבית:
 
-| Var                 | מַטָרָה                                                   |
+| Var                 | מַטָרָה                                                      |
 | ------------------- | --------------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | מפתח API ספק (כבול ל- `--api-key` דרך Commander `.env()`) |
 | `DATA_DIR`          | תעקוף את ספריית הנתונים OmniRoute                         |
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` הם API-first ולכן פועלים נגד ההקשר המקומי הפעיל או המרוחק. קלט אישור צריך להשתמש `--credential-stdin` או `--credential-env`; `--dry-run --json` מדווח רק על עריכת presence/shape. `providers available` קורא את קטלוג OmniRoute ; `providers list/test/test-all/validate` שומרים על התנהגות SQLite המקומית שלהם ואינם דורשים שהשרת יפעל.
+`providers add/import/auth/edit/remove` הם API-first ולכן פועלים נגד ההקשר המקומי הפעיל או המרוחק. קלט אישור צריך להשתמש `--credential-stdin` או `--credential-env`; `--dry-run --json` מדווח רק על עריכת presence/shape. `providers available` קורא את קטלוג OmniRoute ; `providers list/test/test-all/validate` קרא את מסד הנתונים של המחשב הזה ואינו דורש שהשרת יפעל. עבור שרת מרוחק, ראה [פקודות שנשארות במחשב שלך](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 עבור צומת מותאם אישית תואם OpenAI או Anthropic, צרף אישורים לצומת ID שהוחזר על ידי `omniroute nodes add`, באמצעות `omniroute keys add "$NODE_ID" --stdin`. זה דורש שרת פועל ואימות ניהול עבור ההקשר הפעיל. ה- CLI משתמש `POST /api/providers`, אשר מאמת את הצומת ומעתיק את הגדרות נקודת הקצה שלו לחיבור. צומת חסר, כשל בהרשאה או שרת לא זמין מחזיר שגיאה מבלי ליצור אישורי חילוף מקומיים.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` הוא** מקומי בלבד** (קריאה ישירה SQLite, ללא מסלול HTTP ) ובכוונה prints/writes** טקסט רגיל** `apiKey`/`accessToken`/`refreshToken`/`idToken` ערכי — שזו התכונה, לא באג. שום דבר לא נקרא ממסד הנתונים, ושום דבר אינו מפוענח, ללא `--force`. באנר אזהרה מסוג stderr מודפס תמיד לפני נפילת טקסט רגיל. צריך להגדיר `STORAGE_ENCRYPTION_KEY`. שדה שלא מצליח לפענח (מפתח מעופש, טקסט צופן פגום) מדווח כ- `<field>DecryptFailed: true` במקום לבטל את כל הייצוא או להדליף את השגיאה הבסיסית.
+`auth export` הוא** מקומי בלבד** (קריאה ישירה SQLite, ללא מסלול HTTP ) ובכוונה prints/writes** טקסט רגיל** `apiKey`/`accessToken`/`refreshToken`/`idToken` ערכי — שזו התכונה, לא באג. שום דבר לא נקרא ממסד הנתונים, ושום דבר אינו מפוענח, ללא `--force`. באנר אזהרה מסוג stderr מודפס תמיד לפני נפילת טקסט רגיל. דורש להגדיר `STORAGE_ENCRYPTION_KEY`. שדה שלא מצליח לפענח (מפתח מעופש, טקסט צופן פגום) מדווח כ- `<field>DecryptFailed: true` במקום לבטל את כל הייצוא או להדליף את השגיאה הבסיסית.
 
 ### פקודות משנה אחרות
 
@@ -790,7 +790,7 @@ omniroute completion                   # Generate shell completion
 
 ### דגלים נפוצים
 
-| דֶגֶל               | תֵאוּר                                  |
+| דֶגֶל                 | תֵאוּר                                    |
 | ------------------- | --------------------------------------- |
 | `--no-open`         | אל תפתח אוטומטית את הדפדפן בהתחלה       |
 | `--port <n>`        | עוקף את יציאת API (ברירת מחדל 20128)    |
@@ -804,7 +804,7 @@ omniroute completion                   # Generate shell completion
 
 ## נקודות קצה זמינות API
 
-| נקודת קצה                  | תֵאוּר                     | השתמש עבור                        |
+| נקודת קצה                  | תֵאוּר                       | השתמש עבור                        |
 | -------------------------- | -------------------------- | --------------------------------- |
 | `/v1/chat/completions`     | צ'אט רגיל (כל הספקים)      | כל הכלים המודרניים                |
 | `/v1/responses`            | תגובות API (פורמט OpenAI ) | Codex, זרימות עבודה סוכניות       |

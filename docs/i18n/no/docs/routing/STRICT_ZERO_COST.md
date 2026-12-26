@@ -63,102 +63,55 @@ rett etter `filterPaidOnlyCandidates`):
 
 ## Tilkoblingssikkerhet (verifisering per tilkobling, aldri per kandidat)
 
-En kandidat i auto-combo-poolen er ikke alltid knyttet til én tilkobling. En «logisk» kandidat
-(`connectionId: null`) har en `allowedConnectionIds`-tillatelsesliste — én eller flere faktiske
-leverandørtilkoblinger/-kontoer som alle kan håndtere forespørselen — og hvilken konto som faktisk
-brukes, avgjøres senere, ved utsending, av `open-sse/services/combo/autoStrategy.ts`
-(ved å finne snittet mellom `allowedConnectionIds` og dens egen logikk for valg av tilkobling, omtrent linje 315–331).
+En kandidat i den automatiske kombinasjonspoolen er ikke alltid knyttet til én forbindelse. En "logisk" kandidat (`connectionId: null`) har en `allowedConnectionIds` godkjenningsliste — en eller flere faktiske leverandører connections/accounts som kan betjene forespørselen — og kontoen som faktisk brukes avgjøres senere, ved utsendelsestidspunktet, av `open-sse/services/combo/autoStrategy.ts` (skjærer `allowedConnectionIds` mot sin egen logikk for tilkoblingsvalg, ~ linje 315-331).
 
-STRICT_ZERO_COST verifiserer gratistilgangstilstanden for **hver tilkobling i denne tillatelseslisten
-individuelt** (`evaluateCandidateConnections()` i `strictZeroCostFilter.ts`) og omskriver
-`allowedConnectionIds` til nøyaktig delmengden som returnerte `SAFE` — aldri hele den
-opprinnelige listen, og aldri ett enkelt, vilkårlig valgt medlem. Konkret:
+STRICT_ZERO_COST verifiserer fri tilgangstilstanden til** hver tilkobling i godkjenningslisten individuelt** (`evaluateCandidateConnections()` i `strictZeroCostFilter.ts`) og omskriver `allowedConnectionIds` ned til nøyaktig delsettet som kom tilbake `SAFE` — aldri den fullstendige originallisten, og aldri et eneste vilkårlig valgt medlem. Helt konkret:
 
-- Konto A er `SAFE`, konto B er `UNKNOWN`/oppbrukt/fakturerbar → bare A kan fortsatt velges.
-- Alle kontoer er `UNKNOWN` → kandidaten fjernes fullstendig (tom sikker mengde).
-- En kandidat med én tilkobling (`connectionId` angitt direkte, ingen tillatelsesliste) som ikke består,
-  fjernes umiddelbart og returneres aldri med en tom `allowedConnectionIds`.
+- Konto A `SAFE`, konto B `UNKNOWN`/oppbrukt/fakturerbar → bare A forblir valgbar.
+- Alle kontoer `UNKNOWN` → kandidaten droppes helt (tømt safesett).
+- En enkeltkoblingskandidat (`connectionId` satt direkte, ingen godkjenningsliste) som mislykkes, blir droppet direkte, returneres aldri med en tom `allowedConnectionIds`.
 
-Fordi `autoStrategy.ts` allerede håndhever `allowedConnectionIds` som en streng tillatelsesliste før
-den velger en tilkobling å sende til, er det tilstrekkelig å omskrive den til den verifiserte `SAFE`-delmengden
-for å garantere at tilkoblingen som faktisk brukes ved utsending, alltid er en som dette filteret selv har verifisert —
-aldri en annen, ikke-verifisert konto for samme kandidat. Se
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` for regresjonsbeviset
-(tilfeller A/B/C for omgåelse uten nøkkel, flerkontotilfeller 1–5).
+Fordi `autoStrategy.ts` allerede håndhever `allowedConnectionIds` som en hard tillatelsesliste før du velger en tilkobling som skal sendes til, er det tilstrekkelig å omskrive den til verifisert-SAFE-delsettet for å garantere at tilkoblingen som faktisk brukes ved utsendelse alltid er en som dette filteret selv bekreftet — aldri en annen, ubekreftet konto på samme kandidat. Se `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` for regresjonsbeviset (nøkkelløse bypass-tilfeller A/B/C, flerkontotilfeller 1-5).
 
-`oppdaget automatisk`: En leverandør/modell som lanseres i morgen med riktige metadata (i
-katalogen, med en bruksadapter, `hardStopGuaranteed: true`), kan brukes i samme øyeblikk som OmniRoute får
-kjennskap til den — ingen kodeendring, ingen oppføring i en hviteliste, ingenting å redigere i denne modulen. En som fjernes fra
-katalogen, forsvinner på samme måte. Se
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` for regresjonsbeviset (via
-injiserbare testdata, ikke ved å endre den virkelige katalogen).
+`discovered automatically`: en provider/model som sendes i morgen med de riktige metadataene (i katalogen, med en bruksadapter, `hardStopGuaranteed: true`) er brukbar i det øyeblikket OmniRoute vet om det — ingen kodeendring, ingen hvitelisteoppføring, ingenting å redigere i denne modulen. En fjernet fra katalogen forsvinner på samme måte. Se `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` for regresjonsbeviset (via injiserbare armaturer, ikke ved å mutere den virkelige katalogen).
 
-## Hurtigbufring av kvote (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Kvotebufring (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Gjenbruker `getUsageForProvider()` — ikke noe separat kvotesystem. En kortvarig, prosesslokal
-minnehurtigbuffer ligger foran den (med TTL lik standardverdien for
-`autoRefreshProviderQuotaInterval`), slik at en forespørselsrate på Telegram-skala aldri utløser et direkte
-kall til fakturerings-API-et per kandidat per forespørsel. Lesinger er synkrone: Et hurtigbuffermiss returnerer
-`undefined` (→ ekskludert, lukket ved feil) og starter en bakgrunnsoppdatering for den _neste_ lesingen —
-ingenting i byggingen av kandidatpoolen venter noen gang på et nettverkskall.
+Gjenbruker `getUsageForProvider()` — ingen andre kvotesystem. En kort cache i minnet, prosesslivstidsbuffer sitter foran den (TTL lik standard `autoRefreshProviderQuotaInterval`) slik at en forespørselshastighet i Telegram-skala aldri utløser et direkte fakturerings-API-kall per kandidat per forespørsel. Leser er synkrone: en cache-miss returnerer `undefined` (→ ekskludert, fail-closed) og starter en bakgrunnsoppdatering for _neste_ read — ingenting i kandidat-pool-byggebanen venter på et nettverksanrop. Selve forespørselen venter én gang: når en manglende lesing er alt som etterlater en lukket rute tom, leser `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) den, i opptil 2,5 sekunder, og bygger bassenget igjen før ruten [avvises](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Den lesten fornyer først et utløpt OAuth token; bakgrunnen de aldri gjør.
 
-`invalidateFreeAccessState(provider, connectionId)` kalles fra
-`src/sse/services/auth.ts::markAccountUnavailable()` i det øyeblikket en tilkobling mislykkes, uansett
-årsak, slik at den neste byggingen av poolen leser et rent hurtigbuffermiss i stedet for en utdatert `SAFE`-oppføring —
-uten å måtte vente på at TTL-en utløper etter et 402/403-/kvote-oppbrukt-svar.
+`invalidateFreeAccessState(provider, connectionId)` kalles fra `src/sse/services/auth.ts::markAccountUnavailable()` i det øyeblikket en tilkobling svikter av en eller annen grunn, så den aller neste bassengbyggingen leser en ren cache-miss i stedet for en gammel `SAFE` oppføring — no venter ut TTL etter et 402/403/quota-exhausted -svar.
 
-## ToS-beskyttelse (uavhengig av økonomisk sikkerhet)
+## ToS guard (uavhengig av økonomisk sikkerhet)
 
-`excludeTosAvoid` (standardverdi `false`) fjerner alle kandidater der den kuraterte `tos`-vurderingen
-(`FreeModelBudget.tos`) er `"avoid"` — den gjenbruker det samme feltet som den beslektede dokumentasjonen til `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) allerede fyller ut. Den er bevisst holdt atskilt fra
-`freeAccessPolicy`: En kandidat kan være økonomisk `SAFE` og likevel bli ekskludert her av
-kontraktsmessige årsaker, eller beholdes når denne beskyttelsen er slått av, selv med `freeAccessPolicy: "strict"` slått på.
+`excludeTosAvoid` (standard `true`) dropper enhver kandidat hvis kuraterte `tos` beslutning (`FreeModelBudget.tos`) er `"avoid"` — gjenbruker det samme feltet som `hidePaidModels` søskendokumenter (`docs/reference/FREE_TIERS.md`) allerede fyller ut. Bevisst adskilt fra `freeAccessPolicy`: en kandidat kan bli økonomisk `SAFE` og fortsatt ekskludert her av kontraktsmessige årsaker, eller utelatt når denne vakten er av selv med `freeAccessPolicy: "strict"` på.
 
-## Se hva beskyttelsen ekskluderer
+## Ser hva vakten utelukker
 
-`GET /v1/auto-combo/{channel}/candidates` viser alle kandidater, inkludert dem denne beskyttelsen
-ville holdt utenfor distribueringen, og hver av dem har `freeAccessExclusion` — `null` når kravene
-til beskyttelsen er oppfylt, ellers årsaken. Oversikten rapporterer; den håndhever aldri. Hvis policyen
-slås av, er feltet `null` overalt og medfører ingen kostnader.
+`GET /v1/auto-combo/{channel}/candidates` lister opp alle kandidater, inkludert de denne vakten ville holde ute av sending, og hver bærer `freeAccessExclusion` — `null` når vakten er fornøyd, ellers årsaken. Oppføringen rapporterer; den håndhever aldri. Å slå av policyen forlater feltet `null` overalt og koster ingenting.
 
-| `freeAccessExclusion`  | Hva det betyr                                                                                                          | Hva du bør gjøre med det                                                                                                                    |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| `not-in-catalog`       | Leverandør-/modellparet finnes ikke i `FREE_MODEL_BUDGETS`.                                                            | Legg til en kuratert oppføring, eller godta at nye par i utgangspunktet ekskluderes — det er tilsiktet.                                     |
-| `regime-not-free`      | Oppført i katalogen, men kandidatens `freeType` gir ikke gratis tilgang (for eksempel et avviklet nivå).               | Ingenting å rette. Modellen koster penger.                                                                                                  |
-| `no-hard-stop`         | Gratisordning, men `hardStopGuaranteed` er ikke `true`, så overskridelse av kvoten kan starte fakturering uten varsel. | Kontroller leverandørens vilkår, og angi flagget med kilden i en kommentar — aldri bare for å utvide katalogen.                             |
-| `contradictory-noauth` | En kandidat uten autentisering der katalogoppføringen ikke er `keyless`. Avvises ved inkonsekvente metadata.           | Rett katalogoppføringen; de to opplysningene er motstridende.                                                                               |
-| `exhausted`            | En fersk avlesning viser at kvoten er brukt opp.                                                                       | Vent på tilbakestillingen. Dette løser seg selv.                                                                                            |
-| `state-unknown`        | Ingen kvoteavlesning, eller en som er for gammel til å være pålitelig.                                                 | Undersøk: Leverandøren har kanskje ingen registrert bruksadapter, eller innhentingen av kvoten mislykkes.                                   |
-| `no-connection`        | Kandidaten har ingen konto som kan kontrolleres.                                                                       | Ikke et kvoteproblem: Kandidaten ble opprettet uten en tilkobling, så ingenting ble slått opp. Kontroller hvordan utvalget ble satt sammen. |
+| `freeAccessExclusion`  | Hva det betyr                                                                                                             | Hva skal man gjøre med det                                                                                                                  |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `not-in-catalog`       | provider/model paret er fraværende fra `FREE_MODEL_BUDGETS`.                                                              | Legg til en kurert oppføring, eller godta at nye par starter ekskludert — som er designet.                                                  |
+| `regime-not-free`      | Katalogisert, men `freeType` er ikke en som gir gratis tilgang (for eksempel et nedlagt nivå).                            | Ingenting å fikse. Modellen koster penger.                                                                                                  |
+| `no-hard-stop`         | Gratis regime, men `hardStopGuaranteed` er ikke `true`, så overskridelse av godtgjørelsen kan begynne å fakturere stille. | Bekreft leverandørens vilkår og sett flagget med kilden i en kommentar — aldri å utvide katalogen.                                          |
+| `contradictory-noauth` | En no-auth-kandidat hvis katalogoppføring ikke er `keyless`. Feil-lukket på inkonsistente metadata.                       | Fiks katalogoppføringen; de to fakta er uenige.                                                                                             |
+| `exhausted`            | En fersk lesning sier at godtgjørelsen er brukt opp.                                                                      | Vent på tilbakestillingen. Denne løser seg selv.                                                                                            |
+| `state-unknown`        | Ingen kvotelesing, eller en for gammel til å stole på.                                                                    | Ta en titt: leverandøren har kanskje ingen bruksadapter registrert, eller kvotehentingen mislykkes.                                         |
+| `no-connection`        | Kandidaten har ingen konto å sjekke i det hele tatt.                                                                      | Ikke et kvoteproblem: kandidaten ble bygget uten forbindelse, så ingenting ble noen gang sett opp. Sjekk hvordan bassenget ble satt sammen. |
 
-De to siste bør skilles fra hverandre. En oppbrukt kvote tilbakestilles av seg selv; en avlesning
-som aldri kommer, betyr at selve oppslaget er ødelagt, og frem til nå så begge tilfellene identiske ut
-utenfra — kandidaten bare forsvant.
+De to siste er paret som er verdt å skille. En oppbrukt godtgjørelse tilbakestilles av seg selv; en lesning som aldri kommer betyr at selve oppslaget er ødelagt, og til nå så begge ut identiske fra utsiden — kandidaten forsvant ganske enkelt.
 
-**Én mangel gjenstår, og den er tilsiktet.** `excludeTosAvoid` fjerner fortsatt kandidater før
-oversikten bygges, så en modell kuratert med `tos: "avoid"` er fraværende uten at noen årsak oppgis — den samme
-usynligheten som denne delen nettopp fjernet for nullkostnadsbeskyttelsen. Å fjerne den også krever en
-avgjørelse om hva en ToS-ekskludering skal rapportere, noe som er et annet spørsmål enn økonomisk sikkerhet;
-denne siden beskriver mangelen i stedet for å late som om den ikke finnes.
+**Ett gap gjenstår, og det er bevisst.** `excludeTosAvoid` fjerner fortsatt kandidater før oppføringen er bygget, så en modellkurert `tos: "avoid"` er fraværende uten grunn gitt — samme usynlighet denne delen nettopp stengte for nullkostnadsvakten. Å lukke den betyr også å bestemme hva en ToS ekskludering skal rapportere, som er et eget spørsmål fra økonomisk sikkerhet; denne siden navngir gapet i stedet for å late som om det ikke er der.
 
-For en frakoblet før-/etter-sammenligning fungerer `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` fortsatt
-mot kandidatutdataene fra en kjørende instans; skriptet leser hver kandidats faktiske `connectionId`, så det
-tester også sikkerhetsflyten for tilkoblinger. Nøkkelløse kandidater må leveres med den syntetiske
-`connectionId`-verdien for ingen autentisering, aldri en ekte tilkobling. det nøyaktige kandidatantallet
-avhenger fortsatt av aktiv modelloppdagelse og bør måles i måldistribusjonen i stedet for å
-kopieres fra en eldre kjøring. En `recurring-*`-kandidat godkjennes bare når den både har en registrert
-bruksadapter og `hardStopGuaranteed: true`; ufullstendige metadata avvises fortsatt.
+For en offline before/after fungerer `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` fortsatt mot en live-forekomsts kandidatutdata; den leser hver kandidats virkelige `connectionId`, så den utøver også tilkoblingssikkerhetsveien. Nøkkelløse kandidater må ankomme med den syntetiske no-auth `connectionId`, aldri en reell forbindelse. Nøyaktige kandidattellinger avhenger fortsatt av oppdagelse av levende modeller og bør måles på måldistribusjonen i stedet for å kopieres fra en eldre kjøring. En `recurring-*` kandidat består bare når den har både en registrert bruksadapter og `hardStopGuaranteed: true`; ufullstendige metadata forblir feillukket.
 
-Med `excludeTosAvoid: true` fjernes alle kandidater som er kuratert med `tos: "avoid"`. Dette er en forventet avveining ved å slå på ToS-beskyttelsen, ikke en feil: Beskyttelsen er `false`
-som standard nettopp av denne grunnen (se «ToS-beskyttelse» ovenfor).
+Med `excludeTosAvoid: true`, standarden, fjernes hver kandidat som er kurert som `tos: "avoid"`, noe som kan tømme en distribusjons gjenværende nøkkelfrie pool. Dette er den forventede avveiningen av ToS vakten, ikke en feil. For å godta disse leverandørene i `auto` -ruter, slå på "Inkluder leverandører merket ToS: unngå i auto" på Combos-siden, eller lagre `excludeTosAvoid: false`.
 
-## Aktivering
+## Aktiverer
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Begge de nye innstillingene bruker som standard verdiene fra før funksjonen ble innført (`"off"` / `false`) — hvis ingen av dem aktiveres,
-endres ingen eksisterende `auto/*`-rutingsatferd.
+`freeAccessPolicy` er standard til `"off"`, som ikke endrer noe i `auto/*` rutingen. `excludeTosAvoid` er standard til `true`; eksemplet ovenfor slår den av.

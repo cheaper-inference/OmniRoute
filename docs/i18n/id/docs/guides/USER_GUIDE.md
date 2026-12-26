@@ -768,7 +768,7 @@ Kunci-kunci ini masuk ke `providerSpecificData` koneksi (misalnya melalui `PUT /
 
 - `toolNameMaxLength` (integer, 1–1024) — untuk koneksi yang kompatibel dengan format obrolan OpenAI yang gatewaynya menolak nama alat yang panjang. Nama yang lebih panjang dikirim sebagai alias pendek dan dikembalikan sebagai respons. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code sudah memiliki nama alias lebih dari 64 karakter tanpa pengaturan. Nilai koneksi menggantikan default Azure OpenAI / Azure AI Foundry (koneksi Azure di belakang gateway yang lebih ketat) dan menetapkan batas untuk node kustom yang kompatibel; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code menjaga batas registrinya dan mengabaikannya.
 - `quotaEndpoint` — titik akhir quota/credits gateway, baca untuk strip kuota dasbor dan perutean sadar kuota. Bekerja pada koneksi yang kompatibel dengan OpenAI dan Anthropic; bentuk lengkapnya didokumentasikan di `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: setel ke `"openai-format"` untuk menyimpan penanda `cache_control` klien dalam permintaan format OpenAI, untuk upstream yang menerimanya seperti LiteLLM atau proxy yang kompatibel dengan Anthropic. Ini dinonaktifkan secara default. Koneksi yang kompatibel dengan OpenAI juga memilikinya di dasbor** Melewati kontrol cache** dalam dialog Tambah dan Edit koneksi. Pilihan itu saja tidak cukup. Dengan** Kontrol Cache Klien** pada otomatis (default), penanda disimpan hanya untuk permintaan Kode Claude, dan hanya jika koneksi juga menyetel `cache.supportsPromptCaching` ke `true`, seperti pada contoh di bawah. Untuk menyimpannya untuk setiap klien, pilihlah** Selalu Pertahankan** alih-alih. `PUT` menggantikan seluruh objek `cache`, jadi kirimkan kedua kunci.
+- `cache.cacheControlPassthrough`: setel ke `"openai-format"` untuk menyimpan penanda `cache_control` klien dalam permintaan format OpenAI, untuk upstream yang menerimanya seperti LiteLLM atau proxy yang kompatibel dengan Anthropic. Ini dinonaktifkan secara default. Koneksi yang kompatibel dengan OpenAI juga memilikinya di dasbor** Melewati kontrol cache** dalam dialog Tambah dan Edit koneksi. Pilihan itu saja tidak cukup. Dengan** Kontrol Cache Klien** pada otomatis (default), penanda disimpan hanya untuk permintaan Kode Claude, dan hanya jika koneksi juga menyetel `cache.supportsPromptCaching` ke `true`, seperti pada contoh di bawah. Untuk menyimpannya untuk setiap klien, biarkan passthrough aktif dan atur** Kontrol Cache Klien** ke** Selalu Pertahankan** . `PUT` menggantikan seluruh objek `cache`, jadi kirimkan kedua kunci.
 
 ```json
 {
@@ -810,7 +810,7 @@ Peer chaining bukanlah replikasi database atau failover host. Setiap gateway men
 
 ### Rute Penyedia Khusus
 
-Merutekan permintaan langsung ke penyedia tertentu dengan validasi model:
+Rutekan permintaan langsung ke penyedia tertentu dengan validasi model:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -862,11 +862,11 @@ Mengembalikan model yang dikelompokkan berdasarkan penyedia dengan tipe (`chat`,
 - Terkelola Quick Tunnels default ke HTTP/2 transport untuk menghindari peringatan buffer QUIC UDP yang berisik dalam wadah yang dibatasi
 - Tetapkan `CLOUDFLARED_PROTOCOL=quic` atau `auto` jika Anda ingin mengganti pilihan transportasi terkelola
 - Setel `CLOUDFLARED_BIN` jika Anda lebih suka menggunakan biner `cloudflared` yang sudah diinstal sebelumnya daripada unduhan terkelola
-- Cloudflare Quick Tunnel, Tailscale Funnel, dan ngrok Tunnel panel dapat ditampilkan atau disembunyikan** Pengaturan → Penampilan** . Menyembunyikan panel tidak menghentikan terowongan yang sedang berjalan.
+- panel Cloudflare Quick Tunnel, Tailscale Funnel, dan ngrok Tunnel dapat ditampilkan atau disembunyikan** Pengaturan → Penampilan** . Menyembunyikan panel tidak menghentikan terowongan yang sedang berjalan.
 
 ### LLM Gateway Intelligence (Fase 9)
 
-- **Cache Semantik** — Cache otomatis non-streaming, suhu = 0 tanggapan (bypass dengan `X-OmniRoute-No-Cache: true`)
+- **Cache Semantik** — Auto-cache non-streaming, suhu = 0 tanggapan (bypass dengan `X-OmniRoute-No-Cache: true`)
 - **Minta Idempotensi** — Menghapus duplikat permintaan dalam waktu 5 detik melalui header `Idempotency-Key` atau `X-Request-Id`
 - **Pelacakan Kemajuan** — Ikut serta acara SSE `event: progress` melalui header `X-OmniRoute-Progress: true`
 
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` adalah rute Deepgram asli dan memerlukan kunci Deepgram API. Jika hanya OpenRouter yang dikonfigurasi, gunakan `openrouter/deepgram/nova-3`.
+Awalan memilih penyedia. Ketika penyedia tersebut tidak memiliki kunci, permintaan akan dikirim ke penyedia pertama yang terhubung dan mencantumkan model yang sama, sehingga `deepgram/nova-3` melewati OpenRouter jika hanya OpenRouter yang memiliki kunci.
 
 **Pidato-ke-Teks (transkripsi)** penyedia:
 

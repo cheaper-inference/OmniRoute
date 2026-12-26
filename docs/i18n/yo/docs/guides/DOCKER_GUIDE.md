@@ -15,6 +15,7 @@
 - [Apoti lile](#container-hardening)
 - [Ṣiṣeto awọn irinṣẹ CLI agbalejo nigbati OmniRoute nṣiṣẹ ni Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Ṣiṣejade Ṣiṣejade](#production-compose)
 - [Awọn ipele Dockerfile](#dockerfile-stages)
 - [Lominu ni Ayika oniyipada](#critical-environment-variables)
@@ -229,6 +230,49 @@ A kò dámọ̀ràn **pípa Redis** (olùdínwọ̀n ìwọ̀n lílò yóò sọ
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profaili `memory` nṣiṣẹ Qdrant gẹgẹbi ile itaja fekito yiyan. Wo Eto [iranti](../frameworks/MEMORY.md) fun igba lati lo.
+
+Fifi sori tuntun ko nilo igbesẹ afikun: `docker compose --profile memory up -d` ṣẹda iwọn didun ṣofo.
+
+### Igbegasoke iwọn didun Qdrant ti o wa tẹlẹ
+
+Qdrant ko ṣe atilẹyin fo awọn ẹya kekere lori ipade kan: ibẹrẹ kọọkan n ṣikiri ibi ipamọ lati ọdọ kekere ti tẹlẹ. Bibẹrẹ aworan lọwọlọwọ lori iwọn didun agbalagba le da duro ni ibẹrẹ pẹlu `Failed to read segment state`. Ṣe igbesẹ iwọn didun `omniroute-qdrant-data` nipasẹ alemo tuntun ti kekere kọọkan ṣaaju ki o to bẹrẹ faili kikọ tuntun.
+
+1. Duro ọkọ ayọkẹlẹ ẹgbẹ ki o fi ẹda iwọn didun pamọ sinu itọsọna lọwọlọwọ:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Bẹrẹ kọọkan ti ikede lẹẹkan, ni ibere. Loop naa duro ni ẹya akọkọ ti ko bẹrẹ tabi ko ṣetan:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Bẹrẹ ẹgbẹ-ẹgbẹ lẹẹkansi: `docker compose --profile memory up -d`.
+
+Rekọja awọn ẹya ti iwọn rẹ ti ṣiṣẹ tẹlẹ. OmniRoute v3.8.55 ati awọn ti tẹlẹ bawa Qdrant v1.12.4, ati v3.8.56 bawa v1.17.1; lupu bẹrẹ ni v1.17.1 nitori pe o ṣii ibi ipamọ ti a kọ nipasẹ v1.12.4.
+
+Ti igbesẹ kan ba kuna, yọ apoti `qdrant-upgrade` kuro ki o mu `qdrant-storage.tgz` pada si iwọn didun ṣaaju ki o to gbiyanju lẹẹkansi. OmniRoute n ṣiṣẹ lọwọ lakoko: igbapada ṣubu pada si ile itaja agbegbe nigbati Qdrant ko le de ọdọ.
+
 ## Ṣiṣejade Ṣiṣejade
 
 Fun aworan iṣelọpọ ti o ya sọtọ ti n ṣiṣẹ lẹgbẹẹ dev, lo `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Fun aworan iṣelọpọ ti o ya sọtọ ti n ṣiṣẹ lẹgbẹẹ dev, lo `
 | Aiyipada Dasibodu ibudo | `PROD_DASHBOARD_PORT=20130` (a ya aworan si `${DASHBOARD_PORT:-20128}` inu)         |
 | Ibudo API aiyipada      | `PROD_API_PORT=20131`                                                               |
 | Aworan                  | `omniroute:prod` (ti a ṣe lati ibi-afẹde `runner-cli` )                             |
-| Redis eiyan             | `omniroute-redis-prod` (`redis:8.8.5`, iwọn didun `redis-prod-data` igbẹhin)        |
+| Redis eiyan             | `omniroute-redis-prod` (`redis:8.8.6`, iwọn didun `redis-prod-data` igbẹhin)        |
 | Iwọn data               | `omniroute-prod-data` (ti a npè ni, tẹsiwaju kọja awọn atunṣe)                      |
 | Awọn ayẹwo ilera        | `node healthcheck.mjs` + `redis-cli ping`, pẹlu `depends_on` gated lori Redis ilera |
 

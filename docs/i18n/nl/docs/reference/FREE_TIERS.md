@@ -233,7 +233,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 
 ## ToS attentie tafel
 
-> **ToS vlag is adviserend, geen routeringspoort.** Providers gemarkeerd met `tos` worden nog steeds standaard opgenomen in routing en combo/fallback ; de vlag verschijnt alleen op `/dashboard/free-tiers` en `/api/free-tier/summary`. De `excludeTosAvoid` -queryparameter heeft alleen invloed op de samenvattende weergave, niet op de globale routering. Het vonnis staat in `open-sse/config/freeTierCatalog.ts` (informatief, niet gelezen door routing-engines).
+> **`avoid` houdt een aanbieder ook buiten `auto` -routes.** Standaard (`excludeTosAvoid`) slaat automatische routering providers gemarkeerd met `avoid`, zelfs als er een account is aangesloten; Het model direct opvragen werkt nog steeds. Om ze op te nemen, schakelt u 'Inclusief providers gemarkeerd met ToS: vermijd in automatisch' in op de Combo's-pagina. De overige uitspraken zijn adviserend en komen alleen naar voren op `/dashboard/free-tiers` en `/api/free-tier/summary`. De `excludeTosAvoid` queryparameter van dat eindpunt filtert alleen de samenvatting, niet de routering. Het vonnis leeft in `open-sse/config/freeTierCatalog.ts`.
 
 > Een korte samenvatting van de voorwaarden van elke provider voor een zelfgehoste persoonlijke proxy voor één gebruiker. `caution` = een clausule voor persoonlijk gebruik of een proxyclausule die de moeite waard is om te controleren; `ambiguous` = onduidelijk; `ok` = expliciet toegestaan. Informatief, geen juridisch advies — u beslist.
 
@@ -249,15 +249,15 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 | `blackbox`       | ToS verbiedt expliciet sublicenties, doorverkoop, het beschikbaar stellen van de dienst aan derden en het bouwen van afgeleide diensten. — een door zichzelf gehoste per...               |
 | `coze`           | Coze ToS beperkt het gebruik expliciet tot "persoonlijk en niet-commercieel gebruik" en verbiedt het verhuren, distribueren, in sublicentie geven of doorverkopen van de dienst; A…       |
 | `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) verbiedt expliciet "het geautomatiseerd opvragen en ontwikkelen of aanbieden van AI -diensten" en het omzeilen van …                    |
-| `featherless-ai` | Individuele plannen zijn expliciet beperkt tot "interactief gebruik of prototypen en experimenteren door de koper" — gevolgtrekking doorverkoop en proxy-gebruiksvereiste...              |
-| `fireworks`      | ToS verbiedt expliciet het gebruik proxy/intermediary, de overdracht API sleutels en het verlenen van sublicenties (secties 2.1 en 2.2(i)(j)); zelfgehoste persoonlijke proxy's zijn n... |
+| `featherless-ai` | Individuele plannen zijn expliciet beperkt tot "interactief gebruik of prototypen en experimenteren door de koper" — gevolgtrekking doorverkoop en proxy-gebruiksvereisten…               |
+| `fireworks`      | ToS verbiedt expliciet het gebruik proxy/intermediary, de overdracht API sleutels en het verlenen van sublicenties (secties 2.1 en 2.2(i)(j)); zelf-gehoste persoonlijke proxy’s zijn n…  |
 | `friendliai`     | ToS Sectie 8(e) en 8(f) verbieden expliciet het gebruik van FriendliAI als proxy of het toestaan van toegang aan derden op een standalone basis, en verbieden het doorverkopen/...        |
 | `iflytek`        | Sectie 2.4(3) van de iFlytek Spark LLM Serviceovereenkomst verbiedt expliciet "het gebruik van geautomatiseerde of programmatische methoden om gegevens te extraheren of uit te voeren... |
 | `kiro`           | Kiro FAQ verbiedt expliciet het gebruik met "OpenClaw en vergelijkbare tools die gebruik maken van harnassen van derden" — een zelfgehoste AI proxy (zoals OmniRoute) rou…                |
 | `modal`          | ToS Sectie 1.3 verbiedt expliciet "het verhuren, doorverkopen of anderszins toestaan van directe toegang tot of gebruik van de Dienst aan derden". — bouwt een self-hoste…                |
-| `muse-spark-web` | Meta ToS verbiedt uitdrukkelijk geautomatiseerde toegang zonder voorafgaande toestemming, reverse engineering zonder schriftelijke toestemming en het omzeilen van technologie.           |
+| `muse-spark-web` | Meta ToS verbiedt expliciet geautomatiseerde toegang zonder voorafgaande toestemming, reverse engineering zonder schriftelijke toestemming en het omzeilen van technologie.               |
 | `nlpcloud`       | ToS verbiedt expliciet "het opzetten van een proxy of ander apparaat waarmee anderen via deze toegang toegang krijgen tot de Dienst" en verleent alleen een niet-overdraagbare,…          |
-| `t3-web`         | ToS beperkt accounts expliciet tot persoonlijk gebruik, verbiedt het delen van inloggegevens met derden en verbiedt automated/bot/scraping toegang tot — als...                           |
+| `t3-web`         | ToS beperkt accounts expliciet tot persoonlijk gebruik, verbiedt het delen van inloggegevens met derden en verbiedt de toegang tot automated/bot/scraping — als...                        |
 
 ### ✅ Over het algemeen tolerant — voorzichtig / dubbelzinnig / ok (de rest)
 
@@ -332,7 +332,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 | `comfyui`        | OK              | GPL-3.0 open-source licentie staat expliciet het gebruik van zelfgehoste persoonlijke proxy toe; Comfy Org ToS bevestigt commercieel gebruik van…                                |
 | `scaleway`       | OK              | De Algemene Servicevoorwaarden van Scaleway zijn een standaard commerciële cloudovereenkomst zonder expliciet verbod op zelf-hosting.                                            |
 | `sdwebui`        | OK              | AGPL-3.0-licentie: gratis zelf te hosten voor persoonlijk gebruik zonder beperkingen op het gebruiksvolume; een persoonlijke proxy die dit gebruikt …                            |
-| `searxng-search` | OK              | AGPL-3.0 open-source licentie staat expliciet zelf-gehoste persoonlijke proxy-gebruik toe zonder beperking op gebruikstype, wederverkoop...                                      |
+| `searxng-search` | OK              | AGPL-3.0 open-source licentie staat expliciet het gebruik van zelfgehoste persoonlijke proxy toe zonder beperking op gebruikstype, wederverkoop...                               |
 
 ---
 

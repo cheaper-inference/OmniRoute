@@ -8,77 +8,76 @@
 
 ## Zusammenfassung
 
-OmniRoute ist ein lokales KI-Routing-Gateway und Dashboard auf Basis von Next.js.  
-Es stellt einen einzelnen OpenAI-kompatiblen Endpunkt (`/v1/*`) bereit und leitet Datenverkehr über mehrere Upstream-Anbieter weiter, einschließlich Übersetzung, Fallback, Token-Aktualisierung und Nutzungsverfolgung.
+OmniRoute ist ein lokales AI Routing-Gateway und Dashboard, das auf Next.js basiert. Es bietet einen einzigen OpenAI-kompatiblen Endpunkt (`/v1/*`) und leitet den Datenverkehr über mehrere Upstream-Anbieter mit Übersetzung, Fallback, Token-Aktualisierung und Nutzungsverfolgung weiter.
 
-Zentrale Funktionen:
+Kernkompetenzen:
 
-- OpenAI-kompatible API-Oberfläche für CLI/Tools (541 Anbieter, 159 Executor-Module)
-- Übersetzung von Anfragen und Antworten zwischen Anbieterformaten
-- Fallback für Modellkombinationen (Sequenz mehrerer Modelle)
-- Strukturierte Kombinationsschritte (`provider + model + connection`) mit Laufzeitreihenfolge über `compositeTiers`
+- OpenAI-kompatible API Oberfläche für CLI/tools (541 Anbieter, 159 Executor-Module)
+- Request/response -Übersetzung über Anbieterformate hinweg
+- Modell-Combo-Fallback (Multi-Modell-Sequenz)
+- Strukturierte Kombinationsschritte (`provider + model + connection`) mit Laufzeitreihenfolge nach `compositeTiers`
 - Fallback auf Kontoebene (mehrere Konten pro Anbieter)
-- Quota-Vorprüfung und quota-bewusste P2C-Kontoauswahl im zentralen Chat-Pfad
-- Verwaltung von OAuth- und API-Schlüssel-Anbieterverbindungen (27 OAuth-Anbietermodule)
-- Erstellung von Embeddings über `/v1/embeddings` (18 Anbieter)
-- Bildgenerierung über `/v1/images/generations` (10+ Anbieter, 20+ Modelle)
+- Kontingent-Preflight und kontingentbewusste P2C Kontoauswahl im Haupt-Chat-Pfad
+- OAuth + API-Schlüssel-Provider-Verbindungsmanagement (27 OAuth Provider-Module)
+- Einbettungsgenerierung über `/v1/embeddings` (18 Anbieter)
+- Bildgenerierung über `/v1/images/generations` (10 + -Anbieter, 20 + Modelle)
 - Audiotranskription über `/v1/audio/transcriptions` (18 Anbieter)
 - Text-to-Speech über `/v1/audio/speech` (24 integrierte Anbieter)
 - Videogenerierung über `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Musikgenerierung über `/v1/music/generations` (ComfyUI)
 - Websuche über `/v1/search` (20 Anbieter)
 - Moderationen über `/v1/moderations`
-- Reranking über `/v1/rerank`
-- Parsing von Think-Tags (`<think>...</think>`) für Reasoning-Modelle
-- Bereinigung von Antworten für strikte Kompatibilität mit dem OpenAI SDK
-- Normalisierung von Rollen (developer→system, system→user) für anbieterübergreifende Kompatibilität
-- Konvertierung strukturierter Ausgaben (json_schema → Gemini responseSchema)
-- Lokale Persistenz für Anbieter, Schlüssel, Aliase, Kombinationen, Einstellungen und Preise (122 Datenbankmodule)
-- Nutzungs-/Kostenverfolgung und Anforderungsprotokollierung
-- Optionale Cloud-Synchronisierung für die Synchronisierung mehrerer Geräte/Zustände
-- IP-Allowlist/Blocklist zur Zugriffskontrolle der API
-- Verwaltung des Denkbudgets (Durchreichen/automatisch/benutzerdefiniert/adaptiv)
-- Injizierung globaler System-Prompts
-- Sitzungsverfolgung und Fingerprinting
-- Erweitertes Rate-Limiting pro Konto mit anbieterspezifischen Profilen
-- Circuit-Breaker-Muster für die Ausfallsicherheit von Anbietern
-- Schutz vor dem Thundering-Herd-Problem durch Mutex-Sperren
-- Signaturbasierter Cache zur Deduplizierung von Anfragen
+- Neubewertung über `/v1/rerank`
+- Denken Sie an Tag-Parsing (`<think>...</think>`) für Argumentationsmodelle
+- Antwortbereinigung für strikte OpenAI SDK Kompatibilität
+- Rollennormalisierung (Entwickler → System, System → Benutzer) für anbieterübergreifende Kompatibilität
+- Strukturierte Ausgabekonvertierung (json_schema → Gemini responseSchema)
+- Lokale Persistenz für Anbieter, Schlüssel, Aliase, Kombinationen, Einstellungen, Preise (122 DB Module)
+- Usage/cost -Verfolgung und Anforderungsprotokollierung
+- Optionale Cloud-Synchronisierung für multi-device/state -Synchronisierung
+- IP allowlist/blocklist für API -Zugriffskontrolle
+- Budgetmanagement denken (passthrough/auto/custom/adaptive)
+- Sofortige Injektion des globalen Systems
+- Sitzungsverfolgung und Fingerabdruck
+- Erweiterte Ratenbegrenzung pro Konto mit anbieterspezifischen Profilen
+- Leistungsschaltermuster für die Ausfallsicherheit des Anbieters
+- Anti-Donner-Herdenschutz mit Mutex-Verriegelung
+- Signaturbasierter Anforderungsdeduplizierungs-Cache
 - Domänenschicht: Kostenregeln, Fallback-Richtlinie, Sperrrichtlinie
-- Context Relay: Zusammenfassungen zur Sitzungsübergabe für Kontinuität bei Kontenrotation
-- Persistenz des Domänenzustands (SQLite-Write-through-Cache für Fallbacks, Budgets, Sperren und Circuit Breaker)
-- Policy-Engine zur zentralisierten Anforderungsbewertung (Sperre → Budget → Fallback)
-- Anfrage-Telemetrie mit Aggregation der Latenzen p50/p95/p99
-- Telemetrie der Kombinationsziele und historischer Zustand der Kombinationsziele über `combo_execution_key` / `combo_step_id`
-- Korrelations-ID (X-Request-Id) für End-to-End-Traceability
-- Compliance-Audit-Protokollierung mit Opt-out pro API-Schlüssel
-- Eval-Framework zur Qualitätssicherung von LLMs
-- Zustands-Dashboard mit Echtzeitstatus der Anbieter-Circuit-Breaker
-- MCP-Server (110 Tools) mit 3 Transporten (stdio/SSE/Streamable HTTP)
-- A2A-Server (JSON-RPC 2.0 + SSE) mit Skills und Aufgabenlebenszyklus
+- Kontext-Relay: Zusammenfassungen der Sitzungsübergaben für die Kontinuität der Kontorotation
+- Persistenz des Domänenstatus (SQLite -Durchschreibcache für Fallbacks, Budgets, Sperrungen, Leistungsschalter)
+- Richtlinien-Engine für zentralisierte Anfrageauswertung (Lockout → Budget → Fallback)
+- Fordern Sie Telemetrie mit p50/p95/p99 -Latenzaggregation an
+- Combo-Ziel-Telemetrie und historischer Combo-Zielzustand über `combo_execution_key` / `combo_step_id`
+- Korrelation ID (X-Request-Id) für End-to-End-Tracing
+- Compliance-Audit-Protokollierung mit Opt-out pro API -Schlüssel
+- Evaluierungsrahmen für LLM Qualitätssicherung
+- Gesundheits-Dashboard mit Echtzeitstatus des Leistungsschalters des Anbieters
+- MCP Server (110 Tools) mit 3 Transporten (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) mit Fähigkeiten und Aufgabenlebenszyklus
 - Speichersystem (Extraktion, Injektion, Abruf, Zusammenfassung)
-- Skills-System (Registry, Executor, Sandbox, integrierte Skills)
-- MITM-Proxy mit Zertifikatsverwaltung und DNS-Verarbeitung
-- Middleware zum Schutz vor Prompt-Injection
-- Prompt-Komprimierungspipeline mit Caveman, RTK, gestapelten Pipelines, Komprimierungskombinationen, Sprachpaketen und Analysen
-- ACP-Registry (Agent Communication Protocol)
-- Modulare OAuth-Anbieter (22 einzelne Module unter `src/lib/oauth/providers/`)
-- Skripte zur Deinstallation/vollständigen Deinstallation
-- Aktion zur Reparatur der OAuth-Umgebung
-- WebSocket-Bridge für OpenAI-kompatible WS-Clients (`/v1/ws`)
-- Verwaltung von Synchronisierungstoken (Ausstellen/Widerrufen, Download eines ETag-versionierten Konfigurationspakets)
-- GLM Thinking (`glmt`) als erstklassige Anbieter-Voreinstellung
-- Hybride Tokenzählung (anbieterseitiges `/messages/count_tokens` mit Schätzungs-Fallback)
-- Automatisches Anlegen von Modell-Aliasen (30+ normalisierte Dialekte anbieterübergreifender Proxys beim Start)
-- Sicherer ausgehender Abruf mit SSRF-Schutz, Blockierung privater URLs und konfigurierbaren Wiederholungsversuchen
-- Cooldown-bewusste Chat-Wiederholungsversuche mit konfigurierbarem `requestRetry` und `maxRetryIntervalSec`
+- Skills-System (Registrierung, Executor, Sandbox, integrierte Skills)
+- MITM -Proxy mit Zertifikatsverwaltung und DNS -Verwaltung
+- Prompt-Injection-Guard-Middleware
+- Schnelle Komprimierungspipeline mit Caveman, RTK, gestapelten Pipelines, Komprimierungskombinationen, Sprachpaketen und Analysen
+- ACP Registrierung (Agent Communication Protocol).
+- Modulare OAuth Anbieter (22 Einzelmodule unter `src/lib/oauth/providers/`)
+- Uninstall/full-uninstall Skripte
+- Aktion zur Reparatur der OAuth -Umgebung
+- WebSocket Brücke für OpenAI-kompatible WS Clients (`/v1/ws`)
+- Sync-Token-Verwaltung (issue/revoke, Download des ETag-versionierten Konfigurationspakets)
+- GLM Thinking (`glmt`) erstklassige Anbietervoreinstellung
+- Hybrid-Token-Zählung (anbieterseitiges `/messages/count_tokens` mit Schätzungs-Fallback)
+- Automatisches Seeding des Modell-Alias (30 + -Cross-Proxy-Dialekt-Normalisierungen beim Start)
+- Sicherer ausgehender Abruf mit SSRF Schutz, privater URL Blockierung und konfigurierbarer Wiederholung
+- Abklingzeitbewusste Chat-Wiederholungsversuche mit konfigurierbarem `requestRetry` und `maxRetryIntervalSec`
 - Validierung der Laufzeitumgebung mit Zod beim Start
-- Compliance-Audit v2 mit Paginierung, CRUD-Ereignissen für Anbieter und Protokollierung der SSRF-blockierten Validierung
+- Compliance-Audit v2 mit Paginierung, Anbieter- CRUD -Ereignissen und SSRF-blockierter Validierungsprotokollierung
 
 Primäres Laufzeitmodell:
 
-- Next.js-App-Routen unter `src/app/api/*` implementieren sowohl Dashboard-APIs als auch Kompatibilitäts-APIs
-- Ein gemeinsamer SSE-/Routing-Kern in `src/sse/*` + `open-sse/*` verarbeitet Anbieterausführung, Übersetzung, Streaming, Fallback und Nutzung
+- Next.js App-Routen unter `src/app/api/*` implementieren sowohl Dashboard- APIs als auch Kompatibilitäts APIs
+- Ein gemeinsam genutzter SSE/routing Kern in `src/sse/*` + `open-sse/*` übernimmt die Ausführung, Übersetzung, Streaming, Fallback und Nutzung des Anbieters
 
 ## Referenzdiagramme
 
@@ -116,47 +115,42 @@ die übrigen sind in den jeweiligen domänenspezifischen Leitfäden verlinkt.
 
 Hauptseiten unter `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — Schnellstart + Anbieterübersicht
-- `/dashboard/endpoint` — Endpunkt-Proxy + MCP + A2A + API-Endpunkt-Tabs
-- `/dashboard/providers` — Anbieterverbindungen und Zugangsdaten
-- `/dashboard/combos` — Combo-Strategien, Vorlagen, schrittbasierter Builder, Modell-Routing-Regeln, manuell persistierte Reihenfolge
-- `/dashboard/auto-combo` — Auto Combo Engine: Bewertungsgewichtungen, Moduspakete, Presets für virtuelle Factorys, Telemetrie
+- `/dashboard` — Schnellstart + -Anbieterübersicht
+- `/dashboard/endpoint` — Endpunkt-Proxy + MCP + A2A + API -Registerkarten
+- `/dashboard/providers` — -Provider-Verbindungen und Anmeldeinformationen
+- `/dashboard/combos` — Combo-Strategien, Vorlagen, schrittbasierter Builder, Modell-Routing-Regeln, manuelle persistente Reihenfolge
+- `/dashboard/auto-combo` — Auto Combo Engine: Bewertungsgewichte, Moduspakete, virtuelle Werksvoreinstellungen, Telemetrie
 - `/dashboard/costs` — Kostenaggregation und Preistransparenz
-- `/dashboard/analytics` — Nutzungsanalysen, Evaluierungen, Zustand von Combo-Zielen
-- `/dashboard/limits` — Kontingent- und Ratensteuerung
-- `/dashboard/cli-tools` — CLI-Onboarding, Laufzeiterkennung, Konfigurationsgenerierung
-- `/dashboard/agents` — erkannte ACP-Agenten + Registrierung benutzerdefinierter Agenten
-- `/dashboard/cloud-agents` — Aufgaben cloudgehosteter Agenten (Codex Cloud, Devin, Jules) und Aufgabenlebenszyklus
-- `/dashboard/skills` — A2A-Skill-Registry, Sandbox-Ausführung, integrierter Skill-Katalog
-- `/dashboard/memory` — Überprüfung und Abruf des persistenten Konversationsspeichers
-- `/dashboard/webhooks` — ausgehende Webhook-Abonnements, Secret-Rotation, Wiederholungsstatistiken
-- `/dashboard/batch` — Übermittlung von Batch-Aufträgen und Fortschritt
-- `/dashboard/cache` — Statistiken für Read-through- und Reasoning-Caches, Steuerung der Cache-Bereinigung
-- `/dashboard/playground` — interaktiver Chat-Playground für beliebige konfigurierte Combos/Modelle
-- `/dashboard/changelog` — anwendungsinterne Changelog-Ansicht (rendert `CHANGELOG.md`)
-- `/dashboard/system` — Laufzeitdiagnose, Versionsinformationen, Oberfläche zur Umgebungsvalidierung
-- `/dashboard/onboarding` — Assistent zur Ersteinrichtung neuer Installationen
-- `/dashboard/media` — Playground für Bilder, Videos und Musik
-- `/dashboard/search-tools` — Tests und Verlauf von Suchanbietern
-- `/dashboard/health` — Verfügbarkeit, Leistungsschalter, Ratenbegrenzungen, Sitzungen mit Kontingentüberwachung
-- `/dashboard/logs` — Anfrage-, Proxy-, Audit- und Konsolenprotokolle
-- `/dashboard/settings` — Tabs für Systemeinstellungen (allgemein, Routing, Combo-Standardwerte usw.)
+- `/dashboard/analytics` — Nutzungsanalysen, Auswertungen, Combo-Target-Gesundheit
+- `/dashboard/limits` — quota/rate steuert
+- `/dashboard/cli-tools` — CLI Onboarding, Laufzeiterkennung, Konfigurationsgenerierung
+- `/dashboard/agents` — erkannte ACP Agenten + -Registrierung für benutzerdefinierte Agenten
+- `/dashboard/cloud-agents` — Cloud-gehostete Agentenaufgaben (Codex Cloud, Devin, Jules) und Aufgabenlebenszyklus
+- `/dashboard/skills` — A2A Skill-Registrierung, Sandbox-Ausführung, integrierter Skill-Katalog
+- `/dashboard/memory` — Persistente Untersuchung und Abfrage des Konversationsgedächtnisses
+- `/dashboard/webhooks` — ausgehende Webhook-Abonnements, geheime Rotation, Wiederholungsstatistiken
+- `/dashboard/batch` — -Batch-Job-Übermittlung und -Fortschritt
+- `/dashboard/cache` — Read-Through- und Reasoning-Cache-Statistiken, Räumungskontrollen
+- `/dashboard/playground` — interaktiver Chat-Spielplatz gegen jeden konfigurierten combo/model
+- `/dashboard/changelog` — In-App-Changelog-Viewer (rendert `CHANGELOG.md`)
+- `/dashboard/runtime` — Live-Leistungsschalter, Abklingzeiten, Modellsperrungen, Sitzungen und Kontingentwarnungen
+- `/dashboard/system/proxy` — Upstream-Proxy-Einstellungen für ausgehende Anbieterverbindungen
+- `/dashboard/onboarding` — Erststart-Setup-Assistent für Neuinstallationen
+- `/dashboard/media-providers` — Anbieter, gruppiert nach Medienart, z. B. Bild, Video, Musik und Sprache
+- `/dashboard/search-tools` — Suchanbietertests und Verlauf
+- `/dashboard/health` — Betriebszeit, Leistungsschalter, Ratenbegrenzungen, kontingentüberwachte Sitzungen
+- `/dashboard/logs` — request/proxy/audit/console Protokolle
+- Registerkarten für die Systemeinstellungen von `/dashboard/settings` — (Allgemein, Routing, Combo-Standardeinstellungen usw.)
 - `/dashboard/context/caveman` — Caveman-Komprimierungsregeln, Sprachpakete, Vorschau und Ausgabemodus
-- `/dashboard/context/rtk` — RTK-Filter für Befehlsausgaben, Vorschau und Laufzeitsicherheitseinstellungen
-- `/dashboard/context/combos` — benannte Komprimierungspipelines, die Routing-Combos zugewiesen sind
-- `/dashboard/translator` — Translator-Überprüfung und Vorschau der Anfrageformatkonvertierung
-- `/dashboard/audit` — Browser für Compliance-Audit-Protokolle mit Paginierung und strukturierten Metadaten
-- `/dashboard/usage` — Browser für die Nutzung pro Anfrage, verknüpft mit `usage_history`
-- `/dashboard/compression` — Komprimierungsanalysen, Statistiken und Pipeline-Zuweisung
-- `/dashboard/api-manager` — Lebenszyklus von API-Schlüsseln und Modellberechtigungen
+- `/dashboard/context/rtk` — RTK Befehlsausgabefilter, Vorschau und Laufzeitsicherheitseinstellungen
+- `/dashboard/context/combos` — benannte Komprimierungspipelines, die Routing-Kombinationen zugewiesen sind
+- Inspektion `/dashboard/translator` — -Übersetzers und Vorschau der Formatkonvertierung anfordern
+- `/dashboard/audit` — -Compliance-Audit-Protokollbrowser mit Paginierung und strukturierten Metadaten
+- `/dashboard/usage` — -Browser für die Nutzung pro Anfrage, der an `usage_history` gebunden ist
+- `/dashboard/compression` — Komprimierungsanalyse, Statistiken und Pipeline-Zuweisung
+- `/dashboard/api-manager` — API Schlüssellebenszyklus und Modellberechtigungen
 
-UI-Schicht: Jede Seite wird innerhalb einer einzigen Shell gerendert — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (die
-`SidebarProvider`/`SidebarInset` des Kits sowie `Sidebar.tsx` und `Header.tsx` von OmniRoute). Seiten importieren ihre
-Bausteine aus `@/shared/components` (Adapter für das eingebundene Keak CI UI Kit in
-`packages/ui-kit`) oder aus Komponenten-Unterpfaden des Kits (`@omniroute/ui-kit/table`, `…/page-header`) und
-Symbole über `<Icon>` (`ICON_MAP` → Lucide). Theme (`system` ist der Standard, hell/dunkel) und Tokens stammen
-über die Bridge in `src/app/globals.css` aus dem Kit. Details: `docs/architecture/DESIGN_SYSTEM.md`.
+UI Ebene: Jede Seite wird in einer Shell gerendert — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset` des Kits, OmniRoute und `Sidebar.tsx` von `Header.tsx`). Seiten importieren ihre Bausteine aus `@/shared/components` (Adapter über das mitgelieferte Keak CI UI Kit in `packages/ui-kit`) oder aus Kit-Komponenten-Unterpfaden (`@omniroute/ui-kit/table`, `…/page-header`) und Symbole über `<Icon>` (`ICON_MAP` → Lucide). Theme (`system` standardmäßig light/dark) und Token kommen aus dem Kit über die Bridge in `src/app/globals.css`. Details: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Übergeordneter Systemkontext
 
@@ -406,7 +400,7 @@ Der Live-Chat-Pfad ruft `enforceApiKeyPolicy()` von `src/shared/utils/apiKeyPoli
 - Connection/model Regelverknüpfer: `src/domain/connectionModelRules.ts`
 - Schnappschüsse der Modellverfügbarkeit: `src/domain/modelAvailability.ts`
 - Ablaufverfolgung des Anbieters: `src/domain/providerExpiration.ts`
-- Kontingent-Cache: `src/domain/quotaCache.ts`. Anbieter fügen Kontingentfenster hinzu und entfernen sie (OpenAI hat das 5-Stunden Codex -Fenster für einige Pläne gelöscht), sodass eine Nutzung, die den Adapter des Anbieters als vollständig bestätigt (`quotasComplete`, siehe `src/lib/usage/usageReading.ts`) liest, der vollständige Fenstersatz des Kontos ist: ein Fenster, das früher bekannt war, aber nicht darin vorhanden ist, wird zurückgezogen, im Cache, im `quota_snapshots` wird ein Neustart rehydriert (ein angehängter Einstellungsdatensatz), im persistenten Codex Kontingentstatus und in den Sättigungs-Buckets von Claude. Teilbeweise (Antwortheader, veraltete Kopien) aktualisieren nur die darin enthaltenen Fenster.
+- Kontingent-Cache: `src/domain/quotaCache.ts`. Anbieter fügen Kontingentfenster hinzu und entfernen sie (OpenAI hat das 5-Stunden Codex Fenster für einige Pläne gelöscht), sodass eine Nutzung, die den Adapter des Anbieters als vollständig bestätigt (`quotasComplete`, siehe `src/lib/usage/usageReading.ts`) liest, der vollständige Fenstersatz des Kontos ist: ein Fenster, das früher bekannt war, aber nicht darin vorhanden ist, wird zurückgezogen, im Cache, im `quota_snapshots` wird ein Neustart rehydriert (ein angehängter Einstellungsdatensatz), im persistenten Codex Kontingentstatus und in den Sättigungs-Buckets von Claude. Teilbeweise (Antwortheader, veraltete Kopien) aktualisieren nur die darin enthaltenen Fenster.
 - Abbauzustand: `src/domain/degradation.ts`
 - Konfigurationsprüfung: `src/domain/configAudit.ts`
 - OmniRoute Antwortmetadaten-Builder: `src/domain/omnirouteResponseMeta.ts`
@@ -431,6 +425,8 @@ Die vollständigen Routenklassifizierungsregeln finden Sie unter [`docs/architec
 ### F. Workflow FSM und Task-Aware Router
 
 Ein durch eine Finite-State-Maschine gesteuerter Router, der über der Combo-Auswahl liegt, um den Datenverkehr basierend auf der erkannten Workflow-Phase (Planung, Ausführung, Überprüfung) und der Affinität zur Hintergrundaufgabe zu leiten.
+
+Wenn der aufgabenbewusste Router eine `auto` Route auswählt, die [abgelehnt](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) werden würde, behält die Anfrage das angeforderte Modell (`src/sse/handlers/chat/taskAwareRoute.ts`) bei.
 
 - Workflow FSM: `open-sse/services/workflowFSM.ts`
 - Aufgabenbewusster Router: `open-sse/services/taskAwareRouter.ts`
@@ -463,7 +459,7 @@ Das vollständige Stealth-Playbook und die Betriebsanleitung finden Sie unter `d
   - DB Schicht: `src/lib/db/reasoningCache.ts`
   - Serviceschicht: `open-sse/services/reasoningCache.ts`
   - Informationen zur Wiederholungssemantik finden Sie [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Cache lesen** — ein kurzlebiger Antwort-Cache, der durch eine Signatur verschlüsselt ist und zum Reduzieren identischer Wiederholungsversuche von fehlerhaften Upstream- SDKs verwendet wird.
+- **Cache lesen** — ein kurzlebiger Antwort-Cache, der durch eine Signatur verschlüsselt ist und zum Reduzieren identischer Wiederholungsversuche von fehlerhaften Upstream SDKs verwendet wird.
   - DB Schicht: `src/lib/db/readCache.ts`
   - Statistikendpunkt: `GET /api/cache/stats`, Dashboard bei `/dashboard/cache`
 

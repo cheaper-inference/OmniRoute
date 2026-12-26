@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ගොනුව        | අරමුණ                                                                |
 | ----------- | ------------------------------------------------------------------- |
 | `AGENTS.md` | සෑම AI සහායකයෙකු සඳහාම සත්‍යයේ තනි මූලාශ්‍රය: සම්මුතීන්, ගුණාත්මක ද්වාර, දැඩි නීති |
-| `CLAUDE.md` | ක්ලෝඩ් කේතය-විශේෂිත ඩෙල්ටා; `AGENTS.md` ආනයනය කරයි                        |
+| `CLAUDE.md` | Claude කේතය-විශේෂිත ඩෙල්ටා; `AGENTS.md` ආනයනය කරයි                      |
 | `GEMINI.md` | මිථුන-විශේෂිත ඩෙල්ටා; `AGENTS.md` වෙත ආපසු යොමු කරයි                        |
 
 ඔවුන් විස්තර කරන කේතය අසල කැදලි මාර්ගෝපදේශ ද පවතී: `open-sse/services/AGENTS.md` සහ `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | මූලික `complexity` + `max-lines-per-function` පමණක් සහිත ස්වාධීන වින්‍යාසය (පරීක්ෂණ මගින් භාවිතා වේ)    |
 | `prettier.config.mjs` / `.prettierignore` | Prettier නීති සහ බැහැර කිරීම්                                                                   |
 | `.editorconfig`                           | සංස්කාරක පෙරනිමි (2-අවකාශ ඉන්ඩෙන්ටේෂන්)                                                          |
-| `.markdownlint.json`                      | උපදේශන සලකුණු ලින්ට් (`npm run lint:md`)                                                        |
+| `.markdownlint.json`                      | උපදේශන මාර්ක්ඩවුන් ලින්ට් (`npm run lint:md`), ගොනු එය `.markdownlint-cli2.jsonc` වලින් මඟ හරියි       |
 | `.vale.ini`                               | උපදේශන ගද්‍ය ලින්ට් (`npm run lint:prose`), `.vale/` හි වචන මාලාව                               |
 
 ### පරීක්ෂණ, ඇගයීම සහ ආවරණය
@@ -151,7 +151,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ගොනුව                                         | අරමුණ                                                                              |
 | -------------------------------------------- | --------------------------------------------------------------------------------- |
 | `.gitleaks.toml`                             | gitleaks රහස් පරිලෝකන රීති සහ අවසර ලැයිස්තු                                              |
-| `.trivyignore`                               | බහාලුම් රූප ස්කෑන් කිරීම සඳහා පිළිගත් අවදානම් මර්දනය                                          |
+| `.trivyignore`                               | බහාලුම් රූප පරිලෝකනය සඳහා පිළිගත් අවදානම් යටපත් කිරීම්                                        |
 | `.zizmor.yml`                                | zizmor GitHub ක්‍රියා ආරක්ෂණ-විගණන වින්‍යාසය                                            |
 | `socket.yml`                                 | Socket.dev යෙදුම් වින්‍යාසය (මාර්ගය නොසලකා හරියි; CI ගේට්ටුවක් නොවේ)                        |
 | `sonar-project.properties`                   | SonarQube/SonarCloud ව්‍යාපෘති වින්‍යාසය                                              |
@@ -171,7 +171,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `.env.homolog.example`      | සමලිංගික ධාවකය සඳහා සැකිල්ල (`npm run homolog`)                      |
 | `.env.devin-bridge.example` | Devin පාලම සැකසුම සඳහා උදාහරණ env ගොනුව                            |
 | `.i18n-state.json`          | වර්ධක පරිවර්තන තත්ත්‍වය (ලේඛනයකට සහ පෙදෙසියකට මූලාශ්‍ර හැෂ්)              |
-| `news.json`                 | උපකරණ පුවරුව මඟින් කියවන දේශීයකරණය කළ නිවේදන සංග්‍රහය (schema v2).       |
+| `news.json`                 | උපකරණ පුවරුව මඟින් කියවන දේශීය නිවේදන සංග්‍රහය (schema v2).              |
 
 ---
 
@@ -269,7 +269,7 @@ API මාර්ග `Route → CORS → Zod validation → optional auth → pol
 | `db/migrationRunner/` | සංක්‍රමණ ධාවකයා                                                                                         |
 | `db/adapters/`        | SQLite ධාවක ඇඩප්ටර (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                    |
 | `db/repositories/`    | SQLite නිධිය ක්‍රියාත්මක කිරීම් (combos, playground presets, routing config)                                   |
-| `db/<domain>.ts`      | වසම් මොඩියුල 213ක් පමණ (සැපයුම්කරුවන්, සංයෝජන, apiKeys, සැකසුම්, භාවිතය, ...) — සෑම විටම මේවා සෘජුවම ආයාත කරයි       |
+| `db/<domain>.ts`      | වසම් මොඩියුල 213 ක් පමණ (සැපයුම්කරුවන්, සංයෝජන, apiKeys, සැකසුම්, භාවිතය, ...) — සෑම විටම මේවා සෘජුවම ආයාත කරයි      |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -286,7 +286,7 @@ API මාර්ග `Route → CORS → Zod validation → optional auth → pol
 | `shared/constants/`                                            | සපයන්නාගේ නාමාවලිය (`providers.ts`), මාර්ගගත කිරීමේ උපාය මාර්ග, CLI මෙවලම්, අයිකන සිතියම, උඩු ප්‍රවාහ ශීර්ෂ ප්‍රතික්ෂේප කරන්නා, ...                               |
 | `shared/validation/`                                           | Zod යෝජනා ක්‍රම සහ වලංගු කිරීමේ සහායකයන්                                                                                                             |
 | `shared/utils/`                                                | Circuit Breaker, API-key auth, ලබා ගැනීමේ කාල සීමාවන්, විශේෂාංග කොඩි, ...                                                                            |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් කිරීමේ මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                                 |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                                      |
 
 ---
 

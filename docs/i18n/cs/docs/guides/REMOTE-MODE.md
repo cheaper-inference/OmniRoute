@@ -4,19 +4,15 @@
 
 ---
 
-Spouštějte CLI `omniroute` na svém notebooku, zatímco samotný OmniRoute běží někde jinde
-(na VPS, domácím serveru nebo jiném zařízení ve vaší síti Tailnet). Jednou se přihlásíte pomocí
-`omniroute connect` a od té chvíle se **každý** příkaz CLI zaměřuje na tento vzdálený
-server — stejné příkazy, stejný výstup, pouze se provádějí vůči vzdálenému serveru.
+Spusťte `omniroute` CLI na svém notebooku, zatímco samotné OmniRoute běží někde jinde ( VPS, domácí server, jiný počítač na vašem Tailnetu). Jednou se přihlásíte pomocí `omniroute connect` a od té doby se příkazy CLI zaměřují na vzdálený server — stejné příkazy, stejný výstup, právě provedené na vzdáleném serveru. Někteří mohou jednat pouze na počítači, na kterém běží: viz [Příkazy, které zůstávají na vašem počítači](#commands-that-stay-on-your-machine).
 
-Není potřeba instalovat žádný další nástroj: vzdálený režim tvoří běžné CLI `omniroute`
-společně s **přístupovými tokeny** s omezeným rozsahem oprávnění.
+Neexistuje žádný druhý nástroj k instalaci: vzdálený režim je běžný režim `omniroute` CLI plus** přístupové tokeny** .
 
 ```bash
-npm install -g omniroute                 # běžné CLI
-omniroute connect 192.168.0.15           # přihlášení (heslo → token s omezeným rozsahem)
-omniroute models list                    # ← nyní vypíše modely VZDÁLENÉHO serveru
-omniroute configure codex                # ← vytvoří místní profil Codex ze vzdáleného katalogu
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI jej ověří prostřednictvím `GET /api/cli/whoami` a uloží jej jako akti
 
 ---
 
-## Rozsahy oprávnění
+## Rozsahy
 
-Tři hierarchické úrovně (`admin ⊃ write ⊃ read`):
+Tři úrovně, hierarchické (`admin ⊃ write ⊃ read`):
 
-| Rozsah  | Umožňuje                                                                               |
-| ------- | -------------------------------------------------------------------------------------- |
-| `read`  | výpis/kontrola — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** konfigurace/použití — `setup-codex`, `keys add`, `config set`, kombinace    |
-| `admin` | write **+** správa — CRUD pro `tokens`, přidávání poskytovatelů, služby, zásady, oauth |
+| Rozsah  | Může to udělat                                                                       |
+| ------- | ------------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`            |
+| `write` | číst**+** configure/apply — `setup-codex`, `config set`, komba                       |
+| `admin` | napsat**+** spravovat — `tokens` CRUD, přidávat poskytovatele, služby, zásady, oauth |
 
-Server odvodí rozsah vyžadovaný každou trasou z metody HTTP
-(`GET`→read, změny→write) a ze seznamu povolených administrátorských operací pro citlivé oblasti
-(změny `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token s nedostatečným rozsahem obdrží odpověď `403` s jasnou zprávou.
+Server odvozuje rozsah, který každá cesta vyžaduje, z metody HTTP (`GET` → čtení, mutace → zápis) plus seznam povolených administrátorů pro citlivé povrchy (`/api/cli/tokens`, `/api/providers` mutace, `/api/oauth`, `/api/services`, …). Token s nedostatečným rozsahem dostane `403` s jasnou zprávou.
 
-> Trasy, které spouštějí procesy (`/api/services/*`, `/api/mcp/*`, …), zůstávají
-> **přístupné pouze přes loopback** — vzdálený token k nim nikdy nemůže přistupovat bez ohledu na svůj rozsah.
+> Cesty, které vytvářejí procesy (`/api/services/*`, `/api/mcp/*`, …), zůstávají** pouze zpětná smyčka** — vzdálený token k nim nikdy nemůže dosáhnout, bez ohledu na rozsah.
+
+---
+
+## Příkazy, které zůstanou na vašem počítači
+
+Tyto příkazy pracují s databází, soubory nebo procesy stroje, na kterém běží:
+
+| Příkaz                                                                                                                                                   | Pro vzdálený server použijte                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` jej dosáhne pro kompatibilní uzel) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                        |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                           |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                          |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                               |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | stejný příkaz na tom stroji                                               |
+
+Když vzdálený server pojmenujete pomocí `--context` nebo `--base-url`, zastaví se, nic nezmění a vypíše příkaz, který se má místo toho použít. Když přichází pouze z aktivního kontextu nebo z prostředí, `keys add`, `keys list`, `keys remove` a `providers rotate` se také zastaví; ostatní působí na váš stroj a říkají to.
+
+Příkazy `keys add`, `keys list`, `keys remove`, `providers rotate` a `combo` se obrátí na databázi vašeho počítače pouze v případě, že cílem je vlastní server vašeho počítače a tento server je vypnutý. Tři příkazy `keys` to také dělají, když server nemá požadovanou trasu. Vlastní server vašeho počítače znamená adresu zpětné smyčky na `PORT` (výchozí `20128`), `DASHBOARD_PORT` nebo `API_PORT`. Jakýkoli jiný port zpětné smyčky může být tunelem ke vzdálenému serveru, takže se počítá jako jeden. Tunel na jednom z vlastních portů vašeho počítače nelze oddělit: před spuštěním těchto příkazů jej zavřete.
+
+Pokud po uložení kontextu změníte `PORT`, kontext `default` zachová starý port a bude se také počítat jako vzdálený server. Uložte kontext s novým portem a přepněte na něj:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -318,13 +336,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # nejprve exportujte OMNIROUTE_
 
 ## Správa kontextů (přepínání mezi servery)
 
-**Kontext** je uložený server (baseUrl + pověření + rozsah). `omniroute connect`
-jeden vytvoří a aktivuje; od té doby každý příkaz cílí na něj. Spravujte a
-přepínejte mezi nimi pomocí `omniroute contexts`:
+A** kontext** je uložený server (baseUrl + pověření + rozsah). `omniroute connect` jej vytvoří a aktivuje; od té doby se na něj příkazy zaměřují. Spravujte je a přepínejte mezi nimi pomocí `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # všechny kontexty; aktivní je označen ●
-omniroute contexts current         # aktivní server, stav autentizace, rozsah
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -333,46 +349,43 @@ omniroute contexts current         # aktivní server, stav autentizace, rozsah
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Přepínání serverů** — každý následující příkaz se řídí aktivním kontextem:
+**Přepnout servery** Příkazy — následují aktivní kontext, kromě [těch, které zůstávají na vašem počítači](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → všechny příkazy nyní směřují na vzdálený VPS
-omniroute tokens list              #   (spouští se proti VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → zpět na localhost
-omniroute tokens list              #   (spouští se proti lokálnímu serveru)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Přidání kontextu ručně** (místo `connect`), kontrola nebo přejmenování:
+**Přidejte kontext ručně** (místo `connect`), zkontrolujte nebo přejmenujte:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # úplné detaily pro jeden kontext
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Odebrání kontextu** — vyžádá si potvrzení; pro přeskočení použijte `--yes`
-(vyžadováno pro skripty / neinteraktivní shelly, které by jinak bezpečně odmítly):
+**Odstraňte kontext** — vyzve k potvrzení; předejte `--yes` pro přeskočení (vyžadováno pro skripty / neinteraktivní shelly, které jinak bezpečně odmítnou):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) nelze odebrat. Odebrání aktivního kontextu se vrátí na
-> `default`. Tip: odebrání kontextu pouze zahodí **lokálně** uložené pověření —
-> pro skutečné zrušení přístupu zrušte token na serveru pomocí `omniroute tokens revoke <id>`.
+> `default` (localhost) nelze odstranit. Odstranění aktivního kontextu spadá zpět do `default`. Tip: Odstraněním kontextu se pouze zruší** místní** uložená pověření — odvolají token na serveru pomocí `omniroute tokens revoke <id>`, aby se skutečně ukončil přístup.
 
-**Export / import** kontextů (např. pro jejich přesun mezi stroji). Exporty ve výchozím nastavení vynechávají pověření, včetně pověření uložených záložním souborem. Použijte `--include-secrets` explicitně, když je potřeba přenosná záloha obsahující pověření:
+**Export / import** kontexty (např. pro jejich přesun mezi stroji). Exporty ve výchozím nastavení vynechávají přihlašovací údaje, včetně přihlašovacích údajů uložených záložním souborem. Použijte `--include-secrets` explicitně, když je potřeba přenosná záloha s pověřením:
 
 ```bash
-omniroute contexts export --out contexts.json     # redigováno; výchozí cíl: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # přepsat; --merge pro zachování stávajících
-omniroute contexts migrate --yes                  # přesunout starší plaintext tokeny do klíčenky
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` před exportem rozřeší odkazy na klíčenku a selže, pokud nelze přečíst jakékoli odkazované pověření. `--no-secrets` má vždy přednost. Exportní soubory jsou zapisovány atomicky s režimem `0600`. S explicitním exportem obsahujícím tajemství zacházejte jako s tajným materiálem. Na bezhlavých systémech bez použitelné klíčenky OS se CLI vrátí k `config.json` s režimem `0600` a vytiskne jednorázové varování; výchozí export zůstává v tomto režimu redigován.
+`--include-secrets` před exportem řeší odkazy na klíčenky a selže, pokud nelze přečíst jakékoli odkazované pověření. `--no-secrets` má vždy přednost. Exportní soubory se zapisují atomicky v režimu `0600`. Zacházejte s explicitním exportem s tajemstvím jako s tajným materiálem. Na bezhlavých systémech bez použitelné klíčenky OS se CLI vrátí zpět na `config.json` s režimem `0600` a vytiskne jednorázové varování; výchozí export zůstává v tomto režimu redigován.
 
 ---
 

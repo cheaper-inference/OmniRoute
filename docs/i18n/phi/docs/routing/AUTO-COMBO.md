@@ -8,137 +8,145 @@
 
 > Mga chain ng model na kusang namamahala gamit ang adaptive scoring + zero-config na auto-routing
 
-## Awtomatikong Pagruruta na Walang Konfigurasyon (prefix na `auto/`)
+## Zero-Config Auto-Routing (`auto/` prefix)
 
-Hindi kinakailangan ang paggawa ng combo. Gamitin nang direkta ang `auto` o isang variant na `auto/` sa iyong client.
+Walang kinakailangang paggawa ng combo. Gumamit `auto` o isang `auto/` na variant nang direkta sa iyong kliyente.
 
 ### Mga Mabilisang Halimbawa
 
-| Model ID            | Gawi                                                                                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | Mga kwalipikadong provider model, estratehiyang LKGP, at balanseng mga timbang                                                                                                |
-| `auto/coding`       | Mga timbang na inuuna ang kalidad para sa mga coding task                                                                                                                     |
-| `auto/fast`         | Pinapaboran ang mas mababang latency at malulusog na provider                                                                                                                 |
-| `auto/cheap`        | Mga timbang na nagtitipid sa gastos: pinapaboran ang mas mababang presyo sa catalog; pinananatili ang LKGP stickiness, hindi mahigpit na cheapest-first sort                  |
-| `auto/subscription` | Quota lamang na kasama sa plan, live na nabeberipika; ang walang laman na pool ay nagbabalik ng HTTP 503, at hindi kailanman gumagamit ng sisingiling fallback                |
-| `auto/thrifty`      | subscription → keyless → free → cheap → premium, isang antas bawat pagkakataon; maaaring maningil                                                                             |
-| `auto/offline`      | Pinapaboran ang availability ng quota at kalusugan ng provider (`offline-friendly` pack); hindi ito offline inference — ipinapadala pa rin ang mga request sa remote provider |
-| `auto/smart`        | Mga timbang na inuuna ang kalidad na may 10% exploration rate                                                                                                                 |
-| `auto/lkgp`         | Tahasang LKGP, na may kaparehong mga timbang ng default na `auto`                                                                                                             |
-| `auto/chaos`        | Parallel na panel na may isang model bawat provider, hanggang lima bilang default, at nagbabalik ng isang sagot                                                               |
+| Model ID            | Pag-uugali                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Mga karapat-dapat na modelo ng provider, diskarte LKGP at balanseng timbang                                                                                                          |
+| `auto/coding`       | Quality-first weights para sa mga coding task                                                                                                                                        |
+| `auto/fast`         | Pinapaboran ang mas mababang latency at malusog na provider                                                                                                                          |
+| `auto/cheap`        | Cost-saver weights: pinapaboran ang mas mababang presyo ng catalog; nagpapanatili ng LKGP stickiness, hindi isang mahigpit na cheapest-first sort                                    |
+| `auto/subscription` | Ang quota na kasama sa plano lang, na-verify nang live; ang isang walang laman na pool ay nagbabalik HTTP 503, hindi kailanman isang sinisingil na fallback                          |
+| `auto/thrifty`      | subscription → keyless → libreng → murang → premium, isang rung sa isang pagkakataon; maaaring singilin                                                                              |
+| `auto/offline`      | Pinapaboran ang pagkakaroon ng quota at kalusugan ng provider (`offline-friendly` pack); hindi offline inference ang mga kahilingan — ay napupunta pa rin sa mga malalayong provider |
+| `auto/smart`        | Mga timbang na una sa kalidad na may 10% rate ng paggalugad                                                                                                                          |
+| `auto/lkgp`         | Tiyak na LKGP, na may parehong mga timbang gaya ng default `auto`                                                                                                                    |
+| `auto/chaos`        | Parallel panel na may isang modelo bawat provider, hanggang lima bilang default, na nagbabalik ng isang sagot                                                                        |
 
-Pinananatili ng mga variant ng timbang ang LKGP stickiness, kaya ang `fast` at `cheap` ay
-nagpapahayag ng mga kagustuhan sa halip na ginagarantiyahan ang pinakamababang latency o presyo sa
-bawat request. Gumagawa ang `auto/chaos` ng maraming upstream call. Maaaring gumamit ang
-`auto/thrifty` ng bayad na kapasidad; ang pagbabalik sa quota ng plan ay nakadepende sa
-panibagong eligibility at sa connection cooldown, hindi lamang sa oras ng pag-reset. Tingnan ang
-[Subscription-first na pagruruta](./SUBSCRIPTION_LADDER.md).
+Ang mga variant ng timbang ay nagpapanatili ng LKGP stickiness, kaya `fast` at `cheap` ay nagpapahayag ng mga kagustuhan sa halip na ginagarantiyahan ang pinakamababang latency o presyo sa bawat kahilingan. `auto/chaos` ay gumagawa ng maramihang upstream na tawag. maaaring gumamit `auto/thrifty` ng bayad na kapasidad; Ang pagbabalik sa quota ng plano ay nakasalalay sa na-renew na pagiging karapat-dapat at sa paglamig ng koneksyon, hindi lamang sa oras ng pag-reset. Tingnan [ang Subscription-first routing](./SUBSCRIPTION_LADDER.md).
 
-### Komposisyon ng Kategorya × Antas (`auto/<category>:<tier>`)
+### Kategorya × Tier Komposisyon (`auto/<category>:<tier>`)
 
-Pinaghihiwalay ng mga suffix na gaya ng OpenRouter ang **uri ng ruta** (kategorya) mula sa
-**paraan ng pag-optimize dito** (antas), kaya malaya mong mapagsasama ang mga ito (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+Magkahiwalay ang mga suffix na istilong OpenRouter** anong uri ng ruta** (kategorya) mula sa** kung paano ito i-optimize** (tier), para malayang mabuo mo ang mga ito (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Mga kategorya**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. Pinananatili ng `vision`/`multimodal` ang mga model na may kakayahan sa vision; pinananatili ng `reasoning` ang mga model na gumagamit ng reasoning/thinking. Walang idinadagdag na capability filter ang `coding` at `chat`. Pinipili ng mga kategoryang hindi chat ang mga timbang na inuuna ang kalidad bago ang anumang override ng antas.
-- **Mga antas** (piliin ang mga timbang para sa scoring / filter ng pool): `fast` (ship-fast) · `cheap` (alias na `floor`, nagtitipid sa gastos) · `reliable` (kalusugan ng circuit-breaker + katatagan ng latency) · `free` / `pro` (sinasala ang pool ayon sa antas ng model sa pamamagitan ng `classifyTier` — free-tier kumpara sa premium). Inilalapat ng `subscription` at `thrifty` ang connection-based na [subscription ladder](./SUBSCRIPTION_LADDER.md).
+- **Mga kategorya** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` panatilihin ang mga modelong may kakayahang pangitain; pinapanatili `reasoning` ang mga modelong reasoning/thinking. `coding` at `chat` ay hindi nagdaragdag ng filter ng kakayahan. Ang mga kategoryang hindi chat ay pumipili ng mga timbang na unang-una sa kalidad bago ang anumang tier override.
+- **Mga tier** (piliin ang scoring weights / pool filter): `fast` (ship-fast) · `cheap` (alias `floor`, cost-saver) · `reliable` (circuit-breaker health + latency stability) · `free` / `pro` (filter ang pool ayon sa model tier sa pamamagitan ng `classifyTier` — free-tier vs. premium). ilapat ng `subscription` at `thrifty` ang [hagdan ng subscription](./SUBSCRIPTION_LADDER.md) na nakabatay sa koneksyon .
 
-| Halimbawa              | Nire-resolve bilang                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | kwalipikadong pool, mga timbang para sa mababang latency                               |
-| `auto/coding:cheap`    | kwalipikadong pool, mga timbang na nagtitipid sa gastos (alias na `auto/coding:floor`) |
-| `auto/reasoning:pro`   | mga reasoning/thinking model lamang, premium na antas                                  |
-| `auto/vision`          | mga model na may kakayahan sa vision na may mga timbang na inuuna ang kalidad          |
-| `auto/multimodal:free` | mga model na may kakayahan sa multimodal, free tier lamang                             |
+| Halimbawa              | Resolve sa                                                                 |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `auto/coding:fast`     | karapat-dapat na pool, mga low-latency na timbang                          |
+| `auto/coding:cheap`    | kwalipikadong pool, cost-saver weights (alias `auto/coding:floor`)         |
+| `auto/reasoning:pro`   | reasoning/thinking models lang, premium tier                               |
+| `auto/vision`          | mga modelong may kakayahang pangitain na may mga timbang na una sa kalidad |
+| `auto/multimodal:free` | multimodal-capable na mga modelo, libreng tier lamang                      |
 
-Nire-resolve on demand ang anumang wastong `auto/<category>[:<tier>]`; isang piniling subset ang ina-advertise sa
-`/v1/models` at sa dashboard (`AUTO_SUFFIX_VARIANTS` sa
-`open-sse/services/autoCombo/builtinCatalog.ts`). Ang pagsasala ayon sa kategorya/antas ay **fail-closed bilang
-default**: kung walang tumugmang kwalipikadong model, magkakaroon ng walang laman na pool ang virtual combo at
-magbabalik ang chat resolver ng HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Ang filter ay
-`narrowPoolByCategoryTier` sa `open-sse/services/autoCombo/virtualFactory.ts`.
+Ang anumang wastong `auto/<category>[:<tier>]` ay nalulutas kapag hinihiling; ang isang na-curate na subset ay ina-advertise sa `/v1/models` at ang dashboard (`AUTO_SUFFIX_VARIANTS` sa `open-sse/services/autoCombo/builtinCatalog.ts`). Ang pag-filter ng Category/tier ay** nabigo-sarado bilang default** : kung walang tumutugmang karapat-dapat na modelo, [tatanggihan ang ruta gamit ang HTTP 503](#when-an-auto-route-is-refused-http-503). Ang filter ay `narrowPoolByCategoryTier` sa `open-sse/services/autoCombo/virtualFactory.ts`.
 
-Ibinabalik ng `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` ang legacy na fallback ng kategorya/antas
-sa buong pool kapag walang natugma ang filter; maaari nitong itapon ang hinihiling na antas o constraint sa capability.
-Hindi kailanman ginagamit ng mga filter ng model-family ang fallback na iyon, at kailangan pa rin ng routing na
-subscription-only ng beripikadong kapasidad na kasama sa plan.
+ibinabalik `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` ang legacy category/tier fallback sa buong pool kapag ang filter ay tumugma sa wala; maaari nitong itapon ang hiniling na antas o hadlang sa kakayahan. Hindi kailanman ginagamit ng mga filter ng model-family ang fallback na iyon, ang pagruruta lang ng subscription ay nangangailangan pa rin ng na-verify na kapasidad na kasama ng plano, at ang isang rutang isinara ng isang setting ng operator o sa pamamagitan ng pagbubukod ng account ng API key ay mananatiling sarado.
 
-> **Live na intelligence ng model:** Ang fitness ng auto-routing ay ibinabatay sa live na mga ranking ng **Arena ELO** + datos ng antas mula sa **models.dev** kapag naka-on ang flag na `ARENA_ELO_SYNC_ENABLED` (kung hindi, ginagamit ang static fitness map).
+> **Live model intelligence:** Ang auto-routing fitness ay alam ng live** Arena ELO** ranggo +** models.dev** tier data kapag naka-on ang `ARENA_ELO_SYNC_ENABLED` flag (bumabalik sa static na fitness map kung hindi man).
 
 **Paano gamitin:**
 
 ```bash
-# Anumang IDE o CLI tool na sumusuporta sa OpenAI format
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# Sa iyong code/config, itakda ang model sa:
-model: "auto"                 # balanseng default
-model: "auto/coding"          # paboran ang akma sa coding task
-model: "auto/fast"            # paboran ang mas mababang latency
-model: "auto/cheap"           # paboran ang mas mababang gastos sa catalog
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**Ano ang nangyayari:**
+**Ano ang mangyayari:**
 
-1. Tinutukoy ng OmniRoute ang prefix na `auto/` sa `src/sse/handlers/chat.ts`
-2. Kinukuha mula sa database ang lahat ng **aktibong connection ng provider**
-3. Inilalapat ang mga filter para sa credential, visibility ng model, at eligibility
-4. Bumubuo ng mga lohikal na kandidato ng provider/model mula sa mga available na model, habang pinananatili ang mga allowlist ng kwalipikadong account para sa dispatch
-5. Bumubuo ng isang **virtual combo** sa memorya (hindi iniimbak sa DB)
-6. Nagruruta gamit ang napiling weight profile ng variant + estratehiyang LKGP
+1. Nakita OmniRoute ang prefix `auto/` sa `src/sse/handlers/chat.ts`
+2. Tanong lahat** mga aktibong koneksyon sa provider** mula sa database
+3. Naglalapat ng mga filter ng kredensyal, visibility ng modelo at pagiging kwalipikado
+4. Bumubuo ng mga lohikal na kandidato provider/model mula sa mga available na modelo, pinapanatili ang mga karapat-dapat na account allowlist para sa dispatch
+5. Bumubuo ng a** virtual combo** in-memory (hindi nakaimbak sa DB)
+6. Mga ruta gamit ang diskarte sa + LKGP na profile ng timbang ng napiling variant
 
-**Mahahalagang katangian:**
+**Mga pangunahing katangian:**
 
-- ✅ **Laging naka-on:** Walang toggle, walang paggawa ng combo, at walang kinakailangang configuration
-- ✅ **Dynamic:** Awtomatikong ipinapakita ang kasalukuyang nakakonektang provider
-- ✅ **Stickiness ng session:** Tinitiyak ng LKGP na inuuna ang huling matagumpay na provider
-- ✅ **May kamalayan sa maraming account:** Pinananatili ng mga lohikal na provider/model candidate ang mga allowlist ng kwalipikadong account
-- ✅ **Hindi kailangang mag-save ng combo:** Nananatili sa memorya ang virtual na configuration; maaari pa ring magpatuloy ang pag-persist ng mga karaniwang routing metric at runtime state
+- ✅** Palaging naka-on:** Walang toggle, walang paggawa ng combo, walang kinakailangang configuration
+- ✅** Dynamic:** Awtomatikong sumasalamin sa kasalukuyang konektadong mga provider
+- ✅** Pagkadikit ng session:** Tinitiyak ng LKGP na ang huling matagumpay na provider ay inuuna
+- ✅** Alam ng maraming account:** Ang mga lohikal na kandidato provider/model ay nagpapanatili ng mga karapat-dapat na account allowlist
+- ✅** Walang kinakailangang naka-save na combo:** Ang virtual na pagsasaayos ay nananatili sa memorya; ang mga normal na sukatan sa pagruruta at estado ng runtime ay maaari pa ring magpatuloy
 
-### Kontrol sa candidate ng bawat key (#7819, Antas 1+2)
+### Kapag tinanggihan ang isang ruta `auto` (HTTP 503)
 
-Ang `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = suffix pagkatapos ng `auto/`, o
-ang literal na `auto` para sa base channel) ay isang **read-only** endpoint na naglilista ng kasalukuyang candidate pool ng isang
-`auto/*` channel, na nilalagyan ng live reachability at ginagamit muli ang mga umiiral na resilience read (hindi kailanman ang raw na breaker `state`):
+Ang ilang mga ruta `auto` ay** sarado** : kapag walang makapaglingkod sa kanila, sinasagot OmniRoute HTTP 503 sa halip na punan ang ruta mula sa natitirang bahagi ng aktibong catalog. Ang kahilingan ay hindi nakakarating sa provider, at ang pandaigdigang fallback na modelo ay hindi rin sumasagot para dito. Ang isang walang laman na ruta ay sarado kapag:
 
-- circuit breaker ng provider — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown ng koneksyon — `rateLimitedUntil` / `testStatus` sa na-resolve na
-  `provider_connections` row
-- lockout ng model — `isModelLocked(provider, connectionId, model)`
+- ito ay nagsasala ayon sa modelong pamilya (`auto/glm`), ayon sa kakayahan (`auto/vision`) o sa pamamagitan ng `free`/`pro` tier (`auto/coding:free`), o ito ay `auto/subscription`;
+- nagpapasya ang setting ng operator kung sino ang maaaring maglingkod: `freeAccessPolicy: "strict"` ay palaging ginagawa, at `hidePaidModels`, isang listahan ng visibility ng modelo at ginagawa `excludeTosAvoid` kapag nilaktawan nila ang isang modelo ng isang konektadong account, kahit na ang isa na naka-pause o ang `auto` ay umalis;
+- ang API key ay hindi kasama ang isang account sa channel na iyon (tingnan ang susunod na seksyon).
 
-Dala rin ng bawat candidate ang `excluded` flag ng API key na ito. Ang mga exclusion ay sine-save
-ayon sa API key (`auto_candidate_overrides` table, migration `128`) — single-tenant ang OmniRoute at walang `users` table, kaya ang `apiKeyId` ang pinakamalapit na tunay na identity ng bawat tumatawag — at ipinapatupad sa chokepoint ng candidate-pool sa
-`open-sse/services/autoCombo/virtualFactory.ts` sa pamamagitan ng purong, unit-tested na
-`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
-**Fail-open** ang filter: kapag hindi nakatakda ang apiKeyId/channel o nabigo ang DB lookup, mananatiling hindi na-filter ang pool, kaya ang operator na walang naka-configure na override ay makakakita ng routing na byte-identical sa dating gawi bago ang feature na ito.
+Ang anumang iba pang walang laman na ruta ay lumalawak pa rin sa mga aktibong koneksyon.
 
-**Ipagpapaliban sa susunod na issue:** mga weight ng bawat candidate + tahasang pagkakaayos (Antas 3
-— ipinapasa sa mga umiiral na weighted/priority strategy path) at pag-pin ng partikular na
-`combo.ts` strategy sa bawat `auto/*` channel (Antas 4). Tingnan ang #7819 plan para sa bukas na tanong kung dapat manatiling ayon sa API key ang mga override o maging global dahil sa single-tenant na modelo.
+Kapag ang isang nawawalang pagbabasa lamang ng quota ay nag-iiwan sa isang saradong ruta na walang laman, ang kahilingan ay unang humihingi ng quota, na nire-renew ang nag-expire na pag-sign-in ng account kung kinakailangan. Naghihintay ito ng hanggang 2.5 segundo, pagkatapos ay susuriin muli ang ruta bago ito tanggihan.
+
+Ang isang ruta na isinara lamang ng isang setting o ng susi, na walang sariling filter, ay naghihintay din para sa isang naka-lock na modelo na bumalik, hanggang sa 90 segundo bilang default, ngunit para lamang sa mga kandado ang isang [combo na naghihintay para sa](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Ang lock na iniwan ng isang 429 mula sa isang provider na walang mga limitasyon sa bawat modelo sa OmniRoute (OpenAI o Mistral, halimbawa) ay hindi isa sa mga ito. Para sa naturang lock, at para sa isang naka-pause na account, ang pagtanggi ay kaagad at nagdadala ng natitirang oras.
+
+Ang mensahe ay nagbibigay ng dahilan nang hindi pinangalanan ang mga account. Ang dahilan ay tumitingin lamang sa mga account na magagamit ng susi:
+
+| Dahilan                                                                                  | Ano ang nakakatulong                                                                                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Ang natitirang quota ay hindi pa alam                                                    | Subukan muli sa ilang sandali; kung magpapatuloy ito, mag-sign in muli sa account                                               |
+| Ang mga katugmang account ay naka-pause                                                  | Subukang muli kapag natapos na ang pag-pause                                                                                    |
+| Ang mga tumutugmang account ay walang natitirang quota                                   | Subukang muli pagkatapos ng pag-reset                                                                                           |
+| Ang mga konektadong account ay nabibilang sa mga provider na may markang ToS na "iwasan" | I-on ang "Isama ang mga provider na may markang ToS: iwasan nang awtomatiko" sa page ng Combos, o direktang hilingin ang modelo |
+| Ang kasalukuyang mga setting ng pagruruta, o ang susi, ay walang iwanan                  | Baguhin ang mga ito, o ikonekta ang isa pang account                                                                            |
+| Walang nakakonektang provider na tumutugma                                               | Ikonekta ang isa, o gumamit ng ibang ruta                                                                                       |
+
+Kapag nalaman ang paghihintay, ang sagot ay nagdadala ng `Retry-After`. `x-should-retry: false` ay nagsasabi sa kliyente na huwag ulitin ang kahilingan, dahil ang paghihintay ay hindi alam o mas mahaba sa 60 segundo. Ang isang streaming request na naghihintay ay maaaring nakabukas na ang koneksyon nito: natatanggap nito ang parehong dahilan bilang isang error na kaganapan, nang wala ang mga header na ito.
+
+Ang isang modelong alyas ng isang ruta `auto` ay nakakakuha ng parehong pagtanggi, ang parehong paghihintay para sa quota at ang parehong mga ibinukod na account. Maaari itong agad na tanggihan kung saan ang ruta mismo ay maghihintay para sa isang naka-lock na modelo.
+
+Ang isang hakbang ng isang nakaimbak na combo ay hindi tinatanggihan: kapag ang ruta nito ay walang laman ang susunod na hakbang ay sasagot, at kung walang hakbang na magagawa, ang pandaigdigang fallback na modelo ay maaari pa rin. Isang simpleng `auto` na hakbang ang naghihintay para sa quota muna; ang isang `auto/…` na hakbang ay hindi. Ang mga ibinukod na account ng key ay hindi binabasa para sa mga hakbang ng isang naka-imbak na combo, para sa isang pandaigdigang fallback na modelo na nakatakda sa `auto`, o para sa isang alias na ginamit habang naka-off ang auto routing.
+
+### Per-key na kontrol ng kandidato (#7819, Level 1 + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = ang suffix pagkatapos `auto/`, o ang literal `auto` para sa base channel) ay isang** read-only** endpoint na naglilista ng kasalukuyang pool ng kandidato ng `auto/*` channel na pinalamutian ng live na reachability, gamit muli ang kasalukuyang resilience reads (never raw breaker `state`):
+
+- tagapagbigay ng circuit breaker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- koneksyon cooldown — `rateLimitedUntil` / `testStatus` sa naresolbang `provider_connections` row (ang `unavailable` status ay maaaring lumampas sa pag-pause nang halos isang minuto, habang ginagamit na ng mga ruta ang account)
+- modelong lockout — `isModelLocked(provider, connectionId, model)`
+
+Dala rin ng bawat kandidato ang `excluded` flag na ito ng API key. Ang mga pagbubukod ay iniimbak sa bawat-API-key (`auto_candidate_overrides` table, migration `128`) — OmniRoute ay single-tenant na walang `users` table, kaya `apiKeyId` ay ang pinakamalapit na real per-caller identity — at ipinapatupad sa candidate-pool chokepoint sa `open-sse/services/autoCombo/virtualFactory.ts` sa pamamagitan ng pure, unit-tested `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Ang filter ay** mabibigo-bukas** : Ang isang hindi nakatakdang apiKeyId/channel o isang DB lookup failure ay parehong iniiwan ang pool na hindi na-filter, kaya ang isang operator na walang mga override na na-configure ay nakikita ang pagruruta ng byte na kapareho ng bago ang feature na ito. Kapag ang isang key ay nagbukod ng isang account sa isang channel, ang isang walang laman na pool ay mananatiling walang laman doon: ang kahilingan ay [tinanggihan](#when-an-auto-route-is-refused-http-503) sa halip na maabot ang ibinukod na account.
+
+**Ipinagpaliban sa isang follow-up na isyu:** per-candidate weights + tahasang pag-order (Level 3 — feeds sa mga kasalukuyang weighted/priority strategy path) at pag-pin ng isang partikular `combo.ts` na diskarte sa bawat `auto/*` channel (Level 4). Tingnan ang #7819 plan para sa bukas na tanong kung dapat manatiling per-API-key ang mga override o maging pandaigdigan dahil sa modelong single-tenant.
 
 **Sa likod ng mga eksena:**
 
 ```txt
 Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts nakikilala ang prefix
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool mula sa mga aktibong koneksyon
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (parehong engine ng mga naka-persist na combo)
+handleComboChat (same engine as persisted combos)
    ↓
-Pinipili ng Auto-scoring ang pinakamainam na provider/model para sa bawat request
+Auto-scoring selects best provider/model per request
 ```
 
-**Mga file ng implementasyon:**
+**Mga file ng pagpapatupad:**
 
-| File                                                      | Layunin                                             |
-| --------------------------------------------------------- | --------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Parser ng prefix (`parseAutoPrefix`)                |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Gumagawa ng mga virtual na `AutoComboConfig` object |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test hook para sa pag-mock ng provider registry     |
-| `src/sse/handlers/chat.ts`                                | Integration: short-circuit ng auto prefix           |
-| `src/shared/constants/providers.ts`                       | System entry ng `SYSTEM_PROVIDERS.auto`             |
+| file                                                      | Layunin                                           |
+| --------------------------------------------------------- | ------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefix parser (`parseAutoPrefix`)                 |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Lumilikha ng mga virtual `AutoComboConfig` object |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test hook para sa mapanuksong provider registry   |
+| `src/sse/handlers/chat.ts`                                | Pagsasama: auto prefix short-circuit              |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` system entry              |
 
 ## Mga kagustuhan sa account para sa mga naka-save na Auto combo
 
@@ -324,7 +332,7 @@ Sinusuportahan ng combo engine ng OmniRoute** 22 mga diskarte sa pagruruta** (ip
 | Diskarte            | Paglalarawan                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `priority`          | Unang-target na inayos na listahan na may tahasang priyoridad                                                                                                                                                                                                                                                                                                                                                                                              |
-| `weighted`          | Proporsyonal na random na draw bawat kahilingan ayon sa target na timbang; ang ibang mga target ay nagiging fallbacks (tingnan sa ibaba)                                                                                                                                                                                                                                                                                                                   |
+| `weighted`          | Proporsyonal na random na draw bawat kahilingan ayon sa target na timbang; ang iba pang mga target ay nagiging fallbacks (tingnan sa ibaba)                                                                                                                                                                                                                                                                                                                |
 | `round-robin`       | Ikot ang mga target sa pagkakasunud-sunod, sa malagkit na mga batch (3 tagumpay bawat target bilang default; tingnan sa ibaba)                                                                                                                                                                                                                                                                                                                             |
 | `context-relay`     | Priyoridad na order at isang buod ng handoff kapag lumipat ang pag-uusap sa ibang account                                                                                                                                                                                                                                                                                                                                                                  |
 | `fill-first`        | Punan ang quota ng bawat target bago lumipat sa susunod                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -337,7 +345,7 @@ Sinusuportahan ng combo engine ng OmniRoute** 22 mga diskarte sa pagruruta** (ip
 | `expiry-first`      | Gastusin ang account na ang quota ay mag-e-expire muna nang hindi nagamit — ang pinakamataas na natitira sa pinakamalapit na deadline ng pag-reset ay mauna                                                                                                                                                                                                                                                                                                |
 | `headroom`          | Piliin ang target na may pinakamaraming natitirang quota headroom                                                                                                                                                                                                                                                                                                                                                                                          |
 | `quota-weighted`    | Ipamahagi ang mga kahilingan ayon sa availability ng quota at in-flight load; panatilihin ang pagkakaugnay ng session                                                                                                                                                                                                                                                                                                                                      |
-| `strict-random`     | Na-shuffle na deck bawat combo: bawat target ay ginagamit nang isang beses bago i-reshuffling; ang huli sa isang ikot ay hindi magsisimula sa susunod                                                                                                                                                                                                                                                                                                      |
+| `strict-random`     | Na-shuffle na deck bawat combo: bawat target ay ginagamit nang isang beses bago i-reshuffling; ang huli sa isang cycle ay hindi magsisimula sa susunod                                                                                                                                                                                                                                                                                                     |
 | `auto`              | Gumamit ng Auto Combo scoring (16-factor) —** inirerekomenda**                                                                                                                                                                                                                                                                                                                                                                                             |
 | `lkgp`              | Huling Kilalang-Magandang Landas (nai-pin sa huling matagumpay na provider, pagkatapos ay babalik sa mga panuntunan)                                                                                                                                                                                                                                                                                                                                       |
 | `context-optimized` | Subukan muna ang pinakamalaking kilalang window ng konteksto (nalutas ang mga limitasyon sa kakayahan ng modelo)                                                                                                                                                                                                                                                                                                                                           |
@@ -348,7 +356,7 @@ Sinusuportahan ng combo engine ng OmniRoute** 22 mga diskarte sa pagruruta** (ip
 
 ⭐ = Bago sa v3.8.0 · 🧬 = Bago sa v3.8.36
 
-Ang diskarte `jev` ay gumagawa lamang ng mga bayad TypeSafe na tawag kapag `COMBO_JEV_STRATEGY_ENABLED` ay pinagana. Ang isang naka-imbak na TypeSafe key lamang ay hindi nagpapagana nito. Kapag naka-off ang flag, pinapanatili ng combo ang utos ng operator nang hindi ginagawa ang tawag na iyon (`open-sse/services/combo/jevAsk.ts`).
+Ang diskarte `jev` ay gumagawa lamang ng mga bayad TypeSafe na tawag kapag `COMBO_JEV_STRATEGY_ENABLED` ay pinagana. Ang isang naka-imbak na TypeSafe key lamang ay hindi nagpapagana nito. Kapag naka-off ang flag, pinapanatili ng combo ang utos ng operator nang hindi ginagawa ang tawag na iyon (`open-sse/services/combo/jevAsk.ts`). Kapag walang nakitang user text na ipapadala ang OmniRoute, pinapanatili din ng combo ang order na iyon nang walang tawag. Nagbabasa lang ito `messages`, `input` at `prompt`, kaya sinasaklaw nito ang isang paghahanap, isang page fetch, isang rerank, isang kahilingan sa pag-embed na ang `input` ay isang listahan, at isang larawan sa isang pag-uusap na walang text.
 
 ### Priority order at compatibility ng kahilingan
 
@@ -361,16 +369,17 @@ Ang combo option `demoteZeroOutputHeadroom`, naka-off bilang default, ay nagbibi
 Binabago lamang ng opsyon ang pagkakasunud-sunod. Hindi nito itinataas ang `max_tokens` ng kliyente, kaya nagpapadala ito ng parehong halaga sa target na may mas malaking kisame (`open-sse/services/reasoningTokenBuffer.ts`). Ang mas malaking kisame ay ginagamit sa dalawang kaso:
 
 - Ang isang kahilingan sa OpenAI-format ay napupunta sa isang Claude-format na target na may numeric na badyet sa pag-iisip. Idinaragdag ng tagasalin ang badyet na iyon sa `max_tokens`, hanggang sa kisame ng target (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
-- `OMNIROUTE_REASONING_MIN_BUDGET` ay nakatakda sa itaas ng hiniling na halaga. itinataas OmniRoute `max_tokens` sa sahig na iyon, hanggang sa kisame ng target.
+- Nakatakda ang `OMNIROUTE_REASONING_MIN_BUDGET` sa itaas ng hiniling na halaga. itinataas OmniRoute `max_tokens` sa sahig na iyon, hanggang sa kisame ng target.
 
-Apat na bagay ang naglilimita sa pagbabago:
+Limang bagay ang naglilimita sa pagbabago:
 
 - Ang isang target na nakatakdang umabante lamang sa quota exhaustion ay nananatili sa lugar nito, at walang susunod na target na mauuna rito.
 - Sa isang `weighted` combo, ang isang target na ang hakbang ay may timbang `0` ay hindi kailanman nauuna. Ito ay nananatiling isang fallback.
 - Ang isang target na may hindi kilalang window ng konteksto ay hindi kailanman pumasa sa isa na kilala na magkasya.
-- Pinapanatili `outputLimitAdvisory: true` ang naka-save na order.
+- Walang target na gumagalaw mula sa isang pangkat ng konteksto patungo sa isa pa. Kapag ang kahilingan ay tinantyang lalampas sa kilalang limitasyon sa konteksto ng isang target, ang mga angkop na target na may nakaimbak na konteksto ay nag-o-override sa isang pangkat na mananatiling nangunguna sa mga catalog-only, kahit na walang natitira na silid sa paglabas. Hinahati lang ng `priority` at `auto` ang mga pangkat kapag ang pagtatantya ay nasa itaas ng manu-manong pag-override ng konteksto ngunit hindi hihigit sa limang beses nito (`open-sse/services/combo/comboStructure.ts`).
+- pinapanatili `outputLimitAdvisory: true` ang naka-save na order.
 
-Walang epekto ang opsyon sa `round-robin`, `jev`, `fusion` at `pipeline` combos. Hindi rin nito muling inaayos ang mga entry ng isang combo na nagpapatakbo ng nested combo na may `nestedComboMode: "execute"`; ang nested combo ay sumusunod sa sarili nitong setting. Sa mga diskarte gaya ng `cost-optimized`, `least-used` at `random`, ang prompt-cache affinity ay tatakbo sa ibang pagkakataon at maaaring muling ayusin ang mga target.
+Walang epekto ang opsyon sa `round-robin`, `jev`, `fusion` at `pipeline` combos. Hindi rin nito muling inaayos ang mga entry ng isang combo na nagpapatakbo ng nested combo na may `nestedComboMode: "execute"`; ang nested combo ay sumusunod sa sarili nitong setting. Sa mga diskarte gaya ng `cost-optimized`, `least-used` at `random`, ang prompt-cache affinity ay tatakbo sa ibang pagkakataon at maaaring muling ayusin ang mga target. Sa `context-relay` na nangyayari lamang kapag ang kliyente ay nagpadala ng isang `prompt_cache_key`, sa pinakamataas na antas o sa `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Hiwalay, kung naka-enable ang `evalRouting`, maaaring muling ayusin ng mga kwalipikadong resulta ng pagsusuri ang mga target bago tumakbo ang filter ng compatibility.
 
@@ -403,7 +412,7 @@ Ang opsyonal `config.agenticOrchestration.contextCompaction` ay naglalapat ng hi
 }
 ```
 
-Ito ay mga serialized JSON character na badyet na pinili ng operator, hindi token context window o mga garantisadong upstream na limitasyon. In-override ng eksaktong modelong IDs ang default. Sa itaas ng threshold, ang compaction ay nag-aalis ng magkaparehong mga kahulugan ng tool, nag-trim ng napakalaking tool na ebidensya gamit ang isang digest, at nag-aalis ng mga lumang kumpletong pangkat ng kasaysayan patungo sa target na ratio. Pinapanatili nito ang mga tagubilin system/developer, ang pinakabagong kahilingan ng user, ang huling round ng tool kasama ang parallel calls/results, at ang nangungunang pagtuturo sa pagruruta Gemini. Ang mga tagubilin sa pinakamataas na antas at mga setting ng tool ay pinapanatili. Ang isang omission marker ay nagtatala ng inalis na kasaysayan; ito ay deterministic trimming, hindi isang semantic summary. Kung ang naka-pin na konteksto ay lumampas pa rin sa badyet, ibabalik ng kahilingan ang 413 bago makipag-ugnayan sa modelo. Kapag hindi pinagana ang compaction o mas mababa sa threshold ang kahilingan ay dumadaan sa hindi nagbabago.
+Ito ay mga serialized JSON character na badyet na pinili ng operator, hindi token context window o mga garantisadong upstream na limitasyon. In-override ng eksaktong modelong IDs ang default. Sa itaas ng threshold, ang compaction ay nag-aalis ng magkaparehong mga kahulugan ng tool, nag-trim ng napakalaking tool na ebidensya gamit ang isang digest, at nag-aalis ng mga lumang kumpletong pangkat ng kasaysayan patungo sa target na ratio. Pinapanatili nito ang mga tagubilin system/developer, ang pinakabagong kahilingan ng user, ang huling round ng tool kasama ang parallel calls/results, at ang nangungunang pagtuturo sa pagruruta ng Gemini. Ang mga tagubilin sa pinakamataas na antas at mga setting ng tool ay pinapanatili. Ang isang omission marker ay nagtatala ng inalis na kasaysayan; ito ay deterministic trimming, hindi isang semantic summary. Kung lumampas pa rin sa badyet ang naka-pin na konteksto, ibabalik ng kahilingan ang 413 bago makipag-ugnayan sa modelo. Kapag hindi pinagana ang compaction o mas mababa sa threshold ang kahilingan ay dumadaan sa hindi nagbabago.
 
 Sa mga pagpapatuloy ng resulta ng tool, humihinto din OmniRoute sa pagpapatupad kapag ang dalawang magkasunod na nakumpletong round ay inuulit ang parehong mga tool call na may hindi nagbabagong mga resulta, o kapag ang bawat tahasang minarkahan ay nagresulta sa dalawang magkasunod na round na nabigo. Pinahihintulutan ng mga binagong resulta ang mga paulit-ulit na tawag (halimbawa, pagboto). Nagre-reset ang guard sa isang bagong kahilingan ng user, pinapangkat ang magkakatulad na tawag sa isang round, at sinusuportahan ang Anthropic, Mga Pagkumpleto ng Chat, Mga Tugon at Gemini na kasaysayan. Natatanggap ng tagaplano ang dahilan at nagmamay-ari ng huling sagot kahit na humiling ito ng isa pang tool round.
 
@@ -426,8 +435,8 @@ Ang tagapagpatupad ay maaaring maglabas ng maraming independiyenteng tawag sa is
 Round-robin ay batched, hindi one-request-per-step:
 
 - `stickyRoundRobinLimit` (combo config, pagkatapos ay `comboStickyRoundRobinLimit`, pagkatapos ay `settings.stickyRoundRobinLimit`, default** 3** ) pinapanatili ang parehong target para sa maraming magkakasunod na tagumpay bago iikot. Itakda ang combo override sa `1` para sa pag-ikot ng isang kahilingan. Ipinapakita ng combo editor ang epektibong halaga at kung saang layer ito nanggaling.
-- `connectionAwareExpansion` (combo config, pagkatapos ay mga setting, default** hindi totoo** ) pinapalawak ang bawat hakbang sa antas ng provider sa mga target ng bawat account bago ang pag-ikot. Ang mga diskarte sa Group-B (priyoridad, weighted, round-robin, random, p2c, hindi gaanong ginagamit, cost-optimized, lkgp, fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion, pipeline, jev) ay nagpapanatili ng view sa antas ng provider hanggang sa ito ay naka-on. Inilalantad ng combo editor ang inherit / on / off; ginagamit ng inherit ang global default (off).
-- Prompt-cache locality routing (`promptCacheAffinityEnabled`, default** totoo** ) muling nag-aayos ng mga naka-pin na koneksyon upang ang mga tugmang cache key ay manatili sa isang account. Mas inuuna ito kaysa sa round-robin at may timbang na pag-ikot sa mga naka-pin na hakbang sa bawat account. I-off ito sa ilalim ng Mga Setting → Combo default kung kailangan mo ng mahigpit na pag-ikot. Walang per-combo override.
+- `connectionAwareExpansion` (combo config, pagkatapos ay mga setting, default** mali** ) pinapalawak ang bawat hakbang sa antas ng provider sa mga target ng bawat account bago ang pag-ikot. Ang mga diskarte sa Group-B (priyoridad, weighted, round-robin, random, p2c, hindi gaanong ginagamit, cost-optimized, lkgp, fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion, pipeline, jev) ay nagpapanatili ng view sa antas ng provider hanggang sa ito ay naka-on. Inilalantad ng combo editor ang inherit / on / off; ginagamit ng inherit ang global default (off).
+- Prompt-cache locality routing (`promptCacheAffinityEnabled`, default** totoo** ) ay muling nag-aayos ng mga naka-pin na koneksyon upang ang mga tugmang cache key ay manatili sa isang account. Mas inuuna ito kaysa sa round-robin at may timbang na pag-ikot sa mga naka-pin na hakbang sa bawat account. I-off ito sa ilalim ng Mga Setting → Combo default kung kailangan mo ng mahigpit na pag-ikot. Walang per-combo override.
 
 Para sa multi-account rotation sa isang modelo, mas gusto** isang dynamic-account na hakbang** (walang laman `connectionId`, buong pool) na may malagkit na limitasyon `1`, hindi tatlong naka-pin `connectionId` s. Ang mga naka-pin na hakbang at affinity ay bumagsak sa parehong account kahit na umuusad ang RR counter.
 
@@ -437,7 +446,7 @@ Bilang default, ang isang combo ay gumagawa ng isang streaming na target sa sand
 
 - Kailangan nito ang tampok na flag `COMBO_REASONING_HOLDBACK_ENABLED` (default** off** ) at `retainReasoningBeforeAnswer: true` sa mga combo's** sariling** config. Ang mga setting → Combo default ay hindi kailanman ibibigay ito.
 - Saklaw: isang streaming, single-choice na kahilingan sa Mga Pagkumpleto ng Chat na may history ng plain-text (walang mga tool, resulta ng tool o media), walang naka-bound na session o naka-pin na modelo, at sequential dispatch (walang hedging, walang protektadong priority target). Anumang bagay ang nagpapanatili sa pag-uugali ngayon. Tumatakbo ito sa loob ng per-target na first-output gate, kaya kailangan din nito ng per-target na timeout sa itaas ng `0`: kapag na-disable ang timeout, hindi nalalapat ang holdback (ang pagdadaloy ng pangangatwiran gaya ng dati) at nag-log ang runner ng babala na nagpapangalan sa target.
-- Habang ang target ay nagpapadala lamang ng pangangatwiran, mga kaganapan sa tungkulin o komento, ang stream ay gaganapin. Ang unang sagot na token, tool na tawag, pagtanggi, tapusin ang dahilan o hindi nakikilalang frame ay gumagawa nito at bawat hawak na byte ay umaabot sa kliyente nang isang beses, sa pagkakasunud-sunod. sa karamihan** 64 KiB** ay gaganapin, at ang natitirang unang-output na badyet ng target ay nalalapat pa rin.
+- Habang ang target ay nagpapadala lamang ng pangangatwiran, mga kaganapan sa tungkulin o komento, ang stream ay gaganapin. Ang unang sagot na token, tool na tawag, pagtanggi, tapusin ang dahilan o hindi nakikilalang frame ay gumagawa nito at bawat hawak na byte ay umaabot sa kliyente nang isang beses, sa pagkakasunud-sunod. Sa karamihan** 64 KiB** ay gaganapin, at ang natitirang unang-output na badyet ng target ay nalalapat pa rin.
 - Kung ang target ay pinutol, nag-time out o lumampas sa cap habang nangangatuwiran, ang combo ay lilipat sa susunod na target. Ang parehong nangyayari kapag ang turn ay nagsasara sa output na limitasyon (`finish_reason` `length`, o isang hilaw `max_tokens`) pagkatapos ng pangangatwiran lamang: wala sa target na iyon ang nakakarating sa kliyente, at kapag walang target na sumagot sa huli, ibabalik ng combo ang pinagsama-samang `502` error nito. Isang hiwa o timeout lamang ang nag-iiwan ng draft; overflow at ang limitasyon ng output ay hindi kailanman magpapasa ng isa. Ipapasa lang ang draft sa isang target na ang provider ay nakalista sa `reasoningCheckpointProviders` ng combo , na sinipi bilang hindi pinagkakatiwalaang JSON data sa isang nangungunang mensahe ng system na may mga string na hugis kredensyal na na-redact. Ang isang target na hindi nakalista, o isang kahilingan na maaaring tumawag sa mga tool, ay makakakuha ng orihinal na katawan. Ang naka-sign, naka-encrypt o nakatagong pangangatwiran ay hindi kailanman bahagi ng isang draft.
 - Ang draft ay nananatili sa memorya para sa kahilingan lamang. Ito ay hindi kailanman naka-log, at ang dispatch na nagpapasa nito ay pinangangasiwaan tulad ng isang walang-log na kahilingan: walang log ng tawag, pipeline capture o retained request payload ang nagpapanatili sa katawan na nagdadala nito (ang mga counter ng paggamit at mga resulta ay naitala pa rin).
 
@@ -458,8 +467,8 @@ Bilang default, ang isang combo ay gumagawa ng isang streaming na target sa sand
 Ang holdback sa itaas ay humahawak ng isang hiwa habang nangangatuwiran. Ang isang hiwa pagkatapos ng bahagi ng sagot na naabot sa kliyente ay ibang kaso: ang combo ay maaaring ipagpatuloy ito sa susunod na target.
 
 - Kailangan nito ang tampok na flag `COMBO_STREAM_CHECKPOINT_ENABLED` (default** off** ), `resumeStreamFromCheckpoint: true` sa mga combo's** sariling** config at isang hindi walang laman `reasoningCheckpointProviders`; tanging ang susunod na target ng isang nakalistang provider ang maaaring pumalit. Hindi nito kailangan `retainReasoningBeforeAnswer`.
-- Ang saklaw ay pareho sa holdback (streaming, solong-pagpipiliang Mga Pagkumpleto ng Chat, plain-text history, walang naka-bound na session o naka-pin na modelo, sequential dispatch).
-- Isang kapalit sa bawat hiwa, na pinapapasok ng mga normal na gate, gamit ang isang slot ng `maxGlobalAttempts`. Dapat itong umalingawngaw ng isang eksaktong anchor mula sa naihatid na teksto; ang kliyente pagkatapos ay tumatanggap lamang ng mga sumusunod. Nang walang katugmang anchor, o sa anumang pagkabigo, pinapanatili ng kliyente ang prefix nito at nakukuha ang orihinal na kabiguan.
+- Ang saklaw ay kapareho ng holdback (streaming, single-choice Chat Completions, plain-text history, walang naka-bound na session o naka-pin na modelo, sequential dispatch).
+- Isang kapalit sa bawat hiwa, na pinapapasok ng mga normal na gate, gamit ang isang slot ng `maxGlobalAttempts`. Dapat itong umalingawngaw ng isang eksaktong anchor mula sa naihatid na teksto; pagkatapos ay natatanggap lamang ng kliyente ang mga sumusunod. Nang walang katugmang anchor, o sa anumang pagkabigo, pinapanatili ng kliyente ang prefix nito at nakukuha ang orihinal na kabiguan.
 
 Mga detalye, limitasyon at precedence sa parehong target na pagpapatuloy: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
 

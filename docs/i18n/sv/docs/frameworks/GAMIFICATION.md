@@ -780,21 +780,20 @@ Rutt → CORS-preflight → Validering av brödtext (Zod) → Autentisering (ext
 
 ---
 
-## MCP-verktyg (8)
+## MCP Verktyg (8)
 
-Registrerade i `open-sse/mcp-server/` tillsammans med befintliga verktyg. Begränsade till
-behörighetsomfånget `gamification`.
+Registrerad i [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Registret deklarerar `read:gamification` för läsverktygen och `write:gamification` för överföring och skapande av inbjudningar. En `?` markerar en ingång som kan utelämnas.
 
-| Verktyg                    | Beskrivning                                      | Indataschema                 |           |
-| -------------------------- | ------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Hämta topplista för ett omfång/en period         | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Hämta anroparens placering och närliggande       | `{ scope }`                  |
-| `gamification_profile`     | Hämta sammanfattning av XP, nivå, titel och svit | `{}`                         |
-| `gamification_badges`      | Lista intjänade märken eller alla definitioner   | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Skicka tokens till en annan användare            | `{ to, amount }`             |
-| `gamification_invite`      | Generera eller lista inbjudningskoder            | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Lista eller anslut communityservrar              | `{ action, token? }`         |
-| `gamification_anomalies`   | Visa avvikelserapporter (administratörsomfång)   | `{ limit?, since? }`         |
+| Verktyg                    | Beskrivning                                                       | Inmatningsschema                                                                                                          |
+| -------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Få topprankningar för ett omfång                                  | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standard `global`), `limit?` (nummer, 1–100; standard 50) |
+| `gamification_rank`        | Få en API -nyckels rankning i ett topplistomfång                  | `apiKeyId` (sträng), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standard `global`)                   |
+| `gamification_profile`     | Få XP, nivå, titel, streak och märken för en API -nyckel          | `apiKeyId` (sträng)                                                                                                       |
+| `gamification_badges`      | Lista märkesdefinitioner eller intjänade märken för en API nyckel | `apiKeyId?` (sträng), `category?` (sträng)                                                                                |
+| `gamification_transfer`    | Överför tokens mellan API nycklar                                 | `fromApiKeyId` (sträng), `toApiKeyId` (sträng), `amount` (positivt tal), `reason?` (sträng)                               |
+| `gamification_invite`      | Skapa en inbjudningstoken för en serveranslutning                 | `apiKeyId` (sträng), `serverUrl?` (sträng), `maxUses?` (positivt tal; standard 1)                                         |
+| `gamification_servers`     | Lista anslutna community-servrar                                  | `{}`                                                                                                                      |
+| `gamification_anomalies`   | Få flaggad onormal XP -aktivitet (endast admin)                   | `{}`                                                                                                                      |
 
 ---
 

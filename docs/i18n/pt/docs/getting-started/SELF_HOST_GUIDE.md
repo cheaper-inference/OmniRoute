@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Não é necessário nenhum conjunto de ferramentas de construção, nenhum Node,
 
 ## Passo 1 Configuração — (1 min)
 
-Descarregue os dois ficheiros de auto-host para um diretório vazio, fixado na tag de lançamento, e crie o seu `.env` a partir do modelo:
+Descarregue os dois ficheiros de auto-host para um diretório vazio e crie o seu `.env` a partir do modelo. A branch `main` contém a versão mais recente:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ As outras variáveis (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Puxa `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB comprimido) e `redis:8.8.5-alpine`, inicia ambos e espera que Redis esteja íntegro antes de a aplicação arrancar.
+Puxa `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB comprimido) e `redis:8.8.6-alpine`, inicia ambos e espera que Redis esteja íntegro antes de a aplicação arrancar.
 
 ### Passo 3: verificação — (30 s)
 
@@ -204,7 +204,7 @@ Para o domínio TLS /a, execute Caddy ou Traefik à frente e deixe `APP_BIND_HOS
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Os ficheiros de auto-host não estão no seu diretório atual. Descarregue-os primeiro (veja [Passo 1](#step-1--configure-1-min) ); são fornecidos a partir da v3.8.51, pelo que o URLs fixado por tag não existe para a v3.8.50 ou anterior. Na v3.8.50 utilize o [fluxo `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Os ficheiros de auto-host não estão no seu diretório atual. Transfira-os primeiro (consulte [a Etapa 1](#step-1--configure-1-min) ). São para a v3.8.51 e posteriores. Na v3.8.50 utilize o [fluxo `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

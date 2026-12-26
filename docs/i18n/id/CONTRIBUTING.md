@@ -171,7 +171,7 @@ Cakupan (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Catatan cakupan:
 
 Sebelum membuka PR, gunakan [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan loop terfokus untuk apa yang Anda ubah. Rangkaian unit lengkap (dipecah dalam CI, lihat [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, cakupan lantai dan ratchet (lihat "Catatan Cakupan" di atas), dan pembuatan produksi adalah tanggung jawab CI— menjalankannya secara lokal tidak menambahkan sinyal yang belum diberikan oleh pemeriksaan PR kepada Anda, dan pada mesin yang lebih kecil hal ini dapat memenuhi host (#8084):
 
-- Jalankan file pengujian yang mencakup perubahan Anda: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Jalankan file pengujian yang mencakup perubahan Anda: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Jalankan `npm run lint`
 - Sertakan atau perbarui pengujian otomatis di PR yang sama setiap kali kode produksi berubah
 - Dalam file `node:test`, letakkan setiap `await` tingkat atas (seperti `await import(...)`) sebelum `test()` / `describe()` pertama : di bawah `--test-force-exit`, pengujian yang didaftarkan setelahnya tidak akan pernah berjalan secara diam-diam (#18045; diberlakukan oleh `npm run check:test-tla-order`)
@@ -403,12 +403,12 @@ Tulis pengujian unit di `tests/unit/` yang sekurang-kurangnya mencakup:
 
    Tambahkan JSON ke array `evidence` di `config/quality/free-catalog-evidence.json`, ganti entri apa pun untuk baris itu. Isi setiap `TODO` dengan kutipan sumber jika diminta, ringkasan, batasan, dan nama atau pegangan GitHub Anda. Hapus kunci lama baris dari `debt` jika ada. Hapus catatan usang untuk model IDs yang telah dihapus, diganti namanya, atau ditandai `discontinued`.
 
-4. Di PR yang sama, perbarui probe penyedia di `scripts/quality/catalog-drift/manifest.json`. Perbarui frasa yang diharapkan atau pernyataan JSON, `excerpt.sha256_16`, dan `backs` sebagaimana berlaku. Tambahkan pemeriksaan jika penyedia tidak memilikinya. Gunakan GET publik ke halaman atau API di domain penyedia itu sendiri. Jika sumber saat ini bertentangan dengan katalog dan perbaikan harus menunggu, jangan ubah `backs` untuk menyembunyikannya. Katakan demikian di terbitan dan di deskripsi PR. Jika probe masih mendeteksi perubahan yang sama setelah masalah ditutup sebagai selesai, detektor berkomentar bahwa probe masih melihat garis dasar yang lama.
+4. Di PR yang sama, perbarui probe penyedia di `scripts/quality/catalog-drift/manifest.json`. Perbarui frasa yang diharapkan atau pernyataan JSON, `excerpt.sha256_16`, dan `backs` sebagaimana berlaku. Tambahkan pemeriksaan jika penyedia tidak memilikinya. Gunakan GET publik ke halaman atau API di domain penyedia sendiri. Jika sumber saat ini bertentangan dengan katalog dan perbaikan harus menunggu, jangan ubah `backs` untuk menyembunyikannya. Katakan demikian di terbitan dan di deskripsi PR. Jika probe masih mendeteksi perubahan yang sama setelah masalah ditutup sebagai selesai, detektor berkomentar bahwa probe masih melihat garis dasar yang lama.
 5. Jalankan kedua pemeriksaan.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Buka PR dan tambahkan `Closes #<issue>` ke deskripsinya.

@@ -170,7 +170,7 @@ refactor(db): სიხშირის შეზღუდვის ცხრი�
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -218,7 +218,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - მისი `--check-coverage` დროშები ახორციელებს 60% statements/lines/functions/branches. ეს არის Hard Rule 9-ის აბსოლუტური სართული [`AGENTS.md`](../../../AGENTS.md) ში, და არა ზოლი, რომელიც წყვეტს მოზიდვის მოთხოვნას.
 - დაბლოკვის ზოლი არის დაფარვის ზოლი: `coverage.*` მეტრიკა [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ში, შეფასებული CI ით** გაშუქება** შემოწმება. წაიკითხეთ მიმდინარე მნიშვნელობები ამ ფაილიდან და არა დოკუმენტიდან: გამოშვება აძლიერებს მათ `npm run quality:ratchet -- --update` ით. სირბილი, რომელიც გადის 60%-იან სართულს, მაინც შეიძლება ავარიდეს.
 - ტიპიური განვითარების მანქანაზე მონოლითური `npm run test:coverage` შეიძლება არ დასრულდეს. მთელი კომპლექტი წერს ათობით გიგაბაიტიან უმი V8 დაფარვას და `c8` იკეცება ეს ყველაფერი გაშვების ბოლოს. CI ასე არ მუშაობს. თითოეული ერთეულის ფრაგმენტი იკეცება საკუთარი გაშუქება და დაფარვის დავალება აერთიანებს ფრაგმენტების შედეგებს ერთ ანგარიშში ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), განყოფილებები "ერთეულის დაფარვა: შერწყმულია თითო ნაწილზე" და "დაფარვის ჩოგანი მუშაობს `test-coverage` ში").
-- იმისათვის, რომ წაიკითხოთ შედეგი, რომელიც გადაწყვეტს მოზიდვის მოთხოვნას, გახსენით იგი** გაშუქება** შემოწმება. სამუშაოს შეჯამება შეიცავს დაფარვის ანგარიშს და შეჯამების შედეგს, ხოლო `coverage-report` არტეფაქტი შეიცავს `coverage-summary.json` და `coverage-report.md`. სამუშაო მუშაობს მხოლოდ მაშინ, როდესაც ყველა ერთეული ნატეხი გაიქცა და გავიდა. ამოღების მოთხოვნის პროექტით, ამოღების მოთხოვნისას CI კლასიფიცირდება როგორც კოდის ცვლილების გარეშე, ან წითელი ფრაგმენტის შემდეგ,** გაშუქება** ნაჩვენებია როგორც გამოტოვებული, შეჯამების ან არტეფაქტის გარეშე. არა-დრაფტის ამოღების მოთხოვნისას, რომელიც ცვლის კოდს და გაიხსნა ამ საცავის ფილიალიდან,**PR დაფარვის კომენტარი** სამუშაო აქვეყნებს ანგარიშს კომენტარის სახით. როდესაც Coverage არ მუშაობდა, ეს კომენტარი ამბობს, რომ დაფარვის არტეფაქტი არ იყო ხელმისაწვდომი.
+- იმისათვის, რომ წაიკითხოთ შედეგი, რომელიც გადაწყვეტს მოზიდვის მოთხოვნას, გახსენით იგი** გაშუქება** შემოწმება. სამუშაოს შეჯამება შეიცავს დაფარვის ანგარიშს და შეჯამების შედეგს, ხოლო `coverage-report` არტეფაქტი შეიცავს `coverage-summary.json` და `coverage-report.md`. სამუშაო მუშაობს მხოლოდ მაშინ, როდესაც ყველა ერთეული ნატეხი გაიქცა და გავიდა. ამოღების მოთხოვნის პროექტზე, ამოღების მოთხოვნისას, CI კლასიფიცირდება როგორც კოდის ცვლილების გარეშე, ან წითელი ფრაგმენტის შემდეგ,** გაშუქება** ნაჩვენებია როგორც გამოტოვებული, შეჯამების ან არტეფაქტის გარეშე. არა-დრაფტის ამოღების მოთხოვნისას, რომელიც ცვლის კოდს და გაიხსნა ამ საცავის ფილიალიდან,**PR დაფარვის კომენტარი** სამუშაო აქვეყნებს ანგარიშს კომენტარის სახით. როდესაც Coverage არ მუშაობდა, ეს კომენტარი ამბობს, რომ დაფარვის არტეფაქტი არ იყო ხელმისაწვდომი.
 - თუ PR ცვლის წარმოების კოდს `src/`, `open-sse/`, `electron/` ან `bin/` ში, მან უნდა დაამატოს ან განაახლოს ავტომატური ტესტები იმავე PR ში.
 - `npm run coverage:report` ბეჭდავს დეტალურ ანგარიშს ფაილი-ფაილი ბოლო გაშუქებიდან
 - `npm run test:coverage:legacy` ინახავს ძველ მეტრიკას ისტორიული შედარებისთვის
@@ -228,11 +228,11 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 PR გახსნამდე გამოიყენეთ [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), რათა გაატაროთ ფოკუსირებული ციკლი იმის შესახებ, რაც შეცვალეთ. სრული ერთეულის კომპლექტი (გატეხილი CI, იხ. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, დაფარვის იატაკი და ღვეზელი (იხ. ზემოთ „დაფარვის შენიშვნები“) და წარმოების კონსტრუქცია CI ს პასუხისმგებლობაა — მათ ადგილობრივად გაშვება არ ამატებს სიგნალს, რომ PR შემოწმება უკვე არ მოგცემთ, ხოლო პატარა მანქანებზე მას შეუძლია გაჯერდეს მასპინძელი (#8084):
 
-- გაუშვით სატესტო ფაილები, რომლებიც მოიცავს თქვენს ცვლილებას: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- გაუშვით სატესტო ფაილები, რომლებიც მოიცავს თქვენს ცვლილებას: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - გაუშვით `npm run lint`
 - ჩართეთ ან განაახლეთ ავტომატური ტესტები იმავე PR ში, როდესაც შეიცვლება წარმოების კოდი
 - `node:test` ფაილებში მოათავსეთ ყველა უმაღლესი დონის `await` (როგორიცაა `await import(...)`) პირველ `test()` / `describe()` მდე: `--test-force-exit` ქვეშ, ტესტები, რომლებიც რეგისტრირებულია მას შემდეგ, რაც ის ჩუმად ვერასოდეს გაშვება (#18045; იძულებითი `npm run check:test-tla-order`)
-- ჩართეთ შეცვლილი ან დამატებული სატესტო ფაილები PR აღწერილობაში, როდესაც წარმოების კოდი შეიცვალა
+- ჩართეთ შეცვლილი ან დამატებული სატესტო ფაილები PR აღწერაში, როდესაც წარმოების კოდი შეიცვალა
 - შეამოწმეთ SonarQube შედეგი PR ზე, როდესაც პროექტის საიდუმლოებები კონფიგურირებულია CI ში
 
 ამჟამინდელი ტესტის სტატუსი:** 122 ერთეული სატესტო ფაილი** დაფარვა:
@@ -402,7 +402,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. გახსენით PR და დაამატეთ `Closes #<issue>` მის აღწერას.

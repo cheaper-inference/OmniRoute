@@ -22,48 +22,32 @@
 
 ---
 
-## §1 — MITM 根 CA 安装（`77484.js`）
+## §1 — MITM root-CA 安装 (`77484.js`)
 
-**源文件**：
+**源文件**:
 
-- `src/mitm/cert/install.ts` — 公开的 `installCert()` / `uninstallCert()`，
-  以及各平台对应的 `installCertWindows/Mac/Linux`。
-- `src/mitm/systemCommands.ts` — 安装路径使用的共享 `execFile` / `spawn` / PowerShell
-  辅助函数。
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`，每个平台`installCertWindows/Mac/Linux`。
+- `src/mitm/systemCommands.ts` —共享安装路径使用的`execFile` / `spawn` / PowerShell帮助程序。
 
-**触发条件**：用户在本地仪表板的
-`/dashboard/cli-tools/mitm` 中点击“启用 MITM 代理”。该路由仅允许通过环回地址访问 —
-请参阅 `CLAUDE.md` 中的硬性规则 #17，以及
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`。通过隧道泄露的
-JWT **无法**触发此代码路径。
+**扳机**：用户在本地仪表板、 `/dashboard/tools/agent-bridge`或`/dashboard/cli-code/antigravity`的Antigravity卡上启动MITM服务器，或单击**信任证书**在第一页上。这些路由仅限本地—请参阅`CLAUDE.md`和`src/server/authz/routeGuard.ts::isLocalOnlyPath()`中的硬规则#17 。泄露的JWT通过隧道暴露**不能**触发此代码路径。
 
-**执行的特权操作（按平台）**：
+**执行的特权操作（每个平台）** :
 
-| 操作系统               | 命令                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Windows                | 通过 UAC 执行 `certutil -addstore Root <cert>`                                                                     |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                      |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates`（Debian）/ `sudo update-ca-trust`（RHEL/SUSE） |
-| Linux+Firefox/Chromium | 通过 `certutil -d sql:<profile>` 更新各配置文件对应的 NSS 数据库                                                   |
+| OS                     | 命令                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>`通过UAC                                                                           |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | 通过`certutil -d sql:<profile>`按配置文件NSS DB更新                                                               |
 
-这些命令与 `mitmproxy`、Charles Proxy、Fiddler 和
-Caddy 所使用的命令相同。OmniRoute 中存在这些命令的事实记录于
-`docs/security/STEALTH_GUIDE.md`。
+这些命令与`mitmproxy`、Charles Proxy、Fiddler 和 Caddy 使用的命令相同。它们存在于OmniRoute中的事实记录在`docs/security/STEALTH_GUIDE.md`中。
 
-**v3.8.6 缓解措施**：
+**v3.8.6 缓解**:
 
-- `runElevatedPowerShell()` 不再使用 `-EncodedCommand <base64utf16le>`。
-  提权载荷会写入每次调用专用的临时 `.ps1` 文件（模式为 0o600，
-  位于私有 `mkdtempSync` 目录中），并通过 `-File` 引用。
-  该文件会在 `finally` 中取消链接。这样便移除了
-  Socket.dev 的 AI 分类器所标记的典型
-  PowerShell base64 提权特征。
-- `installCertWindows` 包含一个指向本文档的内联 `SECURITY-AUDITOR-NOTE:`
-  块。
+- `runElevatedPowerShell()`不再使用`-EncodedCommand <base64utf16le>`。提升的有效负载被写入每个调用的临时`.ps1`文件（模式 0o600，在私有`mkdtempSync`目录内）并通过`-File`引用。该文件在`finally`中未链接。这会删除由 Socket.dev 的AI分类器标记的教科书base64-elevation-via-PowerShell指纹。
+- `installCertWindows`带有指向此处的内联`SECURITY-AUDITOR-NOTE:`块。
 
-**保留原因**：MITM 代理是一项已有文档说明的功能，相关文档包括
-`docs/security/STEALTH_GUIDE.md` 和 `docs/frameworks/MITM-PROXY.md`。移除
-该功能会破坏代理桥接功能集。
+**为什么我们保留它**： MITM代理是`docs/security/STEALTH_GUIDE.md`和`docs/frameworks/AGENTBRIDGE.md`使用的记录功能。删除它会破坏代理桥功能集。
 
 ---
 

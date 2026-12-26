@@ -10,58 +10,59 @@ OmniRoute កត់ត្រាសកម្មភាពរដ្ឋបាល ព
 
 ការអនុវត្តរស់នៅក្នុង `src/lib/compliance/index.ts` (T-43 — "ការត្រួតពិនិត្យការអនុលោមតាមច្បាប់") និង `src/lib/compliance/providerAudit.ts`។ សវនកម្មសរសេរមិនដែលបោះ៖ នៅពេលបរាជ័យណាមួយ ការហៅទូរសព្ទត្រូវបានលេបដោយស្ងៀមស្ងាត់ ដូច្នេះការកត់ត្រាសវនកម្មមិនអាចបំបែកលំហូរសំណើចម្បងបានទេ។
 
-## អ្វីខ្លះត្រូវបានកត់ត្រា
+## អ្វីដែលត្រូវបានកត់ត្រា
 
 ### ព្រឹត្តិការណ៍សវនកម្មរដ្ឋបាល (`audit_log`)
 
-រាល់ការហៅ `logAuditEvent({ action, actor, target, details, ... })` បង្កើតជួរដេកមួយ។ ខ្សែអក្សរសកម្មភាពអនុវត្តតាមលំនាំ `domain.verb` (ឬ `domain.verb.outcome`)។ ប្រភេទសកម្មភាពដែលបានបញ្ជាក់នៅក្នុងមែកធាងកូដរួមមាន៖
+រាល់ការហៅទៅកាន់ `logAuditEvent({ action, actor, target, details, ... })` បង្កើតជួរមួយ។ ខ្សែអក្សរសកម្មភាពធ្វើតាមលំនាំ `domain.verb` (ឬ `domain.verb.outcome`) ។ ប្រភេទសកម្មភាពនៅក្នុងដើមឈើដែលបានបញ្ជាក់រួមមាន:
 
-| សកម្មភាព                             | ប្រភព                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| សកម្មភាព                              | ប្រភព                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ធាតុនីមួយៗរក្សាទុក `action`, `actor` (លំនាំដើមជា `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` និង `timestamp`។ គន្លឹះដែលមានព័ត៌មានរសើប (`apiKey`, `accessToken`, `refreshToken`, `password`, អ្វីៗដែលត្រូវនឹង `*token`/`*secret`/`*apikey` ជាដើម) ត្រូវបានលាក់តម្លៃឡើងវិញជាលំដាប់ជាមួយ `"[redacted]"` មុនពេលជួរដេកត្រូវបានសរសេរ។
+ធាតុនីមួយៗចាប់យក `action`, `actor` (លំនាំដើមទៅ `"system"`) `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, និង `timestamp`។ គ្រាប់ចុចរសើប (`apiKey`, `accessToken`, `refreshToken`, `password`, អ្វីក៏ដោយដែលត្រូវគ្នា `"[redacted]"` `*token`/`*secret`/`*apikey`។
 
-ជួរដេក `api_key.auth.touch` កត់ត្រាទិន្នន័យមេតារបស់ API key ដែលបានជោគជ័យ និងការអានសម្រាប់ស្វែងរក (GET/HEAD) ដែលមិនដែលឈានដល់កំណត់ហេតុសំណើ៖ តើជាគន្លឹះមួយណា ពេលណា និងផ្លូវដែលបានធ្វើឱ្យមានទម្រង់ស្តង់ដារ ដោយបញ្ចូលរួមគ្នា និងកំណត់អតិបរមាត្រឹម 1,000 ជួរដេក។ គន្លឹះដែលមាន `noLog` និងគន្លឹះបរិស្ថានត្រូវបានរំលង។ អាសយដ្ឋាន IP និង user-agent របស់អ្នកហៅត្រូវបានបន្ថែមតែពេល feature flag `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` បើកប៉ុណ្ណោះ (លំនាំដើមគឺបិទ)។
+`api_key.auth.touch` ជួរដេកកត់ត្រាទិន្នន័យមេតាគន្លឹះ API ជោគជ័យ និងការរកឃើញអាន (GET/HEAD) ដែលមិនឈានដល់កំណត់ហេតុសំណើ៖ គន្លឹះមួយណា ពេលណា និងផ្លូវធម្មតា បង្រួបបង្រួម និងបិទនៅជួរ 1,000 ។ សោដែលមាន `noLog` និងសោបរិស្ថានត្រូវបានរំលង។ អាសយដ្ឋាន IP របស់អ្នកហៅចូល និងភ្នាក់ងារអ្នកប្រើប្រាស់ត្រូវបានបន្ថែមតែនៅពេលដែលទង់មុខងារ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` បើក (បិទតាមលំនាំដើម)។
 
-### ការហៅឧបករណ៍ MCP (`mcp_tool_audit`)
+### ការហៅឧបករណ៍MCP (`mcp_tool_audit`)
 
-រាល់ការហៅឧបករណ៍ MCP សរសេរជួរដេកមួយតាមរយៈ `open-sse/mcp-server/audit.ts`។ គ្រោងទិន្នន័យ (ពី `src/lib/db/migrations/002_mcp_a2a_tables.sql`)៖
+រាល់ការហៅឧបករណ៍ MCP សរសេរជួរដេកតាមរយៈ `open-sse/mcp-server/audit.ts`។ គ្រោងការណ៍ (ពី `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| ជួរឈរ            | កំណត់សម្គាល់                              |
-| ---------------- | ----------------------------------------- |
-| `id`             | បង្កើនលេខដោយស្វ័យប្រវត្តិ                 |
-| `tool_name`      | ឧបករណ៍កំណត់អត្តសញ្ញាណ MCP                 |
-| `input_hash`     | sha256 នៃធាតុបញ្ចូល (មិនរក្សាទុក payload) |
-| `output_summary` | សេចក្តីសង្ខេបខ្លី ដែលត្រូវបានកាត់ឱ្យខ្លី  |
-| `duration_ms`    | រយៈពេលប្រតិបត្តិការជាក់ស្តែង              |
-| `api_key_id`     | អ្នកហៅ (អាចជា null)                       |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | កូដកំហុសចុងក្រោយនៅពេលបរាជ័យ               |
-| `created_at`     | ត្រាពេលវេលា ISO                           |
+| ជួរឈរ             | កំណត់ចំណាំ                         |
+| ---------------- | ------------------------------ |
+| `id`             | ការបង្កើនដោយស្វ័យប្រវត្តិ            |
+| `tool_name`      | ឧបករណ៍កំណត់អត្តសញ្ញាណ MCP           |
+| `input_hash`     | sha256 នៃការបញ្ចូល (មិនផ្ទុកបន្ទុកទេ) |
+| `output_summary` | សង្ខេបខ្លីៗ                       |
+| `duration_ms`    | ពេលជញ្ជាំង                       |
+| `api_key_id`     | អ្នកហៅទូរសព្ទ (មិនអាចប្រើបាន)       |
+| `success`        | `1` / `0`                      |
+| `error_code`     | កូដកំហុសស្ថានីយលើការបរាជ័យ           |
+| `created_at`     | ត្រាពេលវេលាISO                  |
 
-### កំណត់ហេតុសំណើ / ការប្រើប្រាស់
+### សំណើ / កំណត់ហេតុការប្រើប្រាស់
 
-ទាំងនេះជាទិន្នន័យតេឡេមេទ្រីប្រតិបត្តិការ (មិនមែនជាសវនកម្មរដ្ឋបាលយ៉ាងតឹងរឹងទេ) ប៉ុន្តែប្រើបំពង់រក្សាទុកដូចគ្នា៖
+ទាំងនេះគឺជា telemetry ប្រតិបត្តិការ (មិនតឹងរ៉ឹង សវនកម្មគ្រប់គ្រង) ប៉ុន្តែចែករំលែកបំពង់រក្សាដូចគ្នា៖
 
-- `usage_history` — សេចក្តីសង្ខេបការប្រើប្រាស់តាមសំណើនីមួយៗ
-- `call_logs` — កំណត់ហេតុពេញលេញតាមសំណើនីមួយៗ (ស្ថិតក្រោមការកំណត់ចំនួនជួរដេក សូមមើលខាងក្រោម)
-- `proxy_logs` — កំណត់ហេតុចរាចរណ៍ proxy (ស្ថិតក្រោមការកំណត់ចំនួនជួរដេក)
-- `request_detail_logs` — កំណត់ហេតុលម្អិតសំណើចាស់ (នៅតែត្រូវបានសម្អាត ប្រសិនបើមាន)
+- `usage_history` — ក្នុងមួយការស្នើសុំការបញ្ជូលការប្រើប្រាស់
+- `call_logs` — full per-request log (ប្រធានបទ row-cap សូមមើលខាងក្រោម)
+- `proxy_logs` — កំណត់ហេតុចរាចរណ៍ប្រូកស៊ី (ប្រធានបទដើម្បីជួរដេក-cap)
+- `request_detail_logs` — កេរ្តិ៍ដំណែល កំណត់ហេតុសំណើលម្អិត (នៅតែកាត់ចេញប្រសិនបើមាន)
 
 ## គ្រោងការណ៍ផ្ទុកទិន្នន័យ
 
@@ -91,12 +92,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 បង្អួចរក្សាទុកពីរដាច់ដោយឡែកត្រូវបានផ្តល់កិត្តិយស៖
 
-| Env var                     | លំនាំដើម | អនុវត្តចំពោះ                                                      |
+| Env var                     | លំនាំដើម   | អនុវត្តចំពោះ                                                         |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | តម្រឹមជួរជួរសម្រាប់ `call_logs`                                   |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | តម្រឹមជួរជួរសម្រាប់ `proxy_logs`                                  |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | តម្រឹមជួរជួរសម្រាប់ `call_logs`                                         |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | តម្រឹមជួរជួរសម្រាប់ `proxy_logs`                                        |
 
 `cleanupExpiredLogs()` ដំណើរការប័ណ្ណរក្សាទុក។ វាត្រូវបានកំណត់ពេលបន្ទាប់ពីការចាប់ផ្តើមម៉ាស៊ីនមេពី `src/instrumentation-node.ts` ដោយមិនត្រូវបានគេរង់ចាំ ដូច្នេះការចាប់ផ្តើមមិនរង់ចាំសម្រាប់ backlog `usage_history` ធំដែលផុតកំណត់ដែលត្រូវបានរំកិលឡើង និងលុបនោះទេ។ សំបុត្រដំណើរការក្នុងផ្ទៃខាងក្រោយមួយថ្ងៃ UTC ក្នុងមួយសេចក្តីថ្លែងការណ៍ ហើយផ្តល់លទ្ធផលរវាងថ្ងៃ (ការបញ្ចូល និងលុបប្រចាំថ្ងៃនីមួយៗនៅតែដំណើរការក្នុងពេលដំណាលគ្នានៅលើ SQLite) ហើយការរក្សាទុកដែលបានកំណត់ពេលកំណត់ជាសៀរៀលនៅពីក្រោយវាជំនួសឱ្យការត្រួតគ្នា។ ការរត់នីមួយៗកត់ត្រាព្រឹត្តិការណ៍សវនកម្ម `compliance.cleanup` ជាមួយនឹងការរាប់លុបក្នុងមួយតារាង ហើយការឆ្លងកាត់ប្រវត្តិប្រើប្រាស់នឹងកត់ត្រានូវដំណើរការមួយជួរក្នុងមួយថ្ងៃដែលបានលុប។ ការកាត់កំណត់ហេតុប្រូកស៊ីត្រូវបានបាច់ (`BATCH_SIZE = 5000`) ដើម្បីជៀសវាងការចាក់សោការសរសេរយូរ។ ជួរដេក `call_logs` ដែលផុតកំណត់ និងជួរដេកលើមួក `call_logs` ត្រូវបានលុប 500 ក្នុងពេលតែមួយ។ សំបុត្រផ្តល់លទ្ធផលទៅរង្វិលជុំនៃព្រឹត្តិការណ៍បន្ទាប់ពីក្រុមនីមួយៗទាំងនេះ ដូច្នេះសំណើត្រូវបានបម្រើនៅចន្លោះ។
 
@@ -134,11 +135,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| ចំណុចបញ្ចប់                 | វិធីសាស្ត្រ | ការពិពណ៌នា                                                    | ការផ្ទៀងផ្ទាត់ |
-| --------------------------- | ----------- | ------------------------------------------------------------- | -------------- |
-| `/api/compliance/audit-log` | `GET`       | កំណត់ត្រាសវនកម្មរបស់អ្នកគ្រប់គ្រងដែលបែងចែកជាទំព័រ និងមានតម្រង | management     |
-| `/api/mcp/audit`            | `GET`       | កំណត់ត្រាសវនកម្មឧបករណ៍ MCP ដែលបែងចែកជាទំព័រ                   | (open-sse)     |
-| `/api/mcp/audit/stats`      | `GET`       | ស្ថិតិសវនកម្ម MCP ដែលបានប្រមូលផ្តុំ                           | (open-sse)     |
+| ចំណុចបញ្ចប់                     | វិធីសាស្ត្រ | ការពិពណ៌នា                                         | ការផ្ទៀងផ្ទាត់ |
+| --------------------------- | ------- | ------------------------------------------------ | ----------- |
+| `/api/compliance/audit-log` | `GET`   | កំណត់ត្រាសវនកម្មរបស់អ្នកគ្រប់គ្រងដែលបែងចែកជាទំព័រ និងមានតម្រង | management  |
+| `/api/mcp/audit`            | `GET`   | កំណត់ត្រាសវនកម្មឧបករណ៍ MCP ដែលបែងចែកជាទំព័រ             | (open-sse)  |
+| `/api/mcp/audit/stats`      | `GET`   | ស្ថិតិសវនកម្ម MCP ដែលបានប្រមូលផ្តុំ                       | (open-sse)  |
 
 បច្ចុប្បន្នមិនមានចំណុចបញ្ចប់សម្រាប់នាំចេញជា CSV ទេ — សូមនាំចេញពីផ្ទាំងគ្រប់គ្រង ឬធ្វើសំណួរ
 ទៅកាន់មូលដ្ឋានទិន្នន័យ SQLite ដោយផ្ទាល់។

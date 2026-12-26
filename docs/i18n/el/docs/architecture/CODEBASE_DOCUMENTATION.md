@@ -645,28 +645,28 @@ bin/
 
 ## 7. `tests/`
 
-| Κατάλογος                                            | Τύπος                                                                                                             |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Δοκιμές μονάδας μέσω του εγγενούς test runner του Node (1821 αρχεία, συν υποκαταλόγους `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Δοκιμές διαμόρφωσης μεταξύ ενοτήτων + κατάστασης βάσης δεδομένων                                                  |
-| `tests/e2e/`                                         | Δοκιμές UI με Playwright                                                                                          |
-| `tests/e2e/protocol-clients.test.ts`                 | Δοκιμές e2e πρωτοκόλλου MCP/A2A                                                                                   |
-| `tests/translator/`                                  | Δοκιμές ειδικά για τον μεταφραστή                                                                                 |
-| `tests/security/`                                    | Παλινδρομήσεις ασφαλείας                                                                                          |
-| `tests/load/`                                        | Δοκιμές φορτίου / αντοχής                                                                                         |
-| `tests/golden-set/`                                  | Έξοδοι αναφοράς για παλινδρομήσεις μεταφραστή                                                                     |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Υποστήριξη                                                                                                        |
+| Τηλεφωνικός κατάλογος                                | Τύπος                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Δοκιμές μονάδας μέσω Node native test runner (1821 αρχεία, συν `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Δοκιμές κατάστασης DB + μεταξύ ενοτήτων                                                           |
+| `tests/e2e/`                                         | Playwright UI τεστ                                                                                |
+| `tests/e2e/protocol-clients.test.ts`                 | πρωτόκολλο MCP/A2A e2e                                                                            |
+| `tests/translator/`                                  | Δοκιμές ειδικά για μεταφραστή                                                                     |
+| `tests/security/`                                    | Παλινδρομήσεις ασφαλείας                                                                          |
+| `tests/load/`                                        | Δοκιμασίες φόρτισης / ακραίων καταστάσεων                                                         |
+| `tests/golden-set/`                                  | Έξοδοι αναφοράς για παλινδρομήσεις μεταφραστή                                                     |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Υποστήριξη                                                                                        |
 
-Συνήθεις εντολές:
+Κοινές εντολές:
 
-| Εντολή                                                   | Τι εκτελεί                                                          |
-| -------------------------------------------------------- | ------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Όλα τα `tests/unit/*.test.ts` μέσω Node test runner (ταυτόχρονα 10) |
-| `npm run test:vitest`                                    | Σουίτα Vitest (MCP, autoCombo, cache)                               |
-| `npm run test:e2e`                                       | Σουίτα UI Playwright                                                |
-| `npm run test:protocols:e2e`                             | Δοκιμές e2e πρωτοκόλλου MCP + A2A                                   |
-| `npm run test:coverage`                                  | Κατώφλι κάλυψης (≥60% γραμμές/δηλώσεις/συναρτήσεις/διακλαδώσεις)    |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Εκτέλεση μεμονωμένου αρχείου                                        |
+| Εντολή                                                                                                                                        | Αυτό που τρέχει                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | Όλα `tests/unit/*.test.ts` μέσω Node test runner (συγχρονισμός 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest (MCP, autoCombo, cache)                                     |
+| `npm run test:e2e`                                                                                                                            | Playwright UI                                                      |
+| `npm run test:protocols:e2e`                                                                                                                  | πρωτόκολλο MCP + A2A e2e                                           |
+| `npm run test:coverage`                                                                                                                       | Πύλη κάλυψης (≥ 60% lines/statements/functions/branches)           |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Εκτέλεση ενός αρχείου                                              |
 
 ---
 

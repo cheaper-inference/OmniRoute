@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,17 +47,17 @@ Enweghị usoro ihe eji arụ ọrụ, enweghị Node, enweghị git clone ach�
 
 ## Kwụpụ 1 — Hazie (1 nkeji)
 
-Budata faịlụ ndị ọbịa abụọ ahụ n'ime ndekọ efu, tinye ya na mkpado ntọhapụ, wee mepụta `.env` gị site na ndebiri:
+Budata faịlụ ndị ọbịa abụọ ahụ n'ime ndekọ efu wee mepụta `.env` gị site na ndebiri. Alaka `main` na-ejide mwepụta kacha ọhụrụ:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Na-arụ ọrụ site na git clone nke v3.8.51 ma ọ bụ mgbe e mesịrị? faịlụ abụọ ahụ dị na mgbọrọgwụ repo; dị nnọọ na-agba ọsọ `cp`.)
+(Na-arụ ọrụ site na git clone nke v3.8.51 ma ọ bụ mgbe e mesịrị? Faịlụ abụọ ahụ dị na mgbọrọgwụ repo; dị nnọọ na-agba ọsọ `cp`.)
 
 Ederede faịlụ na-agụ**`./.env` na-esote `docker-compose.selfhost.yml`** (`env_file: .env`). Ọ na-eme** ọ bụghị** gụọ `~/.omniroute/.env`: faịlụ ahụ bụ nke npm CLI install (iwu `omniroute`, lee [Obodo ọnụọgụ abụọ na-ewu](#local-binary-build-optional) ) ma ọ nweghị mmetụta na ọsọ Docker.
 
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` na-eme arịrịọ `/v1` chọrọ igodo API (nnọkọ dashboard abanye na-arụkwa ọrụ), na dashboard chọrọ nbanye ozugbo paswọọdụ dị. Na nleta mbụ ị ga-emepụta paswọọdụ nbanye na ọkachamara nbanye nke dashboard; Mwụpụ nzọụkwụ ahụ na-atụgharị nbanye dashboard, ọbụlagodi na `REQUIRE_API_KEY=true`. Docker port-forwarding na-eme ka ihe nchọgharị gị yie ihe na-abụghị nke mpaghara na akpa ahụ, yabụ mgbe ị nyefere paswọọdụ, ọkachamara ahụ na-arịọ maka akara bootstrap otu oge, nke akpa ahụ na-ebipụta na ndekọ ya n'oge ahụ:
+`REQUIRE_API_KEY=true` na-eme arịrịọ `/v1` chọrọ igodo API (nnọkọ dashboard abanye na-arụkwa ọrụ), na dashboard chọrọ nbanye ozugbo paswọọdụ dị. Na nleta mbụ ị ga-emepụta paswọọdụ nbanye na ọkachamara nbanye nke dashboard; Mwụpụ nzọụkwụ ahụ na-atụgharị nbanye dashboard, ọbụlagodi na `REQUIRE_API_KEY=true`. Docker port-forwarding na-eme ka ihe nchọgharị gị yie ihe na-abụghị nke mpaghara na akpa ahụ, yabụ mgbe ị nyefechara paswọọdụ onye ọkachamara na-arịọ maka akara bootstrap otu oge, nke akpa ahụ na-ebipụta na ndekọ ya n'oge ahụ:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Ngbanwe ndị ọzọ (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Na-adọta `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) na `redis:8.8.5-alpine`, malite ha abụọ, wee chere Redis ka ọ dị mma tupu akpụkpọ ụkwụ ngwa.
+Na-adọta `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) na `redis:8.8.6-alpine`, malite ha abụọ, wee chere Redis ka ọ dị mma tupu akpụkpọ ụkwụ ngwa.
 
 ### Nzọụkwụ 3 — (30s)
 
@@ -204,7 +204,7 @@ Maka TLS / ngalaba, gbaa Caddy ma ọ bụ Traefik n'ihu wee hapụ `APP_BIND_HO
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Faịlụ nnabata nke onwe adịghị na ndekọ aha gị ugbu a. Budata ha mbụ (lee [Nzọụkwụ 1](#step-1--configure-1-min) ); ha na-ebufe site na v3.8.51 na, ya mere URLs mkpado adịghị adị maka v3.8.50 ma ọ bụ tupu. Na v3.8.50 jiri [usoro `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Faịlụ nnabata nke onwe adịghị na ndekọ aha gị ugbu a. Budata ha mbụ (lee [Nzọụkwụ 1](#step-1--configure-1-min) ). Ha bụ maka v3.8.51 na mgbe e mesịrị. Na v3.8.50 jiri [mgbaba `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

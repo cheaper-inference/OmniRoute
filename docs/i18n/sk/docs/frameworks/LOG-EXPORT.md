@@ -68,7 +68,11 @@ V predvolenom nastavení export obsahuje iba súhrnné polia Protokoly** zoznam*
 | `pipeline_error`                 | Podrobnosti o chybe na úrovni kanála pre neúspešné volanie                     |
 | `bodies_truncated`               | Pravda, keď ktorékoľvek pole vyššie zasiahne `maxBodyBytes`                    |
 
-Toto je rýchly obsah, tak to je** predvolene vypnuté** a zámerne výber podľa destinácie. To, čo sa dodáva, je to, čo ukazuje tabuľka, pretože export a `getCallLogById` zdieľajú rozlíšenie detailov: užitočné zaťaženia sú už pri písaní dezinfikované PII a upravené tajne a volanie uskutočnené pomocou kľúča `noLog` API neuchováva žiadne užitočné zaťaženie, takže nie je čo exportovať.
+Toto je rýchly obsah, tak to je** predvolene vypnuté** a zámerne výber podľa destinácie. To, čo sa dodáva, je to, čo zobrazuje informačný panel, pretože export a `getCallLogById` zdieľajú rozlíšenie detailov. K úprave dôjde pri prihlásení hovoru, nie pri jeho exportovaní:
+
+- **poverenia:** polia ako `api_key`, `authorization` a `password` sú uložené ako `[REDACTED]`. Kľúč vložený do výzvy je text, nie pole, takže sa uloží ako napísaný.
+- **Osobné údaje:** predvolene uložené ako prijaté. Keď je `PII_RESPONSE_SANITIZATION` zapnutá, v režime `redact` (predvolený režim) alebo `block` sú vybraté druhy** Dashboard → Settings → Security → PII masking** sú maskované v požiadavkách a odpovediach. Samotné `PII_REDACTION_ENABLED` nestačí: maskuje požiadavku odoslanú poskytovateľovi, zatiaľ čo žiadosť tak, ako ju klient odoslal, a odpovede sú uložené ako prijaté. Zapnutie príznaku nezmení hovory, ktoré sú už zaznamenané.
+- **Kľúče bez protokolu:** hovor uskutočnený pomocou kľúča `noLog` API neuchová žiadne užitočné zaťaženie, takže nie je čo exportovať.
 
 Užitočné zaťaženia sa čítajú po riadkoch z artefaktu súborového systému, takže hydratácia prebieha len pre ciele, ktoré si to vyžiadali. Chýbajúci alebo poškodený artefakt exportuje svoj súhrn s nulovým užitočným zaťažením namiesto toho, aby zlyhal v dávke a uviaznul kurzor.
 

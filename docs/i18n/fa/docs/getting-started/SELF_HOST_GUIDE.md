@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ OmniRoute یک `docker-compose.yml` پیچیده را با مشخصات (`base`�
 
 ## مرحله 1 پیکربندی — (1 دقیقه)
 
-دو فایل خود میزبان را در یک پوشه خالی که به برچسب انتشار پین شده است دانلود کنید و `.env` خود را از الگو ایجاد کنید:
+دو فایل خود میزبان را در یک پوشه خالی دانلود کنید و `.env` خود را از قالب ایجاد کنید. شعبه `main` آخرین نسخه را دارد:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -59,7 +59,7 @@ cp .env.selfhost.example .env
 
 (از یک کلون git نسخه 3.8.51 یا بالاتر کار می کنید؟ هر دو فایل در ریشه مخزن هستند؛ فقط `cp` را اجرا کنید.)
 
-فایل نوشتن خوانده می شود**`./.env` در کنار `docker-compose.selfhost.yml`** (`env_file: .env`). این کار را انجام می دهد** نه** خواندن `~/.omniroute/.env`: آن فایل به نصب npm CLI تعلق دارد (فرمان `omniroute` ، به [ساخت باینری محلی](#local-binary-build-optional) مراجعه کنید) و تاثیری بر جریان Docker ندارد.
+فایل نوشتن خوانده می شود**`./.env` در کنار `docker-compose.selfhost.yml`** (`env_file: .env`). این کار را انجام می دهد** نه** خواندن `~/.omniroute/.env`: آن فایل متعلق به npm CLI install است (فرمان `omniroute` ، به [ساخت باینری محلی](#local-binary-build-optional) مراجعه کنید) و هیچ تاثیری بر جریان Docker ندارد.
 
 دقیقا ویرایش کنید** دو** خطوط در `.env`:
 
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` باعث میشود درخواستهای `/v1` به یک کلید API نیاز داشته باشند (یک جلسه داشبورد وارد شده نیز کار میکند)، و داشبورد پس از وجود رمز عبور نیاز به ورود به سیستم دارد. در اولین بازدید، رمز ورود به سیستم را در جادوگر ورود داشبورد ایجاد میکنید. رد شدن از این مرحله، ورود به داشبورد را حتی با `REQUIRE_API_KEY=true` غیرفعال میکند. حمل و نقل پورت Docker باعث می شود مرورگر شما در کانتینر غیرمحلی به نظر برسد، بنابراین پس از ارسال رمز عبور، جادوگر یک توکن بوت استرپ یک بار مصرف می خواهد که ظرف در آن لحظه در گزارش خود چاپ می کند:
+`REQUIRE_API_KEY=true` باعث میشود درخواستهای `/v1` به یک کلید API نیاز داشته باشند (یک جلسه داشبورد وارد شده نیز کار میکند)، و داشبورد پس از وجود رمز عبور نیاز به ورود به سیستم دارد. در اولین بازدید، رمز ورود به سیستم را در جادوگر ورودی داشبورد ایجاد میکنید. رد شدن از این مرحله، ورود به داشبورد را حتی با `REQUIRE_API_KEY=true` غیرفعال میکند. حمل و نقل پورت Docker باعث می شود مرورگر شما در کانتینر غیرمحلی به نظر برسد، بنابراین پس از ارسال رمز عبور، جادوگر یک توکن بوت استرپ یک بار مصرف می خواهد که ظرف در آن لحظه در گزارش خود چاپ می کند:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (چند قوس AMD64 + ARM64، ~ 530 MB فشرده) و `redis:8.8.5-alpine` را میکشد، هر دو را شروع میکند و قبل از بوت شدن برنامه منتظر میماند تا Redis سالم باشد.
+`cheaperinference/omniroute:latest` (چند قوس AMD64 + ARM64، ~ 530 MB فشرده) و `redis:8.8.6-alpine` را میکشد، هر دو را شروع میکند و قبل از بوت شدن برنامه منتظر میماند تا Redis سالم باشد.
 
 ### مرحله 3 تأیید — (30 ثانیه)
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-فایل های خود میزبان در فهرست فعلی شما نیستند. ابتدا آنها را دانلود کنید ( [مرحله 1](#step-1--configure-1-min) را ببینید). آنها از نسخه 3.8.51 به بعد ارسال می شوند، بنابراین URLs تگ پین شده برای نسخه 3.8.50 یا قبل از آن وجود ندارد. در نسخه 3.8.50 از [جریان `docker run`](../guides/DOCKER_GUIDE.md#quick-run) استفاده کنید.
+فایل های خود میزبان در فهرست فعلی شما نیستند. ابتدا آنها را دانلود کنید ( [مرحله 1](#step-1--configure-1-min) را ببینید). آنها برای نسخه 3.8.51 و بالاتر هستند. در نسخه 3.8.50 از [جریان `docker run`](../guides/DOCKER_GUIDE.md#quick-run) استفاده کنید.
 </details>
 
 <details>
@@ -230,7 +230,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 - بررسی Redis بالا: `docker inspect --format '{{.State.Health.Status}}' omniroute-redis`
 - گزارش های برنامه را بررسی کنید: `docker logs omniroute`
-- بررسی سلامت `/healthz` را بررسی می کند و به طور پیش فرض یک دوره شروع 180 ثانیه ای را امکان پذیر می کند. اگر گزارش های برنامه نشان می دهد که انتقال پایگاه داده در اولین بوت بیش از 180 ثانیه در هاست شما طول می کشد، `start_period` در فایل Compose افزایش دهید.
+- بررسی سلامت `/healthz` را بررسی می کند و به طور پیش فرض یک دوره شروع 180 ثانیه ای را امکان پذیر می کند. اگر گزارشهای برنامه نشان میدهند که انتقال پایگاه داده در اولین بوت بیش از 180 ثانیه در هاست شما طول میکشد، `start_period` در فایل Compose افزایش دهید.
 
 </details>
 

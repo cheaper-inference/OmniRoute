@@ -491,18 +491,18 @@ Provayderin avtomatik açarı OPEN vəziyyətində olduqda, soyuma müddəti bit
 
 ---
 
-## Audio transkripsiyası problemləri
+## Audio Transkripsiya Problemləri
 
 ### "Dəstəklənməyən model" xətası
 
-- İlk seqmenti giriş məlumatlarına sahib olduğunuz provayder olan model id-sindən istifadə edin (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Sadəcə `deepgram/nova-3` istifadəsi yerli Deepgram açarı tələb edir.
-- Provayderin **İdarə paneli → Provayderlər** bölməsində qoşulduğunu yoxlayın
+- İlk seqmenti etimadnamələriniz olan provayder (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) və ya digər əlaqəli provayderin də sadaladığı model id-dən istifadə edin.
+- Provayderin qoşulduğunu yoxlayın** Dashboard → Provayderləri**
 
-### Transkripsiya boş nəticə qaytarır və ya uğursuz olur
+### Transkripsiya boş qaytarır və ya uğursuz olur
 
 - Dəstəklənən audio formatlarını yoxlayın: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 - Fayl ölçüsünün provayder limitləri daxilində olduğunu yoxlayın (adətən < 25MB)
-- Provayder kartında API açarının etibarlılığını yoxlayın
+- Provayder kartında provayder API açarının etibarlılığını yoxlayın
 
 ---
 

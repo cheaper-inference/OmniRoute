@@ -4,18 +4,15 @@
 
 ---
 
-OmniRoute ራሱ በሌላ ቦታ (በVPS፣ በቤት ሰርቨር፣ በTailnetዎ ላይ ባለ ሌላ ማሽን) ላይ እየሰራ፣ `omniroute` CLIን በላፕቶፕዎ ላይ ያስኪዱ።
-በ`omniroute connect` አንድ ጊዜ ይግቡ፤ ከዚያ በኋላ **እያንዳንዱ** የCLI ትዕዛዝ ያንን የርቀት
-ሰርቨር ይጠቀማል — ተመሳሳይ ትዕዛዞች፣ ተመሳሳይ ውጤት፣ በርቀት ሰርቨሩ ላይ መፈጸማቸው ብቻ ይለያል።
+`omniroute` CLI በላፕቶፕዎ ላይ ያሂዱ እና OmniRoute እራሱ ሌላ ቦታ ( VPS, home server, another machine on your Tailnet) ይሰራል። አንድ ጊዜ በ `omniroute connect` ገብተሃል፣ እና ከዛ CLI ትዕዛዞች ያንን የርቀት አገልጋዩ — ተመሳሳይ ትዕዛዞችን፣ ተመሳሳይ ውፅዓትን፣ ልክ በርቀት መቆጣጠሪያው ላይ ተፈፅሟል። ጥቂቶቹ በሚሰሩበት ማሽን ላይ ብቻ ነው የሚሰሩት [፡ በማሽንዎ ላይ የሚቆዩትን ትዕዛዞች](#commands-that-stay-on-your-machine) ይመልከቱ።
 
-የሚጫን ሁለተኛ መሣሪያ የለም፦ የርቀት ሁነታው መደበኛው `omniroute` CLI
-ከወሰን ካላቸው **የመዳረሻ ቶከኖች** ጋር ነው።
+ለመጫን ምንም ሁለተኛ መሳሪያ የለም፡ የርቀት ሁነታ መደበኛው `omniroute` CLI ሲደመር ወሰን ነው።** የመዳረሻ ምልክቶች** .
 
 ```bash
-npm install -g omniroute                 # መደበኛው CLI
-omniroute connect 192.168.0.15           # ይግቡ (የይለፍ ቃል → ወሰን ያለው ቶከን)
-omniroute models list                    # ← አሁን የርቀት ሰርቨሩን ሞዴሎች ይዘረዝራል
-omniroute configure codex                # ← ከርቀት ካታሎጉ የአካባቢ Codex መገለጫ ይጽፋል
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -79,21 +76,45 @@ CLI በ `GET /api/cli/whoami` በኩል ያጸድቀዋል እና እንደ ን�
 
 ## ወሰኖች
 
-ሦስት ተዋረዳዊ ደረጃዎች (`admin ⊃ write ⊃ read`)፦
+ሶስት ደረጃዎች፣ ተዋረዳዊ (`admin ⊃ write ⊃ read`):
 
-| ወሰን     | ማድረግ የሚችለው                                                               |
-| ------- | ------------------------------------------------------------------------ |
-| `read`  | መዘርዘር/መመርመር — `models list`፣ `providers status`፣ `logs`፣ `usage`፣ `cost` |
-| `write` | ማንበብ **+** ማዋቀር/መተግበር — `setup-codex`፣ `keys add`፣ `config set`፣ ድብልቆች   |
-| `admin` | መጻፍ **+** ማስተዳደር — የ`tokens` CRUD፣ አቅራቢዎችን መጨመር፣ አገልግሎቶች፣ ፖሊሲ፣ oauth     |
+| ወሰን     | ማድረግ ይችላል።                                                                |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | አንብብ**+** configure/apply — `setup-codex`, `config set`, combos           |
+| `admin` | ጻፍ**+** — `tokens` CRUD አስተዳድር ፣ አቅራቢዎችን ፣ አገልግሎቶችን ፣ ፖሊሲን ፣ ኦውትን ያክሉ     |
 
-ሰርቨሩ እያንዳንዱ መንገድ የሚፈልገውን ወሰን ከHTTP ዘዴው
-(`GET`→read፣ ለውጦች→write) እና ለስሱ ቦታዎች ከተዘጋጀው የadmin የፈቃድ ዝርዝር
-(`/api/cli/tokens`፣ የ`/api/providers` ለውጦች፣ `/api/oauth`፣ `/api/services`፣ …) ይወስናል።
-በቂ ያልሆነ ወሰን ያለው ቶከን ግልጽ ከሆነ መልዕክት ጋር `403` ያገኛል።
+አገልጋዩ እያንዳንዱን መንገድ HTTP ዘዴ የሚፈልገውን ወሰን (`GET` → ማንበብ፣ ሚውቴሽን → ጻፍ) እና የአስተዳዳሪ ፈቃዶችን ሚስጥራዊነት ላላቸው ንጣፎች (`/api/cli/tokens`፣ `/api/providers` ሚውቴሽን፣ `/api/oauth`፣ `/api/services`፣ …) ይጠቁማል። በቂ ያልሆነ ወሰን ያለው ማስመሰያ ግልጽ መልእክት ያለው `403` ያገኛል።
 
-> ፕሮሰሶችን የሚጀምሩ መንገዶች (`/api/services/*`፣ `/api/mcp/*`፣ …)
-> **ለloopback ብቻ** ሆነው ይቆያሉ — የርቀት ቶከን ወሰኑ ምንም ይሁን ምን ፈጽሞ ሊደርስባቸው አይችልም።
+> ሂደቶችን (`/api/services/*`, `/api/mcp/*`, …) የሚፈጥሩ መንገዶች ይቆያሉ።** loopback-ብቻ** — የርቀት ማስመሰያ ወሰን ምንም ይሁን ምን በጭራሽ ሊደርስባቸው አይችልም።
+
+---
+
+## በማሽንዎ ላይ የሚቆዩ ትዕዛዞች
+
+እነዚህ ትዕዛዞች በመረጃ ቋቱ፣ በፋይሎቹ ወይም በሚሠሩበት ማሽን ሂደት ላይ ይሰራሉ፡-
+
+| ትዕዛዝ                                                                                                                                                     | ለርቀት አገልጋዩ ይጠቀሙ                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` ለሚስማማ መስቀለኛ መንገድ ይደርሳል) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                             |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`               |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ተመሳሳይ ትዕዛዝ, በዚያ ማሽን ላይ                                         |
+
+የርቀት አገልጋይ በ `--context` ወይም `--base-url` ሲሰይሙ ያቆማሉ፣ ምንም አይለውጡም እና በምትኩ ለመጠቀም ትዕዛዙን ያትማሉ። ከንቁ አውድ ወይም ከአካባቢው ብቻ ሲመጣ፣ `keys add`፣ `keys list`፣ `keys remove` እና `providers rotate` ይቆማሉ። ሌሎቹ በማሽንዎ ላይ ይሠራሉ እና እንዲህ ይበሉ.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` እና `combo` ትዕዛዞች ወደ ማሽንዎ ዳታቤዝ የሚዞሩት ኢላማው የማሽንዎ አገልጋይ ሲሆን ያ አገልጋይ ሲጠፋ ብቻ ነው። ሦስቱ `keys` ትዕዛዞች አገልጋዩ የሚፈልጉት መንገድ ከሌለው ያደርጉታል። የማሽንዎ የራሱ አገልጋይ ማለት በ `PORT` (ነባሪ `20128`)፣ `DASHBOARD_PORT` ወይም `API_PORT` ላይ የ loopback አድራሻ ነው። ማንኛውም ሌላ loopback ወደብ የርቀት አገልጋይ ዋሻ ሊሆን ይችላል, ስለዚህ አንድ ይቆጠራል. በማሽንዎ ወደቦች በአንዱ ላይ ያለ ዋሻ ሊገለጽ አይችልም፡ እነዚህን ትዕዛዞች ከማሄድዎ በፊት ዝጋው።
+
+አንድ አውድ ካስቀመጥክ በኋላ `PORT` ከቀየርክ የ `default` አውድ የድሮውን ወደብ ያቆያል እና እንደ የርቀት አገልጋይም ይቆጠራል። ከአዲሱ ወደብ ጋር አውድ አስቀምጥ እና ወደ እሱ ቀይር፡-
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
+
+---
 
 ## በርቀት ጭነት ላይ Antigravityን ማገናኘት
 
@@ -312,9 +333,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # መጀመሪያ OMNIROUTE_API
 
 ---
 
-## ኮንቴክስቶችን ማስተዳደር (በሰርቨሮች መካከል መቀያየር)
+## አውዶችን ማስተዳደር (በአገልጋዮች መካከል መቀያየር)
 
-አንድ **ኮንቴክስት** የተቀመጠ ሰርቨር ነው (baseUrl + ምስክርነት + ስኮፕ)። `omniroute connect` አንዱን ይፈጥራል እና ንቁ ያደርገዋል፤ ከዚያን ጊዜ ጀምሮ እያንዳንዱ ትዕዛዝ እሱን ኢላማ ያደርጋል። በ`omniroute contexts` በመጠቀም ያቀናብሩ እና በመካከላቸው ይቀያይሩ:
+ሀ** አውድ** የተቀመጠ አገልጋይ ነው (baseUrl + ምስክርነት + ወሰን)። `omniroute connect` አንድ ይፈጥራል እና ንቁ ያደርገዋል; ከዚያን ጊዜ ጀምሮ ያዘዙት ኢላማ ያድርጉ። በ `omniroute contexts` ያስተዳድሩ እና በመካከላቸው ይቀያይሩ
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -327,17 +348,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**ሰርቨሮችን ይቀይሩ** — እያንዳንዱ ተከታይ ትዕዛዝ ንቁ ኮንቴክስትን ይከተላል:
+**አገልጋዮችን ቀይር** — ትዕዛዞች [በማሽንዎ ላይ ከሚቆዩት](#commands-that-stay-on-your-machine) በስተቀር ንቁውን አውድ ይከተሉ፡-
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**ኮንቴክስትን በእጅ ያክሉ** (`connect` ከማድረግ ይልቅ)፣ ይፈትሹ፣ ወይም ስም ይቀይሩ:
+**አውድ እራስዎ ያክሉ** (ከ `connect` ይልቅ)፣ መርምር ወይም እንደገና መሰየም፡-
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -346,15 +367,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**ኮንቴክስትን ያስወግዱ** — ለማረጋገጥ ይጠይቃል፤ ለመዝለል `--yes` ን ያስተላልፉ (ለስክሪፕቶች / መስተጋብራዊ ላልሆኑ ሼሎች ያስፈልጋል፣ አለበለዚያ በአስተማማኝ ሁኔታ እምቢ ይላል):
+**አውድ አስወግድ** — የማረጋገጫ ጥያቄዎች; እሱን ለመዝለል `--yes` ማለፍ (ለስክሪፕቶች / መስተጋብራዊ ያልሆኑ ዛጎሎች ያስፈልጋል ፣ አለበለዚያ በደህና ውድቅ ያደርጋሉ)
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ሊወገድ አይችልም። ንቁ ኮንቴክስትን ማስወገድ ወደ `default` ይመለሳል። ጠቃሚ ምክር: ኮንቴክስትን ማስወገድ የሚያስወግደው **አካባቢያዊ** የተቀመጠውን ምስክርነት ብቻ ነው — ትክክለኛውን መዳረሻ ለማጥፋት ቶከኑን በሰርቨሩ ላይ በ`omniroute tokens revoke <id>` ያጥፉ።
+> `default` (localhost) ሊወገድ አይችልም። ንቁውን አውድ ማስወገድ ወደ `default` ይመለሳል። ጠቃሚ ምክር፡ አውድ ማስወገድ ብቻ ይጥላል** አካባቢያዊ** የተቀመጠ ምስክርነት — መዳረሻን ለመግደል በ `omniroute tokens revoke <id>` በአገልጋዩ ላይ ያለውን ማስመሰያ መሻር።
 
-**ኮንቴክስቶችን ወደ ውጭ መላክ / ማስመጣት** (ለምሳሌ በመሳሪያዎች መካከል ለማንቀሳቀስ)። ወደ ውጭ የሚላኩ ነገሮች በነባሪነት ምስክርነቶችን ይተዋሉ፣ በፋይል ምትኬ የተከማቹ ምስክርነቶችን ጨምሮ። ተንቀሳቃሽ ምስክርነት የያዘ ምትኬ ሲያስፈልግ `--include-secrets` ን በግልጽ ይጠቀሙ:
+**ወደ ውጪ ላክ/አስመጣ** አውዶች (ለምሳሌ በማሽኖች መካከል ለማንቀሳቀስ)። ወደ ውጭ መላክ በነባሪነት ምስክርነቶችን፣ በፋይሉ ውድቀት የተከማቹ ምስክርነቶችን ጨምሮ። ተንቀሳቃሽ ምስክርነት ያለው ምትኬ በሚያስፈልግበት ጊዜ `--include-secrets` በግልፅ ይጠቀሙ፡-
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -363,7 +384,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ወደ ውጭ ከመላኩ በፊት የቁልፍ ሰንሰለት ማጣቀሻዎችን ይፈታል እና ማንኛውም የተጠቀሰ ምስክርነት ሊነበብ ካልቻለ ይከሽፋል። `--no-secrets` ሁልጊዜ ቅድሚያ ይሰጣል። ወደ ውጭ የሚላኩ ፋይሎች በአቶሚክ ሁኔታ በ`0600` ሞድ ይጻፋሉ። ግልጽ የሆነ ሚስጥር የያዘ ወደ ውጭ መላክን እንደ ሚስጥራዊ ቁሳቁስ ይቁጠሩት። ሊሰራ የሚችል የስርዓተ ክወና ቁልፍ ሰንሰለት በሌላቸው ሄድለስ ሲስተሞች ላይ፣ CLI ወደ `config.json` በ`0600` ሞድ ይመለሳል እና የአንድ ጊዜ ማስጠንቀቂያ ያትማል፤ በዚህ ሞድ ውስጥ ነባሪ ወደ ውጭ መላክ ተስተካክሎ ይቆያል።
+`--include-secrets` ወደ ውጭ ከመላክዎ በፊት የቁልፍ ሰንሰለት ማጣቀሻዎችን ይፈታል እና ማንኛውም የተጠቀሰ ምስክርነት ሊነበብ የማይችል ከሆነ አይሳካም። `--no-secrets` ሁልጊዜ ቅድሚያ ይሰጣል. ወደ ውጪ መላክ ፋይሎች በአቶሚክ ሁኔታ በ `0600` ይፃፋሉ። ግልጽ ሚስጥራዊ ተሸካሚ ኤክስፖርትን እንደ ሚስጥራዊ ቁሳቁስ አድርገው ይያዙት። ጥቅም ላይ ሊውል የሚችል OS ቁልፍ ሰንሰለት በሌለበት ጭንቅላት በሌላቸው ስርዓቶች ላይ፣ CLI ወደ `config.json` በሞድ `0600` ተመልሶ የአንድ ጊዜ ማስጠንቀቂያ ያትማል። ነባሪ ወደ ውጭ መላክ በዚህ ሁነታ ላይ ተቀይሮ ይቀራል።
 
 ---
 

@@ -6,79 +6,78 @@
 
 🌐 **ቋንቋዎች:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## የአስፈፃሚ ማጠቃለያ
+## አስፈፃሚ ማጠቃለያ
 
-OmniRoute በNext.js ላይ የተገነባ የአካባቢያዊ AI ራውቲንግ ጌትዌይ እና ዳሽቦርድ ነው።  
-አንድ ከOpenAI ጋር ተኳሃኝ የሆነ መድረሻ (`/v1/*`) ያቀርባል፤ ትራፊክንም በትርጉም፣ በመለዋወጫ አማራጭ፣ በቶከን ማደስ እና በአጠቃቀም ክትትል መካከል በበርካታ የላይኛው ደረጃ አቅራቢዎች ያስተላልፋል።
+OmniRoute በ Next.js ላይ የተገነባ የአካባቢያዊ AI ማዞሪያ ጌትዌይ እና ዳሽቦርድ ነው። ነጠላ ከOpenAI ጋር ተኳሃኝ የሆነ የመጨረሻ ነጥብ (`/v1/*`) ያቀርባል እና ትራፊክን በበርካታ የላይ ተፋሰስ አቅራቢዎች በትርጉም፣ ወደኋላ መመለስ፣ ማስመሰያ ማደስ እና የአጠቃቀም መከታተያ ያቀርባል።
 
-ዋና ችሎታዎች፦
+ዋና ችሎታዎች፡-
 
-- ከOpenAI ጋር ተኳሃኝ የAPI ስፋት ለCLI/መሣሪያዎች (541 አቅራቢዎች፣ 159 የአስፈፃሚ ሞጁሎች)
-- በአቅራቢ ቅርጸቶች መካከል የጥያቄ/ምላሽ ትርጉም
-- የሞዴል ጥምር መለዋወጫ (ባለብዙ-ሞዴል ቅደም ተከተል)
-- የተዋቀሩ የጥምር ደረጃዎች (`provider + model + connection`) ከ`compositeTiers` ጋር በሩጫ ጊዜ የሚደረግ ቅደም ተከተል
-- በመለያ ደረጃ የሚደረግ መለዋወጥ (በአንድ አቅራቢ ብዙ መለያዎች)
-- የኮታ ቅድመ-ማረጋገጫ እና በዋናው የውይይት መንገድ ኮታን የሚያስተውል P2C የመለያ ምርጫ
-- OAuth + API-key የአቅራቢ ግንኙነት አስተዳደር (27 OAuth የአቅራቢ ሞጁሎች)
-- በ`/v1/embeddings` በኩል የEmbedding ማመንጨት (18 አቅራቢዎች)
-- በ`/v1/images/generations` በኩል የምስል ማመንጨት (10+ አቅራቢዎች፣ 20+ ሞዴሎች)
-- በ`/v1/audio/transcriptions` በኩል የድምጽ ቅጂ ጽሑፍ መቀየር (18 አቅራቢዎች)
-- በ`/v1/audio/speech` በኩል ጽሑፍን ወደ ንግግር መቀየር (24 አብረው የተሰሩ አቅራቢዎች)
-- በ`/v1/videos/generations` በኩል የቪዲዮ ማመንጨት (ComfyUI + SD WebUI)
-- በ`/v1/music/generations` በኩል የሙዚቃ ማመንጨት (ComfyUI)
-- በ`/v1/search` በኩል የድር ፍለጋ (20 አቅራቢዎች)
-- በ`/v1/moderations` በኩል የይዘት ማጣራት
-- በ`/v1/rerank` በኩል እንደገና ደረጃ መስጠት
-- ለማመዛዘኛ ሞዴሎች የThink መለያ መተንተን (`<think>...</think>`)
-- ከጥብቅ የOpenAI SDK ተኳሃኝነት ጋር ለመስማማት የምላሽ ማጽዳት
-- በአቅራቢዎች መካከል ለተኳሃኝነት የሚደረግ የሚና መደበኛነት (developer→system፣ system→user)
-- የተዋቀረ ውጤት መቀየር (json_schema → Gemini responseSchema)
-- ለአቅራቢዎች፣ ቁልፎች፣ ተለዋጭ ስሞች፣ ጥምሮች፣ ቅንብሮች እና ዋጋ አወጣጥ የአካባቢ ማከማቻ (122 DB ሞጁሎች)
-- የአጠቃቀም/ወጪ ክትትል እና የጥያቄ መዝገብ
-- ለብዙ-መሣሪያ/ሁኔታ ማመሳሰል አማራጭ የደመና ማመሳሰል
-- ለAPI መዳረሻ ቁጥጥር የIP የመፍቀጃ/የማገጃ ዝርዝር
-- የማሰብ በጀት አስተዳደር (passthrough/auto/custom/adaptive)
-- ዓለም አቀፍ የስርዓት ጥያቄ ማስገባት
-- የክፍለ ጊዜ ክትትል እና የጣት አሻራ መለየት
-- ለእያንዳንዱ መለያ ከአቅራቢ-ተኮር መገለጫዎች ጋር የተሻሻለ የፍጥነት ገደብ
-- ለአቅራቢ ጽናት የCircuit breaker ንድፍ
-- በmutex መቆለፊያ የሚደረግ የAnti-thundering herd ጥበቃ
-- በፊርማ ላይ የተመሠረተ የጥያቄ ድግግሞሽ መሸጎጫ
-- የዶሜን ንብርብር፦ የወጪ ደንቦች፣ የመለዋወጥ ፖሊሲ፣ የመቆለፊያ ፖሊሲ
-- Context Relay፦ ለመለያ ሽክርክር ቀጣይነት የክፍለ ጊዜ ማስረከቢያ ማጠቃለያዎች
-- የዶሜን ሁኔታ ማከማቻ (ለመለዋወጫዎች፣ በጀቶች፣ መቆለፊያዎች እና circuit breaker ዎች የSQLite write-through መሸጎጫ)
-- ለተማከለ የጥያቄ ግምገማ የፖሊሲ ሞተር (መቆለፊያ → በጀት → መለዋወጥ)
-- በp50/p95/p99 የመዘግየት ድምር የጥያቄ ቴሌሜትሪ
-- የጥምር ዒላማ ቴሌሜትሪ እና በ`combo_execution_key` / `combo_step_id` በኩል የታሪካዊ ጥምር ዒላማ ጤና ክትትል
-- ለከጫፍ እስከ ጫፍ ክትትል የግንኙነት ID (X-Request-Id)
-- በእያንዳንዱ API ቁልፍ የመውጣት አማራጭ ያለው የተገዢነት ኦዲት መዝገብ
-- ለLLM ጥራት ማረጋገጫ የEval መዋቅር
-- የአቅራቢ circuit breaker ሁኔታን በቅጽበት የሚያሳይ የጤና ዳሽቦርድ
-- MCP Server (110 መሣሪያዎች) ከ3 ማጓጓዣዎች ጋር (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) ከክህሎቶች እና ከተግባር የሕይወት ዑደት ጋር
-- የማስታወሻ ስርዓት (ማውጣት፣ ማስገባት፣ ማስመለስ፣ ማጠቃለል)
-- የክህሎት ስርዓት (መዝገብ፣ አስፈፃሚ፣ sandbox፣ አብረው የተሰሩ ክህሎቶች)
-- MITM proxy ከየምስክር ወረቀት አስተዳደር እና DNS አያያዝ ጋር
-- የPrompt injection ጥበቃ መካከለኛ ዌር
-- የPrompt compression ሂደት ከCaveman፣ RTK፣ የተደራረቡ pipelines፣ የcompression ጥምሮች፣ የቋንቋ ጥቅሎች እና ትንታኔዎች ጋር
-- ACP (Agent Communication Protocol) መዝገብ
-- ሞጁላዊ OAuth አቅራቢዎች (በ`src/lib/oauth/providers/` ስር 22 የተናጠል ሞጁሎች)
-- የማራገፊያ/ሙሉ ማራገፊያ ስክሪፕቶች
-- የOAuth አካባቢ ጥገና ተግባር
-- ለOpenAI-compatible WS clients የWebSocket ድልድይ (`/v1/ws`)
-- የማመሳሰያ ቶከን አስተዳደር (ማውጣት/መሻር፣ ETag-versioned config bundle ማውረድ)
-- GLM Thinking (`glmt`) እንደ ዋና የአቅራቢ ቅድመ-ዝግጅት
-- ድብልቅ የቶከን ቆጠራ (በአቅራቢ በኩል `/messages/count_tokens` ከግምታዊ መለዋወጫ ጋር)
-- የሞዴል ተለዋጭ ስም በራስ-ሰር መጀመር (በማስጀመሪያ ጊዜ 30+ በፕሮክሲዎች መካከል የዲያሌክት መደበኛነቶች)
-- ከSSRF ጥበቃ፣ የግል URL ማገጃ እና ሊዋቀር የሚችል ዳግም ሙከራ ጋር አስተማማኝ የውጭ ጥያቄ
-- ከማቀዝቀዣ ጊዜ ጋር የሚስማማ የውይይት ዳግም ሙከራ፣ ሊዋቀር ከሚችል `requestRetry` እና `maxRetryIntervalSec` ጋር
-- በማስጀመሪያ ጊዜ ከZod ጋር የሚደረግ የሩጫ ጊዜ አካባቢ ማረጋገጫ
-- የተገዢነት ኦዲት v2 ከገጽ ማድረግ፣ ከአቅራቢ CRUD ክስተቶች እና SSRF-blocked የማረጋገጫ መዝገብ ጋር
+- ክፍት AI-ተኳሃኝ API ወለል ለ CLI/tools (541 አቅራቢዎች፣ 159 አስፈፃሚ ሞጁሎች)
+- Request/response ትርጉም በአቅራቢ ቅርጸቶች
+- የሞዴል ጥምር ውድቀት (ባለብዙ ሞዴል ተከታታይ)
+- የተዋቀሩ ጥምር ደረጃዎች (`provider + model + connection`) በአሂድ ጊዜ በ `compositeTiers`
+- የመለያ ደረጃ ውድቀት (ባለብዙ መለያ በአቅራቢ)
+- በዋናው የውይይት መንገድ ላይ የኮታ ቅድመ በረራ እና በኮታ የሚታወቅ P2C መለያ ምርጫ
+- OAuth + ኤፒአይ-ቁልፍ አቅራቢ ግንኙነት አስተዳደር (27 OAuth አቅራቢ ሞጁሎች)
+- በ `/v1/embeddings` (18 አቅራቢዎች) መክተት
+- ምስል ማመንጨት በ `/v1/images/generations` (10 + አቅራቢዎች፣ 20 + ሞዴሎች)
+- የድምጽ ቅጂ በ `/v1/audio/transcriptions` (18 አቅራቢዎች)
+- ጽሑፍ-ወደ-ንግግር በ `/v1/audio/speech` (24 አብሮገነብ አቅራቢዎች)
+- የቪዲዮ ትውልድ `/v1/videos/generations` (ComfyUI + SD WebUI)
+- የሙዚቃ ትውልድ በ `/v1/music/generations` (ComfyUI)
+- የድር ፍለጋ በ `/v1/search` (20 አቅራቢዎች)
+- ልከኖች በ `/v1/moderations` በኩል
+- በ `/v1/rerank` በኩል ደረጃ መስጠት
+- ለምክንያታዊ ሞዴሎች የመለያ ትንተና (`<think>...</think>`) ያስቡ
+- ለጠንካራ OpenAI SDK ተኳኋኝነት ምላሽን ማፅዳት
+- የሚና መደበኛነት (የገንቢ → ስርዓት፣ የስርዓት → ተጠቃሚ) ለአቅራቢዎች ተኳሃኝነት
+- የተዋቀረ የውጤት ልወጣ (json_schema → Gemini responseSchema)
+- የአካባቢ ጽናት ለአቅራቢዎች፣ ቁልፎች፣ ተለዋጭ ስሞች፣ ጥንብሮች፣ ቅንብሮች፣ ዋጋ አወጣጥ (122 DB ሞጁሎች)
+- Usage/cost መከታተል እና መግባትን ይጠይቁ
+- ለ multi-device/state ማመሳሰል አማራጭ የደመና ማመሳሰል
+- IP allowlist/blocklist ለ API መዳረሻ መቆጣጠሪያ
+- የአስተሳሰብ በጀት አስተዳደር (passthrough/auto/custom/adaptive)
+- ግሎባል ስርዓት ፈጣን መርፌ
+- የክፍለ ጊዜ ክትትል እና የጣት አሻራ
+- በአቅራቢ-ተኮር መገለጫዎች በየመለያ የተሻሻለ መጠን መገደብ
+- የወረዳ የሚላተም ጥለት ለ አቅራቢ የመቋቋም
+- የጸረ-ነጎድጓድ መንጋ ጥበቃ በ mutex መቆለፊያ
+- በፊርማ ላይ የተመሰረተ ጥያቄ የመቀነስ መሸጎጫ
+- የጎራ ንብርብር፡ የወጪ ህጎች፣ የመመለሻ ፖሊሲ፣ የመቆለፊያ መመሪያ
+- የዐውደ-ጽሑፍ ቅብብሎሽ፡ የክፍለ-ጊዜ ማጠቃለያዎች ለመለያ አዙሪት ቀጣይነት
+- የጎራ ሁኔታ ጽናት (SQLite ጻፍ-በመሸጎጫ ለመውደቅ, በጀቶች, መቆለፊያዎች, የወረዳ ተላላፊዎች)
+- የፖሊሲ ሞተር ለተማከለ ጥያቄ ግምገማ (lockout → budget → fallback)
+- ቴሌሜትሪ ከ p50/p95/p99 መዘግየት ድምር ጋር ይጠይቁ
+- ጥምር ኢላማ ቴሌሜትሪ እና ታሪካዊ ጥምር ጤናን በ `combo_execution_key` / `combo_step_id` በኩል
+- ተዛማጅ ID (X-ጥያቄ-መታወቂያ) ከጫፍ እስከ ጫፍ ፍለጋ
+- ተገዢነት ኦዲት ምዝግብ ማስታወሻ በአንድ API ቁልፍ መርጦ መውጣት
+- የኢቫል ማዕቀፍ ለ LLM ጥራት ማረጋገጫ
+- የጤና ዳሽቦርድ ከቅጽበት አቅራቢ የወረዳ ተላላፊ ሁኔታ ጋር
+- MCP አገልጋይ (110 መሳሪያዎች) ከ 3 ማጓጓዣዎች (stdio/SSE/Streamable HTTP) ጋር
+- A2A አገልጋይ (JSON-RPC 2.0 + SSE) ከችሎታ እና ከተግባር የሕይወት ዑደት ጋር
+- የማህደረ ትውስታ ስርዓት (ማውጣት፣ መርፌ፣ ሰርስሮ ማውጣት፣ ማጠቃለያ)
+- የክህሎት ስርዓት (መዝገብ ቤት ፣ አስፈፃሚ ፣ ማጠሪያ ፣ አብሮገነብ ችሎታዎች)
+- MITM ፕሮክሲ ከምስክር ወረቀት አስተዳደር እና DNS አያያዝ ጋር
+- ፈጣን መርፌ ጠባቂ መካከለኛ
+- ፈጣን የማመቂያ ቧንቧ ከካቬማን፣ RTK፣ የተቆለሉ የቧንቧ መስመሮች፣ የማመቂያ ጥንብሮች፣ የቋንቋ ጥቅሎች እና ትንታኔዎች
+- ACP (የወኪል ግንኙነት ፕሮቶኮል) መዝገብ
+- ሞዱላር OAuth አቅራቢዎች (22 ነጠላ ሞጁሎች በ `src/lib/oauth/providers/` ስር)
+- Uninstall/full-uninstall ስክሪፕቶች
+- OAuth የአካባቢ ጥገና እርምጃ
+- WebSocket ድልድይ ለOpenAI-ተኳሃኝ WS ደንበኞች (`/v1/ws`)
+- የማመሳሰል ማስመሰያ አስተዳደር (issue/revoke፣ ETag-versioned ውቅር ቅርቅብ ማውረድ)
+- GLM Thinking (`glmt`) የመጀመሪያ ደረጃ አቅራቢ ቅድመ ዝግጅት
+- ድቅል ማስመሰያ ቆጠራ (ከአቅራቢ-ጎን `/messages/count_tokens` በግምታዊ ውድቀት)
+- ሞዴል ተለዋጭ ስም በራስ-ዘር መዝራት (30 + ተኪ ተኪ ቀበሌኛ መደበኛ ሲነሳ)
+- ደህንነቱ የተጠበቀ ወደ ውጭ የሚወጣ ማምጣት በ SSRF ጠባቂ፣ የግል URL እገዳ እና ሊዋቀር የሚችል ዳግም ሙከራ
+- የማቀዝቀዝ ግንዛቤ ያለው ውይይት በሚዋቀር `requestRetry` እና `maxRetryIntervalSec` ይሞክራል።
+- በሚነሳበት ጊዜ የሩጫ አካባቢ ማረጋገጫ ከ Zod ጋር
+- ተገዢነት ኦዲት v2 በ pagination, አቅራቢ CRUD ክስተቶች, እና SSRF-የታገደ የማረጋገጫ ምዝግብ ማስታወሻ
 
-ዋናው የሩጫ ጊዜ ሞዴል፦
+ዋና የሩጫ ጊዜ ሞዴል፡-
 
-- በ`src/app/api/*` ስር ያሉ የNext.js መተግበሪያ መንገዶች የዳሽቦርድ APIዎችን እና የተኳሃኝነት APIዎችን ይተገብራሉ
-- በ`src/sse/*` + `open-sse/*` ያለው የተጋራ SSE/ራውቲንግ ኮር የአቅራቢ አስፈፃሚነትን፣ ትርጉምን፣ ዥረትን፣ መለዋወጥን እና አጠቃቀምን ያስተዳድራል
+- Next.js መተግበሪያ መንገዶች በ `src/app/api/*` ስር ሁለቱንም ዳሽቦርድ APIs እና ተኳኋኝነት APIs ይተገብራሉ
+- በ `src/sse/*` + `open-sse/*` ውስጥ ያለው የተጋራ SSE/routing ኮር የአቅራቢውን አፈጻጸም፣ ትርጉም፣ ዥረት መልቀቅን፣ መመለስን እና አጠቃቀምን ይቆጣጠራል።
 
 ## የማጣቀሻ ንድፎች
 
@@ -112,51 +111,46 @@ OmniRoute በNext.js ላይ የተገነባ የአካባቢያዊ AI ራውቲ�
 - ከአካባቢያዊው ሂደት ውጭ ያለ የProvider SLA/መቆጣጠሪያ ማዕከል
 - ውጫዊ CLI ሁለትዮሽ ፋይሎች ራሳቸው (Claude CLI፣ Codex CLI፣ ወዘተ.)
 
-## የዳሽቦርድ ገጽታ (የአሁኑ)
+## ዳሽቦርድ ወለል (የአሁኑ)
 
-በ`src/app/(dashboard)/dashboard/` ስር ያሉ ዋና ገጾች፦
+በ `src/app/(dashboard)/dashboard/` ስር ያሉ ዋና ገፆች፡-
 
-- `/dashboard` — ፈጣን መጀመሪያ + የአቅራቢዎች አጠቃላይ እይታ
-- `/dashboard/endpoint` — የendpoint proxy + MCP + A2A + API endpoint ትሮች
-- `/dashboard/providers` — የአቅራቢዎች ግንኙነቶች እና ማረጋገጫዎች
-- `/dashboard/combos` — የcombo ስልቶች፣ አብነቶች፣ ደረጃ-ተኮር መገንቢያ፣ የሞዴል ማዘዋወሪያ ደንቦች፣ በእጅ የሚዘጋጅ ቋሚ ቅደም ተከተል
-- `/dashboard/auto-combo` — የAuto Combo ሞተር፦ የውጤት መስጫ ክብደቶች፣ የሁነታ ጥቅሎች፣ የምናባዊ ፋብሪካ ቅድመ-ቅንብሮች፣ ቴሌሜትሪ
-- `/dashboard/costs` — የወጪ ድምር እና የዋጋ ታይነት
-- `/dashboard/analytics` — የአጠቃቀም ትንታኔ፣ ግምገማዎች፣ የcombo ዒላማ ጤንነት
-- `/dashboard/limits` — የኮታ/ፍጥነት መቆጣጠሪያዎች
-- `/dashboard/cli-tools` — የCLI ማስጀመሪያ፣ የruntime ማወቂያ፣ የውቅረት ማመንጫ
-- `/dashboard/agents` — የተገኙ ACP agents + ብጁ agent ምዝገባ
-- `/dashboard/cloud-agents` — በደመና ላይ የሚስተናገዱ የagent ተግባራት (Codex Cloud, Devin, Jules) እና የተግባር የሕይወት ዑደት
-- `/dashboard/skills` — የA2A ክህሎት መዝገብ፣ የsandbox አፈጻጸም፣ አብሮ የተካተተ የክህሎት ካታሎግ
-- `/dashboard/memory` — የቋሚ የውይይት ማህደረ ትውስታ ምርመራ እና መልሶ ማግኘት
-- `/dashboard/webhooks` — ወደ ውጭ የሚላኩ የwebhook ምዝገባዎች፣ የሚስጥር ማደስ፣ የድጋሚ ሙከራ ስታቲስቲክስ
-- `/dashboard/batch` — የbatch job ማስገባት እና ሂደት
-- `/dashboard/cache` — የread-through እና የreasoning cache ስታቲስቲክስ፣ የማስወገጃ መቆጣጠሪያዎች
-- `/dashboard/playground` — በማንኛውም የተዋቀረ combo/model ላይ የሚሰራ በይነተገናኝ የውይይት መሞከሪያ
-- `/dashboard/changelog` — በመተግበሪያው ውስጥ ያለ የለውጥ መዝገብ መመልከቻ (`CHANGELOG.md`ን ያቀርባል)
-- `/dashboard/system` — የruntime ምርመራዎች፣ የስሪት መረጃ፣ የአካባቢ ማረጋገጫ ገጽታ
-- `/dashboard/onboarding` — ለአዳዲስ ጭነቶች የመጀመሪያ አጠቃቀም ማዋቀሪያ አዋቂ
-- `/dashboard/media` — የምስል/ቪዲዮ/ሙዚቃ መሞከሪያ
+- `/dashboard` — ፈጣን ጅምር + አቅራቢ አጠቃላይ እይታ
+- `/dashboard/endpoint` — የመጨረሻ ነጥብ ተኪ + MCP + A2A + API የመጨረሻ ነጥብ ትሮች
+- `/dashboard/providers` — አቅራቢ ግንኙነቶች እና ምስክርነቶች
+- `/dashboard/combos` — ጥምር ስልቶች፣ አብነቶች፣ ደረጃ ላይ የተመሰረተ ገንቢ፣ የሞዴል ማዘዋወር ህጎች፣ በእጅ የቀጠለ ማዘዝ
+- `/dashboard/auto-combo` — አውቶ ኮምቦ ሞተር፡ የክብደት ነጥቦች፣ ሁነታ ጥቅሎች፣ ምናባዊ የፋብሪካ ቅድመ-ቅምጦች፣ ቴሌሜትሪ
+- `/dashboard/costs` — ወጪ ድምር እና የዋጋ ታይነት
+- `/dashboard/analytics` — የአጠቃቀም ትንታኔዎች፣ ግምገማዎች፣ ጥምር ዒላማ ጤና
+- `/dashboard/limits` — quota/rate መቆጣጠሪያዎች
+- `/dashboard/cli-tools` — CLI በመሳፈር ላይ፣ Runtime ማወቂያ፣ ማዋቀር
+- `/dashboard/agents` — ተገኝቷል ACP ወኪሎች + ብጁ ወኪል ምዝገባ
+- `/dashboard/cloud-agents` — በደመና የሚስተናገዱ ወኪል ተግባራት (Codex Cloud፣ Devin፣ Jules) እና የተግባር የህይወት ዑደት
+- `/dashboard/skills` — A2A የክህሎት መዝገብ ቤት፣ የአሸዋ ሳጥን አፈፃፀም፣ አብሮ የተሰራ የክህሎት ካታሎግ
+- `/dashboard/memory` — የማያቋርጥ የንግግር ማህደረ ትውስታ ምርመራ እና መልሶ ማግኘት
+- `/dashboard/webhooks` — ወደ ውጭ የሚሄዱ የድር መንጠቆ ምዝገባዎች፣ ሚስጥራዊ ሽክርክር፣ ስታቲስቲክስን እንደገና ይሞክሩ
+- `/dashboard/batch` — ባች ሥራ ማስረከብ እና መሻሻል
+- `/dashboard/cache` — ንባብ እና የማመዛዘን መሸጎጫ ስታቲስቲክስ፣ የማስወጣት መቆጣጠሪያዎች
+- `/dashboard/playground` — በይነተገናኝ የውይይት መጫወቻ ሜዳ ከማንኛውም የተዋቀረ combo/model ጋር
+- `/dashboard/changelog` — የውስጠ-መተግበሪያ መለወጫ መመልከቻ ( `CHANGELOG.md` ያቀርባል)
+- `/dashboard/runtime` — የቀጥታ የወረዳ የሚላተም, cooldowns, ሞዴል መቆለፊያዎች, ክፍለ እና ኮታ ማንቂያዎች
+- `/dashboard/system/proxy` — የወጪ አቅራቢ ግንኙነቶች የወጪ ተኪ ቅንብሮች
+- `/dashboard/onboarding` — ለአዲስ ጭነቶች የመጀመሪያ አሂድ ማዋቀር አዋቂ
+- `/dashboard/media-providers` — አቅራቢዎች እንደ ምስል፣ ቪዲዮ፣ ሙዚቃ እና ንግግር ባሉ በሚዲያ ዓይነት የተከፋፈሉ ናቸው።
 - `/dashboard/search-tools` — የፍለጋ አቅራቢ ሙከራ እና ታሪክ
-- `/dashboard/health` — የስራ ላይ ቆይታ፣ circuit breakers፣ የፍጥነት ገደቦች፣ ኮታቸው የሚከታተል ክፍለ ጊዜዎች
-- `/dashboard/logs` — የጥያቄ/proxy/audit/console ምዝግቦች
-- `/dashboard/settings` — የስርዓት ቅንብር ትሮች (አጠቃላይ፣ ማዘዋወሪያ፣ የcombo ነባሪዎች፣ ወዘተ.)
-- `/dashboard/context/caveman` — የCaveman ማመቂያ ደንቦች፣ የቋንቋ ጥቅሎች፣ ቅድመ ዕይታ፣ እና የውጤት ሁነታ
-- `/dashboard/context/rtk` — የRTK ትዕዛዝ-ውጤት ማጣሪያዎች፣ ቅድመ ዕይታ፣ እና የruntime ደህንነት ቅንብሮች
-- `/dashboard/context/combos` — ለማዘዋወሪያ combos የተመደቡ ስም ያላቸው የማመቂያ pipelines
-- `/dashboard/translator` — የተርጓሚ ምርመራ እና የጥያቄ ቅርጸት ለውጥ ቅድመ ዕይታ
-- `/dashboard/audit` — pagination እና የተዋቀረ metadata ያለው የተገዢነት audit log ማሰሻ
-- `/dashboard/usage` — ከ`usage_history` ጋር የተያያዘ የእያንዳንዱ ጥያቄ አጠቃቀም ማሰሻ
-- `/dashboard/compression` — የማመቂያ ትንታኔ፣ ስታቲስቲክስ፣ እና የpipeline ምደባ
-- `/dashboard/api-manager` — የAPI key የሕይወት ዑደት እና የሞዴል ፈቃዶች
+- `/dashboard/health` — የስራ ሰዓት፣ የወረዳ የሚላተም፣ የዋጋ ገደቦች፣ በኮታ ክትትል የሚደረግባቸው ክፍለ-ጊዜዎች
+- `/dashboard/logs` — request/proxy/audit/console መዝገቦች
+- `/dashboard/settings` — የስርዓት ቅንጅቶች ትሮች (አጠቃላይ፣ ራውቲንግ፣ ጥምር ነባሪዎች፣ ወዘተ.)
+- `/dashboard/context/caveman` — Caveman መጭመቂያ ህጎች፣ የቋንቋ ጥቅሎች፣ ቅድመ እይታ እና የውጤት ሁነታ
+- `/dashboard/context/rtk` — RTK የትዕዛዝ-ውፅዓት ማጣሪያዎች፣ ቅድመ እይታ እና የአሂድ ጊዜ ደህንነት ቅንብሮች
+- `/dashboard/context/combos` — የተሰየሙ የመጭመቂያ ቧንቧዎች ለ ራውቲንግ ጥንብሮች የተመደቡ
+- `/dashboard/translator` — ተርጓሚ ፍተሻ እና የጥያቄ ቅርጸት ልወጣ ቅድመ እይታ
+- `/dashboard/audit` — ተገዢነት የኦዲት ሎግ አሳሽ ከገጽታ እና የተዋቀረ ዲበ ዳታ
+- `/dashboard/usage` — በጥያቄ የአጠቃቀም አሳሽ ከ `usage_history` ጋር የተሳሰረ
+- `/dashboard/compression` — መጭመቂያ ትንታኔዎች፣ ስታቲስቲክስ እና የቧንቧ መስመር ምደባ
+- `/dashboard/api-manager` — API ቁልፍ የህይወት ዑደት እና የሞዴል ፍቃዶች
 
-የUI ንብርብር፦ እያንዳንዱ ገጽ በአንድ shell ውስጥ ይቀርባል — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (የkit
-`SidebarProvider`/`SidebarInset`፣ የOmniRoute `Sidebar.tsx` እና `Header.tsx`)። ገጾች የግንባታ
-ክፍሎቻቸውን ከ`@/shared/components` (በ`packages/ui-kit` ውስጥ በተካተተው Keak CI UI Kit ላይ
-ያሉ adapters) ወይም ከkit component ንዑስ መንገዶች (`@omniroute/ui-kit/table`, `…/page-header`)፣ እንዲሁም
-አዶዎችን በ`<Icon>` (`ICON_MAP` → Lucide) በኩል import ያደርጋሉ። Theme (`system` በነባሪ፣ ብርሃን/ጨለማ) እና tokens
-በ`src/app/globals.css` ውስጥ ባለው bridge በኩል ከkit ይመጣሉ። ዝርዝሮች፦ `docs/architecture/DESIGN_SYSTEM.md`።
+UI ንብርብር፡ እያንዳንዱ ገጽ በአንድ ሼል — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (የኪቱ `SidebarProvider`/`SidebarInset`፣ OmniRoute's `Sidebar.tsx` እና `Header.tsx`) ውስጥ ይሰጣል። ገፆች የግንባታ ክፍሎቻቸውን ከ `@/shared/components` (በአቅራቢው Keak CI UI Kit in `packages/ui-kit` ላይ አስማሚዎች) ወይም ከኪት አካላት ንዑስ ዱካዎች (`@omniroute/ui-kit/table`፣ `…/page-header`) እና አዶዎችን በ `<Icon>` (`ICON_MAP` → Lucide) ያስመጡታል። ጭብጥ (`system` በነባሪ፣ light/dark) እና ማስመሰያዎች ከመሳሪያው የሚመጡት በ `src/app/globals.css` ውስጥ ባለው ድልድይ በኩል ነው። ዝርዝሮች `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## ከፍተኛ ደረጃ የስርዓት አውድ
 
@@ -358,7 +352,7 @@ OmniRoute በአካባቢው የሚሰሩና **የተካተቱ አገልግሎ�
 
 ### ሀ. አውቶማቲክ ኮምቦ ሞተር
 
-አውቶ ኮምቦ በማይለዋወጥ ጥምር ፍቺ ላይ ከመተማመን ይልቅ በተጠየቀ ጊዜ የማዞሪያ ኢላማዎችን ያስመዘግብ እና ይመርጣል። የ `auto/*` ሞዴል ቅድመ ቅጥያ ቤተሰብን ያበረታታል።
+አውቶ ኮምቦ በማይለዋወጥ ጥምር ፍቺ ላይ ከመተማመን ይልቅ በተጠየቀ ጊዜ የማዞሪያ ኢላማዎችን ያስመዘግብ እና ይመርጣል። `auto/*` ሞዴል ቅድመ ቅጥያ ቤተሰብን ያበረታታል።
 
 - የሞተር ግቤት `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
 - የቀጥታ ጥምር ግቤት `open-sse/services/combo.ts` (`handleComboChat`፣ `resolveComboTargets`)፣ በ `src/sse/handlers/chat.ts` ይባላል
@@ -392,9 +386,9 @@ Cloud Agents በሶስተኛ ወገን የሚስተናገዱ የኮድ ወኪል
 
 የጠባቂዎች ሞጁል ትኩስ-እንደገና ሊጫን የሚችል የመሃከለኛ ዌር ንብርብር ለ PII፣ ፈጣን መርፌ እና ደህንነቱ ያልተጠበቀ የእይታ ይዘትን የሚመረምር። ጥሰቶች ጥያቄውን በ HTTP አጭር ዙር ያደርጋሉ** 503** እንዲሁም የተዋቀረ የስህተት ኮድ፣ የታችኛው ተፋሰስ ደዋዮች እንደገና እንዲሞክሩ ወይም እንዲቀጥሉ ያስችላቸዋል።
 
-- ሞዱል ስር `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- የሞዱል ሥር `src/lib/guardrails/` (`base.ts`፣ `registry.ts`፣ `piiMasker.ts`፣ `promptInjection.ts`፣ `visionBridge.ts`፣ `visionBridgeHelpers.ts`)
 - ትኩስ ዳግም መጫን፡ የመመዝገቢያ ሰዓቶች ለማዋቀር ለውጦች እና ሰንሰለቱን በቦታው እንደገና ይገነባል።
-- በሽቦ የሚገቡ ነጥቦች፡ የውይይት ተቆጣጣሪ ግቤት፣ የምስል ማመንጨት ተቆጣጣሪ፣ ምላሽ ማጽጃ
+- የሽቦ ማስገቢያ ነጥቦች፡ የውይይት ተቆጣጣሪ ግቤት፣ የምስል ማመንጨት ተቆጣጣሪ፣ ምላሽ ማጽጃ
 - HTTP ውል፡ ጥሰቶቹ እንደ `503` ከ `error.code = "GUARDRAIL_VIOLATION"` ጋር ይታያሉ
 
 ለሩልሴት ደራሲ እና የመነሻ ማስተካከያ፣ [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) ይመልከቱ።
@@ -412,7 +406,7 @@ Cloud Agents በሶስተኛ ወገን የሚስተናገዱ የኮድ ወኪል
 - የውድቀት ፖሊሲ `src/domain/fallbackPolicy.ts`
 - የመቆለፊያ ፖሊሲ `src/domain/lockoutPolicy.ts`
 - መለያ ላይ የተመሠረተ ማዞሪያ `src/domain/tagRouter.ts`
-- የተያዘ ጥምር ፈቺ `src/domain/comboResolver.ts` — ራሱን የቻለ ምርጫ ውል; የቀጥታ ጥምር ማዘዋወር በ `open-sse/services/combo.ts` ውስጥ ተተግብሯል።
+- የተያዘ ጥምር ፈቺ `src/domain/comboResolver.ts` — ራሱን የቻለ የመምረጫ ውል; የቀጥታ ጥምር ማዘዋወር በ `open-sse/services/combo.ts` ውስጥ ተተግብሯል።
 - Connection/model ደንብ ተቀናጅተው `src/domain/connectionModelRules.ts`
 - የሞዴል ተገኝነት ቅጽበተ-ፎቶዎች `src/domain/modelAvailability.ts`
 - የአቅራቢው የማለፊያ ክትትል `src/domain/providerExpiration.ts`
@@ -442,6 +436,8 @@ Cloud Agents በሶስተኛ ወገን የሚስተናገዱ የኮድ ወኪል
 
 በተገኘው የስራ ፍሰት ደረጃ (እቅድ፣ አፈጻጸም፣ ግምገማ) እና ከበስተጀርባ-ተግባር ትስስር ላይ በመመስረት ትራፊክን ለመምራት ከጥምር ምርጫ በላይ የተደራረበው ባለገደብ-ግዛት-ማሽን የሚነዳ ራውተር።
 
+ተግባር የሚያውቀው ራውተር [ውድቅ](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) የሚሆነውን `auto` መስመር ሲመርጥ ጥያቄው የጠየቀውን ሞዴል (`src/sse/handlers/chat/taskAwareRoute.ts`) ያስቀምጣል።
+
 - የስራ ፍሰት FSM: `open-sse/services/workflowFSM.ts`
 - ተግባርን የሚያውቅ ራውተር `open-sse/services/taskAwareRouter.ts`
 - የበስተጀርባ ተግባር ማወቂያ `open-sse/services/backgroundTaskDetector.ts`
@@ -469,7 +465,7 @@ FSM ሽግግሮች ወደ አውቶ ኮምቦ ነጥብ ይመገባሉ፣ ር�
   - ማከማቻ `webhooks` SQLite ሰንጠረዥ (በ `src/lib/db/webhooks.ts` በኩል)
   - ዳሽቦርድ `/dashboard/webhooks` (የደንበኝነት ምዝገባዎች፣ ሚስጥሮች፣ ታሪክን እንደገና ይሞክሩ)
   - ለክስተት ታክሶኖሚ እና ትርጉሞችን እንደገና ይሞክሩ፣ [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) ይመልከቱ።
-- **የማመዛዘን መሸጎጫ** የአስተሳሰብ ምልክቶችን (Claude፣ GLMT፣ ወዘተ) ለሚለቁ አቅራቢዎች — ሊጫወት የሚችል ምክንያት ብሎኮች ስለዚህ ተከታታይ ማዞሪያዎች እንደገና ማሰብን ሊዘለሉ ይችላሉ።
+- **የማመዛዘን መሸጎጫ** የአስተሳሰብ ምልክቶችን (Claude፣ GLMT፣ ወዘተ.) ለሚለቁ አቅራቢዎች — ሊጫወት የሚችል ምክንያት ብሎኮች ስለዚህ ተከታታይ መዞሮች እንደገና ማሰብን ሊዘለሉ ይችላሉ።
   - DB ንብርብር `src/lib/db/reasoningCache.ts`
   - የአገልግሎት ንብርብር: `open-sse/services/reasoningCache.ts`
   - የትርጓሜ ቃላትን እንደገና ለማጫወት [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) ይመልከቱ።

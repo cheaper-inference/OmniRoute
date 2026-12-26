@@ -68,11 +68,15 @@ Alapértelmezés szerint az exportálás csak a naplók összesítő mezőit tar
 | `pipeline_error`                 | Csővezeték-szintű hibarészlet egy sikertelen híváshoz              |
 | `bodies_truncated`               | Igaz, ha bármelyik fenti mező eléri `maxBodyBytes` értéket         |
 
-Ez gyors tartalom, így van** alapértelmezés szerint kikapcsolva** és szándékosan egy úti cél szerinti választás. A dashboard azt mutatja, hogy mit szállít, mert az export és `getCallLogById` megosztja a részletfelbontást: a rakományokat már íráskor személyazonosításra alkalmas adatok fertőtlenítik és titkosan szerkesztik, a `noLog` API kulccsal indított hívás pedig egyáltalán nem tárol hasznos terhet, így nincs mit exportálni.
+Ez gyors tartalom, így van** alapértelmezés szerint kikapcsolva** és szándékosan egy úti cél szerinti választás. A műszerfal azt mutatja, amit szállít, mert az export és `getCallLogById` megosztja a részleteket. A szerkesztés a hívás naplózásakor történik, nem az exportáláskor:
 
-A hasznos terhelések soronként kerülnek beolvasásra a fájlrendszer melléktermékéből, így a hidratálás csak azon célhelyeken fut, amelyek kérték. A hiányzó vagy sérült műtermék az összesítését nulla hasznos adatokkal exportálja, ahelyett, hogy a köteg meghiúsítaná és a kurzort sodorná.
+- **Hitelesítési adatok:** az olyan mezők, mint `api_key`, `authorization` és `password` `[REDACTED]` néven tárolódnak. A promptba beillesztett kulcs szöveg, nem mező, ezért a gép beírt módon tárolódik.
+- **Személyes adatok:** alapértelmezés szerint fogadott állapotban tárolva. Ha `PII_RESPONSE_SANITIZATION` be van kapcsolva, `redact` (az alapértelmezett mód) vagy `block` módban, a kiválasztott típusok** Irányítópult → beállítások → Biztonság → PII maszkolás** kérésekben és válaszokban rejtve vannak. `PII_REDACTION_ENABLED` önmagában nem elég: elfedi a szolgáltatónak küldött kérést, míg a kérést úgy, ahogyan a kliens elküldte, és a válaszokat beérkezettként tárolja. A zászló bekapcsolása nem változtatja meg a már naplózott hívásokat.
+- **Naplózás nélküli kulcsok:** a `noLog` API kulccsal indított hívás egyáltalán nem tárol hasznos terhet, így nincs mit exportálni.
 
-`maxBodyBytes` (alapértelmezett 262144) minden mezőt nagybetűvel lát el. Hosszabb rakomány van** inkább csonka, mint leejtett** — a kivágott prompt továbbra is azt válaszolja, hogy "mit kérdeztek" —, és a sor meg van jelölve `bodies_truncated`-vel. A streamelt, darabonkénti deltákat a rendszer nem exportálja; az összeállított válasz már `pipeline_provider_response` ben és `pipeline_client_response` ben van.
+A hasznos terhelések soronként kerülnek beolvasásra a fájlrendszer melléktermékéből, így a hidratálás csak azon célhelyeken fut, amelyek kérték. A hiányzó vagy sérült műtermék az összefoglalóját null rakományokkal exportálja, ahelyett, hogy meghiúsítaná a köteget és a kurzort sodorná.
+
+`maxBodyBytes` (alapértelmezett 262144) minden mezőt nagybetűvel lát el. Hosszabb rakomány van** inkább csonka, mint leejtett** — a kivágott prompt továbbra is azt válaszolja, hogy "mit kérdeztek" —, és a sor meg van jelölve `bodies_truncated`-vel. Az adatfolyamonkénti deltákat a rendszer nem exportálja; az összeállított válasz már `pipeline_provider_response` ben és `pipeline_client_response` ben van.
 
 ---
 

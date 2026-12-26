@@ -12,145 +12,89 @@ OmniRoute għandha pipeline ta' awtorizzazzjoni konxju mir-rotta li jaqbad kull 
 
 > Sors: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Żewġ Modi ta' Awtentikazzjoni
+## Żewġ Modi Awth
 
-### 1. Ċavetta API (Bearer)
+### 1. API Key (Bearer)
 
-Użata għall-APIs tal-klijenti kompatibbli ma' OpenAI/Anthropic/Gemini u għal xi rotot ta' ġestjoni meta ċ-ċavetta jkollha l-ambitu `manage`.
+Użat għall-klijent OpenAI/Anthropic/Gemini-compatible APIs u ftit rotot ta 'ġestjoni meta ċ-ċavetta għandha l-ambitu `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Vvalidata minn `isValidApiKey()` / `extractApiKey()` f'`src/sse/services/auth.ts` u esportata mill-ġdid permezz ta' `src/shared/utils/apiAuth.ts`. Il-validatur jaċċetta wkoll il-varjabbli tal-ambjent `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` bħala ċwievet persistenti ta' passthrough (issue #1350).
+Ivvalidat minn `isValidApiKey()` / `extractApiKey()` `src/sse/services/auth.ts` u esportat mill-ġdid permezz ta' `src/shared/utils/apiAuth.ts`. Il-validatur jaċċetta wkoll il-vars `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env bħala ċwievet passthrough persistenti (ħarġa #1350).
 
-### 2. Sessjoni tad-Dashboard (cookie auth_token)
+### 2. Dashboard Sessjoni (auth_token cookie)
 
-Għall-paġni tad-dashboard u l-operazzjonijiet amministrattivi.
+Għal paġni tad-dashboard u operazzjonijiet amministrattivi.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie tkun sessjoni biss meta l-JWT jiġi vverifikat **u** jkollu `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kull
-konsumatur tal-cookie (il-gwardja tar-rotta tad-dashboard (`isDashboardSessionAuthenticated()`), il-pipeline tal-awtorizzazzjoni meta jiġġedded, il-handshake tal-WebSocket, is-server live,
-`/api/settings/require-login`, `/api/auth/status`) jgħaddi minn dak il-helper.
-Jeżistu JWTs oħra ffirmati b'`JWT_SECRET` — il-passthrough ta' Cursor CLI joħloq
-tokens `iss "omniroute" / aud "cursor-cli"` għal min għandu ċ-ċavetta — u qatt ma huma sessjonijiet
-(#13298).
+Cookie hija sessjoni biss meta JWT tivverifika** u** iġorr `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kull konsumatur tal-cookie (dashboard route guard (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live server, `/api/settings/require-login`, `/api/auth/status`) jgħaddi minn dak l-helper. Oħrajn JWTs iffirmati `JWT_SECRET` jeżistu — the Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` tokens for key holders — and are never sessions (#13298).
 
-Vverifikata minn `isDashboardSessionAuthenticated()` f'`src/shared/utils/apiAuth.ts`. Il-pipeline jġedded awtomatikament il-JWT meta jibqagħlu inqas minn 7 ijiem mit-tul tal-ħajja tiegħu ta' 30 jum.
+Verifikat minn `isDashboardSessionAuthenticated()` fi `src/shared/utils/apiAuth.ts`. Il-pipeline jġedded awtomatikament iż- JWT meta fadal inqas minn 7 ijiem fil-ħajja tiegħu ta' 30 jum.
 
-Sessjoni tista' tintemm ukoll qabel ma jgħaddu t-30 jum tagħha, għaliex kull ħallieq jgħaddi minn `mintDashboardSessionToken` (ħin tal-ħruġ `iat` u identifikatur `jti`) u l-verifikatur jiċċekkja żewġ settings: `sessionsValidAfter`, stabbilit meta tinbidel password sabiex kull sessjoni maħruġa qabel dak il-mument ma tibqax tiġi vverifikata (il-browser li biddel il-password jirċievi cookie ġdida), u `revokedDashboardSessions`, li miegħu `POST /api/auth/logout` iżid il-`jti` tas-sessjoni li minnha jkun ħareġ l-utent. Is-sessjonijiet maħluqa minn verżjoni preċedenti ma jġorru l-ebda waħda minn dawn il-claims u jibqgħu validi sal-ewwel bidla fil-password. Jekk is-settings ma jistgħux jinqraw, is-sessjoni ma titqiesx fdata.
+Sessjoni tista' wkoll tispiċċa qabel ma jispiċċaw it-30 jum tagħha, għaliex kull minter jgħaddi minn `mintDashboardSessionToken` (ħin tal-ħruġ `iat` u id `jti`) u l-verifikatur jiċċekkja żewġ settings: `sessionsValidAfter`, stabbilit b'bidla fil-password sabiex kull sessjoni maħruġa qabel ma tieqaf tivverifika (il-browser li biddel il-password jieħu cookie ġdida), u `revokedDashboardSessions`, li `POST /api/auth/logout` iżid is-sessjonijiet ffirmati `jti`-out . Sessjonijiet maħduma minn rilaxx antik ma jġorru l-ebda pretensjoni u jibqgħu validi sakemm tinbidel l-ewwel password. Jekk is-settings ma jistgħux jinqraw, is-sessjoni mhix fdata.
 
-Xi rotot ta' ġestjoni jaċċettaw kwalunkwe wieħed miż-żewġ modi: cookie JEW `Bearer <key>` meta ċ-ċavetta API jkollha l-ambitu `manage` (jew `admin`). Dan huwa dak li jippermetti l-fluss tax-xogħol "konfigurabbli permezz ta' sejħiet API" miżjud f'v3.8.
+Xi rotot ta 'ġestjoni jaċċettaw** jew** mod: cookie OR `Bearer <key>` meta ċ-ċavetta API għandha l-ambitu `manage` (jew `admin`). Dan huwa dak li jippermetti l-fluss tax-xogħol "konfigurabbli permezz ta 'sejħiet API " miżjud f'v3.8.
 
-#### Gate fakultattiv tal-login OIDC (#6973)
+#### Gejt tal-login OIDC mhux obbligatorju (#6973)
 
-Il-login amministrattiv tad-dashboard jappoġġja wkoll fluss OIDC (OpenID Connect) li jiġi attivat volontarjament
-flimkien mal-login default bil-password — il-login bil-password qatt ma jitneħħa, iżda
-jiġi ssupplimentat:
+Il-login tal-amministratur tad-dashboard jappoġġja wkoll an** opt-in** OIDC (OpenID Connect) fluss flimkien mal-login tal-password default — password login qatt ma titneħħa, supplimentata biss:
 
-- Diżattivat sakemm `settings.oidcEnabled === true` **u** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` ikunu kollha kkonfigurati (Settings → Awtentikazzjoni).
-  Inkella, `GET /api/auth/oidc/login` jirritorna `400`.
-- `GET /api/auth/oidc/login` jiskopri l-`authorization_endpoint` mill-
-  `/.well-known/openid-configuration` tal-emittent (jagħmel fallback għal
-  `<issuer>/authorize`), jibni l-URI tar-ridirezzjoni mit-talba li tkun dieħla
-  (konxju minn `x-forwarded-proto`), u jirridirezzjona lejn l-IdP bi `state`
-  każwali maħżun f'cookie `oidc_state` `httpOnly`.
-- `GET /api/auth/oidc/callback` jivvalida `state`, jiskambja l-kodiċi tal-awtorizzazzjoni,
-  u jivverifika l-firma tat-token tal-ID permezz tal-JWKS tal-emittent
-  (`createRemoteJWKSet` ta' `jose`, miżmum fil-cache għal kull URI tal-JWKS) b'kontrolli
-  ta' `issuer`/`audience`. L-aċċess għad-dashboard jeħtieġ lista `oidcAllowedSubjects`
-  mhux vojta, politika `oidcAdmissionClaim`, jew it-tnejn. Il-lista tas-suġġetti
-  tqabbel `sub` jew `email` biss meta `email_verified === true`. Il-politika
-  fakultattiva tat-talba tieħu mogħdija tat-talba tat-token tal-ID separata b'tikek
-  (pereżempju, `realm_access.roles`) u array ta' valuri aċċettati; it-talba riżolta
-  trid tkun array ta' strings li jkun fiha mill-inqas valur aċċettat wieħed. Jekk
-  iż-żewġ politiki jkunu kkonfigurati, it-tnejn iridu jgħaddu. Talbiet neqsin jew
-  iffurmati ħażin ifallu b'mod magħluq, u mingħajr ebda waħda mill-politiki
-  l-callback jirrifjuta l-illoggjar (`not_configured`). Konfigurazzjonijiet eżistenti
-  bbażati biss fuq is-suġġett jibqgħu jaħdmu mingħajr tibdil.
-- Keycloak normalment jimmappja r-rwoli tar-realm fit-tokens tal-aċċess, mhux
-  neċessarjament fit-tokens tal-ID. Biex tirrikjedi r-rwol tar-realm `admin`,
-  ikkonfigura protocol mapper għal dan il-klijent li jinkludi `realm_access.roles`
-  fit-**token tal-ID** tiegħu, imbagħad issettja `oidcAdmissionClaim` għal
-  `{ "path": "realm_access.roles", "values": ["admin"] }`. Iċċekkja t-talba
-  effettiva tat-token tal-ID għal dan il-klijent qabel tattiva aċċess ibbażat biss
-  fuq ir-rwol; l-applikazzjoni ma taqrax ir-rwoli tat-token tal-aċċess. Ir-rifjut
-  tat-token min-naħa tal-IdP jista' jissupplimenta dan il-kontroll min-naħa
-  tal-applikazzjoni, iżda ma jissostitwihx.
-- Meta jirnexxi, joħloq **eżattament l-istess** JWT `auth_token` ta' 30 jum li
-  joħroġ l-illoggjar bil-password (`src/app/api/auth/login/route.ts`), għalhekk
-  il-bqija tal-pipeline tas-sessjoni tad-dashboard (aġġornament awtomatiku,
-  flags tal-cookie) jibqa' l-istess — OIDC jissostitwixxi biss il-mod kif tinħoloq
-  il-cookie, mhux dak li tagħti. Tibdil fir-rwoli/gruppi tal-IdP ma jinvalidax
-  sessjonijiet eżistenti ta' OmniRoute; il-logout, ir-rotazzjoni tal-password,
-  jew l-iskadenza tas-sessjoni xorta jikkontrollaw kemm idumu.
-- Kull setting `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) jinsab f'
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  jirrispondi b'`400 PASSWORD_REQUIRED` sakemm il-body ma jkunx fih il-password
-  tal-ġestjoni bħala `currentPassword` (`401 PASSWORD_MISMATCH` meta tkun ħażina).
-  `oidcDisablePasswordLogin` jirrifjuta l-_illoggjar_ bil-password
-  (`POST /api/auth/login`) iżda jżomm il-hash maħżun tal-password, u
-  l-awtentikazzjoni mill-ġdid xorta tivverifika `currentPassword` miegħu.
-- `corsOrigins` u `bruteForceProtection` jinsabu wkoll f'
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: jekk tillaxka xi wieħed minnhom, id-difiżi
-  tal-illoggjar jiddgħajfu, għalhekk jeħtieġu l-istess awtentikazzjoni mill-ġdid
-  b'`currentPassword` (it-tab tas-Sigurtà titlobha) u l-importazzjoni JSON
-  tneħħihom.
-- Kull key tal-politika tas-sigurtà — l-entrati ta'
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, kull key `oidc*` u l-istat tas-sessjoni
-  tad-dashboard — hija **għall-operatur biss** fuq `PATCH /api/settings`: API key
-  bl-ambitu ta' ġestjoni jew access token `oma_` jiġu rrifjutati b'`403` anke
-  meta jibagħtu l-`currentPassword` korretta, u r-rifjut jiġi awditjat bħala
-  `settings.update_failed` b'`reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` f'`src/lib/api/operatorCredential.ts`).
-  Settings ordinarji (tema, preferenzi tal-wiri) jibqgħu jistgħu jinkitbu minn key
-  `manage` jew access token `admin`. Kull modifika ta' `/api/settings` innifsu
-  (u ta' `/api/settings/require-login`) teħtieġ ukoll l-ambitu `admin`
-  tal-access token (`ADMIN_MUTATION_EXACT_PATHS` f'
-  `src/server/authz/accessScopes.ts`, tqabbil eżatt tal-mogħdija); `GET` jibqa'
-  `read`, u s-sub-routes l-oħra ta' `/api/settings/*` (proxies, valuri
-  predefiniti tal-combo, aliases tal-mudelli, kompressjoni, tindifiet…) iżommu
-  l-ambitu `write` inferit mill-metodu.
-- `POST /api/settings/import-json` jaqbeż dik l-awtentikazzjoni mill-ġdid,
-  għalhekk ineħħi kull key f'`IMPORT_STRIPPED_SETTINGS_KEYS` (l-istess fajl)
-  qabel ma jikteb: il-password u `currentPassword`, kull entrata ta'
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, u l-istat tas-sessjoni tad-dashboard
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Għalhekk, l-importazzjoni
-  ta' backup eqdem ma tistax terġa' tattiva sessjoni li bidla fil-password jew
-  ħruġ mis-sistema jkunu diġà temmew.
+- Disabled sakemm `settings.oidcEnabled === true`** u** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` huma kollha kkonfigurati (Settings → Auth). `GET /api/auth/oidc/login` jirritorna `400` mod ieħor.
+- `GET /api/auth/oidc/login` jiskopri ż- `authorization_endpoint` miż `/.well-known/openid-configuration` tal-emittent (taqa' lura għal `<issuer>/authorize`), jibni r-ridirezzjonar URI mit-talba deħlin (`x-forwarded-proto` -aware), u tidderieġi mill-ġdid lejn iż- IdP `state` każwali maħżun f'cookie `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` jivvalida `state`, jiskambja l-kodiċi tal-awtorizzazzjoni, u jivverifika l-firma tat-token ID permezz taż JWKS tal-emittent (`jose`'s `createRemoteJWKSet`, cached per JWKS URI) b'kontrolli `issuer`/`audience`. L-ammissjoni tad-dashboard teħtieġ lista `oidcAllowedSubjects` mhux vojta, politika `oidcAdmissionClaim`, jew it-tnejn. Il-lista tas-suġġetti taqbel `sub` jew `email` biss meta `email_verified === true`. Il-politika tal-pretensjoni fakultattiva tieħu mogħdija tal-pretensjoni ID-token separata minn punti (per eżempju, `realm_access.roles`) u firxa ta 'valuri aċċettati; it-talba riżolta għandha tkun firxa ta' kordi li jkun fihom mill-inqas valur wieħed aċċettat. Jekk iż-żewġ politiki huma kkonfigurati, it-tnejn għandhom jgħaddu. Missing/malformed claims fail closed, u mingħajr ebda politika r-callback jirrifjuta l-login (`not_configured`). Il-konfigurazzjonijiet eżistenti tas-suġġett biss jibqgħu mhux mibdula.
+- Keycloak normalment jimmappa r-rwoli tal-isfera f'tokens ta 'aċċess, mhux neċessarjament tokens ID. Biex tirrikjedi r-rwol tar-realm `admin`, ikkonfigura protokoll mapper għal dan il-klijent li jinkludi `realm_access.roles` fil-**ID token** , imbagħad issettja `oidcAdmissionClaim` għal `{ "path": "realm_access.roles", "values": ["admin"] }`. Iċċekkja t-talba attwali tat-token tal-ID għal dan il-klijent qabel ma tippermetti l-ammissjoni tar-rwol biss; l-applikazzjoni ma taqrax ir-rwoli tat-token tal-aċċess. Ir-rifjut tat-token min-naħa tal-IdP jista’ jissupplimenta iżda ma jissostitwixxix dan il-kontroll min-naħa tal-applikazzjoni.
+- Fuq suċċess huwa jdaħħal l-istess `auth_token` JWT ta' 30 jum il-kwistjonijiet ta' login tal-password (`src/app/api/auth/login/route.ts`), flimkien ma' talba `oidc: true` li timmarka kif infetħet is-sessjoni. Il-bqija tal-pipeline tas-sessjoni tad-dashboard (awto-aġġornament, bnadar tal-cookies) ma nbidlux — OIDC biss jissostitwixxi kif il-cookie tinħadem, mhux dak li tagħti. B'mod awtomatiku, bidliet għal IdP roles/groups ma jinvalidawx sessjonijiet OmniRoute eżistenti; il-logout, ir-rotazzjoni tal-password, jew l-iskadenza tas-sessjoni għadhom jirregolaw il-ħajja tagħhom. Ara [OIDC sessjoni rivalidazzjoni](#oidc-session-revalidation) biex tibdel dan.
+- Kull setting `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) huwa fi `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` iwieġeb `400 PASSWORD_REQUIRED` sakemm il-korp ma jġorrx il-password tal-maniġment ( `currentPassword` ) ħażina (z as `401 PASSWORD_MISMATCH` ). `oidcDisablePasswordLogin` jirrifjuta l-password _login_ (`POST /api/auth/login`) iżda jżomm il-hash tal-password maħżuna, u re-auth xorta jiċċekkja `currentPassword` kontriha.
+- `corsOrigins` u `bruteForceProtection` huma `SECURITY_IMPACTING_SETTINGS_KEYS` ukoll: it-tnaqqis jew idgħajjef id-difiżi tal-login, għalhekk jieħdu l-istess `currentPassword` re-auth (it-tab tas-Sigurtà titlobha) u l-importazzjoni JSON twaqqahom.
+- Kull ċavetta tal-politika tas-sigurtà — l-entrati `SECURITY_IMPACTING_SETTINGS_KEYS`, kull ċavetta `oidc*` u l-istat tas-sessjoni tad-dashboard — huwa** operatur biss** fuq `PATCH /api/settings`: ċavetta API b'ambitu ta' ġestjoni jew token ta' aċċess `oma_` tiġi rrifjutata `403` anki meta tibgħat il- `currentPassword` dritt , u r-rifjut jiġi vverifikat bħala `settings.update_failed` bi `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` `src/lib/api/operatorCredential.ts`). Is-settings ordinarji (tema, preferenzi tal-wiri) jibqgħu miktuba għal ċavetta `manage` jew token ta 'aċċess `admin`. Kull mutazzjoni ta' `/api/settings` innifsu (u ta' `/api/settings/require-login`) teħtieġ ukoll l-ambitu tat-token ta' aċċess `admin` (`ADMIN_MUTATION_EXACT_PATHS` `src/server/authz/accessScopes.ts`, match exact-path); `GET` jibqa `read`, u s-subrotot `/api/settings/*` l-oħra (proxies, defaults combo, psewdonimi tal-mudell, kompressjoni, purges...) iżommu l-ambitu `write` dedott mill-metodu.
+- `POST /api/settings/import-json` taqbeż dik ir-ri-awth, u għalhekk twaqqa' kull ċavetta `IMPORT_STRIPPED_SETTINGS_KEYS` (l-istess fajl) qabel ma tikteb: il-password u `currentPassword`, kull dħul `SECURITY_IMPACTING_SETTINGS_KEYS`, u l-istat tas-sessjoni tad-dashboard (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). L-importazzjoni ta' backup eqdem għalhekk ma tistax terġa' tqajjem sessjoni li bidla fil-password jew ħruġ diġà ntemmet.
 
-#### Illoggjar fakultattiv b'awtentikazzjoni b'żewġ fatturi TOTP (#16619)
+#### OIDC sessjoni rivalidazzjoni
 
-Jiġi rreġistrat minn Settings → Sigurtà; jibqa' mitfi sakemm l-operatur
-jattivah (`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (default `0` = off, l-aktar `1440`) jagħmel OmniRoute jistaqsi lill-fornitur tal-identità mill-ġdid jekk sessjoni dashboard OIDC tistax tkompli. `15` huwa bidu raġonevoli. Issettjaha ma `PATCH /api/settings`. Ghandha bzonn `STORAGE_ENCRYPTION_KEY`; minghajr wiehed it-talba tonqos bi `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Is-sessjonijiet tal-password u l-passkey u t-tokens OIDC fuq `/v1/*` mhumiex affettwati.
 
-- **X'kopri:** il-login bil-password (`POST /api/auth/login`, li mbagħad jeħtieġ
-  `POST /api/auth/mfa/verify`) u `omniroute connect` (`POST /api/cli/connect`,
-  li jirrifjuta skambju bil-password biss u jieħu l-kodiċi bħala `totp`).
-- **X'ma jkoprix:** l-aċċess permezz ta' OIDC / SSO (`/api/auth/oidc/callback`) ma
-  jitlobx it-TOTP ta' OmniRoute. Jiddependi fuq it-tieni fattur tal-fornitur
-  tal-identità stess, għalhekk jekk OIDC ikun attivat, imponi l-MFA fl-IdP.
-- **Irkupru** (apparat mitluf, l-ebda kodiċi ta' rkupru ma fadal, jew fattur li ma
-  jistax jibqa' jiġi vverifikat, pereżempju wara li nbidlet
-  `STORAGE_ENCRYPTION_KEY`):
-  1. Erġa' ibda s-server b'`OMNIROUTE_DISABLE_MFA=true`.
-  2. Fuq il-host innifsu (peer tal-loopback u `Host` tal-loopback, bħal
-     `http://localhost:20128`), idħol bil-password. It-tieni fattur jinqabeż għal dik l-oriġini biss; kull oriġini oħra xorta teħtieġ il-kodiċi.
-  3. F'Settings → Sigurtà → Iddiżattiva, daħħal il-password u ħalli l-kodiċi
-     vojt. `POST /api/auth/mfa/disable` jaċċetta korp mingħajr `code` biss waqt li
-     l-varjabbli tkun issettjata u t-talba tiġi mill-host; xorta jeħtieġ is-sessjoni
-     tad-dashboard u l-password kurrenti, u jiġi awditjat bħala
-     `auth.mfa.disabled` b'`secondFactor: "recovery_switch"`.
-  4. Neħħi l-issettjar ta' `OMNIROUTE_DISABLE_MFA`, erġa' ibda, u irreġistra
-     mill-ġdid jekk ikun meħtieġ.
+**Kif taħdem.** Meta tidħol fis-sinjal, it-token tal-aġġornament jinħażen fuq is-server, iċċifrat, fir-rekord ta’ dik is-sessjoni. Qatt ma titqiegħed ġo cookie, log jew rispons API. Ladarba l-intervall ikun għadda, it-talba li jmiss minn persuna li tuża d-dashboard tiskatta sejħa `grant_type=refresh_token` standard (`src/lib/auth/oidcSessionRevalidation.ts`). Talbiet paralleli jaqsmu sejħa waħda, u token ta 'aġġornament imdawwar jiġi ffrankat qabel ma tkompli s-sessjoni.
+
+| Risposta tal-fornitur                                                                              | Riżultat                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suċċess, b'token ID għall-istess `iss` u `sub` li jgħaddi r-regoli tad-dħul                        | Is-sessjoni tkompli                                                                                                                                                  |
+| Success bla token ID                                                                               | Is-sessjoni tkompli jekk il-lista ta' permessi attwali għadha taqbel mas-suġġett jew l-email verifikata ssejvjata mal-firma;** ir-rwoli ma jerġgħux jiġu ċċekkjati** |
+| Token ID invalidu, utent ieħor, jew utent li m'għadux jgħaddi l-ammissjoni                         | Is-sessjoni tispiċċa                                                                                                                                                 |
+| `invalid_grant`                                                                                    | Is-sessjoni tispiċċa                                                                                                                                                 |
+| Timeout, żball tan-netwerk, 5xx, jew żball ieħor bħal `invalid_client` (sigriet ħażin tal-klijent) | Ippruvaw mill-ġdid kull minuta; is-sessjoni tispiċċa wara 10 minuti oħra                                                                                             |
+
+Sessjoni mitmuma tiġi rrifjutata kull fejn tiġi aċċettata l-cookie, u tiġi vverifikata bħala `auth.oidc.session_ended` `reason` u `sessionFingerprint`.
+
+**Dewmien ta' revoka.** Utent imneħħi mill-fornitur jista' jkompli juża d-dashboard sal-kontroll li jmiss, għalhekk sa l-intervall. Jekk il-fornitur ma jistax jintlaħaq, jew it-tab hija biss polling, il-limitu huwa l-intervall flimkien ma '10 minuti. Il-ħajja normali tas-sessjoni għadha tapplika: din il-modalità tista' tintemm biss sessjoni qabel.
+
+**Limiti u effetti sekondarji:**
+
+- **Riffriskar token meħtieġ.** Jekk il-fornitur ma jirritorna xejn, is-sign-in ifalli `oidc_error=no_refresh_token` minflok ma tiftaħ sessjoni li ma tistax tiġi ċċekkjata. Xi fornituri jeħtieġu `offline_access` `oidcScopes`. Tali token jista 'jgħix aktar mis-sessjoni SSO tal-fornitur stess, għalhekk l-iffirmar hemmhekk jista' ma jtemmx is-sessjoni OmniRoute. Issettja `oidcSessionRevalidationMinutes` iqsar mill-ħajja tat-token tal-aġġornament tal-fornitur; inkella kull verifika tilħaq token skaduta u tispiċċa s-sessjoni.
+- **Ir-rwoli jeħtieġu token ID aggornat.** OpenID Connect iħalli fornitur iħalli barra. Imbagħad it-tmiem tal-għotja għadu ċċekkjat u l-lista ta' permessi subject/verified-email attwali tiġi applikata għas-suġġett u l-email ivverifikata ssejvjata mal-firma, iżda rwol imneħħi ma jiġix innutat. Token ID aggornat li m'għandux it-talba jew l-email verifikata tar-regola tad-dħul tiegħek ma jgħaddihx, u s-sessjoni tintemm.
+- **Tabs inattivi.** Aġġornar jista' jgħodd bħala attività fil-fornitur. Il-ftuħ ta' paġna, jew talba biss fi żmien minuta ta' input tal-pointer jew tat-tastiera, iqanqal waħda. Id-dashboard jindika input bil-cookie `omniroute_active` ta' ħajja qasira, li ma tagħti xejn. Tab li titħalla miftuħa tibqa 'votazzjoni, iżda tiġi rrifjutata wara l-intervall flimkien ma' 10 minuti. Meta l-persuna tirritorna, il-kontroll isir imbagħad u s-sessjoni tkompli jekk tgħaddi. Wara kontroll fallut dik l-iskadenza hija finali.
+- **Tixgħel il-modalità** jispiċċa sessjonijiet OIDC eżistenti, minħabba li m'għandhom l-ebda token ta' aġġornament maħżun. Sessjonijiet miftuħa b'rilaxx mingħajr din il-karatteristika m'għandhom l-ebda marka `oidc` u ma jistgħux jingħadu minn sessjonijiet tal-password: dawn idumu sakemm jintemm, bidla fil-password jew jiskadi. Filwaqt li wieħed jinżamm fl-użu, it-tiġdid tas-sessjoni li jiżżerżaq imexxi l-iskadenza tiegħu 'l quddiem, sakemm `DASHBOARD_SESSION_MAX_AGE_HOURS` ma jistabbilixxix limitu assolut iqsar. Ibdel il-password tal-ġestjoni biex ittemmhom f'daqqa. Li tixgħel il-mod hija rrifjutata waqt li l-utent tal-password huwa diżattivat, minħabba li s-sessjonijiet eżistenti OIDC jispiċċaw u l-firma li jmiss ikun jiddependi fuq il-fornitur li jirritorna token tal-aġġornament.
+- **Itfi l-mod** iħassar it-tokens tal-aġġornament kollha maħżuna. Sign-out, bidla fil-password u t-tmiem ta 'sessjoni ħassarhom ukoll. Rekord skadut jitneħħa fis-sessjoni li jmiss tal-kitba jew it-tindif skedat (kull 6 sigħat), skont liema jiġi l-ewwel.
+- **Nibdlu `oidcIssuer` jew `oidcClientId`** itemm is-sessjonijiet affettwati fil-kontroll li jmiss tagħhom. It-token qatt ma jintbagħat lill-fornitur il-ġdid.
+- **Nibdlu l-password tal-ġestjoni** minn sessjoni OIDC jiffirma dak il-browser barra wkoll. Irid jerġa' jiffirma permezz tal-fornitur.
+- **L-iffirmar huwa lokali.** Tħassar it-token maħżun iżda ma jirrevokahx għand il-fornitur.
+- **Backups.** Backup tad-database sħiħ fih it-tokens encrypted, bħal kredenzjali oħra maħżuna. Il-parti JSON ta' esportazzjoni le.
+
+#### Login TOTP b'żewġ fatturi mhux obbligatorju (#16619)
+
+Irreġistrat mis-Settings → Security; mitfi sakemm l-operatur jixgħelha (`src/server/auth/dashboardMfa.ts`).
+
+- **Dak li jkopri:** login tal-password (`POST /api/auth/login`, li mbagħad jeħtieġ `POST /api/auth/mfa/verify`) u `omniroute connect` (`POST /api/cli/connect`, li jirrifjuta skambju ta' password biss u jieħu l-kodiċi bħala `totp`).
+- **Dak li ma jkoprix:** OIDC / SSO sign-in (`/api/auth/oidc/callback`) ma jitlobx għall- OmniRoute TOTP. Jiddependi fuq it-tieni fattur tal-fornitur tal-identità stess, għalhekk infurza MFA fiż IdP jekk OIDC huwa attivat.
+- **Irkupru** (apparat mitluf, ma fadal l-ebda kodiċi ta' rkupru, jew fattur li ma jistax jibqa' jiġi vverifikat, pereżempju wara li nbidel `STORAGE_ENCRYPTION_KEY` ):
+  1. Ibda mill-ġdid is-server `OMNIROUTE_DISABLE_MFA=true`.
+  2. Fuq il-host innifsu (loopback peer u loopback `Host`, bħal `http://localhost:20128`), idħol bil-password. It-tieni fattur jinqabeż għal dik l-oriġini biss; kull oriġini oħra għadha teħtieġ il-kodiċi.
+  3. F'Settings → Sigurtà → Iddiżattiva, daħħal il-password u ħalli l-kodiċi vojt. `POST /api/auth/mfa/disable` jaċċetta korp mingħajr `code` biss waqt li l-varjabbli tkun issettjata u t-talba tiġi mill-host; xorta teħtieġ is-sessjoni tad-dashboard u l-password attwali, u hija vverifikata bħala `auth.mfa.disabled` `secondFactor: "recovery_switch"`.
+  4. Itfi `OMNIROUTE_DISABLE_MFA`, ibda mill-ġdid, u erġa' irreġistra jekk meħtieġ.
 
 ## Klassijiet tar-Rotot
 

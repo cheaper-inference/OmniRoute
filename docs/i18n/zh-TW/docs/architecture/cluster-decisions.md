@@ -35,11 +35,11 @@ OmniRoute 現有的部署架構已經精簡且經過驗證：
 
 | 服務     | 影像                    | 港口        | 筆記                                    |
 | -------- | ----------------------- | ----------- | --------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW索引；持久卷`omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW索引；持久卷`omniroute-qdrant-data` |
 
-**啟用設定:**在設定UI中翻轉`qdrantEnabled = true`**或者**設定`QDRANT_HOST=qdrant`環境。请参阅[`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)了解优先规则（设置表→ env var →默认值）。
+**啟用設定:**在設定UI中翻轉`qdrantEnabled = true`**或者**設定`QDRANT_HOST=qdrant`環境。請參閱[`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)以了解優先規則（設定表→ env var →預設值）。
 
-**環境變數：** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (see `.env.example` lines 1672-1683).
+**環境變數：** `QDRANT_HOST`、 `QDRANT_PORT`、 `QDRANT_API_KEY`、 `QDRANT_COLLECTION`、 `QDRANT_VECTOR_SIZE`、 `QDRANT_HNSW_EF_CONSTRUCT` （參閱`.env.example`第 1672-1683 行）。
 
 ### `bifrost` — Bifrost Tier-1路由器邊車
 
@@ -55,7 +55,7 @@ OmniRoute 現有的部署架構已經精簡且經過驗證：
 | --------- | --------------------------------- | ------ | ---------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | 基於Go的Tier-1路由器；持久性日誌卷`omniroute_bifrost_logs` |
 
-**啟用設定:**在`.env.example`中設定`BIFROST_BASE_URL=http://bifrost:8080` 。 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)处现有的 sidecar 代理路由（在PR #4381中添加）将自动选择此路由。
+**啟用設定:**在`.env.example`中設定`BIFROST_BASE_URL=http://bifrost:8080` 。 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)處現有的 sidecar 代理路由（在PR #4381中新增）將自動選擇此路由。
 
 **環境變數：** `BIFROST_BASE_URL`、 `BIFROST_API_KEY`、 `BIFROST_STREAMING_ENABLED`、 `BIFROST_TIMEOUT_MS` （參見`.env.example`第 1685-1695 行）。
 

@@ -226,7 +226,7 @@ Vagy használja a „Trust Cert” gombot az irányítópulton (futtatja a megfe
 
 #### Az elektronalapú IDEs figyelmen kívül hagyja a OS bizalmi tárolót (`NODE_EXTRA_CA_CERTS`)
 
-Néhány IDEs — különösen**Antigravity IDE** és más Electron / VS kódból Node.js alkalmazások —** nem konzultál a OS bizalmi üzlettel** kimenő `fetch`/HTTPS. Ha megbízunk a CA ben OS/NSS szinten, elég a IDE natívjának** backend** (pl. egy Go nyelvi kiszolgáló, amely a OS CA csomagot használja. A Antigravity 2.25.0-s macOS -ben lévő szervere a jelentések szerint elutasítja az operációs rendszer által megbízható CA, lásd: Ismert korlátozások az 5. §-ban), de a**Electron frontend** továbbra is meghiúsul TLS — akkor is megjelenik, amikor az alkalmazás _kijelentkezett_ vagy _"kapcsolati hibát"_ mutat, annak ellenére, hogy a MITM napló a háttérrendszer `200` visszaadó bootstrap hívásait mutatja. Két lépésre van szükség, és mindkettő számít:
+Néhány IDEs — különösen**Antigravity IDE** és más Electron / VS kódból Node.js alkalmazások —** nem konzultál a OS bizalmi üzlettel** kimenő `fetch`/HTTPS. Ha megbízunk a CA ben OS/NSS szinten, elég a IDE natívjának** backend** (pl. egy Go nyelvi kiszolgáló, amely a OS CA csomagot használja. A Antigravity 2.25.0-s macOS ben lévő szervere a jelentések szerint elutasítja az operációs rendszer által megbízható CA, lásd: Ismert korlátozások az 5. §-ban), de a**Electron frontend** továbbra is meghiúsul TLS — akkor is megjelenik, amikor az alkalmazás _kijelentkezett_ vagy _"kapcsolati hibát"_ mutat, annak ellenére, hogy a MITM napló a háttérrendszer `200` visszaadó bootstrap hívásait mutatja. Két lépésre van szükség, és mindkettő számít:
 
 1. A futásidőt kifejezetten a CA ra irányítsa:
    ```bash
@@ -314,7 +314,7 @@ Az export pontosan három darabot tartalmaz (a beépített alapértelmezett ért
 }
 ```
 
-**Importálási viselkedés** (`POST /api/tools/agent-bridge/config`): bypass minták és ügynökönkénti leképezések** cserélje ki a nagykereskedelmet** ; egyéni gazdagépek kerülnek hozzáadásra** idempotensen** (`INSERT OR IGNORE`). A válasz azt jelenti, hogy mindegyikből hányat alkalmaztak:
+**Importálási viselkedés** (`POST /api/tools/agent-bridge/config`): bypass minták és ügynökönkénti leképezések** cserélje ki a nagykereskedelmet** ; egyéni gazdagépek kerülnek hozzáadásra** idempotensen** (`INSERT OR IGNORE`). Az ugyanazt a modellt egynél többször egy ügynökhöz leképező fájlt `400` visszautasítja, és semmi sem kerül tárolásra. A válasz azt jelenti, hogy mindegyikből hányat alkalmaztak:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -473,42 +473,42 @@ Ha AgentBridge elfog, de minden kérés sikertelen:
 
 ---
 
-## §7 API-referencia
+## §7 API hivatkozás
 
-Minden útvonal `LOCAL_ONLY` (csak loopbackról érhető el, és ezt a hitelesítés előtt ellenőrzi a rendszer), valamint `SPAWN_CAPABLE`. Lásd: `src/server/authz/routeGuard.ts`.
+Minden útvonal `LOCAL_ONLY` (csak hurok, hitelesítés előtt kényszerítve) és `SPAWN_CAPABLE`. Lásd: `src/server/authz/routeGuard.ts`.
 
 Alapútvonal: `/api/tools/agent-bridge/`
 
-| Metódus             | Útvonal                                        | Leírás                                                                                                                                                         |
-| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globális szerverállapot + agentenkénti észlelés/állapot                                                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents`               | Regisztrált agentek listázása (azonosító, név, hosztok, működőképesség, állapot)                                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Egy agent állapota (célkonfiguráció + észlelés + tárolt állapot)                                                                                               |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Az agent `setup_completed` értékének frissítése                                                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Észlelési vizsgálat futtatása az agenthez (`installed`, `version?`, `path?`)                                                                                   |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | DNS engedélyezése/letiltása az agenthez (`{enabled: boolean}`)                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modell-hozzárendelések az agenthez                                                                                                                             |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modell-hozzárendelések lecserélése                                                                                                                             |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Alapértelmezett állapot visszaállítása: az agent DNS-hamisításának visszavonása, hozzárendeléseinek törlése és állapotának alaphelyzetbe állítása (lásd: §3.6) |
-| POST                | `/api/tools/agent-bridge/server`               | Szerver indítása/leállítása/újraindítása (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                               |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Tanúsítvány állapota (`exists`, `trusted`, `path`)                                                                                                             |
-| POST                | `/api/tools/agent-bridge/cert`                 | A MITM gyökér-CA megbízhatóvá tétele (telepítése)                                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | A MITM gyökér-CA megbízhatóságának visszavonása (eltávolítása) — idempotens (lásd: §3.6)                                                                       |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Az aktív tanúsítvány újragenerálása a tanúsítványmodell módosítása nélkül (örökölt végponti tanúsítvány vagy gyökér-CA-rotáció — lásd: §3.1)                   |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Az aktív PEM-tanúsítvány streamelése letöltéshez (`ca.crt` a gyökér-CA-modellben, `server.crt` örökölt végponti tanúsítvány telepítésekor)                     |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Megkerülési minták listázása (`default` + `user`)                                                                                                              |
-| POST                | `/api/tools/agent-bridge/bypass`               | Felhasználó által definiált megkerülési minták teljes körű lecserélése                                                                                         |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Egyetlen, felhasználó által definiált megkerülési minta eltávolítása                                                                                           |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | A rögzítési folyamat önellenőrzése (lásd: §3.6)                                                                                                                |
-| POST                | `/api/tools/agent-bridge/repair`               | Gazdátlan MITM-rendszerállapot visszavonása (lásd: §3.6)                                                                                                       |
-| GET                 | `/api/tools/agent-bridge/config`               | Hordozható konfiguráció exportálása JSON formátumban (lásd: §3.7)                                                                                              |
-| POST                | `/api/tools/agent-bridge/config`               | Hordozható konfiguráció importálása JSON formátumban (lásd: §3.7)                                                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | A konfigurált upstream CA útvonalának lekérése                                                                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Upstream CA-útvonal ellenőrzése és mentése                                                                                                                     |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Upstream CA-útvonal csak ellenőrzése (próbafuttatás) — nem menti                                                                                               |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transzparens visszafejtési rögzítési mód — lásd: `docs/security/MITM-TPROXY-DECRYPT.md` (git; nincs beépítve a `/docs` dokumentációba)                  |
+| Módszer             | Útvonal                                        | Leírás                                                                                                                                   |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Globális szerverállapot + ügynökönként detection/status                                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents`               | A regisztrált ügynökök listája (azonosító, név, gazdagépek, életképesség, állapot)                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Egy ügynök állapota (cél konfig + észlelés + tárolt állapot)                                                                             |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Frissítse `setup_completed` az ügynökhöz                                                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Érzékelő szonda futtatása ügynökhöz (`installed`, `version?`, `path?`)                                                                   |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS ügynöknek (`{enabled: boolean}`)                                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modelleképezések ügynökhöz                                                                                                               |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Cserélje le a modellleképezéseket                                                                                                        |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Alapértelmezés visszaállítása: távolítsa el az ügynök DNS hamisítását, törölje leképezéseit, állítsa vissza az állapotát (lásd: 3.6.)    |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart szerver (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                       |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Tanúsítvány állapota (`exists`, `trusted`, `path`)                                                                                       |
+| POST                | `/api/tools/agent-bridge/cert`                 | Bízzon (telepítse) a MITM root CA                                                                                                        |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Nem bízik meg (eltávolítja) a MITM gyökér CA — idempotenst (lásd 3.6.)                                                                   |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Az aktív tanúsítvány újragenerálása a tanúsítványmodell megváltoztatása nélkül (örökölt levél vagy gyökér-CA elforgatás, lásd a 3.1. — ) |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Az aktív PEM tanúsítvány streamelése letöltéshez (`ca.crt` a gyökér-CA-modell alatt, `server.crt` a legacy-leaf-es telepítésnél)         |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Kikerülési minták listázása (`default` + `user`)                                                                                         |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Cserélje ki a felhasználó által meghatározott bypass mintákat nagykereskedelemben; a szerver beolvassa őket, amikor elindul              |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Távolítson el egyetlen, felhasználó által meghatározott megkerülési mintát                                                               |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline önteszt (lásd: 3.6.)                                                                                                    |
+| POST                | `/api/tools/agent-bridge/repair`               | Árva MITM rendszerállapot visszavonása (lásd: 3.6.)                                                                                      |
+| GET                 | `/api/tools/agent-bridge/config`               | JSON hordozható konfiguráció exportálása (lásd: 3.7.)                                                                                    |
+| POST                | `/api/tools/agent-bridge/config`               | Hordozható JSON konfiguráció importálása (lásd: 3.7.)                                                                                    |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Állítsa be az upstream CA útvonalat                                                                                                      |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Érvényesítse + persist upstream CA útvonalat                                                                                             |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Csak érvényesítés (száraz futás) egy upstream CA útvonal — nem marad fenn                                                                |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transzparens-dekódolás rögzítési mód — lásd `docs/security/MITM-TPROXY-DECRYPT.md` (git; nincs `/docs`-be fordítva)               |
 
-Teljes OpenAPI-sémák: `docs/openapi.yaml` → `AgentBridge` címke.
+Teljes OpenAPI -sémák: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

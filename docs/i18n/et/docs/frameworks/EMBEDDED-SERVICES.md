@@ -471,6 +471,16 @@ Bifrost on Go AI-lüüsi relee taustaprogramm (`@maximhq/bifrost`). See kasutab 
 
 **Juhtmete suunamine:** Kui `BIFROST_BASE_URL` on määramata ja jälgitav Bifrosti eksemplar töötab, kasutab `getBifrostRoutingConfig()` (väljas `routingBackend.ts`) automaatselt `http://127.0.0.1:{port}` relee baasina URL. Eksplitsiitne `BIFROST_BASE_URL` env on alati ülimuslik.
 
+**Päringud, mis jäävad algsele konveierile:** Bifrost valib oma teenusepakkuja konto. Päringud, mis vajavad kontot või OmniRoute kirjeid, teenindab OmniRoute ise. `/v1/chat/completions` ja `/v1/messages` puhul kannavad nad päist `X-Routing-Fallback: bifrost-ineligible`, samuti kui `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- redigeerimislüliti on sisse lülitatud (request PII, response PII või mandaadid);
+- globaalne eelpäringu konks või pistikprogramm on aktiivne;
+- võtmel on väljalogimine või päring kannab `x-omniroute-no-log`;
+- mudel on kombineeritud või `auto` marsruut või võti või päring parandab mõnda teist mudelit;
+- API võtmel on lubatud või eelistatud kontod, väljaminev puhverserver, kvoodikogumid, samaaegsete seansside limiit, eelarve (oma, rühma või meeskonna eelarve), loa limiit või minuti või kuu võtmekvoot.
+
+Sellise taotluse jaoks on vaja teenusepakkuja kontot OmniRoute; konto, mis eksisteerib ainult Bifrosti konfiguratsioonis, seda ei teeninda. Enne külgkorvi väljakutsumist kontrollitakse mudeleid, lõpp-punkte, ajakava ja võtme päringupiiranguid.
+
 ---
 
 ### 4.5 Dario lõpp-punktid (12 marsruuti)
@@ -507,7 +517,7 @@ LLMLingua on kiire kokkusurumisega külgkorvi ümbris `@atjsh/llmlingua-2` (tõe
 | `POST` | `/api/services/llmlingua/install`              | npm-install `@atjsh/llmlingua-2` + eakaaslased, kirjutage külgkorvi serveri skript        |
 | `POST` | `/api/services/llmlingua/start`                | Käivitage külgkorv pordis 20135 (vaikeseade)                                              |
 | `POST` | `/api/services/llmlingua/stop`                 | Peatage külgkorv                                                                          |
-| `POST` | `/api/services/llmlingua/restart`              | Käivitage külgkorv uuesti                                                                 |
+| `POST` | `/api/services/llmlingua/restart`              | Taaskäivitage külgkorv                                                                    |
 | `POST` | `/api/services/llmlingua/update`               | Värskendage paketi uuemale versioonile                                                    |
 | `GET`  | `/api/services/llmlingua/status`               | Reaalajas + DB olek                                                                       |
 | `POST` | `/api/services/llmlingua/auto-start`           | Automaatkäivituse sisse- ja väljalülitamine                                               |
@@ -550,7 +560,7 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 
 See puhverserver:
 
-- Edastab päringu `http://127.0.0.1:{port}/{path}` (ainult silmus)
+- Edastab päringu `http://127.0.0.1:{port}/{path}` (ainult loopback)
 - Eemaldab sissetulevad `cookie` ja `authorization` päised ( OmniRoute seansi leke puudub)
 - Sisestab `Authorization: Bearer {apiKey}` 9-ruuteri autentimiseks
 - Eemaldab vastusest `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*`

@@ -72,14 +72,14 @@ omniroute setup-omp
 
 ہر اندراج میں یہ فیلڈز شامل ہیں (جن کی تعریف `src/shared/schemas/cliCatalog.ts` میں کی گئی ہے):
 
-| فیلڈ                                            | قسم                                                          | وضاحت                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `category`                                      | `"code" \| "agent"`                                          | ٹول کس صفحے پر ظاہر ہوتا ہے                                      |
-| `vendor`                                        | `string`                                                     | ٹول کا ماخذ ("Anthropic"، "OSS (P. Gauthier)")                   |
+| فیلڈ                                            | قسم                                                          | وضاحت                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | ٹول کس صفحے پر ظاہر ہوتا ہے                                     |
+| `vendor`                                        | `string`                                                     | ٹول کا ماخذ ("Anthropic"، "OSS (P. Gauthier)")                  |
 | `acpSpawnable`                                  | `boolean`                                                    | بطور ACP Agent بھی قابلِ استعمال ہے (بیج دکھایا جاتا ہے)         |
 | `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | حسبِ ضرورت اینڈ پوائنٹ کی معاونت کی سطح۔ `"none"` = MITM بیک لاگ |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | کنفیگریشن کا طریقۂ کار                                           |
-| `id`, `name`, `color`, `description`, `docsUrl` | معیاری                                                       | بنیادی ڈسپلے فیلڈز                                               |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | کنفیگریشن کا طریقۂ کار                                          |
+| `id`, `name`, `color`, `description`, `docsUrl` | معیاری                                                       | بنیادی ڈسپلے فیلڈز                                              |
 
 `baseUrlSupport: "none"` والے اندراجات ڈیش بورڈ صفحات میں **نہیں دکھائے جاتے** — انہیں منصوبہ 11 کے لیے MITM بیک لاگ میں رجسٹر کیا گیا ہے (دیکھیے `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`)۔
 
@@ -88,9 +88,9 @@ omniroute setup-omp
 ہر کیٹلاگ شدہ ٹول قابلِ شناخت، قابلِ کنفیگریشن یا قابلِ اجرا نہیں ہوتا۔ ہر سطح کا ایک
 اعلانیہ ماخذ ہے، اور ایک ڈرفٹ ٹیسٹ انہیں ہم آہنگ رکھتا ہے:
 
-| سطح                 | مفہوم                                                                              | یہاں اعلان کیا گیا                                               |
-| ------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **کیٹلاگ شدہ**      | ڈیش بورڈ کیٹلاگ میں ظاہر ہوتا ہے (نام، وینڈر، دستاویزات، کنفیگریشن کی قسم)         | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                 |
+| سطح                | مفہوم                                                                              | یہاں اعلان کیا گیا                                               |
+| ------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **کیٹلاگ شدہ**     | ڈیش بورڈ کیٹلاگ میں ظاہر ہوتا ہے (نام، وینڈر، دستاویزات، کنفیگریشن کی قسم)         | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                 |
 | **قابلِ شناخت**     | بائنری/کنفیگریشن کی شناخت، صحت کی جانچ، کنفیگریشن کے راستے                         | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` رن ٹائم کیٹلاگ) |
 | **قابلِ کنفیگریشن** | `omniroute configure <cli>` کے ذریعے معاونت یافتہ (سیٹ اپ ترکیب موجود ہے)          | `bin/cli/cli-manifest.mjs` (`configure: true`)                   |
 | **قابلِ اجرا**      | `omniroute run <target>` کے ذریعے معاونت یافتہ (ماحول/آرگیومنٹس کا ادخال متعین ہے) | `bin/cli/cli-manifest.mjs` (`run: true`)                         |
@@ -177,8 +177,8 @@ omniroute setup-omp
 | ------------------- | ------------------------------------------------------------ |
 | windsurf            | BYOK صرف منتخب Claude ماڈلز + کارپوریٹ URL/token تک محدود ہے |
 | amp                 | بند ایکوسسٹم (Sourcegraph)                                   |
-| amazon-q / kiro-cli | AWS SSO تصدیق، حسبِ ضرورت URL دستیاب نہیں                    |
-| cowork              | Anthropic Desktop، قابلِ ترتیب endpoint دستیاب نہیں          |
+| amazon-q / kiro-cli | AWS SSO تصدیق، حسبِ ضرورت URL دستیاب نہیں                     |
+| cowork              | Anthropic Desktop، قابلِ ترتیب endpoint دستیاب نہیں           |
 
 مکمل کراس ریفرنس کے لیے `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` دیکھیں۔
 
@@ -263,9 +263,9 @@ interface ToolBatchStatus {
 | `CliToolCard.tsx`       | اسمارٹ اسٹیٹس کارڈ (شناخت + کنفیگریشن + اینڈ پوائنٹ) |
 | `CliConceptCard.tsx`    | ہر صفحے کے تصور کی وضاحت کا کارڈ                     |
 | `CliComparisonCard.tsx` | CLI اقسام میں تین کالمی موازنہ                       |
-| `BaseUrlSelect.tsx`     | اینڈ پوائنٹ ڈراپ ڈاؤن (مقامی/کلاؤڈ/حسبِ ضرورت)       |
+| `BaseUrlSelect.tsx`     | اینڈ پوائنٹ ڈراپ ڈاؤن (مقامی/کلاؤڈ/حسبِ ضرورت)        |
 | `ApiKeySelect.tsx`      | API کلید سلیکٹر                                      |
-| `ManualConfigModal.tsx` | قابلِ نقل کنفیگ اسنیپٹ موڈل                          |
+| `ManualConfigModal.tsx` | قابلِ نقل کنفیگ اسنیپٹ موڈل                           |
 
 ### مشترکہ ہُک (`src/shared/hooks/cli/`)
 
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` پہلے API ہیں اور اس لیے فعال مقامی یا دور دراز سیاق و سباق کے خلاف کام کرتے ہیں۔ اسناد کے ان پٹ میں `--credential-stdin` یا `--credential-env` استعمال کرنا چاہیے؛ `--dry-run --json` رپورٹس صرف redacted presence/shape. `providers available` OmniRoute کیٹلاگ کو پڑھتا ہے؛ `providers list/test/test-all/validate` اپنے مقامی SQLite رویے کو برقرار رکھتا ہے اور سرور کو چلانے کی ضرورت نہیں ہے۔
+`providers add/import/auth/edit/remove` پہلے API ہیں اور اس لیے فعال مقامی یا دور دراز سیاق و سباق کے خلاف کام کرتے ہیں۔ اسناد کے ان پٹ میں `--credential-stdin` یا `--credential-env` استعمال کرنا چاہیے؛ `--dry-run --json` رپورٹس صرف redacted presence/shape. `providers available` OmniRoute کیٹلاگ کو پڑھتا ہے؛ `providers list/test/test-all/validate` اس مشین کے ڈیٹا بیس کو پڑھیں اور سرور کو چلانے کی ضرورت نہیں ہے۔ ریموٹ سرور کے لیے، [وہ کمانڈز دیکھیں جو آپ کی مشین پر رہتی ہیں](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) ۔
 
 اپنی مرضی کے مطابق OpenAI-compatible یا Anthropic-compatible نوڈ کے لیے، `omniroute keys add "$NODE_ID" --stdin` کا استعمال کرتے ہوئے `omniroute nodes add` کے ذریعے واپس کیے گئے نوڈ ID کے ساتھ اسناد منسلک کریں۔ اس کے لیے فعال سیاق و سباق کے لیے چلانے والے سرور اور انتظامی تصدیق کی ضرورت ہے۔ CLI استعمال کرتا ہے `POST /api/providers`، جو نوڈ کی توثیق کرتا ہے اور اس کے اختتامی نقطہ کی ترتیبات کو کنکشن میں کاپی کرتا ہے۔ ایک گم شدہ نوڈ، اجازت کی ناکامی، یا غیر دستیاب سرور مقامی فال بیک اسناد بنائے بغیر ایک خرابی لوٹاتا ہے۔
 
@@ -838,8 +838,8 @@ Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/
 | `No combo configured`                                       | کوئی فعال روٹنگ کومبو نہیں | `/dashboard/combos` میں ترتیب دیں                                 |
 | CLI میں "not installed" دکھائی دیتا ہے                      | بائنری PATH میں نہیں       | `which <command>` چیک کریں                                        |
 | انسٹالیشن کے بعد ڈیش بورڈ میں "not detected" دکھائی دیتا ہے | کیش پرانا ہے               | ڈیش بورڈ میں "⟳ Refresh detection" پر کلک کریں                    |
-| پرانا لنک `/dashboard/cli-tools`                            | v3.8.6 سے پہلے کا بُک مارک | خودکار طور پر `/dashboard/cli-code` پر ری ڈائریکٹ ہوتا ہے (308)   |
-| پرانا لنک `/dashboard/agents`                               | v3.8.6 سے پہلے کا بُک مارک | خودکار طور پر `/dashboard/acp-agents` پر ری ڈائریکٹ ہوتا ہے (308) |
+| پرانا لنک `/dashboard/cli-tools`                            | v3.8.6 سے پہلے کا بُک مارک  | خودکار طور پر `/dashboard/cli-code` پر ری ڈائریکٹ ہوتا ہے (308)   |
+| پرانا لنک `/dashboard/agents`                               | v3.8.6 سے پہلے کا بُک مارک  | خودکار طور پر `/dashboard/acp-agents` پر ری ڈائریکٹ ہوتا ہے (308) |
 
 ## OmniRoute CLI کے ذریعے inference-key پالیسی کا نظم کریں
 

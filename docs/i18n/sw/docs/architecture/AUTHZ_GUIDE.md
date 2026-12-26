@@ -12,19 +12,19 @@ OmniRoute ina bomba la uidhinishaji linalofahamu njia ambalo huruhusu kila ombi 
 
 > Chanzo: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Njia Mbili za Uthibitishaji
+## Njia Mbili za Uandishi
 
-### 1. Ufunguo wa API (Bearer)
+### 1. Ufunguo wa API (Mbebaji)
 
-Hutumika kwa API za mteja zinazooana na OpenAI/Anthropic/Gemini na baadhi ya njia za usimamizi wakati ufunguo una wigo wa `manage`.
+Inatumika kwa mteja APIs OpenAI/Anthropic/Gemini-compatible na njia chache za usimamizi wakati ufunguo una upeo wa `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Huthibitishwa na `isValidApiKey()` / `extractApiKey()` katika `src/sse/services/auth.ts` na kusafirishwa upya kupitia `src/shared/utils/apiAuth.ts`. Kithibitishaji pia hukubali vigezo vya mazingira vya `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` kama funguo za kudumu za kupitisha moja kwa moja (tatizo #1350).
+Imethibitishwa na `isValidApiKey()` / `extractApiKey()` katika `src/sse/services/auth.ts` na kusafirishwa tena kupitia `src/shared/utils/apiAuth.ts`. Kithibitishaji pia kinakubali `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars kama vitufe vya upitishaji vinavyoendelea (toleo #1350).
 
-### 2. Sesheni ya Dashibodi (kuki ya auth_token)
+### 2. Kipindi cha Dashibodi (kidakuzi_cha_tokeni)
 
 Kwa kurasa za dashibodi na shughuli za msimamizi.
 
@@ -32,123 +32,69 @@ Kwa kurasa za dashibodi na shughuli za msimamizi.
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Kuki huwa sesheni tu wakati JWT inathibitishwa **na** ina `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kila
-mtumiaji wa kuki (kinga ya njia ya dashibodi (`isDashboardSessionAuthenticated()`), uonyeshaji upya wa mkondo wa udhibiti wa ruhusa, mchakato wa kuanzisha WebSocket, seva ya moja kwa moja,
-`/api/settings/require-login`, `/api/auth/status`) hupitia kwenye msaidizi huyo.
-Kuna JWT nyingine zilizotiwa saini kwa `JWT_SECRET` — CLI ya Cursor hutengeneza
-tokeni za `iss "omniroute" / aud "cursor-cli"` kwa wenye funguo — na hazijawahi kuwa sesheni
-(#13298).
+Kidakuzi ni kipindi tu JWT inapothibitisha** na** hubeba `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kila mtumiaji wa kidakuzi (kilinda njia ya dashibodi (`isDashboardSessionAuthenticated()`), onyesha upya bomba la authz, WebSocket handshake, seva ya moja kwa moja, `/api/settings/require-login`, `/api/auth/status`) hupitia msaidizi huyo. JWTs zingine zilizotiwa saini na `JWT_SECRET` zipo — Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` tokeni kwa wamiliki muhimu — na kamwe si vikao (#13298).
 
-Huthibitishwa na `isDashboardSessionAuthenticated()` katika `src/shared/utils/apiAuth.ts`. Mkondo huo huonyesha upya JWT kiotomatiki inapokuwa imesalia chini ya siku 7 katika muda wake wa siku 30.
+Imethibitishwa na `isDashboardSessionAuthenticated()` katika `src/shared/utils/apiAuth.ts`. Bomba hilo huburudisha JWT kiotomatiki ikiwa imesalia chini ya siku 7 katika maisha yake ya siku 30.
 
-Sesheni inaweza pia kuisha kabla ya siku 30 kukamilika, kwa sababu kila mtengenezaji hupitia kwenye `mintDashboardSessionToken` (muda wa kutolewa `iat` na kitambulisho `jti`) na kithibitishaji hukagua mipangilio miwili: `sessionsValidAfter`, unaowekwa baada ya kubadilisha nenosiri ili kila sesheni iliyotolewa kabla yake ikome kuthibitishwa (kivinjari kilichobadilisha nenosiri hupata kuki mpya), na `revokedDashboardSessions`, ambamo `POST /api/auth/logout` huongeza `jti` ya sesheni iliyotolewa. Sesheni zilizotengenezwa na toleo la zamani hazina dai lolote kati ya hayo na hubaki halali hadi mabadiliko ya kwanza ya nenosiri. Mipangilio haiwezi kusomwa, sesheni hiyo haiaminiki.
+Kikao kinaweza pia kumalizika kabla ya siku zake 30 kuisha, kwa sababu kila kiboreshaji hupitia `mintDashboardSessionToken` (saa ya toleo `iat` na id `jti`) na kithibitishaji hukagua mipangilio miwili: `sessionsValidAfter`, iliyowekwa na mabadiliko ya nenosiri ili kila kipindi kinachotolewa kabla hakijaacha kuthibitishwa (kivinjari kilichobadilisha nenosiri hupata kidakuzi kipya), na `revokedDashboardSessions`, ambayo `POST /api/auth/logout` imetia `jti`. Vipindi vilivyoundwa na toleo la zamani havibebi dai na hubaki halali hadi nenosiri la kwanza libadilishwe. Ikiwa mipangilio haiwezi kusomeka, kipindi hakiaminiki.
 
-Baadhi ya njia za usimamizi hukubali **njia yoyote**: kuki AU `Bearer <key>` wakati ufunguo wa API una wigo wa `manage` (au `admin`). Hiki ndicho kinachowezesha mtiririko wa "configurable via API calls" ulioongezwa katika v3.8.
+Baadhi ya njia za usimamizi zinakubali** ama** hali: kidakuzi OR `Bearer <key>` wakati kitufe cha API kina upeo wa `manage` (au `admin`). Hii ndio inawezesha "kusanidiwa kupitia simu za API " mtiririko wa kazi ulioongezwa katika v3.8.
 
-#### Kizuizi cha hiari cha kuingia kwa OIDC (#6973)
+#### Lango la kuingia la OIDC (#6973)
 
-Kuingia kwa msimamizi wa dashibodi pia kunaunga mkono mtiririko wa OIDC (OpenID Connect) wa **hiari ya kujiunga**
-pamoja na kuingia kwa nenosiri kwa kawaida — kuingia kwa nenosiri hakuondolewi kamwe, bali
-huongezewa:
+Kuingia kwa msimamizi wa dashibodi pia kunaauni** chagua kuingia** OIDC (OpenID Connect) mtiririko kando ya kuingia kwa nenosiri chaguo-msingi — hauondolewi kamwe, inaongezewa tu:
 
-- Huzima isipokuwa `settings.oidcEnabled === true` **na** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` zote zimesanidiwa (Mipangilio → Uthibitishaji).
-  `GET /api/auth/oidc/login` hurejesha `400` vinginevyo.
-- `GET /api/auth/oidc/login` hugundua `authorization_endpoint` kutoka
-  `/.well-known/openid-configuration` ya mtoaji, (hutumia `<issuer>/authorize`
-  kama njia mbadala), huunda URI ya uelekezaji upya kutoka kwenye ombi linaloingia
-  (inayotambua `x-forwarded-proto`), na kuelekeza kwenye IdP ikiwa na `state`
-  ya nasibu iliyohifadhiwa katika kidakuzi cha `oidc_state` cha `httpOnly`.
-- `GET /api/auth/oidc/callback` huthibitisha `state`, hubadilisha msimbo wa
-  uidhinishaji, na huthibitisha sahihi ya tokeni ya kitambulisho kupitia JWKS ya
-  mtoaji (`createRemoteJWKSet` ya `jose`, iliyohifadhiwa kwa kila URI ya JWKS)
-  pamoja na ukaguzi wa `issuer`/`audience`. Kuingizwa kwenye dashibodi kunahitaji
-  orodha ya `oidcAllowedSubjects` isiyo tupu, sera ya `oidcAdmissionClaim`, au
-  vyote viwili. Orodha ya mada hulinganisha `sub` au `email` tu wakati
-  `email_verified === true`. Sera ya hiari ya dai hutumia njia ya dai la tokeni
-  ya kitambulisho iliyotenganishwa kwa nukta (kwa mfano,
-  `realm_access.roles`) na safu ya thamani zinazokubalika; dai lililotatuliwa
-  lazima liwe safu ya mifuatano iliyo na angalau thamani moja inayokubalika.
-  Ikiwa sera zote mbili zimesanidiwa, zote mbili lazima zipite. Madayi
-  yanayokosekana au yenye muundo usio sahihi hukataliwa kwa usalama, na bila
-  sera yoyote kati ya hizo callback hukataa kuingia (`not_configured`).
-  Mipangilio iliyopo ya mada pekee inaendelea kufanya kazi bila mabadiliko.
-- Keycloak kwa kawaida huweka ramani ya majukumu ya realm kwenye tokeni za
-  ufikiaji, si lazima kwenye tokeni za kitambulisho. Ili kuhitaji jukumu la
-  realm `admin`, sanidi kipanga ramani cha itifaki kwa mteja huyu ambacho
-  kinajumuisha `realm_access.roles` katika **tokeni yake ya kitambulisho**, kisha
-  weka `oidcAdmissionClaim` kuwa `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Kagua dai halisi la tokeni ya kitambulisho ya mteja huyu kabla ya kuwezesha
-  uidhinishaji wa majukumu pekee; programu haisomi majukumu ya tokeni za ufikiaji.
-  Kukataliwa kwa tokeni upande wa IdP kunaweza kuongeza ukaguzi huu, lakini
-  hakuwezi kuchukua nafasi ya ukaguzi wa upande wa programu.
-- Ikifaulu, hutengeneza JWT ya `auth_token` ya siku 30 **iliyo sawa kabisa** na
-  ile inayotolewa na kuingia kwa nenosiri (`src/app/api/auth/login/route.ts`),
-  hivyo mchakato uliosalia wa kipindi cha dashibodi (usasaishaji kiotomatiki,
-  bendera za vidakuzi) hubaki bila mabadiliko — OIDC hubadilisha tu jinsi
-  kidakuzi kinavyotengenezwa, si kile kinachoruhusu. Mabadiliko ya majukumu au
-  makundi ya IdP hayabatili vipindi vilivyopo vya OmniRoute; kutoka, kubadilisha
-  nenosiri, au kuisha kwa kipindi bado ndiko kunakodhibiti muda wake wa uhai.
-- Kila mpangilio wa `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) uko katika
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  hujibu `400 PASSWORD_REQUIRED` isipokuwa mwili wa ombi ubebe nenosiri la
-  usimamizi kama `currentPassword` (`401 PASSWORD_MISMATCH` linapokuwa si sahihi).
-  `oidcDisablePasswordLogin` hukataa _kuingia_ kwa nenosiri
-  (`POST /api/auth/login`) lakini huhifadhi heshi ya nenosiri, na uthibitishaji
-  upya bado hukagua `currentPassword` dhidi yake.
-- `corsOrigins` na `bruteForceProtection` pia ziko katika
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: kulegeza mojawapo hudhoofisha ulinzi wa
-  kuingia, kwa hiyo hutumia uthibitishaji upya wa `currentPassword` (kichupo cha
-  Usalama huomba nenosiri hilo) na uagizaji wa JSON huziondoa.
-- Kila ufunguo wa sera ya usalama — maingizo ya
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, kila ufunguo wa `oidc*` na hali ya kipindi
-  cha dashibodi — ni wa **mendeshaji pekee** kwenye `PATCH /api/settings`:
-  ufunguo wa API wenye wigo wa manage au tokeni ya ufikiaji ya `oma_` hukataliwa
-  kwa `403` hata inapotuma `currentPassword` sahihi, na kukataliwa huko
-  hukaguliwa kama `settings.update_failed` ikiwa na
-  `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` katika `src/lib/api/operatorCredential.ts`).
-  Mipangilio ya kawaida (mandhari, mapendeleo ya kuonyesha) bado inaweza kuandikwa
-  kwa ufunguo wa `manage` au tokeni ya ufikiaji ya `admin`. Kila mabadiliko ya
-  `/api/settings` yenyewe (na ya `/api/settings/require-login`) pia yanahitaji
-  wigo wa tokeni ya ufikiaji ya `admin`
-  (`ADMIN_MUTATION_EXACT_PATHS` katika `src/server/authz/accessScopes.ts`,
-  ulinganishaji wa njia kamili); `GET` hubaki `read`, na njia nyingine ndogo za
-  `/api/settings/*` (proksi, chaguo-msingi za mchanganyiko, lakabu za modeli,
-  ukandamizaji, ufutaji wa data…) hubaki na wigo wa `write` unaotokana na mbinu.
-- `POST /api/settings/import-json` huruka uthibitishaji huo upya, kwa hiyo
-  huondoa kila ufunguo katika `IMPORT_STRIPPED_SETTINGS_KEYS` (faili hiyo hiyo)
-  kabla ya kuandika: nenosiri na `currentPassword`, kila ingizo la
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, na hali ya kipindi cha dashibodi
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Kwa hiyo kuagiza nakala
-  ya zamani hakuwezi kufufua kipindi ambacho tayari kilimalizwa na mabadiliko ya
-  nenosiri au kutoka.
+- Imezimwa isipokuwa `settings.oidcEnabled === true`** na** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` zote zimesanidiwa (Mipangilio → Auth). `GET /api/auth/oidc/login` inarudisha `400` vinginevyo.
+- `GET /api/auth/oidc/login` hugundua `authorization_endpoint` kutoka kwa `/.well-known/openid-configuration` ya mtoaji (inarudi kwa `<issuer>/authorize`), huunda URI ya kuelekeza upya kutoka kwa ombi linaloingia (`x-forwarded-proto` -aware), na kuelekeza upya kwa IdP na `state` nasibu iliyohifadhiwa katika kidakuzi cha `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` huthibitisha `state`, hubadilisha msimbo wa uidhinishaji, na huthibitisha sahihi ya tokeni ya ID kupitia JWKS ya mtoaji (`jose`'s `createRemoteJWKSet`, iliyoakibishwa kwa JWKS URI) na hundi za `issuer`/`audience`. Uandikishaji wa Dashibodi unahitaji orodha `oidcAllowedSubjects` tupu, sera ya `oidcAdmissionClaim`, au zote mbili. Orodha ya mada inalingana na `sub` au `email` tu wakati `email_verified === true`. Sera ya hiari ya kudai inachukua njia ya kudai ya tokeni ya kitambulisho iliyotenganishwa na nukta (kwa mfano, `realm_access.roles`) na mkusanyiko wa thamani zinazokubalika; dai lililotatuliwa lazima liwe safu ya mifuatano iliyo na angalau thamani moja inayokubalika. Ikiwa sera zote mbili zimesanidiwa, zote mbili lazima zipite. madai Missing/malformed yameshindwa kufungwa, na bila sera yoyote ile mwito unakataa kuingia (`not_configured`). Mipangilio iliyopo ya mada pekee inaendelea bila kubadilika.
+- Keycloak kawaida hupanga majukumu ya ulimwengu katika tokeni za ufikiaji, si lazima ID tokeni. Ili kuhitaji jukumu la realm `admin`, sanidi ramani ya itifaki ya mteja huyu ambayo inajumuisha `realm_access.roles` katika** ishara ya ID** , kisha weka `oidcAdmissionClaim` kuwa `{ "path": "realm_access.roles", "values": ["admin"] }`. Angalia dai halisi la tokeni ya kitambulisho kwa mteja huyu kabla ya kuwezesha uandikishaji wa jukumu pekee; programu haisomi majukumu ya ishara za ufikiaji. Kukataliwa kwa tokeni ya IdP-side kunaweza kuongeza lakini haichukui nafasi ya ukaguzi huu wa upande wa programu.
+- Juu ya mafanikio inaweka `auth_token` JWT sawa za siku 30 masuala ya kuingia kwa nenosiri (`src/app/api/auth/login/route.ts`), pamoja na dai la `oidc: true` linaloashiria jinsi kipindi kilifunguliwa. Safu iliyosalia ya kipindi cha dashibodi (onyesha upya kiotomatiki, alama za vidakuzi) haijabadilishwa — OIDC inachukua nafasi ya jinsi kidakuzi kinavyotengenezwa, si kile inachotoa. Kwa chaguo-msingi, mabadiliko ya IdP roles/groups hayabatilishi vipindi OmniRoute vilivyopo; kuondoka, kuzungusha nenosiri, au kumalizika kwa kipindi bado kunatawala maisha yao. Tazama [uthibitishaji wa kikao OIDC](#oidc-session-revalidation) ili kubadilisha hiyo.
+- Kila mpangilio wa `oidc*` `401 PASSWORD_MISMATCH` `oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) uko katika `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` hujibu `400 PASSWORD_REQUIRED` isipokuwa shirika limebeba neno la siri la usimamizi wakati `currentPassword`. `oidcDisablePasswordLogin` inakataa nenosiri _login_ (`POST /api/auth/login`) lakini huhifadhi heshi ya nenosiri iliyohifadhiwa, na kuthibitisha upya bado hukagua `currentPassword` dhidi yake.
+- `corsOrigins` na `bruteForceProtection` ziko katika `SECURITY_IMPACTING_SETTINGS_KEYS` pia: kulegeza ama kunadhoofisha ulinzi wa kuingia, kwa hivyo wanachukua uandishi sawa `currentPassword` (kichupo cha Usalama kinauliza) na uagizaji wa JSON unawaangusha.
+- Kila ufunguo wa sera ya usalama — maingizo ya `SECURITY_IMPACTING_SETTINGS_KEYS`, kila ufunguo `oidc*` na kikao cha dashibodi hali — ni** mwendeshaji pekee** kwenye `PATCH /api/settings`: ufunguo wa API unaodhibitiwa au tokeni ya ufikiaji ya `oma_` hukataliwa na `403` hata inapotuma `currentPassword` sahihi , na kukataa kukaguliwa kama `settings.update_failed` kwa `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` katika `src/lib/api/operatorCredential.ts`). Mipangilio ya kawaida (mandhari, mapendeleo ya kuonyesha) hubaki inayoweza kuandikwa kwa ufunguo `manage` au ishara ya ufikiaji ya `admin`. Kila mabadiliko ya `/api/settings` yenyewe (na ya `/api/settings/require-login`) pia yanahitaji wigo wa ishara ya ufikiaji `admin` (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, exact-path match); `GET` inakaa `read`, na njia nyingine ndogo za `/api/settings/*` (proksi, chaguo-msingi za michanganyiko, lakabu za modeli, mbanyao, kusafisha...) huweka upeo wa `write` unaokisiwa.
+- `POST /api/settings/import-json` huruka maandishi hayo tena, kwa hivyo hudondosha kila funguo katika `IMPORT_STRIPPED_SETTINGS_KEYS` (faili sawa) kabla ya kuandika: nenosiri na `currentPassword`, kila ingizo `SECURITY_IMPACTING_SETTINGS_KEYS`, na hali ya kikao cha dashibodi (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Kuleta chelezo ya zamani kwa hivyo hakuwezi kufufua kipindi ambacho nenosiri lilibadilishwa au kuondoka tayari kumekamilika.
 
-#### Kuingia kwa hiari kwa uthibitishaji wa hatua mbili wa TOTP (#16619)
+#### OIDC uthibitishaji wa kikao
 
-Huandikishwa kutoka Mipangilio → Usalama; huwa imezimwa hadi mendeshaji
-aiwashe (`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (chaguo-msingi `0` = imezimwa, saa nyingi `1440`) hufanya OmniRoute kumuuliza mtoa huduma za kitambulisho tena ikiwa kipindi cha dashibodi cha OIDC kinaweza kuendelea. `15` ni mwanzo mzuri. Weka na `PATCH /api/settings`. Inahitaji `STORAGE_ENCRYPTION_KEY`; bila moja ombi linashindwa na `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Vipindi vya nenosiri na nenosiri na tokeni za OIDC kwenye `/v1/*` haziathiriwi.
 
-- **Inachoshughulikia:** kuingia kwa nenosiri (`POST /api/auth/login`, ambayo baadaye inahitaji
-  `POST /api/auth/mfa/verify`) na `omniroute connect` (`POST /api/cli/connect`,
-  ambayo inakataa ubadilishanaji wa nenosiri pekee na hutumia msimbo kama `totp`).
-- **Isichoshughulikia:** kuingia kwa OIDC / SSO (`/api/auth/oidc/callback`) hakut
-  ulizi TOTP ya OmniRoute. Hutegemea kipengele cha pili cha mtoa huduma wa utambulisho,
-  kwa hiyo tekeleza MFA katika IdP ikiwa OIDC imewashwa.
-- **Urejeshaji** (kifaa kimepotea, hakuna misimbo ya urejeshaji iliyobaki, au kipengele
-  hakiwezi tena kuthibitishwa, kwa mfano baada ya `STORAGE_ENCRYPTION_KEY` kubadilika):
-  1. Anzisha tena seva kwa `OMNIROUTE_DISABLE_MFA=true`.
-  2. Kwenye mwenyeji wenyewe (mwenza wa loopback na `Host` ya loopback, kama vile
-     `http://localhost:20128`), ingia kwa nenosiri. Kipengele cha pili kitarukwa kwa asili hiyo pekee; kila asili nyingine bado inahitaji msimbo.
-  3. Katika Mipangilio → Usalama → Lemaza, weka nenosiri na uache msimbo wazi. `POST /api/auth/mfa/disable` hukubali mwili bila `code` tu wakati
-     kigezo kimewekwa na ombi limetoka kwa mwenyeji; bado inahitaji kipindi cha dashibodi
-     na nenosiri la sasa, na hukaguliwa kama `auth.mfa.disabled` yenye
-     `secondFactor: "recovery_switch"`.
-  4. Ondoa `OMNIROUTE_DISABLE_MFA`, anzisha tena, na ujiandikishe upya ikihitajika.
+**Jinsi inavyofanya kazi.** Wakati wa kuingia, tokeni ya kuonyesha upya huhifadhiwa kwenye seva, kwa njia fiche, katika rekodi ya kipindi hicho. Kamwe haiwekwi kwenye kuki, logi au jibu la API. Baada ya muda kupita, ombi linalofuata kutoka kwa mtu anayetumia dashibodi huanzisha simu ya kawaida `grant_type=refresh_token` (`src/lib/auth/oidcSessionRevalidation.ts`). Maombi sambamba hushiriki simu moja, na tokeni ya kuonyesha upya iliyozungushwa huhifadhiwa kabla ya kipindi kuendelea.
+
+| Jibu la mtoaji                                                                                                       | Matokeo                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mafanikio, na ishara ID kwa `iss` sawa na `sub` ambayo hupitisha sheria za uandikishaji.                             | Kikao kinaendelea                                                                                                                                                          |
+| Mafanikio bila ishara ID                                                                                             | Kipindi kitaendelea ikiwa orodha ya sasa ya ruhusa bado inalingana na mada au barua pepe iliyothibitishwa iliyohifadhiwa wakati wa kuingia;** majukumu hayakaguliwi tena** |
+| Tokeni batili ID, mtumiaji mwingine, au mtumiaji ambaye hapiti tena kiingilio                                        | Kikao kinaisha                                                                                                                                                             |
+| `invalid_grant`                                                                                                      | Kikao kinaisha                                                                                                                                                             |
+| Muda umeisha, hitilafu ya mtandao, 5xx, au hitilafu nyingine kama vile `invalid_client` (siri isiyo sahihi ya mteja) | Imejaribu tena kila dakika; kikao kinaisha baada ya dakika 10 zaidi                                                                                                        |
+
+Kipindi kilichomalizika hukataliwa kila mahali kidakuzi kinakubaliwa, na hukaguliwa kama `auth.oidc.session_ended` kwa `reason` na `sessionFingerprint`.
+
+**Ucheleweshaji wa kubatilisha.** Mtumiaji aliyeondolewa kwa mtoa huduma anaweza kuendelea kutumia dashibodi hadi ukaguzi ufuatao, kwa hivyo hadi muda uliopangwa. Ikiwa mtoa huduma hawezi kufikiwa, au kichupo ni cha upigaji kura pekee, kikomo ni muda pamoja na dakika 10. Muda wa matumizi ya kawaida wa kipindi bado unatumika: hali hii inaweza tu kumaliza kipindi mapema.
+
+**Madhara na mipaka:**
+
+- **Inahitajika kuonyesha upya tokeni.** Ikiwa mtoaji hatarejesha, kuingia kutashindwa na `oidc_error=no_refresh_token` badala ya kufungua kipindi ambacho hakiwezi kuangaliwa. Watoa huduma wengine wanahitaji `offline_access` katika `oidcScopes`. Tokeni kama hiyo inaweza kuishi zaidi ya kipindi cha SSO cha mtoa huduma, kwa hivyo kuondoka huko kunaweza kusikatishe kipindi cha OmniRoute. Weka `oidcSessionRevalidationMinutes` fupi kuliko muda wa maisha wa tokeni ya kuonyesha upya mtoa huduma; vinginevyo kila hundi hukutana na tokeni iliyoisha muda wake na kumaliza kipindi.
+- **Majukumu yanahitaji tokeni ID iliyoburudishwa.** OpenID Connect huruhusu mtoa huduma kuiacha. Kisha mwisho wa ruzuku bado umekaguliwa na orodha ya sasa ya ruhusa subject/verified-email inatumiwa kwa mada na barua pepe iliyothibitishwa imehifadhiwa wakati wa kuingia, lakini jukumu lililoondolewa halitambuliwi. Tokeni ya ID iliyoonyeshwa upya ambayo haina dai au barua pepe iliyothibitishwa, sheria yako ya uandikishaji inasoma haipitishi, na kipindi kinaisha.
+- **Vichupo visivyo na kazi.** Kuonyesha upya kunaweza kuhesabiwa kama shughuli kwa mtoa huduma. Kufungua ukurasa tu, au ombi ndani ya dakika moja ya kielekezi au ingizo la kibodi, huanzisha moja. Dashibodi huashiria pembejeo na kidakuzi cha muda mfupi `omniroute_active`, ambacho hakitoi chochote. Kichupo kilichoachwa wazi kinaendelea kupiga kura, lakini kinakataliwa baada ya muda pamoja na dakika 10. Wakati mtu anarudi, hundi inafanywa basi na kikao kinaendelea ikiwa kinapita. Baada ya kushindwa kuangalia kwamba tarehe ya mwisho ni ya mwisho.
+- **Kuwasha modi** humaliza vipindi vya OIDC vilivyopo, kwa sababu hawana tokeni ya kuonyesha upya iliyohifadhiwa. Vipindi vinavyofunguliwa na toleo bila kipengele hiki havina alama `oidc` na haviwezi kutofautishwa na vipindi vya nenosiri: vinadumu hadi kuondoka, kubadilisha nenosiri au kuisha muda wake. Wakati moja inatumika, usasishaji wa kipindi cha kuteleza husogeza muda wake wa kuisha, isipokuwa `DASHBOARD_SESSION_MAX_AGE_HOURS` itaweka kikomo kifupi kabisa. Badilisha nenosiri la usimamizi ili kuzimaliza mara moja. Kuwasha hali imekataliwa huku kuingia kwa nenosiri kukizimwa, kwa sababu vipindi vya OIDC vilivyopo huisha na kuingia tena kutategemea mtoa huduma kurudisha tokeni ya kuonyesha upya.
+- **Kuzima modi** hufuta tokeni zote za kuonyesha upya zilizohifadhiwa. Ondoka, mabadiliko ya nenosiri na mwisho wa kipindi yafute pia. Rekodi ambayo muda wake umeisha huondolewa katika kuandika kwa kipindi kijacho au usafishaji ulioratibiwa (kila baada ya saa 6), chochote kitakachotangulia.
+- **Kubadilisha `oidcIssuer` au `oidcClientId`** humaliza vipindi vilivyoathiriwa kwa ukaguzi wao unaofuata. Tokeni haitumwi kwa mtoa huduma mpya.
+- **Kubadilisha nenosiri la usimamizi** kutoka kwa kikao OIDC huonyesha kuwa kivinjari kimetoka pia. Inapaswa kuingia tena kupitia kwa mtoa huduma.
+- **Ondoka ni ndani.** Hufuta tokeni iliyohifadhiwa lakini haibatilishi kwa mtoa huduma.
+- **Hifadhi rudufu.** Nakala kamili ya hifadhidata ina tokeni zilizosimbwa kwa njia fiche, kama vile vitambulisho vingine vilivyohifadhiwa. Sehemu ya JSON ya usafirishaji haifanyi hivyo.
+
+#### Hiari TOTP kuingia kwa sababu mbili (#16619)
+
+Imejiandikisha kutoka kwa Mipangilio → Usalama; zima hadi mwendeshaji aiwashe (`src/server/auth/dashboardMfa.ts`).
+
+- **Inashughulikia nini:** kuingia kwa nenosiri (`POST /api/auth/login`, ambayo inahitaji `POST /api/auth/mfa/verify`) na `omniroute connect` (`POST /api/cli/connect`, ambayo inakataa ubadilishanaji wa nenosiri pekee na kuchukua msimbo kama `totp`).
+- **Kile ambacho haijumuishi:** OIDC / SSO kuingia (`/api/auth/oidc/callback`) hakuulizi OmniRoute TOTP. Inategemea kipengele cha pili cha mtoaji kitambulisho, kwa hivyo tekeleza MFA kwenye IdP ikiwa OIDC imewezeshwa.
+- **Ahueni** (kifaa kimepotea, hakuna misimbo ya urejeshaji iliyosalia, au sababu ambayo haiwezi kuthibitishwa tena, kwa mfano baada ya `STORAGE_ENCRYPTION_KEY` kubadilishwa):
+  1. Anzisha tena seva na `OMNIROUTE_DISABLE_MFA=true`.
+  2. Kwenye seva pangishi yenyewe ( loopback peer na loopback `Host`, kama vile `http://localhost:20128`), ingia kwa kutumia nenosiri. Sababu ya pili inarukwa kwa asili hiyo tu; kila asili nyingine bado inahitaji msimbo.
+  3. Katika Mipangilio → Usalama → Zima, ingiza nenosiri na uache msimbo wazi. `POST /api/auth/mfa/disable` inakubali mwili bila `code` tu wakati utofauti umewekwa na ombi linatoka kwa mwenyeji; bado inahitaji kipindi cha dashibodi na nenosiri la sasa, na inakaguliwa kama `auth.mfa.disabled` na `secondFactor: "recovery_switch"`.
+  4. Ondoa `OMNIROUTE_DISABLE_MFA`, anzisha upya, na ujiandikishe tena ikihitajika.
 
 ## Madarasa ya Njia
 

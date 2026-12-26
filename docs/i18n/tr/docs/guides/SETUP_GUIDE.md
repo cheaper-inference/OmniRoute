@@ -140,46 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI Aracı Yapılandırması
+## CLI Araç Yapılandırması
 
 ### 1) Sağlayıcıları Bağlayın ve API Anahtarı Oluşturun
 
-1. Dashboard → `Providers` bölümünü açın ve en az bir sağlayıcı bağlayın (OAuth veya API anahtarı).
-2. Dashboard → `Endpoints` bölümünü açın ve bir API anahtarı oluşturun.
-3. (İsteğe bağlı) Dashboard → `Combos` bölümünü açın ve yedek zincirinizi ayarlayın.
+1. Kontrol Paneli → `Providers` açın ve en az bir sağlayıcıya (OAuth veya API anahtarı) bağlanın.
+2. Dashboard → `Endpoints` açın ve bir API anahtarı oluşturun.
+3. (İsteğe bağlı) Kontrol Paneli → `Combos` açın ve yedek zincirinizi ayarlayın.
 
-### 2) Kodlama Aracınızı Yönlendirin
-
-```txt
-Temel URL: http://localhost:20128/v1
-API Anahtarı:  [Endpoint sayfasından kopyalayın]
-Model:    if/qwen3.8-max-preview (veya herhangi bir sağlayıcı/model öneki)
-```
-
-Editörünüz `Authorization: Bearer ...` gönderemiyorsa bunun yerine token içeren uyumluluk temel adresini kullanın:
+### 2) Kodlama Aracınızı İşaretleyin
 
 ```txt
-Temel URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modeller URL'si: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Sohbet URL'si: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama Etiketleri URL'si: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ve OpenAI uyumlu SDK'larla çalışır.
+Düzenleyiciniz `Authorization: Bearer ...` gönderemezse bunun yerine simgeleştirilmiş uyumluluk tabanını kullanın:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+İstek günlüğü ve kullanım geçmişi, bu yolları anahtarın yerine `[redacted]` ile saklar. OmniRoute önündeki bir ters proxy veya erişim günlüğü hala URL tamamını görüyor, bu nedenle düzenleyicinin gönderebildiği her durumda `Authorization` başlığını tercih edin.
+
+Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ve OpenAI uyumlu SDKs ile çalışır.
 
 #### `setup-*` ile otomatik yapılandırma
 
-Temel URL'yi ve anahtarı elle yapıştırmak yerine OmniRoute'un canlı model kataloğundan yararlanarak her aracın kendi yapılandırmasını yazmasına izin verin. Her araç için tek komut:
+Taban URL ve anahtarı elle yapıştırmak yerine, OmniRoute her aracın kendi yapılandırmasını canlı model kataloğundan yazmasına izin verin. Araç başına bir komut:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profilleri
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai uyumlu)
-omniroute setup-cline        # Cline CLI + VS Code eklentisi ayarları
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor'ın uygulama içi adımlarını yazdırır
-omniroute setup-roo          # Roo Code içe aktarma + autoImport işaretçisi
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Her biri, yerel bir aracı **uzak** bir OmniRoute'a göre yapılandırmak için `--remote <url> --api-key <key>` seçeneklerini ve önizleme için `--dry-run` seçeneğini kabul eder. Bir CLI'yi doğru ortam değişkenleri eklenmiş ve hiçbir yapılandırma yazılmamış şekilde başlatmak için genel başlatıcı `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) komutunu kullanın; araç başına eski başlatıcılar olan `omniroute launch` (Claude Code) ve `omniroute launch-codex` (Codex) kullanılmaya devam edilebilir.
+Her biri `--remote <url> --api-key <key>` yerel bir aracı yapılandırmak için kabul eder.** uzak** OmniRoute ve önizleme için `--dry-run` artı. Doğru env enjekte edilmiş ve hiçbir yapılandırma yazılmamış bir CLI başlatmak için genel başlatıcı `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) kullanın; eski araç başına başlatıcılar `omniroute launch` (Claude Code) ve `omniroute launch-codex` (Codex) kullanılabilir durumda kalır.
 
-Tam tablo için (her komutun ne yazdığı, tüm seçenekler, yerel ve uzak kullanım, temel URL `/v1` kuralları) **[CLI Entegrasyonları](./CLI-INTEGRATIONS.md)** belgesine bakın.
+Tablonun tamamı için (her komutun yazdıkları, her bayrak, yerel ve uzak, temel URL `/v1` kuralları), bkz.** [CLI Entegrasyonları](./CLI-INTEGRATIONS.md)** .
 
-Araç bazında ayrıntılı yapılandırma (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ve daha fazlası) için özel **[CLI Araçları Kılavuzu](../reference/CLI-TOOLS.md)** belgesine bakın.
+Alet bazında ayrıntılı yapılandırma (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ve daha fazlası) için özel kılavuza bakın.** [CLI Araçlar Kılavuzu](../reference/CLI-TOOLS.md)** .
 
 ---
 

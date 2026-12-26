@@ -437,17 +437,16 @@ Cuirtear an pionós i bhfeidhm tar éis gach fachtóir scórála eile. Íslíonn
 
 Comhpháirteanna (ar fad i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Comhpháirt             | Cuspóir                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Cárta tosaigh ag míniú comhroinnt cuóta d'úsáideoirí nua                            |
-| `CreatePoolModal`      | Cruthaigh linn cuóta nua (nasc leithdháiltí tosaigh + name + )                      |
-| `PoolCard`             | Achoimre in aghaidh na linne: ainm, nasc, comhaireamh leithdháilte                  |
-| `DimensionBar`         | Barra cruachta in aghaidh na toise: sciar gach eochrach + úsáid dhomhanda           |
-| `AllocationTable`      | Tábla le caitheamh, sciar cothrom, deficit/surplus, bratach iasachta                |
-| `BurnRateChart`        | Cairt líne ráta dóite EMA (Recharts leisciúil via `dynamic()`)                      |
-| `EditAllocationsModal` | Cuir meáchain leithdháilte, caipíní agus polasaithe in eagar le haghaidh linne      |
-| `BorrowModeField`      | Roghnóir mód a fháil ar iasacht (`saturation` nó `consent`) sa draoi                |
-| `LendingBadge`         | Suaitheantas inléite amháin ar eochair a thugann iasacht, i linnte `consent` amháin |
+| Comhpháirt         | Cuspóir                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Cárta tosaigh ag míniú comhroinnt cuóta d'úsáideoirí nua                                         |
+| `PoolWizard`       | Cruthaigh nó cuir in eagar comhthiomsú: cuntas, teorainneacha plean, eochracha agus leithdháiltí |
+| `PoolCard`         | Achoimre in aghaidh na linne: ainm, nasc, comhaireamh leithdháilte                               |
+| `DimensionBar`     | Barra cruachta in aghaidh na toise: sciar gach eochrach + úsáid dhomhanda                        |
+| `AllocationTable`  | Tábla le caitheamh, sciar cothrom, deficit/surplus, bratach iasachta                             |
+| `BurnRateChart`    | Cairt líne ráta dóite EMA (Recharts leisciúil via `dynamic()`)                                   |
+| `BorrowModeField`  | Roghnóir mód a fháil ar iasacht (`saturation` nó `consent`) sa draoi                             |
+| `LendingBadge`     | Suaitheantas inléite amháin ar eochair a thugann iasacht, i linnte `consent` amháin              |
 
 Taispeánann an suaitheantas iasachta an céatadán agus, nuair a shocraítear é, an spriocdháta in UTC leis an gcrios ainmnithe. Déanann sé breithiúnas ar an spriocdháta ag an am a luadh an úsáid. Léiríonn spriocam atá imithe in éag nó nach féidir a léamh mar `lending expired`.
 
@@ -459,11 +458,11 @@ Crúcaí an leathanaigh:
 
 Tá bosca `Show usage by member to key holders` ag céim eochracha an draoi linne. Socraíonn sé rogha `memberBreakdown` na linne (féach [úsáid na mBall](#member-usage) ). Anseo thíos, tugann an draoi foláireamh gur féidir le duine a bhfuil a fhios aige cén eochair amháin a úsáidtear barra a mheaitseáil leis an eochair sin. Agus tic curtha sa bhosca, deir sé amhlaidh nuair a liostaíonn an chéim níos lú ná trí nó níos mó ná 20 eochair, mar na barraí fanacht ansin i bhfolach. Áiríonn sé na heochracha sa chéim agus ní féidir a rá cé acu is féidir iarratais a dhéanamh.
 
-### `/dashboard/costs/quota-share/plans` — Cumraíocht phlean an tsoláthraí
+### Cumraíocht plean soláthraí
 
-- `ProviderPlanConfigClient.tsx`: anuas chun soláthraí a roghnú, féachaint ar phlean réitithe (uathoibríoch ón gcatalóg nó sáraithe de láimh), agus cuir na toisí in eagar.
+- Déanann an dara céim den draoi linne eagarthóireacht ar thoisí plean chéad nasc na linne.
 - Scríobhann athruithe chuig `PUT /api/quota/plans/[connectionId]`.
-- Filleann scriosadh go catalóg nó plean folamh.
+- Téann `DELETE` ar an gcosán céanna ar ais chuig an gcatalóg nó ar phlean folamh.
 
 ---
 

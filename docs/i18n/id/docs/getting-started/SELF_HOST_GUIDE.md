@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Tidak diperlukan rantai alat build, tidak ada Node, tidak diperlukan klon git: A
 
 ## Langkah 1 — Konfigurasi (1 mnt)
 
-Unduh dua file self-host ke dalam direktori kosong, sematkan ke tag rilis, dan buat `.env` Anda dari templat:
+Unduh dua file self-host ke direktori kosong dan buat `.env` Anda dari template. Cabang `main` menyimpan rilis terbaru:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Variabel lain (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Menarik `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB dikompresi) dan `redis:8.8.5-alpine`, memulai keduanya, dan menunggu Redis berfungsi sebelum aplikasi melakukan booting.
+Menarik `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB dikompresi) dan `redis:8.8.6-alpine`, memulai keduanya, dan menunggu Redis berfungsi sebelum aplikasi melakukan booting.
 
 ### Langkah 3 — Verifikasi (30 detik)
 
@@ -204,7 +204,7 @@ Untuk domain TLS / a, jalankan Caddy atau Traefik di depan dan tinggalkan `APP_B
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-File self-host tidak ada di direktori Anda saat ini. Unduh terlebih dahulu (lihat [Langkah 1](#step-1--configure-1-min) ); mereka dikirimkan mulai dari v3.8.51, jadi URLs yang disematkan tag tidak ada untuk v3.8.50 atau lebih lama. Pada v3.8.50 gunakan [aliran `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+File self-host tidak ada di direktori Anda saat ini. Unduh terlebih dahulu (lihat [Langkah 1](#step-1--configure-1-min) ). Itu untuk v3.8.51 dan lebih baru. Pada v3.8.50 gunakan [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

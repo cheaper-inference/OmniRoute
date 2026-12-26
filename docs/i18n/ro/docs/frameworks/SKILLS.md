@@ -288,12 +288,12 @@ Consultați [MCP-SERVER.md](./MCP-SERVER.md) pentru configurarea transportului �
 
 ## Sfaturi operaționale
 
-- **Comutator principal:** `settings.skillsEnabled = false` blochează toate execuțiile și returnează HTTP `503` pentru `/api/skills/executions`. Registrul continuă să se încarce.
-- **Restricționați traficul de ieșire:** păstrați `SKILLS_SANDBOX_NETWORK_ENABLED` nesetat (valoarea implicită) pentru o izolare completă a sandboxului față de rețea. Setarea `networkEnabled: true` pentru fiecare apel necesită în continuare activarea comutatorului principal.
-- **Permiteți anumite imagini:** setați `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` pentru a extinde lista de permisiuni.
-- **Auditați execuțiile:** atât `/dashboard/skills/executions`, cât și `omniroute_skills_executions` interoghează `skill_executions`. Rulările reușite includ `durationMs`; eșecurile includ `errorMessage`.
-- **Invalidarea memoriei cache:** apelați `skillRegistry.invalidateCache()` după modificări manuale în baza de date; în caz contrar, așteptați 60 s.
-- **Spațiu de lucru anonim:** când `apiKeyId` este gol, toate apelurile sunt asociate prin hash aceluiași spațiu de lucru `"anonymous"` — codul care ține cont de partajare trebuie să transmită întotdeauna o cheie reală.
+- **Comutator principal:** `settings.skillsEnabled = false` blochează toată execuția și returnează HTTP `503` pe `/api/skills/executions`. Registrul continuă să se încarce.
+- **Blocare ieșire:** păstrați `SKILLS_SANDBOX_NETWORK_ENABLED` nesetat (implicit) pentru un sandbox complet cu aer liber. Per-call `networkEnabled: true` necesită încă poarta principală.
+- **Permite imagini specifice:** setați `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` pentru a extinde lista permisă.
+- **Execuții de audit:** fila Execuții a `/dashboard/omni-skills` și instrumentul `omniroute_skills_executions` MCP interogează ambele `skill_executions`. Execuțiile de succes includ `durationMs`; eșecurile includ `errorMessage`.
+- **Invalidarea memoriei cache:** apelați `skillRegistry.invalidateCache()` după editări manuale DB ; altfel așteptați 60 s.
+- **Spațiu de lucru anonim:** când `apiKeyId` este gol, toate apelurile hash către același cod `"anonymous"` workspace — share-aware ar trebui să transmită întotdeauna o cheie reală.
 
 ---
 

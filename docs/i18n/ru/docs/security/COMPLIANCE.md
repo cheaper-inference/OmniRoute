@@ -12,72 +12,57 @@ OmniRoute записывает административные действия
 
 ## Что регистрируется
 
-### События административного аудита (`audit_log`)
+### Мероприятия по административному аудиту (`audit_log`)
 
-Каждый вызов `logAuditEvent({ action, actor, target, details, ... })` создает
-одну строку. Строки действий следуют шаблону `domain.verb` (или
-`domain.verb.outcome`). Подтвержденные типы действий в дереве исходного кода:
+Каждый вызов `logAuditEvent({ action, actor, target, details, ... })` создает одну строку. Строки действий следуют шаблону `domain.verb` (или `domain.verb.outcome`). Подтвержденные типы действий в дереве включают:
 
-| Действие                             | Источник                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Действие                             | Источник                                                            |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Каждая запись содержит `action`, `actor` (по умолчанию — `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` и `timestamp`. Конфиденциальные ключи (`apiKey`, `accessToken`,
-`refreshToken`, `password`, все ключи, соответствующие шаблонам
-`*token`/`*secret`/`*apikey`, и т. д.) рекурсивно заменяются на `"[redacted]"`
-до записи строки.
+Каждая запись захватывает `action`, `actor` (по умолчанию `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` и `timestamp`. Чувствительные ключи (`apiKey`, `accessToken`, `refreshToken`, `password`, все, что соответствует `*token`/`*secret`/`*apikey` и т. д.) рекурсивно редактируются до `"[redacted]"` перед записью строки.
 
-Строки `api_key.auth.touch` регистрируют успешные операции с метаданными API-ключей
-и чтения для обнаружения (GET/HEAD), которые никогда не попадают в журнал
-запросов: какой ключ использовался, когда и нормализованный путь; записи
-объединяются и ограничиваются 1 000 строками. Ключи с `noLog` и ключ окружения
-пропускаются. IP-адрес и user-agent вызывающей стороны добавляются только при
-включенном функциональном флаге `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (по
-умолчанию выключен).
+Строки `api_key.auth.touch` записывают успешные метаданные API-ключа и операции обнаружения (GET/HEAD), которые никогда не попадают в журнал запросов: какой ключ, когда и нормализованный путь объединены и ограничены 1000 строками. Ключи с `noLog` и ключом среды пропускаются. Адрес IP и пользовательский агент вызывающего абонента добавляются только в том случае, если флаг функции `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` включен (по умолчанию отключен).
 
-### Вызовы инструментов MCP (`mcp_tool_audit`)
+### Вызов инструмента MCP (`mcp_tool_audit`)
 
-Каждый вызов инструмента MCP записывает строку через
-`open-sse/mcp-server/audit.ts`. Схема (из
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Каждый вызов инструмента MCP записывает строку через `open-sse/mcp-server/audit.ts`. Схема (из `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Столбец          | Примечания                                               |
-| ---------------- | -------------------------------------------------------- |
-| `id`             | автоинкремент                                            |
-| `tool_name`      | идентификатор инструмента MCP                            |
-| `input_hash`     | sha256 входных данных (полезная нагрузка не сохраняется) |
-| `output_summary` | краткое усеченное резюме                                 |
-| `duration_ms`    | фактическое время выполнения                             |
-| `api_key_id`     | вызывающая сторона (может быть `null`)                   |
-| `success`        | `1` / `0`                                                |
-| `error_code`     | конечный код ошибки при сбое                             |
-| `created_at`     | временная метка ISO                                      |
+| Столбец          | Примечания                                      |
+| ---------------- | ----------------------------------------------- |
+| `id`             | автоинкремент                                   |
+| `tool_name`      | идентификатор инструмента MCP                   |
+| `input_hash`     | sha256 ввода (полезная нагрузка не сохраняется) |
+| `output_summary` | краткое, усеченное резюме                       |
+| `duration_ms`    | время на стене                                  |
+| `api_key_id`     | вызывающий абонент (обнуляемый)                 |
+| `success`        | `1` / `0`                                       |
+| `error_code`     | код ошибки терминала при сбое                   |
+| `created_at`     | временная метка ISO                             |
 
-### Журналы запросов / использования
+### Журналы запросов/использования
 
-Это операционная телеметрия (не строго административный аудит), но для них
-используется тот же конвейер хранения:
+Это оперативная телеметрия (не строго административный аудит), но они используют один и тот же конвейер хранения:
 
-- `usage_history` — сводные данные об использовании для каждого запроса
-- `call_logs` — полный журнал каждого запроса (с ограничением количества строк, см. ниже)
-- `proxy_logs` — журнал прокси-трафика (с ограничением количества строк)
-- `request_detail_logs` — устаревший подробный журнал запросов (по-прежнему очищается, если присутствует)
+- `usage_history` — свертка использования по каждому запросу
+- `call_logs` — полный журнал каждого запроса (с учетом ограничений по строкам, см. ниже)
+- журнал трафика прокси-сервера `proxy_logs` — (с учетом ограничений по строкам)
+- `request_detail_logs` — устаревший подробный журнал запросов (все еще удален, если присутствует)
 
 ## Схема хранилища
 

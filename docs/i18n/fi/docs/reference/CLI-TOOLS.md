@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ovat API-ensimmäisiä ja toimivat siksi aktiivista paikallista tai etäkontekstia vastaan. Tunnistetietojen syötteen tulee käyttää `--credential-stdin` tai `--credential-env`; `--dry-run --json` raportoi vain redaktoidut presence/shape. `providers available` lukee OmniRoute -luettelon; `providers list/test/test-all/validate` säilyttää paikallisen SQLite käyttäytymisensä eivätkä vaadi palvelimen olevan käynnissä.
+`providers add/import/auth/edit/remove` ovat API-ensimmäisiä ja toimivat siksi aktiivista paikallista tai etäkontekstia vastaan. Tunnistetietojen syötteen tulee käyttää `--credential-stdin` tai `--credential-env`; `--dry-run --json` raportoi vain redaktoidut presence/shape. `providers available` lukee OmniRoute -luettelon; `providers list/test/test-all/validate` lukee tämän koneen tietokantaa eivätkä vaadi palvelimen olevan käynnissä. Etäpalvelimen osalta katso [komennot, jotka jäävät koneellesi](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Jos haluat mukautetun OpenAI- tai Anthropic-yhteensopivan solmun, liitä valtuustiedot solmuun ID, jonka `omniroute nodes add` palauttaa käyttämällä `omniroute keys add "$NODE_ID" --stdin`. Tämä vaatii käynnissä olevan palvelimen ja hallinnan todennuksen aktiiviselle kontekstille. CLI käyttää `POST /api/providers`, joka vahvistaa solmun ja kopioi sen päätepisteen asetukset yhteyteen. Puuttuva solmu, valtuutusvirhe tai palvelin ei ole käytettävissä, palauttaa virheilmoituksen luomatta paikallista varatunnistetietoa.
 

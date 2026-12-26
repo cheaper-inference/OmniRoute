@@ -12,71 +12,57 @@ Implementeringen lever i `src/lib/compliance/index.ts` (T-43 — "Compliance Con
 
 ## Hvad bliver logget
 
-### Administrative audit-hændelser (`audit_log`)
+### Administrative revisionsbegivenheder (`audit_log`)
 
-Hvert kald til `logAuditEvent({ action, actor, target, details, ... })` producerer
-én række. Handlingsstrenge følger et `domain.verb`- (eller `domain.verb.outcome`-)
-mønster. Bekræftede handlingstyper i træet omfatter:
+Hvert opkald til `logAuditEvent({ action, actor, target, details, ... })` producerer én række. Handlingsstrenge følger et `domain.verb` (eller `domain.verb.outcome`) mønster. Bekræftede handlingstyper i træet omfatter:
 
-| Handling                             | Kilde                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Handling                             | Kilde                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Hver post registrerer `action`, `actor` (standardværdi er `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` og `timestamp`. Følsomme nøgler (`apiKey`, `accessToken`,
-`refreshToken`, `password`, alt der matcher `*token`/`*secret`/`*apikey`,
-osv.) redigeres rekursivt til `"[redacted]"`, før rækken skrives.
+Hver post fanger `action`, `actor` (standard til `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` og `timestamp`. Følsomme taster (`apiKey`, `accessToken`, `refreshToken`, `password`, alt der matcher `*token`/`*secret`/`*apikey` osv.) redigeres rekursivt til `"[redacted]"` før rækken skrives.
 
-Rækker med `api_key.auth.touch` registrerer vellykkede API-nøglemetadata- og
-opdagelseslæsninger (GET/HEAD), der aldrig når requestloggen: hvilken nøgle,
-hvornår og den normaliserede sti, samlet og begrænset til 1.000 rækker. Nøgler
-med `noLog` samt miljønøglen springes over. Den kaldendes IP-adresse og
-user-agent tilføjes kun, når funktionsflaget
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` er aktiveret (deaktiveret som
-standard).
+`api_key.auth.touch` rækker registrerer vellykkede API-nøgle-metadata og opdagelseslæsninger (GET/HEAD), der aldrig når anmodningsloggen: hvilken nøgle, hvornår og den normaliserede sti, smeltede sammen og begrænsede til 1.000 rækker. Taster med `noLog` og miljønøglen springes over. Opkalderens IP adresse og brugeragent tilføjes kun, når `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` -funktionsflaget er slået til (deaktiveret som standard).
 
-### MCP-værktøjskald (`mcp_tool_audit`)
+### MCP -værktøjskald (`mcp_tool_audit`)
 
-Hver MCP-værktøjskald skriver en række via
-`open-sse/mcp-server/audit.ts`. Skema (fra
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Hver MCP -værktøjsindkaldelse skriver en række gennem `open-sse/mcp-server/audit.ts`. Skema (fra `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolonne          | Bemærkninger                           |
-| ---------------- | -------------------------------------- |
-| `id`             | autoincrement                          |
-| `tool_name`      | MCP-værktøjsidentifikator              |
-| `input_hash`     | sha256 af input (ingen payload gemmes) |
-| `output_summary` | kort, afkortet oversigt                |
-| `duration_ms`    | forløbet tid                           |
-| `api_key_id`     | kalder (kan være null)                 |
-| `success`        | `1` / `0`                              |
-| `error_code`     | afsluttende fejlkode ved fejl          |
-| `created_at`     | ISO-tidsstempel                        |
+| Kolonne          | Noter                                    |
+| ---------------- | ---------------------------------------- |
+| `id`             | autoincrement                            |
+| `tool_name`      | MCP værktøjs-id                          |
+| `input_hash`     | sha256 af input (ingen nyttelast lagret) |
+| `output_summary` | kort, afkortet resumé                    |
+| `duration_ms`    | væg tid                                  |
+| `api_key_id`     | opkalder (kan nullstilles)               |
+| `success`        | `1` / `0`                                |
+| `error_code`     | terminal fejlkode ved fejl               |
+| `created_at`     | ISO tidsstempel                          |
 
-### Request- / brugslogs
+### Anmodnings-/brugslogs
 
-Dette er operationel telemetri (ikke strengt taget administrativ audit), men
-de deler den samme opbevaringspipeline:
+Disse er operationel telemetri (ikke strengt admin revision), men deler den samme opbevaringspipeline:
 
-- `usage_history` — samlet brugsdata pr. request
-- `call_logs` — fuld log pr. request (underlagt rækkegrænse, se nedenfor)
-- `proxy_logs` — proxy-trafiklog (underlagt rækkegrænse)
-- `request_detail_logs` — ældre detaljeret requestlog (beskæres stadig, hvis den findes)
+- `usage_history` — per-anmodning brug roll-up
+- `call_logs` — fuld log pr. anmodning (med forbehold for rækkegrænse, se nedenfor)
+- `proxy_logs` — proxy trafiklog (med forbehold for rækkegrænse)
+- `request_detail_logs` — legacy detaljeret anmodningslog (stadig beskåret, hvis den findes)
 
 ## Lagringsskema
 

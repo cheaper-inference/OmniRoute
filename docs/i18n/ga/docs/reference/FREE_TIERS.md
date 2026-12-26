@@ -230,7 +230,7 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 
 ## tábla aird ToS
 
-> **Is comhairleach bratach ToS, ní geata ródaithe.** Tá soláthraithe marcáilte `tos` fós san áireamh sa ródú agus combo/fallback de réir réamhshocraithe; ní bhíonn an bhratach ach ar `/dashboard/free-tiers` agus `/api/free-tier/summary`. Bíonn tionchar ag paraiméadar an iarratais `excludeTosAvoid` ar an amharc achomair amháin, ní ar ródú domhanda. Cónaíonn an fíorasc i `open-sse/config/freeTierCatalog.ts` (faisnéiseach, ní léitear ag innill ródaithe).
+> **Coinníonn `avoid` soláthraí as bealaí `auto` freisin.** De réir réamhshocraithe (`excludeTosAvoid`), tá soláthraithe scipeanna ródaithe uathoibríocha marcáilte `avoid`, fiú le cuntas ceangailte; fós ag iarraidh an tsamhail go díreach. Chun iad a chur san áireamh, cuir "Cuir san áireamh soláthraithe marcáilte ToS: seachain i gcarr" ar an leathanach Combos. Is fíoraisc chomhairleacha iad na fíoraisc eile agus ní bhíonn dromchla orthu ach ar `/dashboard/free-tiers` agus `/api/free-tier/summary`. Déanann paraiméadar ceiste `excludeTosAvoid` an chríochphointe sin an achoimre amháin a scagadh, ní ródú. Tá an fíorasc ina chónaí i `open-sse/config/freeTierCatalog.ts`.
 
 > Léamh gasta ar théarmaí gach soláthraí le haghaidh seachfhreastalaí pearsanta aon-úsáideoir féin-óstach. `caution` = clásal úsáide pearsanta nó seachfhreastalaí ar fiú é a sheiceáil; `ambiguous` = doiléir; `ok` = ceadaithe go sainráite. Faisnéiseach, ní comhairle dlí — a shocraíonn tú.
 
@@ -254,7 +254,7 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 | `modal`          | ToS Toirmisceann Alt 1.3 go sainráite “rochtain dhíreach nó úsáid na Seirbhíse a fháil ar cíos, a athdhíol nó a cheadú ar shlí eile d’aon tríú páirtí” — ag tógáil féin-ósta…                       |
 | `muse-spark-web` | Cuireann Meta ToS cosc sainráite ar rochtain uathoibrithe gan cead roimh ré, innealtóireacht droim ar ais gan cead scríofa, agus dul timpeall ar theicneolaíochtaí…                                 |
 | `nlpcloud`       | toirmisctear go sainráite ToS “seachfhreastalaí nó feiste eile a chur ar bun a ligeann do dhaoine eile rochtain a fháil ar an tSeirbhís tríthi” agus ní dheonaíonn sé ach gléas neamh-inaistrithe,… |
-| `t3-web`         | Cuireann ToS srian sainráite ar chuntais chuig úsáid phearsanta amháin, cuireann sé cosc ar chomhroinnt dintiúr le tríú páirtithe, agus cuireann sé cosc ar rochtain automated/bot/scraping — mar…  |
+| `t3-web`         | Cuireann ToS srian sainráite ar chuntais d’úsáid phearsanta amháin, cuireann sé cosc ar chomhroinnt dintiúr le tríú páirtithe, agus cuireann sé cosc ar rochtain automated/bot/scraping — mar…      |
 
 ### ✅ Ceadaithe go ginearálta — rabhadh / débhríoch / ceart go leor (an chuid eile)
 
@@ -287,11 +287,11 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 | `gemini`         | rabhadh       | Luann ToS go sainráite go bhfuil an sraith saor in aisce le haghaidh “forbróirí atá ag tógáil le samhlacha Google AI le haghaidh purpaí gairmiúla nó gnó…                              |
 | `groq`           | rabhadh       | Cuireann Comhaontú Seirbhísí § 6.3 cosc ar athdhíol, ar fhocheadúnú, nó ar rochtain API a dháileadh; §3.2 barraí reselling/leasing acco…                                               |
 | `huggingchat`    | rabhadh       | Ní chuireann Hugging Face ToS cosc sainráite ar sheachvótálaithe pearsanta féin-óstáilte, ach téarmaí forlíontacha (tagartha ach nach bhfuil go hiomlán…                               |
-| `huggingface`    | rabhadh       | tugann ToS ceadúnas teoranta chun an tseirbhís access/use ; ní cheadaíonn nó ní thoirmisctear go sainráite leis an doiciméad d’úsáideoir aonair…                                       |
+| `huggingface`    | rabhadh       | tugann ToS ceadúnas teoranta chun an tseirbhís access/use ; ní cheadaíonn nó ní thoirmeasc an doiciméad go sainráite d’úsáideoir aonair…                                               |
 | `hyperbolic`     | rabhadh       | tugann ToS rochtain API “chun críocha do ghnó pearsanta nó inmheánach amháin” agus toirmisctear go sainráite ceadúnú, …                                                                |
 | `inference-net`  | rabhadh       | toirmisctear go sainráite ToS "focheadúnais, athdhíol, dáileadh" agus aistriú eochracha API gan toiliú i scríbhinn; aon-u…                                                             |
 | `jina-ai`        | rabhadh       | Tá comharthaí 10M saor in aisce go sainráite neamhthráchtála (ceadúnas samhail CC-BY-NC 4.0); seachfhreastalaí aon-úsáideoir le haghaidh L pearsanta…                                  |
-| `jina-reader`    | rabhadh       | toirmisctear ToS aschuir a úsáid chun seirbhísí iomaíocha a thógáil agus cuireann sé cosc ar “mhodhanna uathoibrithe chun faisnéis a bhaint trí scríobadh…                             |
+| `jina-reader`    | rabhadh       | toirmisceann ToS aschuir a úsáid chun seirbhísí iomaíocha a thógáil agus toirmisctear “modhanna uathoibrithe chun faisnéis a bhaint trí scríobadh…                                     |
 | `llm7`           | rabhadh       | déanann ToS an tseirbhís a shuíomh mar "turgnamh, forbairt agus taighde"; gan aon toirmeasc sainráite ar phearsanra féin-óstáilte …                                                    |
 | `longcat`        | rabhadh       | Ceadaíonn Comhaontú Seirbhíse Ardán API (longcat.chat/platform/private/) comhtháthú tráchtála agus aipeanna féin-óstáilte…                                                             |
 | `mistral`        | rabhadh       | Luann ToS tomhaltóirí go sainráite nach féidir APIs a úsáid ach amháin le haghaidh “riachtanais phearsanta” agus cuireann sé cosc ar eochracha API a chur ar fáil don…                 |

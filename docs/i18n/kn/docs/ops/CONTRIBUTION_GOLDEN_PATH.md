@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **ಕೇಂದ್ರೀಕೃತ ಲೂಪ್**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ಕೇಂದ್ರೀಕೃತ ಲೂಪ್**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ npm run lint
 **ಕೇಂದ್ರೀಕೃತ ಲೂಪ್**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -165,13 +165,13 @@ npm run lint
 **ಒಪ್ಪಂದಗಳು**
 
 - ರೂಟ್ ಮತ್ತು ವರ್ಕ್ಸ್ಪೇಸ್ manifests/lockfile, `scripts/build/`, Next.js ಸ್ಟ್ಯಾಂಡ್ಲೋನ್ ಅಸೆಂಬ್ಲಿ, `dist/` ಪ್ಯಾಕೇಜ್ ವಿಷಯಗಳು, Electron ಪ್ಲಾಟ್ಫಾರ್ಮ್ ಮೆಟಾಡೇಟಾ, CI ವರ್ಕ್ಫ್ಲೋಗಳು ಮತ್ತು ನಿಯೋಜನೆ ಸೆಂಟಿನೆಲ್ಗಳು.
-- ಬೆಂಬಲಿತ ನೋಡ್ ಶ್ರೇಣಿಗಳು ಮತ್ತು `CLAUDE.md` ನಲ್ಲಿ ಅನುಮತಿಸುವ-ಪಟ್ಟಿ ಮಾಡಲಾದ Bun ಬಳಕೆಯು ಹಾಗೇ ಉಳಿಯಬೇಕು.
+- ಬೆಂಬಲಿತ ನೋಡ್ ಶ್ರೇಣಿಗಳು ಮತ್ತು `CLAUDE.md` ನಲ್ಲಿ ಅನುಮತಿಸುವ-ಪಟ್ಟಿ ಮಾಡಲಾದ Bun ಬಳಕೆಯು ಹಾಗೇ ಇರಬೇಕು.
 - ಕಲಾಕೃತಿಗಳನ್ನು ನಿರ್ಮಿಸಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ; ಅವಲಂಬನೆ, ಪರವಾನಗಿ, ಕೆಲಸದ ಹರಿವು ಮತ್ತು ಪ್ಯಾಕೇಜ್ ನೀತಿಗಳು ಅನ್ವಯಿಸುತ್ತವೆ.
 
 **ಕೇಂದ್ರೀಕೃತ ಲೂಪ್**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -244,11 +244,11 @@ Exit codes: `0` ಯಶಸ್ಸು, `1` validation ಅಥವಾ promotion ವಿ
 
 ## ಸ್ಥಳೀಯ ಲೂಪ್ ಮತ್ತು CI ನಡುವಿನ ಹೋಲಿಕೆ
 
-| ಪ್ರತಿ ಪ್ಯಾಚ್ಗೆ ಸ್ಥಳೀಯವಾಗಿ ರನ್ ಮಾಡಿ                                                                     | CI ವ್ಯಾಪಕ ಸಂಕೇತವನ್ನು ಒದಗಿಸುತ್ತದೆ                                           |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| ಮೇಲಿನ ನೇರ ವರ್ತನೆ ಪರೀಕ್ಷೆಗಳು ಮತ್ತು ವರ್ಗ ಗೇಟ್ಗಳು                                                         | ಶಾರ್ಡ್ ಮಾಡಿದ ಸಂಪೂರ್ಣ ಯುನಿಟ್ ಸೂಟ್ ಮತ್ತು ಸರಣಿ ಪರೀಕ್ಷೆಗಳು                     |
-| `npm run lint`                                                                                         | Vitest ಸೂಟ್ಗಳು ಮತ್ತು ಕವರೇಜ್/ಗುಣಮಟ್ಟದ ರ್ಯಾಚೆಟ್ಗಳು                           |
-| ಪರಿಣಾಮ ಬೀರುವ ಒಪ್ಪಂದಕ್ಕೆ ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ ಟೈಪ್ಚೆಕ್ ಅಥವಾ ಬಿಲ್ಡ್                                        | ಪ್ರೊಡಕ್ಷನ್ ಬಿಲ್ಡ್, ಭದ್ರತೆ, ಡಾಕ್ಸ್, ಅವಲಂಬನೆ ಮತ್ತು PR-ನೀತಿ ಗೇಟ್ಗಳು           |
+| ಪ್ರತಿ ಪ್ಯಾಚ್ಗೆ ಸ್ಥಳೀಯವಾಗಿ ರನ್ ಮಾಡಿ                                                            | CI ವ್ಯಾಪಕ ಸಂಕೇತವನ್ನು ಒದಗಿಸುತ್ತದೆ                                  |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| ಮೇಲಿನ ನೇರ ವರ್ತನೆ ಪರೀಕ್ಷೆಗಳು ಮತ್ತು ವರ್ಗ ಗೇಟ್ಗಳು                                               | ಶಾರ್ಡ್ ಮಾಡಿದ ಸಂಪೂರ್ಣ ಯುನಿಟ್ ಸೂಟ್ ಮತ್ತು ಸರಣಿ ಪರೀಕ್ಷೆಗಳು                  |
+| `npm run lint`                                                                       | Vitest ಸೂಟ್ಗಳು ಮತ್ತು ಕವರೇಜ್/ಗುಣಮಟ್ಟದ ರ್ಯಾಚೆಟ್ಗಳು                    |
+| ಪರಿಣಾಮ ಬೀರುವ ಒಪ್ಪಂದಕ್ಕೆ ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ ಟೈಪ್ಚೆಕ್ ಅಥವಾ ಬಿಲ್ಡ್                                    | ಪ್ರೊಡಕ್ಷನ್ ಬಿಲ್ಡ್, ಭದ್ರತೆ, ಡಾಕ್ಸ್, ಅವಲಂಬನೆ ಮತ್ತು PR-ನೀತಿ ಗೇಟ್ಗಳು           |
 | ಸ್ವಯಂಚಾಲಿತಗೊಳಿಸುವಿಕೆಯು ವರ್ತನೆಯನ್ನು ಸಾಬೀತುಪಡಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದಾಗ ಮಾತ್ರ ಹಸ್ತಚಾಲಿತ ಸಂವಾದ/ಲೈವ್ ಪರಿಶೀಲನೆಗಳು | ವರ್ಕ್ಫ್ಲೋ ಮೂಲಕ ಸಂರಚಿಸಲಾದ ಕ್ರಾಸ್-ಜಾಬ್ ಏಕೀಕರಣ ಮತ್ತು ಪ್ಲಾಟ್ಫಾರ್ಮ್ ಪರಿಶೀಲನೆಗಳು |
 
 ಯಶಸ್ವಿಯಾದ ಕೇಂದ್ರೀಕೃತ ಲೂಪ್ ಬದಲಾದ ಒಪ್ಪಂದದ ಕುರಿತಾದ ಸಾಕ್ಷ್ಯವೇ ಹೊರತು, ಸಂಬಂಧವಿಲ್ಲದ CI ಪರಿಶೀಲನೆಗಳು

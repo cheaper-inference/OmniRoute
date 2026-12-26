@@ -35,7 +35,7 @@ Hai profile này là **các tùy chọn mở rộng quy mô dành cho những m�
 
 | Dịch vụ  | Hình ảnh                | Cổng        | Ghi chú                                                   |
 | -------- | ----------------------- | ----------- | --------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | chỉ số HNSW ; khối lượng liên tục `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | chỉ số HNSW ; khối lượng liên tục `omniroute-qdrant-data` |
 
 **Kích hoạt:** lật `qdrantEnabled = true` trong Cài đặt UI** hoặc** đặt `QDRANT_HOST=qdrant` env. Xem [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) để biết các quy tắc ưu tiên (bảng cài đặt → env var → mặc định).
 

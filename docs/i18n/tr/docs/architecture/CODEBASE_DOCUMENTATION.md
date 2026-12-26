@@ -606,28 +606,28 @@ bin/
 
 ## 7. `tests/`
 
-| Dizin                                                | Tür                                                                                                               |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Node yerel test çalıştırıcısı aracılığıyla birim testleri (1821 dosya ve `api/`, `auth/`, `authz/` alt dizinleri) |
-| `tests/integration/`                                 | Modüller arası + veritabanı durumu testleri                                                                       |
-| `tests/e2e/`                                         | Playwright kullanıcı arayüzü testleri                                                                             |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolü uçtan uca testleri                                                                              |
-| `tests/translator/`                                  | Çeviriciye özgü testler                                                                                           |
-| `tests/security/`                                    | Güvenlik regresyonları                                                                                            |
-| `tests/load/`                                        | Yük / stres testleri                                                                                              |
-| `tests/golden-set/`                                  | Çevirici regresyonları için referans çıktılar                                                                     |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Destek                                                                                                            |
+| Rehber                                               | Tip                                                                                                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Düğüm yerel test çalıştırıcısı aracılığıyla birim testleri (1821 dosya, artı `api/`, `auth/`, `authz/` alt dizinleri) |
+| `tests/integration/`                                 | Modüller arası + DB durumu testleri                                                                                   |
+| `tests/e2e/`                                         | Playwright UI testleri                                                                                                |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolü e2e                                                                                                 |
+| `tests/translator/`                                  | Çevirmene özel testler                                                                                                |
+| `tests/security/`                                    | Güvenlik regresyonları                                                                                                |
+| `tests/load/`                                        | Yük / stres testleri                                                                                                  |
+| `tests/golden-set/`                                  | Çevirmen regresyonları için referans çıktıları                                                                        |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Destek                                                                                                                |
 
-Yaygın komutlar:
+Ortak komutlar:
 
-| Komut                                                    | Çalıştırdığı işlem                                                                          |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Node test çalıştırıcısı aracılığıyla tüm `tests/unit/*.test.ts` dosyaları (eşzamanlılık 10) |
-| `npm run test:vitest`                                    | Vitest test paketi (MCP, autoCombo, önbellek)                                               |
-| `npm run test:e2e`                                       | Playwright kullanıcı arayüzü test paketi                                                    |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokolü uçtan uca testleri                                                      |
-| `npm run test:coverage`                                  | Kapsama eşiği (satırlar/deyimler/fonksiyonlar/dallar ≥%60)                                  |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Tek dosya çalıştırması                                                                      |
+| Emretmek                                                                                                                                      | Ne çalıştırıyor                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Tüm `tests/unit/*.test.ts` Düğüm testi çalıştırıcısı aracılığıyla (eşzamanlılık 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest paketi (MCP, autoCombo, önbellek)                                            |
+| `npm run test:e2e`                                                                                                                            | Playwright UI paketi                                                                |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokolü e2e                                                             |
+| `npm run test:coverage`                                                                                                                       | Kapsama kapısı (≥%60 lines/statements/functions/branches)                           |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Tek dosya çalıştırma                                                                |
 
 ---
 

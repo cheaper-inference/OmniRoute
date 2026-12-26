@@ -444,17 +444,16 @@ Kara jest nakładana po wszystkich innych czynnikach punktacji. Obniża prawdopo
 
 Komponenty (wszystko w `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Część                  | Zamiar                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Karta wprowadzająca objaśniająca podział przydziałów nowym użytkownikom         |
-| `CreatePoolModal`      | Utwórz nową pulę kwot (połączenie + nazwa + początkowe przydziały)              |
-| `PoolCard`             | Podsumowanie dla puli: nazwa, połączenie, liczba alokacji                       |
-| `DimensionBar`         | Pasek skumulowany według wymiarów: udział każdego klucza w globalnym użyciu +   |
-| `AllocationTable`      | Tabela z konsumpcją, sprawiedliwym podziałem, deficit/surplus, flagą pożyczania |
-| `BurnRateChart`        | Wykres liniowy współczynnika spalania EMA (leniwy Recharts przez `dynamic()`)   |
-| `EditAllocationsModal` | Edytuj wagi alokacji, limity i zasady dla puli                                  |
-| `BorrowModeField`      | Selektor trybu wypożyczenia (`saturation` lub `consent`) w kreatorze            |
-| `LendingBadge`         | Odznaka tylko do odczytu na kluczu, który wypożycza, tylko w pulach `consent`   |
+| Część              | Zamiar                                                                          |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Karta wprowadzająca objaśniająca podział przydziałów nowym użytkownikom         |
+| `PoolWizard`       | Utwórz lub edytuj pulę: konto, limity planu, klucze i alokacje                  |
+| `PoolCard`         | Podsumowanie dla puli: nazwa, połączenie, liczba alokacji                       |
+| `DimensionBar`     | Pasek skumulowany według wymiarów: udział każdego klucza w globalnym użyciu +   |
+| `AllocationTable`  | Tabela z konsumpcją, sprawiedliwym podziałem, deficit/surplus, flagą pożyczania |
+| `BurnRateChart`    | Wykres liniowy współczynnika spalania EMA (leniwy Recharts przez `dynamic()`)   |
+| `BorrowModeField`  | Selektor trybu wypożyczenia (`saturation` lub `consent`) w kreatorze            |
+| `LendingBadge`     | Odznaka tylko do odczytu na kluczu, który wypożycza, tylko w pulach `consent`   |
 
 Plakietka pożyczkowa pokazuje procent i, jeśli jest ustawiony, termin w UTC z nazwą strefy. Ocenia termin na podstawie migawki użycia. Wygasły lub nieczytelny termin jest wyświetlany jako `lending expired`.
 
@@ -464,13 +463,13 @@ Haki strony:
 - `usePoolUsage` — pobiera `GET /api/quota/pools/[id]/usage` na żądanie.
 - `useLocalStoragePoolMigration` — uruchamia się raz na górze w celu migracji starszych danych LS.
 
-Krok kluczy kreatora puli zawiera pole `Show usage by member to key holders`. Ustawia opcję `memberBreakdown` puli (zobacz [Użycie elementu](#member-usage) ). Poniżej kreator ostrzega, że ktoś, kto wie, jakiego klucza użyto, może dopasować pasek do tego klucza. Gdy to pole jest zaznaczone, informacja o tym pojawia się, gdy w kroku znajduje się mniej niż trzy lub więcej niż 20 kluczy, ponieważ paski pozostają wtedy ukryte. Zlicza klucze w kroku i nie jest w stanie określić, który z nich może wysyłać żądania.
+Krok kluczy kreatora puli zawiera pole `Show usage by member to key holders`. Ustawia opcję `memberBreakdown` puli (zobacz [Użycie elementu](#member-usage) ). Poniżej kreator ostrzega, że ktoś, kto wie, jakiego klucza użyto, może dopasować pasek do tego klucza. Gdy to pole jest zaznaczone, informacja o tym pojawia się, gdy w kroku znajduje się mniej niż trzy lub więcej niż 20 kluczy, ponieważ paski pozostają wówczas ukryte. Zlicza klucze w kroku i nie jest w stanie określić, który z nich może wysyłać żądania.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguracja planu dostawcy
+### Konfiguracja planu dostawcy
 
-- `ProviderPlanConfigClient.tsx`: menu rozwijane umożliwiające wybór dostawcy, przeglądanie ustalonego planu (automatycznie z katalogu lub ręczne nadpisanie) i edytowanie wymiarów.
-- Zmiany zapisz do `PUT /api/quota/plans/[connectionId]`.
-- Usunięcie powoduje powrót do katalogu lub pustego planu.
+- Drugi krok kreatora basenu umożliwia edycję wymiarów pierwszego połączenia basenu.
+- Zmiany zapisz na `PUT /api/quota/plans/[connectionId]`.
+- `DELETE` na tej samej ścieżce powraca do katalogu lub do pustego planu.
 
 ---
 

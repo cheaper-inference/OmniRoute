@@ -84,13 +84,13 @@ na 17). Iji ọwara ọha rute ha na-enye `403` dịka e siri hazie ya.
 
 ## Axis B — relay routing backend (n'akụkụ izipu)
 
-Naanị ụzọ relay proxy `/api/v1/relay/chat/completions` na-ahọrọ azụ azụ izipu; isi `/api/v1/chat/completions` elu anaghị ajụ `routingBackend.ts`.
+Ụzọ proxy relay `/api/v1/relay/chat/completions` na-ahọrọ azụ azụ izipu. `/v1/chat/completions` na `/v1/messages` gụọ otu ntọala site na `src/shared/services/bifrost/bifrostRouting.ts` wee debe arịrịọ ụfọdụ na pipeline nke ala: lee [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Nhọrọ** (`resolveRelayRoutingBackend`): otu env zuru ụwa ọnụ toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ọ bụrụ na edoghị, `auto` mgbe ahaziri Bifrost + nyeere, ọzọ `ts`.
 - **Omume:**
   - `bifrost` (amanye): Bifrost ọdịda → siri ike `502`, enweghị ọdịda.
-  - `auto`: nwaa Bifrost, na failure/cooldown gbadaa n'obere obodo.
-  - `ts` / post-adaghachi azụ: pipeline `open-sse` translator/executor nke ala.
+  - `auto`: nwaa Bifrost, na failure/cooldown jiri nwayọ daa ruo nwa afọ.
+  - `ts` / post-fallback: nwa afọ `open-sse` translator/executor pipeline.
 - **Wetuo obi:**`baseUrl` ọdịda jụrụ oyi na `bifrostCooldown.ts`.
 
 Nhọrọ bụ** ihe niile-ma ọ bụ-ọ dịghị ihe na ọsọ agba anọ larịị taa** — enweghị onye na-eweta ma ọ bụ onye na-arịọ arịrịọ na `release/v3.8.43`. A na-agbakwunye ọnụ ụzọ nke arịrịọ ọ bụla site na ọrụ sidecar-egosipụta ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), nke na-eme ka ụzọ `auto` na-aga naanị ndị na-enye ihe ruru eru site na Bifrost.

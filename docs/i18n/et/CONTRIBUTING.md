@@ -171,7 +171,7 @@ Ulatused (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Kattemärkmed:
 
 Enne PR avamist kasutage [panuse kuldset rada](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käivitada fookustsükkel, mida muutsite. Täielik ühikukomplekt (killutatud CI, vt [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, katvuse põrand ja põrkmehhanism (vt ülalpool jaotist "Katvuse märkused") ning tootmisversioon on CI vastutusel. — nende kohapeal käitamine ei lisa signaali, mida PR -kontrollid teile juba ei anna, ja väiksematel masinatel võib see hosti küllastada: (#8084).
 
-- Käivitage muudatust hõlmavad testfailid: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Käivitage muudatust hõlmavad testfailid: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Jookse `npm run lint`
 - Kaasake või värskendage automaatteste samasse PR, kui tootmiskood muutub
 - Pange `node:test` failides kõik tipptasemel `await` (nt `await import(...)`) enne esimest `test()` / `describe()`: `--test-force-exit` all ei saa pärast seda registreeritud testid vaikselt kunagi käivitada (#18045; jõustab `npm run check:test-tla-order`)
@@ -406,7 +406,7 @@ Kirjuta üksiktestid `tests/unit/` kataloogi, kattes vähemalt:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Avage PR ja lisage selle kirjeldusse `Closes #<issue>`.

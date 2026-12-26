@@ -24,47 +24,32 @@ v3.8.6 ലഘൂകരണങ്ങൾ പുറത്തിറങ്ങിയത
 
 ---
 
-## §1 — MITM റൂട്ട്-CA ഇൻസ്റ്റാളേഷൻ (`77484.js`)
+## §1 — MITM റൂട്ട്-CA ഇൻസ്റ്റാൾ ചെയ്യുക (`77484.js`)
 
-**സോഴ്സ് ഫയലുകൾ**:
+**ഉറവിട ഫയലുകൾ** :
 
-- `src/mitm/cert/install.ts` — പബ്ലിക് `installCert()` / `uninstallCert()`,
-  ഓരോ പ്ലാറ്റ്ഫോമിനുമുള്ള `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — ഇൻസ്റ്റാളേഷൻ പാത്തുകൾ ഉപയോഗിക്കുന്ന പങ്കിട്ട `execFile` / `spawn` / PowerShell
-  ഹെൽപ്പറുകൾ.
+- `src/mitm/cert/install.ts` — പൊതു `installCert()` / `uninstallCert()`, ഓരോ പ്ലാറ്റ്ഫോമിനും `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — ഇൻസ്റ്റോൾ പാതകൾ ഉപയോഗിക്കുന്ന `execFile` / `spawn` / PowerShell സഹായികളെ പങ്കിട്ടു.
 
-**ട്രിഗർ**: ഉപയോക്താവ് `/dashboard/cli-tools/mitm` എന്ന ലോക്കൽ ഡാഷ്ബോർഡിൽ
-"MITM പ്രോക്സി പ്രവർത്തനക്ഷമമാക്കുക" ക്ലിക്ക് ചെയ്യുന്നു. ഈ റൂട്ട് ലൂപ്പ്ബാക്കിൽ മാത്രം ലഭ്യമാണ് — `CLAUDE.md`-ലെ
-കർശന നിയമം #17-ഉം `src/server/authz/routeGuard.ts::isLocalOnlyPath()`-ഉം കാണുക. ഒരു ടണലിലൂടെ വെളിപ്പെട്ട
-JWT-ക്ക് ഈ കോഡ് പാത്ത് ട്രിഗർ ചെയ്യാൻ **കഴിയില്ല**.
+**ട്രിഗർ** : ഉപയോക്താവ് MITM സെർവർ ലോക്കൽ ഡാഷ്ബോർഡിലോ `/dashboard/tools/agent-bridge` ലോ `/dashboard/cli-code/antigravity` ൻ്റെ Antigravity കാർഡിലോ ക്ലിക്കിലോ ആരംഭിക്കുന്നു.** ട്രസ്റ്റ് സെർട്ട്** ആദ്യ പേജിൽ. റൂട്ടുകൾ ലോക്കൽ-മാത്രം — ആണ്, `CLAUDE.md`, `src/server/authz/routeGuard.ts::isLocalOnlyPath()` എന്നിവയിൽ ഹാർഡ് റൂൾ #17 കാണുക. ഒരു തുരങ്കം വഴി തുറന്നുകാട്ടപ്പെട്ട ഒരു ചോർന്ന JWT** കഴിയില്ല** ഈ കോഡ് പാത പ്രവർത്തനക്ഷമമാക്കുക.
 
-**നടത്തുന്ന പ്രിവിലേജ്ഡ് പ്രവർത്തനങ്ങൾ (ഓരോ പ്ലാറ്റ്ഫോമിലും)**:
+**പ്രിവിലജ്ഡ് ഓപ്പറേഷനുകൾ നടത്തി (ഓരോ പ്ലാറ്റ്ഫോമിനും)** :
 
-| OS                     | കമാൻഡ്(കൾ)                                                                                                        |
+| OS                     | കമാൻഡ്(കൾ)                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC വഴി `certutil -addstore Root <cert>`                                                                          |
+| Windows                | `certutil -addstore Root <cert>` വഴി UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` വഴി ഓരോ പ്രൊഫൈലിനുമുള്ള NSS DB അപ്ഡേറ്റ്                                              |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (ഡെബിയൻ) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | ഓരോ പ്രൊഫൈലും NSS DB അപ്ഡേറ്റ് `certutil -d sql:<profile>` വഴി                                                         |
 
-ഇവ `mitmproxy`, Charles Proxy, Fiddler, Caddy എന്നിവ ഉപയോഗിക്കുന്ന അതേ കമാൻഡുകളാണ്.
-OmniRoute-ൽ ഇവ നിലവിലുണ്ടെന്ന വസ്തുത
-`docs/security/STEALTH_GUIDE.md`-ൽ രേഖപ്പെടുത്തിയിട്ടുണ്ട്.
+`mitmproxy`, Charles Proxy, Fiddler, Caddy എന്നിവ ഉപയോഗിക്കുന്ന അതേ കമാൻഡുകൾ ഇവയാണ്. അവ OmniRoute ൽ ഉണ്ടെന്നുള്ള വസ്തുത `docs/security/STEALTH_GUIDE.md` ൽ രേഖപ്പെടുത്തിയിട്ടുണ്ട്.
 
-**v3.8.6 ലഘൂകരണം**:
+**v3.8.6 ലഘൂകരണം** :
 
-- `runElevatedPowerShell()` ഇനി `-EncodedCommand <base64utf16le>` ഉപയോഗിക്കുന്നില്ല.
-  എലിവേറ്റഡ് പേലോഡ് ഓരോ കോളിനുമുള്ള താൽക്കാലിക `.ps1` ഫയലിലേക്ക് എഴുതുന്നു (മോഡ് 0o600,
-  ഒരു സ്വകാര്യ `mkdtempSync` ഡയറക്ടറിക്കുള്ളിൽ), തുടർന്ന് `-File` വഴി അതിനെ റഫർ ചെയ്യുന്നു.
-  `finally`-ൽ ഫയൽ അൺലിങ്ക് ചെയ്യുന്നു. ഇത് Socket.dev-ന്റെ AI
-  ക്ലാസിഫയർ ഫ്ലാഗ് ചെയ്ത, പാഠപുസ്തക മാതൃകയിലുള്ള
-  PowerShell-വഴിയുള്ള-base64-എലിവേഷൻ ഫിംഗർപ്രിന്റ് നീക്കം ചെയ്യുന്നു.
-- `installCertWindows` ഇവിടെ ചൂണ്ടിക്കാണിക്കുന്ന ഒരു ഇൻലൈൻ `SECURITY-AUDITOR-NOTE:` ബ്ലോക്ക്
-  ഉൾക്കൊള്ളുന്നു.
+- `runElevatedPowerShell()` മേലിൽ `-EncodedCommand <base64utf16le>` ഉപയോഗിക്കില്ല. എലവേറ്റഡ് പേലോഡ് ഓരോ കോളിനും ടെംപ് `.ps1` ഫയലിലേക്ക് (മോഡ് 0o600, ഒരു സ്വകാര്യ `mkdtempSync` ഡയറക്ടറിക്കുള്ളിൽ) എഴുതുകയും `-File` വഴി റഫറൻസ് ചെയ്യുകയും ചെയ്യുന്നു. `finally` ൽ ഫയൽ അൺലിങ്ക് ചെയ്തിരിക്കുന്നു. Socket.dev-ൻ്റെ AI ക്ലാസിഫയർ ഫ്ലാഗ് ചെയ്ത പാഠപുസ്തക base64-elevation-via-PowerShell ഫിംഗർപ്രിൻ്റ് ഇത് നീക്കം ചെയ്യുന്നു.
+- `installCertWindows` ഇവിടെ പോയിൻ്റ് ചെയ്യുന്ന ഒരു ഇൻലൈൻ `SECURITY-AUDITOR-NOTE:` ബ്ലോക്ക് വഹിക്കുന്നു.
 
-**ഞങ്ങൾ ഇത് നിലനിർത്തുന്നതിന്റെ കാരണം**: MITM പ്രോക്സി
-`docs/security/STEALTH_GUIDE.md`, `docs/frameworks/MITM-PROXY.md` എന്നിവയിൽ രേഖപ്പെടുത്തിയ ഒരു സവിശേഷതയാണ്.
-ഇത് നീക്കം ചെയ്യുന്നത് ഏജന്റ്-ബ്രിഡ്ജ് സവിശേഷതാസമുച്ചയം പ്രവർത്തനരഹിതമാക്കും.
+**എന്തുകൊണ്ടാണ് ഞങ്ങൾ അത് സൂക്ഷിക്കുന്നത്** : `docs/security/STEALTH_GUIDE.md`, `docs/frameworks/AGENTBRIDGE.md` എന്നിവ ഉപയോഗിക്കുന്ന ഒരു ഡോക്യുമെൻ്റഡ് ഫീച്ചറാണ് MITM പ്രോക്സി. ഇത് നീക്കം ചെയ്യുന്നത് ഏജൻ്റ്-ബ്രിഡ്ജ് ഫീച്ചർ സെറ്റിനെ തകർക്കും.
 
 ---
 
@@ -189,7 +174,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack `NormalModuleReplacementPlugin` നാല് മൊഡ്യൂളുകളെ സ്റ്റബ്ബുകളിലേക്ക് അലിയാസ് ചെയ്യുന്നു:
 
-| മൊഡ്യൂൾ                                     | സ്റ്റബ്                                          |
+| മൊഡ്യൂൾ                                       | സ്റ്റബ്                                             |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

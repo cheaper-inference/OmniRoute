@@ -218,9 +218,9 @@ OmniRoute 透過兩種刻意讀取
 
 ## ToS關注表
 
-> **ToS標誌是建議性的，而不是路由門。**預設情況下，標記為`tos`提供者仍包含在路由和combo/fallback中；該標誌僅出現在`/dashboard/free-tiers`和`/api/free-tier/summary`上。 `excludeTosAvoid`查詢參數僅影響摘要視圖，不影響全域路由。判決存在於`open-sse/config/freeTierCatalog.ts` （資訊性的，不被路由引擎讀取）。
+> **`avoid`也使提供者遠離`auto`路由。**預設情況下 (`excludeTosAvoid`)，自動路由會跳過標記為`avoid`提供者，即使已連接帳戶；直接請求模型仍然有效。若要包含它們，請在組合頁面上啟用「包含標記為ToS提供者：在自動中避免」。其他判決是建議性的，僅在`/dashboard/free-tiers`和`/api/free-tier/summary`上出現。此端點的`excludeTosAvoid`查詢參數僅過濾摘要，而不過濾路由。判決書存在`open-sse/config/freeTierCatalog.ts`中。
 
-> 快速閱讀每個提供者關於自託管、單一使用者個人代理的條款。 `caution` =值得檢查的個人使用或代理條款； `ambiguous` =不清楚； `ok` =明確允許。僅供參考，而非法律建議—由您決定。
+> 快速閱讀每個提供者關於自託管、單一使用者個人代理的條款。 `caution` =值得檢查的個人使用或代理條款； `ambiguous` =不清楚； `ok` =明確允許。僅供參考，而非法律建議—您決定。
 
 ### ⚠️警告—個人使用/代理條款值得檢查 (16)
 
@@ -264,7 +264,7 @@ OmniRoute 透過兩種刻意讀取
 | `bazaarlink`     | 警告   | ToS明確禁止向第三方轉售或再授權API金鑰；一個自託管的個人代理，用於個人…                                   |
 | `brave-search`   | 警告   | ToS禁止重新分發、轉售和再授權搜尋結果；使用API來「複製或嘗試代表...                                       |
 | `byteplus`       | 警告   | 代幣不可轉讓且僅限單一帳戶；沒有明確的代理禁止，但BytePlus保留…的權利                                     |
-| `cerebras`       | 警告   | ToS授予個人或商業用途的非獨佔、不可轉讓、不可再許可的權利；禁止轉售、出售…                                |
+| `cerebras`       | 警告   | ToS授予個人或商業用途的非排他性、不可轉讓、不可再許可的權利；禁止轉售、出售…                              |
 | `cloudflare-ai`  | 警告   | Cloudflare自助服務ToS §2.2.1(j) 禁止使用服務「提供虛擬私人網路或其他類似的服務…                           |
 | `cohere`         | 警告   | Cohere明確禁止試用金鑰用於「生產或商業目的」；自架個人代理路由...                                         |
 | `deepinfra`      | 警告   | ToS允許廣泛的合法商業用途，但禁止使用「與…的任何業務直接或間接競爭」。                                    |
@@ -281,8 +281,8 @@ OmniRoute 透過兩種刻意讀取
 | `jina-ai`        | 警告   | 免費的 10M 代幣明確是非商業性的（CC-BY-NC 4.0 模型授權）；個人 L 的單一使用者個人代理...                  |
 | `jina-reader`    | 警告   | ToS禁止使用輸出來建立競爭服務，並禁止「透過抓取來提取資訊的自動化方法...                                  |
 | `llm7`           | 警告   | ToS將服務定位為「實驗、開發和研究」；沒有明確禁止自託管個人…                                              |
-| `longcat`        | 警告   | API平台服務協定 (longcat.chat/platform/private/) 允許商業整合和自託管應用程式...                          |
-| `mistral`        | 警告   | 消費者ToS明確指出APIs只能用於“個人需求”，並禁止將API鑰提供給…                                             |
+| `longcat`        | 警告   | API平台服務協議 (longcat.chat/platform/private/) 允許商業整合和自託管應用程式...                          |
+| `mistral`        | 警告   | 消費者ToS明確指出APIs只能用於“個人需求”，並禁止將API密鑰提供給…                                           |
 | `morph`          | 警告   | ToS一般允許商業用途；自架代理部署需要與銷售人員明確安排。第 18 節。 …                                     |
 | `nebius`         | 警告   | ToS （第 5f 條）明確禁止轉售、再分發或「獨立」提供服務—一個自我…                                          |
 | `nomic`          | 警告   | ToS授予非排他性、不可轉讓的API許可；第 6.b 節禁止建立競爭性服務。使用…                                    |
@@ -298,7 +298,7 @@ OmniRoute 透過兩種刻意讀取
 | `sambanova`      | 警告   | ToS第 1.5(c) 條明確禁止轉售、再授權或向第三方提供服務；一…                                                |
 | `sensenova`      | 警告   | 在審查的ToS中沒有發現明確的代理或轉售禁令，但免費層是促銷測試版，沒有SLA、Sen…                            |
 | `serper-search`  | 警告   | ToS明確禁止「在任何其他伺服器上按原樣鏡像材料，不增加任何價值」 —一個簡單的傳遞過程…                      |
-| `siliconflow`    | 警告   | ToS （第 3.4(e)(f)(p) 條）明確禁止向任何第三方提供服務， reselling/sublicensing，...                      |
+| `siliconflow`    | 警告   | ToS （第 3.4(e)(f)(p) 條）明確禁止向任何第三方提供服務， reselling/sublicensing，…                        |
 | `sparkdesk`      | 警告   | SparkDesk使用者協議僅授予個人、非商業使用權利； API介面策略禁止自動資料…                                  |
 | `tavily-search`  | 警告   | ToS明確規定API 「不得轉讓、分配、共享或以其他方式提供給任何第三方...                                      |
 | `tencent`        | 警告   | Tencent Cloud ToS明確禁止再授權或轉售API存取權限；一個自託管的個人代理，用於個人…                         |
@@ -306,7 +306,7 @@ OmniRoute 透過兩種刻意讀取
 | `uncloseai`      | 警告   | 使用個人代理是合理的，但沒有明確允許； ToS禁止構建“與…競爭的機器學習服務”                                 |
 | `veoaifree-web`  | 警告   | ToS明確禁止以「不人道的速度」運行的自動化機器人或腳本，並禁止複製平台來創建…                              |
 | `vertex`         | 警告   | Google雲端服務條款僅限向授權經銷商轉售（第 14 條要求經銷商協議）；作為…                                   |
-| `voyage-ai`      | 警告   | ToS授予網站內容“個人、非商業用途”，並禁止credential/account與第三方分享；...                              |
+| `voyage-ai`      | 警告   | ToS授予網站內容“個人、非商業用途”，並禁止credential/account與第三方分享；…                                |
 | `xkiro`          | 警告   | ToS (2026-07-30) 禁止reselling/redistributing提供服務並違反上游提供者條款；個人專業…                      |
 | `360ai`          | 未知   | ToS用於開發者API未經註冊不可公開訪問；訪問需要申請批准，這意味著…                                         |
 | `chutes`         | 未知   | ToS頁面存在於chutes.ai/terms ，但無法透過 fetch 存取內容；在…中沒有發現明確的proxy/resale條款             |
@@ -315,7 +315,7 @@ OmniRoute 透過兩種刻意讀取
 | `liquid`         | 未知   | 不存在可代理的託管API ；年收入低於 1000 萬美元的組織可以免費使用開源模型的商業用途。沒有自住...           |
 | `yi`             | 未知   | ToS未經登入不可公開存取；無法審查任何proxy/resale條款。自託管個人代理使用標準...                          |
 | `comfyui`        | 好的   | GPL-3.0 開源許可證明確允許自託管個人代理使用； Comfy Org ToS確認…的商業用途                               |
-| `scaleway`       | 好的   | Scaleway 的一般服務條款是標準商業雲端協議，沒有明確禁止自託管…                                            |
+| `scaleway`       | 好的   | Scaleway 的一般服務條款是標準商業雲端協議，沒有明確禁止自行託管…                                          |
 | `sdwebui`        | 好的   | AGPL-3.0許可證：免費自託管供個人使用，無使用量限制；使用此的個人代理...                                   |
 | `searxng-search` | 好的   | AGPL-3.0 開源許可證明確允許自託管個人代理使用，對使用類型、轉售沒有限制…                                  |
 

@@ -10,73 +10,59 @@ OmniRoute yana rikodin ayyukan gudanarwa, abubuwan da suka faru na tabbatarwa, c
 
 Aiwatar da aiwatarwa tana rayuwa a cikin `src/lib/compliance/index.ts` (T-43 — "Sarrafa Ƙarfafawa") da `src/lib/compliance/providerAudit.ts`. Audit ya rubuta kada a jefa: akan kowace gazawar ana hadiye kiran cikin shiru don haka binciken binciken ba zai iya karya babban buƙatun buƙatun ba.
 
-## Abin da Ake Rubutawa
+## Abin da ke Shiga
 
-### Abubuwan tantancewar gudanarwa (`audit_log`)
+### Abubuwan da suka faru na bincike na gudanarwa (`audit_log`)
 
-Kowane kiran `logAuditEvent({ action, actor, target, details, ... })` yana samar da
-jere guda. Kirtattun ayyuka suna bin tsarin
-`domain.verb` (ko `domain.verb.outcome`). Nau'ikan ayyukan da aka tabbatar
-a cikin bishiyar lambar sun haɗa da:
+Kowane kira zuwa `logAuditEvent({ action, actor, target, details, ... })` yana samar da layi daya. Matsalolin aiki suna bin tsarin `domain.verb` (ko `domain.verb.outcome`). Nau'ukan aikin bishiyar da aka tabbatar sun haɗa da:
 
-| Aiki                                 | Madogara                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aiki                                 | Source                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kowane shigarwa yana ɗauke da `action`, `actor` (tsoho shi ne `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, da `timestamp`. Ana sake ɓoye maɓallan masu mahimmanci
-(`apiKey`, `accessToken`, `refreshToken`, `password`, duk wani abu da ya dace da
-`*token`/`*secret`/`*apikey`, da sauransu) zuwa `"[redacted]"` kafin a rubuta jeren.
+Kowace shigarwa tana ɗaukar `action`, `actor` (tsoffin zuwa `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, da `timestamp`. Maɓallai masu hankali (`apiKey`, `accessToken`, `refreshToken`, `password`, duk wani abu da ya dace da `*token`/`*secret`/`*apikey`, da sauransu) ana maimaita su akai-akai zuwa `"[redacted]"` kafin a rubuta jere.
 
-Layukan `api_key.auth.touch` suna rubuta nasarorin karanta bayanan API-key da
-bincikensa (GET/HEAD) waɗanda ba sa taɓa isa ga kundin buƙatu: wane maɓalli ne,
-yaushe, da daidaitacciyar hanyar, tare da haɗa su da iyakance su zuwa layuka
-1,000. Ana tsallake maɓallan da ke da `noLog` da maɓallin muhalli. Ana ƙara
-adireshin IP da wakilin mai kiran ne kawai idan alamar fasalin
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` tana kunne (a kashe take ta tsohuwa).
+Layukan `api_key.auth.touch` suna yin rikodin metadata na maɓalli na API mai nasara da ganowa (GET/HEAD) waɗanda ba su taɓa isa wurin rajistar buƙatun ba: wanne maɓalli, lokacin, da hanyar da aka saba, aka haɗa kuma an rufe shi a layuka 1,000. Maɓallai masu `noLog` da maɓallin muhalli an tsallake su. Ana ƙara adireshin IP na mai kira da wakilin mai amfani kawai lokacin da alamar fasalin `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ke kunne (kashe ta tsohuwa).
 
-### Kiran kayan aikin MCP (`mcp_tool_audit`)
+### kiran kayan aikin MCP (`mcp_tool_audit`)
 
-Kowane kiran kayan aikin MCP yana rubuta jere ta hanyar
-`open-sse/mcp-server/audit.ts`. Tsarin (daga
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Kowane kiran kayan aikin MCP yana rubuta jere ta hanyar `open-sse/mcp-server/audit.ts`. Tsarin tsari (daga `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Ginshiƙi         | Bayanan kula                               |
+| Rukunin          | Bayanan kula                               |
 | ---------------- | ------------------------------------------ |
-| `id`             | ƙara ta atomatik                           |
-| `tool_name`      | mai gano kayan aikin MCP                   |
-| `input_hash`     | sha256 na shigarwa (ba a adana bayanan ba) |
-| `output_summary` | taƙaitaccen bayani, an rage tsawonsa       |
-| `duration_ms`    | lokacin da ya shige                        |
-| `api_key_id`     | mai kira (na iya zama babu)                |
+| `id`             | autoincrement                              |
+| `tool_name`      | mai gano kayan aiki MCP                    |
+| `input_hash`     | sha256 na shigarwa (ba a adana kayan aiki) |
+| `output_summary` | gajere, taƙaitaccen taƙaitaccen bayani     |
+| `duration_ms`    | lokacin bango                              |
+| `api_key_id`     | mai kira (babu)                            |
 | `success`        | `1` / `0`                                  |
-| `error_code`     | lambar kuskuren ƙarshe idan an gaza        |
-| `created_at`     | tambarin lokacin ISO                       |
+| `error_code`     | lambar kuskure ta ƙarshe akan gazawa       |
+| `created_at`     | ISO timestamp                              |
 
-### Kundin buƙatu / amfani
+### Buƙatun buƙatun / amfani
 
-Waɗannan bayanan telemetry ne na aiki (ba tantancewar gudanarwa kai tsaye ba) amma
-suna amfani da bututun adanawa iri ɗaya:
+Waɗannan na'urorin na'urorin sadarwa ne na aiki (ba cikakken bincike na gudanarwa ba) amma suna raba bututun riƙewa iri ɗaya:
 
-- `usage_history` — taƙaitaccen amfani na kowace buƙata
-- `call_logs` — cikakken kundin kowace buƙata (yana ƙarƙashin iyakar layuka, duba ƙasa)
-- `proxy_logs` — kundin zirga-zirgar wakili (yana ƙarƙashin iyakar layuka)
-- `request_detail_logs` — kundin tsohon bayani dalla-dalla na buƙata (har yanzu ana share shi idan yana nan)
+- `usage_history` — ga kowane buƙatun juzu'in amfani
+- `call_logs` — cikakken log ɗin buƙatun kowane lokaci (batun jeri, duba ƙasa)
+- `proxy_logs` — wakili na zirga-zirgar zirga-zirga (batun jeri)
+- `request_detail_logs` — legacy cikakken rajistan buƙatun (har yanzu an datse idan akwai)
 
 ## Tsarin Ma’ajiya
 

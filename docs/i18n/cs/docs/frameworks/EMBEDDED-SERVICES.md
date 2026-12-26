@@ -243,7 +243,7 @@ Nainstalujte 9Router z npm. Vytvoří `DATA_DIR/services/9router/` s vlastním `
 
 #### `POST /api/services/9router/start`
 
-Spusťte 9 Router. Registruje supervizora, pokud ještě není zaregistrován, a poté zavolá `supervisor.start()`. Idempotentní, když už běží.
+Spusťte 9 Router. Zaregistruje supervizora, pokud ještě není zaregistrován, a zavolá `supervisor.start()`. Idempotentní, když už běží.
 
 **Tělo požadavku:** žádný
 
@@ -288,7 +288,7 @@ Pěkně zastavte 9Router. Odešle SIGTERM, počká 15 s, pak SIGKILL pokud je st
 
 #### `POST /api/services/9router/restart`
 
-Ekvivalent `stop()` a pak `start()` pod provozním zámkem.
+Ekvivalent `stop()` pak `start()` pod zámkem operace.
 
 **Tělo požadavku:** žádný
 
@@ -471,6 +471,16 @@ Bifrost je backend relé Go AI brány (`@maximhq/bifrost`). Používá stejný t
 
 **Vedení kabeláže:** Když není `BIFROST_BASE_URL` nastaveno a je spuštěna dozorovaná instance Bifrost, `getBifrostRoutingConfig()` (v `routingBackend.ts`) automaticky použije `http://127.0.0.1:{port}` jako základ přenosu URL. Explicitní `BIFROST_BASE_URL` env má vždy přednost.
 
+**Požadavky, které zůstávají v nativním kanálu:** Bifrost si vybere svůj vlastní účet poskytovatele. Požadavky, které potřebují účet nebo záznamy OmniRoute, obsluhuje OmniRoute sám. Na `/v1/chat/completions` a `/v1/messages` nesou záhlaví `X-Routing-Fallback: bifrost-ineligible`, také když `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- je zapnutý přepínač redakce (požadavek PII, odpověď PII nebo pověření);
+- je aktivní globální hák předběžného požadavku nebo plugin;
+- klíč má odhlášení nebo požadavek nese `x-omniroute-no-log`;
+- model je combo nebo `auto` route, nebo klíč nebo požadavek opravuje jiný model;
+- klíč API má povolené nebo preferované účty, odchozí proxy, fondy kvót, limit na simultánní relace, rozpočet (jeho vlastní, jeho skupiny nebo jeho týmu), limit tokenů nebo minutovou či měsíční kvótu klíčů.
+
+Takový požadavek vyžaduje účet poskytovatele v OmniRoute; účet, který existuje pouze v konfiguraci Bifrost, jej neobsluhuje. Před zavoláním postranního vozíku se kontrolují modely, koncové body, plán a limity požadavků klíče.
+
 ---
 
 ### 4.5 Koncové body Dario (12 tras)
@@ -514,7 +524,7 @@ LLMLingua je prompt-compression sidecar wrapping `@atjsh/llmlingua-2` (skutečn�
 | `POST` | `/api/services/llmlingua/auto-restart-adopted` | Přepnout automatické restartování přijaté (již existující) instance      |
 | `GET`  | `/api/services/llmlingua/logs`                 | SSE log tail (prostřednictvím sdílené dynamické trasy `[name]/logs` )    |
 
-**Smlouva o postranním vozíku:** serverový skript odkryje `GET /health` (okamžité — nečeká na modelu) a `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Model se líně načte při prvním volání `/compress`.
+**Smlouva o postranním vozíku:** serverový skript odkryje `GET /health` (okamžité — nečeká na modelu) a `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Model se načte líně při prvním volání `/compress`.
 
 **Kompresní kabeláž:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` volá `LLMLINGUA_BASE_URL` (výchozí `http://127.0.0.1:20135`) a přijímá odpověď postranního vozíku pouze tehdy, když je přísně kratší než vstup; jakékoli selhání (neběží, vypršel časový limit, odezva bez operace) se vrátí zpět k backendu pracovního vlákna v procesu (`./worker.ts`).
 

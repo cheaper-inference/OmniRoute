@@ -768,7 +768,7 @@ Ces clés vont dans le `providerSpecificData` d'une connexion (par exemple via `
 
 - `toolNameMaxLength` (entier, 1-1024) — pour les connexions compatibles au format de chat OpenAI dont la passerelle rejette les noms d'outils longs. Les noms plus longs sont envoyés sous forme d'alias courts et restaurés dans la réponse. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go et Muse Code ont déjà des noms d'alias de plus de 64 caractères sans paramètre. Une valeur de connexion remplace la valeur par défaut d'Azure OpenAI / Azure AI Foundry (une connexion Azure derrière une passerelle plus stricte) et définit la limite pour un nœud compatible personnalisé ; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go et Muse Code conservent leur limite de registre et l'ignorent.
 - `quotaEndpoint` — le point de terminaison quota/credits de la passerelle, à lire pour la bande de quota du tableau de bord et le routage prenant en compte les quotas. Fonctionne sur les connexions compatibles OpenAI et Anthropic ; la forme complète est documentée dans `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: définissez-le sur `"openai-format"` pour conserver les marqueurs `cache_control` clients dans les requêtes au format OpenAI, pour les amonts qui les acceptent comme les proxys compatibles LiteLLM ou Anthropic. Il est désactivé par défaut. Les connexions compatibles OpenAI l'ont également dans le tableau de bord, comme** Passage du contrôle du cache** dans les boîtes de dialogue Ajouter et Modifier une connexion. Cette option ne suffit pas à elle seule. Avec** Contrôle du cache client** en mode automatique (valeur par défaut), les marqueurs sont conservés uniquement pour les requêtes Claude Code, et uniquement lorsque la connexion définit également `cache.supportsPromptCaching` sur `true`, comme dans l'exemple ci-dessous. Pour les conserver pour chaque client, choisissez** Préservez toujours** plutôt. `PUT` remplace tout l'objet `cache`, envoyez donc les deux clés.
+- `cache.cacheControlPassthrough`: définissez-le sur `"openai-format"` pour conserver les marqueurs `cache_control` clients dans les requêtes au format OpenAI, pour les amonts qui les acceptent comme les proxys compatibles LiteLLM ou Anthropic. Il est désactivé par défaut. Les connexions compatibles OpenAI l'ont également dans le tableau de bord, comme** Passage du contrôle du cache** dans les boîtes de dialogue Ajouter et Modifier une connexion. Cette option ne suffit pas à elle seule. Avec** Contrôle du cache client** en mode automatique (valeur par défaut), les marqueurs sont conservés uniquement pour les requêtes Claude Code, et uniquement lorsque la connexion définit également `cache.supportsPromptCaching` sur `true`, comme dans l'exemple ci-dessous. Pour les conserver pour chaque client, laissez le relais activé et définissez** Contrôle du cache client** à** Préservez toujours** . `PUT` remplace tout l'objet `cache`, envoyez donc les deux clés.
 
 ```json
 {
@@ -946,7 +946,7 @@ Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 
 Les caractères génériques prennent en charge `*` (n'importe quel caractère) et `?` (un seul caractère).
 
-#### Chaînes de secours
+#### Chaînes de repli
 
 Définissez des chaînes de secours globales qui s'appliquent à toutes les requêtes :
 
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` est la route native de Deepgram et nécessite une clé Deepgram API. Si seul OpenRouter est configuré, utilisez `openrouter/deepgram/nova-3`.
+Le préfixe sélectionne le fournisseur. Lorsque ce fournisseur n'a pas de clé, la requête est adressée au premier fournisseur connecté qui répertorie le même modèle, donc `deepgram/nova-3` passe par OpenRouter si seul OpenRouter a une clé.
 
 **Parole-texte (transcription)** prestataires :
 

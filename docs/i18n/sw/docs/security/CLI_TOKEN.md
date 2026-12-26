@@ -31,15 +31,15 @@ nenosiri kila zinapoendeshwa.
    tokeni inayotarajiwa kwa chumvi ileile na kuilinganisha kupitia `timingSafeEqual` ili
    kuzuia uchunguzi wa tokeni unaotegemea muda.
 
-## Sifa za usalama
+## Mali ya usalama
 
-| Sifa                                          | Maelezo                                                                                                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback pekee**                            | Hukubaliwa tu ikiwa muhuri unaoaminika wa seva kuhusu eneo la rika (unaotokana na anwani halisi ya rika la TCP) unaonyesha loopback. Kichwa cha `Host` kinachodhibitiwa na mteja hakiaminiki kamwe kubainisha eneo. |
-| **Ulinganishaji wa muda thabiti**             | `crypto.timingSafeEqual` huzuia mashambulizi ya muda.                                                                                                                                                               |
-| **Haiwezi kurejeshwa nyuma**                  | Tokeo la HMAC haliwezi kutumika kurejesha kitambulisho cha mashine.                                                                                                                                                 |
-| **Hakuna njia ya kukwepa ulinzi wa `always`** | `isAlwaysProtectedPath()` hutathminiwa kabla ya ukaguzi wa tokeni ya CLI. `/api/shutdown` na `/api/settings/database` huhitaji JWT kila wakati.                                                                     |
-| **Haiwezi kuhamishwa**                        | Tokeni haiandikwi kamwe kwenye diski wala kurekodiwa kwenye kumbukumbu.                                                                                                                                             |
+| Mali                                   | Maelezo                                                                                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-pekee**                     | Inakubaliwa tu wakati stempu ya seva-rika inayoaminika (inayotokana na anwani halisi ya rika TCP ) inasema loopback. Kichwa cha `Host` kinachodhibitiwa na mteja hakiaminiki kamwe kwa eneo. |
+| **Linganisha mara kwa mara**           | `crypto.timingSafeEqual` huzuia mashambulizi ya wakati.                                                                                                                                      |
+| **Isiyoweza kutenduliwa**              | HMAC pato haliwezi kurejesha kitambulisho cha mashine.                                                                                                                                       |
+| **Kwenye njia za `always` -protected** | Imekubaliwa, kama ilivyo kwa njia zingine za usimamizi: tokeni huangaliwa kabla ya `isAlwaysProtectedPath()`, ambayo huweka njia hizi zikiwa zimefungwa wakati kuingia kumezimwa.            |
+| **Isiyouzwa nje**                      | Ishara haijawahi kuandikwa kwa diski au kuingia.                                                                                                                                             |
 
 ## Salt chaguomsingi (ya nasibu kwa kila usakinishaji)
 

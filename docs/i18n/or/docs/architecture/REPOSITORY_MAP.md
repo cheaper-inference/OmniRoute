@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ଫାଇଲ୍।       | ଉଦ୍ଦେଶ୍ୟ                                                          |
 | ----------- | --------------------------------------------------------------- |
 | `AGENTS.md` | ପ୍ରତ୍ୟେକ AI ସହାୟକ ପାଇଁ ସତ୍ୟର ଏକକ ଉତ୍ସ: ସମ୍ମିଳନୀ, ଗୁଣାତ୍ମକ ଫାଟକ, କଠିନ ନିୟମ। |
-| `CLAUDE.md` | କ୍ଲୋଡ୍ କୋଡ୍ - ନିର୍ଦ୍ଦିଷ୍ଟ ଡେଲଟା; `AGENTS.md` ଆମଦାନି କରେ।                 |
+| `CLAUDE.md` | Claude କୋଡ୍ - ନିର୍ଦ୍ଦିଷ୍ଟ ଡେଲଟା; `AGENTS.md` ଆମଦାନି କରେ।               |
 | `GEMINI.md` | ମିଥୁନ ନିର୍ଦ୍ଦିଷ୍ଟ ଡେଲଟା; `AGENTS.md` କୁ ସୂଚିତ କରେ।                        |
 
 ନେଷ୍ଟେଡ୍ ଗାଇଡ୍ ଗୁଡିକ ସେମାନେ ବର୍ଣ୍ଣନା କରିଥିବା କୋଡ୍ ପାଖରେ ବିଦ୍ୟମାନ: `open-sse/services/AGENTS.md` ଏବଂ `src/lib/db/AGENTS.md`।
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | କେବଳ କୋର `complexity` + `max-lines-per-function` ସହିତ ସ୍ୱତନ୍ତ୍ର ବିନ୍ୟାସ (ପରୀକ୍ଷଣ ଦ୍ୱାରା ବ୍ୟବହୃତ) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier ନିୟମ ଏବଂ ବହିଷ୍କାର।                                                               |
 | `.editorconfig`                           | ସମ୍ପାଦକ ଡିଫଲ୍ଟ (2-ସ୍ପେସ୍ ଇଣ୍ଡେଣ୍ଟେସନ୍)                                                         |
-| `.markdownlint.json`                      | ପରାମର୍ଶଦାତା ମାର୍କଡାଉନ୍ ଲିନଟ୍ (`npm run lint:md`)                                            |
+| `.markdownlint.json`                      | ପରାମର୍ଶଦାତା ମାର୍କଡାଉନ୍ ଲିନଟ୍ (`npm run lint:md`), ଏହାକୁ `.markdownlint-cli2.jsonc` ରେ ଛାଡିଦିଏ। |
 | `.vale.ini`                               | ପରାମର୍ଶଦାତା ଗଦ୍ୟ ଲିନଟ୍ (`npm run lint:prose`), `.vale/` ରେ ଶବ୍ଦକୋଷ।                         |
 
 ### ପରୀକ୍ଷା, ମୂଲ୍ୟାଙ୍କନ ଏବଂ କଭରେଜ୍।
@@ -152,7 +152,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | -------------------------------------------- | ----------------------------------------------------------------- |
 | `.gitleaks.toml`                             | gitleaks ଗୁପ୍ତ-ସ୍କାନ୍ ନିୟମ ଏବଂ ଅନୁମତି ତାଲିକା।                             |
 | `.trivyignore`                               | ଧାରଣକାରୀ ପ୍ରତିଛବି ସ୍କାନ୍ ପାଇଁ ଗ୍ରହଣୀୟ-ବିପଦ ଦମନ।                           |
-| `.zizmor.yml`                                | zizmor GitHub କାର୍ଯ୍ୟଗୁଡ଼ିକ ସୁରକ୍ଷା-ଅଡିଟ୍ ବିନ୍ୟାସ।                           |
+| `.zizmor.yml`                                | zizmor GitHub କ୍ରିୟା ସୁରକ୍ଷା-ଅଡିଟ୍ ବିନ୍ୟାସ।                               |
 | `socket.yml`                                 | Socket.dev ଆପ୍ ବିନ୍ୟାସ (ପଥ ଅବହେଳା କରେ; CI ଗେଟ୍ ନୁହେଁ)                   |
 | `sonar-project.properties`                   | SonarQube/SonarCloud ପ୍ରୋଜେକ୍ଟ ବିନ୍ୟାସ                                |
 | `knip.json`                                  | ଅବ୍ୟବହୃତ files/exports/deps କନଫିଗ୍ ( `npm run check:dead-code` ଫିଡ୍)    |
@@ -164,14 +164,14 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### ପରିବେଶ ଟେମ୍ପଲେଟ୍, ରାଜ୍ୟ ଏବଂ ଫିଡ୍।
 
-| ଫାଇଲ୍।                       | ଉଦ୍ଦେଶ୍ୟ                                                            |
-| --------------------------- | ----------------------------------------------------------------- |
-| `.env.example`              | ପ୍ରଥମ ସଂସ୍ଥାପନରେ `.env` ରେ ଟେମ୍ପଲେଟ୍ କପି ହୋଇଛି; env vars ର ସନ୍ଦର୍ଭ ତାଲିକା। |
-| `.env.selfhost.example`     | `docker-compose.selfhost.yml` ପାଇଁ ଟେମ୍ପଲେଟ୍।                        |
-| `.env.homolog.example`      | ହୋମୋଲୋଜେସନ୍ ରନର୍ (`npm run homolog`) ପାଇଁ ଟେମ୍ପଲେଟ୍।                   |
-| `.env.devin-bridge.example` | Devin ବ୍ରିଜ୍ ସେଟଅପ୍ ପାଇଁ env ଫାଇଲ୍ ଉଦାହରଣ।                              |
-| `.i18n-state.json`          | ବର୍ଦ୍ଧିତ ଅନୁବାଦ ଅବସ୍ଥା (ଡକ୍ ଏବଂ ଲୋକାଲ୍ ପ୍ରତି ଉତ୍ସ ହ୍ୟାସ୍)                     |
-| `news.json`                 | ଡ୍ୟାସବୋର୍ଡ ଦ୍ୱାରା ପ read ାଯାଇଥିବା ଲୋକାଲାଇଜ୍ ଘୋଷଣା ଫିଡ୍ (ସ୍କିମା v2)।        |
+| ଫାଇଲ୍।                       | ଉଦ୍ଦେଶ୍ୟ                                                           |
+| --------------------------- | ---------------------------------------------------------------- |
+| `.env.example`              | ଟେମ୍ପଲେଟ୍ ପ୍ରଥମ ସଂସ୍ଥାପନରେ `.env` କୁ କପି ହୋଇଛି। env vars ର ସନ୍ଦର୍ଭ ତାଲିକା। |
+| `.env.selfhost.example`     | `docker-compose.selfhost.yml` ପାଇଁ ଟେମ୍ପଲେଟ୍।                       |
+| `.env.homolog.example`      | ହୋମୋଲୋଜେସନ୍ ରନର୍ (`npm run homolog`) ପାଇଁ ଟେମ୍ପଲେଟ୍।                  |
+| `.env.devin-bridge.example` | Devin ବ୍ରିଜ୍ ସେଟଅପ୍ ପାଇଁ env ଫାଇଲ୍ ଉଦାହରଣ।                             |
+| `.i18n-state.json`          | ବର୍ଦ୍ଧିତ ଅନୁବାଦ ଅବସ୍ଥା (ଡକ୍ ଏବଂ ଲୋକାଲ୍ ପ୍ରତି ଉତ୍ସ ହ୍ୟାସ୍)                    |
+| `news.json`                 | ଡ୍ୟାସବୋର୍ଡ ଦ୍ୱାରା ପ read ାଯାଇଥିବା ଲୋକାଲାଇଜ୍ ଘୋଷଣା ଫିଡ୍ (ସ୍କିମା v2)।       |
 
 ---
 
@@ -269,7 +269,7 @@ API ମାର୍ଗଗୁଡ଼ିକ `Route → CORS → Zod validation → opt
 | `db/migrationRunner/` | ସ୍ଥାନାନ୍ତରଣ ରନର୍।                                                                                               |
 | `db/adapters/`        | SQLite ଡ୍ରାଇଭର ଆଡାପ୍ଟର (better-sqlite3, ନୋଡ: sqlite, bun: sqlite, sql.js)                                      |
 | `db/repositories/`    | SQLite ରେପୋଜିଟୋରୀ ପ୍ରୟୋଗ (କମ୍ବୋ, ଖେଳ ପଡିଆ ପ୍ରିସେଟ୍, ରାଉଟିଙ୍ଗ୍ ବିନ୍ୟାସ)                                                   |
-| `db/<domain>.ts`      | ପ୍ରାୟ 213 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରଦାନକାରୀ, କମ୍ବୋ, apiKeys, ସେଟିଂସମୂହ, ବ୍ୟବହାର,…) — ସର୍ବଦା ସିଧାସଳଖ ଆମଦାନି କରେ।                  |
+| `db/<domain>.ts`      | ପ୍ରାୟ 213 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରଦାନକାରୀ, କମ୍ବୋ, apiKeys, ସେଟିଂସମୂହ, ବ୍ୟବହାର,…) — ସର୍ବଦା ଏହାକୁ ସିଧାସଳଖ ଆମଦାନୀ କରେ।            |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

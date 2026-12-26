@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,17 +47,17 @@ OmniRoute постачає складний `docker-compose.yml` з профіл
 
 ## Крок 1 Налаштування — (1 хв)
 
-Завантажте два файли самостійного розміщення в порожній каталог, прикріплений до тегу випуску, і створіть свій `.env` з шаблону:
+Завантажте два файли самостійного розміщення в порожній каталог і створіть свій `.env` з шаблону. Філія `main` містить останній випуск:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Працюєте з клоном git версії 3.8.51 або пізнішої? Обидва файли знаходяться в корені сховища; просто запустіть `cp`.)
+(Працюєте з клоном git версії 3.8.51 або новішої? Обидва файли знаходяться в корені сховища; просто запустіть `cp`.)
 
 Створений файл читає**`./.env` поруч із `docker-compose.selfhost.yml`** (`env_file: .env`). Це робить** ні** read `~/.omniroute/.env`: цей файл належить до npm CLI install (команда `omniroute`, див. [Локальну двійкову збірку](#local-binary-build-optional) ) і не впливає на потік Docker.
 
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Витягує `cheaperinference/omniroute:latest` (з кількома арками AMD64 + ARM64, ~ 530 MB стиснутий) і `redis:8.8.5-alpine`, запускає обидва й чекає, поки Redis стане справним, перш ніж програма завантажиться.
+Витягує `cheaperinference/omniroute:latest` (з кількома арками AMD64 + ARM64, ~ 530 MB стиснутий) і `redis:8.8.6-alpine`, запускає обидва й чекає, поки Redis стане справним, перш ніж програма завантажиться.
 
 ### Крок 3 перевірка — (30 с)
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Файли власного розміщення відсутні у вашому поточному каталозі. Спочатку завантажте їх (див. [Крок 1](#step-1--configure-1-min) ); вони постачаються з версії 3.8.51, тому URLs із закріпленим тегом не існує для версії 3.8.50 або ранішої. У версії 3.8.50 використовуйте [потік `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Файли власного розміщення відсутні у вашому поточному каталозі. Спочатку завантажте їх (див. [Крок 1](#step-1--configure-1-min) ). Вони призначені для версії 3.8.51 і новіших. У версії 3.8.50 використовуйте [потік `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -249,7 +249,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 - **`chown` хост реж** користувачеві контейнера, тому монтування прив’язки доступне для запису. Образ запускається від імені користувача `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Увімкніть іменований том, яким керує Docker** замість монтування прив’язки: у `docker-compose.selfhost.yml` закоментуйте рядок `- ./data:/app/data` і розкоментуйте альтернативу `- omniroute-data:/app/data` прямо під ним, а також запис `omniroute-data:` під `volumes:` верхнього рівня. Зауважте, що це змінює місце зберігання ваших даних:
-  - починається новий іменований том** порожній** — під час існуючої інсталяції, спочатку скопіюйте в неї `./data`, інакше OmniRoute завантажиться як новий екземпляр;
+  - починається новий іменований том** порожній** — на наявній інсталяції, спочатку скопіюйте `./data` у неї, або OmniRoute завантажиться як новий екземпляр;
   - `bin/snapshot-data.sh` та `bin/restore-data.sh` read/write `./data` безпосередньо на хості, тому вони не бачитимуть вміст іменованого тому, якщо ви не створите його резервну копію окремо, наприклад:
 
     ```bash
@@ -263,7 +263,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 <summary>Постачальники файлів cookie (Gemini Web, Claude Turnstile) не працюють
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-Образ `base` постачається без Chromium. Створення самостійного хосту використовує опубліковане зображення `base`. Для постачальників веб-файлів cookie перейдіть до повного створення за допомогою профілю `web` (який об’єднує Playwright/Chromium):
+Образ `base` поставляється без Chromium. Створення самостійного хосту використовує опубліковане зображення `base`. Для постачальників веб-файлів cookie перейдіть до повного створення за допомогою профілю `web` (який об’єднує Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d

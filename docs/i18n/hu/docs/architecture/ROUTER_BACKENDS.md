@@ -67,7 +67,7 @@ Az összes hibatestet `createErrorResponse()` → `{ error: { message, type }, r
 
 ## B tengely — relé irányító háttér (feladási oldal)
 
-Csak a `/api/v1/relay/chat/completions` közvetítő proxy elérési útja választ ki küldési hátteret; a fő `/api/v1/chat/completions` felület soha nem konzultál `routingBackend.ts`.
+A `/api/v1/relay/chat/completions` továbbítási proxy elérési útja kiválaszt egy küldési háttérrendszert. `/v1/chat/completions` és `/v1/messages` ugyanazt a beállítást olvassa be `src/shared/services/bifrost/bifrostRouting.ts` keresztül, és néhány kérést megtart a natív folyamatban: lásd: [Bifrost végpontok](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Kiválasztás** (`resolveRelayRoutingBackend`): egyetlen globális env kapcsoló — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ha nincs beállítva, `auto` ha a Bifrost be van állítva,+ engedélyezve van, különben `ts`.
 - **Viselkedés:**

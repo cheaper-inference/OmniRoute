@@ -35,8 +35,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -55,7 +55,7 @@ npm run lint
 **حلقة مركزة**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -74,7 +74,7 @@ npm run lint
 **حلقة مركزة**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -119,7 +119,7 @@ npm run lint
 **حلقة مركزة**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -141,8 +141,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -159,7 +159,7 @@ npm run lint
 **حلقة مركزة**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -235,9 +235,9 @@ npm run dev:candidate -- run --from-tarball <file.tgz>  # أعد استخدام 
 
 ## الحلقة المحلية مقابل CI
 
-| التشغيل محليًا لكل تصحيح                                                  | يوفّر CI الإشارة الشاملة                                           |
+| التشغيل محليًا لكل تصحيح                                                   | يوفّر CI الإشارة الشاملة                                            |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| اختبارات السلوك المباشرة وبوابات الفئات المذكورة أعلاه                    | مجموعة اختبارات الوحدة الكاملة المقسّمة واختبارات التنفيذ التسلسلي |
+| اختبارات السلوك المباشرة وبوابات الفئات المذكورة أعلاه                    | مجموعة اختبارات الوحدة الكاملة المقسّمة واختبارات التنفيذ التسلسلي  |
 | `npm run lint`                                                            | مجموعات Vitest وآليات الرفع التدريجي لتغطية الاختبارات والجودة     |
 | فحص الأنواع أو البناء فقط عندما يتطلب العقد المتأثر ذلك                   | بناء الإنتاج وبوابات الأمان والتوثيق والتبعيات وسياسات طلبات السحب |
 | التفاعل اليدوي/الفحوصات المباشرة فقط عندما يتعذر على الأتمتة إثبات السلوك | فحوصات التكامل بين المهام والمنصات المضبوطة بواسطة سير العمل       |

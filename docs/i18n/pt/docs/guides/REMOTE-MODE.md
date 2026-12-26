@@ -4,19 +4,15 @@
 
 ---
 
-Execute a CLI `omniroute` no seu portátil enquanto o próprio OmniRoute é executado noutro local
-(um VPS, um servidor doméstico, outra máquina na sua Tailnet). Inicia sessão uma vez com
-`omniroute connect` e, a partir daí, **todos** os comandos da CLI têm como destino esse servidor
-remoto — os mesmos comandos, o mesmo resultado, apenas executados no servidor remoto.
+Execute o `omniroute` CLI no seu portátil enquanto o próprio OmniRoute é executado noutro local (um VPS, um servidor doméstico, outra máquina na sua Tailnet). Efetua o login uma vez com `omniroute connect` e, a partir daí, os comandos CLI direcionam os mesmos comandos — do servidor remoto, a mesma saída, apenas executados no controlo remoto. Alguns só podem actuar na máquina em que são executados: consulte [Comandos que ficam na sua máquina](#commands-that-stay-on-your-machine).
 
-Não existe uma segunda ferramenta para instalar: o modo remoto utiliza a CLI `omniroute`
-normal, juntamente com **tokens de acesso** com âmbito definido.
+Não há uma segunda ferramenta para instalar: o modo remoto é o `omniroute` CLI plus com escopo regular** fichas de acesso** .
 
 ```bash
-npm install -g omniroute                 # a CLI normal
-omniroute connect 192.168.0.15           # iniciar sessão (palavra-passe → token com âmbito)
-omniroute models list                    # ← agora apresenta os modelos do servidor REMOTO
-omniroute configure codex                # ← cria um perfil Codex local a partir do catálogo remoto
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ O CLI valida-o via `GET /api/cli/whoami` e guarda-o como contexto ativo.
 
 ---
 
-## Âmbitos
+## Escopos
 
-Três níveis hierárquicos (`admin ⊃ write ⊃ read`):
+Três níveis, hierárquicos (`admin ⊃ write ⊃ read`):
 
-| Âmbito  | Permite                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------- |
-| `read`  | listar/inspecionar — `models list`, `providers status`, `logs`, `usage`, `cost`           |
-| `write` | leitura **+** configurar/aplicar — `setup-codex`, `keys add`, `config set`, combinações   |
-| `admin` | escrita **+** gerir — CRUD de `tokens`, adicionar fornecedores, serviços, política, oauth |
+| Âmbito  | Pode fazer                                                                             |
+| ------- | -------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`              |
+| `write` | ler**+** configure/apply — `setup-codex`, `config set`, combinados                     |
+| `admin` | escrever**+** gerir — `tokens` CRUD, adicionar fornecedores, serviços, política, oauth |
 
-O servidor determina o âmbito exigido por cada rota a partir do método HTTP
-(`GET`→leitura, mutações→escrita), juntamente com uma lista de permissões de administrador para áreas sensíveis
-(mutações em `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Um token com âmbito insuficiente recebe `403` com uma mensagem clara.
+O servidor infere o âmbito que cada rota requer do método HTTP (`GET` → read,→ write mutations) para além de uma lista de permissões de administrador para superfícies sensíveis (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`,…). Um token com âmbito insuficiente recebe `403` com uma mensagem clara.
 
-> As rotas que iniciam processos (`/api/services/*`, `/api/mcp/*`, …) permanecem
-> **limitadas ao loopback** — um token remoto nunca lhes pode aceder, independentemente do âmbito.
+> As rotas que geram processos (`/api/services/*`, `/api/mcp/*`,…) permanecem** somente loopback** — um token remoto nunca pode alcançá-los, independentemente do âmbito.
+
+---
+
+## Comandos que ficam na sua máquina
+
+Estes comandos funcionam na base de dados, nos ficheiros ou nos processos da máquina em que são executados:
+
+| Comando                                                                                                                                                  | Para o servidor remoto, utilize                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` alcança um nó compatível) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                               |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                  |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                 |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                      |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | o mesmo comando, nessa máquina                                   |
+
+Quando nomeia um servidor remoto com `--context` ou `--base-url`, estes param, não alteram nada e imprimem o comando a utilizar. Quando provém apenas do contexto ativo ou do ambiente, `keys add`, `keys list`, `keys remove` e `providers rotate` param também; os outros agem na sua máquina e dizem isso.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` e os comandos `combo` acedem à base de dados da sua máquina apenas quando o destino é o próprio servidor da sua máquina e esse servidor está desligado. Os três comandos `keys` também o fazem quando o servidor não tem a rota necessária. O próprio servidor da sua máquina significa um endereço de loopback em `PORT` (padrão `20128`), `DASHBOARD_PORT` ou `API_PORT`. Qualquer outra porta de loopback pode ser um túnel para um servidor remoto, pelo que conta como um. Um túnel numa das portas da sua máquina não pode ser diferenciado: feche-o antes de executar estes comandos.
+
+Se alterar `PORT` depois de guardar um contexto, o contexto `default` manterá a porta antiga e também contará como um servidor remoto. Guarde um contexto com a nova porta e mude para ela:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -320,13 +338,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # exporte primeiro OMNIROUTE_AP
 
 ## Gerir contextos (alternar entre servidores)
 
-Um **contexto** é um servidor guardado (baseUrl + credencial + âmbito). `omniroute connect`
-cria um e torna-o ativo; a partir daí, cada comando visa-o. Gira e
-alterne entre eles com `omniroute contexts`:
+UM** conteúdo** é um servidor guardado (escopo + baseUrl +. `omniroute connect` cria um e torna-o ativo; a partir daí os comandos direcionam-no. Gerir e alternar entre eles com `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # todos os contextos; o ativo é marcado ●
-omniroute contexts current         # o servidor ativo, estado de autenticação, âmbito
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -335,54 +351,43 @@ omniroute contexts current         # o servidor ativo, estado de autenticação,
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Alternar servidores** — cada comando subsequente segue o contexto ativo:
+**Trocar servidores** Os comandos — seguem o contexto activo, excepto [os que ficam na sua máquina](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → todos os comandos agora atingem o VPS remoto
-omniroute tokens list              #   (executa contra o VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → de volta ao localhost
-omniroute tokens list              #   (executa contra o servidor local)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Adicionar um contexto manualmente** (em vez de `connect`), inspecionar ou renomear:
+**Adicione um contexto manualmente** (em vez de `connect`), inspecione ou renomeie:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # detalhes completos para um contexto
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Remover um contexto** — pede confirmação; passe `--yes` para ignorar
-(necessário para scripts / shells não interativas, que de outra forma recusam em segurança):
+**Remover um contexto** — solicita confirmação; passe `--yes` para o ignorar (obrigatório para scripts/shells não interativos, que de outra forma seriam recusados em segurança):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> O `default` (localhost) não pode ser removido. Remover o contexto ativo reverte
-> para `default`. Dica: remover um contexto apenas elimina a credencial guardada
-> **localmente** — revogue o token no servidor com `omniroute tokens revoke <id>`
-> para realmente anular o acesso.
+> `default` (localhost) não pode ser removido. A remoção do contexto ativo volta para `default`. Dica: remover um contexto apenas elimina o** local** a credencial guarda — revoga o token no servidor com `omniroute tokens revoke <id>` para eliminar realmente o acesso.
 
-**Exportar / importar** contextos (por exemplo, para os mover entre máquinas). As exportações omitem
-credenciais por predefinição, incluindo credenciais armazenadas pelo fallback de ficheiro. Use
-`--include-secrets` explicitamente quando for necessário um backup portátil com credenciais:
+**Exportar/importar** contextos (por exemplo, para os mover entre máquinas). As exportações omitem as credenciais por defeito, incluindo as credenciais armazenadas pelo ficheiro substituto. Utilize `--include-secrets` explicitamente quando for necessário um backup portátil com credenciais:
 
 ```bash
-omniroute contexts export --out contexts.json     # redigido; destino predefinido: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # sobrescrever; --merge para manter os existentes
-omniroute contexts migrate --yes                  # mover tokens de texto simples legados para o keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` resolve referências de keychain antes de exportar e falha se
-qualquer credencial referenciada não puder ser lida. `--no-secrets` tem sempre precedência.
-Os ficheiros de exportação são escritos atomicamente com o modo `0600`. Trate uma exportação
-explícita com segredos como material secreto. Em sistemas sem cabeça sem um keychain
-de SO utilizável, a CLI reverte para `config.json` com o modo `0600` e imprime um
-aviso único; uma exportação predefinida permanece redigida neste modo.
+`--include-secrets` resolve as referências de chaves antes de exportar e falha se alguma credencial referenciada não puder ser lida. `--no-secrets` tem sempre precedência. Os ficheiros de exportação são gravados atomicamente com o modo `0600`. Trate uma exportação explícita com segredo como material secreto. Em sistemas headless sem um porta-chaves OS utilizável, o CLI volta a `config.json` com o modo `0600` e imprime um aviso único; uma exportação padrão permanece editada neste modo.
 
 ---
 

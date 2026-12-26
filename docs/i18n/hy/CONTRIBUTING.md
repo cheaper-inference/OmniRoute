@@ -170,7 +170,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -228,7 +228,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Նախքան PR բացելը, օգտագործեք [Contribution Golden Path-ը](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ՝ ձեր փոխածի համար կենտրոնացված օղակը գործարկելու համար: Ամբողջ միավորի փաթեթը (հատված CI ով, տե՛ս [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ծածկույթի հատակը և զրահը (տես վերևում գտնվող «Ծածկույթի նշումները») և արտադրության կառուցումը CI ի պատասխանատվությունն է, — դրանք տեղական գործարկելը ազդանշան չի տալիս, որ PR ստուգումները արդեն չեն տա ձեզ, իսկ ավելի փոքր մեքենաներում այն կարող է հագեցնել հյուրընկալողը (#8084):
 
-- Գործարկեք փորձնական ֆայլերը, որոնք ծածկում են ձեր փոփոխությունը՝ `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Գործարկեք փորձնական ֆայլերը, որոնք ծածկում են ձեր փոփոխությունը՝ `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Run `npm run lint`
 - Ներառեք կամ թարմացրեք ավտոմատ թեստերը նույն PR ում, երբ արտադրության ծածկագիրը փոխվում է
 - `node:test` ֆայլերում դրեք ամեն վերին մակարդակի `await` (օրինակ՝ `await import(...)`) առաջին `test()` / `describe()` առաջ: `--test-force-exit` տակ, այն հետո գրանցված թեստերը երբեք չեն կարող լուռ գործարկել (#18045, ուժի մեջ է `npm run check:test-tla-order` կողմից)
@@ -406,7 +406,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Բացեք PR ն և ավելացրեք `Closes #<issue>` դրա նկարագրությանը:

@@ -577,18 +577,18 @@ Tí ó bá dá ohunkóhun mìíràn padà yàtọ̀ sí `ok`, **dá lílo databa
 
 ---
 
-## Ìmúpadàbọ̀sípò Lẹ́yìn Àjálù
+## Imularada Ajalu
 
-### Ìṣẹ̀lẹ̀ 1: Fáìlì WAL Sọnù
+### Oju iṣẹlẹ 1: WAL Faili Ti sọnu
 
-Fáìlì `-wal` kò sí, ṣùgbọ́n `-shm` àti DB àkọ́kọ́ ṣì pé:
+Faili `-wal` nsọnu ṣugbọn `-shm` ati DB akọkọ wa ni mimule:
 
 ```bash
-# Yóò mú ara rẹ̀ padà bọ̀ sípò nígbà tí a bá tún ṣí i
+# Recovers automatically on next open
 omniroute
 ```
 
-Tí SQLite kò bá lè mú ara rẹ̀ padà bọ̀ sípò:
+Ti SQLite ko ba le ṣe atunṣe laifọwọyi:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Ìṣẹ̀lẹ̀ 2: Fáìlì DB Àkọ́kọ́ Bàjẹ́
+### Oju iṣẹlẹ 2: Faili DB akọkọ ti bajẹ
 
-Mú un padà láti inú afẹ́yìntì:
+Mu pada lati afẹyinti:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` ń ṣe ìgbàsílẹ̀ péré fún àkójọpọ̀ `.tar.gz` kíkún láti inú olupin tí ń ṣiṣẹ́
-(`GET /api/db-backups/exportAll`, a nílò ẹ̀rí ìdánimọ̀ olùdarí); kò mú ohunkóhun padà bọ̀ sípò.
+`omniroute sync pull [outPath]` ṣe igbasilẹ iwe-ipamọ `.tar.gz` ni kikun lati ọdọ olupin ti nṣiṣẹ (`GET /api/db-backups/exportAll`, ijẹrisi oniṣẹ nilo); ko da nkankan pada.
 
-### Ìṣẹ̀lẹ̀ 3: Kọ́kọ́rọ́ Ìfipamọ́ Aṣírí Sọnù
+### Oju iṣẹlẹ 3: Ti sọnu bọtini fifi ẹnọ kọ nkan
 
-**Kò sí ọ̀nà láti mú un padà bọ̀ sípò** láìsí kọ́kọ́rọ́ náà. A kò lè ka àwọn ààyè tí a fi pamọ́ ní aṣírí. Fi gbogbo àwọn olùpèsè kún un lẹ́ẹ̀kan sí i pẹ̀lú ẹ̀rí ìdánimọ̀ tuntun.
+**Ko si imularada ṣee ṣe** laisi bọtini. Awọn aaye ti paroko ko ṣee ka. Tun-fi gbogbo awọn olupese kun pẹlu ọwọ pẹlu awọn iwe eri titun.
 
-> **Ìdínkù ewu**: Máa ṣe afẹ́yìntì kọ́kọ́rọ́ ìfipamọ́ aṣírí lọ́tọ̀ nígbà gbogbo, ó dára jù lọ nínú olùṣàkóso ọ̀rọ̀ aṣínà tàbí KMS.
+> **Idinku** : Ṣe afẹyinti bọtini fifi ẹnọ kọ nkan nigbagbogbo, ni pipe ni oluṣakoso ọrọ igbaniwọle tabi KMS.
 
-### Ìṣẹ̀lẹ̀ 4: Dísíkì Kún
+### Oju iṣẹlẹ 4: Disk ni kikun
 
-SQLite yóò dá àwọn àṣìṣe `SQLITE_FULL` padà. Ṣe ààyè sílẹ̀ lórí dísíkì, lẹ́yìn náà:
+SQLite yoo da awọn aṣiṣe `SQLITE_FULL` pada. Aaye disk ọfẹ, lẹhinna:
 
 ```bash
-# Ṣe checkpoint WAL láti dá ààyè sílẹ̀
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

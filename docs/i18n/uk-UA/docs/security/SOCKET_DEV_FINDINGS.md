@@ -24,47 +24,32 @@
 
 ---
 
-## §1 — Установлення кореневого ЦС для MITM (`77484.js`)
+## §1 — MITM root-CA встановлення (`77484.js`)
 
-**Файли вихідного коду**:
+**Вихідні файли** :
 
-- `src/mitm/cert/install.ts` — публічні `installCert()` / `uninstallCert()`,
-  а також платформозалежні `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — спільні допоміжні засоби `execFile` / `spawn` / PowerShell,
-  що використовуються шляхами встановлення.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, для кожної платформи `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — спільні помічники `execFile` / `spawn` / PowerShell, які використовуються шляхами встановлення.
 
-**Умова запуску**: користувач натискає «Увімкнути MITM-проксі» на локальній панелі керування за адресою
-`/dashboard/cli-tools/mitm`. Маршрут доступний лише через loopback — див. жорстке правило №17 у
-`CLAUDE.md` і `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Витік
-JWT через тунель **не може** активувати цей шлях коду.
+**Тригер** : користувач запускає сервер MITM на локальній інформаційній панелі, на `/dashboard/tools/agent-bridge` або на картці Antigravity `/dashboard/cli-code/antigravity`, або клацає** Сертифікат довіри** на першій сторінці. Маршрути є лише локальними — див. жорстке правило #17 у `CLAUDE.md` та `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Витік JWT виявлений через тунель** не може** запустити цей шлях коду.
 
-**Виконувані привілейовані операції (за платформами)**:
+**Виконувані привілейовані операції (на платформу)** :
 
-| ОС                     | Команда(-и)                                                                                                       |
+| OS                     | Команди                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` через UAC                                                                        |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | оновлення бази даних NSS для кожного профілю через `certutil -d sql:<profile>`                                    |
+| Linux+Firefox/Chromium | для кожного профілю NSS DB оновлення через `certutil -d sql:<profile>`                                            |
 
-Це ті самі команди, які використовують `mitmproxy`, Charles Proxy, Fiddler і
-Caddy. Факт їх наявності в OmniRoute задокументовано в
-`docs/security/STEALTH_GUIDE.md`.
+Це ті самі команди, які використовуються `mitmproxy`, Charles Proxy, Fiddler і Caddy. Те, що вони існують у OmniRoute, задокументовано на `docs/security/STEALTH_GUIDE.md`.
 
-**Заходи зі зменшення ризиків у v3.8.6**:
+**v3.8.6 пом'якшення** :
 
-- `runElevatedPowerShell()` більше не використовує `-EncodedCommand <base64utf16le>`.
-  Вміст, що виконується з підвищеними привілеями, записується в окремий для кожного виклику тимчасовий файл `.ps1` (режим 0o600,
-  у приватному каталозі `mkdtempSync`) і передається через `-File`. Файл
-  видаляється у блоці `finally`. Це усуває типову
-  сигнатуру підвищення привілеїв через PowerShell із використанням base64, яку позначив ШІ-класифікатор
-  Socket.dev.
-- `installCertWindows` містить вбудований блок `SECURITY-AUDITOR-NOTE:`,
-  що посилається на цей документ.
+- `runElevatedPowerShell()` більше не використовує `-EncodedCommand <base64utf16le>`. Підвищене корисне навантаження записується у тимчасовий файл `.ps1` для кожного виклику (режим 0o600, усередині приватного каталогу `mkdtempSync` ) і посилається через `-File`. Файл від’єднано в `finally`. Це видаляє відбиток base64-elevation-via-PowerShell підручника, позначений класифікатором AI Socket.dev.
+- `installCertWindows` містить вбудований блок `SECURITY-AUDITOR-NOTE:`, який вказує сюди.
 
-**Чому ми це зберігаємо**: MITM-проксі — це задокументована функція, що використовується в
-`docs/security/STEALTH_GUIDE.md` і `docs/frameworks/MITM-PROXY.md`. Її видалення
-порушило б роботу набору функцій мосту агентів.
+**Чому ми це зберігаємо** : проксі MITM є задокументованою функцією, яка використовується `docs/security/STEALTH_GUIDE.md` і `docs/frameworks/AGENTBRIDGE.md`. Його видалення порушить набір функцій мосту агента.
 
 ---
 
@@ -138,40 +123,26 @@ Socket.dev розпізнає їх як універсальний «набір 
 
 ---
 
-## §4 / §6 — Супервізор служби 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9router service supervisor (`api/services/9router/{start,restart}/route.js`)
 
-**Файли вихідного коду**:
+**Вихідні файли** :
 
-- `src/app/api/services/9router/_lib.ts` — фабрика супервізора.
+- `src/app/api/services/9router/_lib.ts` — supervisor factory.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — універсальний механізм запуску / опитування стану / буферизації журналів.
+- `src/lib/services/ServiceSupervisor.ts` — загальний spawn / health-poll / log-buffer.
 
-**Тригер**: користувач натискає «Встановити» / «Запустити» на сторінці
-вбудованих служб у локальній панелі керування.
+**Тригер** : користувач натискає «Встановити» / «Почати» на сторінці вбудованих служб на локальній інформаційній панелі.
 
-**Уже реалізовані засоби захисту**:
+**Вже встановлені засоби захисту** :
 
-- Усі маршрути `/api/services/*` мають режим LOCAL_ONLY відповідно до
-  `src/server/authz/routeGuard.ts` (жорстке правило №17). Перевірка зворотного
-  інтерфейсу виконується до будь-якої перевірки автентифікації — витік JWT
-  не надасть доступу до них.
-- Рядок 9router у БД створюється зі значеннями `status='not_installed', auto_start=0`
-  (див. `src/lib/db/migrations/071_services.sql:19`). Служба **не** запускається
-  під час першого запуску програми.
-- `spawn()` викликається зі шляхом до виконуваного файлу, який повертає
-  `resolveSpawnArgs(apiKey, PORT)` у `src/lib/services/installers/ninerouter.ts`;
-  це фіксований список підтримуваних виконуваних файлів.
-- Stdout/stderr буферизуються в пам’яті (обмеження 5 МБ, див. `_lib.ts`) —
-  запис на диск не виконується, якщо користувач не ввімкне журналювання
-  на панелі керування.
+- Усі маршрути `/api/services/*` є LOCAL_ONLY на `src/server/authz/routeGuard.ts` (жорстке правило #17). Примусова петля виконується до того, як будь-яка перевірка автентифікації — витік JWT не зможе їх досягти.
+- Рядок DB 9router заповнюється як `status='not_installed', auto_start=0` (див. `src/lib/db/migrations/071_services.sql:19`). Служба робить** ні** почати з першого запуску.
+- `spawn()` викликається двійковим шляхом, який повертає `resolveSpawnArgs(apiKey, PORT)` у `src/lib/services/installers/ninerouter.ts`, який є фіксованим дозволеним списком підтримуваних двійкових файлів.
+- Stdout/stderr буферизується в пам’яті (5 MB cap, див. `_lib.ts`) — не записує на диск, якщо користувач не ввімкне журналювання з інформаційної панелі.
 
-**Захисний механізм v3.8.6**: функціональних змін немає. Мінімальний профіль
-збірки (`OMNIROUTE_BUILD_PROFILE=minimal`) замінює
-`src/lib/services/installers/ninerouter.ts` заглушкою для користувачів, які хочуть,
-щоб шляхи з підвищеними привілеями були фізично видалені з пакета.
+**v3.8.6 пом'якшення** : без функціональних змін. Профіль мінімальної збірки (`OMNIROUTE_BUILD_PROFILE=minimal`) замінює `src/lib/services/installers/ninerouter.ts` на заглушку для користувачів, які бажають фізично видалити привілейовані шляхи з пакету.
 
-**Чому ми це зберігаємо**: 9router — це необов’язкова супутня служба, яку можна
-встановити локально (на кшталт плагіна WordPress), — лише за явною згодою.
+**Чому ми це зберігаємо** : 9router — це додаткова супутня служба, яку можна встановити локально (вважайте: плагін у стилі WordPress) із суворою підтримкою —.
 
 ---
 

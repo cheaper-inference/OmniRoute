@@ -502,16 +502,16 @@ Hvis en udbyder gentagne gange går i tilstanden OPEN:
 
 ## Problemer med lydtransskription
 
-### Fejlen "Unsupported model"
+### "Ikke-understøttet model" fejl
 
-- Brug et model-id, hvor det første segment er en udbyder, som du har legitimationsoplysninger til (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` alene kræver en separat Deepgram-nøgle.
-- Kontrollér, at udbyderen er tilsluttet under **Dashboard → Providers**
+- Brug et model-id, hvis første segment er en udbyder, du har legitimationsoplysninger til (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), eller en, som en anden tilsluttet udbyder også angiver.
+- Bekræft, at udbyderen er tilsluttet** Dashboard → Udbydere**
 
-### Transskriptionen er tom eller mislykkes
+### Transskription returnerer tom eller mislykkes
 
-- Kontrollér de understøttede lydformater: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Kontrollér, at filstørrelsen er inden for udbyderens grænser (typisk < 25MB)
-- Kontrollér gyldigheden af udbyderens API-nøgle på udbyderkortet
+- Tjek understøttede lydformater: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Bekræft filstørrelsen er inden for udbyderens grænser (typisk < 25 MB)
+- Tjek udbyderens API nøglegyldighed på udbyderkortet
 
 ---
 

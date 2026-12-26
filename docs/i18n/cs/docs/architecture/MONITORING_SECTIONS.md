@@ -30,13 +30,12 @@ Monitorování  ← REORGANIZOVÁNO (skupina B, plán 16)
 
 Předpona cesty: `/dashboard/costs/`
 
-| Položka           | URL                                  | Popis                                             |
-| ----------------- | ------------------------------------ | ------------------------------------------------- |
-| Přehled           | `/dashboard/costs`                   | Panel agregovaných nákladů (přesunut z Analytics) |
-| Ceny              | `/dashboard/costs/pricing`           | Tabulka cen za model                              |
-| Rozpočet          | `/dashboard/costs/budget`            | Upozornění na prahové hodnoty rozpočtu +          |
-| Sdílení kvót      | `/dashboard/costs/quota-share`       | Kvóta sdílení bazénů + využití                    |
-| Konfigurace plánu | `/dashboard/costs/quota-share/plans` | Přepsání plánu podle poskytovatele                |
+| Položka      | URL                            | Popis                                             |
+| ------------ | ------------------------------ | ------------------------------------------------- |
+| Přehled      | `/dashboard/costs`             | Panel agregovaných nákladů (přesunut z Analytics) |
+| Ceny         | `/dashboard/costs/pricing`     | Tabulka cen za model                              |
+| Rozpočet     | `/dashboard/costs/budget`      | Upozornění na prahové hodnoty rozpočtu +          |
+| Sdílení kvót | `/dashboard/costs/quota-share` | Fondy kvót, limity plánu a využití                |
 
 **Odůvodnění** : Ceny, rozpočet a sdílení kvót byly dříve pod `Monitoring > Costs Parameters`. Přesunete-li je do vyhrazené sekce nejvyšší úrovně, budou zjistitelné, aniž byste museli procházet nástroji pozorovatelnosti.
 

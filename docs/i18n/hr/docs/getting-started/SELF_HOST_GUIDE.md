@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nije potreban lanac alata za izradu, čvor, git klon: preuzimate dvije datoteke 
 
 ## Korak 1 — konfiguracija (1 min)
 
-Preuzmite dvije samostalne datoteke u prazan direktorij, prikvačene na oznaku izdanja i izradite svoj `.env` iz predloška:
+Preuzmite dvije self-host datoteke u prazan direktorij i kreirajte svoj `.env` iz predloška. Ogranak `main` posjeduje najnovije izdanje:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` čini da `/v1` zahtjevi zahtijevaju API ključ (prijavljena sesija nadzorne ploče također radi), a nadzorna ploča zahtijeva prijavu nakon što postoji lozinka. Prilikom prvog posjeta kreirate lozinku za prijavu u čarobnjaku za integraciju nadzorne ploče; preskakanje tog koraka isključuje prijavu na nadzornu ploču, čak i sa `REQUIRE_API_KEY=true`. Docker port-forwarding čini da vaš preglednik izgleda nelokalno za spremnik, pa nakon što pošaljete lozinku, čarobnjak traži jednokratni token za pokretanje, koji spremnik u tom trenutku ispisuje u svoj dnevnik:
+`REQUIRE_API_KEY=true` čini da `/v1` zahtjevi zahtijevaju API ključ (prijavljena sesija nadzorne ploče također radi), a nadzorna ploča zahtijeva prijavu nakon što postoji lozinka. Prilikom prvog posjeta kreirate lozinku za prijavu u čarobnjaku za integraciju nadzorne ploče; preskakanje tog koraka isključuje prijavu na nadzornu ploču, čak i sa `REQUIRE_API_KEY=true`. Docker port-forwarding čini da vaš preglednik izgleda nelokalno za spremnik, pa nakon što pošaljete lozinku, čarobnjak traži jednokratni bootstrap token, koji spremnik u tom trenutku ispisuje u svoj dnevnik:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Ostale varijable (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMOR
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Povlači `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimirano) i `redis:8.8.5-alpine`, pokreće oba i čeka da Redis bude zdrav prije pokretanja aplikacije.
+Povlači `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimirano) i `redis:8.8.6-alpine`, pokreće oba i čeka da Redis bude zdrav prije pokretanja aplikacije.
 
 ### 3. korak — potvrda (30 s)
 
@@ -204,7 +204,7 @@ Za TLS / a domenu, pokrenite Caddy ili Traefik ispred i ostavite `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Datoteke samodomaćina nisu u vašem trenutnom direktoriju. Prvo ih preuzmite (pogledajte [1. korak](#step-1--configure-1-min) ); isporučuju se od v3.8.51 nadalje, tako da URLs prikvačeni oznakom ne postoje za v3.8.50 ili ranije. Na v3.8.50 koristite [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+Datoteke samodomaćina nisu u vašem trenutnom direktoriju. Prvo ih preuzmite (pogledajte [1. korak](#step-1--configure-1-min) ). Oni su za v3.8.51 i novije. Na v3.8.50 koristite [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -263,7 +263,7 @@ Dva načina da to popravite, bez mijenjanja dokumentirane zadane postavke:
 <summary>Dobavljači web-kolačića (Gemini Web, Claude Turnstile) ne uspijevaju s
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-`base` slika isporučuje se bez Chromiuma. Samostalno sastavljanje koristi objavljenu `base` sliku. Za pružatelje web-kolačića, prebacite se na potpuno sastavljanje s profilom `web` (koji uključuje Playwright/Chromium):
+`base` slika isporučuje se bez Chromiuma. Samostalno sastavljanje koristi objavljenu `base` sliku. Za pružatelje web-kolačića, prebacite se na potpuno sastavljanje sa `web` profilom (koji uključuje Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d

@@ -33,9 +33,9 @@ OmniRoute හි පවතින යෙදවුම් ව්යුහය දැ
 
 **එය එකතු කරන දේ:**
 
-| සේවාව    | රූපය                    | වරායන්      | සටහන්                                              |
-| -------- | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW දර්ශකය; ස්ථායී පරිමාව `omniroute_qdrant_data` |
+| සේවාව    | රූපය                     | වරායන්       | සටහන්                                           |
+| -------- | ----------------------- | ----------- | ---------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW දර්ශකය; ස්ථායී පරිමාව `omniroute-qdrant-data` |
 
 **සක්රිය කිරීම:** සැකසීම් UI හි `qdrantEnabled = true` පෙරළන්න** හෝ** `QDRANT_HOST=qdrant` env සකසන්න. ප්‍රමුඛතා රීති සඳහා [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) බලන්න (සැකසීම් වගුව → env var → පෙරනිමිය).
 
@@ -51,8 +51,8 @@ OmniRoute හි පවතින යෙදවුම් ව්යුහය දැ
 
 **එය එකතු කරන දේ:**
 
-| සේවාව     | රූපය                              | වරායන් | සටහන්                                                             |
-| --------- | --------------------------------- | ------ | ----------------------------------------------------------------- |
+| සේවාව     | රූපය                               | වරායන්  | සටහන්                                                          |
+| --------- | --------------------------------- | ------ | ------------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-පාදක Tier-1 රවුටරය; ස්ථායී ලොග පරිමාව `omniroute_bifrost_logs` |
 
 **සක්රිය කිරීම:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` වලින් සකසන්න. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) හි පවතින සයිඩ්කාර් ප්‍රොක්සි මාර්ගය ( PR #4381 හි එකතු කර ඇත) මෙය ස්වයංක්‍රීයව ලබා ගනී.
@@ -63,15 +63,15 @@ OmniRoute හි පවතින යෙදවුම් ව්යුහය දැ
 
 මුල් issue thread එකේ වඩා විශාල cluster නැවත ලිවීමක් යෝජනා කර තිබුණි. සැබෑ workload එකේ ස්වභාවය විගණනය කිරීමෙන් පසු, පහත දෑ දක්වා ඇති හේතු නිසා **ප්රතික්ෂේප කර ඇත**:
 
-| සංරචකය                               | තීරණය          | හේතුව                                                                                                                   |
-| ------------------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **ඉවත් කරන්න** | production පරිමාණයේ rate-limit workload එක සඳහා `redis:7-alpine` දැනටමත් ප්රමාණවත්ය; බිඳ දැමිය යුතු සීමාවක් නැත.        |
+| සංරචකය                               | තීරණය         | හේතුව                                                                                                               |
+| ------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| **Dragonfly**                        | **ඉවත් කරන්න** | production පරිමාණයේ rate-limit workload එක සඳහා `redis:7-alpine` දැනටමත් ප්රමාණවත්ය; බිඳ දැමිය යුතු සීමාවක් නැත.             |
 | **NATS**                             | **ඉවත් කරන්න** | සෑම `omniroute` replica එකක්ම තනි Node.js process එකකි; multi-process pub/sub workload එකක් නොපවතී.                     |
 | **PostgreSQL**                       | **ඉවත් කරන්න** | SQLite + sqlite-vec + FTS5 මඟින් use case 3ම ආවරණය වේ; migrations 97ක් + Electron packaging නිසා migration එක අවහිර වේ. |
 | **Neo4j**                            | **ඉවත් කරන්න** | Routing යනු table 5ක join එකකි; SQLite හි recursive CTE ප්රමාණවත්ය.                                                     |
-| **MinIO**                            | **ඉවත් කරන්න** | multi-MB blob workload එකක් නැත; images/audio යනු passthrough proxies වේ.                                               |
-| **pgvector / pg_ai / pg_textsearch** | **ඉවත් කරන්න** | PostgreSQL සඳහා ඇති SQLite සීමාව පිළිබඳ හේතුවම මෙයටත් අදාළය; pgvector ecosystem එක ඛණ්ඩනය වී ඇත.                        |
-| **HAProxy / Envoy**                  | **ඉවත් කරන්න** | Caddy දැනටමත් LB + TLS සපයයි; දෙකම Tier-1 routers ලෙස පැහැදිලිවම ප්රතික්ෂේප කර ඇත (`AGENTS.md` බලන්න).                  |
+| **MinIO**                            | **ඉවත් කරන්න** | multi-MB blob workload එකක් නැත; images/audio යනු passthrough proxies වේ.                                            |
+| **pgvector / pg_ai / pg_textsearch** | **ඉවත් කරන්න** | PostgreSQL සඳහා ඇති SQLite සීමාව පිළිබඳ හේතුවම මෙයටත් අදාළය; pgvector ecosystem එක ඛණ්ඩනය වී ඇත.                           |
+| **HAProxy / Envoy**                  | **ඉවත් කරන්න** | Caddy දැනටමත් LB + TLS සපයයි; දෙකම Tier-1 routers ලෙස පැහැදිලිවම ප්රතික්ෂේප කර ඇත (`AGENTS.md` බලන්න).                     |
 
 අනාගත use case එකකින් මේවායින් එකක යෝග්යතාව තහවුරු වුවහොත්, සංශෝධනය කළ යුතු ස්ථානය මෙම ලේඛනයයි.
 
@@ -85,13 +85,13 @@ OmniRoute හි පවතින යෙදවුම් ව්යුහය දැ
 ## මෙම PR එකේ වෙනස් කළ files
 
 | File                                                   | වෙනස්කම                                                                                                                                                                                                        |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docker-compose.yml`                                   | පේළි +30: `memory` profile එක (Qdrant), `bifrost` profile එක (Bifrost), persistent volumes, healthchecks.                                                                                                      |
-| `.env.example`                                         | පේළි +24: `QDRANT_*` (vars 6ක්), `BIFROST_*` (vars 4ක්).                                                                                                                                                       |
+| `.env.example`                                         | පේළි +24: `QDRANT_*` (vars 6ක්), `BIFROST_*` (vars 4ක්).                                                                                                                                                         |
 | `docs/reference/ENVIRONMENT.md`                        | `QDRANT_*` env vars සඳහා 25වන කොටසට rows +6ක්.                                                                                                                                                                 |
 | `src/lib/memory/qdrant.ts`                             | පේළි +33: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` සඳහා env-var fallback chain එක (settings → env → default). |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`       | පේළි +88: env-var fallback ප්රමුඛතාව ස්ථාවර කරන නව test cases 9ක්.                                                                                                                                             |
-| `docs/architecture/cluster-decisions.md` (මෙම file එක) | නව — opt-in profiles සඳහා decision record එක.                                                                                                                                                                  |
-| `AGENTS.md`                                            | පේළි +1: reference documentation table එකෙහි මෙම ලේඛනයට pointer එකක්.                                                                                                                                          |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts`       | පේළි +88: env-var fallback ප්රමුඛතාව ස්ථාවර කරන නව test cases 9ක්.                                                                                                                                                 |
+| `docs/architecture/cluster-decisions.md` (මෙම file එක) | නව — opt-in profiles සඳහා decision record එක.                                                                                                                                                                 |
+| `AGENTS.md`                                            | පේළි +1: reference documentation table එකෙහි මෙම ලේඛනයට pointer එකක්.                                                                                                                                            |
 
 **වෙනස්කම් සිදු කළ මුළු code ප්රමාණය:** production files 4ක් (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), test file 1ක් (`qdrant-wiring.test.ts`), doc files 2ක් (`cluster-decisions.md`, `AGENTS.md`).

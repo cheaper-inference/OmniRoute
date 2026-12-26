@@ -1577,7 +1577,7 @@ Ang modelo ng channel (`latest` = v3 hanggang sa 4.0 GA, `next` = rc, `nightly` 
 
 ---
 
-## Transkripsiyon ng Audio
+## Transkripsyon ng Audio
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1585,64 +1585,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Mag-transcribe ng mga audio file gamit ang anumang naka-configure na STT provider. Pinipili ng unang
-segment ng path ang native provider (`openai/…`, `deepgram/…`). Gumagamit ang mga gateway na
-nagre-re-export ng modelo ng ibang vendor ng qualified id
-(`openrouter/deepgram/nova-3`).
+I-transcribe ang mga audio file gamit ang anumang naka-configure na STT provider. Pinipili ng unang bahagi ng path ang katutubong provider (`openai/…`, `deepgram/…`). Ang mga gateway na muling nag-e-export ng modelo ng isa pang vendor ay gumagamit ng isang kwalipikadong id (`openrouter/deepgram/nova-3`).
 
-Piliin ang **Codex Transcribe (OAuth)** sa tab na **Speech to Text**, o ipadala ang
-`model=cx/transcribe` (gumagana rin ang `codex/transcribe`). Muling ginagamit ng OmniRoute ang
-umiiral na Codex OAuth connection at ipinapadala ang recording sa internal transcription endpoint
-ng ChatGPT.
+Pumili**Codex Transcribe (OAuth)** sa** Speech to Text** tab, o magpadala ng `model=cx/transcribe` ( gumagana din ang `codex/transcribe` ). OmniRoute ay muling gumagamit ng isang umiiral Codex OAuth na koneksyon at ipinapadala ang pag-record sa panloob na transcription endpoint ng ChatGPT.
 
-> **Hindi opisyal na endpoint.** Hindi ito dokumentadong OpenAI API. Ipinapadala ang audio sa
-> OpenAI sa ilalim ng Codex OAuth account (sa pamamagitan ng naka-configure na proxy ng
-> connection), at maaaring magbago o tumigil sa paggana ang endpoint nang walang abiso. Opt-in
-> lamang ito batay sa modelo: hindi kailanman awtomatikong pinipili ang `cx/transcribe`. Gamitin
-> lamang ito para sa audio na awtorisado kang ipadala sa OpenAI.
+> **Hindi opisyal na endpoint.** Ito ay hindi isang dokumentadong OpenAI API. Ang audio ay ipinapadala sa OpenAI sa ilalim ng Codex OAuth account (sa pamamagitan ng naka-configure na proxy ng koneksyon), at ang endpoint ay maaaring magbago o huminto sa paggana nang walang abiso. Ito ay opt-in sa pamamagitan ng modelo lamang: `cx/transcribe` ay hindi kailanman awtomatikong napili. Gamitin lamang ito para sa audio na awtorisado kang ipadala sa OpenAI.
 
-Tumatanggap ang modelong ito ng multipart `file` na hanggang 25 MiB at 120 segundo. Ang opsyonal na
-`response_format` ay `json` (default, na may field na `text`) o `text`. Hindi sinusuportahan ang
-language, prompts, timestamps, at mga format ng subtitle. Kino-convert ng FFmpeg ang audio nang
-lokal sa mono 16 kHz PCM16 WAV. Dapat nasa `PATH` ang FFmpeg: hindi ito kasama sa default na Docker
-image, kaya mag-build gamit ang `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Kung walang FFmpeg,
-mabibigo ang request na may 503.
+Tumatanggap ang modelong ito ng multipart `file` hanggang 25 MiB at 120 segundo. Ang opsyonal `response_format` ay `json` (default, na may `text` field) o `text`. Hindi sinusuportahan ang mga format ng wika, mga prompt, timestamp, at subtitle. lokal na kino-convert ng FFmpeg ang audio sa mono 16 kHz PCM16 WAV. FFmpeg ay dapat na nasa `PATH`: ang default Docker na imahe ay hindi kasama dito, kaya bumuo gamit ang `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Kung walang FFmpeg ang kahilingan ay nabigo sa 503.
 
-**Request:**
+**Kahilingan:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Response:**
+**Tugon:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Mga halimbawa ng model id:** `openai/whisper-1` (nangangailangan ng OpenAI key),
-`openrouter/deepgram/nova-3` (nangangailangan ng OpenRouter key),
-`deepgram/nova-3` (nangangailangan ng native Deepgram key). Ang isang bare
-`deepgram/nova-3` request ay **hindi** gumagamit ng OpenRouter.
+**Mga halimbawang id ng modelo:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Pinipili ng prefix ang provider. Kapag walang susi ang provider na iyon, mapupunta ang kahilingan sa unang konektadong provider na naglilista ng parehong modelo at hindi nakaharang ang iyong API key, kaya dumaan `deepgram/nova-3` sa OpenRouter kung may key lang ang OpenRouter. Ang audio para sa isang custom na provider ay nananatili sa provider na iyon.
 
 **Mga sinusuportahang format:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripsiyon sa file mode sa Gemini Live
-WebSocket (nangangailangan ng Gemini API key). Kino-convert ang upload sa 16 kHz mono PCM gamit ang
-`ffmpeg` (dapat nasa `PATH`, maliban kung ang file ay isa nang 16 kHz mono PCM WAV), ini-stream sa
-session, at ibinabalik ang pinal na teksto bilang `{ "text": "..." }`. Ipinapasa ang opsyonal na
-`language` at `prompt` form fields. Mga limitasyon: ang mga upload na lampas 25 MiB o decoded audio
-na mas mahaba sa 10 minuto ay sasagot ng `413`; papatayin ang conversion na tumatakbo nang lampas
-60 s at sasagot ng `504`. Ipinapadala lamang ang API key sa `x-goog-api-key` header, hindi kailanman
-sa WebSocket URL.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** gamitin ang `json` format na may `gpt-transcribe`. Ito ay tumatagal ng paulit-ulit na `languages[]` at `keywords[]` form na mga patlang; isang `language` ang ipinapasa bilang `languages[]`. Para sa mga timestamp, `verbose_json`, `srt` o `vtt`, gamitin `whisper-1`, na magsasara OpenAI sa 2027-02-26 kasama ng `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** file-mode transcription sa Gemini Live WebSocket (nangangailangan ng Gemini API key). Ang pag-upload ay na-convert sa 16 kHz mono PCM na may `ffmpeg` (dapat ay nasa `PATH`, maliban kung ang file ay isa nang 16 kHz mono PCM WAV), na-stream sa session at ibinalik ang na-finalize na text bilang `{ "text": "..." }`. Ang opsyonal na mga field ng `language` at `prompt` form ay ipinapasa. Mga limitasyon: mga pag-upload na higit sa 25 MiB o na-decode na audio na mas mahaba sa 10 minuto sagot `413`; ang isang conversion na tumatakbo nang mas mahaba sa 60 s ay pinapatay at sinasagot `504`. Ang API key ay ipinadala sa `x-goog-api-key` header lamang, hindi kailanman sa WebSocket URL.
 
 ---
 

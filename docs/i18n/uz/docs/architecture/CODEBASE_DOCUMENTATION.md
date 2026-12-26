@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| Katalog                                              | Turi                                                                                                                                |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Nodeʼning ichki test ishga tushirgichi orqali modul testlari (1821 ta fayl, shuningdek, `api/`, `auth/`, `authz/` quyi kataloglari) |
-| `tests/integration/`                                 | Modullararo + DB holati testlari                                                                                                    |
-| `tests/e2e/`                                         | Playwright UI testlari                                                                                                              |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokoli e2e testlari                                                                                                      |
-| `tests/translator/`                                  | Tarjimonga xos testlar                                                                                                              |
-| `tests/security/`                                    | Xavfsizlik regressiyalari                                                                                                           |
-| `tests/load/`                                        | Yuklama / stress testlari                                                                                                           |
-| `tests/golden-set/`                                  | Tarjimon regressiyalari uchun etalon natijalar                                                                                      |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Yordamchi vositalar                                                                                                                 |
+| Katalog                                              | Turi                                                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Node mahalliy test dasturi orqali birlik testlari (1821 fayl, plyus `api/`, `auth/`, `authz/` pastki kataloglari) |
+| `tests/integration/`                                 | O'zaro modulli + JB holati testlari                                                                               |
+| `tests/e2e/`                                         | Playwright UI testlari                                                                                            |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokoli e2e                                                                                             |
+| `tests/translator/`                                  | Tarjimon uchun maxsus testlar                                                                                     |
+| `tests/security/`                                    | Xavfsizlik regresslari                                                                                            |
+| `tests/load/`                                        | Yuklash / stress testlari                                                                                         |
+| `tests/golden-set/`                                  | Tarjimon regressiyalari uchun mos yozuvlar                                                                        |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Qo'llab-quvvatlash                                                                                                |
 
-Koʻp ishlatiladigan buyruqlar:
+Umumiy buyruqlar:
 
-| Buyruq                                                   | Nima ishga tushiriladi                                                                     |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `npm run test:unit`                                      | Node test ishga tushirgichi orqali barcha `tests/unit/*.test.ts` fayllari (parallellik 10) |
-| `npm run test:vitest`                                    | Vitest testlar toʻplami (MCP, autoCombo, cache)                                            |
-| `npm run test:e2e`                                       | Playwright UI testlar toʻplami                                                             |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokoli e2e testlari                                                           |
-| `npm run test:coverage`                                  | Qamrov chegarasi (satrlar/operatorlar/funksiyalar/tarmoqlar ≥60%)                          |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Bitta faylni ishga tushirish                                                               |
+| Buyruq                                                                                                                                        | Nima ishlaydi                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Node test runner orqali barcha `tests/unit/*.test.ts` (bir vaqtda 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest to'plami (MCP, autoCombo, kesh)                                |
+| `npm run test:e2e`                                                                                                                            | Playwright UI to'plami                                                |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokoli e2e                                               |
+| `npm run test:coverage`                                                                                                                       | Qoplama eshigi (≥ 60% lines/statements/functions/branches)            |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Bitta faylni ishga tushirish                                          |
 
 ---
 

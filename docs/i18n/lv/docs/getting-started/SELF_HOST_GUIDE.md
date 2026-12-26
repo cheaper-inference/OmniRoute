@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nav nepieciešams veidošanas rīkķēdes, nav mezgla, nav nepieciešams git klo
 
 ## 1. darbība — konfigurēšana (1 min)
 
-Lejupielādējiet divus pašmitinātos failus tukšā direktorijā, kas ir piespraustas izlaišanas tagam, un izveidojiet savu `.env` no veidnes:
+Lejupielādējiet divus pašresursdatora failus tukšā direktorijā un izveidojiet savu `.env` no veidnes. `main` filiālei ir jaunākais laidiens:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` nosaka, `/v1` pieprasījumiem ir nepieciešama API atslēga (darbojas arī pieteikusies informācijas paneļa sesija), un informācijas panelim ir jāpiesakās, tiklīdz ir parole. Pirmajā apmeklējuma reizē jūs izveidojat pieteikšanās paroli informācijas paneļa ievadīšanas vednī; izlaižot šo darbību, tiek izslēgta pieteikšanās informācijas panelī pat ar `REQUIRE_API_KEY=true`. Docker portu pārsūtīšana liek jūsu pārlūkprogrammai izskatīties nelokālai konteineram, tāpēc pēc paroles iesniegšanas vednis pieprasa vienreizēju sāknēšanas pilnvaru, ko konteiners tajā brīdī izdrukā savā žurnālā:
+`REQUIRE_API_KEY=true` nosaka, `/v1` pieprasījumiem ir nepieciešama API atslēga (darbojas arī pieteikusies informācijas paneļa sesija), un informācijas panelim ir jāpiesakās, tiklīdz ir parole. Pirmajā apmeklējuma reizē jūs izveidojat pieteikšanās paroli informācijas paneļa ievadīšanas vednī; izlaižot šo darbību, tiek izslēgta pieteikšanās informācijas panelī pat ar `REQUIRE_API_KEY=true`. Docker porta pārsūtīšana liek jūsu pārlūkprogrammai izskatīties nelokālai konteineram, tāpēc pēc paroles iesniegšanas vednis pieprasa vienreizēju sāknēšanas pilnvaru, ko konteiners tajā brīdī izdrukā savā žurnālā:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Pārējiem mainīgajiem (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUT
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Izvelk `cheaperinference/omniroute:latest` (vairāku loku AMD64 + ARM64, ~ 530 MB saspiests) un `redis:8.8.5-alpine`, palaiž abus un gaida, līdz Redis būs veselīgs, pirms lietotne tiek palaists.
+Izvelk `cheaperinference/omniroute:latest` (vairāku loku AMD64 + ARM64, ~ 530 MB saspiests) un `redis:8.8.6-alpine`, palaiž abus un gaida, līdz Redis būs veselīgs, pirms lietotne tiek palaists.
 
 ### 3. darbība: — Verify (30 s)
 
@@ -204,7 +204,7 @@ TLS /domēnam palaidiet Caddy vai Traefik priekšā un atstājiet `APP_BIND_HOST
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Pašuzņēmēja faili neatrodas jūsu pašreizējā direktorijā. Vispirms lejupielādējiet tos (skatiet [1. darbību](#step-1--configure-1-min) ); tie tiek piegādāti, sākot no v3.8.51, tāpēc ar tagu piespraustais URLs nepastāv versijai 3.8.50 vai vecākai versijai. V3.8.50 izmantojiet [`docker run` plūsmu](../guides/DOCKER_GUIDE.md#quick-run).
+Pašuzņēmēja faili neatrodas jūsu pašreizējā direktorijā. Vispirms lejupielādējiet tos (skatiet [1. darbību](#step-1--configure-1-min) ). Tie ir paredzēti v3.8.51 un jaunākām versijām. V3.8.50 izmantojiet [`docker run` plūsmu](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

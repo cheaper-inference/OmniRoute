@@ -1527,7 +1527,7 @@ GET /api/system/version
 
 ---
 
-## 音频转写
+## 音频转录
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1535,57 +1535,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-使用任何已配置的 STT 提供者转写音频文件。第一个路径
-片段选择原生提供者（`openai/…`、`deepgram/…`）。重新导出其他供应商模型的网关使用限定 ID
-（`openrouter/deepgram/nova-3`）。
+使用任何配置的STT提供程序转录音频文件。第一个路径段选择本机提供程序（`openai/…`、 `deepgram/…`）。重新导出其他供应商模型的网关使用合格的 ID (`openrouter/deepgram/nova-3`)。
 
-在 **语音转文本**选项卡中选择 **Codex Transcribe (OAuth)**，或发送
-`model=cx/transcribe`（`codex/transcribe` 也可用）。OmniRoute 会复用现有的 Codex OAuth 连接，并将录音发送到 ChatGPT 的内部转写端点。
+选择**Codex转录 (OAuth)**在**语音转文字**Tab，或发送`model=cx/transcribe` （`codex/transcribe`也可以）。 OmniRoute重用现有的Codex OAuth连接并将录音发送到ChatGPT的内部转录端点。
 
-> **非官方端点。** 这不是有文档说明的 OpenAI API。音频会通过连接配置的代理，以 Codex OAuth 账户发送至
-> OpenAI，该端点可能在未通知的情况下发生变化或停止工作。它仅可通过模型选择启用：
-> `cx/transcribe` 永远不会被自动选择。仅将其用于你获得授权、可以发送至 OpenAI 的音频。
+> **非官方端点。**这不是有记录的OpenAI API。音频发送到Codex OAuth帐户下的OpenAI （通过连接配置的代理），端点可以更改或停止工作，恕不另行通知。它仅按模型选择加入： `cx/transcribe`永远不会自动选择。仅将其用于您有权发送到OpenAI音频。
 
-此模型接受大小不超过 25 MiB、时长不超过 120 秒的 multipart `file`。可选的
-`response_format` 为 `json`（默认，包含 `text` 字段）或 `text`。不支持语言、
-提示词、时间戳和字幕格式。FFmpeg 会在本地将音频转换为单声道 16 kHz PCM16 WAV。FFmpeg 必须位于
-`PATH` 中：默认 Docker 镜像不包含它，因此请使用 `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` 构建。
-没有 FFmpeg 时，请求会失败并返回 503。
+此模型接受最多 25 MiB和 120 秒的多部分`file` 。可选的`response_format`是`json` （默认，带有`text`字段）或`text`。不支持语言、提示、时间戳和字幕格式。 FFmpeg将音频本地转换为单声道 16 kHz PCM16 WAV。 FFmpeg必须位于`PATH`上：默认Docker映像不包含它，因此使用`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`构建。如果没有FFmpeg请求将失败并返回 503。
 
-**请求：**
+**要求：**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**响应：**
+**回复：**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**模型 ID 示例：**`openai/whisper-1`（需要 OpenAI 密钥）、
-`openrouter/deepgram/nova-3`（需要 OpenRouter 密钥）、
-`deepgram/nova-3`（需要原生 Deepgram 密钥）。不带前缀的
-`deepgram/nova-3` 请求**不会**使用 OpenRouter。
+**型号 ID 示例：** `openai/gpt-transcribe`、 `deepgram/nova-3`、 `openrouter/deepgram/nova-3`。前缀选择提供者。当该提供程序没有密钥时，请求将发送到列出相同模型且您的API密钥不会阻塞的第一个连接的提供程序，因此如果只有OpenRouter有密钥，则`deepgram/nova-3`会通过OpenRouter 。自定义提供者的音频保留在该提供者处。
 
-**支持的格式：**`mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`。
+**支持的格式：** `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`。
 
-**Gemini Live（`gemini/gemini-3.5-transcribe-live`）：**通过 Gemini Live
-WebSocket 进行文件模式转写（需要 Gemini API 密钥）。上传的文件会使用 `ffmpeg`
-转换为 16 kHz 单声道 PCM（除非文件已经是 16 kHz 单声道 PCM WAV，否则 `ffmpeg` 必须位于
-`PATH` 中），然后流式传输到会话，最终文本将以 `{ "text": "..." }` 的形式返回。可选的
-`language` 和 `prompt` 表单字段会被转发。限制：大小超过 25 MiB 的上传文件或解码后时长超过 10 分钟的音频会返回
-`413`；运行时间超过 60 秒的转换会被终止并返回 `504`。API 密钥仅通过
-`x-goog-api-key` 标头发送，绝不会出现在 WebSocket URL 中。
+**OpenAI （`openai/gpt-transcribe`， `openai/whisper-1`）：** `json`格式与`gpt-transcribe`结合使用。它需要重复的`languages[]`和`keywords[]`表单字段；单个`language`被转发为`languages[]`。对于时间戳`verbose_json`、 `srt`或`vtt`，请使用`whisper-1`， OpenAI与`/v1/audio/translations`一起于 2027 年 2 月 26 日关闭。
+
+**Gemini直播（`gemini/gemini-3.5-transcribe-live`）：**通过Gemini Live WebSocket进行文件模式转录（需要Gemini API密钥）。上传内容将使用`ffmpeg`转换为 16 kHz mono PCM （必须位于`PATH`上，除非文件已经是 16 kHz mono PCM WAV），流式传输到会话，最终文本以`{ "text": "..." }`形式返回。可选的`language`和`prompt`表单字段被转发。限制：上传25个以上MiB或解码音频长度超过10分钟的回答`413`；运行时间超过 60 秒的转换将被终止并回答`504`。 API密钥仅在`x-goog-api-key`标头中发送，而不会在WebSocket URL中发送。
 
 ---
 

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,17 +47,17 @@ OmniRoute ከፕሮፋይሎች (`base`, `web`, `cli`, `host`, `cliproxyapi`, `m
 
 ## ደረጃ 1 — አዋቅር (1 ደቂቃ)
 
-ሁለቱን የራስ አስተናጋጅ ፋይሎች ወደ ባዶ ማውጫ ያውርዱ፣ በመልቀቂያ መለያው ላይ ተሰክተው፣ እና `.env` ዎን ከአብነት ይፍጠሩ
+ሁለቱን የራስ አስተናጋጅ ፋይሎች ወደ ባዶ ማውጫ ያውርዱ እና የእርስዎን `.env` ከአብነት ይፍጠሩ። የ `main` ቅርንጫፍ የቅርብ ጊዜውን ልቀት ይይዛል፡-
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(ከ git clone v3.8.51 ወይም ከዚያ በኋላ በመስራት ላይ? ሁለቱም ፋይሎች በሪፖ ሩት ላይ ናቸው፤ `cp` ብቻ ያሂዱ።)
+(ከ git clone v3.8.51 ወይም ከዚያ በላይ በመስራት ላይ? ሁለቱም ፋይሎች በሪፖ ሩት ላይ ናቸው፤ `cp` ብቻ ያሂዱ።)
 
 የቅንብር ፋይሉ ይነበባል**`./.env` ከ `docker-compose.selfhost.yml` ቀጥሎ** (`env_file: .env`) ያደርጋል** አይደለም** `~/.omniroute/.env` አንብብ፡ ያ ፋይል የ npm CLI install ነው (`omniroute` ትዕዛዝ፣ [የአካባቢ ሁለትዮሽ ግንባታን](#local-binary-build-optional) ይመልከቱ) እና በ Docker ፍሰት ላይ ምንም ተጽእኖ የለውም።
 
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` `/v1` ጥያቄዎችን የ API ቁልፍ ያስፈልገዋል (የመግባት ዳሽቦርድ ክፍለ ጊዜም ይሰራል) እና ዳሽቦርዱ የይለፍ ቃል ካለ በኋላ መግባት ያስፈልገዋል። በመጀመሪያ ጉብኝት በዳሽቦርዱ የመሳፈሪያ አዋቂ ውስጥ የመግቢያ ይለፍ ቃል ይፈጥራሉ። ያንን ደረጃ መዝለል የዳሽቦርድ መግቢያን ያጠፋል፣ በ `REQUIRE_API_KEY=true` ም ቢሆን። Docker port-forwarding ማሰሻዎን ወደ መያዣው አካባቢያዊ ያልሆነ እንዲመስል ያደርገዋል፣ ስለዚህ የይለፍ ቃሉን ካስገቡ በኋላ ጠንቋዩ የአንድ ጊዜ ቡት ስታራፕ ቶከን ይጠይቃል፣ ይህም መያዣው በዚያ ቅጽበት ምዝግብ ላይ ያትማል፡-
+`REQUIRE_API_KEY=true` `/v1` ጥያቄዎችን የ API ቁልፍ ያስፈልገዋል (የመግባት ዳሽቦርድ ክፍለ ጊዜም ይሰራል) እና ዳሽቦርዱ የይለፍ ቃል ካለ በኋላ መግባት ያስፈልገዋል። በመጀመሪያ ጉብኝት በዳሽቦርዱ የመሳፈሪያ አዋቂ ውስጥ የመግቢያ ይለፍ ቃል ይፈጥራሉ። ያንን ደረጃ መዝለል የዳሽቦርድ መግቢያን ያጠፋል፣ በ `REQUIRE_API_KEY=true` ም ቢሆን። Docker port-forwarding አሳሽዎን ወደ መያዣው አካባቢያዊ ያልሆነ እንዲመስል ያደርገዋል፣ ስለዚህ የይለፍ ቃሉን ካስገቡ በኋላ ጠንቋዩ የአንድ ጊዜ ቡት ስታራፕ ቶከንን ይጠይቃል፣ ይህም መያዣው በዚያ ቅጽበት ወደ ማስታወሻው ያትማል
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` ይጎትታል (ባለብዙ ቅስት AMD64 + ARM64፣ ~ 530 MB compressed) እና `redis:8.8.5-alpine`፣ ሁለቱንም ይጀምራል እና Redis ጤናማ እንዲሆን መተግበሪያውን ከመጀመሩ በፊት ይጠብቃል።
+`cheaperinference/omniroute:latest` ይጎትታል (ባለብዙ ቅስት AMD64 + ARM64፣ ~ 530 MB compressed) እና `redis:8.8.6-alpine`፣ ሁለቱንም ይጀምራል እና Redis ጤናማ እንዲሆን መተግበሪያውን ከመጀመሩ በፊት ይጠብቃል።
 
 ### ደረጃ 3 — አረጋግጥ (30 ሰ)
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-የራስ-አስተናጋጅ ፋይሎቹ በአሁኑ ማውጫዎ ውስጥ አይደሉም። መጀመሪያ ያውርዷቸው ( [ደረጃ 1](#step-1--configure-1-min) ይመልከቱ); ከv3.8.51 በርቶ ይላካሉ፣ ስለዚህ መለያ-የተሰካው URLs ለv3.8.50 ወይም ከዚያ በፊት የለም። በ v3.8.50 ላይ የ [`docker run` ፍሰትን](../guides/DOCKER_GUIDE.md#quick-run) ይጠቀሙ።
+የራስ-አስተናጋጅ ፋይሎቹ በአሁኑ ማውጫዎ ውስጥ አይደሉም። መጀመሪያ ያውርዷቸው ( [ደረጃ 1](#step-1--configure-1-min) ይመልከቱ). ለ v3.8.51 እና ከዚያ በኋላ ናቸው. በ v3.8.50 ላይ [`docker run` ፍሰትን](../guides/DOCKER_GUIDE.md#quick-run) ይጠቀሙ።
 </details>
 
 <details>
@@ -243,12 +243,12 @@ docker compose -f docker-compose.selfhost.yml up -d
 <details>
 <summary><code>EACCES: permission denied</code> ወደ <code>/app/data</code> መጻፍ</summary>
 
-`docker-compose.selfhost.yml` bind-mounts `./data:/app/data` በነባሪ፣ ስለዚህ መያዣው የአስተናጋጁ ማውጫ ባለቤትነትን ይወርሳል። አንዳንድ የሚተዳደሩ-የማሰማራት መድረኮች Docker ዴሞንን እንደ ስር ያካሂዳሉ ፣የመያዣው ሂደት ግን እንደ ልዩ ጥቅም የሌለው ተጠቃሚ ሆኖ ይሰራል ፣ይህም በመጀመሪያው ፅሁፍ `EACCES` ያስከትላል።
+`docker-compose.selfhost.yml` bind-mounts `./data:/app/data` በነባሪ፣ ስለዚህ መያዣው የአስተናጋጁ ማውጫ ባለቤትነትን ይወርሳል። አንዳንድ የሚተዳደሩ-የማሰማራት መድረኮች Docker ዴሞንን እንደ ስር ያካሂዳሉ ፣የመያዣው ሂደት ግን እንደ ልዩ መብት የሌለው ተጠቃሚ ነው የሚሰራው ፣ይህም በመጀመሪያው ፅሁፍ `EACCES` ያስከትላል።
 
 የሰነድ ነባሪውን ሳይቀይሩ ለማስተካከል ሁለት መንገዶች
 
 - **`chown` አስተናጋጁ dir** ማሰሪያው ሊፃፍ የሚችል እንዲሆን ለኮንቴይነር ተጠቃሚ። ምስሉ እንደ `node` ተጠቃሚ ነው የሚሰራው (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
-- **በዶከር የሚተዳደር የተሰየመ ድምጽ ይምረጡ** ከማሰሪያው ተራራ ይልቅ፡ በ `docker-compose.selfhost.yml` ውስጥ፣ የ `- ./data:/app/data` መስመርን አስተያየት ይስጡ እና ከሱ በታች ያለውን የ `- omniroute-data:/app/data` አማራጭ አስተያየት አይስጡ፣ እና የ `omniroute-data:` ግቤት በከፍተኛ ደረጃ `volumes:` ስር። ይህ የእርስዎ ውሂብ በሚኖርበት ቦታ እንደሚለወጥ ልብ ይበሉ፡-
+- **በዶከር የሚተዳደር የተሰየመ ድምጽ ይምረጡ** ከማሰሪያው ቦታ ይልቅ፡ በ `docker-compose.selfhost.yml` ውስጥ፣ የ `- ./data:/app/data` መስመርን አስተያየት ይስጡ እና ከሱ በታች ያለውን የ `- omniroute-data:/app/data` አማራጭ አስተያየት አይስጡ፣ እና የ `omniroute-data:` ግቤት በከፍተኛ ደረጃ `volumes:` ስር። ይህ የእርስዎ ውሂብ በሚኖርበት ቦታ እንደሚለወጥ ልብ ይበሉ፡-
   - አዲስ የተሰየመ ጥራዝ ይጀምራል** ባዶ** — ባለው ጫኝ ላይ፣ `./data` ወደ እሱ ይቅዱ ወይም OmniRoute እንደ አዲስ ምሳሌ ይጀምራል።
   - `bin/snapshot-data.sh` እና `bin/restore-data.sh` read/write `./data` በአስተናጋጁ ላይ በቀጥታ፣ስለዚህ የተሰየመ ጥራዝ ይዘቶችን ለየብቻ ካላስቀመጡት አያዩም ለምሳሌ፡-
 

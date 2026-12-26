@@ -576,14 +576,14 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ---
 
-## Fəlakətdən sonra bərpa
+## Fəlakətin Bərpası
 
-### Ssenari 1: WAL faylı itib
+### Ssenari 1: WAL Faylı İtirildi
 
-`-wal` faylı yoxdur, lakin `-shm` və əsas verilənlər bazası bütövdür:
+`-wal` faylı yoxdur, lakin `-shm` və əsas DB bütövdür:
 
 ```bash
-# Növbəti açılışda avtomatik bərpa olunur
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Ssenari 2: Əsas verilənlər bazası faylı zədələnib
+### Ssenari 2: Əsas DB faylı zədələnib
 
-Ehtiyat nüsxədən bərpa edin:
+Yedəkdən bərpa edin:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` yalnız işləyən serverdən tam `.tar.gz` arxivini endirir
-(`GET /api/db-backups/exportAll`, operator giriş məlumatları tələb olunur); heç nəyi bərpa etmir.
+`omniroute sync pull [outPath]` yalnız işləyən serverdən tam `.tar.gz` arxivini endirir (`GET /api/db-backups/exportAll`, operator etimadnaməsi tələb olunur); heç nəyi bərpa etmir.
 
-### Ssenari 3: Şifrələmə açarı itib
+### Ssenari 3: Şifrələmə Açarı İtirildi
 
-Açar olmadan **bərpa mümkün deyil**. Şifrələnmiş sahələri oxumaq mümkün deyil. Bütün provayderləri yeni giriş məlumatları ilə əl ilə yenidən əlavə edin.
+**Bərpa mümkün deyil** açar olmadan. Şifrələnmiş sahələr oxunmur. Bütün provayderləri yeni etimadnamələrlə əl ilə yenidən əlavə edin.
 
-> **Riskin azaldılması**: Şifrələmə açarının ehtiyat nüsxəsini həmişə ayrıca, ideal olaraq parol menecerində və ya KMS-də saxlayın.
+> **Zərərlərin yumşaldılması** : Şifrələmə açarını həmişə ayrıca, ideal olaraq parol menecerində və ya KMS ehtiyat nüsxəsini çıxarın.
 
 ### Ssenari 4: Disk doludur
 
-SQLite `SQLITE_FULL` xətaları qaytaracaq. Diskdə yer boşaldın, sonra:
+SQLite `SQLITE_FULL` səhvlərini qaytaracaq. Boş disk sahəsi, sonra:
 
 ```bash
-# Yer boşaltmaq üçün WAL yoxlama nöqtəsi yaradın
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

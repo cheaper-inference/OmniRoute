@@ -44,9 +44,9 @@ Sufixos estilo OpenRouter separados** que tipo de rota** (categoria) de** como o
 | `auto/vision`          | modelos com capacidade de visão com pesos de qualidade em primeiro lugar               |
 | `auto/multimodal:free` | modelos com capacidade multimodal, somente nível gratuito                              |
 
-Qualquer `auto/<category>[:<tier>]` válido é resolvido sob demanda; um subconjunto selecionado é anunciado em `/v1/models` e no painel (`AUTO_SUFFIX_VARIANTS` em `open-sse/services/autoCombo/builtinCatalog.ts`). filtragem Category/tier é** fechado com falha por padrão** : se nenhum modelo elegível corresponder, o combo virtual terá um pool vazio e o resolvedor de chat retornará HTTP 503 (`src/sse/handlers/chatHelpers.ts`). O filtro é `narrowPoolByCategoryTier` em `open-sse/services/autoCombo/virtualFactory.ts`.
+Qualquer `auto/<category>[:<tier>]` válido é resolvido sob demanda; um subconjunto selecionado é anunciado em `/v1/models` e no painel (`AUTO_SUFFIX_VARIANTS` em `open-sse/services/autoCombo/builtinCatalog.ts`). filtragem Category/tier é** fechado com falha por padrão** : se nenhum modelo elegível corresponder, a rota será [recusada com HTTP 503](#when-an-auto-route-is-refused-http-503). O filtro é `narrowPoolByCategoryTier` em `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` restaura o substituto herdado category/tier para o pool completo quando o filtro não corresponde a nada; isso pode descartar o nível solicitado ou a restrição de capacidade. Os filtros da família de modelos nunca usam esse substituto, e o roteamento somente por assinatura ainda requer capacidade verificada incluída no plano.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` restaura o substituto herdado category/tier para o pool completo quando o filtro não corresponde a nada; isso pode descartar o nível solicitado ou a restrição de capacidade. Os filtros da família de modelos nunca usam esse substituto, o roteamento somente por assinatura ainda requer capacidade verificada incluída no plano e uma rota fechada por uma configuração do operador ou por uma exclusão de conta da chave API permanece fechada.
 
 > **Inteligência do modelo ao vivo:** a aptidão do roteamento automático é informada ao vivo** Arena ELO** classificações +** modelos.dev** dados da camada quando o sinalizador `ARENA_ELO_SYNC_ENABLED` está ativado (caso contrário, volta para o mapa de aptidão estático).
 
@@ -81,15 +81,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Consciente de múltiplas contas:** Os candidatos lógicos provider/model mantêm listas de permissões de contas qualificadas
 - ✅** Não é necessário nenhum combo salvo:** A configuração virtual permanece na memória; métricas de roteamento normais e estado de tempo de execução ainda podem persistir
 
+### Quando uma rota `auto` é recusada (HTTP 503)
+
+Algumas rotas `auto` são** fechado** : quando ninguém pode atendê-los, OmniRoute responde HTTP 503 em vez de preencher a rota do restante do catálogo ativo. A solicitação não chega a nenhum provedor e o modelo de fallback global também não responde por ela. Uma rota vazia é fechada quando:
+
+- ele filtra por família de modelos (`auto/glm`), por capacidade (`auto/vision`) ou pela camada `free`/`pro` (`auto/coding:free`), ou é `auto/subscription`;
+- uma configuração do operador decide quem pode servir: `freeAccessPolicy: "strict"` sempre o faz, e `hidePaidModels`, uma lista de visibilidade de modelo e `excludeTosAvoid` fazem quando ignoram um modelo de uma conta conectada, mesmo uma que esteja pausada ou que `auto` deixe de fora;
+- a chave API exclui uma conta nesse canal (veja a próxima seção).
+
+Qualquer outra rota vazia ainda se expande para as conexões ativas.
+
+Quando apenas uma leitura de cota ausente deixa uma rota fechada vazia, a solicitação primeiro solicita a cota, renovando o login expirado da conta, se necessário. Ele espera até 2,5 segundos e verifica a rota novamente antes de ser recusada.
+
+Uma rota fechada apenas por uma configuração ou pela chave, sem filtro próprio, também espera o retorno de um modelo bloqueado, até 90 segundos por padrão, mas apenas pelos bloqueios que um [combo espera](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). O bloqueio deixado por um 429 de um provedor sem limites por modelo em OmniRoute (OpenAI ou Mistral, por exemplo) não é um deles. Para tal bloqueio, e para uma conta pausada, a recusa é imediata e leva o tempo restante.
+
+A mensagem dá o motivo sem nomear as contas. O motivo analisa apenas as contas que a chave pode usar:
+
+| Razão                                                                  | O que ajuda                                                                                                          |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A cota restante ainda não é conhecida                                  | Tente novamente em breve; se continuar, faça login na conta novamente                                                |
+| As contas correspondentes estão pausadas                               | Tente novamente quando a pausa terminar                                                                              |
+| As contas correspondentes não têm mais cota                            | Tente novamente após a redefinição                                                                                   |
+| As contas conectadas pertencem a provedores marcados como ToS "evitar" | Ative "Incluir provedores marcados como ToS: evitar em automático" na página Combos ou solicite o modelo diretamente |
+| As configurações de roteamento atuais, ou a chave, não deixam ninguém  | Altere-os ou conecte outra conta                                                                                     |
+| Nenhum provedor conectado corresponde                                  | Conecte um ou use uma rota diferente                                                                                 |
+
+Quando a espera é conhecida, a resposta carrega `Retry-After`. `x-should-retry: false` informa ao cliente para não repetir a solicitação, pois a espera é desconhecida ou dura mais de 60 segundos. Uma solicitação de streaming que esperou já pode estar com a conexão aberta: recebe o mesmo motivo de um evento de erro, sem esses cabeçalhos.
+
+Um alias de modelo de uma rota `auto` obtém a mesma recusa, a mesma espera pela cota e as mesmas contas excluídas. Pode ser recusado imediatamente quando a própria rota esperaria por um modelo bloqueado.
+
+Uma etapa de um combo armazenado não é recusada: quando sua rota está vazia, a próxima etapa responde e, se nenhuma etapa puder, o modelo de fallback global ainda poderá. Uma etapa `auto` simples aguarda primeiro pela cota; uma etapa `auto/…` não. As contas excluídas da chave não são lidas para as etapas de um combo armazenado, para um modelo de fallback global definido como `auto` ou para um alias usado enquanto o roteamento automático está desativado.
+
 ### Controle de candidato por chave (#7819, Nível 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = o sufixo depois de `auto/`, ou o literal `auto` para o canal base) é um** somente leitura** endpoint que lista o pool de candidatos atual de um canal `auto/*` decorado com acessibilidade ao vivo, reutilizando as leituras de resiliência existentes (nunca o disjuntor bruto `state`):
 
 - disjuntor do provedor — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- resfriamento da conexão — `rateLimitedUntil` / `testStatus` na linha `provider_connections` resolvida
+- resfriamento da conexão — `rateLimitedUntil` / `testStatus` na linha `provider_connections` resolvida (o status `unavailable` pode durar mais que a pausa em cerca de um minuto, enquanto as rotas já usam a conta)
 - bloqueio de modelo — `isModelLocked(provider, connectionId, model)`
 
-Cada candidato também carrega o sinalizador `excluded` desta chave API. As exclusões são armazenadas por chave de API ( tabela `auto_candidate_overrides`, migração `128`) — OmniRoute é de locatário único sem tabela `users`, então `apiKeyId` é a identidade real por chamador mais próxima — e aplicada no ponto de estrangulamento do pool de candidatos em `open-sse/services/autoCombo/virtualFactory.ts` por meio do `filterExcludedCandidates()` puro e testado em unidade (`open-sse/services/autoCombo/candidateOverrides.ts`). O filtro é** falha aberta** : um apiKeyId/channel não definido ou uma falha de pesquisa DB deixam o pool sem filtro, portanto, um operador sem substituições configuradas vê o roteamento idêntico ao byte antes desse recurso.
+Cada candidato também carrega o sinalizador `excluded` desta chave API. As exclusões são armazenadas por chave de API ( tabela `auto_candidate_overrides`, migração `128`) — OmniRoute é de locatário único sem tabela `users`, então `apiKeyId` é a identidade real por chamador mais próxima — e aplicada no ponto de estrangulamento do pool de candidatos em `open-sse/services/autoCombo/virtualFactory.ts` por meio do `filterExcludedCandidates()` puro e testado em unidade (`open-sse/services/autoCombo/candidateOverrides.ts`). O filtro é** falha aberta** : um apiKeyId/channel não definido ou uma falha de pesquisa DB deixam o pool sem filtro, portanto, um operador sem substituições configuradas vê o roteamento idêntico ao byte antes desse recurso. Depois que uma chave exclui uma conta em um canal, um pool vazio permanece vazio: a solicitação é [recusada](#when-an-auto-route-is-refused-http-503) em vez de chegar à conta excluída.
 
 **Adiado para um problema de acompanhamento:** por candidato pondera a ordenação explícita + (o nível 3 — alimenta os caminhos de estratégia weighted/priority existentes) e fixa uma estratégia `combo.ts` específica por canal `auto/*` (nível 4). Consulte o plano #7819 para a questão em aberto sobre se as substituições devem permanecer por chave de API ou tornar-se globais, dado o modelo de locatário único.
 
@@ -297,7 +328,7 @@ O mecanismo de combinação do OmniRoute suporta** 22 estratégias de roteamento
 
 ⭐ = Novo na v3.8.0 · 🧬 = Novo na v3.8.36
 
-A estratégia `jev` faz chamadas TypeSafe pagas somente quando `COMBO_JEV_STRATEGY_ENABLED` está habilitado. Uma chave TypeSafe armazenada por si só não o habilita. Com a flag desativada, o combo mantém a ordem da operadora sem fazer aquela chamada (`open-sse/services/combo/jevAsk.ts`).
+A estratégia `jev` faz chamadas TypeSafe pagas somente quando `COMBO_JEV_STRATEGY_ENABLED` está habilitado. Uma chave TypeSafe armazenada por si só não o habilita. Com a flag desativada, o combo mantém a ordem da operadora sem fazer aquela chamada (`open-sse/services/combo/jevAsk.ts`). Quando OmniRoute não encontra nenhum texto do usuário para enviar, o combo também mantém essa ordem sem uma chamada. Ele lê apenas `messages`, `input` e `prompt`, portanto, abrange uma pesquisa, uma busca de página, uma reclassificação, uma solicitação de incorporação cujo `input` é uma lista e uma imagem em uma conversa sem texto.
 
 ### Ordem de prioridade e solicitação de compatibilidade
 
@@ -305,21 +336,22 @@ A estratégia `jev` faz chamadas TypeSafe pagas somente quando `COMBO_JEV_STRATE
 
 Por exemplo, uma solicitação curta pode manter a ordem salva, enquanto uma solicitação longa pode tentar primeiro um modelo de classificação inferior. Se for estimado que a solicitação excede o limite de contexto conhecido de um alvo e vários candidatos permanecerem, o filtro de compatibilidade poderá promover alvos que pareçam adequados. A estimativa pode incluir o orçamento de insumos e de resultados solicitado. Os alvos promovidos mantêm a ordem salva, e os alvos com janela de contexto subdimensionada ou desconhecida os seguem, também na ordem salva. Uma janela de contexto subdimensionada ou desconhecida não é, por si só, uma exclusão difícil. Um caso ainda reordena os alvos de ajuste: quando a estimativa está acima de uma substituição manual de contexto, mas não mais do que cinco vezes, os alvos de ajuste com uma substituição armazenada vão primeiro, depois aquele alvo de substituição manual e, em seguida, os alvos de ajuste cujo limite vem apenas do catálogo. Uma substituição armazenada pode vir da descoberta automática do modelo, bem como de uma edição do operador.
 
-A opção de combinação `demoteZeroOutputHeadroom`, desativada por padrão, permite que a saída solicitada também altere a ordem. Com ele ativado, quando uma solicitação solicita raciocínio e o teto de produção conhecido de um alvo de raciocínio é igual `max_tokens`, os alvos posteriores com um teto conhecido maior são tentados antes dele, porque o raciocínio pode usar todo o orçamento antes do início da resposta. Ative-o nas configurações avançadas do combo (“Experimente modelos com mais espaço de saída primeiro”) ou configure-o no `config` do combo. Os padrões de combinação global e as substituições do provedor recusam-no.
+A opção de combinação `demoteZeroOutputHeadroom`, desativada por padrão, permite que a saída solicitada também altere a ordem. Com ele ativado, quando uma solicitação solicita raciocínio e o teto de produção conhecido de um alvo de raciocínio é igual `max_tokens`, os alvos posteriores com um teto maior conhecido são tentados antes dele, porque o raciocínio pode usar todo o orçamento antes do início da resposta. Ative-o nas configurações avançadas do combo (“Experimente modelos com mais espaço de saída primeiro”) ou configure-o no `config` do combo. Os padrões de combinação global e as substituições do provedor recusam-no.
 
 A opção apenas altera a ordem. Ele nunca aumenta o `max_tokens` do cliente, então por si só envia o mesmo valor para o alvo com o teto maior (`open-sse/services/reasoningTokenBuffer.ts`). O teto maior é utilizado em dois casos:
 
 - Uma solicitação no formato OpenAI vai para um alvo no formato Claude com um orçamento de pensamento numérico. O tradutor adiciona esse orçamento a `max_tokens`, até o teto da meta (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` está definido acima do valor solicitado. OmniRoute então eleva `max_tokens` para aquele andar, até o teto do alvo.
 
-Quatro coisas limitam a mudança:
+Cinco coisas limitam a mudança:
 
 - Uma meta definida para avançar apenas quando a cota se esgotar mantém o seu lugar, e nenhuma meta posterior se move à frente dela.
 - Num combo `weighted`, um alvo cujo passo tem peso `0` nunca avança. Continua sendo um substituto.
 - Um destino com uma janela de contexto desconhecida nunca passa por uma que seja adequada.
+- Nenhum alvo se move de um grupo de contexto para outro. Quando se estima que a solicitação excede o limite de contexto conhecido de um destino, os destinos adequados com uma substituição de contexto armazenada formam um grupo que fica à frente daqueles somente de catálogo, mesmo sem espaço de saída restante. `priority` e `auto` dividem os grupos somente quando a estimativa está acima de uma substituição manual de contexto, mas não mais que cinco vezes (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` mantém o pedido salvo.
 
-A opção não tem efeito nos combos `round-robin`, `jev`, `fusion` e `pipeline`. Também não reordena as entradas de um combo que executa um combo aninhado com `nestedComboMode: "execute"`; a combinação aninhada segue sua própria configuração. Em estratégias como `cost-optimized`, `least-used` e `random`, a afinidade prompt-cache é executada posteriormente e pode reordenar os destinos novamente.
+A opção não tem efeito nos combos `round-robin`, `jev`, `fusion` e `pipeline`. Também não reordena as entradas de um combo que executa um combo aninhado com `nestedComboMode: "execute"`; a combinação aninhada segue sua própria configuração. Em estratégias como `cost-optimized`, `least-used` e `random`, a afinidade prompt-cache é executada posteriormente e pode reordenar os destinos novamente. No `context-relay` isso acontece apenas quando o cliente envia um `prompt_cache_key`, no nível superior ou em `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Separadamente, se `evalRouting` estiver ativado, os resultados recentes elegíveis da avaliação poderão reordenar os destinos antes que o filtro de compatibilidade seja executado.
 
@@ -354,7 +386,7 @@ Um combo `pipeline` com pelo menos dois modelos pode optar pelo roteamento plann
 
 Estes são orçamentos de caracteres JSON serializados selecionados pelo operador, e não janelas de contexto de token ou limites de upstream garantidos. O modelo exato IDs substitui o padrão. Acima do limite, a compactação remove definições de ferramentas idênticas, corta evidências de ferramentas superdimensionadas com um resumo e remove grupos históricos completos antigos em direção à proporção desejada. Ele retém instruções system/developer, a solicitação mais recente do usuário, a última rodada de ferramentas, incluindo calls/results paralelo e as principais instruções de roteamento do Gemini. As instruções de nível superior e as configurações de ferramentas são preservadas. Um marcador de omissão registra o histórico removido; este é um recorte determinístico, não um resumo semântico. Se o contexto fixado ainda exceder o orçamento, a solicitação retornará 413 antes de entrar em contato com o modelo. Com a compactação desativada ou abaixo do limite, a solicitação passa inalterada.
 
-Nas continuações dos resultados da ferramenta, OmniRoute também interrompe a execução quando duas rodadas consecutivas concluídas repetem as mesmas chamadas de ferramenta com resultados inalterados, ou quando todos os resultados marcados explicitamente em duas rodadas consecutivas falham. Os resultados alterados permitem chamadas repetidas (por exemplo, sondagens). O guarda é redefinido em uma nova solicitação do usuário, agrupa chamadas paralelas em uma rodada e suporta Anthropic, conclusões de bate-papo, respostas e históricos Gemini. O planejador recebe o motivo e possui a resposta final, mesmo que solicite outra rodada de ferramentas.
+Nas continuações dos resultados da ferramenta, OmniRoute também interrompe a execução quando duas rodadas consecutivas concluídas repetem as mesmas chamadas de ferramenta com resultados inalterados, ou quando todos os resultados marcados explicitamente em duas rodadas consecutivas falham. Os resultados alterados permitem chamadas repetidas (por exemplo, sondagem). O guarda é redefinido em uma nova solicitação do usuário, agrupa chamadas paralelas em uma rodada e suporta Anthropic, conclusões de bate-papo, respostas e históricos Gemini. O planejador recebe o motivo e possui a resposta final, mesmo que solicite outra rodada de ferramentas.
 
 Modelos adicionais após o segundo destino são backups de executores ordenados. Uma resposta HTTP ou exceção de transporte com falha avança para o próximo executor, carregando a mesma decisão do planejador e ferramentas nativas, mas o prompt de etapa do próprio executor e a conexão resolvida. A primeira resposta bem-sucedida é retornada inalterada, incluindo streaming SSE ; falhas após o início de um fluxo bem-sucedido não podem ser repetidas aqui. Se todos os executores falharem, a última falha será retornada. O cliente cancela o envio interrompido.
 

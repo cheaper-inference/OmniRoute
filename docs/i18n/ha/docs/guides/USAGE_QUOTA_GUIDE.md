@@ -153,7 +153,7 @@ Ga samfuran da ba su da bayanan farashi, OmniRoute yana koma wa **kimanta kuɗi*
 
 ## Tarin Rage Kwanan Wata
 
-Tsarin `usageAnalytics.ts` yana ƙididdige widget din dashboard daga ɗanyen bayanan amfani. Yana goyan bayan zangon lokaci 7:
+Tsarin `usageAnalytics.ts` yana ƙididdige widget din dashboard daga danyen bayanan amfani. Yana goyan bayan zangon lokaci 7:
 
 | Rage     | Taga                                        | Amfani da harka                     |
 | -------- | ------------------------------------------- | ----------------------------------- |
@@ -173,7 +173,7 @@ Ga kowane kewayon kwanan wata, Layer na nazari yana lissafta:
 | ----------------------------------- | ------------------------------------------------------------ |
 | **Takaitattun katunan**             | Jimlar buƙatun, jimlar farashi, jimlar alamomi, ƙimar nasara |
 | **Jadawalin yanayin yau da kullun** | Farashin + alamun kowace rana, wanda aka tara ta samfuri     |
-| **Taswirar zafi na ayyuka**         | Sa'a-na-rana × grid ranar mako-mako, ƙidayar buƙatun = kala  |
+| **Taswirar zafi na ayyuka**         | Sa'a-na-rana × Grid na ranar-mako, ƙidayar buƙatun = launi   |
 | **Rushewar samfurin**               | Taswirar farashi ta samfuri                                  |
 | **Rushewar mai bayarwa**            | Taswirar buƙatun na mai bayarwa                              |
 | **Manyan makullin API**             | Tebur na manyan maɓallai 10 ta farashi                       |
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter tsarin kwata
 
-haɗin OpenAdapter yana nuna adadin shirin su a ciki** Amfani → Iyakar Mai bayarwa** , karanta daga `https://api.openadapter.in/v1/usage` tare da maɓallin API iri ɗaya kamar taɗi (`open-sse/services/usage/openadapter.ts`). OpenAdapter yana ba da rahoton kashi-kashi, ba ƙidayar buƙata ba, don tagogi huɗu: 5-hour, yau da kullun, mako-mako da kowane wata. Ana nuna taga na yau da kullun kuma baya ɗaukar asusu ba tare da yawo ba. Haɗin kai tare da tushen URL na al'ada akan wani mai masaukin baki yana nuna babu keɓaɓɓu, saboda ba a taɓa aika maɓallin sa zuwa OpenAdapter ba.
+haɗin OpenAdapter yana nuna adadin shirin su a ciki** Amfani → Iyakar Mai bayarwa** , karanta daga `https://api.openadapter.in/v1/usage` tare da maɓallin API iri ɗaya kamar taɗi (`open-sse/services/usage/openadapter.ts`). OpenAdapter yana ba da rahoton kashi-kashi, ba ƙidayar buƙata ba, don tagogi huɗu: 5-hour, yau da kullun, mako-mako da kowane wata. Ana nuna taga na yau da kullun kuma baya ɗaukan asusu daga tuƙi. Haɗin kai tare da tushen URL na al'ada akan wani mai masaukin baki yana nuna babu keɓaɓɓu, saboda ba a taɓa aika maɓallin sa zuwa OpenAdapter ba.
 
 ---
 
@@ -382,7 +382,7 @@ Ana saita riƙe tarihin amfani ta hanyar Saitunan Bayanai a cikin UI ko ta `/api
 
 Ta hanyar tsoho, ana adana tarihin amfani don** Kwanaki 90** .
 
-Ana share hotunan keɓaɓɓun masu bayarwa daban, tare da ginanniyar yankewa na kwanaki 90. Ƙimar da aka ajiye ta maye gurbinsa:** Quota Snapshots (kwanaki)** a cikin Database Settings yana karɓar 1 zuwa 365, kuma `retention.quotaSnapshots` a cikin API yana karɓar 1 zuwa 3650. Duk wani tanadi akan wannan shafin dashboard shima yana adana ƙimar da aka nuna a filin.
+Ana share hotunan keɓaɓɓun masu bayarwa daban, tare da ginanniyar yankewa na kwanaki 90. Ƙimar da aka ajiye ta maye gurbinsa:** Quota Snapshots (kwanaki)** A cikin Database Settings yana karɓar 1 zuwa 365, kuma `retention.quotaSnapshots` a cikin API yana karɓar 1 zuwa 3650. Saving the Database Settings a cikin dashboard kuma yana adana ƙimar da aka nuna a wannan filin.
 
 ### Tsaftacewa
 

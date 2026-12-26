@@ -116,7 +116,7 @@ Açıkladıkları kodun yanında iç içe kılavuzlar da mevcuttur: `open-sse/se
 | `eslint.complexity.config.mjs`            | Yalnızca çekirdek `complexity` + `max-lines-per-function` ile bağımsız yapılandırma (testler tarafından kullanılır) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier kuralları ve istisnalar                                                                                    |
 | `.editorconfig`                           | Düzenleyici varsayılanları (2 boşluklu girinti)                                                                     |
-| `.markdownlint.json`                      | Tavsiye niteliğindeki indirim tüyosu (`npm run lint:md`)                                                            |
+| `.markdownlint.json`                      | Tavsiye niteliğinde işaretleme tüyü (`npm run lint:md`), `.markdownlint-cli2.jsonc` atladığı dosyalar               |
 | `.vale.ini`                               | Tavsiye niteliğinde düzyazı tüyü (`npm run lint:prose`), `.vale/` kelime dağarcığı                                  |
 
 ### Testler, değerlendirme ve kapsam
@@ -159,7 +159,7 @@ Açıkladıkları kodun yanında iç içe kılavuzlar da mevcuttur: `open-sse/se
 | `.size-limit.json`                           | Paket boyutunda bütçeler                                                                      |
 | `.mergify.yml`                               | Birleştirme kuyruğu yapılandırmasını birleştirme                                              |
 | `.coderabbit.yaml`                           | CodeRabbit inceleme yapılandırması                                                            |
-| `.cbmignore`                                 | Codebase-memory-mcp kod dizini için yoksayma listesi                                          |
+| `.cbmignore`                                 | Codebase-memory-mcp kod dizini için listeyi yoksay                                            |
 | `.gitignore` / `.gitattributes` / `.mailmap` | Kuralları, komut dosyaları için LF satır sonlarını, standart yazar kimliklerini göz ardı edin |
 
 ### Ortam şablonları, durum ve yayınlar
@@ -212,7 +212,7 @@ src/
 
 | Yol                                                                 | Amaç                                                                                                                                                                                                           |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                       | Herkese açık OpenAI uyumlu API: sohbet, tamamlamalar, yanıtlar, mesajlar, yerleştirmeler, resimler, ses, videolar, müzik, yeniden sıralama, denetlemeler, arama, dosyalar, gruplar, ws, modeller,…             |
+| `app/api/v1/`                                                       | Herkese açık OpenAI uyumlu API: sohbet, tamamlamalar, yanıtlar, mesajlar, yerleştirmeler, resimler, ses, videolar, müzik, yeniden sıralama, denetlemeler, arama, dosyalar, gruplar, ws, modeller, …            |
 | `app/api/v1beta/`                                                   | Gemini tarzı uç noktalar                                                                                                                                                                                       |
 | `app/api/` (diğer klasörler)                                        | Yönetim ve yönetici yolları: sağlayıcılar, kombinasyonlar, ayarlar, anahtarlar, kullanım, günlükler, mcp, a2a, acp, bellek, beceriler, değerlendirmeler, web kancaları, tüneller, eklentiler, radar, araçlar,… |
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — bkz [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                                      |
@@ -239,7 +239,7 @@ Yaklaşık 90 alt klasör artı yaklaşık 90 üst düzey modül. Ana gruplar:
 | OAuth ve kimlik bilgileri          | `oauth/` (sağlayıcılar/, hizmetler/, yardımcılar/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`        | `resolvePublicCred()` (operatör belgesi, kamuya açıklanmaz)                                                                                    |
 | Güvenlik ve yönetim                | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Temsilci özellikleri               | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| Eklentiler ve hizmetler            | `plugins/`, `services/` (yerleşik hizmet yükleyicileri ve denetleyici)                                              | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| Eklentiler ve hizmetler            | `plugins/`, `services/` (yerleşik hizmet yükleyicileri ve denetçisi)                                                | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
 | Yönlendirme ve esneklik            | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
 | Proxy'ler ve ağ oluşturma          | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tünel modülleri                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | İşler ve zamanlama                 | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
@@ -286,7 +286,7 @@ Bilmeye değer üst düzey modüller:
 | `shared/constants/`                                            | Sağlayıcı kataloğu (`providers.ts`), yönlendirme stratejileri, CLI araçları, simge haritası, yukarı akış başlığı reddetme listesi,…                      |
 | `shared/validation/`                                           | Zod şemaları ve doğrulama yardımcıları                                                                                                                   |
 | `shared/utils/`                                                | Devre kesici, API anahtarı kimlik doğrulaması, zaman aşımlarını getirme, özellik işaretleri,…                                                            |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Sohbete giriş ara yazılımı, ağ yardımcıları, müşteri hizmetleri, React kancaları                                                                         |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Sohbete giriş ara yazılımı, ağ yardımcıları, istemci hizmetleri, React kancaları                                                                         |
 
 ---
 

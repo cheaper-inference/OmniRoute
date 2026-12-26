@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` є перш за все API і тому працюють проти активного локального або віддаленого контексту. Для введення облікових даних слід використовувати `--credential-stdin` або `--credential-env`; `--dry-run --json` повідомляє лише відредагований presence/shape. `providers available` читає каталог OmniRoute ; `providers list/test/test-all/validate` зберігають свою локальну поведінку SQLite і не потребують роботи сервера.
+`providers add/import/auth/edit/remove` є перш за все API і тому працюють проти активного локального або віддаленого контексту. Для введення облікових даних слід використовувати `--credential-stdin` або `--credential-env`; `--dry-run --json` повідомляє лише відредагований presence/shape. `providers available` читає каталог OmniRoute ; `providers list/test/test-all/validate` читає базу даних цього комп’ютера і не вимагає, щоб сервер працював. Для віддаленого сервера перегляньте [команди, які залишаються на вашому комп’ютері](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Для спеціального вузла, сумісного з OpenAI або Anthropic, приєднайте облікові дані до вузла ID, який повертає `omniroute nodes add`, за допомогою `omniroute keys add "$NODE_ID" --stdin`. Для цього потрібен запущений сервер і автентифікація керування для активного контексту. CLI використовує `POST /api/providers`, який перевіряє вузол і копіює його налаштування кінцевої точки в з’єднання. Відсутній вузол, помилка авторизації або недоступний сервер повертає помилку без створення локальних резервних облікових даних.
 

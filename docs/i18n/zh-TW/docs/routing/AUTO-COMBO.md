@@ -8,100 +8,123 @@
 
 > 具備自適應評分與零設定自動路由的自我管理模型鏈
 
-## 零設定自動路由（`auto/` 前綴）
+## 零配置自動路由（`auto/`前綴）
 
-不需要建立組合。直接在用戶端中使用 `auto` 或 `auto/` 變體。
+不需要創建組合。直接在客戶端使用`auto`或`auto/`變體。
 
 ### 快速範例
 
-| 模型 ID             | 行為                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `auto`              | 符合資格的提供者模型、LKGP 策略與平衡權重                                                         |
-| `auto/coding`       | 以品質優先的權重處理程式設計任務                                                                  |
-| `auto/fast`         | 偏好較低延遲與健康狀態良好的提供者                                                                |
-| `auto/cheap`        | 節省成本的權重：偏好目錄價格較低者；保留 LKGP 黏著性，而非嚴格依最低價格排序                      |
-| `auto/subscription` | 僅使用方案包含的配額，並進行即時驗證；空池會傳回 HTTP 503，絕不使用計費備援                       |
-| `auto/thrifty`      | subscription → keyless → free → cheap → premium，每次只前進一級；可能產生費用                     |
-| `auto/offline`      | 偏好配額可用性與提供者健康狀態（`offline-friendly` 套件）；並非離線推論——請求仍會傳送至遠端提供者 |
-| `auto/smart`        | 以品質優先的權重搭配 10% 探索率                                                                   |
-| `auto/lkgp`         | 明確使用 LKGP，權重與預設的 `auto` 相同                                                           |
-| `auto/chaos`        | 平行面板，每個提供者使用一個模型，預設最多五個，並傳回一個答案                                    |
+| 型號ID              | 行為                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `auto`              | 合格的提供者模型、 LKGP策略和平衡權重                                                          |
+| `auto/coding`       | 編碼任務的品質優先權重                                                                         |
+| `auto/fast`         | 有利於較低延遲和健康的提供者                                                                   |
+| `auto/cheap`        | 節省成本的權重：有利於較低的目錄價格；保持LKGP黏性，而不是嚴格的最便宜優先排序                 |
+| `auto/subscription` | 僅計劃包含的配額，即時驗證；空池返回HTTP 503，絕不是計費後備                                   |
+| `auto/thrifty`      | 訂閱→無鑰匙→免費→便宜→高級版，一次一檔；可以計費                                               |
+| `auto/offline`      | 有利於配額可用性和提供者健康狀況（`offline-friendly` pack）；非離線推理—請求仍發送至遠端提供者 |
+| `auto/smart`        | 品質第一的權重，探索率 10%                                                                     |
+| `auto/lkgp`         | 顯式LKGP，與預設`auto`具有相同的權重                                                           |
+| `auto/chaos`        | 每個提供者一個模型的並行面板，預設最多五個，回傳一個答案                                       |
 
-權重變體會保留 LKGP 黏著性，因此 `fast` 與 `cheap` 表示偏好，而不是保證每次請求都具備最低延遲或最低價格。`auto/chaos` 會發出多個上游呼叫。`auto/thrifty` 可能使用付費容量；是否返回方案配額取決於資格重新生效狀態與連線冷卻時間，而不僅是重設時間。請參閱[以訂閱為優先的路由](./SUBSCRIPTION_LADDER.md)。
+權重變體保留了LKGP黏性，因此`fast`和`cheap`表達偏好，而不是保證每個請求的最低延遲或價格。 `auto/chaos`進行多個上游呼叫。 `auto/thrifty`可以使用付費容量；恢復計畫配額取決於更新資格和連接冷卻時間，而不僅僅是重置時間。請參閱[訂閱優先路由](./SUBSCRIPTION_LADDER.md)。
 
-### 類別 × 層級組合（`auto/<category>:<tier>`）
+### 類別×層級構成 (`auto/<category>:<tier>`)
 
-OpenRouter 風格的後綴會將**路由類型**（類別）與**最佳化方式**（層級）分開，因此可以自由組合（#4235 Phase B，`open-sse/services/autoCombo/suffixComposition.ts`）：
+OpenRouter 風格的後綴分隔**什麼樣的路線**（類別）來自**如何優化它**（層），因此您可以自由組合它們（#4235 B 階段， `open-sse/services/autoCombo/suffixComposition.ts`）：
 
-- **類別**：`coding` · `reasoning` · `vision` · `chat` · `multimodal`。`vision`/`multimodal` 保留具備視覺能力的模型；`reasoning` 保留推理／思考模型。`coding` 與 `chat` 不會新增能力篩選條件。非聊天類別會先選取品質優先的權重，再套用任何層級覆寫。
-- **層級**（選擇評分權重／池篩選條件）：`fast`（快速交付）· `cheap`（別名 `floor`，節省成本）· `reliable`（斷路器健康狀態 + 延遲穩定性）· `free` / `pro`（透過 `classifyTier` 依模型層級篩選池——免費層與高階層）。`subscription` 與 `thrifty` 會套用以連線為基礎的[訂閱階梯](./SUBSCRIPTION_LADDER.md)。
+- **類別**： `coding` · `reasoning` · `vision` · `chat` · `multimodal`。 `vision`/`multimodal`保留具有視覺能力的模型； `reasoning`保留reasoning/thinking模型。 `coding`和`chat`不加入能力過濾器。非聊天類別在任何層覆蓋之前選擇品質優先的權重。
+- **層級**（選擇評分權重/池過濾器）： `fast` （快速發貨）· `cheap` （別名`floor`，成本節約器）· `reliable` （斷路器運行狀況+延遲穩定性）· `free` / `pro` （透過`classifyTier` —免費層與高級層按模型層過濾池）。 `subscription`和`thrifty`採用基於連線的[訂閱階梯](./SUBSCRIPTION_LADDER.md)。
 
-| 範例                   | 解析為                                                   |
-| ---------------------- | -------------------------------------------------------- |
-| `auto/coding:fast`     | 符合資格的池、低延遲權重                                 |
-| `auto/coding:cheap`    | 符合資格的池、節省成本的權重（別名 `auto/coding:floor`） |
-| `auto/reasoning:pro`   | 僅限推理／思考模型、高階層                               |
-| `auto/vision`          | 具備視覺能力的模型與品質優先權重                         |
-| `auto/multimodal:free` | 僅限具備多模態能力的模型、免費層                         |
+| 例子                   | 決心                                              |
+| ---------------------- | ------------------------------------------------- |
+| `auto/coding:fast`     | 合格池，低延遲權重                                |
+| `auto/coding:cheap`    | 合格池，節省成本的權重（別名`auto/coding:floor`） |
+| `auto/reasoning:pro`   | 僅限reasoning/thinking型號，高級                  |
+| `auto/vision`          | 具有品質第一權重的視覺模型                        |
+| `auto/multimodal:free` | 支援多式聯運的型號，僅限免費套餐                  |
 
-任何有效的 `auto/<category>[:<tier>]` 都會依需求解析；其中一組精選子集會在
-`/v1/models` 與儀表板中公布（`open-sse/services/autoCombo/builtinCatalog.ts` 中的
-`AUTO_SUFFIX_VARIANTS`）。類別／層級篩選預設採用**失敗關閉**策略：若沒有符合條件的模型，虛擬組合會有空池，且聊天
-解析器會傳回 HTTP 503（`src/sse/handlers/chatHelpers.ts`）。此篩選器位於
-`open-sse/services/autoCombo/virtualFactory.ts` 的
-`narrowPoolByCategoryTier`。
+任何有效的`auto/<category>[:<tier>]`都會按需解析；精選子集在`/v1/models`和儀表板（ `open-sse/services/autoCombo/builtinCatalog.ts`中的`AUTO_SUFFIX_VARIANTS` ）中進行廣告。 Category/tier過濾是**預設失敗關閉**：如果沒有符合條件的型號匹配，則路線將被[拒絕，並顯示HTTP 503](#when-an-auto-route-is-refused-http-503) 。過濾器是`open-sse/services/autoCombo/virtualFactory.ts`中的`narrowPoolByCategoryTier` 。
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` 會恢復舊版類別／層級篩選在沒有任何符合項目時回退至完整池的行為；這可能捨棄所要求的層級或能力限制。模型系列篩選器不會使用該回退機制，而僅限訂閱的路由仍需要經驗證的方案包含容量。
+當過濾器不符合任何內容時，`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true`將舊版category/tier恢復到完整池；這可以丟棄所要求的層或能力約束。模型系列過濾器從不使用後備，僅訂閱路由仍需要經過驗證的計劃包含的容量，並且由操作員設定或API密鑰的帳戶排除關閉的路由保持關閉。
 
-> **即時模型智慧：**當 `ARENA_ELO_SYNC_ENABLED` 旗標開啟時，自動路由的適配度會參考即時的 **Arena ELO** 排名與 **models.dev** 層級資料（否則回退至靜態適配度對映）。
+> **即時模型智能：**自動路由健康度由即時通知**競技場ELO**排名+**模型開發**當`ARENA_ELO_SYNC_ENABLED`標誌開啟時分層資料（否則回落到靜態適應度圖）。
 
-**使用方式：**
+**使用方法：**
 
 ```bash
-# 任何支援 OpenAI 格式的 IDE 或 CLI 工具
-基礎 URL: http://localhost:20128/v1
-API 金鑰：  <your-endpoint-key>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# 在程式碼／設定中，將模型設為：
-model: "auto"                 # 平衡的預設值
-model: "auto/coding"          # 偏好符合程式設計任務
-model: "auto/fast"            # 偏好較低延遲
-model: "auto/cheap"           # 偏好較低的目錄成本
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**執行流程：**
+**會發生什麼事：**
 
-1. OmniRoute 在 `src/sse/handlers/chat.ts` 中偵測 `auto/` 前綴
-2. 從資料庫查詢所有**使用中的提供者連線**
-3. 套用認證、模型可見性與資格篩選條件
-4. 從可用模型建立邏輯上的提供者／模型候選項目，並保留符合資格的帳戶允許清單以供派送
-5. 在記憶體中建立**虛擬組合**（不儲存於資料庫）
-6. 使用所選變體的權重設定檔與 LKGP 策略進行路由
+1. OmniRoute偵測`src/sse/handlers/chat.ts`中的`auto/`前綴
+2. 查詢全部**活躍的提供者連接**從資料庫中
+3. 應用憑證、模型可見性和資格過濾器
+4. 從可用模型建立邏輯provider/model候選者，保留符合條件的帳戶白名單以供調度
+5. 建立一個**虛擬組合**記憶體中（不儲存在DB中）
+6. 使用所選變體的權重配置檔+ LKGP策略的路線
 
 **主要特性：**
 
-- ✅ **始終啟用：** 不需要切換、不需要建立組合，也不需要任何設定
-- ✅ **動態：** 自動反映目前已連線的提供者
-- ✅ **工作階段黏性：** LKGP 確保最後一次成功的提供者會獲得優先處理
-- ✅ **支援多帳戶：** 邏輯提供者／模型候選項目會保留符合資格的帳戶允許清單
-- ✅ **不需要儲存組合：** 虛擬設定會保留在記憶體中；一般路由指標和執行階段狀態仍可持續保存
+- ✅**始終開啟：**無需切換，無需建立組合，無需配置
+- ✅**動態的：**自動反映目前連線的提供者
+- ✅**會話黏性：** LKGP確保優先考慮最後一個成功的提供者
+- ✅**多帳戶感知：**邏輯provider/model候選者保留符合條件的帳戶白名單
+- ✅**無需儲存組合：**虛擬配置保留在記憶體中；正常的路由指標和運行時狀態仍然可以保留
 
-### 每個金鑰的候選項目控制 (#7819, Level 1+2)
+### 當`auto`路由被拒絕時 (HTTP 503)
 
-`GET /v1/auto-combo/{channel}/candidates`（`{channel}` = `auto/` 後的尾碼，或基礎頻道使用
-字面值 `auto`）是一個**唯讀**端點，會列出 `auto/*` 頻道目前的候選項目池，並附加即時可連線性資訊，重複使用現有的韌性讀取機制（絕不直接讀取斷路器的 `state`）：
+一些`auto`路線是**關閉**：當沒有人可以為他們提供服務時， OmniRoute會回答HTTP 503，而不是從活動目錄的其餘部分填充路線。該請求沒有到達任何提供者，且全域回退模型也不會對此做出回應。在以下情況下，空路線將關閉：
 
-- 提供者斷路器 — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- 連線冷卻時間 — 已解析 `provider_connections` 資料列上的 `rateLimitedUntil` / `testStatus`
-- 模型鎖定 — `isModelLocked(provider, connectionId, model)`
+- 它按型號系列 (`auto/glm`)、功能 (`auto/vision`) 或`free`/`pro`層 (`auto/coding:free`) 進行過濾，或是`auto/subscription`；
+- 操作員設定決定誰可以提供服務： `freeAccessPolicy: "strict"`總是這樣做，而`hidePaidModels`（模型可見性清單）和`excludeTosAvoid`在跳過已連接帳戶的模型時執行，即使是已暫停或`auto`遺漏的模型；
+- API金鑰不包含該頻道上的帳戶（請參閱下一節）。
 
-每個候選項目也會攜帶此 API 金鑰的 `excluded` 旗標。排除設定會依 API 金鑰儲存（`auto_candidate_overrides` 資料表，遷移 `128`）— OmniRoute 是單一租戶系統，沒有 `users` 資料表，因此 `apiKeyId` 是最接近實際呼叫者身分的識別項 — 並在
-`open-sse/services/autoCombo/virtualFactory.ts` 的候選項目池關鍵控制點強制套用，使用純函式且已完成單元測試的 `filterExcludedCandidates()`（`open-sse/services/autoCombo/candidateOverrides.ts`）。
-此篩選器採用**容錯放行**策略：未設定 apiKeyId/channel 或資料庫查詢失敗時，都會讓候選項目池維持未篩選狀態，因此未設定任何覆寫的操作員，其路由行為與此功能之前完全相同。
+任何其他空路由仍會擴展到活動連接。
 
-**延後至後續議題：** 每個候選項目的權重與明確排序（Level 3 — 會導入現有的加權／優先順序策略路徑），以及為每個 `auto/*` 頻道固定特定的 `combo.ts` 策略（Level 4）。請參閱 #7819 計畫，其中提出了在單一租戶模型下，覆寫設定應維持依 API 金鑰區分，還是改為全域設定的未決問題。
+當僅缺少配額讀數而導致封閉路線為空時，請求首先會要求配額，並在必要時更新帳戶的過期登入。它最多等待 2.5 秒，然後在拒絕之前再次檢查路由。
 
-**幕後運作方式：**
+僅透過設定或按鍵關閉的路線，沒有自己的過濾器，也會等待鎖定的模型返回，預設最多 90 秒，但僅限於[組合等待的](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry)鎖定。 OmniRoute中沒有每個模型限制的提供者的 429 留下的鎖（例如OpenAI或Mistral）不是其中之一。對於這樣的鎖定以及暫停的帳戶，拒絕是立即的並且帶有剩餘的時間。
+
+該訊息給出了原因，但沒有點名帳戶。原因僅查看金鑰可以使用的帳戶：
+
+| 原因                                       | 有什麼幫助                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| 剩餘配額尚不清楚                           | 稍後再試；如果繼續出現，請重新登入帳戶                              |
+| 匹配帳戶已暫停                             | 暫停結束後重試                                                      |
+| 配對帳戶已無額度                           | 重置後重試                                                          |
+| 連接的帳戶屬於標記為ToS 「避免」的提供者   | 在 Combos 頁面上開啟“包含標記為ToS提供者：避免自動”，或直接要求模型 |
+| 目前的路由設置，或者說密鑰，沒有留下任何人 | 更改它們，或連接另一個帳戶                                          |
+| 沒有符合的連線提供者                       | 連接一個，或使用不同的路線                                          |
+
+當等待時間已知時，答案帶有`Retry-After`。 `x-should-retry: false`告訴客戶端不要重複要求，因為等待時間未知或超過 60 秒。等待的串流請求可能已經開啟了連線：它收到與錯誤事件相同的原因，但沒有這些標頭。
+
+`auto`路由的模型別名會得到相同的拒絕、相同的配額等待和相同的排除帳戶。它可能會立即被拒絕，而路線本身將等待鎖定的模型。
+
+儲存組合的步驟不會被拒絕：當其路由為空時，下一步會應答，如果沒有步驟可以，則全域後備模型仍然可以。普通的`auto`步驟首先等待配額； `auto/…`步驟則不然。對於儲存組合的步驟、設定為`auto`全域回退模型或關閉自動路由時所使用的別名，不會讀取金鑰的排除帳戶。
+
+### 每鍵候選控制（#7819，等級 1 + 2）
+
+`GET /v1/auto-combo/{channel}/candidates` （`{channel}` = `auto/`之後的後綴，或基本通道的文字`auto` ）是**只讀**列出`auto/*`通道的目前候選池的端點，用即時可達性裝飾，重複使用現有的彈性讀取（絕不是原始斷路器`state`）：
+
+- 提供者斷路器— `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- 已解析的`provider_connections`行上的連接冷卻— `rateLimitedUntil` / `testStatus` （ `unavailable`狀態可以比暫停持續約一分鐘，而路由已經使用該帳戶）
+- 型號鎖定— `isModelLocked(provider, connectionId, model)`
+
+每個候選人還攜帶該API密鑰的`excluded`標誌。排除项按 API 密钥存储（`auto_candidate_overrides`表、迁移`128`） — OmniRoute是单租户，没有`users`表，因此`apiKeyId`是最接近的真实每个调用者身份— ，并通过纯粹的、经过单元测试的`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) 在`open-sse/services/autoCombo/virtualFactory.ts`中的候选池阻塞点强制执行。過濾器是**故障開放**：未设置的apiKeyId/channel或DB查找失败都会使池不被过滤，因此未配置覆盖的操作员会看到与此功能之前相同的路由字节。一旦金鑰確實排除了通道上的帳戶，空池將保持為空：請求被[拒絕](#when-an-auto-route-is-refused-http-503)，而不是到達被排除的帳戶。
+
+**延後到後續問題：**每個候選權重+明確排序（第 3 級—饋入現有weighted/priority策略路徑）並為每個`auto/*`通道固定特定的`combo.ts`策略（第 4 級）。請參閱#7819計劃，以了解有關在單一租用戶模型下覆蓋是否應保留每個 API 金鑰或成為全域的懸而未決的問題。
+
+**幕後花絮：**
 
 ```txt
 Request: { model: "auto/coding" }
@@ -115,15 +138,15 @@ handleComboChat (same engine as persisted combos)
 Auto-scoring selects best provider/model per request
 ```
 
-**實作檔案：**
+**實施文件：**
 
-| 檔案                                                      | 用途                             |
-| --------------------------------------------------------- | -------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | 前綴解析器（`parseAutoPrefix`）  |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | 建立虛擬 `AutoComboConfig` 物件  |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 用於模擬提供者登錄的測試掛鉤     |
-| `src/sse/handlers/chat.ts`                                | 整合：自動前綴短路               |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` 系統項目 |
+| 文件                                                      | 目的                            |
+| --------------------------------------------------------- | ------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | 前綴解析器 (`parseAutoPrefix`)  |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | 建立虛擬`AutoComboConfig`對象   |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 用於模擬提供者註冊表的測試鉤子  |
+| `src/sse/handlers/chat.ts`                                | 整合：自動前綴短路              |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto`系統入口 |
 
 ## 儲存的自動組合的帳戶首選項
 
@@ -306,13 +329,13 @@ curl -sS http://localhost:20128/v1/chat/completions \
 
 ## 所有路由策略
 
-OmniRoute的組合引擎支持**22種路由策略**（在`src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`中聲明）。 Auto Combo引擎本身暴露在`auto`策略下；其他可用於持久組合。
+OmniRoute的組合引擎支持**22種路由策略**（在`src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`中聲明）。 Auto Combo引擎本身是在`auto`策略下暴露的；其他可用於持久組合。
 
 | 策略                | 描述                                                                                                                                                                                                                                                       |
 | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `priority`          | 具有明確優先順序的第一目標有序列表                                                                                                                                                                                                                         |
 | `weighted`          | 根據目標重量按比例隨機抽取；其他目標成為後備目標（見下文）                                                                                                                                                                                                 |
-| `round-robin`       | 按黏性批次依序循環瀏覽目標（預設情況下每個目標 3 次成功；見下文）                                                                                                                                                                                          |
+| `round-robin`       | 按黏性批次依序循環遍歷目標（預設情況下每個目標 3 次成功；見下文）                                                                                                                                                                                          |
 | `context-relay`     | 當對話轉移到另一個帳戶時，優先順序加上移交摘要                                                                                                                                                                                                             |
 | `fill-first`        | 完成每個目標的配額，然後再轉到下一個目標                                                                                                                                                                                                                   |
 | `p2c`               | 對兩個目標進行採樣，並選擇更健康、更快的一個                                                                                                                                                                                                               |
@@ -335,7 +358,7 @@ OmniRoute的組合引擎支持**22種路由策略**（在`src/shared/constants/r
 
 ⭐ = v3.8.0 新增功能 · 🧬 = v3.8.36 新增功能
 
-`jev`策略僅在啟用`COMBO_JEV_STRATEGY_ENABLED`時才會進行付費TypeSafe呼叫。單獨儲存的TypeSafe密鑰並不能啟用它。當標誌關閉時，組合保持操作員的命令，而不進行該呼叫（`open-sse/services/combo/jevAsk.ts`）。
+`jev`策略僅在啟用`COMBO_JEV_STRATEGY_ENABLED`時才會進行付費TypeSafe呼叫。單獨儲存的TypeSafe密鑰並不能啟用它。當標誌關閉時，組合保持操作員的命令，而不進行該呼叫（`open-sse/services/combo/jevAsk.ts`）。當OmniRoute發現沒有要傳送的使用者文字時，組合也會保持該順序而不進行通話。它只讀取`messages`、 `input`和`prompt`，因此這涵蓋了搜尋、頁面獲取、重新排序、 `input`是列表的嵌入請求以及沒有文字的對話中的圖像。
 
 ### 優先順序和請求相容性
 
@@ -350,14 +373,15 @@ OmniRoute的組合引擎支持**22種路由策略**（在`src/shared/constants/r
 - OpenAI 格式的請求會傳送到具有數位思考預算的 Claude 格式的目標。翻譯器將該預算加到`max_tokens`，直到目標上限 (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`)。
 - `OMNIROUTE_REASONING_MIN_BUDGET`設定為高於請求值。然後OmniRoute將`max_tokens`提升到該樓層，直到目標的上限。
 
-有四件事限制了這個改變：
+有五件事限制了這種改變：
 
 - 僅在配額耗盡時才推進的目標將保留其位置，且後續目標不會提前。
 - 在`weighted`組合中，步數為`0`的目標永遠不會向前移動。它仍然是一個後備。
 - 具有未知上下文視窗的目標永遠不會通過已知適合的目標。
+- 沒有目標從一個上下文組移動到另一個上下文組。當估計請求超出目標的已知上下文限制時，具有儲存的上下文覆蓋的擬合目標形成一個群組，該組保持在僅目錄目標之前，即使沒有剩餘輸出空間。 `priority`和`auto`僅當估計值高於手動上下文覆蓋但不超過其五倍 (`open-sse/services/combo/comboStructure.ts`) 時才拆分組。
 - `outputLimitAdvisory: true`保留保存的順序。
 
-此選項在`round-robin`、 `jev`、 `fusion`和`pipeline`組合中無效。它也不會重新排序使用`nestedComboMode: "execute"`運行嵌套組合的組合的條目；嵌套組合遵循其自己的設定。在`cost-optimized`、 `least-used`和`random`等策略中，提示快取關聯稍後運行，並且可以再次對目標重新排序。
+此選項在`round-robin`、 `jev`、 `fusion`和`pipeline`組合中無效。它也不會重新排序使用`nestedComboMode: "execute"`運行嵌套組合的組合的條目；嵌套組合遵循其自己的設定。在`cost-optimized`、 `least-used`和`random`等策略中，提示快取關聯稍後運行，並且可以再次對目標重新排序。在`context-relay`中，只有當客戶端在頂層或`metadata` (`open-sse/services/combo/targetResolution.ts`) 中發送`prompt_cache_key`時才會發生這種情況。
 
 另外，如果啟用了`evalRouting` ，則符合條件的最近評估結果可以在相容性過濾器運行之前對目標重新排序。
 

@@ -30,13 +30,12 @@ Monitoring     ← QAYTA TASHKIL ETILGAN (B guruhi, 16-reja)
 
 Yo'l prefiksi: `/dashboard/costs/`
 
-| Element               | URL                                  | Tavsif                                                        |
-| --------------------- | ------------------------------------ | ------------------------------------------------------------- |
-| Umumiy koʻrinish      | `/dashboard/costs`                   | Yigʻilgan xarajat asboblar paneli (Analytics’dan koʻchirildi) |
-| Narxlash              | `/dashboard/costs/pricing`           | Har bir model uchun narxlar jadvali                           |
-| Byudjet               | `/dashboard/costs/budget`            | Byudjet chegaralari + ogohlantirishlari                       |
-| Kvota almashish       | `/dashboard/costs/quota-share`       | Kvota Share hovuzlar + foydalanish                            |
-| Reja konfiguratsiyasi | `/dashboard/costs/quota-share/plans` | Har bir provayder rejasini bekor qiladi                       |
+| Element          | URL                            | Tavsif                                                        |
+| ---------------- | ------------------------------ | ------------------------------------------------------------- |
+| Umumiy koʻrinish | `/dashboard/costs`             | Yigʻilgan xarajat asboblar paneli (Analytics’dan koʻchirildi) |
+| Narxlash         | `/dashboard/costs/pricing`     | Har bir model uchun narxlar jadvali                           |
+| Byudjet          | `/dashboard/costs/budget`      | Byudjet chegaralari + ogohlantirishlari                       |
+| Kvota almashish  | `/dashboard/costs/quota-share` | Kvota almashish hovuzlari, reja chegaralari va foydalanish    |
 
 **Mantiqiy asos** : Narxlar, Byudjet va Kvota taqsimoti avval `Monitoring > Costs Parameters` ostida edi. Ularni yuqori darajadagi maxsus bo'limga ko'chirish ularni kuzatish vositalaridan foydalanmasdan topish mumkin bo'ladi.
 

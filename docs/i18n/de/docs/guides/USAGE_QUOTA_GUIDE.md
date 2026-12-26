@@ -382,7 +382,7 @@ Die Aufbewahrung des Nutzungsverlaufs wird über die Datenbankeinstellungen im U
 
 Standardmäßig wird der Nutzungsverlauf für gespeichert** 90 Tage** .
 
-Snapshots von Anbieterkontingenten werden separat gelöscht, mit einer integrierten Frist von 90 Tagen. Ein gespeicherter Wert ersetzt ihn:** Kontingent-Snapshots (Tage)** in den Datenbankeinstellungen akzeptiert 1 bis 365 und `retention.quotaSnapshots` in der API akzeptiert 1 bis 3650. Bei jedem Speichern auf dieser Dashboard-Seite wird auch der im Feld angezeigte Wert gespeichert.
+Snapshots von Anbieterkontingenten werden separat gelöscht, mit einer integrierten Frist von 90 Tagen. Ein gespeicherter Wert ersetzt ihn:** Kontingent-Snapshots (Tage)** in den Datenbankeinstellungen akzeptiert 1 bis 365 und `retention.quotaSnapshots` in der API akzeptiert 1 bis 3650. Beim Speichern der Datenbankeinstellungen im Dashboard wird auch der in diesem Feld angezeigte Wert gespeichert.
 
 ### Aufräumen
 
@@ -476,13 +476,13 @@ GET /api/usage/analytics?groupBy=apiKey
 
 - Überprüfen Sie DB Aufbewahrungseinstellungen im Dashboard. → Datenbank → -Bereinigung — Alte Datensätze werden durch die regelmäßige Bereinigungsaufgabe (`src/lib/db/cleanup.ts`) gelöscht.
 - Auf Fehler in `src/lib/db/usage*.ts` — DB prüfen. Schreibfehler werden protokolliert, aber nicht angezeigt
-- Überprüfen Sie, ob die Anforderung tatsächlich angekommen ist `chatCore` — -Überprüfung des Combo-Routings
+- Überprüfen Sie, ob die Anfrage tatsächlich angekommen ist. Überprüfen Sie das Combo-Routing `chatCore` —
 
 ### „Quote wird nicht durchgesetzt“
 
 - Überprüfen Sie die `quotaLimit` Einstellung des Schlüssels
 - Stellen Sie sicher, dass `quotaWindow` richtig eingestellt ist
-- Suchen Sie nach `quotaSnapshots` -Datensätzen — Diese sollten bei jeder Anfrage erstellt werden
+- Suchen Sie nach `quotaSnapshots` -Datensätzen —, die bei jeder Anfrage erstellt werden sollten
 
 ---
 

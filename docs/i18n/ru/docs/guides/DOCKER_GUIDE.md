@@ -15,6 +15,7 @@
 - [Закалка контейнера](#container-hardening)
 - [Настройка инструментов CLI хоста, когда OmniRoute работает в Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Коляска](#redis-sidecar)
+- [Qdrant Коляска](#qdrant-sidecar)
 - [Производство](#production-compose)
 - [Этапы Dockerfile](#dockerfile-stages)
 - [Критические переменные среды](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute использует Redis для обеспечения работы 
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Коляска
+
+Профиль `memory` запускает Qdrant как дополнительное векторное хранилище. См. раздел [«Система памяти»](../frameworks/MEMORY.md), чтобы узнать, когда ее использовать.
+
+Новая установка не требует дополнительных действий: `docker compose --profile memory up -d` создает пустой том.
+
+### Обновление существующего тома Qdrant
+
+Qdrant не поддерживает пропуск второстепенных версий на одном узле: каждый запуск переносит хранилище с предыдущего второстепенного узла. Запуск текущего образа на старом томе можно остановить при запуске с помощью `Failed to read segment state`. Пройдите на томе `omniroute-qdrant-data` последнее исправление каждого второстепенного файла, прежде чем запускать новый файл компоновки.
+
+1. Остановите коляску и сохраните копию тома в текущем каталоге:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Запускайте каждую версию один раз по порядку. Цикл останавливается на первой версии, которая не запускается или не готова:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Запустите коляску еще раз: `docker compose --profile memory up -d`.
+
+Пропустите версии, на которых уже работает ваш том. OmniRoute v3.8.55 и более ранние версии поставлялись Qdrant v1.12.4, а v3.8.56 поставлялись v1.17.1; цикл начинается с версии 1.17.1, поскольку он открывает хранилище, записанное версией 1.12.4.
+
+Если шаг не удался, удалите контейнер `qdrant-upgrade` и восстановите `qdrant-storage.tgz` в том, прежде чем повторить попытку. Тем временем OmniRoute продолжает работать: извлечение данных возвращается в локальное хранилище, когда Qdrant недоступен.
+
 ## Производство
 
 Для изолированного производственного снимка, работающего вместе с dev, используйте `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | Порт приборной панели по умолчанию | `PROD_DASHBOARD_PORT=20130` (сопоставляется с внутренним `${DASHBOARD_PORT:-20128}`)  |
 | Порт API по умолчанию              | `PROD_API_PORT=20131`                                                                 |
 | Изображение                        | `omniroute:prod` (построен на основе цели `runner-cli` )                              |
-| Redis контейнер                    | `omniroute-redis-prod` (`redis:8.8.5`, выделенный том `redis-prod-data` )             |
+| Redis контейнер                    | `omniroute-redis-prod` (`redis:8.8.6`, выделенный том `redis-prod-data` )             |
 | Объем данных                       | `omniroute-prod-data` (имя, сохраняется при пересборках)                              |
 | Проверка здоровья                  | `node healthcheck.mjs` + `redis-cli ping`, с `depends_on` зависящим от здоровья Redis |
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy устанавливает стандартные заголовки пересылки для вышестоящего контейнера. OmniRoute использует `NEXT_PUBLIC_BASE_URL` в качестве канонического общедоступного источника для обратных вызовов OAuth и созданных общедоступных ссылок; При записи на панель мониторинга с аутентификацией используются запросы того же источника, а также защита CSRF с привязкой к сеансу. Включайте `OMNIROUTE_TRUST_PROXY` только для расширенных развертываний, в которых вы намеренно хотите, чтобы OmniRoute получал общедоступный источник из доверенных пересылаемых заголовков вместо явной конфигурации.
+Caddy устанавливает стандартные заголовки пересылки для вышестоящего контейнера. OmniRoute использует `NEXT_PUBLIC_BASE_URL` в качестве канонического общедоступного источника для обратных вызовов OAuth и созданных общедоступных ссылок; При записи на панель мониторинга с проверкой подлинности используются запросы одного и того же источника, а также защита CSRF с привязкой к сеансу. Включайте `OMNIROUTE_TRUST_PROXY` только для расширенных развертываний, в которых вы намеренно хотите, чтобы OmniRoute получал общедоступный источник из доверенных пересылаемых заголовков вместо явной конфигурации.
 
 ## Cloudflare Быстрый туннель
 

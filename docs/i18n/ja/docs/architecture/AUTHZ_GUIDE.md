@@ -12,130 +12,89 @@ OmniRouteは、すべてのAPIリクエストをゲートするルート認識�
 
 > 出典: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## 2つの認証モード
+## 2 つの認証モード
 
-### 1. APIキー（Bearer）
+### 1. APIキー (ベアラー)
 
-OpenAI/Anthropic/Gemini互換クライアントAPI、およびキーに `manage` スコープがある場合の一部の管理ルートで使用されます。
+キーが`manage`スコープを持つ場合、 OpenAI/Anthropic/Gemini-compatibleクライアントAPIsおよびいくつかの管理ルートに使用されます。
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` の `isValidApiKey()` / `extractApiKey()` によって検証され、`src/shared/utils/apiAuth.ts` を通じて再エクスポートされます。バリデーターは、永続的なパススルーキーとして `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` 環境変数も受け付けます（issue #1350）。
+`src/sse/services/auth.ts`の`isValidApiKey()` / `extractApiKey()`によって検証され、 `src/shared/utils/apiAuth.ts`を通じて再エクスポートされます。バリデーターは、 `OMNIROUTE_API_KEY` / `ROUTER_API_KEY`環境変数を永続的なパススルー キーとして受け入れます ( #1350を発行します)。
 
-### 2. ダッシュボードセッション（auth_token Cookie）
+### 2. ダッシュボード セッション (auth_token cookie)
 
-ダッシュボードページおよび管理操作で使用されます。
+ダッシュボード ページと管理操作用。
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie は、JWT の検証に成功し、かつ `authenticated: true` を持つ場合にのみセッションになります
-（`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`）。Cookie のすべての利用箇所（ダッシュボードのルートガード（`isDashboardSessionAuthenticated()`）、認可パイプラインのリフレッシュ、WebSocket ハンドシェイク、ライブサーバー、`/api/settings/require-login`、`/api/auth/status`）は、このヘルパーを経由します。
-`JWT_SECRET` で署名された他の JWT も存在します。たとえば、Cursor CLI のパススルーはキー保有者向けに
-`iss "omniroute" / aud "cursor-cli"` トークンを発行しますが、これらがセッションになることはありません
-（#13298）。
+Cookie は、 JWT検証した場合にのみセッションになります。**そして**`authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) を運びます。 Cookie のすべてのコンシューマー (ダッシュボード ルート ガード (`isDashboardSessionAuthenticated()`)、authz パイプライン更新、 WebSocketハンドシェイク、ライブ サーバー、 `/api/settings/require-login`、 `/api/auth/status`) はそのヘルパーを通過します。 `JWT_SECRET`で署名された他のJWTs — Cursor CLIパススルー、キーホルダー—の`iss "omniroute" / aud "cursor-cli"`トークンを作成し、セッション (#13298) ではありません。
 
-`src/shared/utils/apiAuth.ts` の `isDashboardSessionAuthenticated()` によって検証されます。パイプラインは、30日間の有効期間が残り7日未満になると、JWT を自動的にリフレッシュします。
+`src/shared/utils/apiAuth.ts`の`isDashboardSessionAuthenticated()`によって検証されました。パイプラインは、30 日間の有効期間のうち残り 7 日未満になると、 JWTを自動更新します。
 
-セッションは、30日間の有効期間が終了する前に終了する場合もあります。これは、すべての発行処理が `mintDashboardSessionToken` を経由し、発行時刻 `iat` と ID `jti` を付与するためです。また、検証処理では2つの設定を確認します。1つ目は、パスワード変更時に設定される `sessionsValidAfter` です。これにより、それより前に発行されたすべてのセッションは検証に失敗します（パスワードを変更したブラウザーには新しい Cookie が発行されます）。2つ目は `revokedDashboardSessions` で、`POST /api/auth/logout` によってサインアウトしたセッションの `jti` が追加されます。以前のリリースで発行されたセッションにはどちらのクレームも含まれず、最初のパスワード変更が行われるまで有効なままです。設定を読み取れない場合、セッションは信頼されません。
+セッションは 30 日が経過する前に終了することもあります。これは、すべての minter が`mintDashboardSessionToken` (発行時刻`iat`と ID `jti`) を通過し、検証者が 2 つの設定をチェックするためです。 `sessionsValidAfter`パスワード変更によって設定され、検証を停止する前に発行されるすべてのセッション (パスワードを変更したブラウザーは新しい Cookie を取得します) と、 `POST /api/auth/logout`サインアウトしたセッションの`jti`を追加する`revokedDashboardSessions`です。古いリリースによって作成されたセッションには要求はなく、最初のパスワードが変更されるまで有効です。設定を読み取れない場合、セッションは信頼されていません。
 
-一部の管理ルートは、どちらのモードでも受け付けます。APIキーに `manage`（または `admin`）スコープがある場合、Cookie または `Bearer <key>` のいずれかを使用できます。これにより、v3.8 で追加された「API呼び出しで設定可能」なワークフローが実現します。
+一部の管理ルートは受け入れます**どちらか**モード: cookie OR `Bearer <key>` APIキーが`manage` (または`admin`) スコープを持つ場合)。これにより、v3.8 で追加された「 API呼び出し経由で設定可能」ワークフローが有効になります。
 
-#### オプションの OIDC ログインゲート（#6973）
+#### オプションのOIDCログイン ゲート (#6973)
 
-ダッシュボードの管理者ログインでは、デフォルトのパスワードログインに加えて、**オプトイン**の OIDC（OpenID Connect）フローも
-サポートされます。パスワードログインが削除されることはなく、追加で利用できるようになるだけです。
+ダッシュボード管理者ログインでは、**オプトイン**OIDC (OpenID Connect) フローはデフォルトのパスワード ログインとともに実行されます—パスワード ログインは削除されることはなく、追加されるだけです。
 
-- `settings.oidcEnabled === true` **かつ** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` がすべて設定されている場合を除き無効です（設定 → 認証）。
-  それ以外の場合、`GET /api/auth/oidc/login` は `400` を返します。
-- `GET /api/auth/oidc/login` は、Issuer の
-  `/.well-known/openid-configuration` から `authorization_endpoint` を検出し
-  （`<issuer>/authorize` にフォールバック）、受信リクエスト
-  （`x-forwarded-proto` 対応）からリダイレクト URI を構築し、ランダムな `state` を
-  `httpOnly` の `oidc_state` Cookie に保存したうえで、IdP にリダイレクトします。
-- `GET /api/auth/oidc/callback` は `state` を検証し、認可コードを交換し、
-  Issuer の JWKS（`jose` の `createRemoteJWKSet`、JWKS URI ごとにキャッシュ）
-  を使用して ID トークンの署名を検証し、`issuer`/`audience` をチェックします。
-  ダッシュボードへのアクセス許可には、空でない `oidcAllowedSubjects` リスト、
-  `oidcAdmissionClaim` ポリシー、またはその両方が必要です。サブジェクトリストは、
-  `email_verified === true` の場合に限り `sub` または `email` と照合されます。
-  オプションのクレームポリシーには、ドット区切りの ID トークンクレームパス
-  （例: `realm_access.roles`）と、受け入れる値の配列を指定します。解決された
-  クレームは文字列の配列であり、受け入れ値を少なくとも 1 つ含んでいる必要があります。
-  両方のポリシーが設定されている場合は、両方を満たす必要があります。クレームが
-  存在しない場合や形式が不正な場合はフェイルクローズとなり、どちらのポリシーも
-  ない場合、コールバックはログインを拒否します（`not_configured`）。
-  既存のサブジェクトのみの設定は変更なく引き続き動作します。
-- Keycloak は通常、レルムロールを ID トークンではなくアクセストークンにマッピングします。
-  レルムロール `admin` を必須にするには、このクライアント用のプロトコルマッパーを
-  設定して `realm_access.roles` を **ID トークン** に含め、そのうえで
-  `oidcAdmissionClaim` を `{ "path": "realm_access.roles", "values": ["admin"] }`
-  に設定します。ロールのみのアクセス許可を有効にする前に、このクライアントの
-  実際の ID トークンクレームを確認してください。このアプリケーションは
-  アクセストークンのロールを読み取りません。IdP 側でのトークン拒否は補助的に
-  使用できますが、このアプリケーション側のチェックの代わりにはなりません。
-- 成功すると、パスワードログインが発行するものと**まったく同じ** 30 日間有効な
-  `auth_token` JWT（`src/app/api/auth/login/route.ts`）を発行するため、
-  ダッシュボードの残りのセッション処理パイプライン（自動更新、Cookie フラグ）は
-  変更されません — OIDC は Cookie の発行方法のみを置き換え、Cookie が与える
-  権限は変えません。IdP のロールやグループを変更しても、既存の OmniRoute
-  セッションは無効になりません。セッションの有効期間は、ログアウト、パスワードの
-  ローテーション、またはセッションの有効期限によって引き続き管理されます。
-- すべての `oidc*` 設定（`oidcEnabled`、`oidcDisablePasswordLogin`、
-  `oidcIssuer`、`oidcClientId`、`oidcClientSecret`、`oidcAllowedSubjects`、
-  `oidcAdmissionClaim`、`oidcRedirectPath`、`oidcScopes`）は
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  （`src/shared/constants/securityImpactingSettings.ts`）に含まれます。
-  `PATCH /api/settings` は、リクエスト本文に管理パスワードを
-  `currentPassword` として含めない限り `400 PASSWORD_REQUIRED` を返し、
-  パスワードが正しくない場合は `401 PASSWORD_MISMATCH` を返します。
-  `oidcDisablePasswordLogin` はパスワード _login_（`POST /api/auth/login`）を拒否しますが、
-  保存済みのパスワードハッシュは保持し、再認証では引き続き
-  `currentPassword` と照合します。
-- `corsOrigins` と `bruteForceProtection` も
-  `SECURITY_IMPACTING_SETTINGS_KEYS` に含まれます。いずれかを緩和すると
-  ログイン防御が弱まるため、同じ `currentPassword` による再認証が必要です
-  （セキュリティタブで入力を求められます）。また、JSON インポートではこれらが
-  破棄されます。
-- すべてのセキュリティポリシーキー — `SECURITY_IMPACTING_SETTINGS_KEYS` のエントリ、
-  すべての `oidc*` キー、ダッシュボードセッション状態 — は
-  `PATCH /api/settings` において **operator-only** です。manage スコープの API キーや
-  `oma_` アクセストークンは、正しい `currentPassword` を送信した場合でも
-  `403` で拒否されます。この拒否は、`reason: OPERATOR_REQUIRED` を伴う
-  `settings.update_failed` として監査記録されます
-  （`src/lib/api/operatorCredential.ts` の `requireOperatorCredential()`）。
-  通常の設定（テーマ、表示設定）は、`manage` キーまたは `admin` アクセストークンで
-  引き続き書き込み可能です。`/api/settings` 自体（および
-  `/api/settings/require-login`）へのすべての変更には、`admin` アクセストークンの
-  スコープも必要です（`src/server/authz/accessScopes.ts` の
-  `ADMIN_MUTATION_EXACT_PATHS` による完全なパス一致）。`GET` は引き続き `read` で、
-  その他の `/api/settings/*` サブルート（プロキシ、コンボのデフォルト、
-  モデルエイリアス、圧縮、パージなど）は、メソッドから推測される `write` スコープを
-  引き続き使用します。
-- `POST /api/settings/import-json` はこの再認証をスキップするため、書き込み前に
-  `IMPORT_STRIPPED_SETTINGS_KEYS`（同じファイル）に含まれるすべてのキーを破棄します。
-  これには、パスワードと `currentPassword`、すべての
-  `SECURITY_IMPACTING_SETTINGS_KEYS` エントリ、ダッシュボードセッション状態
-  （`sessionsValidAfter`、`revokedDashboardSessions`）が含まれます。
-  そのため、古いバックアップをインポートしても、パスワード変更やサインアウトで
-  すでに終了したセッションが復活することはありません。
+- `settings.oidcEnabled === true`でない限り無効**そして**`oidcIssuer` / `oidcClientId` / `oidcClientSecret`はすべて設定されています (設定→認証)。それ以外の場合、 `GET /api/auth/oidc/login` `400`返します。
+- `GET /api/auth/oidc/login` 、発行者の`/.well-known/openid-configuration`から`authorization_endpoint`検出し ( `<issuer>/authorize`にフォールバック)、受信リクエスト (`x-forwarded-proto` -aware) からリダイレクトURIを構築し、 `httpOnly` `oidc_state` Cookie に格納されたランダムな`state`を使用してIdPにリダイレクトします。
+- `GET /api/auth/oidc/callback` `state`を検証し、認可コードを交換し、発行者のJWKS (`jose`の`createRemoteJWKSet`、 JWKS URIごとにキャッシュ) を介して`issuer`/`audience`チェックでIDトークンの署名を検証します。ダッシュボードの許可には、空ではない`oidcAllowedSubjects`リスト、 `oidcAdmissionClaim`ポリシー、またはその両方が必要です。件名リストは、 `email_verified === true`の場合にのみ`sub`または`email`と一致します。オプションのクレーム ポリシーは、ドットで区切られた ID トークン クレーム パス (たとえば、 `realm_access.roles`) と受け入れられる値の配列を受け取ります。解決されたクレームは、少なくとも 1 つの受け入れられた値を含む文字列の配列である必要があります。両方のポリシーが設定されている場合は、両方が合格する必要があります。 Missing/malformedクレームはフェールクローズされ、どちらのポリシーもないとコールバックはログインを拒否します (`not_configured`)。既存のサブジェクトのみの構成は変更されずに継続されます。
+- Keycloakは通常、レルムロールをアクセストークンにマップしますが、必ずしもIDトークンにマップする必要はありません。レルム ロール`admin`を要求するには、そのクライアントに`realm_access.roles`を含むプロトコル マッパーを構成します。**IDトークン**次に、 `oidcAdmissionClaim`を`{ "path": "realm_access.roles", "values": ["admin"] }`に設定します。ロールのみのアドミッションを有効にする前に、このクライアントの実際の ID トークン要求を確認してください。アプリケーションはアクセス トークンのロールを読み取りません。 IdP 側のトークン拒否は、このアプリケーション側のチェックを補足するものではありますが、これに代わるものではありません。
+- 成功すると、同じ 30 日間の`auth_token` JWTパスワード ログイン発行 (`src/app/api/auth/login/route.ts`) に加えて、セッションが開かれた方法をマークする`oidc: true`クレームが作成されます。ダッシュボード セッション パイプラインの残りの部分 (自動更新、Cookie フラグ) は変更されません— OIDC 、Cookie の付与内容ではなく、Cookie の作成方法のみを置き換えます。デフォルトでは、 IdP roles/groupsを変更しても、既存のOmniRouteセッションは無効になりません。ログアウト、パスワードのローテーション、またはセッションの有効期限が依然として有効期間を決定します。これを変更するには、 [OIDCセッションの再検証」](#oidc-session-revalidation)を参照してください。
+- すべての`oidc*`設定 (`oidcEnabled`、 `oidcDisablePasswordLogin`、 `oidcIssuer`、 `oidcClientId`、 `oidcClientSecret`、 `oidcAllowedSubjects`、 `oidcAdmissionClaim`、 `oidcRedirectPath`、 `oidcScopes`、 `oidcSessionRevalidationMinutes`) は`SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) にあります。本体に管理パスワードが`currentPassword` (間違っている場合は`401 PASSWORD_MISMATCH` ) として含まれていない限り、 `PATCH /api/settings` `400 PASSWORD_REQUIRED`応答します。 `oidcDisablePasswordLogin`パスワード _login_ (`POST /api/auth/login`) を拒否しますが、保存されたパスワード ハッシュは保持し、再認証では引き続き`currentPassword`それと照合してチェックします。
+- `corsOrigins`と`bruteForceProtection`も`SECURITY_IMPACTING_SETTINGS_KEYS`内にあります。どちらかを緩めるとログイン防御が弱くなるため、同じ`currentPassword`再認証が行われ ([セキュリティ] タブで要求されます)、 JSONインポートによってそれらが削除されます。
+- すべてのセキュリティ ポリシー キー— `SECURITY_IMPACTING_SETTINGS_KEYS`エントリ、すべての`oidc*`キー、およびダッシュボード セッション状態—は次のとおりです。**オペレータ専用**`PATCH /api/settings`の場合: 管理スコープのAPIキーまたは`oma_`アクセス トークンは、正しい`currentPassword`を送信した場合でも`403`で拒否され、拒否は`reason: OPERATOR_REQUIRED` ( `src/lib/api/operatorCredential.ts`の`requireOperatorCredential()` ) で`settings.update_failed`として監査されます。通常の設定 (テーマ、表示設定) は、 `manage`キーまたは`admin`アクセス トークンに対して書き込み可能なままです。 `/api/settings`自体 (および`/api/settings/require-login`) のすべての変更には、 `admin`アクセス トークン スコープ ( `src/server/authz/accessScopes.ts`内の`ADMIN_MUTATION_EXACT_PATHS` 、正確なパス一致) も必要です。 `GET` `read`ままで、他の`/api/settings/*`サブルート (プロキシ、コンボデフォルト、モデルエイリアス、圧縮、パージなど) はメソッド推論された`write`スコープを保持します。
+- `POST /api/settings/import-json`再認証をスキップするため、パスワードと`currentPassword`、すべての`SECURITY_IMPACTING_SETTINGS_KEYS`エントリ、ダッシュボード セッション状態 (`sessionsValidAfter`、 `oidcSessionsValidAfter`、 `revokedDashboardSessions`) を書き込む前に`IMPORT_STRIPPED_SETTINGS_KEYS` (同じファイル) 内のすべてのキーを削除します。したがって、古いバックアップをインポートしても、パスワードの変更またはサインアウトがすでに終了したセッションを復活させることはできません。
 
-#### オプションの TOTP 二要素ログイン (#16619)
+#### OIDCセッションの再検証
 
-設定 → セキュリティから登録します。オペレーターが有効にするまでオフです
-（`src/server/auth/dashboardMfa.ts`）。
+`oidcSessionRevalidationMinutes` (デフォルトは`0` =オフ、最大`1440`) は、 OmniRoute ID プロバイダーにOIDCダッシュボード セッションを継続してもよいかどうかを再度尋ねさせます。 `15`は妥当なスタートです。 `PATCH /api/settings`で設定します。 `STORAGE_ENCRYPTION_KEY`が必要です。これがないと、リクエストは`OIDC_REVALIDATION_ENCRYPTION_REQUIRED`で失敗します。パスワードとパスキーのセッション、および`/v1/*`上のOIDCトークンは影響を受けません。
 
-- **対象:** パスワードログイン（`POST /api/auth/login`。その後 `POST /api/auth/mfa/verify` が必要）と、`omniroute connect`（`POST /api/cli/connect`。パスワードのみの交換は拒否され、コードは `totp` として受け取られます）。
-- **対象外:** OIDC / SSO サインイン（`/api/auth/oidc/callback`）では OmniRoute の TOTP は要求されません。IdP 独自の二要素認証に依存するため、OIDC が有効な場合は IdP で MFA を強制してください。
-- **復旧**（デバイスを紛失した場合、リカバリーコードが残っていない場合、または `STORAGE_ENCRYPTION_KEY` の変更後など、要素を検証できなくなった場合）:
-  1. `OMNIROUTE_DISABLE_MFA=true` を設定してサーバーを再起動します。
-  2. ホスト自体（ループバックピアおよび `Host` がループバックである環境。例: `http://localhost:20128`）で、パスワードを使用してサインインします。このオリジンに限り二要素目がスキップされます。それ以外のすべてのオリジンでは引き続きコードが必要です。
-  3. 設定 → セキュリティ → 無効化で、パスワードを入力し、コードは空欄のままにします。`POST /api/auth/mfa/disable` は、この変数が設定されていて、リクエストがホストから送信された場合に限り、`code` のないボディを受け付けます。それでもダッシュボードのセッションと現在のパスワードが必要であり、`auth.mfa.disabled` として、`secondFactor: "recovery_switch"` の監査記録が残されます。
-  4. `OMNIROUTE_DISABLE_MFA` の設定を解除して再起動し、必要に応じて再登録します。
+**仕組み。**サインイン時に、リフレッシュ トークンはサーバー上に暗号化されて、そのセッションのレコードに保存されます。 Cookie、ログ、またはAPI応答に記録されることはありません。間隔が経過すると、ダッシュボードを使用するユーザーからの次のリクエストによって、標準の`grant_type=refresh_token`呼び出し (`src/lib/auth/oidcSessionRevalidation.ts`) がトリガーされます。並列リクエストは 1 つの呼び出しを共有し、ローテーションされたリフレッシュ トークンはセッションが継続する前に保存されます。
+
+| プロバイダーの回答                                                                                                  | 結果                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 成功。同じ`iss`と`sub`のIDトークンが許可ルールに合格します。                                                        | セッションは継続します                                                                                                                                   |
+| IDトークンなしで成功                                                                                                | 現在の許可リストが件名またはサインイン時に保存された確認済みの電子メールとまだ一致する場合、セッションは続行されます。**ロールは再度チェックされません** |
+| 無効なIDトークン、別のユーザー、または入場を許可されなくなったユーザー                                              | セッションが終了します                                                                                                                                   |
+| `invalid_grant`                                                                                                     | セッションが終了します                                                                                                                                   |
+| タイムアウト、ネットワーク エラー、5xx、または`invalid_client` (間違ったクライアント シークレット) などの別のエラー | 1 分ごとに再試行されます。セッションはさらに 10 分後に終了します                                                                                         |
+
+終了したセッションは、Cookie が受け入れられる場合はどこでも拒否され、 `reason`および`sessionFingerprint`を伴う`auth.oidc.session_ended`として監査されます。
+
+**失効の遅延。**プロバイダーで削除されたユーザーは、次のチェックまで、つまりその間隔までダッシュボードを使用し続けることができます。プロバイダーに接続できない場合、またはタブがポーリングのみである場合、制限は間隔に 10 分を加えたものになります。通常のセッション有効期間は引き続き適用されます。このモードでは、セッションをより早く終了することしかできません。
+
+**制限と副作用:**
+
+- **リフレッシュトークンが必要です。**プロバイダーが何も返さない場合、サインインはチェックできないセッションを開くのではなく、 `oidc_error=no_refresh_token`で失敗します。一部のプロバイダーでは、 `oidcScopes`に`offline_access`が必要です。このようなトークンはプロバイダー自身のSSOセッションよりも存続する可能性があるため、そこでサインアウトしてもOmniRouteセッションが終了しない可能性があります。 `oidcSessionRevalidationMinutes`プロバイダーのリフレッシュ トークンの有効期間より短く設定します。それ以外の場合、各チェックは期限切れのトークンに一致し、セッションが終了します。
+- **ロールには更新されたIDトークンが必要です。** OpenID Connect を使用すると、プロバイダーはそれを省略できます。その後、付与の終了が引き続きチェックされ、現在のsubject/verified-emailホワイトリストが件名に適用され、サインイン時に保存された確認済みの電子メールが保存されますが、削除されたロールは認識されません。更新されたIDトークンに、アドミッション ルールが読み取ったクレームまたは検証済み電子メールが含まれていない場合、そのトークンは合格せず、セッションは終了します。
+- **アイドル状態のタブ。**更新はプロバイダーでのアクティビティとしてカウントされます。ページを開いた場合、またはポインターまたはキーボード入力から 1 分以内のリクエストのみがトリガーされます。ダッシュボードは、有効期間の短い`omniroute_active` cookie を使用して入力を通知しますが、これは何も許可しません。タブを開いたままにするとポーリングは継続されますが、間隔に 10 分を加えた後に拒否されます。人が戻ってくると、その場でチェックが行われ、合格した場合はセッションが続行されます。チェックに失敗した場合、その期限は最終的なものとなります。
+- **モードをオンにする**既存のOIDCセッションには更新トークンが保存されていないため、終了します。この機能のないリリースによって開かれたセッションには`oidc`マークがなく、パスワード セッションと区別できません。サインアウト、パスワードの変更、または有効期限が切れるまで存続します。セッションが使用されている間は、 `DASHBOARD_SESSION_MAX_AGE_HOURS`より短い絶対制限を設定しない限り、スライディング セッションの更新によって有効期限が繰り上げられます。管理パスワードを変更して一括終了してください。既存のOIDCセッションが終了し、次回のサインインは更新トークンを返すプロバイダーに依存するため、パスワード サインインが無効になっている間はモードをオンにすることは拒否されます。
+- **モードをオフにする**保存されているすべてのリフレッシュ トークンを削除します。サインアウト、パスワードの変更、セッションの終了によっても削除されます。期限切れのレコードは、次回のセッション書き込みまたはスケジュールされたクリーンアップ (6 時間ごと) のいずれか早い方の時点で削除されます。
+- **`oidcIssuer`または`oidcClientId`変更**影響を受けるセッションは次回のチェック時に終了します。トークンが新しいプロバイダーに送信されることはありません。
+- **管理パスワードの変更**OIDCセッションからはブラウザからも署名されます。プロバイダーを通じて再度サインインする必要があります。
+- **サインアウトはローカルです。**保存されたトークンは削除されますが、プロバイダーでは取り消されません。
+- **バックアップ。**データベースの完全バックアップには、保存されている他の資格情報と同様に、暗号化されたトークンが含まれています。エクスポートのJSON部分はそうではありません。
+
+#### オプションのTOTP 2 要素ログイン (#16619)
+
+設定→セキュリティから登録。オペレータがオンにするまでオフになります (`src/server/auth/dashboardMfa.ts`)。
+
+- **対象となる内容:**パスワード ログイン (`POST /api/auth/login`、その後`POST /api/auth/mfa/verify`が必要) と`omniroute connect` (`POST /api/cli/connect`、パスワードのみの交換を拒否し、コードを`totp`として受け取ります)。
+- **対象外となるもの:** OIDC / SSOサインイン (`/api/auth/oidc/callback`) は、 OmniRoute TOTPを要求しません。これはアイデンティティ プロバイダー自身の 2 番目の要素に依存するため、 OIDCが有効な場合はIdPでMFA強制します。
+- **回復**(デバイスの紛失、リカバリコードが残っていない、または検証できなくなった要因、たとえば`STORAGE_ENCRYPTION_KEY`変更された後):
+  1. `OMNIROUTE_DISABLE_MFA=true`を使用してサーバーを再起動します。
+  2. ホスト自体 (ループバック ピアおよびループバック`Host`、 `http://localhost:20128`など) で、パスワードを使用してサインインします。 2 番目の要素は、その原点に対してのみスキップされます。他のすべてのオリジンには依然としてコードが必要です。
+  3. [設定→セキュリティ→無効化] で、パスワードを入力し、コードを空白のままにします。 `POST /api/auth/mfa/disable` 、変数が設定されており、リクエストがホストから来ている間のみ、 `code`なしで本文を受け入れます。引き続きダッシュボード セッションと現在のパスワードが必要で、 `secondFactor: "recovery_switch"`を使用した`auth.mfa.disabled`として監査されます。
+  4. `OMNIROUTE_DISABLE_MFA`設定を解除し、再起動し、必要に応じて再度登録します。
 
 ## ルートクラス
 

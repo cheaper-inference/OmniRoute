@@ -288,12 +288,12 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk penyiapan transport dan penetapan c
 
 ## Kiat Operasional
 
-- **Sakelar utama:** `settings.skillsEnabled = false` memblokir semua eksekusi dan mengembalikan HTTP `503` pada `/api/skills/executions`. Registry tetap dimuat.
-- **Batasi akses keluar:** biarkan `SKILLS_SANDBOX_NETWORK_ENABLED` tidak disetel (default) untuk sandbox yang sepenuhnya terisolasi dari jaringan. `networkEnabled: true` per panggilan tetap memerlukan gerbang utama.
-- **Izinkan image tertentu:** setel `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` untuk memperluas daftar yang diizinkan.
-- **Audit eksekusi:** `/dashboard/skills/executions` dan `omniroute_skills_executions` sama-sama mengueri `skill_executions`. Eksekusi yang berhasil menyertakan `durationMs`; kegagalan menyertakan `errorMessage`.
-- **Invalidasi cache:** panggil `skillRegistry.invalidateCache()` setelah pengeditan DB secara manual; jika tidak, tunggu 60 dtk.
-- **Workspace anonim:** ketika `apiKeyId` kosong, semua panggilan di-hash ke workspace `"anonymous"` yang sama — kode yang menangani penggunaan bersama harus selalu meneruskan kunci yang sebenarnya.
+- **Sakelar utama:** `settings.skillsEnabled = false` memblokir semua eksekusi dan mengembalikan HTTP `503` pada `/api/skills/executions`. Registri terus dimuat.
+- **Mengunci jalan keluar:** biarkan `SKILLS_SANDBOX_NETWORK_ENABLED` tidak disetel (default) untuk sandbox dengan celah udara penuh. Per-panggilan `networkEnabled: true` masih memerlukan gerbang master.
+- **Izinkan gambar tertentu:** atur `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` untuk memperluas daftar yang diizinkan.
+- **Eksekusi audit:** tab Eksekusi `/dashboard/omni-skills` dan alat `omniroute_skills_executions` MCP keduanya menanyakan `skill_executions`. Proses yang berhasil mencakup `durationMs`; kegagalan termasuk `errorMessage`.
+- **Pembatalan cache:** panggil `skillRegistry.invalidateCache()` setelah pengeditan DB secara manual; jika tidak, tunggu 60 detik.
+- **Ruang kerja anonim:** ketika `apiKeyId` kosong, semua panggilan hash ke ruang kerja `"anonymous"` yang sama kode share-aware — harus selalu meneruskan kunci asli.
 
 ---
 

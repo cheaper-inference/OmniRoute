@@ -44,7 +44,7 @@ The child opens the server's resolved `DATA_DIR/storage.sqlite` read-only using 
 | `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000     | 宛先ごとのウォールクロック制限 |
 | `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024       | MBの子 V8 古いスペースの制限   |
 
-Invalid/non-positive/non-integer値はデフォルトを使用します。ヒープ設定は、 RSS合計制限ではありません。非常に大きなバッチでも子メモリを使い果たし、実行が安全に失敗する可能性があります。 1024 MBのデフォルトでは、 BigQueryのバイトチャンク化されたJSONシリアル化を含む、ボディが有効になっている 512 KiBアーティファクトのデフォルトの 500 行バッチ用のヘッドルームが残されています。 10000 行のボディのバッチを安全にするわけではありません。 V8 ヒープ枯渇は、対処可能なエラーを記録します。バッチ サイズを下げるか、 `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`を上げます。カーソルは最後に確認されたバッチに留まります。歴史的なinline/diskボディは、現代のアーティファクトのキャップで覆われていません。オペレータは、特にメモリが制限されたコンテナ内では、 RSS個別に予算設定する必要があります。
+Invalid/non-positive/non-integer値はデフォルトを使用します。ヒープ設定は、 RSS合計制限ではありません。非常に大きなバッチでも子メモリを使い果たし、実行が安全に失敗する可能性があります。 1024 MBのデフォルトでは、 BigQueryのバイトチャンク化されたJSONシリアル化を含む、ボディが有効になっている 512 KiBアーティファクトのデフォルトの 500 行バッチ用のヘッドルームが残されています。 10000 行のボディのバッチを安全にするわけではありません。 V8 ヒープ枯渇は、対処可能なエラーを記録します。バッチ サイズを下げるか、 `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`を上げます。カーソルは最後に確認されたバッチに留まります。歴史的なinline/diskボディは、現代のアーティファクトのキャップではカバーされません。オペレータは、特にメモリが制限されたコンテナ内では、 RSS個別に予算設定する必要があります。
 
 子は、解決された`DATA_DIR`、 `NODE_ENV`、明示的な`TZ` (従来のファイル名ローカル時間解決)、 `ELECTRON_RUN_AS_NODE`存在する場合)、および次の送信入力のみを継承します: `HTTP_PROXY`、 `HTTPS_PROXY`、 `ALL_PROXY`、 `NO_PROXY` (およびそれらの小文字形式)、 `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`、 `NODE_EXTRA_CA_CERTS`、 `SSL_CERT_FILE`、 `SSL_CERT_DIR`。グローバル Undici ディスパッチャは、サーバーの純粋な環境プロキシ解決とローカル ホスト バイパス ルール`NO_PROXY`を含む) を共有します。 `proxyFetch.ts`またはそのDB/featureフラグはインポートされません。プロキシ資格情報は、転送された出力と記録されたエラーから編集されます。宛先資格情報は 1 つの開始IPCメッセージ内でのみ送信され、argv や環境では送信されません。 output/error転送にはプレフィックスが付けられ、サニタイズされます。 cron が実行されるたびにノードのSQLite警告が繰り返されるのを避けるために、子 exec 引数では`ExperimentalWarning`のみが無効になります。他の種類の警告は表示されたままになります。
 
@@ -68,7 +68,11 @@ Invalid/non-positive/non-integer値はデフォルトを使用します。ヒー
 | `pipeline_error`                 | 失敗した呼び出しのパイプラインレベルのエラーの詳細          |
 | `bodies_truncated`               | 上記のいずれかのフィールドが`maxBodyBytes`ヒットすると True |
 
-これは即時的な内容ですので、**デフォルトではオフになっています**そして意図的に目的地ごとに選択します。エクスポートと`getCallLogById`詳細な解決策を共有しているため、出荷されるものはダッシュボードに表示されます。ペイロードは、書き込み時にすでに PII サニタイズおよび秘密編集されており、 `noLog` APIキーを使用して行われた呼び出しではペイロードがまったく保存されないため、エクスポートするものはありません。
+これは即時的な内容ですので、**デフォルトではオフになっています**そして意図的に目的地ごとに選択します。エクスポートと`getCallLogById`詳細解像度を共有するため、出荷されるものはダッシュボードに表示されるものになります。編集は、通話がエクスポートされるときではなく、通話が記録されるときに行われます。
+
+- **資格：** `api_key`、 `authorization` 、 `password`などのフィールドは`[REDACTED]`として保存されます。プロンプトに貼り付けられたキーはフィールドではなくテキストであるため、入力されたとおりに保存されます。
+- **Personal data:** stored as received by default. With `PII_RESPONSE_SANITIZATION` on, in `redact` (the default mode) or `block` mode, the kinds selected in **Dashboard → Settings → Security → PII masking** are masked in requests and responses. `PII_REDACTION_ENABLED` alone is not enough: it masks the request sent to the provider, while the request as the client sent it and the replies are stored as received. Turning a flag on does not change calls that are already logged.
+- **ログなしキー:** `noLog` APIキーを使用して行われた呼び出しではペイロードがまったく保存されないため、エクスポートするものは何もありません。
 
 ペイロードはファイルシステム アーティファクトから行ごとに読み取られるため、ハイドレーションはそれを要求した宛先に対してのみ実行されます。欠落または破損したアーティファクトは、バッチが失敗してカーソルが停止するのではなく、null ペイロードで概要をエクスポートします。
 

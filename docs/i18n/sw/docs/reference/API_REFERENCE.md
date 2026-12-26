@@ -1533,27 +1533,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Nakili faili za sauti kwa kutumia mtoa huduma yeyote wa STT aliyesanidiwa. Sehemu ya kwanza ya njia
-huchagua mtoa huduma asilia (`openai/…`, `deepgram/…`). Milango inayotoa tena modeli ya
-muuzaji mwingine hutumia kitambulisho kilichohitimu
-(`openrouter/deepgram/nova-3`).
+Nakili faili za sauti kwa kutumia mtoa huduma yeyote wa STT aliyesanidiwa. Sehemu ya njia ya kwanza huchagua mtoaji asili (`openai/…`, `deepgram/…`). Lango ambalo husafirisha tena mfano wa muuzaji mwingine hutumia kitambulisho kilichohitimu (`openrouter/deepgram/nova-3`).
 
-Chagua **Codex Transcribe (OAuth)** katika kichupo cha **Hotuba hadi Maandishi**, au tuma
-`model=cx/transcribe` (`codex/transcribe` pia hufanya kazi). OmniRoute hutumia tena muunganisho
-uliopo wa Codex OAuth na kutuma rekodi kwenye endpoint ya ndani ya unukuzi ya ChatGPT.
+Chagua**Codex Nakili (OAuth)** katika** Hotuba kwa Maandishi** tab, au tuma `model=cx/transcribe` (`codex/transcribe` pia inafanya kazi). OmniRoute hutumia tena muunganisho uliopo Codex OAuth na kutuma rekodi kwenye sehemu ya mwisho ya unukuzi wa ChatGPT.
 
-> **Endpoint isiyo rasmi.** Hii si API ya OpenAI iliyoandikwa kwenye nyaraka. Sauti hutumwa kwa
-> OpenAI chini ya akaunti ya Codex OAuth (kupitia proksi iliyosanidiwa ya muunganisho), na
-> endpoint inaweza kubadilika au kuacha kufanya kazi bila taarifa. Hutumika kwa hiari kupitia modeli pekee:
-> `cx/transcribe` haichaguliwi kiotomatiki kamwe. Itumie tu kwa sauti ambayo umeidhinishwa
-> kuituma kwa OpenAI.
+> **Mwisho usio rasmi.** Hii sio OpenAI API iliyoandikwa. Sauti hutumwa kwa OpenAI chini ya akaunti ya Codex OAuth (kupitia seva mbadala iliyosanidiwa ya muunganisho), na sehemu ya mwisho inaweza kubadilika au kuacha kufanya kazi bila taarifa. Ni kuchagua kuingia kwa mtindo pekee: `cx/transcribe` haichaguliwi kiotomatiki. Itumie tu kwa sauti uliyoidhinishwa kutuma kwa OpenAI.
 
-Modeli hii inakubali `file` ya multipart yenye ukubwa wa hadi MiB 25 na muda wa sekunde 120. `response_format`
-ya hiari ni `json` (chaguomsingi, ikiwa na sehemu ya `text`) au `text`. Lugha,
-vidokezo, mihuri ya muda na miundo ya manukuu havitumiki. FFmpeg hubadilisha
-sauti ndani ya mashine kuwa WAV ya mono 16 kHz PCM16. FFmpeg lazima iwe kwenye `PATH`: picha chaguomsingi ya Docker
-haiijumuishi, kwa hivyo jenga kwa `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Bila FFmpeg ombi litashindikana kwa 503.
+Muundo huu unakubali `file` za sehemu nyingi hadi MiB 25 na sekunde 120. `response_format` ya hiari ni `json` (chaguo-msingi, yenye sehemu ya `text` ) au `text`. Lugha, vidokezo, mihuri ya muda na umbizo la manukuu hayatumiki. FFmpeg hubadilisha sauti ndani ya nchi hadi mono 16 kHz PCM16 WAV. FFmpeg lazima iwe kwenye `PATH`: picha chaguo-msingi Docker haijumuishi, kwa hivyo jenga na `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Bila FFmpeg ombi linashindwa na 503.
 
 **Ombi:**
 
@@ -1561,7 +1547,7 @@ Bila FFmpeg ombi litashindikana kwa 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Jibu:**
@@ -1569,26 +1555,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Mifano ya vitambulisho vya modeli:** `openai/whisper-1` (inahitaji ufunguo wa OpenAI),
-`openrouter/deepgram/nova-3` (inahitaji ufunguo wa OpenRouter),
-`deepgram/nova-3` (inahitaji ufunguo asilia wa Deepgram). Ombi la
-`deepgram/nova-3` lisilo na kiambishi halitumii OpenRouter.
+**Vitambulisho vya mfano:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Kiambishi awali huchagua mtoaji. Wakati mtoaji huyo hana ufunguo, ombi huenda kwa mtoa huduma wa kwanza aliyeunganishwa ambaye anaorodhesha modeli sawa na kwamba ufunguo wako API hauzui, kwa hivyo `deepgram/nova-3` hupitia OpenRouter ikiwa ni OpenRouter pekee inayo ufunguo. Sauti ya mtoa huduma maalum hukaa na mtoa huduma huyo.
 
 **Miundo inayotumika:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** unukuzi wa hali ya faili kupitia WebSocket ya Gemini Live
-(inahitaji ufunguo wa API wa Gemini). Upakiaji hubadilishwa kuwa PCM ya mono 16 kHz kwa `ffmpeg`
-(lazima iwe kwenye `PATH`, isipokuwa faili tayari ni WAV ya PCM ya mono 16 kHz), hutumwa kwa mtiririko kwenye kipindi na
-maandishi yaliyokamilishwa hurudishwa kama `{ "text": "..." }`. Sehemu za fomu za `language` na `prompt` za hiari
-hutumwa mbele. Vikomo: upakiaji unaozidi MiB 25 au sauti iliyotambuliwa yenye muda unaozidi dakika 10 hujibu
-`413`; ubadilishaji unaochukua zaidi ya sekunde 60 hukatishwa na kujibu `504`. Ufunguo wa API hutumwa
-kwenye kichwa cha `x-goog-api-key` pekee, kamwe si kwenye URL ya WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** tumia umbizo la `json` na `gpt-transcribe`. Inachukua mashamba ya fomu ya `languages[]` na `keywords[]` mara kwa mara; `language` moja inatumwa kama `languages[]`. Kwa mihuri ya muda, `verbose_json`, `srt` au `vtt`, tumia `whisper-1`, ambayo OpenAI huzima mnamo 2027-02-26 pamoja na `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** unukuzi wa hali ya faili juu ya Gemini Live WebSocket (inahitaji kitufe cha Gemini API ). Upakiaji unabadilishwa hadi 16 kHz mono PCM kwa `ffmpeg` (lazima iwe kwenye `PATH`, isipokuwa faili tayari ni 16 kHz mono PCM WAV), inayotiririshwa hadi kwenye kipindi na maandishi yaliyokamilishwa yanarudishwa kama `{ "text": "..." }`. Sehemu za hiari za `language` na `prompt` hutumwa mbele. Vikomo: upakiaji zaidi ya MiB 25 au sauti iliyosimbuliwa yenye urefu wa zaidi ya dakika 10 hujibu `413`; ubadilishaji unaochukua muda mrefu zaidi ya s60 huuawa na hujibu `504`. Kitufe API kinatumwa kwa kichwa cha `x-goog-api-key` pekee, kamwe katika WebSocket URL.
 
 ---
 

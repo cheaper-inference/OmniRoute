@@ -4,19 +4,15 @@
 
 ---
 
-ដំណើរការ CLI `omniroute` នៅលើកុំព្យូទ័រយួរដៃរបស់អ្នក ខណៈដែល OmniRoute ដំណើរការនៅកន្លែងផ្សេង
-(VPS, ម៉ាស៊ីនមេនៅផ្ទះ ឬម៉ាស៊ីនមួយផ្សេងទៀតនៅលើ Tailnet របស់អ្នក)។ អ្នកចូលប្រើតែម្តងដោយប្រើ
-`omniroute connect` ហើយចាប់ពីពេលនោះតទៅ ពាក្យបញ្ជា CLI **ទាំងអស់** នឹងកំណត់គោលដៅទៅកាន់ម៉ាស៊ីនមេពីចម្ងាយនោះ
-— ពាក្យបញ្ជាដូចគ្នា លទ្ធផលដូចគ្នា គ្រាន់តែប្រតិបត្តិប្រឆាំងនឹងម៉ាស៊ីនមេពីចម្ងាយប៉ុណ្ណោះ។
+ដំណើរការ `omniroute` CLI នៅលើកុំព្យូទ័រយួរដៃរបស់អ្នកខណៈពេលដែល OmniRoute ខ្លួនវាដំណើរការនៅកន្លែងផ្សេងទៀត ( VPS, ម៉ាស៊ីនមេផ្ទះ, ម៉ាស៊ីនមួយផ្សេងទៀតនៅលើ Tailnet របស់អ្នក) ។ អ្នកចូលម្តងជាមួយ `omniroute connect` ហើយចាប់ពីពេលនោះមកនៅលើពាក្យបញ្ជា CLI កំណត់គោលដៅដែលម៉ាស៊ីនមេពីចម្ងាយ — ពាក្យបញ្ជាដូចគ្នា លទ្ធផលដូចគ្នា គ្រាន់តែប្រតិបត្តិប្រឆាំងនឹងឧបករណ៍បញ្ជាពីចម្ងាយ។ ពីរបីនាក់អាចធ្វើសកម្មភាពតែលើម៉ាស៊ីនដែលពួកគេដំណើរការប៉ុណ្ណោះ៖ មើល [ពាក្យបញ្ជាដែលស្ថិតនៅលើម៉ាស៊ីនរបស់អ្នក](#commands-that-stay-on-your-machine) ។
 
-មិនមានឧបករណ៍ទីពីរដែលត្រូវដំឡើងទេ៖ របៀបពីចម្ងាយគឺជា CLI `omniroute` ធម្មតា
-បូកនឹង **ថូខឹនចូលប្រើ** ដែលមានវិសាលភាពកំណត់។
+មិនមានឧបករណ៍ទីពីរដើម្បីដំឡើងទេ៖ របៀបពីចម្ងាយគឺជាការកំណត់ `omniroute` CLI ធម្មតាបូក** ចូលប្រើនិមិត្តសញ្ញា** .
 
 ```bash
-npm install -g omniroute                 # CLI ធម្មតា
-omniroute connect 192.168.0.15           # ចូលប្រើ (ពាក្យសម្ងាត់ → ថូខឹនមានវិសាលភាពកំណត់)
-omniroute models list                    # ← ឥឡូវនេះរាយម៉ូដែលរបស់ម៉ាស៊ីនមេពីចម្ងាយ
-omniroute configure codex                # ← សរសេរប្រូហ្វាល់ Codex មូលដ្ឋានពីកាតាឡុកពីចម្ងាយ
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -80,21 +76,43 @@ CLI ផ្តល់សុពលភាពវាតាមរយៈ `GET /api/cli/w
 
 ## វិសាលភាព
 
-មានបីកម្រិត តាមឋានានុក្រម (`admin ⊃ write ⊃ read`)៖
+បីកម្រិត, ឋានានុក្រម (`admin ⊃ write ⊃ read`):
 
-| វិសាលភាព | អាចធ្វើបាន                                                                            |
-| -------- | ------------------------------------------------------------------------------------- |
-| `read`   | រាយ/ត្រួតពិនិត្យ — `models list`, `providers status`, `logs`, `usage`, `cost`         |
-| `write`  | read **+** កំណត់រចនាសម្ព័ន្ធ/អនុវត្ត — `setup-codex`, `keys add`, `config set`, បន្សំ |
-| `admin`  | write **+** គ្រប់គ្រង — CRUD របស់ `tokens`, បន្ថែម providers, services, policy, oauth |
+| វិសាលភាព | អាចធ្វើបាន                                                                 |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | អាន**+** configure/apply — `setup-codex`, `config set`, បន្សំ               |
+| `admin` | សរសេរ**+** គ្រប់គ្រង — `tokens` CRUD បន្ថែមអ្នកផ្តល់សេវា គោលនយោបាយ oauth         |
 
-ម៉ាស៊ីនមេកំណត់វិសាលភាពដែល route នីមួយៗត្រូវការ ដោយផ្អែកលើ HTTP method
-(`GET`→read, ការកែប្រែ→write) បូកនឹងបញ្ជីអនុញ្ញាត admin សម្រាប់ផ្នែកសំខាន់ៗ
-(`/api/cli/tokens`, ការកែប្រែ `/api/providers`, `/api/oauth`, `/api/services`, …)។
-ថូខឹនដែលមានវិសាលភាពមិនគ្រប់គ្រាន់នឹងទទួលបាន `403` ជាមួយសារច្បាស់លាស់។
+ម៉ាស៊ីនមេសន្និដ្ឋានអំពីវិសាលភាពផ្លូវនីមួយៗដែលទាមទារពីវិធីសាស្ត្រ HTTP (`GET` → read, mutations → write) បូកនឹងបញ្ជីអនុញ្ញាតអ្នកគ្រប់គ្រងសម្រាប់ផ្ទៃរសើប (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …)។ សញ្ញាសម្ងាត់ដែលមានវិសាលភាពមិនគ្រប់គ្រាន់ទទួលបាន `403` ជាមួយនឹងសារច្បាស់លាស់។
 
-> Routes ដែលបង្កើត process (`/api/services/*`, `/api/mcp/*`, …) នៅតែ
-> **អាចចូលប្រើបានតែពី loopback** — ថូខឹនពីចម្ងាយមិនអាចចូលដល់ពួកវាបានឡើយ ទោះមានវិសាលភាពកម្រិតណាក៏ដោយ។
+> ផ្លូវដែលដំណើរការពង (`/api/services/*`, `/api/mcp/*`, … ) ស្នាក់នៅ** loopback តែប៉ុណ្ណោះ** — សញ្ញាសម្ងាត់ពីចម្ងាយមិនអាចទៅដល់ពួកវាបានទេ ដោយមិនគិតពីវិសាលភាព។
+
+---
+
+## ពាក្យបញ្ជាដែលមាននៅលើម៉ាស៊ីនរបស់អ្នក។
+
+ពាក្យបញ្ជាទាំងនេះដំណើរការលើមូលដ្ឋានទិន្នន័យ ឯកសារ ឬដំណើរការរបស់ម៉ាស៊ីនដែលពួកគេដំណើរការ៖
+
+| បញ្ជា                                                                                                                                                     | សម្រាប់ម៉ាស៊ីនមេពីចម្ងាយ សូមប្រើ                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` ឈានដល់វាសម្រាប់ថ្នាំងដែលត្រូវគ្នា) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                   |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                  |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                       |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ពាក្យបញ្ជាដូចគ្នានៅលើម៉ាស៊ីននោះ។                                         |
+
+នៅពេលអ្នកដាក់ឈ្មោះម៉ាស៊ីនមេពីចម្ងាយជាមួយ `--context` ឬ `--base-url` ពួកគេឈប់ ផ្លាស់ប្តូរអ្វីទាំងអស់ ហើយបោះពុម្ពពាក្យបញ្ជាដើម្បីប្រើជំនួសវិញ។ នៅពេលដែលវាមកពីបរិបទសកម្ម ឬពីបរិស្ថាន `keys add`, `keys list`, `keys remove` និង `providers rotate` ឈប់ផងដែរ; អ្នកផ្សេងទៀតធ្វើសកម្មភាពលើម៉ាស៊ីនរបស់អ្នក ហើយនិយាយដូច្នេះ។
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` និង `combo` commands បើកទៅកាន់ database របស់ម៉ាស៊ីនអ្នក លុះត្រាតែគោលដៅគឺជា server របស់ម៉ាស៊ីនរបស់អ្នក ហើយ server នោះបិទ។ ពាក្យបញ្ជា `keys` ទាំងបីក៏ធ្វើវានៅពេលដែលម៉ាស៊ីនមេនោះមិនមានផ្លូវដែលពួកគេត្រូវការ។ ម៉ាស៊ីនមេផ្ទាល់ខ្លួនរបស់ម៉ាស៊ីនរបស់អ្នកមានន័យថាអាសយដ្ឋានរង្វិលជុំនៅលើ `PORT` ( `20128` លំនាំដើម) `DASHBOARD_PORT` ឬ `API_PORT`។ ច្រករង្វិលជុំផ្សេងទៀតអាចជាផ្លូវរូងក្រោមដីទៅកាន់ម៉ាស៊ីនមេពីចម្ងាយ ដូច្នេះវារាប់ជាមួយ។ ផ្លូវរូងក្រោមដីនៅលើច្រកផ្ទាល់ខ្លួនរបស់ម៉ាស៊ីនរបស់អ្នកមិនអាចប្រាប់ដាច់ពីគ្នាបានទេ៖ បិទវាមុនពេលអ្នកដំណើរការពាក្យបញ្ជាទាំងនេះ។
+
+ប្រសិនបើអ្នកផ្លាស់ប្តូរ `PORT` បន្ទាប់ពីរក្សាទុកបរិបទ បរិបទ `default` រក្សាច្រកចាស់ ហើយរាប់ជាម៉ាស៊ីនមេពីចម្ងាយផងដែរ។ រក្សាទុកបរិបទជាមួយច្រកថ្មី ហើយប្តូរទៅវា៖
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -195,11 +213,11 @@ port ទីពីរដែលជាក់លាក់សម្រាប់ provi
 
 Codex, xAI (`xai-oauth`) និង Grok CLI (`grok-cli`) ចុះឈ្មោះ a** ថេរ** loopback `redirect_uri` ជាមួយនឹងកម្មវិធី OAuth របស់ពួកគេ។ OmniRoute មិនអាចផ្លាស់ប្តូរវា — អ្នកផ្តល់សេវាតែងតែផ្ញើកម្មវិធីរុករកទៅអាសយដ្ឋានរឹងដូចគ្នា៖
 
-| អ្នកផ្តល់សេវា | ការហៅត្រឡប់មកវិញថេរ អ្នកផ្តល់សេវាបញ្ជូនបន្តទៅ |
-| ------------- | --------------------------------------------- |
-| `codex`       | `http://localhost:1455/auth/callback`         |
-| `xai-oauth`   | `http://127.0.0.1:56121/callback`             |
-| `grok-cli`    | `http://127.0.0.1:56122/callback`             |
+| អ្នកផ្តល់សេវា  | ការហៅត្រឡប់មកវិញថេរ អ្នកផ្តល់សេវាបញ្ជូនបន្តទៅ  |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
 `localhost` មានន័យថា** ម៉ាស៊ីនដំណើរការកម្មវិធីរុករក** ខណៈពេលដែលម៉ាស៊ីនមេ PKCE callback របស់ OmniRoute ស្តាប់នៅលើ** របស់ម៉ាស៊ីនមេ** រង្វិលជុំ។ បើកផ្ទាំងគ្រប់គ្រងនៅអាសយដ្ឋាន LAN ដូចជា `http://192.168.0.15:20128` ហើយទាំងពីរមិនដែលជួបគ្នាទេ៖ លេខកូដអនុញ្ញាតត្រូវបានបញ្ជូនទៅ `localhost:1455` កុំព្យូទ័រយួរដៃផ្ទាល់ខ្លួនរបស់អ្នក ដែលគ្មានអ្វីកំពុងស្តាប់ ហើយអ្នកផ្តល់សេវាបរាជ័យក្នុងការចូលដោយមិនមានកំហុស។
 
@@ -283,21 +301,21 @@ Target: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ប�
 
 CLI ដែលគាំទ្រនីមួយៗមានពាក្យបញ្ជាកំណត់រចនាសម្ព័ន្ធដែលដឹងពី remote (គោរព context ដែលសកម្ម ឬ `--remote <url> --api-key <key>`):
 
-| CLI         | Command                    | អ្វីដែលវាសរសេរ                                                                                                                                                      |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profile `~/.codex/<name>.config.toml` (តាមម៉ូដែល)                                                                                                                   |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (តាមម៉ូដែល)                                                                                                               |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — provider `omniroute` openai-compatible ជាមួយម៉ូដែល catalog ទាំងអស់ (ដំណើរការ `opencode -m omniroute/<model>`)                  |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + បង្ហាញការកំណត់ extension VS Code ដើម្បីបិទភ្ជាប់ (OpenAI-compatible, Base URL **ដោយគ្មាន** `/v1`)           |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + ការកំណត់ VS Code `kilocode.*` — OpenAI-compatible, Base URL **ជាមួយ** `/v1`                                                 |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **ជាមួយ** `/v1`, key តាម `${{ secrets.OMNIROUTE_API_KEY }}`                |
-| Cursor      | `omniroute setup-cursor`   | បង្ហាញជំហានក្នុងកម្មវិធី (Settings → Models → Override OpenAI Base URL **ជាមួយ** `/v1` + key + model)។ Config Cursor គឺ SQLite អាចមើលមិនឃើញ — chat panel តែប៉ុណ្ណោះ |
-| Roo Code    | `omniroute setup-roo`      | សរសេរ JSON នាំចូល Roo (`~/.omniroute/roo-settings.json`) + កំណត់ `roo-cline.autoImportSettingsPath` + បង្ហាញជំហាន UI (OpenAI-compatible, Base URL **ជាមួយ** `/v1`)  |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — provider `openai-compat`, `base_url` **ជាមួយ** `/v1`, key តាម `$OMNIROUTE_API_KEY`                                                   |
+| CLI         | Command                    | អ្វីដែលវាសរសេរ                                                                                                                                                   |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | profile `~/.codex/<name>.config.toml` (តាមម៉ូដែល)                                                                                                                |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (តាមម៉ូដែល)                                                                                                            |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — provider `omniroute` openai-compatible ជាមួយម៉ូដែល catalog ទាំងអស់ (ដំណើរការ `opencode -m omniroute/<model>`)                   |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + បង្ហាញការកំណត់ extension VS Code ដើម្បីបិទភ្ជាប់ (OpenAI-compatible, Base URL **ដោយគ្មាន** `/v1`)               |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + ការកំណត់ VS Code `kilocode.*` — OpenAI-compatible, Base URL **ជាមួយ** `/v1`                                               |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **ជាមួយ** `/v1`, key តាម `${{ secrets.OMNIROUTE_API_KEY }}`            |
+| Cursor      | `omniroute setup-cursor`   | បង្ហាញជំហានក្នុងកម្មវិធី (Settings → Models → Override OpenAI Base URL **ជាមួយ** `/v1` + key + model)។ Config Cursor គឺ SQLite អាចមើលមិនឃើញ — chat panel តែប៉ុណ្ណោះ         |
+| Roo Code    | `omniroute setup-roo`      | សរសេរ JSON នាំចូល Roo (`~/.omniroute/roo-settings.json`) + កំណត់ `roo-cline.autoImportSettingsPath` + បង្ហាញជំហាន UI (OpenAI-compatible, Base URL **ជាមួយ** `/v1`)    |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — provider `openai-compat`, `base_url` **ជាមួយ** `/v1`, key តាម `$OMNIROUTE_API_KEY`                                               |
 | Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **ជាមួយ** `/v1`, key ត្រូវបាន Zed អានពី `$OMNIROUTE_API_KEY` (មិនដែលសរសេរ) |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ដោយគ្មាន** `/v1` + `GOOSE_MODEL`) + env recipe                                             |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ដោយគ្មាន** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                            |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` entry V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` នៅ `~/.qwen/.env`                                                                    |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ដោយគ្មាន** `/v1` + `GOOSE_MODEL`) + env recipe                                         |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ដោយគ្មាន** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                        |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` entry V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` នៅ `~/.qwen/.env`                                                               |
 
 ```bash
 # OpenCode (provider openai-compatible, ម៉ូដែល catalog ទាំងអស់, VPS ពីចម្ងាយ)
@@ -315,9 +333,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY ជ�
 
 ---
 
-## ការគ្រប់គ្រងបរិបទ (ប្តូររវាងម៉ាស៊ីនមេ)
+## គ្រប់គ្រងបរិបទ (ប្តូររវាងម៉ាស៊ីនមេ)
 
-**បរិបទ (context)** គឺជាម៉ាស៊ីនមេដែលបានរក្សាទុក (baseUrl + credential + scope)។ `omniroute connect` បង្កើតបរិបទមួយហើយធ្វើឱ្យវាសកម្ម; ចាប់ពីពេលនោះមក រាល់ពាក្យបញ្ជាទាំងអស់នឹងកំណត់គោលដៅទៅវា។ គ្រប់គ្រង និងប្តូររវាងពួកវាដោយប្រើ `omniroute contexts`៖
+ក** បរិបទ** គឺជាម៉ាស៊ីនមេដែលបានរក្សាទុក (baseUrl + credential + scope) ។ `omniroute connect` បង្កើតមួយ និងធ្វើឱ្យវាសកម្ម; ចាប់ពីពេលនោះមក ពាក្យបញ្ជាកំណត់គោលដៅវា។ គ្រប់គ្រង និងប្តូររវាងពួកវាជាមួយ `omniroute contexts`៖
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -330,17 +348,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**ប្តូរម៉ាស៊ីនមេ** — រាល់ពាក្យបញ្ជាបន្តបន្ទាប់ទាំងអស់នឹងអនុវត្តតាមបរិបទដែលសកម្ម៖
+**ប្តូរម៉ាស៊ីនមេ** ពាក្យបញ្ជា — ធ្វើតាមបរិបទសកម្ម លើកលែងតែ [អ្វីដែលស្ថិតនៅលើម៉ាស៊ីនរបស់អ្នក](#commands-that-stay-on-your-machine) ៖
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**បន្ថែមបរិបទដោយដៃ** (ជំនួសឱ្យ `connect`) ពិនិត្យមើល ឬប្តូរឈ្មោះ៖
+**បន្ថែមបរិបទដោយដៃ** (ជំនួសឱ្យ `connect`) ពិនិត្យ ឬប្តូរឈ្មោះ៖
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -349,15 +367,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**លុបបរិបទ** — នឹងសួររកការបញ្ជាក់; ប្រើ `--yes` ដើម្បីរំលងវា (តម្រូវសម្រាប់ស្គ្រីប / shells ដែលមិនអន្តរកម្ម ដែលបើមិនដូច្នេះទេនឹងបដិសេធដោយសុវត្ថិភាព)៖
+**លុបបរិបទ** — ជំរុញឱ្យមានការបញ្ជាក់; ឆ្លងកាត់ `--yes` ដើម្បីរំលងវា (ទាមទារសម្រាប់ស្គ្រីប / សែលដែលមិនមានអន្តរកម្ម បើមិនដូច្នេះទេនឹងធ្លាក់ចុះដោយសុវត្ថិភាព)៖
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) មិនអាចលុបបានទេ។ ការលុបបរិបទដែលសកម្មនឹងត្រឡប់ទៅ `default` វិញ។ គន្លឹះ៖ ការលុបបរិបទគ្រាន់តែលុប credentials ដែលបានរក្សាទុក **ក្នុងមូលដ្ឋាន** ប៉ុណ្ណោះ — ដកហូត token នៅលើម៉ាស៊ីនមេដោយប្រើ `omniroute tokens revoke <id>` ដើម្បីបិទការចូលប្រើប្រាស់ពិតប្រាកដ។
+> `default` (localhost) មិនអាចដកចេញបានទេ។ ការដកបរិបទសកម្មចេញត្រឡប់ទៅ `default` វិញ។ គន្លឹះ៖ ការដកបរិបទចេញគ្រាន់តែទម្លាក់** ក្នុងស្រុក** — ដែលបានរក្សាទុក credential ដកហូតសញ្ញាសម្ងាត់នៅលើ server ជាមួយ `omniroute tokens revoke <id>` ដើម្បីសម្លាប់ការចូលប្រើប្រាស់។
 
-**នាំចេញ / នាំចូលបរិបទ** (ឧទាហរណ៍ ដើម្បីផ្លាស់ទីពួកវាទៅរវាងម៉ាស៊ីន)។ ការនាំចេញនឹងលុប credentials ចេញតាមលំនាំដើម រួមទាំង credentials ដែលបានរក្សាទុកដោយ file fallback។ ប្រើ `--include-secrets` ដោយផ្ទាល់នៅពេលដែលត្រូវការការបម្រុងទុកដែលមាន credentials ដែលអាចចល័តបាន៖
+**នាំចេញ / នាំចូល** បរិបទ (ឧ. ដើម្បីផ្លាស់ទីពួកវារវាងម៉ាស៊ីន)។ ការនាំចេញលុបចោលព័ត៌មានសម្ងាត់តាមលំនាំដើម រួមទាំងព័ត៌មានសម្ងាត់ដែលរក្សាទុកដោយឯកសារថយក្រោយ។ ប្រើ `--include-secrets` យ៉ាងច្បាស់លាស់នៅពេលដែលត្រូវការការបម្រុងទុកដែលមានព័ត៌មានបញ្ជាក់អត្តសញ្ញាណចល័ត៖
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -366,7 +384,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ដោះស្រាយឯកសារយោង keychain មុនពេលនាំចេញ ហើយនឹងបរាជ័យប្រសិនបើ credentials ដែលបានយោងណាមួយមិនអាចអានបាន។ `--no-secrets` តែងតែមានអាទិភាព។ ឯកសារនាំចេញត្រូវបានសរសេរដោយស្វ័យប្រវត្តិជាមួយនឹង mode `0600`។ ចាត់ទុកការនាំចេញដែលមានសម្ងាត់ដោយផ្ទាល់ថាជាសម្ភារៈសម្ងាត់។ នៅលើប្រព័ន្ធ headless ដែលគ្មាន OS keychain ដែលអាចប្រើបាន CLI នឹងត្រឡប់ទៅ `config.json` វិញជាមួយនឹង mode `0600` ហើយបោះពុម្ពការព្រមានតែមួយដង; ការនាំចេញតាមលំនាំដើមនៅតែត្រូវបានកែសម្រួលក្នុងរបៀបនេះ។
+`--include-secrets` ដោះស្រាយសេចក្តីយោង keychain មុនពេលនាំចេញ ហើយបរាជ័យប្រសិនបើមិនអាចអានឯកសារយោងណាមួយបាន។ `--no-secrets` តែងតែមានអាទិភាព។ ឯកសារនាំចេញត្រូវបានសរសេរជាអាតូមដោយប្រើរបៀប `0600`។ ចាត់ទុកការនាំចេញដែលមានអាថ៌កំបាំងច្បាស់លាស់ជាសម្ភារៈសម្ងាត់។ នៅលើប្រព័ន្ធគ្មានក្បាលដោយគ្មានកូនសោ OS ដែលអាចប្រើបាន CLI ត្រឡប់ទៅ `config.json` ជាមួយនឹងរបៀប `0600` ហើយបោះពុម្ពការព្រមានតែម្តង។ ការនាំចេញលំនាំដើមនៅតែត្រូវបានកែប្រែឡើងវិញនៅក្នុងរបៀបនេះ។
 
 ---
 
@@ -420,12 +438,12 @@ omniroute contexts remove 192-168-0-15 --yes   # លុបបរិបទមូ�
 
 ## ចំណុចបញ្ចប់ API (ឯកសារយោង)
 
-| Method | Route                 | Auth                          | Scope                          |
-| ------ | --------------------- | ----------------------------- | ------------------------------ |
+| Method | Route                 | Auth                     | Scope                     |
+| ------ | --------------------- | ------------------------ | ------------------------- |
 | POST   | `/api/cli/connect`    | ពាក្យសម្ងាត់; 2FA ប្រសិនបើបើក | — (សាធារណៈ តម្រូវពាក្យសម្ងាត់) |
-| GET    | `/api/cli/whoami`     | ថូខឹនចូលប្រើ                  | read                           |
-| GET    | `/api/cli/tokens`     | ថូខឹនចូលប្រើ                  | admin                          |
-| POST   | `/api/cli/tokens`     | ថូខឹនចូលប្រើ                  | admin                          |
-| DELETE | `/api/cli/tokens/:id` | ថូខឹនចូលប្រើ                  | admin                          |
+| GET    | `/api/cli/whoami`     | ថូខឹនចូលប្រើ                 | read                      |
+| GET    | `/api/cli/tokens`     | ថូខឹនចូលប្រើ                 | admin                     |
+| POST   | `/api/cli/tokens`     | ថូខឹនចូលប្រើ                 | admin                     |
+| DELETE | `/api/cli/tokens/:id` | ថូខឹនចូលប្រើ                 | admin                     |
 
 សូមមើល [openapi.yaml](../openapi.yaml) សម្រាប់ស្គីម៉ាពេញលេញ។

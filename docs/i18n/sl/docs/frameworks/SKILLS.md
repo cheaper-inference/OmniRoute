@@ -286,14 +286,14 @@ Za nastavitev prenosa in dodelitve obsegov glejte [MCP-SERVER.md](./MCP-SERVER.m
 
 ---
 
-## Nasveti za delovanje
+## Operativni nasveti
 
-- **Glavno stikalo:** `settings.skillsEnabled = false` prepreči vsa izvajanja in za `/api/skills/executions` vrne HTTP `503`. Register se še naprej nalaga.
-- **Omejite izhodni promet:** za popolnoma omrežno izolirano izvajanje v peskovniku naj `SKILLS_SANDBOX_NETWORK_ENABLED` ostane nenastavljen (privzeto). Nastavitev `networkEnabled: true` za posamezen klic še vedno zahteva glavno dovoljenje.
-- **Dovolite določene slike:** nastavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, da razširite seznam dovoljenih elementov.
-- **Preglejte izvajanja:** `/dashboard/skills/executions` in `omniroute_skills_executions` poizvedujeta po `skill_executions`. Uspešna izvajanja vključujejo `durationMs`, neuspešna pa `errorMessage`.
-- **Razveljavitev predpomnilnika:** po ročnih spremembah zbirke podatkov pokličite `skillRegistry.invalidateCache()`; sicer počakajte 60 s.
-- **Anonimni delovni prostor:** ko je `apiKeyId` prazen, se vsi klici razpršijo v isti delovni prostor `"anonymous"` — koda, ki upošteva skupno rabo, mora vedno posredovati pravi ključ.
+- **Glavno stikalo:** `settings.skillsEnabled = false` blokira vse izvajanje in vrne `503` HTTP `/api/skills/executions`. Register se še naprej nalaga.
+- **Zakleni izhod:** naj `SKILLS_SANDBOX_NETWORK_ENABLED` ni nastavljen (privzeto) za peskovnik s popolnoma zračno režo. `networkEnabled: true` na klic še vedno zahteva glavna vrata.
+- **Dovoli določene slike:** nastavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` za razširitev seznama dovoljenih.
+- **Revizijske izvedbe:** zavihek Izvršitve `/dashboard/omni-skills` in orodje `omniroute_skills_executions` MCP poizvedujeta `skill_executions`. Uspešni teki vključujejo `durationMs`; napake vključujejo `errorMessage`.
+- **Razveljavitev predpomnilnika:** pokličite `skillRegistry.invalidateCache()` po ročnem urejanju DB ; sicer počakajte 60 s.
+- **Anonimni delovni prostor:** ko je `apiKeyId` prazen, morajo vsi klici zgoščene vrednosti v isti delovni prostor `"anonymous"` — deljeno kodo vedno prenesti pravi ključ.
 
 ---
 

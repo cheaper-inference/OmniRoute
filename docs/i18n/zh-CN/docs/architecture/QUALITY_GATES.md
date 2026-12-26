@@ -56,12 +56,12 @@ PRs欠`Gate / CI`之前的九个分片，因为这种情况，除了表面上的
 
 `ci.yml`、 `quality.yml`和`api-route-typecheck.yml`监听`pull_request` `edited`事件， GitHub发送该事件有两个不同的目的：
 
-- **基础变化**（重新定位，就像每次发布冻结时一样）。活动携带`changes.base`.该运行在新基础上验证头部，就像在共享并发组中的`synchronize`一样，因此它取消了旧基础上的陈旧运行。
+- **基础变化**（重新定位，就像每次发布冻结时一样）。活动携带`changes.base`.该运行使用共享并发组，因此它取消了旧基础上的陈旧运行。与`synchronize`一样，它测试GitHub对PR的测试合并，但重定向并不总是重建该合并：在发布冻结时GitHub保持一个小于 12 小时的时间，并且运行再次测试旧的基础。 `scripts/release/rehome-open-prs.mjs`等待这 12 个小时，它的`--recheck`列出了CI最后在旧基地运行的PRs 。规则在`scripts/release/lib/test-merge.mjs`中。
 - **标题或正文编辑**（`changes.title`或`changes.body`，无`changes.base`）。机器人针对每个拉取请求发出多个请求：Mergify 将其队列摘要写入其草稿， CodeRabbit其摘要写入，Blacksmith 应用程序将其页脚写入。这样的运行有自己的并发组（`-metadata-edit-<run_id>`），因此它无法取消同一头上的实际运行，并且会跳过每个作业，包括`Merge integrity` 。运行结束`skipped`。
 
 没有命名任何更改的`edited`事件将运行所有内容。
 
-跳过的作业由其未计算的`name:`表达式命名，因此使用者按名称（`Gate / CI`、 `Gate / Quality`、 `Merge integrity (changelog + generated skills)`、 `API Route Typecheck`）读取其检查的每个作业都有一个表达式名称。编辑运行的跳过作业永远不会采用所需的名称，并且实际运行的检查保留分支规则、合并和全队列的最新名称。跳过的具有所需名称的检查将被读取为已传递给分支规则，并且无法合并，从而使#18961在其中之一 (2026-11-04) 上出列。全方位队列不会让结束`skipped`运行取代该头上的实际运行（ [`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired) ）。该合约由`tests/unit/ci-mergify-candidate.test.mjs`和`tests/unit/merge-queue/workflows.test.mjs`固定。
+跳过的作业由其未计算的`name:`表达式命名，因此使用者按名称（`Gate / CI`、 `Gate / Quality`、 `Merge integrity (changelog + generated skills)`、 `API Route Typecheck`）读取其检查的每个作业都有一个表达式名称。编辑运行的跳过作业永远不会采用所需的名称，并且实际运行的检查保留分支规则、合并和全队列的最新名称。跳过的具有所需名称的检查将被读取为已传递给分支规则，并且无法合并，从而使#18961在其中之一 (2026-11-04) 上出列。 omni-queue 不会让结束`skipped`运行取代该头上的实际运行 ( [`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired) )。该合约由`tests/unit/ci-mergify-candidate.test.mjs`和`tests/unit/merge-queue/workflows.test.mjs`固定。
 
 ### 在接受减速器中保留证据
 
@@ -94,7 +94,7 @@ CLI要求`--evidence-root`验证保留的证据。文件解析为`<evidence-root
 
 `npm run check:forgotten-sibling-tests`作为`Fast Quality Gates`的咨询步骤运行，并重用测试影响图背后的导入解析器。对于每个更改的生产模块，当拉取请求差异中缺少候选测试时，它会报告确定性`changed module/symbol -> static consumer -> candidate sibling test`链。 Markdown 摘要和JSON结果将保留为`forgotten-sibling-tests`工作流程工件，以便在任何阻止推出之前进行校准。
 
-桶再导出和动态导入仅用于分辨率诊断；他们绝不会造成阻碍性的发现。在`config/quality/forgotten-sibling-allowlist.json`中查看异常情况。每个条目必须命名消费者和候选测试，给出具体的理由，并链接GitHub问题或拉取请求。格式错误的条目无法关闭。异常无法抑制已删除的候选测试或添加`.skip`/`.todo`的差异；断言弱化和其他屏蔽仍然由独立阻塞的`check:test-masking`门拥有。
+桶再导出和动态导入仅是分辨率诊断；他们绝不会造成阻碍性的发现。在`config/quality/forgotten-sibling-allowlist.json`中查看异常情况。每个条目必须命名消费者和候选测试，给出具体的理由，并链接GitHub问题或拉取请求。格式错误的条目无法关闭。异常无法抑制已删除的候选测试或添加`.skip`/`.todo`的 diff ；断言弱化和其他屏蔽仍然由独立阻塞的`check:test-masking`门拥有。
 
 ### 职位： `lint`
 
@@ -112,7 +112,7 @@ CLI要求`--evidence-root`验证保留的证据。文件解析为`<evidence-root
 | `check:fetch-targets`             | 客户端`src/`中的每个`fetch("/api/...")`都会解析为真正的`route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 是的                                |
 | `check:deps`                      | 存储库中每个`package.json`的所有`npm install` -able依赖项都在`dependency-allowlist.json`中；新的未固定或已标记的包裹                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是的                                |
 | `audit:deps`                      | 对所有五个独立锁定文件（root、 Electron、 OpenCode插件v1/v2和提供程序）进行 npm 审核。高级别和关键建议会阻止更改这些根的`package.json`或`package-lock.json`的拉取请求，以及每次非 PR 运行（每晚发布绿色打开基红色）；其他拉取请求会收到警告。 `config/quality/dependency-audit-exceptions.json`中经过审查的过期异常（与`check:vuln-ratchet`共享）可以涵盖仅开发包的列出的非关键建议；请参阅下面的“依赖项建议例外”。缺失或失败的审计是INCOMPLETE和 block。保留每个范围的锁哈希值和报告。                                                                                                                                                                                                      | 是的                                |
-| `check:lockfile`                  | 每个跟踪的`package-lock.json` （root、 Electron和OpenCode软件包）的完整性— https 注册表、完整性哈希、无主机覆盖                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 是的                                |
+| `check:lockfile`                  | 每个跟踪的`package-lock.json` （根、 Electron和OpenCode软件包）的完整性— https 注册表、完整性哈希值、与软件包名称匹配的地址、无主机覆盖                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 是的                                |
 | `check:licenses`                  | 生产依赖项的SPDX许可证白名单                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 是的                                |
 | `check:tracked-artifacts`         | 没有构建工件/提交的`node_modules`符号链接（也在 husky 预提交中运行；预推送有意为轻— #6716）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 是的                                |
 | `check:ai-attribution`            | PR提交、标题或正文中没有AI/bot `Co-Authored-By`预告片或 AI 生成页脚—硬规则#16 （在PR→ `release/**` — `quality.yml`快速门循环中读取事件负载， PRs —无操作和`ci.yml` lint 中PR→ `main`的仅 PR 步骤；还有 husky `commit-msg`钩子；允许人类合著者； #14436）                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -123,7 +123,7 @@ CLI要求`--evidence-root`验证保留的证据。文件解析为`<evidence-root
 | `check:public-creds`              | `publicCreds.ts`之外没有文字OAuth `client_id`/`client_secret`或 Firebase Web 密钥（硬规则#11）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 是的                                |
 | `check:db-rules`                  | `src/lib/db/`模块之外没有原始SQL ；没有从`localDb.ts`进口桶（硬规则#2/#5）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 是的                                |
 | `check:known-symbols`             | 在其调度表中注册的提供程序执行程序、路由策略和转换器与磁盘上的文件—没有孤立或未声明的符号                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 是的                                |
-| `check:route-guard-membership`    | 每条生成子进程的路由都按`isLocalOnlyPath()`分类（硬规则#15/#17）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 是的                                |
+| `check:route-guard-membership`    | 每个生成子进程的路由都按`isLocalOnlyPath()`分类（硬规则#15/#17）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 是的                                |
 | `check:test-discovery`            | 存储库中的每个`*.test.ts` / `*.spec.ts`文件都由至少一个测试运行程序收集（棘轮： `test-discovery-baseline.json`中的孤儿列表只能缩小）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是的                                |
 | `check:test-tla-order`            | `tests/unit`下没有`node:test`文件注册测试，命中顶级`await`，然后注册更多（#18045；棘轮： `test-tla-order-allowlist.json`只能收缩）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 是的                                |
 | `check:agent-skills-sync`         | 生成的代理技能工件与其源目录相匹配（无偏差）。释放模式检查每项技能；功能PR （`pr`模式）仅检查其编辑生成文本的技能—请参阅[生成的文件和派生基线](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -171,7 +171,7 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighte
 
 - `--only <prefix>`保留名称以前缀开头的指标， `--except <prefix>`保留所有其他指标 (`scripts/quality/lib/metric-filter.mjs`)。使用`--only coverage.`收集器读取覆盖率摘要，而不读取其他内容：没有ESLint walk 也没有 lint 工件，因此`test-coverage`不依赖于`lint`。
 - `test-coverage`中的运行是严格的：它没有`--allow-missing`，因此报告未携带的基线的`coverage.*`指标会使作业失败。不选择任何基线指标（前缀中的拼写错误）的过滤器会退出 2，而不是通过零指标。
-- 基线的每个指标都由两个作业之一来判断； `tests/unit/build/quality-ratchet-coverage-split.test.mjs`读取基线和`ci.yml` ，并且当两个切片重叠或遗漏度量时失败。
+- 基线的每个指标都由两个作业之一来判断； `tests/unit/build/quality-ratchet-coverage-split.test.mjs`读取基线和`ci.yml` ，并在两个切片重叠或遗漏度量时失败。
 
 为什么拆分： `quality-gate`过去只是等待`test-coverage`来读取覆盖率摘要，这将整个工作置于CI关键路径的末尾，而它的`--allow-missing`将缺失的覆盖率报告变成了跳过的覆盖率棘轮。现在，无论单元分片或覆盖作业发生什么情况，确定性棘轮都会运行。覆盖率回归使`test-coverage`作业失败（检查“覆盖率”），不再是“质量棘轮”。
 
@@ -231,13 +231,13 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighte
 
 翻译wave（`docs/i18n-*` / `chore/i18n-*`，包括预定的`i18n-mirror-refresh.yml`）和发布刷新重写翻译镜像和`.i18n-state.json`。更改根`llm.txt`的功能PRs也会提交其机械副本。镜像门通过`scripts/check/lib/gateMode.mjs`按以下顺序解析其模式： `--mode=pr|release`、 `OMNIROUTE_GATE_MODE`，然后是 Actions 事件。本地运行默认为`release`。
 
-- `check:docs-sync`在发布模式下运行每个检查。 PR模式检查package.json/OpenAPI版本、根CHANGELOG标题和取代的文档。在`config/quality/derived-paths/*.json`中声明为翻译编写器的头分支严格运行两个镜像检查。编辑`llm.txt`或其副本的PR运行严格的`llm.txt`检查，编辑翻译的CHANGELOG镜像的PR运行严格的CHANGELOG检查。两个文档作业都使用 Actions PR合并提交的第一个父级作为 diff 基础。当PR更改根`llm.txt`时，运行`node scripts/i18n/sync-llm-mirrors.mjs`并提交根更改的输出。对于其他PRs一致性检查在每个镜像都存在时容忍继承的`llm.txt`漂移，保留其`---`分隔符并携带根主体或大多数镜像共享的主体。
+- `check:docs-sync`在发布模式下运行每个检查。 PR模式检查package.json/OpenAPI版本、根CHANGELOG标题和取代的文档。在`config/quality/derived-paths/*.json`中声明为翻译编写器的头分支严格运行这两个镜像检查。编辑`llm.txt`或其副本的PR运行严格的`llm.txt`检查，编辑翻译的CHANGELOG镜像的PR运行严格的CHANGELOG检查。两个文档作业都使用 Actions PR合并提交的第一个父级作为 diff 基础。当PR更改根`llm.txt`时，运行`node scripts/i18n/sync-llm-mirrors.mjs`并提交根更改的输出。对于其他PRs一致性检查在每个镜像都存在时容忍继承的`llm.txt`漂移，保留其`---`分隔符并携带根主体或大多数镜像共享的主体。
 - 当提交的副本与基本版本的复印机输出（包括其区域设置标头）匹配时，`check:pr-derived-paths`允许这些机械副本与根`llm.txt`更改一起进行。其他翻译遵循现有的派生族规则。
 - 预提交挂钩运行`check-docs-sync.mjs --mode=pr`因为普通本地运行默认为发布模式，其中从基础继承的陈旧镜像将阻止每个后续提交，直到转换波运行。相同的规则适用于由 Husky 钩子运行的任何模式感知门，钩子传递`--mode=pr`和释放模式运行提供严格的判决。
 - 镜像内容单元测试（`tests/_helpers/mirrorFreshness.ts`： `cycle-docs-mirror-contract`、 `resilience-pre-dispatch-docs-mirrors`、 `cli-env-quality-docs-mirrors`、 `docs/*-locales`） —发布模式断言每个区域设置。 PR模式根据`.i18n-state.json` （整个文件哈希，或测试引脚的部分记录的部分哈希）仅断言英文源当前的镜像，并有理由跳过过时的镜像。 `target_hash`来源检查在两种模式下针对每个区域设置运行。新鲜度是每个`## `部分，单位`run-translation.mjs`哈希值；较长的部分（该文件的门库存大约是其中的一半）意味着其中的任何编辑都会使这些镜像变得陈旧，并且它们的 PR 模式断言会跳过，直到下一波。英文源不再包含的锚点会退回到整个文件比较。
-- `i18n translation drift` —关于PRs咨询，严格控制推送、夜间和发布削减，因此过时的镜像无法在发布中发布。
+- `i18n translation drift` —关于PRs咨询，严格推送、夜间和发布削减，因此过时的镜像无法在发布中发布。
 
-`scripts/i18n/sync-llm-mirrors.mjs` （也导出为`syncLlmMirrors()`，带有`--dry-run`）重写PR中的`llm.txt`镜像，从而更改其源。发布刷新、翻译波和预定的`i18n-mirror-refresh.yml`也运行它。计划的刷新通过试运行检测继承的漂移，并在`check:docs-all`之前同步副本。
+`scripts/i18n/sync-llm-mirrors.mjs` （也导出为`syncLlmMirrors()`，带有`--dry-run`）重写PR中的`llm.txt`镜像，从而更改其源。发布刷新、翻译波和预定的`i18n-mirror-refresh.yml`也运行它。计划的刷新通过试运行检测继承的漂移并在`check:docs-all`之前同步副本。
 
 `docs/diagrams/`下的 12 个README SVGs已生成（`scripts/docs/gen-readme-<name>.mjs`； `npm run docs:readme-diagrams`重新生成所有这些）。每个都有一个字节比较单元测试（`tests/unit/docs/readme-*-svg.test.ts`、 job `test-unit`），当提交的文件在发布模式下过时时，该测试会失败；在PR中， `check:generated-artifacts`判断PR编辑的SVG ，并且基础的漂移留给发布刷新（请参阅[生成的文件和派生基线](#generated-files-and-derived-baselines-written-at-release)） —和`check:docs-counts`从其`<text>`节点—读取规范数字，这就是大纲步骤将文件中的每个大纲字符串保持为不可见`<text>`原因。 SVG规范数字检查读取`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`) 中列出的文件： `docs/diagrams/readme-hero.svg`、 `free-tier-budget.svg`、 `promise-pillars.svg`、 `comparison-table.svg`、 `cli-terminal.svg`、 `tier-cascade.svg`，以及`public/images/tier-flow-dark.svg`和`tier-flow-light.svg`；永久免费、目录条目、循环池和评分因素声明也为`promise-pillars.svg`、 `free-tier-budget.svg`和`strategies-grid.svg`。这些生成器绘制的计数（提供程序总数、 MCP工具、路由策略、永久免费提供程序等）来自`docs/reference/derived-facts.json`到`scripts/docs/readmeFacts.mjs`的事实快照，而不是来自文字，因此在任何分支上重新生成图表都会重现提交的文件。 `free-tier-budget.svg`从同一快照（`code.freeTierBudget`，事实探测记录的目录摘要）中提取行，因此对`FREE_MODEL_BUDGETS`的更改会在下次刷新时到达卡，而不是将CI变成红色。
 
@@ -324,7 +324,7 @@ npm run release:refresh-derived -- --check                       # what the rele
 满足它的方法有两种：
 
 1. 更新受影响的翻译，或
-2. 将它们设置为`__MISSING__:<new english>` —运行时然后提供更正的英语（`src/i18n/request.ts::deepMergeFallback`、 #7258）和用于翻译的密钥队列。
+2. 将它们设置为`__MISSING__:<new english>` —运行时然后提供更正后的英语（`src/i18n/request.ts::deepMergeFallback`、 #7258）和用于翻译的密钥队列。
 
 如果字符串的**意义**改变了，更喜欢**重命名密钥**：新密钥无法继承过时的翻译。这就是#8463使用的模式。
 
@@ -348,11 +348,11 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 
 仅在拉取请求上运行。
 
-| 脚本                   | 验证                                                                                              | 阻塞 |
-| ---------------------- | ------------------------------------------------------------------------------------------------- | ---- |
-| `check:pr-test-policy` | 更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生产代码的PRs必须包含或更新测试（硬规则#8）     | 是的 |
-| `check:test-masking`   | 更改的测试文件不会减少净断言计数或添加`assert.ok(true)`同义反复                                   | 是的 |
-| `check:pr-evidence`    | PR主体引用了test/VPS变更证据（通过 greping PR散文—脆弱化来机械化 Hard Rule #18 ，请参阅 Backlog） | 是的 |
+| 脚本                   | 验证                                                                                          | 阻塞 |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ---- |
+| `check:pr-test-policy` | 更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生产代码的PRs必须包含或更新测试（硬规则#8） | 是的 |
+| `check:test-masking`   | 更改的测试文件不会减少净断言计数或添加`assert.ok(true)`同义反复                               | 是的 |
+| `check:pr-evidence`    | PR主体引用了test/VPS变更证据（通过 greping PR散文—脆弱性来机械化硬规则#18 ，请参阅 Backlog）  | 是的 |
 
 ### 职位： `test-vitest`
 
@@ -378,7 +378,7 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 
 测试通过路径文字、导入（相对或通过`@/`和`@omniroute/open-sse/`别名）或通过插值模板来命名文件，其静态目录计数（`docs/i18n/${locale}/...`名称`docs/i18n`）。遵循一级帮助程序： `tests/`或`scripts/`下的非测试模块，用于命名更改的文件，并固定导入它或命名其路径的每个测试。这种选择在运行测试方面是错误的。此作业没有套件收集的文件（e2e 规范、子包的测试）会在作业摘要中列出，并且不会运行。
 
-空选择会在安装之前结束作业。使用 diff 中的代码，作业会跳过：单元、 Vitest和集成作业运行每个测试。
+空选择会在任何安装之前结束作业。使用 diff 中的代码，作业会跳过：单元、 Vitest和集成作业运行每个测试。
 
 选择仍然看不到什么，因此仍然仅在批处理中运行：
 

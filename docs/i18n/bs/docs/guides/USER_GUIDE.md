@@ -770,7 +770,7 @@ Ovi ključevi idu u `providerSpecificData` veze (na primjer preko `PUT /api/prov
 
 - `toolNameMaxLength` (cijeli broj, 1–1024) — za veze kompatibilne sa OpenAI formatom za ćaskanje čiji gateway odbija dugačka imena alata. Duža imena se šalju kao kratki aliasi i vraćaju se u odgovoru. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code već imaju alias imena preko 64 znaka bez podešavanja. Vrijednost veze zamjenjuje zadanu vrijednost Azure OpenAI / Azure AI Foundry (Azure veza iza strožeg gatewaya) i postavlja ograničenje za prilagođeni kompatibilni čvor; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code zadržavaju svoje ograničenje registra i ignoriraju ga.
 - `quotaEndpoint` — quota/credits krajnja tačka gateway-a, pročitajte za traku kvota na kontrolnoj tabli i rutiranje s obzirom na kvote. Radi na OpenAI- i Anthropic-kompatibilnim vezama; puni oblik je dokumentiran u `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: postavite ga na `"openai-format"` kako biste zadržali klijentske `cache_control` markere u zahtjevima u OpenAI formatu, za upstreamove koji ih prihvaćaju, kao što su LiteLLM ili proksi kompatibilni s Anthropic. Podrazumevano je isključeno. OpenAI kompatibilne veze takođe ga imaju na kontrolnoj tabli, kao** Prolaz kontrole predmemorije** u dijalozima za dodavanje i uređivanje veze. Ta opcija nije dovoljna sama po sebi. With** Kontrola predmemorije klijenta** na automatskom (podrazumevano), markeri se čuvaju samo za zahteve Claude koda i samo kada veza takođe postavi `cache.supportsPromptCaching` na `true`, kao u primeru ispod. Da ih zadržite za svakog klijenta, izaberite** Always Preserve** umjesto toga. `PUT` zamjenjuje cijeli `cache` objekat, pa pošaljite oba ključa.
+- `cache.cacheControlPassthrough`: postavite ga na `"openai-format"` kako biste zadržali klijentske `cache_control` markere u zahtjevima u OpenAI formatu, za upstreamove koji ih prihvaćaju, kao što su LiteLLM ili proksi kompatibilni s Anthropic. Podrazumevano je isključeno. OpenAI kompatibilne veze takođe ga imaju na kontrolnoj tabli, kao** Prolaz kontrole predmemorije** u dijalozima za dodavanje i uređivanje veze. Ta opcija nije dovoljna sama po sebi. With** Kontrola predmemorije klijenta** na automatskom (podrazumevano), markeri se čuvaju samo za zahteve Claude koda i samo kada veza takođe postavi `cache.supportsPromptCaching` na `true`, kao u primeru ispod. Da ih zadržite za svakog klijenta, ostavite prolaz uključen i postavite** Kontrola predmemorije klijenta** to** Always Preserve** . `PUT` zamjenjuje cijeli `cache` objekat, pa pošaljite oba ključa.
 
 ```json
 {
@@ -905,7 +905,7 @@ Konfigurišite putem** Dashboard → Settings → Routing** . Kontrolna tabla pr
 | **Round Robin**          | Kruži kroz sve račune s podesivim ljepljivim ograničenjem (zadano: 3 poziva po računu)              |
 | **P2C (Moć dva izbora)** | Bira 2 nasumična računa i puteve do zdravijeg — balansira opterećenje sa svijesti o zdravlju        |
 | **Slučajno**             | Nasumično odabire račun za svaki zahtjev koristeći Fisher-Yates nasumično                           |
-| **Najmanje korišteno**   | Ruti na račun s najstarijom `lastUsedAt` vremenskom oznakom, ravnomjerno raspodjeljujući promet     |
+| **Najmanje korišteno**   | Rute do računa s najstarijom `lastUsedAt` vremenskom oznakom, ravnomjerno raspoređujući promet      |
 | **Optimizirana cijena**  | Ruti na račun s najnižom vrijednošću prioriteta, optimizirajući za dobavljače s najnižim troškovima |
 
 **Napredne kombinovane i automatske strategije** (podesivo po kombinaciji ili preko `auto/*` prefiksa — vidi [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
@@ -1144,10 +1144,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` je izvorna Deepgram ruta i treba joj Deepgram API ključ. Ako je konfiguriran samo OpenRouter, koristite `openrouter/deepgram/nova-3`.
+Prefiks bira provajdera. Kada taj provajder nema ključ, zahtjev ide prvom povezanom dobavljaču koji navodi isti model, tako da `deepgram/nova-3` prolazi kroz OpenRouter ako samo OpenRouter ima ključ.
 
 **Pretvaranje govora u tekst (transkripcija)** provajderi:
 
@@ -1187,13 +1187,13 @@ Konfigurirajte balansiranje po kombinaciji** Kontrolna ploča → Combos → Cre
 | Strategija                 | Opis                                                                      |
 | -------------------------- | ------------------------------------------------------------------------- |
 | **Round-Robin**            | Uzastopno se rotira kroz modele                                           |
-| **Prioritet**              | Uvijek isprobava prvi model; vraća se samo u slučaju greške               |
+| **Prioritet**              | Uvijek isprobava prvi model; vraća se samo zbog greške                    |
 | **Slučajno**               | Bira nasumični model iz kombinacije za svaki zahtjev                      |
 | **Weighted**               | Rute proporcionalno zasnovane na dodijeljenim težinama po modelu          |
 | **Najmanje korišteni**     | Rute do modela s najmanje nedavnih zahtjeva (koristi kombiniranu metriku) |
 | **Optimizirano po cijeni** | Rute do najjeftinijeg dostupnog modela (koristi tablicu cijena)           |
 
-Mogu se postaviti zadane globalne kombinacije** Kontrolna tabla → Settings → Routing → Combo Defaults** . Kombinovana ciljana vremenska ograničenja nasljeđuju trenutno vremensko ograničenje zahtjeva prema zadanim postavkama. Koristi** Ciljno vremensko ograničenje (sekunde)** na zadanim kombinacijama ili pojedinačnoj kombinaciji samo kada bi kraće ograničenje po cilju trebalo pokrenuti brži povratak.
+Mogu se postaviti zadane globalne kombinacije** Dashboard → Settings → Routing → Combo Defaults** . Kombinovana ciljana vremenska ograničenja nasljeđuju trenutno vremensko ograničenje zahtjeva prema zadanim postavkama. Koristi** Ciljno vremensko ograničenje (sekunde)** na zadanim kombinacijama ili pojedinačnoj kombinaciji samo kada bi kraće ograničenje po cilju trebalo pokrenuti brži povratak.
 
 Kombinovane optimizacije sa nultom kašnjenjem su uključene. Odlazi** Optimizacije bez kašnjenja** onemogućeno da bi se spriječilo da ove funkcije kašnjenja trkaju rezervne ciljeve, preskaču ciljeve na osnovu TTFT historije ili komprimiraju rezervne zahtjeve; omogućavajući ga, omogućava konfigurisano hedžing, prediktivno TTFT -a i proaktivnu rezervnu kompresiju za trgovinu routing/request vernosti za manje kašnjenje repa.
 
@@ -1396,7 +1396,7 @@ omniroute --mcp                    # Start MCP server over stdio
 omniroute --port 3000              # Start the server on a custom port
 ```
 
-Savjet: uparite `omniroute doctor --json` sa svojim alatom za praćenje kako biste upozorili na pokvarenu lokalnu instalaciju. `doctor` ne testira veze provajdera; koristite `omniroute providers test <id>` za to.
+Savjet: uparite `omniroute doctor --json` sa svojim alatom za praćenje da biste upozorili na pokvarenu lokalnu instalaciju. `doctor` ne testira veze provajdera; koristite `omniroute providers test <id>` za to.
 
 ---
 

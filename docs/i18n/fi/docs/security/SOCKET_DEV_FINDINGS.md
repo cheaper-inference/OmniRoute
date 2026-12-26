@@ -24,46 +24,32 @@ niin täydennämme tätä vakuutusta.
 
 ---
 
-## §1 — MITM-juurivarmenteen asennus (`77484.js`)
+## §1 — MITM root-CA -asennus (`77484.js`)
 
-**Lähdetiedostot**:
+**Lähdetiedostot** :
 
-- `src/mitm/cert/install.ts` — julkiset `installCert()` / `uninstallCert()`,
-  alustakohtaiset `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — asennuspolkujen käyttämät yhteiset `execFile`- / `spawn`- / PowerShell-
-  apufunktiot.
+- `src/mitm/cert/install.ts` — julkinen `installCert()` / `uninstallCert()`, alustakohtainen `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — jaetut `execFile` / `spawn` / PowerShell -apuohjelmat, joita asennuspolut käyttävät.
 
-**Käynnistin**: käyttäjä napsauttaa paikallisen hallintapaneelin
-`/dashboard/cli-tools/mitm`-sivulla kohtaa "Ota MITM-välityspalvelin käyttöön". Reitti on käytettävissä vain takaisinkytkentärajapinnan kautta — katso ehdoton sääntö #17 tiedostossa
-`CLAUDE.md` ja `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Tunnelin kautta paljastunut
-JWT **ei voi** käynnistää tätä koodipolkua.
+**Laukaista** : käyttäjä käynnistää MITM palvelimen paikallisessa kojelaudassa, `/dashboard/tools/agent-bridge` ssä tai `/dashboard/cli-code/antigravity`:n Antigravity -kortissa tai napsauttaa** Trust Cert** ensimmäisellä sivulla. Reitit ovat vain paikallisia — katso kova sääntö #17 in `CLAUDE.md` ja `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Vuotanut JWT paljastettiin tunnelin kautta** ei voi** käynnistää tämän koodipolun.
 
-**Suoritettavat etuoikeutetut toiminnot (alustoittain)**:
+**Suoritetut etuoikeutetut toiminnot (alustaa kohti)** :
 
-| Käyttöjärjestelmä      | Komennot                                                                                                          |
+| OS                     | Komento(t)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` UAC:n kautta                                                                     |
+| Windows                | `certutil -addstore Root <cert>` UAC kautta                                                                       |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | profiilikohtainen NSS-tietokannan päivitys komennolla `certutil -d sql:<profile>`                                 |
+| Linux+Firefox/Chromium | profiilikohtainen NSS DB päivitys `certutil -d sql:<profile>` kautta                                              |
 
-Nämä ovat samat komennot, joita `mitmproxy`, Charles Proxy, Fiddler ja
-Caddy käyttävät. Niiden sisältyminen OmniRouteen on dokumentoitu tiedostossa
-`docs/security/STEALTH_GUIDE.md`.
+Nämä ovat samoja komentoja, joita käyttävät `mitmproxy`, Charles Proxy, Fiddler ja Caddy. Se, että ne ovat olemassa OmniRoute ssä, on dokumentoitu kohdassa `docs/security/STEALTH_GUIDE.md`.
 
-**Version v3.8.6 lievennys**:
+**v3.8.6 lieventäminen** :
 
-- `runElevatedPowerShell()` ei enää käytä parametria `-EncodedCommand <base64utf16le>`.
-  Korotetuilla oikeuksilla suoritettava hyötykuorma kirjoitetaan kutsukohtaiseen väliaikaiseen `.ps1`-tiedostoon (tila 0o600,
-  yksityisen `mkdtempSync`-hakemiston sisällä), ja siihen viitataan parametrilla `-File`.
-  Tiedoston linkitys poistetaan `finally`-lohkossa. Tämä poistaa Socket.dev-palvelun tekoälyluokittelijan merkitsemän tyypillisen
-  PowerShellin kautta tapahtuvan base64-koodatun oikeuksien korottamisen sormenjäljen.
-- `installCertWindows` sisältää koodinsisäisen `SECURITY-AUDITOR-NOTE:`-lohkon,
-  joka viittaa tähän asiakirjaan.
+- `runElevatedPowerShell()` ei enää käytä `-EncodedCommand <base64utf16le>`. Korotettu hyötykuorma kirjoitetaan puhelukohtaiseen temp- `.ps1` tiedostoon (tila 0o600, yksityisen `mkdtempSync` hakemiston sisällä) ja viitataan `-File` kautta. Tiedoston linkitys on poistettu `finally` ssä. Tämä poistaa Socket.devin AI luokittimen merkitsemän oppikirjan base64-elevation-via-PowerShell -sormenjäljen.
+- `installCertWindows` sisältää rivin `SECURITY-AUDITOR-NOTE:` lohkon, joka osoittaa tähän.
 
-**Miksi säilytämme sen**: MITM-välityspalvelin on dokumentoitu ominaisuus, jota
-`docs/security/STEALTH_GUIDE.md` ja `docs/frameworks/MITM-PROXY.md` hyödyntävät. Sen poistaminen
-rikkoisi agenttisiltaominaisuudet.
+**Miksi pidämme sen** : MITM -välityspalvelin on dokumentoitu ominaisuus, jota `docs/security/STEALTH_GUIDE.md` ja `docs/frameworks/AGENTBRIDGE.md` käyttävät. Sen poistaminen rikkoisi agentti-silta-ominaisuusjoukon.
 
 ---
 

@@ -35,7 +35,7 @@ De to profiler her er **muligheder for skalering af installationer, der rammer S
 
 | Service  | Billede                 | Havne       | Noter                                                   |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; vedvarende volumen `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeks; vedvarende volumen `omniroute-qdrant-data` |
 
 **Aktivering:** vend `qdrantEnabled = true` i Indstillinger UI** eller** sæt `QDRANT_HOST=qdrant` env. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) for forrangsreglerne (indstillingstabel → env var → standard).
 

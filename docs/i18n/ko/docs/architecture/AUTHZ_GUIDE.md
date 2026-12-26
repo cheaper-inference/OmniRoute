@@ -14,129 +14,87 @@ OmniRoute 에는 모든 API 요청을 제어하는 경로 인식 인증 파이�
 
 ## 두 가지 인증 모드
 
-### 1. API 키 (Bearer)
+### 1. API 키(전달자)
 
-OpenAI/Anthropic/Gemini 호환 클라이언트 API와 키에 `manage` 스코프가 있는 일부 관리 라우트에서 사용됩니다.
+키에 `manage` 범위가 있는 경우 OpenAI/Anthropic/Gemini-compatible 클라이언트 APIs 및 몇 가지 관리 경로에 사용됩니다.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts`의 `isValidApiKey()` / `extractApiKey()`에서 검증되며, `src/shared/utils/apiAuth.ts`를 통해 다시 내보내집니다. 검증기는 영구 패스스루 키로 `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` 환경 변수도 허용합니다(이슈 #1350).
+`src/sse/services/auth.ts` 에서 `isValidApiKey()` / `extractApiKey()` 에 의해 검증되고 `src/shared/utils/apiAuth.ts` 통해 다시 내보냅니다. 유효성 검사기는 또한 `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env 변수를 영구 통과 키로 허용합니다( #1350 발행).
 
-### 2. 대시보드 세션 (auth_token 쿠키)
+### 2. 대시보드 세션(auth_token 쿠키)
 
-대시보드 페이지와 관리자 작업에 사용됩니다.
+대시보드 페이지 및 관리 작업용.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-JWT가 검증되고 **`authenticated: true`**를 포함하는 경우에만 쿠키가 세션으로 간주됩니다
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). 쿠키를 사용하는 모든 구성 요소(대시보드 라우트 가드(`isDashboardSessionAuthenticated()`), authz 파이프라인 새로 고침, WebSocket 핸드셰이크, 라이브
-서버, `/api/settings/require-login`, `/api/auth/status`)는 이 헬퍼를 거칩니다.
-`JWT_SECRET`으로 서명된 다른 JWT도 존재합니다. Cursor CLI 패스스루는 키 보유자를 위해
-`iss "omniroute" / aud "cursor-cli"` 토큰을 발급하지만, 이러한 토큰은 세션으로 사용되지 않습니다
-(#13298).
+쿠키는 JWT 확인할 때만 세션입니다.** 그리고** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)를 운반합니다. 쿠키의 모든 소비자(대시보드 경로 가드(`isDashboardSessionAuthenticated()`), 인증 파이프라인 새로 고침, WebSocket 핸드셰이크, 라이브 서버, `/api/settings/require-login`, `/api/auth/status`)는 해당 도우미를 통과합니다. `JWT_SECRET` 로 서명된 다른 JWTs zql에 존재합니다 — Cursor CLI 패스스루는 키 보유자 — 에 대한 `iss "omniroute" / aud "cursor-cli"` 토큰을 발행하며 절대 세션(#13298)이 아닙니다.
 
-`src/shared/utils/apiAuth.ts`의 `isDashboardSessionAuthenticated()`에서 검증됩니다. 파이프라인은 30일 수명 중 남은 기간이 7일 미만이면 JWT를 자동으로 새로 고칩니다.
+`src/shared/utils/apiAuth.ts` 의 `isDashboardSessionAuthenticated()` 에 의해 확인되었습니다. 파이프라인은 30일 수명 중 남은 시간이 7일 미만인 경우 JWT 를 자동으로 새로 고칩니다.
 
-모든 발급자가 `mintDashboardSessionToken`(발급 시간 `iat` 및 ID `jti`)을 거치고 검증기가 두 가지 설정을 확인하므로, 세션은 30일이 지나기 전에 종료될 수도 있습니다. 비밀번호 변경으로 설정되는 `sessionsValidAfter`는 해당 시점 이전에 발급된 모든 세션의 검증을 중지하며(비밀번호를 변경한 브라우저에는 새 쿠키가 발급됨), `revokedDashboardSessions`에는 `POST /api/auth/logout`이 로그아웃된 세션의 `jti`를 추가합니다. 이전 릴리스에서 발급된 세션에는 두 클레임이 모두 없으며 최초의 비밀번호 변경 시점까지 유효합니다. 설정을 읽을 수 없는 경우 세션을 신뢰하지 않습니다.
+모든 minter가 `mintDashboardSessionToken` (발행 시간 `iat` 및 ID `jti`)를 통과하고 검증자가 두 가지 설정을 확인하기 때문에 세션은 30일이 끝나기 전에 종료될 수도 있습니다. `sessionsValidAfter` 비밀번호 변경으로 설정되어 확인을 중지하기 전에 발행된 모든 세션(비밀번호를 변경한 브라우저는 새로운 쿠키를 얻음)과 `POST /api/auth/logout` 로그아웃된 세션의 `jti` 추가하는 `revokedDashboardSessions` 입니다. 이전 릴리스에서 생성된 세션은 소유권을 주장하지 않으며 첫 번째 비밀번호가 변경될 때까지 유효한 상태로 유지됩니다. 설정을 읽을 수 없으면 세션을 신뢰할 수 없는 것입니다.
 
-일부 관리 라우트는 두 모드 중 하나를 허용합니다. API 키에 `manage` (또는 `admin`) 스코프가 있는 경우 쿠키 또는 `Bearer <key>`를 사용할 수 있습니다. 이는 v3.8에서 추가된 "API 호출을 통한 구성 가능" 워크플로를 활성화합니다.
+일부 관리 경로는 허용됩니다.** 어느 하나** 모드: API 키에 `manage` (또는 `admin`) 범위가 있는 경우 쿠키 OR `Bearer <key>`. 이것이 v3.8에 추가된 " API 호출을 통해 구성 가능" 워크플로를 활성화하는 것입니다.
 
-#### 선택적 OIDC 로그인 게이트 (#6973)
+#### 선택적 OIDC 로그인 게이트(#6973)
 
-대시보드 관리자 로그인은 기본 비밀번호 로그인과 함께 **옵트인** OIDC(OpenID Connect) 플로우도 지원합니다.
-비밀번호 로그인은 제거되지 않고 보완됩니다.
+대시보드 관리자 로그인은 다음도 지원합니다.** 선택** 기본 비밀번호 로그인과 함께 OIDC (OpenID Connect) 흐름 — 비밀번호 로그인은 제거되지 않으며 보완만 됩니다.
 
-- `settings.oidcEnabled === true` **및** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret`이 모두 구성된 경우에만 활성화됩니다(설정 → 인증).
-  그렇지 않으면 `GET /api/auth/oidc/login`은 `400`을 반환합니다.
-- `GET /api/auth/oidc/login`은 issuer의 `/.well-known/openid-configuration`에서
-  `authorization_endpoint`를 검색하고(실패하면 `<issuer>/authorize`로 대체), 수신 요청에서
-  리디렉션 URI를 구성하며(`x-forwarded-proto`를 인식), 무작위 `state`를
-  `httpOnly` `oidc_state` 쿠키에 저장한 뒤 IdP로 리디렉션합니다.
-- `GET /api/auth/oidc/callback`은 `state`를 검증하고, authorization code를 교환하며,
-  issuer의 JWKS를 통해 ID 토큰의 서명을 검증합니다
-  (`jose`의 `createRemoteJWKSet`, JWKS URI별 캐시 사용). 이때 `issuer`/`audience`도
-  확인합니다. 대시보드 접근을 허용하려면 비어 있지 않은 `oidcAllowedSubjects` 목록,
-  `oidcAdmissionClaim` 정책 또는 둘 다 필요합니다. subject 목록은
-  `email_verified === true`인 경우에만 `sub` 또는 `email`과 일치합니다. 선택적 claim 정책은
-  점으로 구분된 ID 토큰 claim 경로(예: `realm_access.roles`)와 허용 값의 배열을 지정합니다.
-  확인된 claim은 문자열 배열이어야 하며, 허용된 값 중 하나 이상을 포함해야 합니다. 두 정책이
-  모두 구성된 경우 둘 다 통과해야 합니다. 누락되었거나 잘못된 claim은 안전한 거부 방식으로
-  처리되며, 어느 정책도 없으면 callback은 로그인을 거부합니다(`not_configured`).
-  기존 subject 전용 구성은 변경 없이 계속 작동합니다.
-- Keycloak은 일반적으로 realm 역할을 ID 토큰이 아닌 access token에 매핑합니다. realm 역할
-  `admin`을 요구하려면 이 클라이언트에 대한 protocol mapper를 구성하여
-  `realm_access.roles`를 **ID 토큰**에 포함한 다음, `oidcAdmissionClaim`을
-  `{ "path": "realm_access.roles", "values": ["admin"] }`으로 설정합니다.
-  역할 전용 접근 허용을 활성화하기 전에 이 클라이언트의 실제 ID 토큰 claim을 확인해야
-  합니다. 애플리케이션은 access token의 역할을 읽지 않습니다. IdP 측 토큰 거부를
-  추가로 사용할 수는 있지만, 애플리케이션 측 검사를 대체하지는 않습니다.
-- 성공하면 비밀번호 로그인에서 발급하는 **정확히 동일한** 30일 유효 기간의
-  `auth_token` JWT(`src/app/api/auth/login/route.ts`)를 발급하므로, 나머지 대시보드
-  세션 처리 파이프라인(자동 갱신, 쿠키 플래그)은 변경되지 않습니다 —
-  OIDC는 쿠키가 발급되는 방식만 대체할 뿐, 쿠키가 부여하는 권한은 변경하지 않습니다.
-  IdP 역할/그룹의 변경은 기존 OmniRoute 세션을 무효화하지 않으며, 로그아웃, 비밀번호
-  변경 또는 세션 만료가 계속해서 세션 수명을 결정합니다.
-- 모든 `oidc*` 설정(`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`)은
-  `SECURITY_IMPACTING_SETTINGS_KEYS`에 포함됩니다
-  (`src/shared/constants/securityImpactingSettings.ts`). 따라서
-  `PATCH /api/settings`는 본문에 관리 비밀번호가 `currentPassword`로 포함되지 않으면
-  `400 PASSWORD_REQUIRED`를 반환하며, 비밀번호가 틀리면 `401 PASSWORD_MISMATCH`를
-  반환합니다. `oidcDisablePasswordLogin`은 비밀번호 _로그인_(`POST /api/auth/login`)을
-  거부하지만 저장된 비밀번호 해시는 유지하며, 재인증 시에도 `currentPassword`를 해당
-  해시와 비교합니다.
-- `corsOrigins`와 `bruteForceProtection`도 `SECURITY_IMPACTING_SETTINGS_KEYS`에
-  포함됩니다. 둘 중 하나를 완화하면 로그인 방어 기능이 약화되므로 동일한
-  `currentPassword` 재인증이 필요합니다(보안 탭에서 요청). JSON 가져오기에서는 해당
-  설정이 제거됩니다.
-- 모든 보안 정책 키 — `SECURITY_IMPACTING_SETTINGS_KEYS` 항목, 모든 `oidc*` 키 및
-  대시보드 세션 상태 — 는 `PATCH /api/settings`에서 **운영자 전용**입니다.
-  관리 범위의 API 키 또는 `oma_` 액세스 토큰은 올바른 `currentPassword`를 함께 보내더라도
-  `403`으로 거부되며, 이 거부는 `reason: OPERATOR_REQUIRED`를 포함한
-  `settings.update_failed`로 감사 기록됩니다
-  (`src/lib/api/operatorCredential.ts`의 `requireOperatorCredential()`).
-  일반 설정(테마, 표시 환경설정)은 `manage` 키 또는 `admin` 액세스 토큰으로 계속
-  수정할 수 있습니다. `/api/settings` 자체 및 `/api/settings/require-login`에 대한
-  모든 변경에는 `admin` 액세스 토큰 범위도 필요합니다
-  (`src/server/authz/accessScopes.ts`의 `ADMIN_MUTATION_EXACT_PATHS`, 정확한 경로 일치).
-  `GET`은 계속 `read` 범위를 사용하며, 기타 `/api/settings/*` 하위 경로
-  (프록시, combo 기본값, 모델 별칭, 압축, 정리 등)는 메서드에서 추론되는 `write` 범위를
-  유지합니다.
-- `POST /api/settings/import-json`은 해당 재인증을 건너뛰므로, 저장하기 전에
-  `IMPORT_STRIPPED_SETTINGS_KEYS`(동일한 파일)에 포함된 모든 키를 제거합니다.
-  여기에는 비밀번호와 `currentPassword`, 모든 `SECURITY_IMPACTING_SETTINGS_KEYS` 항목,
-  그리고 대시보드 세션 상태(`sessionsValidAfter`, `revokedDashboardSessions`)가
-  포함됩니다. 따라서 이전 백업을 가져와도 비밀번호 변경이나 로그아웃으로 이미 종료된
-  세션을 되살릴 수 없습니다.
+- `settings.oidcEnabled === true` 아니면 비활성화됨** 그리고** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` 모두 구성되어 있습니다 ( → Auth 설정). 그렇지 않으면 `GET /api/auth/oidc/login` `400` 반환합니다.
+- `GET /api/auth/oidc/login` 발급자의 `/.well-known/openid-configuration` 에서 `authorization_endpoint` 발견하고( `<issuer>/authorize` 로 폴백), 들어오는 요청(`x-forwarded-proto` -aware)에서 리디렉션 URI 구축하고, `httpOnly` `oidc_state` 쿠키에 저장된 임의의 `state` 사용하여 IdP 로 리디렉션합니다.
+- `GET /api/auth/oidc/callback` `state` 검증하고 인증 코드를 교환하며 `issuer`/`audience` 검사를 통해 발급자의 JWKS (`jose` 의 `createRemoteJWKSet`, JWKS URI 별로 캐시됨)를 통해 ID 토큰의 서명을 확인합니다. 대시보드 승인에는 비어 있지 않은 `oidcAllowedSubjects` 목록, `oidcAdmissionClaim` 정책 또는 둘 다가 필요합니다. 주제 목록은 `email_verified === true` 경우에만 `sub` 또는 `email` 과 일치합니다. 선택적 클레임 정책은 점으로 구분된 ID 토큰 클레임 경로(예: `realm_access.roles`)와 허용되는 값 배열을 사용합니다. 해결된 클레임은 하나 이상의 허용된 값을 포함하는 문자열 배열이어야 합니다. 두 정책이 모두 구성된 경우 두 정책 모두 통과해야 합니다. Missing/malformed 클레임은 실패 시 종료되며 두 정책 중 하나도 없으면 콜백이 로그인을 거부합니다(`not_configured`). 기존의 주제 전용 구성은 변경되지 않고 계속됩니다.
+- Keycloak은 일반적으로 영역 역할을 반드시 ID 토큰이 아닌 액세스 토큰에 매핑합니다. 영역 역할 `admin` 요구하려면 해당 클라이언트에 `realm_access.roles` 포함하는 프로토콜 매퍼를 구성하십시오.**ID 토큰** 을 선택한 다음 `oidcAdmissionClaim` `{ "path": "realm_access.roles", "values": ["admin"] }` 로 설정합니다. 역할 전용 승인을 활성화하기 전에 이 클라이언트에 대한 실제 ID 토큰 청구를 확인하세요. 애플리케이션은 액세스 토큰 역할을 읽지 않습니다. IdP 측 토큰 거부는 보완할 수 있지만 이 애플리케이션 측 확인을 대체하지는 않습니다.
+- 성공하면 동일한 30일 `auth_token` JWT 비밀번호 로그인 문제(`src/app/api/auth/login/route.ts`)와 세션이 열린 방법을 표시하는 `oidc: true` 클레임을 발행합니다. 나머지 대시보드 세션 파이프라인(자동 새로 고침, 쿠키 플래그)은 변경되지 않습니다. — OIDC 쿠키가 부여되는 것이 아니라 쿠키가 생성되는 방식만 대체합니다. 기본적으로 IdP roles/groups 에 대한 변경 사항은 기존 OmniRoute 세션을 무효화하지 않습니다. 로그아웃, 비밀번호 교체 또는 세션 만료는 여전히 수명을 좌우합니다. 이를 변경하려면 [OIDC 세션 재검증을](#oidc-session-revalidation) 참조하세요.
+- 모든 `oidc*` 설정(`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`)은 `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`)에 있습니다. 본문이 관리 비밀번호를 `currentPassword` (잘못된 경우 `401 PASSWORD_MISMATCH` )로 전달하지 않는 한 `PATCH /api/settings` `400 PASSWORD_REQUIRED` 응답합니다. `oidcDisablePasswordLogin` 비밀번호 _login_ (`POST /api/auth/login`)을 거부하지만 저장된 비밀번호 해시를 유지하고 재인증은 여전히 `currentPassword` 확인합니다.
+- `corsOrigins` 및 `bruteForceProtection` 도 `SECURITY_IMPACTING_SETTINGS_KEYS` 에 있습니다. 둘 중 하나를 느슨하게 하면 로그인 방어가 약화되므로 동일한 `currentPassword` 재인증(보안 탭에서 요청)을 수행하고 JSON 가져오기가 이를 삭제합니다.
+- 모든 보안 정책 키 — `SECURITY_IMPACTING_SETTINGS_KEYS` 항목, 모든 `oidc*` 키 및 대시보드 세션 상태 — 는** 운영자 전용** `PATCH /api/settings` 에서: 관리 범위의 API 키 또는 `oma_` 액세스 토큰은 올바른 `currentPassword` 보내는 경우에도 `403` 로 거부되며, 거부는 `reason: OPERATOR_REQUIRED` ( `src/lib/api/operatorCredential.ts` 의 `requireOperatorCredential()` )로 `settings.update_failed` 로 감사됩니다. 일반 설정(테마, 디스플레이 기본 설정)은 `manage` 키 또는 `admin` 액세스 토큰에 대해 쓰기 가능한 상태로 유지됩니다. `/api/settings` 자체(및 `/api/settings/require-login`)의 모든 변형에는 `admin` 액세스 토큰 범위(`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, 정확한 경로 일치)도 필요합니다. `GET` `read` 유지하고 다른 `/api/settings/*` 하위 경로(프록시, 콤보 기본값, 모델 별칭, 압축, 제거…)는 메서드에서 유추된 `write` 범위를 유지합니다.
+- `POST /api/settings/import-json` 재인증을 건너뛰므로 쓰기 전에 `IMPORT_STRIPPED_SETTINGS_KEYS` (동일 파일)의 모든 키(비밀번호 및 `currentPassword`, 모든 `SECURITY_IMPACTING_SETTINGS_KEYS` 항목 및 대시보드 세션 상태(`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`))를 삭제합니다. 따라서 이전 백업을 가져오면 비밀번호 변경이나 로그아웃이 이미 종료된 세션을 다시 시작할 수 없습니다.
 
-#### 선택적 TOTP 2단계 로그인 (#16619)
+#### OIDC 세션 재검증
 
-설정 → 보안에서 등록하며, 운영자가 활성화하기 전까지는 꺼져 있습니다
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (기본값 `0` = off, 최대 `1440`)는 OmniRoute ID 제공자에게 OIDC 대시보드 세션을 계속할 수 있는지 다시 묻도록 합니다. `15` 는 합리적인 시작입니다. `PATCH /api/settings` 로 설정하세요. `STORAGE_ENCRYPTION_KEY` 필요합니다. 하나가 없으면 요청은 `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` 로 실패합니다. `/v1/*` 의 비밀번호 및 패스키 세션과 OIDC 토큰은 영향을 받지 않습니다.
 
-- **다루는 내용:** 비밀번호 로그인(`POST /api/auth/login`, 이후
-  `POST /api/auth/mfa/verify` 필요) 및 `omniroute connect`(`POST /api/cli/connect`,
-  비밀번호만 사용하는 교환을 거부하고 코드를 `totp`로 받음).
-- **다루지 않는 내용:** OIDC / SSO 로그인(`/api/auth/oidc/callback`)에서는
-  OmniRoute TOTP를 요청하지 않습니다. ID 공급자의 자체 2단계 인증을 사용하므로 OIDC가
-  활성화된 경우 IdP에서 MFA를 적용해야 합니다.
-- **복구**(디바이스 분실, 복구 코드가 남아 있지 않은 경우 또는 예를 들어
-  `STORAGE_ENCRYPTION_KEY`가 변경된 후처럼 더 이상 인증할 수 없는 인증 요소가 있는 경우):
-  1. `OMNIROUTE_DISABLE_MFA=true`로 서버를 다시 시작합니다.
-  2. 호스트 자체에서(루프백 피어 및 `http://localhost:20128`과 같은 루프백 `Host`) 비밀번호로
-     로그인합니다. 해당 origin에 대해서만 2단계 인증을 건너뛰며, 다른 모든 origin에서는
-     여전히 코드가 필요합니다.
-  3. 설정 → 보안 → 비활성화에서 비밀번호를 입력하고 코드는 비워 둡니다. `POST /api/auth/mfa/disable`은
-     변수가 설정되어 있고 요청이 호스트에서 온 경우에만 `code`가 없는 본문을 허용합니다. 또한
-     대시보드 세션과 현재 비밀번호를 여전히 요구하며, `auth.mfa.disabled`에
-     `secondFactor: "recovery_switch"`로 감사 기록을 남깁니다.
-  4. `OMNIROUTE_DISABLE_MFA`를 설정 해제하고 서버를 다시 시작한 다음, 필요한 경우 다시 등록합니다.
+**작동 방식.** 로그인 시 새로 고침 토큰은 서버에 암호화되어 해당 세션 기록으로 저장됩니다. 쿠키, 로그 또는 API 응답에는 절대 포함되지 않습니다. 간격이 지나면 대시보드를 사용하는 사람의 다음 요청이 표준 `grant_type=refresh_token` 호출(`src/lib/auth/oidcSessionRevalidation.ts`)을 트리거합니다. 병렬 요청은 하나의 호출을 공유하며 세션이 계속되기 전에 교체된 새로 고침 토큰이 저장됩니다.
+
+| 공급자 답변                                                                                       | 결과                                                                                                                              |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 성공, 승인 규칙을 통과하는 동일한 `iss` 및 `sub` 에 대한 ID 토큰 사용                             | 세션이 계속됩니다                                                                                                                 |
+| ID 토큰 없이 성공                                                                                 | 현재 허용 목록이 로그인 시 저장된 제목 또는 확인된 이메일과 여전히 일치하면 세션이 계속됩니다.** 역할은 다시 확인되지 않습니다.** |
+| 잘못된 ID 토큰, 다른 사용자 또는 더 이상 입장을 통과하지 못한 사용자                              | 세션이 종료됩니다                                                                                                                 |
+| `invalid_grant`                                                                                   | 세션이 종료됩니다                                                                                                                 |
+| 시간 초과, 네트워크 오류, 5xx 또는 `invalid_client` (잘못된 클라이언트 비밀번호)와 같은 다른 오류 | 1분마다 재시도됩니다. 10분 더 지나면 세션이 종료됩니다                                                                            |
+
+종료된 세션은 쿠키가 허용되는 모든 곳에서 거부되며 `reason` 및 `sessionFingerprint` 사용하여 `auth.oidc.session_ended` 로 감사됩니다.
+
+**철회 지연.** 공급자에서 제거된 사용자는 다음 확인까지 대시보드를 계속 사용할 수 있습니다. 즉, 최대 간격 동안입니다. 공급자에게 연결할 수 없거나 탭이 폴링만 하는 경우 제한은 간격에 10분을 더한 것입니다. 일반 세션 수명은 계속 적용됩니다. 이 모드는 세션을 더 일찍 종료할 수만 있습니다.
+
+**한계 및 부작용:**
+
+- **새로 고침 토큰이 필요합니다.** 공급자가 아무것도 반환하지 않으면 확인할 수 없는 세션을 여는 대신 `oidc_error=no_refresh_token` 사용하여 로그인이 실패합니다. 일부 공급자는 `oidcScopes` 에 `offline_access` 필요합니다. 이러한 토큰은 공급자의 자체 SSO 세션보다 오래 지속될 수 있으므로 여기서 로그아웃하면 OmniRoute 세션이 종료되지 않을 수 있습니다. 공급자의 새로 고침 토큰 수명보다 `oidcSessionRevalidationMinutes` 짧게 설정하십시오. 그렇지 않으면 각 검사가 만료된 토큰을 충족하고 세션을 종료합니다.
+- **역할에는 새로 고쳐진 ID 토큰이 필요합니다.** OpenID Connect를 사용하면 공급자가 이를 생략할 수 있습니다. 그런 다음 부여의 끝이 계속 확인되고 현재 subject/verified-email 허용 목록이 로그인 시 저장된 제목과 확인된 이메일에 적용되지만 제거된 역할은 확인되지 않습니다. 승인 규칙이 읽은 클레임 또는 확인된 이메일이 없는 새로 고친 ID 토큰은 이를 통과하지 못하고 세션이 종료됩니다.
+- **유휴 탭.** 새로 고침은 공급자의 활동으로 계산될 수 있습니다. 페이지를 열거나 포인터나 키보드 입력 후 1분 이내에 요청하는 경우에만 페이지가 트리거됩니다. 대시보드는 아무것도 부여하지 않는 단기 `omniroute_active` 쿠키로 입력 신호를 보냅니다. 열려 있는 탭은 폴링을 계속하지만 간격에 10분을 더한 후에는 거부됩니다. 그 사람이 돌아오면 검사가 이루어지며, 통과하면 세션이 계속됩니다. 확인에 실패한 후에는 해당 기한이 최종 결정됩니다.
+- **모드 켜기** 저장된 새로 고침 토큰이 없기 때문에 기존 OIDC 세션을 종료합니다. 이 기능이 없는 릴리스에서 열린 세션에는 `oidc` 표시가 없으며 비밀번호 세션과 구분할 수 없습니다. 세션은 로그아웃, 비밀번호 변경 또는 만료될 때까지 지속됩니다. 계속 사용 중인 동안 `DASHBOARD_SESSION_MAX_AGE_HOURS` 더 짧은 절대 제한을 설정하지 않는 한 슬라이딩 세션 갱신은 만료를 앞당깁니다. 한번에 종료하려면 관리 비밀번호를 변경하세요. 기존 OIDC 세션이 종료되고 다음 로그인은 새로 고침 토큰을 반환하는 공급자에 따라 달라지기 때문에 비밀번호 로그인이 비활성화된 동안 모드 켜기는 거부됩니다.
+- **모드 끄기** 저장된 모든 새로 고침 토큰을 삭제합니다. 로그아웃, 비밀번호 변경, 세션 종료 시에도 삭제됩니다. 만료된 레코드는 다음 세션 쓰기 또는 예약된 정리(6시간마다) 중 먼저 도래하는 시점에 제거됩니다.
+- **`oidcIssuer` 또는 `oidcClientId` 변경** 다음 확인 시 영향을 받은 세션을 종료합니다. 토큰은 새 공급자에게 전송되지 않습니다.
+- **관리 비밀번호 변경** OIDC 세션에서 해당 브라우저도 로그아웃됩니다. 공급자를 통해 다시 로그인해야 합니다.
+- **로그아웃은 로컬입니다.** 저장된 토큰을 삭제하지만 공급자에서 이를 취소하지는 않습니다.
+- **백업.** 전체 데이터베이스 백업에는 저장된 다른 자격 증명과 마찬가지로 암호화된 토큰이 포함됩니다. 내보내기의 JSON 부분은 그렇지 않습니다.
+
+#### 선택적 TOTP 2단계 로그인(#16619)
+
+설정 → 보안에서 등록되었습니다. 운영자가 이를 켤 때까지 꺼집니다(`src/server/auth/dashboardMfa.ts`).
+
+- **다루는 내용:** 비밀번호 로그인(`POST /api/auth/login`, `POST /api/auth/mfa/verify` 필요 ) 및 `omniroute connect` (`POST /api/cli/connect`, 비밀번호 전용 교환을 거부하고 코드를 `totp` 로 사용).
+- **다루지 않는 것:** OIDC / SSO 로그인(`/api/auth/oidc/callback`)은 OmniRoute TOTP 를 요청하지 않습니다. 이는 ID 공급자의 자체 두 번째 요소에 의존하므로 OIDC 활성화된 경우 IdP 에서 MFA 적용합니다.
+- **회복** (분실된 장치, 남은 복구 코드가 없거나 더 이상 확인할 수 없는 요소(예: `STORAGE_ENCRYPTION_KEY` 변경 후)):
+  1. `OMNIROUTE_DISABLE_MFA=true` 로 서버를 다시 시작하십시오.
+  2. 호스트 자체(루프백 피어 및 루프백 `Host`, 예: `http://localhost:20128`)에서 비밀번호로 로그인합니다. 두 번째 요소는 해당 원점에 대해서만 건너뜁니다. 다른 모든 출처에는 여전히 코드가 필요합니다.
+  3. 설정 → Security → 비활성화에서 비밀번호를 입력하고 코드를 비워 두세요. `POST /api/auth/mfa/disable` 변수가 설정되고 요청이 호스트에서 오는 동안에만 `code` 없이 본문을 허용합니다. 여전히 대시보드 세션과 현재 비밀번호가 필요하며 `secondFactor: "recovery_switch"` 사용하여 `auth.mfa.disabled` 로 감사됩니다.
+  4. `OMNIROUTE_DISABLE_MFA` 설정을 해제하고 다시 시작한 후 필요한 경우 다시 등록하세요.
 
 ## 경로 클래스
 
@@ -183,7 +141,7 @@ Incoming request → src/proxy.ts
 
 `src/shared/constants/publicApiRoutes.ts` 는 명시적인 허용 목록입니다.
 
-목록은 다음과 같이 나뉩니다.** 모양** , 분할은 로드 베어링(GHSA-74g9-q8f6-793h)입니다. 접두사는 `startsWith()` 와 일치하므로 선행 문자를 공유하는 모든 인접한 경로와도 일치합니다. `/api/usage/om-usage` `/api/usage/om-usage<anything>` PUBLIC 로 표시된 접두사로 사용되며 Next는 이를 자체 인증이 없는 처리기인 `/api/usage/[connectionId]` — 로 확인합니다.
+목록은 다음과 같이 나뉩니다.** 모양** , 분할은 로드 베어링(GHSA-74g9-q8f6-793h)입니다. 접두사는 `startsWith()` 와 일치하므로 선행 문자를 공유하는 모든 인접 경로와도 일치합니다. `/api/usage/om-usage` `/api/usage/om-usage<anything>` PUBLIC 로 표시된 접두사로 사용되며 Next는 이를 자체 인증이 없는 처리기인 `/api/usage/[connectionId]` — 로 확인합니다.
 
 ```ts
 // Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).

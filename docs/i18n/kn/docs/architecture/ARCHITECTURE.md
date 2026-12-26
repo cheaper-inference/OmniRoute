@@ -8,77 +8,76 @@
 
 ## ಕಾರ್ಯನಿರ್ವಾಹಕ ಸಾರಾಂಶ
 
-OmniRoute ಎಂಬುದು Next.js ಮೇಲೆ ನಿರ್ಮಿಸಲಾದ ಸ್ಥಳೀಯ AI routing gateway ಮತ್ತು dashboard ಆಗಿದೆ.
-ಇದು ಒಂದೇ OpenAI-compatible endpoint (`/v1/*`) ಒದಗಿಸಿ, translation, fallback, token refresh ಮತ್ತು usage tracking ಮೂಲಕ ಅನೇಕ upstream providers ನಡುವೆ traffic ಅನ್ನು route ಮಾಡುತ್ತದೆ.
+OmniRoute ಎಂಬುದು ಸ್ಥಳೀಯ AI ರೂಟಿಂಗ್ ಗೇಟ್ವೇ ಮತ್ತು Next.js ನಲ್ಲಿ ನಿರ್ಮಿಸಲಾದ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಆಗಿದೆ. ಇದು ಒಂದೇ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಎಂಡ್ಪಾಯಿಂಟ್ (`/v1/*`) ಅನ್ನು ಒದಗಿಸುತ್ತದೆ ಮತ್ತು ಅನುವಾದ, ಫಾಲ್ಬ್ಯಾಕ್, ಟೋಕನ್ ರಿಫ್ರೆಶ್ ಮತ್ತು ಬಳಕೆಯ ಟ್ರ್ಯಾಕಿಂಗ್ನೊಂದಿಗೆ ಬಹು ಅಪ್ಸ್ಟ್ರೀಮ್ ಪೂರೈಕೆದಾರರಾದ್ಯಂತ ಸಂಚಾರವನ್ನು ದಾರಿ ಮಾಡುತ್ತದೆ.
 
-ಮುಖ್ಯ ಸಾಮರ್ಥ್ಯಗಳು:
+ಪ್ರಮುಖ ಸಾಮರ್ಥ್ಯಗಳು:
 
-- CLI/tools ಗಾಗಿ OpenAI-compatible API surface (541 providers, 159 executor modules)
-- Provider formats ಗಳ ನಡುವೆ request/response translation
-- Model combo fallback (ಬಹು-model sequence)
-- Structured combo steps (`provider + model + connection`) ಜೊತೆಗೆ `compositeTiers` ಮೂಲಕ runtime ordering
-- Account-level fallback (ಪ್ರತಿ provider ಗೆ ಬಹು-accountಗಳು)
-- ಮುಖ್ಯ chat path ನಲ್ಲಿ quota preflight ಮತ್ತು quota-aware P2C account selection
-- OAuth + API-key provider connection management (27 OAuth provider modules)
-- `/v1/embeddings` ಮೂಲಕ embedding generation (18 providers)
-- `/v1/images/generations` ಮೂಲಕ image generation (10+ providers, 20+ models)
-- `/v1/audio/transcriptions` ಮೂಲಕ audio transcription (18 providers)
-- `/v1/audio/speech` ಮೂಲಕ text-to-speech (24 built-in providers)
-- `/v1/videos/generations` ಮೂಲಕ video generation (ComfyUI + SD WebUI)
-- `/v1/music/generations` ಮೂಲಕ music generation (ComfyUI)
-- `/v1/search` ಮೂಲಕ web search (20 providers)
-- `/v1/moderations` ಮೂಲಕ moderations
-- `/v1/rerank` ಮೂಲಕ reranking
-- Reasoning models ಗಾಗಿ think tag parsing (`<think>...</think>`)
-- Strict OpenAI SDK compatibility ಗಾಗಿ response sanitization
-- Cross-provider compatibility ಗಾಗಿ role normalization (developer→system, system→user)
-- Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings ಮತ್ತು pricing ಗಾಗಿ local persistence (122 DB modules)
-- Usage/cost tracking ಮತ್ತು request logging
-- Multi-device/state sync ಗಾಗಿ ಐಚ್ಛಿಕ cloud sync
-- API access control ಗಾಗಿ IP allowlist/blocklist
-- Thinking budget management (passthrough/auto/custom/adaptive)
-- Global system prompt injection
-- Session tracking ಮತ್ತು fingerprinting
-- Provider-specific profiles ಜೊತೆಗೆ ಪ್ರತಿ-account enhanced rate limiting
-- Provider resilience ಗಾಗಿ circuit breaker pattern
-- Mutex locking ಮೂಲಕ anti-thundering herd protection
-- Signature-based request deduplication cache
-- Domain layer: cost rules, fallback policy, lockout policy
-- Context Relay: account rotation continuity ಗಾಗಿ session handoff summaries
-- Domain state persistence (fallbacks, budgets, lockouts, circuit breakers ಗಾಗಿ SQLite write-through cache)
-- ಕೇಂದ್ರೀಕೃತ request evaluation ಗಾಗಿ policy engine (lockout → budget → fallback)
-- p50/p95/p99 latency aggregation ಜೊತೆಗೆ request telemetry
-- `combo_execution_key` / `combo_step_id` ಮೂಲಕ combo target telemetry ಮತ್ತು historical combo target health
-- End-to-end tracing ಗಾಗಿ Correlation ID (X-Request-Id)
-- ಪ್ರತಿ API key ಗೆ opt-out ಆಯ್ಕೆಯೊಂದಿಗೆ compliance audit logging
-- LLM quality assurance ಗಾಗಿ eval framework
-- Real-time provider circuit breaker status ಜೊತೆಗೆ health dashboard
-- 3 transports (stdio/SSE/Streamable HTTP) ಹೊಂದಿರುವ MCP Server (110 tools)
-- Skills ಮತ್ತು task lifecycle ಹೊಂದಿರುವ A2A Server (JSON-RPC 2.0 + SSE)
-- Memory system (extraction, injection, retrieval, summarization)
-- Skills system (registry, executor, sandbox, built-in skills)
-- Certificate management ಮತ್ತು DNS handling ಹೊಂದಿರುವ MITM proxy
-- Prompt injection guard middleware
-- Caveman, RTK, stacked pipelines, compression combos, language packs ಮತ್ತು analytics ಹೊಂದಿರುವ prompt compression pipeline
-- ACP (Agent Communication Protocol) registry
-- Modular OAuth providers (`src/lib/oauth/providers/` ಅಡಿಯಲ್ಲಿ 22 individual modules)
-- Uninstall/full-uninstall scripts
-- OAuth environment repair action
-- OpenAI-compatible WS clients ಗಾಗಿ WebSocket bridge (`/v1/ws`)
-- Sync token management (issue/revoke, ETag-versioned config bundle download)
-- GLM Thinking (`glmt`) first-class provider preset
-- Hybrid token counting (estimation fallback ಜೊತೆಗೆ provider-side `/messages/count_tokens`)
-- Model alias auto-seeding (startup ಸಮಯದಲ್ಲಿ 30+ cross-proxy dialect normalizations)
-- SSRF guard, private URL blocking ಮತ್ತು configurable retry ಹೊಂದಿರುವ safe outbound fetch
-- Configurable `requestRetry` ಮತ್ತು `maxRetryIntervalSec` ಜೊತೆಗೆ cooldown-aware chat retries
-- Startup ಸಮಯದಲ್ಲಿ Zod ಮೂಲಕ runtime environment validation
-- Pagination, provider CRUD events ಮತ್ತು SSRF-blocked validation logging ಹೊಂದಿರುವ compliance audit v2
+- CLI/tools ಗಾಗಿ OpenAI-ಹೊಂದಾಣಿಕೆಯ API ಮೇಲ್ಮೈ (541 ಪೂರೈಕೆದಾರರು, 159 ಎಕ್ಸಿಕ್ಯೂಟರ್ ಮಾಡ್ಯೂಲ್ಗಳು)
+- ಒದಗಿಸುವವರ ಸ್ವರೂಪಗಳಾದ್ಯಂತ Request/response ಅನುವಾದ
+- ಮಾದರಿ ಕಾಂಬೊ ಫಾಲ್ಬ್ಯಾಕ್ (ಬಹು-ಮಾದರಿ ಅನುಕ್ರಮ)
+- `compositeTiers` ಮೂಲಕ ರನ್ಟೈಮ್ ಆರ್ಡರ್ನೊಂದಿಗೆ ರಚನಾತ್ಮಕ ಕಾಂಬೊ ಹಂತಗಳು (`provider + model + connection`).
+- ಖಾತೆ ಮಟ್ಟದ ಫಾಲ್ಬ್ಯಾಕ್ (ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಬಹು ಖಾತೆ)
+- ಮುಖ್ಯ ಚಾಟ್ ಪಾತ್ನಲ್ಲಿ ಕೋಟಾ ಪ್ರಿಫ್ಲೈಟ್ ಮತ್ತು ಕೋಟಾ-ಅವೇರ್ P2C ಖಾತೆ ಆಯ್ಕೆ
+- OAuth + API-ಕೀ ಪೂರೈಕೆದಾರ ಸಂಪರ್ಕ ನಿರ್ವಹಣೆ (27 OAuth ಪೂರೈಕೆದಾರ ಮಾಡ್ಯೂಲ್ಗಳು)
+- `/v1/embeddings` ಮೂಲಕ ಎಂಬೆಡಿಂಗ್ ಉತ್ಪಾದನೆ (18 ಪೂರೈಕೆದಾರರು)
+- `/v1/images/generations` ಮೂಲಕ ಚಿತ್ರ ರಚನೆ (10 + ಪೂರೈಕೆದಾರರು, 20 + ಮಾದರಿಗಳು)
+- `/v1/audio/transcriptions` ಮೂಲಕ ಆಡಿಯೋ ಪ್ರತಿಲೇಖನ (18 ಪೂರೈಕೆದಾರರು)
+- `/v1/audio/speech` ಮೂಲಕ ಪಠ್ಯದಿಂದ ಭಾಷಣಕ್ಕೆ (24 ಅಂತರ್ನಿರ್ಮಿತ ಪೂರೈಕೆದಾರರು)
+- `/v1/videos/generations` ಮೂಲಕ ವೀಡಿಯೊ ಉತ್ಪಾದನೆ (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) ಮೂಲಕ ಸಂಗೀತ ಉತ್ಪಾದನೆ
+- `/v1/search` ಮೂಲಕ ವೆಬ್ ಹುಡುಕಾಟ (20 ಪೂರೈಕೆದಾರರು)
+- `/v1/moderations` ಮೂಲಕ ಮಾಡರೇಶನ್
+- `/v1/rerank` ಮೂಲಕ ಮರುರ್ಯಾಂಕಿಂಗ್
+- ತಾರ್ಕಿಕ ಮಾದರಿಗಳಿಗಾಗಿ ಟ್ಯಾಗ್ ಪಾರ್ಸಿಂಗ್ (`<think>...</think>`) ಅನ್ನು ಯೋಚಿಸಿ
+- ಕಟ್ಟುನಿಟ್ಟಾದ OpenAI SDK ಹೊಂದಾಣಿಕೆಗಾಗಿ ಪ್ರತಿಕ್ರಿಯೆ ನೈರ್ಮಲ್ಯೀಕರಣ
+- ಕ್ರಾಸ್-ಪ್ರೊವೈಡರ್ ಹೊಂದಾಣಿಕೆಗಾಗಿ ಪಾತ್ರ ಸಾಮಾನ್ಯೀಕರಣ (ಡೆವಲಪರ್→ ಸಿಸ್ಟಮ್, ಸಿಸ್ಟಮ್→ ಬಳಕೆದಾರ)
+- ರಚನಾತ್ಮಕ ಔಟ್ಪುಟ್ ಪರಿವರ್ತನೆ (json_schema → Gemini responseSchema)
+- ಪೂರೈಕೆದಾರರು, ಕೀಗಳು, ಅಲಿಯಾಸ್ಗಳು, ಸಂಯೋಜನೆಗಳು, ಸೆಟ್ಟಿಂಗ್ಗಳು, ಬೆಲೆ (122 DB ಮಾಡ್ಯೂಲ್ಗಳು) ಗಾಗಿ ಸ್ಥಳೀಯ ನಿರಂತರತೆ
+- Usage/cost ಟ್ರ್ಯಾಕಿಂಗ್ ಮತ್ತು ವಿನಂತಿ ಲಾಗಿಂಗ್
+- multi-device/state ಸಿಂಕ್ಗಾಗಿ ಐಚ್ಛಿಕ ಕ್ಲೌಡ್ ಸಿಂಕ್
+- API ಪ್ರವೇಶ ನಿಯಂತ್ರಣಕ್ಕಾಗಿIP allowlist/blocklist
+- ಚಿಂತನೆಯ ಬಜೆಟ್ ನಿರ್ವಹಣೆ (passthrough/auto/custom/adaptive)
+- ಗ್ಲೋಬಲ್ ಸಿಸ್ಟಮ್ ಪ್ರಾಂಪ್ಟ್ ಇಂಜೆಕ್ಷನ್
+- ಸೆಷನ್ ಟ್ರ್ಯಾಕಿಂಗ್ ಮತ್ತು ಫಿಂಗರ್ಪ್ರಿಂಟಿಂಗ್
+- ಪೂರೈಕೆದಾರ-ನಿರ್ದಿಷ್ಟ ಪ್ರೊಫೈಲ್ಗಳೊಂದಿಗೆ ಪ್ರತಿ-ಖಾತೆ ವರ್ಧಿತ ದರವನ್ನು ಮಿತಿಗೊಳಿಸುವುದು
+- ಪೂರೈಕೆದಾರರ ಸ್ಥಿತಿಸ್ಥಾಪಕತ್ವಕ್ಕಾಗಿ ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ ಮಾದರಿ
+- ಮ್ಯೂಟೆಕ್ಸ್ ಲಾಕಿಂಗ್ನೊಂದಿಗೆ ಗುಡುಗು-ವಿರೋಧಿ ಹಿಂಡಿನ ರಕ್ಷಣೆ
+- ಸಹಿ ಆಧಾರಿತ ವಿನಂತಿ ಡಿಡ್ಪ್ಲಿಕೇಶನ್ ಸಂಗ್ರಹ
+- ಡೊಮೇನ್ ಲೇಯರ್: ವೆಚ್ಚದ ನಿಯಮಗಳು, ಫಾಲ್ಬ್ಯಾಕ್ ನೀತಿ, ಲಾಕ್ಔಟ್ ನೀತಿ
+- ಸಂದರ್ಭ ರಿಲೇ: ಖಾತೆ ತಿರುಗುವಿಕೆ ನಿರಂತರತೆಗಾಗಿ ಸೆಷನ್ ಹ್ಯಾಂಡ್ಆಫ್ ಸಾರಾಂಶಗಳು
+- ಡೊಮೇನ್ ಸ್ಟೇಟ್ ಪರ್ಸಿಸ್ಟೆನ್ಸ್ ( ಫಾಲ್ಬ್ಯಾಕ್ಗಳು, ಬಜೆಟ್ಗಳು, ಲಾಕ್ಔಟ್ಗಳು, ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ಗಳಿಗಾಗಿSQLite ರೈಟ್-ಥ್ರೂ ಕ್ಯಾಶ್)
+- ಕೇಂದ್ರೀಕೃತ ವಿನಂತಿಯ ಮೌಲ್ಯಮಾಪನಕ್ಕಾಗಿ ನೀತಿ ಎಂಜಿನ್ (ಲಾಕ್ಔಟ್ → ಬಜೆಟ್ → ಫಾಲ್ಬ್ಯಾಕ್)
+- p50/p95/p99 ಲೇಟೆನ್ಸಿ ಒಟ್ಟುಗೂಡಿಸುವಿಕೆಯೊಂದಿಗೆ ಟೆಲಿಮೆಟ್ರಿಯನ್ನು ವಿನಂತಿಸಿ
+- ಕಾಂಬೊ ಟಾರ್ಗೆಟ್ ಟೆಲಿಮೆಟ್ರಿ ಮತ್ತು ಹಿಸ್ಟಾರಿಕಲ್ ಕಾಂಬೊ ಟಾರ್ಗೆಟ್ ಹೆಲ್ತ್ ಅನ್ನು `combo_execution_key` / `combo_step_id` ಮೂಲಕ
+- ಅಂತ್ಯದಿಂದ ಅಂತ್ಯದ ಟ್ರೇಸಿಂಗ್ಗಾಗಿ ಪರಸ್ಪರ ಸಂಬಂಧ ID (X- ವಿನಂತಿ-ಐಡಿ).
+- ಪ್ರತಿ API ಕೀಯಿಂದ ಹೊರಗುಳಿಯುವುದರೊಂದಿಗೆ ಅನುಸರಣೆ ಆಡಿಟ್ ಲಾಗಿಂಗ್
+- LLM ಗುಣಮಟ್ಟದ ಭರವಸೆಗಾಗಿ Eval ಚೌಕಟ್ಟು
+- ನೈಜ-ಸಮಯದ ಪೂರೈಕೆದಾರ ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ ಸ್ಥಿತಿಯೊಂದಿಗೆ ಆರೋಗ್ಯ ಡ್ಯಾಶ್ಬೋರ್ಡ್
+- 3 ಸಾರಿಗೆಗಳೊಂದಿಗೆMCP ಸರ್ವರ್ (110 ಉಪಕರಣಗಳು) (stdio/SSE/Streamable HTTP)
+- ಕೌಶಲ್ಯ ಮತ್ತು ಕಾರ್ಯ ಜೀವನಚಕ್ರದೊಂದಿಗೆA2A ಸರ್ವರ್ (JSON-RPC 2.0 + SSE)
+- ಮೆಮೊರಿ ವ್ಯವಸ್ಥೆ (ಹೊರತೆಗೆಯುವಿಕೆ, ಇಂಜೆಕ್ಷನ್, ಮರುಪಡೆಯುವಿಕೆ, ಸಾರಾಂಶ)
+- ಕೌಶಲ್ಯ ವ್ಯವಸ್ಥೆ (ರಿಜಿಸ್ಟ್ರಿ, ಎಕ್ಸಿಕ್ಯೂಟರ್, ಸ್ಯಾಂಡ್ಬಾಕ್ಸ್, ಅಂತರ್ನಿರ್ಮಿತ ಕೌಶಲ್ಯಗಳು)
+- ಪ್ರಮಾಣಪತ್ರ ನಿರ್ವಹಣೆ ಮತ್ತು DNS ನಿರ್ವಹಣೆಯೊಂದಿಗೆMITM ಪ್ರಾಕ್ಸಿ
+- ಪ್ರಾಂಪ್ಟ್ ಇಂಜೆಕ್ಷನ್ ಗಾರ್ಡ್ ಮಿಡಲ್ವೇರ್
+- ಕೇವ್ಮ್ಯಾನ್, RTK, ಸ್ಟ್ಯಾಕ್ಡ್ ಪೈಪ್ಲೈನ್ಗಳು, ಕಂಪ್ರೆಷನ್ ಕಾಂಬೊಸ್, ಲ್ಯಾಂಗ್ವೇಜ್ ಪ್ಯಾಕ್ಗಳು ಮತ್ತು ಅನಾಲಿಟಿಕ್ಸ್ನೊಂದಿಗೆ ಪ್ರಾಂಪ್ಟ್ ಕಂಪ್ರೆಷನ್ ಪೈಪ್ಲೈನ್
+- ACP (ಏಜೆಂಟ್ ಕಮ್ಯುನಿಕೇಷನ್ ಪ್ರೋಟೋಕಾಲ್) ನೋಂದಾವಣೆ
+- ಮಾಡ್ಯುಲರ್ OAuth ಪೂರೈಕೆದಾರರು ( `src/lib/oauth/providers/` ಅಡಿಯಲ್ಲಿ 22 ಪ್ರತ್ಯೇಕ ಮಾಡ್ಯೂಲ್ಗಳು)
+- Uninstall/full-uninstall ಸ್ಕ್ರಿಪ್ಟ್ಗಳು
+- OAuth ಪರಿಸರ ದುರಸ್ತಿ ಕ್ರಮ
+- OpenAI-ಹೊಂದಾಣಿಕೆಯ WS ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿWebSocket ಸೇತುವೆ (`/v1/ws`)
+- ಸಿಂಕ್ ಟೋಕನ್ ನಿರ್ವಹಣೆ (issue/revoke, ETag-ಆವೃತ್ತಿಯ ಸಂರಚನಾ ಬಂಡಲ್ ಡೌನ್ಲೋಡ್)
+- GLM ಥಿಂಕಿಂಗ್ (`glmt`) ಪ್ರಥಮ ದರ್ಜೆ ಪೂರೈಕೆದಾರರ ಪೂರ್ವನಿಗದಿ
+- ಹೈಬ್ರಿಡ್ ಟೋಕನ್ ಎಣಿಕೆ (ಅಂದಾಜು ಫಾಲ್ಬ್ಯಾಕ್ನೊಂದಿಗೆ ಪೂರೈಕೆದಾರರ ಬದಿಯ `/messages/count_tokens` )
+- ಮಾದರಿ ಅಲಿಯಾಸ್ ಸ್ವಯಂ-ಬಿತ್ತನೆ (ಪ್ರಾರಂಭದಲ್ಲಿ 30 + ಅಡ್ಡ-ಪ್ರಾಕ್ಸಿ ಉಪಭಾಷೆಯ ಸಾಮಾನ್ಯೀಕರಣಗಳು)
+- SSRF ಗಾರ್ಡ್, ಖಾಸಗಿ URL ನಿರ್ಬಂಧಿಸುವಿಕೆ ಮತ್ತು ಕಾನ್ಫಿಗರ್ ಮಾಡಬಹುದಾದ ಮರುಪ್ರಯತ್ನದೊಂದಿಗೆ ಸುರಕ್ಷಿತ ಹೊರಹೋಗುವ ಪಡೆಯುವಿಕೆ
+- ಕಾನ್ಫಿಗರ್ ಮಾಡಬಹುದಾದ `requestRetry` ಮತ್ತು `maxRetryIntervalSec` ನೊಂದಿಗೆ ಕೂಲ್ಡೌನ್-ಅವೇರ್ ಚಾಟ್ ಮರುಪ್ರಯತ್ನಿಸುತ್ತದೆ
+- ಪ್ರಾರಂಭದಲ್ಲಿ Zod ನೊಂದಿಗೆ ರನ್ಟೈಮ್ ಪರಿಸರ ಮೌಲ್ಯೀಕರಣ
+- ವಿನ್ಯಾಸದೊಂದಿಗೆ ಅನುಸರಣೆ ಆಡಿಟ್ v2, ಪೂರೈಕೆದಾರರ CRUD ಈವೆಂಟ್ಗಳು ಮತ್ತು SSRF-ನಿರ್ಬಂಧಿತ ಮೌಲ್ಯೀಕರಣ ಲಾಗಿಂಗ್
 
-ಪ್ರಾಥಮಿಕ runtime model:
+ಪ್ರಾಥಮಿಕ ರನ್ಟೈಮ್ ಮಾದರಿ:
 
-- `src/app/api/*` ಅಡಿಯಲ್ಲಿ ಇರುವ Next.js app routes dashboard APIs ಮತ್ತು compatibility APIs ಎರಡನ್ನೂ implement ಮಾಡುತ್ತವೆ
-- `src/sse/*` + `open-sse/*` ನಲ್ಲಿರುವ shared SSE/routing core provider execution, translation, streaming, fallback ಮತ್ತು usage ಅನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ
+- `src/app/api/*` ಅಡಿಯಲ್ಲಿNext.js ಅಪ್ಲಿಕೇಶನ್ ಮಾರ್ಗಗಳು ಡ್ಯಾಶ್ಬೋರ್ಡ್ APIs ಮತ್ತು ಹೊಂದಾಣಿಕೆ APIs ಎರಡನ್ನೂ ಕಾರ್ಯಗತಗೊಳಿಸುತ್ತವೆ
+- `src/sse/*` + `open-sse/*` ನಲ್ಲಿ ಹಂಚಿಕೊಂಡ SSE/routing ಕೋರ್ ಪೂರೈಕೆದಾರರ ಕಾರ್ಯಗತಗೊಳಿಸುವಿಕೆ, ಅನುವಾದ, ಸ್ಟ್ರೀಮಿಂಗ್, ಫಾಲ್ಬ್ಯಾಕ್ ಮತ್ತು ಬಳಕೆಯನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ
 
 ## ಉಲ್ಲೇಖ ರೇಖಾಚಿತ್ರಗಳು
 
@@ -112,50 +111,46 @@ v3.8.0 ಪ್ಲಾಟ್ಫಾರ್ಮ್ಗಾಗಿ ಅಧಿಕೃತ, ಆ�
 - ಸ್ಥಳೀಯ ಪ್ರಕ್ರಿಯೆಯ ಹೊರಗಿರುವ ಪೂರೈಕೆದಾರರ SLA/ನಿಯಂತ್ರಣ ಪ್ಲೇನ್
 - ಬಾಹ್ಯ CLI ಬೈನರಿಗಳು (Claude CLI, Codex CLI, ಇತ್ಯಾದಿ)
 
-## ಡ್ಯಾಶ್ಬೋರ್ಡ್ ವ್ಯಾಪ್ತಿ (ಪ್ರಸ್ತುತ)
+## ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಮೇಲ್ಮೈ (ಪ್ರಸ್ತುತ)
 
-`src/app/(dashboard)/dashboard/` ಅಡಿಯಲ್ಲಿರುವ ಮುಖ್ಯ ಪುಟಗಳು:
+`src/app/(dashboard)/dashboard/` ಅಡಿಯಲ್ಲಿ ಮುಖ್ಯ ಪುಟಗಳು:
 
 - `/dashboard` — ತ್ವರಿತ ಪ್ರಾರಂಭ + ಪೂರೈಕೆದಾರರ ಅವಲೋಕನ
-- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API endpoint ಟ್ಯಾಬ್ಗಳು
+- `/dashboard/endpoint` — ಎಂಡ್ಪಾಯಿಂಟ್ ಪ್ರಾಕ್ಸಿ + MCP + A2A + API ಎಂಡ್ಪಾಯಿಂಟ್ ಟ್ಯಾಬ್ಗಳು
 - `/dashboard/providers` — ಪೂರೈಕೆದಾರರ ಸಂಪರ್ಕಗಳು ಮತ್ತು ರುಜುವಾತುಗಳು
-- `/dashboard/combos` — combo ತಂತ್ರಗಳು, ಟೆಂಪ್ಲೇಟ್ಗಳು, ಹಂತ-ಆಧಾರಿತ ಬಿಲ್ಡರ್, ಮಾದರಿ ರೂಟಿಂಗ್ ನಿಯಮಗಳು, ಕೈಯಾರೆ ಉಳಿಸಲಾದ ಕ್ರಮ
-- `/dashboard/auto-combo` — ಸ್ವಯಂ Combo ಎಂಜಿನ್: ಸ್ಕೋರಿಂಗ್ ತೂಕಗಳು, ಮೋಡ್ ಪ್ಯಾಕ್ಗಳು, ವರ್ಚುವಲ್ ಫ್ಯಾಕ್ಟರಿ ಪೂರ್ವನಿಗದಿಗಳು, ಟೆಲಿಮೆಟ್ರಿ
-- `/dashboard/costs` — ವೆಚ್ಚ ಒಟ್ಟುಗೂಡಿಸುವಿಕೆ ಮತ್ತು ಬೆಲೆ ಗೋಚರತೆ
-- `/dashboard/analytics` — ಬಳಕೆ ವಿಶ್ಲೇಷಣೆ, ಮೌಲ್ಯಮಾಪನಗಳು, combo ಗುರಿಯ ಸ್ಥಿತಿ
-- `/dashboard/limits` — ಕೋಟಾ/ದರ ನಿಯಂತ್ರಣಗಳು
-- `/dashboard/cli-tools` — CLI ಪ್ರಾರಂಭಿಕ ಸಂರಚನೆ, ರನ್ಟೈಮ್ ಪತ್ತೆ, ಸಂರಚನೆ ರಚನೆ
+- `/dashboard/combos` — ಕಾಂಬೊ ತಂತ್ರಗಳು, ಟೆಂಪ್ಲೇಟ್ಗಳು, ಹಂತ-ಆಧಾರಿತ ಬಿಲ್ಡರ್, ಮಾದರಿ ರೂಟಿಂಗ್ ನಿಯಮಗಳು, ಹಸ್ತಚಾಲಿತ ನಿರಂತರ ಆದೇಶ
+- `/dashboard/auto-combo` — ಆಟೋ ಕಾಂಬೊ ಎಂಜಿನ್: ಸ್ಕೋರಿಂಗ್ ತೂಕಗಳು, ಮೋಡ್ ಪ್ಯಾಕ್ಗಳು, ವರ್ಚುವಲ್ ಫ್ಯಾಕ್ಟರಿ ಪೂರ್ವನಿಗದಿಗಳು, ಟೆಲಿಮೆಟ್ರಿ
+- `/dashboard/costs` — ವೆಚ್ಚದ ಒಟ್ಟುಗೂಡಿಸುವಿಕೆ ಮತ್ತು ಬೆಲೆ ಗೋಚರತೆ
+- `/dashboard/analytics` — ಬಳಕೆಯ ವಿಶ್ಲೇಷಣೆಗಳು, ಮೌಲ್ಯಮಾಪನಗಳು, ಕಾಂಬೊ ಗುರಿ ಆರೋಗ್ಯ
+- `/dashboard/limits` — quota/rate ನಿಯಂತ್ರಣಗಳು
+- `/dashboard/cli-tools` — CLI ಆನ್ಬೋರ್ಡಿಂಗ್, ರನ್ಟೈಮ್ ಪತ್ತೆ, ಸಂರಚನಾ ಉತ್ಪಾದನೆ
 - `/dashboard/agents` — ಪತ್ತೆಯಾದ ACP ಏಜೆಂಟ್ಗಳು + ಕಸ್ಟಮ್ ಏಜೆಂಟ್ ನೋಂದಣಿ
-- `/dashboard/cloud-agents` — ಕ್ಲೌಡ್ನಲ್ಲಿ ಹೋಸ್ಟ್ ಮಾಡಲಾದ ಏಜೆಂಟ್ ಕಾರ್ಯಗಳು (Codex Cloud, Devin, Jules) ಮತ್ತು ಕಾರ್ಯದ ಜೀವನಚಕ್ರ
-- `/dashboard/skills` — A2A ಕೌಶಲ್ಯ ರಿಜಿಸ್ಟ್ರಿ, sandbox ಕಾರ್ಯಗತಗೊಳಿಸುವಿಕೆ, ಅಂತರ್ನಿರ್ಮಿತ ಕೌಶಲ್ಯ ಕ್ಯಾಟಲಾಗ್
-- `/dashboard/memory` — ನಿರಂತರ ಸಂಭಾಷಣಾ ಮೆಮೊರಿಯ ಪರಿಶೀಲನೆ ಮತ್ತು ಮರುಪಡೆಯುವಿಕೆ
-- `/dashboard/webhooks` — ಹೊರಹೋಗುವ webhook ಚಂದಾದಾರಿಕೆಗಳು, ರಹಸ್ಯದ ಪರಿವರ್ತನೆ, ಮರುಪ್ರಯತ್ನದ ಅಂಕಿಅಂಶಗಳು
-- `/dashboard/batch` — ಬ್ಯಾಚ್ ಕೆಲಸದ ಸಲ್ಲಿಕೆ ಮತ್ತು ಪ್ರಗತಿ
-- `/dashboard/cache` — read-through ಮತ್ತು reasoning cache ಅಂಕಿಅಂಶಗಳು, ಹೊರಹಾಕುವಿಕೆ ನಿಯಂತ್ರಣಗಳು
-- `/dashboard/playground` — ಸಂರಚಿಸಲಾದ ಯಾವುದೇ combo/ಮಾದರಿಯೊಂದಿಗೆ ಸಂವಾದಾತ್ಮಕ ಚಾಟ್ ಪ್ರಯೋಗಾಂಗ
-- `/dashboard/changelog` — ಆ್ಯಪ್ನೊಳಗಿನ ಬದಲಾವಣೆ ದಾಖಲೆ ವೀಕ್ಷಕ (`CHANGELOG.md` ಅನ್ನು ರೆಂಡರ್ ಮಾಡುತ್ತದೆ)
-- `/dashboard/system` — ರನ್ಟೈಮ್ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್, ಆವೃತ್ತಿ ಮಾಹಿತಿ, ಪರಿಸರ ಪರಿಶೀಲನಾ ಇಂಟರ್ಫೇಸ್
-- `/dashboard/onboarding` — ಹೊಸ ಸ್ಥಾಪನೆಗಳಿಗಾಗಿ ಮೊದಲ-ಚಾಲನೆಯ ಸೆಟಪ್ ಮಾಂತ್ರಿಕ
-- `/dashboard/media` — ಚಿತ್ರ/ವೀಡಿಯೊ/ಸಂಗೀತ ಪ್ರಯೋಗಾಂಗ
+- `/dashboard/cloud-agents` — ಕ್ಲೌಡ್-ಹೋಸ್ಟ್ ಮಾಡಿದ ಏಜೆಂಟ್ ಕಾರ್ಯಗಳು (Codex ಮೇಘ, Devin, Jules) ಮತ್ತು ಕಾರ್ಯ ಜೀವನಚಕ್ರ
+- `/dashboard/skills` — A2A ಕೌಶಲ್ಯ ನೋಂದಣಿ, ಸ್ಯಾಂಡ್ಬಾಕ್ಸ್ ಕಾರ್ಯಗತಗೊಳಿಸುವಿಕೆ, ಅಂತರ್ನಿರ್ಮಿತ ಕೌಶಲ್ಯ ಕ್ಯಾಟಲಾಗ್
+- `/dashboard/memory` — ನಿರಂತರ ಸಂಭಾಷಣೆಯ ಮೆಮೊರಿ ತಪಾಸಣೆ ಮತ್ತು ಮರುಪಡೆಯುವಿಕೆ
+- `/dashboard/webhooks` — ಹೊರಹೋಗುವ ವೆಬ್ಹೂಕ್ ಚಂದಾದಾರಿಕೆಗಳು, ರಹಸ್ಯ ತಿರುಗುವಿಕೆ, ಅಂಕಿಅಂಶಗಳನ್ನು ಮರುಪ್ರಯತ್ನಿಸಿ
+- `/dashboard/batch` — ಬ್ಯಾಚ್ ಉದ್ಯೋಗ ಸಲ್ಲಿಕೆ ಮತ್ತು ಪ್ರಗತಿ
+- `/dashboard/cache` — ರೀಡ್-ಥ್ರೂ ಮತ್ತು ತಾರ್ಕಿಕ ಸಂಗ್ರಹ ಅಂಕಿಅಂಶಗಳು, ಹೊರಹಾಕುವಿಕೆ ನಿಯಂತ್ರಣಗಳು
+- ಯಾವುದೇ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ combo/model ವಿರುದ್ಧ `/dashboard/playground` — ಸಂವಾದಾತ್ಮಕ ಚಾಟ್ ಆಟದ ಮೈದಾನ
+- `/dashboard/changelog` — ಇನ್-ಅಪ್ಲಿಕೇಶನ್ ಚೇಂಜ್ಲಾಗ್ ವೀಕ್ಷಕ ( `CHANGELOG.md` ಅನ್ನು ನಿರೂಪಿಸುತ್ತದೆ)
+- `/dashboard/runtime` — ಲೈವ್ ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ಗಳು, ಕೂಲ್ಡೌನ್ಗಳು, ಮಾದರಿ ಲಾಕ್ಔಟ್ಗಳು, ಸೆಷನ್ಗಳು ಮತ್ತು ಕೋಟಾ ಎಚ್ಚರಿಕೆಗಳು
+- ಹೊರಹೋಗುವ ಪೂರೈಕೆದಾರ ಸಂಪರ್ಕಗಳಿಗಾಗಿ`/dashboard/system/proxy` — ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರಾಕ್ಸಿ ಸೆಟ್ಟಿಂಗ್ಗಳು
+- ಹೊಸ ಅನುಸ್ಥಾಪನೆಗಳಿಗಾಗಿ`/dashboard/onboarding` — ಮೊದಲ-ರನ್ ಸೆಟಪ್ ವಿಝಾರ್ಡ್
+- `/dashboard/media-providers` — ಪೂರೈಕೆದಾರರು ಚಿತ್ರ, ವೀಡಿಯೋ, ಸಂಗೀತ ಮತ್ತು ಭಾಷಣದಂತಹ ಮಾಧ್ಯಮ ಪ್ರಕಾರದ ಮೂಲಕ ಗುಂಪು ಮಾಡಲಾಗಿದೆ
 - `/dashboard/search-tools` — ಹುಡುಕಾಟ ಪೂರೈಕೆದಾರರ ಪರೀಕ್ಷೆ ಮತ್ತು ಇತಿಹಾಸ
-- `/dashboard/health` — ಅಪ್ಟೈಮ್, ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ಗಳು, ದರ ಮಿತಿಗಳು, ಕೋಟಾ-ಮೇಲ್ವಿಚಾರಿತ ಸೆಷನ್ಗಳು
-- `/dashboard/logs` — ವಿನಂತಿ/proxy/audit/console ಲಾಗ್ಗಳು
-- `/dashboard/settings` — ಸಿಸ್ಟಂ ಸೆಟ್ಟಿಂಗ್ಗಳ ಟ್ಯಾಬ್ಗಳು (ಸಾಮಾನ್ಯ, ರೂಟಿಂಗ್, combo ಡೀಫಾಲ್ಟ್ಗಳು, ಇತ್ಯಾದಿ)
-- `/dashboard/context/caveman` — Caveman ಸಂಕೋಚನ ನಿಯಮಗಳು, ಭಾಷಾ ಪ್ಯಾಕ್ಗಳು, ಪೂರ್ವವೀಕ್ಷಣೆ ಮತ್ತು ಔಟ್ಪುಟ್ ಮೋಡ್
-- `/dashboard/context/rtk` — RTK ಕಮಾಂಡ್-ಔಟ್ಪುಟ್ ಫಿಲ್ಟರ್ಗಳು, ಪೂರ್ವವೀಕ್ಷಣೆ ಮತ್ತು ರನ್ಟೈಮ್ ಸುರಕ್ಷತಾ ಸೆಟ್ಟಿಂಗ್ಗಳು
-- `/dashboard/context/combos` — ರೂಟಿಂಗ್ comboಗಳಿಗೆ ನಿಯೋಜಿಸಲಾದ ಹೆಸರಿಸಲ್ಪಟ್ಟ ಸಂಕೋಚನ ಪೈಪ್ಲೈನ್ಗಳು
-- `/dashboard/translator` — ಅನುವಾದಕ ಪರಿಶೀಲನೆ ಮತ್ತು ವಿನಂತಿ ಸ್ವರೂಪ ಪರಿವರ್ತನೆಯ ಪೂರ್ವವೀಕ್ಷಣೆ
-- `/dashboard/audit` — ಪುಟೀಕರಣ ಮತ್ತು ರಚನಾತ್ಮಕ ಮೆಟಾಡೇಟಾ ಹೊಂದಿರುವ ಅನುಸರಣೆ audit ಲಾಗ್ ಬ್ರೌಸರ್
-- `/dashboard/usage` — `usage_history`ಗೆ ಸಂಬಂಧಿಸಿದ ಪ್ರತಿ-ವಿನಂತಿಯ ಬಳಕೆ ಬ್ರೌಸರ್
-- `/dashboard/compression` — ಸಂಕೋಚನ ವಿಶ್ಲೇಷಣೆ, ಅಂಕಿಅಂಶಗಳು ಮತ್ತು ಪೈಪ್ಲೈನ್ ನಿಯೋಜನೆ
-- `/dashboard/api-manager` — API ಕೀಲಿಯ ಜೀವನಚಕ್ರ ಮತ್ತು ಮಾದರಿ ಅನುಮತಿಗಳು
+- `/dashboard/health` — ಅಪ್ಟೈಮ್, ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ಗಳು, ದರ ಮಿತಿಗಳು, ಕೋಟಾ-ಮೇಲ್ವಿಚಾರಣೆ ಅವಧಿಗಳು
+- `/dashboard/logs` — request/proxy/audit/console ಲಾಗ್ಗಳು
+- `/dashboard/settings` — ಸಿಸ್ಟಮ್ ಸೆಟ್ಟಿಂಗ್ಗಳ ಟ್ಯಾಬ್ಗಳು (ಸಾಮಾನ್ಯ, ರೂಟಿಂಗ್, ಕಾಂಬೊ ಡೀಫಾಲ್ಟ್ಗಳು, ಇತ್ಯಾದಿ)
+- `/dashboard/context/caveman` — ಕೇವ್ಮ್ಯಾನ್ ಕಂಪ್ರೆಷನ್ ನಿಯಮಗಳು, ಭಾಷಾ ಪ್ಯಾಕ್ಗಳು, ಪೂರ್ವವೀಕ್ಷಣೆ ಮತ್ತು ಔಟ್ಪುಟ್ ಮೋಡ್
+- `/dashboard/context/rtk` — RTK ಕಮಾಂಡ್-ಔಟ್ಪುಟ್ ಫಿಲ್ಟರ್ಗಳು, ಪೂರ್ವವೀಕ್ಷಣೆ ಮತ್ತು ರನ್ಟೈಮ್ ಸುರಕ್ಷತೆ ಸೆಟ್ಟಿಂಗ್ಗಳು
+- `/dashboard/context/combos` — ಎಂಬ ಸಂಕೋಚನ ಪೈಪ್ಲೈನ್ಗಳನ್ನು ರೂಟಿಂಗ್ ಕಾಂಬೊಗಳಿಗೆ ನಿಯೋಜಿಸಲಾಗಿದೆ
+- `/dashboard/translator` — ಅನುವಾದಕ ತಪಾಸಣೆ ಮತ್ತು ವಿನಂತಿ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ ಪೂರ್ವವೀಕ್ಷಣೆ
+- ಪುಟ ವಿನ್ಯಾಸ ಮತ್ತು ರಚನಾತ್ಮಕ ಮೆಟಾಡೇಟಾದೊಂದಿಗೆ`/dashboard/audit` — ಅನುಸರಣೆ ಆಡಿಟ್ ಲಾಗ್ ಬ್ರೌಸರ್
+- `/dashboard/usage` — ಪ್ರತಿ ವಿನಂತಿಯ ಬಳಕೆಯ ಬ್ರೌಸರ್ ಅನ್ನು `usage_history` ಗೆ ಜೋಡಿಸಲಾಗಿದೆ
+- `/dashboard/compression` — ಕಂಪ್ರೆಷನ್ ಅನಾಲಿಟಿಕ್ಸ್, ಅಂಕಿಅಂಶಗಳು ಮತ್ತು ಪೈಪ್ಲೈನ್ ನಿಯೋಜನೆ
+- `/dashboard/api-manager` — API ಕೀ ಜೀವನಚಕ್ರ ಮತ್ತು ಮಾದರಿ ಅನುಮತಿಗಳು
 
-UI ಪದರ: ಪ್ರತಿಯೊಂದು ಪುಟವೂ ಒಂದೇ shell ಒಳಗೆ ರೆಂಡರ್ ಆಗುತ್ತದೆ — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (ಕಿಟ್ನ
-`SidebarProvider`/`SidebarInset`, OmniRouteನ `Sidebar.tsx` ಮತ್ತು `Header.tsx`). ಪುಟಗಳು ತಮ್ಮ
-ಬಿಲ್ಡಿಂಗ್ ಬ್ಲಾಕ್ಗಳನ್ನು `@/shared/components`ನಿಂದ (`packages/ui-kit`ನಲ್ಲಿರುವ vendored Keak CI UI Kit ಮೇಲಿನ ಅಡಾಪ್ಟರ್ಗಳು) ಅಥವಾ ಕಿಟ್ ಕಾಂಪೊನೆಂಟ್ ಉಪಪಥಗಳಿಂದ (`@omniroute/ui-kit/table`, `…/page-header`) ಮತ್ತು
-ಐಕಾನ್ಗಳನ್ನು `<Icon>` ಮೂಲಕ (`ICON_MAP` → Lucide) ಆಮದು ಮಾಡುತ್ತವೆ. ಥೀಮ್ (ಡೀಫಾಲ್ಟ್ ಆಗಿ `system`, ಬೆಳಕು/ಕತ್ತಲೆ) ಮತ್ತು ಟೋಕನ್ಗಳು
-`src/app/globals.css`ನಲ್ಲಿರುವ bridge ಮೂಲಕ ಕಿಟ್ನಿಂದ ಬರುತ್ತವೆ. ವಿವರಗಳು: `docs/architecture/DESIGN_SYSTEM.md`.
+UI ಪದರ: ಪ್ರತಿ ಪುಟವು ಒಂದು ಶೆಲ್ — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (ಕಿಟ್ನ `SidebarProvider`/`SidebarInset`, OmniRoute ನ `Sidebar.tsx` ಮತ್ತು `Header.tsx`) ಒಳಗೆ ಸಲ್ಲಿಸುತ್ತದೆ. ಪುಟಗಳು ತಮ್ಮ ಬಿಲ್ಡಿಂಗ್ ಬ್ಲಾಕ್ಸ್ಗಳನ್ನು `@/shared/components` ನಿಂದ ಆಮದು ಮಾಡಿಕೊಳ್ಳುತ್ತವೆ ( `packages/ui-kit` ನಲ್ಲಿ ಮಾರಾಟವಾದ Keak CI UI ಕಿಟ್ನ ಮೇಲೆ ಅಡಾಪ್ಟರ್ಗಳು) ಅಥವಾ ಕಿಟ್ ಕಾಂಪೊನೆಂಟ್ ಸಬ್ಪಾತ್ಗಳಿಂದ (`@omniroute/ui-kit/table`, `…/page-header`) ಮತ್ತು ಐಕಾನ್ಗಳಿಂದ `<Icon>` (`ICON_MAP` → Lucide). ಥೀಮ್ (`system` ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ, light/dark) ಮತ್ತು ಟೋಕನ್ಗಳು `src/app/globals.css` ನಲ್ಲಿ ಸೇತುವೆಯ ಮೂಲಕ ಕಿಟ್ನಿಂದ ಬರುತ್ತವೆ. ವಿವರಗಳು: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## ಉನ್ನತ-ಮಟ್ಟದ ಸಿಸ್ಟಮ್ ಸಂದರ್ಭ
 
@@ -357,7 +352,7 @@ OmniRoute ಸ್ಥಳೀಯವಾಗಿ ಚಾಲನೆಯಲ್ಲಿರುವ
 
 ### A. ಆಟೋ ಕಾಂಬೋ ಇಂಜಿನ್
 
-ಸ್ಥಾಯೀ ಕಾಂಬೊ ವ್ಯಾಖ್ಯಾನವನ್ನು ಅವಲಂಬಿಸಿರುವುದಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿ ವಿನಂತಿಯ ಸಮಯದಲ್ಲಿ ಆಟೋ ಕಾಂಬೊ ಕ್ರಿಯಾತ್ಮಕವಾಗಿ ಸ್ಕೋರ್ ಮಾಡುತ್ತದೆ ಮತ್ತು ರೂಟಿಂಗ್ ಗುರಿಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ. ಇದು `auto/*` ಮಾದರಿ ಪೂರ್ವಪ್ರತ್ಯಯ ಕುಟುಂಬಕ್ಕೆ ಶಕ್ತಿ ನೀಡುತ್ತದೆ.
+ಸ್ಥಾಯೀ ಕಾಂಬೊ ವ್ಯಾಖ್ಯಾನವನ್ನು ಅವಲಂಬಿಸಿರುವ ಬದಲು ವಿನಂತಿಯ ಸಮಯದಲ್ಲಿ ಆಟೋ ಕಾಂಬೊ ಕ್ರಿಯಾತ್ಮಕವಾಗಿ ಸ್ಕೋರ್ ಮಾಡುತ್ತದೆ ಮತ್ತು ರೂಟಿಂಗ್ ಗುರಿಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ. ಇದು `auto/*` ಮಾದರಿ ಪೂರ್ವಪ್ರತ್ಯಯ ಕುಟುಂಬಕ್ಕೆ ಶಕ್ತಿ ನೀಡುತ್ತದೆ.
 
 - ಎಂಜಿನ್ ಪ್ರವೇಶ: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
 - ಲೈವ್ ಕಾಂಬೊ ಪ್ರವೇಶ: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` ನಿಂದ ಕರೆಯಲಾಗಿದೆ
@@ -391,7 +386,7 @@ OmniRoute ಸ್ಥಳೀಯವಾಗಿ ಚಾಲನೆಯಲ್ಲಿರುವ
 
 ಗಾರ್ಡ್ರೈಲ್ಸ್ ಮಾಡ್ಯೂಲ್ ಬಿಸಿ-ಮರುಲೋಡ್ ಮಾಡಬಹುದಾದ ಮಿಡಲ್ವೇರ್ ಲೇಯರ್ ಆಗಿದ್ದು ಅದು PII, ಪ್ರಾಂಪ್ಟ್ ಇಂಜೆಕ್ಷನ್ ಮತ್ತು ಅಸುರಕ್ಷಿತ ದೃಷ್ಟಿ ವಿಷಯಕ್ಕಾಗಿ ವಿನಂತಿಗಳು ಮತ್ತು ಪ್ರತಿಕ್ರಿಯೆಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಉಲ್ಲಂಘನೆಗಳು HTTP ನೊಂದಿಗೆ ವಿನಂತಿಯನ್ನು ಶಾರ್ಟ್-ಸರ್ಕ್ಯೂಟ್ ಮಾಡುತ್ತವೆ** 503** ಜೊತೆಗೆ ರಚನಾತ್ಮಕ ದೋಷ ಕೋಡ್, ಡೌನ್ಸ್ಟ್ರೀಮ್ ಕರೆ ಮಾಡುವವರಿಗೆ ಮರುಪ್ರಯತ್ನಿಸಲು ಅಥವಾ ಶಾಖೆ ಮಾಡಲು ಅನುಮತಿಸುತ್ತದೆ.
 
-- ಮಾಡ್ಯೂಲ್ ಮೂಲ: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- ಮಾಡ್ಯೂಲ್ ರೂಟ್: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
 - ಹಾಟ್ ಮರುಲೋಡ್: ಸಂರಚನಾ ಬದಲಾವಣೆಗಳಿಗಾಗಿ ನೋಂದಾವಣೆ ಕೈಗಡಿಯಾರಗಳು ಮತ್ತು ಸ್ಥಳದಲ್ಲಿ ಸರಪಳಿಯನ್ನು ಮರುನಿರ್ಮಾಣ ಮಾಡುತ್ತದೆ
 - ವೈರ್-ಇನ್ ಪಾಯಿಂಟ್ಗಳು: ಚಾಟ್ ಹ್ಯಾಂಡ್ಲರ್ ಎಂಟ್ರಿ, ಇಮೇಜ್ ಜನರೇಷನ್ ಹ್ಯಾಂಡ್ಲರ್, ರೆಸ್ಪಾನ್ಸ್ ಸ್ಯಾನಿಟೈಜರ್
 - HTTP ಒಪ್ಪಂದ: ಉಲ್ಲಂಘನೆಗಳು `error.code = "GUARDRAIL_VIOLATION"` ಜೊತೆಗೆ `503` ಎಂದು ಮೇಲ್ಮೈಯಲ್ಲಿವೆ
@@ -404,7 +399,7 @@ OmniRoute ಸ್ಥಳೀಯವಾಗಿ ಚಾಲನೆಯಲ್ಲಿರುವ
 
 ಲೈವ್ ಚಾಟ್ ಮಾರ್ಗವು `src/shared/utils/apiKeyPolicy.ts` ನಿಂದ `enforceApiKeyPolicy()` ಕರೆ ಮಾಡುತ್ತದೆ; ಪರಿಹರಿಸಿದ ಮಾದರಿಗಳು ಮತ್ತು ಕಾಂಬೊ ಸದಸ್ಯರ ಅಧಿಕಾರವನ್ನು `src/sse/handlers/chat/resolvedModelPolicy.ts` ನಲ್ಲಿ ಅಳವಡಿಸಲಾಗಿದೆ. `src/app/api/v1/chat/completions/route.ts` ನಲ್ಲಿ ಸ್ವಯಂ-ಹೋಸ್ಟ್ ಮಾಡಲಾದ ಪ್ರವೇಶವು ರವಾನೆಗೆ ಮೊದಲು API-ಕೀ ನೀತಿಯನ್ನು ಜಾರಿಗೊಳಿಸುತ್ತದೆ. ಕಾಂಬೊ ರೆಸಲ್ಯೂಶನ್ `open-sse/services/combo.ts` ಮೂಲಕ ಸಾಗುತ್ತದೆ.
 
-`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` ಮತ್ತು `src/lib/container.ts` ಪರೀಕ್ಷಿತ ಒಪ್ಪಂದಗಳಾಗಿಯೇ ಉಳಿದಿವೆ, ಆ ವಿನಂತಿ ಮಾರ್ಗದ ವೈರಿಂಗ್ ಅಲ್ಲ. ಕಂಟೇನರ್ ಪಾಲಿಸಿ ಎಂಜಿನ್ ಅನ್ನು ನೋಂದಾಯಿಸುತ್ತದೆ, ಆದರೆ ಪರೀಕ್ಷಿಸಿದ ಉತ್ಪಾದನಾ ವಿನಂತಿ ಮಾರ್ಗವು ಅದನ್ನು ಪರಿಹರಿಸುವುದಿಲ್ಲ. ಆ ಒಪ್ಪಂದಗಳನ್ನು ಬದಲಾಯಿಸುವುದರಿಂದ ಲೈವ್ ಚಾಟ್ ನೀತಿ ಅಥವಾ ಕಾಂಬೊ ರೂಟಿಂಗ್ ಬದಲಾಗುವುದಿಲ್ಲ; ಅವುಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಅಥವಾ ತೆಗೆದುಹಾಕಲು ಪ್ರತ್ಯೇಕ ವಿನ್ಯಾಸ ನಿರ್ಧಾರದ ಅಗತ್ಯವಿದೆ.
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` ಮತ್ತು `src/lib/container.ts` ಪರೀಕ್ಷಿತ ಒಪ್ಪಂದಗಳಾಗಿ ಉಳಿದಿವೆ, ಆ ವಿನಂತಿ ಮಾರ್ಗದ ವೈರಿಂಗ್ ಅಲ್ಲ. ಕಂಟೇನರ್ ಪಾಲಿಸಿ ಎಂಜಿನ್ ಅನ್ನು ನೋಂದಾಯಿಸುತ್ತದೆ, ಆದರೆ ಪರೀಕ್ಷಿಸಿದ ಉತ್ಪಾದನಾ ವಿನಂತಿ ಮಾರ್ಗವು ಅದನ್ನು ಪರಿಹರಿಸುವುದಿಲ್ಲ. ಆ ಒಪ್ಪಂದಗಳನ್ನು ಬದಲಾಯಿಸುವುದರಿಂದ ಲೈವ್ ಚಾಟ್ ನೀತಿ ಅಥವಾ ಕಾಂಬೊ ರೂಟಿಂಗ್ ಬದಲಾಗುವುದಿಲ್ಲ; ಅವುಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಅಥವಾ ತೆಗೆದುಹಾಕಲು ಪ್ರತ್ಯೇಕ ವಿನ್ಯಾಸ ನಿರ್ಧಾರದ ಅಗತ್ಯವಿದೆ.
 
 - ಕಾಯ್ದಿರಿಸಿದ ನೀತಿ ಎಂಜಿನ್: `src/domain/policyEngine.ts` — ಲಾಕ್ಔಟ್ → ಬಜೆಟ್ → ಫಾಲ್ಬ್ಯಾಕ್ ಮೌಲ್ಯಮಾಪನ
 - ವೆಚ್ಚದ ನಿಯಮಗಳು: `src/domain/costRules.ts`
@@ -423,7 +418,7 @@ OmniRoute ಸ್ಥಳೀಯವಾಗಿ ಚಾಲನೆಯಲ್ಲಿರುವ
 
 ### E. ದೃಢೀಕರಣ ಪೈಪ್ಲೈನ್
 
-ದೃಢೀಕರಣ ಪೈಪ್ಲೈನ್ ಪ್ರತಿ ಒಳಬರುವ ವಿನಂತಿಯನ್ನು ವರ್ಗೀಕರಿಸುತ್ತದೆ ಮತ್ತು ಕಳುಹಿಸುವ ಮೊದಲು ಸೂಕ್ತವಾದ ನೀತಿ ಸರಪಳಿಯನ್ನು ಅನ್ವಯಿಸುತ್ತದೆ.
+ದೃಢೀಕರಣ ಪೈಪ್ಲೈನ್ ಪ್ರತಿ ಒಳಬರುವ ವಿನಂತಿಯನ್ನು ವರ್ಗೀಕರಿಸುತ್ತದೆ ಮತ್ತು ರವಾನೆ ಮಾಡುವ ಮೊದಲು ಸೂಕ್ತವಾದ ನೀತಿ ಸರಪಳಿಯನ್ನು ಅನ್ವಯಿಸುತ್ತದೆ.
 
 - ಪೈಪ್ಲೈನ್ ಪ್ರವೇಶ: `src/server/authz/pipeline.ts`
 - ವಿನಂತಿ ವರ್ಗೀಕರಣ: `src/server/authz/classify.ts` — ನಿರ್ವಹಣಾ ಮಾರ್ಗಗಳಿಂದ ಸಾರ್ವಜನಿಕ ಹೊಂದಾಣಿಕೆ ಮಾರ್ಗಗಳನ್ನು ಪ್ರತ್ಯೇಕಿಸುತ್ತದೆ
@@ -440,6 +435,8 @@ OmniRoute ಸ್ಥಳೀಯವಾಗಿ ಚಾಲನೆಯಲ್ಲಿರುವ
 ### F. ವರ್ಕ್ಫ್ಲೋ FSM ಮತ್ತು ಟಾಸ್ಕ್-ಅವೇರ್ ರೂಟರ್
 
 ಪತ್ತೆಯಾದ ವರ್ಕ್ಫ್ಲೋ ಹಂತ (ಯೋಜನೆ, ಕಾರ್ಯಗತಗೊಳಿಸುವಿಕೆ, ವಿಮರ್ಶೆ) ಮತ್ತು ಹಿನ್ನೆಲೆ-ಕಾರ್ಯ ಸಂಬಂಧದ ಆಧಾರದ ಮೇಲೆ ನೇರ ದಟ್ಟಣೆಗೆ ಕಾಂಬೊ ಆಯ್ಕೆಯ ಮೇಲೆ ಲೇಯರ್ ಮಾಡಲಾದ ಸೀಮಿತ-ಸ್ಥಿತಿ-ಯಂತ್ರ ಚಾಲಿತ ರೂಟರ್.
+
+ಕಾರ್ಯ-ಅರಿವಿನ ರೂಟರ್ [ನಿರಾಕರಿಸಲ್ಪಡುವ](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) `auto` ಮಾರ್ಗವನ್ನು ಆರಿಸಿದಾಗ, ವಿನಂತಿಯು ಅದು ಕೇಳಿದ ಮಾದರಿಯನ್ನು ಇರಿಸುತ್ತದೆ (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - ಕೆಲಸದ ಹರಿವು FSM: `open-sse/services/workflowFSM.ts`
 - ಟಾಸ್ಕ್-ಅವೇರ್ ರೂಟರ್: `open-sse/services/taskAwareRouter.ts`
@@ -864,35 +861,35 @@ flowchart LR
 
 ಪ್ರತಿ ಪೂರೈಕೆದಾರರು `BaseExecutor` ( `open-sse/executors/base.ts` ನಲ್ಲಿ) ವಿಸ್ತರಿಸುವ ವಿಶೇಷ ನಿರ್ವಾಹಕರನ್ನು ಹೊಂದಿದ್ದಾರೆ, ಇದು URL ಕಟ್ಟಡ, ಹೆಡರ್ ನಿರ್ಮಾಣ, ಘಾತೀಯ ಬ್ಯಾಕ್ಆಫ್ನೊಂದಿಗೆ ಮರುಪ್ರಯತ್ನ, ರುಜುವಾತು ರಿಫ್ರೆಶ್ ಕೊಕ್ಕೆಗಳು ಮತ್ತು `execute()` ಆರ್ಕೆಸ್ಟ್ರೇಶನ್ ವಿಧಾನವನ್ನು ಒದಗಿಸುತ್ತದೆ.
 
-| ಕಾರ್ಯನಿರ್ವಾಹಕ             | ಒದಗಿಸುವವರು(ಗಳು)                                                                                                                                        | ವಿಶೇಷ ನಿರ್ವಹಣೆ                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, Together, Mistral, ಪರ್ಪ್ಲೆಕ್ಸಿಟಿ xAIFireworks, Cerebras, Cohere, NVIDIA. | ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಡೈನಾಮಿಕ್ URL/header ಸಂರಚನೆ                              |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                     | ಕಸ್ಟಮ್ project/session IDs, ಮರುಪ್ರಯತ್ನಿಸಿ-ಪಾರ್ಸಿಂಗ್ ನಂತರ, 429 ಅಸ್ಪಷ್ಟತೆ     |
-| `AzureOpenAIExecutor`     | ಅಜುರೆ OpenAI                                                                                                                                           | ನಿಯೋಜನೆ ಆಧಾರಿತ ರೂಟಿಂಗ್, API-ಆವೃತ್ತಿಯ ಪ್ರಶ್ನೆ ಜಾರಿ                           |
-| `BlackboxWebExecutor`     | ಬ್ಲಾಕ್ಬಾಕ್ಸ್ AI (ವೆಬ್-ಮೋಡ್)                                                                                                                            | TLS ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಎಮ್ಯುಲೇಶನ್ನೊಂದಿಗೆ ವೆಬ್-ಸೆಷನ್ ರಿವರ್ಸ್                      |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH ಮಾರ್ಗ)                                                                                                                                  | ನಿರ್ಬಂಧಿತ + ಟೂಲ್-ರೀಮ್ಯಾಪ್ ಪೈಪ್ಲೈನ್ಗಳು, ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಆಕಾರ                   |
-| `CliProxyApiExecutor`     | CLIProxyAPI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರು                                                                                                                     | ಕಸ್ಟಮ್ ದೃಢೀಕರಣ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ನಿರ್ವಹಣೆ                                    |
-| `CloudflareAiExecutor`    | Cloudflare ವರ್ಕರ್ಸ್ AI                                                                                                                                 | ಖಾತೆ ID ಇಂಜೆಕ್ಷನ್, ನ್ಯೂರಾನ್-ಆಧಾರಿತ ಬಳಕೆಯ ಟ್ರ್ಯಾಕಿಂಗ್                        |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                           | ಸಿಸ್ಟಮ್ ಸೂಚನೆಗಳನ್ನು ಚುಚ್ಚುತ್ತದೆ, ತಾರ್ಕಿಕ ಪ್ರಯತ್ನವನ್ನು ಒತ್ತಾಯಿಸುತ್ತದೆ        |
-| `ChatGptWebCodexExecutor` | ChatGPT ವೆಬ್ (Codex)                                                                                                                                   | thread/turn ಪಿನ್ನಿಂಗ್ನೊಂದಿಗೆ ಬ್ರೌಸರ್-ಸೆಶನ್ ಪ್ರತಿಕ್ರಿಯೆಗಳು API ಸೇತುವೆ        |
-| `CommandCodeExecutor`     | ಕಮಾಂಡ್ ಕೋಡ್                                                                                                                                            | OAuth + ಪ್ರತಿ-ಅಧಿವೇಶನದ ಹೆಡರ್ ತಿರುಗುವಿಕೆ                                     |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                             | ConnectRPC ಪ್ರೋಟೋಕಾಲ್, Protobuf ಎನ್ಕೋಡಿಂಗ್, ಚೆಕ್ಸಮ್ ಮೂಲಕ ಸಹಿ ಮಾಡಲು ವಿನಂತಿಸಿ |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                              | ಕ್ಲೌಡ್ ಏಜೆಂಟ್ ಮಾಡ್ಯೂಲ್ ಮೂಲಕ Devin ಟಾಸ್ಕ್ ಲೈಫ್ಸೈಕಲ್ ಬ್ರಿಡ್ಜಿಂಗ್              |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                         | Copilot ಟೋಕನ್ ರಿಫ್ರೆಶ್, VSCode-ಅನುಕರಿಸುವ ಹೆಡರ್ಗಳು                           |
-| `GitlabExecutor`          | GitLab ಜೋಡಿ                                                                                                                                            | GitLab OAuth + ಪ್ರಾಜೆಕ್ಟ್-ಸ್ಕೋಪ್ಡ್ ರೂಟಿಂಗ್                                  |
-| `GlmExecutor`             | Z.AI GLM (incl. `glmt` ಪೂರ್ವನಿಗದಿ)                                                                                                                     | ಥಿಂಕಿಂಗ್-ಬಜೆಟ್ ಅರಿವು, GLMT ಮೊದಲೇ ಹೊಂದಿಸಲಾದ ಸ್ಥಿರಾಂಕಗಳು                      |
-| `GrokWebExecutor`         | xAI Grok ವೆಬ್                                                                                                                                          | ವೆಬ್-ಸೆಶನ್ ರಿವರ್ಸ್, ಮೋಡ್ ಆಯ್ಕೆ (think/standard)                             |
-| `KieExecutor`             | KIE                                                                                                                                                    | ತಿರುಗುವ ಸೆಷನ್ ಆಂಕರ್ಗಳೊಂದಿಗೆ ಕಸ್ಟಮ್ ಟೋಕನ್ ವಿತರಣೆ                             |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                 | AWS EventStream ಬೈನರಿ ಫಾರ್ಮ್ಯಾಟ್ → SSE ಪರಿವರ್ತನೆ                            |
-| `MuseSparkWebExecutor`    | ಮ್ಯೂಸ್ ಸ್ಪಾರ್ಕ್ (ವೆಬ್)                                                                                                                                 | ಇಮೇಜ್-ಮೆಸೇಜ್ ಬ್ರಿಡ್ಜಿಂಗ್ನೊಂದಿಗೆ ವೆಬ್-ಸೆಷನ್ ರಿವರ್ಸ್                          |
-| `NlpCloudExecutor`        | NLP ಮೇಘ                                                                                                                                                | ಪೂರೈಕೆದಾರ-ನಿರ್ದಿಷ್ಟ ವಿನಂತಿ ದೇಹದ ಆಕಾರ                                        |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                               | AI SDK ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರ ಸೆಟಪ್                                          |
-| `PerplexityWebExecutor`   | ಪರ್ಪ್ಲೆಕ್ಸಿಟಿ ವೆಬ್                                                                                                                                     | ಚಾಟ್ ಮುಂದುವರಿಕೆಗಾಗಿ ವೆಬ್-ಸೆಶನ್ ರಿವರ್ಸ್                                      |
-| `PetalsExecutor`          | ದಳಗಳು ಅನುಮಿತಿಯನ್ನು ವಿತರಿಸಿದವು                                                                                                                          | ವಿಕೇಂದ್ರೀಕೃತ ಸಮೂಹ ರೂಟಿಂಗ್                                                   |
-| `PollinationsExecutor`    | ಪರಾಗಸ್ಪರ್ಶಗಳು AI                                                                                                                                       | ಯಾವುದೇ API ಕೀ ಅಗತ್ಯವಿಲ್ಲ, ದರ-ಸೀಮಿತ ವಿನಂತಿಗಳು                                |
-| `QoderExecutor`           | Qoder AI                                                                                                                                               | PAT ಮತ್ತು OAuth ಬೆಂಬಲ, ಬಹು-ಮಾದರಿ ಉಚಿತ ಶ್ರೇಣಿ                                |
-| `VertexExecutor`          | Google ವರ್ಟೆಕ್ಸ್ AI                                                                                                                                    | ಸೇವಾ ಖಾತೆ ದೃಢೀಕರಣ, ಪ್ರದೇಶ-ಆಧಾರಿತ ಅಂತಿಮ ಬಿಂದುಗಳು                             |
-| `DevinDesktopExecutor`    | Devin ಡೆಸ್ಕ್ಟಾಪ್                                                                                                                                       | API ಕೀ + ಕನೆಕ್ಟ್-ಪ್ರೊಟೊಬಫ್ ಚಾಟ್ ಸ್ಟ್ರೀಮಿಂಗ್ ಅನ್ನು ಆಮದು ಮಾಡಲಾಗಿದೆ            |
+| ಕಾರ್ಯನಿರ್ವಾಹಕ                | ಒದಗಿಸುವವರು(ಗಳು)                                                                                                                                   | ವಿಶೇಷ ನಿರ್ವಹಣೆ                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, Together, Mistral, ಪರ್ಪ್ಲೆಕ್ಸಿಟಿ xAIFireworks, Cerebras, Cohere, NVIDIA. | ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಡೈನಾಮಿಕ್ URL/header ಸಂರಚನೆ                          |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                               | ಕಸ್ಟಮ್ project/session IDs, ಮರುಪ್ರಯತ್ನಿಸಿ-ಪಾರ್ಸಿಂಗ್ ನಂತರ, 429 ಅಸ್ಪಷ್ಟತೆ     |
+| `AzureOpenAIExecutor`     | ಅಜುರೆ OpenAI                                                                                                                                      | ನಿಯೋಜನೆ ಆಧಾರಿತ ರೂಟಿಂಗ್, API-ಆವೃತ್ತಿಯ ಪ್ರಶ್ನೆ ಜಾರಿ                          |
+| `BlackboxWebExecutor`     | ಬ್ಲಾಕ್ಬಾಕ್ಸ್ AI (ವೆಬ್-ಮೋಡ್)                                                                                                                             | TLS ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಎಮ್ಯುಲೇಶನ್ನೊಂದಿಗೆ ವೆಬ್-ಸೆಷನ್ ರಿವರ್ಸ್                          |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH ಮಾರ್ಗ)                                                                                                                             | ನಿರ್ಬಂಧಿತ + ಟೂಲ್-ರೀಮ್ಯಾಪ್ ಪೈಪ್ಲೈನ್ಗಳು, ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಆಕಾರ                    |
+| `CliProxyApiExecutor`     | CLIProxyAPI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರು                                                                                                                  | ಕಸ್ಟಮ್ ದೃಢೀಕರಣ ಮತ್ತು ಪ್ರೋಟೋಕಾಲ್ ನಿರ್ವಹಣೆ                                |
+| `CloudflareAiExecutor`    | Cloudflare ವರ್ಕರ್ಸ್ AI                                                                                                                              | ಖಾತೆ ID ಇಂಜೆಕ್ಷನ್, ನ್ಯೂರಾನ್-ಆಧಾರಿತ ಬಳಕೆಯ ಟ್ರ್ಯಾಕಿಂಗ್                        |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                     | ಸಿಸ್ಟಮ್ ಸೂಚನೆಗಳನ್ನು ಚುಚ್ಚುತ್ತದೆ, ತಾರ್ಕಿಕ ಪ್ರಯತ್ನವನ್ನು ಒತ್ತಾಯಿಸುತ್ತದೆ             |
+| `ChatGptWebCodexExecutor` | ChatGPT ವೆಬ್ (Codex)                                                                                                                               | thread/turn ಪಿನ್ನಿಂಗ್ನೊಂದಿಗೆ ಬ್ರೌಸರ್-ಸೆಶನ್ ಪ್ರತಿಕ್ರಿಯೆಗಳು API ಸೇತುವೆ             |
+| `CommandCodeExecutor`     | ಕಮಾಂಡ್ ಕೋಡ್                                                                                                                                        | OAuth + ಪ್ರತಿ-ಅಧಿವೇಶನದ ಹೆಡರ್ ತಿರುಗುವಿಕೆ                                 |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                       | ConnectRPC ಪ್ರೋಟೋಕಾಲ್, Protobuf ಎನ್ಕೋಡಿಂಗ್, ಚೆಕ್ಸಮ್ ಮೂಲಕ ಸಹಿ ಮಾಡಲು ವಿನಂತಿಸಿ |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                        | ಕ್ಲೌಡ್ ಏಜೆಂಟ್ ಮಾಡ್ಯೂಲ್ ಮೂಲಕ Devin ಟಾಸ್ಕ್ ಲೈಫ್ಸೈಕಲ್ ಬ್ರಿಡ್ಜಿಂಗ್                  |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                   | Copilot ಟೋಕನ್ ರಿಫ್ರೆಶ್, VSCode-ಅನುಕರಿಸುವ ಹೆಡರ್ಗಳು                       |
+| `GitlabExecutor`          | GitLab ಜೋಡಿ                                                                                                                                       | GitLab OAuth + ಪ್ರಾಜೆಕ್ಟ್-ಸ್ಕೋಪ್ಡ್ ರೂಟಿಂಗ್                               |
+| `GlmExecutor`             | Z.AI GLM (incl. `glmt` ಪೂರ್ವನಿಗದಿ)                                                                                                                  | ಥಿಂಕಿಂಗ್-ಬಜೆಟ್ ಅರಿವು, GLMT ಮೊದಲೇ ಹೊಂದಿಸಲಾದ ಸ್ಥಿರಾಂಕಗಳು                   |
+| `GrokWebExecutor`         | xAI Grok ವೆಬ್                                                                                                                                      | ವೆಬ್-ಸೆಶನ್ ರಿವರ್ಸ್, ಮೋಡ್ ಆಯ್ಕೆ (think/standard)                           |
+| `KieExecutor`             | KIE                                                                                                                                              | ತಿರುಗುವ ಸೆಷನ್ ಆಂಕರ್ಗಳೊಂದಿಗೆ ಕಸ್ಟಮ್ ಟೋಕನ್ ವಿತರಣೆ                            |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                           | AWS EventStream ಬೈನರಿ ಫಾರ್ಮ್ಯಾಟ್ → SSE ಪರಿವರ್ತನೆ                       |
+| `MuseSparkWebExecutor`    | ಮ್ಯೂಸ್ ಸ್ಪಾರ್ಕ್ (ವೆಬ್)                                                                                                                                  | ಇಮೇಜ್-ಮೆಸೇಜ್ ಬ್ರಿಡ್ಜಿಂಗ್ನೊಂದಿಗೆ ವೆಬ್-ಸೆಷನ್ ರಿವರ್ಸ್                               |
+| `NlpCloudExecutor`        | NLP ಮೇಘ                                                                                                                                          | ಪೂರೈಕೆದಾರ-ನಿರ್ದಿಷ್ಟ ವಿನಂತಿ ದೇಹದ ಆಕಾರ                                   |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                         | AI SDK ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರ ಸೆಟಪ್                                   |
+| `PerplexityWebExecutor`   | ಪರ್ಪ್ಲೆಕ್ಸಿಟಿ ವೆಬ್                                                                                                                                       | ಚಾಟ್ ಮುಂದುವರಿಕೆಗಾಗಿ ವೆಬ್-ಸೆಶನ್ ರಿವರ್ಸ್                                     |
+| `PetalsExecutor`          | ದಳಗಳು ಅನುಮಿತಿಯನ್ನು ವಿತರಿಸಿದವು                                                                                                                          | ವಿಕೇಂದ್ರೀಕೃತ ಸಮೂಹ ರೂಟಿಂಗ್                                           |
+| `PollinationsExecutor`    | ಪರಾಗಸ್ಪರ್ಶಗಳು AI                                                                                                                                   | ಯಾವುದೇ API ಕೀ ಅಗತ್ಯವಿಲ್ಲ, ದರ-ಸೀಮಿತ ವಿನಂತಿಗಳು                          |
+| `QoderExecutor`           | Qoder AI                                                                                                                                         | PAT ಮತ್ತು OAuth ಬೆಂಬಲ, ಬಹು-ಮಾದರಿ ಉಚಿತ ಶ್ರೇಣಿ                          |
+| `VertexExecutor`          | Google ವರ್ಟೆಕ್ಸ್ AI                                                                                                                                  | ಸೇವಾ ಖಾತೆ ದೃಢೀಕರಣ, ಪ್ರದೇಶ-ಆಧಾರಿತ ಅಂತಿಮ ಬಿಂದುಗಳು                      |
+| `DevinDesktopExecutor`    | Devin ಡೆಸ್ಕ್ಟಾಪ್                                                                                                                                     | API ಕೀ + ಕನೆಕ್ಟ್-ಪ್ರೊಟೊಬಫ್ ಚಾಟ್ ಸ್ಟ್ರೀಮಿಂಗ್ ಅನ್ನು ಆಮದು ಮಾಡಲಾಗಿದೆ             |
 
 ಎಲ್ಲಾ ಇತರ ಪೂರೈಕೆದಾರರು (ಕಸ್ಟಮ್ ಹೊಂದಾಣಿಕೆಯ ನೋಡ್ಗಳನ್ನು ಒಳಗೊಂಡಂತೆ) `DefaultExecutor` ಅನ್ನು ಬಳಸುತ್ತಾರೆ.
 
@@ -909,64 +906,64 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (ಸ್ವಯಂ-ರಚಿತ) ಅನ್ನು ಅಥವಾ ಲೋಡ್ ಮಾಡುವಾಗ
 > Zod ಮೂಲಕ ಮೌಲ್ಯೀಕರಿಸಲಾದ `src/shared/constants/providers.ts` ನಲ್ಲಿರುವ ಅಧಿಕೃತ ಮೂಲವನ್ನು ನೋಡಿ.
 
-| ಪೂರೈಕೆದಾರ           | ಸ್ವರೂಪ           | ದೃಢೀಕರಣ               | ಸ್ಟ್ರೀಮ್         | ಸ್ಟ್ರೀಮ್ ಅಲ್ಲದ | ಟೋಕನ್ ರಿಫ್ರೆಶ್ | ಬಳಕೆ API                |
-| ------------------- | ---------------- | --------------------- | ---------------- | -------------- | -------------- | ----------------------- |
-| Claude              | claude           | API ಕೀ / OAuth        | ✅               | ✅             | ✅             | ⚠️ ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ   |
-| Gemini              | gemini           | API ಕೀ / OAuth        | ✅               | ✅             | ✅             | ⚠️ ಕ್ಲೌಡ್ ಕನ್ಸೋಲ್       |
-| Antigravity         | antigravity      | OAuth                 | ✅               | ✅             | ✅             | ✅ ಸಂಪೂರ್ಣ ಕೋಟಾ API     |
-| OpenAI              | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Codex               | openai-responses | OAuth                 | ✅ ಕಡ್ಡಾಯ        | ❌             | ✅             | ✅ ದರ ಮಿತಿಗಳು           |
-| ChatGPT Web (Codex) | openai-responses | ಬ್ರೌಸರ್ ಸೆಷನ್         | ✅ ಕಡ್ಡಾಯ        | ❌             | ❌             | ❌                      |
-| GitHub Copilot      | openai           | OAuth + Copilot ಟೋಕನ್ | ✅               | ✅             | ✅             | ✅ ಕೋಟಾ ಸ್ನ್ಯಾಪ್ಶಾಟ್ಗಳು |
-| Cursor              | cursor           | ಕಸ್ಟಮ್ ಚೆಕ್ಸಮ್        | ✅               | ✅             | ❌             | ❌                      |
-| Kiro                | kiro             | AWS SSO OIDC          | ✅ (EventStream) | ❌             | ✅             | ✅ ಬಳಕೆಯ ಮಿತಿಗಳು        |
-| Qoder               | openai           | OAuth / PAT           | ✅               | ✅             | ✅             | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ       |
-| Kilo Code           | openai           | OAuth                 | ✅               | ✅             | ✅             | ❌                      |
-| Cline               | openai           | OAuth                 | ✅               | ✅             | ✅             | ❌                      |
-| Kimi Coding         | openai           | OAuth                 | ✅               | ✅             | ✅             | ❌                      |
-| OpenRouter          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| GLM/Kimi/MiniMax    | claude           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| DeepSeek            | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Groq                | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| xAI (Grok)          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Mistral             | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Perplexity          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Together AI         | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Fireworks AI        | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Cerebras            | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Cohere              | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| NVIDIA NIM          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Cloudflare AI       | openai           | API ಟೋಕನ್ + ಖಾತೆ ID   | ✅               | ✅             | ❌             | ❌                      |
-| Pollinations        | openai           | ಯಾವುದೂ ಇಲ್ಲ (ಕೀ ಇಲ್ಲ) | ✅               | ✅             | ❌             | ❌                      |
-| Scaleway AI         | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| LongCat             | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Ollama Cloud        | openai           | API ಕೀ (ಐಚ್ಛಿಕ)       | ✅               | ✅             | ❌             | ❌                      |
-| HuggingFace         | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Nebius              | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| SiliconFlow         | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Hyperbolic          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Vertex AI           | gemini           | ಸೇವಾ ಖಾತೆ             | ✅               | ✅             | ✅             | ⚠️ ಕ್ಲೌಡ್ ಕನ್ಸೋಲ್       |
-| Command Code        | openai           | OAuth                 | ✅               | ✅             | ✅             | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ       |
-| Z.AI / GLM          | openai           | API ಕೀ / OAuth        | ✅               | ✅             | ❌             | ❌                      |
-| GLMT (ಪೂರ್ವನಿಗದಿ)   | claude           | API ಕೀ                | ✅               | ✅             | ❌             | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ       |
-| Kimi Coding         | openai           | OAuth / API ಕೀ        | ✅               | ✅             | ✅             | ❌                      |
-| KIE                 | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Devin Desktop       | openai           | ಆಮದು ಮಾಡಿದ API ಕೀ     | ✅ (Connect→SSE) | ✅             | ❌             | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ       |
-| GitLab Duo          | openai           | OAuth (GitLab)        | ✅               | ✅             | ✅             | ❌                      |
-| Devin CLI           | openai           | ಸ್ಥಳೀಯ CLI ಲಾಗಿನ್     | ✅               | ✅             | ❌             | ✅ ಕಾರ್ಯ API            |
-| Codex Cloud         | openai-responses | OAuth                 | ✅               | ❌             | ✅             | ✅ ದರ ಮಿತಿಗಳು           |
-| Jules               | openai           | OAuth                 | ✅               | ✅             | ✅             | ✅ ಕಾರ್ಯ API            |
-| AgentRouter         | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Grok-Web            | openai           | ಸೆಷನ್ ಕುಕೀ            | ✅               | ✅             | ❌             | ❌                      |
-| Perplexity-Web      | openai           | ಸೆಷನ್ ಕುಕೀ            | ✅               | ✅             | ❌             | ❌                      |
-| BlackBox-Web        | openai           | ಸೆಷನ್ ಕುಕೀ + TLS      | ✅               | ✅             | ❌             | ❌                      |
-| Muse-Spark-Web      | openai           | ಸೆಷನ್ ಕುಕೀ            | ✅               | ✅             | ❌             | ❌                      |
-| ModelScope          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ⚠️ ಕೋಟಾ ನೀತಿ            |
-| BazaarLink          | openai           | API ಕೀ                | ✅               | ✅             | ❌             | ❌                      |
-| Petals              | openai           | ಯಾವುದೂ ಇಲ್ಲ           | ✅               | ✅             | ❌             | ❌                      |
-| Qoder               | openai           | OAuth / PAT           | ✅               | ✅             | ✅             | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ       |
-| OpenCode (Go/Zen)   | openai           | OAuth                 | ✅               | ✅             | ✅             | ❌                      |
-| CLIProxyAPI         | openai           | ಕಸ್ಟಮ್                | ✅               | ✅             | ❌             | ❌                      |
+| ಪೂರೈಕೆದಾರ            | ಸ್ವರೂಪ            | ದೃಢೀಕರಣ              | ಸ್ಟ್ರೀಮ್            | ಸ್ಟ್ರೀಮ್ ಅಲ್ಲದ | ಟೋಕನ್ ರಿಫ್ರೆಶ್ | ಬಳಕೆ API             |
+| ------------------- | ---------------- | -------------------- | ---------------- | ---------- | --------- | ------------------- |
+| Claude              | claude           | API ಕೀ / OAuth       | ✅               | ✅         | ✅        | ⚠️ ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ    |
+| Gemini              | gemini           | API ಕೀ / OAuth       | ✅               | ✅         | ✅        | ⚠️ ಕ್ಲೌಡ್ ಕನ್ಸೋಲ್        |
+| Antigravity         | antigravity      | OAuth                | ✅               | ✅         | ✅        | ✅ ಸಂಪೂರ್ಣ ಕೋಟಾ API  |
+| OpenAI              | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Codex               | openai-responses | OAuth                | ✅ ಕಡ್ಡಾಯ         | ❌         | ✅        | ✅ ದರ ಮಿತಿಗಳು         |
+| ChatGPT Web (Codex) | openai-responses | ಬ್ರೌಸರ್ ಸೆಷನ್             | ✅ ಕಡ್ಡಾಯ         | ❌         | ❌        | ❌                  |
+| GitHub Copilot      | openai           | OAuth + Copilot ಟೋಕನ್ | ✅               | ✅         | ✅        | ✅ ಕೋಟಾ ಸ್ನ್ಯಾಪ್ಶಾಟ್ಗಳು |
+| Cursor              | cursor           | ಕಸ್ಟಮ್ ಚೆಕ್ಸಮ್            | ✅               | ✅         | ❌        | ❌                  |
+| Kiro                | kiro             | AWS SSO OIDC         | ✅ (EventStream) | ❌         | ✅        | ✅ ಬಳಕೆಯ ಮಿತಿಗಳು       |
+| Qoder               | openai           | OAuth / PAT          | ✅               | ✅         | ✅        | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ        |
+| Kilo Code           | openai           | OAuth                | ✅               | ✅         | ✅        | ❌                  |
+| Cline               | openai           | OAuth                | ✅               | ✅         | ✅        | ❌                  |
+| Kimi Coding         | openai           | OAuth                | ✅               | ✅         | ✅        | ❌                  |
+| OpenRouter          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| GLM/Kimi/MiniMax    | claude           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| DeepSeek            | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Groq                | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| xAI (Grok)          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Mistral             | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Perplexity          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Together AI         | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Fireworks AI        | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Cerebras            | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Cohere              | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| NVIDIA NIM          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Cloudflare AI       | openai           | API ಟೋಕನ್ + ಖಾತೆ ID    | ✅               | ✅         | ❌        | ❌                  |
+| Pollinations        | openai           | ಯಾವುದೂ ಇಲ್ಲ (ಕೀ ಇಲ್ಲ)  | ✅               | ✅         | ❌        | ❌                  |
+| Scaleway AI         | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| LongCat             | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Ollama Cloud        | openai           | API ಕೀ (ಐಚ್ಛಿಕ)        | ✅               | ✅         | ❌        | ❌                  |
+| HuggingFace         | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Nebius              | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| SiliconFlow         | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Hyperbolic          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Vertex AI           | gemini           | ಸೇವಾ ಖಾತೆ             | ✅               | ✅         | ✅        | ⚠️ ಕ್ಲೌಡ್ ಕನ್ಸೋಲ್        |
+| Command Code        | openai           | OAuth                | ✅               | ✅         | ✅        | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ        |
+| Z.AI / GLM          | openai           | API ಕೀ / OAuth       | ✅               | ✅         | ❌        | ❌                  |
+| GLMT (ಪೂರ್ವನಿಗದಿ)      | claude           | API ಕೀ               | ✅               | ✅         | ❌        | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ        |
+| Kimi Coding         | openai           | OAuth / API ಕೀ       | ✅               | ✅         | ✅        | ❌                  |
+| KIE                 | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Devin Desktop       | openai           | ಆಮದು ಮಾಡಿದ API ಕೀ     | ✅ (Connect→SSE) | ✅         | ❌        | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ        |
+| GitLab Duo          | openai           | OAuth (GitLab)       | ✅               | ✅         | ✅        | ❌                  |
+| Devin CLI           | openai           | ಸ್ಥಳೀಯ CLI ಲಾಗಿನ್       | ✅               | ✅         | ❌        | ✅ ಕಾರ್ಯ API         |
+| Codex Cloud         | openai-responses | OAuth                | ✅               | ❌         | ✅        | ✅ ದರ ಮಿತಿಗಳು         |
+| Jules               | openai           | OAuth                | ✅               | ✅         | ✅        | ✅ ಕಾರ್ಯ API         |
+| AgentRouter         | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Grok-Web            | openai           | ಸೆಷನ್ ಕುಕೀ             | ✅               | ✅         | ❌        | ❌                  |
+| Perplexity-Web      | openai           | ಸೆಷನ್ ಕುಕೀ             | ✅               | ✅         | ❌        | ❌                  |
+| BlackBox-Web        | openai           | ಸೆಷನ್ ಕುಕೀ + TLS       | ✅               | ✅         | ❌        | ❌                  |
+| Muse-Spark-Web      | openai           | ಸೆಷನ್ ಕುಕೀ             | ✅               | ✅         | ❌        | ❌                  |
+| ModelScope          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ⚠️ ಕೋಟಾ ನೀತಿ         |
+| BazaarLink          | openai           | API ಕೀ               | ✅               | ✅         | ❌        | ❌                  |
+| Petals              | openai           | ಯಾವುದೂ ಇಲ್ಲ           | ✅               | ✅         | ❌        | ❌                  |
+| Qoder               | openai           | OAuth / PAT          | ✅               | ✅         | ✅        | ⚠️ ಪ್ರತಿ ವಿನಂತಿಗೆ        |
+| OpenCode (Go/Zen)   | openai           | OAuth                | ✅               | ✅         | ✅        | ❌                  |
+| CLIProxyAPI         | openai           | ಕಸ್ಟಮ್                 | ✅               | ✅         | ❌        | ❌                  |
 
 ## ಸ್ವರೂಪ ಅನುವಾದ ವ್ಯಾಪ್ತಿ
 
@@ -1002,25 +999,25 @@ flowchart LR
 
 ## ಬೆಂಬಲಿತ API ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು
 
-| ಎಂಡ್ಪಾಯಿಂಟ್                                        | ಸ್ವರೂಪ               | ಹ್ಯಾಂಡ್ಲರ್                                                                |
-| -------------------------------------------------- | -------------------- | ------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | OpenAI Chat          | `src/sse/handlers/chat.ts`                                                |
-| `POST /v1/messages`                                | Claude Messages      | ಅದೇ ಹ್ಯಾಂಡ್ಲರ್ (ಸ್ವಯಂ-ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತದೆ)                                 |
-| `POST /v1/responses`                               | OpenAI Responses     | `open-sse/handlers/responsesHandler.ts`                                   |
-| `POST /v1/embeddings`                              | OpenAI Embeddings    | `open-sse/handlers/embeddings.ts`                                         |
-| `GET /v1/embeddings`                               | ಮಾದರಿ ಪಟ್ಟಿ          | API ರೂಟ್                                                                  |
-| `POST /v1/images/generations`                      | OpenAI Images        | `open-sse/handlers/imageGeneration.ts`                                    |
-| `GET /v1/images/generations`                       | ಮಾದರಿ ಪಟ್ಟಿ          | API ರೂಟ್                                                                  |
-| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat          | ಮಾದರಿ ಮೌಲ್ಯೀಕರಣದೊಂದಿಗೆ ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಮೀಸಲಾದದ್ದು                     |
-| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings    | ಮಾದರಿ ಮೌಲ್ಯೀಕರಣದೊಂದಿಗೆ ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಮೀಸಲಾದದ್ದು                     |
-| `POST /v1/providers/{provider}/images/generations` | OpenAI Images        | ಮಾದರಿ ಮೌಲ್ಯೀಕರಣದೊಂದಿಗೆ ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಮೀಸಲಾದದ್ದು                     |
-| `POST /v1/messages/count_tokens`                   | Claude ಟೋಕನ್ ಎಣಿಕೆ   | API ರೂಟ್                                                                  |
-| `GET /v1/models`                                   | OpenAI ಮಾದರಿಗಳ ಪಟ್ಟಿ | API ರೂಟ್ (chat + embedding + image + ಕಸ್ಟಮ್ ಮಾದರಿಗಳು)                     |
-| `GET /api/models/catalog`                          | ಕ್ಯಾಟಲಾಗ್            | ಪೂರೈಕೆದಾರ + ಪ್ರಕಾರದ ಪ್ರಕಾರ ಗುಂಪು ಮಾಡಲಾದ ಎಲ್ಲಾ ಮಾದರಿಗಳು                    |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini ಸ್ಥಳೀಯ        | API ರೂಟ್                                                                  |
-| `GET/PUT/DELETE /api/settings/proxy`               | ಪ್ರಾಕ್ಸಿ ಸಂರಚನೆ      | ನೆಟ್ವರ್ಕ್ ಪ್ರಾಕ್ಸಿ ಸಂರಚನೆ                                                 |
-| `POST /api/settings/proxy/test`                    | ಪ್ರಾಕ್ಸಿ ಸಂಪರ್ಕ      | ಪ್ರಾಕ್ಸಿ ಆರೋಗ್ಯ/ಸಂಪರ್ಕ ಪರೀಕ್ಷೆಯ ಎಂಡ್ಪಾಯಿಂಟ್                               |
-| `GET/POST/DELETE /api/provider-models`             | ಪೂರೈಕೆದಾರ ಮಾದರಿಗಳು   | ಕಸ್ಟಮ್ ಮತ್ತು ನಿರ್ವಹಿತ ಲಭ್ಯ ಮಾದರಿಗಳನ್ನು ಬೆಂಬಲಿಸುವ ಪೂರೈಕೆದಾರ ಮಾದರಿ ಮೆಟಾಡೇಟಾ |
+| ಎಂಡ್ಪಾಯಿಂಟ್                                           | ಸ್ವರೂಪ             | ಹ್ಯಾಂಡ್ಲರ್                                                     |
+| -------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | OpenAI Chat       | `src/sse/handlers/chat.ts`                                  |
+| `POST /v1/messages`                                | Claude Messages   | ಅದೇ ಹ್ಯಾಂಡ್ಲರ್ (ಸ್ವಯಂ-ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತದೆ)                            |
+| `POST /v1/responses`                               | OpenAI Responses  | `open-sse/handlers/responsesHandler.ts`                     |
+| `POST /v1/embeddings`                              | OpenAI Embeddings | `open-sse/handlers/embeddings.ts`                           |
+| `GET /v1/embeddings`                               | ಮಾದರಿ ಪಟ್ಟಿ          | API ರೂಟ್                                                     |
+| `POST /v1/images/generations`                      | OpenAI Images     | `open-sse/handlers/imageGeneration.ts`                      |
+| `GET /v1/images/generations`                       | ಮಾದರಿ ಪಟ್ಟಿ          | API ರೂಟ್                                                     |
+| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat       | ಮಾದರಿ ಮೌಲ್ಯೀಕರಣದೊಂದಿಗೆ ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಮೀಸಲಾದದ್ದು                  |
+| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings | ಮಾದರಿ ಮೌಲ್ಯೀಕರಣದೊಂದಿಗೆ ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಮೀಸಲಾದದ್ದು                  |
+| `POST /v1/providers/{provider}/images/generations` | OpenAI Images     | ಮಾದರಿ ಮೌಲ್ಯೀಕರಣದೊಂದಿಗೆ ಪ್ರತಿ ಪೂರೈಕೆದಾರರಿಗೆ ಮೀಸಲಾದದ್ದು                  |
+| `POST /v1/messages/count_tokens`                   | Claude ಟೋಕನ್ ಎಣಿಕೆ   | API ರೂಟ್                                                     |
+| `GET /v1/models`                                   | OpenAI ಮಾದರಿಗಳ ಪಟ್ಟಿ | API ರೂಟ್ (chat + embedding + image + ಕಸ್ಟಮ್ ಮಾದರಿಗಳು)           |
+| `GET /api/models/catalog`                          | ಕ್ಯಾಟಲಾಗ್           | ಪೂರೈಕೆದಾರ + ಪ್ರಕಾರದ ಪ್ರಕಾರ ಗುಂಪು ಮಾಡಲಾದ ಎಲ್ಲಾ ಮಾದರಿಗಳು           |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini ಸ್ಥಳೀಯ      | API ರೂಟ್                                                     |
+| `GET/PUT/DELETE /api/settings/proxy`               | ಪ್ರಾಕ್ಸಿ ಸಂರಚನೆ       | ನೆಟ್ವರ್ಕ್ ಪ್ರಾಕ್ಸಿ ಸಂರಚನೆ                                           |
+| `POST /api/settings/proxy/test`                    | ಪ್ರಾಕ್ಸಿ ಸಂಪರ್ಕ       | ಪ್ರಾಕ್ಸಿ ಆರೋಗ್ಯ/ಸಂಪರ್ಕ ಪರೀಕ್ಷೆಯ ಎಂಡ್ಪಾಯಿಂಟ್                           |
+| `GET/POST/DELETE /api/provider-models`             | ಪೂರೈಕೆದಾರ ಮಾದರಿಗಳು  | ಕಸ್ಟಮ್ ಮತ್ತು ನಿರ್ವಹಿತ ಲಭ್ಯ ಮಾದರಿಗಳನ್ನು ಬೆಂಬಲಿಸುವ ಪೂರೈಕೆದಾರ ಮಾದರಿ ಮೆಟಾಡೇಟಾ |
 
 ## ಬೈಪಾಸ್ ಹ್ಯಾಂಡ್ಲರ್
 

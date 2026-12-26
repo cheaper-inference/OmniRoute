@@ -494,16 +494,16 @@ curl http://localhost:20128/api/monitoring/health
 
 ## 音频转录问题
 
-### “不支持的模型”错误
+### “型号不受支持”错误
 
-- 使用首段为您已配置凭据的提供者的模型 ID（`openai/whisper-1`、`openrouter/deepgram/nova-3`）。直接使用 `deepgram/nova-3` 需要原生 Deepgram 密钥。
-- 确认提供者已在 **仪表板 → 提供者** 中连接
+- 使用模型 ID，其第一段是您拥有凭证的提供者（`openai/gpt-transcribe`、 `openrouter/deepgram/nova-3`），或者另一个连接的提供者也列出的提供者。
+- 验证提供者已连接**仪表板→提供者**
 
-### 转录结果为空或失败
+### 转录返回空或失败
 
-- 检查支持的音频格式：`mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`
-- 确认文件大小未超过提供者限制（通常 < 25MB）
-- 在提供者卡片中检查提供者 API 密钥是否有效
+- 检查支持的音频格式： `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`
+- 验证文件大小是否在提供者限制内（通常为< 25MB）
+- 检查提供者卡中的提供者API密钥有效性
 
 ---
 

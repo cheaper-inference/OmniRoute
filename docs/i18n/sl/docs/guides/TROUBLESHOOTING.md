@@ -500,18 +500,18 @@ Ko je odklopnik ponudnika v stanju OPEN, so zahteve blokirane, dokler ne poteče
 
 ---
 
-## Težave s prepisovanjem zvoka
+## Težave z zvočnim prepisom
 
-### Napaka »Nepodprt model«
+### Napaka »Nepodprt model«.
 
-- Uporabite ID modela, katerega prvi segment predstavlja ponudnika, za katerega imate poverilnice (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostojni `deepgram/nova-3` zahteva izvorni ključ Deepgram.
-- Preverite, ali je ponudnik povezan v razdelku **Nadzorna plošča → Ponudniki**
+- Uporabite ID modela, katerega prvi segment je ponudnik, za katerega imate poverilnice (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ali tisti, ki ga navede tudi drug povezan ponudnik.
+- Preverite, ali je ponudnik povezan** Ponudniki nadzorne plošče →**
 
-### Prepis je prazen ali spodleti
+### Prepis se vrne prazen ali ne uspe
 
-- Preverite podprte oblike zvočnih datotek: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Preverite podprte zvočne formate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 - Preverite, ali je velikost datoteke znotraj omejitev ponudnika (običajno < 25 MB)
-- Na kartici ponudnika preverite veljavnost ključa API
+- Preverite veljavnost ključa API ponudnika na kartici ponudnika
 
 ---
 

@@ -33,13 +33,13 @@ hasła przy każdym uruchomieniu.
 
 ## Właściwości bezpieczeństwa
 
-| Właściwość                         | Szczegóły                                                                                                                                                                                                                                         |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tylko pętla zwrotna**            | Akceptowany tylko wtedy, gdy zaufany znacznik lokalności peera serwera (ustalony na podstawie rzeczywistego adresu peera TCP) wskazuje pętlę zwrotną. Kontrolowany przez klienta nagłówek `Host` nigdy nie jest podstawą do ustalania lokalności. |
-| **Porównanie w stałym czasie**     | `crypto.timingSafeEqual` zapobiega atakom czasowym.                                                                                                                                                                                               |
-| **Nieodwracalność**                | Na podstawie wyniku HMAC nie można odzyskać identyfikatora maszyny.                                                                                                                                                                               |
-| **Brak obejścia ochrony `always`** | `isAlwaysProtectedPath()` jest wykonywana przed sprawdzeniem tokenu CLI. `/api/shutdown` i `/api/settings/database` zawsze wymagają JWT.                                                                                                          |
-| **Brak możliwości eksportu**       | Token nigdy nie jest zapisywany na dysku ani rejestrowany w dziennikach.                                                                                                                                                                          |
+| Nieruchomość                       | Szczegół                                                                                                                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tylko pętla zwrotna**            | Akceptowane tylko wtedy, gdy stempel zaufanej lokalizacji równorzędnej serwera (pochodzący z prawdziwego adresu równorzędnego TCP ) mówi o pętli zwrotnej. Kontrolowany przez klienta nagłówek `Host` nigdy nie jest zaufany w zakresie lokalizacji. |
+| **Porównanie w czasie stałym**     | `crypto.timingSafeEqual` zapobiega atakom czasowym.                                                                                                                                                                                                  |
+| **Nieodwracalne**                  | Dane wyjściowe HMAC nie mogą odzyskać identyfikatora maszyny.                                                                                                                                                                                        |
+| **Na trasach `always` -protected** | Akceptowane, podobnie jak w przypadku innych tras zarządzania: token jest sprawdzany przed `isAlwaysProtectedPath()`, co powoduje zablokowanie tych tras tylko wtedy, gdy logowanie jest wyłączone.                                                  |
+| **Nieeksportowalne**               | Token nigdy nie jest zapisywany na dysku ani rejestrowany.                                                                                                                                                                                           |
 
 ## Domyślna sól (losowa dla każdej instalacji)
 

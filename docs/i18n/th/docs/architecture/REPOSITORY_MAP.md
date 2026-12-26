@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ไฟล์         | วัตถุประสงค์                                                    |
 | ----------- | ------------------------------------------------------------ |
 | `AGENTS.md` | แหล่งความจริงแหล่งเดียวสำหรับผู้ช่วย AI ทุกคน: แบบแผน ประตูคุณภาพ กฎยาก |
-| `CLAUDE.md` | สันดอนเฉพาะของรหัส Claude; นำเข้า `AGENTS.md`                   |
+| `CLAUDE.md` | เดลต้าเฉพาะของรหัส Claude ; นำเข้า `AGENTS.md`                  |
 | `GEMINI.md` | สันดอนเฉพาะราศีเมถุน ชี้กลับไปที่ `AGENTS.md`                        |
 
 คำแนะนำแบบซ้อนยังมีอยู่ถัดจากโค้ดที่อธิบาย: `open-sse/services/AGENTS.md` และ `src/lib/db/AGENTS.md`
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | การกำหนดค่าแบบสแตนด์อโลนที่มีเฉพาะคอร์ `complexity` + `max-lines-per-function` (ใช้โดยการทดสอบ)    |
 | `prettier.config.mjs` / `.prettierignore` | กฎและข้อยกเว้นของ Prettier                                                                    |
 | `.editorconfig`                           | ค่าเริ่มต้นของตัวแก้ไข (การเยื้อง 2 ช่องว่าง)                                                         |
-| `.markdownlint.json`                      | คำแนะนำ markdown ผ้าสำลี (`npm run lint:md`)                                                  |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`) ไฟล์ที่ข้ามไปใน `.markdownlint-cli2.jsonc`           |
 | `.vale.ini`                               | ที่ปรึกษาร้อยแก้วผ้าสำลี (`npm run lint:prose`) คำศัพท์ใน `.vale/`                                   |
 
 ### การทดสอบ การประเมินผล และความครอบคลุม
@@ -236,7 +236,7 @@ src/
 | ฐานข้อมูล                    | `db/` โมดูลโดเมน —, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                                  | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | การใช้งาน โควต้า และการใช้จ่าย | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | ผู้ให้บริการและรุ่น              | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth และข้อมูลรับรอง         | `oauth/` (ผู้ให้บริการ/, บริการ/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                      | `resolvePublicCred()` (เอกสารตัวดำเนินการ ไม่ให้บริการต่อสาธารณะ)                                                                                    |
+| OAuth และข้อมูลประจำตัว       | `oauth/` (ผู้ให้บริการ/, บริการ/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                      | `resolvePublicCred()` (เอกสารตัวดำเนินการ ไม่ให้บริการต่อสาธารณะ)                                                                                    |
 | ความปลอดภัยและการกำกับดูแล    | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | คุณสมบัติตัวแทน                | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | ปลั๊กอินและบริการ              | `plugins/`, `services/` (ตัวติดตั้งและผู้ดูแลบริการแบบฝัง)                                                                   | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |

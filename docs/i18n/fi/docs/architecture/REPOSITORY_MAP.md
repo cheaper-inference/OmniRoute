@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Paikalliset, luodut tai yksityiset polut (kaikki gitifioidut, ei koskaan sitoutuneet, ei kuvattu tarkemmin):
+Paikalliset, luodut tai yksityiset polut (kaikki ohitetut, ei koskaan sitoutuneet, ei kuvattu tarkemmin):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Kaikki seuratut tiedostot arkiston juuressa (`git ls-files | grep -v /`) ryhmite
 | Tiedosto    | Tarkoitus                                                                                     |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Yksi totuuden lähde jokaiselle AI assistentille: sopimukset, laadukkaat portit, kovat säännöt |
-| `CLAUDE.md` | Claude Code -kohtaiset deltat; tuonti `AGENTS.md`                                             |
+| `CLAUDE.md` | Claude Koodikohtaiset deltat; tuonti `AGENTS.md`                                              |
 | `GEMINI.md` | Kaksosille ominaiset deltat; osoittaa takaisin `AGENTS.md`                                    |
 
 Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/services/AGENTS.md` ja `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/serv
 | `eslint.complexity.config.mjs`            | Itsenäinen konfiguraatio, jossa on vain ydin `complexity` + `max-lines-per-function` (testeissä käytetty)                      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier säännöt ja poikkeukset                                                                                                |
 | `.editorconfig`                           | Editorin oletusasetukset (2 välilyönnin sisennys)                                                                              |
-| `.markdownlint.json`                      | neuvoa-antava nukka (`npm run lint:md`)                                                                                        |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), tiedostot se ohittaa `.markdownlint-cli2.jsonc` ssä                                |
 | `.vale.ini`                               | Advisory proosa lint (`npm run lint:prose`), sanasto `.vale/`                                                                  |
 
 ### Testit, arviointi ja kattavuus
@@ -254,7 +254,7 @@ Huipputason moduulit, jotka kannattaa tietää:
 | -------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Vastauksen välimuisti ja idempotenssi                            |
 | `webhookDispatcher.ts`                                         | HMAC-allekirjoitettu webhook-toimitus                            |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelien ylläpitäjät                                            |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelin ylläpitäjät                                             |
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Taustavaltuuksien terveystarkastukset ja päivityspiiri           |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Suoratoistovastausten desinfiointiaineet                         |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prosessin elinkaari                                              |

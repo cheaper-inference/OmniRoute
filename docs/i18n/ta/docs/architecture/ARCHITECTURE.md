@@ -6,79 +6,78 @@
 
 🌐 **மொழிகள்:** 🇺🇸 [ஆங்கிலம்](./ARCHITECTURE.md) | 🇪🇹 [அம்ஹாரிக்](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [அரபியம்](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [அசர்பைஜானி](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [பல்கேரியன்](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [வங்காளம்](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [போஸ்னியன்](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [செக்](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [டேனிஷ்](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [ஜெர்மன்](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [கிரேக்கம்](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [ஸ்பானிஷ்](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [எஸ்டோனியன்](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [பாரசீகம்](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [பின்னிஷ்](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [பிரெஞ்சு](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [ஐரிஷ்](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [குஜராத்தி](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ஹவுசா](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ஹீப்ரு](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [இந்தி](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [குரோஷியன்](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [ஹங்கேரியன்](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [ஆர்மீனியம்](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [இந்தோனேசியம்](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [இக்போ](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [இத்தாலியம்](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ஜப்பானியம்](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ஜார்ஜியன்](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [கெமர்](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [கன்னடம்](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [கொரியன்](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [லிதுவேனியன்](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [லாட்வியன்](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [மலையாளம்](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [மராத்தி](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [மலாய்](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [மால்ட்டீஸ்](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [பர்மியம்](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [நேபாளி](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [டச்சு](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [நோர்வேஜியன்](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ஒடியா](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [பஞ்சாபி](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [பிலிப்பினோ](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [போலிஷ்](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [போர்த்துகீசியம் (போர்ச்சுகல்)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [போர்த்துகீசியம் (பிரேசில்)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [ருமேனியன்](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [ரஷ்யம்](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [சிங்களம்](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [ஸ்லோவாக்](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [ஸ்லோவேனியன்](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [செர்பியன்](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [ஸ்வீடிஷ்](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [சுவாஹிலி](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தெலுங்கு](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [தாய்](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [துருக்கியம்](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [உக்ரைனியம்](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [உருது](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [உஸ்பெக்](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [வியட்நாமியம்](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [யோருபா](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [சீனம் (எளிமைப்படுத்தப்பட்டது)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [சீனம் (பாரம்பரியம்)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## நிர்வாகச் சுருக்கம்
+## நிர்வாக சுருக்கம்
 
-OmniRoute என்பது Next.js அடிப்படையில் உருவாக்கப்பட்ட உள்ளக AI routing gateway மற்றும் dashboard ஆகும்.  
-இது ஒரே OpenAI-இணக்கமான endpoint-ஐ (`/v1/*`) வழங்கி, translation, fallback, token refresh மற்றும் usage tracking ஆகியவற்றுடன் பல upstream providers-க்கிடையே traffic-ஐ வழிமாற்றுகிறது.
+OmniRoute என்பது Next.js இல் கட்டப்பட்ட உள்ளூர் AI ரூட்டிங் கேட்வே மற்றும் டாஷ்போர்டு ஆகும். இது ஒற்றை OpenAI-இணக்கமான இறுதிப்புள்ளியை வழங்குகிறது (`/v1/*`) மற்றும் பல அப்ஸ்ட்ரீம் வழங்குநர்கள் முழுவதும் டிராஃபிக்கை மொழிபெயர்ப்பு, ஃபால்பேக், டோக்கன் ரெஃப்ரெஷ் மற்றும் யூஸ் ட்ராக்கிங் மூலம் வழிநடத்துகிறது.
 
 முக்கிய திறன்கள்:
 
-- CLI/tools-க்கான OpenAI-இணக்கமான API surface (541 providers, 159 executor modules)
-- Provider formats-க்கிடையேயான request/response translation
-- Model combo fallback (பல-model sequence)
-- Structured combo steps (`provider + model + connection`), `compositeTiers` மூலம் runtime ordering
-- Account-level fallback (ஒவ்வொரு provider-க்கும் பல accounts)
-- Main chat path-இல் quota preflight மற்றும் quota-aware P2C account selection
-- OAuth + API-key provider connection management (27 OAuth provider modules)
-- `/v1/embeddings` மூலம் embedding generation (18 providers)
-- `/v1/images/generations` மூலம் image generation (10+ providers, 20+ models)
-- `/v1/audio/transcriptions` மூலம் audio transcription (18 providers)
-- `/v1/audio/speech` மூலம் text-to-speech (24 built-in providers)
-- `/v1/videos/generations` மூலம் video generation (ComfyUI + SD WebUI)
-- `/v1/music/generations` மூலம் music generation (ComfyUI)
-- `/v1/search` மூலம் web search (20 providers)
-- `/v1/moderations` மூலம் moderations
-- `/v1/rerank` மூலம் reranking
-- Reasoning models-க்கான think tag parsing (`<think>...</think>`)
-- Strict OpenAI SDK compatibility-க்கான response sanitization
-- Cross-provider compatibility-க்கான role normalization (developer→system, system→user)
-- Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings மற்றும் pricing-க்கான local persistence (122 DB modules)
-- Usage/cost tracking மற்றும் request logging
-- பல சாதனங்கள்/state sync-க்கான விருப்ப cloud sync
-- API access control-க்கான IP allowlist/blocklist
-- Thinking budget management (passthrough/auto/custom/adaptive)
-- Global system prompt injection
-- Session tracking மற்றும் fingerprinting
-- Provider-specific profiles-உடன் ஒவ்வொரு account-க்குமான மேம்படுத்தப்பட்ட rate limiting
-- Provider resilience-க்கான circuit breaker pattern
-- Mutex locking மூலம் anti-thundering herd protection
-- Signature-based request deduplication cache
-- Domain layer: cost rules, fallback policy, lockout policy
-- Context Relay: account rotation தொடர்ச்சிக்கான session handoff summaries
-- Domain state persistence (fallbacks, budgets, lockouts, circuit breakers-க்கான SQLite write-through cache)
-- மையப்படுத்தப்பட்ட request evaluation-க்கான policy engine (lockout → budget → fallback)
-- p50/p95/p99 latency aggregation-உடன் request telemetry
-- `combo_execution_key` / `combo_step_id` மூலம் combo target telemetry மற்றும் historical combo target health
-- End-to-end tracing-க்கான Correlation ID (X-Request-Id)
-- API key ஒன்றுக்கு opt-out வசதியுடன் compliance audit logging
-- LLM quality assurance-க்கான eval framework
-- நிகழ்நேர provider circuit breaker status-உடன் health dashboard
-- 3 transports-உடன் MCP Server (110 tools) (stdio/SSE/Streamable HTTP)
-- Skills மற்றும் task lifecycle-உடன் A2A Server (JSON-RPC 2.0 + SSE)
-- Memory system (extraction, injection, retrieval, summarization)
-- Skills system (registry, executor, sandbox, built-in skills)
-- Certificate management மற்றும் DNS handling-உடன் MITM proxy
-- Prompt injection guard middleware
-- Caveman, RTK, stacked pipelines, compression combos, language packs மற்றும் analytics-உடன் prompt compression pipeline
-- ACP (Agent Communication Protocol) registry
-- Modular OAuth providers (`src/lib/oauth/providers/`-இன் கீழ் 22 தனித்தனி modules)
-- Uninstall/full-uninstall scripts
-- OAuth environment repair action
-- OpenAI-இணக்கமான WS clients-க்கான WebSocket bridge (`/v1/ws`)
-- Sync token management (issue/revoke, ETag-versioned config bundle download)
-- GLM Thinking (`glmt`) first-class provider preset
-- Hybrid token counting (estimation fallback-உடன் provider-side `/messages/count_tokens`)
-- Model alias auto-seeding (startup-இல் 30+ cross-proxy dialect normalizations)
-- SSRF guard, private URL blocking மற்றும் configurable retry-உடன் safe outbound fetch
-- Configurable `requestRetry` மற்றும் `maxRetryIntervalSec`-உடன் cooldown-aware chat retries
-- Startup-இல் Zod மூலம் runtime environment validation
-- Pagination, provider CRUD events மற்றும் SSRF-blocked validation logging-உடன் compliance audit v2
+- CLI/tools க்கான OpenAI-இணக்கமான API மேற்பரப்பு (541 வழங்குநர்கள், 159 எக்ஸிகியூட்டர் தொகுதிகள்)
+- வழங்குநர் வடிவங்களில்Request/response மொழிபெயர்ப்பு
+- மாடல் காம்போ ஃபால்பேக் (பல மாதிரி வரிசை)
+- `compositeTiers` மூலம் இயக்க நேர வரிசைப்படுத்துதலுடன் கட்டமைக்கப்பட்ட சேர்க்கை படிகள் (`provider + model + connection`).
+- கணக்கு நிலை பின்னடைவு (ஒவ்வொரு வழங்குநருக்கும் பல கணக்குகள்)
+- முதன்மை அரட்டைப் பாதையில் ஒதுக்கீடு முன்விமானம் மற்றும் கோட்டா-அறிவு P2C கணக்குத் தேர்வு
+- OAuth + API-விசை வழங்குநர் இணைப்பு மேலாண்மை (27 OAuth வழங்குநர் தொகுதிகள்)
+- `/v1/embeddings` வழியாக உற்பத்தியை உட்பொதித்தல் (18 வழங்குநர்கள்)
+- `/v1/images/generations` வழியாக படத்தை உருவாக்குதல் (10 + வழங்குநர்கள், 20 + மாதிரிகள்)
+- `/v1/audio/transcriptions` வழியாக ஆடியோ டிரான்ஸ்கிரிப்ஷன் (18 வழங்குநர்கள்)
+- `/v1/audio/speech` வழியாக உரையிலிருந்து பேச்சு (24 உள்ளமைக்கப்பட்ட வழங்குநர்கள்)
+- `/v1/videos/generations` வழியாக வீடியோ உருவாக்கம் (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) வழியாக இசை உருவாக்கம்
+- `/v1/search` வழியாக இணையத் தேடல் (20 வழங்குநர்கள்)
+- `/v1/moderations` வழியாக மதிப்பாய்வு
+- `/v1/rerank` வழியாக மறுவரிசைப்படுத்தல்
+- பகுத்தறிவு மாதிரிகளுக்கு டேக் பாகுபடுத்துதல் (`<think>...</think>`) பற்றி யோசிக்கவும்
+- கடுமையான OpenAI SDK இணக்கத்தன்மைக்கான பதில் சுத்திகரிப்பு
+- குறுக்கு வழங்குநர் இணக்கத்தன்மைக்கான பங்கு இயல்பாக்கம் (டெவலப்பர்→ அமைப்பு, கணினி→ பயனர்)
+- கட்டமைக்கப்பட்ட வெளியீட்டு மாற்றம் (json_schema → Gemini responseSchema)
+- வழங்குநர்கள், விசைகள், மாற்றுப்பெயர்கள், சேர்க்கைகள், அமைப்புகள், விலை நிர்ணயம் (122 DB தொகுதிகள்) ஆகியவற்றுக்கான உள்ளூர் நிலைத்தன்மை
+- Usage/cost கண்காணிப்பு மற்றும் கோரிக்கை பதிவு
+- multi-device/state ஒத்திசைவுக்கான விருப்ப கிளவுட் ஒத்திசைவு
+- API அணுகல் கட்டுப்பாட்டிற்கான IP allowlist/blocklist
+- சிந்தனை பட்ஜெட் மேலாண்மை (passthrough/auto/custom/adaptive)
+- குளோபல் சிஸ்டம் உடனடி ஊசி
+- அமர்வு கண்காணிப்பு மற்றும் கைரேகை
+- வழங்குநர்-குறிப்பிட்ட சுயவிவரங்களுடன் ஒவ்வொரு கணக்கிற்கும் மேம்படுத்தப்பட்ட விகிதம் வரம்பு
+- வழங்குநரின் நெகிழ்ச்சிக்கான சர்க்யூட் பிரேக்கர் பேட்டர்ன்
+- மியூடெக்ஸ் பூட்டுடன் கூடிய இடி எதிர்ப்பு மந்தை பாதுகாப்பு
+- கையொப்ப அடிப்படையிலான கோரிக்கை விலக்கு தற்காலிக சேமிப்பு
+- டொமைன் லேயர்: செலவு விதிகள், ஃபால்பேக் பாலிசி, லாக்அவுட் பாலிசி
+- சூழல் ரிலே: கணக்கு சுழற்சி தொடர்ச்சிக்கான அமர்வு கையேடு சுருக்கங்கள்
+- டொமைன் ஸ்டேட் பெர்சிஸ்டன்ஸ் (SQLite ரைட்-த்ரூ கேச் ஃபால்பேக்குகள், பட்ஜெட்கள், லாக்அவுட்கள், சர்க்யூட் பிரேக்கர்ஸ்)
+- மையப்படுத்தப்பட்ட கோரிக்கை மதிப்பீட்டிற்கான கொள்கை இயந்திரம் (லாக்அவுட் → பட்ஜெட் → ஃபால்பேக்)
+- p50/p95/p99 லேட்டன்சி திரட்டலுடன் டெலிமெட்ரியைக் கோரவும்
+- `combo_execution_key` / `combo_step_id` வழியாக காம்போ டார்கெட் டெலிமெட்ரி மற்றும் ஹிஸ்டரிகல் காம்போ டார்கெட் ஹெல்த்
+- எண்ட்-டு-எண்ட் டிரேசிங்கிற்கான தொடர்பு ID (X-Request-Id).
+- API விசைக்கு விலகல் மூலம் இணக்க தணிக்கை உள்நுழைவு
+- LLM தர உத்தரவாதத்திற்கான Eval கட்டமைப்பு
+- நிகழ்நேர வழங்குநர் சர்க்யூட் பிரேக்கர் நிலையுடன் ஹெல்த் டேஷ்போர்டு
+- MCP சேவையகம் (110 கருவிகள்) 3 போக்குவரத்துகள் (stdio/SSE/Streamable HTTP)
+- A2A சர்வர் (JSON-RPC 2.0 + SSE) திறன்கள் மற்றும் பணி வாழ்க்கை சுழற்சி
+- நினைவக அமைப்பு (பிரித்தல், ஊசி, மீட்டெடுப்பு, சுருக்கம்)
+- திறன் அமைப்பு (பதிவகம், செயல்படுத்துபவர், சாண்ட்பாக்ஸ், உள்ளமைக்கப்பட்ட திறன்கள்)
+- சான்றிதழ் மேலாண்மை மற்றும் DNS கையாளுதலுடன்MITM ப்ராக்ஸி
+- உடனடி ஊசி பாதுகாப்பு மிடில்வேர்
+- கேவ்மேன், RTK, அடுக்கப்பட்ட பைப்லைன்கள், கம்ப்ரஷன் காம்போஸ், மொழி தொகுப்புகள் மற்றும் பகுப்பாய்வுகளுடன் உடனடி சுருக்க பைப்லைன்
+- ACP (ஏஜென்ட் கம்யூனிகேஷன் புரோட்டோகால்) பதிவேடு
+- மாடுலர் OAuth வழங்குநர்கள் ( `src/lib/oauth/providers/` இன் கீழ் 22 தனிப்பட்ட தொகுதிகள்)
+- Uninstall/full-uninstall ஸ்கிரிப்டுகள்
+- OAuth சுற்றுச்சூழல் பழுது நடவடிக்கை
+- OpenAI-இணக்கமான WS கிளையண்டுகளுக்கான WebSocket பிரிட்ஜ் (`/v1/ws`)
+- ஒத்திசைவு டோக்கன் மேலாண்மை (issue/revoke, ETag-பதிப்புள்ள கட்டமைப்பு தொகுப்பு பதிவிறக்கம்)
+- GLM சிந்தனை (`glmt`) முதல்-வகுப்பு வழங்குநர் முன்னமைவு
+- கலப்பின டோக்கன் எண்ணிக்கை (மதிப்பீட்டு வீழ்ச்சியுடன் வழங்குநர் பக்க `/messages/count_tokens` )
+- மாடல் அலியாஸ் ஆட்டோ-சீடிங் (30 + குறுக்கு-ப்ராக்ஸி பேச்சுவழக்கு இயல்பாக்கம் தொடக்கத்தில்)
+- SSRF காவலர், தனிப்பட்ட URL தடுப்பு மற்றும் உள்ளமைக்கக்கூடிய மறுமுயற்சியுடன் பாதுகாப்பான வெளிச்செல்லும் பெறுதல்
+- உள்ளமைக்கக்கூடிய `requestRetry` மற்றும் `maxRetryIntervalSec` உடன் Cooldown-aware அரட்டை மீண்டும் முயற்சிக்கிறது
+- தொடக்கத்தில் Zod உடன் இயக்க நேர சூழல் சரிபார்ப்பு
+- பேஜினேஷன், வழங்குநர் CRUD நிகழ்வுகள் மற்றும் SSRF-தடுக்கப்பட்ட சரிபார்ப்பு பதிவுகளுடன் இணக்க தணிக்கை v2
 
-முதன்மை runtime model:
+முதன்மை இயக்க நேர மாதிரி:
 
-- `src/app/api/*`-இன் கீழுள்ள Next.js app routes dashboard APIs மற்றும் compatibility APIs இரண்டையும் செயல்படுத்துகின்றன
-- `src/sse/*` + `open-sse/*`-இல் உள்ள shared SSE/routing core provider execution, translation, streaming, fallback மற்றும் usage ஆகியவற்றைக் கையாளுகிறது
+- `src/app/api/*` இன் கீழ் உள்ள Next.js பயன்பாட்டு வழிகள் டாஷ்போர்டு APIs மற்றும் இணக்கத்தன்மை APIs இரண்டையும் செயல்படுத்துகின்றன
+- `src/sse/*` + `open-sse/*` இல் பகிரப்பட்ட SSE/routing கோர், வழங்குநரின் செயலாக்கம், மொழிபெயர்ப்பு, ஸ்ட்ரீமிங், ஃபால்பேக் மற்றும் பயன்பாடு ஆகியவற்றைக் கையாளுகிறது.
 
 ## குறிப்பு வரைபடங்கள்
 
@@ -112,50 +111,46 @@ v3.8.0 தளத்திற்கான நியமமான, பதிப்�
 - உள்ளமை செயல்முறைக்கு வெளியேயுள்ள வழங்குநர் SLA/கட்டுப்பாட்டுத் தளம்
 - வெளிப்புற CLI இருமக் கோப்புகள் (Claude CLI, Codex CLI போன்றவை)
 
-## டாஷ்போர்டு பரப்பு (தற்போதையது)
+## டாஷ்போர்டு மேற்பரப்பு (தற்போதைய)
 
-`src/app/(dashboard)/dashboard/`-இன் கீழுள்ள முதன்மைப் பக்கங்கள்:
+`src/app/(dashboard)/dashboard/` இன் கீழ் முக்கிய பக்கங்கள்:
 
-- `/dashboard` — விரைவுத் தொடக்கம் + வழங்குநர் மேலோட்டம்
-- `/dashboard/endpoint` — முனைப்புள்ளி ப்ராக்ஸி + MCP + A2A + API முனைப்புள்ளித் தாவல்கள்
-- `/dashboard/providers` — வழங்குநர் இணைப்புகள் மற்றும் நற்சான்றுகள்
-- `/dashboard/combos` — காம்போ உத்திகள், வார்ப்புருக்கள், படிநிலை அடிப்படையிலான உருவாக்கி, மாதிரி வழித்தட விதிகள், கைமுறையாக நிலைநிறுத்தப்பட்ட வரிசைப்படுத்தல்
-- `/dashboard/auto-combo` — தானியங்கு காம்போ இயந்திரம்: மதிப்பீட்டு எடைகள், பயன்முறைத் தொகுப்புகள், மெய்நிகர் தொழிற்சாலை முன்னமைவுகள், தொலைஅளவியல்
-- `/dashboard/costs` — செலவுத் திரட்டல் மற்றும் விலைத் தெரிவுநிலை
-- `/dashboard/analytics` — பயன்பாட்டுப் பகுப்பாய்வு, மதிப்பீடுகள், காம்போ இலக்கு நிலை
-- `/dashboard/limits` — ஒதுக்கீடு/விகிதக் கட்டுப்பாடுகள்
-- `/dashboard/cli-tools` — CLI அறிமுக அமைப்பு, இயக்கநேரக் கண்டறிதல், உள்ளமைவு உருவாக்கம்
-- `/dashboard/agents` — கண்டறியப்பட்ட ACP முகவர்கள் + தனிப்பயன் முகவர் பதிவு
-- `/dashboard/cloud-agents` — மேகத்தில் ஹோஸ்ட் செய்யப்பட்ட முகவர் பணிகள் (Codex Cloud, Devin, Jules) மற்றும் பணி வாழ்நிலைச் சுழற்சி
-- `/dashboard/skills` — A2A திறன் பதிவகம், சாண்ட்பாக்ஸ் செயலாக்கம், உள்ளமைந்த திறன் பட்டியல்
-- `/dashboard/memory` — நிலையான உரையாடல் நினைவக ஆய்வு மற்றும் மீட்டெடுப்பு
-- `/dashboard/webhooks` — வெளிச்செல்லும் வெப்ஹுக் சந்தாக்கள், ரகசியச் சுழற்சி, மறுமுயற்சிப் புள்ளிவிவரங்கள்
-- `/dashboard/batch` — தொகுதி வேலைச் சமர்ப்பிப்பு மற்றும் முன்னேற்றம்
-- `/dashboard/cache` — வாசிப்பு-வழி மற்றும் பகுத்தறிவு தற்காலிகச் சேமிப்பகப் புள்ளிவிவரங்கள், வெளியேற்றக் கட்டுப்பாடுகள்
-- `/dashboard/playground` — உள்ளமைக்கப்பட்ட எந்தவொரு காம்போ/மாதிரிக்கும் எதிரான ஊடாடும் அரட்டைப் பரிசோதனைக் களம்
-- `/dashboard/changelog` — பயன்பாட்டிற்குள் மாற்றப் பதிவைப் பார்வையிடும் கருவி (`CHANGELOG.md`-ஐ வழங்குகிறது)
-- `/dashboard/system` — இயக்கநேரக் கண்டறிதல்கள், பதிப்புத் தகவல், சூழல் சரிபார்ப்புப் பரப்பு
-- `/dashboard/onboarding` — புதிய நிறுவல்களுக்கான முதல் இயக்க அமைப்பு வழிகாட்டி
-- `/dashboard/media` — படம்/காணொளி/இசைப் பரிசோதனைக் களம்
+- `/dashboard` — விரைவான தொடக்க + வழங்குநர் கண்ணோட்டம்
+- `/dashboard/endpoint` — எண்ட்பாயிண்ட் ப்ராக்ஸி + MCP + A2A + API எண்ட்பாயிண்ட் தாவல்கள்
+- `/dashboard/providers` — வழங்குநர் இணைப்புகள் மற்றும் சான்றுகள்
+- `/dashboard/combos` — காம்போ உத்திகள், டெம்ப்ளேட்கள், படி அடிப்படையிலான பில்டர், மாதிரி ரூட்டிங் விதிகள், கைமுறையாக தொடர்ந்து ஆர்டர் செய்தல்
+- `/dashboard/auto-combo` — ஆட்டோ காம்போ எஞ்சின்: ஸ்கோரிங் எடைகள், பயன்முறை பொதிகள், மெய்நிகர் தொழிற்சாலை முன்னமைவுகள், டெலிமெட்ரி
+- `/dashboard/costs` — செலவு திரட்டல் மற்றும் விலை நிர்ணயம்
+- `/dashboard/analytics` — பயன்பாட்டு பகுப்பாய்வு, மதிப்பீடுகள், காம்போ இலக்கு ஆரோக்கியம்
+- `/dashboard/limits` — quota/rate கட்டுப்பாடுகள்
+- `/dashboard/cli-tools` — CLI ஆன்போர்டிங், இயக்க நேரத்தைக் கண்டறிதல், கட்டமைப்பு உருவாக்கம்
+- `/dashboard/agents` — கண்டறியப்பட்டது ACP முகவர்கள் + தனிப்பயன் முகவர் பதிவு
+- `/dashboard/cloud-agents` — கிளவுட் ஹோஸ்ட் செய்யப்பட்ட முகவர் பணிகள் (Codex Cloud, Devin, Jules) மற்றும் பணி வாழ்க்கைச் சுழற்சி
+- `/dashboard/skills` — A2A திறன் பதிவு, சாண்ட்பாக்ஸ் செயல்படுத்தல், உள்ளமைக்கப்பட்ட திறன் பட்டியல்
+- `/dashboard/memory` — தொடர்ச்சியான உரையாடல் நினைவக ஆய்வு மற்றும் மீட்டெடுப்பு
+- `/dashboard/webhooks` — வெளிச்செல்லும் வெப்ஹூக் சந்தாக்கள், ரகசிய சுழற்சி, புள்ளிவிவரங்களை மீண்டும் முயற்சிக்கவும்
+- `/dashboard/batch` — தொகுதி வேலை சமர்ப்பிப்பு மற்றும் முன்னேற்றம்
+- `/dashboard/cache` — ரீட்-த்ரூ மற்றும் தர்க்க கேச் புள்ளிவிவரங்கள், வெளியேற்ற கட்டுப்பாடுகள்
+- `/dashboard/playground` — ஊடாடும் அரட்டை விளையாட்டு மைதானம் உள்ளமைக்கப்பட்ட combo/model
+- `/dashboard/changelog` — இன்-ஆப் சேஞ்ச்லாக் வியூவர் ( `CHANGELOG.md` ஐ வழங்குகிறது)
+- `/dashboard/runtime` — லைவ் சர்க்யூட் பிரேக்கர்கள், கூல்டவுன்கள், மாடல் லாக்அவுட்கள், அமர்வுகள் மற்றும் ஒதுக்கீடு எச்சரிக்கைகள்
+- வெளிச்செல்லும் வழங்குநர் இணைப்புகளுக்கான `/dashboard/system/proxy` — அப்ஸ்ட்ரீம் ப்ராக்ஸி அமைப்புகள்
+- புதிய நிறுவல்களுக்கான `/dashboard/onboarding` — முதல்-ரன் அமைவு வழிகாட்டி
+- `/dashboard/media-providers` — வழங்குநர்கள் படம், வீடியோ, இசை மற்றும் பேச்சு போன்ற மீடியா வகைகளின்படி குழுவாக்கப்பட்டுள்ளனர்
 - `/dashboard/search-tools` — தேடல் வழங்குநர் சோதனை மற்றும் வரலாறு
-- `/dashboard/health` — செயல்பாட்டு நேரம், சுற்றுத் துண்டிப்பான்கள், விகித வரம்புகள், ஒதுக்கீடு கண்காணிக்கப்படும் அமர்வுகள்
-- `/dashboard/logs` — கோரிக்கை/ப்ராக்ஸி/தணிக்கை/கன்சோல் பதிவுகள்
-- `/dashboard/settings` — கணினி அமைப்புத் தாவல்கள் (பொது, வழித்தடம், காம்போ இயல்புநிலைகள் போன்றவை)
-- `/dashboard/context/caveman` — Caveman சுருக்க விதிகள், மொழித் தொகுப்புகள், முன்னோட்டம் மற்றும் வெளியீட்டுப் பயன்முறை
-- `/dashboard/context/rtk` — RTK கட்டளை-வெளியீட்டு வடிப்பான்கள், முன்னோட்டம் மற்றும் இயக்கநேரப் பாதுகாப்பு அமைப்புகள்
-- `/dashboard/context/combos` — வழித்தடக் காம்போக்களுக்கு ஒதுக்கப்பட்ட பெயரிடப்பட்ட சுருக்கச் செயலாக்கத் தொடர்கள்
-- `/dashboard/translator` — மொழிபெயர்ப்பி ஆய்வு மற்றும் கோரிக்கை வடிவமைப்பு மாற்ற முன்னோட்டம்
-- `/dashboard/audit` — பக்கமிடல் மற்றும் கட்டமைக்கப்பட்ட மெட்டாதரவுடன் இணக்கத் தணிக்கைப் பதிவை உலாவும் கருவி
-- `/dashboard/usage` — `usage_history`-உடன் இணைக்கப்பட்ட ஒவ்வொரு கோரிக்கைக்குமான பயன்பாட்டு உலாவி
-- `/dashboard/compression` — சுருக்கப் பகுப்பாய்வு, புள்ளிவிவரங்கள் மற்றும் செயலாக்கத் தொடர் ஒதுக்கீடு
-- `/dashboard/api-manager` — API விசை வாழ்நிலைச் சுழற்சி மற்றும் மாதிரி அனுமதிகள்
+- `/dashboard/health` — இயக்க நேரம், சர்க்யூட் பிரேக்கர்கள், விகித வரம்புகள், ஒதுக்கீடு-கண்காணிக்கப்பட்ட அமர்வுகள்
+- `/dashboard/logs` — request/proxy/audit/console பதிவுகள்
+- `/dashboard/settings` — கணினி அமைப்புகள் தாவல்கள் (பொது, ரூட்டிங், காம்போ இயல்புநிலைகள் போன்றவை)
+- `/dashboard/context/caveman` — கேவ்மேன் சுருக்க விதிகள், மொழி தொகுப்புகள், முன்னோட்டம் மற்றும் வெளியீட்டு முறை
+- `/dashboard/context/rtk` — RTK கட்டளை-வெளியீட்டு வடிப்பான்கள், முன்னோட்டம் மற்றும் இயக்க நேர பாதுகாப்பு அமைப்புகள்
+- `/dashboard/context/combos` — ஆனது ரூட்டிங் காம்போக்களுக்கு ஒதுக்கப்பட்ட சுருக்க பைப்லைன்கள்
+- `/dashboard/translator` — மொழிபெயர்ப்பாளர் ஆய்வு மற்றும் கோரிக்கை வடிவமைப்பு மாற்ற முன்னோட்டம்
+- பேஜினேஷன் மற்றும் கட்டமைக்கப்பட்ட மெட்டாடேட்டாவுடன்`/dashboard/audit` — இணக்க தணிக்கை பதிவு உலாவி
+- `/dashboard/usage` — ஒரு கோரிக்கை பயன்பாட்டு உலாவி `usage_history` உடன் இணைக்கப்பட்டுள்ளது
+- `/dashboard/compression` — சுருக்க பகுப்பாய்வு, புள்ளிவிவரங்கள் மற்றும் பைப்லைன் ஒதுக்கீடு
+- `/dashboard/api-manager` — API முக்கிய வாழ்க்கை சுழற்சி மற்றும் மாதிரி அனுமதிகள்
 
-UI அடுக்கு: ஒவ்வொரு பக்கமும் ஒரே ஷெல்லுக்குள் வழங்கப்படுகிறது — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (கிட்டின்
-`SidebarProvider`/`SidebarInset`, OmniRoute-இன் `Sidebar.tsx` மற்றும் `Header.tsx`). பக்கங்கள் அவற்றின்
-கட்டுமானக் கூறுகளை `@/shared/components`-இலிருந்து (`packages/ui-kit`-இல் சேர்த்து வழங்கப்பட்டுள்ள Keak CI UI Kit-க்கான அடாப்டர்கள்) அல்லது கிட்டின் கூறுத் துணைப்பாதைகளிலிருந்து (`@omniroute/ui-kit/table`, `…/page-header`) இறக்குமதி செய்கின்றன; மேலும்
-ஐகான்களை `<Icon>` (`ICON_MAP` → Lucide) வழியாக இறக்குமதி செய்கின்றன. தீம் (இயல்புநிலையாக `system`, வெளிர்/இருள்) மற்றும் டோக்கன்கள்
-`src/app/globals.css`-இல் உள்ள இணைப்புப் பாலம் வழியாக கிட்டிலிருந்து வருகின்றன. விவரங்கள்: `docs/architecture/DESIGN_SYSTEM.md`.
+UI அடுக்கு: ஒவ்வொரு பக்கமும் ஒரு ஷெல் — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (கிட்டின் `SidebarProvider`/`SidebarInset`, OmniRoute இன் `Sidebar.tsx` மற்றும் `Header.tsx`) க்குள் வழங்கப்படுகின்றன. பக்கங்கள் அவற்றின் கட்டுமானத் தொகுதிகளை `@/shared/components` ( `packages/ui-kit` இல் விற்பனை செய்யப்பட்ட Keak CI UI கிட் மீது அடாப்டர்கள்) அல்லது கிட் கூறு துணைப்பாதைகள் (`@omniroute/ui-kit/table`, `…/page-header`) மற்றும் ஐகான்கள் மூலம் `<Icon>` (`ICON_MAP` → Lucide) இருந்து இறக்குமதி செய்கின்றன. தீம் (இயல்புநிலையாக `system`, light/dark) மற்றும் டோக்கன்கள் கிட்டில் இருந்து பிரிட்ஜ் வழியாக `src/app/globals.css` இல் வரும். விவரங்கள்: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## உயர்நிலை அமைப்புச் சூழல்
 
@@ -357,9 +352,9 @@ OmniRoute நிறுவவும், மேற்பார்வையிட�
 
 ### A. ஆட்டோ காம்போ எஞ்சின்
 
-ஆட்டோ காம்போ நிலையான சேர்க்கை வரையறையை நம்பாமல், கோரிக்கை நேரத்தில் ரூட்டிங் இலக்குகளை மாறும் வகையில் மதிப்பெண்கள் மற்றும் தேர்வு செய்கிறது. இது `auto/*` மாதிரி முன்னொட்டு குடும்பத்தை இயக்குகிறது.
+ஆட்டோ காம்போ ஒரு நிலையான சேர்க்கை வரையறையை நம்பாமல், கோரிக்கை நேரத்தில் ரூட்டிங் இலக்குகளை மாறும் வகையில் மதிப்பெண்கள் மற்றும் தேர்வு செய்கிறது. இது `auto/*` மாதிரி முன்னொட்டு குடும்பத்தை இயக்குகிறது.
 
-- இயந்திர நுழைவு: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- என்ஜின் நுழைவு: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
 - நேரடி சேர்க்கை நுழைவு: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` ஆல் அழைக்கப்படுகிறது
 - டாஷ்போர்டு: `/dashboard/auto-combo`
 - டெலிமெட்ரி: `auto_combo_decisions` SQLite அட்டவணை
@@ -368,7 +363,7 @@ OmniRoute நிறுவவும், மேற்பார்வையிட�
 
 - **22 ரூட்டிங் உத்திகள்** (முன்னுரிமை, எடையிடப்பட்ட, நிரப்பு-முதலில், ரவுண்ட்-ராபின், P2C, சீரற்ற, குறைந்த-பயன்படுத்தப்பட்ட, செலவு-உகந்த, மீட்டமை-அறிவு, மீட்டமை-சாளரம், காலாவதி-முதலில், ஹெட்ரூம், ஒதுக்கீடு-எடை, கண்டிப்பான-சீரற்ற,** ஆட்டோ** , lkgp, சூழல்-உகந்த, கேச்-உகந்த, சூழல்-ரிலே,** இணைவு** , பைப்லைன், jev) — ஆட்டோ என்பது v3.8.0 இல் தலைப்புச் சேர்த்தல்; `fusion` (பேனல் ஃபேன்-அவுட் + நீதிபதி தொகுப்பு, `open-sse/services/fusion.ts`) v3.8.36 இல் புதியது.
 - **16 காரணி மதிப்பெண்** : ஒதுக்கீடு, ஆரோக்கியம், தலைகீழ் செலவு, தலைகீழ் தாமதம், பணி பொருத்தம் மற்றும் பத்து. காரணிகளின் நியதி அட்டவணை மற்றும் அவற்றின் இயல்புநிலை எடைகள் [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — இல் வாழ்கின்றன, அதை இங்கே மீண்டும் கூறுவது பழைய நிலைக்கு இரண்டாவது இடத்தைக் கொடுக்கும்.
-- **மெய்நிகர் தொழிற்சாலை** காம்போ எனப் பெயரிடப்பட்ட எந்தப் பொருத்தமும் இல்லாதபோது, எபிமரல் காம்போக்களை செயல்படுத்துகிறது.
+- **மெய்நிகர் தொழிற்சாலை** காம்போ என்று பெயரிடப்பட்ட எந்தப் பொருத்தமும் இல்லாதபோது, எபிமரல் காம்போக்களை செயல்படுத்துகிறது.
 - **தானியங்கு முன்னொட்டுகள்** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — ஒவ்வொன்றும் ட்யூன் செய்யப்பட்ட எடை சுயவிவரத்தால் ஆதரிக்கப்படுகின்றன.
 - **6 முறை பொதிகள்** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` மற்றும் `chaos-mode` — முன்னமைக்கப்பட்ட எடை உள்ளமைவுகளை டாஷ்போர்டில் இருந்து அழைக்கலாம். (மேலே உள்ள `auto/*` முன்னொட்டுகளுடன் குழப்பமடைய வேண்டாம், அவை கோரிக்கை நேர மாறுபாடுகள்.)
 
@@ -393,7 +388,7 @@ OmniRoute நிறுவவும், மேற்பார்வையிட�
 
 - தொகுதி ரூட்: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
 - சூடான மறுஏற்றம்: பதிவேட்டில் உள்ளமைவு மாற்றங்கள் மற்றும் சங்கிலியை மீண்டும் உருவாக்குகிறது
-- வயர்-இன் புள்ளிகள்: அரட்டை கையாளுபவர் நுழைவு, பட உருவாக்கம் கையாளுபவர், பதில் சானிடைசர்
+- வயர்-இன் புள்ளிகள்: அரட்டை கையாளுபவர் நுழைவு, படத்தை உருவாக்கும் கையாளுதல், பதில் சுத்திகரிப்பு
 - HTTP ஒப்பந்தம்: மீறல்கள் மேற்பரப்பில் `503` உடன் `error.code = "GUARDRAIL_VIOLATION"`
 
 விதிகளை எழுதுதல் மற்றும் த்ரெஷோல்ட் டியூனிங்கிற்கு, [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) பார்க்கவும்.
@@ -440,6 +435,8 @@ OmniRoute நிறுவவும், மேற்பார்வையிட�
 ### F. ஒர்க்ஃப்ளோ FSM மற்றும் Task-Aware Router
 
 கண்டறியப்பட்ட பணிப்பாய்வு நிலை (திட்டமிடுதல், செயல்படுத்துதல், மதிப்பாய்வு) மற்றும் பின்னணி-பணி தொடர்பு ஆகியவற்றின் அடிப்படையில் நேரடி போக்குவரத்திற்கு காம்போ தேர்வுக்கு மேலே அடுக்கப்பட்ட வரையறுக்கப்பட்ட-நிலை-இயந்திரம் இயக்கப்படும் திசைவி.
+
+பணி விழிப்புணர்வு திசைவி ஒரு `auto` வழியைத் தேர்ந்தெடுக்கும் போது அது [மறுக்கப்படும்](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), கோரிக்கை அது கேட்ட மாதிரியை (`src/sse/handlers/chat/taskAwareRoute.ts`) வைத்திருக்கும்.
 
 - பணிப்பாய்வு FSM: `open-sse/services/workflowFSM.ts`
 - Task-aware router: `open-sse/services/taskAwareRouter.ts`
@@ -864,35 +861,35 @@ flowchart LR
 
 ஒவ்வொரு வழங்குநரிடமும் `BaseExecutor` ( `open-sse/executors/base.ts` இல்) நீட்டிக்கும் ஒரு சிறப்பு செயல்படுத்துபவர் உள்ளது, இது URL கட்டிடம், தலைப்பு கட்டுமானம், அதிவேக பேக்ஆஃப் உடன் மீண்டும் முயற்சி, நற்சான்றிதழ் புதுப்பிப்பு கொக்கிகள் மற்றும் `execute()` ஆர்கெஸ்ட்ரேஷன் முறை ஆகியவற்றை வழங்குகிறது.
 
-| நிறைவேற்றுபவர்            | வழங்குநர்(கள்)                                                                                                                                    | சிறப்பு கையாளுதல்                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, xAI, Mistral, Together, குழப்பம், Fireworks, Cerebras, Cohere, NVIDIAGroq | ஒரு வழங்குநருக்கு டைனமிக் URL/header கட்டமைப்பு                                            |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                | தனிப்பயன் project/session IDs, மீண்டும் முயற்சிக்கவும் - பாகுபடுத்திய பின், 429 தெளிவற்றவை |
-| `AzureOpenAIExecutor`     | அசூர் OpenAI                                                                                                                                      | வரிசைப்படுத்தல் அடிப்படையிலான ரூட்டிங், ஏபிஐ-பதிப்பு வினவல் அமலாக்கம்                      |
-| `BlackboxWebExecutor`     | பிளாக்பாக்ஸ் AI (இணைய முறை)                                                                                                                       | TLS கைரேகை முன்மாதிரியுடன் இணைய அமர்வு தலைகீழ்                                             |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH பாதை)                                                                                                                              | கட்டுப்பாடு + கருவி-ரீமேப் பைப்லைன்கள், கைரேகை வடிவமைத்தல்                                 |
-| `CliProxyApiExecutor`     | CLIProxyAPI-இணக்கமான வழங்குநர்கள்                                                                                                                 | தனிப்பயன் அங்கீகாரம் மற்றும் நெறிமுறை கையாளுதல்                                            |
-| `CloudflareAiExecutor`    | Cloudflare தொழிலாளர்கள் AI                                                                                                                        | கணக்கு ID ஊசி, நியூரான்கள் அடிப்படையிலான பயன்பாட்டு கண்காணிப்பு                            |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                      | கணினி வழிமுறைகளை உட்செலுத்துகிறது, பகுத்தறிவு முயற்சியை கட்டாயப்படுத்துகிறது               |
-| `ChatGptWebCodexExecutor` | ChatGPT வலை (Codex)                                                                                                                               | உலாவி அமர்வு பதில்கள் thread/turn பின்னிங் உடன் API பிரிட்ஜ்                               |
-| `CommandCodeExecutor`     | கட்டளை குறியீடு                                                                                                                                   | OAuth + ஒவ்வொரு அமர்வுக்கும் தலைப்புச் சுழற்சி                                             |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                        | ConnectRPC நெறிமுறை, Protobuf குறியாக்கம், செக்சம் வழியாக கையொப்பமிட கோரிக்கை              |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                         | கிளவுட் ஏஜென்ட் தொகுதி வழியாக Devin டாஸ்க் லைஃப்சைக்கிள் பிரிட்ஜிங்                        |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                    | Copilot டோக்கன் புதுப்பிப்பு, VSCode-மிமிக்கிங் தலைப்புகள்                                 |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                        | GitLab OAuth + ப்ராஜெக்ட்-ஸ்கோப்டு ரூட்டிங்                                                |
-| `GlmExecutor`             | Z.AI GLM ( `glmt` முன்னமைவு உட்பட)                                                                                                                | சிந்தனை-பட்ஜெட் தெரியும், GLMT முன்னமைக்கப்பட்ட மாறிலிகள்                                  |
-| `GrokWebExecutor`         | xAI Grok வலை                                                                                                                                      | இணைய அமர்வு தலைகீழ், பயன்முறை தேர்வு (think/standard)                                      |
-| `KieExecutor`             | KIE                                                                                                                                               | சுழலும் அமர்வு அறிவிப்பாளர்களுடன் தனிப்பயன் டோக்கன் வெளியீடு                               |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                            | AWS EventStream பைனரி வடிவம் → SSE மாற்றம்                                                 |
-| `MuseSparkWebExecutor`    | மியூஸ் ஸ்பார்க் (இணையம்)                                                                                                                          | பட-செய்தி பிரிட்ஜிங்குடன் இணைய அமர்வு தலைகீழ்                                              |
-| `NlpCloudExecutor`        | NLP மேகம்                                                                                                                                         | வழங்குநர்-குறிப்பிட்ட கோரிக்கை உடல் வடிவம்                                                 |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                          | AI SDK இணக்கமான வழங்குநர் அமைப்பு                                                          |
-| `PerplexityWebExecutor`   | குழப்பமான வலை                                                                                                                                     | அரட்டை தொடர்விற்கான வலை அமர்வு தலைகீழ்                                                     |
-| `PetalsExecutor`          | இதழ்கள் விநியோகிக்கப்பட்ட அனுமானம்                                                                                                                | பரவலாக்கப்பட்ட ஸ்வார்ம் ரூட்டிங்                                                           |
-| `PollinationsExecutor`    | மகரந்தச் சேர்க்கைகள் AI                                                                                                                           | API விசை தேவையில்லை, விகிதம் வரையறுக்கப்பட்ட கோரிக்கைகள்                                   |
-| `QoderExecutor`           | Qoder AI                                                                                                                                          | PAT மற்றும் OAuth ஆதரவு, பல மாதிரி இலவச அடுக்கு                                            |
-| `VertexExecutor`          | Google வெர்டெக்ஸ் AI                                                                                                                              | சேவை கணக்கு அங்கீகாரம், பிராந்திய அடிப்படையிலான இறுதிப்புள்ளிகள்                           |
-| `DevinDesktopExecutor`    | Devin டெஸ்க்டாப்                                                                                                                                  | API கீ + Connect-protobuf அரட்டை ஸ்ட்ரீமிங் இறக்குமதி செய்யப்பட்டது                        |
+| நிறைவேற்றுபவர்              | வழங்குநர்(கள்)                                                                                                                                     | சிறப்பு கையாளுதல்                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, xAI, Mistral, Together, குழப்பம், Fireworks, Cerebras, Cohere, NVIDIAGroq | ஒரு வழங்குநருக்கு டைனமிக் URL/header கட்டமைப்பு                                      |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                              | தனிப்பயன் project/session IDs, மீண்டும் முயற்சிக்கவும் - பாகுபடுத்திய பின், 429 தெளிவற்றவை |
+| `AzureOpenAIExecutor`     | அசூர் OpenAI                                                                                                                                     | வரிசைப்படுத்தல் அடிப்படையிலான ரூட்டிங், ஏபிஐ-பதிப்பு வினவல் அமலாக்கம்                     |
+| `BlackboxWebExecutor`     | பிளாக்பாக்ஸ் AI (இணைய முறை)                                                                                                                        | TLS கைரேகை முன்மாதிரியுடன் இணைய அமர்வு தலைகீழ்                                       |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH பாதை)                                                                                                                            | கட்டுப்பாடு + கருவி-ரீமேப் பைப்லைன்கள், கைரேகை வடிவமைத்தல்                               |
+| `CliProxyApiExecutor`     | CLIProxyAPI-இணக்கமான வழங்குநர்கள்                                                                                                                   | தனிப்பயன் அங்கீகாரம் மற்றும் நெறிமுறை கையாளுதல்                                         |
+| `CloudflareAiExecutor`    | Cloudflare தொழிலாளர்கள் AI                                                                                                                        | கணக்கு ID ஊசி, நியூரான்கள் அடிப்படையிலான பயன்பாட்டு கண்காணிப்பு                         |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                    | கணினி வழிமுறைகளை உட்செலுத்துகிறது, பகுத்தறிவு முயற்சியை கட்டாயப்படுத்துகிறது           |
+| `ChatGptWebCodexExecutor` | ChatGPT வலை (Codex)                                                                                                                             | உலாவி அமர்வு பதில்கள் thread/turn பின்னிங் உடன் API பிரிட்ஜ்                            |
+| `CommandCodeExecutor`     | கட்டளை குறியீடு                                                                                                                                   | OAuth + ஒவ்வொரு அமர்வுக்கும் தலைப்புச் சுழற்சி                                         |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                      | ConnectRPC நெறிமுறை, Protobuf குறியாக்கம், செக்சம் வழியாக கையொப்பமிட கோரிக்கை         |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                       | கிளவுட் ஏஜென்ட் தொகுதி வழியாக Devin டாஸ்க் லைஃப்சைக்கிள் பிரிட்ஜிங்                       |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                  | Copilot டோக்கன் புதுப்பிப்பு, VSCode-மிமிக்கிங் தலைப்புகள்                              |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                      | GitLab OAuth + ப்ராஜெக்ட்-ஸ்கோப்டு ரூட்டிங்                                            |
+| `GlmExecutor`             | Z.AI GLM ( `glmt` முன்னமைவு உட்பட)                                                                                                                | சிந்தனை-பட்ஜெட் தெரியும், GLMT முன்னமைக்கப்பட்ட மாறிலிகள்                                |
+| `GrokWebExecutor`         | xAI Grok வலை                                                                                                                                    | இணைய அமர்வு தலைகீழ், பயன்முறை தேர்வு (think/standard)                                |
+| `KieExecutor`             | KIE                                                                                                                                             | சுழலும் அமர்வு அறிவிப்பாளர்களுடன் தனிப்பயன் டோக்கன் வெளியீடு                              |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                          | AWS EventStream பைனரி வடிவம் → SSE மாற்றம்                                         |
+| `MuseSparkWebExecutor`    | மியூஸ் ஸ்பார்க் (இணையம்)                                                                                                                             | பட-செய்தி பிரிட்ஜிங்குடன் இணைய அமர்வு தலைகீழ்                                          |
+| `NlpCloudExecutor`        | NLP மேகம்                                                                                                                                        | வழங்குநர்-குறிப்பிட்ட கோரிக்கை உடல் வடிவம்                                             |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                        | AI SDK இணக்கமான வழங்குநர் அமைப்பு                                                   |
+| `PerplexityWebExecutor`   | குழப்பமான வலை                                                                                                                                    | அரட்டை தொடர்விற்கான வலை அமர்வு தலைகீழ்                                                |
+| `PetalsExecutor`          | இதழ்கள் விநியோகிக்கப்பட்ட அனுமானம்                                                                                                                    | பரவலாக்கப்பட்ட ஸ்வார்ம் ரூட்டிங்                                                        |
+| `PollinationsExecutor`    | மகரந்தச் சேர்க்கைகள் AI                                                                                                                              | API விசை தேவையில்லை, விகிதம் வரையறுக்கப்பட்ட கோரிக்கைகள்                               |
+| `QoderExecutor`           | Qoder AI                                                                                                                                        | PAT மற்றும் OAuth ஆதரவு, பல மாதிரி இலவச அடுக்கு                                    |
+| `VertexExecutor`          | Google வெர்டெக்ஸ் AI                                                                                                                               | சேவை கணக்கு அங்கீகாரம், பிராந்திய அடிப்படையிலான இறுதிப்புள்ளிகள்                         |
+| `DevinDesktopExecutor`    | Devin டெஸ்க்டாப்                                                                                                                                   | API கீ + Connect-protobuf அரட்டை ஸ்ட்ரீமிங் இறக்குமதி செய்யப்பட்டது                       |
 
 மற்ற அனைத்து வழங்குநர்களும் (தனிப்பயன் இணக்கமான முனைகள் உட்பட) `DefaultExecutor` ஐப் பயன்படுத்துகின்றனர்.
 
@@ -909,64 +906,64 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (தானாக உருவாக்கப்பட்டது) அல்லது
 > ஏற்றப்படும்போது Zod மூலம் சரிபார்க்கப்படும் அதிகாரப்பூர்வ மூலமான `src/shared/constants/providers.ts`-ஐப் பார்க்கவும்.
 
-| வழங்குநர்           | வடிவம்           | அங்கீகாரம்                     | ஸ்ட்ரீம்         | ஸ்ட்ரீம் அல்லாதது | டோக்கன் புதுப்பிப்பு | பயன்பாட்டு API               |
-| ------------------- | ---------------- | ------------------------------ | ---------------- | ----------------- | -------------------- | ---------------------------- |
-| Claude              | claude           | API விசை / OAuth               | ✅               | ✅                | ✅                   | ⚠️ நிர்வாகிக்கு மட்டும்      |
-| Gemini              | gemini           | API விசை / OAuth               | ✅               | ✅                | ✅                   | ⚠️ Cloud Console             |
-| Antigravity         | antigravity      | OAuth                          | ✅               | ✅                | ✅                   | ✅ முழு ஒதுக்கீட்டு API      |
-| OpenAI              | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Codex               | openai-responses | OAuth                          | ✅ கட்டாயம்      | ❌                | ✅                   | ✅ விகித வரம்புகள்           |
-| ChatGPT Web (Codex) | openai-responses | உலாவி அமர்வு                   | ✅ கட்டாயம்      | ❌                | ❌                   | ❌                           |
-| GitHub Copilot      | openai           | OAuth + Copilot டோக்கன்        | ✅               | ✅                | ✅                   | ✅ ஒதுக்கீட்டு நிலைப்படங்கள் |
-| Cursor              | cursor           | தனிப்பயன் checksum             | ✅               | ✅                | ❌                   | ❌                           |
-| Kiro                | kiro             | AWS SSO OIDC                   | ✅ (EventStream) | ❌                | ✅                   | ✅ பயன்பாட்டு வரம்புகள்      |
-| Qoder               | openai           | OAuth / PAT                    | ✅               | ✅                | ✅                   | ⚠️ கோரிக்கைக்கு ஒன்று        |
-| Kilo Code           | openai           | OAuth                          | ✅               | ✅                | ✅                   | ❌                           |
-| Cline               | openai           | OAuth                          | ✅               | ✅                | ✅                   | ❌                           |
-| Kimi Coding         | openai           | OAuth                          | ✅               | ✅                | ✅                   | ❌                           |
-| OpenRouter          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| GLM/Kimi/MiniMax    | claude           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| DeepSeek            | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Groq                | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| xAI (Grok)          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Mistral             | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Perplexity          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Together AI         | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Fireworks AI        | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Cerebras            | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Cohere              | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| NVIDIA NIM          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Cloudflare AI       | openai           | API டோக்கன் + கணக்கு ID        | ✅               | ✅                | ❌                   | ❌                           |
-| Pollinations        | openai           | ஏதுமில்லை (விசை தேவையில்லை)    | ✅               | ✅                | ❌                   | ❌                           |
-| Scaleway AI         | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| LongCat             | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Ollama Cloud        | openai           | API விசை (விருப்பத்தேர்வு)     | ✅               | ✅                | ❌                   | ❌                           |
-| HuggingFace         | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Nebius              | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| SiliconFlow         | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Hyperbolic          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Vertex AI           | gemini           | சேவைக் கணக்கு                  | ✅               | ✅                | ✅                   | ⚠️ Cloud Console             |
-| Command Code        | openai           | OAuth                          | ✅               | ✅                | ✅                   | ⚠️ கோரிக்கைக்கு ஒன்று        |
-| Z.AI / GLM          | openai           | API விசை / OAuth               | ✅               | ✅                | ❌                   | ❌                           |
-| GLMT (முன்னமைவு)    | claude           | API விசை                       | ✅               | ✅                | ❌                   | ⚠️ கோரிக்கைக்கு ஒன்று        |
-| Kimi Coding         | openai           | OAuth / API விசை               | ✅               | ✅                | ✅                   | ❌                           |
-| KIE                 | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Devin Desktop       | openai           | இறக்குமதி செய்யப்பட்ட API விசை | ✅ (Connect→SSE) | ✅                | ❌                   | ⚠️ கோரிக்கைக்கு ஒன்று        |
-| GitLab Duo          | openai           | OAuth (GitLab)                 | ✅               | ✅                | ✅                   | ❌                           |
-| Devin CLI           | openai           | உள்ளூர் CLI உள்நுழைவு          | ✅               | ✅                | ❌                   | ✅ பணி API                   |
-| Codex Cloud         | openai-responses | OAuth                          | ✅               | ❌                | ✅                   | ✅ விகித வரம்புகள்           |
-| Jules               | openai           | OAuth                          | ✅               | ✅                | ✅                   | ✅ பணி API                   |
-| AgentRouter         | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Grok-Web            | openai           | அமர்வு cookie                  | ✅               | ✅                | ❌                   | ❌                           |
-| Perplexity-Web      | openai           | அமர்வு cookie                  | ✅               | ✅                | ❌                   | ❌                           |
-| BlackBox-Web        | openai           | அமர்வு cookie + TLS            | ✅               | ✅                | ❌                   | ❌                           |
-| Muse-Spark-Web      | openai           | அமர்வு cookie                  | ✅               | ✅                | ❌                   | ❌                           |
-| ModelScope          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ⚠️ ஒதுக்கீட்டுக் கொள்கை      |
-| BazaarLink          | openai           | API விசை                       | ✅               | ✅                | ❌                   | ❌                           |
-| Petals              | openai           | ஏதுமில்லை                      | ✅               | ✅                | ❌                   | ❌                           |
-| Qoder               | openai           | OAuth / PAT                    | ✅               | ✅                | ✅                   | ⚠️ கோரிக்கைக்கு ஒன்று        |
-| OpenCode (Go/Zen)   | openai           | OAuth                          | ✅               | ✅                | ✅                   | ❌                           |
-| CLIProxyAPI         | openai           | தனிப்பயன்                      | ✅               | ✅                | ❌                   | ❌                           |
+| வழங்குநர்             | வடிவம்            | அங்கீகாரம்                    | ஸ்ட்ரீம்             | ஸ்ட்ரீம் அல்லாதது | டோக்கன் புதுப்பிப்பு | பயன்பாட்டு API           |
+| ------------------- | ---------------- | -------------------------- | ---------------- | ------------ | ---------------- | ---------------------- |
+| Claude              | claude           | API விசை / OAuth           | ✅               | ✅           | ✅               | ⚠️ நிர்வாகிக்கு மட்டும்    |
+| Gemini              | gemini           | API விசை / OAuth           | ✅               | ✅           | ✅               | ⚠️ Cloud Console       |
+| Antigravity         | antigravity      | OAuth                      | ✅               | ✅           | ✅               | ✅ முழு ஒதுக்கீட்டு API   |
+| OpenAI              | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Codex               | openai-responses | OAuth                      | ✅ கட்டாயம்        | ❌           | ✅               | ✅ விகித வரம்புகள்       |
+| ChatGPT Web (Codex) | openai-responses | உலாவி அமர்வு                | ✅ கட்டாயம்        | ❌           | ❌               | ❌                     |
+| GitHub Copilot      | openai           | OAuth + Copilot டோக்கன்      | ✅               | ✅           | ✅               | ✅ ஒதுக்கீட்டு நிலைப்படங்கள் |
+| Cursor              | cursor           | தனிப்பயன் checksum           | ✅               | ✅           | ❌               | ❌                     |
+| Kiro                | kiro             | AWS SSO OIDC               | ✅ (EventStream) | ❌           | ✅               | ✅ பயன்பாட்டு வரம்புகள்    |
+| Qoder               | openai           | OAuth / PAT                | ✅               | ✅           | ✅               | ⚠️ கோரிக்கைக்கு ஒன்று     |
+| Kilo Code           | openai           | OAuth                      | ✅               | ✅           | ✅               | ❌                     |
+| Cline               | openai           | OAuth                      | ✅               | ✅           | ✅               | ❌                     |
+| Kimi Coding         | openai           | OAuth                      | ✅               | ✅           | ✅               | ❌                     |
+| OpenRouter          | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| GLM/Kimi/MiniMax    | claude           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| DeepSeek            | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Groq                | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| xAI (Grok)          | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Mistral             | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Perplexity          | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Together AI         | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Fireworks AI        | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Cerebras            | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Cohere              | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| NVIDIA NIM          | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Cloudflare AI       | openai           | API டோக்கன் + கணக்கு ID       | ✅               | ✅           | ❌               | ❌                     |
+| Pollinations        | openai           | ஏதுமில்லை (விசை தேவையில்லை)  | ✅               | ✅           | ❌               | ❌                     |
+| Scaleway AI         | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| LongCat             | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Ollama Cloud        | openai           | API விசை (விருப்பத்தேர்வு)    | ✅               | ✅           | ❌               | ❌                     |
+| HuggingFace         | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Nebius              | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| SiliconFlow         | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Hyperbolic          | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Vertex AI           | gemini           | சேவைக் கணக்கு                | ✅               | ✅           | ✅               | ⚠️ Cloud Console       |
+| Command Code        | openai           | OAuth                      | ✅               | ✅           | ✅               | ⚠️ கோரிக்கைக்கு ஒன்று     |
+| Z.AI / GLM          | openai           | API விசை / OAuth           | ✅               | ✅           | ❌               | ❌                     |
+| GLMT (முன்னமைவு)     | claude           | API விசை                   | ✅               | ✅           | ❌               | ⚠️ கோரிக்கைக்கு ஒன்று     |
+| Kimi Coding         | openai           | OAuth / API விசை           | ✅               | ✅           | ✅               | ❌                     |
+| KIE                 | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Devin Desktop       | openai           | இறக்குமதி செய்யப்பட்ட API விசை | ✅ (Connect→SSE) | ✅           | ❌               | ⚠️ கோரிக்கைக்கு ஒன்று     |
+| GitLab Duo          | openai           | OAuth (GitLab)             | ✅               | ✅           | ✅               | ❌                     |
+| Devin CLI           | openai           | உள்ளூர் CLI உள்நுழைவு         | ✅               | ✅           | ❌               | ✅ பணி API             |
+| Codex Cloud         | openai-responses | OAuth                      | ✅               | ❌           | ✅               | ✅ விகித வரம்புகள்       |
+| Jules               | openai           | OAuth                      | ✅               | ✅           | ✅               | ✅ பணி API             |
+| AgentRouter         | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Grok-Web            | openai           | அமர்வு cookie               | ✅               | ✅           | ❌               | ❌                     |
+| Perplexity-Web      | openai           | அமர்வு cookie               | ✅               | ✅           | ❌               | ❌                     |
+| BlackBox-Web        | openai           | அமர்வு cookie + TLS         | ✅               | ✅           | ❌               | ❌                     |
+| Muse-Spark-Web      | openai           | அமர்வு cookie               | ✅               | ✅           | ❌               | ❌                     |
+| ModelScope          | openai           | API விசை                   | ✅               | ✅           | ❌               | ⚠️ ஒதுக்கீட்டுக் கொள்கை     |
+| BazaarLink          | openai           | API விசை                   | ✅               | ✅           | ❌               | ❌                     |
+| Petals              | openai           | ஏதுமில்லை                   | ✅               | ✅           | ❌               | ❌                     |
+| Qoder               | openai           | OAuth / PAT                | ✅               | ✅           | ✅               | ⚠️ கோரிக்கைக்கு ஒன்று     |
+| OpenCode (Go/Zen)   | openai           | OAuth                      | ✅               | ✅           | ✅               | ❌                     |
+| CLIProxyAPI         | openai           | தனிப்பயன்                    | ✅               | ✅           | ❌               | ❌                     |
 
 ## வடிவ மொழிபெயர்ப்பு ஆதரவு
 
@@ -1002,25 +999,25 @@ flowchart LR
 
 ## ஆதரிக்கப்படும் API Endpoint-கள்
 
-| Endpoint                                           | வடிவம்                 | Handler                                                                                   |
-| -------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | OpenAI Chat            | `src/sse/handlers/chat.ts`                                                                |
-| `POST /v1/messages`                                | Claude Messages        | அதே handler (தானாகக் கண்டறியப்படும்)                                                      |
-| `POST /v1/responses`                               | OpenAI Responses       | `open-sse/handlers/responsesHandler.ts`                                                   |
-| `POST /v1/embeddings`                              | OpenAI Embeddings      | `open-sse/handlers/embeddings.ts`                                                         |
-| `GET /v1/embeddings`                               | Model பட்டியல்         | API route                                                                                 |
-| `POST /v1/images/generations`                      | OpenAI Images          | `open-sse/handlers/imageGeneration.ts`                                                    |
-| `GET /v1/images/generations`                       | Model பட்டியல்         | API route                                                                                 |
-| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat            | model சரிபார்ப்புடன் ஒவ்வொரு provider-க்கும் பிரத்யேகமானது                                |
-| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings      | model சரிபார்ப்புடன் ஒவ்வொரு provider-க்கும் பிரத்யேகமானது                                |
-| `POST /v1/providers/{provider}/images/generations` | OpenAI Images          | model சரிபார்ப்புடன் ஒவ்வொரு provider-க்கும் பிரத்யேகமானது                                |
-| `POST /v1/messages/count_tokens`                   | Claude Token Count     | API route                                                                                 |
-| `GET /v1/models`                                   | OpenAI Models பட்டியல் | API route (chat + embedding + image + தனிப்பயன் model-கள்)                                |
-| `GET /api/models/catalog`                          | பட்டியல் தொகுப்பு      | provider + type அடிப்படையில் தொகுக்கப்பட்ட அனைத்து model-களும்                            |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini native          | API route                                                                                 |
-| `GET/PUT/DELETE /api/settings/proxy`               | Proxy உள்ளமைவு         | Network proxy உள்ளமைவு                                                                    |
-| `POST /api/settings/proxy/test`                    | Proxy இணைப்பு          | Proxy நிலை/இணைப்புச் சோதனை endpoint                                                       |
-| `GET/POST/DELETE /api/provider-models`             | Provider Models        | தனிப்பயன் மற்றும் நிர்வகிக்கப்படும் கிடைக்கக்கூடிய model-களுக்கான provider model metadata |
+| Endpoint                                           | வடிவம்                | Handler                                                                        |
+| -------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------ |
+| `POST /v1/chat/completions`                        | OpenAI Chat          | `src/sse/handlers/chat.ts`                                                     |
+| `POST /v1/messages`                                | Claude Messages      | அதே handler (தானாகக் கண்டறியப்படும்)                                               |
+| `POST /v1/responses`                               | OpenAI Responses     | `open-sse/handlers/responsesHandler.ts`                                        |
+| `POST /v1/embeddings`                              | OpenAI Embeddings    | `open-sse/handlers/embeddings.ts`                                              |
+| `GET /v1/embeddings`                               | Model பட்டியல்         | API route                                                                      |
+| `POST /v1/images/generations`                      | OpenAI Images        | `open-sse/handlers/imageGeneration.ts`                                         |
+| `GET /v1/images/generations`                       | Model பட்டியல்         | API route                                                                      |
+| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat          | model சரிபார்ப்புடன் ஒவ்வொரு provider-க்கும் பிரத்யேகமானது                            |
+| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings    | model சரிபார்ப்புடன் ஒவ்வொரு provider-க்கும் பிரத்யேகமானது                            |
+| `POST /v1/providers/{provider}/images/generations` | OpenAI Images        | model சரிபார்ப்புடன் ஒவ்வொரு provider-க்கும் பிரத்யேகமானது                            |
+| `POST /v1/messages/count_tokens`                   | Claude Token Count   | API route                                                                      |
+| `GET /v1/models`                                   | OpenAI Models பட்டியல் | API route (chat + embedding + image + தனிப்பயன் model-கள்)                        |
+| `GET /api/models/catalog`                          | பட்டியல் தொகுப்பு       | provider + type அடிப்படையில் தொகுக்கப்பட்ட அனைத்து model-களும்                        |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini native        | API route                                                                      |
+| `GET/PUT/DELETE /api/settings/proxy`               | Proxy உள்ளமைவு        | Network proxy உள்ளமைவு                                                          |
+| `POST /api/settings/proxy/test`                    | Proxy இணைப்பு         | Proxy நிலை/இணைப்புச் சோதனை endpoint                                              |
+| `GET/POST/DELETE /api/provider-models`             | Provider Models      | தனிப்பயன் மற்றும் நிர்வகிக்கப்படும் கிடைக்கக்கூடிய model-களுக்கான provider model metadata |
 
 ## பைபாஸ் கையாளி
 

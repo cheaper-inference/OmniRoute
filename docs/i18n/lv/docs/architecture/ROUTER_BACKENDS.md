@@ -74,16 +74,16 @@ Visus kļūdu korpusus veido `createErrorResponse()` → `{ error: { message, ty
 
 ## B ass — releja maršrutēšanas aizmugursistēma (nosūtīšanas puse)
 
-Tikai releja starpniekservera ceļš `/api/v1/relay/chat/completions` atlasa nosūtīšanas aizmugursistēmu; galvenā `/api/v1/chat/completions` virsma nekad nekonsultējas `routingBackend.ts`.
+Releja starpniekservera ceļš `/api/v1/relay/chat/completions` atlasa nosūtīšanas aizmugursistēmu. `/v1/chat/completions` un `/v1/messages` nolasa vienu un to pašu iestatījumu, izmantojot `src/shared/services/bifrost/bifrostRouting.ts`, un saglabā dažus pieprasījumus vietējā konveijerā: skatiet [sadaļu Bifrost beigu punkti](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Atlase** (`resolveRelayRoutingBackend`): viens globāls env pārslēgs — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ja ir atiestatīts, `auto` kad Bifrost ir konfigurēts,+ ir iespējots, pretējā gadījumā `ts`.
 - **Uzvedība:**
-  - `bifrost` (piespiedu kārtā): Bifrost atteice → hard `502`, bez atkāpšanās.
+  - `bifrost` (piespiedu): Bifrost atteice → hard `502`, bez atkāpšanās.
   - `auto`: izmēģiniet Bifrost, uz failure/cooldown klusi pārejiet uz dzimto.
-  - `ts` / post-atkāpšanās: vietējais `open-sse` translator/executor cauruļvads.
+  - `ts` / post-atkāpšanās: vietējais `open-sse` translator/executor konveijers.
 - **Atdzesēšana:** per-`baseUrl` atteices dzesēšana `bifrostCooldown.ts`.
 
-Atlase ir** šodien stafetes līmenī visu vai neko** — vietnē `release/v3.8.43` nav pieejama dzinēja maiņa atkarībā no pakalpojumu sniedzēja vai pieprasījuma. Pieprasījuma vārti tiek pievienoti blakusvāģa manifesta darbā ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifests + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), kas ļauj `auto` maršrutēt tikai manifestam piemērotos pakalpojumu sniedzējus caur Bifrost.
+Atlase ir** šodien stafetes līmenī visu vai neko** — vietnē `release/v3.8.43` nav pieejama dzinēja maiņa atkarībā no pakalpojumu sniedzēja vai pieprasījuma. Pieprasījuma vārtus pievieno blakusvāģa manifesta darbs ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifests + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), kas ļauj `auto` maršrutēt tikai manifestam piemērotos pakalpojumu sniedzējus caur Bifrost.
 
 ## Informācijas paneļa integrācija
 

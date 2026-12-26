@@ -14,71 +14,55 @@ Die Implementierung befindet sich in `src/lib/compliance/index.ts` (T-43 — „
 
 ### Administrative Audit-Ereignisse (`audit_log`)
 
-Jeder Aufruf von `logAuditEvent({ action, actor, target, details, ... })` erzeugt
-eine Zeile. Aktionszeichenfolgen folgen dem Muster
-`domain.verb` (oder `domain.verb.outcome`). Bestätigte Aktionstypen im
-Quellbaum sind:
+Jeder Aufruf von `logAuditEvent({ action, actor, target, details, ... })` erzeugt eine Zeile. Aktionszeichenfolgen folgen einem `domain.verb` (oder `domain.verb.outcome`)-Muster. Zu den bestätigten In-Tree-Aktionstypen gehören:
 
-| Aktion                               | Quelle                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aktion                               | Quelle                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Jeder Eintrag erfasst `action`, `actor` (Standardwert ist `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` und `timestamp`. Sensible Schlüssel (`apiKey`, `accessToken`,
-`refreshToken`, `password`, alle Schlüssel, die auf `*token`/`*secret`/`*apikey`
-passen, usw.) werden rekursiv zu `"[redacted]"` redigiert, bevor die Zeile
-geschrieben wird.
+Jeder Eintrag erfasst `action`, `actor` (standardmäßig `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` und `timestamp`. Sensible Schlüssel (`apiKey`, `accessToken`, `refreshToken`, `password`, alles, was `*token`/`*secret`/`*apikey` übereinstimmt usw.) werden rekursiv in `"[redacted]"` umgeschrieben, bevor die Zeile geschrieben wird.
 
-Zeilen mit `api_key.auth.touch` erfassen erfolgreiche API-Key-Metadaten- und
-Discovery-Lesevorgänge (GET/HEAD), die niemals das Request-Log erreichen:
-welcher Schlüssel wann und welcher normalisierte Pfad verwendet wurde,
-zusammengeführt und auf 1.000 Zeilen begrenzt. Schlüssel mit `noLog` sowie der
-Umgebungsschlüssel werden übersprungen. Die IP-Adresse und der User-Agent des
-Aufrufers werden nur hinzugefügt, wenn das Feature-Flag
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` aktiviert ist (standardmäßig deaktiviert).
+`api_key.auth.touch` -Zeilen zeichnen erfolgreiche API-Schlüssel-Metadaten und Discovery-Lesevorgänge (GET/HEAD) auf, die nie das Anforderungsprotokoll erreichen: Welcher Schlüssel, wann und der normalisierte Pfad, zusammengeführt und auf 1.000 Zeilen begrenzt. Schlüssel mit `noLog` und dem Umgebungsschlüssel werden übersprungen. Die IP Adresse und der Benutzeragent des Anrufers werden nur hinzugefügt, wenn das `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` -Feature-Flag aktiviert ist (standardmäßig deaktiviert).
 
-### MCP-Tool-Aufrufe (`mcp_tool_audit`)
+### MCP Tool-Aufrufe (`mcp_tool_audit`)
 
-Jeder MCP-Tool-Aufruf schreibt über
-`open-sse/mcp-server/audit.ts` eine Zeile. Schema (aus
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Jeder Aufruf MCP -Tools schreibt eine Zeile durch `open-sse/mcp-server/audit.ts`. Schema (von `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Spalte           | Hinweise                                         |
-| ---------------- | ------------------------------------------------ |
-| `id`             | automatisch inkrementiert                        |
-| `tool_name`      | MCP-Tool-Bezeichner                              |
-| `input_hash`     | sha256 der Eingabe (keine Nutzdaten gespeichert) |
-| `output_summary` | kurze, gekürzte Zusammenfassung                  |
-| `duration_ms`    | verstrichene Zeit                                |
-| `api_key_id`     | Aufrufer (nullable)                              |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | Endfehlercode bei einem Fehler                   |
-| `created_at`     | ISO-Zeitstempel                                  |
+| Spalte           | Notizen                                         |
+| ---------------- | ----------------------------------------------- |
+| `id`             | Autoinkrement                                   |
+| `tool_name`      | MCP Tool-ID                                     |
+| `input_hash`     | sha256 der Eingabe (keine Nutzlast gespeichert) |
+| `output_summary` | kurze, verkürzte Zusammenfassung                |
+| `duration_ms`    | Wandzeit                                        |
+| `api_key_id`     | Anrufer (nullable)                              |
+| `success`        | `1` / `0`                                       |
+| `error_code`     | Terminal-Fehlercode bei Fehler                  |
+| `created_at`     | ISO -Zeitstempel                                |
 
-### Request- / Nutzungsprotokolle
+### Anfrage-/Nutzungsprotokolle
 
-Dies sind operative Telemetriedaten (kein strikt administratives Audit), nutzen
-aber dieselbe Aufbewahrungspipeline:
+Hierbei handelt es sich um betriebliche Telemetriedaten (keine reine Administratorprüfung), die jedoch dieselbe Aufbewahrungspipeline verwenden:
 
-- `usage_history` — Nutzungszusammenfassung pro Request
-- `call_logs` — vollständiges Protokoll pro Request (unterliegt der Zeilenbegrenzung, siehe unten)
-- `proxy_logs` — Proxy-Datenverkehrsprotokoll (unterliegt der Zeilenbegrenzung)
-- `request_detail_logs` — älteres detailliertes Request-Protokoll (wird weiterhin bereinigt, falls vorhanden)
+- Rollup der `usage_history` — -Nutzung pro Anfrage
+- `call_logs` — vollständiges Pro-Anfrage-Protokoll (vorbehaltlich der Zeilenbeschränkung, siehe unten)
+- `proxy_logs` — Proxy-Verkehrsprotokoll (vorbehaltlich der Zeilenbeschränkung)
+- Detailliertes Anforderungsprotokoll `request_detail_logs` — Legacy (immer noch bereinigt, falls vorhanden)
 
 ## Speicherschema
 

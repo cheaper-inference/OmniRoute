@@ -745,7 +745,7 @@ Cualquier puerta de enlace que hable OpenAI API (un proxy autohospedado, vLLM, u
 
 1. **Proveedores → Añadir OpenAI Compatible** .
 2. **Nombre** : una etiqueta de visualización para el nodo.
-3. **Prefijo** : el nombre de la ruta. Los clientes llaman a los modelos como `<prefix>/<model>`, por lo que un nodo con prefijo `mygw` sirve `mygw/gpt-4o-mini`. Requerido; no hay restricción de caracteres.
+3. **Prefijo** : el nombre de la ruta. Los clientes llaman a los modelos `<prefix>/<model>`, por lo que un nodo con prefijo `mygw` sirve `mygw/gpt-4o-mini`. Requerido; no hay restricción de caracteres.
 4. **Tipo API** : la familia de puntos finales a los que sirve la puerta de enlace (finalizaciones de chat, respuestas, incrustaciones, audio, imágenes).
 5. **base URL** : la raíz API, hasta `/v1` inclusive (por ejemplo `https://gateway.example.com/v1`), no la ruta completa `/chat/completions`. Las puertas de enlace con rutas no estándar las configuran en** Configuración avanzada** (ruta de chat, ruta de modelos).
 6. El** Clave API (para cheque)** El campo solo prueba la conexión. Después de crear el nodo, ábrelo y usa** Agregar conexión** para almacenar la clave que utilizarán las solicitudes.
@@ -768,7 +768,7 @@ Estas claves van en el `providerSpecificData` de una conexión (por ejemplo a tr
 
 - `toolNameMaxLength` (entero, 1–1024) — para conexiones compatibles con el formato de chat OpenAI cuya puerta de enlace rechaza nombres de herramientas largos. Los nombres más largos se envían como alias cortos y se restauran en la respuesta. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go y Muse Code ya tienen nombres de alias de más de 64 caracteres sin configuración. Un valor de conexión reemplaza el valor predeterminado de Azure OpenAI /Azure AI Foundry (una conexión de Azure detrás de una puerta de enlace más estricta) y establece el límite para un nodo compatible personalizado; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go y Muse Code mantienen su límite de registro y lo ignoran.
 - `quotaEndpoint` — el punto final quota/credits de la puerta de enlace, lea la franja de cuota del panel y el enrutamiento basado en cuotas. Funciona en conexiones compatibles con OpenAI y Anthropic; la forma completa está documentada en `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: configúrelo en `"openai-format"` para mantener los marcadores `cache_control` del cliente en solicitudes de formato OpenAI, para canales ascendentes que los acepten, como LiteLLM o proxies compatibles con Anthropic. Está desactivado de forma predeterminada. Las conexiones compatibles con OpenAI también lo tienen en el tablero, como** Paso de control de caché** en los cuadros de diálogo Agregar y Editar conexión. Esa opción no es suficiente por sí sola. Con** Control de caché del cliente** en automático (el valor predeterminado), los marcadores se mantienen solo para solicitudes de Código Claude, y solo cuando la conexión también establece `cache.supportsPromptCaching` en `true`, como en el siguiente ejemplo. Para conservarlos para cada cliente, elija** Preservar siempre** en cambio. `PUT` reemplaza todo el objeto `cache`, así que envíe ambas claves.
+- `cache.cacheControlPassthrough`: configúrelo en `"openai-format"` para mantener los marcadores `cache_control` del cliente en solicitudes de formato OpenAI, para canales ascendentes que los acepten, como LiteLLM o proxies compatibles con Anthropic. Está desactivado de forma predeterminada. Las conexiones compatibles con OpenAI también lo tienen en el tablero, como** Paso de control de caché** en los cuadros de diálogo Agregar y Editar conexión. Esa opción no es suficiente por sí sola. Con** Control de caché del cliente** en automático (el valor predeterminado), los marcadores se mantienen solo para solicitudes de Código Claude, y solo cuando la conexión también establece `cache.supportsPromptCaching` en `true`, como en el siguiente ejemplo. Para conservarlos para cada cliente, deje la transferencia activada y configure** Control de caché del cliente** a** Preservar siempre** . `PUT` reemplaza todo el objeto `cache`, así que envíe ambas claves.
 
 ```json
 {
@@ -904,7 +904,7 @@ Configurar mediante** Panel de control → Configuración → Enrutamiento** . E
 | **P2C (Poder de dos opciones)** | Elige 2 cuentas aleatorias y rutas hacia la más saludable. Los saldos — se cargan con conciencia de la salud.      |
 | **Aleatorio**                   | Selecciona aleatoriamente una cuenta para cada solicitud mediante la reproducción aleatoria de Fisher-Yates        |
 | **Menos usado**                 | Rutas a la cuenta con la marca de tiempo `lastUsedAt` más antigua, distribuyendo el tráfico de manera uniforme     |
-| **Costo optimizado**            | Rutas a la cuenta con el valor de prioridad más bajo, optimizando para proveedores de menor costo                  |
+| **Costo optimizado**            | Rutas a la cuenta con el valor de prioridad más bajo, optimizando para proveedores de menor costo.                 |
 
 **Combo avanzado y estrategias automáticas.** (configurable por combo o mediante prefijos `auto/*` — ver [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
@@ -1029,7 +1029,7 @@ OmniRoute implementa resiliencia a nivel de proveedor con cinco componentes:
    - **Tiempo mínimo entre solicitudes** — Brecha mínima en milisegundos entre solicitudes
    - **Solicitudes simultáneas máximas** — Máximo de solicitudes simultáneas por cuenta
 
-2. **Enfriamiento de conexión** — Configuración de tipo por autenticación para una única conexión después de fallas reintentables:
+2. **Enfriamiento de conexión** Configuración — por tipo de autenticación para una única conexión después de fallas reintentables:
    - **Enfriamiento básico** — Ventana de enfriamiento predeterminada para fallas ascendentes reintentables
    - **Utilice sugerencias de reintento ascendentes** — honra `Retry-After` autorizado o restablece sugerencias cuando se proporcionan
    - **Pasos máximos de retroceso** — Nivel máximo de retroceso exponencial para fallas repetidas
@@ -1039,7 +1039,7 @@ OmniRoute implementa resiliencia a nivel de proveedor con cinco componentes:
    - **Restablecer tiempo de espera** — Ventana de tiempo antes de que el proveedor sea probado nuevamente
    - **CLOSED** (Saludable) Las solicitudes — fluyen normalmente
    - **DEGRADED** Las solicitudes — aún fluyen mientras se rastrean las fallas elevadas
-   - **OPEN** El proveedor — se bloquea temporalmente después de repetidas fallas
+   - **OPEN** El proveedor — se bloquea temporalmente después de repetidos fallos
    - **HALF_OPEN** — Probando si el proveedor se ha recuperado
 
    Los límites de velocidad `429` en el ámbito de la conexión se mantienen** Enfriamiento de conexión** y no cuentan para el factor decisivo del proveedor.
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` es la ruta nativa de Deepgram y necesita una clave Deepgram API. Si solo está configurado OpenRouter, use `openrouter/deepgram/nova-3`.
+El prefijo elige al proveedor. Cuando ese proveedor no tiene una clave, la solicitud va al primer proveedor conectado que enumera el mismo modelo, por lo que `deepgram/nova-3` pasa por OpenRouter si solo OpenRouter tiene una clave.
 
 **Voz a texto (transcripción)** proveedores:
 
@@ -1367,7 +1367,7 @@ Consulta [API_REFERENCE.md](../reference/API_REFERENCE.md) para ver el catálogo
 
 ## 💻 Interno CLI
 
-OmniRoute incluye un CLI interno (`omniroute …`) para configuración, diagnóstico y control del tiempo de ejecución. Esto es** Separado de la página "Herramientas CLI " en el tablero.** , que configura CLIs de terceros (Claude Code, Cursor, Codex, Cline,…) para que puedan hablar con OmniRoute.
+OmniRoute envía un CLI interno (`omniroute …`) para configuración, diagnóstico y control de tiempo de ejecución. Esto es** Separado de la página "Herramientas CLI " en el tablero.** , que configura CLIs de terceros (Claude Code, Cursor, Codex, Cline,…) para que puedan hablar con OmniRoute.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` su prvi API i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos akreditiva treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` prijavljuje samo redigovano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` zadržava svoje lokalno SQLite ponašanje i ne zahtijeva da server radi.
+`providers add/import/auth/edit/remove` su prvi API i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos akreditiva treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` prijavljuje samo redigovano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` čita bazu podataka ove mašine i ne zahteva da server radi. Za udaljeni server pogledajte [Naredbe koje ostaju na vašem računalu](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Za prilagođeni čvor kompatibilan sa OpenAI ili Anthropic, priložite vjerodajnice čvoru ID koji vraća `omniroute nodes add`, koristeći `omniroute keys add "$NODE_ID" --stdin`. Ovo zahtijeva pokrenuti poslužitelj i autentifikaciju upravljanja za aktivni kontekst. CLI koristi `POST /api/providers`, koji provjerava valjanost čvora i kopira njegove postavke krajnje točke u vezu. Čvor koji nedostaje, neuspjeh autorizacije ili nedostupan poslužitelj vraća grešku bez kreiranja lokalnih rezervnih vjerodajnica.
 

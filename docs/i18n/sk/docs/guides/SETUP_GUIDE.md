@@ -142,45 +142,46 @@ omniroute providers validate
 
 ## Konfigurácia nástroja CLI
 
-### 1) Pripojenie poskytovateľov a vytvorenie kľúča API
+### 1) Pripojte poskytovateľov a vytvorte kľúč API
 
-1. Otvorte Ovládací panel → `Providers` a pripojte aspoň jedného poskytovateľa (pomocou OAuth alebo kľúča API).
-2. Otvorte Ovládací panel → `Endpoints` a vytvorte kľúč API.
-3. (Voliteľné) Otvorte Ovládací panel → `Combos` a nastavte reťazec záložných možností.
+1. Otvorte Dashboard → `Providers` a pripojte aspoň jedného poskytovateľa (kláves OAuth alebo API ).
+2. Otvorte Dashboard → `Endpoints` a vytvorte kľúč API.
+3. (Voliteľné) Otvorte informačný panel → `Combos` a nastavte svoj záložný reťazec.
 
-### 2) Nastavenie nástroja na programovanie
-
-```txt
-Základná URL: http://localhost:20128/v1
-Kľúč API:     [skopírujte zo stránky Endpoint]
-Model:        if/qwen3.8-max-preview (alebo ľubovoľná predpona poskytovateľ/model)
-```
-
-Ak váš editor nedokáže odoslať `Authorization: Bearer ...`, použite namiesto toho tokenizovanú základnú URL na zaistenie kompatibility:
+### 2) Nasmerujte svoj kódovací nástroj
 
 ```txt
-Základná URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL modelov: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL chatu: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL značiek Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Funguje s nástrojmi Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode a súpravami SDK kompatibilnými s OpenAI.
+Ak váš editor nemôže odoslať `Authorization: Bearer ...`, použite namiesto toho tokenizovanú základňu kompatibility:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Protokol požiadaviek a história používania ukladajú tieto cesty so `[redacted]` namiesto kľúča. Reverzný proxy alebo prístupový protokol pred OmniRoute stále vidí celé URL, takže uprednostňujte hlavičku `Authorization` vždy, keď ju môže editor odoslať.
+
+Funguje s kódom Claude, Codex CLI, Cursor, Cline, OpenClaw, OpenCode a SDKs kompatibilným s OpenAI.
 
 #### Automatická konfigurácia pomocou `setup-*`
 
-Namiesto ručného vkladania základnej URL a kľúča nechajte OmniRoute zapísať vlastnú
-konfiguráciu každého nástroja podľa aktuálneho katalógu modelov. Jeden príkaz pre každý nástroj:
+Namiesto vkladania základného URL a kľúča ručne, nechajte OmniRoute napísať vlastnú konfiguráciu každého nástroja z katalógu živých modelov. Jeden príkaz na nástroj:
 
 ```bash
-omniroute setup-codex        # profily ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (kompatibilné s OpenAI)
-omniroute setup-cline        # nastavenia Cline CLI a rozšírenia VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # vypíše postup v aplikácii Cursor
-omniroute setup-roo          # import do Roo Code a ukazovateľ autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Každý z nich podporuje `--remote <url> --api-key <key>` na konfiguráciu lokálneho nástroja voči
-**vzdialenému** OmniRoute a tiež `--dry-run` na zobrazenie náhľadu. Ak chcete spustiť CLI so správne
-vloženými premennými prostredia bez akéhokoľvek zápisu konfigurácie, použite všeobecný spúšťač
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-pôvodné spúšťače pre jednotlivé nástroje `omniroute launch` (Claude Code) a
-`omniroute launch-codex` (Codex) zostávajú k dispozícii.
+Každý akceptuje `--remote <url> --api-key <key>` na konfiguráciu lokálneho nástroja proti a** diaľkový** OmniRoute plus `--dry-run` na zobrazenie ukážky. Ak chcete spustiť CLI s vloženým správnym env a bez napísanej konfigurácie, použite generický spúšťač `omniroute run <target>` (claude, codex, aider, hus, opencode, qwen, gemini); staršie spúšťače jednotlivých nástrojov `omniroute launch` (Claude Code) a `omniroute launch-codex` (Codex) zostávajú dostupné.
 
-Úplnú tabuľku (čo jednotlivé príkazy zapisujú, všetky príznaky, lokálne a vzdialené použitie, konvencie
-`/v1` pre základnú URL) nájdete v dokumente **[Integrácie CLI](./CLI-INTEGRATIONS.md)**.
+Úplnú tabuľku (čo zapisuje každý príkaz, každý príznak, lokálne vs vzdialené, konvencie base-URL `/v1` ) nájdete** [CLI integrácie](./CLI-INTEGRATIONS.md)** .
 
-Podrobnú konfiguráciu jednotlivých nástrojov (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot a ďalšie) nájdete v samostatnej **[príručke nástrojov CLI](../reference/CLI-TOOLS.md)**.
+Podrobnú konfiguráciu jednotlivých nástrojov (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot a ďalšie) nájdete vo vyhradenom** [CLI Sprievodca nástrojmi](../reference/CLI-TOOLS.md)** .
 
 ---
 

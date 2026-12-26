@@ -1574,37 +1574,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-구성된 STT 제공자를 사용하여 오디오 파일을 전사합니다. 첫 번째 경로
-세그먼트는 네이티브 제공자를 선택합니다(`openai/…`, `deepgram/…`). 다른
-벤더의 모델을 다시 내보내는 게이트웨이는 정규화된 ID를 사용합니다
-(`openrouter/deepgram/nova-3`).
+구성된 STT 공급자를 사용하여 오디오 파일을 녹음합니다. 첫 번째 경로 세그먼트는 기본 공급자(`openai/…`, `deepgram/…`)를 선택합니다. 다른 공급업체의 모델을 다시 내보내는 게이트웨이는 정규화된 ID(`openrouter/deepgram/nova-3`)를 사용합니다.
 
-**Codex Transcribe (OAuth)**를 **Speech to Text** 탭에서 선택하거나
-`model=cx/transcribe`를 전송합니다(`codex/transcribe`도 작동함). OmniRoute는
-기존 Codex OAuth 연결을 재사용하고 녹음을 ChatGPT의 내부 전사 엔드포인트로
-전송합니다.
+선택하다**Codex 전사(OAuth)** 에서** 음성을 텍스트로** 탭을 누르거나 `model=cx/transcribe` 보내세요(`codex/transcribe` 도 작동함). OmniRoute 기존 Codex OAuth 연결을 재사용하고 녹음을 ChatGPT 의 내부 전사 끝점으로 보냅니다.
 
-> **비공식 엔드포인트.** 이는 OpenAI의 공식 문서에 설명된 API가 아닙니다. 오디오는
-> 연결에 구성된 프록시를 통해 Codex OAuth 계정으로 OpenAI에 전송되며, 이
-> 엔드포인트는 사전 통지 없이 변경되거나 작동을 중지할 수 있습니다. 모델을 통해서만
-> 옵트인됩니다:
-> `cx/transcribe`는 자동으로 선택되지 않습니다. OpenAI로 전송할 권한이 있는
-> 오디오에만 사용하십시오.
+> **비공식 종점.** 이것은 문서화된 OpenAI API 아닙니다. 오디오는 Codex OAuth 계정의 OpenAI 로 전송되며(연결에 구성된 프록시를 통해) 엔드포인트는 예고 없이 변경되거나 작동을 중지할 수 있습니다. 모델별로만 선택 가능합니다. `cx/transcribe` 자동으로 선택되지 않습니다. OpenAI 로 전송하도록 승인된 오디오에만 사용하세요.
 
-이 모델은 최대 25 MiB, 120초 길이의 multipart `file`을 허용합니다. 선택 사항인
-`response_format`은 `json`(기본값이며 `text` 필드 포함) 또는 `text`입니다. 언어,
-프롬프트, 타임스탬프 및 자막 형식은 지원되지 않습니다. FFmpeg는 오디오를 로컬에서
-모노 16 kHz PCM16 WAV로 변환합니다. FFmpeg는 `PATH`에 있어야 합니다. 기본 Docker
-이미지에는 FFmpeg가 포함되어 있지 않으므로 `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`로
-빌드하십시오. FFmpeg가 없으면 요청이 503으로 실패합니다.
+이 모델은 최대 MiB 및 120초의 다중 부분 `file` 허용합니다. 선택적인 `response_format` 는 `json` (기본값, `text` 필드 포함) 또는 `text` 입니다. 언어, 프롬프트, 타임스탬프, 자막 형식은 지원되지 않습니다. FFmpeg 오디오를 로컬에서 모노 16 kHz PCM16 WAV 로 변환합니다. FFmpeg `PATH` 에 있어야 합니다. 기본 Docker 이미지에는 이를 포함하지 않으므로 `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` 사용하여 빌드하세요. FFmpeg 없으면 요청은 503과 함께 실패합니다.
 
-**요청:**
+**요구:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **응답:**
@@ -1612,28 +1596,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**모델 ID 예시:** `openai/whisper-1`(OpenAI 키 필요),
-`openrouter/deepgram/nova-3`(OpenRouter 키 필요),
-`deepgram/nova-3`(네이티브 Deepgram 키 필요). 단순한
-`deepgram/nova-3` 요청은 **OpenRouter를 사용하지 않습니다**.
+**모델 ID 예시:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. 접두사는 공급자를 선택합니다. 해당 공급자에 키가 없으면 요청은 동일한 모델을 나열하고 API 키가 차단되지 않는 첫 번째 연결된 공급자로 이동하므로 OpenRouter 에만 키가 있는 경우 `deepgram/nova-3` OpenRouter 통과합니다. 사용자 정의 공급자의 오디오는 해당 공급자와 함께 유지됩니다.
 
-**지원 형식:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+**지원되는 형식:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket을 통한 파일 모드 전사입니다(Gemini API 키 필요). 업로드된 파일은
-`ffmpeg`를 사용하여 16 kHz 모노 PCM으로 변환되며(`PATH`에 있어야 함. 단, 파일이
-이미 16 kHz 모노 PCM WAV인 경우 제외), 세션으로 스트리밍된 후 최종 텍스트가
-`{ "text": "..." }`로 반환됩니다. 선택 사항인 `language` 및 `prompt` 양식 필드는
-그대로 전달됩니다. 제한 사항: 25 MiB를 초과하는 업로드 또는 디코딩된 오디오가
-10분을 초과하는 경우 `413`이 반환됩니다. 변환이 60초를 초과하여 실행되면
-프로세스가 종료되고 `504`가 반환됩니다. API 키는 `x-goog-api-key` 헤더로만
-전송되며 WebSocket URL에는 절대 포함되지 않습니다.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** `gpt-transcribe` 와 함께 `json` 형식을 사용합니다. 반복되는 `languages[]` 및 `keywords[]` 양식 필드가 필요합니다. 단일 `language` 는 `languages[]` 로 전달됩니다. 타임스탬프 `verbose_json`, `srt` 또는 `vtt` 의 경우 `whisper-1` 사용하세요. OpenAI `/v1/audio/translations` 와 함께 2027-02-26에 종료됩니다.
+
+**Gemini 라이브(`gemini/gemini-3.5-transcribe-live`):** Gemini Live WebSocket 통한 파일 모드 전사( Gemini API 키 필요) 업로드는 `ffmpeg` 사용하여 16 kHz mono PCM 로 변환되고(파일이 이미 16 kHz mono PCM WAV 아닌 한 `PATH` 에 있어야 함) 세션으로 스트리밍되며 최종 텍스트는 `{ "text": "..." }` 으로 반환됩니다. 선택적 `language` 및 `prompt` 양식 필드가 전달됩니다. 제한: 25 MiB 이상 업로드 또는 10분 이상 디코딩된 오디오 응답 `413`; 60초 이상 실행되는 변환은 종료되고 `504` 에 응답합니다. API 키는 `x-goog-api-key` 헤더로만 전송되며 WebSocket URL 로는 전송되지 않습니다.
 
 ---
 

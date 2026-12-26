@@ -24,47 +24,32 @@ ze śladem skanowania, a rozszerzymy niniejsze poświadczenie.
 
 ---
 
-## §1 — Instalacja root-CA MITM (`77484.js`)
+## §1 — MITM instalacja root-CA (`77484.js`)
 
-**Pliki źródłowe**:
+**Pliki źródłowe** :
 
-- `src/mitm/cert/install.ts` — publiczne `installCert()` / `uninstallCert()`,
-  per-platformowe `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — współdzielone helpery `execFile` / `spawn` / PowerShell
-  używane przez ścieżki instalacji.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, dla platformy `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — udostępnione pomocniki `execFile` / `spawn` / PowerShell używane przez ścieżki instalacyjne.
 
-**Wyzwalacz**: użytkownik klika „Enable MITM proxy” w lokalnym dashboardzie pod
-`/dashboard/cli-tools/mitm`. Trasa jest wyłącznie loopback — zob. hard rule #17 w
-`CLAUDE.md` oraz `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Wyciekły
-JWT wystawiony przez tunel **nie może** uruchomić tej ścieżki kodu.
+**Spust** : użytkownik uruchamia serwer MITM w lokalnym panelu kontrolnym, w `/dashboard/tools/agent-bridge` lub na karcie Antigravity w `/dashboard/cli-code/antigravity`, lub klika** Certyfikat zaufania** na pierwszej stronie. Trasy są wyłącznie lokalne. —, patrz sztywna zasada #17 w `CLAUDE.md` i `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Wyciekły JWT odsłonięty przez tunel** nie mogę** uruchom tę ścieżkę kodu.
 
-**Operacje uprzywilejowane (per platforma)**:
+**Wykonane operacje uprzywilejowane (na platformę)** :
 
-| OS                     | Command(s)                                                                                                        |
+| OS                     | Polecenia                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
+| Windows                | `certutil -addstore Root <cert>` przez UAC                                                                        |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | per-profile NSS DB update via `certutil -d sql:<profile>`                                                         |
+| Linux+Firefox/Chromium | aktualizacja dla każdego profilu NSS DB poprzez `certutil -d sql:<profile>`                                       |
 
-To te same komendy, których używają `mitmproxy`, Charles Proxy, Fiddler i
-Caddy. Fakt, że istnieją w OmniRoute, jest udokumentowany w
-`docs/security/STEALTH_GUIDE.md`.
+Są to te same polecenia, których używają `mitmproxy`, Charles Proxy, Fiddler i Caddy. Fakt, że istnieją w OmniRoute jest udokumentowany w `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigacja v3.8.6**:
+**Ograniczenia w wersji 3.8.6** :
 
-- `runElevatedPowerShell()` nie używa już `-EncodedCommand <base64utf16le>`.
-  Podniesiony payload jest zapisywany do tymczasowego pliku `.ps1` na wywołanie (mode 0o600,
-  w prywatnym katalogu `mkdtempSync`) i wskazywany przez `-File`. Plik
-  jest usuwany w `finally`. Usuwa to podręcznikowy
-  fingerprint base64-elevation-via-PowerShell oznaczany przez klasyfikator AI
-  Socket.dev.
-- `installCertWindows` zawiera wbudowany blok `SECURITY-AUDITOR-NOTE:`
-  wskazujący tutaj.
+- `runElevatedPowerShell()` nie używa już `-EncodedCommand <base64utf16le>`. Podniesiony ładunek jest zapisywany w tymczasowym pliku `.ps1` dla każdego wywołania (tryb 0o600, w prywatnym katalogu `mkdtempSync` ) i odwołuje się do niego za pośrednictwem `-File`. Plik jest odłączony w `finally`. Spowoduje to usunięcie podręcznikowego odcisku palca base64-elevation-via-PowerShell oznaczonego przez klasyfikator AI Socket.dev.
+- `installCertWindows` zawiera wbudowany blok `SECURITY-AUDITOR-NOTE:` skierowany tutaj.
 
-**Dlaczego to zostawiamy**: proxy MITM to udokumentowana funkcja używana przez
-`docs/security/STEALTH_GUIDE.md` i `docs/frameworks/MITM-PROXY.md`. Usunięcie
-jej złamałoby zestaw funkcji agent-bridge.
+**Dlaczego to trzymamy** : proxy MITM jest udokumentowaną funkcją używaną przez `docs/security/STEALTH_GUIDE.md` i `docs/frameworks/AGENTBRIDGE.md`. Usunięcie go spowodowałoby uszkodzenie zestawu funkcji mostka agenta.
 
 ---
 

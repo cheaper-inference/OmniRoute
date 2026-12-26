@@ -261,21 +261,21 @@ Wildcard `*` na-esetịpụ ụdị ọ bụla a na-amatabeghị na ebumnuche ak
 
 ### 3.5 ọkwa ihe egwu
 
-AgentBridge na-egbochi nzere (ihe nrịbama OAuth, igodo API ) nke IDE na-eji gosi ya na ndị na-eweta elu. Ndị a bụ** kpuchie tupu abanye** (lee §2.7) mana a na-ahụ ya na oyi akwa OmniRoute's MITM. Mgbalite izizi nke onye nnọchite anya ọ bụla na-egosi usoro ngosi ihe egwu enweghị ike ịchụpụ.
+AgentBridge na-egbochi nzere (ihe nrịbama OAuth, igodo API ) nke IDE na-eji gosi ya na ndị na-eweta elu. Ndị a bụ** kpuchie tupu abanye** (lee §2.7) mana a na-ahụ ya na oyi akwa OmniRoute's MITM. Mgbalite mbụ nke onye nnọchite anya ọ bụla na-egosi usoro ọkwa ihe egwu enweghị ike ịchụpụ.
 
 ### 3.6 Nlekọta & Nchọpụta
 
 Dashboard ahụ na-ekpughe a** Nlekọta & Nyocha** kaadị (`AgentBridgeMaintenanceCard`, na `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) nke na-ebuli ụzọ MITM arụ ọrụ nke na-enweghị UI na mbụ. Ndepụta okwu ya: _"Nwapụta onwe gị pipeline weghara, megharịa steeti sistemụ, wee bugharịa ntọala gị n'etiti igwe."_ Ndị na-enyere ndị ahịa kaadị bi na `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Bọtịnụ           | Ụzọ                                    | Ihe ọ na-eme                                                                                                                                                                                     |
-| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Nyochaa**      | `GET /api/tools/agent-bridge/diagnose` | Na-agba ọsọ nnwale onwe onye-pipeline wee gosi akụkọ nlele kwa otu (✓/✗ + mgbazigharị hint).                                                                                                     |
-| **Mmezi**        | `POST /api/tools/agent-bridge/repair`  | Na-eweghachite steeti usoro MITM nwa mgbei ( ndenye DNS spoof, mgbọrọgwụ CA, proxy sistemụ) nke mkpọka ma ọ bụ SIGKILL hapụrụ. Idempotent — na-akọ "Ọ nweghị ihe ga-arụkwa" mgbe steeti dị ọcha. |
-| **Wepu CA**      | `DELETE /api/tools/agent-bridge/cert`  | Enweghị ntụkwasị obi ma wepụ MITM mgbọrọgwụ CA na ụlọ ahịa ntụkwasị obi OS (nke doro anya, idempotent). Gosiri naanị mgbe a tụkwasịrị CA ugbu a; choro inline "Wepu CA?" nkwenye.                |
-| **Nhazi mbupụ**  | `GET /api/tools/agent-bridge/config`   | Na-ebudata nhazi JSON enwere ike ibugharị (lee §3.7).                                                                                                                                            |
-| **Bubata nhazi** | `POST /api/tools/agent-bridge/config`  | Na-ebugo config JSON ebupugoro na mbụ (lee §3.7).                                                                                                                                                |
+| Bọtịnụ           | Ụzọ                                    | Ihe ọ na-eme                                                                                                                                                                                       |
+| ---------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nyochaa**      | `GET /api/tools/agent-bridge/diagnose` | Na-eme nnwale nke onwe nke njide-pipeline wee gosi akụkọ nlele kwa (✓/✗ + mgbazigharị hint).                                                                                                       |
+| **Mmezi**        | `POST /api/tools/agent-bridge/repair`  | Na-eweghachite steeti sistemụ MITM nwa mgbei ( ndenye DNS spoof, mgbọrọgwụ CA, proxy sistemụ) nke mkpọka ma ọ bụ SIGKILL hapụrụ. Idempotent — na-akọ "Ọ nweghị ihe ga-arụkwa" mgbe steeti dị ọcha. |
+| **Wepu CA**      | `DELETE /api/tools/agent-bridge/cert`  | Enweghị ntụkwasị obi ma wepụ MITM mgbọrọgwụ CA na ụlọ ahịa ntụkwasị obi OS (nke doro anya, idempotent). Gosiri naanị mgbe a tụkwasịrị CA ugbu a; choro inline "Wepu CA?" nkwenye.                  |
+| **Nhazi mbupụ**  | `GET /api/tools/agent-bridge/config`   | Na-ebudata nhazi JSON enwere ike ibugharị (lee §3.7).                                                                                                                                              |
+| **Bubata nhazi** | `POST /api/tools/agent-bridge/config`  | Na-ebulite nhazi JSON ebupugoro na mbụ (lee §3.7).                                                                                                                                                 |
 
-Kaadị nnọchite ọ bụla nwekwara nke ya** Weghachite ndabara** bọtịnụ (`POST /api/tools/agent-bridge/agents/{id}/reset`) — otu-pịa, onye nnọchite anya megharịa nke ahụ na-adịghị spoofs naanị ndị ọbịa nke onye ọrụ ahụ, kpochapụ maapụ ụdị echekwara ya, wee malitegharịa steeti `dns_enabled`/`setup_completed` ya, yabụ IDE na-agwa ezigbo elu okwu ọzọ ozugbo malitegharịa kpamkpam. Ọ na-eme** ọ bụghị** metụ ihe nkesa MITM ma ọ bụ mgbọrọgwụ CA (ndị ọrụ ndị ọzọ ka nwere ike ịdabere na ha) — ndị a na-enweta site na Kaadị Server na** Wepu CA** eme n'elu. Na Windows ọ bụkwa mgbalị kacha mma na-agba `ipconfig /flushdns`, ebe ọ bụ na Windows DNS Onye ahịa na-echekwa ndenye faịlụ na ọ gaghị atụfu spoof dị nnọọ ewepụ ma ọ bụghị ya.
+Kaadị nnọchite ọ bụla nwekwara nke ya** Weghachite ndabara** bọtịnụ (`POST /api/tools/agent-bridge/agents/{id}/reset`) — otu-pịa, onye nnọchite anya megharịa nke ahụ na-adịghị spoofs naanị ndị ọbịa nke onye ọrụ ahụ, kpochapụ maapụ ụdị echekwara ya, wee malitegharịa steeti `dns_enabled`/`setup_completed` ya, yabụ IDE na-agwa ezigbo elu okwu ọzọ ozugbo malitegharịa kpamkpam. Ọ na-eme** ọ bụghị** metụ ihe nkesa MITM ma ọ bụ mgbọrọgwụ CA (ndị ọrụ ndị ọzọ ka nwere ike ịdabere na ha) — ndị a na-enweta site na Kaadị Server na** Wepu CA** eme n'elu. Na Windows ọ na-agba mbọ kacha mma na-agba `ipconfig /flushdns`, ebe ọ bụ na Windows DNS Onye ahịa na-echekwa ndenye faịlụ na ọ gaghị atụfu spoof dị nnọọ wepụ ma ọ bụghị ya.
 
 **Nyocha nyocha** (`summarizeDiagnostics()` na `src/mitm/inspector/diagnostics.ts`). Ụzọ ahụ na-eme nyocha dị irè maka onye ọ bụla ma na-azụ ndị booleans n'ime nchịkọta dị ọcha; Otu mkpebi `healthy` gbakwunyere ntụnye ọdịda ọ bụla eweghachiri:
 
@@ -313,7 +313,7 @@ Mbupụ ahụ na-agụnye kpọmkwem iberibe atọ (mmebi ndị arụnyere na-am
 }
 ```
 
-**Omume mbubata** (`POST /api/tools/agent-bridge/config`): usoro ngafe na nkewa onye nnọchite anya** dochie n'ogbe** ; omenala ụsụụ na-atụkwasịkwara** onwe ike** (`INSERT OR IGNORE`). Azịza ya na-akọ ole n'ime nke ọ bụla etinyere:
+**Omume mbubata** (`POST /api/tools/agent-bridge/config`): usoro ngafe na nkewa onye nnọchite anya** dochie n'ogbe** ; omenala ụsụụ na-atụkwasịkwara** onwe ike** (`INSERT OR IGNORE`). Ajuju faịlụ na-esetịpụ otu ụdị ihe karịrị otu ugboro na `400`, ọ nweghịkwa ihe echekwara. Azịza ya na-akọ ole n'ime nke ọ bụla etinyere:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Nchọpụta akpaaka na-eji ụzọ nrụnye nkịtị. Ọ bụrụ na nchọp�
 
 ---
 
-## §7 Ntụaka API
+## Ntuziaka §7 API
 
-Ụzọ niile bụ `LOCAL_ONLY` (naanị loopback, a na-amanye nke a tupu nyocha ikike) na `SPAWN_CAPABLE`. Lee `src/server/authz/routeGuard.ts`.
+Ụzọ niile bụ `LOCAL_ONLY` (loopback-naanị, etinyere tupu auth) na `SPAWN_CAPABLE`. Lee `src/server/authz/routeGuard.ts`.
 
-Ụzọ ntọala: `/api/tools/agent-bridge/`
+Ụzọ isi: `/api/tools/agent-bridge/`
 
-| Usoro               | Ụzọ                                            | Nkọwa                                                                                                                         |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Ọnọdụ sava zuru ụwa ọnụ + nchọpụta/ọnọdụ nke onye nnọchi anya ọ bụla                                                          |
-| GET                 | `/api/tools/agent-bridge/agents`               | Depụta ndị nnọchi anya edebanyere aha (id, aha, ndị nnabata, ike ịrụ ọrụ, ọnọdụ)                                              |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ọnọdụ otu onye nnọchi anya (nhazi ebumnuche + nchọpụta + ọnọdụ echekwara)                                                     |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Melite `setup_completed` maka onye nnọchi anya                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Gbaa nyocha nchọpụta maka onye nnọchi anya (`installed`, `version?`, `path?`)                                                 |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Gbanye/gbanyụọ DNS maka onye nnọchi anya (`{enabled: boolean}`)                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Njikọ ụdịdị maka onye nnọchi anya                                                                                             |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Dochie njikọ ụdịdị                                                                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Weghachite ndabara: wepụ ngbanwe adịgboroja DNS nke onye nnọchi anya a, hichapụ njikọ ya, tọgharịa ọnọdụ ya (lee §3.6)        |
-| POST                | `/api/tools/agent-bridge/server`               | Malite/kwụsị/malitegharịa sava (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                        |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Ọnọdụ asambodo (`exists`, `trusted`, `path`)                                                                                  |
-| POST                | `/api/tools/agent-bridge/cert`                 | Tụkwasị MITM root CA obi (wụnye ya)                                                                                           |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Kwụsị ịtụkwasị MITM root CA obi (wepụ ya) — idempotent (lee §3.6)                                                             |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Mepụta asambodo nọ n'ọrụ ọzọ n'agbanweghị ụdị asambodo ahụ (legacy leaf, ma ọ bụ ntụgharị root-CA — lee §3.1)                 |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Ziga asambodo PEM nọ n'ọrụ dị ka iyi maka nbudata (`ca.crt` n'okpuru ụdị root-CA, `server.crt` na nrụnye legacy-leaf)         |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Depụta ụkpụrụ ngafe (`default` + `user`)                                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Dochie ụkpụrụ ngafe ndị onye ọrụ kọwara n'ozuzu ha                                                                            |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Wepụ otu ụkpụrụ ngafe onye ọrụ kọwara                                                                                         |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Nnwale onwe nke pipeline njide (lee §3.6)                                                                                     |
-| POST                | `/api/tools/agent-bridge/repair`               | Kagbuo ọnọdụ sistemụ MITM fọdụrụ n'enweghị onye nwe ya (lee §3.6)                                                             |
-| GET                 | `/api/tools/agent-bridge/config`               | Bupụ JSON nhazi enwere ike ibugharị (lee §3.7)                                                                                |
-| POST                | `/api/tools/agent-bridge/config`               | Bubata JSON nhazi enwere ike ibugharị (lee §3.7)                                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Nweta ụzọ upstream CA ahaziri                                                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Nyochaa + chekwaa ụzọ upstream CA                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Naanị nyochaa (dry-run) ụzọ upstream CA — anaghị echekwa ya                                                                   |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Ọnọdụ njide transparent-decrypt nke TPROXY — lee `docs/security/MITM-TPROXY-DECRYPT.md` (git; anaghị etinye ya n'ime `/docs`) |
+| Usoro               | Ụzọ                                            | Nkọwa                                                                                                                      |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Ihe nkesa zuru ụwa ọnụ steeti + kwa onye nnọchite anya detection/status                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | Depụta aha ndị edenyere aha (ID, aha, ndị ọbịa, viability, steeti)                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ọnọdụ otu onye ọrụ (nhazi nhazi + nchọpụta + steeti echekwara)                                                             |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Melite `setup_completed` maka onye nnọchi anya                                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Gbaa nchọpụta nchọpụta maka onye nnọchi anya (`installed`, `version?`, `path?`)                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS maka onye nnọchi anya (`{enabled: boolean}`)                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nlereanya nkewa maka onye nnọchi anya                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Dochie eserese ngosi                                                                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Weghachite ndabara: un-spoof DNS nke onye ọrụ a, kpochapụ eserese ya, tọgharịa steeti ya (lee §3.6)                        |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                 |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Ọkwa asambodo (`exists`, `trusted`, `path`)                                                                                |
+| POST                | `/api/tools/agent-bridge/cert`                 | Tụkwasị (wụnye) mgbọrọgwụ MITM CA                                                                                          |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Enweghị ntụkwasị obi (wepụ) mgbọrọgwụ MITM CA — idempotent (lee §3.6)                                                      |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Megharịa asambodo nọ n'ọrụ na-agbanweghị ụdị asambodo (akwụkwọ nketa, ma ọ bụ ntụgharị-CA ntụgharị — hụ §3.1)              |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Gbanye cert PEM na-arụ ọrụ maka nbudata (`ca.crt` n'okpuru mgbọrọgwụ-CA nlereanya, `server.crt` na ntinye akwụkwọ-akwụkwọ) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Ndepụta ụkpụrụ ngafe (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Dochie ụkpụrụ ụzọ ngafe akọwapụtara nke onye ọrụ n'ofe ahịa; ihe nkesa na-agụ ha mgbe ọ na-amalite                         |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Wepu otu ụkpụrụ ngafe akọwapụtara nke onye ọrụ                                                                             |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Nnwale onwe onye njide-pipe (lee §3.6)                                                                                     |
+| POST                | `/api/tools/agent-bridge/repair`               | Wepu steeti sistemụ MITM na-enweghị mgbei (lee §3.6)                                                                       |
+| GET                 | `/api/tools/agent-bridge/config`               | Mbupụ nhazi JSON nwere ike ibugharị (lee §3.7)                                                                             |
+| POST                | `/api/tools/agent-bridge/config`               | Bubata nhazi JSON nwere ike ibubata (lee §3.7)                                                                             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Hazie ụzọ CA mgbago elu                                                                                                    |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Kwado + na-aga n'ihu n'okporo ụzọ CA                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Nkwado-naanị (akọrọ-agba ọsọ) ụzọ CA — elu anaghị adịgide                                                                  |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt mode — hụ `docs/security/MITM-TPROXY-DECRYPT.md` (git; achịkọtaghị ya n'ime `/docs`)            |
 
-Schemas OpenAPI zuru ezu: `docs/openapi.yaml` → mkpado `AgentBridge`.
+Atụmatụ OpenAPI zuru ezu: `docs/openapi.yaml` → mkpado `AgentBridge`.
 
 ---
 

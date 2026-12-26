@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -28,10 +28,10 @@ OmniRoute จัดส่ง `docker-compose.yml` ที่ซับซ้อน
 
 `docker-compose.selfhost.yml` คือการซ้อนทับ KISS :** คำสั่งเดียว, ภาพที่เผยแพร่, ย้อนกลับเท่านั้น, รวม Redis, ไม่มีตัวเลือกโปรไฟล์, ไม่มีขั้นตอนการสร้าง** เมื่อคุณโตเกิน ให้เลื่อนไปเป็นโปรไฟล์ [DOCKER_GUIDE](../guides/DOCKER_GUIDE.md) แบบเต็ม
 
-| ผู้ชม                                                               | เริ่มที่นี่ | สำเร็จการศึกษาถึง           |
-| ------------------------------------------------------------------- | ----------- | --------------------------- |
-| โฮสต์ด้วยตนเอง ผู้ใช้คนเดียว                                        | คู่มือนี้   | —                           |
-| ผู้ใช้ระดับสูง เครื่องมือ CLI / ผู้ให้บริการคุกกี้บนเว็บ / ไซด์คาร์ | —           | โปรไฟล์`docker-compose.yml` |
+| ผู้ชม                                               | เริ่มที่นี่ | สำเร็จการศึกษาถึง             |
+| ------------------------------------------------- | ----- | -------------------------- |
+| โฮสต์ด้วยตนเอง ผู้ใช้คนเดียว                            | คู่มือนี้  | —                          |
+| ผู้ใช้ระดับสูง เครื่องมือ CLI / ผู้ให้บริการคุกกี้บนเว็บ / ไซด์คาร์ | —     | โปรไฟล์`docker-compose.yml` |
 
 ---
 
@@ -47,11 +47,11 @@ OmniRoute จัดส่ง `docker-compose.yml` ที่ซับซ้อน
 
 ## ขั้นตอนที่ 1 กำหนดค่า — (1 นาที)
 
-ดาวน์โหลดไฟล์ที่โฮสต์เองทั้งสองไฟล์ลงในไดเร็กทอรีว่าง ปักหมุดไว้ที่แท็ก release และสร้าง `.env` ของคุณจากเทมเพลต:
+ดาวน์โหลดไฟล์ที่โฮสต์เองสองไฟล์ลงในไดเร็กทอรีว่างและสร้าง `.env` ของคุณจากเทมเพลต สาขา `main` มีรุ่นล่าสุด:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-ดึง `cheaperinference/omniroute:latest` (หลายโค้ง AMD64 + ARM64, ~ 530 MB บีบอัด) และ `redis:8.8.5-alpine` เริ่มต้นทั้งสองอย่าง และรอให้ Redis แข็งแรงดีก่อนที่แอปจะบู๊ต
+ดึง `cheaperinference/omniroute:latest` (หลายโค้ง AMD64 + ARM64, ~ 530 MB บีบอัด) และ `redis:8.8.6-alpine` เริ่มต้นทั้งสองอย่าง และรอให้ Redis แข็งแรงดีก่อนที่แอปจะบู๊ต
 
 ### ขั้นตอนที่ 3 ยืนยัน — (30 วินาที)
 
@@ -108,11 +108,11 @@ http://127.0.0.1:20128
 
 ## พอร์ต
 
-| ท่าเรือ | อะไร                                        | การเชื่อมโยงเริ่มต้น |
-| ------- | ------------------------------------------- | -------------------- |
-| `20128` | แดชบอร์ด + `/v1` LLM proxy (รายการแบบรวม)   | `127.0.0.1`          |
-| `20129` | พอร์ต API (เซิร์ฟเวอร์ต่อเซิร์ฟเวอร์)       | `127.0.0.1`          |
-| `20132` | Live WebSocket (อัพเดตแดชบอร์ดแบบเรียลไทม์) | `127.0.0.1`          |
+| ท่าเรือ   | อะไร                                     | การเชื่อมโยงเริ่มต้น |
+| ------- | ---------------------------------------- | --------------- |
+| `20128` | แดชบอร์ด + `/v1` LLM proxy (รายการแบบรวม) | `127.0.0.1`     |
+| `20129` | พอร์ต API (เซิร์ฟเวอร์ต่อเซิร์ฟเวอร์)            | `127.0.0.1`     |
+| `20132` | Live WebSocket (อัพเดตแดชบอร์ดแบบเรียลไทม์)  | `127.0.0.1`     |
 
 ทั้งสามผูกพันกับ** ย้อนกลับเท่านั้น** โดยค่าเริ่มต้น Redis คือ** ไม่** เผยแพร่ไปยังโฮสต์เลย — แอปเข้าถึงผ่านเครือข่ายการเขียน นี่เป็นการกระทำโดยเจตนา: การจัดส่ง Redis ที่ไม่ผ่านการรับรองความถูกต้องบน `0.0.0.0` ถือเป็นการส่งปืนลูกซอง
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-ไฟล์ที่โฮสต์เองไม่ได้อยู่ในไดเร็กทอรีปัจจุบันของคุณ ดาวน์โหลดก่อน (ดู [ขั้นตอนที่ 1](#step-1--configure-1-min) ) โดยจัดส่งตั้งแต่เวอร์ชัน 3.8.51 เป็นต้นไป ดังนั้นจึงไม่มี URLs ที่ปักหมุดด้วยแท็กสำหรับเวอร์ชัน 3.8.50 หรือเก่ากว่า ใน v3.8.50 ให้ใช้ [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run)
+ไฟล์ที่โฮสต์เองไม่ได้อยู่ในไดเร็กทอรีปัจจุบันของคุณ ดาวน์โหลดก่อน (ดู [ขั้นตอนที่ 1](#step-1--configure-1-min) ) มีไว้สำหรับเวอร์ชัน 3.8.51 และใหม่กว่า ใน v3.8.50 ให้ใช้ [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run)
 </details>
 
 <details>
@@ -243,7 +243,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 <details>
 <summary><code>EACCES: permission denied</code> กำลังเขียนถึง <code>/app/data</code></summary>
 
-`docker-compose.selfhost.yml` bind-mounts `./data:/app/data` ตามค่าเริ่มต้น ดังนั้นคอนเทนเนอร์จึงสืบทอดความเป็นเจ้าของไดเร็กทอรีโฮสต์ แพลตฟอร์มปรับใช้ที่ได้รับการจัดการบางแพลตฟอร์มรัน Docker daemon ในฐานะรูท ในขณะที่กระบวนการคอนเทนเนอร์รันในฐานะผู้ใช้ที่ไม่มีสิทธิ์ ซึ่งอาจทำให้เกิด `EACCES` ในการเขียนครั้งแรก
+`docker-compose.selfhost.yml` bind-mounts `./data:/app/data` ตามค่าเริ่มต้น ดังนั้นคอนเทนเนอร์จึงสืบทอดความเป็นเจ้าของไดเร็กทอรีโฮสต์ แพลตฟอร์มปรับใช้ที่ได้รับการจัดการบางแพลตฟอร์มเรียกใช้ Docker daemon ในฐานะรูท ในขณะที่กระบวนการคอนเทนเนอร์ทำงานในฐานะผู้ใช้ที่ไม่มีสิทธิ์ ซึ่งอาจทำให้เกิด `EACCES` ในการเขียนครั้งแรก
 
 สองวิธีในการแก้ไขโดยไม่ต้องเปลี่ยนค่าเริ่มต้นที่บันทึกไว้:
 

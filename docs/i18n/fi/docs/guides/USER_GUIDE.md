@@ -769,7 +769,7 @@ Nämä näppäimet menevät yhteyden `providerSpecificData` (esimerkiksi `PUT /a
 
 - `toolNameMaxLength` (kokonaisluku, 1–1024) — OpenAI -keskustelumuotoyhteensopiville yhteyksille, joiden yhdyskäytävä hylkää pitkät työkalujen nimet. Pidemmät nimet lähetetään lyhyinä aliaksina ja palautetaan vastaukseen. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ja Muse Code sisältävät jo yli 64 merkin aliastenimiä ilman asetuksia. Yhteysarvo korvaa Azure OpenAI / Azure AI Foundry -oletusasetuksen (tiukemman yhdyskäytävän takana oleva Azure-yhteys) ja asettaa rajan mukautetulle yhteensopivalle solmulle. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ja Muse Code pitävät rekisterirajoituksensa ja jättävät sen huomiotta.
 - `quotaEndpoint` — yhdyskäytävän quota/credits päätepiste, lue kojelaudan kiintiönauha ja kiintiötietoinen reititys. Toimii sekä OpenAI- että Anthropic-yhteensopivissa liitännöissä; koko muoto on dokumentoitu `open-sse/services/usage/openaiCompatible.ts` ssä.
-- `cache.cacheControlPassthrough`: aseta se arvoon `"openai-format"` pitääksesi asiakkaan `cache_control` merkit OpenAI-muotoisissa pyynnöissä niitä hyväksyville ylävirtaan, kuten LiteLLM tai Anthropic-yhteensopiva välityspalvelin. Se on oletuksena pois päältä. OpenAI-yhteensopivissa liitännöissä se on myös kojelaudassa, kuten** Välimuistin hallinnan läpivienti** Lisää ja Muokkaa yhteyttä -valintaikkunoissa. Se vaihtoehto ei yksinään riitä. Kanssa** Asiakkaan välimuistin hallinta** automaattisessa (oletus) merkit säilytetään vain Claude -koodipyynnöille ja vain silloin, kun yhteys myös asettaa `cache.supportsPromptCaching` arvoksi `true`, kuten alla olevassa esimerkissä. Jos haluat säilyttää ne jokaiselle asiakkaalle, valitse** Säilytä aina** sen sijaan. `PUT` korvaa koko `cache` objektin, joten lähetä molemmat avaimet.
+- `cache.cacheControlPassthrough`: aseta se arvoon `"openai-format"` pitääksesi asiakkaan `cache_control` merkit OpenAI-muotoisissa pyynnöissä niitä hyväksyville ylävirtaan, kuten LiteLLM tai Anthropic-yhteensopiva välityspalvelin. Se on oletuksena pois päältä. OpenAI-yhteensopivissa liitännöissä se on myös kojelaudassa, kuten** Välimuistin hallinnan läpivienti** Lisää ja Muokkaa yhteyttä -valintaikkunoissa. Se vaihtoehto ei yksinään riitä. Kanssa** Asiakkaan välimuistin hallinta** automaattisessa (oletus) merkit säilytetään vain Claude -koodipyynnöille ja vain silloin, kun yhteys myös asettaa `cache.supportsPromptCaching` arvoksi `true`, kuten alla olevassa esimerkissä. Jos haluat säilyttää ne jokaiselle asiakkaalle, jätä läpivienti päälle ja aseta se käyttöön** Asiakkaan välimuistin hallinta** to** Säilytä aina** . `PUT` korvaa koko `cache` objektin, joten lähetä molemmat avaimet.
 
 ```json
 {
@@ -964,9 +964,9 @@ Chain: production-fallback
 
 Tässä on esimerkkejä useiden palveluntarjoajien yhdistämisestä ja niiden välisestä reitityksestä OmniRoute ssa:
 
-#### 1. Koodausagentin yhdistelmä: Huippuluokan päättely ja Cost/Speed Fallback
+#### 1. Koodausagenttiyhdistelmä: Huippuluokan päättely Cost/Speed Fallbackin kanssa
 
-Ihanteellinen koodaaville aineille (OpenCode, Claude Code, Cursor, Cline). Reitit alunperin rajapäättelymalleihin, palaten nopeisiin koodausmalleihin kiintiön loppuun kulumisen tai virheiden vuoksi.
+Ihanteellinen koodaaville aineille (OpenCode, Claude Code, Cursor, Cline). Reitit alunperin rajapäättelymalleihin, palaten nopeisiin koodausmalleihin kiintiöiden loppuun kulumisen tai virheiden vuoksi.
 
 - **Kojelauta** : Combos → Uusi Combo → Nimi: `agent-coding` → Strategia: `Priority`
 - **Mallit** :
@@ -1023,23 +1023,23 @@ Erikoistuneiden visiomallien yhdistäminen nopeaan tekstin luomiseen työnkulkuj
 
 Määritä kautta** Dashboard → Asetukset → Resilience** .
 
-OmniRoute toteuttaa toimittajatason joustavuutta viidellä komponentilla:
+OmniRoute toteuttaa toimittajatason joustavuutta viidellä osalla:
 
 1. **Pyydä jonoa ja tahdistusta** — Järjestelmätason pyynnön muotoilu:
    - **Pyynnöt minuutissa (RPM)** — Pyyntöjen enimmäismäärä minuutissa per tili
    - **Minimiaika pyyntöjen välillä** — Pienin ero millisekunteina pyyntöjen välillä
    - **Samanaikaisia pyyntöjä enintään** — Samanaikaisten pyyntöjen enimmäismäärä tiliä kohden
 
-2. **Yhteyden jäähdytys** — Auth-tyyppinen konfiguraatio yhdelle yhteydelle uudelleenyritettävän epäonnistumisen jälkeen:
+2. **Yhteyden jäähdytys** — Auth-tyyppinen kokoonpano yhdelle yhteydelle uudelleenyritettävän epäonnistumisen jälkeen:
    - **Perusjäähdytys** — Oletusjäähdytysikkuna uudelleen yritettävissä oleville alkuvirran virheille
-   - **Käytä Upstream Retry Vinkkejä** — Kunnioita arvovaltaisia `Retry-After` tai nollausvinkkejä, jos niitä on saatavilla
+   - **Käytä Upstream Retry Vinkkejä** — Kunnioita arvovaltaisia `Retry-After` tai nollausvinkkejä, kun niitä tarjotaan
    - **Max peruutusvaiheet** — Suurin eksponentiaalinen perääntymistaso toistuvia vikoja varten
 3. **Palveluntarjoajan katkaisija** — jäljittää päästä päähän -palveluntarjoajan vikoja, merkitsee palveluntarjoajan heikentyneeksi määritetyllä varoituskynnyksellä ja avaa katkaisijan, kun määritetty vikakynnys saavutetaan:
    - **Hajoamisen kynnys** — Peräkkäiset palveluntarjoajan viat ennen `DEGRADED` syöttämistä
    - **Epäonnistumisen kynnys** — Peräkkäiset palveluntarjoajan viat ennen `OPEN` syöttämistä
    - **Nollaa aikakatkaisu** — Aikaikkuna ennen kuin palveluntarjoaja testataan uudelleen
    - **CLOSED** (Terve) — Pyynnöt kulkevat normaalisti
-   - **DEGRADED** — Pyynnöt jatkuvat edelleen, kun kohonneita vikoja seurataan
+   - **DEGRADED** — Pyynnöt jatkuvat, kun kohonneita vikoja seurataan
    - **OPEN** — Provider on tilapäisesti estetty toistuvien vikojen jälkeen
    - **HALF_OPEN** — Testaa, onko palveluntarjoaja palautunut
 
@@ -1101,7 +1101,7 @@ Asetussivu on järjestetty** 7 välilehteä** navigoinnin helpottamiseksi:
 | **Turvallisuus** | Login/Password -asetukset, IP Access Control, API -todennus `/models`, palveluntarjoajan esto, pikaruiskutuksen suoja                                                                     |
 | **Reititys**     | Maailmanlaajuinen reititysstrategia (Fill First / Round Robin / P2C / Satunnainen / Vähiten käytetty / Kustannusoptimoitu), jokerimerkkimallien aliakset, varaketjut, yhdistelmäoletukset |
 | **Joustavuus**   | Pyydä jonoa, yhteyden jäähdytystä, palveluntarjoajan katkaisijan konfiguraatiota ja odotustoimintoa                                                                                       |
-| **Edistynyt**    | Globaali välityspalvelinmääritys (HTTP/SOCKS5), palveluntarjoajakohtaiset välityspalvelimen ohitukset                                                                                     |
+| **Edistynyt**    | Globaali välityspalvelimen määritys (HTTP/SOCKS5), palveluntarjoajakohtaiset välityspalvelimen ohitukset                                                                                  |
 
 Yleiset eivät enää kopioi vain luku -lokia ja välimuistin muistiinpanoja. Tietokannan säilytys- ja optimointiasetukset säilyvät `/api/settings/database` kautta; manuaalinen välimuistin tyhjennys käyttää `DELETE /api/cache`. Pyyntö- ja välityspalvelimen lokirivien yläpäät ohjataan `CALL_LOGS_TABLE_MAX_ROWS` llä ja `PROXY_LOGS_TABLE_MAX_ROWS` llä.
 
@@ -1143,10 +1143,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` on alkuperäinen Deepgram-reitti ja vaatii Deepgram API -avaimen. Jos vain OpenRouter on määritetty, käytä `openrouter/deepgram/nova-3`.
+Etuliite valitsee palveluntarjoajan. Kun kyseisellä palveluntarjoajalla ei ole avainta, pyyntö lähetetään ensimmäiselle yhdistetylle tarjoajalle, joka listaa saman mallin, joten `deepgram/nova-3` kulkee OpenRouter kautta, jos vain OpenRouter on avain.
 
 **Puhe tekstiksi (transkriptio)** palveluntarjoajat:
 
@@ -1190,7 +1190,7 @@ Määritä yhdistelmätasapainotus** Dashboard → Combos → Create/Edit → St
 | **Satunnainen**        | Valitsee satunnaisen mallin yhdistelmästä jokaiselle pyynnölle                         |
 | **Painotettu**         | Reitit suhteellisesti mallikohtaisten painojen perusteella                             |
 | **Vähiten käytetty**   | Reitit malliin, jolla on vähiten viimeaikaisia pyyntöjä (käyttää yhdistelmämittareita) |
-| **Kustannusoptimoitu** | Reitit halvimpaan saatavilla olevaan malliin (käyttää hinnoittelutaulukkoa)            |
+| **Kustannusoptimoitu** | Reitit halvimpaan saatavilla olevaan malliin (käyttää hintataulukkoa)                  |
 
 Yleiset yhdistelmäoletukset voidaan asettaa** Dashboard → Settings → Routing → Combo Oletukset** . Yhdistelmäkohteen aikakatkaisut perivät oletuksena nykyisen pyynnön aikakatkaisun. Käyttää** Tavoitteen aikakatkaisu (sekuntia)** yhdistelmä-oletusasetuksissa tai yksittäisessä yhdistelmässä vain silloin, kun lyhyemmän kohdekohtaisen rajan pitäisi käynnistää nopeampi palautus.
 

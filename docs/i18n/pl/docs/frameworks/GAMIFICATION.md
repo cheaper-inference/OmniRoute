@@ -798,21 +798,20 @@ Route → CORS preflight → Body validation (Zod) → Auth (extractApiKey)
 
 ---
 
-## Narzędzia MCP (8)
+## MCP Narzędzia (8)
 
-Zarejestrowane w `open-sse/mcp-server/` obok istniejących narzędzi. Objęte zakresem uprawnień
-`gamification`.
+Zarejestrowany w [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Rejestr deklaruje `read:gamification` dla narzędzi do odczytu i `write:gamification` dla tworzenia transferów i zaproszeń. `?` oznacza wejście, które można pominąć.
 
-| Narzędzie                  | Opis                                                | Schemat danych wejściowych   |           |
-| -------------------------- | --------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Pobierz tabelę wyników dla zakresu/okresu           | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Pobierz pozycję wywołującego i jego sąsiadów        | `{ scope }`                  |
-| `gamification_profile`     | Pobierz podsumowanie XP, poziomu, tytułu i serii    | `{}`                         |
-| `gamification_badges`      | Wyświetl zdobyte odznaki lub wszystkie definicje    | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Wyślij tokeny innemu użytkownikowi                  | `{ to, amount }`             |
-| `gamification_invite`      | Wygeneruj lub wyświetl kody zaproszeń               | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Wyświetl serwery społeczności lub połącz się z nimi | `{ action, token? }`         |
-| `gamification_anomalies`   | Wyświetl raporty anomalii (zakres administratora)   | `{ limit?, since? }`         |
+| Narzędzie                  | Opis                                                            | Schemat wejściowy                                                                                                           |
+| -------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Uzyskaj rankingi liderów dla zakresu                            | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; domyślnie `global`), `limit?` (liczba, 1–100; domyślnie 50) |
+| `gamification_rank`        | Zdobądź rangę klucza API w zakresie tabeli liderów              | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; domyślnie `global`)                    |
+| `gamification_profile`     | Zdobądź XP, poziom, tytuł, passę i odznaki za klucz API         | `apiKeyId` (ciąg)                                                                                                           |
+| `gamification_badges`      | Lista definicji odznak lub zdobytych odznak dla klucza API      | `apiKeyId?` (ciąg), `category?` (ciąg)                                                                                      |
+| `gamification_transfer`    | Przesyłaj tokeny pomiędzy kluczami API                          | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (liczba dodatnia), `reason?` (string)                              |
+| `gamification_invite`      | Utwórz token zaproszenia dla połączenia z serwerem              | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (liczba dodatnia; domyślnie 1)                                       |
+| `gamification_servers`     | Lista połączonych serwerów społecznościowych                    | `{}`                                                                                                                        |
+| `gamification_anomalies`   | Otrzymuj oflagowaną anomalną aktywność XP (tylko administrator) | `{}`                                                                                                                        |
 
 ---
 

@@ -437,17 +437,16 @@ Penalti dikenakan selepas semua faktor pemarkahan lain. Ia mengurangkan kebarang
 
 Komponen (semua dalam `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponen               | Tujuan                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Kad pengenalan yang menerangkan perkongsian kuota kepada pengguna baharu         |
-| `CreatePoolModal`      | Buat kumpulan kuota baharu (sambungan + nama + peruntukan awal)                  |
-| `PoolCard`             | Ringkasan setiap kumpulan: nama, sambungan, kiraan peruntukan                    |
-| `DimensionBar`         | Bar tindanan setiap dimensi: penggunaan global + bahagian setiap kunci           |
-| `AllocationTable`      | Meja dengan dimakan, bahagian saksama, deficit/surplus, bendera pinjaman         |
-| `BurnRateChart`        | carta garis kadar pembakaran EMA (carta semula malas melalui `dynamic()`)        |
-| `EditAllocationsModal` | Edit pemberat peruntukan, had dan dasar untuk kumpulan                           |
-| `BorrowModeField`      | Pemilih mod pinjam (`saturation` atau `consent`) dalam wizard                    |
-| `LendingBadge`         | Lencana baca sahaja pada kunci yang meminjamkan, dalam kumpulan `consent` sahaja |
+| Komponen           | Tujuan                                                                           |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Kad pengenalan yang menerangkan perkongsian kuota kepada pengguna baharu         |
+| `PoolWizard`       | Buat atau edit kumpulan: akaun, had pelan, kunci dan peruntukan                  |
+| `PoolCard`         | Ringkasan setiap kumpulan: nama, sambungan, kiraan peruntukan                    |
+| `DimensionBar`     | Bar tindanan setiap dimensi: penggunaan global + bahagian setiap kunci           |
+| `AllocationTable`  | Meja dengan dimakan, bahagian saksama, deficit/surplus, bendera pinjaman         |
+| `BurnRateChart`    | carta garis kadar pembakaran EMA (carta semula malas melalui `dynamic()`)        |
+| `BorrowModeField`  | Pemilih mod pinjam (`saturation` atau `consent`) dalam wizard                    |
+| `LendingBadge`     | Lencana baca sahaja pada kunci yang meminjamkan, dalam kumpulan `consent` sahaja |
 
 Lencana pinjaman menunjukkan peratusan dan, apabila ditetapkan, tarikh akhir dalam UTC dengan zon dinamakan. Ia menilai tarikh akhir pada masa syot kilat penggunaan. Tarikh akhir tamat tempoh atau tidak boleh dibaca ditunjukkan sebagai `lending expired`.
 
@@ -459,11 +458,11 @@ Cangkuk halaman:
 
 Langkah kunci wizard kolam mempunyai kotak `Show usage by member to key holders`. Ia menetapkan pilihan `memberBreakdown` kolam (lihat [Penggunaan ahli](#member-usage) ). Di bawahnya, wizard memberi amaran bahawa seseorang yang mengetahui satu kekunci yang digunakan boleh memadankan bar dengan kekunci itu. Dengan kotak ditandakan, ia berkata demikian apabila langkah menyenaraikan kurang daripada tiga atau lebih daripada 20 kekunci, kerana bar kemudian kekal tersembunyi. Ia mengira kunci dalam langkah dan tidak dapat memberitahu yang mana antara mereka boleh membuat permintaan.
 
-### `/dashboard/costs/quota-share/plans` — Konfigurasi pelan pembekal
+### Konfigurasi pelan pembekal
 
-- `ProviderPlanConfigClient.tsx`: lungsur turun untuk memilih pembekal, melihat pelan yang diselesaikan (auto daripada katalog atau ganti manual) dan mengedit dimensi.
+- Langkah kedua wizard kolam mengedit dimensi pelan sambungan pertama kolam.
 - Perubahan tulis kepada `PUT /api/quota/plans/[connectionId]`.
-- Pemadaman kembali kepada katalog atau pelan kosong.
+- `DELETE` pada laluan yang sama kembali kepada katalog atau kepada pelan kosong.
 
 ---
 

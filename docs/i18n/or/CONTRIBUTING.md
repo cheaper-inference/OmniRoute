@@ -48,22 +48,22 @@ npm run test:integration
 
 ବିକାଶ ପାଇଁ ମୁଖ୍ୟ ଭେରିଏବଲ୍:
 
-| ଭେରିଏବଲ୍               | ବିକାଶ ଡିଫଲ୍ଟ।            | ବର୍ଣ୍ଣନା                                                                                                                    |
-| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                 | `20128`                  | ସର୍ଭର ପୋର୍ଟ।                                                                                                                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ଫ୍ରଣ୍ଟେଣ୍ଡ ପାଇଁ ଆଧାର URL                                                                                                    |
-| `JWT_SECRET`           | (ପ୍ରାରମ୍ଭରେ ସୃଷ୍ଟି)      | JWT ଦସ୍ତଖତ ରହସ୍ୟ।                                                                                                           |
-| `INITIAL_PASSWORD`     | _ (ସେଟ୍) _               | ଇଚ୍ଛାଧୀନ ପ୍ରଥମ-ବୁଟ ପାସୱାର୍ଡ; ଅନ୍ବୋର୍ଡିଂ ୱିଜାର୍ଡ ପାଇଁ ଅନ୍ସେଟ୍ ଛାଡିଦିଅନ୍ତୁ (ଲଗ୍ ଅଫ୍ ଲୁପ୍ ବ୍ୟାକ୍ରେ ଏକ ଥର ବୁଟ୍ ଷ୍ଟ୍ରାପ୍ ଟୋକେନ୍) |
-| `APP_LOG_LEVEL`        | `info`                   | ଲଗ୍ ଭର୍ବୋସିଟି ସ୍ତର।                                                                                                         |
+| ଭେରିଏବଲ୍                 | ବିକାଶ ଡିଫଲ୍ଟ।               | ବର୍ଣ୍ଣନା                                                                                          |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | ସର୍ଭର ପୋର୍ଟ।                                                                                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ଫ୍ରଣ୍ଟେଣ୍ଡ ପାଇଁ ଆଧାର URL                                                                            |
+| `JWT_SECRET`           | (ପ୍ରାରମ୍ଭରେ ସୃଷ୍ଟି)           | JWT ଦସ୍ତଖତ ରହସ୍ୟ।                                                                                 |
+| `INITIAL_PASSWORD`     | _ (ସେଟ୍) _                | ଇଚ୍ଛାଧୀନ ପ୍ରଥମ-ବୁଟ ପାସୱାର୍ଡ; ଅନ୍ବୋର୍ଡିଂ ୱିଜାର୍ଡ ପାଇଁ ଅନ୍ସେଟ୍ ଛାଡିଦିଅନ୍ତୁ (ଲଗ୍ ଅଫ୍ ଲୁପ୍ ବ୍ୟାକ୍ରେ ଏକ ଥର ବୁଟ୍ ଷ୍ଟ୍ରାପ୍ ଟୋକେନ୍) |
+| `APP_LOG_LEVEL`        | `info`                   | ଲଗ୍ ଭର୍ବୋସିଟି ସ୍ତର।                                                                                  |
 
 ### ଡ୍ୟାସବୋର୍ଡ ସେଟିଂସମୂହ।
 
 ବ features ଶିଷ୍ଟ୍ୟଗୁଡିକ ପାଇଁ ଡ୍ୟାସବୋର୍ଡ UI ଟୋଗଲ୍ ପ୍ରଦାନ କରେ ଯାହା ପରିବେଶ ଭେରିଏବଲ୍ ମାଧ୍ୟମରେ ବିନ୍ୟାସ ହୋଇପାରିବ:
 
-| ଅବସ୍ଥାନ ସେଟିଂ         | ଟୋଗଲ୍ କରନ୍ତୁ।           | ବର୍ଣ୍ଣନା                                          |
-| --------------------- | ----------------------- | ------------------------------------------------- |
-| ସେଟିଂସମୂହ → ଉନ୍ନତ।    | ତ୍ରୁଟି ନିବାରଣ ଧାରା      | ତ୍ରୁଟି ନିବାରଣ ଅନୁରୋଧ ଲଗଗୁଡ଼ିକୁ ସକ୍ରିୟ କରନ୍ତୁ (UI) |
-| ସେଟିଂସମୂହ → ଜେନେରାଲ୍। | ପାର୍ଶ୍ୱ ପଟି ଦୃଶ୍ୟମାନତା। | Show/hide ପାର୍ଶ୍ୱ ପଟି ବିଭାଗଗୁଡିକ।                 |
+| ଅବସ୍ଥାନ ସେଟିଂ        | ଟୋଗଲ୍ କରନ୍ତୁ।         | ବର୍ଣ୍ଣନା                               |
+| ------------------ | ------------------ | ------------------------------------ |
+| ସେଟିଂସମୂହ → ଉନ୍ନତ।    | ତ୍ରୁଟି ନିବାରଣ ଧାରା     | ତ୍ରୁଟି ନିବାରଣ ଅନୁରୋଧ ଲଗଗୁଡ଼ିକୁ ସକ୍ରିୟ କରନ୍ତୁ (UI) |
+| ସେଟିଂସମୂହ → ଜେନେରାଲ୍। | ପାର୍ଶ୍ୱ ପଟି ଦୃଶ୍ୟମାନତା। | Show/hide ପାର୍ଶ୍ୱ ପଟି ବିଭାଗଗୁଡିକ।          |
 
 ଏହି ସେଟିଂସମୂହ ଡାଟାବେସରେ ଗଚ୍ଛିତ ଅଛି ଏବଂ ପୁନ rest ଆରମ୍ଭରେ ରହିଥାଏ, ସେଟ୍ ହେବା ସମୟରେ env var ଡିଫଲ୍ଟକୁ ନବଲିଖନ କରିଥାଏ।
 
@@ -91,11 +91,11 @@ PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 
 ### ଆଉଟପୁଟ୍ ଲେଆଉଟ୍ ନିର୍ମାଣ କରନ୍ତୁ।
 
-| ଡିରେକ୍ଟୋରୀ | ବିଷୟବସ୍ତୁ                                                                | ଟ୍ରାକ୍ ହୋଇଛି। |
-| ---------- | ------------------------------------------------------------------------ | ------------- |
-| `src/`     | ପ୍ରୟୋଗ ଉତ୍ସ (TypeScript / TSX)                                           | ହଁ            |
-| `.build/`  | ମଧ୍ୟବର୍ତ୍ତୀ — `next build` ଆଉଟପୁଟ୍ (gitignored, `distDir = .build/next`) | ନା            |
-| `dist/`    | `assembleStandalone` (gitignored) ଦ୍ୱାରା ଏକତ୍ରିତ ଶିପପେବଲ୍ ବଣ୍ଡଲ୍ —       | ନା            |
+| ଡିରେକ୍ଟୋରୀ  | ବିଷୟବସ୍ତୁ                                                              | ଟ୍ରାକ୍ ହୋଇଛି। |
+| --------- | ------------------------------------------------------------------- | ---------- |
+| `src/`    | ପ୍ରୟୋଗ ଉତ୍ସ (TypeScript / TSX)                                        | ହଁ          |
+| `.build/` | ମଧ୍ୟବର୍ତ୍ତୀ — `next build` ଆଉଟପୁଟ୍ (gitignored, `distDir = .build/next`) | ନା         |
+| `dist/`   | `assembleStandalone` (gitignored) ଦ୍ୱାରା ଏକତ୍ରିତ ଶିପପେବଲ୍ ବଣ୍ଡଲ୍ —         | ନା         |
 
 ବିଲ୍ଡ ପାଇପଲାଇନ ହେଉଛି ଗୋଟିଏ ପାସ୍:
 
@@ -138,14 +138,14 @@ git push -u origin feat/your-feature-name
 
 ### Branch ନାମକରଣ
 
-| Prefix      | ଉଦ୍ଦେଶ୍ୟ                 |
-| ----------- | ------------------------ |
+| Prefix      | ଉଦ୍ଦେଶ୍ୟ                  |
+| ----------- | ----------------------- |
 | `feat/`     | ନୂତନ feature             |
-| `fix/`      | Bug ସମାଧାନ               |
-| `refactor/` | Code ପୁନର୍ଗଠନ            |
-| `docs/`     | Documentation ପରିବର୍ତ୍ତନ |
-| `test/`     | Test ଯୋଗ/ସମାଧାନ          |
-| `chore/`    | Tooling, CI, dependency  |
+| `fix/`      | Bug ସମାଧାନ              |
+| `refactor/` | Code ପୁନର୍ଗଠନ             |
+| `docs/`     | Documentation ପରିବର୍ତ୍ତନ   |
+| `test/`     | Test ଯୋଗ/ସମାଧାନ         |
+| `chore/`    | Tooling, CI, dependency |
 
 ### Commit ବାର୍ତ୍ତା
 
@@ -170,7 +170,7 @@ Scopeଗୁଡ଼ିକ (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -228,7 +228,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ଏକ PR ଖୋଲିବା ପୂର୍ବରୁ, ଆପଣ ଯାହା ପରିବର୍ତ୍ତନ କରିଛନ୍ତି ସେଥିପାଇଁ ଫୋକସ୍ ହୋଇଥିବା ଲୁପ୍ ଚଲାଇବା ପାଇଁ [ଅବଦାନ ଗୋଲଡେନ୍ ପଥ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ବ୍ୟବହାର କରନ୍ତୁ। ପୂର୍ଣ୍ଣ ୟୁନିଟ୍ ସୁଟ୍ ( CI ରେ ଶାର୍ଡେଡ୍, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ଦେଖନ୍ତୁ), Vitest, କଭରେଜ୍ ଫ୍ଲୋର୍ ଏବଂ ରାଚେଟ୍ (ଉପରେ “କଭରେଜ୍ ନୋଟ୍” ଦେଖନ୍ତୁ), ଏବଂ ଉତ୍ପାଦନ ବିଲ୍ଡ ହେଉଛି CI ର ଦାୟିତ୍ — ସେମାନଙ୍କୁ ସ୍ଥାନୀୟ ଭାବରେ ଚଳାଇବା କ signal ଣସି ସଙ୍କେତ ଯୋଗାଏ ନାହିଁ ଯେ PR ଯାଞ୍ଚ ଆପଣଙ୍କୁ ପ୍ରଦାନ କରିବ ନାହିଁ, ଏବଂ ଛୋଟ ଯନ୍ତ୍ରରେ ଏହା ହୋଷ୍ଟ (#8084) କୁ ପରିପୂର୍ଣ୍ଣ କରିପାରିବ:
 
-- ପରୀକ୍ଷା ଫାଇଲଗୁଡିକ ଚଲାନ୍ତୁ ଯାହା ଆପଣଙ୍କର ପରିବର୍ତ୍ତନକୁ ଆବୃତ କରେ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- ପରୀକ୍ଷା ଫାଇଲଗୁଡିକ ଚଲାନ୍ତୁ ଯାହା ଆପଣଙ୍କର ପରିବର୍ତ୍ତନକୁ ଆବୃତ କରେ: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` ଚଲାନ୍ତୁ।
 - ଯେତେବେଳେ ଉତ୍ପାଦନ କୋଡ୍ ପରିବର୍ତ୍ତନ ହୁଏ ସେହି ସମାନ PR ରେ ସ୍ୱୟଂଚାଳିତ ପରୀକ୍ଷଣ ଅନ୍ତର୍ଭୂକ୍ତ କରନ୍ତୁ କିମ୍ବା ଅଦ୍ୟତନ କରନ୍ତୁ।
 - `node:test` ଫାଇଲଗୁଡ଼ିକରେ, ପ୍ରତ୍ୟେକ `test()` / `describe()` ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଶୀର୍ଷ ସ୍ତରୀୟ `await` (ଯେପରିକି `await import(...)`) ରଖନ୍ତୁ: `--test-force-exit` ଅଧୀନରେ, ପରୀକ୍ଷଣ ପରେ ଏହା ଚୁପଚାପ୍ ଚାଲିବ ନାହିଁ (#18045; `npm run check:test-tla-order` ଦ୍ୱାରା ବାଧ୍ୟତାମୂଳକ)।
@@ -407,7 +407,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR ଖୋଲ ଏବଂ ଏହାର ବର୍ଣ୍ଣନାରେ `Closes #<issue>` ଯୋଗ କର।

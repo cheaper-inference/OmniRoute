@@ -35,13 +35,13 @@
 
 `domain/routing/routerBackends.ts` ਇਕਰਾਰਨਾਮਾ ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ਦੇ ਨਾਲ ਕੋਡ ਲੈਂਡਜ਼) ਹਰ ਇੰਜਣ ਨੂੰ ਇੱਕ ਵਾਰ ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਇਸਦੇ ਜੀਵਨ ਚੱਕਰ, ਸਮਰੱਥਾਵਾਂ, ਸੇਵਾ ਪਛਾਣ, ਡਿਫਾਲਟ ਪੋਰਟ, ਸਿਹਤ ਸੰਰਚਨਾ, ਅਤੇ ਟੈਲੀਮੈਟਰੀ ਸਹਾਇਤਾ ਦੇ ਨਾਲ। ਖਪਤਕਾਰ ਹਰੇਕ ਸਾਈਡਕਾਰ ਨੂੰ ਵਿਸ਼ੇਸ਼-ਕੇਸ ਕਰਨ ਦੀ ਬਜਾਏ `getRouterBackend(id)`, `listRouterBackends()`, ਅਤੇ `listRouterBackendsByCapability(cap)` ਦੁਆਰਾ ਇੰਜਣਾਂ ਨੂੰ ਦੇਖਦੇ ਹਨ।
 
-| ਬੈਕਐਂਡ      | ਜੀਵਨ ਚੱਕਰ    | ਸੇਵਾ (ਧੁਰਾ A) | ਰੀਲੇਅ ਬੈਕਐਂਡ (ਧੁਰਾ B) | ਸਿਹਤ          | ਪੂਰਵ-ਨਿਰਧਾਰਤ ਪੋਰਟ |
-| ----------- | ------------ | ------------- | --------------------- | ------------- | ----------------- |
-| `ts`        | `in-process` | —             | `ts` (ਮੂਲ)            | —             | —                 |
-| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`    | `/health`     | —                 |
-| `cliproxy`  | `supervised` | `cliproxy`    | — (ਪ੍ਰਦਾਤਾ)           | `/v1/models`  | 8317              |
-| `9router`   | `supervised` | `9router`     | — (ਪ੍ਰਦਾਤਾ)           | `/api/health` | 20130             |
-| `vibeproxy` | `external`   | —             | — (ਪ੍ਰਦਾਤਾ ਅਡਾਪਟਰ)    | `/v1/models`  | —                 |
+| ਬੈਕਐਂਡ        | ਜੀਵਨ ਚੱਕਰ     | ਸੇਵਾ (ਧੁਰਾ A) | ਰੀਲੇਅ ਬੈਕਐਂਡ (ਧੁਰਾ B)  | ਸਿਹਤ          | ਪੂਰਵ-ਨਿਰਧਾਰਤ ਪੋਰਟ |
+| ----------- | ------------ | ----------- | ------------------ | ------------- | --------------- |
+| `ts`        | `in-process` | —           | `ts` (ਮੂਲ)          | —             | —               |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto` | `/health`     | —               |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (ਪ੍ਰਦਾਤਾ)         | `/v1/models`  | 8317            |
+| `9router`   | `supervised` | `9router`   | — (ਪ੍ਰਦਾਤਾ)         | `/api/health` | 20130           |
+| `vibeproxy` | `external`   | —           | — (ਪ੍ਰਦਾਤਾ ਅਡਾਪਟਰ)  | `/v1/models`  | —               |
 
 ¹ ਇੱਕ `supervised` ਏਮਬੈਡਡ ਸੇਵਾ ( `/api/services/bifrost/` ਤੋਂinstallable/startable ) ਲਈ Bifrost ਦਾ ਪ੍ਰਚਾਰ [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ਵਿੱਚ ਟਰੈਕ ਕੀਤਾ ਗਿਆ ਹੈ; ਜਦੋਂ ਤੱਕ ਇਹ ਅਭੇਦ ਨਹੀਂ ਹੋ ਜਾਂਦਾ, Bifrost `external` -only ਹੈ (ਕੇਵਲ `BIFROST_BASE_URL` ਦੁਆਰਾ ਪਹੁੰਚਯੋਗ)।
 
@@ -67,16 +67,16 @@
 ਸਟੇਟਸ ਕੋਡ **ਡਿਜ਼ਾਈਨ ਅਨੁਸਾਰ state/verb/path-ਵਿਸ਼ੇਸ਼ ਹਨ** — ਇਹ ਇਕਰਾਰਨਾਮਾ ਹੈ, ਕੋਈ
 ਅਸੰਗਤਤਾ ਨਹੀਂ:
 
-| ਕਾਲ                          | ਸ਼ਰਤ                             | ਸਟੇਟਸ                                |
-| ---------------------------- | -------------------------------- | ------------------------------------ |
-| `POST .../start`             | ਸੇਵਾ `not_installed` ਹੈ          | **409** (ਪੂਰਵ-ਸ਼ਰਤ)                  |
-| `POST .../stop`              | ਪਹਿਲਾਂ ਹੀ ਰੁਕੀ ਹੋਈ               | **200** (idempotent no-op)           |
-| `GET .../status`             | ਠੀਕ                              | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | ਸਪੌਨ ਅਸਫਲਤਾ                      | **503** (ਅਸਥਾਈ)                      |
-| `GET .../status`, `.../stop` | ਨਾ-ਫੜੀ ਗਈ ਗਲਤੀ                   | **500**                              |
-| `GET /api/services/<x>/logs` | ਅਣਜਾਣ ਟੂਲ `<x>`                  | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` ਗੈਰਹਾਜ਼ਰ | **403** (ਸਿਰਫ਼ 9router)              |
-| **ਕੋਈ ਵੀ** `/api/services/*` | ਕਾਲਰ loopback/private-LAN ਨਹੀਂ   | **403 LOCAL_ONLY**                   |
+| ਕਾਲ                          | ਸ਼ਰਤ                            | ਸਟੇਟਸ                                 |
+| ---------------------------- | ------------------------------ | ------------------------------------ |
+| `POST .../start`             | ਸੇਵਾ `not_installed` ਹੈ          | **409** (ਪੂਰਵ-ਸ਼ਰਤ)                    |
+| `POST .../stop`              | ਪਹਿਲਾਂ ਹੀ ਰੁਕੀ ਹੋਈ                | **200** (idempotent no-op)           |
+| `GET .../status`             | ਠੀਕ                            | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | ਸਪੌਨ ਅਸਫਲਤਾ                     | **503** (ਅਸਥਾਈ)                      |
+| `GET .../status`, `.../stop` | ਨਾ-ਫੜੀ ਗਈ ਗਲਤੀ                 | **500**                              |
+| `GET /api/services/<x>/logs` | ਅਣਜਾਣ ਟੂਲ `<x>`                 | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` ਗੈਰਹਾਜ਼ਰ | **403** (ਸਿਰਫ਼ 9router)               |
+| **ਕੋਈ ਵੀ** `/api/services/*`  | ਕਾਲਰ loopback/private-LAN ਨਹੀਂ  | **403 LOCAL_ONLY**                   |
 
 ਸਾਰੀਆਂ ਗਲਤੀ ਬਾਡੀਆਂ `createErrorResponse()` ਦੁਆਰਾ ਇਸ ਰੂਪ ਵਿੱਚ ਬਣਾਈਆਂ ਜਾਂਦੀਆਂ ਹਨ →
 `{ error: { message, type }, requestId }`, ਜਿੱਥੇ `type` ਸਟੇਟਸ ਤੋਂ ਪ੍ਰਾਪਤ ਹੁੰਦਾ ਹੈ
@@ -92,7 +92,7 @@
 
 ## Axis B — ਰੀਲੇਅ ਰਾਊਟਿੰਗ ਬੈਕਐਂਡ (ਡਿਸਪੈਚ ਸਾਈਡ)
 
-ਸਿਰਫ਼ ਰੀਲੇਅ ਪ੍ਰੌਕਸੀ ਮਾਰਗ `/api/v1/relay/chat/completions` ਇੱਕ ਡਿਸਪੈਚ ਬੈਕਐਂਡ ਦੀ ਚੋਣ ਕਰਦਾ ਹੈ; ਮੁੱਖ `/api/v1/chat/completions` ਸਤ੍ਹਾ ਕਦੇ ਵੀ `routingBackend.ts` ਨਾਲ ਸਲਾਹ ਨਹੀਂ ਕਰਦੀ।
+ਰੀਲੇਅ ਪ੍ਰੌਕਸੀ ਮਾਰਗ `/api/v1/relay/chat/completions` ਇੱਕ ਡਿਸਪੈਚ ਬੈਕਐਂਡ ਚੁਣਦਾ ਹੈ। `/v1/chat/completions` ਅਤੇ `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` ਦੁਆਰਾ ਇੱਕੋ ਸੈਟਿੰਗ ਨੂੰ ਪੜ੍ਹਦੇ ਹਨ ਅਤੇ ਨੇਟਿਵ ਪਾਈਪਲਾਈਨ 'ਤੇ ਕੁਝ ਬੇਨਤੀਆਂ ਰੱਖਦੇ ਹਨ: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) ਵੇਖੋ।
 
 - **ਚੋਣ** (`resolveRelayRoutingBackend`): ਇੱਕ ਸਿੰਗਲ ਗਲੋਬਲ ਐਨਵੀ ਟੌਗਲ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. ਜੇਕਰ ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ, `auto` ਜਦੋਂ Bifrost ਨੂੰ ਸੰਰਚਿਤ ਕੀਤਾ ਗਿਆ ਹੈ+ ਸਮਰਥਿਤ ਹੈ, ਨਹੀਂ ਤਾਂ `ts`।
 - **ਵਿਵਹਾਰ:**

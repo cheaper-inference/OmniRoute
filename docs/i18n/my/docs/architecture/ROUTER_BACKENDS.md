@@ -33,13 +33,13 @@ backend မဟုတ်ပါ။ `bifrost` မှာမူ ပြောင်း
 
 `domain/routing/routerBackends.ts` စာချုပ် (code lands with [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) သည် ၎င်း၏ဘဝစက်ဝန်း၊ စွမ်းဆောင်ရည်များ၊ ဝန်ဆောင်မှုအထောက်အထား၊ ပုံသေပို့တ်၊ ကျန်းမာရေးပြင်ဆင်မှုနှင့် တယ်လီမီတာပံ့ပိုးမှုတို့ဖြင့် အင်ဂျင်တိုင်းကို တစ်ကြိမ်ကြေငြာသည်။ စားသုံးသူများသည် ဘေးတွဲကားတစ်ခုစီတွင် အထူးအကာစွပ်အစား `getRouterBackend(id)`၊ `listRouterBackends()` နှင့် `listRouterBackendsByCapability(cap)` မှတစ်ဆင့် အင်ဂျင်များကို ကြည့်ရှုကြသည်။
 
-| နောက်ခံလူ   | ဘဝဖြစ်စဥ်    | ဝန်ဆောင်မှု (ဝင်ရိုး A) | Relay backend (ဝင်ရိုး B)  | ကျန်းမာရေး    | ပုံသေ ဆိပ်ကမ်း |
-| ----------- | ------------ | ----------------------- | -------------------------- | ------------- | -------------- |
-| `ts`        | `in-process` | —                       | `ts` (ဇာတိ)                | —             | —              |
-| `bifrost`   | `external`¹  | —¹                      | `bifrost` / `auto`         | `/health`     | —              |
-| `cliproxy`  | `supervised` | `cliproxy`              | — (ပံ့ပိုးသူ)              | `/v1/models`  | 8317           |
-| `9router`   | `supervised` | `9router`               | — (ပံ့ပိုးသူ)              | `/api/health` | 20130          |
-| `vibeproxy` | `external`   | —                       | — (ဝန်ဆောင်မှုပေးသူ ဒက်တာ) | `/v1/models`  | —              |
+| နောက်ခံလူ      | ဘဝဖြစ်စဥ်      | ဝန်ဆောင်မှု (ဝင်ရိုး A) | Relay backend (ဝင်ရိုး B) | ကျန်းမာရေး     | ပုံသေ ဆိပ်ကမ်း |
+| ----------- | ------------ | ---------------- | ---------------------- | ------------- | --------- |
+| `ts`        | `in-process` | —                | `ts` (ဇာတိ)             | —             | —         |
+| `bifrost`   | `external`¹  | —¹               | `bifrost` / `auto`     | `/health`     | —         |
+| `cliproxy`  | `supervised` | `cliproxy`       | — (ပံ့ပိုးသူ)               | `/v1/models`  | 8317      |
+| `9router`   | `supervised` | `9router`        | — (ပံ့ပိုးသူ)               | `/api/health` | 20130     |
+| `vibeproxy` | `external`   | —                | — (ဝန်ဆောင်မှုပေးသူ ဒက်တာ)   | `/v1/models`  | —         |
 
 ¹ Bifrost ၏ ပရိုမိုးရှင်းကို `supervised` မြှုပ်သွင်းထားသော ဝန်ဆောင်မှု (installable/startable မှ `/api/services/bifrost/`) ကို [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) တွင် ခြေရာခံထားသည်။ ပေါင်းစည်းသည်အထိ Bifrost သည် `external` -only ( `BIFROST_BASE_URL` မှတဆင့်သာရောက်ရှိနိုင်သည်)။
 
@@ -65,16 +65,16 @@ backend မဟုတ်ပါ။ `bifrost` မှာမူ ပြောင်း
 Status code များကို **state/verb/path အလိုက် ရည်ရွယ်ချက်ရှိရှိ သတ်မှတ်ထားခြင်းဖြစ်သည်** — ၎င်းသည်
 စာချုပ်ဖြစ်ပြီး ရှေ့နောက်မညီခြင်း မဟုတ်ပါ။
 
-| Call                               | အခြေအနေ                                         | Status                                        |
-| ---------------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| `POST .../start`                   | ဝန်ဆောင်မှုက `not_installed` ဖြစ်သည်            | **409** (ကြိုတင်သတ်မှတ်ချက်)                  |
-| `POST .../stop`                    | ရပ်တန့်ထားပြီးဖြစ်သည်                           | **200** (ထပ်ခါလုပ်လည်း အကျိုးသက်ရောက်မှုမရှိ) |
-| `GET .../status`                   | OK                                              | **200** (`live ?? row ?? "unknown"`)          |
-| `POST .../start`                   | spawn မအောင်မြင်မှု                             | **503** (ယာယီ)                                |
-| `GET .../status`, `.../stop`       | မဖမ်းယူထားသော error                             | **500**                                       |
-| `GET /api/services/<x>/logs`       | မသိသော tool `<x>`                               | **404** `Service '<x>' not found`             |
-| `GET .../status?reveal=key`        | `X-Reveal-Confirm: yes` မပါရှိခြင်း             | **403** (`9router` အတွက်သာ)                   |
-| **မည်သည့်** `/api/services/*` မဆို | ခေါ်ဆိုသူသည် loopback/private-LAN မှ မဟုတ်ခြင်း | **403 LOCAL_ONLY**                            |
+| Call                          | အခြေအနေ                                | Status                               |
+| ----------------------------- | -------------------------------------- | ------------------------------------ |
+| `POST .../start`              | ဝန်ဆောင်မှုက `not_installed` ဖြစ်သည်         | **409** (ကြိုတင်သတ်မှတ်ချက်)                |
+| `POST .../stop`               | ရပ်တန့်ထားပြီးဖြစ်သည်                        | **200** (ထပ်ခါလုပ်လည်း အကျိုးသက်ရောက်မှုမရှိ)    |
+| `GET .../status`              | OK                                     | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`              | spawn မအောင်မြင်မှု                        | **503** (ယာယီ)                        |
+| `GET .../status`, `.../stop`  | မဖမ်းယူထားသော error                      | **500**                              |
+| `GET /api/services/<x>/logs`  | မသိသော tool `<x>`                       | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`   | `X-Reveal-Confirm: yes` မပါရှိခြင်း       | **403** (`9router` အတွက်သာ)            |
+| **မည်သည့်** `/api/services/*` မဆို | ခေါ်ဆိုသူသည် loopback/private-LAN မှ မဟုတ်ခြင်း | **403 LOCAL_ONLY**                   |
 
 Error body အားလုံးကို `createErrorResponse()` ဖြင့် ပုံဖော်ထားသည် →
 `{ error: { message, type }, requestId }`။ ဤနေရာတွင် `type` ကို status မှ ဆင်းသက်သတ်မှတ်ပြီး
@@ -91,11 +91,11 @@ Error body အားလုံးကို `createErrorResponse()` ဖြင့�
 
 ## Axis B — relay လမ်းကြောင်းပြခြင်း နောက်ကွယ်တွင် ( dispatch side )
 
-relay proxy လမ်းကြောင်း `/api/v1/relay/chat/completions` သာလျှင် dispatch backend ကိုရွေးချယ်သည်။ ပင်မ `/api/v1/chat/completions` မျက်နှာပြင်သည် `routingBackend.ts` ဘယ်သောအခါမှ မတိုင်ပင်ပါ။
+relay proxy လမ်းကြောင်း `/api/v1/relay/chat/completions` dispatch backend ကိုရွေးချယ်သည်။ `/v1/chat/completions` နှင့် `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` မှတဆင့် တူညီသောဆက်တင်ကိုဖတ်ပြီး မူရင်းပိုက်လိုင်းပေါ်တွင် တောင်းဆိုချက်အချို့ကို သိမ်းဆည်းထားပါ- [Bifrost အဆုံးမှတ်များကို](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) ကြည့်ပါ။
 
-- **ရွေးချယ်မှု** (`resolveRelayRoutingBackend`) : ကမ္ဘာလုံးဆိုင်ရာ env တစ်ခုတည်းမှ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} မသတ်မှတ်ထားပါက၊ Bifrost ကို စီစဉ်သတ်မှတ်ထားသည့်အခါ+ ကိုဖွင့်ထားလျှင် `auto` ၊ အခြား `ts`။
+- **ရွေးချယ်မှု** (`resolveRelayRoutingBackend`) : ကမ္ဘာလုံးဆိုင်ရာ env တစ်ခုတည်းမှ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} မသတ်မှတ်ထားပါက၊ Bifrost ကိုဖွဲ့စည်းပြီး+ ကိုဖွင့်ထားသောအခါ `auto` ၊ အခြား `ts`။
 - **အပြုအမူ-**
-  - `bifrost` (အတင်းအကြပ်) - Bifrost ရှုံးနိ → hard `502`၊ နောက်ပြန်ဆုတ်ခြင်းမရှိပါ။
+  - `bifrost` (အတင်းအကျပ်) - Bifrost ရှုံးနိ → hard `502`၊ နောက်ပြန်ဆုတ်ခြင်းမရှိပါ။
   - `auto`: Bifrost စမ်းပါ၊ failure/cooldown တွင် ဇာတိသို့ တိတ်တဆိတ် ဖြတ်သန်းပါ။
   - `ts` / post-fallback: ဇာတိ `open-sse` translator/executor ပိုက်လိုင်း။
 - **စိတ်လျော့သည်:** `bifrostCooldown.ts` တွင် per-`baseUrl` ကျရှုံးမှု cooldown ။

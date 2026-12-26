@@ -35,7 +35,7 @@ Ova dva profila predstavljaju **opcije horizontalnog skaliranja za implementacij
 
 | Servis   | Slika                   | luke        | Bilješke                                            |
 | -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; trajni volumen `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeks; trajni volumen `omniroute-qdrant-data` |
 
 **Aktivacija:** okrenite `qdrantEnabled = true` u postavkama UI** ili** postaviti `QDRANT_HOST=qdrant` okr. Vidi [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) za pravila prvenstva (tablica postavki → env var → default).
 

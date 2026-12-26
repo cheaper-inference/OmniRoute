@@ -147,46 +147,48 @@ omniroute providers validate
 
 ---
 
-## Konfiguracja narzędzi CLI
+## Konfiguracja narzędzia CLI
 
 ### 1) Połącz dostawców i utwórz klucz API
 
-1. Otwórz Dashboard → `Providers` i połącz co najmniej jednego dostawcę (za pomocą OAuth lub klucza API).
+1. Otwórz Dashboard → `Providers` i podłącz co najmniej jednego dostawcę (klucz OAuth lub API ).
 2. Otwórz Dashboard → `Endpoints` i utwórz klucz API.
-3. (Opcjonalnie) Otwórz Dashboard → `Combos` i skonfiguruj łańcuch awaryjny.
+3. (Opcjonalnie) Otwórz Panel → `Combos` i ustaw łańcuch awaryjny.
 
-### 2) Skonfiguruj narzędzie programistyczne
-
-```txt
-Bazowy URL: http://localhost:20128/v1
-Klucz API:  [skopiuj ze strony Endpoint]
-Model:      if/qwen3.8-max-preview (lub dowolny prefiks dostawcy/modelu)
-```
-
-Jeśli edytor nie może wysłać nagłówka `Authorization: Bearer ...`, użyj zamiast tego bazowego adresu zgodności z tokenem:
+### 2) Wskaż swoje narzędzie do kodowania
 
 ```txt
-Bazowy URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL modeli: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL czatu: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL tagów Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Działa z Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode oraz zestawami SDK zgodnymi z OpenAI.
+Jeśli Twój edytor nie może wysłać `Authorization: Bearer ...`, zamiast tego użyj tokenizowanej bazy kompatybilności:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Dziennik żądań i historia użytkowania przechowują te ścieżki z `[redacted]` zamiast klucza. Odwrotne proxy lub dziennik dostępu przed OmniRoute nadal widzi pełny URL, więc preferuj nagłówek `Authorization` gdy tylko edytor może go wysłać.
+
+Współpracuje z Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode i SDKs kompatybilnym z OpenAI.
 
 #### Automatyczna konfiguracja za pomocą `setup-*`
 
-Zamiast ręcznie wklejać bazowy adres URL i klucz, pozwól OmniRoute zapisać konfigurację każdego narzędzia na podstawie aktualnego katalogu modeli. Jedno polecenie na narzędzie:
+Zamiast ręcznie wklejać podstawowy URL i klucz, pozwól OmniRoute zapisać własną konfigurację każdego narzędzia z katalogu aktywnych modeli. Jedno polecenie na narzędzie:
 
 ```bash
-omniroute setup-codex        # profile ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (zgodny z OpenAI)
-omniroute setup-cline        # Cline CLI + ustawienia rozszerzenia VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # wyświetla instrukcje wykonywane w aplikacji Cursor
-omniroute setup-roo          # import Roo Code + wskaźnik autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -194,11 +196,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Każde polecenie obsługuje opcje `--remote <url> --api-key <key>`, umożliwiające skonfigurowanie lokalnego narzędzia do współpracy ze **zdalną** instancją OmniRoute, a także opcję `--dry-run` do podglądu zmian. Aby uruchomić CLI z odpowiednio wstrzykniętymi zmiennymi środowiskowymi bez zapisywania jakiejkolwiek konfiguracji, użyj ogólnego programu uruchamiającego `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); starsze programy uruchamiające dla poszczególnych narzędzi — `omniroute launch` (Claude Code) oraz `omniroute launch-codex` (Codex) — pozostają dostępne.
+Każdy akceptuje `--remote <url> --api-key <key>`, aby skonfigurować narzędzie lokalne na podstawie pliku** zdalny** OmniRoute plus `--dry-run` do podglądu. Aby uruchomić CLI z wstrzykniętym właściwym env i bez zapisanej konfiguracji, użyj ogólnego programu uruchamiającego `omniroute run <target>` (claude, codex, pomocnik, gęś, opencode, qwen, gemini); starsze programy uruchamiające dla poszczególnych narzędzi `omniroute launch` (kod Claude ) i `omniroute launch-codex` (Codex) pozostają dostępne.
 
-Pełną tabelę (co zapisuje każde polecenie, wszystkie flagi, tryb lokalny i zdalny oraz konwencje `/v1` dla bazowych adresów URL) znajdziesz w dokumencie **[Integracje CLI](./CLI-INTEGRATIONS.md)**.
+Aby zapoznać się z pełną tabelą (co zapisuje każde polecenie, każda flaga, konwencje `/v1` lokalne i zdalne, podstawowy adres URL), zobacz** [Integracje CLI](./CLI-INTEGRATIONS.md)** .
 
-Szczegółową konfigurację poszczególnych narzędzi (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot i innych) znajdziesz w dedykowanym **[przewodniku po narzędziach CLI](../reference/CLI-TOOLS.md)**.
+Aby zapoznać się ze szczegółową konfiguracją poszczególnych narzędzi (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot i więcej), zobacz dedykowaną** [CLI Przewodnik po narzędziach](../reference/CLI-TOOLS.md)** .
 
 ---
 

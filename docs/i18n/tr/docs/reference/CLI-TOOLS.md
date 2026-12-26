@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API önceliklidir ve bu nedenle etkin yerel veya uzak bağlama karşı çalışır. Kimlik bilgisi girişi `--credential-stdin` veya `--credential-env` kullanmalıdır; `--dry-run --json` yalnızca düzeltilmiş raporları bildirir presence/shape. `providers available` OmniRoute kataloğunu okur; `providers list/test/test-all/validate` yerel SQLite davranışını korur ve sunucunun çalışmasını gerektirmez.
+`providers add/import/auth/edit/remove` API önceliklidir ve bu nedenle etkin yerel veya uzak bağlama karşı çalışır. Kimlik bilgisi girişi `--credential-stdin` veya `--credential-env` kullanmalıdır; `--dry-run --json` yalnızca düzeltilmiş raporları bildirir presence/shape. `providers available` OmniRoute kataloğunu okur; `providers list/test/test-all/validate` bu makinenin veritabanını okur ve sunucunun çalışır durumda olmasını gerektirmez. Uzak bir sunucu için bkz. [Makinenizde kalan komutlar](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 OpenAI uyumlu veya Antropik uyumlu özel bir düğüm için, kimlik bilgilerini `omniroute keys add "$NODE_ID" --stdin` kullanarak `omniroute nodes add` tarafından döndürülen ID düğümüne ekleyin. Bu, aktif bağlam için çalışan bir sunucu ve yönetim kimlik doğrulaması gerektirir. CLI, düğümü doğrulayan ve uç nokta ayarlarını bağlantıya kopyalayan `POST /api/providers` kullanır. Eksik bir düğüm, yetkilendirme hatası veya kullanılamayan bir sunucu, yerel bir geri dönüş kimlik bilgisi oluşturulmadan bir hata döndürür.
 

@@ -24,49 +24,32 @@ hlásenie problému so záznamom skenovania a toto potvrdenie tu rozšírime.
 
 ---
 
-## §1 — Inštalácia koreňovej CA pre MITM (`77484.js`)
+## §1 — MITM inštalácia root-CA (`77484.js`)
 
-**Zdrojové súbory**:
+**Zdrojové súbory** :
 
-- `src/mitm/cert/install.ts` — verejné `installCert()` / `uninstallCert()`,
-  funkcie `installCertWindows/Mac/Linux` pre jednotlivé platformy.
-- `src/mitm/systemCommands.ts` — zdieľané pomocné funkcie `execFile` / `spawn` /
-  PowerShell používané inštalačnými cestami.
+- `src/mitm/cert/install.ts` — verejné `installCert()` / `uninstallCert()`, `installCertWindows/Mac/Linux` pre jednotlivé platformy.
+- `src/mitm/systemCommands.ts` — zdieľaní pomocníci `execFile` / `spawn` / PowerShell, ktoré používajú inštalačné cesty.
 
-**Spúšťač**: používateľ klikne na „Povoliť MITM proxy“ v lokálnom ovládacom paneli
-na adrese `/dashboard/cli-tools/mitm`. Trasa je dostupná iba cez loopback —
-pozrite si pevné pravidlo č. 17 v `CLAUDE.md` a
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Uniknutý JWT sprístupnený
-prostredníctvom tunela **nemôže** spustiť túto cestu kódu.
+**Spúšťač** : používateľ spustí server MITM na miestnom dashboarde, na `/dashboard/tools/agent-bridge` alebo na karte Antigravity `/dashboard/cli-code/antigravity` alebo klikne** Trust Cert** na prvej strane. Trasy sú len lokálne — pozri pevné pravidlo #17 v `CLAUDE.md` a `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Uniknutý JWT odhalený cez tunel** nemôže** spustiť túto cestu kódu.
 
-**Vykonávané privilegované operácie (podľa platformy)**:
+**Vykonané privilegované operácie (na platformu)** :
 
-| OS                     | Príkaz(-y)                                                                                                        |
+| OS                     | príkaz(y)                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` cez UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | aktualizácia databázy NSS pre každý profil pomocou `certutil -d sql:<profile>`                                    |
+| Linux+Firefox/Chromium | aktualizácia NSS DB podľa profilu prostredníctvom `certutil -d sql:<profile>`                                     |
 
-Ide o rovnaké príkazy, aké používajú `mitmproxy`, Charles Proxy, Fiddler a
-Caddy. Skutočnosť, že sa nachádzajú v OmniRoute, je zdokumentovaná v
-`docs/security/STEALTH_GUIDE.md`.
+Sú to rovnaké príkazy, aké používajú `mitmproxy`, Charles Proxy, Fiddler a Caddy. Skutočnosť, že existujú v OmniRoute je zdokumentovaná v `docs/security/STEALTH_GUIDE.md`.
 
-**Zmiernenie vo v3.8.6**:
+**v3.8.6 zmiernenie** :
 
-- `runElevatedPowerShell()` už nepoužíva `-EncodedCommand <base64utf16le>`.
-  Privilegovaný obsah sa zapisuje do dočasného súboru `.ps1` pre každé volanie
-  (režim 0o600, v súkromnom adresári `mkdtempSync`) a odkazuje sa naň
-  prostredníctvom `-File`. Súbor sa odstráni v bloku `finally`. Tým sa
-  odstraňuje typický odtlačok eskalácie oprávnení cez PowerShell pomocou base64,
-  ktorý označil AI klasifikátor Socket.dev.
-- `installCertWindows` obsahuje vložený blok `SECURITY-AUDITOR-NOTE:`,
-  ktorý odkazuje na tento dokument.
+- `runElevatedPowerShell()` už nepoužíva `-EncodedCommand <base64utf16le>`. Zvýšené užitočné zaťaženie sa zapíše do dočasného súboru `.ps1` pre jednotlivé hovory (režim 0o600, v súkromnom adresári `mkdtempSync` ) a odkazuje sa naň cez `-File`. Súbor je odpojený v `finally`. Týmto sa odstráni odtlačok base64-elevation-via-PowerShell z učebnice označený klasifikátorom AI Socket.dev.
+- `installCertWindows` nesie vložený blok `SECURITY-AUDITOR-NOTE:` smerujúci sem.
 
-**Prečo túto funkcionalitu zachovávame**: MITM proxy je zdokumentovaná funkcia
-používaná v `docs/security/STEALTH_GUIDE.md` a
-`docs/frameworks/MITM-PROXY.md`. Jej odstránenie by narušilo súbor funkcií
-agent-bridge.
+**Prečo si to necháme** : proxy MITM je zdokumentovaná funkcia, ktorú používajú `docs/security/STEALTH_GUIDE.md` a `docs/frameworks/AGENTBRIDGE.md`. Jeho odstránením by sa prerušila sada funkcií mosta agentov.
 
 ---
 
@@ -133,41 +116,26 @@ iba v procese inštalácie certifikátu MITM (§1) a prostredníctvom
 
 ---
 
-## §4 / §6 — Správca služby 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9 supervízor služby smerovača (`api/services/9router/{start,restart}/route.js`)
 
-**Zdrojové súbory**:
+**Zdrojové súbory** :
 
-- `src/app/api/services/9router/_lib.ts` — vytváracia funkcia správcu.
+- `src/app/api/services/9router/_lib.ts` — dozor továreň.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — všeobecné spúšťanie / kontrola stavu / vyrovnávacia pamäť protokolov.
+- `src/lib/services/ServiceSupervisor.ts` — generic spawn / health-prill / log-buffer.
 
-**Spúšťač**: používateľ klikne na „Inštalovať“ / „Spustiť“ na stránke vstavaných
-služieb v lokálnom ovládacom paneli.
+**Spúšťač** : používateľ klikne na „Inštalovať“ / „Štart“ na stránke vstavaných služieb na miestnom paneli.
 
-**Už implementované ochranné opatrenia**:
+**Už nasadené ochrany** :
 
-- Všetky trasy `/api/services/*` sú podľa
-  `src/server/authz/routeGuard.ts` nastavené ako LOCAL_ONLY (pevné pravidlo č. 17).
-  Vynútenie spätnej slučky prebehne pred akoukoľvek kontrolou autentifikácie —
-  uniknutý token JWT sa k nim nedostane.
-- Riadok 9router v databáze je inicializovaný ako `status='not_installed', auto_start=0`
-  (pozrite `src/lib/db/migrations/071_services.sql:19`). Služba sa pri prvom
-  spustení **nespustí**.
-- Funkcia `spawn()` sa volá s cestou k binárnemu súboru, ktorú vráti
-  `resolveSpawnArgs(apiKey, PORT)` v `src/lib/services/installers/ninerouter.ts`,
-  čo je pevný zoznam podporovaných binárnych súborov.
-- Stdout/stderr sa ukladajú do vyrovnávacej pamäte v operačnej pamäti (limit 5 MB,
-  pozrite `_lib.ts`) — bez zápisu na disk, pokiaľ používateľ nepovolí
-  protokolovanie v ovládacom paneli.
+- Všetky cesty `/api/services/*` sú LOCAL_ONLY za `src/server/authz/routeGuard.ts` (tvrdé pravidlo #17). Vynútenie spätnej slučky sa uskutoční predtým, ako sa k nim nemôže dostať žiadna kontrola overenia — a uniknutý JWT.
+- Riadok 9router DB je nasadený ako `status='not_installed', auto_start=0` (pozri `src/lib/db/migrations/071_services.sql:19`). Služba áno** nie** začať pri prvom spustení.
+- `spawn()` sa volá s binárnou cestou vrátenou `resolveSpawnArgs(apiKey, PORT)` v `src/lib/services/installers/ninerouter.ts`, čo je pevný zoznam povolených podporovaných binárnych súborov.
+- Stdout/stderr sa ukladá do vyrovnávacej pamäte (5 MB cap, pozri `_lib.ts`) — žiadny zápis na disk, pokiaľ používateľ nepovolí protokolovanie z ovládacieho panela.
 
-**Zmiernenie vo v3.8.6**: bez funkčnej zmeny. Minimálny profil zostavenia
-(`OMNIROUTE_BUILD_PROFILE=minimal`) nahrádza
-`src/lib/services/installers/ninerouter.ts` zástupnou implementáciou pre
-používateľov, ktorí chcú privilegované cesty fyzicky odstrániť z balíka.
+**v3.8.6 zmiernenie** : žiadna funkčná zmena. Minimálny profil zostavy (`OMNIROUTE_BUILD_PROFILE=minimal`) nahrádza `src/lib/services/installers/ninerouter.ts` stub pre používateľov, ktorí chcú privilegované cesty fyzicky odstrániť z balíka.
 
-**Prečo to zachovávame**: 9router je voliteľná, lokálne inštalovateľná sprievodná
-služba (predstavte si doplnok v štýle WordPressu) — výhradne na základe
-výslovného súhlasu.
+**Prečo si to necháme** : 9router je voliteľná lokálne inštalovateľná sprievodná služba (napríklad doplnok v štýle WordPress) — prísnym prihlásením.
 
 ---
 

@@ -171,7 +171,7 @@ Obsegi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -219,7 +219,7 @@ Opombe o kritju:
 - Njegove zastavice `--check-coverage` uveljavljajo 60 % statements/lines/functions/branches. To je absolutna spodnja meja trdega pravila 9 v [`AGENTS.md`](../../../AGENTS.md), ne vrstica, ki odloča o zahtevi za vlečenje.
 - Blokirna vrstica je stopnja pokritosti: metrika `coverage.*` v [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), ocenjena z CI** Pokritost** preverite. Preberite trenutne vrednosti iz te datoteke, ne iz dokumenta: izdaja jih zaostri z `npm run quality:ratchet -- --update`. Zalet, ki preseže 60 % tla, lahko še vedno odpove raglji.
 - Na tipičnem razvojnem stroju se monolitni `npm run test:coverage` morda ne konča. Celoten paket zapiše na desetine gigabajtov neobdelane pokritosti V8, `c8` pa vse zloži na koncu izvajanja. CI tega ne izvaja na ta način. Vsak delček enote zloži svojo pokritost, opravilo pokritosti pa združi rezultate drobca v eno poročilo ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), razdelka »Pokritost enote: združeno na delček« in »Zaskok pokritosti teče v `test-coverage`«).
-- Če želite prebrati rezultat, ki odloča o zahtevi za vlečenje, odprite njegovo** Pokritost** preverite. Povzetek opravila vsebuje poročilo o pokritosti in rezultat zaskoka, artefakt `coverage-report` pa vsebuje `coverage-summary.json` in `coverage-report.md`. Opravilo se izvaja samo, ko je vsaka enota shard tekla in opravila. Pri osnutku zahteve za vlečenje, pri zahtevi za vlečenje CI razvrsti kot brez sprememb kode ali za rdečim drobcem,** Pokritost** prikaže kot preskočeno, brez povzetka ali artefakta. Pri vlečni zahtevi brez osnutka, ki spremeni kodo in je bila odprta iz veje tega skladišča, je** Komentar o pokritosti PR** delo objavi poročilo kot komentar. Ko se pokritost ni zagnala, ta komentar pravi, da artefakt pokritosti ni bil na voljo.
+- Če želite prebrati rezultat, ki odloča o zahtevi za vlečenje, odprite njegovo** Pokritost** preverite. Povzetek opravila vsebuje poročilo o pokritosti in rezultat zaskoka, artefakt `coverage-report` pa vsebuje `coverage-summary.json` in `coverage-report.md`. Opravilo se izvaja samo, ko je vsaka enota shard tekla in opravila. Pri osnutku zahteve za vlečenje, pri zahtevi za vlečenje CI razvrsti kot brez sprememb kode ali za rdečim drobcem,** Pokritost** prikaže kot preskočeno, brez povzetka ali artefakta. Pri vlečni zahtevi brez osnutka, ki spremeni kodo in je bila odprta iz veje tega repozitorija, je** Komentar o pokritosti PR** delo objavi poročilo kot komentar. Ko se pokritost ni zagnala, ta komentar pravi, da artefakt pokritosti ni bil na voljo.
 - Če PR spremeni produkcijsko kodo v `src/`, `open-sse/`, `electron/` ali `bin/`, mora dodati ali posodobiti avtomatizirane teste v istem PR
 - `npm run coverage:report` natisne podrobno poročilo o datoteki za datoteko iz zadnjega izvajanja pokritosti
 - `npm run test:coverage:legacy` ohranja starejšo metriko za zgodovinsko primerjavo
@@ -229,7 +229,7 @@ Opombe o kritju:
 
 Preden odprete PR, uporabite [Zlato pot prispevka](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), da zaženete fokusirano zanko za tisto, kar ste spremenili. Celoten nabor enot (razdeljen v CI, glejte [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dno pokritosti in raglja (glejte »Opombe o pokritosti« zgoraj) ter produkcijska zgradba so odgovornost CI— ki jih izvajate lokalno, ne doda nobenega signala, ki vam ga preverjanja PR že ne bodo dala, na manjših strojih pa lahko nasiči gostitelja (#8084):
 
-- Zaženite testne datoteke, ki pokrivajo vašo spremembo: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Zaženite testne datoteke, ki pokrivajo vašo spremembo: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Zaženite `npm run lint`
 - Vključite ali posodobite avtomatizirane teste v isti PR vsakič, ko se spremeni produkcijska koda
 - V datotekah `node:test` postavite vsak `await` najvišje ravni (kot je `await import(...)`) pred prvi `test()` / `describe()`: pod `--test-force-exit` se testi, registrirani po njem, ne morejo tiho nikoli zagnati (#18045; uveljavi `npm run check:test-tla-order`)
@@ -408,7 +408,7 @@ Napišite teste enot v `tests/unit/`, ki zajemajo najmanj:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Odprite PR in dodajte `Closes #<issue>` njegovemu opisu.

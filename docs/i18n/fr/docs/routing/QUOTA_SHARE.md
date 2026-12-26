@@ -428,17 +428,16 @@ La pénalité est appliquée après tous les autres facteurs de notation. Cela r
 
 Composants (tous en `src/app/(dashboard)/dashboard/costs/quota-share/`) :
 
-| Composant              | But                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Carte d'introduction expliquant le partage des quotas aux nouveaux utilisateurs      |
-| `CreatePoolModal`      | Créer un nouveau pool de quotas (connexion + nom + allocations initiales)            |
-| `PoolCard`             | Résumé par pool : nom, connexion, nombre d'allocations                               |
-| `DimensionBar`         | Barre empilée par dimension : la part de chaque clé dans l'utilisation globale +     |
-| `AllocationTable`      | Table avec consommation, part équitable, deficit/surplus, drapeau d'emprunt          |
-| `BurnRateChart`        | Graphique linéaire du taux de combustion EMA (Recharts paresseux via `dynamic()`)    |
-| `EditAllocationsModal` | Modifier les pondérations d'allocation, les plafonds et les politiques d'un pool     |
-| `BorrowModeField`      | Sélecteur de mode d'emprunt (`saturation` ou `consent`) dans l'assistant             |
-| `LendingBadge`         | Badge en lecture seule sur une clé qui se prête, dans les pools `consent` uniquement |
+| Composant          | But                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Carte d'introduction expliquant le partage des quotas aux nouveaux utilisateurs      |
+| `PoolWizard`       | Créer ou modifier un pool : compte, limites du forfait, clés et allocations          |
+| `PoolCard`         | Résumé par pool : nom, connexion, nombre d'allocations                               |
+| `DimensionBar`     | Barre empilée par dimension : la part de chaque clé dans l'utilisation globale +     |
+| `AllocationTable`  | Table avec consommation, part équitable, deficit/surplus, drapeau d'emprunt          |
+| `BurnRateChart`    | Graphique linéaire du taux de combustion EMA (Recharts paresseux via `dynamic()`)    |
+| `BorrowModeField`  | Sélecteur de mode d'emprunt (`saturation` ou `consent`) dans l'assistant             |
+| `LendingBadge`     | Badge en lecture seule sur une clé qui se prête, dans les pools `consent` uniquement |
 
 Le badge de prêt indique le pourcentage et, une fois défini, le délai en UTC avec la zone nommée. Il juge le délai au moment de l'instantané d'utilisation. Un délai expiré ou illisible s'affiche sous la forme `lending expired`.
 
@@ -450,11 +449,11 @@ La page accroche :
 
 L'étape clés de l'assistant de piscine comporte une boîte `Show usage by member to key holders`. Il définit l'option `memberBreakdown` du pool (voir [Utilisation des membres](#member-usage) ). En dessous, l'assistant avertit que quelqu'un qui sait quelle clé utilisée peut faire correspondre une barre à cette clé. Lorsque la case est cochée, cela est indiqué lorsque l'étape répertorie moins de trois ou plus de 20 clés, car les barres restent alors masquées. Il compte les clés dans l'étape et ne peut pas dire laquelle d'entre elles peut faire des requêtes.
 
-### Configuration du plan du fournisseur `/dashboard/costs/quota-share/plans` —
+### Configuration du forfait fournisseur
 
-- `ProviderPlanConfigClient.tsx`: liste déroulante pour sélectionner un fournisseur, afficher le plan résolu (automatique à partir du catalogue ou remplacement manuel) et modifier les dimensions.
+- La deuxième étape de l'assistant de pool modifie les dimensions du plan de la première connexion du pool.
 - Les modifications sont écrites dans `PUT /api/quota/plans/[connectionId]`.
-- La suppression revient au catalogue ou au plan vide.
+- `DELETE` sur le même chemin revient au catalogue ou à un plan vide.
 
 ---
 

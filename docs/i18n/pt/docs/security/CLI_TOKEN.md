@@ -33,13 +33,13 @@ palavra-passe em cada invocação.
 
 ## Propriedades de segurança
 
-| Propriedade                           | Detalhe                                                                                                                                                                                                                                  |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Apenas loopback**                   | Aceite apenas quando a marca de localidade do par de confiança do servidor (derivada do endereço real do par TCP) indica loopback. O cabeçalho `Host`, controlado pelo cliente, nunca é considerado fiável para determinar a localidade. |
-| **Comparação em tempo constante**     | `crypto.timingSafeEqual` impede ataques de temporização.                                                                                                                                                                                 |
-| **Não reversível**                    | O resultado do HMAC não permite recuperar o ID da máquina.                                                                                                                                                                               |
-| **Sem contornar a proteção `always`** | `isAlwaysProtectedPath()` é avaliada antes da verificação do token da CLI. `/api/shutdown` e `/api/settings/database` exigem sempre JWT.                                                                                                 |
-| **Não exportável**                    | O token nunca é gravado no disco nem registado em logs.                                                                                                                                                                                  |
+| Propriedade                       | Detalhe                                                                                                                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Somente loopback**              | Aceito apenas quando o carimbo de localidade de ponto fidedigno do servidor (derivado do endereço real do ponto TCP ) indicar loopback. O cabeçalho `Host` controlado pelo cliente nunca é fiável para a localização. |
+| **Comparação em tempo constante** | `crypto.timingSafeEqual` evita ataques de temporização.                                                                                                                                                               |
+| **Não reversível**                | A saída HMAC não pode recuperar o ID da máquina.                                                                                                                                                                      |
+| **Nas rotas `always` -protected** | Aceito, tal como nas restantes rotas de gestão: o token é verificado antes `isAlwaysProtectedPath()`, que apenas mantém estas rotas bloqueadas quando o login está desativado.                                        |
+| **Não exportável**                | O token nunca é gravado no disco ou registado.                                                                                                                                                                        |
 
 ## Salt predefinido (aleatório por instalação)
 

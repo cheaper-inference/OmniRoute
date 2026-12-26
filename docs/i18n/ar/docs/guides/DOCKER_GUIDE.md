@@ -15,6 +15,7 @@
 - [تصلب الحاوية](#container-hardening)
 - [تكوين أدوات CLI المضيفة عند تشغيل OmniRoute في Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [تأليف الإنتاج](#production-compose)
 - [مراحل ملف الإرساء](#dockerfile-stages)
 - [متغيرات البيئة الحرجة](#critical-environment-variables)
@@ -229,6 +230,49 @@ volumes:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+يقوم ملف تعريف `memory` بتشغيل Qdrant كمخزن متجه اختياري. راجع [نظام الذاكرة](../frameworks/MEMORY.md) لمعرفة متى يتم استخدامه.
+
+لا يحتاج التثبيت الجديد إلى أي خطوة إضافية: يقوم `docker compose --profile memory up -d` بإنشاء مجلد فارغ.
+
+### ترقية حجم Qdrant الموجود
+
+لا يدعم Qdrant تخطي الإصدارات الثانوية على عقدة واحدة: كل بداية تقوم بترحيل وحدة التخزين من العقدة الثانوية السابقة. يمكن أن يتوقف بدء الصورة الحالية على مجلد أقدم عند بدء التشغيل باستخدام `Failed to read segment state`. قم بتمرير وحدة تخزين `omniroute-qdrant-data` عبر أحدث تصحيح لكل إصدار ثانوي قبل بدء ملف الإنشاء الجديد.
+
+1. أوقف السيارة الجانبية واحفظ نسخة من المجلد في الدليل الحالي:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ابدأ كل إصدار مرة واحدة بالترتيب. تتوقف الحلقة عند الإصدار الأول الذي لم يبدأ أو لم يصبح جاهزًا:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. ابدأ تشغيل السيارة الجانبية مرة أخرى: `docker compose --profile memory up -d`.
+
+تخطي الإصدارات التي تم تشغيل وحدة التخزين الخاصة بك عليها بالفعل. OmniRoute v3.8.55 والإصدارات السابقة التي تم شحنها Qdrant v1.12.4، وv3.8.56 التي تم شحنها v1.17.1؛ تبدأ الحلقة عند الإصدار 1.17.1 لأنها تفتح مساحة تخزين مكتوبة بواسطة الإصدار 1.12.4.
+
+إذا فشلت إحدى الخطوات، قم بإزالة حاوية `qdrant-upgrade` واستعد `qdrant-storage.tgz` إلى وحدة التخزين قبل المحاولة مرة أخرى. يستمر OmniRoute في العمل في هذه الأثناء: يعود الاسترجاع إلى المتجر المحلي عندما يتعذر الوصول إلى Qdrant.
+
 ## تأليف الإنتاج
 
 للحصول على لقطة إنتاج معزولة تعمل جنبًا إلى جنب مع المطور، استخدم `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | منفذ لوحة القيادة الافتراضي | `PROD_DASHBOARD_PORT=20130` (تم تعيينه إلى `${DASHBOARD_PORT:-20128}` الداخلي)     |
 | منفذ API الافتراضي          | `PROD_API_PORT=20131`                                                              |
 | صورة                        | `omniroute:prod` (مبني من هدف `runner-cli` )                                       |
-| حاوية Redis                 | `omniroute-redis-prod` (`redis:8.8.5`، مجلد `redis-prod-data` مخصص)                |
+| حاوية Redis                 | `omniroute-redis-prod` (`redis:8.8.6`، مجلد `redis-prod-data` مخصص)                |
 | حجم البيانات                | `omniroute-prod-data` (مسمى، مستمر عبر عمليات إعادة البناء)                        |
 | الفحوصات الصحية             | `node healthcheck.mjs` + `redis-cli ping`، مع `depends_on` بوابات على Redis health |
 
@@ -409,9 +453,9 @@ services:
 
 دورة حياة عملية تقارير `/healthz` (`ok` / `starting` / `stopping`). `/livez` عملية حية فقط (200 عندما يتمكن المعالج من التشغيل؛ ولا ينتظر الاستعداد). لا يزال كلاهما يعملان على نفس حلقة حدث العقدة مثل معالجة الطلب، لذا فإن الكتالوج المرتبط بوحدة المعالجة المركزية أو عمل الضغط يمكن أن يؤخرهما — مشغول ≠ ميت. تفضل حيوية TCP إذا انتهت مهلة تحقيقات HTTP. إرشادات التحقيق الكاملة: [دليل المراقبة توصيات مسبار — Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker يؤلف مع العلبة (HTTPS Auto-TLS)
+## Docker يؤلف مع Caddy (HTTPS Auto-TLS)
 
-يمكن كشف OmniRoute بشكل آمن باستخدام توفير SSL التلقائي الخاص بـ Caddy. تأكد من أن سجل DNS A الخاص بمجالك يشير إلى IP الخاص بخادمك.
+يمكن كشف OmniRoute بشكل آمن باستخدام توفير SSL التلقائي الخاص بـ Caddy. تأكد من أن سجل DNS A الخاص بنطاقك يشير إلى IP الخاص بخادمك.
 
 ```yaml
 services:

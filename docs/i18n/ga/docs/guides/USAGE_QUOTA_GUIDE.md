@@ -382,7 +382,7 @@ Tá coinneáil staire úsáide cumraithe trí na Socruithe Bunachar Sonraí sa U
 
 De réir réamhshocraithe, coinnítear stair úsáide le haghaidh** 90 lá** .
 
-Scuabtar grianghraif chuóta an tsoláthraí ar leithligh, le scoith ionsuite de 90 lá. Cuirtear luach sábháilte ina ionad:** Grianghraif Cuóta (laethanta)** sna Socruithe Bunachar Sonraí glacann sé 1 go 365, agus glacann `retention.quotaSnapshots` sa API 1 go 3650. Stórálann aon shábháil ar an leathanach painéal sin an luach a thaispeántar sa réimse freisin.
+Scuabtar grianghraif chuóta an tsoláthraí ar leithligh, le scoith ionsuite de 90 lá. Cuirtear luach sábháilte ina ionad:** Grianghraif Cuóta (laethanta)** i Socruithe an Bhunachair Sonraí glacann sé le 1 go 365, agus glacann `retention.quotaSnapshots` sa API 1 go 3650. Nuair a shábhálann tú na Socruithe Bunachar Sonraí ar an deais stórálann sé an luach a thaispeántar sa réimse sin freisin.
 
 ### Glanta
 
@@ -464,7 +464,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Fabhtcheartú
+## fabhtcheartú
 
 ### "Tá an costas níos airde ná mar a ceapadh"
 
@@ -475,7 +475,7 @@ GET /api/usage/analytics?groupBy=apiKey
 ### "Taifid in easnamh"
 
 - Seiceáil socruithe coinneála DB faoin Deais Bunachar Sonraí → → — seantaifid ag an tasc glanta tréimhsiúil (`src/lib/db/cleanup.ts`)
-- Seiceáil DB bhfuil earráidí i dteipeanna scríobh `src/lib/db/usage*.ts` — logáilte ach ní thugtar dromchla orthu
+- Seiceáil an bhfuil earráidí i dteipeanna scríobh `src/lib/db/usage*.ts` — logáilte ach ní DB dromchla orthu
 - Fíoraigh gur shroich an t-iarratas iarbhír `chatCore` — check tea routing
 
 ### "Cuóta gan fhorfheidhmiú"

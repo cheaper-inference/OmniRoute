@@ -33,7 +33,7 @@ Coinníonn na malairtí meáchain greamaitheacht LKGP, mar sin cuireann `fast` a
 
 Iarmhíreanna ar stíl OpenRouter ar leithligh** cén sórt bealach** (catagóir) ó** conas é a bharrfheabhsú** (sraith), ionas gur féidir leat iad a chumadh go saor (#4235 Céim B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Catagóirí** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` a choinneáil samhlacha in ann fís; Coinníonn `reasoning` samhlacha reasoning/thinking. ní chuireann `coding` agus `chat` scagaire cumais leis. Roghnaíonn catagóirí neamhchomhrá meáchain cáilíochta den chéad uair sula sáraítear sraith ar bith.
+- **Catagóirí** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` a choinneáil samhlacha in ann fís; Coinníonn `reasoning` samhlacha reasoning/thinking. Ní chuireann `coding` agus `chat` scagaire cumais leis. Roghnaíonn catagóirí neamhchomhrá meáchain cáilíochta den chéad uair sula sáraítear sraith ar bith.
 - **Sraitheanna** (roghnaigh na meáchain scórála / scagaire linne): `fast` (long-tapa) · `cheap` (alias `floor`, cost-saver) · `reliable` (sláinte circuit-breaker + cobhsaíocht latency) · `free` / `pro` (scag an linn snámha de réir sraithe samhail trí `classifyTier` — saor-chiseal vs. préimhe). Cuireann `subscription` agus `thrifty` an [dréimire síntiúis](./SUBSCRIPTION_LADDER.md) nascbhunaithe i bhfeidhm .
 
 | Sampla                 | Réitíonn                                                                  |
@@ -44,11 +44,11 @@ Iarmhíreanna ar stíl OpenRouter ar leithligh** cén sórt bealach** (catagóir
 | `auto/vision`          | samhlacha fís-in ann le meáchain cáilíochta-an chéad                      |
 | `auto/multimodal:free` | samhlacha ilmhódacha in ann, sraith saor in aisce amháin                  |
 
-Réitíonn aon `auto/<category>[:<tier>]` bailí ar éileamh; fógraítear fothacar coimeádta in `/v1/models` agus ar an deais (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Tá scagadh Category/tier** teip-dúnta de réir réamhshocraithe** : mura n-oireann samhlacha incháilithe ar bith, tá linn snámha folamh ag an teaglama fíorúil agus filleann an réiteach comhrá HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Tá an scagaire `narrowPoolByCategoryTier` i `open-sse/services/autoCombo/virtualFactory.ts`.
+Réitíonn aon `auto/<category>[:<tier>]` bailí ar éileamh; fógraítear fothacar coimeádta in `/v1/models` agus ar an deais (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Tá scagadh Category/tier** teip-dúnta de réir réamhshocraithe** : mura n-oireann samhlacha incháilithe ar bith, [diúltaítear don bhealach le HTTP 503](#when-an-auto-route-is-refused-http-503). Tá an scagaire `narrowPoolByCategoryTier` i `open-sse/services/autoCombo/virtualFactory.ts`.
 
-déanann `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` an t-aischur category/tier oidhreachta a athbhunú go dtí an linn iomlán nuair nach meaitseálann an scagaire rud ar bith; is féidir leis seo an tsraith iarrtha nó srian cumais a chaitheamh ar shiúl. Ní úsáideann scagairí múnla-teaghlaigh an t-aischur sin riamh, agus teastaíonn acmhainn fhíoraithe atá san áireamh sa phlean chun ródú síntiús amháin a dhéanamh.
+déanann `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` an t-aischur category/tier oidhreachta a athbhunú go dtí an linn iomlán nuair nach meaitseálann an scagaire rud ar bith; is féidir leis seo an tsraith iarrtha nó srian cumais a chaitheamh ar shiúl. Ní úsáideann scagairí teaghlaigh múnla riamh an t-aischur sin, éilíonn ródú síntiús amháin fós acmhainn fhíoraithe plean-áirítear, agus fanann bealach dúnta ag socrú oibreora nó ag eisiamh cuntas ar an eochair API.
 
-> **Faisnéis mhúnla bheo:** cuirtear folláine uathródaithe ar an eolas le beo** Tá réimse ELO** rátálacha +** samhlacha.dev** sonraí sraithe nuair a bhíonn an bhratach `ARENA_ELO_SYNC_ENABLED` ar siúl (titeann sé ar ais go dtí an léarscáil folláine statach ar shlí eile).
+> **Faisnéis mhúnla bheo:** cuirtear folláine uathródaithe ar an eolas ag beo** Tá réimse ELO** rátálacha +** samhlacha.dev** sonraí sraithe nuair a bhíonn an bhratach `ARENA_ELO_SYNC_ENABLED` ar siúl (titeann sé ar ais go dtí an léarscáil folláine statach ar shlí eile).
 
 **Conas a úsáid:**
 
@@ -71,7 +71,7 @@ model: "auto/cheap"           # favor lower catalog cost
 3. Cuirtear scagairí creidiúnachta, samhail-infheictheachta agus incháilitheachta i bhfeidhm
 4. Tógann sé iarrthóirí loighciúla provider/model ó mhúnlaí atá ar fáil, ag coimeád liostaí incháilithe cuntais lena seolta
 5. Tógann a** teaglama fíorúil** i gcuimhne (gan stóráil i DB)
-6. Bealaí ag baint úsáide as straitéis próifíl meáchain + LKGP an mhalairte roghnaithe
+6. Bealaí ag baint úsáide as straitéis phróifíl meáchain + LKGP an mhalairte roghnaithe
 
 **Príomh-airíonna:**
 
@@ -81,15 +81,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Feasach ar ilchuntas:** Coinníonn iarrthóirí loighciúla provider/model liostaí incháilithe cuntais
 - ✅** Níl teaglama sábháilte ag teastáil:** Fanann an chumraíocht fhíorúil sa chuimhne; is féidir go seasfaidh gnáthmhéadracht ródaithe agus staid an ama rite fós
 
+### Nuair a dhiúltaítear bealach `auto` (HTTP 503)
+
+Tá roinnt bealaí `auto`** dúnta** : nuair nach féidir le duine ar bith freastal orthu, freagraíonn OmniRoute HTTP 503 in ionad an bealach a líonadh ón gcuid eile den chatalóg ghníomhach. Ní shroicheann an t-iarratas aon soláthraí, agus ní fhreagraíonn an tsamhail chúltaca domhanda é ach an oiread. Tá bealach folamh dúnta nuair:
+
+- scagtar é de réir fine samhail (`auto/glm`), de réir cumais (`auto/vision`) nó de réir an tsraith `free`/`pro` (`auto/coding:free`), nó is `auto/subscription` é ;
+- socraíonn suíomh oibreora cé a fhéadfaidh freastal: déanann `freeAccessPolicy: "strict"`, agus `hidePaidModels`, liosta infheictheachta samhail i gcónaí agus `excludeTosAvoid` nuair a théann siad thar shamhail de chuntas nasctha, fiú ceann a chuirtear ar sos nó a fhágann `auto` amach;
+- ní áirítear leis an eochair API cuntas ar an gcainéal sin (féach an chéad chuid eile).
+
+Leathnaíonn aon bhealach folamh eile go dtí na naisc ghníomhacha fós.
+
+Nuair nach bhfágann ach léamh cuóta in easnamh bealach dúnta folamh, iarrann an t-iarratas an cuóta ar dtús, ag athnuachan síniú isteach an chuntais atá imithe in éag más gá. Fanann sé suas le 2.5 soicind, ansin seiceann sé an bealach arís sula ndiúltaítear é.
+
+Ní fhanann bealach dúnta ach amháin le suíomh nó leis an eochair, gan aon scagaire dá chuid féin, go dtiocfaidh samhail faoi ghlas ar ais, suas le 90 soicind de réir réamhshocraithe, ach amháin do na glais [a bhfuil teaglama ag fanacht leo](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Níl an glas a d’fhág 429 ó sholáthraí gan teorainneacha in aghaidh na samhla in OmniRoute (OpenAI nó Mistral, mar shampla) ar cheann acu. I gcás glas den sórt sin, agus le haghaidh cuntas ar sos, déantar an diúltú láithreach agus iompraíonn sé an t-am atá fágtha.
+
+Tugann an teachtaireacht an chúis gan cuntais a ainmniú. Ní fhéachann an chúis ach ar na cuntais is féidir leis an eochair a úsáid:
+
+| Cúis                                                                 | Cad a chabhraíonn                                                                                                            |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Níl an cuóta eile ar eolas go fóill                                  | Bain triail eile as gan mhoill; má leanann sé ar aghaidh, sínigh isteach sa chuntas arís                                     |
+| Tá na cuntais mheaitseála ar sos                                     | Bain triail eile as nuair a thagann deireadh leis an sos                                                                     |
+| Níl aon chuóta fágtha ag na cuntais mheaitseála                      | Bain triail eile as tar éis an athshocrú                                                                                     |
+| Is leis na soláthraithe atá marcáilte ToS "avoid" na cuntais nasctha | Cuir "Cuir san áireamh soláthraithe marcáilte ToS: seachain i gcarr" ar an leathanach Combos, nó iarr an tsamhail go díreach |
+| Ní fhágann na socruithe ródaithe reatha, nó an eochair, aon duine    | Athraigh iad, nó ceangail cuntas eile                                                                                        |
+| Ní mheaitseálann aon soláthraí nasctha                               | Ceangail ceann amháin, nó bain úsáid as bealach eile                                                                         |
+
+Nuair a bhíonn an fanacht ar eolas, iompraíonn an freagra `Retry-After`. Insíonn `x-should-retry: false` don chliant gan an t-iarratas a dhéanamh arís, toisc go bhfuil an fanacht anaithnid nó níos faide ná 60 soicind. D’fhéadfadh go mbeadh a nasc oscailte cheana féin ag iarratas sruthaithe a d’fhan: faigheann sé an chúis chéanna le teagmhas earráide, gan na ceanntásca seo.
+
+Faigheann samhail ailias de bhealach `auto` an diúltú céanna, an fanacht céanna don chuóta agus na cuntais eisiata céanna. Féadfar é a dhiúltú láithreach i gcás ina mbeadh an bealach féin ag fanacht le múnla faoi ghlas.
+
+Ní dhiúltaítear céim de teaglama stóráilte: nuair a bhíonn a bhealach folamh freagraíonn an chéad chéim eile, agus mura féidir aon chéim, féadfaidh an tsamhail chúltaca domhanda fós. Fanann céim shimplí `auto` leis an gcuóta ar dtús; ní dhéanann céim `auto/…`. Ní léitear cuntais eisiata na heochrach le haghaidh céimeanna teaglama stóráilte, le haghaidh samhail chúltaca domhanda arna shocrú go `auto`, nó le haghaidh ailias a úsáidtear agus an ródú uathoibríoch múchta.
+
 ### Rialú iarrthóra in aghaidh na heochrach (#7819, Leibhéal 1 + 2)
 
 Is é `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = an iarmhír tar éis `auto/`, nó an `auto` litriúil don bhunchainéal) a** inléite amháin** críochphointe a liostaíonn comhthiomsú iarrthóra chainéil `auto/*` atá maisithe le hinrochtaineacht beo, ag athúsáid na léamha athléimneachta atá ann cheana féin (riamh breaker amh `state`):
 
 - soláthróir breaker ciorcad — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- nasc cooldown — `rateLimitedUntil` / `testStatus` ar an tsraith réitithe `provider_connections`
+- nasc cooldown — `rateLimitedUntil` / `testStatus` ar an tsraith `provider_connections` réitithe (is féidir leis an stádas `unavailable` dul thar an sos thart ar nóiméad, agus bealaí ag baint úsáide as an gcuntas cheana féin)
 - frithdhúnadh samhail — `isModelLocked(provider, connectionId, model)`
 
-Tá bratach `excluded` an eochair API seo ag gach iarrthóir freisin. Stóráiltear eisiaimh in aghaidh an API-eochair ( tábla `auto_candidate_overrides`, imirce `128`) tá — OmniRoute ina thionónta singil gan tábla `users`, mar sin is é `apiKeyId` an fíor-aitheantas in aghaidh an ghlaoiteora — agus cuirtear i bhfeidhm é ag an chokepoint linn iarrthóra i `open-sse/services/autoCombo/virtualFactory.ts` tríd an `filterExcludedCandidates()` íon, aonad-thástáil (`open-sse/services/autoCombo/candidateOverrides.ts`). Tá an scagaire** teip-oscailte** : fágtar an linn gan scagadh mar gheall ar apiKeyId/channel neamhshuite nó teip chuardaigh DB, mar sin feiceann oibreoir nach bhfuil aon sáruithe cumraithe ag ródú beart atá comhionann leis an ngné seo roimhe seo.
+Tá bratach `excluded` an eochair API seo ag gach iarrthóir freisin. Stóráiltear eisiaimh in aghaidh an API-eochair ( tábla `auto_candidate_overrides`, imirce `128`) tá — OmniRoute ina thionónta singil gan tábla `users`, mar sin is é `apiKeyId` an fíor-aitheantas in aghaidh an ghlaoiteora — agus cuirtear i bhfeidhm é ag an chokepoint linn iarrthóra i `open-sse/services/autoCombo/virtualFactory.ts` tríd an `filterExcludedCandidates()` íon, aonad-thástáil (`open-sse/services/autoCombo/candidateOverrides.ts`). Tá an scagaire** teip-oscailte** : fágtar an linn gan scagadh mar gheall ar apiKeyId/channel neamhshuite nó teip chuardaigh DB, mar sin feiceann oibreoir nach bhfuil aon sáruithe cumraithe ag ródú beart atá comhionann leis an ngné seo roimhe seo. A luaithe a dhéanann eochair cuntas ar chainéal a eisiamh, fanann comhthiomsú folamh ann: [diúltaítear](#when-an-auto-route-is-refused-http-503) don iarratas seachas an cuntas eisiata a bhaint amach.
 
 **Curtha siar chuig ceist leantach:** meáchain in aghaidh an iarrthóra + ordú sainráite (Fothaí Leibhéal 3 — isteach na cosáin straitéise weighted/priority atá ann cheana féin) agus feannadh straitéis `combo.ts` ar leith in aghaidh an cainéal `auto/*` (Leibhéal 4). Féach an plean #7819 le haghaidh na ceiste oscailte ar cheart go bhfanfadh sáruithe in aghaidh an API-eochair nó go n-éireoidh siad domhanda i bhfianaise na samhla aon-thionónta.
 
@@ -297,7 +328,7 @@ Tacaíonn inneall teaglama OmniRoute'** 22 straitéis ródaithe** (arna dhearbh�
 
 ⭐ = Nua i v3.8.0 · 🧬 = Nua i v3.8.36
 
-Ní dhéanann an straitéis `jev` glaonna TypeSafe íoctha ach amháin nuair a bhíonn `COMBO_JEV_STRATEGY_ENABLED` cumasaithe. Ní chumasaíonn eochair TypeSafe stóráilte amháin é. Agus an bhratach caite, coimeádann an teaglama ordú an oibreora gan an glao sin a dhéanamh (`open-sse/services/combo/jevAsk.ts`).
+Ní dhéanann an straitéis `jev` glaonna TypeSafe íoctha ach amháin nuair a bhíonn `COMBO_JEV_STRATEGY_ENABLED` cumasaithe. Ní chumasaíonn eochair TypeSafe stóráilte amháin é. Agus an bhratach caite, coimeádann an teaglama ordú an oibreora gan an glao sin a dhéanamh (`open-sse/services/combo/jevAsk.ts`). Nuair nach bhfaighidh OmniRoute aon téacs úsáideora le seoladh, coinníonn an teaglama an t-ordú sin freisin gan glaoch. Ní léann sé ach `messages`, `input` agus `prompt`, mar sin clúdaíonn sé seo cuardach, gabháil leathanaigh, athrank, iarratas leabaithe ar liosta é `input`, agus íomhá i gcomhrá gan téacs.
 
 ### Ordú tosaíochta agus comhoiriúnacht a iarraidh
 
@@ -305,21 +336,22 @@ Tosaíonn `priority` leis an ordú a shábháiltear sa teaglama. Is é sin an bu
 
 Mar shampla, is féidir le hiarratas gairid an t-ordú a shábháil, agus is féidir le hiarratas fada triail a bhaint as samhail de rangú níos ísle ar dtús. Má mheastar go sáraíonn an t-iarratas teorainn chomhthéacs aitheanta sprice agus go bhfanann iarrthóirí iolracha, is féidir leis an scagaire comhoiriúnachta spriocanna a chur chun cinn a fheictear dóibh a bheith oiriúnach. Féadfar an t-ionchur agus an buiséad aschuir a iarrtar a áireamh sa mheastachán. Coinníonn na spriocanna arduithe céime a n-ord sábháilte, agus leanann na spriocanna le comhthéacs ró-bheag nó anaithnid iad, in ord sábháilte freisin. Ní eisiamh crua é fuinneog comhthéacs róbheag nó anaithnid. Déanann cás amháin na spriocanna feistiú a athordú fós: nuair a sháraítear an meastachán os cionn comhthéacs láimhe ach nach mó ná cúig huaire é, téann na spriocanna feistiú le sáraíocht stóráilte ar dtús, ansin an sprioc sáraithe láimhe sin, ansin na spriocanna feistiú nach dtagann a dteorainn ach ón gcatalóg. D'fhéadfadh sáraíocht stóráilte teacht ó fhionnachtain uathmhúnla chomh maith le heagarthóireacht oibreora.
 
-Ligeann an rogha teaglama `demoteZeroOutputHeadroom`, amach de réir réamhshocraithe, don aschur iarrtha an t-ordú a athrú freisin. Agus é ar aghaidh, nuair a iarrann iarraidh réasúnaíocht agus gurb ionann uasteorainn aschuir aitheanta sprice réasúnaíochta `max_tokens`, déantar na spriocanna níos déanaí a bhfuil uasteorainn aitheanta níos mó acu a thriail os a chomhair, mar is féidir le réasúnaíocht an buiséad iomlán a úsáid sula dtosaíonn an freagra. Cuir ar siúl é i ardsocruithe an teaglama ("Bain triail as samhlacha le níos mó seomra aschuir ar dtús") nó socraigh i `config` an teaglama . Diúltaíonn na mainneachtainí teaglama domhanda agus sáraíonn an soláthraí é.
+Ligeann an rogha teaglama `demoteZeroOutputHeadroom`, amach de réir réamhshocraithe, don aschur iarrtha an t-ordú a athrú freisin. Agus é ar aghaidh, nuair a iarrann iarratas réasúnaíocht agus gurb ionann uasteorainn aschuir aitheanta sprice réasúnaíochta `max_tokens`, déantar na spriocanna níos déanaí a bhfuil uasteorainn aitheanta níos mó acu a thriail os a chomhair, mar is féidir le réasúnaíocht an buiséad iomlán a úsáid sula dtosaíonn an freagra. Cas air i ardsocruithe an teaglama ("Bain triail as samhlacha le níos mó seomra aschuir ar dtús") nó socraigh i `config` an teaglama . Diúltaíonn na mainneachtainí teaglama domhanda agus sáraíonn an soláthraí é.
 
 Ní athraíonn an rogha ach an t-ordú. Ní ardaíonn sé `max_tokens` an chliaint riamh , mar sin leis féin cuireann sé an luach céanna chuig an sprioc leis an uasteorainn níos mó (`open-sse/services/reasoningTokenBuffer.ts`). Úsáidtear an uasteorainn níos mó i dhá chás:
 
 - Téann iarratas i bhformáid OpenAI chuig sprioc i bhformáid Claude le buiséad machnaimh uimhriúil. Cuireann an t-aistritheoir an buiséad sin le `max_tokens`, suas go dtí uasteorainn na sprice (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - Tá `OMNIROUTE_REASONING_MIN_BUDGET` socraithe os cionn an luacha iarrtha. Ardaíonn OmniRoute `max_tokens` ansin chuig an urlár sin, suas go dtí uasteorainn an sprice.
 
-Cuireann ceithre rud teorainn leis an athrú:
+Cuireann cúig rud teorainn leis an athrú:
 
-- Coinníonn sprioc atá socraithe chun dul chun cinn a dhéanamh ach amháin ar ídiú cuóta a áit, agus ní ghluaiseann sprioc ar bith níos déanaí chun tosaigh air.
+- Coinníonn sprioc atá socraithe chun dul chun cinn a dhéanamh ach amháin ar ídiú cuóta a áit, agus ní ghluaiseann aon sprioc níos déanaí chun tosaigh air.
 - I teaglama `weighted`, ní ghluaiseann sprioc a bhfuil meáchan `0` ar a chéim chun tosaigh. Fanann sé ina chúl báire.
 - Ní théann sprioc le fuinneog comhthéacs anaithnid thar sprioc is eol a d'oirfeadh.
+- Ní ghluaiseann aon sprioc ó ghrúpa comhthéacs amháin go grúpa eile. Nuair a mheastar go sáróidh an t-iarratas teorainn chomhthéacs aitheanta sprice, sáraítear na spriocanna feistiú le comhthéacs stóráilte do ghrúpa a fhanann chun tosaigh ar na cinn chatalóg amháin, fiú gan aon seomra aschuir fágtha. Ní scoilteann `priority` agus `auto` na grúpaí ach amháin nuair a bhíonn an meastachán os cionn comhthéacs láimhe sáraitheach ach nach mó ná cúig huaire é (`open-sse/services/combo/comboStructure.ts`).
 - Coinníonn `outputLimitAdvisory: true` an t-ordú a shábháil.
 
-Níl aon éifeacht ag an rogha i combos `round-robin`, `jev`, `fusion` agus `pipeline`. Ní athordaíonn sé ach oiread iontrálacha teaglama a ritheann teaglama neadaithe le `nestedComboMode: "execute"`; leanann an teaglama neadaithe a shuíomh féin. I straitéisí mar `cost-optimized`, `least-used` agus `random`, ritheann cleamhnas pras-taisce níos déanaí agus féadann sé na spriocanna a athordú arís.
+Níl aon éifeacht ag an rogha i combos `round-robin`, `jev`, `fusion` agus `pipeline`. Ní athordaíonn sé ach oiread iontrálacha teaglama a ritheann teaglama neadaithe le `nestedComboMode: "execute"`; leanann an teaglama neadaithe a shuíomh féin. I straitéisí mar `cost-optimized`, `least-used` agus `random`, ritheann cleamhnas pras-taisce níos déanaí agus féadann sé na spriocanna a athordú arís. I `context-relay` ní tharlaíonn sé sin ach amháin nuair a sheolann an cliant `prompt_cache_key`, ag an leibhéal uachtarach nó i `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Ar leithligh, má tá `evalRouting` cumasaithe, is féidir le torthaí meastóireachta incháilithe le déanaí spriocanna a athordú sula ritheann an scagaire comhoiriúnachta.
 
@@ -368,7 +400,7 @@ Ordaítear samhlacha breise tar éis an dara sprioc cúltacaí seiceadóir. Téa
 }
 ```
 
-Féadfaidh an seiceadóir glaonna neamhspleácha iolracha a astú in aon fhreagra amháin. Déileáiltear le glaonna cleithiúnacha ag casadh níos déanaí ar thorthaí uirlisí na gcliant, agus déanann an pleanálaí athbhreithniú ar gach toradh. mainneachtainí `maxToolRounds` go `8` agus glacann sé `1`–`32`; Nuair a bheidh sé bainte amach, caithfidh an pleanálaí an freagra deiridh is fearr atá ar fáil a thabhairt. Déantar cinntí pleanála inmheánacha a mhaolánú, agus coimeádann an freagra roghnaithe aghaidh ar an gcliant an bhunrogha sruthú.
+Féadfaidh an seiceadóir glaonna neamhspleácha iolracha a astú in aon fhreagra amháin. Déileáiltear le glaonna cleithiúnacha i gcasálacha na gcliant-torthaí níos déanaí, agus déanann an pleanálaí athbhreithniú ar gach toradh. mainneachtainí `maxToolRounds` go `8` agus glacann sé `1`–`32`; Nuair a bheidh sé bainte amach, caithfidh an pleanálaí an freagra deiridh is fearr atá ar fáil a thabhairt. Déantar cinntí pleanála inmheánacha a mhaolánú, agus coimeádann an freagra roghnaithe aghaidh ar an gcliant an bhunrogha sruthú.
 
 ### baisce greamaitheach `round-robin` agus leathnú cuntas
 
@@ -382,12 +414,12 @@ Le haghaidh rothlú ilchuntais ar mhúnla amháin, is fearr** céim amháin dini
 
 ### Sealbhú réasúnaíochta (rogha an diúltaithe)
 
-De réir réamhshocraithe, geallann teaglama sprioc sruthú nuair a bhíonn réasúnaíocht ag baint lena chéad imeacht. Tá an sruth geallta cheana féin ag sprioc a n-eascraíonn tamall agus a ghearrtar ansin, agus mar sin ní féidir leis an teaglama teip ró-ghlan. Dúnann an aischoinneáil an bhearna sin do combos a iarrann é:
+De réir réamhshocraithe, geallann teaglama sprioc sruthú nuair a bhíonn réasúnaíocht ag baint lena chéad imeacht. Tá an sruth geallta cheana féin ag sprioc a n-eascraíonn ar feadh tamaill agus a ghearrtar ansin, mar sin ní féidir leis an teaglama teip ró-ghlan. Dúnann an aischoinneáil an bhearna sin do combos a iarrann é:
 
 - Tá an ghné flag `COMBO_REASONING_HOLDBACK_ENABLED` de dhíth air (réamhshocraithe** as** ) agus `retainReasoningBeforeAnswer: true` sna teaglama** féin** cumraíochta. Socruithe → Ní dheonaíonn mainneachtainí teaglama é riamh.
 - Scóip: iarratas sruthú, aonrogha Críochnaithe Comhrá le stair gnáth-théacs (gan uirlisí, torthaí uirlisí nó meáin), gan aon seisiún faoi cheangal nó samhail phionála, agus seoladh seicheamhach (gan aon fhálú, gan aon sprioc tosaíochta cosanta). Coinníonn rud ar bith eile iompar an lae inniu. Ritheann sé taobh istigh den gheata céad-aschuir in aghaidh an sprice, agus mar sin teastaíonn teorainn ama in aghaidh an sprice os cionn `0`: leis an teorainn ama díchumasaithe ní chuirtear an t-aisghabháil i bhfeidhm (na sruthanna réasúnaíochta mar is gnách) agus logálann an rádala rabhadh a ainmníonn an sprioc.
-- Cé nach seolann an sprioc ach réasúnaíocht, imeachtaí róil nó tuairimí, tá an sruth ar siúl. Geallann an chéad chomhartha freagartha, glao uirlisí, diúltú, cúis chríochnaithe nó fráma neamhaitheanta é agus sroicheann gach beart coinnithe an cliant uair amháin, in ord. Ar a mhéad** 64 KiB** coinnítear, agus tá feidhm fós ag an mbuiséad céad-aschuir atá fágtha den sprioc.
-- Má ghearrtar an sprioc, nó má sháraíonn sé an caipín agus é ag réasúnú, bogann an teaglama go dtí an chéad sprioc eile. Tarlaíonn an rud céanna nuair a dhúnann an cas ar an teorainn aschuir (`finish_reason` `length`, nó amh `max_tokens`) tar éis réasúnaíochta amháin: ní shroicheann aon rud den sprioc sin an cliant, agus nuair nach bhfreagraíonn aon sprioc níos déanaí filleann an teaglama a earráid `502` comhiomlán. Ní fhágann ach gearrtha nó teorainn ama dréacht; thar maoil agus ní chuireann an teorainn aschuir ceann ar aghaidh riamh. Ní chuirtear an dréacht ar aghaidh ach chuig sprioc a bhfuil a sholáthraí liostaithe i `reasoningCheckpointProviders` an teaglama , luaite mar shonraí JSON neamhiontaofa i bpríomhtheachtaireacht córais agus teaghráin i gcruth dintiúr curtha in eagar. Faigheann sprioc nach bhfuil liostaithe, nó iarratas a d'fhéadfadh glaoch ar uirlisí, an bunchomhlacht. Ní cuid de dhréacht í réasúnaíocht shínithe, criptithe nó fholaithe.
+- Cé nach seolann an sprioc ach réasúnaíocht, imeachtaí róil nó tuairimí, tá an sruth ar siúl. Geallann an chéad chomhartha freagartha, glao uirlisí, diúltú, cúis chríochnaithe nó fráma neamhaitheanta é agus sroicheann gach beart coinnithe an cliant uair amháin, in ord. Ar a mhéad** 64 KiB** coinnithe, agus tá feidhm fós ag an mbuiséad céad-aschuir atá fágtha den sprioc.
+- Má ghearrtar an sprioc, nó má sháraítear an caipín agus é ag réasúnú, bogann an teaglama go dtí an chéad sprioc eile. Tarlaíonn an rud céanna nuair a dhúnann an cas ar an teorainn aschuir (`finish_reason` `length`, nó amh `max_tokens`) tar éis réasúnaíochta amháin: ní shroicheann aon rud den sprioc sin an cliant, agus nuair nach bhfreagraíonn aon sprioc níos déanaí filleann an teaglama a earráid `502` comhiomlán. Ní fhágann ach gearrtha nó teorainn ama dréacht; thar maoil agus ní chuireann an teorainn aschuir ceann ar aghaidh riamh. Ní chuirtear an dréacht ar aghaidh ach chuig sprioc a bhfuil a sholáthraí liostaithe i `reasoningCheckpointProviders` an teaglama , luaite mar shonraí JSON neamhiontaofa i bpríomhtheachtaireacht córais agus teaghráin i gcruth dintiúr curtha in eagar. Faigheann sprioc nach bhfuil liostaithe, nó iarratas a d'fhéadfadh glaoch ar uirlisí, an bunchomhlacht. Ní cuid de dhréacht í réasúnaíocht shínithe, criptithe nó i bhfolach.
 - Is i gcuimhne don iarratas amháin an dréacht. Ní dhéantar é a logáil riamh, agus láimhseáiltear an seoladh a chuireann ar aghaidh ar nós iarratas gan loga: ní choinnítear aon logáil glaonna, gabháil píblíne ná pálasta iarratais coinnithe an comhlacht a iompraíonn é (tá áiritheoirí úsáide agus torthaí fós taifeadta).
 
 ```json

@@ -34,15 +34,15 @@ metu pateiktų JWT arba slaptažodį.
    numatomą prieigos raktą naudodamas tą pačią druską ir palygina jį per
    `timingSafeEqual`, kad apsaugotų nuo išgavimo pagal vykdymo laiką.
 
-## Saugumo savybės
+## Apsaugos savybės
 
-| Savybė                                | Išsami informacija                                                                                                                                                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tik grįžtamasis ryšys**             | Priimama tik tada, kai serverio patikima lygiaverčio mazgo vietovės žyma (nustatyta pagal tikrąjį TCP lygiaverčio mazgo adresą) nurodo grįžtamąjį ryšį. Nustatant vietovę niekada nepasitikima kliento valdoma `Host` antrašte. |
-| **Pastovios trukmės palyginimas**     | `crypto.timingSafeEqual` apsaugo nuo laiko analizės atakų.                                                                                                                                                                      |
-| **Negrįžtamumas**                     | Iš HMAC išvesties neįmanoma atkurti įrenginio ID.                                                                                                                                                                               |
-| **Negalima apeiti `always` apsaugos** | `isAlwaysProtectedPath()` įvertinama prieš tikrinant CLI prieigos raktą. `/api/shutdown` ir `/api/settings/database` visada reikalauja JWT.                                                                                     |
-| **Neeksportuojamas**                  | Prieigos raktas niekada neįrašomas į diską ir neregistruojamas žurnaluose.                                                                                                                                                      |
+| Turtas                              | Detalė                                                                                                                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tik grįžtamasis ryšys**           | Priimama tik tada, kai patikimo serverio vietinės vietos antspaudas (gautas iš tikrojo TCP partnerio adreso) sako „loopback“. Kliento valdoma `Host` antraštė niekada nepasitiki vietovė. |
+| **Palyginkite pastovų laiką**       | `crypto.timingSafeEqual` apsaugo nuo laiko atakų.                                                                                                                                         |
+| **Negrįžtamas**                     | HMAC išvestis negali atkurti mašinos ID.                                                                                                                                                  |
+| **`always` -protected maršrutuose** | Priimta, kaip ir kituose valdymo keliuose: prieigos raktas patikrinamas prieš `isAlwaysProtectedPath()`, todėl šie maršrutai užrakinami tik išjungus prisijungimą.                        |
+| **Neeksportuotinas**                | Žetonas niekada neįrašomas į diską ar registruojamas.                                                                                                                                     |
 
 ## Numatytoji druska (atsitiktinė kiekvienam diegimui)
 

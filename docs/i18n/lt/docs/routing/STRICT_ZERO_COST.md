@@ -60,105 +60,57 @@ iškart po `filterPaidOnlyCandidates`):
      skaičius) ir nurodo, kad `remainingFreeAllowance` viršija nedidelę saugos atsargą.
 4. **`freeType: "discontinued"`** → visada atmetamas.
 
-## Ryšio saugumas (tikrinama kiekvienam ryšiui, o ne kiekvienam kandidatui)
+## Ryšio sauga (patikrinimas kiekvienam ryšiui, niekada vienam kandidatui)
 
-Automatinio derinio telkinio kandidatas ne visada susietas su vienu ryšiu. „Loginis“ kandidatas
-(`connectionId: null`) turi leidžiamų ryšių sąrašą `allowedConnectionIds` — vieną ar daugiau faktinių
-teikėjo ryšių / paskyrų, kurių bet kuris gali aptarnauti užklausą, — o faktiškai naudojama paskyra
-parenkama vėliau, išsiuntimo metu, faile `open-sse/services/combo/autoStrategy.ts`
-(sankirtinant `allowedConnectionIds` su jo paties ryšio parinkimo logika, maždaug 315–331 eilutėse).
+Kandidatas į automatinį kombinuotą fondą ne visada yra susietas su vienu ryšiu. „Loginis“ kandidatas (`connectionId: null`) turi `allowedConnectionIds` leistinų sąrašą — vienas ar daugiau faktinių teikėjų connections/accounts kurių bet kuris iš jų galėtų aptarnauti užklausą —, o dėl faktiškai naudojamos paskyros vėliau, išsiuntimo metu, nusprendžia `open-sse/services/combo/autoStrategy.ts` (susikertanti `allowedConnectionIds` pagal savo ryšio pasirinkimo logiką, ~ eilutė 315-331).
 
-STRICT_ZERO_COST tikrina **kiekvieno tame leidžiamų ryšių sąraše esančio ryšio**
-nemokamos prieigos būseną atskirai (`evaluateCandidateConnections()` faile
-`strictZeroCostFilter.ts`) ir perrašo `allowedConnectionIds`, palikdamas tiksliai tą poaibį,
-kurio būsena buvo `SAFE` — niekada ne visą pradinį sąrašą ir niekada ne vieną savavališkai
-pasirinktą jo narį. Konkrečiai:
+STRICT_ZERO_COST patikrina laisvos prieigos būseną** kiekvienas ryšys tame leidžiamajame sąraše atskirai** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) ir perrašo `allowedConnectionIds` tiksliai į poaibį, kuris grįžo. `SAFE` — niekada nebūna viso pradinio sąrašo ir niekada nė vieno savavališkai pasirinkto nario. Konkrečiai:
 
-- Paskyra A yra `SAFE`, paskyra B yra `UNKNOWN` / išnaudota / apmokestinama → galima pasirinkti tik A.
-- Visos paskyros yra `UNKNOWN` → kandidatas visiškai pašalinamas (saugus rinkinys tuščias).
-- Kandidatas su vienu ryšiu (`connectionId` nustatytas tiesiogiai, leidžiamų ryšių sąrašo nėra), kuris nepraeina patikros,
-  pašalinamas iš karto ir niekada negrąžinamas su tuščiu `allowedConnectionIds`.
+- Paskyra A `SAFE`, sąskaita B `UNKNOWN`/išnaudota/apmokestinama → Tik A lieka pasirinktina.
+- Visos paskyros `UNKNOWN` → kandidatas yra visiškai atmestas (tuščias seifų rinkinys).
+- Vieno ryšio kandidatas (`connectionId` nustatytas tiesiogiai, nėra leidžiamųjų sąrašo), kuris nepavyksta, iš karto atmetamas ir niekada negrąžinamas su tuščiu `allowedConnectionIds`.
 
-Kadangi `autoStrategy.ts` jau taiko `allowedConnectionIds` kaip griežtą leidžiamų ryšių sąrašą prieš
-pasirinkdamas ryšį, kuriam bus išsiųsta užklausa, jo perrašymo patikrintu `SAFE` poaibiu pakanka
-užtikrinti, kad išsiuntimo metu faktiškai naudojamas ryšys visada būtų tas, kurį patikrino pats šis filtras —
-o ne kita, nepatikrinta to paties kandidato paskyra. Regresijos įrodymą žr.
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`
-(atvejai A/B/C, kai apeinama be rakto, ir kelių paskyrų atvejai 1–5).
+Kadangi `autoStrategy.ts` jau naudoja `allowedConnectionIds` kaip tvirtą leistinų sąrašą prieš pasirenkant ryšį, į kurį norite siųsti, pakanka jį perrašyti į patvirtintą-SAFE poaibį, kad būtų užtikrinta, jog ryšys iš tikrųjų naudojamas išsiuntimo metu, šis filtras pats patvirtino — niekada nėra kitokia, nepatvirtinta to paties kandidato paskyra. Žr. `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` regresijos įrodymą (berakčių apėjimo atvejai A/B/C, kelių paskyrų atvejai 1–5).
 
-`aptinkama automatiškai`: rytoj išleistas teikėjas / modelis su tinkamais metaduomenimis (esantis
-kataloge, turintis naudojimo adapterį ir `hardStopGuaranteed: true`) gali būti naudojamas vos tik OmniRoute
-apie jį sužino — nereikia keisti kodo, įtraukti į leidžiamų elementų sąrašą ar ką nors redaguoti šiame modulyje.
-Iš katalogo pašalintas elementas tokiu pačiu būdu išnyksta. Regresijos įrodymą žr.
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (naudojant
-įterpiamus testinius duomenis, o ne keičiant tikrąjį katalogą).
+`discovered automatically`: rytoj išsiųstas provider/model su tinkamais metaduomenimis (kataloge, su naudojimo adapteriu, `hardStopGuaranteed: true`) yra tinkamas naudoti, kai tik OmniRoute apie tai sužinos. — kodo nekeičiama, nėra baltojo sąrašo įrašo, nėra ką redaguoti šiame modulyje. Iš katalogo pašalintas dingsta taip pat. Žr. `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` regresijos įrodymą (naudojant injekcinius armatūras, o ne keičiant tikrąjį katalogą).
 
-## Kvotų podėlis (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Kvotos kaupimas talpykloje (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Pakartotinai naudojama `getUsageForProvider()` — nėra antros kvotų sistemos. Prieš ją naudojamas trumpalaikis,
-atmintyje saugomas ir visą proceso veikimo laiką gyvuojantis podėlis (TTL lygus numatytajam
-`autoRefreshProviderQuotaInterval`), kad Telegram masto užklausų dažnis niekada nesukeltų tiesioginio
-atsiskaitymo API iškvietimo kiekvienam kiekvienos užklausos kandidatui. Skaitymas yra sinchroninis: jei podėlyje
-įrašo nėra, grąžinama `undefined` (→ neįtraukiama, saugiai atmetama) ir paleidžiamas foninis atnaujinimas
-_kitam_ skaitymui — niekur kandidato telkinio kūrimo kelyje nelaukiama tinklo iškvietimo.
+Pakartotinai naudoja `getUsageForProvider()` — be antrosios kvotos sistemos. Priešais jį yra trumpa atmintyje esanti proceso trukmės talpykla (TTL lygus numatytajam `autoRefreshProviderQuotaInterval`), todėl Telegramos masto užklausų rodiklis niekada nesuaktyvina tiesioginio atsiskaitymo API iškvietimo vienam kandidatui pagal užklausą. Skaitymai vyksta sinchroniškai: talpyklos praleidimas grąžina `undefined` (→ neįtrauktas, nepavyko uždaryti) ir pradeda _kito_ skaitymo — fono atnaujinimą. Niekas kandidatų telkinio kūrimo kelyje niekada nelaukia tinklo skambučio. Pati užklausa laukia vieną kartą: kai tik trūkstamas rodmuo uždarytas maršrutas lieka tuščias, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) jį nuskaito iki 2,5 sekundės ir vėl sukuria telkinį prieš [atmetant](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) maršrutą . Šis skaitymas pirmiausia atnaujina pasibaigusį OAuth raktą; foniniai niekada to nedaro.
 
-`invalidateFreeAccessState(provider, connectionId)` iškviečiama iš
-`src/sse/services/auth.ts::markAccountUnavailable()` iškart, kai ryšys dėl bet kokios
-priežasties sutrinka, todėl jau kitas telkinio kūrimas aptinka švarią podėlio praleistį, o ne pasenusį
-`SAFE` įrašą — gavus 402/403 / kvotos išnaudojimo atsakymą nereikia laukti, kol baigsis TTL.
+`invalidateFreeAccessState(provider, connectionId)` iškviečiamas iš `src/sse/services/auth.ts::markAccountUnavailable()` tuo momentu, kai dėl bet kokios priežasties nutrūksta ryšys, todėl jau kita telkinio versija nuskaito švarų talpyklos praleidimą, o ne pasenusį `SAFE` įrašą — nelaukia TTL po 402/403/quota-exhausted atsakymo.
 
 ## ToS apsauga (nepriklausoma nuo ekonominio saugumo)
 
-`excludeTosAvoid` (numatytoji reikšmė `false`) atmeta kiekvieną kandidatą, kurio kuruojamas `tos` įvertinimas
-(`FreeModelBudget.tos`) yra `"avoid"` — pakartotinai naudojamas tas pats laukas, kurį jau užpildo su `hidePaidModels` susijusi dokumentacija
-(`docs/reference/FREE_TIERS.md`). Ši apsauga sąmoningai atskirta nuo
-`freeAccessPolicy`: kandidatas gali būti ekonomiškai `SAFE`, bet vis tiek čia neįtrauktas dėl
-sutartinių priežasčių, arba paliktas, kai ši apsauga išjungta, net jei įjungta `freeAccessPolicy: "strict"`.
+`excludeTosAvoid` (numatytasis `true`) atmeta bet kurį kandidatą, kurio kuruojamas `tos` verdiktas (`FreeModelBudget.tos`) yra `"avoid"` — pakartotinai naudoja tą patį lauką, jau užpildytus `hidePaidModels` giminingus dokumentus (`docs/reference/FREE_TIERS.md`). Sąmoningai atskirti nuo `freeAccessPolicy`: kandidatas gali būti ekonomiškai `SAFE` ir vis tiek pašalintas iš čia dėl sutartinių priežasčių arba paliktas, kai ši apsauga yra išjungta, net ir įjungus `freeAccessPolicy: "strict"`.
 
-## Kaip pamatyti, ką apsauga atmeta
+## Matyti, ką sargas išskiria
 
-`GET /v1/auto-combo/{channel}/candidates` pateikia visus kandidatus, įskaitant tuos, kurių ši apsauga
-neleistų perduoti vykdyti, o kiekvienas jų turi `freeAccessExclusion` — `null`, kai apsaugos
-reikalavimas tenkinamas, kitu atveju nurodoma priežastis. Šis sąrašas tik informuoja; jis niekada netaiko apribojimų. Išjungus politiką,
-lauko reikšmė visur lieka `null` ir tai nieko nekainuoja.
+`GET /v1/auto-combo/{channel}/candidates` išvardija visus kandidatus, įskaitant tuos, kurių šis sargybinis neišsiųstų, ir kiekvienas neša `freeAccessExclusion` — `null` kai apsaugininkas patenkintas, kitaip priežastis. Sąrašo ataskaitos; tai niekada neįgyvendina. Išjungus polisą, visur lieka `null` ir nieko nekainuoja.
 
-| `freeAccessExclusion`  | Ką tai reiškia                                                                                                                    | Ką dėl to daryti                                                                                                                                |
-| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Teikėjo ir modelio poros nėra `FREE_MODEL_BUDGETS`.                                                                               | Pridėkite kuruojamą įrašą arba susitaikykite, kad naujos poros iš pradžių neįtraukiamos — toks yra sumanymas.                                   |
-| `regime-not-free`      | Įtraukta į katalogą, tačiau jos `freeType` nėra nemokamą prieigą suteikiantis tipas (pavyzdžiui, nutrauktas planas).              | Nieko taisyti nereikia. Modelis kainuoja pinigus.                                                                                               |
-| `no-hard-stop`         | Režimas nemokamas, tačiau `hardStopGuaranteed` nėra `true`, todėl viršijus limitą gali būti nepastebimai pradėtas apmokestinimas. | Patikrinkite teikėjo sąlygas ir nustatykite šią žymą, komentare nurodydami šaltinį — niekada nedarykite to vien tam, kad išplėstumėte katalogą. |
-| `contradictory-noauth` | Kandidato, kuriam nereikia autentifikavimo, katalogo įrašas nėra `keyless`. Dėl nenuoseklių metaduomenų saugiai atmetama.         | Pataisykite katalogo įrašą; šie du faktai vienas kitam prieštarauja.                                                                            |
-| `exhausted`            | Naujausi duomenys rodo, kad limitas išnaudotas.                                                                                   | Palaukite, kol limitas bus atnaujintas. Ši problema išsispręs savaime.                                                                          |
-| `state-unknown`        | Kvotos duomenų nėra arba jie per seni, kad jais būtų galima pasitikėti.                                                           | Patikrinkite: gali būti, kad teikėjui neužregistruotas naudojimo adapteris arba nepavyksta gauti kvotos duomenų.                                |
-| `no-connection`        | Kandidatas apskritai neturi paskyros, kurią būtų galima patikrinti.                                                               | Tai ne kvotos problema: kandidatas sukurtas be ryšio, todėl nieko nebuvo bandoma gauti. Patikrinkite, kaip buvo sudarytas telkinys.             |
+| `freeAccessExclusion`  | Ką tai reiškia                                                                                                   | Ką daryti su tuo                                                                                                                         |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | provider/model poros `FREE_MODEL_BUDGETS` nėra.                                                                  | Pridėkite kuruojamą įrašą arba sutikite, kad naujos poros prasidėtų išskirtos — tai yra dizainas.                                        |
+| `regime-not-free`      | Katalogas, bet jo `freeType` nesuteikia nemokamą prieigą (pavyzdžiui, nutraukta pakopa).                         | Nėra ką taisyti. Modelis kainuoja pinigus.                                                                                               |
+| `no-hard-stop`         | Laisvas režimas, bet `hardStopGuaranteed` nėra `true`, todėl viršijus pašalpą gali tyliai pradėti atsiskaityti.  | Patikrinkite tiekėjo sąlygas ir komentare nustatykite vėliavėlę su šaltiniu — kad katalogas niekada neaugtų.                             |
+| `contradictory-noauth` | Neautorizacijos kandidatas, kurio katalogo įrašas nėra `keyless`. Nepavyko uždaryti dėl nenuoseklių metaduomenų. | Pataisyti katalogo įrašą; du faktai nesutampa.                                                                                           |
+| `exhausted`            | Naujas skaitymas sako, kad pašalpa išnaudota.                                                                    | Palaukite atstatymo. Šis išsisprendžia savaime.                                                                                          |
+| `state-unknown`        | Nėra kvotos skaitymo arba per sena, kad būtų galima pasitikėti.                                                  | Pažiūrėkite: teikėjas gali neužregistruoti naudojimo adapterio arba nepavyksta gauti kvotos.                                             |
+| `no-connection`        | Kandidatas neturi jokios sąskaitos, kurią galėtų patikrinti.                                                     | Ne kvotos problema: kandidatas buvo pastatytas be ryšio, todėl niekada nieko nebuvo ieškoma. Patikrinkite, kaip buvo surinktas baseinas. |
 
-Paskutines dvi priežastis ypač svarbu atskirti. Išnaudotas limitas atsinaujina savaime; jei duomenys
-niekada negaunami, vadinasi, neveikia pati užklausa, o iki šiol iš išorės abu atvejai atrodė
-vienodai — kandidatas tiesiog pradingdavo.
+Paskutiniai du yra pora, kurią verta atskirti. Išnaudota pašalpa savaime nustatoma iš naujo; skaitymas, kuris niekada neatvyksta, reiškia, kad pati paieška yra sugadinta, o iki šiol abu atrodė identiški iš išorės — kandidatas tiesiog išnyko.
 
-**Viena spraga išlieka, ir ji palikta sąmoningai.** `excludeTosAvoid` vis dar pašalina kandidatus prieš
-sudarant sąrašą, todėl modelio, kurio kuruojamas įvertinimas yra `tos: "avoid"`, jame nėra ir nepateikiama jokia priežastis — tai toks pats
-nematomumas, kurį šiame skyriuje ką tik pašalinome nulinės kainos apsaugai. Norint pašalinti ir šią spragą, reikia nuspręsti, ką
-turėtų nurodyti ToS išimtis, o tai yra atskiras nuo ekonominio saugumo klausimas; šiame puslapyje
-spraga įvardijama, užuot apsimetus, kad jos nėra.
+**Lieka viena spraga, ir tai yra sąmoninga.** `excludeTosAvoid` vis tiek pašalina kandidatus prieš sukuriant sąrašą, todėl modelio, kuruojamo `tos: "avoid"` nėra be jokios priežasties. — toks pats nematomumas. Uždaryti jį taip pat reiškia nuspręsti, apie ką turi būti pranešta apie ToS pašalinimą, o tai yra atskiras nuo ekonominio saugumo klausimas; šis puslapis įvardija spragą, o ne apsimeta, kad jos nėra.
 
-Norint neprisijungus palyginti būseną prieš ir po pakeitimo, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` vis dar veikia
-su veikiančio egzemplioriaus kandidatų išvestimi; jis nuskaito tikrąjį kiekvieno kandidato `connectionId`, todėl
-taip pat patikrina ryšio saugumo kelią. Kandidatai be rakto turi būti pateikiami su sintetiniu
-autentifikavimo nereikalaujančiu `connectionId`, o ne su tikru ryšiu. tikslus kandidatų skaičius
-vis tiek priklauso nuo tiesiogiai aptinkamų modelių, todėl jį reikia išmatuoti tiksliniame diegime, o ne
-kopijuoti iš ankstesnio vykdymo. `recurring-*` kandidatas patvirtinamas tik tada, kai turi ir užregistruotą
-naudojimo adapterį, ir `hardStopGuaranteed: true`; jei metaduomenys neišsamūs, jis ir toliau saugiai atmetamas.
+Jei before/after neprisijungęs, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` vis tiek veikia prieš aktyvaus egzemplioriaus kandidatų išvestį; jis nuskaito kiekvieno kandidato tikrąjį `connectionId`, todėl taip pat naudojasi ryšio saugos keliu. Kandidatai be raktų turi atvykti su sintetiniu no-auth `connectionId`, bet niekada neturi būti tikro ryšio. Tikslus kandidatų skaičius vis tiek priklauso nuo tiesioginio modelio atradimo ir turėtų būti matuojamas pagal tikslinį diegimą, o ne nukopijuotas iš senesnio paleidimo. Kandidatas `recurring-*` išlaikomas tik tada, kai turi registruotą naudojimo adapterį ir `hardStopGuaranteed: true`; neužbaigti metaduomenys lieka neuždaryti.
 
-Kai `excludeTosAvoid: true`, pašalinamas kiekvienas kandidatas, kurio kuruojamas įvertinimas yra `tos: "avoid"`. Tai yra numatytas kompromisas įjungus ToS apsaugą, o ne klaida: būtent dėl šios priežasties numatytoji
-apsaugos reikšmė yra `false` (žr. pirmiau esantį skyrių „ToS apsauga“).
+Naudojant `excludeTosAvoid: true`, numatytąjį, pašalinamas kiekvienas kandidatas, kuruojamas kaip `tos: "avoid"`, o tai gali ištuštinti likusį diegimo berakčių telkinį. Tai yra laukiamas ToS apsaugos kompromisas, o ne klaida. Jei norite priimti tuos teikėjus `auto` maršrutuose, kombinacijų puslapyje įjunkite parinktį „Įtraukti teikėjus, pažymėtus ToS: vengti automatiniu režimu“ arba išsaugokite `excludeTosAvoid: false`.
 
-## Įjungimas
+## Įgalinimas
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Abiejų naujų nustatymų numatytosios reikšmės yra iki šios funkcijos naudotos reikšmės (`"off"` / `false`) — neįjungus nė vieno iš jų,
-esama `auto/*` maršruto parinkimo elgsena nepasikeičia.
+`freeAccessPolicy` numatytasis nustatymas yra `"off"`, o tai nieko nekeičia `auto/*` maršrute. `excludeTosAvoid` numatytasis `true`; aukščiau pateiktas pavyzdys jį išjungia.

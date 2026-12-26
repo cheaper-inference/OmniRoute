@@ -75,7 +75,7 @@ Funktsiya bo'yicha guruhlangan ombor ildizidagi barcha kuzatilgan fayllar (`git 
 | Fayl        | Maqsad                                                                                                |
 | ----------- | ----------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Har bir AI yordamchisi uchun yagona haqiqat manbai: konventsiyalar, sifatli eshiklar, qattiq qoidalar |
-| `CLAUDE.md` | Klod kodiga xos deltalar; `AGENTS.md` import qiladi                                                   |
+| `CLAUDE.md` | Claude kodiga xos deltalar; import `AGENTS.md`                                                        |
 | `GEMINI.md` | Egizaklarga xos deltalar; `AGENTS.md` qaytadi                                                         |
 
 O'rnatilgan qo'llanmalar ular tavsiflagan kod yonida ham mavjud: `open-sse/services/AGENTS.md` va `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ O'rnatilgan qo'llanmalar ular tavsiflagan kod yonida ham mavjud: `open-sse/servi
 | `eslint.complexity.config.mjs`            | Faqat asosiy `complexity` + `max-lines-per-function` bilan mustaqil konfiguratsiya (sinovlar tomonidan foydalaniladi) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier qoidalari va istisnolar                                                                                      |
 | `.editorconfig`                           | Tahrirlovchining birlamchi parametrlari (2 boʻshliqli chekinish)                                                      |
-| `.markdownlint.json`                      | Maslahat belgisi (`npm run lint:md`)                                                                                  |
+| `.markdownlint.json`                      | Maslahat markdown lint (`npm run lint:md`), u `.markdownlint-cli2.jsonc` ichida o'tkazib yuboradigan fayllar          |
 | `.vale.ini`                               | Maslahat nasriy lint (`npm run lint:prose`), `.vale/` lug‘at                                                          |
 
 ### Sinovlar, baholash va qamrab olish
@@ -216,7 +216,7 @@ src/
 | `app/api/v1beta/`                                                   | Gemini uslubidagi so'nggi nuqtalar                                                                                                                                                                                            |
 | `app/api/` (boshqa papkalar)                                        | Boshqaruv va administrator marshrutlari: provayderlar, kombinatsiyalar, sozlamalar, kalitlar, foydalanish, jurnallar, mcp, a2a, acp, xotira, ko'nikmalar, baholashlar, veb-huklar, tunnellar, plaginlar, radar, asboblar, ... |
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                                                         |
-| `app/api/tools/traffic-inspector/`                                  | Traffic inspektor REST API — qarang [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                                |
+| `app/api/tools/traffic-inspector/`                                  | Traffic inspector REST API — qarang [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                                |
 | `app/(dashboard)/dashboard/`                                        | Har bir boshqaruv paneli bo'limiga bitta papka (provayderlar, kombinatsiyalar, jurnallar, foydalanish, xarajatlar, kesh, siqish, xotira, o'yin maydonchasi, qidiruv asboblari, sozlamalar, asboblar, ...)                     |
 | `app/(dashboard)/home/`                                             | Bosh ekran va uning vidjetlari                                                                                                                                                                                                |
 | `app/docs/`                                                         | Hujjatlarni ko'rish dasturi `source.config.ts` ro'yxatidagi Fumadocs bo'limlarini ko'rsatmoqda                                                                                                                                |
@@ -262,31 +262,31 @@ Bilishga arziydigan yuqori darajadagi modullar:
 
 ### `src/lib/db/` — ma'lumotlar bazasi
 
-| Yo'l                  | Maqsad                                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL jurnali)                                                                                            |
-| `db/migrations/`      | Raqamlangan, idempotent `.sql` migratsiyalari (yozish vaqtida 236 ta fayl; `check-migration-numbering.mjs` himoyachilari raqamlash)  |
-| `db/migrationRunner/` | Migratsiya yuguruvchisi                                                                                                              |
-| `db/adapters/`        | SQLite drayverlari adapterlari (better-sqlite3, tugun:sqlite, bun:sqlite, sql.js)                                                    |
-| `db/repositories/`    | SQLite repository ilovalari (kombolar, o'yin maydonchalari sozlamalari, marshrutlash konfiguratsiyasi)                               |
-| `db/<domain>.ts`      | Taxminan 213 domen moduli (provayderlar, kombinatlar, apiKeys, sozlamalar, foydalanish, …) — har doim ularni bevosita import qiladi. |
+| Yo'l                  | Maqsad                                                                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL jurnali)                                                                                                            |
+| `db/migrations/`      | Raqamlangan, idempotent `.sql` migratsiyalari (yozish vaqtida 236 ta fayl; `check-migration-numbering.mjs` himoyachilari raqamlash)                  |
+| `db/migrationRunner/` | Migratsiya yuguruvchisi                                                                                                                              |
+| `db/adapters/`        | SQLite drayverlari adapterlari (better-sqlite3, tugun:sqlite, bun:sqlite, sql.js)                                                                    |
+| `db/repositories/`    | SQLite repository ilovalari (kombolar, o'yin maydonchalari sozlamalari, marshrutlash konfiguratsiyasi)                                               |
+| `db/<domain>.ts`      | Taxminan 213 domen moduli (provayderlar, kombinatsiyalar, apiKeys, sozlamalar, foydalanish, ...) — har doim ularni to'g'ridan-to'g'ri import qiladi. |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| Yo'l                                                           | Maqsad                                                                                                                                                                      |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | Siyosat mexanizmi                                                                                                                                                           |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Qayta qarorlar, blokirovka siyosati, xarajatlar qoidalari                                                                                                                   |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvota keshi va snapshot barqarorligi                                                                                                                                        |
-| `domain/assessment/`                                           | Modelni baholash (baholovchi, toifalashtiruvchi, o'z-o'zini davolovchi)                                                                                                     |
-| `server/authz/`                                                | Avtorizatsiya quvur liniyasi va marshrutni qo'riqlash (`routeGuard.ts`) — qarang [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
-| `server/origin/`, `server/cors/`                               | Public/MCP/WS kelib chiqish o'lchamlari va CORS — [CORS.md](../security/CORS.md) qarang                                                                                     |
-| `server/ws/`                                                   | Jonli boshqaruv paneli WebSocket server                                                                                                                                     |
-| `shared/components/`                                           | `packages/ui-kit` — ustidagi asboblar paneli komponentlari va adapterlari [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) ga qarang                                                    |
-| `shared/constants/`                                            | Provayderlar katalogi (`providers.ts`), marshrutlash strategiyalari, CLI asboblari, piktogramma xaritasi, yuqori sarlavhani rad etish ro'yxati, ...                         |
-| `shared/validation/`                                           | Zod sxemalari va tekshirish yordamchilari                                                                                                                                   |
-| `shared/utils/`                                                | O'chirish to'xtatuvchisi, API kaliti autentsiyasi, olish vaqti tugashi, xususiyat bayroqlari, ...                                                                           |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatga kirish uchun vositachi dastur, tarmoq yordamchilari, mijoz xizmatlari, React ilgaklari                                                                               |
+| Yo'l                                                           | Maqsad                                                                                                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain/policyEngine.ts`                                       | Siyosat mexanizmi                                                                                                                                                  |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Qayta qarorlar, blokirovka siyosati, xarajatlar qoidalari                                                                                                          |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvota keshi va snapshot barqarorligi                                                                                                                               |
+| `domain/assessment/`                                           | Modelni baholash (baholovchi, toifalashtiruvchi, o'z-o'zini davolovchi)                                                                                            |
+| `server/authz/`                                                | Avtorizatsiya quvuri va marshrut qo'riqchisi (`routeGuard.ts`) — qarang [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS kelib chiqish o'lchamlari va CORS — [CORS.md](../security/CORS.md) qarang                                                                            |
+| `server/ws/`                                                   | Jonli boshqaruv paneli WebSocket server                                                                                                                            |
+| `shared/components/`                                           | `packages/ui-kit` — ustidagi asboblar paneli komponentlari va adapterlari [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) ga qarang                                           |
+| `shared/constants/`                                            | Provayderlar katalogi (`providers.ts`), marshrutlash strategiyalari, CLI asboblari, piktogramma xaritasi, yuqori sarlavhani rad etish ro'yxati, ...                |
+| `shared/validation/`                                           | Zod sxemalari va tekshirish yordamchilari                                                                                                                          |
+| `shared/utils/`                                                | O'chirish to'xtatuvchisi, API kaliti autentsiyasi, olish vaqti tugashi, xususiyat bayroqlari, ...                                                                  |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatga kirish uchun vositachi dastur, tarmoq yordamchilari, mijoz xizmatlari, React ilgaklari                                                                      |
 
 ---
 

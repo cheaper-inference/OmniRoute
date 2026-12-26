@@ -6,79 +6,78 @@
 
 🌐 **Jazyky:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## Stručné zhrnutie
+## Zhrnutie
 
-OmniRoute je lokálna brána na smerovanie AI a dashboard vytvorený v Next.js.
-Poskytuje jediný koncový bod kompatibilný s OpenAI (`/v1/*`) a smeruje prevádzku medzi viacerými upstream poskytovateľmi s prekladom, záložným smerovaním, obnovovaním tokenov a sledovaním využitia.
+OmniRoute je lokálna smerovacia brána AI a riadiaci panel postavený na Next.js. Poskytuje jeden koncový bod kompatibilný s OpenAI (`/v1/*`) a smeruje prevádzku medzi viacerých poskytovateľov upstream s prekladom, záložným, obnovovaním tokenov a sledovaním používania.
 
-Hlavné možnosti:
+Základné schopnosti:
 
-- Povrch API kompatibilný s OpenAI pre CLI/nástroje (541 poskytovateľov, 159 modulov vykonávania)
-- Preklad požiadaviek/odpovedí medzi formátmi poskytovateľov
-- Záložné smerovanie kombinácie modelov (sekvencia viacerých modelov)
-- Štruktúrované kroky kombinácie (`provider + model + connection`) s radením za behu podľa `compositeTiers`
-- Záložné smerovanie na úrovni účtu (viac účtov na poskytovateľa)
-- Predbežná kontrola kvóty a výber účtu P2C so zohľadnením kvóty v hlavnej ceste chatu
-- Správa pripojení poskytovateľov OAuth a API kľúčov (27 modulov poskytovateľov OAuth)
-- Generovanie embeddingov prostredníctvom `/v1/embeddings` (18 poskytovateľov)
-- Generovanie obrázkov prostredníctvom `/v1/images/generations` (10+ poskytovateľov, 20+ modelov)
-- Prepis zvuku prostredníctvom `/v1/audio/transcriptions` (18 poskytovateľov)
-- Prevod textu na reč prostredníctvom `/v1/audio/speech` (24 vstavaných poskytovateľov)
-- Generovanie videa prostredníctvom `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Generovanie hudby prostredníctvom `/v1/music/generations` (ComfyUI)
-- Vyhľadávanie na webe prostredníctvom `/v1/search` (20 poskytovateľov)
-- Moderovanie prostredníctvom `/v1/moderations`
-- Zmena poradia výsledkov prostredníctvom `/v1/rerank`
-- Spracovanie značiek myslenia (`<think>...</think>`) pre modely s uvažovaním
-- Sanitizácia odpovedí pre prísnu kompatibilitu s OpenAI SDK
-- Normalizácia rolí (developer→system, system→user) pre kompatibilitu medzi poskytovateľmi
+- Povrch API kompatibilný s OpenAI pre CLI/tools (541 poskytovateľov, 159 spúšťacích modulov)
+- preklad Request/response naprieč formátmi poskytovateľov
+- Záložná kombinácia modelov (sekvencia viacerých modelov)
+- Štruktúrované kombinované kroky (`provider + model + connection`) s riadením runtime podľa `compositeTiers`
+- Záložný režim na úrovni účtu (viac účtov na poskytovateľa)
+- Predbežná kontrola kvóty a výber účtu P2C s ohľadom na kvóty v hlavnej ceste rozhovoru
+- Správa pripojenia poskytovateľa kľúča API OAuth + (27 modulov poskytovateľa OAuth )
+- Generovanie vkladania cez `/v1/embeddings` (18 poskytovateľov)
+- Generovanie obrázkov prostredníctvom `/v1/images/generations` (10 poskytovateľov +, 20 + modely)
+- Prepis zvuku cez `/v1/audio/transcriptions` (18 poskytovateľov)
+- Prevod textu na reč cez `/v1/audio/speech` (24 vstavaných poskytovateľov)
+- Generovanie videa cez `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generovanie hudby cez `/v1/music/generations` (ComfyUI)
+- Vyhľadávanie na webe cez `/v1/search` (20 poskytovateľov)
+- Moderácie cez `/v1/moderations`
+- Zmena poradia cez `/v1/rerank`
+- Myslite na analýzu značiek (`<think>...</think>`) pre modely uvažovania
+- Dezinfekcia odozvy pre prísnu kompatibilitu OpenAI SDK
+- Normalizácia rolí (systém → vývojára, používateľ systému →) pre kompatibilitu medzi poskytovateľmi
 - Konverzia štruktúrovaného výstupu (json_schema → Gemini responseSchema)
-- Lokálna perzistencia poskytovateľov, kľúčov, aliasov, kombinácií, nastavení a cien (122 modulov DB)
-- Sledovanie využitia/nákladov a zaznamenávanie požiadaviek
-- Voliteľná cloudová synchronizácia pre synchronizáciu medzi zariadeniami/stavov
-- Zoznam povolených/blokovaných IP adries na riadenie prístupu k API
-- Správa rozpočtu myslenia (passthrough/auto/custom/adaptive)
-- Globálne vkladanie systémových promptov
-- Sledovanie relácií a tvorba odtlačkov
-- Rozšírené obmedzovanie frekvencie na účet s profilmi špecifickými pre poskytovateľov
-- Vzor ističa obvodu pre odolnosť poskytovateľov
-- Ochrana pred súbehom požiadaviek pomocou uzamykania mutexom
-- Cache deduplikácie požiadaviek založená na podpisoch
-- Doménová vrstva: pravidlá nákladov, politika záložného smerovania, politika blokovania
-- Context Relay: súhrny na odovzdanie relácie pre zachovanie kontinuity pri rotácii účtov
-- Perzistencia stavu domény (cache s okamžitým zápisom do SQLite pre záložné smerovanie, rozpočty, blokovania a ističe obvodu)
-- Modul politiky na centralizované vyhodnocovanie požiadaviek (blokovanie → rozpočet → záložné smerovanie)
-- Telemetria požiadaviek s agregáciou latencie p50/p95/p99
-- Telemetria cieľov kombinácií a historický stav cieľov kombinácií prostredníctvom `combo_execution_key` / `combo_step_id`
-- Korelačné ID (X-Request-Id) na trasovanie od začiatku do konca
-- Zaznamenávanie auditov súladu s možnosťou deaktivácie pre jednotlivé API kľúče
-- Hodnotiaci framework na zabezpečenie kvality LLM
-- Dashboard stavu s aktuálnym stavom ističov obvodu poskytovateľov
+- Lokálna stálosť pre poskytovateľov, kľúče, aliasy, kombá, nastavenia, ceny (122 modulov DB )
+- sledovanie Usage/cost a zaznamenávanie žiadostí
+- Voliteľná cloudová synchronizácia pre multi-device/state synchronizáciu
+- IP allowlist/blocklist pre riadenie prístupu API
+- Myslenie na správu rozpočtu (passthrough/auto/custom/adaptive)
+- Okamžitá injekcia globálneho systému
+- Sledovanie relácií a snímanie odtlačkov prstov
+- Rozšírené obmedzenie sadzieb na účet s profilmi špecifickými pre poskytovateľov
+- Vzor ističa pre odolnosť poskytovateľa
+- Ochrana stáda proti hromu s blokovaním mutex
+- Cache deduplikácie požiadaviek na základe podpisu
+- Vrstva domény: cenové pravidlá, záložná politika, politika blokovania
+- Context Relay: súhrny odovzdania relácie pre kontinuitu rotácie účtov
+- Trvalosť stavu domény (SQLite zapisovacia vyrovnávacia pamäť pre záložné zdroje, rozpočty, blokovania, ističe)
+- Nástroj pravidiel pre centralizované hodnotenie žiadostí (uzamknutie → budget → záložný)
+- Požiadajte o telemetriu s agregáciou latencie p50/p95/p99
+- Kombinovaná cieľová telemetria a historické kombinované cieľové zdravie cez `combo_execution_key` / `combo_step_id`
+- Korelácia ID (X-Request-Id) pre end-to-end sledovanie
+- Protokolovanie auditu súladu s odhlásením podľa kľúča API
+- Eval rámec pre zabezpečenie kvality LLM
+- Panel zdravia so stavom ističa poskytovateľa v reálnom čase
 - MCP Server (110 nástrojov) s 3 transportmi (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) so schopnosťami a životným cyklom úloh
-- Systém pamäte (extrakcia, vkladanie, načítavanie, sumarizácia)
-- Systém schopností (register, vykonávač, sandbox, vstavané schopnosti)
-- MITM proxy so správou certifikátov a obsluhou DNS
-- Middleware na ochranu pred injektovaním promptov
-- Pipeline kompresie promptov s Caveman, RTK, zreťazenými pipeline, kombináciami kompresie, jazykovými balíkmi a analytikou
-- Register ACP (Agent Communication Protocol)
-- Modulárni poskytovatelia OAuth (22 individuálnych modulov v `src/lib/oauth/providers/`)
-- Skripty na odinštalovanie/úplné odinštalovanie
-- Akcia opravy prostredia OAuth
-- Most WebSocket pre klientov WS kompatibilných s OpenAI (`/v1/ws`)
-- Správa synchronizačných tokenov (vydanie/zrušenie, sťahovanie balíka konfigurácie s verziou ETag)
-- Prvotriedne prednastavenie poskytovateľa GLM Thinking (`glmt`)
-- Hybridné počítanie tokenov (poskytovateľská cesta `/messages/count_tokens` s núdzovým odhadom)
-- Automatické vytváranie aliasov modelov (30+ normalizácií dialektov medzi proxy pri spustení)
-- Bezpečné odosielanie požiadaviek s ochranou SSRF, blokovaním súkromných URL a konfigurovateľným opakovaním
-- Opakovanie chatových požiadaviek so zohľadnením času ochladzovania s konfigurovateľnými `requestRetry` a `maxRetryIntervalSec`
-- Overovanie runtime prostredia pomocou Zod pri spustení
-- Audit súladu v2 so stránkovaním, udalosťami CRUD poskytovateľov a zaznamenávaním overení zablokovaných SSRF
+- A2A Server (JSON-RPC 2.0 + SSE) so zručnosťami a životným cyklom úloh
+- Pamäťový systém (extrakcia, vstrekovanie, vyhľadávanie, sumarizácia)
+- Systém zručností (register, exekútor, sandbox, vstavané zručnosti)
+- MITM proxy so správou certifikátov a spracovaním DNS
+- Prompt vstrekovanie stráž middleware
+- Okamžité kompresné potrubie s Caveman, RTK, skladané potrubia, kompresné kombinácie, jazykové balíky a analýzy
+- register ACP (Agent Communication Protocol).
+- Modulárni poskytovatelia OAuth (22 samostatných modulov pod `src/lib/oauth/providers/`)
+- Uninstall/full-uninstall skripty
+- akcia na opravu prostredia OAuth
+- most WebSocket pre klientov WS kompatibilných s OpenAI (`/v1/ws`)
+- Správa synchronizačných tokenov (issue/revoke, stiahnutie konfiguračného balíka verzie ETag)
+- prednastavenie prvotriedneho poskytovateľa GLM Thinking (`glmt`).
+- Počítanie hybridných tokenov ( `/messages/count_tokens` na strane poskytovateľa s záložným odhadom)
+- Automatické nasadenie modelu alias (30 + krížových proxy dialektových normalizácií pri spustení)
+- Bezpečné odchádzajúce načítanie s ochranou SSRF, súkromným blokovaním URL a konfigurovateľným opakovaním
+- Opakujú sa pokusy o chat s konfigurovateľnými `requestRetry` a `maxRetryIntervalSec`
+- Overenie runtime prostredia pomocou Zod pri spustení
+- Audit súladu v2 so stránkovaním, udalosťami CRUD poskytovateľa a protokolovaním overenia blokovaným SSRF
 
 Primárny runtime model:
 
-- Trasy aplikácie Next.js v `src/app/api/*` implementujú API dashboardu aj API kompatibilné s OpenAI
-- Zdieľané jadro SSE/smerovania v `src/sse/*` + `open-sse/*` spracúva vykonávanie poskytovateľov, preklad, streamovanie, záložné smerovanie a využitie
+- Trasy aplikácií Next.js pod `src/app/api/*` implementujú APIs dashboard aj kompatibilitu APIs
+- Zdieľané jadro SSE/routing v `src/sse/*` + `open-sse/*` sa stará o vykonávanie poskytovateľa, preklad, streamovanie, záložné zdroje a používanie
 
 ## Referenčné diagramy
 
@@ -112,51 +111,46 @@ ostatné sú prepojené z príručiek pre príslušné domény.
 - SLA/riadiaca rovina poskytovateľa mimo lokálneho procesu
 - Samotné externé binárne súbory CLI (Claude CLI, Codex CLI atď.)
 
-## Rozhranie ovládacieho panela (aktuálne)
+## Povrch palubnej dosky (aktuálny)
 
-Hlavné stránky v priečinku `src/app/(dashboard)/dashboard/`:
+Hlavné stránky pod `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — rýchly štart + prehľad poskytovateľov
-- `/dashboard/endpoint` — proxy koncového bodu + karty MCP + A2A + koncového bodu API
-- `/dashboard/providers` — pripojenia k poskytovateľom a prihlasovacie údaje
-- `/dashboard/combos` — combo stratégie, šablóny, zostavovač založený na krokoch, pravidlá smerovania modelov, manuálne trvalo uložené poradie
-- `/dashboard/auto-combo` — Auto Combo Engine: váhy hodnotenia, balíky režimov, predvoľby virtuálnej továrne, telemetria
-- `/dashboard/costs` — agregácia nákladov a prehľad cien
-- `/dashboard/analytics` — analytika používania, vyhodnotenia, stav cieľov combo stratégií
-- `/dashboard/limits` — riadenie kvót a frekvencie požiadaviek
-- `/dashboard/cli-tools` — úvodné nastavenie CLI, detekcia runtime prostredia, generovanie konfigurácie
-- `/dashboard/agents` — zistení agenti ACP + registrácia vlastných agentov
-- `/dashboard/cloud-agents` — úlohy agentov hostovaných v cloude (Codex Cloud, Devin, Jules) a životný cyklus úloh
-- `/dashboard/skills` — register zručností A2A, vykonávanie v sandboxe, katalóg vstavaných zručností
-- `/dashboard/memory` — kontrola a načítavanie trvalej konverzačnej pamäte
-- `/dashboard/webhooks` — odbery odchádzajúcich webhookov, rotácia tajných kľúčov, štatistiky opakovaných pokusov
-- `/dashboard/batch` — odosielanie dávkových úloh a ich priebeh
-- `/dashboard/cache` — štatistiky priebežne načítavanej vyrovnávacej pamäte a vyrovnávacej pamäte uvažovania, ovládacie prvky vysúvania z pamäte
-- `/dashboard/playground` — interaktívne chatové prostredie pre ľubovoľnú nakonfigurovanú combo stratégiu alebo model
-- `/dashboard/changelog` — zobrazovač zoznamu zmien v aplikácii (vykresľuje `CHANGELOG.md`)
-- `/dashboard/system` — diagnostika runtime prostredia, informácie o verzii, rozhranie na overenie prostredia
-- `/dashboard/onboarding` — sprievodca úvodným nastavením pre nové inštalácie
-- `/dashboard/media` — experimentálne prostredie pre obrázky, videá a hudbu
-- `/dashboard/search-tools` — testovanie poskytovateľov vyhľadávania a história
-- `/dashboard/health` — dostupnosť, ističe, limity frekvencie požiadaviek, relácie monitorované z hľadiska kvót
-- `/dashboard/logs` — protokoly požiadaviek, proxy, auditu a konzoly
-- `/dashboard/settings` — karty systémových nastavení (všeobecné, smerovanie, predvolené nastavenia combo stratégií atď.)
-- `/dashboard/context/caveman` — pravidlá kompresie Caveman, jazykové balíky, náhľad a výstupný režim
-- `/dashboard/context/rtk` — filtre výstupu príkazov RTK, náhľad a nastavenia bezpečnosti runtime prostredia
-- `/dashboard/context/combos` — pomenované kompresné kanály priradené ku combo stratégiám smerovania
-- `/dashboard/translator` — kontrola prekladača a náhľad konverzie formátu požiadaviek
-- `/dashboard/audit` — prehliadač protokolu auditu súladu so stránkovaním a štruktúrovanými metadátami
-- `/dashboard/usage` — prehliadač používania podľa jednotlivých požiadaviek prepojený s `usage_history`
-- `/dashboard/compression` — analytika kompresie, štatistiky a priradenie kanálov
-- `/dashboard/api-manager` — životný cyklus kľúčov API a oprávnenia modelov
+- `/dashboard` — rýchly štart prehľad poskytovateľa +
+- `/dashboard/endpoint` — proxy koncového bodu + MCP + A2A + API karty koncových bodov
+- pripojenia a poverenia poskytovateľa `/dashboard/providers` —
+- `/dashboard/combos` — kombinované stratégie, šablóny, krokový tvorca, pravidlá smerovania modelov, manuálne trvalé objednávanie
+- `/dashboard/auto-combo` — Auto Combo Engine: vyhodnocovanie váh, balíčky režimov, virtuálne továrenské predvoľby, telemetria
+- `/dashboard/costs` — agregácia nákladov a viditeľnosť cien
+- `/dashboard/analytics` — analýzy používania, hodnotenia, kombinované zdravie cieľov
+- ovládacie prvky `/dashboard/limits` — quota/rate
+- `/dashboard/cli-tools` — CLI onboarding, detekcia runtime, generovanie konfigurácií
+- `/dashboard/agents` — detekovaných agentov ACP + registrácia vlastného agenta
+- Úlohy agenta hosteného v cloude `/dashboard/cloud-agents` — (Codex Cloud, Devin, Jules) a životný cyklus úlohy
+- `/dashboard/skills` — A2A register zručností, vykonávanie sandboxu, vstavaný katalóg zručností
+- `/dashboard/memory` — perzistentná konverzačná kontrola pamäte a vyhľadávanie
+- `/dashboard/webhooks` — odchádzajúce predplatné webhooku, tajná rotácia, štatistiky opakovania
+- `/dashboard/batch` — dávkové odosielanie úloh a priebeh
+- `/dashboard/cache` — štatistiky čítania a zdôvodňovania vyrovnávacej pamäte, kontroly vysťahovania
+- interaktívne chatovacie ihrisko `/dashboard/playground` — proti akémukoľvek nakonfigurovanému combo/model
+- prehliadač zmien v aplikácii `/dashboard/changelog` — (vykreslí `CHANGELOG.md`)
+- `/dashboard/runtime` — živé ističe, cooldowny, blokovanie modelov, relácie a upozornenia týkajúce sa kvót
+- `/dashboard/system/proxy` — nastavenia upstream proxy pre odchádzajúce pripojenia poskytovateľa
+- `/dashboard/onboarding` — sprievodca prvým spustením inštalácie pre nové inštalácie
+- `/dashboard/media-providers` — poskytovatelia zoskupení podľa druhu médií, ako sú obrázky, video, hudba a reč
+- testovanie a história poskytovateľa vyhľadávania `/dashboard/search-tools` —
+- `/dashboard/health` — uptime, ističe, limity sadzieb, relácie monitorované kvótami
+- `/dashboard/logs` — request/proxy/audit/console protokoly
+- `/dashboard/settings` — karty systémových nastavení (všeobecné, smerovanie, predvolené kombinácie atď.)
+- `/dashboard/context/caveman` — pravidlá kompresie Caveman, jazykové balíky, náhľad a režim výstupu
+- `/dashboard/context/rtk` — RTK výstupné filtre príkazov, náhľad a bezpečnostné nastavenia za behu
+- `/dashboard/context/combos` — pomenované kompresné potrubia priradené ku kombám smerovania
+- Kontrola prekladača `/dashboard/translator` — a ukážka konverzie formátu žiadosti
+- `/dashboard/audit` — prehliadač protokolu auditu zhody s stránkovaním a štruktúrovanými metadátami
+- `/dashboard/usage` — na žiadosť o používanie prehliadača viazané na `usage_history`
+- `/dashboard/compression` — analýzy kompresie, štatistiky a priradenie kanálov
+- `/dashboard/api-manager` — API kľúč životného cyklu a povolenia modelu
 
-Vrstva používateľského rozhrania: každá stránka sa vykresľuje v rámci jedného shellu — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` zo súpravy,
-ako aj `Sidebar.tsx` a `Header.tsx` z OmniRoute). Stránky importujú svoje stavebné prvky
-z `@/shared/components` (adaptéry nad vendorizovanou súpravou Keak CI UI Kit v
-`packages/ui-kit`) alebo z podciest komponentov súpravy (`@omniroute/ui-kit/table`, `…/page-header`) a
-ikony prostredníctvom `<Icon>` (`ICON_MAP` → Lucide). Motív (predvolene `system`, svetlý/tmavý) a tokeny pochádzajú
-zo súpravy prostredníctvom premostenia v `src/app/globals.css`. Podrobnosti: `docs/architecture/DESIGN_SYSTEM.md`.
+vrstva UI : každá stránka sa vykresľuje v rámci jedného prostredia — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider` `Header.tsx` `SidebarInset` súpravy, OmniRoute a `Sidebar.tsx` súpravy). Stránky importujú svoje stavebné bloky zo `@/shared/components` (adaptéry cez dodávaný Keak CI UI Kit v `packages/ui-kit`) alebo z podcestičiek komponentov súpravy (`@omniroute/ui-kit/table`, `…/page-header`) a ikony cez `<Icon>` (`ICON_MAP` → Lucide). Téma (predvolene `system`, light/dark) a žetóny pochádzajú zo súpravy cez most v `src/app/globals.css`. Podrobnosti: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Kontext systému na vysokej úrovni
 
@@ -383,7 +377,7 @@ Informácie o poskytovaní pre jednotlivých agentov a špecifikách OAuth nájd
 Modul zábradlia je vrstva middlewaru, ktorú možno načítať za tepla, ktorá kontroluje požiadavky a odpovede na PII, rýchle vstrekovanie a nebezpečný obsah videnia. Porušenia skratujú požiadavku pomocou HTTP** 503** plus štruktúrovaný chybový kód, ktorý umožňuje následným volajúcim opakovať pokus alebo odbočiť.
 
 - Koreň modulu: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Hot reload: register sleduje zmeny konfigurácie a prestavuje reťazec na mieste
+- Hot reload: Register sleduje zmeny konfigurácie a prestavuje reťazec na mieste
 - Wire-in body: vstup obsluhy chatu, obsluha generovania obrázkov, dezinfekcia odozvy
 - zmluva HTTP : porušenia sa objavujú ako `503` so `error.code = "GUARDRAIL_VIOLATION"`
 
@@ -406,7 +400,7 @@ Cesta živého chatu volá `enforceApiKeyPolicy()` z `src/shared/utils/apiKeyPol
 - Connection/model rule joiner: `src/domain/connectionModelRules.ts`
 - Snímky dostupnosti modelu: `src/domain/modelAvailability.ts`
 - Sledovanie uplynutia platnosti poskytovateľa: `src/domain/providerExpiration.ts`
-- Vyrovnávacia pamäť kvóty: `src/domain/quotaCache.ts`. Poskytovatelia pridávajú a odstraňujú okná kvóty (OpenAI u niektorých plánov zrušilo 5-hodinové okno Codex ), takže používanie čítajúce adaptér poskytovateľa potvrdzuje ako dokončené (`quotasComplete`, pozri `src/lib/usage/usageReading.ts`) je úplným súborom okien účtu: okno známe skôr, ale chýba v ňom, je vyradené, vo vyrovnávacej pamäti, v `quota_snapshots` sa reštartuje (pridaný záznam Codex vyraďovania kvóty), v saturácii kvóty Claude. vedierka. Čiastočné dôkazy (hlavičky odpovedí, zastarané kópie) aktualizujú iba okná, ktoré nesie.
+- Vyrovnávacia pamäť kvóty: `src/domain/quotaCache.ts`. Poskytovatelia pridávajú a odstraňujú okná kvóty (OpenAI u niektorých plánov zrušilo 5-hodinové okno Codex ), takže používanie čítajúce adaptér poskytovateľa potvrdzuje ako dokončené (`quotasComplete`, pozri `src/lib/usage/usageReading.ts`) je úplným súborom okien účtu: okno známe skôr, ale chýba v ňom, je vyradené, vo vyrovnávacej pamäti, v `quota_snapshots` sa reštartuje (pridaný záznam Codex vyraďovania kvóty), v saturácii kvóty Claude vedierka. Čiastočné dôkazy (hlavičky odpovedí, zastarané kópie) aktualizujú iba okná, ktoré nesie.
 - Stav degradácie: `src/domain/degradation.ts`
 - Audit konfigurácie: `src/domain/configAudit.ts`
 - Zostavovač metadát odpovede OmniRoute : `src/domain/omnirouteResponseMeta.ts`
@@ -432,6 +426,8 @@ Verejné a manažérske cesty sú tvrdou hranicou: agent/cooldown APIs a mutáci
 
 Router riadený strojom s konečným stavom vrstvený nad kombinovaným výberom na riadenie prevádzky na základe zistenej fázy pracovného toku (plánovanie, vykonávanie, kontrola) a afinity úlohy na pozadí.
 
+Keď smerovač zohľadňujúci úlohu vyberie trasu `auto`, ktorá by bola [odmietnutá](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), požiadavka si ponechá model, ktorý požadovala (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Pracovný postup FSM: `open-sse/services/workflowFSM.ts`
 - Router orientovaný na úlohy: `open-sse/services/taskAwareRouter.ts`
 - Detektor úloh na pozadí: `open-sse/services/backgroundTaskDetector.ts`
@@ -448,7 +444,7 @@ Niekoľko poskytovateľov dodáva vyhradené moduly odolnosti a utajenia, ktoré
 - politika kvót ModelScope : `open-sse/services/modelscopePolicy.ts`
 - Claude kód CCH (kompatibilný kanál handshake): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
 - Claude Tvarovanie odtlačkov prstov kódu: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude zmätok kódu: `open-sse/services/claudeCodeObfuscation.ts`
+- Claude zahmlievanie kódu: `open-sse/services/claudeCodeObfuscation.ts`
 
 Úplnú príručku utajenia a prevádzkové pokyny nájdete `docs/security/STEALTH_GUIDE.md` (git; nie je kompilované do `/docs`).
 

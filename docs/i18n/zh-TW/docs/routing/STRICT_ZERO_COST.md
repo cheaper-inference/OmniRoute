@@ -60,90 +60,51 @@
      設定，而非新增數值），且回報的 `remainingFreeAllowance` 高於一個較小的安全邊際。
 4. **`freeType: "discontinued"`** → 一律排除。
 
-## 連線安全性（逐連線驗證，絕非逐候選項目）
+## 連線安全（每個連線驗證，而不是每個候選者）
 
-自動組合池中的候選項目不一定只繫結至單一連線。「邏輯」候選項目
-（`connectionId: null`）會帶有 `allowedConnectionIds` 允許清單，其中包含一或多個可處理該請求的實際
-提供者連線／帳戶；實際使用的帳戶會在稍後的分派階段，由 `open-sse/services/combo/autoStrategy.ts`
-決定（將 `allowedConnectionIds` 與其自身的連線選擇邏輯取交集，約位於第 315-331 行）。
+自動組合池中的候選者並不總是與一個連線相關聯。 「邏輯」候選者 (`connectionId: null`) 攜帶`allowedConnectionIds`白名單—一個或多個實際提供者connections/accounts其中任何一個都可以服務於請求— ，並且實際使用的帳戶稍後在調度時由`open-sse/services/combo/autoStrategy.ts`決定（將`allowedConnectionIds`與其自己的連接選擇邏輯相交， ~第 315-331 行）。
 
-STRICT_ZERO_COST 會**逐一**驗證該允許清單中每個連線的免費存取狀態
-（`strictZeroCostFilter.ts` 中的 `evaluateCandidateConnections()`），並將
-`allowedConnectionIds` 改寫為恰好僅包含回傳 `SAFE` 的子集——絕不保留完整的
-原始清單，也絕不任意選擇其中單一成員。具體而言：
+STRICT_ZERO_COST驗證自由存取狀態**該允許列表中的每個連接分別**（ `strictZeroCostFilter.ts`中的`evaluateCandidateConnections()` ）並將`allowedConnectionIds`重寫為傳回的子集`SAFE` —從來不是完整的原始列表，也從來不是任意選擇的成員。具體來說：
 
-- 帳戶 A 為 `SAFE`、帳戶 B 為 `UNKNOWN`／額度耗盡／需付費 → 僅 A 仍可供選擇。
-- 所有帳戶皆為 `UNKNOWN` → 完全捨棄該候選項目（安全集合為空）。
-- 若單一連線候選項目（直接設定 `connectionId`，沒有允許清單）驗證失敗，則會
-  直接捨棄，絕不會以空的 `allowedConnectionIds` 回傳。
+- 帳戶 A `SAFE`、帳戶 B `UNKNOWN`/exhausted/bilable →僅 A 保持可選。
+- 所有帳戶`UNKNOWN` →候選人都被完全刪除（空安全集）。
+- 失敗的單連接候選者（直接設定`connectionId` ，無白名單）將被徹底刪除，永遠不會返回空`allowedConnectionIds`。
 
-由於 `autoStrategy.ts` 在選擇要分派至哪個連線之前，就已將 `allowedConnectionIds`
-強制執行為硬性允許清單，因此將其改寫為已驗證為 `SAFE` 的子集，足以保證分派時實際使用的
-連線必定是此篩選器親自驗證過的連線——絕不會是同一候選項目上的其他未經驗證帳戶。迴歸證明請參閱
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`
-（無金鑰繞過案例 A/B/C、多帳戶案例 1-5）。
+因為`autoStrategy.ts`在選擇要分派的連接之前已經強制將`allowedConnectionIds`作為硬許可名單，所以將其重寫到經過驗證的安全子集足以保證分派時實際使用的連接始終是一個該過濾器本身已驗證的—永遠不會是同一候選者上不同的、未經驗證的帳戶。請參閱`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`以取得迴歸證明（無密鑰旁路案例A/B/C、多重帳戶案例 1-5）。
 
-`自動探索`：若明天發布的提供者／模型具備正確的中繼資料（存在於
-目錄中、具有用量配接器，且 `hardStopGuaranteed: true`），則 OmniRoute 一得知它就能立即使用——
-無須修改程式碼、無須新增允許清單項目，也無須編輯此模組。從目錄移除的項目也會以相同方式消失。迴歸證明請參閱
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts`（透過
-可注入的固定測試資料，而非修改實際目錄）。
+`discovered automatically`：明天發布的帶有正確元資料（在目錄中，帶有使用適配器`hardStopGuaranteed: true`）的provider/model在OmniRoute知道它的那一刻就可以使用—沒有代碼更改，沒有白名單條目，在此模組中沒有任何可編輯的內容。從目錄中刪除的一個也會以同樣的方式消失。請參閱`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts`的迴歸證明（透過可注入的固定裝置，而不是透過改變真實目錄）。
 
-## 配額快取（`open-sse/services/autoCombo/freeAccessQuota.ts`）
+## 配額快取 (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-重複使用 `getUsageForProvider()`——不建立第二套配額系統。其前方設有一個短效、位於記憶體中、
-生命週期與處理程序相同的快取（TTL 等於預設的
-`autoRefreshProviderQuotaInterval`），因此即使請求速率達到 Telegram 規模，也不會對每個請求中的
-每個候選項目都觸發即時的計費 API 呼叫。讀取為同步操作：快取未命中時會回傳
-`undefined`（→ 排除，採失敗關閉策略），並在背景啟動重新整理，以供_下一次_讀取使用——
-候選池建置路徑中的任何操作都不會等待網路呼叫。
+重用`getUsageForProvider()` —無第二個配額系統。一個簡短的、記憶體中的、進程生命週期的快取位於它的前面（TTL等於預設的`autoRefreshProviderQuotaInterval`），因此 Telegram 規模的請求率永遠不會觸發每個候選人每個請求的即時計費 API 呼叫。讀取是同步的：快取未命中返回`undefined` （排除→ ，失敗關閉）並為 _next_ 讀取—啟動後台刷新，候選池建置路徑中沒有任何內容等待網路呼叫。請求本身會等待一次：當缺少讀取導致關閉的路由為空時， `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) 會讀取它，最多持續 2.5 秒，並在路由被[拒絕](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503)之前再次建構池。該讀取首先更新過期的OAuth令牌；背景的永遠不會。
 
-當連線因任何原因失敗時，`src/sse/services/auth.ts::markAccountUnavailable()` 會立即呼叫
-`invalidateFreeAccessState(provider, connectionId)`，因此下一次建置候選池時會讀到乾淨的快取未命中，
-而非過期的 `SAFE` 項目——在收到 402/403／配額耗盡回應後，無須等待 TTL 到期。
+當連線因任何原因失敗時，`invalidateFreeAccessState(provider, connectionId)`會從`src/sse/services/auth.ts::markAccountUnavailable()`呼叫，因此下一個池建構會讀取乾淨的快取未命中，而不是過時的`SAFE`條目—在402/403/quota-exhausted回應後不會等待TTL 。
 
-## ToS 防護機制（獨立於經濟安全性）
+## ToS守衛（獨立於經濟安全）
 
-`excludeTosAvoid`（預設為 `false`）會移除所有經整理後 `tos` 判定
-（`FreeModelBudget.tos`）為 `"avoid"` 的候選項目——它會重複使用 `hidePaidModels` 的同層文件
-（`docs/reference/FREE_TIERS.md`）已填入的相同欄位。此機制刻意與
-`freeAccessPolicy` 分開：候選項目在經濟層面可以是 `SAFE`，但仍可能因
-合約因素在此遭到排除；或者即使已啟用 `freeAccessPolicy: "strict"`，只要關閉此防護機制，候選項目仍會保留。
+`excludeTosAvoid` （預設`true`）刪除任何其策劃的`tos`判決（`FreeModelBudget.tos`）為— `"avoid"` `hidePaidModels`的兄弟文件（`docs/reference/FREE_TIERS.md`）已填充的相同欄位。故意與`freeAccessPolicy`分開：候選人可以在經濟上成為`SAFE` ，但仍因合約原因被排除在外，或者即使在`freeAccessPolicy: "strict"`開啟的情況下，當此防護措施關閉時仍留在其中。
 
-## 查看防護機制排除了哪些項目
+## 看看守衛排除了什麼
 
-`GET /v1/auto-combo/{channel}/candidates` 會列出所有候選項目，包括此防護機制
-會阻止派送的項目，而且每個項目都帶有 `freeAccessExclusion`——符合防護條件時為
-`null`，否則為排除原因。此清單只負責回報，絕不執行排除。關閉此政策後，
-所有項目的該欄位都會是 `null`，且不會產生任何成本。
+`GET /v1/auto-combo/{channel}/candidates`列出了每個候選人，包括該警衛將不予調度的候選人，並且當警衛滿意時，每個候選人都攜帶`freeAccessExclusion` — `null` ，否則攜帶原因。上市報告；它從不強制執行。關閉該策略將使`null`無處不在，並且無需任何成本。
 
-| `freeAccessExclusion`  | 代表意義                                                                                          | 處理方式                                                                           |
-| :--------------------- | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------- |
-| `not-in-catalog`       | 提供者／模型組合不存在於 `FREE_MODEL_BUDGETS` 中。                                                | 新增經整理的項目，或接受新組合一開始即遭排除——這是刻意的設計。                     |
-| `regime-not-free`      | 已收錄於目錄，但其 `freeType` 並非提供免費存取權的類型（例如已終止的方案）。                      | 無需修正。該模型需要付費。                                                         |
-| `no-hard-stop`         | 屬於免費方案，但 `hardStopGuaranteed` 並非 `true`，因此超出額度後可能會在未提示的情況下開始計費。 | 驗證提供者的條款，並在註解中附上來源後設定此旗標——絕不可只是為了擴充目錄而設定。   |
-| `contradictory-noauth` | 無須驗證的候選項目，其目錄項目卻不是 `keyless`。遇到不一致的中繼資料時採取故障關閉。              | 修正目錄項目；這兩項事實彼此矛盾。                                                 |
-| `exhausted`            | 最新讀數顯示額度已用盡。                                                                          | 等待重設。此問題會自行解決。                                                       |
-| `state-unknown`        | 沒有配額讀數，或讀數過舊而無法信任。                                                              | 前往檢查：提供者可能未註冊用量配接器，或配額擷取作業失敗。                         |
-| `no-connection`        | 候選項目完全沒有可供檢查的帳戶。                                                                  | 這不是配額問題：候選項目建立時沒有連線，因此從未進行查詢。請檢查候選池的組裝方式。 |
+| `freeAccessExclusion`  | 這意味著什麼                                                                 | 該怎麼辦                                                                                       |
+| :--------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | `FREE_MODEL_BUDGETS`中缺少provider/model對。                                 | 添加精選條目，或接受新對開始排除—這就是設計。                                                  |
+| `regime-not-free`      | 已編目，但其`freeType`不是授予免費存取的權限（例如，已停止的層級）。         | 沒什麼好修復的。模型要花錢。                                                                   |
+| `no-hard-stop`         | 免費制度，但`hardStopGuaranteed`不是`true`，因此超出限額可能會默默開始計費。 | 驗證提供者的條款並在評論—中設定來源標記，以防止目錄成長。                                      |
+| `contradictory-noauth` | 目錄條目不是`keyless`的無身份驗證候選者。元資料不一致時失敗關閉。            | 修復目錄條目；這兩個事實不一致。                                                               |
+| `exhausted`            | 最新的讀數顯示津貼已用完。                                                   | 等待重置。這個問題可以自行解決。                                                               |
+| `state-unknown`        | 沒有配額閱讀，或一本太舊而無法信任。                                         | 去看看：提供者可能沒有註冊使用適配器，或配額獲取失敗。                                         |
+| `no-connection`        | 候選人根本沒有帳戶可供檢查。                                                 | 不是配額問題：候選程式是在沒有連接的情況下建立的，因此不會查找任何內容。檢查水池是如何組裝的。 |
 
-最後兩者特別值得加以區分。已用盡的額度會自行重設；若讀數始終沒有出現，
-表示查詢本身出了問題，而在此之前，兩者從外部看起來完全相同——候選項目只會直接消失。
+最後兩個是值得分開的一對。用完的津貼會自行重置；從未到達的讀數意味著查找本身已被破壞，並且直到現在，從—外部看起來兩者都相同，候選者就消失了。
 
-**仍有一項缺口，而且這是刻意保留的。** `excludeTosAvoid` 仍會在建立清單前移除候選項目，
-因此經整理後標記為 `tos: "avoid"` 的模型會直接消失，且不會提供原因——這與本節剛針對
-零成本防護機制解決的不可見問題相同。若也要填補這項缺口，就必須決定 ToS 排除項目應回報什麼，
-而這是獨立於經濟安全性的另一項問題；本頁會明確指出此缺口，而不是假裝它不存在。
+**仍然存在一個差距，而且這是故意的。** `excludeTosAvoid`仍然會在清單建置之前刪除候選者，因此考慮到—與剛剛為零成本守衛關閉的此部分相同的隱形性，策劃的`tos: "avoid"`模型毫無理由地缺席。關閉它也意味著決定ToS排除應該報告什麼，這是與經濟安全不同的問題；此頁面列出了該間隙，而不是假裝它不存在。
 
-若要離線比較前後差異，`npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` 仍可針對
-執行中執行個體的候選項目輸出運作；它會讀取每個候選項目的真實 `connectionId`，因此也會
-測試連線安全性路徑。無金鑰候選項目必須使用合成的無驗證 `connectionId`，絕不能使用真實連線。確切候選項目數量仍取決於即時模型探索結果，
-應在目標部署環境中實際測量，而不是從較舊的執行結果複製。`recurring-*` 候選項目只有在
-同時具備已註冊的用量配接器和 `hardStopGuaranteed: true` 時才會通過；中繼資料不完整時仍採取故障關閉。
+對於離線before/after， `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`仍然適用於即時實例的候選輸出；它讀取每個候選人的真實`connectionId`，因此它還執行連接安全路徑。無密鑰候選人必須帶著合成的無身份驗證`connectionId`到達，而不是真正的連接。確切的候選計數仍然取決於即時模型發現，並且應該在目標部署上進行測量，而不是從舊的運行中複製。只有當`recurring-*`候選者同時具有已註冊的使用適配器和`hardStopGuaranteed: true`時，它才會通過；不完整的元資料仍然會失敗。
 
-當 `excludeTosAvoid: true` 時，所有經整理後標記為 `tos: "avoid"` 的候選項目都會遭到移除。
-這是啟用 ToS 防護機制時預期會有的取捨，並非錯誤：正因如此，此防護機制的預設值才是 `false`
-（請參閱上方的「ToS 防護機制」）。
+預設情況下，使用`excludeTosAvoid: true`時，將刪除作為`tos: "avoid"`策劃的每個候選者，這可能會清空部署的剩餘無密鑰池。這是ToS守衛的預期權衡，而不是 bug。若要接受`auto`路由中的這些提供者，請在組合頁面上啟用“包含標記為ToS提供者：在自動中避免”，或儲存`excludeTosAvoid: false`。
 
 ## 啟用
 
@@ -152,5 +113,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-這兩項新設定的預設值皆為此功能推出前的值（`"off"` / `false`）——若兩者皆未啟用，
-則不會變更任何現有的 `auto/*` 路由行為。
+`freeAccessPolicy`預設為`"off"`，這不會改變`auto/*`路由。 `excludeTosAvoid`預設為`true`；上面的範例將其關閉。

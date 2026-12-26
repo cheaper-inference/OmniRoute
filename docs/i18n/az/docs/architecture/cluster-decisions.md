@@ -35,7 +35,7 @@ Buradakı iki profil **SQLite limitinə çatan yerləşdirmələr üçün miqyas
 
 | Xidmət   | Şəkil                   | Limanlar    | Qeydlər                                            |
 | -------- | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksi; davamlı həcm `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeksi; davamlı həcm `omniroute-qdrant-data` |
 
 **Aktivləşdirmə:** Parametrlər UI də `qdrantEnabled = true` çevirin** və ya** `QDRANT_HOST=qdrant` env təyin edin. Üstünlük qaydaları üçün [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) baxın (parametrlər cədvəli → env var → default).
 

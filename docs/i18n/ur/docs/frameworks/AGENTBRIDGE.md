@@ -191,14 +191,14 @@ AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | سرور شروع کریں۔           | پورٹ 443 پر `src/mitm/server.cjs` اسپون کرتا ہے۔ روٹ-CA ماڈل کے تحت یہ پہلے آغاز پر `ca.crt` بناتا ہے اور sudo پاس ورڈ دستیاب ہونے پر فعال سرٹیفکیٹ پر بھروسہ کرتا ہے۔                                                                                                                                                                                                                                   |
 | سٹاپ سرور                 | خوبصورتی سے بچے کے عمل کو بند کر دیتا ہے۔                                                                                                                                                                                                                                                                                                                                                                |
-| سرور کو دوبارہ شروع کریں۔ | اسٹاپ + اسٹارٹ (ٹارگٹ کی تبدیلیوں اور دوبارہ تخلیق شدہ سرٹیفکیٹ کو چنتا ہے)                                                                                                                                                                                                                                                                                                                              |
+| سرور کو دوبارہ شروع کریں۔ | اسٹاپ + اسٹارٹ (ٹارگٹ کی تبدیلیوں اور دوبارہ تخلیق شدہ سرٹیفکیٹ کو اٹھاتا ہے)                                                                                                                                                                                                                                                                                                                            |
 | ٹرسٹ سرٹیفکیٹ             | OS ٹرسٹ اسٹور میں فعال سرٹیفکیٹ انسٹال کرتا ہے: روٹ-CA ماڈل کے تحت `DATA_DIR/mitm/ca.crt` ، لیگیسی لیف انسٹال پر `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                                              |
 | سرٹیفکیٹ ڈاؤن لوڈ کریں۔   | دستی انسٹالیشن کے لیے فعال سرٹیفکیٹ ڈاؤن لوڈ کرتا ہے (`omniroute-mitm-ca.crt` = `ca.crt`، یا `omniroute-mitm.crt` = `server.crt` ایک لیگیسی لیف انسٹال پر)                                                                                                                                                                                                                                               |
 | دوبارہ تخلیق سرٹیفکیٹ     | سرٹیفکیٹ ماڈل کو کبھی تبدیل نہ کریں۔ Legacy-leaf install: mints a new `server.crt`/`server.key` (اسے پیش کرنے کے لیے سرور کو دوبارہ شروع کریں)۔ Root-CA ماڈل: `ca.crt`/`ca.key` کو گھماتا ہے، سرور کے چلنے کے دوران انکار کر دیا جاتا ہے۔ ایک قابل بھروسہ پرانا CA پہلے ناقابل اعتماد ہے (سوڈو پاس ورڈ کی ضرورت ہے)، یا گردش کو روک دیا گیا ہے۔ کلائنٹس کو اس کے بعد دوبارہ نئے CA پر اعتماد کرنا چاہیے۔ |
 
 ### 3.2 سرٹیفکیٹ پر بھروسہ کریں۔
 
-اس سے پہلے کہ IDEs MITM کنکشن کو قبول کرے AgentBridge CA سرٹیفکیٹ پر OS کے ذریعے اعتماد ہونا چاہیے۔
+AgentBridge CA سرٹیفکیٹ پر OS کے ذریعہ اعتماد ہونا ضروری ہے اس سے پہلے کہ IDEs MITM کنکشن کو قبول کرے۔
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -246,7 +246,7 @@ GitHub Copilot کے لیے `/etc/hosts` اندراجات کی مثال:
 
 ### 3.4 ماڈل میپنگ
 
-ماخذ → ٹارگٹ میپنگ کی وضاحت کرنے کے لیے ہر ایجنٹ کارڈ میں ماڈل میپنگ ٹیبل کا استعمال کریں:
+ماخذ → ٹارگٹ میپنگ کی وضاحت کے لیے ہر ایجنٹ کارڈ میں ماڈل میپنگ ٹیبل کا استعمال کریں:
 
 | ماخذ ماڈل (ایجنٹ مقامی) | ہدف ماڈل (OmniRoute) |
 | ----------------------- | -------------------- |
@@ -281,7 +281,7 @@ AgentBridge اسناد کو روکتا ہے (OAuth ٹوکنز، API کیز) جن
 | ------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server-running`   | MITM سرور عمل فعال ہے۔                                       | " MITM سرور نہیں چل رہا ہے۔ اسے AgentBridge ٹیب سے شروع کریں۔"                                                                                                                |
 | `server-reachable` | MITM سرور اپنی بندرگاہ پر کنکشن قبول کرتا ہے (TCP probe)     | " MITM سرور اپنی پورٹ پر کنکشن قبول نہیں کر رہا ہے۔ چیک کریں کہ پورٹ مفت ہے اور یہ کہ آپ کو اس کا پابند کرنے کی مراعات حاصل ہیں۔"                                             |
-| `cert-exists`      | MITM سرٹیفکیٹ ڈسک پر تیار کیا گیا ہے۔                        | "ابھی تک کوئی MITM سرٹیفکیٹ تیار نہیں کیا گیا ہے۔ AgentBridge ٹیب سے ایک بنائیں۔"                                                                                             |
+| `cert-exists`      | MITM سرٹیفکیٹ ڈسک پر تیار کیا گیا ہے۔                        | "ابھی تک کوئی MITM سرٹیفکیٹ تیار نہیں ہوا ہے۔ AgentBridge ٹیب سے ایک بنائیں۔"                                                                                                 |
 | `cert-trusted`     | MITM root CA OS ٹرسٹ اسٹور میں ہے۔                           | " MITM root CA OS اسٹور کو بھروسہ نہیں ہے، لہذا TLS انٹرسیپشن ناکام ہو جائے گا۔ AgentBridge ٹیب سے سرٹیفکیٹ پر بھروسہ کریں۔"                                                  |
 | `dns-configured`   | `/etc/hosts` میں ہدف کے میزبان ناموں کو جعل سازی کی جاتی ہے۔ | "ہدف کے میزبان نام /etc/hosts میں جعل سازی نہیں کیے جاتے ہیں، اس لیے ٹریفک کبھی بھی پراکسی تک نہیں پہنچتا۔ آپ جس ایجنٹ (ایجنٹوں) کو پکڑنا چاہتے ہیں اس کے لیے DNS فعال کریں۔" |
 
@@ -311,7 +311,7 @@ AgentBridge کو سیریلائز کر سکتا ہے۔** آپریٹر ٹیون �
 }
 ```
 
-**رویہ درآمد کریں۔** (`POST /api/tools/agent-bridge/config`): بائی پاس پیٹرن اور فی ایجنٹ میپنگ** تھوک کی جگہ لے لو** ; اپنی مرضی کے میزبان شامل کیے گئے ہیں۔** بے حسی سے** (`INSERT OR IGNORE`) جواب بتاتا ہے کہ ہر ایک میں سے کتنے کو لاگو کیا گیا تھا:
+**رویہ درآمد کریں۔** (`POST /api/tools/agent-bridge/config`): بائی پاس پیٹرن اور فی ایجنٹ میپنگ** تھوک کی جگہ لے لو** ; اپنی مرضی کے میزبان شامل کیے گئے ہیں۔** بے حسی سے** (`INSERT OR IGNORE`) ایک فائل جو ایک ہی ماڈل کو ایک سے زیادہ بار ایک ایجنٹ کے لیے نقشہ بناتی ہے `400` کے ساتھ انکار کر دیا جاتا ہے، اور کچھ بھی محفوظ نہیں کیا جاتا ہے۔ جواب بتاتا ہے کہ ہر ایک میں سے کتنے کو لاگو کیا گیا تھا:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -333,7 +333,7 @@ AgentBridge کو سیریلائز کر سکتا ہے۔** آپریٹر ٹیون �
 | 6   | **Zed Industries** | ✅ معاونت یافتہ | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth      |
 | 7   | **Claude Code**    | ✅ معاونت یافتہ | `api.anthropic.com` (اختیاری)                                      | Anthropic کلید |
 | 8   | **Open Code**      | ✅ معاونت یافتہ | `openrouter.ai`, `api.openai.com` (zen کے راستے)                   | API کلید       |
-| 9   | **Trae**           | 🔍 زیرِ تحقیق   | طے ہونا باقی — §8 دیکھیں                                           | طے ہونا باقی   |
+| 9   | **Trae**           | 🔍 زیرِ تحقیق    | طے ہونا باقی — §8 دیکھیں                                           | طے ہونا باقی   |
 
 ### سیٹ اپ وزارڈ کے مراحل (فی ایجنٹ)
 
@@ -472,40 +472,40 @@ ipconfig /flushdns
 
 ## §7 API حوالہ
 
-تمام روٹس `LOCAL_ONLY` (صرف loopback، توثیق سے پہلے نافذ) اور `SPAWN_CAPABLE` ہیں۔ `src/server/authz/routeGuard.ts` دیکھیں۔
+تمام راستے `LOCAL_ONLY` (صرف لوپ بیک، auth سے پہلے نافذ) اور `SPAWN_CAPABLE` ہیں۔ `src/server/authz/routeGuard.ts` دیکھیں۔
 
 بنیادی راستہ: `/api/tools/agent-bridge/`
 
-| طریقہ               | راستہ                                          | وضاحت                                                                                                                   |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | عالمی سرور حالت + ہر ایجنٹ کی تشخیص/حالت                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents`               | رجسٹرڈ ایجنٹس کی فہرست (id، نام، hosts، قابلِ عمل ہونا، حالت)                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | ایک ایجنٹ کی حالت (ہدف کی تشکیل + تشخیص + محفوظ شدہ حالت)                                                               |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ایجنٹ کے لیے `setup_completed` اپ ڈیٹ کریں                                                                              |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ایجنٹ کے لیے تشخیصی پروب چلائیں (`installed`، `version?`، `path?`)                                                      |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | ایجنٹ کے لیے DNS فعال/غیرفعال کریں (`{enabled: boolean}`)                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ایجنٹ کے لیے ماڈل میپنگز                                                                                                |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ماڈل میپنگز تبدیل کریں                                                                                                  |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ڈیفالٹ بحال کریں: اس ایجنٹ کے DNS کی spoofing ختم کریں، اس کی میپنگز صاف کریں، اور اس کی حالت ری سیٹ کریں (§3.6 دیکھیں) |
-| POST                | `/api/tools/agent-bridge/server`               | سرور شروع/بند/دوبارہ شروع کریں (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                  |
-| GET                 | `/api/tools/agent-bridge/cert`                 | سرٹیفکیٹ کی حالت (`exists`، `trusted`، `path`)                                                                          |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM روٹ CA کو قابلِ اعتماد بنائیں (انسٹال کریں)                                                                        |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM روٹ CA سے اعتماد ختم کریں (ہٹائیں) — idempotent (§3.6 دیکھیں)                                                      |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | سرٹیفکیٹ ماڈل تبدیل کیے بغیر فعال سرٹیفکیٹ دوبارہ بنائیں (legacy leaf، یا روٹ-CA rotation — §3.1 دیکھیں)                |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | فعال PEM سرٹیفکیٹ کو ڈاؤن لوڈ کے لیے اسٹریم کریں (روٹ-CA ماڈل کے تحت `ca.crt`، legacy-leaf انسٹالیشن پر `server.crt`)   |
-| GET                 | `/api/tools/agent-bridge/bypass`               | bypass پیٹرنز کی فہرست (`default` + `user`)                                                                             |
-| POST                | `/api/tools/agent-bridge/bypass`               | صارف کے متعین کردہ bypass پیٹرنز کو مکمل طور پر تبدیل کریں                                                              |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | صارف کا متعین کردہ ایک bypass پیٹرن ہٹائیں                                                                              |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | capture-pipeline کا خودکار ٹیسٹ (§3.6 دیکھیں)                                                                           |
-| POST                | `/api/tools/agent-bridge/repair`               | لاوارث MITM سسٹم حالت کو واپس کریں (§3.6 دیکھیں)                                                                        |
-| GET                 | `/api/tools/agent-bridge/config`               | قابلِ منتقلی config JSON ایکسپورٹ کریں (§3.7 دیکھیں)                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | قابلِ منتقلی config JSON امپورٹ کریں (§3.7 دیکھیں)                                                                      |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | تشکیل شدہ upstream CA راستہ حاصل کریں                                                                                   |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | upstream CA راستے کی توثیق کریں + اسے برقرار محفوظ کریں                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | کسی upstream CA راستے کی صرف توثیق (dry-run) کریں — اسے محفوظ نہیں کیا جاتا                                             |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY شفاف-decrypt capture موڈ — `docs/security/MITM-TPROXY-DECRYPT.md` دیکھیں (git؛ `/docs` میں compile نہیں کیا گیا) |
+| طریقہ               | راستہ                                          | تفصیل                                                                                                                  |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | عالمی سرور اسٹیٹ + فی ایجنٹ detection/status                                                                           |
+| GET                 | `/api/tools/agent-bridge/agents`               | رجسٹرڈ ایجنٹوں کی فہرست (ID، نام، میزبان، قابل عمل، ریاست)                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | ایک ایجنٹ کی حالت (ہدف کی تشکیل + کا پتہ لگانے + ذخیرہ شدہ حالت)                                                       |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ایجنٹ کے لیے `setup_completed` اپ ڈیٹ کریں۔                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ایجنٹ کے لیے پتہ لگانے کی تحقیقات چلائیں (`installed`, `version?`, `path?`)                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS برائے ایجنٹ (`{enabled: boolean}`)                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ایجنٹ کے لیے ماڈل میپنگ                                                                                                |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ماڈل میپنگ کو تبدیل کریں۔                                                                                              |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ڈیفالٹ بحال کریں: اس ایجنٹ کے DNS غیر سپوف کریں، اس کی میپنگ کو صاف کریں، اس کی حالت کو دوبارہ ترتیب دیں (§3.6 دیکھیں) |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart سرور (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                        |
+| GET                 | `/api/tools/agent-bridge/cert`                 | سند کی حیثیت (`exists`, `trusted`, `path`)                                                                             |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM روٹ CA پر بھروسہ (انسٹال) کریں۔                                                                                   |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM جڑ CA — idempotent پر عدم اعتماد (ہٹائیں) (§3.6 دیکھیں)                                                           |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | سرٹیفکیٹ ماڈل کو تبدیل کیے بغیر فعال سرٹیفکیٹ کو دوبارہ تخلیق کریں (لیگیسی لیف، یا روٹ-CA روٹیشن — دیکھیں §3.1)        |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | ڈاؤن لوڈ کے لیے فعال PEM سرٹیفکیٹ کو سٹریم کریں (`ca.crt` روٹ-CA ماڈل کے تحت، `server.crt` لیگیسی لیف انسٹال پر)       |
+| GET                 | `/api/tools/agent-bridge/bypass`               | بائی پاس پیٹرن کی فہرست بنائیں (`default` + `user`)                                                                    |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | ہول سیل صارف کے بیان کردہ بائی پاس پیٹرن کو تبدیل کریں۔ سرور انہیں پڑھتا ہے جب یہ شروع ہوتا ہے۔                        |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | ایک واحد صارف کی وضاحت شدہ بائی پاس پیٹرن کو ہٹا دیں۔                                                                  |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | کیپچر پائپ لائن خود ٹیسٹ (§3.6 دیکھیں)                                                                                 |
+| POST                | `/api/tools/agent-bridge/repair`               | یتیم MITM سسٹم کی حالت کو کالعدم کریں (§3.6 دیکھیں)                                                                    |
+| GET                 | `/api/tools/agent-bridge/config`               | پورٹیبل کنفگ JSON برآمد کریں (§3.7 دیکھیں)                                                                             |
+| POST                | `/api/tools/agent-bridge/config`               | پورٹیبل کنفگ JSON درآمد کریں (§3.7 دیکھیں)                                                                             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | اپ اسٹریم CA پاتھ کو ترتیب دیں۔                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | + پرسسٹ اپ اسٹریم CA پاتھ کی توثیق کریں۔                                                                               |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | توثیق صرف (ڈرائی رن) ایک upstream CA پاتھ — برقرار نہیں رہتا                                                           |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY شفاف ڈکرپٹ کیپچر موڈ — دیکھیں `docs/security/MITM-TPROXY-DECRYPT.md` (git؛ `/docs` میں مرتب نہیں کیا گیا)       |
 
-مکمل OpenAPI schemas: `docs/openapi.yaml` → ٹیگ `AgentBridge`۔
+مکمل OpenAPI اسکیماس: `docs/openapi.yaml` → ٹیگ `AgentBridge`۔
 
 ---
 

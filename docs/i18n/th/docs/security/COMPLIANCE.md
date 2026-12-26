@@ -10,71 +10,59 @@ OmniRoute บันทึกการดำเนินการของผู�
 
 การใช้งานอาศัยอยู่ใน `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") และ `src/lib/compliance/providerAudit.ts` การเขียนการตรวจสอบจะไม่เกิดข้อผิดพลาด: เมื่อเกิดความล้มเหลวใดๆ การโทรจะถูกกลืนหายไปอย่างเงียบๆ ดังนั้นการบันทึกการตรวจสอบจะไม่ทำให้โฟลว์คำขอหลักเสียหาย
 
-## สิ่งที่ถูกบันทึก
+## สิ่งที่ได้รับการบันทึกไว้
 
-### เหตุการณ์การตรวจสอบของผู้ดูแลระบบ (`audit_log`)
+### เหตุการณ์การตรวจสอบการบริหารระบบ (`audit_log`)
 
-การเรียกใช้ `logAuditEvent({ action, actor, target, details, ... })` แต่ละครั้งจะสร้าง
-หนึ่งแถว สตริงของ Action ใช้รูปแบบ
-`domain.verb` (หรือ `domain.verb.outcome`) ประเภท Action ที่ยืนยันแล้วในโค้ด ได้แก่:
+ทุกครั้งที่เรียก `logAuditEvent({ action, actor, target, details, ... })` จะสร้างหนึ่งแถว สตริงการดำเนินการเป็นไปตามรูปแบบ `domain.verb` (หรือ `domain.verb.outcome`) ประเภทการดำเนินการในแผนผังที่ได้รับการยืนยัน ได้แก่:
 
-| Action                               | แหล่งที่มา                               |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| การกระทำ                             | แหล่งที่มา                                                             |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-แต่ละรายการจะบันทึก `action`, `actor` (ค่าเริ่มต้นคือ `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` และ `timestamp` คีย์ที่มีข้อมูลอ่อนไหว (`apiKey`, `accessToken`,
-`refreshToken`, `password`, อะไรก็ตามที่ตรงกับ `*token`/`*secret`/`*apikey`
-เป็นต้น) จะถูกปกปิดซ้ำแบบเรียกซ้อนเป็น `"[redacted]"` ก่อนเขียนแถว
+แต่ละรายการจะจับ `action`, `actor` (ค่าเริ่มต้นคือ `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` และ `timestamp` คีย์ที่มีความละเอียดอ่อน (`apiKey`, `accessToken`, `refreshToken`, `password`, สิ่งใดก็ตามที่ตรงกัน `*token`/`*secret`/`*apikey` ฯลฯ ) จะถูกทำซ้ำซ้ำเป็น `"[redacted]"` ก่อนที่จะเขียนแถว
 
-แถว `api_key.auth.touch` จะบันทึกข้อมูลเมทาดาทาของ API key ที่สำเร็จและการอ่าน
-เพื่อค้นหา (GET/HEAD) ซึ่งไม่เคยไปถึงบันทึกคำขอ ได้แก่ คีย์ใด เวลาใด และเส้นทางที่ทำให้เป็นรูปแบบมาตรฐาน
-โดยรวมรายการที่ซ้ำกันและจำกัดไว้ที่ 1,000 แถว คีย์ที่มี `noLog` และคีย์สภาพแวดล้อมจะถูกข้าม
-ที่อยู่ IP และ user-agent ของผู้เรียกจะถูกเพิ่มเฉพาะเมื่อเปิดฟีเจอร์แฟล็ก
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` เท่านั้น (ค่าเริ่มต้นคือปิด)
+แถว `api_key.auth.touch` บันทึกข้อมูลเมตาคีย์ API ที่ประสบความสำเร็จและการอ่านการค้นพบ (GET/HEAD) ซึ่งไม่เคยเข้าถึงบันทึกคำขอ: คีย์ใด เมื่อใด และเส้นทางที่ทำให้เป็นมาตรฐาน รวมกันและต่อยอดที่ 1,000 แถว คีย์ที่มี `noLog` และคีย์สภาพแวดล้อมจะถูกข้ามไป ที่อยู่ IP ของผู้โทรและตัวแทนผู้ใช้จะถูกเพิ่มเฉพาะเมื่อเปิดการตั้งค่าสถานะคุณลักษณะ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` เท่านั้น (ปิดโดยค่าเริ่มต้น)
 
-### การเรียกใช้เครื่องมือ MCP (`mcp_tool_audit`)
+### การเรียกเครื่องมือ MCP (`mcp_tool_audit`)
 
-การเรียกใช้เครื่องมือ MCP แต่ละครั้งจะเขียนหนึ่งแถวผ่าน
-`open-sse/mcp-server/audit.ts` สคีมา (จาก
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+การเรียกใช้เครื่องมือ MCP ทุกรายการจะเขียนแถวผ่าน `open-sse/mcp-server/audit.ts` สคีมา (จาก `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| คอลัมน์          | หมายเหตุ                                   |
-| ---------------- | ------------------------------------------ |
-| `id`             | เพิ่มค่าอัตโนมัติ                          |
+| คอลัมน์            | หมายเหตุ                               |
+| ---------------- | ------------------------------------- |
+| `id`             | การเพิ่มอัตโนมัติ                          |
 | `tool_name`      | ตัวระบุเครื่องมือ MCP                      |
-| `input_hash`     | sha256 ของอินพุต (ไม่มีการจัดเก็บเพย์โหลด) |
-| `output_summary` | สรุปสั้น ๆ ที่ถูกตัดทอน                    |
-| `duration_ms`    | เวลาที่ใช้จริง                             |
-| `api_key_id`     | ผู้เรียก (เป็นค่าว่างได้)                  |
-| `success`        | `1` / `0`                                  |
-| `error_code`     | รหัสข้อผิดพลาดสุดท้ายเมื่อไม่สำเร็จ        |
-| `created_at`     | การประทับเวลาแบบ ISO                       |
+| `input_hash`     | sha256 ของอินพุต (ไม่มีเพย์โหลดเก็บไว้)      |
+| `output_summary` | บทสรุปสั้น ๆ ที่ถูกตัดทอน                    |
+| `duration_ms`    | เวลาติดผนัง                             |
+| `api_key_id`     | ผู้โทร (เป็นโมฆะ)                        |
+| `success`        | `1` / `0`                             |
+| `error_code`     | รหัสข้อผิดพลาดของเทอร์มินัลเมื่อเกิดความล้มเหลว |
+| `created_at`     | การประทับเวลา ISO                      |
 
 ### บันทึกคำขอ / การใช้งาน
 
-สิ่งเหล่านี้คือเทเลเมทรีด้านการปฏิบัติงาน (ไม่ใช่การตรวจสอบของผู้ดูแลระบบโดยเคร่งครัด)
-แต่ใช้กระบวนการเก็บรักษาเดียวกัน:
+สิ่งเหล่านี้คือการวัดและส่งข้อมูลทางไกลในการดำเนินงาน (ไม่ใช่การตรวจสอบของผู้ดูแลระบบอย่างเคร่งครัด) แต่ใช้ไปป์ไลน์การเก็บรักษาเดียวกัน:
 
-- `usage_history` — สรุปการใช้งานต่อคำขอ
-- `call_logs` — บันทึกเต็มของแต่ละคำขอ (อยู่ภายใต้การจำกัดจำนวนแถว ดูด้านล่าง)
-- `proxy_logs` — บันทึกทราฟฟิกของพร็อกซี (อยู่ภายใต้การจำกัดจำนวนแถว)
-- `request_detail_logs` — บันทึกรายละเอียดคำขอแบบเก่า (ยังคงถูกล้างหากมีอยู่)
+- `usage_history` — รวมการใช้งานต่อคำขอ
+- `call_logs` — บันทึกตามคำขอแบบเต็ม (ขึ้นอยู่กับแถวหมวก ดูด้านล่าง)
+- บันทึกการรับส่งข้อมูลพร็อกซี`proxy_logs` — (ขึ้นอยู่กับแถวหมวก)
+- บันทึกคำขอโดยละเอียด `request_detail_logs` — แบบเดิม (ยังคงถูกตัดออกหากมี)
 
 ## สคีมาพื้นที่จัดเก็บข้อมูล
 
@@ -104,12 +92,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 มีสองหน้าต่างการเก็บรักษาที่แยกจากกัน:
 
-| สภาพแวดล้อมที่หลากหลาย      | ค่าเริ่มต้น | นำไปใช้กับ                                                        |
-| --------------------------- | ----------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | แผ่นปิดแถวสำหรับ `call_logs`                                      |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | แผ่นปิดแถวสำหรับ `proxy_logs`                                     |
+| สภาพแวดล้อมที่หลากหลาย         | ค่าเริ่มต้น  | นำไปใช้กับ                                                          |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | แผ่นปิดแถวสำหรับ `call_logs`                                         |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | แผ่นปิดแถวสำหรับ `proxy_logs`                                        |
 
 `cleanupExpiredLogs()` รันบัตรผ่านการเก็บรักษา มีกำหนดเวลาหลังจากเซิร์ฟเวอร์เริ่มทำงานจาก `src/instrumentation-node.ts` โดยไม่ต้องรอ ดังนั้นการเริ่มต้นระบบจึงไม่รอให้มีการรวบรวมและลบ `usage_history` backlog ขนาดใหญ่ที่หมดอายุแล้ว บัตรผ่านจะทำงานในพื้นหลังหนึ่ง UTC วันต่อคำสั่งและให้ผลตอบแทนระหว่างวัน (การสรุปและการลบในแต่ละวันยังคงดำเนินการพร้อมกันบน SQLite) และบัตรผ่านการเก็บรักษาที่กำหนดเวลาไว้จะทำให้เป็นอนุกรมด้านหลังแทนที่จะทับซ้อนกัน การรันแต่ละครั้งจะบันทึกเหตุการณ์การตรวจสอบ `compliance.cleanup` ด้วยจำนวนการลบต่อตาราง และบัตรผ่านประวัติการใช้งานจะบันทึกหนึ่งบรรทัดความคืบหน้าต่อวันที่ถูกลบ การตัดบันทึกพร็อกซีเป็นชุด (`BATCH_SIZE = 5000`) เพื่อหลีกเลี่ยงการล็อกการเขียนที่ยาวนาน แถว `call_logs` ที่หมดอายุและแถวเหนือขีดจำกัด `call_logs` จะถูกลบครั้งละ 500 รายการ บัตรผ่านจะส่งผลต่อลูปเหตุการณ์หลังจากแต่ละชุด ดังนั้นคำขอจะได้รับบริการในระหว่างนั้น
 
@@ -147,11 +135,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| Endpoint                    | Method | Description                                                 | Auth       |
-| --------------------------- | ------ | ----------------------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET`  | รายการบันทึกการตรวจสอบของผู้ดูแลระบบแบบแบ่งหน้าพร้อมตัวกรอง | การจัดการ  |
-| `/api/mcp/audit`            | `GET`  | รายการบันทึกการตรวจสอบเครื่องมือ MCP แบบแบ่งหน้า            | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET`  | สถิติการตรวจสอบ MCP แบบรวม                                  | (open-sse) |
+| Endpoint                    | Method | Description                                        | Auth       |
+| --------------------------- | ------ | -------------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`  | รายการบันทึกการตรวจสอบของผู้ดูแลระบบแบบแบ่งหน้าพร้อมตัวกรอง | การจัดการ   |
+| `/api/mcp/audit`            | `GET`  | รายการบันทึกการตรวจสอบเครื่องมือ MCP แบบแบ่งหน้า          | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | สถิติการตรวจสอบ MCP แบบรวม                           | (open-sse) |
 
 ปัจจุบันยังไม่มี endpoint สำหรับส่งออก CSV — ให้ส่งออกจากแดชบอร์ดหรือสืบค้น
 ฐานข้อมูล SQLite โดยตรง

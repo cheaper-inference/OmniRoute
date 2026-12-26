@@ -29,7 +29,7 @@
 
 שמונה שירותים משובצים:
 
-| שֵׁרוּת         | חבילת npm                          | יציאת ברירת מחדל | מַטָרָה                                                                                                                                                                                                                                                                                  |
+| שֵׁרוּת            | חבילת npm                          | יציאת ברירת מחדל | מַטָרָה                                                                                                                                                                                                                                                                                     |
 | --------------- | ---------------------------------- | :--------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **9 נתב**       | `9router`                          |      20130       | נתב AI ש- OmniRoute יכול להשתמש בו כספק משנה. דגמים שנחשפו כ- `9router/{sub}/{model}`                                                                                                                                                                                                    |
 | **CLIProxyAPI** | GitHub release binary (`cliproxy`) |       8317       | מתאם פרוקסי מקומי לזרימות אישור Anthropic CLI. מספק ניתוב חוזר כאשר פג תוקפם של אסימוני OAuth                                                                                                                                                                                            |
@@ -49,7 +49,7 @@
 
 ### החלטות מפתח (מתוך תוכנית עיצוב)
 
-| הַחְלָטָה                             | עֵרֶך                                                                 |
+| הַחְלָטָה                                 | עֵרֶך                                                                   |
 | ------------------------------------- | --------------------------------------------------------------------- |
 | גישה ללוח המחוונים ל- UI יליד 9Router | פרוקסי הפוך ב- `/dashboard/providers/services/9router/embed/*`        |
 | מנגנון התקנה                          | `npm install {package}` באמצעות `execFile` (ללא אינטרפולציה של מעטפת) |
@@ -137,7 +137,7 @@
 
 ### קבצי מקור מרכזיים
 
-| קוֹבֶץ                                      | תַפְקִיד                                         |
+| קוֹבֶץ                                        | תַפְקִיד                                            |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/lib/services/ServiceSupervisor.ts`     | מחלקת ליבה: מחזור חיים, מנעול, בריאות, חיץ טבעות |
 | `src/lib/services/bootstrap.ts`             | רישום ברמת התהליך והפעלה אוטומטית                |
@@ -223,18 +223,18 @@
 { "version": "latest" }
 ```
 
-| שָׂדֶה    | סוּג     | בְּרִירַת מֶחדָל | תֵאוּר                       |
-| --------- | -------- | ---------------- | ---------------------------- |
-| `version` | `string` | `"latest"`       | תג גרסת npm או semver להתקנה |
+| שָׂדֶה       | סוּג      | בְּרִירַת מֶחדָל | תֵאוּר                         |
+| --------- | -------- | ---------- | ---------------------------- |
+| `version` | `string` | `"latest"` | תג גרסת npm או semver להתקנה |
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                                                 |
-| ------- | ------------------------------------------------------ |
-| `200`   | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
-| `400`   | גוף בקשה לא חוקי (כשל באימות Zod )                     |
-| `409`   | כבר מתקין (נעילה מוחזקת)                               |
-| `500`   | התקנת npm נכשלה — ראה `message` לשגיאה ידידותית        |
+| סטָטוּס | תֵאוּר                                                   |
+| ----- | ------------------------------------------------------ |
+| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
+| `400` | גוף בקשה לא חוקי (כשל באימות Zod )                     |
+| `409` | כבר מתקין (נעילה מוחזקת)                               |
+| `500` | התקנת npm נכשלה — ראה `message` לשגיאה ידידותית        |
 
 **הערות:** משתמש `execFile('npm', [...])` — ללא מעטפת, ללא אינטרפולציה (כלל קשה #13). שגיאות EACCES מופיעות כהודעות ידידותיות.
 
@@ -248,11 +248,11 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                                       |
-| ------- | -------------------------------------------- |
-| `200`   | אובייקט `ServiceStatus` (ראה סכימה למטה)     |
-| `409`   | 9הנתב לא מותקן (`status: "not_installed"`)   |
-| `503`   | ההפעלה נכשלה (שגיאת תהליך — see `lastError`) |
+| סטָטוּס | תֵאוּר                                          |
+| ----- | --------------------------------------------- |
+| `200` | אובייקט `ServiceStatus` (ראה סכימה למטה)      |
+| `409` | 9 הנתב אינו מותקן (`status: "not_installed"`) |
+| `503` | ההפעלה נכשלה (שגיאת תהליך — see `lastError`)  |
 
 **סכימת ServiceStatus :**
 
@@ -278,10 +278,10 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                        |
-| ------- | ----------------------------- |
-| `200`   | `ServiceStatus` (מצב: "נעצר") |
-| `503`   | העצירה נכשלה באופן בלתי צפוי  |
+| סטָטוּס | תֵאוּר                          |
+| ----- | ----------------------------- |
+| `200` | `ServiceStatus` (מצב: "נעצר") |
+| `503` | העצירה נכשלה באופן בלתי צפוי  |
 
 ---
 
@@ -307,11 +307,11 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                                                          |
-| ------- | --------------------------------------------------------------- |
-| `200`   | `{ ok: true, previousVersion: "...", installedVersion: "..." }` |
-| `400`   | גוף לא חוקי                                                     |
-| `500`   | עדכון npm נכשל                                                  |
+| סטָטוּס | תֵאוּר                                                            |
+| ----- | --------------------------------------------------------------- |
+| `200` | `{ ok: true, previousVersion: "...", installedVersion: "..." }` |
+| `400` | גוף לא חוקי                                                     |
+| `500` | עדכון npm נכשל                                                  |
 
 ---
 
@@ -323,10 +323,10 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                                     |
-| ------- | ------------------------------------------ |
-| `200`   | `{ keyRotated: true, restarted: boolean }` |
-| `500`   | הסיבוב נכשל                                |
+| סטָטוּס | תֵאוּר                                       |
+| ----- | ------------------------------------------ |
+| `200` | `{ keyRotated: true, restarted: boolean }` |
+| `500` | הסיבוב נכשל                                |
 
 **בִּטָחוֹן:** המפתח החדש לעולם לא מוחזר בתגובה (ללא דליפת אישורים). זה מאוחסן מוצפן (AES-256-GCM) בטבלת `version_manager`.
 
@@ -338,10 +338,10 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר             |
-| ------- | ------------------ |
-| `200`   | ראה סכימה למטה     |
-| `500`   | קריאת הסטטוס נכשלה |
+| סטָטוּס | תֵאוּר               |
+| ----- | ------------------ |
+| `200` | ראה סכימה למטה     |
+| `500` | קריאת הסטטוס נכשלה |
 
 **סכימת תגובה:**
 
@@ -377,10 +377,10 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                |
-| ------- | --------------------- |
-| `200`   | `{ autoStart: true }` |
-| `400`   | גוף לא חוקי           |
+| סטָטוּס | תֵאוּר                  |
+| ----- | --------------------- |
+| `200` | `{ autoStart: true }` |
+| `400` | גוף לא חוקי           |
 
 ---
 
@@ -390,14 +390,14 @@
 
 **פרמטרי שאילתה:**
 
-| פארם     | סוּג      | בְּרִירַת מֶחדָל | תֵאוּר                                                          |
-| -------- | --------- | ---------------- | --------------------------------------------------------------- |
-| `tail`   | `integer` | 200              | כמה שורות היסטוריות לשלוח קודם (מקסימום 1000)                   |
-| `filter` | `string`  | אַף לֹא אֶחָד    | מסנן תת-מחרוזות לא רגיש לאותיות רישיות (ללא regex — ReDoS-safe) |
+| פארם     | סוּג       | בְּרִירַת מֶחדָל | תֵאוּר                                                            |
+| -------- | --------- | ---------- | --------------------------------------------------------------- |
+| `tail`   | `integer` | 200        | כמה שורות היסטוריות לשלוח קודם (מקסימום 1000)                   |
+| `filter` | `string`  | אַף לֹא אֶחָד  | מסנן תת-מחרוזות לא רגיש לאותיות רישיות (ללא regex — ReDoS-safe) |
 
 **אירועי SSE :**
 
-| מִקרֶה      | נְתוּנִים   | תֵאוּר                 |
+| מִקרֶה        | נְתוּנִים      | תֵאוּר                   |
 | ----------- | ----------- | ---------------------- |
 | `snapshot`  | `LogLine[]` | זנב היסטורי ראשוני     |
 | `log`       | `LogLine`   | קו יומן חי             |
@@ -411,11 +411,11 @@
 
 **תגובות:**
 
-| סטָטוּס | תֵאוּר                                |
-| ------- | ------------------------------------- |
-| `200`   | `text/event-stream`                   |
-| `400`   | פרמטר `filter` ארוך מדי (> 200 תווים) |
-| `404`   | השירות לא נמצא (המפקח לא רשום)        |
+| סטָטוּס | תֵאוּר                                  |
+| ----- | ------------------------------------- |
+| `200` | `text/event-stream`                   |
+| `400` | פרמטר `filter` ארוך מדי (> 200 תווים) |
+| `404` | השירות לא נמצא (המפקח לא רשום)        |
 
 ---
 
@@ -423,15 +423,15 @@
 
 CLIProxyAPI יש אותה צורת נקודת קצה כמו ל-9Router מינוס `rotate-key`, בתוספת `accounts`, `provider-expose` ו- `auto-restart-adopted`. כעת הוא מקבל מפתח API ייעודי במישור נתונים המוזרק בזמן השרצים (`needsApiKey: true` in `bootstrap.ts`, משמש לסנכרון מודלים); `status` כולל פחות שדות.
 
-| שִׁיטָה | נָתִיב                              | תֵאוּר                             |
-| ------- | ----------------------------------- | ---------------------------------- |
-| `POST`  | `/api/services/cliproxy/install`    | התקן CLIProxyAPI מ-npm             |
-| `POST`  | `/api/services/cliproxy/start`      | התחל CLIProxyAPI                   |
-| `POST`  | `/api/services/cliproxy/stop`       | תפסיק עם CLIProxyAPI               |
-| `POST`  | `/api/services/cliproxy/restart`    | הפעל מחדש CLIProxyAPI              |
-| `POST`  | `/api/services/cliproxy/update`     | עדכן לגרסה חדשה יותר               |
-| `GET`   | `/api/services/cliproxy/status`     | סטטוס + DB חי (ללא `apiKeyMasked`) |
-| `POST`  | `/api/services/cliproxy/auto-start` | החלף את ההפעלה האוטומטית           |
+| שִׁיטָה   | נָתִיב                                | תֵאוּר                               |
+| ------ | ----------------------------------- | ---------------------------------- |
+| `POST` | `/api/services/cliproxy/install`    | התקן CLIProxyAPI מ-npm             |
+| `POST` | `/api/services/cliproxy/start`      | התחל CLIProxyAPI                   |
+| `POST` | `/api/services/cliproxy/stop`       | תפסיק עם CLIProxyAPI               |
+| `POST` | `/api/services/cliproxy/restart`    | הפעל מחדש CLIProxyAPI              |
+| `POST` | `/api/services/cliproxy/update`     | עדכן לגרסה חדשה יותר               |
+| `GET`  | `/api/services/cliproxy/status`     | סטטוס + DB חי (ללא `apiKeyMasked`) |
+| `POST` | `/api/services/cliproxy/auto-start` | החלף את ההפעלה האוטומטית           |
 
 נקודת הקצה המשותפת `GET /api/services/{name}/logs` (ראה §4.1) פועלת עבור כל ארבעת השירותים המשתמשים במקטע הדינמי `[name]`.
 
@@ -441,15 +441,15 @@ CLIProxyAPI יש אותה צורת נקודת קצה כמו ל-9Router מינו�
 
 ל-Mux יש אותה צורת נקודת קצה כמו CLIProxyAPI — ללא מסלול `rotate-key` במשטח API (אסימון ה-Bearer נוצר באותו אופן כמו של 9Router דרך `getOrCreateApiKey("mux")` ומוזרק דרך `MUX_SERVER_AUTH_TOKEN` env var, אבל עדיין אין נקודת קצה ייעודית לסיבוב). Mux מנוהל רק על מחזור החיים: בניגוד ל-9Router, אין לו מפעל Layer 4 והוא אף פעם לא רשום כספק ניתוב.
 
-| שִׁיטָה | נָתִיב                         | תֵאוּר                       |
-| ------- | ------------------------------ | ---------------------------- |
-| `POST`  | `/api/services/mux/install`    | התקן Mux מ-npm (`npm i mux`) |
-| `POST`  | `/api/services/mux/start`      | התחל Mux (`mux server`)      |
-| `POST`  | `/api/services/mux/stop`       | תפסיק את מוקס                |
-| `POST`  | `/api/services/mux/restart`    | הפעל מחדש את Mux             |
-| `POST`  | `/api/services/mux/update`     | עדכן לגרסת npm חדשה יותר     |
-| `GET`   | `/api/services/mux/status`     | סטטוס + DB חי                |
-| `POST`  | `/api/services/mux/auto-start` | החלף את ההפעלה האוטומטית     |
+| שִׁיטָה   | נָתִיב                           | תֵאוּר                         |
+| ------ | ------------------------------ | ---------------------------- |
+| `POST` | `/api/services/mux/install`    | התקן Mux מ-npm (`npm i mux`) |
+| `POST` | `/api/services/mux/start`      | התחל Mux (`mux server`)      |
+| `POST` | `/api/services/mux/stop`       | תפסיק את מוקס                |
+| `POST` | `/api/services/mux/restart`    | הפעל מחדש את Mux             |
+| `POST` | `/api/services/mux/update`     | עדכן לגרסת npm חדשה יותר     |
+| `GET`  | `/api/services/mux/status`     | סטטוס + DB חי                |
+| `POST` | `/api/services/mux/auto-start` | החלף את ההפעלה האוטומטית     |
 
 ---
 
@@ -457,18 +457,28 @@ CLIProxyAPI יש אותה צורת נקודת קצה כמו ל-9Router מינו�
 
 Bifrost הוא קצה ממסר של Go AI-gateway (`@maximhq/bifrost`). הוא משתמש באותה צורת נקודת קצה כמו CLIProxyAPI (אין `rotate-key` — Bifrost מנהל את מפתחות הספק שלו ב- `config.json` תחת `-app-dir` שלו).
 
-| שִׁיטָה | נָתִיב                             | תֵאוּר                                            |
-| ------- | ---------------------------------- | ------------------------------------------------- |
-| `POST`  | `/api/services/bifrost/install`    | התקן Bifrost מ-npm (`@maximhq/bifrost`)           |
-| `POST`  | `/api/services/bifrost/start`      | הפעל Bifrost ביציאה 8080 (ברירת מחדל)             |
-| `POST`  | `/api/services/bifrost/stop`       | עצור את ביפרוסט                                   |
-| `POST`  | `/api/services/bifrost/restart`    | הפעל מחדש את Bifrost                              |
-| `POST`  | `/api/services/bifrost/update`     | עדכן לגרסה חדשה יותר                              |
-| `GET`   | `/api/services/bifrost/status`     | סטטוס + DB חי                                     |
-| `POST`  | `/api/services/bifrost/auto-start` | החלף את ההפעלה האוטומטית                          |
-| `GET`   | `/api/services/bifrost/logs`       | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` ) |
+| שִׁיטָה   | נָתִיב                               | תֵאוּר                                              |
+| ------ | ---------------------------------- | ------------------------------------------------- |
+| `POST` | `/api/services/bifrost/install`    | התקן Bifrost מ-npm (`@maximhq/bifrost`)           |
+| `POST` | `/api/services/bifrost/start`      | הפעל Bifrost ביציאה 8080 (ברירת מחדל)             |
+| `POST` | `/api/services/bifrost/stop`       | עצור את ביפרוסט                                   |
+| `POST` | `/api/services/bifrost/restart`    | הפעל מחדש את Bifrost                              |
+| `POST` | `/api/services/bifrost/update`     | עדכן לגרסה חדשה יותר                              |
+| `GET`  | `/api/services/bifrost/status`     | סטטוס + DB חי                                     |
+| `POST` | `/api/services/bifrost/auto-start` | החלף את ההפעלה האוטומטית                          |
+| `GET`  | `/api/services/bifrost/logs`       | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` ) |
 
 **ניתוב חיווט:** כאשר `BIFROST_BASE_URL` אינו מוגדר והמופע המפוקח של Bifrost פועל, `getBifrostRoutingConfig()` (ב- `routingBackend.ts`) משתמש אוטומטית ב- `http://127.0.0.1:{port}` כבסיס הממסר URL. `BIFROST_BASE_URL` env מפורש תמיד מקבל עדיפות.
+
+**בקשות שנשארות בצינור המקורי:** Bifrost בוחרת חשבון ספק משלה. הבקשות הזקוקות לחשבון או לרישומי OmniRoute מוגשות על ידי OmniRoute עצמה. ב- `/v1/chat/completions` וב- `/v1/messages` הם נושאים את הכותרת `X-Routing-Fallback: bifrost-ineligible`, גם כאשר `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- מתג עריכה פועל (בקש PII, תגובה PII או אישורים);
+- הוק גלובלי של בקשה מראש או תוסף פעיל;
+- למפתח יש התנתקות, או שהבקשה נושאת `x-omniroute-no-log`;
+- הדגם הוא קומבו או מסלול `auto`, או שהמפתח או הבקשה מתקנים דגם אחר;
+- למפתח API יש חשבונות מותר או מועדף, פרוקסי יוצא, מאגרי מכסה, מגבלה על הפעלות בו-זמניות, תקציב (שלו, של הקבוצה שלו או של הצוות שלו), מגבלה סמלית או מכסת מפתחות לדקה או חודשית.
+
+בקשה כזו צריכה חשבון ספק ב- OmniRoute; חשבון שקיים רק בתצורת Bifrost אינו משרת אותו. דגמים, נקודות קצה, לוח זמנים ומגבלות הבקשות של מפתח נבדקים לפני הקריאה לרכב הצד.
 
 ---
 
@@ -480,16 +490,16 @@ Bifrost הוא קצה ממסר של Go AI-gateway (`@maximhq/bifrost`). הוא �
 
 open-wa (`@open-wa/wa-automate`) מפעיל מופע Chromium ללא ראש (דרך Puppeteer) כדי להפוך WhatsApp Web לאוטומטי. הוא משתמש באותה צורת נקודת קצה כמו Mux (עדיין אין מסלול `rotate-key` ). זה מנוהל במחזור החיים רק — לא יעד ניתוב, אין כניסת שכבה 4 executor/provider.
 
-| שִׁיטָה | נָתִיב                            | תֵאוּר                                            |
-| ------- | --------------------------------- | ------------------------------------------------- |
-| `POST`  | `/api/services/openwa/install`    | התקן את Open-wa מ-npm (`@open-wa/wa-automate`)    |
-| `POST`  | `/api/services/openwa/start`      | התחל Open-wa ביציאה 8323 (ברירת מחדל)             |
-| `POST`  | `/api/services/openwa/stop`       | עצור פתוח-ווא                                     |
-| `POST`  | `/api/services/openwa/restart`    | הפעל מחדש את open-wa                              |
-| `POST`  | `/api/services/openwa/update`     | עדכן לגרסה חדשה יותר                              |
-| `GET`   | `/api/services/openwa/status`     | סטטוס + DB חי                                     |
-| `POST`  | `/api/services/openwa/auto-start` | החלף את ההפעלה האוטומטית                          |
-| `GET`   | `/api/services/openwa/logs`       | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` ) |
+| שִׁיטָה   | נָתִיב                              | תֵאוּר                                              |
+| ------ | --------------------------------- | ------------------------------------------------- |
+| `POST` | `/api/services/openwa/install`    | התקן את Open-wa מ-npm (`@open-wa/wa-automate`)    |
+| `POST` | `/api/services/openwa/start`      | התחל Open-wa ביציאה 8323 (ברירת מחדל)             |
+| `POST` | `/api/services/openwa/stop`       | עצור פתוח-ווא                                     |
+| `POST` | `/api/services/openwa/restart`    | הפעל מחדש את open-wa                              |
+| `POST` | `/api/services/openwa/update`     | עדכן לגרסה חדשה יותר                              |
+| `GET`  | `/api/services/openwa/status`     | סטטוס + DB חי                                     |
+| `POST` | `/api/services/openwa/auto-start` | החלף את ההפעלה האוטומטית                          |
+| `GET`  | `/api/services/openwa/logs`       | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` ) |
 
 **מפתח API :** מוזרק כ- `WA_KEY` — open-wa הגנרי `WA_*` -prefixed env ממפה אותו לאפשרות `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, מאומת מול חבילת 4.76.0 המותקנת). קידומת `ow_` כאשר נוצר על ידי `generateServiceApiKey()`. open-wa קורא את המפתח בחזרה מכותרת `key`/`api_key` HTTP (לא `Authorization: Bearer`); `/api-docs*` פטור במפורש מהמחאה (`setupAuthenticationLayer` in `dist/cli/server.js`), כך שבדיקת הבריאות אינה זקוקה לכותרת אישור.
 
@@ -501,17 +511,17 @@ open-wa (`@open-wa/wa-automate`) מפעיל מופע Chromium ללא ראש (ד�
 
 LLMLingua הוא `@atjsh/llmlingua-2` עיטוף קרני צד עם דחיסה מהירה (דגם אמיתי לסיווג אסימון ONNX, הורד מ-Huging Face בשיחת `/compress` הראשונה). הוא משתמש באותה צורת נקודת קצה כמו Bifrost (ללא מפתח API — `needsApiKey: false`, הוא אף פעם לא מטפל באישורים).
 
-| שִׁיטָה | נָתִיב                                         | תֵאוּר                                                               |
-| ------- | ---------------------------------------------- | -------------------------------------------------------------------- |
-| `POST`  | `/api/services/llmlingua/install`              | npm-install `@atjsh/llmlingua-2` + peers, כתוב את הסקריפט של שרת הצד |
-| `POST`  | `/api/services/llmlingua/start`                | הפעל את הקרון הצד ביציאה 20135 (ברירת מחדל)                          |
-| `POST`  | `/api/services/llmlingua/stop`                 | עצור את קרון הצד                                                     |
-| `POST`  | `/api/services/llmlingua/restart`              | הפעל מחדש את קרון הצד                                                |
-| `POST`  | `/api/services/llmlingua/update`               | עדכן לגרסת החבילה החדשה יותר                                         |
-| `GET`   | `/api/services/llmlingua/status`               | סטטוס + DB חי                                                        |
-| `POST`  | `/api/services/llmlingua/auto-start`           | החלף את ההפעלה האוטומטית                                             |
-| `POST`  | `/api/services/llmlingua/auto-restart-adopted` | החלף את ההפעלה מחדש אוטומטית של מופע מאומץ (קיים מראש).              |
-| `GET`   | `/api/services/llmlingua/logs`                 | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` )                    |
+| שִׁיטָה   | נָתִיב                                           | תֵאוּר                                                                 |
+| ------ | ---------------------------------------------- | -------------------------------------------------------------------- |
+| `POST` | `/api/services/llmlingua/install`              | npm-install `@atjsh/llmlingua-2` + peers, כתוב את הסקריפט של שרת הצד |
+| `POST` | `/api/services/llmlingua/start`                | הפעל את הקרון הצד ביציאה 20135 (ברירת מחדל)                          |
+| `POST` | `/api/services/llmlingua/stop`                 | עצור את קרון הצד                                                     |
+| `POST` | `/api/services/llmlingua/restart`              | הפעל מחדש את קרון הצד                                                |
+| `POST` | `/api/services/llmlingua/update`               | עדכן לגרסת החבילה החדשה יותר                                         |
+| `GET`  | `/api/services/llmlingua/status`               | סטטוס + DB חי                                                        |
+| `POST` | `/api/services/llmlingua/auto-start`           | החלף את ההפעלה האוטומטית                                             |
+| `POST` | `/api/services/llmlingua/auto-restart-adopted` | החלף את ההפעלה מחדש אוטומטית של מופע מאומץ (קיים מראש).              |
+| `GET`  | `/api/services/llmlingua/logs`                 | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` )                    |
 
 **חוזה רכב צד:** סקריפט השרת חושף `GET /health` ( — מיידי לא מחכה על הדגם) ו- `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). הדגם נטען בעצלתיים בשיחת `/compress` הראשונה.
 
@@ -523,17 +533,17 @@ LLMLingua הוא `@atjsh/llmlingua-2` עיטוף קרני צד עם דחיסה �
 
 ל-sing-box יש את אותה צורת נקודת קצה כמו Mux — no `rotate-key` route, no API key injection (`needsApiKey: false` in `bootstrap.ts`). זה מנוהל רק במחזור החיים: אף פעם לא ספק routing/LLM. `install()` מוריד את הגרסה הבינארית הרשמית GitHub (`SagerNet/sing-box`) עבור הגרסה המוצמדת (`SINGBOX_PINNED_VERSION` ב- `src/lib/services/installers/singbox.ts`) ומאמת SHA256 שלו מול סכום בדיקה שנאפה באותו קובץ לפני אי פעם שכותבים אותו לדיסק — כל גרסה מבוקשת אחרת נדחתה.
 
-| שִׁיטָה | נָתִיב                                       | תֵאוּר                                                     |
-| ------- | -------------------------------------------- | ---------------------------------------------------------- |
-| `POST`  | `/api/services/singbox/install`              | הורד + ודא את שחרור ה-sing-box המוצמד                      |
-| `POST`  | `/api/services/singbox/start`                | התחל sing-box (`sing-box run -c config.json`)              |
-| `POST`  | `/api/services/singbox/stop`                 | תפסיק לשיר-תיבה                                            |
-| `POST`  | `/api/services/singbox/restart`              | הפעל מחדש את sing-box                                      |
-| `POST`  | `/api/services/singbox/update`               | Re-verify/reinstall השחרור המוצמד                          |
-| `GET`   | `/api/services/singbox/status`               | סטטוס + DB חי                                              |
-| `POST`  | `/api/services/singbox/auto-start`           | החלף את ההפעלה האוטומטית                                   |
-| `POST`  | `/api/services/singbox/auto-restart-adopted` | החלף את ההפעלה מחדש אוטומטית עבור תהליך מאומץ (קיים מראש). |
-| `GET`   | `/api/services/singbox/logs`                 | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` )          |
+| שִׁיטָה   | נָתִיב                                         | תֵאוּר                                                       |
+| ------ | -------------------------------------------- | ---------------------------------------------------------- |
+| `POST` | `/api/services/singbox/install`              | הורד + ודא את שחרור ה-sing-box המוצמד                      |
+| `POST` | `/api/services/singbox/start`                | התחל sing-box (`sing-box run -c config.json`)              |
+| `POST` | `/api/services/singbox/stop`                 | תפסיק לשיר-תיבה                                            |
+| `POST` | `/api/services/singbox/restart`              | הפעל מחדש את sing-box                                      |
+| `POST` | `/api/services/singbox/update`               | Re-verify/reinstall השחרור המוצמד                          |
+| `GET`  | `/api/services/singbox/status`               | סטטוס + DB חי                                              |
+| `POST` | `/api/services/singbox/auto-start`           | החלף את ההפעלה האוטומטית                                   |
+| `POST` | `/api/services/singbox/auto-restart-adopted` | החלף את ההפעלה מחדש אוטומטית עבור תהליך מאומץ (קיים מראש). |
+| `GET`  | `/api/services/singbox/logs`                 | זנב עץ SSE (דרך מסלול דינמי משותף `[name]/logs` )          |
 
 **חיווט TPROXY :** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) כותב את `config.json` ומתחיל את המפקח לפני ש- `applyTproxy()` מתקין את כללי חומת האש TPROXY. אם המפקח חסר או לא מצליח להגיע ל- `running`, כעת הוא מתעד ברמת השגיאה (במקום לבלוע בשקט את הכשל) כך שמפעיל יכול לדעת שכללי TPROXY יושמו ללא מאזין עובד מאחוריהם.
 

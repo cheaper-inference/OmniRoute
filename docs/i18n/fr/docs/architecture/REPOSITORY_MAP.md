@@ -75,7 +75,7 @@ Tous les fichiers suivis à la racine du référentiel (`git ls-files | grep -v 
 | Déposer     | But                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Source unique de vérité pour chaque assistant AI : conventions, contrôles de qualité, règles strictes |
-| `CLAUDE.md` | Deltas spécifiques au Code Claude ; importations `AGENTS.md`                                          |
+| `CLAUDE.md` | Deltas spécifiques au code Claude ; importe du `AGENTS.md`                                            |
 | `GEMINI.md` | Deltas spécifiques aux Gémeaux ; renvoie à `AGENTS.md`                                                |
 
 Des guides imbriqués existent également à côté du code qu'ils décrivent : `open-sse/services/AGENTS.md` et `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Des guides imbriqués existent également à côté du code qu'ils décrivent : 
 | `eslint.complexity.config.mjs`            | Configuration autonome avec uniquement le noyau `complexity` + `max-lines-per-function` (utilisé par les tests)     |
 | `prettier.config.mjs` / `.prettierignore` | règles et exclusions Prettier                                                                                       |
 | `.editorconfig`                           | Paramètres par défaut de l'éditeur (indentation de 2 espaces)                                                       |
-| `.markdownlint.json`                      | Charpie de démarque consultative (`npm run lint:md`)                                                                |
+| `.markdownlint.json`                      | Lint de démarque consultatif (`npm run lint:md`), les fichiers sont ignorés dans `.markdownlint-cli2.jsonc`         |
 | `.vale.ini`                               | Lint prose consultatif (`npm run lint:prose`), vocabulaire en `.vale/`                                              |
 
 ### Tests, évaluation et couverture
@@ -221,7 +221,7 @@ src/
 | `app/(dashboard)/home/`                                             | Écran d'accueil et ses widgets                                                                                                                                                                        |
 | `app/docs/`                                                         | Visionneuse de documents affichant les sections Fumadocs répertoriées dans `source.config.ts`                                                                                                         |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Disposition racine, entrée racine (redirections), manifeste PWA, CSS global                                                                                                                           |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Limites d’erreur et solutions de secours                                                                                                                                                              |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Limites d’erreur et solutions de repli                                                                                                                                                                |
 
 les itinéraires API suivent `Route → CORS → Zod validation → optional auth → policy → handler`; voir [ARCHITECTURE.md](ARCHITECTURE.md) et [API_REFERENCE.md](../reference/API_REFERENCE.md).
 

@@ -94,7 +94,7 @@
 
 ## Axis B — სარელეო მარშრუტიზაციის უკანა ნაწილი (დისპეტჩერიზაციის მხარე)
 
-მხოლოდ სარელეო მარიონეტული გზა `/api/v1/relay/chat/completions` ირჩევს დისპეტჩერიზაციის ფონს; მთავარი `/api/v1/chat/completions` ზედაპირი არასოდეს ამოწმებს `routingBackend.ts`.
+სარელეო მარიონეტული ბილიკი `/api/v1/relay/chat/completions` ირჩევს დისპეტჩერიზაციის ფონს. `/v1/chat/completions` და `/v1/messages` წაიკითხეთ იგივე პარამეტრი `src/shared/services/bifrost/bifrostRouting.ts` მეშვეობით და შეინახეთ რამდენიმე მოთხოვნა მშობლიურ მილსადენზე: იხილეთ [Bifrost-ის ბოლო წერტილები](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **შერჩევა** (`resolveRelayRoutingBackend`): ერთი გლობალური env გადართვა — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. თუ არ არის დაყენებული, `auto` როდესაც Bifrost არის კონფიგურირებული + ჩართულია, სხვა შემთხვევაში `ts`.
 - **ქცევა:**

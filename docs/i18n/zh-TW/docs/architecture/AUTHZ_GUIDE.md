@@ -12,115 +12,89 @@ OmniRoute 採用具備路由感知能力的授權管線，會控管每個 API �
 
 > 來源：[diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## 兩種驗證模式
+## 兩種認證模式
 
-### 1. API 金鑰（Bearer）
+### API密鑰（承載）
 
-用於 OpenAI/Anthropic/Gemini 相容的用戶端 API，以及在金鑰具有 `manage` scope 時的部分管理路由。
+當金鑰具有`manage`範圍時，用於OpenAI/Anthropic/Gemini-compatible客戶端APIs和一些管理路由。
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-由 `src/sse/services/auth.ts` 中的 `isValidApiKey()` / `extractApiKey()` 驗證，並透過 `src/shared/utils/apiAuth.ts` 重新匯出。驗證器也接受 `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` 環境變數作為持久的轉送金鑰（issue #1350）。
+由`src/sse/services/auth.ts`中的`isValidApiKey()` / `extractApiKey()`驗證並透過`src/shared/utils/apiAuth.ts`重新導出。驗證器也接受`OMNIROUTE_API_KEY` / `ROUTER_API_KEY`環境變數作為持久直通金鑰（問題#1350）。
 
-### 2. Dashboard 工作階段（auth_token cookie）
+### 2. 儀表板會話（auth_token cookie）
 
-用於 Dashboard 頁面和管理操作。
+用於儀表板頁面和管理操作。
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-只有在 JWT 通過驗證**且**包含 `authenticated: true` 時，Cookie 才是工作階段
-（`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`）。Cookie 的每個使用者（Dashboard 路由守衛（`isDashboardSessionAuthenticated()`）、授權流程重新整理、WebSocket 交握、即時伺服器、`/api/settings/require-login`、`/api/auth/status`）都會透過該輔助函式。
-其他使用 `JWT_SECRET` 簽署的 JWT 也存在 — Cursor CLI 轉送會為金鑰持有者簽發
-`iss "omniroute" / aud "cursor-cli"` 權杖 — 這些永遠不是工作階段
-（#13298）。
+只有當JWT驗證時cookie才是會話**和**攜帶`authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)。 cookie 的每個使用者（儀表板路由保護 (`isDashboardSessionAuthenticated()`)、authz 管道刷新、 WebSocket握手、即時伺服器、 `/api/settings/require-login`、 `/api/auth/status`）都會經過此幫助程式。其他使用`JWT_SECRET`簽名的JWTs存在— Cursor CLI直通為密鑰持有者—鑄造`iss "omniroute" / aud "cursor-cli"`代幣，且絕不是會話 (#13298)。
 
-由 `src/shared/utils/apiAuth.ts` 中的 `isDashboardSessionAuthenticated()` 驗證。當 JWT 在其 30 天生命週期中剩餘時間少於 7 天時，流程會自動重新整理 JWT。
+由`isDashboardSessionAuthenticated()`在`src/shared/utils/apiAuth.ts`驗證。當管道的 30 天生命週期只剩下不到 7 天時，管道會自動刷新JWT 。
 
-工作階段也可能在 30 天到期前結束，因為每個簽發者都會透過 `mintDashboardSessionToken`（使用簽發時間 `iat` 和 ID `jti`）處理，而驗證器會檢查兩項設定：密碼變更時設定的 `sessionsValidAfter`，使其之前簽發的每個工作階段都無法再通過驗證（變更密碼的瀏覽器會取得新的 Cookie）；以及 `revokedDashboardSessions`，`POST /api/auth/logout` 會將已登出的工作階段之 `jti` 加入其中。舊版發行版本簽發的工作階段不包含這兩項宣告，會持續有效，直到第一次密碼變更為止。如果無法讀取設定，就不會信任該工作階段。
+會話也可以在 30 天結束之前結束，因為每個鑄幣者都會經過`mintDashboardSessionToken` （發佈時間`iat`和 id `jti`），並且驗證者會檢查兩個設定： `sessionsValidAfter`，由密碼更改設置，以便在停止驗證之前發出的每個會話（更改密碼的瀏覽器會獲得一個新的 cookie），以及`revokedDashboardSessions`，其中的`POST /api/auth/logout` `jti`將添加到最終的刪除階段。由舊版本建立的會話不包含任何聲明，並且在第一次密碼變更之前保持有效。如果無法讀取設置，則會話不可信。
 
-部分管理路由接受**任一**模式：Cookie，或當 API 金鑰具有 `manage`（或 `admin`）scope 時使用 `Bearer <key>`。這正是 v3.8 新增的「可透過 API 呼叫設定」工作流程所依據的功能。
+一些管理路線接受**任何一個**模式：當API鍵具有`manage` （或`admin`）範圍時，cookie OR `Bearer <key>` 。這就是啟用 v3.8 中新增的「可透過API呼叫進行配置」工作流程的原因。
 
-#### 選用的 OIDC 登入閘道（#6973）
+#### 可選的OIDC登入門 (#6973)
 
-Dashboard 管理員登入也支援選擇啟用的 OIDC（OpenID Connect）流程，
-可與預設的密碼登入並行 — 密碼登入絕不會被移除，只會
-加以補充：
+儀表板管理員登入也支持**選擇加入**OIDC (OpenID Connect) 與預設密碼登入一起流動—密碼登入永遠不會被刪除，只會被補充：
 
-- 僅在 `settings.oidcEnabled === true` **且** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` 全部完成設定時啟用（設定 → 驗證）。
-  否則 `GET /api/auth/oidc/login` 會傳回 `400`。
-- `GET /api/auth/oidc/login` 會從 issuer 的
-  `/.well-known/openid-configuration` 探索 `authorization_endpoint`（若無則退回
-  `<issuer>/authorize`），根據傳入的請求建立重新導向 URI（支援
-  `x-forwarded-proto`），並以隨機產生的 `state` 儲存在 `httpOnly`
-  `oidc_state` cookie 中，然後重新導向至 IdP。
-- `GET /api/auth/oidc/callback` 會驗證 `state`、交換授權碼，並透過 issuer 的 JWKS
-  使用 `jose` 的 `createRemoteJWKSet` 驗證 ID token 的簽章（依 JWKS URI
-  快取），同時檢查 `issuer` / `audience`。儀表板准入要求非空的
-  `oidcAllowedSubjects` 清單、`oidcAdmissionClaim` 原則，或兩者皆具備。主體清單僅在
-  `email_verified === true` 時比對 `sub` 或 `email`。選用的 claim 原則會接受以點分隔的
-  ID token claim 路徑（例如 `realm_access.roles`）以及一組接受值；解析出的 claim
-  必須是字串陣列，且至少包含一個接受值。若兩項原則皆已設定，兩者都必須通過。缺少或格式錯誤的 claim
-  會以拒絕方式處理；若未設定任何一項原則，callback 會拒絕登入（`not_configured`）。
-  僅設定 subject 的既有配置維持不變。
-- Keycloak 通常會將 realm 角色對映至 access token，不一定會對映至 ID token。若要要求
-  realm 角色 `admin`，請為此用戶端設定 protocol mapper，將 `realm_access.roles` 納入其
-  **ID token**，然後將 `oidcAdmissionClaim` 設為
-  `{ "path": "realm_access.roles", "values": ["admin"] }`。啟用僅依角色准入前，請確認此用戶端實際的
-  ID token claim；應用程式不會讀取 access-token 角色。IdP 端拒絕 token 可作為補充，但不能取代應用程式端的此項檢查。
-- 成功後會簽發與密碼登入所簽發的**完全相同**、有效期 30 天的 `auth_token` JWT
-  （`src/app/api/auth/login/route.ts`），因此儀表板其餘的工作階段流程（自動重新整理、cookie
-  旗標）均維持不變 — OIDC 僅取代 cookie 的簽發方式，不會改變其授予的權限。IdP 角色／群組的變更不會使現有
-  OmniRoute 工作階段失效；登出、密碼輪換或工作階段到期仍決定其生命週期。
-- 每個 `oidc*` 設定（`oidcEnabled`、`oidcDisablePasswordLogin`、
-  `oidcIssuer`、`oidcClientId`、`oidcClientSecret`、`oidcAllowedSubjects`、
-  `oidcAdmissionClaim`、`oidcRedirectPath`、`oidcScopes`）都位於
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  （`src/shared/constants/securityImpactingSettings.ts`）中：`PATCH /api/settings`
-  會傳回 `400 PASSWORD_REQUIRED`，除非要求本文以 `currentPassword` 攜帶管理密碼
-  （密碼錯誤時傳回 `401 PASSWORD_MISMATCH`）。
-  `oidcDisablePasswordLogin` 會拒絕密碼_登入_（`POST /api/auth/login`），但會保留已儲存的密碼雜湊值，
-  重新驗證仍會依此檢查 `currentPassword`。
-- `corsOrigins` 和 `bruteForceProtection` 也位於 `SECURITY_IMPACTING_SETTINGS_KEYS`
-  中：放寬任一設定都會削弱登入防護，因此同樣需要使用 `currentPassword` 重新驗證（Security 分頁會要求輸入），
-  而 JSON 匯入會捨棄這兩項設定。
-- 每個安全性原則金鑰 — `SECURITY_IMPACTING_SETTINGS_KEYS` 中的項目、每個 `oidc*` 金鑰以及儀表板工作階段狀態 —
-  在 `PATCH /api/settings` 上都**僅限操作員**使用：具 manage 範圍的 API 金鑰或
-  `oma_` 存取權杖即使傳送正確的 `currentPassword`，仍會被拒絕並傳回 `403`，且拒絕事件會以
-  `settings.update_failed`、`reason: OPERATOR_REQUIRED` 記錄稽核
-  （`src/lib/api/operatorCredential.ts` 中的 `requireOperatorCredential()`）。
-  一般設定（主題、顯示偏好設定）仍可由 `manage` 金鑰或 `admin` 存取權杖寫入。
-  `/api/settings` 本身的每次變更（以及 `/api/settings/require-login` 的變更）也需要
-  `admin` 存取權杖範圍（`src/server/authz/accessScopes.ts` 中的
-  `ADMIN_MUTATION_EXACT_PATHS`，採精確路徑比對）；`GET` 維持 `read`，而其他
-  `/api/settings/*` 子路由（代理、組合預設值、模型別名、壓縮、清除等）則維持依方法推導的
-  `write` 範圍。
-- `POST /api/settings/import-json` 會略過該重新驗證，因此在寫入前會捨棄
-  `IMPORT_STRIPPED_SETTINGS_KEYS`（同一檔案）中的每個金鑰：密碼和
-  `currentPassword`、每個 `SECURITY_IMPACTING_SETTINGS_KEYS` 項目，以及
-  儀表板工作階段狀態（`sessionsValidAfter`、`revokedDashboardSessions`）。
-  因此，匯入較舊的備份無法重新啟用已因密碼變更或登出而結束的工作階段。
+- 禁用，除非`settings.oidcEnabled === true`**和**`oidcIssuer` / `oidcClientId` / `oidcClientSecret`皆已配置（設定→ Auth）。否則`GET /api/auth/oidc/login`返回`400` 。
+- `GET /api/auth/oidc/login`從發行者的`/.well-known/openid-configuration`中發現`authorization_endpoint` （回退到`<issuer>/authorize`），根據傳入請求（`x-forwarded-proto` -aware）建構重定向URI ，並使用儲存在`httpOnly` `oidc_state` cookie 中的隨機`state`重定向到IdP 。
+- `GET /api/auth/oidc/callback`驗證`state`，交換授權代碼，並透過發行者的JWKS （`jose`的`createRemoteJWKSet`，根據JWKS URI快取）和`issuer`/`audience`檢查來驗證ID令牌的簽章。儀表板准入需要非空`oidcAllowedSubjects`列表、 `oidcAdmissionClaim`策略或兩者。只有當`email_verified === true`時，主題清單才會符合`sub`或`email` 。可選的宣告策略採用點分隔的 ID 令牌宣告路徑（例如`realm_access.roles`）和接受值的陣列；已解決的宣告必須是包含至少一個接受值的字串陣列。如果配置了兩個策略，則兩個策略都必須通過。 Missing/malformed聲明失敗關閉，如果沒有任何策略，回呼將拒絕登入 (`not_configured`)。現有的僅主題配置繼續保持不變。
+- Keycloak 通常將領域角色對應到存取令牌，不一定是ID令牌。要需要領域角色`admin`，請為此客戶端配置協定映射器，其中包含`realm_access.roles`**ID代幣**，然後將`oidcAdmissionClaim`設定為`{ "path": "realm_access.roles", "values": ["admin"] }`。在啟用僅角色准入之前，檢查該客戶端的實際 ID 令牌聲明；應用程式不會讀取存取令牌角色。 IdP 端令牌拒絕可以補充但不能取代此應用程式端檢查。
+- 成功後，它會產生相同的 30 天`auth_token` JWT密碼登入問題 (`src/app/api/auth/login/route.ts`)，以及標記會話開啟方式的`oidc: true`聲明。儀表板會話管道的其餘部分（自動刷新、cookie 標誌）保持不變— OIDC僅取代 cookie 的產生方式，而不是其授予的內容。預設情況下，對IdP roles/groups的更改不會使現有OmniRoute會話失效；註銷、密碼輪換或會話過期仍然控制著它們的生命週期。請參閱[OIDC會話重新驗證](#oidc-session-revalidation)以更改它。
+- 每個`oidc*`設定（`oidcEnabled`、 `oidcDisablePasswordLogin`、 `oidcIssuer`、 `oidcClientId`、 `oidcClientSecret`、 `oidcAllowedSubjects`、 `oidcAdmissionClaim`、 `oidcRedirectPath`、 `oidcScopes`、 `oidcSessionRevalidationMinutes`）都在`SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) 中： `PATCH /api/settings`回答`400 PASSWORD_REQUIRED`除非在主體攜帶管理密碼時`currentPassword`為`401 PASSWORD_MISMATCH`錯誤。 `oidcDisablePasswordLogin`拒絕密碼_login_ (`POST /api/auth/login`)，但保留儲存的密碼哈希，並且重新驗證仍會根據它檢查`currentPassword` 。
+- `corsOrigins`和`bruteForceProtection`也在`SECURITY_IMPACTING_SETTINGS_KEYS`中：放鬆會削弱登入防禦，因此它們會採用相同的`currentPassword`重新驗證（「安全性」標籤要求這樣做），並且JSON匯入會刪除它們。
+- 每個安全性策略金鑰— `SECURITY_IMPACTING_SETTINGS_KEYS`條目、每個`oidc*`鑰和儀表板會話狀態—是**限運營商**在`PATCH /api/settings`上：管理範圍的API金鑰或`oma_`存取權杖即使發送正確的`currentPassword`也會被`403`拒絕，並且拒絕將被審核為`settings.update_failed`和`reason: OPERATOR_REQUIRED` （ `src/lib/api/operatorCredential.ts`中的`requireOperatorCredential()` ）。 `manage`密鑰或`admin`存取權杖的普通設定（主題、顯示首選項）保持可寫入。 `/api/settings`本身（和`/api/settings/require-login`）的每個突變也需要`admin`存取令牌範圍（ `src/server/authz/accessScopes.ts`中的`ADMIN_MUTATION_EXACT_PATHS` ，精確路徑匹配）； `GET`保留`read`推斷的`/api/settings/*`子路由（代理、組合預設值、模型別名、壓縮、清除...）保留方法推斷的`write`範圍。
+- `POST /api/settings/import-json`會跳過重新驗證，因此它會在寫入之前刪除`IMPORT_STRIPPED_SETTINGS_KEYS` （同一檔案）中的每個金鑰：密碼和`currentPassword`、每個`SECURITY_IMPACTING_SETTINGS_KEYS`條目以及儀表板會話狀態（`sessionsValidAfter`、 `oidcSessionsValidAfter`、 `revokedDashboardSessions`）。因此，匯入較舊的備份無法恢復密碼變更或登出已結束的會話。
 
-#### 選用的 TOTP 雙因素登入（#16619）
+#### OIDC會話重新驗證
 
-從設定 → 安全性中註冊；在操作員啟用前均為關閉狀態
-（`src/server/auth/dashboardMfa.ts`）。
+`oidcSessionRevalidationMinutes` （預設`0` =關閉，最多`1440`）使OmniRoute再次詢問身分提供者OIDC儀表板會話是否可以繼續。 `15`是一個合理的開始。使用`PATCH /api/settings`設定它。需要`STORAGE_ENCRYPTION_KEY`；如果沒有，請求就會失敗並顯示`OIDC_REVALIDATION_ENCRYPTION_REQUIRED`。 `/v1/*`上的密碼和金鑰會話以及OIDC令牌不受影響。
 
-- **涵蓋內容：**密碼登入（`POST /api/auth/login`，接著需要
-  `POST /api/auth/mfa/verify`）以及 `omniroute connect`（`POST /api/cli/connect`，
-  會拒絕僅使用密碼的交換，並將代碼作為 `totp` 傳入）。
-- **不涵蓋內容：**OIDC / SSO 登入（`/api/auth/oidc/callback`）不會要求 OmniRoute TOTP。它依賴身分提供者本身的第二因素，因此若啟用 OIDC，請在 IdP 中強制執行 MFA。
-- **復原**（裝置遺失、沒有剩餘的復原代碼，或某個因素已無法驗證，例如
-  `STORAGE_ENCRYPTION_KEY` 變更後）：
-  1. 使用 `OMNIROUTE_DISABLE_MFA=true` 重新啟動伺服器。
-  2. 在主機本身（迴送對等端與迴送 `Host`，例如
-     `http://localhost:20128`）使用密碼登入。僅會針對該來源略過第二因素；其他所有來源仍需要代碼。
-  3. 在設定 → 安全性 → 停用中，輸入密碼並將代碼留白。只有在該變數已設定且請求來自主機時，`POST /api/auth/mfa/disable` 才接受不含 `code` 的主體；它仍需要儀表板工作階段與目前的密碼，並會以 `auth.mfa.disabled`（`secondFactor: "recovery_switch"`）記錄稽核。
-  4. 取消設定 `OMNIROUTE_DISABLE_MFA`，重新啟動，並視需要再次註冊。
+**它是如何運作的。**登入時，刷新令牌會加密儲存在伺服器上的該會話記錄中。它永遠不會放入 cookie、日誌或API回應中。一旦時間間隔過去，使用儀表板的人發出的下一個請求將觸發標準`grant_type=refresh_token`呼叫 (`src/lib/auth/oidcSessionRevalidation.ts`)。並行請求共享一個呼叫，並且在會話繼續之前保存輪換刷新令牌。
+
+| 提供者回答                                                                | 結果                                                                                           |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 成功，獲得通過准入規則的相同`iss`和`sub` ID代幣                           | 會議繼續進行                                                                                   |
+| 無需ID幣即可成功                                                          | 如果目前允許清單仍然與登入時保存的主題或經過驗證的電子郵件匹配，則會話將繼續；**不再檢查角色** |
+| 無效的ID令牌、其他用戶或不再透過准入的用戶                                | 會議結束                                                                                       |
+| `invalid_grant`                                                           | 會議結束                                                                                       |
+| 逾時、網路錯誤、5xx 或其他錯誤，例如`invalid_client` （錯誤的用戶端金鑰） | 每分鐘重試一次；會議再過 10 分鐘後結束                                                         |
+
+在接受 cookie 的任何地方，結束的會話都會被拒絕，並被審核為帶有`reason`和`sessionFingerprint` `auth.oidc.session_ended` 。
+
+**撤銷延遲。**在提供者處刪除的使用者可以繼續使用儀表板，直到下一次檢查，因此在該時間間隔內。如果無法聯絡到提供者，或選項卡僅進行輪詢，則限制為間隔加上 10 分鐘。正常會話生存期仍然適用：此模式只能提前結束會話。
+
+**限制和副作用：**
+
+- **需要刷新令牌。**如果提供者未傳回任何內容，則登入失敗並顯示`oidc_error=no_refresh_token`而不是開啟無法檢查的會話。一些提供者需要`oidcScopes`中的`offline_access` 。這樣的代幣可能比提供者自己的SSO會話的壽命更長，因此在那裡註銷可能不會結束OmniRoute會話。將`oidcSessionRevalidationMinutes`設定為短於提供者刷新令牌的生命週期；否則，每次檢查都會遇到過期令牌並結束會話。
+- **角色需要刷新的ID令牌。** OpenID Connect 允許提供者省略它。然後仍然檢查授權的結束，並將當前的subject/verified-email允許清單應用於主題並在登入時保存經過驗證的電子郵件，但不會注意到已刪除的角色。刷新的ID令牌缺少您的准入規則讀取的聲明或經過驗證的電子郵件，因此不會通過它，並且會話結束。
+- **空閒選項卡。**刷新可以算作提供者處的活動。只有打開頁面或在指針或鍵盤輸入後一分鐘內發出請求才會觸發。儀表板使用短暫的`omniroute_active` cookie 發出輸入訊號，該 cookie 不會授予任何內容。保持開啟的選項卡會持續輪詢，但在間隔加上 10 分鐘後被拒絕。當該人返回時，將進行檢查，如果通過，會話將繼續。檢查失敗後，截止日期為最終期限。
+- **開啟模式**結束現有的OIDC會話，因為它們沒有儲存的刷新令牌。沒有此功能的版本開啟的會話沒有`oidc`標記，並且無法與密碼會話區分開來：它們會持續到登出、密碼變更或過期為止。當其中一個繼續使用時，滑動會話續約會將其到期時間提前，除非`DASHBOARD_SESSION_MAX_AGE_HOURS`設定更短的絕對限制。更改管理密碼以立即結束它們。當密碼登入停用時，會拒絕開啟該模式，因為現有OIDC會話結束，下一次登入將取決於提供者返回刷新權杖。
+- **關閉模式**刪除所有儲存的刷新令牌。登出、更改密碼和會話結束也會刪除它們。過期記錄將在下一次會話寫入或計劃清理（每 6 小時）時刪除，以先到者為準。
+- **更改`oidcIssuer`或`oidcClientId`**在下次檢查時結束受影響的會話。令牌永遠不會發送給新的提供者。
+- **修改管理密碼**從OIDC會話中也可以將該瀏覽器註銷。它必須再次透過提供者登入。
+- **註銷是本地的。**它刪除儲存的令牌，但不會在提供者處撤銷它。
+- **備份。**完整資料庫備份包含加密令牌，就像其他儲存的憑證一樣。導出的JSON部分則不然。
+
+#### 可選的TOTP雙重登入 (#16619)
+
+從設定→ Security 註冊；關閉直到操作員將其開啟（`src/server/auth/dashboardMfa.ts`）。
+
+- **它涵蓋的內容：**密碼登入（`POST /api/auth/login`，然後需要`POST /api/auth/mfa/verify`）和`omniroute connect` （`POST /api/cli/connect`，拒絕僅密碼交換並將代碼作為`totp`）。
+- **它不涵蓋的內容：** OIDC / SSO登入 (`/api/auth/oidc/callback`) 不要求提供OmniRoute TOTP。它依賴於身分提供者自己的第二個因素，因此如果啟用了OIDC ，則在IdP中強制執行MFA 。
+- **恢復**（遺失設備、沒有留下恢復代碼或無法再驗證的因素，例如在`STORAGE_ENCRYPTION_KEY`更改後）：
+  1. 使用`OMNIROUTE_DISABLE_MFA=true`重新啟動伺服器。
+  2. 在主機本身（環回對等點和環回`Host`，例如`http://localhost:20128`）上，使用密碼登入。僅針對該原點跳過第二個因素；所有其他來源仍然需要該程式碼。
+  3. 在「設定→安全性→停用」中，輸入密碼並將代碼留空。只有當設定了變數並且請求來自主機時， `POST /api/auth/mfa/disable`才接受不帶`code`的主體；它仍然需要儀表板會話和當前密碼，並被審核為`auth.mfa.disabled`和`secondFactor: "recovery_switch"`。
+  4. 取消設定`OMNIROUTE_DISABLE_MFA`，重新啟動，然後根據需要再次註冊。
 
 ## 路由類別
 

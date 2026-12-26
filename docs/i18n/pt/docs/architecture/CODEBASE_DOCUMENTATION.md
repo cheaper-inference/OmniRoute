@@ -602,28 +602,28 @@ São expostos dois binários em `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Diretório                                            | Tipo                                                                                                                             |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Testes unitários através do executor de testes nativo do Node (1821 ficheiros, além dos subdiretórios `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testes entre módulos e do estado da BD                                                                                           |
-| `tests/e2e/`                                         | Testes de IU com Playwright                                                                                                      |
-| `tests/e2e/protocol-clients.test.ts`                 | Testes e2e dos protocolos MCP/A2A                                                                                                |
-| `tests/translator/`                                  | Testes específicos do tradutor                                                                                                   |
-| `tests/security/`                                    | Regressões de segurança                                                                                                          |
-| `tests/load/`                                        | Testes de carga/esforço                                                                                                          |
-| `tests/golden-set/`                                  | Resultados de referência para regressões do tradutor                                                                             |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Suporte                                                                                                                          |
+| Diretório                                            | Tipo                                                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Testes unitários através do executor de testes nativo do Node (1821 ficheiros, mais subdiretórios `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Testes de estado da base de dados + entre módulos                                                                             |
+| `tests/e2e/`                                         | testes Playwright UI                                                                                                          |
+| `tests/e2e/protocol-clients.test.ts`                 | protocolo MCP/A2A e2e                                                                                                         |
+| `tests/translator/`                                  | Testes específicos para tradutores                                                                                            |
+| `tests/security/`                                    | Regressões de segurança                                                                                                       |
+| `tests/load/`                                        | Testes de carga/stress                                                                                                        |
+| `tests/golden-set/`                                  | Saídas de referência para as regressões do tradutor                                                                           |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Apoio                                                                                                                         |
 
 Comandos comuns:
 
-| Comando                                                  | O que executa                                                                           |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Todos os `tests/unit/*.test.ts` através do executor de testes do Node (concorrência 10) |
-| `npm run test:vitest`                                    | Conjunto de testes Vitest (MCP, autoCombo, cache)                                       |
-| `npm run test:e2e`                                       | Conjunto de testes de IU Playwright                                                     |
-| `npm run test:protocols:e2e`                             | Testes e2e dos protocolos MCP + A2A                                                     |
-| `npm run test:coverage`                                  | Limite de cobertura (≥60% de linhas/instruções/funções/ramos)                           |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Execução de um único ficheiro                                                           |
+| Comando                                                                                                                                       | O que funciona                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Todos `tests/unit/*.test.ts` através do executor de testes Node (simultaneidade 10) |
+| `npm run test:vitest`                                                                                                                         | suite Vitest (MCP, autoCombo, cache)                                                |
+| `npm run test:e2e`                                                                                                                            | suite Playwright UI                                                                 |
+| `npm run test:protocols:e2e`                                                                                                                  | protocolo MCP + A2A e2e                                                             |
+| `npm run test:coverage`                                                                                                                       | Portão de cobertura (≥ 60% lines/statements/functions/branches)                     |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Execução de ficheiro único                                                          |
 
 ---
 

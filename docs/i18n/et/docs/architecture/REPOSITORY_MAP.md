@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Kohalikud, loodud või privaatsed teed (kõiki eiratud, mitte kunagi sidumata, täpsemalt kirjeldamata):
+Kohalikud, loodud või privaatsed teed (kõiki eiratud, kunagi sidumata, täpsemalt kirjeldamata):
 
 ```
 node_modules/            # npm dependencies
@@ -64,7 +64,7 @@ Kõik jälgitavad failid hoidla juurtes (`git ls-files | grep -v /`), rühmitatu
 | `CHANGELOG.md`           | Väljalaskepõhine muudatuste logi (siia volditakse `changelog.d/` fragmendid)    |
 | `ROADMAP.md`             | Avalik teekaart                                                                 |
 | `LICENSE`                | MIT litsents                                                                    |
-| `THIRD_PARTY_NOTICES.md` | Märkused komplekteeritud kolmanda osapoole koodide kohta (nt wreq-js sidumised) |
+| `THIRD_PARTY_NOTICES.md` | Märkused komplekteeritud kolmanda osapoole koodide kohta (nt wreq-js köited)    |
 | `CONTRIBUTING.md`        | Kaasautori juhend: seadistamine, tavapärased sissekanded, testmaatriks, PR voog |
 | `SECURITY.md`            | Haavatavuse aruandluspoliitika                                                  |
 | `CODE_OF_CONDUCT.md`     | Kogukonna käitumise ootused                                                     |
@@ -75,7 +75,7 @@ Kõik jälgitavad failid hoidla juurtes (`git ls-files | grep -v /`), rühmitatu
 | Fail        | Eesmärk                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Üks tõeallikas iga AI assistendi jaoks: kokkulepped, kvaliteetsed väravad, karmid reeglid |
-| `CLAUDE.md` | Claude Code'i spetsiifilised deltad; impordib `AGENTS.md`                                 |
+| `CLAUDE.md` | Claude Koodipõhised deltad; import `AGENTS.md`                                            |
 | `GEMINI.md` | Kaksikutele omased deltad; osutab tagasi `AGENTS.md`                                      |
 
 Pesastatud juhised on olemas ka nendes kirjeldatud koodi kõrval: `open-sse/services/AGENTS.md` ja `src/lib/db/AGENTS.md`.
@@ -94,18 +94,18 @@ Pesastatud juhised on olemas ka nendes kirjeldatud koodi kõrval: `open-sse/serv
 
 ### TypeScript, Next.js ja docs build
 
-| Fail                                      | Eesmärk                                                                                  |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `tsconfig.json`                           | TypeScript põhikonfiguratsioon ja tee varjunimed (`@/*`, `@omniroute/open-sse`)          |
-| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` viil                                                            |
-| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (range `noImplicitAny`) viil                         |
-| `tsconfig.typecheck-api.json`             | API-marsruudi tüübikontrolli osa (`scripts/check/check-api-typecheck.mjs`)               |
-| `tsconfig.typecheck-dashboard.json`       | Armatuurlaua tüübikontrolli osa (`npm run check:dashboard-typecheck`)                    |
-| `tsconfig.build.json`                     | Tootmise tüübikontroll (`npm run typecheck:build`, `check:build-typecheck`)              |
-| `tsconfig.mitm.json`                      | `scripts/build/buildMitm.mjs` kasutatav MITM build konfiguratsioon                       |
-| `next.config.mjs`                         | Next.js 16 konfiguratsioon (eraldi väljund, ehitusprofiili varjunimed)                   |
-| `source.config.ts`                        | Fumadocs `defineDocs` konfiguratsioon: millised `docs/` jaotised kompileeritakse `/docs` |
-| `postcss.config.mjs`                      | PostCSS / Tailwind torujuhe                                                              |
+| Fail                                      | Eesmärk                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | TypeScript põhikonfiguratsioon ja tee varjunimed (`@/*`, `@omniroute/open-sse`) |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` viil                                                   |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (range `noImplicitAny`) viil                |
+| `tsconfig.typecheck-api.json`             | API-marsruudi tüübikontrolli osa (`scripts/check/check-api-typecheck.mjs`)      |
+| `tsconfig.typecheck-dashboard.json`       | Armatuurlaua tüübikontrolli osa (`npm run check:dashboard-typecheck`)           |
+| `tsconfig.build.json`                     | Tootmise tüübikontroll (`npm run typecheck:build`, `check:build-typecheck`)     |
+| `tsconfig.mitm.json`                      | `scripts/build/buildMitm.mjs` kasutatav MITM build konfiguratsioon              |
+| `next.config.mjs`                         | Next.js 16 konfiguratsioon (eraldi väljund, ehitusprofiili varjunimed)          |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: millised `docs/` jaotised kompileeritakse `/docs` |
+| `postcss.config.mjs`                      | PostCSS / Tailwind torujuhe                                                     |
 
 ### Lint ja vormindamine
 
@@ -113,10 +113,10 @@ Pesastatud juhised on olemas ka nendes kirjeldatud koodi kõrval: `open-sse/serv
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `eslint.config.mjs`                       | Peamine ESLint lame konfiguratsioon (`npm run lint`, `config/quality/eslint-suppressions.json`-ga)                 |
 | `eslint.complexity-ratchets.config.mjs`   | Eraldiseisev konfiguratsioon, mida kasutavad keerukuse ja kognitiivse keerukuse põrkmehhanismid ühes ESLint käigus |
-| `eslint.complexity.config.mjs`            | Iseseisev konfiguratsioon ainult `complexity` + `max-lines-per-function` -ga (kasutatakse testides)                |
+| `eslint.complexity.config.mjs`            | Eraldiseisev konfiguratsioon ainult `complexity` + `max-lines-per-function` -ga (kasutatakse testides)             |
 | `prettier.config.mjs` / `.prettierignore` | Prettier reeglid ja välistused                                                                                     |
 | `.editorconfig`                           | Redaktori vaikeseaded (kahe tühikuga taane)                                                                        |
-| `.markdownlint.json`                      | Soovitav allahindlus (`npm run lint:md`)                                                                           |
+| `.markdownlint.json`                      | Nõuandva allahindluse lint (`npm run lint:md`), failid, mille see `.markdownlint-cli2.jsonc` vahele jätab          |
 | `.vale.ini`                               | Nõuandev proosa lint (`npm run lint:prose`), sõnavara `.vale/` keeles                                              |
 
 ### Testid, hindamine ja katvus
@@ -236,7 +236,7 @@ Umbes 90 alamkausta pluss umbes 90 tipptaseme moodulit. Peamised rühmad:
 | Andmebaas                     | `db/` — domeenimoodulid, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                            | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Kasutus, kvoot ja kulu        | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Pakkujad ja mudelid           | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth ja volikirjad           | `oauth/` (pakkujad/, teenused/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                   | `resolvePublicCred()` (operaatori dokument, ei esitata avalikult)                                                                              |
+| OAuth ja volikirjad           | `oauth/` (providers/, services/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                  | `resolvePublicCred()` (operaatori dokument, ei esitata avalikult)                                                                              |
 | Ohutus ja juhtimine           | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Agendi omadused               | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Pluginad ja teenused          | `plugins/`, `services/` (manustatud teenuse paigaldajad ja juhendaja)                                               | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -255,7 +255,7 @@ Tipptasemel moodulid, mida tasub teada:
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Vastuste vahemällu salvestamine ja idempotentsus                     |
 | `webhookDispatcher.ts`                                         | HMAC-allkirjaga veebihaagi kohaletoimetamine                         |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunneli haldajad                                                     |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Taustmandaatide tervisekontroll ja värskendusring                    |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Taustmandaatide tervisekontroll ja värskendusahel                    |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Voogesitusreaktsioonide puhastusvahendid                             |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Protsessi elutsükkel                                                 |
 | `*.stub.ts`                                                    | Ehitise profiili tünnid on `next.config.mjs` asendatud varjunimedega |
@@ -268,14 +268,14 @@ Tipptasemel moodulid, mida tasub teada:
 | `db/migrations/`      | Nummerdatud idempotentsed `.sql` migratsioonid (kirjutamise ajal 236 faili; `check-migration-numbering.mjs` valvab nummerdamist) |
 | `db/migrationRunner/` | Rändejooksja                                                                                                                     |
 | `db/adapters/`        | SQLite draiveri adapterid (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                      |
-| `db/repositories/`    | SQLite hoidla rakendused (kombinatsioonid, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                |
+| `db/repositories/`    | SQLite hoidla rakendused (kombod, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                         |
 | `db/<domain>.ts`      | Umbes 213 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
 | Tee                                                            | Eesmärk                                                                                                                                                  |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | Poliitika mootor                                                                                                                                         |
+| `domain/policyEngine.ts`                                       | Poliitikamootor                                                                                                                                          |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Varuotsused, sulgemispoliitika, kulureeglid                                                                                                              |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvoodi vahemälu ja hetktõmmiste püsivus                                                                                                                  |
 | `domain/assessment/`                                           | Mudeli hindamine (hindaja, kategoriseerija, enesetervendaja)                                                                                             |

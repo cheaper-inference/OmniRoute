@@ -91,31 +91,18 @@ an t-idirdhealaitheoir inghníomhaithe ag meaisín é. Déantar na teachtaireach
 **roimh fhíordheimhniú**, toisc go sceitheann na bealaí seo próisis mhac (Rialacha Dochta 15
 agus 17). Is é `403` de réir dearaidh a gheofar agus iad á rochtain trí thollán poiblí.
 
-## Ais B — inneall ródaithe an athsheachadáin (taobh an tseolta)
+## Inneall ródaithe sealaíochta Ais B — (taobh seolta)
 
-Is í cosán seachfhreastalaí an athsheachadáin `/api/v1/relay/chat/completions` amháin a roghnaíonn inneall seolta; ní dhéanann an príomhchomhéadan `/api/v1/chat/completions` comhairliúchán riamh le `routingBackend.ts`.
+Roghnaíonn cosán an tseachfhreastalaí sealaíochta `/api/v1/relay/chat/completions` inneall seolta. léann `/v1/chat/completions` agus `/v1/messages` an socrú céanna trí `src/shared/services/bifrost/bifrostRouting.ts` agus coinníonn siad roinnt iarratas ar an bpíblíne dúchais: féach [críochphointí Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Roghnú** (`resolveRelayRoutingBackend`): scorán comhshaoil domhanda amháin —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Mura bhfuil sé socraithe, úsáidtear `auto` nuair atá Bifrost cumraithe agus
-  cumasaithe, agus `ts` ar shlí eile.
+- **Roghnú** (`resolveRelayRoutingBackend`): env domhanda amháin scoránaigh — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Mura bhfuil tú socraithe, `auto` nuair a bhíonn Bifrost cumraithe + cumasaithe, eile `ts`.
 - **Iompar:**
-  - `bifrost` (éigeantach): teip Bifrost → `502` crua, gan aon chúltaca.
-  - `auto`: bain triail as Bifrost; má theipeann air nó má tá sé i dtréimhse
-    fhuaraithe, téigh ar aghaidh go ciúin chuig an leagan dúchasach.
-  - `ts` / tar éis an chúltaca: píblíne aistritheora/forghníomhaithe dúchasaí
-    `open-sse`.
-- **Tréimhse fhuaraithe:** tréimhse fhuaraithe teipe in aghaidh `baseUrl` in
-  `bifrostCooldown.ts`.
+  - `bifrost` (éigean): Teip bifrost → crua `502`, gan aon fallback.
+  - `auto`: bain triail as Bifrost, ar failure/cooldown titim go ciúin tríd go dtí an dúchais.
+  - `ts` / post-fallback: an phíblíne dúchais `open-sse` translator/executor.
+- **Fuarú:** per-`baseUrl` teip fuarú i `bifrostCooldown.ts`.
 
-Tá an roghnú **uile-nó-tada ar leibhéal an athsheachadáin faoi láthair** — níl aon
-athrú innill in aghaidh an tsoláthraí ná in aghaidh na hiarrata ar
-`release/v3.8.43`. Tá an geata in aghaidh na hiarrata á chur leis mar chuid den
-obair ar an bhfearann-taobh
-([#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) fearann +
-[#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-rud a ligeann do `auto` na soláthraithe incháilithe de réir an fhearainn a
-ródú trí Bifrost amháin.
+Tá roghnú** uile-nó-aon rud ar an leibhéal sealaíochta inniu** — níl aon bhabhtáil innill in aghaidh an tsoláthraí nó in aghaidh an iarratais ar `release/v3.8.43`. Tá an geata in aghaidh an iarratais á chur leis ag an taobhcharr-léiriú ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), a ligeann do sholáthraithe incháilithe do `auto` amháin trí Bifrost.
 
 ## Comhtháthú na deaise
 

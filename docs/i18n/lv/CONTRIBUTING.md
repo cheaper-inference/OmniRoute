@@ -171,7 +171,7 @@ Tvērumi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -219,7 +219,7 @@ Pārklājuma piezīmes:
 - Tā `--check-coverage` karodziņi ievieš 60% statements/lines/functions/branches. Tā ir [`AGENTS.md`](../../../AGENTS.md) 9. cietā noteikuma absolūtā zemākā robeža, nevis josla, kas izlemj pievilkšanas pieprasījumu.
 - Bloķēšanas josla ir pārklājuma sprūdrata: `coverage.*` metrika [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), novērtēta pēc CI** Pārklājums** pārbaudiet. Lasiet pašreizējās vērtības no šī faila, nevis no dokumenta: laidiens tās pievelk ar `npm run quality:ratchet -- --update`. Skrējiens, kas šķērso 60% grīdu, joprojām var sabojāt sprūdratu.
 - Parastajā izstrādes mašīnā monolītais `npm run test:coverage` var nebūt pabeigts. Viss komplekts ieraksta desmitiem gigabaitu neapstrādāta V8 pārklājuma, un `c8` to visu saloka darbības beigās. CI to nepalaiž tādā veidā. Katra vienības shards saloka savu pārklājumu, un pārklājuma uzdevums apvieno fragmenta rezultātus vienā pārskatā ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sadaļas "Vienības pārklājums: sapludināts katrā shardā" un "Aptvēruma sprūdrata darbojas `test-coverage`").
-- Lai lasītu rezultātu, kas nosaka vilkšanas pieprasījumu, atveriet to** Pārklājums** pārbaudiet. Darba kopsavilkumā ir ietverts pārklājuma ziņojums un sprūdrata rezultāts, un `coverage-report` artefakts satur `coverage-summary.json` un `coverage-report.md`. Darbs darbojas tikai tad, kad katra vienības šķemba ir palaista un nokārtota. Uzmetuma izvilkšanas pieprasījuma gadījumā CI tiek klasificēts kā bez koda izmaiņu vai pēc sarkanas shard,** Pārklājums** rāda kā izlaistas, bez kopsavilkuma vai artefakta. Neuzmetuma izvilkšanas pieprasījumam, kas maina kodu un tika atvērts no šīs repozitorija filiāles, the**PR pārklājuma komentārs** darbs publicē ziņojumu kā komentāru. Kad pārklājums netika palaists, komentārā teikts, ka pārklājuma artefakts nebija pieejams.
+- Lai lasītu rezultātu, kas nosaka vilkšanas pieprasījumu, atveriet to** Pārklājums** pārbaudiet. Darba kopsavilkumā ir ietverts pārklājuma ziņojums un sprūdrata rezultāts, un `coverage-report` artefakts satur `coverage-summary.json` un `coverage-report.md`. Darbs darbojas tikai tad, kad katra vienības šķemba ir palaista un nokārtota. Uzmetuma izvilkšanas pieprasījuma gadījumā CI tiek klasificēts kā bez koda izmaiņu vai pēc sarkanas shard,** Pārklājums** rāda kā izlaistas, bez kopsavilkuma vai artefakta. Neuzmetuma izvilkšanas pieprasījumam, kas maina kodu un tika atvērts no šīs repozitorija filiāles, the**PR pārklājuma komentārs** darbs publicē ziņojumu kā komentāru. Kad pārklājums netika palaists, šajā komentārā teikts, ka pārklājuma artefakts nebija pieejams.
 - Ja PR maina ražošanas kodu `src/`, `open-sse/`, `electron/` vai `bin/`, tai ir jāpievieno vai jāatjaunina automatizētie testi tajā pašā PR
 - `npm run coverage:report` izdrukā detalizētu ziņojumu par katru failu no jaunākās pārklājuma darbības
 - `npm run test:coverage:legacy` saglabā vecāko metriku vēsturiskam salīdzinājumam
@@ -229,7 +229,7 @@ Pārklājuma piezīmes:
 
 Pirms PR atvēršanas izmantojiet [ieguldījumu zelta ceļu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), lai palaistu fokusēto cilpu par izmaiņām. CI ir atbildīgs par pilnu vienību komplektu (sadalīts CI, skatiet [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, pārklājuma grīdu un sprūdratu (skatiet iepriekš sadaļu "Piezīmes par pārklājumu") un ražošanas būvējumu. — to darbināšana lokāli nepievieno signālu, ko PR pārbaudes jums jau nedos, un mazākās iekārtās tas var piesātināt #8084:
 
-- Palaidiet testa failus, kas aptver izmaiņas: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Palaidiet testa failus, kas aptver izmaiņas: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Palaist `npm run lint`
 - Ikreiz, kad mainās ražošanas kods, iekļaujiet vai atjauniniet automatizētos testus tajā pašā PR
 - `node:test` failos ievietojiet katru augstākā līmeņa `await` (piemēram, `await import(...)`) pirms pirmā `test()` / `describe()`: zem `--test-force-exit` testi, kas reģistrēti pēc tā, nevar klusi darboties nekad (#18045; uzspiež `npm run check:test-tla-order`)
@@ -403,7 +403,7 @@ Uzrakstiet vienību testus direktorijā `tests/unit/`, kas aptver vismaz:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Atveriet PR un pievienojiet `Closes #<issue>` tā aprakstam.

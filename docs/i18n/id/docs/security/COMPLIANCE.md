@@ -12,70 +12,57 @@ Implementasinya ada di `src/lib/compliance/index.ts` (T-43 — "Kontrol Kepatuha
 
 ## Apa yang Dicatat
 
-### Peristiwa audit administratif (`audit_log`)
+### Acara audit administratif (`audit_log`)
 
-Setiap pemanggilan `logAuditEvent({ action, actor, target, details, ... })` menghasilkan
-satu baris. String tindakan mengikuti pola
-`domain.verb` (atau `domain.verb.outcome`). Jenis tindakan yang dikonfirmasi di dalam pohon kode meliputi:
+Setiap panggilan ke `logAuditEvent({ action, actor, target, details, ... })` menghasilkan satu baris. String tindakan mengikuti pola `domain.verb` (atau `domain.verb.outcome`). Jenis tindakan dalam pohon yang dikonfirmasi meliputi:
 
-| Tindakan                             | Sumber                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Tindakan                             | Sumber                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Setiap entri merekam `action`, `actor` (defaultnya `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, dan `timestamp`. Kunci sensitif (`apiKey`, `accessToken`,
-`refreshToken`, `password`, apa pun yang cocok dengan `*token`/`*secret`/`*apikey`,
-dan sebagainya) disamarkan secara rekursif menjadi `"[redacted]"` sebelum baris ditulis.
+Setiap entri menangkap `action`, `actor` (default pada `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, dan `timestamp`. Kunci sensitif (`apiKey`, `accessToken`, `refreshToken`, `password`, apa pun yang cocok dengan `*token`/`*secret`/`*apikey`, dll.) secara rekursif disunting ke `"[redacted]"` sebelum baris ditulis.
 
-Baris `api_key.auth.touch` mencatat metadata kunci API dan pembacaan penemuan
-(GET/HEAD) yang tidak pernah mencapai log permintaan: kunci mana, kapan, dan
-jalur yang dinormalisasi, digabungkan dan dibatasi hingga 1.000 baris. Kunci dengan
-`noLog` dan kunci lingkungan akan dilewati. Alamat IP dan user-agent pemanggil hanya ditambahkan
-ketika feature flag `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` aktif (secara default
-nonaktif).
+baris `api_key.auth.touch` mencatat metadata kunci API yang berhasil dan pembacaan penemuan (GET/HEAD) yang tidak pernah mencapai log permintaan: kunci mana, kapan, dan jalur yang dinormalisasi, digabungkan dan dibatasi pada 1.000 baris. Kunci dengan `noLog` dan kunci lingkungan dilewati. Alamat IP dan agen pengguna pemanggil ditambahkan hanya ketika tanda fitur `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` aktif (dinonaktifkan secara default).
 
-### Pemanggilan alat MCP (`mcp_tool_audit`)
+### panggilan alat MCP (`mcp_tool_audit`)
 
-Setiap pemanggilan alat MCP menulis satu baris melalui
-`open-sse/mcp-server/audit.ts`. Skema (dari
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Setiap pemanggilan alat MCP menulis satu baris melalui `open-sse/mcp-server/audit.ts`. Skema (dari `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolom            | Catatan                               |
-| ---------------- | ------------------------------------- |
-| `id`             | autoincrement                         |
-| `tool_name`      | pengenal alat MCP                     |
-| `input_hash`     | sha256 input (payload tidak disimpan) |
-| `output_summary` | ringkasan singkat yang dipotong       |
-| `duration_ms`    | waktu aktual                          |
-| `api_key_id`     | pemanggil (dapat bernilai null)       |
-| `success`        | `1` / `0`                             |
-| `error_code`     | kode kesalahan terminal saat gagal    |
-| `created_at`     | stempel waktu ISO                     |
+| Kolom            | Catatan                                       |
+| ---------------- | --------------------------------------------- |
+| `id`             | peningkatan otomatis                          |
+| `tool_name`      | pengenal alat MCP                             |
+| `input_hash`     | sha256 input (tidak ada muatan yang disimpan) |
+| `output_summary` | ringkasan pendek dan terpotong                |
+| `duration_ms`    | waktu dinding                                 |
+| `api_key_id`     | penelepon (tidak dapat dibatalkan)            |
+| `success`        | `1` / `0`                                     |
+| `error_code`     | kode kesalahan terminal pada kegagalan        |
+| `created_at`     | stempel waktu ISO                             |
 
-### Log permintaan / penggunaan
+### Log permintaan/penggunaan
 
-Ini adalah telemetri operasional (bukan audit administratif secara ketat), tetapi menggunakan
-pipeline retensi yang sama:
+Ini adalah telemetri operasional (tidak sepenuhnya audit admin) tetapi memiliki jalur retensi yang sama:
 
-- `usage_history` — rekap penggunaan per permintaan
-- `call_logs` — log lengkap per permintaan (tunduk pada batas jumlah baris, lihat di bawah)
-- `proxy_logs` — log lalu lintas proxy (tunduk pada batas jumlah baris)
-- `request_detail_logs` — log permintaan terperinci lama (tetap dibersihkan jika ada)
+- `usage_history` — roll-up penggunaan per permintaan
+- `call_logs` — log lengkap per permintaan (tergantung batas baris, lihat di bawah)
+- log lalu lintas proxy `proxy_logs` — (tergantung pada batas baris)
+- `request_detail_logs` — log permintaan detail warisan (masih dipangkas jika ada)
 
 ## Skema Penyimpanan
 

@@ -536,28 +536,28 @@ V `package.json` → `bin` jsou zpřístupněny dva binární soubory:
 
 ## 7. `tests/`
 
-| Adresář                                              | Typ                                                                                                                         |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Jednotkové testy prostřednictvím nativního testovacího nástroje Node (1821 souborů a podadresáře `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testy napříč moduly a testy stavu DB                                                                                        |
-| `tests/e2e/`                                         | Testy uživatelského rozhraní pomocí Playwrightu                                                                             |
-| `tests/e2e/protocol-clients.test.ts`                 | E2E testy protokolů MCP/A2A                                                                                                 |
-| `tests/translator/`                                  | Testy specifické pro překladač                                                                                              |
-| `tests/security/`                                    | Bezpečnostní regresní testy                                                                                                 |
-| `tests/load/`                                        | Zátěžové testy / testy odolnosti                                                                                            |
-| `tests/golden-set/`                                  | Referenční výstupy pro regresní testy překladače                                                                            |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpůrné soubory                                                                                                            |
+| Adresář                                              | Typ                                                                                                                          |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Testy jednotek prostřednictvím nativního testovacího programu Node (1821 souborů plus `api/`, `auth/`, `authz/` podadresáře) |
+| `tests/integration/`                                 | Mezimodulové + DB-stavové testy                                                                                              |
+| `tests/e2e/`                                         | Playwright UI testy                                                                                                          |
+| `tests/e2e/protocol-clients.test.ts`                 | protokol MCP/A2A e2e                                                                                                         |
+| `tests/translator/`                                  | Testy specifické pro překladatele                                                                                            |
+| `tests/security/`                                    | Bezpečnostní regrese                                                                                                         |
+| `tests/load/`                                        | Zátěžové / zátěžové testy                                                                                                    |
+| `tests/golden-set/`                                  | Referenční výstupy pro překladatelské regrese                                                                                |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpora                                                                                                                      |
 
 Běžné příkazy:
 
-| Příkaz                                                   | Co spouští                                                                               |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Všechny `tests/unit/*.test.ts` prostřednictvím testovacího nástroje Node (souběžnost 10) |
-| `npm run test:vitest`                                    | Sada testů Vitest (MCP, autoCombo, cache)                                                |
-| `npm run test:e2e`                                       | Sada testů uživatelského rozhraní Playwright                                             |
-| `npm run test:protocols:e2e`                             | E2E testy protokolů MCP + A2A                                                            |
-| `npm run test:coverage`                                  | Kontrola pokrytí (≥60 % řádků/příkazů/funkcí/větví)                                      |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Spuštění jednoho souboru                                                                 |
+| Příkaz                                                                                                                                        | Co to běží                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | Všechny `tests/unit/*.test.ts` přes Node testovací běžec (souběžnost 10) |
+| `npm run test:vitest`                                                                                                                         | sada Vitest (MCP, autoCombo, mezipaměť)                                  |
+| `npm run test:e2e`                                                                                                                            | Playwright UI apartmá                                                    |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                   |
+| `npm run test:coverage`                                                                                                                       | Brána pokrytí (≥ 60 % lines/statements/functions/branches)               |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Spuštění jednoho souboru                                                 |
 
 ---
 

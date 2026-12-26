@@ -15,6 +15,7 @@
 - [కంటైనర్ గట్టిపడటం](#container-hardening)
 - [OmniRoute Docker లో నడుస్తున్నప్పుడు హోస్ట్ CLI సాధనాలను కాన్ఫిగర్ చేస్తోంది](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis సైడ్కార్](#redis-sidecar)
+- [Qdrant సైడ్కార్](#qdrant-sidecar)
 - [ప్రొడక్షన్ కంపోజ్](#production-compose)
 - [డాకర్ఫైల్ దశలు](#dockerfile-stages)
 - [క్రిటికల్ ఎన్విరాన్మెంట్ వేరియబుల్స్](#critical-environment-variables)
@@ -230,6 +231,49 @@ CLIలు నిజంగానే కంటైనర్లో ఉన్నప�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant సైడ్కార్
+
+`memory` ప్రొఫైల్ Qdrant ఐచ్ఛిక వెక్టార్ స్టోర్గా అమలు చేస్తుంది. [మెమరీ సిస్టమ్ని](../frameworks/MEMORY.md) ఎప్పుడు ఉపయోగించాలో చూడండి.
+
+కొత్త ఇన్స్టాలేషన్కు అదనపు దశ అవసరం లేదు: `docker compose --profile memory up -d` ఖాళీ వాల్యూమ్ను సృష్టిస్తుంది.
+
+### ఇప్పటికే ఉన్న Qdrant వాల్యూమ్ను అప్గ్రేడ్ చేస్తోంది
+
+ఒకే నోడ్లో మైనర్ వెర్షన్లను దాటవేయడానికిQdrant మద్దతు ఇవ్వదు: ప్రతి ప్రారంభం మునుపటి మైనర్ నుండి స్టోరేజ్ని మైగ్రేట్ చేస్తుంది. పాత వాల్యూమ్లో ప్రస్తుత ఇమేజ్ని ప్రారంభించడం `Failed to read segment state` తో స్టార్టప్లో ఆగిపోతుంది. మీరు కొత్త కంపోజ్ ఫైల్ను ప్రారంభించడానికి ముందు ప్రతి మైనర్ యొక్క తాజా ప్యాచ్ ద్వారా `omniroute-qdrant-data` వాల్యూమ్ను దశలవారీగా చేయండి.
+
+1. సైడ్కార్ని ఆపి, వాల్యూమ్ కాపీని ప్రస్తుత డైరెక్టరీలో సేవ్ చేయండి:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. క్రమంలో, ప్రతి సంస్కరణను ఒకసారి ప్రారంభించండి. ప్రారంభం కాని లేదా సిద్ధంగా లేని మొదటి సంస్కరణలో లూప్ ఆగిపోతుంది:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. సైడ్కార్ని మళ్లీ ప్రారంభించండి: `docker compose --profile memory up -d`.
+
+మీ వాల్యూమ్ ఇప్పటికే అమలు చేయబడిన సంస్కరణలను దాటవేయండి. OmniRoute v3.8.55 మరియు అంతకు ముందు షిప్పింగ్ చేయబడిన Qdrant v1.12.4, మరియు v3.8.56 షిప్పింగ్ v1.17.1; లూప్ v1.17.1 వద్ద ప్రారంభమవుతుంది ఎందుకంటే ఇది v1.12.4 ద్వారా వ్రాయబడిన నిల్వను తెరుస్తుంది.
+
+ఒక దశ విఫలమైతే, మీరు మళ్లీ ప్రయత్నించే ముందు `qdrant-upgrade` కంటైనర్ను తీసివేసి, వాల్యూమ్లోకి `qdrant-storage.tgz` పునరుద్ధరించండి. OmniRoute ఈ సమయంలో పని చేస్తూనే ఉంటుంది: Qdrant చేరుకోలేనప్పుడు తిరిగి స్థానిక స్టోర్కు తిరిగి వస్తుంది.
+
 ## ప్రొడక్షన్ కంపోజ్
 
 దేవ్తో పాటుగా అమలవుతున్న వివిక్త ప్రొడక్షన్ స్నాప్షాట్ కోసం, `docker-compose.prod.yml` ఉపయోగించండి.
@@ -240,7 +284,7 @@ docker compose up -d --scale redis=0
 | డిఫాల్ట్ డాష్బోర్డ్ పోర్ట్ | `PROD_DASHBOARD_PORT=20130` (అంతర్గత `${DASHBOARD_PORT:-20128}` కి మ్యాప్ చేయబడింది)   |
 | డిఫాల్ట్ API పోర్ట్   | `PROD_API_PORT=20131`                                                          |
 | చిత్రం           | `omniroute:prod` ( `runner-cli` లక్ష్యం నుండి నిర్మించబడింది)                          |
-| Redis కంటైనర్    | `omniroute-redis-prod` (`redis:8.8.5`, అంకితమైన `redis-prod-data` వాల్యూమ్)         |
+| Redis కంటైనర్    | `omniroute-redis-prod` (`redis:8.8.6`, అంకితమైన `redis-prod-data` వాల్యూమ్)         |
 | డేటా వాల్యూమ్       | `omniroute-prod-data` (పేరు పెట్టబడింది, పునర్నిర్మాణం అంతటా కొనసాగింది)                     |
 | ఆరోగ్య తనిఖీలు     | `node healthcheck.mjs` + `redis-cli ping`, Redis ఆరోగ్యంపై `depends_on` గేట్ చేయబడింది |
 

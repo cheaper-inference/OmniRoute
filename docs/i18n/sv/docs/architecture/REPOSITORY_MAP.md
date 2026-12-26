@@ -75,7 +75,7 @@ Alla spårade filer i arkivets rot (`git ls-files | grep -v /`), grupperade efte
 | Fil         | Ändamål                                                                                         |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | En enda källa till sanning för varje AI assistent: konventioner, kvalitetsgrindar, hårda regler |
-| `CLAUDE.md` | Claude Code-specifika deltan; importerar `AGENTS.md`                                            |
+| `CLAUDE.md` | Claude Kodspecifika deltan; importerar `AGENTS.md`                                              |
 | `GEMINI.md` | Gemini-specifika delta; pekar tillbaka på `AGENTS.md`                                           |
 
 Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGENTS.md` och `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGEN
 | `eslint.complexity.config.mjs`            | Fristående konfiguration med bara kärnan `complexity` + `max-lines-per-function` (används av tester)         |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regler och undantag                                                                                 |
 | `.editorconfig`                           | Redaktörens standardinställningar (indrag med två mellanslag)                                                |
-| `.markdownlint.json`                      | Rådgivande markdown lint (`npm run lint:md`)                                                                 |
+| `.markdownlint.json`                      | Rådgivande markdown lint (`npm run lint:md`), filer som den hoppar över i `.markdownlint-cli2.jsonc`         |
 | `.vale.ini`                               | Rådgivande prosa lint (`npm run lint:prose`), ordförråd i `.vale/`                                           |
 
 ### Tester, utvärdering och bevakning
@@ -250,15 +250,15 @@ Ungefär 90 undermappar plus cirka 90 toppnivåmoduler. Huvudgrupper:
 
 Moduler på toppnivå värda att veta:
 
-| Fil                                                            | Ändamål                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------ |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Responscaching och idempotens                                |
-| `webhookDispatcher.ts`                                         | HMAC-signerad webhook leverans                               |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelförvaltare                                             |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hälsokontroller för bakgrundsuppgifter och uppdateringskrets |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Strömmande desinficeringsmedel                               |
-| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Processens livscykel                                         |
-| `*.stub.ts`                                                    | Byggprofilstubbar byts in av alias i `next.config.mjs`       |
+| Fil                                                            | Ändamål                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Responscaching och idempotens                               |
+| `webhookDispatcher.ts`                                         | HMAC-signerad webhook leverans                              |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelförvaltare                                            |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hälsokontroller av bakgrundsuppgifter och uppdateringskrets |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Strömmande desinficeringsmedel                              |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Processens livscykel                                        |
+| `*.stub.ts`                                                    | Byggprofilstubbar byts in av alias i `next.config.mjs`      |
 
 ### `src/lib/db/` — databas
 

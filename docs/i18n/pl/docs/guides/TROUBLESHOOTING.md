@@ -504,16 +504,16 @@ Jeśli dostawca wielokrotnie przechodzi do stanu OPEN:
 
 ## Problemy z transkrypcją dźwięku
 
-### Błąd „Nieobsługiwany model”
+### Błąd „Nieobsługiwany model”.
 
-- Użyj identyfikatora modelu, którego pierwszy segment wskazuje dostawcę, dla którego masz dane uwierzytelniające (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samo `deepgram/nova-3` wymaga natywnego klucza Deepgram.
-- Upewnij się, że dostawca jest połączony w sekcji **Panel → Dostawcy**
+- Użyj identyfikatora modelu, którego pierwszym segmentem jest dostawca, dla którego masz poświadczenia (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) lub taki, którego wyświetla także inny podłączony dostawca.
+- Sprawdź, czy dostawca jest podłączony** Pulpit nawigacyjny → Dostawcy**
 
-### Transkrypcja jest pusta lub kończy się niepowodzeniem
+### Transkrypcja zwraca wartość pustą lub kończy się niepowodzeniem
 
-- Sprawdź obsługiwane formaty dźwięku: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Upewnij się, że rozmiar pliku mieści się w limitach dostawcy (zwykle < 25MB)
-- Sprawdź poprawność klucza API dostawcy na jego karcie
+- Sprawdź obsługiwane formaty audio: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Sprawdź, czy rozmiar pliku mieści się w granicach dostawcy (zazwyczaj < 25MB)
+- Sprawdź ważność klucza API dostawcy na karcie dostawcy
 
 ---
 

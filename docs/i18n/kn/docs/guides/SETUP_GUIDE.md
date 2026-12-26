@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI ಸಾಧನದ ಸಂರಚನೆ
+## CLI ಟೂಲ್ ಕಾನ್ಫಿಗರೇಶನ್
 
-### 1) ಪೂರೈಕೆದಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ ಮತ್ತು API ಕೀ ರಚಿಸಿ
+### 1) ಪೂರೈಕೆದಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ ಮತ್ತು API ಕೀಯನ್ನು ರಚಿಸಿ
 
-1. Dashboard → `Providers` ತೆರೆಯಿರಿ ಮತ್ತು ಕನಿಷ್ಠ ಒಬ್ಬ ಪೂರೈಕೆದಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ (OAuth ಅಥವಾ API ಕೀ).
-2. Dashboard → `Endpoints` ತೆರೆಯಿರಿ ಮತ್ತು API ಕೀ ರಚಿಸಿ.
-3. (ಐಚ್ಛಿಕ) Dashboard → `Combos` ತೆರೆಯಿರಿ ಮತ್ತು ನಿಮ್ಮ ಫಾಲ್ಬ್ಯಾಕ್ ಸರಪಳಿಯನ್ನು ಹೊಂದಿಸಿ.
+1. ಡ್ಯಾಶ್ಬೋರ್ಡ್ → `Providers` ತೆರೆಯಿರಿ ಮತ್ತು ಕನಿಷ್ಠ ಒಬ್ಬ ಪೂರೈಕೆದಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ (OAuth ಅಥವಾ API ಕೀ).
+2. ಡ್ಯಾಶ್ಬೋರ್ಡ್ → `Endpoints` ತೆರೆಯಿರಿ ಮತ್ತು API ಕೀಯನ್ನು ರಚಿಸಿ.
+3. (ಐಚ್ಛಿಕ) ಡ್ಯಾಶ್ಬೋರ್ಡ್ → `Combos` ತೆರೆಯಿರಿ ಮತ್ತು ನಿಮ್ಮ ಫಾಲ್ಬ್ಯಾಕ್ ಚೈನ್ ಅನ್ನು ಹೊಂದಿಸಿ.
 
-### 2) ನಿಮ್ಮ ಕೋಡಿಂಗ್ ಸಾಧನವನ್ನು ನಿರ್ದೇಶಿಸಿ
-
-```txt
-ಮೂಲ URL: http://localhost:20128/v1
-API ಕೀ:  [Endpoint ಪುಟದಿಂದ ನಕಲಿಸಿ]
-ಮಾದರಿ:   if/qwen3.8-max-preview (ಅಥವಾ ಯಾವುದೇ ಪೂರೈಕೆದಾರ/ಮಾದರಿ ಪೂರ್ವಪ್ರತ್ಯಯ)
-```
-
-ನಿಮ್ಮ ಎಡಿಟರ್ಗೆ `Authorization: Bearer ...` ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ, ಬದಲಿಗೆ ಟೋಕನ್ಯುಕ್ತ ಹೊಂದಾಣಿಕೆಯ ಮೂಲವನ್ನು ಬಳಸಿ:
+### 2) ನಿಮ್ಮ ಕೋಡಿಂಗ್ ಟೂಲ್ ಅನ್ನು ಸೂಚಿಸಿ
 
 ```txt
-ಮೂಲ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-ಮಾದರಿಗಳ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-ಚಾಟ್ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama ಟ್ಯಾಗ್ಗಳ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ಮತ್ತು OpenAI-ಹೊಂದಾಣಿಕೆಯ SDKಗಳೊಂದಿಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ.
+ನಿಮ್ಮ ಸಂಪಾದಕರು `Authorization: Bearer ...` ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ, ಬದಲಿಗೆ ಟೋಕನೈಸ್ ಮಾಡಲಾದ ಹೊಂದಾಣಿಕೆಯ ಮೂಲವನ್ನು ಬಳಸಿ:
 
-#### `setup-*` ಮೂಲಕ ಸ್ವಯಂ-ಸಂರಚಿಸಿ
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-ಮೂಲ URL ಮತ್ತು ಕೀಲಿಯನ್ನು ಕೈಯಾರೆ ಅಂಟಿಸುವ ಬದಲು, ನೇರ ಮಾದರಿ ಕ್ಯಾಟಲಾಗ್ನಿಂದ ಪ್ರತಿಯೊಂದು ಸಾಧನದ
-ಸ್ವಂತ ಸಂರಚನೆಯನ್ನು OmniRoute ಬರೆಯಲು ಬಿಡಿ. ಪ್ರತಿ ಸಾಧನಕ್ಕೆ ಒಂದು ಕಮಾಂಡ್:
+ವಿನಂತಿಯ ಲಾಗ್ ಮತ್ತು ಬಳಕೆಯ ಇತಿಹಾಸವು ಕೀಲಿಯ ಸ್ಥಳದಲ್ಲಿ `[redacted]` ನೊಂದಿಗೆ ಈ ಮಾರ್ಗಗಳನ್ನು ಸಂಗ್ರಹಿಸುತ್ತದೆ. ರಿವರ್ಸ್ ಪ್ರಾಕ್ಸಿ ಅಥವಾ OmniRoute ಮುಂದೆ ಇರುವ ಪ್ರವೇಶ ಲಾಗ್ ಇನ್ನೂ ಪೂರ್ಣ URL ನೋಡುತ್ತದೆ, ಆದ್ದರಿಂದ ಸಂಪಾದಕರು ಅದನ್ನು ಕಳುಹಿಸಿದಾಗಲೆಲ್ಲಾ `Authorization` ಹೆಡರ್ ಅನ್ನು ಆದ್ಯತೆ ನೀಡಿ.
+
+Claude ಕೋಡ್, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, ಮತ್ತು OpenAI-ಹೊಂದಾಣಿಕೆಯ SDKs ನೊಂದಿಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ.
+
+#### `setup-*` ನೊಂದಿಗೆ ಸ್ವಯಂ ಕಾನ್ಫಿಗರ್ ಮಾಡಿ
+
+ಬೇಸ್ URL ಮತ್ತು ಕೀಲಿಯನ್ನು ಕೈಯಿಂದ ಅಂಟಿಸುವ ಬದಲು, ಲೈವ್ ಮಾಡೆಲ್ ಕ್ಯಾಟಲಾಗ್ನಿಂದ ಪ್ರತಿಯೊಂದು ಉಪಕರಣದ ಸ್ವಂತ ಸಂರಚನೆಯನ್ನು OmniRoute ಬರೆಯಲಿ. ಪ್ರತಿ ಉಪಕರಣಕ್ಕೆ ಒಂದು ಆಜ್ಞೆ:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml ಪ್ರೊಫೈಲ್ಗಳು
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-ಹೊಂದಾಣಿಕೆ)
-omniroute setup-cline        # Cline CLI + VS Code ಎಕ್ಸ್ಟೆನ್ಶನ್ ಸೆಟ್ಟಿಂಗ್ಗಳು
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursorನ ಅಪ್ಲಿಕೇಶನ್ನೊಳಗಿನ ಹಂತಗಳನ್ನು ಮುದ್ರಿಸುತ್ತದೆ
-omniroute setup-roo          # Roo Code ಆಮದು + autoImport ಪಾಯಿಂಟರ್
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-ಸ್ಥಳೀಯ ಸಾಧನವನ್ನು **ದೂರಸ್ಥ** OmniRoute ವಿರುದ್ಧ ಸಂರಚಿಸಲು ಪ್ರತಿಯೊಂದು ಕಮಾಂಡ್ `--remote <url> --api-key <key>` ಅನ್ನು ಹಾಗೂ ಮುನ್ನೋಟಕ್ಕಾಗಿ `--dry-run` ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ. ಸರಿಯಾದ
-ಪರಿಸರವನ್ನು ಇಂಜೆಕ್ಟ್ ಮಾಡಿ, ಯಾವುದೇ ಸಂರಚನೆಯನ್ನು ಬರೆಯದೆಯೇ CLI ಅನ್ನು ಪ್ರಾರಂಭಿಸಲು ಸಾಮಾನ್ಯ ಲಾಂಚರ್
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) ಬಳಸಿ;
-ಹಳೆಯ ಪ್ರತಿ-ಸಾಧನ ಲಾಂಚರ್ಗಳಾದ `omniroute launch` (Claude Code) ಮತ್ತು
-`omniroute launch-codex` (Codex) ಇನ್ನೂ ಲಭ್ಯವಿವೆ.
+ಪ್ರತಿಯೊಂದೂ `--remote <url> --api-key <key>` a ವಿರುದ್ಧ ಸ್ಥಳೀಯ ಉಪಕರಣವನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಲು ಸ್ವೀಕರಿಸುತ್ತದೆ** ದೂರಸ್ಥ** ಪೂರ್ವವೀಕ್ಷಣೆಗಾಗಿ OmniRoute, ಜೊತೆಗೆ `--dry-run`. ಸರಿಯಾದ ಎನ್ವಿ ಇಂಜೆಕ್ಟ್ ಮಾಡಲಾದ ಮತ್ತು ಯಾವುದೇ ಸಂರಚನೆಯನ್ನು ಬರೆಯದೆ CLI ಪ್ರಾರಂಭಿಸಲು, ಜೆನೆರಿಕ್ ಲಾಂಚರ್ `omniroute run <target>` (ಕ್ಲಾಡ್, ಕೋಡೆಕ್ಸ್, ಏಡರ್, ಗೂಸ್, ಓಪನ್ಕೋಡ್, ಕ್ವೆನ್, ಜೆಮಿನಿ) ಬಳಸಿ; ಲೆಗಸಿ ಪರ್-ಟೂಲ್ ಲಾಂಚರ್ಗಳು `omniroute launch` (Claude ಕೋಡ್) ಮತ್ತು `omniroute launch-codex` (Codex) ಲಭ್ಯವಿವೆ.
 
-ಸಂಪೂರ್ಣ ಕೋಷ್ಟಕಕ್ಕಾಗಿ (ಪ್ರತಿಯೊಂದು ಕಮಾಂಡ್ ಏನನ್ನು ಬರೆಯುತ್ತದೆ, ಎಲ್ಲಾ ಫ್ಲ್ಯಾಗ್ಗಳು, ಸ್ಥಳೀಯ ಮತ್ತು ದೂರಸ್ಥ ನಡುವಿನ ವ್ಯತ್ಯಾಸ, ಮೂಲ-URL
-`/v1` ಸಂಪ್ರದಾಯಗಳು), **[CLI ಏಕೀಕರಣಗಳು](./CLI-INTEGRATIONS.md)** ನೋಡಿ.
+ಪೂರ್ಣ ಕೋಷ್ಟಕಕ್ಕಾಗಿ (ಪ್ರತಿ ಆಜ್ಞೆಯು ಏನು ಬರೆಯುತ್ತದೆ, ಪ್ರತಿ ಫ್ಲ್ಯಾಗ್, ಸ್ಥಳೀಯ ವಿರುದ್ಧ ರಿಮೋಟ್, ಬೇಸ್-URL `/v1` ಸಂಪ್ರದಾಯಗಳು), ನೋಡಿ** [CLI ಸಂಯೋಜನೆಗಳು](./CLI-INTEGRATIONS.md)** .
 
-ಪ್ರತಿ ಸಾಧನದ ವಿವರವಾದ ಸಂರಚನೆಗಾಗಿ (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ಮತ್ತು ಇನ್ನಷ್ಟು), ಮೀಸಲಾದ **[CLI ಸಾಧನಗಳ ಮಾರ್ಗದರ್ಶಿ](../reference/CLI-TOOLS.md)** ನೋಡಿ.
+ವಿವರವಾದ ಪ್ರತಿ-ಟೂಲ್ ಕಾನ್ಫಿಗರೇಶನ್ಗಾಗಿ (Claude ಕೋಡ್, Codex CLI, Cursor, Cline, OpenClaw, ಕಿಲೋ ಕೋಡ್, Copilot, ಮತ್ತು ಇನ್ನಷ್ಟು), ಮೀಸಲಾದದನ್ನು ನೋಡಿ** [CLI ಪರಿಕರಗಳ ಮಾರ್ಗದರ್ಶಿ](../reference/CLI-TOOLS.md)** .
 
 ---
 

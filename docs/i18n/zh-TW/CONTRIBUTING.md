@@ -171,7 +171,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -223,13 +223,13 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - 如果PR更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生產代碼，則它必須在同一PR中新增或更新自動化測試
 - `npm run coverage:report`從最新的覆蓋運行中列印詳細的逐個文件報告
 - `npm run test:coverage:legacy`保留舊指標以進行歷史比較
-- 請參閱`docs/ops/COVERAGE_PLAN.md`以了解分階段覆蓋率改善路線圖
+- 請參閱`docs/ops/COVERAGE_PLAN.md`以了解分階段覆蓋範圍改善路線圖
 
 ### 拉取請求要求
 
 在打開PR之前，請使用[貢獻黃金路徑](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)針對您更改的內容執行聚焦循環。完整的單元套件（在CI中分片，請參閱[`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ）、 Vitest、覆蓋層和棘輪（請參閱上面的“覆蓋率註釋”）以及生產構建是CI的責任—在本地運行它們不會添加PR檢查不會給您的任何信號，並且在較小的機器上它可以使主機（#8084）：
 
-- 運行涵蓋您的更改的測試文件： `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- 運行涵蓋您的更改的測試文件： `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - 運行`npm run lint`
 - 每當生產程式碼發生變化時，在同一個PR中包含或更新自動化測試
 - 在`node:test`檔案中，將每個頂級`await` （例如`await import(...)`）放在第一個`test()` / `describe()`之前：在`--test-force-exit`下，在它之後註冊的測試永遠不會靜默運行（#18045；由`npm run check:test-tla-order`強制執行）
@@ -403,7 +403,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. 打開PR並將`Closes #<issue>`添加到其描述中。

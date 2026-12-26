@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## Konfigurazzjoni tal-Għodda CLI
+## CLI Tool Configuration
 
-### 1) Qabbad il-Fornituri u Oħloq Ċavetta API
+### 1) Qabbad Fornituri u Oħloq API Key
 
-1. Iftaħ Dashboard → `Providers` u qabbad mill-inqas fornitur wieħed (OAuth jew ċavetta API).
+1. Iftaħ Dashboard → `Providers` u qabbad mill-inqas fornitur wieħed (ċavetta OAuth jew API ).
 2. Iftaħ Dashboard → `Endpoints` u oħloq ċavetta API.
-3. (Fakultattiv) Iftaħ Dashboard → `Combos` u ssettja l-katina alternattiva tiegħek.
+3. (Mhux obbligatorju) Iftaħ Dashboard → `Combos` u waqqaf il-katina ta' riżerva tiegħek.
 
-### 2) Ikkonfigura l-Għodda tal-Ikkowdjar Tiegħek
-
-```txt
-URL Bażi: http://localhost:20128/v1
-Ċavetta API:  [ikkopjaha mill-paġna tal-Endpoint]
-Mudell:    if/qwen3.8-max-preview (jew kwalunkwe prefiss fornitur/mudell)
-```
-
-Jekk l-editur tiegħek ma jistax jibgħat `Authorization: Bearer ...`, uża minflok il-bażi ta’ kompatibbiltà bit-token:
+### 2) Ippunta l-Għodda tal-Kodifikazzjoni Tiegħek
 
 ```txt
-URL Bażi: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL tal-Mudelli: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL taċ-Chat: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL tat-Tags ta’ Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Jaħdem ma’ Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, u SDKs kompatibbli ma’ OpenAI.
+Jekk l-editur tiegħek ma jistax jibgħat `Authorization: Bearer ...`, uża l-bażi ta' kompatibilità tokenizzata minflok:
 
-#### Ikkonfigura awtomatikament b’`setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Minflok twaħħal il-URL bażi u ċ-ċavetta manwalment, ħalli lil OmniRoute jikteb il-konfigurazzjoni
-ta’ kull għodda mill-katalgu attiv tal-mudelli. Kmand wieħed għal kull għodda:
+Ir-reġistru tat-talbiet u l-istorja tal-użu jaħżnu dawn il-mogħdijiet bi `[redacted]` minflok iċ-ċavetta. Reverse proxy jew log ta 'aċċess quddiem OmniRoute xorta jara URL sħiħ , għalhekk jippreferi l-header `Authorization` kull meta l-editur jista' jibgħatha.
+
+Jaħdem ma' Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, u SDKs kompatibbli ma' OpenAI .
+
+#### Awto-konfigura ma `setup-*`
+
+Minflok twaħħal il-bażi URL u ċ-ċavetta bl-idejn, ħalli OmniRoute jikteb il-konfigurazzjoni ta 'kull għodda stess mill-katalgu tal-mudell ħaj. Kmand wieħed għal kull għodda:
 
 ```bash
-omniroute setup-codex        # profili ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (kompatibbli ma’ OpenAI)
-omniroute setup-cline        # settings tas-CLI ta’ Cline + l-estensjoni ta’ VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # jistampa l-passi ta’ Cursor fl-app
-omniroute setup-roo          # importazzjoni ta’ Roo Code + pointer autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Kull wieħed jaċċetta `--remote <url> --api-key <key>` biex jikkonfigura għodda lokali ma’
-OmniRoute **remot**, kif ukoll `--dry-run` għal previżjoni. Biex tniedi CLI bl-env
-korrett injettat mingħajr ma tinkiteb l-ebda konfigurazzjoni, uża l-launcher ġeneriku
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-il-launchers preċedenti għal kull għodda `omniroute launch` (Claude Code) u
-`omniroute launch-codex` (Codex) jibqgħu disponibbli.
+Kull jaċċetta `--remote <url> --api-key <key>` biex jiġi kkonfigurat għodda lokali kontra a** remot** OmniRoute, flimkien `--dry-run` biex tipprevedi. Biex tniedi CLI bl-env dritt injettat u l-ebda konfigurazzjoni miktuba, uża l-lanċjar ġeneriku `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); il-legat launchers għal kull għodda `omniroute launch` (Claude Code ) u `omniroute launch-codex` (Codex) jibqgħu disponibbli.
 
-Għat-tabella sħiħa (x’jikteb kull kmand, kull flag, lokali kontra remot, il-konvenzjonijiet tal-URL
-bażi `/v1`), ara **[Integrazzjonijiet tas-CLI](./CLI-INTEGRATIONS.md)**.
+Għat-tabella sħiħa (dak li jikteb kull kmand, kull bandiera, konvenzjonijiet lokali vs remoti, URL bażi `/v1` ), ara** [CLI Integrazzjonijiet](./CLI-INTEGRATIONS.md)** .
 
-Għal konfigurazzjoni dettaljata għal kull għodda (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, u oħrajn), ara l-**[Gwida għall-Għodod CLI](../reference/CLI-TOOLS.md)** apposta.
+Għal konfigurazzjoni dettaljata għal kull għodda (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, u aktar), ara ddedikata** [Gwida tal-Għodda CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 

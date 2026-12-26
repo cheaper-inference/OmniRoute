@@ -75,7 +75,7 @@ Alle verfolgten Dateien im Repository-Stamm (`git ls-files | grep -v /`), gruppi
 | Datei       | Zweck                                                                                                |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Eine einzige Quelle der Wahrheit für jeden AI Assistenten: Konventionen, Quality Gates, harte Regeln |
-| `CLAUDE.md` | Claude-Code-spezifische Deltas; importiert `AGENTS.md`                                               |
+| `CLAUDE.md` | Claude Codespezifische Deltas; importiert `AGENTS.md`                                                |
 | `GEMINI.md` | Zwillingsspezifische Deltas; zeigt zurück auf `AGENTS.md`                                            |
 
 Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `open-sse/services/AGENTS.md` und `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `o
 | `eslint.complexity.config.mjs`            | Eigenständige Konfiguration mit nur Kern `complexity` + `max-lines-per-function` (wird von Tests verwendet)                          |
 | `prettier.config.mjs` / `.prettierignore` | Prettier -Regeln und Ausschlüsse                                                                                                     |
 | `.editorconfig`                           | Editor-Standardeinstellungen (Einrückung um zwei Leerzeichen)                                                                        |
-| `.markdownlint.json`                      | Beratender Markdown-Lint (`npm run lint:md`)                                                                                         |
+| `.markdownlint.json`                      | Hinweis: Markdown-Lint (`npm run lint:md`), Dateien werden in `.markdownlint-cli2.jsonc` übersprungen                                |
 | `.vale.ini`                               | Beratender Prosa-Lint (`npm run lint:prose`), Vokabular in `.vale/`                                                                  |
 
 ### Tests, Bewertung und Abdeckung
@@ -138,7 +138,7 @@ Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `o
 | Datei                             | Zweck                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |
 | `Dockerfile`                      | Mehrstufiges Bild (`builder` → `runner-base` → `runner-web` / `runner-cli*`)             |
-| `Dockerfile.bun`                  | Alternatives Image auf der Bun -Laufzeit (erstellt von `docker-publish.yml`)             |
+| `Dockerfile.bun`                  | Alternatives Image auf der Bun -Laufzeitumgebung (erstellt von `docker-publish.yml`)     |
 | `docker-compose.yml`              | Standardmäßiges Verfassen mit Profilen (Basis, Web, CLI, Host, Speicher, Cliproxyapi, …) |
 | `docker-compose.prod.yml`         | Separate Production-Snapshot-Instanz auf Port 20130                                      |
 | `docker-compose.selfhost.yml`     | Ein-Befehl-Loopback-Selbsthost (gepaart mit `.env.selfhost.example`)                     |
@@ -250,15 +250,15 @@ Ungefähr 90 Unterordner plus ungefähr 90 Module der obersten Ebene. Hauptgrupp
 
 Wissenswerte Top-Level-Module:
 
-| Datei                                                          | Zweck                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Antwort-Caching und Idempotenz                                                 |
-| `webhookDispatcher.ts`                                         | HMAC-signierte Webhook-Zustellung                                              |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelmanager                                                                  |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hintergrundüberprüfungen der Anmeldeinformationen und Aktualisierungsschaltung |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfektionsmittel für Streaming-Antworten                                    |
-| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prozesslebenszyklus                                                            |
-| `*.stub.ts`                                                    | Build-Profil-Stubs, die von Aliasen in `next.config.mjs` eingefügt wurden      |
+| Datei                                                          | Zweck                                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Antwort-Caching und Idempotenz                                                            |
+| `webhookDispatcher.ts`                                         | HMAC-signierte Webhook-Zustellung                                                         |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelmanager                                                                             |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Integritätsprüfungen der Anmeldeinformationen im Hintergrund und Aktualisierungsschaltung |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfektionsmittel für Streaming-Antworten                                               |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prozesslebenszyklus                                                                       |
+| `*.stub.ts`                                                    | Build-Profil-Stubs, die von Aliasen in `next.config.mjs` eingefügt wurden                 |
 
 ### `src/lib/db/` — Datenbank
 

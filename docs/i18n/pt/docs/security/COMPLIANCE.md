@@ -10,74 +10,59 @@ OmniRoute regista ações administrativas, eventos de autenticação, alteraçõ
 
 A implementação reside em `src/lib/compliance/index.ts` (T-43 — "Controlos de conformidade") e `src/lib/compliance/providerAudit.ts`. As gravações de auditoria nunca são lançadas: em qualquer falha, a chamada é engolida silenciosamente, pelo que o registo de auditoria não pode interromper o fluxo de pedido principal.
 
-## O Que é Registado
+## O que é registado
 
 ### Eventos de auditoria administrativa (`audit_log`)
 
-Cada chamada a `logAuditEvent({ action, actor, target, details, ... })` produz
-uma linha. As strings de ação seguem um padrão `domain.verb` (ou
-`domain.verb.outcome`). Os tipos de ação confirmados na árvore de código incluem:
+Cada chamada a `logAuditEvent({ action, actor, target, details, ... })` produz uma linha. As strings de ação seguem um padrão `domain.verb` (ou `domain.verb.outcome`). Os tipos de ação confirmados na árvore incluem:
 
-| Ação                                 | Origem                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Ação                                 | Fonte                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Cada entrada regista `action`, `actor` (predefinido como `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` e `timestamp`. As chaves sensíveis (`apiKey`, `accessToken`,
-`refreshToken`, `password`, tudo o que corresponda a `*token`/`*secret`/`*apikey`,
-etc.) são recursivamente ocultadas como `"[redacted]"` antes de a linha ser
-gravada.
+Cada entrada captura `action`, `actor` (o padrão é `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` e `timestamp`. As chaves sensíveis (`apiKey`, `accessToken`, `refreshToken`, `password`, tudo o que corresponda `*token`/`*secret`/`*apikey`, etc.) são recursivamente editadas para `"[redacted]"` antes de a linha ser gravada.
 
-As linhas `api_key.auth.touch` registam metadados de chaves API bem-sucedidas e leituras
-de descoberta (GET/HEAD) que nunca chegam ao registo de pedidos: qual a chave, quando
-e o caminho normalizado, agrupados e limitados a 1.000 linhas. As chaves com
-`noLog` e a chave do ambiente são ignoradas. O endereço IP e o agente do utilizador
-do autor da chamada só são adicionados quando o sinalizador de funcionalidade
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` está ativo (desativado por
-predefinição).
+As linhas `api_key.auth.touch` registam metadados de chave API bem-sucedidos e leituras de descoberta (GET/HEAD) que nunca chegam ao registo de pedidos: qual a chave, quando e o caminho normalizado, unidos e limitados a 1.000 linhas. As chaves com `noLog` e a chave de ambiente são ignoradas. O endereço IP e o agente do utilizador do chamador são adicionados apenas quando o sinalizador do recurso `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` está ativado (desativado por predefinição).
 
-### Chamadas a ferramentas MCP (`mcp_tool_audit`)
+### chamadas de ferramentas MCP (`mcp_tool_audit`)
 
-Cada invocação de uma ferramenta MCP grava uma linha através de
-`open-sse/mcp-server/audit.ts`. Esquema (de
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Cada invocação da ferramenta MCP grava uma linha através de `open-sse/mcp-server/audit.ts`. Esquema (de `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Coluna           | Notas                                                |
-| ---------------- | ---------------------------------------------------- |
-| `id`             | autoincremento                                       |
-| `tool_name`      | identificador da ferramenta MCP                      |
-| `input_hash`     | sha256 da entrada (não é armazenado nenhum conteúdo) |
-| `output_summary` | resumo curto e truncado                              |
-| `duration_ms`    | tempo de relógio                                     |
-| `api_key_id`     | autor da chamada (pode ser nulo)                     |
-| `success`        | `1` / `0`                                            |
-| `error_code`     | código de erro terminal em caso de falha             |
-| `created_at`     | timestamp ISO                                        |
+| Coluna           | Notas                                             |
+| ---------------- | ------------------------------------------------- |
+| `id`             | incremento automático                             |
+| `tool_name`      | identificador da ferramenta MCP                   |
+| `input_hash`     | sha256 de entrada (nenhuma carga útil armazenada) |
+| `output_summary` | resumo curto e truncado                           |
+| `duration_ms`    | hora da parede                                    |
+| `api_key_id`     | chamador (anulável)                               |
+| `success`        | `1` / `0`                                         |
+| `error_code`     | código de erro do terminal em caso de falha       |
+| `created_at`     | carimbo de data/hora ISO                          |
 
-### Registos de pedidos / utilização
+### Registos de solicitação/utilização
 
-São telemetria operacional (não estritamente auditoria administrativa), mas partilham o mesmo
-processo de retenção:
+Trata-se de telemetria operacional (não estritamente de auditoria administrativa), mas partilham o mesmo pipeline de retenção:
 
-- `usage_history` — agregação da utilização por pedido
-- `call_logs` — registo completo por pedido (sujeito ao limite de linhas, ver abaixo)
-- `proxy_logs` — registo do tráfego do proxy (sujeito ao limite de linhas)
-- `request_detail_logs` — registo detalhado legado dos pedidos (continua a ser eliminado, se presente)
+- acumulação de utilização por solicitação `usage_history` —
+- `call_logs` — log completo por pedido (sujeito ao limite de linha, ver abaixo)
+- registo de tráfego do proxy `proxy_logs` — (sujeito ao limite de linha)
+- log de pedidos detalhado legado `request_detail_logs` — (ainda removido, se presente)
 
 ## Esquema de armazenamento
 

@@ -230,7 +230,7 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 
 ## ToS diqqət cədvəli
 
-> **ToS bayrağı məsləhətdir, marşrut qapısı deyil.** `tos` ilə işarələnmiş provayderlər hələ də marşrutlaşdırmaya daxil edilir və defolt olaraq combo/fallback ; bayraq yalnız `/dashboard/free-tiers` və `/api/free-tier/summary` üzərində görünür. `excludeTosAvoid` sorğu parametri qlobal marşrutlaşdırmaya deyil, yalnız xülasə görünüşünə təsir göstərir. Hökm `open-sse/config/freeTierCatalog.ts` -də yaşayır (məlumat xarakterlidir, marşrutlaşdırma mühərrikləri tərəfindən oxunmur).
+> **`avoid` həmçinin provayderi `auto` marşrutlarından kənarda saxlayır.** Defolt olaraq (`excludeTosAvoid`), avtomatik marşrutlaşdırma `avoid` ilə işarələnmiş provayderləri, hətta qoşulmuş hesabla da ötür; modeli birbaşa tələb etmək hələ də işləyir. Onları daxil etmək üçün Kombolar səhifəsində " ToS ilə işarələnmiş provayderləri daxil edin: avtomatik qaçın" seçimini aktiv edin. Digər hökmlər məsləhət xarakteri daşıyır və yalnız `/dashboard/free-tiers` və `/api/free-tier/summary` üzərində səthi olur. Həmin son nöqtənin `excludeTosAvoid` sorğu parametri marşrutlaşdırma deyil, yalnız xülasəni süzür. Hökm `open-sse/config/freeTierCatalog.ts` yaşayır.
 
 > Öz-özünə yerləşdirilən, tək istifadəçili şəxsi proksi üçün hər bir provayderin şərtlərini tez oxuyun. `caution` = yoxlamaya dəyər şəxsi istifadə və ya proxy bəndi; `ambiguous` = aydın deyil; `ok` = açıq şəkildə icazə verilir. Məlumat, hüquqi məsləhət deyil — siz qərar verin.
 
@@ -254,7 +254,7 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | `modal`          | ToS — 1.3 açıq şəkildə "icarəyə götürməyi, yenidən satmağı və ya hər hansı üçüncü tərəfin Xidmətə birbaşa çıxışını və ya istifadəsinə icazə verməyi" açıq şəkildə qadağan edir.                       |
 | `muse-spark-web` | Meta ToS əvvəlcədən icazə olmadan avtomatlaşdırılmış girişi, yazılı icazə olmadan tərs mühəndisliyi və texnologiyadan yayınmağı açıq şəkildə qadağan edir ...                                         |
 | `nlpcloud`       | ToS “başqalarının onun vasitəsilə Xidmətə daxil olmasına imkan verən proksi və ya digər cihazın qurulmasını” açıq şəkildə qadağan edir və yalnız ötürülə bilməyən,…                                   |
-| `t3-web`         | ToS açıq şəkildə hesabları yalnız şəxsi istifadə üçün məhdudlaşdırır, etimadnamənin üçüncü tərəflərlə paylaşılmasını qadağan edir və automated/bot/scraping — girişi qadağan edir...                  |
+| `t3-web`         | ToS açıq şəkildə hesabları yalnız şəxsi istifadə üçün məhdudlaşdırır, etimadnamənin üçüncü tərəflərlə paylaşılmasını qadağan edir və automated/bot/scraping girişi — qadağan edir...                  |
 
 ### ✅ Ümumiyyətlə icazəli — ehtiyatlılıq / qeyri-müəyyən / ok (qalanları)
 
@@ -294,7 +294,7 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | `jina-reader`    | ehtiyatlı olun | ToS rəqabət aparan xidmətlərin qurulması üçün nəticələrin istifadəsini qadağan edir və "kazıma yolu ilə məlumat çıxarmaq üçün avtomatlaşdırılmış üsulları" qadağan edir ...      |
 | `llm7`           | ehtiyatlı olun | ToS xidməti "təcrübə, inkişaf və tədqiqat" kimi yerləşdirir; şəxsi ev sahibliyi üçün açıq qadağa yoxdur ...                                                                      |
 | `longcat`        | ehtiyatlı olun | API Platforma Xidmət Müqaviləsi (longcat.chat/platform/private/) kommersiya inteqrasiyasına və öz-özünə yerləşdirilən proqramlara icazə verir...                                 |
-| `mistral`        | ehtiyatlı olun | İstehlakçı ToS açıq şəkildə APIs yalnız "şəxsi ehtiyaclar" üçün istifadə oluna biləcəyini bildirir və API açarlarının istifadəçilər üçün əlçatan olmasını qadağan edir...        |
+| `mistral`        | ehtiyatlı olun | İstehlakçı ToS açıq şəkildə APIs yalnız "şəxsi ehtiyaclar" üçün istifadə oluna biləcəyini bildirir və API açarlarının istifadəyə verilməsini qadağan edir...                     |
 | `morph`          | ehtiyatlı olun | ToS ümumiyyətlə kommersiya istifadəsinə imkan verir; öz-özünə ev sahibliyi edən proksi yerləşdirmələr satışla açıq razılaşma tələb edir. Bölmə 18...                             |
 | `nebius`         | ehtiyatlı olun | ToS (Bölmə 5f) yenidən satışı, yenidən bölüşdürülməsini və ya xidmətin "müstəqil əsaslarla" təklif edilməsini açıq şəkildə qadağan edir —                                        |
 | `nomic`          | ehtiyatlı olun | ToS qeyri-eksklüziv, ötürülməyən API lisenziyası verir; Bölmə 6.b rəqabətli xidmət yaratmağı qadağan edir. t istifadə edərək…                                                    |
@@ -321,15 +321,15 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | `voyage-ai`      | ehtiyatlı olun | ToS sayt məzmunu üçün "şəxsi, qeyri-kommersiya istifadəsi" verir və credential/account üçüncü tərəflərlə paylaşılmasını qadağan edir;…                                           |
 | `xkiro`          | ehtiyatlı olun | ToS (2026-07-30) reselling/redistributing xidməti qadağan edir və yuxarı provayderlərin şərtlərini pozur; şəxsi pro...                                                           |
 | `360ai`          | naməlum        | ToS for developer API qeydiyyat olmadan ictimaiyyətə açıq deyil; giriş tətbiqin təsdiqini tələb edir ki, bu da …                                                                 |
-| `chutes`         | naməlum        | ToS səhifəsi chutes.ai/terms -də mövcuddur, lakin məzmunu əldə etmək mümkün deyildi; heç bir açıq proxy/resale bəndləri tapılmadı ...                                            |
+| `chutes`         | naməlum        | ToS səhifəsi chutes.ai/terms -də mövcuddur, lakin məzmunu əldə etmək mümkün deyildi; heç bir açıq proxy/resale bəndi tapılmadı ...                                               |
 | `freemodel-dev`  | naməlum        | Xidmət Şərtləri səhifəsi (freemodel.dev/terms) yalnız WebFetch vasitəsilə oxuna bilən məzmunu olmayan başlığı qaytardı; bənd yoxdur...                                           |
 | `gitlawb`        | naməlum        | Heç ToS və ya məqbul istifadə siyasəti tapılmadı; proxy/resale məhdudiyyətləri naməlum — öz-özünə hosted proksi istifadəsi üçün ehtiyatlı davranır.                              |
-| `liquid`         | naməlum        | Proksi üçün hosted API yoxdur; açıq mənbəli model kommersiya istifadəsi illik 10 milyon dollardan az olan təşkilatlar üçün pulsuzdur. Özünə sahiblik yoxdur...                   |
-| `yi`             | naməlum        | ToS giriş olmadan ictimaiyyətə açıq deyil; heç bir proxy/resale bəndi nəzərdən keçirilə bilməz. Öz-özünə ev sahibliyi edən şəxsi proxy istifadə st...                            |
+| `liquid`         | naməlum        | Proksi üçün hosted API yoxdur; açıq mənbəli model kommersiya istifadəsi illik gəliri 10 milyon dollardan az olan təşkilatlar üçün pulsuzdur. Özünə sahiblik yoxdur...            |
+| `yi`             | naməlum        | ToS giriş olmadan ictimaiyyətə açıq deyil; heç bir proxy/resale bəndi nəzərdən keçirilə bilməz. Öz-özünə ev sahibliyi edən şəxsi proxy istifadə st…                              |
 | `comfyui`        | tamam          | GPL-3.0 açıq mənbə lisenziyası açıq şəkildə öz şəxsi proksi istifadəsinə icazə verir; Comfy Org ToS kommersiya istifadəsini təsdiqləyir…                                         |
-| `scaleway`       | tamam          | Scaleway-in Ümumi Xidmət Şərtləri standart kommersiya bulud müqaviləsidir, heç bir açıq qadağanı yoxdur…                                                                         |
+| `scaleway`       | tamam          | Scaleway-in Ümumi Xidmət Şərtləri standart kommersiya bulud müqaviləsidir, heç bir açıq qadağası yoxdur…                                                                         |
 | `sdwebui`        | tamam          | AGPL-3.0 lisenziyası: istifadə həcminə heç bir məhdudiyyət olmadan şəxsi istifadə üçün öz-özünə sahib olmaq üçün pulsuzdur; bunu istifadə edən şəxsi proxy…                      |
-| `searxng-search` | tamam          | AGPL-3.0 açıq mənbə lisenziyası açıq şəkildə öz-özünə idarə olunan şəxsi proksi istifadəsinə icazə verir, istifadə növünə, yenidən satışa…                                       |
+| `searxng-search` | tamam          | AGPL-3.0 açıq mənbə lisenziyası açıq şəkildə öz-özünə idarə olunan şəxsi proksi istifadəsinə icazə verir, istifadə növü, yenidən satış…                                          |
 
 ---
 

@@ -99,64 +99,35 @@ enjekte edilebilir sabit test verileri aracılığıyla).
 
 ## Kota önbelleğe alma (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-`getUsageForProvider()` yeniden kullanılır — ikinci bir kota sistemi yoktur. Telegram ölçeğindeki bir istek hızının
-her istekte her aday için canlı bir faturalandırma API'si çağrısını tetiklememesi amacıyla bunun önünde kısa süreli, bellek içi,
-işlem ömrü boyunca yaşayan bir önbellek bulunur (TTL, varsayılan
-`autoRefreshProviderQuotaInterval` değerine eşittir). Okumalar eşzamanlıdır: bir önbellek ıskalaması
-`undefined` döndürür (→ hariç tutulur, kapalı durumda başarısız olur) ve _sonraki_ okuma için arka planda yenileme
-başlatır — aday havuzu oluşturma yolunda hiçbir zaman bir ağ çağrısının tamamlanması beklenmez.
+`getUsageForProvider()` — ikinci kota sistemi olmadan yeniden kullanır. Önünde kısa, bellek içi, işlem ömrü boyunca bir önbellek bulunur (TTL varsayılan `autoRefreshProviderQuotaInterval` eşittir), bu nedenle Telegram ölçeğinde bir istek hızı, istek başına aday başına hiçbir zaman canlı bir faturalandırma API çağrısını tetiklemez. Okumalar eşzamanlıdır: bir önbellek kaçırma, `undefined` (→ hariç, başarısız olarak kapatılmış) döndürür ve _next_ read — için bir arka plan yenilemesini başlatır, aday havuzu oluşturma yolunda hiçbir şey bir ağ çağrısını beklemez. İsteğin kendisi bir kez bekler: Kapalı bir rotayı boş bırakan tek şey eksik bir okuma olduğunda, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) bunu 2,5 saniyeye kadar okur ve rota [reddedilmeden](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) önce havuzu yeniden oluşturur. Bu okuma ilk önce süresi dolmuş bir OAuth jetonunu yeniler; arka plandakiler asla yapmaz.
 
-Bir bağlantı herhangi bir nedenle başarısız olduğu anda
-`src/sse/services/auth.ts::markAccountUnavailable()` içinden `invalidateFreeAccessState(provider, connectionId)` çağrılır;
-böylece hemen sonraki havuz oluşturma işlemi eski bir `SAFE` girdisi yerine temiz bir önbellek ıskalaması okur —
-402/403/kotası tükenmiş yanıtından sonra TTL süresinin dolmasını beklemek gerekmez.
+Herhangi bir nedenden dolayı bir bağlantının başarısız olduğu anda `invalidateFreeAccessState(provider, connectionId)` `src/sse/services/auth.ts::markAccountUnavailable()` çağrılır, bu nedenle bir sonraki havuz yapısı, eski bir `SAFE` girişi yerine temiz bir önbellek kaçırma okur. — bir 402/403/quota-exhausted yanıtından sonra TTL beklemek yok.
 
-## ToS koruması (ekonomik güvenlikten bağımsız)
+## ToS guard (ekonomik güvenlikten bağımsız)
 
-`excludeTosAvoid` (varsayılan `false`), düzenlenmiş `tos` kararı
-(`FreeModelBudget.tos`) `"avoid"` olan tüm adayları eler — `hidePaidModels` ile aynı düzeydeki belgelerin
-(`docs/reference/FREE_TIERS.md`) zaten doldurduğu alanı yeniden kullanır. Bu koruma kasıtlı olarak
-`freeAccessPolicy` öğesinden ayrıdır: bir aday ekonomik açıdan `SAFE` olabilir ancak sözleşmeye dayalı
-nedenlerle yine de burada hariç tutulabilir veya bu koruma kapalıyken `freeAccessPolicy: "strict"` açık
-olsa bile dahil edilmeye devam edebilir.
+`excludeTosAvoid` (varsayılan `true`), seçilmiş `tos` kararı (`FreeModelBudget.tos`) `"avoid"` — olan tüm adayları çıkarır, `hidePaidModels` kardeş dokümanlarının (`docs/reference/FREE_TIERS.md`) zaten doldurduğu aynı alanı yeniden kullanır. Kasıtlı olarak `freeAccessPolicy` ayrı: Bir aday ekonomik olarak `SAFE` olabilir ve sözleşmeye bağlı nedenlerden dolayı burada hala hariç tutulabilir veya `freeAccessPolicy: "strict"` açıkken bile bu koruma kapalıyken içeride bırakılabilir.
 
-## Korumanın neleri hariç tuttuğunu görme
+## Gardiyanın neyi hariç tuttuğunu görmek
 
-`GET /v1/auto-combo/{channel}/candidates`, bu korumanın gönderim dışında tutacağı adaylar da dâhil
-olmak üzere tüm adayları listeler ve her biri `freeAccessExclusion` alanını taşır — koruma koşulları
-karşılandığında `null`, aksi hâlde neden. Listeleme yalnızca raporlar; hiçbir zaman zorunlu kılmaz.
-Politikanın kapatılması, alanı her yerde `null` olarak bırakır ve hiçbir maliyete yol açmaz.
+`GET /v1/auto-combo/{channel}/candidates`, bu gardiyanın görev dışında tutacağı adaylar da dahil olmak üzere tüm adayları listeler ve gardiyan tatmin olduğunda her biri `freeAccessExclusion` — `null` taşır, aksi takdirde sebep. Listeleme raporları; asla uygulamaz. Politikayı kapatmak, `null` her yerde bırakır ve hiçbir maliyeti yoktur.
 
-| `freeAccessExclusion`  | Anlamı                                                                                                                              | Bu konuda ne yapılmalı                                                                                                                  |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Sağlayıcı/model çifti `FREE_MODEL_BUDGETS` içinde bulunmuyor.                                                                       | Düzenlenmiş bir girdi ekleyin veya yeni çiftlerin başlangıçta hariç tutulduğunu kabul edin — tasarım bu şekildedir.                     |
-| `regime-not-free`      | Katalogda bulunuyor ancak `freeType` değeri, ücretsiz erişim sağlayan türlerden biri değil (örneğin sonlandırılmış bir katman).     | Düzeltilecek bir şey yok. Model ücretlidir.                                                                                             |
-| `no-hard-stop`         | Ücretsiz rejim ancak `hardStopGuaranteed`, `true` değil; dolayısıyla kotanın aşılması fark ettirmeden ücretlendirmeyi başlatabilir. | Sağlayıcının koşullarını doğrulayın ve bayrağı, kaynağı bir yorumda belirterek ayarlayın — bunu asla kataloğu büyütmek için yapmayın.   |
-| `contradictory-noauth` | Katalog girdisi `keyless` olmayan, kimlik doğrulamasız bir aday. Tutarsız meta verilerde güvenli biçimde başarısız olur.            | Katalog girdisini düzeltin; iki bilgi birbiriyle çelişiyor.                                                                             |
-| `exhausted`            | Güncel bir okuma, kotanın tükendiğini gösteriyor.                                                                                   | Sıfırlanmasını bekleyin. Bu sorun kendiliğinden çözülür.                                                                                |
-| `state-unknown`        | Kota okuması yok veya mevcut okuma güvenilemeyecek kadar eski.                                                                      | İnceleyin: sağlayıcı için kayıtlı bir kullanım adaptörü olmayabilir veya kota alma işlemi başarısız oluyor olabilir.                    |
-| `no-connection`        | Aday, denetlenecek hiçbir hesap içermiyor.                                                                                          | Bu bir kota sorunu değildir: aday bağlantısız oluşturulduğundan hiçbir arama yapılmamıştır. Havuzun nasıl oluşturulduğunu kontrol edin. |
+| `freeAccessExclusion`  | Bu ne anlama geliyor?                                                                                                            | Bu konuda ne yapmalı                                                                                                                       |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | provider/model çifti `FREE_MODEL_BUDGETS` yoktur.                                                                                | Seçilmiş bir giriş ekleyin veya yeni çiftlerin tasarım olan hariç tutulan — başlatmasını kabul edin.                                       |
+| `regime-not-free`      | Catalogued, but its `freeType` is not one that grants free access (a discontinued tier, for instance).                           | Düzeltilecek bir şey yok. Modelin maliyeti var.                                                                                            |
+| `no-hard-stop`         | Serbest rejim, ancak `hardStopGuaranteed` `true` değildir, dolayısıyla ödeneğin aşılması sessizce faturalandırmaya başlayabilir. | Sağlayıcının şartlarını doğrulayın ve kataloğu asla büyütmemek için — yorumunda kaynakla birlikte bayrağı ayarlayın.                       |
+| `contradictory-noauth` | Katalog girişi `keyless` olmayan, kimlik doğrulaması olmayan bir aday. Tutarsız meta veriler nedeniyle arıza kapatıldı.          | Katalog girişini düzeltin; iki gerçek birbirine uymuyor.                                                                                   |
+| `exhausted`            | Yeni bir okuma ödeneğin tükendiğini söylüyor.                                                                                    | Sıfırlamayı bekleyin. Bu kendi kendine çözülür.                                                                                            |
+| `state-unknown`        | Kota okuma yok ya da güvenilemeyecek kadar eski.                                                                                 | Bakın: Sağlayıcının kayıtlı kullanım bağdaştırıcısı olmayabilir veya kota getirme işlemi başarısız oluyor.                                 |
+| `no-connection`        | Adayın kontrol edecek hiçbir hesabı yoktur.                                                                                      | Kota sorunu yok: Aday bir bağlantı olmadan oluşturuldu, dolayısıyla hiçbir şey araştırılmadı. Havuzun nasıl monte edildiğini kontrol edin. |
 
-Son iki durumu birbirinden ayırmak özellikle önemlidir. Tükenmiş bir kota kendiliğinden sıfırlanır;
-hiç gelmeyen bir okuma ise aramanın kendisinin bozuk olduğu anlamına gelir ve şimdiye kadar her ikisi
-de dışarıdan aynı görünüyordu — aday basitçe ortadan kayboluyordu.
+Son ikisi ayrılmaya değer çifttir. Tükenmiş bir ödenek kendi kendine sıfırlanır; hiçbir zaman ulaşamayan bir okuma, aramanın kendisinin bozulduğu anlamına gelir ve şu ana kadar her ikisi de dışarıdan aynı görünüyordu — aday ortadan kaybolmuştu.
 
-**Bir eksiklik devam ediyor ve bu kasıtlıdır.** `excludeTosAvoid`, adayları liste oluşturulmadan önce
-hâlâ kaldırır; dolayısıyla `tos: "avoid"` olarak düzenlenmiş bir model hiçbir neden belirtilmeden
-listede yer almaz — bu bölümün sıfır maliyet koruması için henüz giderdiği görünmezliğin aynısıdır.
-Bunu da gidermek, bir ToS hariç tutmasının ne raporlaması gerektiğine karar vermeyi gerektirir ve bu,
-ekonomik güvenlikten ayrı bir konudur; bu sayfa, yokmuş gibi davranmak yerine bu eksikliği belirtir.
+**Geriye bir boşluk kalıyor ve bu kasıtlı.** `excludeTosAvoid` hala adayları liste oluşturulmadan önce kaldırıyor, bu nedenle `tos: "avoid"` küratörlüğünde bir model yok, — aynı görünmezlik verildiğinde bu bölüm sıfır maliyet koruması için yeni kapatıldı. Bunu kapatmak aynı zamanda ToS hariç tutmanın neyi rapor etmesi gerektiğine karar vermek anlamına da gelir ki bu ekonomik güvenlikten ayrı bir sorudur; bu sayfa boşluğun orada olmadığını iddia etmek yerine onu adlandırıyor.
 
-Çevrimdışı bir önce/sonra karşılaştırması için `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`,
-çalışan bir örneğin aday çıktısına karşı hâlâ kullanılabilir; her adayın gerçek `connectionId`
-değerini okuduğundan bağlantı güvenliği yolunu da çalıştırır. Anahtarsız adaylar gerçek bir bağlantıyla
-değil, sentetik kimlik doğrulamasız `connectionId` ile gelmelidir. kesin aday sayıları hâlâ canlı model keşfine bağlıdır ve eski bir çalıştırmadan
-kopyalanmak yerine hedef dağıtımda ölçülmelidir. Bir `recurring-*` adayı yalnızca hem kayıtlı bir
-kullanım adaptörüne hem de `hardStopGuaranteed: true` değerine sahip olduğunda geçer; eksik meta
-verilerde güvenli biçimde başarısız olma davranışı korunur.
+Çevrimdışı bir before/after için `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` hâlâ canlı bir örneğin aday çıktısına karşı çalışıyor; her adayın gerçek `connectionId` okur, dolayısıyla bağlantı güvenliği yolunu da uygular. Anahtarsız adayların sentetik kimlik doğrulamasız `connectionId` ile gelmesi gerekir; asla gerçek bir bağlantı yoktur. Kesin aday sayıları hâlâ canlı model keşfine bağlıdır ve eski bir çalıştırmadan kopyalanmak yerine hedef dağıtımda ölçülmelidir. Bir `recurring-*` adayı yalnızca hem kayıtlı bir kullanım bağdaştırıcısına hem de `hardStopGuaranteed: true` sahip olduğunda başarılı olur; tamamlanmamış meta veriler arıza durumunda kapalı kalır.
 
-`excludeTosAvoid: true` olduğunda, `tos: "avoid"` olarak düzenlenmiş her aday kaldırılır. Bu, bir hata değil, ToS korumasını açmanın beklenen bir ödünleşimidir: koruma
-tam olarak bu nedenle varsayılan olarak `false` değerindedir (yukarıdaki "ToS koruması" bölümüne bakın).
+Varsayılan `excludeTosAvoid: true` ile `tos: "avoid"` olarak seçilen her aday kaldırılır ve bu da dağıtımın kalan anahtarsız havuzunu boşaltabilir. Bu, bir hata değil, ToS korumasının beklenen değiş tokuşudur. Bu sağlayıcıları `auto` rotalarında kabul etmek için Kombinasyonlar sayfasında " ToS işaretli sağlayıcıları dahil et: otomatik olarak kaçının" seçeneğini açın veya `excludeTosAvoid: false` dosyasını kaydedin.
 
 ## Etkinleştirme
 
@@ -165,4 +136,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Her iki yeni ayar da varsayılan olarak özellik öncesi değerlerini (`"off"` / `false`) kullanır — hiçbirinin etkinleştirilmesi mevcut `auto/*` yönlendirme davranışını değiştirmez.
+`freeAccessPolicy` varsayılan olarak `"off"` şeklindedir ve bu, `auto/*` yönlendirmesinde hiçbir şeyi değiştirmez. `excludeTosAvoid` varsayılan olarak `true`; yukarıdaki örnek onu kapatır.

@@ -30,13 +30,12 @@ Monitorovanie     ← REORGANIZOVANÉ (skupina B, plán 16)
 
 Predpona cesty: `/dashboard/costs/`
 
-| Položka            | URL                                  | Popis                                                                  |
-| ------------------ | ------------------------------------ | ---------------------------------------------------------------------- |
-| Prehľad            | `/dashboard/costs`                   | Informačný panel agregovaných nákladov (presunutý zo služby Analytics) |
-| Stanovenie cien    | `/dashboard/costs/pricing`           | Tabuľka cien podľa modelu                                              |
-| Rozpočet           | `/dashboard/costs/budget`            | Upozornenia na rozpočtové limity +                                     |
-| Zdieľanie kvót     | `/dashboard/costs/quota-share`       | Kvóta Share pools + využitie                                           |
-| Konfigurácia plánu | `/dashboard/costs/quota-share/plans` | Prepíše plán podľa poskytovateľa                                       |
+| Položka         | URL                            | Popis                                                                  |
+| --------------- | ------------------------------ | ---------------------------------------------------------------------- |
+| Prehľad         | `/dashboard/costs`             | Informačný panel agregovaných nákladov (presunutý zo služby Analytics) |
+| Stanovenie cien | `/dashboard/costs/pricing`     | Tabuľka cien podľa modelu                                              |
+| Rozpočet        | `/dashboard/costs/budget`      | Upozornenia + na rozpočtové limity                                     |
+| Zdieľanie kvót  | `/dashboard/costs/quota-share` | Podiely kvót, limity plánu a využitie                                  |
 
 **Odôvodnenie** : Ceny, rozpočet a zdieľanie kvót boli predtým pod `Monitoring > Costs Parameters`. Ak ich presuniete do vyhradenej sekcie najvyššej úrovne, budú viditeľné bez toho, aby ste museli prechádzať nástrojmi pozorovateľnosti.
 

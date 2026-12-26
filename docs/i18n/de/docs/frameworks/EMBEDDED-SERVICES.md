@@ -291,7 +291,7 @@ Entspricht `stop()` und dann `start()` unter der Betriebssperre.
 
 **Anfragetext:** keiner
 
-**Antworten:** Das Gleiche wie `start` (gibt das endgültige `ServiceStatus` zurück).
+**Antworten:** Dasselbe wie `start` (gibt das endgültige `ServiceStatus` zurück).
 
 ---
 
@@ -469,6 +469,16 @@ Bifrost ist ein Go AI-Gateway-Relay-Backend (`@maximhq/bifrost`). Es verwendet d
 | `GET`     | `/api/services/bifrost/logs`       | SSE -Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs` -Route) |
 
 **Verkabelung verlegen:** Wenn `BIFROST_BASE_URL` nicht konfiguriert ist und die überwachte Bifrost-Instanz läuft, verwendet `getBifrostRoutingConfig()` (in `routingBackend.ts`) automatisch `http://127.0.0.1:{port}` als Relay-Basis URL. Die explizite `BIFROST_BASE_URL` Umgebung hat immer Vorrang.
+
+**Anfragen, die in der nativen Pipeline bleiben:** Bifrost wählt sein eigenes Anbieterkonto. Die Anfragen, die das Konto oder die Datensätze von OmniRoute benötigen, werden von OmniRoute selbst bearbeitet. Auf `/v1/chat/completions` und `/v1/messages` tragen sie den Header `X-Routing-Fallback: bifrost-ineligible`, auch wenn `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- ein Schwärzungsschalter ist aktiviert (Anfrage PII, Antwort PII oder Anmeldeinformationen);
+- ein globaler Pre-Request-Hook oder ein Plugin ist aktiv;
+- Der Schlüssel hat eine Abmeldung oder die Anfrage trägt `x-omniroute-no-log`;
+- Das Modell ist eine Combo- oder `auto` -Route, oder der Schlüssel oder die Anfrage repariert ein anderes Modell.
+- Der API -Schlüssel verfügt über zugelassene oder bevorzugte Konten, einen Outbound-Proxy, Kontingentpools, ein Limit für gleichzeitige Sitzungen, ein Budget (sein eigenes Budget, das seiner Gruppe oder seines Teams), ein Token-Limit oder ein Schlüsselkontingent pro Minute oder Monat.
+
+Für eine solche Anfrage ist ein Anbieterkonto in OmniRoute erforderlich. Ein Konto, das nur in der Bifrost-Konfiguration vorhanden ist, bedient es nicht. Modelle, Endpunkte, Zeitplan und die Anforderungslimits eines Schlüssels werden überprüft, bevor der Sidecar aufgerufen wird.
 
 ---
 

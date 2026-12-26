@@ -165,6 +165,8 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
+Το αρχείο καταγραφής αιτημάτων και το ιστορικό χρήσης αποθηκεύουν αυτές τις διαδρομές με `[redacted]` στη θέση του κλειδιού. Ένας αντίστροφος διακομιστής μεσολάβησης ή ένα αρχείο καταγραφής πρόσβασης μπροστά από το OmniRoute εξακολουθεί να βλέπει το πλήρες URL, επομένως προτιμήστε την κεφαλίδα `Authorization` όποτε μπορεί να τη στείλει ο επεξεργαστής.
+
 Λειτουργεί με Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode και SDKs συμβατό με OpenAI.
 
 #### Αυτόματη διαμόρφωση με `setup-*`

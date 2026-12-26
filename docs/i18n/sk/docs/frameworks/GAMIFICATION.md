@@ -779,21 +779,20 @@ Trasa → predbežná požiadavka CORS → overenie tela (Zod) → autentifikác
 
 ---
 
-## Nástroje MCP (8)
+## MCP nástroje (8)
 
-Registrované v `open-sse/mcp-server/` spolu s existujúcimi nástrojmi. Obmedzené na
-rozsah oprávnení `gamification`.
+Registrovaný v [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Register deklaruje `read:gamification` pre nástroje na čítanie a `write:gamification` pre prenos a vytváranie pozvánok. `?` označuje vstup, ktorý možno vynechať.
 
-| Nástroj                    | Popis                                          | Vstupná schéma               |           |
-| -------------------------- | ---------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Získa rebríček pre rozsah/obdobie              | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Získa poradie volajúceho a susedné umiestnenia | `{ scope }`                  |
-| `gamification_profile`     | Získa súhrn XP, úrovne, titulu a série         | `{}`                         |
-| `gamification_badges`      | Zobrazí získané odznaky alebo všetky definície | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Odošle tokeny inému používateľovi              | `{ to, amount }`             |
-| `gamification_invite`      | Vygeneruje alebo zobrazí pozývacie kódy        | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Zobrazí alebo pripojí komunitné servery        | `{ action, token? }`         |
-| `gamification_anomalies`   | Zobrazí hlásenia anomálií (rozsah správcu)     | `{ limit?, since? }`         |
+| Nástroj                    | Popis                                                        | Vstupná schéma                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `gamification_leaderboard` | Získajte rebríček rebríčkov pre rozsah                       | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; predvolené `global`), `limit?` (číslo, 1–100; predvolená hodnota 50) |
+| `gamification_rank`        | Získajte hodnotenie kľúča API v rozsahu rebríčka             | `apiKeyId` (reťazec), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; predvolené `global`)                           |
+| `gamification_profile`     | Získajte XP, úroveň, titul, pruh a odznaky pre kľúč API      | `apiKeyId` (reťazec)                                                                                                                 |
+| `gamification_badges`      | Uveďte definície odznakov alebo získané odznaky pre kľúč API | `apiKeyId?` (reťazec), `category?` (reťazec)                                                                                         |
+| `gamification_transfer`    | Prenášajte tokeny medzi kľúčmi API                           | `fromApiKeyId` (reťazec), `toApiKeyId` (reťazec), `amount` (kladné číslo), `reason?` (reťazec)                                       |
+| `gamification_invite`      | Vytvorte token pozvánky pre pripojenie k serveru             | `apiKeyId` (reťazec), `serverUrl?` (reťazec), `maxUses?` (kladné číslo; predvolená hodnota 1)                                        |
+| `gamification_servers`     | Zoznam pripojených komunitných serverov                      | `{}`                                                                                                                                 |
+| `gamification_anomalies`   | Získajte nahlásenú anomálnu aktivitu XP (iba správca)        | `{}`                                                                                                                                 |
 
 ---
 

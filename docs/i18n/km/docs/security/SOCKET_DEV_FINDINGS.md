@@ -24,46 +24,32 @@
 
 ---
 
-## §1 — ការដំឡើង root-CA សម្រាប់ MITM (`77484.js`)
+## §1 — MITM root-CA ដំឡើង (`77484.js`)
 
-**ឯកសារប្រភព**៖
+**ឯកសារប្រភព** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` សាធារណៈ
-  និង `installCertWindows/Mac/Linux` សម្រាប់វេទិកានីមួយៗ។
-- `src/mitm/systemCommands.ts` — កម្មវិធីជំនួយ `execFile` / `spawn` / PowerShell រួម
-  ដែលប្រើដោយផ្លូវដំឡើងទាំងនេះ។
+- `src/mitm/cert/install.ts` — សាធារណៈ `installCert()` / `uninstallCert()` ក្នុងមួយវេទិកា `installCertWindows/Mac/Linux`
+- `src/mitm/systemCommands.ts` — បានចែករំលែក ជំនួយ `execFile` / `spawn` / PowerShell ដែលប្រើដោយផ្លូវដំឡើង។
 
-**ការបង្កឱ្យដំណើរការ**៖ អ្នកប្រើចុច "បើកប្រូកស៊ី MITM" ក្នុងផ្ទាំងគ្រប់គ្រងមូលដ្ឋាននៅ
-`/dashboard/cli-tools/mitm`។ ផ្លូវនេះអាចចូលប្រើបានតែតាម loopback ប៉ុណ្ណោះ — សូមមើលច្បាប់តឹងរ៉ឹងលេខ 17 ក្នុង
-`CLAUDE.md` និង `src/server/authz/routeGuard.ts::isLocalOnlyPath()`។ JWT ដែលលេចធ្លាយ
-តាមរយៈ tunnel **មិនអាច** បង្កឱ្យផ្លូវកូដនេះដំណើរការបានទេ។
+**កេះ** ៖ អ្នកប្រើប្រាស់ចាប់ផ្តើមម៉ាស៊ីនមេ MITM នៅក្នុងផ្ទាំងគ្រប់គ្រងមូលដ្ឋាន នៅ `/dashboard/tools/agent-bridge` ឬនៅលើកាត Antigravity នៃ `/dashboard/cli-code/antigravity` ឬចុច** វិញ្ញាបនប័ត្រទំនុកចិត្ត** នៅលើទំព័រដំបូង។ ផ្លូវគឺមានតែ — ក្នុងស្រុកប៉ុណ្ណោះ ឃើញក្បួនរឹង #17 ក្នុង `CLAUDE.md` និង `src/server/authz/routeGuard.ts::isLocalOnlyPath()`។ លេចធ្លាយ JWT លាតត្រដាងតាមរយៈផ្លូវរូងក្រោមដី** មិនអាច** បើកផ្លូវកូដនេះ។
 
-**ប្រតិបត្តិការដែលទាមទារសិទ្ធិខ្ពស់ (តាមវេទិកានីមួយៗ)**៖
+**ប្រតិបត្តិការដែលមានសិទ្ធិត្រូវបានអនុវត្ត (ក្នុងមួយវេទិកា)** :
 
-| ប្រព័ន្ធប្រតិបត្តិការ  | ពាក្យបញ្ជា                                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` តាមរយៈ UAC                                                                       |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ការធ្វើបច្ចុប្បន្នភាព NSS DB តាម profile នីមួយៗ តាមរយៈ `certutil -d sql:<profile>`                                |
+| OS                     | ពាក្យបញ្ជា                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>` តាមរយៈ UAC                                                                      |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                    |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (ដេបៀន) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | per-profile NSS DB ធ្វើបច្ចុប្បន្នភាពតាមរយៈ `certutil -d sql:<profile>`                                               |
 
-ទាំងនេះគឺជាពាក្យបញ្ជាដូចគ្នាដែលប្រើដោយ `mitmproxy`, Charles Proxy, Fiddler និង
-Caddy។ ការដែលពាក្យបញ្ជាទាំងនេះមានក្នុង OmniRoute ត្រូវបានកត់ត្រានៅ
-`docs/security/STEALTH_GUIDE.md`។
+ទាំងនេះគឺជាពាក្យបញ្ជាដូចគ្នាដែលប្រើដោយ `mitmproxy`, Charles Proxy, Fiddler និង Caddy ។ ការពិតដែលថាពួកគេមាននៅក្នុង OmniRoute ត្រូវបានចងក្រងជាឯកសារនៅ `docs/security/STEALTH_GUIDE.md`។
 
-**វិធានការកាត់បន្ថយក្នុង v3.8.6**៖
+**v3.8.6 ការបន្ធូរបន្ថយ** :
 
-- `runElevatedPowerShell()` លែងប្រើ `-EncodedCommand <base64utf16le>` ទៀតហើយ។
-  payload ដែលត្រូវដំណើរការដោយសិទ្ធិខ្ពស់ ត្រូវបានសរសេរទៅក្នុងឯកសារ `.ps1` បណ្ដោះអាសន្នសម្រាប់ការហៅនីមួយៗ (mode 0o600,
-  នៅក្នុងថតឯកជន `mkdtempSync`) ហើយត្រូវបានយោងតាមរយៈ `-File`។ ឯកសារ
-  ត្រូវបានលុបតំណក្នុង `finally`។ ការនេះដកចេញនូវលក្ខណៈសម្គាល់បែបគំរូស្តង់ដារនៃ
-  ការដំឡើងសិទ្ធិខ្ពស់តាមរយៈ PowerShell ដោយប្រើ base64 ដែលត្រូវបានសម្គាល់ដោយកម្មវិធីចាត់ថ្នាក់ AI របស់ Socket.dev។
-- `installCertWindows` មានប្លុក `SECURITY-AUDITOR-NOTE:` ក្នុងបន្ទាត់កូដ
-  ដែលចង្អុលមកទីនេះ។
+- `runElevatedPowerShell()` លែងប្រើ `-EncodedCommand <base64utf16le>` ទៀតហើយ។ បន្ទុកកើនឡើងត្រូវបានសរសេរទៅឯកសារ `.ps1` temp ក្នុងមួយការហៅ (របៀប 0o600 នៅខាងក្នុងថត `mkdtempSync` ឯកជន) និងយោងតាមរយៈ `-File`។ ឯកសារត្រូវបានផ្ដាច់ក្នុង `finally`. វាលុបសៀវភៅសិក្សា base64-elevation-via-PowerShell ស្នាមម្រាមដៃដែលដាក់ទង់ដោយអ្នកចាត់ថ្នាក់ AI របស់ Socket.dev ។
+- `installCertWindows` អនុវត្តប្លុក `SECURITY-AUDITOR-NOTE:` ក្នុងជួរដែលចង្អុលនៅទីនេះ។
 
-**មូលហេតុដែលយើងរក្សាវាទុក**៖ ប្រូកស៊ី MITM គឺជាមុខងារដែលមានឯកសារពន្យល់ និងត្រូវបានប្រើដោយ
-`docs/security/STEALTH_GUIDE.md` និង `docs/frameworks/MITM-PROXY.md`។ ការដកវាចេញ
-នឹងធ្វើឱ្យសំណុំមុខងារ agent-bridge ខូច។
+**ហេតុអ្វីបានជាយើងរក្សាវា។** ៖ ប្រូកស៊ី MITM គឺជាលក្ខណៈឯកសារដែលប្រើដោយ `docs/security/STEALTH_GUIDE.md` និង `docs/frameworks/AGENTBRIDGE.md`។ ការដកវាចេញនឹងធ្វើឱ្យខូចសំណុំមុខងារភ្នាក់ងារ-ស្ពាន។
 
 ---
 
@@ -212,7 +198,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack `NormalModuleReplacementPlugin` កំណត់ alias ម៉ូឌុលចំនួនបួនទៅកាន់ stubs៖
 
-| ម៉ូឌុល                                      | Stub                                             |
+| ម៉ូឌុល                                         | Stub                                             |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

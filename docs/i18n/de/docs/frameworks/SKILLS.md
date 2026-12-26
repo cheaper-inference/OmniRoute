@@ -286,14 +286,14 @@ Informationen zur Transporteinrichtung und zu Bereichszuweisungen finden Sie unt
 
 ---
 
-## Hinweise zum Betrieb
+## Betriebstipps
 
-- **Hauptschalter:** `settings.skillsEnabled = false` blockiert alle Ausführungen und gibt für `/api/skills/executions` HTTP `503` zurück. Die Registry wird weiterhin geladen.
-- **Ausgehenden Datenverkehr sperren:** Lassen Sie `SKILLS_SANDBOX_NETWORK_ENABLED` für vollständig vom Netzwerk isolierte Sandboxen nicht gesetzt (Standard). `networkEnabled: true` pro Aufruf erfordert weiterhin die Freigabe durch den Hauptschalter.
-- **Bestimmte Images zulassen:** Setzen Sie `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, um die Zulassungsliste zu erweitern.
-- **Ausführungen prüfen:** `/dashboard/skills/executions` und `omniroute_skills_executions` fragen beide `skill_executions` ab. Erfolgreiche Ausführungen enthalten `durationMs`; fehlgeschlagene enthalten `errorMessage`.
-- **Cache-Invalidierung:** Rufen Sie nach manuellen DB-Änderungen `skillRegistry.invalidateCache()` auf; andernfalls warten Sie 60 s.
-- **Anonymer Arbeitsbereich:** Wenn `apiKeyId` leer ist, werden alle Aufrufe demselben Arbeitsbereich `"anonymous"` zugeordnet — Code, der gemeinsame Nutzung berücksichtigt, sollte immer einen echten Schlüssel übergeben.
+- **Hauptschalter:** `settings.skillsEnabled = false` blockiert die gesamte Ausführung und gibt HTTP `503` auf `/api/skills/executions` zurück. Die Registrierung wird weiterhin geladen.
+- **Ausgehenden Datenverkehr sperren:** Lassen Sie `SKILLS_SANDBOX_NETWORK_ENABLED` deaktiviert (Standardeinstellung), um Sandboxing mit vollständiger Luftspalte zu ermöglichen. Für `networkEnabled: true` pro Anruf ist weiterhin das Master-Gate erforderlich.
+- **Bestimmte Bilder zulassen:** Legen Sie `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` fest, um die Zulassungsliste zu erweitern.
+- **Prüfungsdurchführungen:** Die Registerkarte „Ausführungen“ von `/dashboard/omni-skills` und das `omniroute_skills_executions` MCP Tool fragen beide `skill_executions` ab. Erfolgreiche Ausführungen umfassen `durationMs`; Zu den Fehlern gehört `errorMessage`.
+- **Cache-Ungültigmachung:** Rufen Sie `skillRegistry.invalidateCache()` nach manuellen DB -Änderungen auf. andernfalls 60 s warten.
+- **Anonymer Arbeitsbereich:** Wenn `apiKeyId` leer ist, sollten alle Aufrufe einen Hash an denselben `"anonymous"` Arbeitsbereich senden. — -Share-Aware-Code sollte immer einen echten Schlüssel übergeben.
 
 ---
 

@@ -6,79 +6,78 @@
 
 🌐 **Valodas:** 🇺🇸 [Angļu](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)։
 
-## Kopsavilkums vadībai
+## Kopsavilkums
 
-OmniRoute ir lokāls MI maršrutēšanas vārtejas risinājums un informācijas panelis, kas izveidots, izmantojot Next.js.
-Tas nodrošina vienu ar OpenAI saderīgu galapunktu (`/v1/*`) un maršrutē datplūsmu starp vairākiem augšupējiem pakalpojumu sniedzējiem, nodrošinot tulkošanu, atkāpšanos, marķieru atsvaidzināšanu un lietojuma uzskaiti.
+OmniRoute ir vietējā AI maršrutēšanas vārteja un informācijas panelis, kas izveidots uz Next.js. Tas nodrošina vienu ar OpenAI saderīgu galapunktu (`/v1/*`) un maršrutē trafiku starp vairākiem augšupējiem pakalpojumu sniedzējiem, izmantojot tulkošanu, atkāpšanos, marķiera atsvaidzināšanu un lietojuma izsekošanu.
 
 Galvenās iespējas:
 
-- Ar OpenAI saderīga API virsma CLI/rīkiem (541 pakalpojumu sniedzēji, 159 izpildītāja moduļi)
-- Pieprasījumu/atbilžu tulkošana starp pakalpojumu sniedzēju formātiem
-- Modeļu kombinācijas atkāpšanās (vairāku modeļu secība)
-- Strukturēti kombinācijas soļi (`provider + model + connection`) ar izpildlaika secības noteikšanu, izmantojot `compositeTiers`
-- Kontu līmeņa atkāpšanās (vairāki konti katram pakalpojumu sniedzējam)
-- Kvotas priekšpārbaude un kvotu apzināta P2C konta atlase galvenajā tērzēšanas ceļā
-- OAuth un API atslēgu pakalpojumu sniedzēju savienojumu pārvaldība (27 OAuth pakalpojumu sniedzēju moduļi)
-- Iegulumu ģenerēšana, izmantojot `/v1/embeddings` (18 pakalpojumu sniedzēji)
-- Attēlu ģenerēšana, izmantojot `/v1/images/generations` (vairāk nekā 10 pakalpojumu sniedzēji, vairāk nekā 20 modeļi)
+- Ar OpenAI saderīga API virsma priekš CLI/tools (541 nodrošinātājs, 159 izpildītāju moduļi)
+- Request/response tulkojums starp pakalpojumu sniedzēju formātiem
+- Modeļa kombinācijas atkāpšanās (vairāku modeļu secība)
+- Strukturētas kombinētās darbības (`provider + model + connection`) ar izpildlaika secību pēc `compositeTiers`
+- Atkāpšanās konta līmenī (vairāki konti vienam pakalpojumu sniedzējam)
+- Kvotas pirmspārbaudes un kvotas P2C konta atlase galvenajā tērzēšanas ceļā
+- OAuth + API atslēgas nodrošinātāja savienojuma pārvaldība (27 OAuth nodrošinātāja moduļi)
+- Iegulšana, izmantojot `/v1/embeddings` (18 pakalpojumu sniedzēji)
+- Attēlu ģenerēšana, izmantojot `/v1/images/generations` (10 + nodrošinātāji, 20 + modeļi)
 - Audio transkripcija, izmantojot `/v1/audio/transcriptions` (18 pakalpojumu sniedzēji)
-- Teksta pārveidošana runā, izmantojot `/v1/audio/speech` (24 iebūvētie pakalpojumu sniedzēji)
+- Teksta pārvēršana runā, izmantojot `/v1/audio/speech` (24 iebūvēti pakalpojumu sniedzēji)
 - Video ģenerēšana, izmantojot `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Mūzikas ģenerēšana, izmantojot `/v1/music/generations` (ComfyUI)
 - Meklēšana tīmeklī, izmantojot `/v1/search` (20 pakalpojumu sniedzēji)
 - Moderēšana, izmantojot `/v1/moderations`
 - Pārkārtošana, izmantojot `/v1/rerank`
-- Domāšanas tagu parsēšana (`<think>...</think>`) spriešanas modeļiem
-- Atbilžu sanitizēšana stingrai saderībai ar OpenAI SDK
-- Lomu normalizēšana (developer→system, system→user) starppakalpojumu sniedzēju saderībai
+- Padomājiet par tagu parsēšanu (`<think>...</think>`) argumentācijas modeļiem
+- Atbildes dezinfekcija stingrai OpenAI SDK saderībai
+- Lomas normalizēšana (izstrādātāja → sistēma, sistēmas → lietotājs) vairāku pakalpojumu sniedzēju saderībai
 - Strukturētās izvades konvertēšana (json_schema → Gemini responseSchema)
-- Lokālā pakalpojumu sniedzēju, atslēgu, aizstājvārdu, kombināciju, iestatījumu un cenu saglabāšana (122 DB moduļi)
-- Lietojuma un izmaksu uzskaite, kā arī pieprasījumu reģistrēšana
-- Neobligāta mākoņa sinhronizācija vairāku ierīču/stāvokļa sinhronizācijai
-- IP atļauto/aizliegto saraksts API piekļuves kontrolei
-- Domāšanas budžeta pārvaldība (passthrough/auto/custom/adaptive)
-- Globāla sistēmas uzvednes ievietošana
-- Sesiju izsekošana un pirkstu nospiedumu veidošana
-- Uzlabota katra konta ātruma ierobežošana ar pakalpojumu sniedzējam specifiskiem profiliem
-- Slēdža (circuit breaker) modelis pakalpojumu sniedzēju noturībai
-- Aizsardzība pret vienlaicīgu pieprasījumu pieplūdumu, izmantojot mutex bloķēšanu
-- Uz parakstu balstīta pieprasījumu deduplicēšanas kešatmiņa
-- Domēna slānis: izmaksu noteikumi, atkāpšanās politika, bloķēšanas politika
-- Context Relay: sesiju nodošanas kopsavilkumi kontu rotācijas nepārtrauktībai
-- Domēna stāvokļa saglabāšana (SQLite write-through kešatmiņa atkāpšanās gadījumiem, budžetiem, bloķējumiem un slēdžiem)
-- Politiku dzinis centralizētai pieprasījumu izvērtēšanai (bloķēšana → budžets → atkāpšanās)
-- Pieprasījumu telemetrija ar p50/p95/p99 latentuma apkopošanu
-- Kombinācijas mērķu telemetrija un vēsturiskā kombinācijas mērķu veselība, izmantojot `combo_execution_key` / `combo_step_id`
-- Korelācijas ID (X-Request-Id) pilna cikla izsekošanai
-- Atbilstības audita reģistrēšana ar atteikšanās iespēju katrai API atslēgai
+- Vietējā noturība pakalpojumu sniedzējiem, atslēgas, aizstājvārdi, kombinācijas, iestatījumi, cenas (122 DB moduļi)
+- Usage/cost izsekošana un pieprasījumu reģistrēšana
+- Izvēles mākoņa sinhronizācija multi-device/state sinhronizācijai
+- IP allowlist/blocklist API piekļuves kontrolei
+- Domājoša budžeta vadība (passthrough/auto/custom/adaptive)
+- Globālās sistēmas tūlītēja injekcija
+- Sesijas izsekošana un pirkstu nospiedumu noņemšana
+- Uzlabots tarifu ierobežojums katram kontam ar pakalpojumu sniedzēja profiliem
+- Strāvas slēdža modelis nodrošinātāja noturībai
+- Ganāmpulka aizsardzība pret pērkonu ar mutex bloķēšanu
+- Uz parakstu balstīta pieprasījuma dedublikācijas kešatmiņa
+- Domēna slānis: izmaksu noteikumi, rezerves politika, bloķēšanas politika
+- Konteksta relejs: sesijas nodošanas kopsavilkumi konta rotācijas nepārtrauktībai
+- Domēna stāvokļa noturība (SQLite ierakstīšanas kešatmiņa atkāpšanās gadījumiem, budžetiem, bloķēšanām, slēdžiem)
+- Politikas dzinējs centralizētai pieprasījumu novērtēšanai (lockout → budget → rezerves)
+- Pieprasīt telemetriju ar p50/p95/p99 latentuma apkopošanu
+- Kombinētā mērķa telemetrija un vēsturiskā kombinētā mērķa veselība, izmantojot `combo_execution_key` / `combo_step_id`
+- Korelācija ID (X-Request-Id) pilnīgai izsekošanai
+- Atbilstības audita reģistrēšana ar atteikšanos no katras API atslēgas
 - Eval ietvars LLM kvalitātes nodrošināšanai
-- Veselības informācijas panelis ar pakalpojumu sniedzēju slēdžu statusu reāllaikā
-- MCP Server (110 rīki) ar 3 transportiem (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) ar prasmēm un uzdevumu dzīves ciklu
-- Atmiņas sistēma (izvilkšana, ievietošana, izgūšana, apkopošana)
+- Veselības informācijas panelis ar reāllaika nodrošinātāja ķēdes pārtraucēja statusu
+- MCP serveris (110 rīki) ar 3 transportiem (stdio/SSE/Streamable HTTP)
+- A2A serveris (JSON-RPC 2.0 + SSE) ar prasmēm un uzdevumu dzīves ciklu
+- Atmiņas sistēma (izvilkšana, injekcija, izguve, apkopošana)
 - Prasmju sistēma (reģistrs, izpildītājs, smilškaste, iebūvētās prasmes)
 - MITM starpniekserveris ar sertifikātu pārvaldību un DNS apstrādi
-- Uzvedņu ievades manipulācijas aizsardzības starpprogrammatūra
-- Uzvedņu saspiešanas konveijers ar Caveman, RTK, sakrautiem konveijeriem, saspiešanas kombinācijām, valodu pakotnēm un analītiku
+- Ātra injekcijas aizsarga starpprogrammatūra
+- Ātra saspiešanas konveijers ar Caveman, RTK, stacked konveijeriem, saspiešanas kombinācijām, valodu pakotnēm un analīzi
 - ACP (Agent Communication Protocol) reģistrs
-- Modulāri OAuth pakalpojumu sniedzēji (22 atsevišķi moduļi mapē `src/lib/oauth/providers/`)
-- Atinstalēšanas/pilnīgas atinstalēšanas skripti
-- OAuth vides labošanas darbība
+- Moduļu OAuth nodrošinātāji (22 atsevišķi moduļi zem `src/lib/oauth/providers/`)
+- Uninstall/full-uninstall skripti
+- OAuth vides remonta darbība
 - WebSocket tilts ar OpenAI saderīgiem WS klientiem (`/v1/ws`)
-- Sinhronizācijas marķieru pārvaldība (izsniegšana/atsaukšana, ar ETag versijām veidotas konfigurācijas pakotnes lejupielāde)
-- GLM Thinking (`glmt`) pirmklasīgs pakalpojumu sniedzēja priekšiestatījums
-- Hibrīda marķieru skaitīšana (pakalpojumu sniedzēja puses `/messages/count_tokens` ar aptuvenas vērtības atkāpšanos)
-- Modeļu aizstājvārdu automātiska sākotnējā aizpildīšana (vairāk nekā 30 starpniekserveru dialektu normalizāciju palaišanas laikā)
-- Droša izejošā izgūšana ar SSRF aizsardzību, privāto URL bloķēšanu un konfigurējamu atkārtošanu
-- Atdzesēšanas periodu ņemoši vērā tērzēšanas atkārtojumi ar konfigurējamiem `requestRetry` un `maxRetryIntervalSec`
-- Izpildlaika vides validācija ar Zod palaišanas laikā
-- Atbilstības audita v2 ar lapošanu, pakalpojumu sniedzēju CRUD notikumiem un SSRF bloķētas validācijas reģistrēšanu
+- Sinhronizācijas pilnvaru pārvaldība (issue/revoke, ETag versijas konfigurācijas komplekta lejupielāde)
+- GLM Thinking (`glmt`) pirmās klases nodrošinātāja iepriekšiestatījums
+- Hibrīda pilnvaru skaitīšana (pakalpojumu sniedzēja puses `/messages/count_tokens` ar aprēķinu atkāpšanos)
+- Modeļa aizstājvārda automātiskā iesēšana (30 + starpniekservera dialektu normalizēšana startēšanas laikā)
+- Droša izejošā ielāde ar SSRF aizsargu, privātu URL bloķēšanu un konfigurējamu atkārtotu mēģinājumu
+- Atkārtoti tērzēšanas mēģinājumi ar atdzišanu, izmantojot konfigurējamus `requestRetry` un `maxRetryIntervalSec`
+- Izpildlaika vides validācija ar Zod startēšanas laikā
+- Atbilstības audits v2 ar lappušu noteikšanu, pakalpojumu sniedzēja CRUD notikumiem un SSRF bloķētu validācijas reģistrēšanu
 
 Primārais izpildlaika modelis:
 
-- Next.js lietotņu maršruti mapē `src/app/api/*` īsteno gan informācijas paneļa API, gan saderības API
-- Kopīgs SSE/maršrutēšanas kodols mapēs `src/sse/*` + `open-sse/*` apstrādā pakalpojumu sniedzēju izpildi, tulkošanu, straumēšanu, atkāpšanos un lietojumu
+- Next.js lietotņu maršruti zem `src/app/api/*` ievieš gan informācijas paneli APIs, gan saderības APIs
+- Koplietots SSE/routing kodols pakalpojumā `src/sse/*` + `open-sse/*` nodrošina nodrošinātāja izpildi, tulkošanu, straumēšanu, atkāpšanos un lietošanu
 
 ## Atsauces diagrammas
 
@@ -112,51 +111,46 @@ pārējās ir pieejamas saitēs to domēnspecifiskajās rokasgrāmatās.
 - Nodrošinātāja SLA/vadības plakne ārpus lokālā procesa
 - Paši ārējie CLI binārie faili (Claude CLI, Codex CLI u. c.)
 
-## Informācijas paneļa sadaļas (pašlaik)
+## Informācijas paneļa virsma (pašreizējā)
 
 Galvenās lapas zem `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — ātrā darba sākšana un pakalpojumu sniedzēju pārskats
-- `/dashboard/endpoint` — galapunktu starpniekservera, MCP, A2A un API galapunktu cilnes
-- `/dashboard/providers` — pakalpojumu sniedzēju savienojumi un akreditācijas dati
-- `/dashboard/combos` — kombināciju stratēģijas, veidnes, soļos balstīts veidotājs, modeļu maršrutēšanas kārtulas un manuāli saglabāta secība
-- `/dashboard/auto-combo` — Auto Combo Engine: vērtēšanas svari, režīmu pakotnes, virtuālās rūpnīcas priekšiestatījumi un telemetrija
-- `/dashboard/costs` — izmaksu apkopošana un cenu pārskatāmība
-- `/dashboard/analytics` — lietojuma analītika, novērtējumi un kombināciju mērķu stāvoklis
-- `/dashboard/limits` — kvotu un pieprasījumu biežuma vadīklas
-- `/dashboard/cli-tools` — CLI darba sākšana, izpildvides noteikšana un konfigurācijas ģenerēšana
-- `/dashboard/agents` — noteiktie ACP aģenti un pielāgotu aģentu reģistrācija
-- `/dashboard/cloud-agents` — mākonī mitināto aģentu uzdevumi (Codex Cloud, Devin, Jules) un uzdevumu dzīves cikls
-- `/dashboard/skills` — A2A prasmju reģistrs, izpilde smilškastē un iebūvēto prasmju katalogs
-- `/dashboard/memory` — pastāvīgās sarunu atmiņas pārbaude un izgūšana
-- `/dashboard/webhooks` — izejošo tīmekļa aizķeru abonementi, noslēpumu rotācija un atkārtotu mēģinājumu statistika
-- `/dashboard/batch` — pakešuzdevumu iesniegšana un izpildes progress
-- `/dashboard/cache` — nolasīšanas un spriešanas kešatmiņas statistika un izstumšanas vadīklas
-- `/dashboard/playground` — interaktīva tērzēšanas izmēģinājumu vide jebkurai konfigurētai kombinācijai vai modelim
-- `/dashboard/changelog` — lietotnē iebūvēts izmaiņu žurnāla skatītājs (atveido `CHANGELOG.md`)
-- `/dashboard/system` — izpildvides diagnostika, versijas informācija un vides validācijas saskarne
+- `/dashboard` — ātrā sākuma + nodrošinātāja pārskats
+- `/dashboard/endpoint` — beigu punkta starpniekserveris + MCP + A2A + API galapunkta cilnes
+- `/dashboard/providers` — nodrošinātāja savienojumi un akreditācijas dati
+- `/dashboard/combos` — kombinētās stratēģijas, veidnes, pakāpju veidotājs, modeļa maršrutēšanas noteikumi, manuāla pastāvīga pasūtīšana
+- `/dashboard/auto-combo` — Auto Combo Engine: vērtēšanas svari, režīmu komplekti, virtuālie rūpnīcas iestatījumi, telemetrija
+- `/dashboard/costs` — izmaksu apkopošana un cenu redzamība
+- `/dashboard/analytics` — lietojuma analītika, novērtējumi, kombinētā mērķa veselība
+- `/dashboard/limits` — quota/rate vadības ierīces
+- `/dashboard/cli-tools` — CLI iekļaušana, izpildlaika noteikšana, konfigurācijas ģenerēšana
+- `/dashboard/agents` — konstatēja ACP aģentu + pielāgoto aģentu reģistrāciju
+- `/dashboard/cloud-agents` — mākoņa mitinātā aģenta uzdevumi (Codex Cloud, Devin, Jules) un uzdevumu dzīves cikls
+- `/dashboard/skills` — A2A prasmju reģistrs, smilškastes izpilde, iebūvēts prasmju katalogs
+- `/dashboard/memory` — pastāvīga sarunvalodas atmiņas pārbaude un izguve
+- `/dashboard/webhooks` — izejošo tīmekļa aizķeres abonementi, slepena rotācija, atkārtota mēģinājuma statistika
+- `/dashboard/batch` — pakešu darba iesniegšana un virzība
+- `/dashboard/cache` — lasīšanas un argumentācijas kešatmiņas statistika, izlikšanas vadīklas
+- `/dashboard/playground` — interaktīvais tērzēšanas laukums pret jebkuru konfigurētu combo/model
+- `/dashboard/changelog` — lietotnes izmaiņu žurnāla skatītājs (renderē `CHANGELOG.md`)
+- `/dashboard/runtime` — strāvas ķēdes slēdži, atdzišana, modeļu bloķēšana, sesijas un kvotu brīdinājumi
+- `/dashboard/system/proxy` — augšpuses starpniekservera iestatījumi izejošajiem pakalpojumu sniedzēja savienojumiem
 - `/dashboard/onboarding` — pirmās palaišanas iestatīšanas vednis jaunām instalācijām
-- `/dashboard/media` — attēlu, video un mūzikas izmēģinājumu vide
-- `/dashboard/search-tools` — meklēšanas pakalpojumu sniedzēju testēšana un vēsture
-- `/dashboard/health` — darbspējas laiks, ķēdes pārtraucēji, pieprasījumu biežuma ierobežojumi un sesijas ar kvotu uzraudzību
-- `/dashboard/logs` — pieprasījumu, starpniekservera, audita un konsoles žurnāli
-- `/dashboard/settings` — sistēmas iestatījumu cilnes (vispārīgie iestatījumi, maršrutēšana, kombināciju noklusējumi utt.)
-- `/dashboard/context/caveman` — Caveman saspiešanas kārtulas, valodu pakotnes, priekšskatījums un izvades režīms
-- `/dashboard/context/rtk` — RTK komandu izvades filtri, priekšskatījums un izpildvides drošības iestatījumi
-- `/dashboard/context/combos` — nosaukti saspiešanas konveijeri, kas piešķirti maršrutēšanas kombinācijām
-- `/dashboard/translator` — tulkotāja pārbaude un pieprasījuma formāta pārveidošanas priekšskatījums
-- `/dashboard/audit` — atbilstības audita žurnāla pārlūks ar lappušu dalījumu un strukturētiem metadatiem
-- `/dashboard/usage` — atsevišķu pieprasījumu lietojuma pārlūks, kas piesaistīts `usage_history`
-- `/dashboard/compression` — saspiešanas analītika, statistika un konveijeru piešķiršana
-- `/dashboard/api-manager` — API atslēgu dzīves cikls un modeļu atļaujas
+- `/dashboard/media-providers` — pakalpojumu sniedzēji, kas sagrupēti pēc mediju veida, piemēram, attēli, video, mūzika un runa
+- `/dashboard/search-tools` — meklēšanas nodrošinātāja pārbaude un vēsture
+- `/dashboard/health` — darbspējas laiks, automātiskie slēdži, ātruma ierobežojumi, kvotu uzraudzītas sesijas
+- `/dashboard/logs` — request/proxy/audit/console baļķi
+- `/dashboard/settings` — sistēmas iestatījumu cilnes (vispārīgi, maršrutēšana, kombinētie noklusējuma iestatījumi utt.)
+- `/dashboard/context/caveman` — Caveman saspiešanas noteikumi, valodu pakotnes, priekšskatījums un izvades režīms
+- `/dashboard/context/rtk` — RTK komandu izvades filtri, priekšskatījums un izpildlaika drošības iestatījumi
+- `/dashboard/context/combos` — nosauca saspiešanas cauruļvadus, kas piešķirti maršrutēšanas kombinācijām
+- `/dashboard/translator` — tulkotāja pārbaude un pieprasījuma formāta konvertēšanas priekšskatījums
+- `/dashboard/audit` — atbilstības audita žurnāla pārlūks ar lappušu šķirošanu un strukturētiem metadatiem
+- `/dashboard/usage` — izmantošanas pārlūkprogramma pēc pieprasījuma, kas saistīta ar `usage_history`
+- `/dashboard/compression` — saspiešanas analītika, statistika un konveijera piešķiršana
+- `/dashboard/api-manager` — API atslēgas dzīves cikla un modeļa atļaujas
 
-UI slānis: katra lapa tiek atveidota vienā čaulā — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (komplekta
-`SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` un `Header.tsx`). Lapas importē savus
-veidojošos blokus no `@/shared/components` (adapteri repozitorijā iekļautajam Keak CI UI Kit, kas atrodas
-`packages/ui-kit`) vai no komplekta komponentu apakšceļiem (`@omniroute/ui-kit/table`, `…/page-header`), bet
-ikonas — ar `<Icon>` (`ICON_MAP` → Lucide). Dizains (`system` pēc noklusējuma, gaišs/tumšs) un marķieri tiek
-iegūti no komplekta, izmantojot tiltu failā `src/app/globals.css`. Plašāka informācija: `docs/architecture/DESIGN_SYSTEM.md`.
+UI slānis: katra lapa tiek renderēta vienā apvalkā — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (komplekta `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` un `Header.tsx`). Lapas importē savus veidošanas blokus no `@/shared/components` (adapteri pār piegādātāju Keak CI UI komplektu `packages/ui-kit`) vai no komplekta komponentu apakšceļiem (`@omniroute/ui-kit/table`, `…/page-header`) un ikonas, izmantojot `<Icon>` (`ICON_MAP` → Lucide). Motīvs (pēc noklusējuma `system`, light/dark) un marķieri nāk no komplekta, izmantojot tiltu `src/app/globals.css`. Sīkāka informācija: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Augsta līmeņa sistēmas konteksts
 
@@ -431,6 +425,8 @@ Pilnus maršrutu klasifikācijas noteikumus skatiet [`docs/architecture/AUTHZ_GU
 ### F. Workflow FSM un Task-Aware Router
 
 Ierobežota stāvokļa mašīnas vadīts maršrutētājs, kas ir slāņots virs kombinētās atlases, lai novirzītu trafiku, pamatojoties uz konstatēto darbplūsmas posmu (plānošana, izpilde, pārskatīšana) un fona uzdevuma afinitāti.
+
+Kad uzdevumu apzinošais maršrutētājs izvēlas `auto` maršrutu, kas tiktu [noraidīts](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), pieprasījums saglabā pieprasīto modeli (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Darbplūsma FSM: `open-sse/services/workflowFSM.ts`
 - Uzdevumu apzinošs maršrutētājs: `open-sse/services/taskAwareRouter.ts`

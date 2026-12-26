@@ -723,7 +723,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 # Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-Atau gunakan Papan Pemuka:** Pembekal → [Penyedia] → Model Tersuai** .
+Atau gunakan Papan Pemuka:** Pembekal → [Pembekal] → Model Tersuai** .
 
 Nota:
 
@@ -765,7 +765,7 @@ Kekunci ini dimasukkan ke dalam `providerSpecificData` sambungan (contohnya mela
 
 - `toolNameMaxLength` (integer, 1–1024) — untuk sambungan serasi format sembang OpenAI yang get laluannya menolak nama alat yang panjang. Nama yang lebih panjang dihantar sebagai alias pendek dan dipulihkan dalam respons. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code sudah pun menamakan alias lebih daripada 64 aksara tanpa tetapan. Nilai sambungan menggantikan lalai Azure OpenAI / Azure AI Foundry (sambungan Azure di belakang get laluan yang lebih ketat) dan menetapkan had untuk nod serasi tersuai; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code mengekalkan had pendaftaran mereka dan mengabaikannya.
 - `quotaEndpoint` — titik akhir quota/credits laluan, baca untuk jalur kuota papan pemuka dan penghalaan sedar kuota. Berfungsi pada kedua-dua sambungan serasi OpenAI dan Anthropic; bentuk penuh didokumenkan dalam `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: tetapkannya kepada `"openai-format"` untuk mengekalkan penanda `cache_control` pelanggan dalam permintaan format OpenAI, untuk huluan yang menerimanya seperti proksi yang serasi LiteLLM atau Anthropic. Ia dimatikan secara lalai. Sambungan serasi OpenAI juga mempunyainya dalam papan pemuka, sebagai** Laluan kawalan cache** dalam dialog Tambah dan Edit sambungan. Pilihan itu tidak mencukupi dengan sendirinya. Dengan** Kawalan Cache Pelanggan** pada automatik (lalai), penanda disimpan hanya untuk permintaan Kod Claude, dan hanya apabila sambungan juga menetapkan `cache.supportsPromptCaching` kepada `true`, seperti dalam contoh di bawah. Untuk menyimpannya untuk setiap pelanggan, pilih** Sentiasa Pelihara** sebaliknya. `PUT` menggantikan keseluruhan objek `cache`, jadi hantar kedua-dua kekunci.
+- `cache.cacheControlPassthrough`: tetapkannya kepada `"openai-format"` untuk mengekalkan penanda `cache_control` pelanggan dalam permintaan format OpenAI, untuk huluan yang menerimanya seperti proksi yang serasi LiteLLM atau Anthropic. Ia dimatikan secara lalai. Sambungan serasi OpenAI juga mempunyainya dalam papan pemuka, sebagai** Laluan kawalan cache** dalam dialog Tambah dan Edit sambungan. Pilihan itu tidak mencukupi dengan sendirinya. Dengan** Kawalan Cache Pelanggan** pada automatik (lalai), penanda disimpan hanya untuk permintaan Kod Claude, dan hanya apabila sambungan juga menetapkan `cache.supportsPromptCaching` kepada `true`, seperti dalam contoh di bawah. Untuk mengekalkannya bagi setiap pelanggan, biarkan laluan lalu dihidupkan dan tetapkan** Kawalan Cache Pelanggan** kepada** Sentiasa Pelihara** . `PUT` menggantikan keseluruhan objek `cache`, jadi hantar kedua-dua kekunci.
 
 ```json
 {
@@ -1089,7 +1089,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 Halaman tetapan disusun ke dalam** 7 tab** untuk navigasi mudah:
 
-| Tab             | Kandungan                                                                                                                                                             |
+| Tab             | kandungan                                                                                                                                                             |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Umum**        | Alat storan sistem, tingkah laku lalai, keterlihatan terowong Endpoint                                                                                                |
 | **Penampilan**  | Kawalan tema (light/dark/system), keterlihatan bar sisi, togol panel untuk kad terowong Cloudflare/Tailscale/ngrok                                                    |
@@ -1110,7 +1110,7 @@ Akses melalui** Kos → papan pemuka** .
 | Tab                 | Tujuan                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Bajet**           | Tetapkan had perbelanjaan setiap kunci API dengan belanjawan daily/weekly/monthly dan penjejakan masa nyata |
-| **penentuan harga** | Lihat dan edit masukan harga model kos — setiap token input/output 1K setiap pembekal                       |
+| **penetapan harga** | Lihat dan edit masukan harga model kos — setiap token input/output 1K setiap pembekal                       |
 
 ```bash
 # API: Set a budget
@@ -1139,10 +1139,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ialah laluan Deepgram asli dan memerlukan kunci API Deepgram. Jika hanya OpenRouter dikonfigurasikan, gunakan `openrouter/deepgram/nova-3`.
+Awalan memilih pembekal. Apabila pembekal itu tidak mempunyai kunci, permintaan pergi ke penyedia bersambung pertama yang menyenaraikan model yang sama, jadi `deepgram/nova-3` melalui OpenRouter jika hanya OpenRouter mempunyai kunci.
 
 **Ucapan-ke-Teks (transkripsi)** pembekal:
 
@@ -1364,7 +1364,7 @@ Lihat [API_REFERENCE.md](../reference/API_REFERENCE.md) untuk katalog titik akhi
 
 ## 💻 Dalaman CLI
 
-OmniRoute menghantar CLI dalaman (`omniroute …`) untuk persediaan, diagnostik dan kawalan masa jalan. ini adalah** berasingan daripada halaman "CLI Tools" dalam papan pemuka** , yang mengkonfigurasi CLIs pihak ketiga (Claude Code, Cursor, Codex, Cline, …) supaya mereka boleh bercakap dengan OmniRoute.
+OmniRoute menghantar CLI dalaman (`omniroute …`) untuk persediaan, diagnostik dan kawalan masa jalan. Ini adalah** berasingan daripada halaman "CLI Tools" dalam papan pemuka** , yang mengkonfigurasi CLIs pihak ketiga (Claude Code, Cursor, Codex, Cline, …) supaya mereka boleh bercakap dengan OmniRoute.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

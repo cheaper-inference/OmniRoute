@@ -785,21 +785,20 @@ Route → CORS-preflight → Validatie van body (Zod) → Authenticatie (extract
 
 ---
 
-## MCP-tools (8)
+## MCP Gereedschap (8)
 
-Geregistreerd in `open-sse/mcp-server/` naast bestaande tools. Beperkt tot
-het machtigingsbereik `gamification`.
+Geregistreerd in [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Het register declareert `read:gamification` voor de leeshulpmiddelen en `write:gamification` voor overdracht en het maken van uitnodigingen. Een `?` markeert een invoer die kan worden weggelaten.
 
-| Tool                       | Beschrijving                                        | Invoerschema                 |           |
-| -------------------------- | --------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Ranglijst voor een bereik/periode ophalen           | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Rang en aangrenzende posities van aanroeper ophalen | `{ scope }`                  |
-| `gamification_profile`     | Samenvatting van XP, niveau, titel en reeks ophalen | `{}`                         |
-| `gamification_badges`      | Behaalde badges of alle definities weergeven        | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Tokens naar een andere gebruiker sturen             | `{ to, amount }`             |
-| `gamification_invite`      | Uitnodigingscodes genereren of weergeven            | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Communityservers weergeven of ermee verbinden       | `{ action, token? }`         |
-| `gamification_anomalies`   | Afwijkingsrapporten bekijken (adminbereik)          | `{ limit?, since? }`         |
+| Hulpmiddel                 | Beschrijving                                                                | Invoerschema                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Ontvang ranglijstposities voor een bereik                                   | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standaard `global`), `limit?` (getal, 1-100; standaard 50) |
+| `gamification_rank`        | Verkrijg de rang van een API sleutel in een klassementbereik                | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standaard `global`)                   |
+| `gamification_profile`     | Verkrijg XP, niveau, titel, streak en badges voor een API sleutel           | `apiKeyId` (tekenreeks)                                                                                                    |
+| `gamification_badges`      | Maak een lijst van badgedefinities of verdiende badges voor een API sleutel | `apiKeyId?` (tekenreeks), `category?` (tekenreeks)                                                                         |
+| `gamification_transfer`    | Breng tokens over tussen API sleutels                                       | `fromApiKeyId` (tekenreeks), `toApiKeyId` (tekenreeks), `amount` (positief getal), `reason?` (tekenreeks)                  |
+| `gamification_invite`      | Maak een uitnodigingstoken voor een serververbinding                        | `apiKeyId` (tekenreeks), `serverUrl?` (tekenreeks), `maxUses?` (positief getal; standaard 1)                               |
+| `gamification_servers`     | Maak een lijst van verbonden communityservers                               | `{}`                                                                                                                       |
+| `gamification_anomalies`   | Ontvang gemarkeerde afwijkende XP activiteit (alleen beheerder)             | `{}`                                                                                                                       |
 
 ---
 

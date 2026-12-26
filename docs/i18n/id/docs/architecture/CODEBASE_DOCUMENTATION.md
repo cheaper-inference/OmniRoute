@@ -532,28 +532,28 @@ Dua biner diekspos di `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Direktori                                            | Jenis                                                                                                       |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Pengujian unit melalui test runner native Node (1821 file, ditambah subdirektori `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Pengujian lintas modul + status DB                                                                          |
-| `tests/e2e/`                                         | Pengujian UI Playwright                                                                                     |
-| `tests/e2e/protocol-clients.test.ts`                 | Pengujian e2e protokol MCP/A2A                                                                              |
-| `tests/translator/`                                  | Pengujian khusus penerjemah                                                                                 |
-| `tests/security/`                                    | Regresi keamanan                                                                                            |
-| `tests/load/`                                        | Pengujian beban / stres                                                                                     |
-| `tests/golden-set/`                                  | Output referensi untuk regresi penerjemah                                                                   |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Pendukung                                                                                                   |
+| Direktori                                            | Jenis                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Pengujian unit melalui runner pengujian asli Node (file 1821, ditambah subdir `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Tes status DB + lintas modul                                                                              |
+| `tests/e2e/`                                         | Playwright UI                                                                                             |
+| `tests/e2e/protocol-clients.test.ts`                 | protokol MCP/A2A e2e                                                                                      |
+| `tests/translator/`                                  | Tes khusus penerjemah                                                                                     |
+| `tests/security/`                                    | Regresi keamanan                                                                                          |
+| `tests/load/`                                        | Tes beban/stres                                                                                           |
+| `tests/golden-set/`                                  | Keluaran referensi untuk regresi penerjemah                                                               |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Mendukung                                                                                                 |
 
 Perintah umum:
 
-| Perintah                                                 | Yang dijalankan                                                       |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Semua `tests/unit/*.test.ts` melalui test runner Node (konkurensi 10) |
-| `npm run test:vitest`                                    | Suite Vitest (MCP, autoCombo, cache)                                  |
-| `npm run test:e2e`                                       | Suite UI Playwright                                                   |
-| `npm run test:protocols:e2e`                             | Pengujian e2e protokol MCP + A2A                                      |
-| `npm run test:coverage`                                  | Ambang cakupan (≥60% baris/pernyataan/fungsi/cabang)                  |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Menjalankan satu file                                                 |
+| Memerintah                                                                                                                                    | Apa yang dijalankannya                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Semua `tests/unit/*.test.ts` melalui Node test runner (konkurensi 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                                  |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                   |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                |
+| `npm run test:coverage`                                                                                                                       | Gerbang cakupan (≥ 60% lines/statements/functions/branches)           |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | File tunggal dijalankan                                               |
 
 ---
 

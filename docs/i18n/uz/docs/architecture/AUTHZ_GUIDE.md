@@ -12,132 +12,89 @@ OmniRoute har bir API so'rovini amalga oshiradigan marshrutdan xabardor avtoriza
 
 > Manba: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Ikkita autentifikatsiya rejimi
+## Ikki autentifikatsiya rejimi
 
-### 1. API kaliti (Bearer)
+### 1. API kaliti (tashuvchi)
 
-OpenAI/Anthropic/Gemini bilan mos mijoz API’lari va kalitda `manage` doirasi bo‘lgan ayrim boshqaruv marshrutlari uchun ishlatiladi.
+Kalit `manage` qamroviga ega bo'lsa, OpenAI/Anthropic/Gemini-compatible mijozi APIs va bir nechta boshqaruv marshrutlari uchun ishlatiladi.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` dagi `isValidApiKey()` / `extractApiKey()` orqali tekshiriladi va `src/shared/utils/apiAuth.ts` orqali qayta eksport qilinadi. Validator, shuningdek, doimiy uzatish kalitlari sifatida `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` muhit o‘zgaruvchilarini ham qabul qiladi (issue #1350).
+`src/sse/services/auth.ts` da `isValidApiKey()` / `extractApiKey()` tomonidan tasdiqlangan va `src/shared/utils/apiAuth.ts` orqali qayta eksport qilingan. Tasdiqlovchi, shuningdek, `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env varslarini doimiy o'tish kalitlari sifatida qabul qiladi ( #1350 muammosi).
 
-### 2. Dashboard sessiyasi (auth_token cookie)
+### 2. Boshqaruv paneli sessiyasi (auth_token cookie fayli)
 
-Dashboard sahifalari va administrator amallari uchun.
+Boshqarish paneli sahifalari va boshqaruv operatsiyalari uchun.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie faqat JWT tekshiruvdan muvaffaqiyatli o‘tganda **va** `authenticated: true` qiymatiga ega bo‘lgandagina sessiya hisoblanadi
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Cookie’dan foydalanadigan har bir komponent (dashboard marshrut himoyasi (`isDashboardSessionAuthenticated()`), authz pipeline yangilanishi, WebSocket handshake’i, live server, `/api/settings/require-login`, `/api/auth/status`) ushbu yordamchi funksiya orqali ishlaydi.
-`JWT_SECRET` bilan imzolangan boshqa JWT’lar ham mavjud — Cursor CLI passthrough kalit egalari uchun `iss "omniroute" / aud "cursor-cli"` tokenlarini yaratadi — va ular hech qachon sessiya hisoblanmaydi
-(#13298).
+A cookie is a session only when the JWT verifies **and** carries `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Every consumer of the cookie (dashboard route guard (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live server, `/api/settings/require-login`, `/api/auth/status`) goes through that helper. Other JWTs signed with `JWT_SECRET` exist — the Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` tokens for key holders — and are never sessions (#13298).
 
-`src/shared/utils/apiAuth.ts` dagi `isDashboardSessionAuthenticated()` orqali tekshiriladi. Pipeline 30 kunlik amal qilish muddatining tugashiga 7 kundan kam vaqt qolganda JWT’ni avtomatik yangilaydi.
+`isDashboardSessionAuthenticated()` tomonidan `src/shared/utils/apiAuth.ts` tomonidan tasdiqlangan. Quvur liniyasi 30 kunlik muddati tugashiga 7 kundan kamroq vaqt qolganda JWT ni avtomatik yangilaydi.
 
-Sessiya 30 kunlik muddati tugashidan oldin ham yakunlanishi mumkin, chunki har bir token yaratuvchi `mintDashboardSessionToken` orqali (`iat` va `jti` berilgan holda) ishlaydi va verifier ikkita sozlamani tekshiradi: parol o‘zgartirilganda o‘rnatiladigan `sessionsValidAfter` — shu vaqtgacha chiqarilgan barcha sessiyalar tekshiruvdan o‘tmaydi (parolni o‘zgartirgan brauzer yangi cookie oladi) — hamda tizimdan chiqilgan sessiyaning `jti` qiymatini `POST /api/auth/logout` qo‘shadigan `revokedDashboardSessions`. Eski versiyada yaratilgan sessiyalarda bu claim’larning ikkalasi ham bo‘lmaydi va ular birinchi parol o‘zgartirilishigacha amal qiladi. Sozlamalarni o‘qib bo‘lmasa, sessiyaga ishonilmaydi.
+Seans 30 kunlik tugashidan oldin ham tugashi mumkin, chunki har bir minter `mintDashboardSessionToken` (chiqarish vaqti `iat` va identifikator `jti`) dan o'tadi va tekshiruvchi ikkita sozlamani tekshiradi: `sessionsValidAfter`, parolni o'zgartirish orqali o'rnatiladi, shuning uchun tekshirishni `POST /api/auth/logout` oldin chiqarilgan har bir seans (parolni o'zgartirgan brauzer yangi cookie-faylni oladi) va `revokedDashboardSessions`-chiqish seanslarini `jti`. Eski versiyada ishlangan seanslar hech qanday da'voga ega emas va birinchi parol o'zgartirilgunga qadar amal qiladi. Agar sozlamalarni o'qib bo'lmasa, sessiya ishonchli emas.
 
-Ayrim boshqaruv marshrutlari **ikkala** rejimdan birini qabul qiladi: cookie yoki API kalitida `manage` (yoki `admin`) doirasi bo‘lganda `Bearer <key>`. Aynan shu v3.8 da qo‘shilgan “API chaqiruvlari orqali sozlanadi” ish jarayonini ta’minlaydi.
+Ba'zi boshqaruv yo'nalishlari qabul qiladi** yoki** rejimi: API tugmasi `manage` (yoki `admin`) qamroviga ega bo‘lganda cookie OR `Bearer <key>`. Bu v3.8 da qo'shilgan " API qo'ng'iroqlari orqali sozlanishi" ish jarayonini faollashtiradi.
 
-#### Ixtiyoriy OIDC kirish cheklovi (#6973)
+#### Ixtiyoriy OIDC kirish eshigi (#6973)
 
-Dashboard administrator kirishi standart parol orqali kirish bilan bir qatorda **ixtiyoriy ravishda yoqiladigan** OIDC (OpenID Connect) oqimini ham qo‘llab-quvvatlaydi — parol orqali kirish hech qachon olib tashlanmaydi, faqat
-to‘ldiriladi:
+Boshqaruv paneliga kirish ham qo'llab-quvvatlaydi** ro'yxatdan o'tish** OIDC (OpenID Connect) oqimi standart parol bilan kirish — parolga kirish hech qachon olib tashlanmaydi, faqat to'ldiriladi:
 
-- `settings.oidcEnabled === true` **va** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` sozlamalarining barchasi ko‘rsatilmaguncha o‘chirilgan
-  (Settings → Auth). Aks holda `GET /api/auth/oidc/login` `400` qaytaradi.
-- `GET /api/auth/oidc/login` issuer’ning `/.well-known/openid-configuration` manzilidan
-  `authorization_endpoint` ni aniqlaydi (`<issuer>/authorize` manziliga qaytadi), kiruvchi
-  so‘rovdan (`x-forwarded-proto` ni hisobga olgan holda) redirect URI yaratadi va tasodifiy
-  `state` qiymatini `httpOnly` `oidc_state` cookie’sida saqlagan holda IdP’ga yo‘naltiradi.
-- `GET /api/auth/oidc/callback` `state` ni tekshiradi, avtorizatsiya kodini almashtiradi va ID
-  token imzosini issuer’ning JWKS’i orqali (`jose` ning `createRemoteJWKSet` funksiyasi,
-  JWKS URI bo‘yicha keshlanadi), `issuer`/`audience` tekshiruvlari bilan tasdiqlaydi.
-  Dashboard’ga kirish uchun bo‘sh bo‘lmagan `oidcAllowedSubjects` ro‘yxati, `oidcAdmissionClaim`
-  siyosati yoki ikkalasi ham sozlangan bo‘lishi kerak. Subject ro‘yxati `sub` yoki `email` bilan
-  faqat `email_verified === true` bo‘lganda mos keladi. Ixtiyoriy claim siyosati nuqtalar bilan
-  ajratilgan ID-token claim yo‘lini (masalan, `realm_access.roles`) va qabul qilinadigan
-  qiymatlar massivini oladi; aniqlangan claim qabul qilinadigan qiymatlardan kamida bittasini
-  o‘z ichiga olgan satrlar massivi bo‘lishi kerak. Ikkala siyosat ham sozlangan bo‘lsa, ikkalasi
-  ham muvaffaqiyatli o‘tishi kerak. Yetishmayotgan yoki noto‘g‘ri shakldagi claim’lar xavfsiz
-  tarzda rad etiladi, ikkala siyosat ham bo‘lmasa callback login’ni rad etadi
-  (`not_configured`). Faqat subject asosidagi mavjud sozlamalar o‘zgarishsiz ishlashda davom etadi.
-- Keycloak odatda realm rollarini ID token’lariga emas, access token’lariga joylaydi. `admin`
-  realm rolini talab qilish uchun ushbu client uchun `realm_access.roles` ni uning **ID token** iga
-  qo‘shadigan protokol mapper’ini sozlang, so‘ng `oidcAdmissionClaim` ni
-  `{ "path": "realm_access.roles", "values": ["admin"] }` ga o‘rnating. Faqat rol asosidagi
-  kirishni yoqishdan oldin ushbu client uchun haqiqiy ID-token claim’ini tekshiring; ilova
-  access-token rollarini o‘qimaydi. IdP tomonidagi tokenni rad etish ushbu ilova tomonidagi
-  tekshiruvni to‘ldirishi mumkin, ammo uning o‘rnini bosa olmaydi.
-- Muvaffaqiyatli yakunda u parol orqali login beradigan (`src/app/api/auth/login/route.ts`)
-  **aynan o‘sha** 30 kunlik `auth_token` JWT’ni yaratadi, shuning uchun dashboard sessiyasining
-  qolgan jarayoni (avtomatik yangilash, cookie bayroqlari) o‘zgarmaydi — OIDC faqat cookie qanday
-  yaratilishini almashtiradi, u beradigan huquqlarni emas. IdP rollari/guruhlariga kiritilgan
-  o‘zgarishlar mavjud OmniRoute sessiyalarini bekor qilmaydi; ularning amal qilish muddatini
-  logout, parolni almashtirish yoki sessiya tugashi belgilaydi.
-- Har bir `oidc*` sozlamasi (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) `SECURITY_IMPACTING_SETTINGS_KEYS`
-  tarkibiga kiradi (`src/shared/constants/securityImpactingSettings.ts`):
-  `PATCH /api/settings` body ichida boshqaruv paroli `currentPassword` sifatida yuborilmasa
-  `400 PASSWORD_REQUIRED` javobini beradi (noto‘g‘ri bo‘lsa `401 PASSWORD_MISMATCH`).
-  `oidcDisablePasswordLogin` parol orqali _login_ qilishni
-  (`POST /api/auth/login`) rad etadi, ammo saqlangan parol xeshini qoldiradi va qayta
-  autentifikatsiya hali ham `currentPassword` ni u bilan solishtiradi.
-- `corsOrigins` va `bruteForceProtection` ham `SECURITY_IMPACTING_SETTINGS_KEYS` tarkibiga
-  kiradi: ikkalasini yumshatish login himoyasini zaiflashtiradi, shuning uchun ular uchun ham
-  xuddi shu `currentPassword` qayta autentifikatsiyasi talab qilinadi (Security yorlig‘i uni
-  so‘raydi) va JSON import ularni tashlab yuboradi.
-- Har bir xavfsizlik siyosati kaliti — `SECURITY_IMPACTING_SETTINGS_KEYS` dagi yozuvlar,
-  barcha `oidc*` kalitlari va dashboard sessiyasi holati — `PATCH /api/settings` uchun
-  **faqat operatorga tegishli**: manage doirasidagi API kaliti yoki `oma_` access token’i
-  to‘g‘ri `currentPassword` yuborgan taqdirda ham `403` bilan rad etiladi, rad etish
-  `settings.update_failed` hodisasi sifatida `reason: OPERATOR_REQUIRED` bilan audit qilinadi
-  (`src/lib/api/operatorCredential.ts` dagi `requireOperatorCredential()`). Oddiy sozlamalar
-  (mavzu, ekran ko‘rsatish parametrlari) `manage` kaliti yoki `admin` access token’i orqali
-  o‘zgartirilishi mumkin. `/api/settings` ning har bir o‘zgarishi (va
-  `/api/settings/require-login` ning o‘zgarishi) uchun ham `admin` access-token doirasi talab
-  qilinadi (`src/server/authz/accessScopes.ts` dagi `ADMIN_MUTATION_EXACT_PATHS`, aniq yo‘l
-  bo‘yicha moslashtirish); `GET` holatida `read` saqlanadi, boshqa `/api/settings/*`
-  quyi yo‘llari (proksilar, combo standartlari, model taxalluslari, siqish, tozalashlar va
-  boshqalar) esa metoddan aniqlanadigan `write` doirasidan foydalanishda davom etadi.
-- `POST /api/settings/import-json` ushbu qayta autentifikatsiyani o‘tkazib yuboradi, shuning
-  uchun yozishdan oldin `IMPORT_STRIPPED_SETTINGS_KEYS` dagi barcha kalitlarni (o‘sha faylda)
-  tashlab yuboradi: parol va `currentPassword`, barcha `SECURITY_IMPACTING_SETTINGS_KEYS`
-  yozuvlari hamda dashboard sessiyasi holati (`sessionsValidAfter`,
-  `revokedDashboardSessions`). Shu sababli eski zaxira nusxasini import qilish parol
-  o‘zgartirilishi yoki tizimdan chiqish orqali allaqachon tugatilgan sessiyani qayta tiklay
-  olmaydi.
+- Agar `settings.oidcEnabled === true` bo'lmasa, o'chirilgan** va** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` hammasi sozlangan (Sozlamalar → Auth). `GET /api/auth/oidc/login` aks holda `400` qaytaradi.
+- `GET /api/auth/oidc/login` emitentning `/.well-known/openid-configuration` dan `authorization_endpoint` topadi ( `<issuer>/authorize` ga qaytadi), kiruvchi so‘rovdan (`x-forwarded-proto` -aware) qayta yo‘naltiruvchi URI quradi va `httpOnly` `oidc_state` cookie faylida saqlangan tasodifiy `state` bilan IdP ga yo‘naltiradi.
+- `GET /api/auth/oidc/callback` `state` tasdiqlaydi, avtorizatsiya kodini almashtiradi va ID token imzosini emitentning JWKS (`jose` `createRemoteJWKSet`, JWKS URI uchun keshlangan) orqali `issuer`/`audience` tekshiruvlari bilan tekshiradi. Boshqaruv paneliga kirish uchun boʻsh boʻlmagan `oidcAllowedSubjects` roʻyxati, `oidcAdmissionClaim` siyosati yoki ikkalasi ham talab qilinadi. Mavzular ro'yxati faqat `email_verified === true` bo'lganda `sub` yoki `email` bilan mos keladi. Ixtiyoriy daʼvo siyosati nuqta bilan ajratilgan ID-token daʼvo yoʻlini (masalan, `realm_access.roles`) va qabul qilingan qiymatlar qatorini oladi; hal qilingan da'vo kamida bitta qabul qilingan qiymatni o'z ichiga olgan qatorlar massivi bo'lishi kerak. Ikkala siyosat ham sozlangan bo'lsa, ikkalasi ham o'tishi kerak. Missing/malformed da'volari yopilmadi va hech qanday siyosatsiz qayta qo'ng'iroq kirishni rad etadi (`not_configured`). Mavjud faqat mavzu konfiguratsiyasi o'zgarishsiz davom etadi.
+- Keycloak odatda soha rollarini ID tokenlariga emas, balki kirish tokenlariga aylantiradi. `admin` soha rolini talab qilish uchun ushbu mijoz uchun `realm_access.roles` o'z ichiga olgan protokol xaritasini sozlang.**ID tokeni** , keyin `oidcAdmissionClaim` `{ "path": "realm_access.roles", "values": ["admin"] }` ga o'rnating. Faqat rol uchun ruxsatni yoqishdan oldin ushbu mijoz uchun haqiqiy ID-token daʼvosini tekshiring; ilova kirish belgisi rollarini o'qimaydi. IdP tomoni tokenini rad etish ushbu ilova tomonidagi tekshiruvni toʻldirishi mumkin, lekin oʻrnini bosmaydi.
+- Muvaffaqiyatga erishgandan so'ng, u xuddi shu 30 kunlik `auth_token` JWT parolga kirish bilan bog'liq muammolarni (`src/app/api/auth/login/route.ts`) va seans qanday ochilganligini ko'rsatadigan `oidc: true` da'vosini chiqaradi. Boshqaruv paneli seansining qolgan qismi (avtomatik yangilash, cookie bayroqlari) o'zgarmaydi — OIDC faqat cookie qanday zarb qilinishini almashtiradi, u bergan narsa emas. Odatiy bo'lib, IdP roles/groups ga o'zgartirishlar mavjud OmniRoute seanslarini bekor qilmaydi; chiqish, parolni aylantirish yoki seansning amal qilish muddati hali ham ularning umrini boshqaradi. Buni o'zgartirish uchun [OIDC sessiyasi qayta tasdiqlanishiga](#oidc-session-revalidation) qarang.
+- Har bir `oidc*` sozlamasi `401 PASSWORD_MISMATCH` `oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) da bo‘ladi: `PATCH /api/settings` `400 PASSWORD_REQUIRED` javob beradi, agar tana boshqaruv parolini noto‘g‘ri bajarmasa ( `currentPassword` ). `oidcDisablePasswordLogin` parolni _login_ (`POST /api/auth/login`) rad etadi, lekin saqlangan parol xeshini saqlaydi va qayta autentifikatsiya `currentPassword` unga qarshi tekshiradi.
+- `corsOrigins` va `bruteForceProtection` ham `SECURITY_IMPACTING_SETTINGS_KEYS` ichida: bo'shatish yoki login himoyasini zaiflashtiradi, shuning uchun ular bir xil `currentPassword` qayta autentsiyasini oladi (Xavfsizlik yorlig'i buni so'raydi) va JSON importi ularni o'chirib qo'yadi.
+- Har bir xavfsizlik siyosati kaliti — yozuvlari, har bir `oidc*` kaliti va asboblar panelidagi sessiya holati — hisoblanadi `SECURITY_IMPACTING_SETTINGS_KEYS`** faqat operator uchun** `PATCH /api/settings` bo'yicha: boshqarish-ko'lamli API kaliti yoki `oma_` kirish tokeni to'g'ri `currentPassword` yuborganda ham `403` bilan rad etiladi va rad etish `reason: OPERATOR_REQUIRED` bilan `settings.update_failed` sifatida tekshiriladi ( `src/lib/api/operatorCredential.ts` da `requireOperatorCredential()` ). Oddiy sozlamalar (mavzu, displey sozlamalari) `manage` kaliti yoki `admin` kirish tokeni uchun yozilishi mumkin. Har bir `/api/settings` mutatsiyasining (va `/api/settings/require-login` ning) o'zi ham `admin` kirish-token doirasiga muhtoj ( `src/server/authz/accessScopes.ts` dagi `ADMIN_MUTATION_EXACT_PATHS`, aniq yo'l mosligi); `GET` `read` bo‘lib qoladi va boshqa `/api/settings/*` sub-marshrutlari (proksi-serverlar, birlashtirilgan standart sozlamalar, model taxalluslari, siqish, tozalashlar…) usuldan olingan `write` qamrovini saqlaydi.
+- `POST /api/settings/import-json` qayta autentifikatsiyani o'tkazib yuboradi, shuning uchun yozishdan oldin u har bir kalitni `IMPORT_STRIPPED_SETTINGS_KEYS` (xuddi shu fayl) ga tushiradi: parol va `currentPassword`, har bir `SECURITY_IMPACTING_SETTINGS_KEYS` yozuvi va asboblar panelidagi sessiya holati (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Shuning uchun eski zaxira nusxasini import qilish parol o'zgartirilgan yoki tizimdan chiqish allaqachon tugagan seansni qayta tiklay olmaydi.
+
+#### OIDC sessiyasini qayta tekshirish
+
+`oidcSessionRevalidationMinutes` (standart `0` = o‘chirilgan, ko‘pi bilan `1440`) OmniRoute identifikatsiya provayderidan OIDC boshqaruv paneli sessiyasi davom etishi mumkinmi yoki yo‘qligini yana so‘rashga majbur qiladi. `15` - oqilona boshlanish. Uni `PATCH /api/settings` bilan o'rnating. Buning uchun `STORAGE_ENCRYPTION_KEY` kerak; bittasiz so'rov `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` bilan bajarilmaydi. Parol va kalit seanslari va `/v1/*` dagi OIDC tokenlari ta'sir qilmaydi.
+
+**Bu qanday ishlaydi.** Tizimga kirishda yangilash tokeni serverda shifrlangan holda shu seans yozuvida saqlanadi. U hech qachon cookie, jurnal yoki API javobiga qo'yilmaydi. Interval o'tgandan so'ng, asboblar panelidan foydalanuvchining keyingi so'rovi standart `grant_type=refresh_token` chaqiruvini (`src/lib/auth/oidcSessionRevalidation.ts`) ishga tushiradi. Parallel so'rovlar bitta qo'ng'iroqni ulashadi va sessiya davom etishidan oldin aylantirilgan yangilash tokeni saqlanadi.
+
+| Provayderning javobi                                                                               | Natija                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Qabul qilish qoidalaridan o'tgan bir xil `iss` va `sub` uchun ID tokeni bilan muvaffaqiyat         | Sessiya davom etmoqda                                                                                                                                                         |
+| ID tokenisiz muvaffaqiyat                                                                          | Agar joriy ruxsat etilgan roʻyxat tizimga kirishda saqlangan mavzu yoki tasdiqlangan elektron pochta manziliga mos kelsa, sessiya davom etadi;** rollar yana tekshirilmaydi** |
+| Yaroqsiz ID tokeni, boshqa foydalanuvchi yoki endi kirishdan o‘tmagan foydalanuvchi                | Sessiya tugaydi                                                                                                                                                               |
+| `invalid_grant`                                                                                    | Sessiya tugaydi                                                                                                                                                               |
+| Vaqt tugashi, tarmoq xatosi, 5xx yoki `invalid_client` kabi boshqa xato (mijozning noto'g'ri siri) | Har daqiqada qayta urinildi; seans yana 10 daqiqadan so'ng tugaydi                                                                                                            |
+
+Yakunlangan sessiya cookie fayli qabul qilingan hamma joyda rad etiladi va `reason` va `sessionFingerprint` bilan `auth.oidc.session_ended` sifatida tekshiriladi.
+
+**Bekor qilishning kechikishi.** Provayderda olib tashlangan foydalanuvchi boshqaruv panelidan keyingi tekshiruvgacha, ya'ni intervalgacha foydalanishi mumkin. Agar provayderga etib bo'lmasa yoki yorliq faqat so'rovchi bo'lsa, chegara oraliq va 10 daqiqadir. Oddiy seans muddati hali ham amal qiladi: bu rejim seansni faqat oldinroq tugatishi mumkin.
+
+**Cheklovlar va yon ta'siri:**
+
+- **Tokenni yangilash talab qilinadi.** Agar provayder hech birini qaytarmasa, tekshirib bo'lmaydigan seansni ochish o'rniga `oidc_error=no_refresh_token` bilan tizimga kirish amalga oshmaydi. Ba'zi provayderlar `oidcScopes` ichida `offline_access` kerak. Bunday token provayderning o'z SSO seansidan uzoq davom etishi mumkin, shuning uchun u erda tizimdan chiqish OmniRoute sessiyasini tugatmasligi mumkin. `oidcSessionRevalidationMinutes` provayderning yangilash tokenining ishlash muddatidan qisqaroq qilib belgilang; aks holda har bir chek muddati o‘tgan tokenga to‘g‘ri keladi va sessiyani tugatadi.
+- **Rollarga yangilangan ID tokeni kerak.** OpenID Connect provayderga buni o'tkazib yuborish imkonini beradi. Keyin grantning tugashi hali ham tekshiriladi va joriy subject/verified-email ruxsat etilgan roʻyxat mavzuga qoʻllaniladi va tizimga kirishda saqlangan tasdiqlangan elektron pochta manzili, lekin olib tashlangan rol sezilmaydi. Qabul qilish qoidangiz o‘qigan da’vo yoki tasdiqlangan elektron pochta manzili yo‘q yangilangan ID tokeni undan o‘tmaydi va sessiya tugaydi.
+- **Boʻsh varaqlar.** Yangilanish provayderdagi faollik deb hisoblanishi mumkin. Ko'rsatkich yoki klaviatura kiritilishidan so'ng bir daqiqa ichida sahifa yoki so'rovni ochish faqat bitta ishga tushadi. Boshqaruv paneli hech narsa bermaydigan qisqa muddatli `omniroute_active` cookie-fayllari bilan kirish signallarini beradi. Ochiq qoldirilgan varaq ovoz berishni davom ettiradi, lekin 10 daqiqadan keyin rad etiladi. Shaxs qaytib kelganida, tekshiruv o'tkaziladi va agar u o'tgan bo'lsa, sessiya davom etadi. Muvaffaqiyatsiz tekshiruvdan so'ng, bu muddat yakuniy hisoblanadi.
+- **Rejimni yoqish** mavjud OIDC seanslarini tugatadi, chunki ularda saqlangan yangilash tokeni yo'q. Bu funksiyasiz reliz tomonidan ochilgan seanslarda `oidc` belgisi yo‘q va ularni parol seanslaridan ajratib bo‘lmaydi: ular tizimdan chiqish, parol o‘zgarishi yoki amal qilish muddati tugaguncha davom etadi. Biri ishlatilayotgan bo'lsa, `DASHBOARD_SESSION_MAX_AGE_HOURS` qisqaroq mutlaq chegara o'rnatmasa, siljish seansining yangilanishi muddatini oldinga siljitadi. Ularni birdaniga tugatish uchun boshqaruv parolini o'zgartiring. Parol bilan kirish oʻchirilgan boʻlsa rejimni yoqish rad etiladi, chunki mavjud OIDC seanslari tugaydi va keyingi tizimga kirish provayder yangilash tokenini qaytarishiga bogʻliq boʻladi.
+- **Rejimni o'chirish** barcha saqlangan yangilash belgilarini o'chiradi. Chiqish, parolni o'zgartirish va seansning oxiri ularni ham o'chiradi. Muddati o'tgan yozuv keyingi yozish yoki rejalashtirilgan tozalashda (har 6 soatda) o'chiriladi, qaysi biri birinchi bo'lsa.
+- **`oidcIssuer` yoki `oidcClientId` ni o'zgartirish** keyingi tekshiruvda ta'sirlangan seanslarni tugatadi. Token hech qachon yangi provayderga yuborilmaydi.
+- **Boshqaruv parolini o'zgartirish** OIDC sessiyasidan u brauzerni ham o'chirib qo'yadi. U provayder orqali qayta kirishi kerak.
+- **Hisobdan chiqish mahalliy hisoblanadi.** U saqlangan tokenni o'chiradi, lekin uni provayderda bekor qilmaydi.
+- **Zaxira nusxalari.** Maʼlumotlar bazasining toʻliq zaxira nusxasi boshqa saqlangan hisob maʼlumotlari kabi shifrlangan tokenlarni oʻz ichiga oladi. Eksportning JSON qismi bunday qilmaydi.
 
 #### Ixtiyoriy TOTP ikki faktorli login (#16619)
 
-Settings → Security bo‘limidan ro‘yxatdan o‘tkaziladi; operator uni yoqmaguncha o‘chirilgan
-holatda bo‘ladi (`src/server/auth/dashboardMfa.ts`).
+→ Xavfsizlik sozlamalaridan ro'yxatdan o'tgan; operator uni yoqmaguncha o'chiring (`src/server/auth/dashboardMfa.ts`).
 
-- **Nimalarni qamrab oladi:** parol orqali kirish (`POST /api/auth/login`, bu keyin
-  `POST /api/auth/mfa/verify`ni talab qiladi) va `omniroute connect` (`POST /api/cli/connect`,
-  bu faqat paroldan iborat almashinuvni rad etadi va kodni `totp` sifatida qabul qiladi).
-- **Nimalarni qamrab olmaydi:** OIDC / SSO orqali kirish (`/api/auth/oidc/callback`)
-  OmniRoute TOTP kodini soʻramaydi. U identifikatsiya provayderining oʻz ikkinchi
-  faktoriga tayanadi, shuning uchun OIDC yoqilgan boʻlsa, MFAni IdPda majburiy qiling.
-- **Qayta tiklash** (qurilma yoʻqolgan, tiklash kodlari qolmagan yoki faktor endi
-  tasdiqlanmaydigan boʻlsa, masalan, `STORAGE_ENCRYPTION_KEY` oʻzgarganidan keyin):
+- **U nimani o'z ichiga oladi:** parol bilan login (`POST /api/auth/login`, keyin `POST /api/auth/mfa/verify` kerak ) va `omniroute connect` (`POST /api/cli/connect`, faqat parol almashinuvini rad etadi va kodni `totp` sifatida oladi ).
+- **U nimani qamrab olmaydi:** OIDC / SSO kirish (`/api/auth/oidc/callback`) OmniRoute TOTP ni so'ramaydi. Bu identifikator provayderining ikkinchi omiliga tayanadi, shuning uchun OIDC yoqilgan bo'lsa, IdP MFA qo'llang.
+- **Qayta tiklash** (qurilma yo'qolgan, tiklash kodlari qolmagan yoki endi tekshirib bo'lmaydigan omil, masalan `STORAGE_ENCRYPTION_KEY` o'zgartirilgandan keyin):
   1. Serverni `OMNIROUTE_DISABLE_MFA=true` bilan qayta ishga tushiring.
-  2. Hostning oʻzida (loopback peer va loopback `Host`, masalan,
-     `http://localhost:20128`) parol bilan kiring. Ikkinchi faktor faqat shu origin
-     uchun oʻtkazib yuboriladi; boshqa barcha originlar uchun kod hali ham talab qilinadi.
-  3. Sozlamalar → Xavfsizlik → Oʻchirish boʻlimida parolni kiriting va kod maydonini
-     boʻsh qoldiring. `POST /api/auth/mfa/disable` soʻrov hostdan kelgan va oʻzgaruvchi
-     oʻrnatilgan paytdagina `code`siz body qabul qiladi; shuningdek, dashboard sessiyasi
-     va joriy parolni talab qiladi hamda `auth.mfa.disabled` sifatida
-     `secondFactor: "recovery_switch"` bilan audit qilinadi.
-  4. `OMNIROUTE_DISABLE_MFA`ni bekor qiling, serverni qayta ishga tushiring va zarur
-     boʻlsa, qaytadan roʻyxatdan oʻting.
+  2. Xostning o'zida (loopback peer va loopback `Host`, masalan `http://localhost:20128`) parol bilan tizimga kiring. Ikkinchi omil faqat shu kelib chiqishi uchun o'tkazib yuboriladi; har bir boshqa kelib chiqishi hali ham kodga muhtoj.
+  3. Sozlamalar → Security → Disable-da parolni kiriting va kodni bo'sh qoldiring. `POST /api/auth/mfa/disable` `code` tanani faqat o‘zgaruvchi o‘rnatilgan va so‘rov xostdan kelganda qabul qiladi; u hali ham asboblar paneli seansini va joriy parolni talab qiladi va `secondFactor: "recovery_switch"` bilan `auth.mfa.disabled` sifatida tekshiriladi.
+  4. `OMNIROUTE_DISABLE_MFA` sozlamasini olib tashlang, qayta ishga tushiring va kerak bo'lsa qayta ro'yxatdan o'ting.
 
 ## Yo'nalish sinflari
 

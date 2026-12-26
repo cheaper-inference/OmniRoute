@@ -171,7 +171,7 @@ Sritys (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Aprėpties pastabos:
 
 Prieš atidarydami PR, naudokite [indėlio auksinį kelią,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kad paleistumėte sufokusuotą ciklą tam, ką pakeitėte. Už visą vienetų rinkinį (suskaldytas CI, žr. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, aprėpties grindys ir reketas (žr. „Aprėpties pastabos“ aukščiau) ir gamybos versijos yra CI atsakomybė — jų vykdymas vietoje neprideda jokio signalo, kurio PR patikrinimai dar neduos, o mažesniuose įrenginiuose jis gali prisotinti pagrindinį #8084:
 
-- Paleiskite bandomuosius failus, apimančius jūsų pakeitimą: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Paleiskite bandomuosius failus, apimančius jūsų pakeitimą: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Paleisti `npm run lint`
 - Įtraukite arba atnaujinkite automatinius testus į tą patį PR, kai pasikeičia gamybos kodas
 - `node:test` failuose kiekvieną aukščiausio lygio `await` (pvz., `await import(...)`) įdėkite prieš pirmąjį `test()` / `describe()`: po `--test-force-exit` testai, užregistruoti po jo, negali tyliai paleisti (#18045; vykdoma `npm run check:test-tla-order`)
@@ -408,7 +408,7 @@ Parašykite vienetinius testus kataloge `tests/unit/`, kurie apimtų bent:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Atidarykite PR ir pridėkite `Closes #<issue>` prie jo aprašymo.

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nereikia kūrimo įrankių grandinės, mazgo, git klono: atsisiunčiate du failu
 
 ## 1 veiksmas — konfigūravimas (1 min.)
 
-Atsisiųskite du savarankiškus prieglobos failus į tuščią katalogą, prisegtą prie leidimo žymos, ir sukurkite savo `.env` pagal šabloną:
+Atsisiųskite du savarankiškus failus į tuščią katalogą ir sukurkite savo `.env` iš šablono. `main` filiale yra naujausia versija:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,9 +84,9 @@ Kiti kintamieji (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Ištraukia `cheaperinference/omniroute:latest` (kelių lankų AMD64 + ARM64, ~ 530 MB suspaustas) ir `redis:8.8.5-alpine`, paleidžia abu ir laukia, kol Redis bus sveikas, kol programa bus paleista.
+Ištraukia `cheaperinference/omniroute:latest` (kelių lankų AMD64 + ARM64, ~ 530 MB suspaustas) ir `redis:8.8.6-alpine`, paleidžia abu ir laukia, kol Redis bus sveikas, kol programa bus paleista.
 
-### 3 veiksmas — patikrinkite (30 s)
+### 3 veiksmas — patvirtinimas (30 s)
 
 ```bash
 # process lifecycle + readiness
@@ -204,7 +204,7 @@ Jei naudojate TLS / domeną, paleiskite Caddy arba Traefik priekyje ir palikite 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Savarankiškos prieglobos failų nėra dabartiniame jūsų kataloge. Pirmiausia atsisiųskite juos (žr. [1 veiksmą](#step-1--configure-1-min) ); jie siunčiami nuo 3.8.51 versijos, todėl žyma prisegtas URLs neegzistuoja v3.8.50 ar senesnėje versijoje. 3.8.50 versijoje naudokite [`docker run` srautą](../guides/DOCKER_GUIDE.md#quick-run).
+Savarankiškos prieglobos failų nėra jūsų dabartiniame kataloge. Pirmiausia atsisiųskite juos (žr. [1 veiksmą](#step-1--configure-1-min) ). Jie skirti 3.8.51 ir naujesnėms versijoms. 3.8.50 versijoje naudokite [`docker run` srautą](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

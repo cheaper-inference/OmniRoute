@@ -32,13 +32,13 @@ okwuntughe mgbe ọ bụla a kpọrọ iwu.
 
 ## Njirimara nchekwa
 
-| Njirimara                             | Nkọwa                                                                                                                                                                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Naanị loopback**                    | A na-anabata ya naanị mgbe akara ọnọdụ peer mpaghara nke sava tụkwasịrị obi (nke e si na adreesị ezigbo TCP peer nweta) gosiri loopback. A naghị atụkwasị nkụnye isi `Host` nke klayịntị na-achịkwa obi maka ịchọpụta ọnọdụ mpaghara. |
-| **Ntụnyere nwere oge na-agbanweghi**  | `crypto.timingSafeEqual` na-egbochi mwakpo dabere na oge.                                                                                                                                                                             |
-| **A pụghị iweghachi ya azụ**          | Enweghị ike iji mmepụta HMAC nwetaghachi machine-id.                                                                                                                                                                                  |
-| **Enweghị ụzọ ịgafe nchedo `always`** | A na-enyocha `isAlwaysProtectedPath()` tupu nyocha token CLI. `/api/shutdown` na `/api/settings/database` na-achọ JWT mgbe niile.                                                                                                     |
-| **A pụghị ibupụ ya**                  | A naghị ede token ahụ na diski ma ọ bụ tinye ya na ndekọ.                                                                                                                                                                             |
+| Ngwongwo                       | Nkọwa                                                                                                                                                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-naanị**             | Anabata naanị mgbe stampụ mpaghara ndị ọgbọ ntụkwasị obi nke ihe nkesa (nke sitere na ezigbo adreesị ndị ọgbọ TCP ) kwuru loopback. Agaghị atụkwasị isi okwu `Host` nke onye ahịa na-achịkwa maka mpaghara. |
+| **atụnyere oge mgbe niile**    | `crypto.timingSafeEqual` na-egbochi mwakpo oge.                                                                                                                                                             |
+| **Enweghị ike ịtụgharị**       | mmepụta HMAC enweghị ike iweghachite igwe-id.                                                                                                                                                               |
+| **Na `always` -protected ụzọ** | Nabata, dị ka ọ dị na ụzọ njikwa ndị ọzọ: a na-enyocha token tupu `isAlwaysProtectedPath()`, nke na-eme ka ụzọ ndị a kpọchie naanị mgbe nbanye nwere nkwarụ.                                                |
+| **Enweghị mbupu**              | Agaghị ede akara na diski ma ọ bụ banye.                                                                                                                                                                    |
 
 ## Salt ndabara (nke a na-ahọrọ na-enweghị usoro n’oge nrụnye ọ bụla)
 

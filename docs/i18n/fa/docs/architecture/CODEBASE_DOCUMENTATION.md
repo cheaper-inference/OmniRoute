@@ -649,28 +649,28 @@ bin/
 
 ## 7. `tests/`
 
-| دایرکتوری                                            | نوع                                                                                                    |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `tests/unit/`                                        | تستهای واحد با اجراکنندهٔ بومی تست Node (۱۸۲۱ فایل، بهعلاوهٔ زیردایرکتوریهای `api/`، `auth/` و `authz/`) |
-| `tests/integration/`                                 | تستهای بینماژولی و وضعیت پایگاه داده                                                                   |
-| `tests/e2e/`                                         | تستهای رابط کاربری Playwright                                                                          |
-| `tests/e2e/protocol-clients.test.ts`                 | تست سرتاسری پروتکلهای MCP/A2A                                                                          |
-| `tests/translator/`                                  | تستهای مختص مترجم                                                                                      |
-| `tests/security/`                                    | رگرسیونهای امنیتی                                                                                      |
-| `tests/load/`                                        | تستهای بار / فشار                                                                                      |
-| `tests/golden-set/`                                  | خروجیهای مرجع برای رگرسیونهای مترجم                                                                    |
-| `tests/helpers/`، `tests/fixtures/`، `tests/manual/` | پشتیبانی                                                                                               |
+| دایرکتوری                                            | تایپ کنید                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | تست های واحد از طریق Node Native Test runner (1821 فایل، به علاوه زیرمجموعه `api/`، `auth/`، `authz/` ) |
+| `tests/integration/`                                 | تست های حالت DB + متقابل ماژول                                                                          |
+| `tests/e2e/`                                         | تست های Playwright UI                                                                                   |
+| `tests/e2e/protocol-clients.test.ts`                 | پروتکل MCP/A2A e2e                                                                                      |
+| `tests/translator/`                                  | تست های مخصوص مترجم                                                                                     |
+| `tests/security/`                                    | رگرسیون های امنیتی                                                                                      |
+| `tests/load/`                                        | تست های بار / استرس                                                                                     |
+| `tests/golden-set/`                                  | خروجی های مرجع برای رگرسیون مترجم                                                                       |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | پشتیبانی کنید                                                                                           |
 
-فرمانهای متداول:
+دستورات رایج:
 
-| فرمان                                                    | آنچه اجرا میکند                                                       |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `npm run test:unit`                                      | همهٔ فایلهای `tests/unit/*.test.ts` با اجراکنندهٔ تست Node (همزمانی ۱۰) |
-| `npm run test:vitest`                                    | مجموعهتست Vitest‏ (MCP، autoCombo، cache)                             |
-| `npm run test:e2e`                                       | مجموعهتست رابط کاربری Playwright                                      |
-| `npm run test:protocols:e2e`                             | تست سرتاسری پروتکلهای MCP و A2A                                       |
-| `npm run test:coverage`                                  | آستانهٔ پوشش (≥۶۰٪ خطوط/عبارتها/توابع/شاخهها)                          |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | اجرای یک فایل                                                         |
+| فرمان                                                                                                                                         | آنچه را اجرا می کند                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | همه `tests/unit/*.test.ts` از طریق نود تست رانر (همزمان 10) |
+| `npm run test:vitest`                                                                                                                         | مجموعه Vitest (MCP، autoCombo، کش)                          |
+| `npm run test:e2e`                                                                                                                            | مجموعه Playwright UI                                        |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A e2e                                               |
+| `npm run test:coverage`                                                                                                                       | گیت پوشش (≥ 60% lines/statements/functions/branches)        |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | اجرای تک فایل                                               |
 
 ---
 

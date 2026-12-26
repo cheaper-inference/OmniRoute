@@ -32,13 +32,13 @@ una password a ogni invocazione.
 
 ## Proprietà di sicurezza
 
-| Proprietà                                   | Dettaglio                                                                                                                                                                                                                                                      |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Solo loopback**                           | Accettato solo quando l'indicatore attendibile della località del peer del server (derivato dall'indirizzo reale del peer TCP) indica il loopback. L'header `Host`, controllato dal client, non viene mai considerato attendibile per determinare la località. |
-| **Confronto a tempo costante**              | `crypto.timingSafeEqual` impedisce gli attacchi temporali.                                                                                                                                                                                                     |
-| **Non reversibile**                         | L'output HMAC non consente di recuperare il machine-id.                                                                                                                                                                                                        |
-| **Nessun bypass della protezione `always`** | `isAlwaysProtectedPath()` viene valutata prima del controllo del token della CLI. `/api/shutdown` e `/api/settings/database` richiedono sempre un JWT.                                                                                                         |
-| **Non esportabile**                         | Il token non viene mai scritto su disco né registrato nei log.                                                                                                                                                                                                 |
+| Proprietà                            | Dettaglio                                                                                                                                                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Solo loopback**                    | Accettato solo quando il timbro di località peer attendibile del server (derivato dall'indirizzo peer TCP reale) indica loopback. L'intestazione `Host` controllata dal client non è mai considerata attendibile per la località. |
+| **Confronto a tempo costante**       | `crypto.timingSafeEqual` previene gli attacchi temporali.                                                                                                                                                                         |
+| **Non reversibile**                  | L'output HMAC non può ripristinare l'ID macchina.                                                                                                                                                                                 |
+| **Sui percorsi `always` -protected** | Accettato, come sugli altri percorsi di gestione: il token viene controllato prima di `isAlwaysProtectedPath()`, che mantiene questi percorsi bloccati solo quando l'accesso è disabilitato.                                      |
+| **Non esportabile**                  | Il token non viene mai scritto su disco o registrato.                                                                                                                                                                             |
 
 ## Salt predefinito (casuale per ogni installazione)
 

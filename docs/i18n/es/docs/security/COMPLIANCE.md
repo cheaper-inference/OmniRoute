@@ -14,71 +14,55 @@ La implementación se encuentra en `src/lib/compliance/index.ts` (T-43 — "Cont
 
 ### Eventos de auditoría administrativa (`audit_log`)
 
-Cada llamada a `logAuditEvent({ action, actor, target, details, ... })` produce
-una fila. Las cadenas de acción siguen un patrón
-`domain.verb` (o `domain.verb.outcome`). Los tipos de acción confirmados en el
-árbol de código incluyen:
+Cada llamada a `logAuditEvent({ action, actor, target, details, ... })` produce una fila. Las cadenas de acción siguen un patrón `domain.verb` (o `domain.verb.outcome`). Los tipos de acciones en el árbol confirmados incluyen:
 
-| Acción                               | Origen                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Acción                               | Fuente                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Cada entrada captura `action`, `actor` (por defecto, `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` y `timestamp`. Las claves sensibles (`apiKey`, `accessToken`,
-`refreshToken`, `password`, cualquier elemento que coincida con
-`*token`/`*secret`/`*apikey`, etc.) se redactan recursivamente como
-`"[redacted]"` antes de escribir la fila.
+Cada entrada captura `action`, `actor` (el valor predeterminado es `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` y `timestamp`. Las claves confidenciales (`apiKey`, `accessToken`, `refreshToken`, `password`, cualquier cosa que coincida con `*token`/`*secret`/`*apikey`, etc.) se redactan de forma recursiva en `"[redacted]"` antes de escribir la fila.
 
-Las filas `api_key.auth.touch` registran lecturas correctas de metadatos de
-claves API y de descubrimiento (GET/HEAD) que nunca llegan al registro de
-solicitudes: qué clave, cuándo y la ruta normalizada, agrupadas y limitadas a
-1.000 filas. Las claves con `noLog` y la clave del entorno se omiten. La
-dirección IP y el agente de usuario del cliente se añaden únicamente cuando la
-bandera de funcionalidad `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` está activada
-(desactivada de forma predeterminada).
+Las filas `api_key.auth.touch` registran lecturas de descubrimiento y metadatos de clave API exitosas (GET/HEAD) que nunca llegan al registro de solicitudes: qué clave, cuándo y la ruta normalizada, fusionadas y limitadas a 1000 filas. Se omiten las claves con `noLog` y la clave de entorno. La dirección IP y el agente de usuario de la persona que llama se agregan solo cuando el indicador de función `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` está activado (desactivado de forma predeterminada).
 
-### Llamadas a herramientas MCP (`mcp_tool_audit`)
+### llamadas a la herramienta MCP (`mcp_tool_audit`)
 
-Cada invocación de una herramienta MCP escribe una fila mediante
-`open-sse/mcp-server/audit.ts`. Esquema (de
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Cada invocación de la herramienta MCP escribe una fila hasta `open-sse/mcp-server/audit.ts`. Esquema (de `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Columna          | Notas                                               |
-| ---------------- | --------------------------------------------------- |
-| `id`             | autoincremento                                      |
-| `tool_name`      | identificador de la herramienta MCP                 |
-| `input_hash`     | sha256 de la entrada (no se almacena la carga útil) |
-| `output_summary` | resumen breve y truncado                            |
-| `duration_ms`    | tiempo de reloj                                     |
-| `api_key_id`     | autor de la llamada (puede ser nulo)                |
-| `success`        | `1` / `0`                                           |
-| `error_code`     | código de error terminal en caso de fallo           |
-| `created_at`     | marca de tiempo ISO                                 |
+| Columna          | Notas                                            |
+| ---------------- | ------------------------------------------------ |
+| `id`             | autoincremento                                   |
+| `tool_name`      | identificador de herramienta MCP                 |
+| `input_hash`     | sha256 de entrada (no hay carga útil almacenada) |
+| `output_summary` | resumen breve y truncado                         |
+| `duration_ms`    | tiempo de pared                                  |
+| `api_key_id`     | llamador (anulable)                              |
+| `success`        | `1` / `0`                                        |
+| `error_code`     | código de error del terminal en caso de falla    |
+| `created_at`     | marca de tiempo ISO                              |
 
-### Registros de solicitudes / uso
+### Registros de solicitud/uso
 
-Estos son datos operativos de telemetría (no son estrictamente auditoría
-administrativa), pero comparten la misma canalización de retención:
+Se trata de telemetría operativa (no estrictamente de auditoría administrativa), pero comparten el mismo proceso de retención:
 
-- `usage_history` — resumen acumulado del uso por solicitud
-- `call_logs` — registro completo por solicitud (sujeto al límite de filas, véase más abajo)
-- `proxy_logs` — registro del tráfico del proxy (sujeto al límite de filas)
-- `request_detail_logs` — registro detallado de solicitudes heredado (se sigue depurando si está presente)
+- resumen de uso por solicitud de `usage_history` —
+- `call_logs` — registro completo por solicitud (sujeto al límite de fila, ver más abajo)
+- Registro de tráfico de proxy `proxy_logs` — (sujeto a límite de fila)
+- Registro de solicitudes detallado heredado de `request_detail_logs` — (aún podado si está presente)
 
 ## Esquema de almacenamiento
 

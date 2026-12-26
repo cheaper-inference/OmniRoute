@@ -12,136 +12,89 @@ OmniRoute ni opo gigun ti epo-aṣẹ ti o mọ ipa-ọna ti o fa gbogbo ibeere 
 
 > Orisun: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Àwọn Ọ̀nà Ìfàṣẹsí Méjì
+## Awọn ipo Auth Meji
 
-### 1. API Key (Bearer)
+### 1. Bọtini API (Agbẹru)
 
-A máa ń lò ó fún àwọn API oníbàárà tó bá OpenAI/Anthropic/Gemini mu àti àwọn ọ̀nà ìṣàkóso díẹ̀ nígbà tí kọ́kọ́rọ́ náà bá ní ààyè `manage`.
+Ti a lo fun OpenAI/Anthropic/Gemini-compatible onibara APIs ati awọn ipa ọna iṣakoso diẹ nigbati bọtini naa ni aaye `manage` naa.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`isValidApiKey()` / `extractApiKey()` nínú `src/sse/services/auth.ts` ló ń fìdí rẹ̀ múlẹ̀, a sì tún ń gbé wọn jáde láti inú `src/shared/utils/apiAuth.ts`. Olùdánwò náà tún gba àwọn oníbàárà ayérayé passthrough `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` gẹ́gẹ́ bí àwọn àyípadà àyíká (issue #1350).
+Ti fọwọsi nipasẹ `isValidApiKey()` / `extractApiKey()` ni `src/sse/services/auth.ts` ati tun gbejade nipasẹ `src/shared/utils/apiAuth.ts`. Olufọwọsi naa tun gba `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars bi awọn bọtini itọpa itẹramọṣẹ (ọrọ #1350).
 
-### 2. Dashboard Session (auth_token cookie)
+### 2. Ikoni Dasibodu (kuki_auth_token)
 
-Fún àwọn ojúewé dashboard àti àwọn iṣẹ́ alákóso.
+Fun awọn oju-iwe dasibodu ati awọn iṣẹ abojuto.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Kúkì kan jẹ́ session kìkì nígbà tí JWT bá jẹ́rìísí **àti** tí ó bá ní `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Gbogbo
-olùmúlò kúkì náà (olùṣọ́ ọ̀nà dashboard (`isDashboardSessionAuthenticated()`), àtúnṣe authz pipeline, ìbánisọ̀rọ̀ WebSocket, server ìgbàlódì, `/api/settings/require-login`, `/api/auth/status`) máa ń gba olùrànlọ́wọ́ yẹn kọjá.
-Àwọn JWT mìíràn tí a fọwọ́ sí pẹ̀lú `JWT_SECRET` wà — Cursor CLI passthrough máa ń ṣẹ̀dá
-`iss "omniroute" / aud "cursor-cli"` tokens fún àwọn tó ní kọ́kọ́rọ́ — wọn kò sì jẹ́ sessions láéláé
-(#13298).
+Kuki jẹ igba kan nikan nigbati JWT jẹri** ati** gbe `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Gbogbo olumulo ti kuki ( oluso ipa ọna dasibodu (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, olupin laaye, `/api/settings/require-login`, `/api/auth/status`) lọ nipasẹ oluranlọwọ yẹn. JWTs miiran ti o fowo si pẹlu `JWT_SECRET` tẹlẹ — awọn Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` àmi fun bọtini dimu — ati ki o ko si awọn akoko (#13298).
 
-`isDashboardSessionAuthenticated()` nínú `src/shared/utils/apiAuth.ts` ló ń jẹ́rìísí rẹ̀. Pipeline náà máa ń tún JWT ṣe láìfọwọ́kan nígbà tí ó bá kù díẹ̀ sí ọjọ́ 7 nínú àkókò ìgbésí ayé ọjọ́ 30 rẹ̀.
+Jẹrisi nipasẹ `isDashboardSessionAuthenticated()` ni `src/shared/utils/apiAuth.ts`. Opo opo gigun ti epo n ṣe atunṣe JWT nigba ti o kere ju awọn ọjọ 7 ti o ku ni igbesi aye ọgbọn-ọjọ rẹ.
 
-Session kan tún lè parí kí ọjọ́ 30 rẹ̀ tó pé, nítorí pé gbogbo olùṣẹ̀dá rẹ̀ máa ń gba `mintDashboardSessionToken` kọjá (àkókò ìṣẹ̀dá `iat` àti id `jti`) àti pé olùdánwò náà máa ń ṣàyẹ̀wò àwọn setting méjì: `sessionsValidAfter`, tí a ṣètò lẹ́yìn ìyípadà ọ̀rọ̀ aṣínà kí gbogbo session tí a ṣèdá ṣáájú rẹ̀ má bàa tún jẹ́rìísí (àwòrán aṣàwákiri tó yí ọ̀rọ̀ aṣínà padà máa ń gba kúkì tuntun), àti `revokedDashboardSessions`, sí èyí tí `POST /api/auth/logout` máa ń fi `jti` session tí a jáde kúrò sínú. Àwọn session tí a ṣẹ̀dá nípasẹ̀ ìtújáde àgbà kò ní claim kankan nínú méjèèjì wọ̀nyí, wọ́n á sì wà ní ìmúlò títí di ìyípadà ọ̀rọ̀ aṣínà àkọ́kọ́. Tí a kò bá lè ka àwọn setting náà, a kò gbẹ́kẹ̀lé session náà.
+Igba kan tun le pari ṣaaju ki awọn ọjọ 30 rẹ ti lọ, nitori pe gbogbo minter lọ nipasẹ `mintDashboardSessionToken` (akoko ọrọ kan `iat` ati id `jti`) ati oludaniloju ṣayẹwo awọn eto meji: `sessionsValidAfter`, ti a ṣeto nipasẹ iyipada ọrọ igbaniwọle kan ki gbogbo igba ti o jade ṣaaju ki o to daduro ijẹrisi ( ẹrọ aṣawakiri ti o yi ọrọ igbaniwọle pada gba kuki tuntun), ati `revokedDashboardSessions`, eyiti `POST /api/auth/logout` ṣe afikun igba `jti` jade. Awọn akoko ti a ṣe nipasẹ itusilẹ agbalagba ko ni ẹtọ ati duro wulo titi di iyipada ọrọ igbaniwọle akọkọ. Ti awọn eto ko ba le ka, igba naa ko ni igbẹkẹle.
 
-Àwọn ọ̀nà ìṣàkóso kan máa ń gba **ọ̀nà méjèèjì**: kúkì tàbí `Bearer <key>` nígbà tí kọ́kọ́rọ́ API bá ní ààyè `manage` (tàbí `admin`). Èyí ni ó mú kí ìṣàn iṣẹ́ “configurable via API calls” tí a fi kún un nínú v3.8 ṣiṣẹ́.
+Diẹ ninu awọn ipa ọna iṣakoso gba** boya** mode: kukisi OR `Bearer <key>` nigbati bọtini API ni aaye `manage` (tabi `admin`). Eyi ni ohun ti o jẹ ki “atunto nipasẹ awọn ipe API ” ṣiṣiṣẹsẹhin ti a ṣafikun ni v3.8.
 
-#### Àlẹ̀ OIDC tí a lè yàn (#6973)
+#### Iyanfẹ ẹnu-ọna iwọle OIDC (#6973)
 
-Wíwọlé alákóso dashboard tún ṣe àtìlẹ́yìn fún ìṣàn OIDC (OpenID Connect) tí a yan láti mú ṣiṣẹ́
-pẹ̀lú wíwọlé ọ̀rọ̀ aṣínà àìyípadà — a kò yọ wíwọlé ọ̀rọ̀ aṣínà kúrò láéláé, a kàn
-fikún un:
+Ibuwọlu abojuto dasibodu tun ṣe atilẹyin ẹya** ijade wọle** OIDC (Sopọ OpenID ) ṣiṣan lẹgbẹẹ iwọle aiyipada ọrọ igbaniwọle — iwọle ọrọ igbaniwọle ko yọkuro rara, ni afikun nikan:
 
-- Ó jẹ́ pípa ayafi tí `settings.oidcEnabled === true` **àti** tí `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` bá ti jẹ́ títò gbogbo wọn (Ètò → Ìfàṣẹsí).
-  `GET /api/auth/oidc/login` yóò dá `400` padà bí bẹ́ẹ̀ kọ́.
-- `GET /api/auth/oidc/login` máa ń ṣàwárí `authorization_endpoint` láti inú
-  `/.well-known/openid-configuration` olùfúnni (ó máa ń lo
-  `<issuer>/authorize` gẹ́gẹ́ bí àfirọ́pò), ó máa ń kọ URI àtúnjúwe láti inú ìbéèrè
-  tó wọlé (pẹ̀lú ìmọ̀ nípa `x-forwarded-proto`), ó sì máa ń darí lọ sí IdP pẹ̀lú `state`
-  aláìlẹ́sẹ̀-n-lẹ́sẹ̀ tí a fi pamọ́ sínú kúkì `oidc_state` `httpOnly`.
-- `GET /api/auth/oidc/callback` máa ń fìdí `state` múlẹ̀, ó máa ń pàrọ̀ kóòdù ìfàṣẹsí,
-  ó sì máa ń ṣàyẹ̀wò ìfọwọ́sí tókeni ID nípasẹ̀ JWKS olùfúnni
-  (`createRemoteJWKSet` ti `jose`, tí a fi pamọ́ sínú àpamọ́ fún URI JWKS kọ̀ọ̀kan) pẹ̀lú àwọn àyẹ̀wò `issuer`/`audience`.
-  Gbígba wọlé sí dasibodu nílò àtòjọ `oidcAllowedSubjects` tí kò ṣófo,
-  ìlànà `oidcAdmissionClaim`, tàbí àwọn méjèèjì. Àtòjọ subject náà bá `sub` tàbí
-  `email` mu kìkì nígbà tí `email_verified === true`. Ìlànà claim àṣàyàn náà gba
-  ipa claim tókeni ID tí a pín pẹ̀lú àmì dọ́ọ̀tì (fún àpẹẹrẹ, `realm_access.roles`) àti
-  array àwọn iye tí a gbà; claim tí a yanjú gbọ́dọ̀ jẹ́ array àwọn okun ọ̀rọ̀
-  tó ní ó kéré tán iye kan tí a gbà. Bí a bá ti ṣètò àwọn ìlànà méjèèjì,
-  àwọn méjèèjì gbọ́dọ̀ yege. Claim tí kò sí tàbí tí ìrísí rẹ̀ kò tọ́ yóò fa ìkọ̀sílẹ̀,
-  àti pé láìsí èyíkéyìí nínú àwọn ìlànà náà callback yóò kọ ìwọlé (`not_configured`).
-  Àwọn ìṣètò tó dá lórí subject nìkan tí ó ti wà tẹ́lẹ̀ yóò tẹ̀síwájú láìyípadà.
-- Keycloak sábà máa ń so àwọn ipa realm pọ̀ mọ́ access token, kì í ṣe dandan mọ́ ID
-  token. Láti béèrè ipa realm `admin`, ṣètò protocol mapper fún
-  client yìí tó fi `realm_access.roles` sínú **ID token** rẹ̀, lẹ́yìn náà ṣètò
-  `oidcAdmissionClaim` sí `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Ṣàyẹ̀wò claim ID-token gangan fún client yìí kí o tó mú gbígba-wọlé tó dá lórí ipa nìkan
-  ṣiṣẹ́; application náà kì í ka àwọn ipa access-token. Ìkọ̀ tí IdP ṣe sí token
-  lè ṣàfikún sí àyẹ̀wò ẹ̀gbẹ́ application yìí, ṣùgbọ́n kò lè rọ́pò rẹ̀.
-- Nígbà àṣeyọrí, ó máa ń dá JWT `auth_token` ọjọ́ 30 **kan náà gan-an** tí ìwọlé
-  pẹ̀lú ọ̀rọ̀ aṣínà ń dá jáde (`src/app/api/auth/login/route.ts`), nítorí náà gbogbo
-  ìlànà session dasibodu tó kù (ìtúnṣe aládàáṣiṣẹ́, àwọn àmì kúkì) kò yí padà —
-  OIDC kàn rọ́pò ọ̀nà tí a fi ń dá kúkì náà, kì í ṣe ohun tí ó ń fúnni láyè láti ṣe.
-  Àwọn ìyípadà sí ipa/ẹgbẹ́ IdP kì í sọ àwọn session OmniRoute tó ti wà di asán;
-  ìjáde, yíyí ọ̀rọ̀ aṣínà padà, tàbí ìparí session ṣì ni ó ń ṣàkóso bí wọ́n ṣe pé tó.
-- Gbogbo ìṣètò `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) wà nínú `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  yóò dá `400 PASSWORD_REQUIRED` padà ayafi tí body bá gbé ọ̀rọ̀ aṣínà ìṣàkóso
-  gẹ́gẹ́ bí `currentPassword` (`401 PASSWORD_MISMATCH` bí ó bá jẹ́ àṣìṣe).
-  `oidcDisablePasswordLogin` kọ _ìwọlé_ pẹ̀lú ọ̀rọ̀ aṣínà (`POST /api/auth/login`)
-  ṣùgbọ́n ó pa hash ọ̀rọ̀ aṣínà tí a ti fipamọ́ mọ́, ìfàṣẹsí-àtúnṣe sì ṣì máa ń fi
-  `currentPassword` wé e.
-- `corsOrigins` àti `bruteForceProtection` tún wà nínú `SECURITY_IMPACTING_SETTINGS_KEYS`:
-  ṣíṣàìlágara èyíkéyìí nínú wọn ń sọ àwọn ààbò ìwọlé di aláìlágbára, nítorí náà wọ́n nílò
-  ìfàṣẹsí-àtúnṣe `currentPassword` kan náà (tàbù Aàbò máa ń béèrè rẹ̀), JSON import
-  sì máa ń yọ wọ́n kúrò.
-- Gbogbo kọ́kọ́rọ́ ìlànà-ààbò — àwọn àkọsílẹ̀ `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  gbogbo kọ́kọ́rọ́ `oidc*` àti ipò session dasibodu — jẹ́ **ti oníṣẹ́ nìkan** lórí
-  `PATCH /api/settings`: kọ́kọ́rọ́ API tó ní scope ìṣàkóso tàbí access token `oma_`
-  ni a máa kọ pẹ̀lú `403` kódà bí ó bá fi `currentPassword` tó tọ́ ránṣẹ́, ìkọ̀ náà
-  sì ni a máa ṣe àkọsílẹ̀ àyẹ̀wò rẹ̀ gẹ́gẹ́ bí `settings.update_failed` pẹ̀lú `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` nínú `src/lib/api/operatorCredential.ts`).
-  Àwọn ìṣètò lasan (àkòrí, àwọn ààyò ìfihàn) ṣì lè jẹ́ kí kọ́kọ́rọ́ `manage`
-  tàbí access token `admin` kọ sí wọn. Gbogbo ìyípadà sí `/api/settings` fúnra rẹ̀ (àti sí
-  `/api/settings/require-login`) tún nílò scope access-token `admin`
-  (`ADMIN_MUTATION_EXACT_PATHS` nínú `src/server/authz/accessScopes.ts`, ìbámu ipa
-  gangan); `GET` ṣì jẹ́ `read`, àwọn sub-route `/api/settings/*` mìíràn (proxies,
-  àwọn àfirọ́pò combo, àwọn alias model, compression, purges…) sì ń pa scope
-  `write` tí a yọ láti inú method mọ́.
-- `POST /api/settings/import-json` máa ń fo ìfàṣẹsí-àtúnṣe yẹn kọjá, nítorí náà ó máa ń yọ gbogbo kọ́kọ́rọ́ inú
-  `IMPORT_STRIPPED_SETTINGS_KEYS` (fáìlì kan náà) kúrò kí ó tó kọ: ọ̀rọ̀ aṣínà àti
-  `currentPassword`, gbogbo àkọsílẹ̀ `SECURITY_IMPACTING_SETTINGS_KEYS`, àti
-  ipò session dasibodu (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Nítorí náà, mímú backup àtijọ́ wọlé kò lè jí session tí ìyípadà ọ̀rọ̀ aṣínà
-  tàbí ìjáde ti parí tẹ́lẹ̀ padà.
+- Alaabo ayafi ti `settings.oidcEnabled === true`** ati** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` gbogbo wa ni tunto (Eto → Auth). `GET /api/auth/oidc/login` pada `400` bibẹkọ ti.
+- `GET /api/auth/oidc/login` ṣe awari `authorization_endpoint` lati `/.well-known/openid-configuration` olufun (ṣubu pada si `<issuer>/authorize`), ṣe atundari URI lati inu ibeere ti nwọle (`x-forwarded-proto` -aware), ati ki o ṣe itọsọna si IdP pẹlu `state` laileto ti a fipamọ sinu kuki `httpOnly` `oidc_state` kan.
+- `GET /api/auth/oidc/callback` fọwọsi `state`, paarọ koodu aṣẹ, o si ṣe idaniloju ibuwọlu ami ID nipasẹ JWKS olufun (`jose`'s `createRemoteJWKSet`, cached per JWKS URI) pẹlu awọn sọwedowo `issuer`/`audience`. Gbigbawọle Dasibodu nilo atokọ `oidcAllowedSubjects` ti ko ṣofo, ilana `oidcAdmissionClaim` kan, tabi mejeeji. Akojọ koko-ọrọ ibaamu `sub` tabi `email` nikan nigbati `email_verified === true`. Eto imulo ẹtọ yiyan gba ọna ẹtọ ID-aami-aami-aami kan (fun apẹẹrẹ, `realm_access.roles`) ati titobi awọn iye itẹwọgba; ibeere ti o yanju gbọdọ jẹ opo ti awọn gbolohun ọrọ ti o ni o kere ju iye kan ti o gba. Ti awọn eto imulo mejeeji ba tunto, mejeeji gbọdọ kọja. awọn ẹtọ Missing/malformed kuna ni pipade, ati laisi boya eto imulo ipepada kọ buwolu wọle (`not_configured`). Awọn atunto koko-ọrọ nikan ti o wa tẹlẹ tẹsiwaju ko yipada.
+- Keycloak deede maapu awọn ipa ijọba sinu awọn ami wiwọle, kii ṣe dandan awọn ami ID. Lati nilo ipo ijọba `admin`, tunto maapu ilana kan fun alabara yii ti o pẹlu `realm_access.roles` ninu rẹ**ID àmi** , lẹhinna ṣeto `oidcAdmissionClaim` si `{ "path": "realm_access.roles", "values": ["admin"] }`. Ṣayẹwo ibeere idanimọ ID gangan fun alabara yii ṣaaju ṣiṣe gbigba ipa-nikan; awọn ohun elo ko ni ka wiwọle-àmi ipa. Kiko tokini ẹgbẹ-IdP le ṣe afikun ṣugbọn ko rọpo ayẹwo-ẹgbẹ ohun elo yii.
+- Ni aṣeyọri o min 30-ọjọ `auth_token` JWT kanna awọn ọran iwọle ọrọ igbaniwọle (`src/app/api/auth/login/route.ts`), pẹlu ẹtọ `oidc: true` kan ti o samisi bii igba ti ṣii. Iyoku ti opo gigun ti epo igba dasibodu (itura-laifọwọyi, awọn asia kuki) ko yipada — OIDC nikan ni o rọpo bi kuki naa ṣe gba minted, kii ṣe ohun ti o funni. Nipa aiyipada, awọn iyipada si IdP roles/groups ko ba awọn akoko OmniRoute to wa lọwọ; ijade jade, yiyi ọrọ igbaniwọle, tabi ipari igba ṣi ṣe akoso igbesi aye wọn. Wo [ifọwọsi igba OIDC](#oidc-session-revalidation) lati yi iyẹn pada.
+- Gbogbo eto `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) wa ninu `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` dahun `400 PASSWORD_REQUIRED` ayafi ti ara ba gbe ọrọigbaniwọle isakoso bi `currentPassword` (`401 PASSWORD_MISMATCH` nigbati o jẹ aṣiṣe). `oidcDisablePasswordLogin` kọ ọrọ igbaniwọle _login_ (`POST /api/auth/login`) ṣugbọn o tọju hash ọrọ igbaniwọle ti o fipamọ, ati tun-i ṣe ayẹwo `currentPassword` sibẹ.
+- `corsOrigins` ati `bruteForceProtection` wa ni `SECURITY_IMPACTING_SETTINGS_KEYS` paapaa: ṣiṣi silẹ boya o dinku awọn aabo iwọle, nitorinaa wọn tun gba `currentPassword` kanna (taabu Aabo beere fun) ati gbewọle JSON silẹ wọn.
+- Gbogbo bọtini aabo-eto imulo — awọn titẹ sii `SECURITY_IMPACTING_SETTINGS_KEYS`, gbogbo bọtini `oidc*` ati igba dasibodu ipo — jẹ** onišẹ-nikan** lori `PATCH /api/settings`: bọtini API ti iṣakoso-scoped tabi ami iraye si `oma_` jẹ kọ pẹlu `403` paapaa nigba ti o ba fi `currentPassword` ọtun ranṣẹ, ati pe kiko naa jẹ ṣiṣayẹwo bi `settings.update_failed` pẹlu `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` ni `src/lib/api/operatorCredential.ts`). Awọn eto deede (akori, awọn ayanfẹ ifihan) duro ni kikọ fun bọtini `manage` tabi ami iraye si `admin`. Gbogbo iyipada ti `/api/settings` funrarẹ (ati ti `/api/settings/require-login`) tun nilo aaye-iwọle-àmi `admin` (`ADMIN_MUTATION_EXACT_PATHS` ni `src/server/authz/accessScopes.ts`, ibaamu-ọna gangan); `GET` duro `read`, ati awọn miiran `/api/settings/*` awọn ipa-ọna (awọn aṣoju, awọn aiyipada konbo, inagijẹ awoṣe, funmorawon, purges…) tọju ọna-kika `write` dopin.
+- `POST /api/settings/import-json` fo ti o tun-ifọwọsi, nitorinaa o ju gbogbo bọtini silẹ ni `IMPORT_STRIPPED_SETTINGS_KEYS` (faili kanna) ṣaaju kikọ: ọrọ igbaniwọle ati `currentPassword`, gbogbo titẹ sii `SECURITY_IMPACTING_SETTINGS_KEYS`, ati ipo igba dasibodu (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Gbigbe afẹyinti agbalagba wọle nitorina ko le sọji igba ti ọrọ igbaniwọle yipada tabi ami-jade ti pari tẹlẹ.
 
-#### Ìwọlé ifosiwewe-méjì TOTP àṣàyàn (#16619)
+#### OIDC igba isọdọtun
 
-A máa ń forúkọ sí i láti Ètò → Aàbò; ó wà ní pípa títí oníṣẹ́ yóò fi mú un ṣiṣẹ́
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (aiyipada `0` = pipa, ni julọ `1440`) jẹ ki OmniRoute beere lọwọ olupese idanimo boya igba dasibodu OIDC le tẹsiwaju. `15` ni a reasonable ibere. Ṣeto pẹlu `PATCH /api/settings`. O nilo `STORAGE_ENCRYPTION_KEY`; laisi ọkan ibeere naa kuna pẹlu `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Ọrọigbaniwọle ati awọn akoko bọtini iwọle ati awọn ami OIDC lori `/v1/*` ko ni kan.
 
-- **Ohun tí ó bo:** ìwọlé pẹ̀lú ọrọ̀igbaniwọle (`POST /api/auth/login`, èyí tí ó nílò
-  `POST /api/auth/mfa/verify` lẹ́yìn náà) àti `omniroute connect` (`POST /api/cli/connect`,
-  èyí tí ó kọ́ ìfọwọ́sowọ́pọ̀ tí ọrọ̀igbaniwọle nìkan wà, tí ó sì gba kóòdù náà gẹ́gẹ́ bí
-  `totp`).
-- **Ohun tí kò bo:** ìwọlé OIDC / SSO (`/api/auth/oidc/callback`) kò béèrè fún TOTP OmniRoute. Ó
-  gbẹ́kẹ̀ lé ifosiwewe kejì ti olupèsè ìdánimọ̀ fúnra rẹ̀, nítorí náà mú MFA ṣiṣẹ́ nínú IdP bí
-  OIDC bá ṣiṣẹ́.
-- **Ìmúpadà** (ẹ̀rọ tí ó sọnù, kò sí kóòdù ìmúpadà tó kù, tàbí ifosiwewe kan tí a kò lè
-  ṣàyẹ̀wò mọ́, fún àpẹẹrẹ lẹ́yìn tí `STORAGE_ENCRYPTION_KEY` bá yí padà):
-  1. Tun olupin náà bẹ̀rẹ̀ pẹ̀lú `OMNIROUTE_DISABLE_MFA=true`.
-  2. Lórí host fúnra rẹ̀ (ẹlẹ́gbẹ́ loopback àti `Host` loopback, bíi
-     `http://localhost:20128`), wọlé pẹ̀lú ọrọ̀igbaniwọle. A máa fo ifosiwewe kejì fún orísun
-     yẹn nìkan; gbogbo orísun mìíràn ṣì nílò kóòdù náà.
-  3. Nínú Settings → Security → Disable, tẹ ọrọ̀igbaniwọle náà sílẹ̀, kí o sì fi kóòdù náà sílẹ̀
-     ní òfo. `POST /api/auth/mfa/disable` máa gba body tí kò ní `code` nìkan nígbà tí a bá ṣètò
-     oníyípadà náà àti tí ìbéèrè náà bá wá láti host; ó ṣì nílò ìgbàgbọ́ dashboard àti
-     ọrọ̀igbaniwọle ìsinsìnyí, a sì máa ṣe àkọsílẹ̀ rẹ̀ gẹ́gẹ́ bí
-     `auth.mfa.disabled` pẹ̀lú `secondFactor: "recovery_switch"`.
-  4. Yọ `OMNIROUTE_DISABLE_MFA` kúrò, tun bẹ̀rẹ̀, kí o sì forúkọsílẹ̀ lẹ́ẹ̀kan sí i bí ó bá
-     ṣeé ṣe.
+**Bawo ni o ṣe n ṣiṣẹ.** Ni ibuwolu wọle aami isọdọtun ti wa ni ipamọ sori olupin, ti paroko, ninu igbasilẹ igba yẹn. A ko fi sinu kuki kan, log tabi idahun API. Ni kete ti aarin ba ti kọja, ibeere atẹle lati ọdọ eniyan ti o nlo dasibodu nfa ipe `grant_type=refresh_token` boṣewa (`src/lib/auth/oidcSessionRevalidation.ts`). Awọn ibeere ti o jọra pin ipe kan, ati pe ami isọdọtun ti yiyi ti wa ni fipamọ ṣaaju ki igba to tẹsiwaju.
+
+| Idahun olupese                                                                                       | Abajade                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Aṣeyọri, pẹlu ami ID kan fun `iss` kanna ati `sub` ti o kọja awọn ofin gbigba                        | Awọn igba tesiwaju                                                                                                                                     |
+| Aṣeyọri laisi ami ID kan                                                                             | Apejọ naa tẹsiwaju ti atokọ iyọọda lọwọlọwọ ba baamu koko-ọrọ tabi imeeli ti o jẹrisi ti o fipamọ ni wiwole;** awọn ipa ti wa ni ko ẹnikeji lẹẹkansi** |
+| Àmi ID ti ko tọ, olumulo miiran, tabi olumulo ti ko gba gbigba wọle mọ                               | Awọn igba pari                                                                                                                                         |
+| `invalid_grant`                                                                                      | Awọn igba pari                                                                                                                                         |
+| Ipari akoko, aṣiṣe nẹtiwọki, 5xx, tabi aṣiṣe miiran gẹgẹbi `invalid_client` (aṣiri onibara ti ko tọ) | Tun gbiyanju kọọkan iseju; igba naa pari lẹhin iṣẹju 10 diẹ sii                                                                                        |
+
+Igba ti o pari ni a kọ nibikibi ti o ti gba kuki naa, o si ṣe ayẹwo bi `auth.oidc.session_ended` pẹlu `reason` ati `sessionFingerprint` kan.
+
+**Idaduro ifagile.** Olumulo ti a yọ kuro ni olupese le tẹsiwaju ni lilo dasibodu naa titi ti ayẹwo atẹle, nitorinaa titi di aarin. Ti olupese ko ba le de ọdọ, tabi taabu jẹ idibo nikan, opin ni aarin pẹlu iṣẹju mẹwa 10. Igbesi aye igba deede tun kan: ipo yii le pari igba kan nikan ni iṣaaju.
+
+**Awọn idiwọn ati awọn ipa ẹgbẹ:**
+
+- **Sọ àmi ti a beere.** Ti olupese ko ba da pada, ibuwolu wọle kuna pẹlu `oidc_error=no_refresh_token` dipo ṣiṣi igba ti a ko le ṣayẹwo. Diẹ ninu awọn olupese nilo `offline_access` ni `oidcScopes`. Iru aami bẹ le kọja igba SSO olupese ti ara rẹ, nitorina wíwọlé jade nibẹ le ma pari igba OmniRoute. Ṣeto `oidcSessionRevalidationMinutes` kuru ju igbesi aye ti ami isọdọtun olupese; bibẹẹkọ, ayẹwo kọọkan pade ami ti o pari ati pari igba naa.
+- **Awọn ipa nilo isọdọtun ID àmi.** OpenID Connect jẹ ki olupese kan fi silẹ. Lẹhinna a tun ṣayẹwo ipari ẹbun naa ati pe atokọ iyọọda lọwọlọwọ subject/verified-email ti lo si koko-ọrọ naa ati imeeli ti o rii daju ti o fipamọ ni iwọle, ṣugbọn ipa ti o yọkuro ko ṣe akiyesi. Àmi ìtura ID ti ko ni ẹtọ tabi imeeli ijẹrisi ti ofin gbigba rẹ ko kọja, ati pe igba naa pari.
+- **Awọn taabu ti ko ṣiṣẹ.** Itura le ka bi iṣẹ ṣiṣe ni olupese. Ṣii oju-iwe kan nikan, tabi ibeere laarin iṣẹju kan ti itọka tabi titẹ bọtini itẹwe, nfa ọkan. Dasibodu naa n ṣe afihan titẹ sii pẹlu kuki `omniroute_active` igba diẹ, eyiti ko funni ni nkankan. Taabu ti o wa ni ṣiṣi ntọju idibo, ṣugbọn o kọ lẹhin aarin pẹlu iṣẹju mẹwa 10. Nigbati eniyan ba pada, a ṣe ayẹwo naa lẹhinna ati pe igba naa tẹsiwaju ti o ba kọja. Lẹhin ayẹwo ti o kuna pe akoko ipari jẹ ipari.
+- **Yiyipada awọn mode lori** pari awọn akoko OIDC ti o wa, nitori wọn ko ni ami isọdọtun ti o fipamọ. Awọn akoko ṣiṣi nipasẹ itusilẹ laisi ẹya ara ẹrọ yii ko ni ami `oidc` ati pe a ko le sọ fun yato si awọn akoko ọrọ igbaniwọle: wọn wa titi di ami-jade, iyipada ọrọ igbaniwọle tabi ipari. Lakoko ti ọkan wa ni lilo, isọdọtun igba sisun n gbe ipari rẹ siwaju, ayafi ti `DASHBOARD_SESSION_MAX_AGE_HOURS` ṣeto opin pipe kukuru. Yi ọrọ igbaniwọle iṣakoso pada lati pari wọn ni ẹẹkan. Titan ipo naa ni a kọ lakoko ti iwọle ọrọ igbaniwọle jẹ alaabo, nitori pe awọn akoko OIDC ti o wa tẹlẹ pari ati iwọle atẹle yoo da lori olupese ti o da ami isọdọtun pada.
+- **Yiyipada ipo naa kuro** npa gbogbo awọn ami isọdọtun ti o fipamọ. Wọle jade, iyipada ọrọ igbaniwọle ati ipari igba kan paarẹ wọn paapaa. Igbasilẹ ti o pari ti yọkuro ni kikọ igba atẹle tabi isọdi ti a ṣeto (gbogbo wakati 6), eyikeyi ti o wa ni akọkọ.
+- **Yiyipada `oidcIssuer` tabi `oidcClientId`** pari awọn akoko ti o kan ni ayẹwo atẹle wọn. A ko fi ami naa ranṣẹ si olupese titun.
+- **Yiyipada awọn ọrọigbaniwọle isakoso** lati awọn ami igba OIDC ti aṣawakiri jade bi daradara. O ni lati wọle nipasẹ olupese lẹẹkansi.
+- **Wọlé jade jẹ agbegbe.** O npa ami ti o fipamọ silẹ ṣugbọn ko ṣe fagilee ni olupese.
+- **Awọn afẹyinti.** Afẹyinti data ni kikun ni awọn ami ti paroko, bii awọn iwe-ẹri miiran ti o fipamọ. Apa JSON ti okeere ko ṣe.
+
+#### Iyan TOTP wiwọle-meji ifosiwewe (#16619)
+
+Ti forukọsilẹ lati Eto → Aabo; pa titi oniṣẹ ẹrọ yoo fi tan-an (`src/server/auth/dashboardMfa.ts`).
+
+- **Ohun ti o bo:** wiwọle ọrọigbaniwọle (`POST /api/auth/login`, eyi ti o nilo `POST /api/auth/mfa/verify`) ati `omniroute connect` (`POST /api/cli/connect`, eyi ti o kọ paṣipaaro-ọrọ igbaniwọle nikan ti o gba koodu naa bi `totp`).
+- **Ohun ti ko bo:** OIDC / SSO iwọle (`/api/auth/oidc/callback`) ko beere fun OmniRoute TOTP. O da lori ifosiwewe keji ti olupese idanimo, nitorina fi agbara mu MFA ninu IdP ti OIDC ba ti ṣiṣẹ.
+- **Imularada** (Ẹrọ ti o sọnu, ko si awọn koodu imularada ti o ku, tabi ifosiwewe kan ti ko le ṣe idaniloju, fun apẹẹrẹ lẹhin iyipada `STORAGE_ENCRYPTION_KEY` ):
+  1. Tun olupin bẹrẹ pẹlu `OMNIROUTE_DISABLE_MFA=true`.
+  2. Lori agbalejo funrararẹ (loopback peer ati loopback `Host`, gẹgẹ bi `http://localhost:20128`), wọle pẹlu ọrọ igbaniwọle. Awọn keji ifosiwewe ti wa ni skipped fun awọn ti Oti nikan; gbogbo orisun miiran tun nilo koodu naa.
+  3. Ninu Eto → Aabo → Muu ṣiṣẹ, tẹ ọrọ igbaniwọle sii ki o fi koodu naa silẹ ni ofifo. `POST /api/auth/mfa/disable` gba ara kan laisi `code` nikan nigba ti a ṣeto oniyipada ati pe ibeere wa lati ọdọ agbalejo; o tun nilo igba dasibodu ati ọrọ igbaniwọle lọwọlọwọ, ati pe a ṣe ayẹwo bi `auth.mfa.disabled` pẹlu `secondFactor: "recovery_switch"`.
+  4. Yọ `OMNIROUTE_DISABLE_MFA` kuro, tun bẹrẹ, ati forukọsilẹ lẹẹkansi ti o ba nilo.
 
 ## Awọn kilasi ipa ọna
 

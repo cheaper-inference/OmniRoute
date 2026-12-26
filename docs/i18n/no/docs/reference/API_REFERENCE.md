@@ -1583,28 +1583,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkriber lydfiler ved hjelp av en konfigurert STT-leverandør. Det første
-banesegmentet velger den opprinnelige leverandøren (`openai/…`, `deepgram/…`). Gatewayer som
-videredistribuerer en annen leverandørs modell, bruker en kvalifisert ID
-(`openrouter/deepgram/nova-3`).
+Transkriber lydfiler ved å bruke en hvilken som helst konfigurert STT leverandør. Det første banesegmentet velger den opprinnelige leverandøren (`openai/…`, `deepgram/…`). Gatewayer som re-eksporterer en annen leverandørs modell bruker en kvalifisert id (`openrouter/deepgram/nova-3`).
 
-Velg **Codex Transcribe (OAuth)** i fanen **Tale til tekst**, eller send
-`model=cx/transcribe` (`codex/transcribe` fungerer også). OmniRoute bruker en
-eksisterende Codex OAuth-tilkobling på nytt og sender opptaket til ChatGPTs interne
-transkripsjonssluttpunkt.
+Velge**Codex transkribere (OAuth)** i** Tale til tekst** tab, eller send `model=cx/transcribe` (`codex/transcribe` fungerer også). OmniRoute gjenbruker en eksisterende Codex OAuth -tilkobling og sender opptaket til ChatGPT interne transkripsjonsendepunkt.
 
-> **Uoffisielt endepunkt.** Dette er ikke et dokumentert OpenAI-API. Lyden sendes til
-> OpenAI under Codex OAuth-kontoen (gjennom tilkoblingens konfigurerte proxy), og
-> endepunktet kan endres eller slutte å fungere uten varsel. Det er bare opt-in basert på modell:
-> `cx/transcribe` velges aldri automatisk. Bruk det bare for lyd du har tillatelse til å
-> sende til OpenAI.
+> **Uoffisielt endepunkt.** Dette er ikke en dokumentert OpenAI API. Lyden sendes til OpenAI under Codex OAuth kontoen (gjennom tilkoblingens konfigurerte proxy), og endepunktet kan endres eller slutte å fungere uten varsel. Det kan kun velges etter modell: `cx/transcribe` velges aldri automatisk. Bruk den kun for lyd du er autorisert til å sende til OpenAI.
 
-Denne modellen godtar en multipart-`file` på opptil 25 MiB og 120 sekunder. Den valgfrie
-`response_format` er `json` (standard, med et `text`-felt) eller `text`. Språk,
-ledetekster, tidsstempler og undertekstformater støttes ikke. FFmpeg konverterer
-lyden lokalt til mono 16 kHz PCM16 WAV. FFmpeg må finnes på `PATH`: standard-Dockerbildet
-inkluderer det ikke, så bygg med `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Uten FFmpeg mislykkes forespørselen med 503.
+Denne modellen godtar en flerdelt `file` opp til 25 MiB og 120 sekunder. Den valgfrie `response_format` er `json` (standard, med et `text` -felt) eller `text`. Språk, spørsmål, tidsstempler og undertekstformater støttes ikke. FFmpeg konverterer lyden lokalt til mono 16 kHz PCM16 WAV. FFmpeg må være på `PATH`: standard Docker bilde inkluderer det ikke, så bygg med `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Uten FFmpeg mislykkes forespørselen med 503.
 
 **Forespørsel:**
 
@@ -1612,7 +1597,7 @@ Uten FFmpeg mislykkes forespørselen med 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Svar:**
@@ -1620,26 +1605,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Eksempel på modell-ID-er:** `openai/whisper-1` (krever en OpenAI-nøkkel),
-`openrouter/deepgram/nova-3` (krever en OpenRouter-nøkkel),
-`deepgram/nova-3` (krever en opprinnelig Deepgram-nøkkel). En forespørsel med bare
-`deepgram/nova-3` bruker **ikke** OpenRouter.
+**Eksempelmodell-IDer:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefikset velger leverandøren. Når den leverandøren ikke har noen nøkkel, går forespørselen til den første tilkoblede leverandøren som viser den samme modellen og som din API nøkkel ikke blokkerer, så `deepgram/nova-3` går gjennom OpenRouter hvis bare OpenRouter har en nøkkel. Lyd for en tilpasset leverandør forblir hos den leverandøren.
 
 **Støttede formater:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripsjon i filmodus over Gemini Live
-WebSocket (krever en Gemini API-nøkkel). Opplastingen konverteres til 16 kHz mono PCM med `ffmpeg`
-(må finnes på `PATH`, med mindre filen allerede er en 16 kHz mono PCM WAV), strømmes til økten, og
-den endelige teksten returneres som `{ "text": "..." }`. Valgfrie `language`- og `prompt`-skjemafelt
-videresendes. Begrensninger: opplastinger over 25 MiB eller dekodet lyd som er lengre enn 10 minutter
-gir svaret `413`; en konvertering som varer lenger enn 60 s, avsluttes og gir svaret `504`. API-nøkkelen
-sendes bare i `x-goog-api-key`-hodet, aldri i WebSocket-URL-en.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** bruk `json` formatet med `gpt-transcribe`. Det tar gjentatte `languages[]` og `keywords[]` -skjemafelt; en enkelt `language` videresendes som `languages[]`. For tidsstempler, `verbose_json`, `srt` eller `vtt`, bruk `whisper-1`, som OpenAI slår seg av 2027-02-26 sammen med `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fil-modus transkripsjon over Gemini Live WebSocket (krever en Gemini API nøkkel). Opplastingen konverteres til 16 kHz mono PCM med `ffmpeg` (må være på `PATH`, med mindre filen allerede er en 16 kHz mono PCM WAV), streames til økten og den ferdige teksten returneres som `{ "text": "..." }`. Valgfrie `language` og `prompt` -skjemafelt videresendes. Grenser: opplastinger over 25 MiB eller dekodet lyd lenger enn 10 minutter svar `413`; en konvertering som varer lenger enn 60 s blir drept og svarer `504`. API nøkkelen sendes kun i `x-goog-api-key` overskriften, aldri i WebSocket URL.
 
 ---
 

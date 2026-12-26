@@ -232,7 +232,7 @@ Većina brojki "besplatnih tokena mjesečno" u ovom prostoru su zbrojevi oznaka 
 
 ## ToS tablica pažnje
 
-> **ToS zastavica je savjetodavna, a ne vrata za usmjeravanje.** Davatelji označeni `tos` i dalje su uključeni u usmjeravanje i combo/fallback prema zadanim postavkama; zastava se pojavljuje samo na `/dashboard/free-tiers` i `/api/free-tier/summary`. Parametar upita `excludeTosAvoid` utječe samo na prikaz sažetka, a ne na globalno usmjeravanje. Presuda se nalazi u `open-sse/config/freeTierCatalog.ts` (informativno, ne čitaju je motori za usmjeravanje).
+> **`avoid` također drži pružatelja izvan `auto` ruta.** Prema zadanim postavkama (`excludeTosAvoid`), automatsko usmjeravanje preskače pružatelje označene `avoid`, čak i s povezanim računom; izravno traženje modela i dalje radi. Da biste ih uključili, uključite "Uključi pružatelje označene ToS: izbjegavaj automatski" na stranici Kombinacije. Ostale presude su savjetodavne i pojavljuju se samo na `/dashboard/free-tiers` i `/api/free-tier/summary`. Parametar upita `excludeTosAvoid` te krajnje točke filtrira samo sažetak, ne i usmjeravanje. Presuda živi u `open-sse/config/freeTierCatalog.ts`.
 
 > Kratko čitanje uvjeta svakog davatelja za osobni proxy s vlastitim hostingom za jednog korisnika. `caution` = klauzula za osobnu upotrebu ili proxy koju vrijedi provjeriti; `ambiguous` = nejasno; `ok` = izričito dopušteno. Informativni, a ne pravni savjet — Vi odlučujete.
 
@@ -325,13 +325,13 @@ Većina brojki "besplatnih tokena mjesečno" u ovom prostoru su zbrojevi oznaka 
 | `360ai`          | nepoznato  | ToS za programera API nije javno dostupan bez registracije; za pristup je potrebno odobrenje aplikacije što podrazumijeva...                                                |
 | `chutes`         | nepoznato  | ToS stranica postoji na chutes.ai/terms, ali sadržaj nije bio dostupan putem dohvaćanja; nema eksplicitnih proxy/resale klauzula pronađenih u...                            |
 | `freemodel-dev`  | nepoznato  | Stranica Uvjeti usluge (freemodel.dev/terms) vratila je samo zaglavlje bez čitljivog sadržaja preko WebFetch; nema klauzule…                                                |
-| `gitlawb`        | nepoznato  | Nije pronađena ToS ili politika prihvatljive upotrebe; proxy/resale ograničenja nepoznata — pretpostavljaju oprez pri korištenju proxyja koji se samostalno hostira.        |
+| `gitlawb`        | nepoznato  | Nije pronađena ToS ili politika prihvatljive upotrebe; proxy/resale ograničenja nepoznata — pretpostavljaju oprez pri korištenju proxyja s vlastitim hostom.                |
 | `liquid`         | nepoznato  | Ne postoji hostirani API za proxy; Komercijalna upotreba modela otvorenog koda besplatna je za organizacije ispod 10 milijuna USD godišnjeg prihoda. Nema samoposluživanja… |
 | `yi`             | nepoznato  | ToS nije javno dostupan bez prijave; nema proxy/resale klauzula koje se mogu pregledati. Samostalni osobni proxy koji koristi st…                                           |
-| `comfyui`        | U redu     | GPL-3.0 licenca otvorenog izvornog koda izričito dopušta korištenje osobnog proxyja s vlastitim hostom; Comfy Org ToS potvrđuje komercijalnu upotrebu…                      |
+| `comfyui`        | U redu     | GPL-3.0 licenca otvorenog izvornog koda izričito dopušta korištenje osobnih proxy poslužitelja s vlastitim hostom; Comfy Org ToS potvrđuje komercijalnu upotrebu…           |
 | `scaleway`       | U redu     | Opći uvjeti usluge Scalewaya standardni su ugovor o komercijalnom oblaku bez izričite zabrane samohos…                                                                      |
 | `sdwebui`        | U redu     | AGPL-3.0 licenca: besplatno za samostalno hosting za osobnu upotrebu bez ograničenja količine korištenja; osobni proxy koji koristi ovo...                                  |
-| `searxng-search` | U redu     | AGPL-3.0 licenca otvorenog izvornog koda izričito dopušta korištenje osobnog proxyja s vlastitim hostingom bez ograničenja vrste upotrebe, preprodaje...                    |
+| `searxng-search` | U redu     | AGPL-3.0 licenca otvorenog izvornog koda izričito dopušta korištenje osobnog proxyja s vlastitim hostom bez ograničenja vrste upotrebe, preprodaje...                       |
 
 ---
 

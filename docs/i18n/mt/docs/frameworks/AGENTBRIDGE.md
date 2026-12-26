@@ -279,23 +279,23 @@ Kull karta tal-aġent għandha wkoll tagħha** Irrestawra l-inadempjenza** buttu
 
 **Kontrolli dijanjostiċi** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Ir-rotta tmexxi s-sonda effettiva għal kull wieħed u tgħaddi l-booleans fis-sumrizer pur; jintbagħat verdett wieħed `healthy` flimkien ma' ħjiel għal kull falliment:
 
-| Iċċekkja l-isem    | Dak li jivverifika                                                      | Ħjiel dwar falliment                                                                                                                                   |
-| ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `server-running`   | Il-proċess tas-server MITM huwa attiv                                   | "Is-server MITM mhux qed jaħdem. Ibdah mit-tab AgentBridge."                                                                                           |
-| `server-reachable` | Is-server MITM jaċċetta konnessjonijiet fuq il-port tiegħu (sonda TCP ) | "Is-server MITM mhux qed jaċċetta konnessjonijiet fuq il-port tiegħu. Iċċekkja li l-port huwa ħieles u li għandek privileġġi biex torbot."             |
-| `cert-exists`      | Iċ-ċertifikat MITM ġie ġġenerat fuq disk                                | "S'issa ma ġie ġġenerat l-ebda ċertifikat MITM. Iġġenera wieħed mit-tab AgentBridge."                                                                  |
-| `cert-trusted`     | L-għerq MITM CA jinsab fil-maħżen fiduċjarju OS                         | "L-għerq MITM CA mhuwiex fdat mill-maħżen OS, għalhekk l-interċettazzjoni TLS se tfalli. Afda ċ-ċertifikat mit-tab AgentBridge."                       |
-| `dns-configured`   | L-ismijiet tal-hosts fil-mira huma spoofed `/etc/hosts`                 | "L-ismijiet tal-ospiti fil-mira mhumiex spoofed f'/etc/hosts, għalhekk it-traffiku qatt ma jilħaq il-proxy. Attiva DNS għall-aġent(i) li trid taqbad." |
+| Iċċekkja l-isem    | Dak li jivverifika                                                      | Ħjiel dwar falliment                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Il-proċess tas-server MITM huwa attiv                                   | "Is-server MITM mhux qed jaħdem. Ibdah mit-tab AgentBridge."                                                                                              |
+| `server-reachable` | Is-server MITM jaċċetta konnessjonijiet fuq il-port tiegħu (sonda TCP ) | "Is-server MITM mhux qed jaċċetta konnessjonijiet fuq il-port tiegħu. Iċċekkja li l-port huwa ħieles u li għandek privileġġi biex torbot."                |
+| `cert-exists`      | Iċ-ċertifikat MITM ġie ġġenerat fuq disk                                | "S'issa ma ġie ġġenerat l-ebda ċertifikat MITM. Iġġenera wieħed mit-tab AgentBridge."                                                                     |
+| `cert-trusted`     | L-għerq MITM CA jinsab fil-maħżen fiduċjarju OS                         | "L-għerq MITM CA mhuwiex fdat mill-maħżen OS, għalhekk l-interċettazzjoni TLS se tfalli. Afda ċ-ċertifikat mit-tab AgentBridge."                          |
+| `dns-configured`   | L-ismijiet tal-host fil-mira huma spoofed `/etc/hosts`                  | "L-ismijiet tal-hosts fil-mira mhumiex spoofed f'/etc/hosts, għalhekk it-traffiku qatt ma jilħaq il-proxy. Ippermetti DNS għall-aġent(i) li trid taqbad." |
 
-**Banner tal-istat orfni:** meta l-paġna tiskopri stat li tħalla warajh minn ħabta (DNS spoof / CA / system proxy), il-karta turi banner ambra — _"Sessjoni preċedenti ħalliet stat tas-sistema wara (DNS spoof, CA, jew system proxy). Mexxi Tiswija biex tnaddafha."_ — u tenfasizza l-** Tiswija** buttuna. `Repair` huwa l-analogu tas-saff tal-applikazzjoni tal-bandiera `--cleanup` ta' ProxyBridge(jiddelega lil `repairMitm()` `src/mitm/manager.ts`).
+**Banner tal-istat orfni:** meta l-paġna tiskopri stat li tħalla warajh minn ħabta (DNS spoof / CA / system proxy), il-karta turi banner ambra — _"Sessjoni preċedenti ħalliet stat tas-sistema warajha (DNS spoof, CA, jew system proxy). Mexxi Tiswija biex tnaddafha."_ — u tenfasizza l-** Tiswija** buttuna. `Repair` huwa l-analogu tas-saff ta' applikazzjoni tal-bandiera `--cleanup` ta' ProxyBridge(jiddelega lil `repairMitm()` `src/mitm/manager.ts`).
 
 > L-għerq MITM CA jinżamm installat fuq stop/start biex jiġu evitati sudo prompts ripetuti (l-istess imġieba bħal mitmproxy/Charles), għalhekk it-tneħħija hija espliċita** Neħħi CA** azzjoni aktar milli xi ħaġa li tiġri awtomatikament mal-waqfien.
 
 ### 3.7 Konfigurazzjoni portabbli import/export
 
-AgentBridge tista serialize l** operatur-tunable** istat f'blob JSON versioned sabiex setup jista 'jiġi replikat madwar il-magni. Is-serializzatur huwa `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), ivvalidat minn `AgentBridgeConfigSchema`.
+AgentBridge tista serialize l** operatur-tunable** istat f'blob JSON verġjonat sabiex setup tkun tista' tiġi replikata fuq il-magni. Is-serializzatur huwa `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), ivvalidat minn `AgentBridgeConfigSchema`.
 
-L-esportazzjoni tinkludi eżattament tliet biċċiet (in-nuqqasijiet inkorporati huma intenzjonalment**NOT** esportati, għalhekk l-importazzjoni qatt ma tidduplika jew tiġġieledhom):
+L-esportazzjoni tinkludi eżattament tliet biċċiet (in-nuqqasijiet inkorporati huma intenzjonalment**NOT** esportati, għalhekk l-importazzjoni qatt ma tidduplikahom jew tiġġieledhom):
 
 | Qasam            | Sors                                                           | Noti                                                                     |
 | ---------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -313,7 +313,7 @@ L-esportazzjoni tinkludi eżattament tliet biċċiet (in-nuqqasijiet inkorporati
 }
 ```
 
-**Imġieba ta 'importazzjoni** (`POST /api/tools/agent-bridge/config`): mudelli ta 'bypass u mappings għal kull aġent** ibdel bl-ingrossa** ; huma miżjuda hosts tad-dwana** idempotently** (`INSERT OR IGNORE`). Ir-rispons jirrapporta kemm ġew applikati minn kull wieħed:
+**Imġieba ta 'importazzjoni** (`POST /api/tools/agent-bridge/config`): mudelli ta 'bypass u mappings għal kull aġent** ibdel bl-ingrossa** ; huma miżjuda hosts tad-dwana** idempotently** (`INSERT OR IGNORE`). Fajl li jimmappa l-istess mudell aktar minn darba għal aġent wieħed jiġi rrifjutat `400`, u ma jinħażen xejn. Ir-rispons jirrapporta kemm ġew applikati minn kull wieħed:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Jekk AgentBridge tinterċetta iżda t-talbiet kollha jfallu:
 
 ---
 
-## §7 Referenza tal-API
+## §7 API referenza
 
-Ir-rotot kollha huma `LOCAL_ONLY` (aċċessibbli biss permezz tal-loopback, infurzat qabel l-awtentikazzjoni) u `SPAWN_CAPABLE`. Ara `src/server/authz/routeGuard.ts`.
+Ir-rotot kollha huma `LOCAL_ONLY` (loopback-only, infurzati qabel l-awth) u `SPAWN_CAPABLE`. Ara `src/server/authz/routeGuard.ts`.
 
-Path bażi: `/api/tools/agent-bridge/`
+Passaġġ bażi: `/api/tools/agent-bridge/`
 
-| Metodu              | Path                                           | Deskrizzjoni                                                                                                                                |
+| Metodu              | Mogħdija                                       | Deskrizzjoni                                                                                                                                |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Stat globali tas-server + detezzjoni/stat għal kull aġent                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents`               | Elenka l-aġenti rreġistrati (id, name, hosts, viability, state)                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stat ta’ aġent wieħed (konfigurazzjoni tal-mira + detezzjoni + stat maħżun)                                                                 |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aġġorna `setup_completed` għall-aġent                                                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ħaddem prova ta’ detezzjoni għall-aġent (`installed`, `version?`, `path?`)                                                                  |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Attiva/iddiżattiva d-DNS għall-aġent (`{enabled: boolean}`)                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Immappjar tal-mudelli għall-aġent                                                                                                           |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Issostitwixxi l-immappjar tal-mudelli                                                                                                       |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Irrestawra l-valuri predefiniti: neħħi l-ispoofing tad-DNS ta’ dan l-aġent, neħħi l-immappjar tiegħu u rrisettja l-istat tiegħu (ara §3.6)  |
-| POST                | `/api/tools/agent-bridge/server`               | Ibda/waqqaf/erġa’ ibda s-server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                     |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Stat taċ-ċertifikat (`exists`, `trusted`, `path`)                                                                                           |
-| POST                | `/api/tools/agent-bridge/cert`                 | Afda (installa) l-CA ewlenija tal-MITM                                                                                                      |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Neħħi l-fiduċja (neħħi) mill-CA ewlenija tal-MITM — idempotenti (ara §3.6)                                                                  |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Iġġenera mill-ġdid iċ-ċertifikat attiv mingħajr ma tbiddel il-mudell taċ-ċertifikat (leaf legat, jew rotazzjoni tal-CA ewlenija — ara §3.1) |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Ixxandar iċ-ċertifikat PEM attiv għat-tniżżil (`ca.crt` taħt il-mudell tal-CA ewlenija, `server.crt` fuq installazzjoni b’leaf legat)       |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Elenka l-mudelli tal-bypass (`default` + `user`)                                                                                            |
-| POST                | `/api/tools/agent-bridge/bypass`               | Issostitwixxi kompletament il-mudelli tal-bypass definiti mill-utent                                                                        |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Neħħi mudell wieħed tal-bypass definit mill-utent                                                                                           |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Awto-test tal-pipeline tal-qbid (ara §3.6)                                                                                                  |
-| POST                | `/api/tools/agent-bridge/repair`               | Ħoll l-istat tas-sistema MITM li tħalla orfni (ara §3.6)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/config`               | Esporta l-konfigurazzjoni portabbli f’JSON (ara §3.7)                                                                                       |
-| POST                | `/api/tools/agent-bridge/config`               | Importa l-konfigurazzjoni portabbli f’JSON (ara §3.7)                                                                                       |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Ikseb il-path konfigurat tal-CA upstream                                                                                                    |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ivvalida + ippersisti l-path tal-CA upstream                                                                                                |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Ivvalida biss (dry-run) path ta’ CA upstream — ma jippersistihx                                                                             |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Modalità ta’ qbid TPROXY bi deċifrar trasparenti — ara `docs/security/MITM-TPROXY-DECRYPT.md` (git; mhux ikkompilat f’`/docs`)              |
+| GET                 | `/api/tools/agent-bridge/state`                | L-istat globali tas-server + għal kull aġent detection/status                                                                               |
+| GET                 | `/api/tools/agent-bridge/agents`               | Elenka l-aġenti reġistrati (id, isem, hosts, vijabbiltà, stat)                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stat ta' aġent wieħed (target config + detection + state stored)                                                                            |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Update `setup_completed` ghal agent                                                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Mexxi sonda ta' skoperta għall-aġent (`installed`, `version?`, `path?`)                                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS għall-aġent (`{enabled: boolean}`)                                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mappings mudell għall-aġent                                                                                                                 |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ibdel il-mappings tal-mudell                                                                                                                |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Irrestawra l-inadempjenza: un-spoof dan l-aġent DNS, ikklerja l-immappjar tiegħu, reset l-istat tiegħu (ara §3.6)                           |
+| POST                | `/api/tools/agent-bridge/server`               | server Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                           |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Status taċ-ċert (`exists`, `trusted`, `path`)                                                                                               |
+| POST                | `/api/tools/agent-bridge/cert`                 | Trust (installa) l-għerq MITM CA                                                                                                            |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Untrust (neħħi) l-għerq MITM CA — idempotent (ara §3.6)                                                                                     |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Iġġenera mill-ġdid iċ-ċertifikat attiv mingħajr ma tbiddel il-mudell taċ-ċert (werqa tal-wirt, jew rotazzjoni tal-għeruq tal-CA — ara §3.1) |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Tistrimja ċ-ċert PEM attiv għat-tniżżil (`ca.crt` taħt il-mudell root-CA, `server.crt` fuq installazzjoni tal-weraq tal-wirt)               |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Lista mudelli ta' bypass (`default` + `user`)                                                                                               |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Ibdel mudelli ta 'bypass definiti mill-utent bl-ingrossa; is-server jaqrahom meta jibda                                                     |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Neħħi mudell wieħed ta' bypass definit mill-utent                                                                                           |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest tal-pipeline tal-qbid (ara §3.6)                                                                                                   |
+| POST                | `/api/tools/agent-bridge/repair`               | Ħoll l-istat tas-sistema MITM orfni (ara §3.6)                                                                                              |
+| GET                 | `/api/tools/agent-bridge/config`               | Esporta konfigurazzjoni portabbli JSON (ara §3.7)                                                                                           |
+| POST                | `/api/tools/agent-bridge/config`               | Importa konfigurazzjoni portabbli JSON (ara §3.7)                                                                                           |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Ikseb konfigurat upstream CA mogħdija                                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validate + jippersistu upstream CA path                                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Validate-only (dry-run) mogħdija CA upstream — ma tippersistix                                                                              |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY mod ta' qbid trasparenti-decrypt — ara `docs/security/MITM-TPROXY-DECRYPT.md` (git; mhux miġbura `/docs`)                            |
 
-Skemi OpenAPI sħaħ: `docs/openapi.yaml` → tag `AgentBridge`.
+Sħiħ OpenAPI schemas: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

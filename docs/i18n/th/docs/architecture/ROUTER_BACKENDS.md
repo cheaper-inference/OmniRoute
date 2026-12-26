@@ -34,13 +34,13 @@ ADR นี้ระบุว่ากลไกที่เข้ากันไ�
 
 สัญญา `domain/routing/routerBackends.ts` (โค้ดลงด้วย [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) ประกาศทุกเอ็นจิ้นครั้งเดียว พร้อมด้วยวงจรการใช้งาน ความสามารถ เอกลักษณ์ของบริการ พอร์ตเริ่มต้น การกำหนดค่าความสมบูรณ์ และการสนับสนุนการวัดและส่งข้อมูลทางไกล ผู้บริโภคค้นหาเครื่องยนต์ผ่าน `getRouterBackend(id)`, `listRouterBackends()` และ `listRouterBackendsByCapability(cap)` แทนที่จะใช้เคสพิเศษแต่ละคัน
 
-| แบ็กเอนด์   | วงจรชีวิต    | บริการ (แกน A) | รีเลย์แบ็คเอนด์ (แกน B)       | สุขภาพ        | พอร์ตเริ่มต้น |
-| ----------- | ------------ | -------------- | ----------------------------- | ------------- | ------------- |
-| `ts`        | `in-process` | —              | `ts` (พื้นเมือง)              | —             | —             |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`            | `/health`     | —             |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (ผู้ให้บริการ)              | `/v1/models`  | 8317          |
-| `9router`   | `supervised` | `9router`      | — (ผู้ให้บริการ)              | `/api/health` | 20130         |
-| `vibeproxy` | `external`   | —              | — (อะแดปเตอร์ของผู้ให้บริการ) | `/v1/models`  | —             |
+| แบ็กเอนด์     | วงจรชีวิต      | บริการ (แกน A) | รีเลย์แบ็คเอนด์ (แกน B)      | สุขภาพ         | พอร์ตเริ่มต้น |
+| ----------- | ------------ | ------------- | ------------------------ | ------------- | --------- |
+| `ts`        | `in-process` | —             | `ts` (พื้นเมือง)            | —             | —         |
+| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`       | `/health`     | —         |
+| `cliproxy`  | `supervised` | `cliproxy`    | — (ผู้ให้บริการ)             | `/v1/models`  | 8317      |
+| `9router`   | `supervised` | `9router`     | — (ผู้ให้บริการ)             | `/api/health` | 20130     |
+| `vibeproxy` | `external`   | —             | — (อะแดปเตอร์ของผู้ให้บริการ) | `/v1/models`  | —         |
 
 ¹ การโปรโมตของ Bifrost เป็นบริการฝังตัว `supervised` (installable/startable จาก `/api/services/bifrost/`) ถูกติดตามใน [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; จนกว่าจะรวมเข้าด้วยกัน Bifrost คือ `external` -only (เข้าถึงได้ผ่าน `BIFROST_BASE_URL` เพียงอย่างเดียว)
 
@@ -57,16 +57,16 @@ ADR นี้ระบุว่ากลไกที่เข้ากันไ�
 
 รหัสสถานะคือ**state/verb/path-specific โดยการออกแบบ** — นี่คือสัญญา ไม่ใช่ความไม่สอดคล้องกัน:
 
-| เรียก                        | เงื่อนไข                          | สถานะ                                 |
-| ---------------------------- | --------------------------------- | ------------------------------------- |
-| `POST .../start`             | บริการ `not_installed`            | **409** (เงื่อนไขเบื้องต้น)           |
-| `POST .../stop`              | หยุดแล้ว                          | **200** (ไอดีเอ็มโพเทนต์ ไม่มีสหกรณ์) |
-| `GET .../status`             | OK                                | **200** (`live ?? row ?? "unknown"`)  |
-| `POST .../start`             | วางไข่ล้มเหลว                     | **503** (ชั่วคราว)                    |
-| `GET .../status`, `.../stop` | ข้อผิดพลาดที่ไม่ถูกตรวจจับ        | **500**                               |
-| `GET /api/services/<x>/logs` | เครื่องมือที่ไม่รู้จัก `<x>`      | **404** `Service '<x>' not found`     |
-| `GET .../status?reveal=key`  | ไม่มี `X-Reveal-Confirm: yes`     | **403** (9เราเตอร์เท่านั้น)           |
-| **ใดๆ** `/api/services/*`    | ผู้โทรไม่ใช่ loopback/private-LAN | **403 LOCAL_ONLY**                    |
+| เรียก                         | เงื่อนไข                        | สถานะ                                |
+| ---------------------------- | ----------------------------- | ------------------------------------ |
+| `POST .../start`             | บริการ `not_installed`         | **409** (เงื่อนไขเบื้องต้น)               |
+| `POST .../stop`              | หยุดแล้ว                        | **200** (ไอดีเอ็มโพเทนต์ ไม่มีสหกรณ์)      |
+| `GET .../status`             | OK                            | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | วางไข่ล้มเหลว                   | **503** (ชั่วคราว)                     |
+| `GET .../status`, `.../stop` | ข้อผิดพลาดที่ไม่ถูกตรวจจับ           | **500**                              |
+| `GET /api/services/<x>/logs` | เครื่องมือที่ไม่รู้จัก `<x>`           | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | ไม่มี `X-Reveal-Confirm: yes`   | **403** (9เราเตอร์เท่านั้น)              |
+| **ใดๆ** `/api/services/*`    | ผู้โทรไม่ใช่ loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
 เนื้อความข้อผิดพลาดทั้งหมดถูกสร้างขึ้นโดย `createErrorResponse()` → `{ error: { message, type }, requestId }` โดยที่ `type` มาจากสถานะ (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) และเป็นตัวแบ่งแยกที่ดำเนินการได้ด้วยเครื่องจักร ข้อความได้รับการฆ่าเชื้อล่วงหน้า (`sanitizeErrorMessage()`, Hard Rule #12)
 
@@ -74,12 +74,12 @@ ADR นี้ระบุว่ากลไกที่เข้ากันไ�
 
 ## แบ็คเอนด์การกำหนดเส้นทางรีเลย์ Axis B — (ด้านการจัดส่ง)
 
-เฉพาะเส้นทางพร็อกซีรีเลย์ `/api/v1/relay/chat/completions` เท่านั้นที่เลือกแบ็กเอนด์การจัดส่ง พื้นผิว `/api/v1/chat/completions` หลักไม่เคยปรึกษา `routingBackend.ts`
+เส้นทางพร็อกซีรีเลย์ `/api/v1/relay/chat/completions` เลือกแบ็กเอนด์การจัดส่ง `/v1/chat/completions` และ `/v1/messages` อ่านการตั้งค่าเดียวกันผ่าน `src/shared/services/bifrost/bifrostRouting.ts` และเก็บคำขอบางส่วนไว้ในไปป์ไลน์ดั้งเดิม: ดู [จุดสิ้นสุด Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes)
 
 - **การคัดเลือก** (`resolveRelayRoutingBackend`): env สลับระดับโลกเดียว — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} หากไม่ได้ตั้งค่า `auto` เมื่อกำหนดค่า Bifrost แล้ว + เปิดใช้งาน มิฉะนั้น `ts`
 - **พฤติกรรม:**
   - `bifrost` (บังคับ): ความล้มเหลวของ Bifrost → ยาก `502` ไม่มีทางเลือกอื่น
-  - `auto`: ลองใช้ Bifrost บน failure/cooldown จะตกไปถึงเจ้าของภาษาอย่างเงียบๆ
+  - `auto`: ลอง Bifrost บน failure/cooldown จะตกไปถึงเจ้าของภาษาอย่างเงียบๆ
   - `ts` / post-fallback: ไปป์ไลน์ `open-sse` translator/executor ดั้งเดิม
 - **คูลดาวน์:** ต่อคูลดาวน์ความล้มเหลวของ `baseUrl` ใน `bifrostCooldown.ts`
 

@@ -781,21 +781,20 @@ Njia → Ukaguzi wa awali wa CORS → Uthibitishaji wa mwili (Zod) → Uthibitis
 
 ---
 
-## Zana za MCP (8)
+## Zana MCP (8)
 
-Zimesajiliwa katika `open-sse/mcp-server/` pamoja na zana zilizopo. Zimewekewa mipaka chini ya
-wigo wa ruhusa wa `gamification`.
+Imesajiliwa katika [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Sajili inatangaza `read:gamification` kwa zana za kusoma na `write:gamification` kwa kuhamisha na kualika kuunda. `?` inaashiria ingizo ambalo linaweza kuachwa.
 
-| Zana                       | Maelezo                                          | Muundo wa Ingizo             |           |
-| -------------------------- | ------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Pata ubao wa wanaoongoza kwa wigo/kipindi        | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Pata nafasi ya mwombaji na walio karibu naye     | `{ scope }`                  |
-| `gamification_profile`     | Pata muhtasari wa XP, kiwango, cheo na mfululizo | `{}`                         |
-| `gamification_badges`      | Orodhesha beji zilizopatikana au fasili zote     | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Tuma tokeni kwa mtumiaji mwingine                | `{ to, amount }`             |
-| `gamification_invite`      | Tengeneza au orodhesha misimbo ya mialiko        | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Orodhesha au unganisha seva za jumuiya           | `{ action, token? }`         |
-| `gamification_anomalies`   | Tazama ripoti za hitilafu (wigo wa msimamizi)    | `{ limit?, since? }`         |
+| Zana                       | Maelezo                                                         | Ingiza Schema                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `gamification_leaderboard` | Pata viwango vya ubao wa wanaoongoza kwa upeo                   | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; chaguo-msingi `global`), `limit?` (nambari, 1–100; chaguo-msingi 50) |
+| `gamification_rank`        | Pata cheo cha ufunguo wa API katika upeo wa ubao wa wanaoongoza | `apiKeyId` (kamba), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; chaguo-msingi `global`)                          |
+| `gamification_profile`     | Pata XP, kiwango, kichwa, mfululizo na beji kwa ufunguo wa API  | `apiKeyId` (kamba)                                                                                                                   |
+| `gamification_badges`      | Orodhesha ufafanuzi wa beji au beji ulizopata za ufunguo wa API | `apiKeyId?` (kamba), `category?` (kamba)                                                                                             |
+| `gamification_transfer`    | Hamisha ishara kati ya funguo za API                            | `fromApiKeyId` (kamba), `toApiKeyId` (kamba), `amount` (namba chanya), `reason?` (kamba)                                             |
+| `gamification_invite`      | Unda tokeni ya mwaliko kwa muunganisho wa seva                  | `apiKeyId` (kamba), `serverUrl?` (kamba), `maxUses?` (nambari chanya; chaguo-msingi 1)                                               |
+| `gamification_servers`     | Orodhesha seva za jumuiya zilizounganishwa                      | `{}`                                                                                                                                 |
+| `gamification_anomalies`   | Pata shughuli XP iliyoalamishwa (msimamizi pekee)               | `{}`                                                                                                                                 |
 
 ---
 

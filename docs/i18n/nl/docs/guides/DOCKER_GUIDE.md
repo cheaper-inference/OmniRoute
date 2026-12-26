@@ -15,6 +15,7 @@
 - [Verharding van de container](#container-hardening)
 - [Host CLI tools configureren wanneer OmniRoute in Docker draait](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Zijspan](#redis-sidecar)
+- [Qdrant Zijspan](#qdrant-sidecar)
 - [Productie Componeren](#production-compose)
 - [Dockerfile-fasen](#dockerfile-stages)
 - [Kritieke omgevingsvariabelen](#critical-environment-variables)
@@ -22,7 +23,7 @@
 - [Cloudflare Snelle tunnel](#cloudflare-quick-tunnel)
 - [Afbeeldingstags](#image-tags)
 - [Dashboard-updates in Docker](#dashboard-updates-in-docker)
-- [Beschikbaarheid: standaard SQLite is single-replica](#availability-default-sqlite-is-single-replica)
+- [Beschikbaarheid: standaard SQLite is een enkele replica](#availability-default-sqlite-is-single-replica)
 - [Gemini regionale fouten binnen Docker](#gemini-regional-errors-inside-docker)
 - [Belangrijke opmerkingen](#important-notes)
 
@@ -229,6 +230,49 @@ Gerelateerde omgevingsvariabelen:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Zijspan
+
+Het `memory` profiel voert Qdrant uit als een optionele vectoropslag. Zie [Geheugensysteem](../frameworks/MEMORY.md) voor wanneer u het kunt gebruiken.
+
+Een nieuwe installatie vergt geen extra stap: `docker compose --profile memory up -d` creëert een leeg volume.
+
+### Een bestaand Qdrant -volume upgraden
+
+Qdrant biedt geen ondersteuning voor het overslaan van secundaire versies op één knooppunt: bij elke start wordt de opslag van de vorige minor gemigreerd. Het starten van de huidige image op een ouder volume kan stoppen bij het opstarten met `Failed to read segment state`. Stap het `omniroute-qdrant-data` volume door de nieuwste patch van elke minor voordat u het nieuwe compose-bestand start.
+
+1. Stop de zijspan en sla een kopie van het volume op in de huidige map:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Start elke versie één keer, in volgorde. De lus stopt bij de eerste versie die niet start of niet gereed wordt:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Start het zijspan opnieuw: `docker compose --profile memory up -d`.
+
+Sla de versies over waarop uw volume al draait. OmniRoute v3.8.55 en eerder geleverd Qdrant v1.12.4, en v3.8.56 geleverd v1.17.1; de lus begint bij v1.17.1 omdat deze opslag opent die is geschreven door v1.12.4.
+
+Als een stap mislukt, verwijder dan de `qdrant-upgrade` container en herstel `qdrant-storage.tgz` in het volume voordat u het opnieuw probeert. OmniRoute blijft ondertussen werken: het ophalen valt terug naar de lokale winkel wanneer Qdrant onbereikbaar is.
+
 ## Productie Componeren
 
 Gebruik `docker-compose.prod.yml` voor een geïsoleerde productiemomentopname die naast dev wordt uitgevoerd.
@@ -239,7 +283,7 @@ Gebruik `docker-compose.prod.yml` voor een geïsoleerde productiemomentopname di
 | Standaard dashboardpoort | `PROD_DASHBOARD_PORT=20130` (toegewezen aan interne `${DASHBOARD_PORT:-20128}`) |
 | Standaard API poort      | `PROD_API_PORT=20131`                                                           |
 | Afbeelding               | `omniroute:prod` (opgebouwd uit `runner-cli` doel)                              |
-| Redis container          | `omniroute-redis-prod` (`redis:8.8.5`, speciaal `redis-prod-data` volume)       |
+| Redis container          | `omniroute-redis-prod` (`redis:8.8.6`, speciaal `redis-prod-data` volume)       |
 | Gegevensvolume           | `omniroute-prod-data` (genoemd, bleef bestaan bij herbouwingen)                 |
 | Gezondheidscontroles     | `node healthcheck.mjs` + `redis-cli ping`, met `depends_on` op Redis gezondheid |
 

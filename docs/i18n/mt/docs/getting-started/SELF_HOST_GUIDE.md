@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ L-ebda toolchain tal-bini, l-ebda Node, l-ebda klonu git meħtieġ: tniżżel ż
 
 ## Pass 1 — Konfigura (1 min)
 
-Niżżel iż-żewġ fajls awto-ospitanti f'direttorju vojt, imqabbad mat-tikketta tar-rilaxx, u oħloq `.env` tiegħek mill-mudell:
+Niżżel iż-żewġ fajls self-host f'direttorju vojt u oħloq `.env` tiegħek mill-mudell. Il-fergħa `main` għandha l-aħħar rilaxx:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Il-varjabbli l-oħra (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Jiġbed `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB kompressat) u `redis:8.8.5-alpine`, jibda t-tnejn, u jistenna li Redis ikun b'saħħtu qabel l-app boots.
+Jiġbed `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB kompressat) u `redis:8.8.6-alpine`, jibda t-tnejn, u jistenna li Redis ikun b'saħħtu qabel l-app boots.
 
 ### Pass 3 — Ivverifika (30 s)
 
@@ -204,7 +204,7 @@ Għal TLS / a domain, mexxi Caddy jew Traefik quddiem u ħalli `APP_BIND_HOST` f
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Il-fajls awto-host mhumiex fid-direttorju attwali tiegħek. Niżżelhom l-ewwel (ara [l-Pass 1](#step-1--configure-1-min) ); jibagħtu minn v3.8.51 'il quddiem, għalhekk iż- URLs imqabbda bit-tag ma jeżistux għal v3.8.50 jew aktar kmieni. Fuq v3.8.50 uża l- [fluss `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Il-fajls awto-host mhumiex fid-direttorju attwali tiegħek. Niżżelhom l-ewwel (ara [l-Pass 1](#step-1--configure-1-min) ). Huma għal v3.8.51 u aktar tard. Fuq v3.8.50 uża l- [fluss `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

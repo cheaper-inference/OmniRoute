@@ -286,14 +286,14 @@ Transporta iestatīšanu un tvērumu piešķiršanu skatiet failā [MCP-SERVER.m
 
 ---
 
-## Ekspluatācijas padomi
+## Darbības padomi
 
-- **Galvenais slēdzis:** `settings.skillsEnabled = false` bloķē visu izpildi un ceļā `/api/skills/executions` atgriež HTTP `503`. Reģistrs turpina ielādi.
-- **Ierobežojiet izejošo tīkla piekļuvi:** pilnībā no tīkla izolētai smilškastes izpildei atstājiet `SKILLS_SANDBOX_NETWORK_ENABLED` neiestatītu (noklusējums). Katra izsaukuma `networkEnabled: true` iestatījumam joprojām ir nepieciešams galvenās vadīklas apstiprinājums.
-- **Atļaujiet konkrētus attēlus:** iestatiet `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, lai paplašinātu atļauto attēlu sarakstu.
-- **Auditējiet izpildes:** gan `/dashboard/skills/executions`, gan `omniroute_skills_executions` veic vaicājumus tabulā `skill_executions`. Veiksmīgi izpildes gadījumi ietver `durationMs`, bet neveiksmīgi — `errorMessage`.
-- **Kešatmiņas nederīguma iestatīšana:** pēc manuālām datubāzes izmaiņām izsauciet `skillRegistry.invalidateCache()`; pretējā gadījumā uzgaidiet 60 s.
-- **Anonīma darbvieta:** ja `apiKeyId` ir tukšs, visi izsaukumi tiek jaukti vienā un tajā pašā `"anonymous"` darbvietā — kodam, kurā ņemta vērā koplietošana, vienmēr jānodod īsta atslēga.
+- **Galvenais slēdzis:** `settings.skillsEnabled = false` bloķē visu izpildi un atgriež HTTP `503` uz `/api/skills/executions`. Reģistra ielāde turpinās.
+- **Bloķēt izeju:** paturiet `SKILLS_SANDBOX_NETWORK_ENABLED` atiestatītu (noklusējums), lai smilškastē būtu pilnībā gaisa sprauga. `networkEnabled: true` katram zvanam joprojām ir nepieciešami galvenie vārti.
+- **Atļaut konkrētus attēlus:** iestatiet `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, lai paplašinātu atļaušanas sarakstu.
+- **Audita izpildes:** `/dashboard/omni-skills` cilne Izpildes un rīks `omniroute_skills_executions` MCP vaicā `skill_executions`. Veiksmīgos skrējienos ietilpst `durationMs`; kļūmes ietver `errorMessage`.
+- **Kešatmiņas anulēšana:** izsaukt `skillRegistry.invalidateCache()` pēc manuālas DB rediģēšanas; pretējā gadījumā pagaidiet 60 s.
+- **Anonīma darbvieta:** ja `apiKeyId` ir tukšs, visiem izsaukumiem jaucējkods uz vienu un to pašu `"anonymous"` darbvietu — koplietošanas kodam vienmēr ir jānodod īsta atslēga.
 
 ---
 

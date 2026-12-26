@@ -502,16 +502,16 @@ Ja pakalpojumu sniedzējs atkārtoti pāriet stāvoklī OPEN:
 
 ## Audio transkripcijas problēmas
 
-### Kļūda "Neatbalstīts modelis"
+### Kļūda “Neatbalstīts modelis”.
 
-- Izmantojiet modeļa ID, kura pirmais segments ir pakalpojumu sniedzējs, kuram jums ir akreditācijas dati (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Vienkāršam `deepgram/nova-3` ir nepieciešama vietējā Deepgram atslēga.
-- Pārliecinieties, ka pakalpojumu sniedzējs ir savienots sadaļā **Informācijas panelis → Pakalpojumu sniedzēji**
+- Izmantojiet modeļa ID, kura pirmais segments ir nodrošinātājs, kuram jums ir akreditācijas dati (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), vai tādu, kuru uzskaita arī cits saistītais pakalpojumu sniedzējs.
+- Pārbaudiet, vai pakalpojumu sniedzējs ir pievienots** Informācijas paneļa → pakalpojumu sniedzēji**
 
-### Transkripcija ir tukša vai neizdodas
+### Transkripcija tiek rādīta tukša vai neizdodas
 
 - Pārbaudiet atbalstītos audio formātus: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Pārliecinieties, ka faila izmērs nepārsniedz pakalpojumu sniedzēja ierobežojumus (parasti < 25MB)
-- Pakalpojumu sniedzēja kartītē pārbaudiet pakalpojumu sniedzēja API atslēgas derīgumu
+- Pārbaudiet, vai faila lielums nepārsniedz nodrošinātāja ierobežojumus (parasti < 25 MB)
+- Pārbaudiet pakalpojumu sniedzēja API atslēgas derīgumu pakalpojumu sniedzēja kartē
 
 ---
 

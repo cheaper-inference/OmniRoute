@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ಫೈಲ್         | ಉದ್ದೇಶ                                                                |
 | ----------- | -------------------------------------------------------------------- |
 | `AGENTS.md` | ಪ್ರತಿ AI ಸಹಾಯಕರಿಗೆ ಸತ್ಯದ ಏಕೈಕ ಮೂಲ: ಸಂಪ್ರದಾಯಗಳು, ಗುಣಮಟ್ಟದ ಗೇಟ್ಗಳು, ಕಠಿಣ ನಿಯಮಗಳು |
-| `CLAUDE.md` | ಕ್ಲೌಡ್ ಕೋಡ್-ನಿರ್ದಿಷ್ಟ ಡೆಲ್ಟಾಗಳು; `AGENTS.md` ಆಮದು ಮಾಡಿಕೊಳ್ಳುತ್ತದೆ                  |
+| `CLAUDE.md` | Claude ಕೋಡ್-ನಿರ್ದಿಷ್ಟ ಡೆಲ್ಟಾಗಳು; `AGENTS.md` ಆಮದು ಮಾಡಿಕೊಳ್ಳುತ್ತದೆ               |
 | `GEMINI.md` | ಜೆಮಿನಿ-ನಿರ್ದಿಷ್ಟ ಡೆಲ್ಟಾಗಳು; `AGENTS.md` ಗೆ ಹಿಂತಿರುಗುತ್ತದೆ                          |
 
 ನೆಸ್ಟೆಡ್ ಗೈಡ್ಗಳು ಅವರು ವಿವರಿಸುವ ಕೋಡ್ನ ಪಕ್ಕದಲ್ಲಿ ಅಸ್ತಿತ್ವದಲ್ಲಿವೆ: `open-sse/services/AGENTS.md` ಮತ್ತು `src/lib/db/AGENTS.md`.
@@ -109,29 +109,29 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### ಲಿಂಟ್ ಮತ್ತು ಫಾರ್ಮ್ಯಾಟಿಂಗ್
 
-| ಫೈಲ್                                       | ಉದ್ದೇಶ                                                                                    |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | ಮುಖ್ಯ ESLint ಫ್ಲಾಟ್ ಕಾನ್ಫಿಗರ್ (`npm run lint`, `config/quality/eslint-suppressions.json` ಜೊತೆಗೆ) |
-| `eslint.complexity-ratchets.config.mjs`   | ಒಂದು ESLint ಪಾಸ್ನಲ್ಲಿ ಸಂಕೀರ್ಣತೆ ಮತ್ತು ಅರಿವಿನ-ಸಂಕೀರ್ಣತೆಯ ರಾಟ್ಚೆಟ್ಗಳಿಂದ ಸ್ವತಂತ್ರ ಸಂರಚನೆಯನ್ನು ಬಳಸಲಾಗುತ್ತದೆ      |
-| `eslint.complexity.config.mjs`            | ಕೇವಲ ಕೋರ್ `complexity` + `max-lines-per-function` ನೊಂದಿಗೆ ಸ್ವತಂತ್ರ ಸಂರಚನೆ (ಪರೀಕ್ಷೆಗಳಿಂದ ಬಳಸಲಾಗಿದೆ)  |
-| `prettier.config.mjs` / `.prettierignore` | Prettier ನಿಯಮಗಳು ಮತ್ತು ಹೊರಗಿಡುವಿಕೆಗಳು                                                         |
-| `.editorconfig`                           | ಎಡಿಟರ್ ಡೀಫಾಲ್ಟ್ಗಳು (2-ಸ್ಪೇಸ್ ಇಂಡೆಂಟೇಶನ್)                                                         |
-| `.markdownlint.json`                      | ಸಲಹಾ ಮಾರ್ಕ್ಡೌನ್ ಲಿಂಟ್ (`npm run lint:md`)                                                      |
-| `.vale.ini`                               | ಸಲಹಾ ಗದ್ಯ ಲಿಂಟ್ (`npm run lint:prose`), `.vale/` ನಲ್ಲಿ ಶಬ್ದಕೋಶ                                 |
+| ಫೈಲ್                                       | ಉದ್ದೇಶ                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | ಮುಖ್ಯ ESLint ಫ್ಲಾಟ್ ಕಾನ್ಫಿಗರ್ (`npm run lint`, `config/quality/eslint-suppressions.json` ಜೊತೆಗೆ)    |
+| `eslint.complexity-ratchets.config.mjs`   | ಒಂದು ESLint ಪಾಸ್ನಲ್ಲಿ ಸಂಕೀರ್ಣತೆ ಮತ್ತು ಅರಿವಿನ-ಸಂಕೀರ್ಣತೆಯ ರಾಟ್ಚೆಟ್ಗಳಿಂದ ಸ್ವತಂತ್ರ ಸಂರಚನೆಯನ್ನು ಬಳಸಲಾಗುತ್ತದೆ         |
+| `eslint.complexity.config.mjs`            | ಕೇವಲ ಕೋರ್ `complexity` + `max-lines-per-function` ನೊಂದಿಗೆ ಸ್ವತಂತ್ರ ಸಂರಚನೆ (ಪರೀಕ್ಷೆಗಳಿಂದ ಬಳಸಲಾಗಿದೆ)     |
+| `prettier.config.mjs` / `.prettierignore` | Prettier ನಿಯಮಗಳು ಮತ್ತು ಹೊರಗಿಡುವಿಕೆಗಳು                                                            |
+| `.editorconfig`                           | ಎಡಿಟರ್ ಡೀಫಾಲ್ಟ್ಗಳು (2-ಸ್ಪೇಸ್ ಇಂಡೆಂಟೇಶನ್)                                                            |
+| `.markdownlint.json`                      | ಸಲಹಾ ಮಾರ್ಕ್ಡೌನ್ ಲಿಂಟ್ (`npm run lint:md`), ಫೈಲ್ಗಳು ಅದನ್ನು `.markdownlint-cli2.jsonc` ನಲ್ಲಿ ಬಿಟ್ಟುಬಿಡುತ್ತದೆ |
+| `.vale.ini`                               | ಸಲಹಾ ಗದ್ಯ ಲಿಂಟ್ (`npm run lint:prose`), `.vale/` ನಲ್ಲಿ ಶಬ್ದಕೋಶ                                    |
 
 ### ಪರೀಕ್ಷೆಗಳು, ಮೌಲ್ಯಮಾಪನ ಮತ್ತು ವ್ಯಾಪ್ತಿ
 
-| ಫೈಲ್                           | ಉದ್ದೇಶ                                                                                         |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `vitest.config.ts`            | jsdom Vitest ಸೂಟ್: `npm run test:vitest:ui` (ಡ್ಯಾಶ್ಬೋರ್ಡ್ `.tsx`, ಕೊಕ್ಕೆಗಳು, memory/skills ಪರೀಕ್ಷೆಗಳು) |
-| `vitest.mcp.config.ts`        | ನೋಡ್ Vitest ಸೂಟ್: `npm run test:vitest` (MCP ಸರ್ವರ್, autoCombo, ಕಾಂಬೊ, API `.spec.ts`)            |
-| `vitest.quarantine.config.ts` | `config/quality/vitest-exclusions.json` ನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾದ ಕ್ವಾರಂಟೈನ್ ಫೈಲ್ಗಳನ್ನು ರನ್ ಮಾಡುತ್ತದೆ           |
-| `vitest.e2e-live.config.ts`   | ಲೈವ್-ಸರ್ವರ್ Vitest ಸೂಟ್ಗಳು (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`)  |
-| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                 |
-| `stryker.conf.mjs`            | ಸ್ಟ್ರೈಕರ್ ರೂಪಾಂತರ ಪರೀಕ್ಷೆ (`npm run test:mutation`; `mutate` ನಿಂದ `tap.testFiles` ಲೆಕ್ಕಾಚಾರ ಮಾಡುತ್ತದೆ)  |
-| `stryker.disablebail.mjs`     | ಪರೀಕ್ಷೆ-ಪುನರುಕ್ತಿ ಮಾಪನಕ್ಕಾಗಿ ಜಾಮೀನು ಇಲ್ಲದ ಸ್ಟ್ರೈಕರ್ ರೂಪಾಂತರ                                             |
-| `promptfooconfig.yaml`        | promptfoo LLM-ಸೆಕ್ಯುರಿಟಿ ಸೂಟ್                                                                      |
-| `codecov.yml`                 | ಕೋಡ್ಕೋವ್ ಪ್ಯಾಚ್-ಕವರೇಜ್ ಸೆಟ್ಟಿಂಗ್ಗಳು                                                                    |
+| ಫೈಲ್                           | ಉದ್ದೇಶ                                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitest ಸೂಟ್: `npm run test:vitest:ui` (ಡ್ಯಾಶ್ಬೋರ್ಡ್ `.tsx`, ಹುಕ್ಸ್, memory/skills ಪರೀಕ್ಷೆಗಳು)   |
+| `vitest.mcp.config.ts`        | ನೋಡ್ Vitest ಸೂಟ್: `npm run test:vitest` (MCP ಸರ್ವರ್, autoCombo, ಕಾಂಬೊ, API `.spec.ts`)           |
+| `vitest.quarantine.config.ts` | `config/quality/vitest-exclusions.json` ನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾದ ಕ್ವಾರಂಟೈನ್ ಫೈಲ್ಗಳನ್ನು ರನ್ ಮಾಡುತ್ತದೆ          |
+| `vitest.e2e-live.config.ts`   | ಲೈವ್-ಸರ್ವರ್ Vitest ಸೂಟ್ಗಳು (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                |
+| `stryker.conf.mjs`            | ಸ್ಟ್ರೈಕರ್ ರೂಪಾಂತರ ಪರೀಕ್ಷೆ (`npm run test:mutation`; `mutate` ನಿಂದ `tap.testFiles` ಲೆಕ್ಕಾಚಾರ ಮಾಡುತ್ತದೆ) |
+| `stryker.disablebail.mjs`     | ಪರೀಕ್ಷೆ-ಪುನರುಕ್ತಿ ಮಾಪನಕ್ಕಾಗಿ ಜಾಮೀನು ಇಲ್ಲದ ಸ್ಟ್ರೈಕರ್ ರೂಪಾಂತರ                                            |
+| `promptfooconfig.yaml`        | promptfoo LLM-ಸೆಕ್ಯುರಿಟಿ ಸೂಟ್                                                                     |
+| `codecov.yml`                 | ಕೋಡ್ಕೋವ್ ಪ್ಯಾಚ್-ಕವರೇಜ್ ಸೆಟ್ಟಿಂಗ್ಗಳು                                                                   |
 
 ### Docker ಮತ್ತು ನಿಯೋಜನೆ
 
@@ -229,7 +229,7 @@ API ಮಾರ್ಗಗಳು `Route → CORS → Zod validation → optional aut
 
 ### `src/lib/` — ಸರ್ವರ್ ಲೈಬ್ರರಿಗಳು
 
-ಸರಿಸುಮಾರು 90 ಉಪ ಫೋಲ್ಡರ್ಗಳು ಮತ್ತು ಸುಮಾರು 90 ಉನ್ನತ ಮಟ್ಟದ ಮಾಡ್ಯೂಲ್ಗಳು. ಮುಖ್ಯ ಗುಂಪುಗಳು:
+ಸರಿಸುಮಾರು 90 ಉಪ ಫೋಲ್ಡರ್ಗಳು ಜೊತೆಗೆ ಸುಮಾರು 90 ಉನ್ನತ ಮಟ್ಟದ ಮಾಡ್ಯೂಲ್ಗಳು. ಮುಖ್ಯ ಗುಂಪುಗಳು:
 
 | ಪ್ರದೇಶ                   | ಫೋಲ್ಡರ್ಗಳು / ಫೈಲ್ಗಳು                                                                                                   | ಡೀಪ್ ಡೈವ್                                                                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |

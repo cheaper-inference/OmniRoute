@@ -33,7 +33,7 @@ ADR הזה מתאר את האופן שבו מנועים תואמי `ts` (מקו�
 
 חוזה `domain/routing/routerBackends.ts` (קוד נוחת עם [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) מכריז על כל מנוע פעם אחת, עם מחזור החיים שלו, היכולות, זהות השירות, יציאת ברירת המחדל, תצורת הבריאות ותמיכה בטלמטריה. צרכנים מחפשים מנועים באמצעות `getRouterBackend(id)`, `listRouterBackends()` ו- `listRouterBackendsByCapability(cap)` במקום לכסות כל קרונית צדדית.
 
-| אחורי       | מחזור חיים   | שירות (ציר A) | ממסר אחורי (ציר B) | בְּרִיאוּת    | יציאת ברירת מחדל |
+| אחורי       | מחזור חיים   | שירות (ציר A) | ממסר אחורי (ציר B) | בְּרִיאוּת        | יציאת ברירת מחדל |
 | ----------- | ------------ | ------------- | ------------------ | ------------- | ---------------- |
 | `ts`        | `in-process` | —             | `ts` (יליד)        | —             | —                |
 | `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto` | `/health`     | —                |
@@ -56,16 +56,16 @@ ADR הזה מתאר את האופן שבו מנועים תואמי `ts` (מקו�
 
 קודי סטטוס הם**state/verb/path-specific לפי עיצוב** — זה החוזה, לא חוסר עקביות:
 
-| שִׂיחָה                      | מַצָב                         | סטָטוּס                              |
+| שִׂיחָה                         | מַצָב                           | סטָטוּס                                |
 | ---------------------------- | ----------------------------- | ------------------------------------ |
-| `POST .../start`             | שירות `not_installed`         | **409** (תְנַאִי מוּקדָם)            |
+| `POST .../start`             | שירות `not_installed`         | **409** (תְנַאִי מוּקדָם)                 |
 | `POST .../stop`              | כבר נעצר                      | **200** (אימפוטנטי ללא הפעלה)        |
 | `GET .../status`             | OK                            | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | כישלון השרצים                 | **503** (חוֹלֵף)                     |
+| `POST .../start`             | כישלון השרצים                 | **503** (חוֹלֵף)                       |
 | `GET .../status`, `.../stop` | שגיאה שלא נתפסה               | **500**                              |
 | `GET /api/services/<x>/logs` | כלי לא ידוע `<x>`             | **404** `Service '<x>' not found`    |
 | `GET .../status?reveal=key`  | חסר `X-Reveal-Confirm: yes`   | **403** (9 נתב בלבד)                 |
-| **כֹּל** `/api/services/*`   | מתקשר לא loopback/private-LAN | **403 LOCAL_ONLY**                   |
+| **כֹּל** `/api/services/*`     | מתקשר לא loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
 כל גופי השגיאה מעוצבים על ידי `createErrorResponse()` → `{ error: { message, type }, requestId }`, כאשר `type` נגזר מהסטטוס (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) והוא המאפיין הניתן לפעולה במכונה. ההודעות עוברות חיטוי מראש (`sanitizeErrorMessage()`, Hard Rule #12).
 
@@ -73,7 +73,7 @@ ADR הזה מתאר את האופן שבו מנועים תואמי `ts` (מקו�
 
 ## ציר B — ניתוב אחורי (צד המשלוח)
 
-רק נתיב ה-proxy הממסר `/api/v1/relay/chat/completions` בוחר קצה אחורי של שיגור; משטח `/api/v1/chat/completions` הראשי לעולם אינו מתייעץ עם `routingBackend.ts`.
+נתיב ה-proxy הממסר `/api/v1/relay/chat/completions` בוחר קצה אחורי של שיגור. `/v1/chat/completions` ו- `/v1/messages` קוראים את אותה הגדרה דרך `src/shared/services/bifrost/bifrostRouting.ts` ושומרים כמה בקשות בצינור המקורי: ראה [נקודות קצה Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **בְּחִירָה** (`resolveRelayRoutingBackend`): החלפת מקף גלובלית אחת — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. אם לא מוגדר, `auto` כאשר Bifrost מוגדר + מופעלת, אחרת `ts`.
 - **הִתְנַהֲגוּת:**

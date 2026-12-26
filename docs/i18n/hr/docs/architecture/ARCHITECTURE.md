@@ -12,12 +12,12 @@ OmniRoute je lokalni AI pristupnik za usmjeravanje i nadzorna ploča izgrađena 
 
 Osnovne mogućnosti:
 
-- OpenAI-kompatibilna API površina za CLI/tools (541 pružatelja usluga, 159 izvršnih modula)
+- OpenAI-kompatibilna API površina za CLI/tools (541 pružatelj usluga, 159 izvršnih modula)
 - Request/response prijevod preko formata pružatelja usluga
 - Rezervni kombinirani model (slijed više modela)
 - Strukturirani kombinirani koraci (`provider + model + connection`) s redoslijedom vremena izvođenja prema `compositeTiers`
-- Zamjena na razini računa (više računa po pružatelju)
-- Odabir P2C računa koji je svjestan kvote u glavnom putu za chat
+- Zamjena na razini računa (više računa po davatelju)
+- Odabir P2C računa s obzirom na kvotu u glavnoj stazi za chat
 - OAuth + API-ključ upravljanje vezom pružatelja (27 modula OAuth pružatelja)
 - Generiranje ugradnje putem `/v1/embeddings` (18 pružatelja)
 - Generiranje slike putem `/v1/images/generations` (10 + pružatelja usluga, 20 + modela)
@@ -77,7 +77,7 @@ Osnovne mogućnosti:
 Primarni model vremena izvođenja:
 
 - rute aplikacije Next.js pod `src/app/api/*` implementiraju i nadzornu ploču APIs i kompatibilnost APIs
-- Zajednička SSE/routing jezgra u `src/sse/*` + `open-sse/*` upravlja izvršavanjem pružatelja usluga, prijevodom, strujanjem, povratnim informacijama i upotrebom
+- Zajednička SSE/routing jezgra u `src/sse/*` + `open-sse/*` upravlja izvršavanjem pružatelja usluga, prijevodom, strujanjem, zamjenom i upotrebom
 
 ## Referentni dijagrami
 
@@ -111,51 +111,46 @@ ostali su povezani iz svojih vodiča specifičnih za domenu.
 - SLA/upravljačka razina providera izvan lokalnog procesa
 - Vanjski CLI binarni programi (Claude CLI, Codex CLI, itd.)
 
-## Sučelje nadzorne ploče (trenutačno)
+## Površina nadzorne ploče (trenutačno)
 
-Glavne stranice u `src/app/(dashboard)/dashboard/`:
+Glavne stranice pod `src/app/(dashboard)/dashboard/`:
 
 - `/dashboard` — brzi početak + pregled pružatelja usluga
-- `/dashboard/endpoint` — proxy krajnje točke + kartice krajnjih točaka za MCP + A2A + API
-- `/dashboard/providers` — veze s pružateljima usluga i vjerodajnice
-- `/dashboard/combos` — strategije kombinacija, predlošci, alat za izradu temeljen na koracima, pravila usmjeravanja modela, ručno trajno spremljen redoslijed
-- `/dashboard/auto-combo` — Auto Combo Engine: težine bodovanja, paketi načina rada, unaprijed postavljene virtualne tvornice, telemetrija
-- `/dashboard/costs` — agregiranje troškova i pregled cijena
-- `/dashboard/analytics` — analitika upotrebe, evaluacije, stanje ciljeva kombinacija
-- `/dashboard/limits` — kontrole kvota/ograničenja brzine
-- `/dashboard/cli-tools` — uvođenje u CLI, otkrivanje okruženja izvođenja, generiranje konfiguracije
-- `/dashboard/agents` — otkriveni ACP agenti + registracija prilagođenih agenata
-- `/dashboard/cloud-agents` — zadaci agenata smještenih u oblaku (Codex Cloud, Devin, Jules) i životni ciklus zadataka
-- `/dashboard/skills` — registar A2A vještina, izvršavanje u izoliranom okruženju, katalog ugrađenih vještina
-- `/dashboard/memory` — pregled i dohvaćanje trajne konverzacijske memorije
-- `/dashboard/webhooks` — pretplate na odlazne webhookove, rotacija tajni, statistika ponovnih pokušaja
-- `/dashboard/batch` — slanje skupnih poslova i praćenje napretka
-- `/dashboard/cache` — statistika predmemorije za čitanje i zaključivanje, kontrole izbacivanja
-- `/dashboard/playground` — interaktivno okruženje za razgovor s bilo kojom konfiguriranom kombinacijom/modelom
-- `/dashboard/changelog` — preglednik zapisnika promjena unutar aplikacije (prikazuje `CHANGELOG.md`)
-- `/dashboard/system` — dijagnostika izvođenja, informacije o verziji, sučelje za provjeru okruženja
-- `/dashboard/onboarding` — čarobnjak za početno postavljanje novih instalacija
-- `/dashboard/media` — okruženje za rad sa slikama/videozapisima/glazbom
-- `/dashboard/search-tools` — testiranje pružatelja pretraživanja i povijest
-- `/dashboard/health` — vrijeme neprekidnog rada, prekidači strujnog kruga, ograničenja brzine, sesije s nadzorom kvota
-- `/dashboard/logs` — zapisnici zahtjeva/proxyja/revizije/konzole
-- `/dashboard/settings` — kartice postavki sustava (općenito, usmjeravanje, zadane postavke kombinacija itd.)
-- `/dashboard/context/caveman` — pravila kompresije Caveman, jezični paketi, pretpregled i izlazni način rada
-- `/dashboard/context/rtk` — RTK filtri izlaza naredbi, pretpregled i sigurnosne postavke izvođenja
+- `/dashboard/endpoint` — proxy krajnje točke + MCP + A2A + API kartice krajnje točke
+- veze i vjerodajnice pružatelja `/dashboard/providers` —
+- `/dashboard/combos` — kombinirane strategije, predlošci, alat za izgradnju temeljen na koracima, pravila usmjeravanja modela, ručno ustrajno sređivanje
+- `/dashboard/auto-combo` — Auto Combo Engine: težine bodovanja, paketi načina rada, virtualne tvorničke postavke, telemetrija
+- `/dashboard/costs` — prikupljanje troškova i vidljivost cijena
+- `/dashboard/analytics` — analitika korištenja, evaluacije, kombinirano ciljno zdravlje
+- `/dashboard/limits` — quota/rate kontrole
+- `/dashboard/cli-tools` — CLI integracija, otkrivanje vremena izvođenja, generiranje konfiguracije
+- `/dashboard/agents` — otkriveni ACP agenti registracija prilagođenog agenta +
+- `/dashboard/cloud-agents` — agentski zadaci hostirani u oblaku (Codex Cloud, Devin, Jules) i životni ciklus zadatka
+- `/dashboard/skills` — A2A registar vještina, izvođenje sandboxa, ugrađeni katalog vještina
+- `/dashboard/memory` — trajna razgovorna provjera i dohvaćanje memorije
+- `/dashboard/webhooks` — izlazne webhook pretplate, tajna rotacija, statistika ponovnih pokušaja
+- `/dashboard/batch` — predaja serijskog posla i napredak
+- `/dashboard/cache` — statistika predmemorije za čitanje i rasuđivanje, kontrole izbacivanja
+- `/dashboard/playground` — interaktivno igralište za chat protiv bilo kojeg konfiguriranog combo/model
+- `/dashboard/changelog` — preglednik dnevnika promjena u aplikaciji (renderira `CHANGELOG.md`)
+- `/dashboard/runtime` — live prekidači, hlađenja, zaključavanja modela, sesije i upozorenja o kvotama
+- `/dashboard/system/proxy` — uzvodne proxy postavke za izlazne veze pružatelja usluga
+- `/dashboard/onboarding` — čarobnjak za prvo pokretanje za nove instalacije
+- `/dashboard/media-providers` — pružatelji usluga grupirani prema vrsti medija, kao što su slika, video, glazba i govor
+- testiranje i povijest pružatelja pretraživanja `/dashboard/search-tools` —
+- `/dashboard/health` — vrijeme rada, prekidači strujnog kruga, ograničenja brzine, sesije nadzirane kvotom
+- `/dashboard/logs` — request/proxy/audit/console dnevnici
+- `/dashboard/settings` — kartice postavki sustava (općenito, usmjeravanje, zadane kombinacije itd.)
+- `/dashboard/context/caveman` — Caveman pravila kompresije, jezični paketi, pregled i izlazni način
+- `/dashboard/context/rtk` — RTK filteri izlaza naredbi, pregled i sigurnosne postavke vremena izvođenja
 - `/dashboard/context/combos` — imenovani kompresijski cjevovodi dodijeljeni kombinacijama usmjeravanja
-- `/dashboard/translator` — pregled prevoditelja i pretpregled pretvorbe formata zahtjeva
-- `/dashboard/audit` — preglednik zapisnika revizije usklađenosti sa straničenjem i strukturiranim metapodacima
-- `/dashboard/usage` — preglednik upotrebe po zahtjevu povezan s `usage_history`
-- `/dashboard/compression` — analitika i statistika kompresije te dodjela cjevovoda
-- `/dashboard/api-manager` — životni ciklus API ključeva i dopuštenja modela
+- pregled prevoditelja `/dashboard/translator` — i zahtjev za pretvorbu formata
+- preglednik dnevnika revizije usklađenosti `/dashboard/audit` — s paginacijom i strukturiranim metapodacima
+- `/dashboard/usage` — per-request usage preglednik povezan sa `usage_history`
+- `/dashboard/compression` — analitika kompresije, statistika i dodjela cjevovoda
+- `/dashboard/api-manager` — API životni ciklus ključa i dozvole modela
 
-Sloj korisničkog sučelja: svaka se stranica prikazuje unutar jedne ljuske — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-iz kompleta, OmniRouteovi `Sidebar.tsx` i `Header.tsx`). Stranice uvoze svoje gradivne
-komponente iz `@/shared/components` (prilagodnici za uključeni Keak CI UI Kit u
-`packages/ui-kit`) ili iz podputanja komponenti kompleta (`@omniroute/ui-kit/table`, `…/page-header`), a
-ikone putem `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` prema zadanim postavkama, svijetla/tamna) i tokeni dolaze
-iz kompleta putem poveznice u `src/app/globals.css`. Pojedinosti: `docs/architecture/DESIGN_SYSTEM.md`.
+UI sloj: svaka se stranica prikazuje unutar jedne ljuske — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset` kompleta, OmniRoute `Sidebar.tsx` i `Header.tsx`). Stranice uvoze svoje građevne blokove iz `@/shared/components` (adapteri preko Keak CI UI kompleta dobavljača u `packages/ui-kit`) ili iz podputeva komponenti kompleta (`@omniroute/ui-kit/table`, `…/page-header`), a ikone preko `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` prema zadanim postavkama, light/dark) i tokeni dolaze iz kompleta preko mosta u `src/app/globals.css`. Detalji: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Kontekst sustava visoke razine
 
@@ -408,8 +403,8 @@ Staza live chata poziva `enforceApiKeyPolicy()` iz `src/shared/utils/apiKeyPolic
 
 - Reserved policy engine: `src/domain/policyEngine.ts` — lockout → proračun → rezervna evaluacija
 - Pravila troškova: `src/domain/costRules.ts`
-- Rezervna politika: `src/domain/fallbackPolicy.ts`
-- Politika isključenja: `src/domain/lockoutPolicy.ts`
+- Zamjenska politika: `src/domain/fallbackPolicy.ts`
+- Politika zaključavanja: `src/domain/lockoutPolicy.ts`
 - Usmjeravanje temeljeno na oznakama: `src/domain/tagRouter.ts`
 - Rezervirani kombinirani razrješivač: `src/domain/comboResolver.ts` — samostalni ugovor o odabiru; kombinirano usmjeravanje uživo implementirano je u `open-sse/services/combo.ts`
 - Connection/model pravilo spajanje: `src/domain/connectionModelRules.ts`
@@ -440,6 +435,8 @@ Za potpuna pravila klasifikacije ruta, pogledajte [`docs/architecture/AUTHZ_GUID
 ### F. Workflow FSM i Task-Aware Router
 
 Usmjerivač upravljan konačnim strojem slojevito iznad kombiniranog odabira za usmjeravanje prometa na temelju otkrivene faze tijeka rada (planiranje, izvođenje, pregled) i afiniteta pozadinskog zadatka.
+
+Kada usmjerivač svjestan zadataka odabere `auto` rutu koja bi bila [odbijena](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), zahtjev zadržava model koji je tražio (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Tijek rada FSM: `open-sse/services/workflowFSM.ts`
 - Usmjerivač svjestan zadataka: `open-sse/services/taskAwareRouter.ts`

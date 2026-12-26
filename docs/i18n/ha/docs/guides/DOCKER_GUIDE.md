@@ -15,6 +15,7 @@
 - [Kwantena taurin](#container-hardening)
 - [Yana daidaita kayan aikin CLI mai masaukin baki lokacin da OmniRoute ke gudana a cikin Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Shirya Shirya](#production-compose)
 - [Matakan Dockerfile](#dockerfile-stages)
 - [Matsalolin Muhalli Mai Muhimmanci](#critical-environment-variables)
@@ -229,19 +230,62 @@ Ba a ba da shawarar **kashe Redis** ba (mai iyakance ƙimar zai koma amfani da m
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Bayanan martabar `memory` yana gudanar da Qdrant azaman kantin sayar da vector na zaɓi. Duba [tsarin ƙwaƙwalwar ajiya](../frameworks/MEMORY.md) don lokacin amfani da shi.
+
+Sabon shigarwa baya buƙatar ƙarin mataki: `docker compose --profile memory up -d` yana ƙirƙirar ƙarar mara komai.
+
+### Haɓaka ƙarar Qdrant mai data kasance
+
+Qdrant baya goyan bayan tsallake ƙananan juzu'i akan kumburi guda ɗaya: kowane farawa yana ƙaura wurin ajiya daga ƙaramar da ta gabata. Fara hoton na yanzu akan tsohuwar ƙarar zai iya tsayawa a farawa da `Failed to read segment state`. Matakin ƙarar `omniroute-qdrant-data` ta sabon facin kowane ƙarami kafin ka fara sabon fayil ɗin rubutawa.
+
+1. Tsaya motar gefen kuma ajiye kwafin ƙarar a cikin kundin adireshi na yanzu:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Fara kowane juzu'i sau ɗaya, cikin tsari. Madauki yana tsayawa a sigar farko wanda baya farawa ko bai shirya ba:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Fara motar gefe kuma: `docker compose --profile memory up -d`.
+
+Tsallake nau'ikan sautin ku ya riga ya kunna. OmniRoute v3.8.55 kuma an tura Qdrant v1.12.4 a baya, da v3.8.56 aka tura v1.17.1; madauki yana farawa a v1.17.1 saboda yana buɗe ma'ajin da aka rubuta ta v1.12.4.
+
+Idan mataki ya gaza, cire kwandon `qdrant-upgrade` kuma mayar da `qdrant-storage.tgz` cikin ƙarar kafin a sake gwadawa. OmniRoute yana ci gaba da aiki a halin yanzu: maidowa yana komawa cikin kantin gida lokacin da Qdrant ba ta isa ba.
+
 ## Shirya Shirya
 
 Don keɓantaccen hoton samarwa da ke gudana tare da dev, yi amfani da `docker-compose.prod.yml`.
 
-| Daki-daki                  | Daraja                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| Fayil                      | `docker-compose.prod.yml`                                                               |
-| Tsohuwar tashar dashboard  | `PROD_DASHBOARD_PORT=20130` (taswira zuwa `${DASHBOARD_PORT:-20128}` na ciki)           |
-| Tsohuwar tashar tashar API | `PROD_API_PORT=20131`                                                                   |
-| Hoto                       | `omniroute:prod` (wanda aka gina daga `runner-cli` manufa)                              |
-| kwandon Redis              | `omniroute-redis-prod` (`redis:8.8.5`, sadaukar `redis-prod-data` girma)                |
-| Adadin bayanai             | `omniroute-prod-data` (mai suna, ya ci gaba da sake ginawa)                             |
-| Duban lafiya               | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` gated akan Redis lafiya |
+| Daki-daki                       | Daraja                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| Fayil                           | `docker-compose.prod.yml`                                                               |
+| Tsohuwar tashar dashboard       | `PROD_DASHBOARD_PORT=20130` (taswira zuwa `${DASHBOARD_PORT:-20128}` na ciki)           |
+| Default API tashar jiragen ruwa | `PROD_API_PORT=20131`                                                                   |
+| Hoto                            | `omniroute:prod` (an gina daga `runner-cli` manufa)                                     |
+| kwandon Redis                   | `omniroute-redis-prod` (`redis:8.8.6`, sadaukar `redis-prod-data` girma)                |
+| Adadin bayanai                  | `omniroute-prod-data` (mai suna, ya ci gaba da sake ginawa)                             |
+| Duban lafiya                    | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` gated akan Redis lafiya |
 
 Yadda ake amfani da:
 
@@ -256,7 +300,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tarin samfurin yana gudana a layi daya tare da dev compose (sunaye daban-daban na ganga, tashar jiragen ruwa, da kundila), saboda haka zaku iya ci gaba da yin tambarin gida yayin samarwa ya tsaya.
+Tarin samfurin yana gudana a layi daya tare da dev compose (sunaye daban-daban na akwati, tashar jiragen ruwa, da juzu'i), don haka zaku iya ci gaba da maimaitawa a cikin gida yayin samarwa ya tsaya.
 
 ## Matakan Dockerfile
 

@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## Ìṣètò Ohun Èlò CLI
+## CLI Ọpa iṣeto ni
 
-### 1) So Àwọn Olùpèsè pọ̀ kí o sì Ṣẹ̀dá API Key
+### 1) So awọn olupese ati Ṣẹda bọtini API
 
-1. Ṣí Dashboard → `Providers` kí o sì so ó kéré tán mọ́ olùpèsè kan (OAuth tàbí API key).
-2. Ṣí Dashboard → `Endpoints` kí o sì ṣẹ̀dá API key kan.
-3. (Àṣàyàn) Ṣí Dashboard → `Combos` kí o sì ṣètò ẹ̀wọ̀n ìpadà-sẹ́yìn rẹ.
+1. Ṣii Dashboard → `Providers` ki o si so o kere ju olupese kan (OAuth tabi bọtini API ).
+2. Ṣii Dashboard → `Endpoints` ki o ṣẹda bọtini API kan.
+3. (Eyi ko je) Ṣii Dashboard → `Combos` ki o ṣeto ẹwọn fallback rẹ.
 
-### 2) Darí Ohun Èlò Ìkọ Kóòdù Rẹ
-
-```txt
-URL Ìpìlẹ̀: http://localhost:20128/v1
-API Key:    [dà á kọ láti ojú-ìwé Endpoint]
-Módẹ́lì:    if/qwen3.8-max-preview (tàbí ìpele ìbẹ̀rẹ̀ olùpèsè/módẹ́lì èyíkéyìí)
-```
-
-Tí olóòtú rẹ kò bá lè fi `Authorization: Bearer ...` ránṣẹ́, lo ìpìlẹ̀ ìbámu tí a fi token sí dípò rẹ:
+### 2) Tọkasi Ọpa Ifaminsi rẹ
 
 ```txt
-URL Ìpìlẹ̀: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL Àwọn Módẹ́lì: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL Ìfọ̀rọ̀wérọ̀: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL Àwọn Tags Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Ó ń ṣiṣẹ́ pẹ̀lú Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, àti àwọn SDK tó bá OpenAI mu.
+Ti olootu rẹ ko ba le fi `Authorization: Bearer ...` ranṣẹ, lo ipilẹ ibamu tokenized dipo:
 
-#### Ṣètò rẹ̀ láìfọwọ́ṣe pẹ̀lú `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Dípò lílẹ URL ìpìlẹ̀ àti kọ́kọ́rọ́ náà mọ́lẹ̀ lọ́wọ́, jẹ́ kí OmniRoute kọ
-ìṣètò ohun èlò kọ̀ọ̀kan láti inú àkójọ àwọn módẹ́lì tó ń ṣiṣẹ́. Àṣẹ kan fún ohun èlò kọ̀ọ̀kan:
+Iwe akọọlẹ ibeere ati itan-akọọlẹ lilo tọju awọn ọna wọnyi pẹlu `[redacted]` ni aaye ti bọtini. Aṣoju yiyipada tabi akọọlẹ iwọle ni iwaju OmniRoute tun rii URL ni kikun, nitorinaa fẹ akọsori `Authorization` nigbakugba ti olootu le firanṣẹ.
+
+Nṣiṣẹ pẹlu koodu Claude, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, ati OpenAI-ibaramu SDKs.
+
+#### Tunto aifọwọyi pẹlu `setup-*`
+
+Dipo ti a lẹẹmọ URL mimọ ati bọtini nipa ọwọ, jẹ ki OmniRoute kọ kọọkan ọpa konfigi lati awọn ifiwe awoṣe katalogi. Ilana kan fun ohun elo:
 
 ```bash
-omniroute setup-codex        # àwọn prófáìlì ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (ó bá OpenAI mu)
-omniroute setup-cline        # Àwọn ìṣètò Cline CLI + àfikún VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # ń tẹ àwọn ìgbésẹ̀ inú ètò Cursor jáde
-omniroute setup-roo          # Ìgbéwọlé Roo Code + atọ́ka autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Ọ̀kọ̀ọ̀kan gba `--remote <url> --api-key <key>` láti ṣètò ohun èlò agbègbè kan láti ṣiṣẹ́ pẹ̀lú
-OmniRoute **jíjìnnà**, àti `--dry-run` láti wo àgbéyẹ̀wò. Láti bẹ̀rẹ̀ CLI kan pẹ̀lú env tó tọ́
-tí a ti fi sínú rẹ̀ láìkọ ìṣètò kankan rárá, lo olùbẹ̀rẹ̀ gbogbogbò
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-àwọn olùbẹ̀rẹ̀ ohun èlò kọ̀ọ̀kan ti àtijọ́ `omniroute launch` (Claude Code) àti
-`omniroute launch-codex` (Codex) ṣì wà fún lílò.
+Olukuluku gba `--remote <url> --api-key <key>` lati tunto ohun elo agbegbe kan lodi si a** latọna jijin** OmniRoute, pẹlu `--dry-run` si awotẹlẹ. Lati ṣe ifilọlẹ CLI kan pẹlu itasi env ọtun ati pe ko si atunto ti a kọ rara, lo ifilọlẹ jeneriki `omniroute run <target>` (claude, codex, aider, Gussi, opencode, qwen, gemini); awọn ifilọlẹ ohun-elo fun ohun-elo `omniroute launch` (koodu Claude ) ati `omniroute launch-codex` (Codex) wa.
 
-Fún tábìlì kíkún (ohun tí àṣẹ kọ̀ọ̀kan ń kọ, gbogbo flag, agbègbè sí jíjìnnà, àwọn àṣà URL ìpìlẹ̀
-`/v1`), wo **[Àwọn Ìṣọ̀kan CLI](./CLI-INTEGRATIONS.md)**.
+Fun tabili kikun (kini aṣẹ kọọkan kọ, gbogbo asia, agbegbe la latọna jijin, awọn apejọ ipilẹ-URL `/v1` ), wo** [CLI Integration](./CLI-INTEGRATIONS.md)** .
 
-Fún ìṣètò alálàyé ohun èlò kọ̀ọ̀kan (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, àti àwọn mìíràn), wo **[Ìtọ́sọ́nà Àwọn Ohun Èlò CLI](../reference/CLI-TOOLS.md)** tí a yà sọ́tọ̀.
+Fun alaye atunto fun irinṣẹ kọọkan (koodu Claude, Codex CLI, Cursor, Cline, OpenClaw, koodu Kilo, Copilot, ati diẹ sii), wo igbẹhin** [CLI Irinṣẹ Itọsọna](../reference/CLI-TOOLS.md)** .
 
 ---
 

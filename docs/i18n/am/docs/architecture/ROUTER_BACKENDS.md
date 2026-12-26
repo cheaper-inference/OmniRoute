@@ -90,7 +90,7 @@ backend አይደለም። `bifrost` ደግሞ ተቃራኒው ነው — (በ�
 
 ## Axis B — ቅብብል ማዞሪያ የኋላ (የመላክ ጎን)
 
-የዝውውር ተኪ ዱካ ብቻ `/api/v1/relay/chat/completions` የመላኪያ ጀርባን ይመርጣል። ዋናው `/api/v1/chat/completions` ገጽ `routingBackend.ts` በጭራሽ አያማክርም።
+የዝውውር ተኪ ዱካ `/api/v1/relay/chat/completions` የመላኪያ ጀርባን ይመርጣል። `/v1/chat/completions` እና `/v1/messages` ተመሳሳይ መቼት በ `src/shared/services/bifrost/bifrostRouting.ts` በኩል ያንብቡ እና አንዳንድ ጥያቄዎችን በአገሬው ቧንቧ ላይ ያስቀምጡ [፡ የ Bifrost የመጨረሻ ነጥቦችን](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) ይመልከቱ።
 
 - **ምርጫ** (`resolveRelayRoutingBackend`): ነጠላ ዓለም አቀፍ env መቀያየር — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. ካልተዋቀረ `auto` ቢፍሮስት ሲዋቀር + ሲነቃ፣ ሌላም `ts`.
 - **ባህሪ፡**

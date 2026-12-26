@@ -15,6 +15,7 @@
 - [容器硬化](#container-hardening)
 - [当OmniRoute在Docker中运行时配置主机CLI工具](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis边车](#redis-sidecar)
+- [Qdrant边车](#qdrant-sidecar)
 - [制作组合](#production-compose)
 - [Dockerfile 阶段](#dockerfile-stages)
 - [关键环境变量](#critical-environment-variables)
@@ -226,6 +227,49 @@ OmniRoute 依赖 Redis 来支持分布式速率限制器和共享缓存。`redis
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant边车
+
+`memory`配置文件将Qdrant作为可选向量存储运行。请参阅[内存系统](../frameworks/MEMORY.md)了解何时使用它。
+
+新安装不需要额外的步骤： `docker compose --profile memory up -d`创建一个空卷。
+
+### 升级现有Qdrant卷
+
+Qdrant不支持在单个节点上跳过次要版本：每次启动都会从前一个次要版本迁移存储。使用`Failed to read segment state`在旧卷上启动当前映像可能会在启动时停止。在启动新的 compose 文件之前，对`omniroute-qdrant-data`卷逐步执行每个次要版本的最新补丁。
+
+1. 停止 sidecar 并将卷的副本保存在当前目录中：
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. 按顺序启动每个版本一次。循环在第一个未启动或未就绪的版本处停止：
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. 再次启动 sidecar： `docker compose --profile memory up -d`。
+
+跳过您的卷已运行的版本。 OmniRoute v3.8.55及更早版本发布了Qdrant v1.12.4，v3.8.56发布了v1.17.1；循环从 v1.17.1 开始，因为它打开由 v1.12.4 写入的存储。
+
+如果某个步骤失败，请删除`qdrant-upgrade`容器并将`qdrant-storage.tgz`恢复到卷中，然后再重试。与此同时， OmniRoute继续工作：当Qdrant无法访问时，检索会回退到本地存储。
+
 ## 制作组合
 
 对于与开发一起运行的隔离生产快照，请使用`docker-compose.prod.yml`。
@@ -236,7 +280,7 @@ docker compose up -d --scale redis=0
 | 默认仪表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到内部`${DASHBOARD_PORT:-20128}`）    |
 | 默认API端口    | `PROD_API_PORT=20131`                                                   |
 | 图像           | `omniroute:prod` （从`runner-cli`目标构建）                             |
-| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，专用`redis-prod-data`卷）       |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.6`，专用`redis-prod-data`卷）       |
 | 数据量         | `omniroute-prod-data` （已命名，在重建过程中持续存在）                  |
 | 健康检查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 
@@ -439,7 +483,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BASE_URL`作为OAuth回调和生成的公共链接的规范公共来源；经过身份验证的仪表板写入使用同源请求以及会话绑定的CSRF保护。仅在您有意希望OmniRoute从可信转发标头而不是显式配置中派生公共源的高级部署中启用`OMNIROUTE_TRUST_PROXY` 。
+Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BASE_URL`作为OAuth回调和生成公共链接的规范公共来源；经过身份验证的仪表板写入使用同源请求以及会话绑定的CSRF保护。仅在您有意希望OmniRoute从受信任的转发标头而不是显式配置中派生公共源的高级部署中启用`OMNIROUTE_TRUST_PROXY` 。
 
 ## Cloudflare快速隧道
 

@@ -75,7 +75,7 @@ Visi sekami failai saugyklos šaknyje (`git ls-files | grep -v /`), sugrupuoti p
 | Failas      | Tikslas                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Vienas tiesos šaltinis kiekvienam AI asistentui: susitarimai, kokybiški vartai, griežtos taisyklės |
-| `CLAUDE.md` | Claude Code specifinės deltos; importuoja `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude Kodo deltai; importuoja `AGENTS.md`                                                         |
 | `GEMINI.md` | Dvyniams būdingos deltos; rodo atgal į `AGENTS.md`                                                 |
 
 Šalia juose aprašomo kodo taip pat yra įdėtieji vadovai: `open-sse/services/AGENTS.md` ir `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Visi sekami failai saugyklos šaknyje (`git ls-files | grep -v /`), sugrupuoti p
 | `eslint.complexity.config.mjs`            | Atskira konfigūracija su tik pagrindiniu `complexity` + `max-lines-per-function` (naudojama atliekant bandymus) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier taisyklės ir išimtys                                                                                   |
 | `.editorconfig`                           | Numatytieji redaktoriaus nustatymai (2 tarpų įtrauka)                                                           |
-| `.markdownlint.json`                      | Patariamasis sumažinimo pūkas (`npm run lint:md`)                                                               |
+| `.markdownlint.json`                      | Patariamasis žymėjimo pūkas (`npm run lint:md`), failai, kuriuos jis praleidžia `.markdownlint-cli2.jsonc`      |
 | `.vale.ini`                               | Patariamoji prozos pūkelė (`npm run lint:prose`), žodynas `.vale/`                                              |
 
 ### Testai, vertinimas ir aprėptis
@@ -269,7 +269,7 @@ Aukščiausio lygio moduliai, kuriuos verta žinoti:
 | `db/migrationRunner/` | Migracijos bėgikas                                                                                                         |
 | `db/adapters/`        | SQLite tvarkyklės adapteriai (better-sqlite3, mazgas:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | SQLite saugyklos diegimas (kombinacijos, žaidimų aikštelės išankstiniai nustatymai, maršruto parinkimo konfigūracija)      |
-| `db/<domain>.ts`      | Apie 213 domeno moduliai (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai  |
+| `db/<domain>.ts`      | Apie 213 domeno modulių (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -282,7 +282,7 @@ Aukščiausio lygio moduliai, kuriuos verta žinoti:
 | `server/authz/`                                                | Leidimo vamzdynas ir maršruto apsauga (`routeGuard.ts`) — žr. [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS kilmės skiriamoji geba ir CORS — žr [CORS.md](../security/CORS.md)                                                                         |
 | `server/ws/`                                                   | Tiesioginis prietaisų skydelio WebSocket serveris                                                                                                        |
-| `shared/components/`                                           | Prietaisų skydelio komponentai ir adapteriai per `packages/ui-kit` — žr [.DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                            |
+| `shared/components/`                                           | Prietaisų skydelio komponentai ir adapteriai per `packages/ui-kit` — žr [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                             |
 | `shared/constants/`                                            | Teikėjų katalogas (`providers.ts`), maršruto parinkimo strategijos, CLI įrankiai, piktogramų žemėlapis, antraštės prieš srovę atmetimo sąrašas,…         |
 | `shared/validation/`                                           | Zod schemos ir patvirtinimo pagalbininkai                                                                                                                |
 | `shared/utils/`                                                | Grandinės pertraukiklis, API rakto autentifikavimas, gavimo skirtasis laikas, funkcijų vėliavėlės,…                                                      |

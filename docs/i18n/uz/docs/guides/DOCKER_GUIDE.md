@@ -15,6 +15,7 @@
 - [Konteynerning qattiqlashishi](#container-hardening)
 - [OmniRoute Docker da ishlayotganida xost CLI vositalarini sozlash](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Ishlab chiqarish kompozitsiyasi](#production-compose)
 - [Dockerfayl bosqichlari](#dockerfile-stages)
 - [Muhitning muhim o'zgaruvchilari](#critical-environment-variables)
@@ -231,9 +232,52 @@ Tegishli muhit oʻzgaruvchilari:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+`memory` profili ixtiyoriy vektor do'koni sifatida Qdrant ishlaydi. Qachon foydalanishni bilish uchun [Xotira tizimiga](../frameworks/MEMORY.md) qarang.
+
+Yangi o'rnatish uchun qo'shimcha qadam kerak emas: `docker compose --profile memory up -d` bo'sh hajm yaratadi.
+
+### Mavjud Qdrant hajmi yangilanmoqda
+
+Qdrant bitta tugundagi kichik versiyalarni o'tkazib yuborishni qo'llab-quvvatlamaydi: har bir boshlang'ich saqlashni oldingi minordan ko'chiradi. Joriy tasvirni eskiroq hajmda boshlash `Failed to read segment state` bilan ishga tushirilganda to'xtatilishi mumkin. Yangi yaratish faylini boshlashdan oldin har bir kichikning so'nggi yamog'i orqali `omniroute-qdrant-data` hajmini qadam qo'ying.
+
+1. Yan vagonni to'xtating va tovushning nusxasini joriy katalogga saqlang:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Har bir versiyani bir martadan boshlang. Loop boshlanmagan yoki tayyor bo'lmagan birinchi versiyada to'xtaydi:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Yan vagonni yana ishga tushiring: `docker compose --profile memory up -d`.
+
+Ovozingiz allaqachon ishga tushirilgan versiyalarni o'tkazib yuboring. OmniRoute v3.8.55 va undan oldingi versiyalari Qdrant v1.12.4 va v3.8.56 jo‘natilgan v1.17.1; loop v1.17.1 da boshlanadi, chunki u v1.12.4 tomonidan yozilgan xotirani ochadi.
+
+Agar qadam bajarilmasa, qayta urinishdan oldin `qdrant-upgrade` konteynerini olib tashlang va `qdrant-storage.tgz` ovoz balandligiga tiklang. Bu orada OmniRoute ishlashda davom etadi: Qdrant kirish imkoni bo'lmaganda, qidirish mahalliy do'konga qaytariladi.
+
 ## Ishlab chiqarish kompozitsiyasi
 
-Dev bilan birga ishlaydigan izolyatsiya qilingan ishlab chiqarish snapshoti uchun `docker-compose.prod.yml` foydalaning.
+Dev bilan birga ishlaydigan izolyatsiya qilingan ishlab chiqarish surati uchun `docker-compose.prod.yml` foydalaning.
 
 | Tafsilot                        | Qiymat                                                                                |
 | ------------------------------- | ------------------------------------------------------------------------------------- |
@@ -241,7 +285,7 @@ Dev bilan birga ishlaydigan izolyatsiya qilingan ishlab chiqarish snapshoti uchu
 | Standart boshqaruv paneli porti | `PROD_DASHBOARD_PORT=20130` (ichki `${DASHBOARD_PORT:-20128}` bilan taqqoslangan)     |
 | Standart API porti              | `PROD_API_PORT=20131`                                                                 |
 | Rasm                            | `omniroute:prod` ( `runner-cli` maqsadi asosida yaratilgan)                           |
-| Redis konteyneri                | `omniroute-redis-prod` (`redis:8.8.5`, ajratilgan `redis-prod-data` hajmi)            |
+| Redis konteyneri                | `omniroute-redis-prod` (`redis:8.8.6`, ajratilgan `redis-prod-data` hajmi)            |
 | Ma'lumotlar hajmi               | `omniroute-prod-data` (nomlangan, qayta qurishda davom etgan)                         |
 | Sog'liqni saqlash tekshiruvlari | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` bilan Redis sog'lig'iga gated |
 
@@ -413,7 +457,7 @@ Orkestrlar uchun (Kubernetes, Nomad va boshqalar):
 
 ## Docker Caddy bilan yozish (HTTPS Auto-TLS)
 
-OmniRoute Caddy-ning avtomatik SSL provayderi yordamida xavfsiz tarzda ochilishi mumkin. Domeningizning DNS A yozuvi serveringiz IP ga ishora qilishiga ishonch hosil qiling.
+OmniRoute Caddy ning avtomatik SSL provayderi yordamida xavfsiz tarzda ochilishi mumkin. Domeningizning DNS A yozuvi serveringiz IP ga ishora qilishiga ishonch hosil qiling.
 
 ```yaml
 services:
@@ -444,7 +488,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy yuqoridagi konteyner uchun standart yo'naltirish sarlavhalarini o'rnatadi. OmniRoute OAuth qayta qo'ng'iroqlari va yaratilgan umumiy havolalar uchun kanonik ommaviy manba sifatida `NEXT_PUBLIC_BASE_URL` foydalanadi; autentifikatsiya qilingan asboblar paneli yozuvlari bir xil kelib chiqish so'rovlaridan va seansga bog'langan CSRF himoyasidan foydalanadi. `OMNIROUTE_TRUST_PROXY` OmniRoute aniq konfiguratsiya oʻrniga ishonchli yoʻnaltirilgan sarlavhalardan umumiy manba olishini ataylab xohlaganingizda kengaytirilgan oʻrnatishlar uchun yoqing.
+Caddy yuqoridagi konteyner uchun standart uzatish sarlavhalarini o'rnatadi. OmniRoute OAuth qayta qo'ng'iroqlari va yaratilgan umumiy havolalar uchun kanonik ommaviy manba sifatida `NEXT_PUBLIC_BASE_URL` foydalanadi; autentifikatsiya qilingan asboblar paneli yozuvlari bir xil kelib chiqish so'rovlaridan va seansga bog'langan CSRF himoyasidan foydalanadi. `OMNIROUTE_TRUST_PROXY` OmniRoute aniq konfiguratsiya oʻrniga ishonchli yoʻnaltirilgan sarlavhalardan umumiy manba olishini ataylab xohlaganingizda kengaytirilgan oʻrnatishlar uchun yoqing.
 
 ## Cloudflare Quick Tunnel
 

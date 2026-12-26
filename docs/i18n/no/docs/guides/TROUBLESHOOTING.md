@@ -502,16 +502,16 @@ Hvis en leverandør gjentatte ganger går over i tilstanden OPEN:
 
 ## Problemer med lydtranskripsjon
 
-### Feilen «Modellen støttes ikke»
+### "Ustøttet modell" feil
 
-- Bruk en modell-ID der det første segmentet er en leverandør du har legitimasjon for (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Bare `deepgram/nova-3` krever en egen Deepgram-nøkkel.
-- Kontroller at leverandøren er tilkoblet under **Kontrollpanel → Leverandører**
+- Bruk en modell-ID hvis første segment er en leverandør du har legitimasjon for (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), eller en som en annen tilkoblet leverandør også viser.
+- Bekreft at leverandøren er koblet til** Dashboard → leverandører**
 
-### Transkripsjonen er tom eller mislykkes
+### Transkripsjon returnerer tom eller mislykkes
 
-- Sjekk hvilke lydformater som støttes: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Kontroller at filstørrelsen er innenfor leverandørens grenser (vanligvis < 25MB)
-- Kontroller gyldigheten til leverandørens API-nøkkel på leverandørkortet
+- Sjekk støttede lydformater: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Bekreft at filstørrelsen er innenfor leverandørens grenser (vanligvis < 25 MB)
+- Sjekk gyldigheten av leverandørens API -nøkkel i leverandørkortet
 
 ---
 

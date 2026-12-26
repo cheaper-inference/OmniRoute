@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nincs szükség összeépítési eszközláncra, csomópontra, git klónra: let�
 
 ## 1. lépés: — konfigurálás (1 perc)
 
-Töltse le a két önkiszolgáló fájlt egy üres könyvtárba, a kiadási címkére rögzítve, és hozza létre `.env` t a sablonból:
+Töltse le a két önkiszolgáló fájlt egy üres könyvtárba, és hozza létre `.env` t a sablonból. A `main` ág tartalmazza a legújabb kiadást:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -61,7 +61,7 @@ cp .env.selfhost.example .env
 
 A levélírási fájl beolvas**`./.env` `docker-compose.selfhost.yml` mellett** (`env_file: .env`). Ez igen** nem** `~/.omniroute/.env` olvasása: ez a fájl az npm CLI installhoz tartozik (`omniroute` parancs, lásd: [Helyi bináris build](#local-binary-build-optional) ), és nincs hatással a Docker folyamatra.
 
-Szerkessze pontosan** két** sorok a `.env`:
+Szerkessze pontosan** két** sorok `.env`:
 
 ```dotenv
 REQUIRE_API_KEY=true          # was false — lock the endpoint down
@@ -84,9 +84,9 @@ A többi változónak (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Kihúzza `cheaperinference/omniroute:latest` (többíves AMD64 + ARM64, ~ 530 MB tömörített) és `redis:8.8.5-alpine`, elindítja mindkettőt, és megvárja, hogy Redis egészséges legyen, mielőtt az alkalmazás elindulna.
+Kihúzza `cheaperinference/omniroute:latest` (többíves AMD64 + ARM64, ~ 530 MB tömörített) és `redis:8.8.6-alpine`, elindítja mindkettőt, és megvárja, hogy Redis egészséges legyen, mielőtt az alkalmazás elindulna.
 
-### 3. lépés: — ellenőrzés (30 mp)
+### 3. lépés: — ellenőrzés (30 s)
 
 ```bash
 # process lifecycle + readiness
@@ -204,13 +204,13 @@ TLS / domain esetén futtassa a Caddy vagy a Traefik parancsot, és hagyja `APP_
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Az önkiszolgáló fájlok nem találhatók az aktuális könyvtárban. Először töltse le őket (lásd [az 1. lépést](#step-1--configure-1-min) ); a 3.8.51-től kezdve szállítják, így a címkével rögzített URLs nem létezik a 3.8.50-es vagy korábbi verziókban. A 3.8.50 verzióban használja a [`docker run` flow-t](../guides/DOCKER_GUIDE.md#quick-run).
+Az önkiszolgáló fájlok nem találhatók az aktuális könyvtárban. Először töltse le őket (lásd [az 1. lépést](#step-1--configure-1-min) ). A 3.8.51-es és újabb verziókhoz készültek. A 3.8.50-es verzióban használja a [`docker run` folyamatot](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
 <summary>Szerkesztettem <code>~/.omniroute/.env</code>, és semmi sem változott</summary>
 
-Ezt a fájlt csak az npm CLI install olvassa be. A Docker folyam a `docker-compose.selfhost.yml` melletti `.env` olvassa be. Szerkessze ezt, és futtassa újra `docker compose -f docker-compose.selfhost.yml up -d`.
+Ezt a fájlt csak az npm CLI install olvassa be. A Docker folyam a `.env` olvassa a `docker-compose.selfhost.yml` mellett. Szerkessze ezt, és futtassa újra `docker compose -f docker-compose.selfhost.yml up -d`.
 </details>
 
 <details>

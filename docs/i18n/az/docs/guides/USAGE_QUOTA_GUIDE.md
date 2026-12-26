@@ -255,7 +255,7 @@ SenseNova Token Planı balansı yalnız API çıxarış düyməsini rədd edən 
 
 **Hansı əlaqələr:** daxili `sensenova` provayderi və `providerSpecificData.baseUrl` hostu `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) olan OpenAI və ya Antropik uyğunluqlu fərdi bağlantılar.
 
-**Tokenin saxlanması:** onun üçün tablosuna sahə yoxdur. Onu idarəetmə auth ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) tələb edən və `providerSpecificData` artıq saxlanmış düymələrlə birləşdirən API provayder bağlantısı vasitəsilə yazın:
+**Tokenin saxlanması:** bunun üçün tablosuna sahə yoxdur. Onu idarəetmə auth ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) tələb edən və `providerSpecificData` artıq saxlanmış düymələrlə birləşdirən API provayder bağlantısı vasitəsilə yazın:
 
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
@@ -347,7 +347,7 @@ Cavab:
 İstifadə datasına birbaşa REST ixrac son nöqtələri deyil, tablosuna və ya MCP alətləri vasitəsilə daxil olur. Mövcud analitika:
 
 - **`/api/usage/analytics`** — məcmu istifadə ölçüləri (model, provayder, açar üzrə qrup)
-- **`/api/usage/quota`** API açarı üçün — cari kvota statusu
+- **`/api/usage/quota`** API açarı üçün — cari kvota vəziyyəti
 - **`/api/usage/history`** — sorğu tarixçəsi qeydləri
 
 ---
@@ -382,14 +382,14 @@ Nümunə agent çağırışı:
 
 Varsayılan olaraq, istifadə tarixçəsi üçün saxlanılır** 90 gün** .
 
-Provayder kvotası snapshotları 90 günlük daxili kəsmə ilə ayrıca silinir. Saxlanmış dəyər onu əvəz edir:** Kvota Snapshotları (günlər)** Verilənlər Bazasının Parametrlərində 1-dən 365-ə qədər, `retention.quotaSnapshots` API də isə 1-dən 3650-ə qədər qəbul edilir. Həmin tablosunun səhifəsində hər hansı saxlama eyni zamanda sahədə göstərilən dəyəri saxlayır.
+Provayder kvotası snapshotları 90 günlük daxili kəsmə ilə ayrıca yoxlanılır. Saxlanmış dəyər onu əvəz edir:** Kvota Snapshotları (günlər)** Verilənlər Bazasının Parametrlərində 1-dən 365-ə qədər, `retention.quotaSnapshots` API də isə 1-dən 3650-ə qədər qəbul edilir. Verilənlər Bazasının Parametrlərini tablosunda saxlamaq da həmin sahədə göstərilən dəyəri saxlayır.
 
 ### Təmizləmə
 
 Köhnə qeydlər `src/lib/db/cleanup.ts` tərəfindən təmizlənir:
 
 - Arxa fon cron prosesi tərəfindən tetiklenir
-- Konfiqurasiya edilmiş `usageHistory` saxlama parametrindən daha köhnə `usage_history` dan qeydləri silir
+- Konfiqurasiya edilmiş `usageHistory` saxlama parametrindən daha köhnə olan qeydləri `usage_history` dan silir
 - Saxlama parametri həmin limitin pəncərəsindən qısa olsa belə, sətirləri hər bir açar üçün həftəlik USD limiti və ya input/output token limiti saxlayır.
 
 ### Saxlama Təxmini

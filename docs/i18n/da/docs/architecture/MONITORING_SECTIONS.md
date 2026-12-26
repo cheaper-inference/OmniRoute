@@ -30,15 +30,14 @@ Overvågning      ← OMORGANISERET (Gruppe B, plan 16)
 
 Stipræfiks: `/dashboard/costs/`
 
-| Punkt       | URL                                  | Beskrivelse                                                    |
-| ----------- | ------------------------------------ | -------------------------------------------------------------- |
-| Oversigt    | `/dashboard/costs`                   | Dashboard for aggregerede omkostninger (flyttet fra Analytics) |
-| Prissætning | `/dashboard/costs/pricing`           | Pristabel pr. model                                            |
-| Budget      | `/dashboard/costs/budget`            | Budgettærskler + advarsler                                     |
-| Kvotedeling | `/dashboard/costs/quota-share`       | Quota Share puljer + brug                                      |
-| Plan Config | `/dashboard/costs/quota-share/plans` | Per-udbyder plan tilsidesætter                                 |
+| Punkt       | URL                            | Beskrivelse                                                    |
+| ----------- | ------------------------------ | -------------------------------------------------------------- |
+| Oversigt    | `/dashboard/costs`             | Dashboard for aggregerede omkostninger (flyttet fra Analytics) |
+| Prissætning | `/dashboard/costs/pricing`     | Pristabel pr. model                                            |
+| Budget      | `/dashboard/costs/budget`      | Budgettærskler + advarsler                                     |
+| Kvotedeling | `/dashboard/costs/quota-share` | Kvoteandelspuljer, plangrænser og brug                         |
 
-**Begrundelse** : Prissætning, budget og kvotedeling var tidligere under `Monitoring > Costs Parameters`. Flytning af dem til en dedikeret sektion på øverste niveau gør dem synlige uden at navigere gennem observerbarhedsværktøjer.
+**Begrundelse** : Prissætning, budget og kvotedeling var tidligere under `Monitoring > Costs Parameters`. Flytning af dem til en dedikeret sektion på øverste niveau gør dem synlige uden at navigere gennem observationsværktøjer.
 
 ---
 

@@ -764,21 +764,20 @@ Yoʻnalish → CORS dastlabki soʻrovi → Soʻrov tanasini tekshirish (Zod) →
 
 ---
 
-## MCP vositalari (8)
+## MCP asboblari (8)
 
-Mavjud vositalar bilan birga `open-sse/mcp-server/` ichida roʻyxatdan oʻtkazilgan. Ular
-`gamification` ruxsat doirasi bilan cheklangan.
+[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts) da ro'yxatdan o'tgan. Ro'yxatga olish kitobi o'qish vositalari uchun `read:gamification` va uzatish va taklifni yaratish uchun `write:gamification` ni e'lon qiladi. `?` o'tkazib yuborilishi mumkin bo'lgan kiritishni belgilaydi.
 
-| Vosita                     | Tavsif                                                  | Kirish sxemasi               |           |
-| -------------------------- | ------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Doira/davr uchun peshqadamlar jadvalini olish           | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Soʻrovchining oʻrni va qoʻshnilarini olish              | `{ scope }`                  |
-| `gamification_profile`     | XP, daraja, unvon va seriya xulosasini olish            | `{}`                         |
-| `gamification_badges`      | Olingan nishonlar yoki barcha taʼriflarni roʻyxatlash   | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Boshqa foydalanuvchiga tokenlar yuborish                | `{ to, amount }`             |
-| `gamification_invite`      | Taklif kodlarini yaratish yoki roʻyxatlash              | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Hamjamiyat serverlarini roʻyxatlash yoki ularga ulanish | `{ action, token? }`         |
-| `gamification_anomalies`   | Anomaliya hisobotlarini koʻrish (administrator doirasi) | `{ limit?, since? }`         |
+| Asbob                      | Tavsif                                                                  | Kirish sxemasi                                                                                                           |
+| -------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `gamification_leaderboard` | Ko'lami uchun peshqadamlar reytingini oling                             | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standart `global`), `limit?` (raqam, 1–100; standart 50) |
+| `gamification_rank`        | Peshqadamlar ro‘yxatida API kaliti darajasiga ega bo‘ling               | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standart `global`)                  |
+| `gamification_profile`     | API kaliti uchun XP, daraja, unvon, chiziq va nishonlarni oling         | `apiKeyId` (string)                                                                                                      |
+| `gamification_badges`      | API kaliti uchun nishon taʼriflari yoki olingan nishonlarni roʻyxatlang | `apiKeyId?` (string), `category?` (string)                                                                               |
+| `gamification_transfer`    | Tokenlarni API tugmalari o'rtasida o'tkazing                            | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (musbat raqam), `reason?` (string)                              |
+| `gamification_invite`      | Server ulanishi uchun taklif tokenini yarating                          | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (musbat raqam; standart 1)                                        |
+| `gamification_servers`     | Bog'langan jamoa serverlarini ro'yxatlash                               | `{}`                                                                                                                     |
+| `gamification_anomalies`   | Belgilangan anomal XP faoliyatini oling (faqat administrator)           | `{}`                                                                                                                     |
 
 ---
 

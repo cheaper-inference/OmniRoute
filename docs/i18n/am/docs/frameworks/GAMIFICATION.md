@@ -778,21 +778,20 @@ X-Federation-Version: 1
 
 ---
 
-## MCP መሣሪያዎች (8)
+## MCP መሳሪያዎች (8)
 
-ከነባር መሣሪያዎች ጎን በ`open-sse/mcp-server/` ውስጥ ተመዝግበዋል። በ
-`gamification` የፈቃድ ወሰን ሥር የተወሰኑ ናቸው።
+በ [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts) ተመዝግቧል። መዝገቡ `read:gamification` ለንባብ መሳሪያዎች እና ለዝውውር እና ለመጋበዝ `write:gamification` ያውጃል። አንድ `?` ሊቀር የሚችል ግብአት ምልክት ያደርጋል።
 
-| መሣሪያ                       | መግለጫ                                    | የግቤት መርሐግብር                  |           |
-| -------------------------- | --------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | ለአንድ ወሰን/ጊዜ የደረጃ ሰንጠረዥን ያግኙ             | `{ scope, period?, limit? }` |
-| `gamification_rank`        | የጠሪውን ደረጃ እና ጎረቤቶቹን ያግኙ                 | `{ scope }`                  |
-| `gamification_profile`     | የXP፣ ደረጃ፣ ማዕረግ እና ተከታታይነት ማጠቃለያን ያግኙ    | `{}`                         |
-| `gamification_badges`      | የተገኙ ባጆችን ወይም ሁሉንም ትርጓሜዎች ይዘርዝሩ         | `{ earned?: boolean }`       |
-| `gamification_transfer`    | ለሌላ ተጠቃሚ ቶከኖችን ይላኩ                      | `{ to, amount }`             |
-| `gamification_invite`      | የግብዣ ኮዶችን ይፍጠሩ ወይም ይዘርዝሩ                | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | የማህበረሰብ ሰርቨሮችን ይዘርዝሩ ወይም ያገናኙ           | `{ action, token? }`         |
-| `gamification_anomalies`   | ያልተለመዱ ሁኔታዎች ሪፖርቶችን ይመልከቱ (የአስተዳዳሪ ወሰን) | `{ limit?, since? }`         |
+| መሳሪያ                       | መግለጫ                                          | የግቤት እቅድ                                                                                                  |
+| -------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | ለአንድ ወሰን የመሪዎች ሰሌዳ ደረጃዎችን ያግኙ                 | `scope?` (enum `global`፣ `weekly`፣ `monthly` `tokens_shared` ነባሪ `global`)፣ `limit?` (ቁጥር፣ 1–100፣ ነባሪ 50) |
+| `gamification_rank`        | በመሪዎች ሰሌዳ ወሰን ውስጥ API ቁልፍ ደረጃን ያግኙ            | `apiKeyId` (ሕብረቁምፊ)፣ `scope?` (enum: `global`፣ `weekly`፣ `monthly`፣ `tokens_shared`፣ ነባሪ `global`)        |
+| `gamification_profile`     | ለ API ቁልፍ XP፣ ደረጃ፣ ርዕስ፣ ርዝራዥ እና ባጆች ያግኙ       | `apiKeyId` (ሕብረቁምፊ)                                                                                       |
+| `gamification_badges`      | ለ API ቁልፍ ባጅ ትርጓሜዎችን ወይም የተገኙ ባጆችን ይዘርዝሩ      | `apiKeyId?` (ሕብረቁምፊ)፣ `category?` (ሕብረቁምፊ)                                                                |
+| `gamification_transfer`    | ቶከኖችን በ API ቁልፎች መካከል ያስተላልፉ                  | `fromApiKeyId` (ሕብረቁምፊ)፣ `toApiKeyId` (ሕብረቁምፊ)፣ `amount` (አዎንታዊ ቁጥር)፣ `reason?` (ሕብረቁምፊ)                  |
+| `gamification_invite`      | ለአገልጋይ ግንኙነት የግብዣ ማስመሰያ ይፍጠሩ                  | `apiKeyId` (ሕብረቁምፊ)፣ `serverUrl?` (ሕብረቁምፊ)፣ `maxUses?` (አዎንታዊ ቁጥር፣ ነባሪ 1)                                 |
+| `gamification_servers`     | የተገናኙ የማህበረሰብ አገልጋዮችን ይዘርዝሩ                   | `{}`                                                                                                      |
+| `gamification_anomalies`   | ምልክት የተደረገበት ያልተለመደ XP እንቅስቃሴ ያግኙ (አስተዳዳሪ ብቻ) | `{}`                                                                                                      |
 
 ---
 

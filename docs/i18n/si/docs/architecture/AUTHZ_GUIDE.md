@@ -12,136 +12,99 @@ OmniRoute සතුව සෑම API ඉල්ලීමක් සඳහාම �
 
 > මූලාශ්රය: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## සත්යාපන මාදිලි දෙකක්
+## Aut Modes දෙකක්
 
-### 1. API යතුර (Bearer)
+### 1. API යතුර (දරන්නා)
 
-OpenAI/Anthropic/Gemini-අනුකූල client API සඳහා සහ යතුරට `manage` scope එක ඇති විට කළමනාකරණ routes කිහිපයක් සඳහා භාවිත කෙරේ.
+යතුරට `manage` විෂය පථය ඇති විට OpenAI/Anthropic/Gemini-compatible සේවාලාභියා APIs සහ කළමනාකරණ මාර්ග කිහිපයක් සඳහා භාවිතා වේ.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` හි `isValidApiKey()` / `extractApiKey()` මගින් වලංගු කර, `src/shared/utils/apiAuth.ts` හරහා නැවත export කරයි. Validator එක `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` පරිසර විචල්යයන් ද ස්ථිර passthrough යතුරු ලෙස පිළිගනී (ගැටලුව #1350).
+`src/sse/services/auth.ts` හි `isValidApiKey()` / `extractApiKey()` මගින් වලංගු කර `src/shared/utils/apiAuth.ts` හරහා ප්‍රති අපනයනය කෙරේ. වලංගුකාරකය `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars ස්ථීර පාස්ත්‍රෝ යතුරු ලෙස ද පිළිගනී (නිකුතුව #1350).
 
-### 2. Dashboard සැසිය (auth_token cookie)
+### 2. උපකරණ පුවරු සැසිය (auth_token කුකිය)
 
-Dashboard පිටු සහ පරිපාලක මෙහෙයුම් සඳහා.
+උපකරණ පුවරු පිටු සහ පරිපාලක මෙහෙයුම් සඳහා.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-JWT එක සාර්ථකව verify වී, `authenticated: true` දරන්නේ නම් පමණක් cookie එක සැසියක් ලෙස සලකනු ලැබේ
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Cookie එක භාවිත කරන සෑම consumer කෙනෙකුම (dashboard route guard (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live server, `/api/settings/require-login`, `/api/auth/status`) එම helper එක හරහා ගමන් කරයි.
-`JWT_SECRET` මගින් sign කරන ලද වෙනත් JWT ද පවතී — key holders සඳහා Cursor CLI passthrough එක
-`iss "omniroute" / aud "cursor-cli"` tokens නිකුත් කරයි — ඒවා කිසිවිටෙක සැසි නොවේ
-(#13298).
+කුකියක් සැසියක් වන්නේ JWT සත්‍යාපනය කරන විට පමණි** සහ** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) දරයි. කුකියේ සෑම පාරිභෝගිකයෙක්ම (උපකරණ පුවරුවේ මාර්ග ආරක්ෂකයා (`isDashboardSessionAuthenticated()`), authz නල මාර්ග නැවුම් කිරීම, WebSocket අතට අත දීම, සජීවී සේවාදායකය, `/api/settings/require-login`, `/api/auth/status`) එම සහායකයා හරහා ගමන් කරයි. `JWT_SECRET` සමඟ අත්සන් කර ඇති අනෙකුත් JWTs පවතිනුයේ — Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` යතුරු දරන්නන් සඳහා — ටෝකන වන අතර ඒවා කිසිදා සැසි නොවේ (#13298).
 
-`src/shared/utils/apiAuth.ts` හි `isDashboardSessionAuthenticated()` මගින් සත්යාපනය කෙරේ. එහි දින 30ක ආයු කාලයෙන් දින 7කට අඩු කාලයක් ඉතිරිව ඇති විට pipeline එක JWT ස්වයංක්රීයව refresh කරයි.
+`src/shared/utils/apiAuth.ts` හි `isDashboardSessionAuthenticated()` මගින් සත්‍යාපනය කර ඇත. එහි දින 30ක ජීවිත කාලය තුළ දින 7කට වඩා අඩු කාලයක් ඉතිරිව ඇති විට නල මාර්ගය JWT ස්වයංක්‍රීයව නැවුම් කරයි.
 
-සැසියක් එහි දින 30 අවසන් වීමට පෙර ද අවසන් විය හැක, මන්ද සෑම නිකුත් කිරීමක්ම `mintDashboardSessionToken` හරහා සිදු වන බැවිනි (`iat` නිකුත් කළ වේලාවක් සහ `jti` හැඳුනුමක් සමඟ). Verifier එක සැකසුම් දෙකක් පරීක්ෂා කරයි: password එක වෙනස් කළ විට සකසන `sessionsValidAfter`, එමඟින් එයට පෙර නිකුත් කළ සෑම සැසියක්ම verify වීම නවත්වයි (password එක වෙනස් කළ browser එකට නැවුම් cookie එකක් ලැබේ), සහ sign out කළ සැසියේ `jti` එක `POST /api/auth/logout` මගින් එක් කරන `revokedDashboardSessions`. පැරණි release එකක් මගින් නිකුත් කළ සැසිවල claims දෙකම නොමැති අතර, පළමු password වෙනස් කිරීම තෙක් ඒවා වලංගුව පවතී. සැකසුම් කියවිය නොහැකි නම්, සැසිය විශ්වාස නොකෙරේ.
+සැසියක් එහි දින 30 අවසන් වීමට පෙර අවසන් විය හැක, මන්ද සෑම minter එකක්ම `mintDashboardSessionToken` (නිකුත් කිරීමේ වේලාවක් `iat` සහ id `jti`) හරහා යන නිසා සහ සත්‍යාපකය විසින් සිටුවම් දෙකක් පරීක්ෂා කරයි: `sessionsValidAfter`, මුරපද වෙනස් කිරීමකින් සකසා ඇති නිසා එය සත්‍යාපනය කිරීම නැවැත්වීමට පෙර නිකුත් කරන ලද සෑම සැසියකටම (මුරපදය වෙනස් කළ බ්‍රවුසරයට නැවුම් කුකියක් ලැබේ), සහ `revokedDashboardSessions` අත්සන් කළ සැසිය `jti` කිරීමට `POST /api/auth/logout` පැරණි නිකුතුවක් මඟින් සකස් කරන ලද සැසිවලට හිමිකම් පෑමක් සිදු නොවන අතර පළමු මුරපදය වෙනස් වන තෙක් වලංගු වේ. සැකසුම් කියවිය නොහැකි නම්, සැසිය විශ්වාස නොවේ.
 
-සමහර කළමනාකරණ routes එකක් හෝ වෙනත් මාදිලියක් පිළිගනී: cookie හෝ API key එකට `manage` (හෝ `admin`) scope එක ඇති විට `Bearer <key>` වේ. v3.8 හි එක් කළ "API calls මගින් වින්යාස කළ හැකි" workflow එක සක්රීය කරන්නේ මෙයයි.
+සමහර කළමනාකරණ මාර්ග පිළිගනී** එක්කෝ** මාදිලිය: API යතුරෙහි `manage` (හෝ `admin`) විෂය පථය ඇති විට කුකී OR `Bearer <key>`. v3.8 හි එකතු කරන ලද " API ඇමතුම් හරහා වින්‍යාසගත කළ හැකි" කාර්ය ප්‍රවාහය සක්‍රීය කරන්නේ මෙයයි.
 
-#### විකල්ප OIDC login gate (#6973)
+#### විකල්ප OIDC පිවිසුම් දොරටුව (#6973)
 
-Default password login එකට අමතරව, dashboard පරිපාලක login එක opt-in OIDC (OpenID Connect) flow එකකට ද සහාය දක්වයි — password login කිසිවිටෙක ඉවත් නොකරන අතර, එයට අමතර පහසුකමක් ලෙස පමණක් එක් කරයි:
+උපකරණ පුවරු පරිපාලක පිවිසුම ද සහාය දක්වයි** තේරීම** OIDC (OpenID Connect) ප්‍රවාහය පෙරනිමි මුරපද ලොගින් — මුරපද පිවිසුම කිසිවිටක ඉවත් නොකෙරේ, අතිරේකව පමණක්:
 
-- `settings.oidcEnabled === true` **සහ** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` සියල්ල වින්යාස කර ඇති විට පමණක් සක්රිය වේ (සැකසීම් → සත්යාපනය).
-  එසේ නොමැති විට `GET /api/auth/oidc/login` මඟින් `400` ලබා දෙයි.
-- `GET /api/auth/oidc/login` මඟින් issuer හි `/.well-known/openid-configuration` වෙතින්
-  `authorization_endpoint` සොයා ගනී (`<issuer>/authorize` වෙත fallback වේ), පැමිණෙන ඉල්ලීම
-  (`x-forwarded-proto` සලකා) මත redirect URI සාදා, අහඹු `state` අගයක්
-  `httpOnly` `oidc_state` cookie එකක ගබඩා කරමින් IdP වෙත redirect කරයි.
-- `GET /api/auth/oidc/callback` මඟින් `state` වලංගු කර, authorization
-  code එක හුවමාරු කර, issuer හි JWKS හරහා (`jose` හි `createRemoteJWKSet`, JWKS URI එකකට
-  cache කර) ID token හි අත්සන `issuer`/`audience` පරීක්ෂා සමඟ තහවුරු කරයි. Dashboard වෙත
-  ඇතුළත් වීමට හිස් නොවන `oidcAllowedSubjects` ලැයිස්තුවක්, `oidcAdmissionClaim` ප්රතිපත්තියක්,
-  හෝ දෙකම අවශ්ය වේ. `email_verified === true` වූ විට පමණක් subject ලැයිස්තුව
-  `sub` හෝ `email` සමඟ ගැළපේ. විකල්ප claim ප්රතිපත්තිය මඟින් dot-separated ID-token
-  claim මාර්ගයක් (උදාහරණයක් ලෙස, `realm_access.roles`) සහ පිළිගත් අගයන්ගේ array එකක්
-  ලබා ගනී; විසඳූ claim එක strings වල array එකක් විය යුතු අතර අවම වශයෙන් එක් පිළිගත් අගයක්
-  අඩංගු විය යුතුය. ප්රතිපත්ති දෙකම වින්යාස කර ඇත්නම්, දෙකම සාර්ථක විය යුතුය.
-  අස්ථානගත හෝ වැරදි ආකාරයෙන් සැකසූ claims ආරක්ෂිතව අසමත් වන අතර, කිසිදු ප්රතිපත්තියක්
-  නොමැති විට callback මඟින් login ප්රතික්ෂේප කරයි (`not_configured`). පවතින
-  subject-only වින්යාසයන් වෙනසකින් තොරව දිගටම ක්රියා කරයි.
-- Keycloak සාමාන්යයෙන් realm roles access tokens වෙත map කරයි; ඒවා අනිවාර්යයෙන්ම
-  ID tokens වෙත map නොකරයි. `admin` realm role එක අවශ්ය කිරීමට, මෙම client සඳහා
-  `realm_access.roles` එහි **ID token** තුළ ඇතුළත් කරන protocol mapper එකක් වින්යාස කර,
-  `oidcAdmissionClaim` `{ "path": "realm_access.roles", "values": ["admin"] }` ලෙස
-  සකසන්න. Role-only admission සක්රිය කිරීමට පෙර මෙම client සඳහා සත්ය ID-token claim එක
-  පරීක්ෂා කරන්න; යෙදුම access-token roles කියවන්නේ නැත. IdP-පාර්ශ්වීය token ප්රතික්ෂේප කිරීම
-  මෙම යෙදුම්-පාර්ශ්වීය පරීක්ෂාවට අමතර සහායක් විය හැකි නමුත් එය ප්රතිස්ථාපනය නොකරයි.
-- සාර්ථක වූ විට, password login මඟින් නිකුත් කරන **හරියටම එම** දින 30ක
-  `auth_token` JWT එක (`src/app/api/auth/login/route.ts`) නිකුත් කරයි. එබැවින් dashboard
-  session pipeline හි ඉතිරි කොටස (ස්වයංක්රීය refresh, cookie flags) වෙනස් නොවේ —
-  OIDC මඟින් වෙනස් කරන්නේ cookie එක නිකුත් කරන ආකාරය පමණි; එය ලබා දෙන අවසර වෙනස් නොකරයි.
-  IdP roles/groups වෙත සිදු කරන වෙනස්කම් පවතින OmniRoute sessions අවලංගු නොකරයි; logout,
-  password rotation, හෝ session expiry තවමත් ඒවායේ ආයු කාලය පාලනය කරයි.
-- සෑම `oidc*` සැකසීමක්ම (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`) තුළ ඇත:
-  `PATCH /api/settings` මඟින් body එකේ management password එක `currentPassword` ලෙස
-  නොමැති විට `400 PASSWORD_REQUIRED` ලබා දෙයි (එය වැරදි නම් `401 PASSWORD_MISMATCH`).
-  `oidcDisablePasswordLogin` මඟින් password _login_ (`POST /api/auth/login`) ප්රතික්ෂේප
-  කරන නමුත් ගබඩා කළ password hash එක තබා ගනී; නැවත සත්යාපනය තවමත්
-  `currentPassword` එයට එරෙහිව පරීක්ෂා කරයි.
-- `corsOrigins` සහ `bruteForceProtection` ද `SECURITY_IMPACTING_SETTINGS_KEYS` තුළ ඇත:
-  ඒවා ලිහිල් කිරීම login ආරක්ෂණ දුර්වල කරන බැවින්, ඒවාට ද එම `currentPassword` නැවත
-  සත්යාපනය අවශ්ය වේ (Security ටැබය එය ඉල්ලා සිටී), එසේම JSON import මඟින් ඒවා ඉවත් කරයි.
-- සෑම security-policy key එකක්ම — `SECURITY_IMPACTING_SETTINGS_KEYS` entries,
-  සෑම `oidc*` key එකක්ම සහ dashboard session state එක — `PATCH /api/settings` මත
-  **operator-only** වේ: manage-scope API key එකක් හෝ `oma_` access token එකක් නිවැරදි
-  `currentPassword` යැවූ විට පවා `403` සමඟ ප්රතික්ෂේප වේ. මෙම ප්රතික්ෂේප කිරීම
-  `settings.update_failed` ලෙස `reason: OPERATOR_REQUIRED` සමඟ audit කරයි
-  (`src/lib/api/operatorCredential.ts` හි `requireOperatorCredential()`).
-  සාමාන්ය සැකසීම් (theme, display preferences) `manage` key එකකට හෝ
-  `admin` access token එකකට ලිවිය හැකි ලෙස පවතී. `/api/settings` හිම (සහ
-  `/api/settings/require-login` හි) සෑම mutation එකකටම `admin` access-token scope එක
-  අවශ්ය වේ (`src/server/authz/accessScopes.ts` හි `ADMIN_MUTATION_EXACT_PATHS`,
-  exact-path match); `GET` තවමත් `read` ලෙස පවතින අතර අනෙකුත් `/api/settings/*`
-  sub-routes (proxies, combo defaults, model aliases, compression, purges…) සඳහා
-  method-inferred `write` scope එක එලෙසම පවතී.
-- `POST /api/settings/import-json` එම නැවත සත්යාපනය මඟ හරින බැවින්, ලිවීමට පෙර
-  `IMPORT_STRIPPED_SETTINGS_KEYS` (එම ගොනුවේම) තුළ ඇති සෑම key එකක්ම ඉවත් කරයි:
-  password සහ `currentPassword`, සෑම `SECURITY_IMPACTING_SETTINGS_KEYS` entry එකක්ම,
-  සහ dashboard session state (`sessionsValidAfter`, `revokedDashboardSessions`).
-  එබැවින් පැරණි backup එකක් import කිරීමෙන් password වෙනස් කිරීමකින් හෝ sign-out
-  කිරීමකින් දැනටමත් අවසන් කළ session එකක් නැවත සක්රිය කළ නොහැක.
+- `settings.oidcEnabled === true` නම් හැර ආබාධිතයි** සහ** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` සියල්ල වින්‍යාස කර ඇත (සැකසීම් → Auth). `GET /api/auth/oidc/login` වෙනත් ආකාරයකින් `400` ලබා දෙයි.
+- `GET /api/auth/oidc/login` නිකුත් කරන්නාගේ `/.well-known/openid-configuration` වෙතින් `authorization_endpoint` සොයා ගනී (ආපසු `<issuer>/authorize` වෙත වැටේ), ලැබෙන ඉල්ලීමෙන් (`x-forwarded-proto` -aware) යළි-යොමුවීම් URI ගොඩනඟයි, සහ `httpOnly` `oidc_state` කුකියක ගබඩා කර ඇති අහඹු `state` සමඟ IdP වෙත යළි-යොමු කරයි.
+- `GET /api/auth/oidc/callback` `state` වලංගු කරයි, අවසර කේතය හුවමාරු කරයි, සහ `issuer`/`audience` චෙක්පත් සමඟ නිකුත් කරන්නාගේ JWKS (`jose`'s `createRemoteJWKSet`, JWKS URI සඳහා හැඹිලිගත කර ඇත) හරහා ID ටෝකනයේ අත්සන සත්‍යාපනය කරයි. උපකරණ පුවරු ඇතුළත් කිරීම සඳහා හිස් නොවන `oidcAllowedSubjects` ලැයිස්තුවක්, `oidcAdmissionClaim` ප්‍රතිපත්තියක් හෝ දෙකම අවශ්‍ය වේ. විෂය ලැයිස්තුව `sub` හෝ `email` සමඟ ගැළපෙන්නේ `email_verified === true` විට පමණි. විකල්ප හිමිකම් ප්‍රතිපත්තිය තිත්-වෙන් වූ ID-ටෝකන හිමිකම් මාර්ගයක් (උදාහරණයක් ලෙස, `realm_access.roles`) සහ පිළිගත් අගයන් අරාවක් ගනී; විසඳන ලද හිමිකම් පෑම අවම වශයෙන් එක් පිළිගත් අගයක් අඩංගු තන්තු මාලාවක් විය යුතුය. ප්‍රතිපත්ති දෙකම වින්‍යාස කර ඇත්නම්, දෙකම සමත් විය යුතුය. Missing/malformed හිමිකම් අසාර්ථක වන අතර, ප්‍රතිපත්ති දෙකකින් තොරව ආපසු ඇමතුම ප්‍රතික්ෂේප කරයි (`not_configured`). පවතින විෂය-පමණි වින්‍යාසයන් නොවෙනස්ව පවතී.
+- Keycloak සාමාන්‍යයෙන් ක්ෂේත්‍ර භූමිකාවන් ප්‍රවේශ ටෝකන බවට සිතියම්ගත කරයි, අවශ්‍යයෙන්ම ID ටෝකන නොවේ. ප්‍රදේශයේ භූමිකාව `admin` අවශ්‍ය කිරීමට, මෙම සේවාදායකයා සඳහා එහි `realm_access.roles` ඇතුළත් ප්‍රොටෝකෝල සිතියම්කරුවෙකු වින්‍යාස කරන්න**ID ටෝකනය** , ඉන්පසු `oidcAdmissionClaim` `{ "path": "realm_access.roles", "values": ["admin"] }` ලෙස සකසන්න. භූමිකාව-පමණක් ඇතුළත් කිරීම සබල කිරීමට පෙර මෙම සේවාදායකයා සඳහා සැබෑ ID-ටෝකන හිමිකම් පෑම පරීක්ෂා කරන්න; යෙදුම ප්‍රවේශ-ටෝකන් භූමිකාවන් කියවන්නේ නැත. IdP-පාර්ශවීය ටෝකන් ප්‍රතික්ෂේප කිරීම අතිරේක කළ හැකි නමුත් මෙම යෙදුම-පැති පරීක්ෂාව ප්‍රතිස්ථාපනය නොකරයි.
+- සාර්ථකත්වය මත එය දින 30 `auth_token` JWT මුරපද පිවිසුම් ගැටළු (`src/app/api/auth/login/route.ts`), සහ සැසිය විවෘත කළ ආකාරය සලකුණු කරන `oidc: true` හිමිකම් පෑමක් කරයි. උපකරණ පුවරු සැසි නල මාර්ගයේ ඉතිරි කොටස (ස්වයං-නැවුම්, කුකී කොඩි) නොවෙනස්ව පවතී — OIDC ප්‍රතිස්ථාපනය කරන්නේ කුකිය මින්ට් කරන ආකාරය මිස එය ලබා දෙන දේ නොවේ. පෙරනිමියෙන්, IdP roles/groups හි වෙනස්කම් පවතින OmniRoute සැසි අවලංගු නොකරයි; පිටවීම, මුරපද භ්‍රමණය හෝ සැසිය කල් ඉකුත්වීම තවමත් ඔවුන්ගේ ජීවිත කාලය පාලනය කරයි. එය වෙනස් කිරීමට [OIDC සැසිය නැවත වලංගු කිරීම](#oidc-session-revalidation) බලන්න.
+- සෑම `oidc*` සැකසුමක්ම (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) හි ඇත ): `PATCH /api/settings` `400 PASSWORD_REQUIRED` පිළිතුරු දෙන්නේ නම් එය කළමනාකරණය වැරදි ලෙස භාවිත කළහොත්`401 PASSWORD_MISMATCH` `currentPassword`. `oidcDisablePasswordLogin` මුරපදය _login_ ප්‍රතික්ෂේප කරයි (`POST /api/auth/login`) නමුත් ගබඩා කර ඇති මුරපද හැෂ් තබා ගන්නා අතර නැවත සත්‍යාපනය තවමත් `currentPassword` පරීක්ෂා කරයි.
+- `corsOrigins` සහ `bruteForceProtection` `SECURITY_IMPACTING_SETTINGS_KEYS` හි ද ඇත: ලිහිල් කිරීම එක්කෝ පිවිසුම් ආරක්‍ෂාව දුර්වල කරයි, එබැවින් ඔවුන් එකම `currentPassword` නැවත සත්‍යාපනය ලබා ගනී (ආරක්ෂක පටිත්ත එය ඉල්ලයි) සහ JSON ආයාත කිරීම ඒවා පහත හෙළයි.
+- සෑම ආරක්ෂක-ප්‍රතිපත්ති යතුරක්ම — `SECURITY_IMPACTING_SETTINGS_KEYS` ඇතුළත් කිරීම්, සෑම `oidc*` යතුරක්ම සහ උපකරණ පුවරු සැසි රාජ්‍ය — වේ** ක්රියාකරු-පමණි** `PATCH /api/settings` මත : කළමනාකරණය-පථය සහිත API යතුරක් හෝ `oma_` ප්‍රවේශ ටෝකනයක් එය නිවැරදි `currentPassword` යවන විට පවා `403` සමඟ ප්‍රතික්ෂේප කරනු ලබන අතර, ප්‍රතික්ෂේප කිරීම `reason: OPERATOR_REQUIRED` සමඟ `settings.update_failed` ලෙස විගණනය කරනු ලැබේ ( `src/lib/api/operatorCredential.ts` හි`requireOperatorCredential()` ). සාමාන්‍ය සැකසුම් (තේමාව, සංදර්ශක මනාප) `manage` යතුරක් හෝ `admin` ප්‍රවේශ ටෝකනයක් සඳහා ලිවිය හැකිව පවතී. `/api/settings` හි සෑම විකෘතියකටම (සහ `/api/settings/require-login` හි) `admin` ප්‍රවේශ-ටෝකන විෂය පථය ද අවශ්‍ය වේ ( `src/server/authz/accessScopes.ts` හි`ADMIN_MUTATION_EXACT_PATHS`, නියම-මාර්ග ගැලපීම); `GET` රැඳී සිටින්නේ `read`, සහ අනෙකුත් `/api/settings/*` උප මාර්ග (ප්‍රොක්සි, කොම්බෝ පෙරනිමි, ආකෘති අන්වර්ථ, සම්පීඩනය, පවිත්‍ර කිරීම්...) ක්‍රම-අනුමාන කළ `write` විෂය පථය තබා ගන්න.
+- `POST /api/settings/import-json` එම නැවත සත්‍යාපනය මඟ හරියි, එබැවින් එය ලිවීමට පෙර `IMPORT_STRIPPED_SETTINGS_KEYS` (එකම ගොනුව) හි ඇති සෑම යතුරක්ම පහත දමයි: මුරපදය සහ `currentPassword`, සෑම `SECURITY_IMPACTING_SETTINGS_KEYS` ප්‍රවේශයක්ම සහ උපකරණ පුවරු සැසි තත්ත්වය (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). පැරණි උපස්ථයක් ආයාත කිරීමෙන් මුරපදය වෙනස් කිරීමක් හෝ වරනයක් දැනටමත් අවසන් වූ සැසියක් නැවත පණ ගැන්වීමට නොහැක.
 
-#### විකල්ප TOTP ද්වි-සාධක login (#16619)
+#### OIDC සැසිය නැවත වලංගු කිරීම
 
-Settings → Security වෙතින් ලියාපදිංචි කරයි; operator එය සක්රිය කරන තෙක් අක්රියව පවතී
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (පෙරනිමි `0` = අක්‍රිය, බොහෝ විට `1440`) OmniRoute විසින් OIDC උපකරණ පුවරු සැසියක් දිගටම කරගෙන යා හැකිද යන්න නැවත අනන්‍යතා සපයන්නාගෙන් විමසයි. `15` යනු සාධාරණ ආරම්භයකි. එය `PATCH /api/settings` සමඟ සකසන්න. එය අවශ්ය වේ `STORAGE_ENCRYPTION_KEY`; එකක් නොමැතිව `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` සමඟ ඉල්ලීම අසාර්ථක වේ. `/v1/*` මත මුරපද සහ මුරපද සැසි සහ OIDC ටෝකන බලපාන්නේ නැත.
 
-- **එය ආවරණය කරන්නේ:** මුරපද පුරනය (`POST /api/auth/login`, ඉන්පසු
-  `POST /api/auth/mfa/verify` අවශ්ය වේ) සහ `omniroute connect` (`POST /api/cli/connect`,
-  මුරපදය පමණක් භාවිත කරන හුවමාරුවක් ප්රතික්ෂේප කර, කේතය `totp` ලෙස ගනී).
-- **එය ආවරණය නොකරන්නේ:** OIDC / SSO පුරනය (`/api/auth/oidc/callback`) සඳහා
-  OmniRoute TOTP ඉල්ලා නොසිටී. එය අනන්යතා සපයන්නාගේම දෙවන සාධකය මත රඳා පවතී,
-  එබැවින් OIDC සක්රීය කර ඇත්නම් IdP තුළ MFA බලගන්වන්න.
-- **ප්රතිසාධනය** (උපාංගය නැතිවීම, ප්රතිසාධන කේත ඉතිරි නොවීම, හෝ සාධකයක් තවදුරටත්
-  සත්යාපනය කළ නොහැකි වීම, උදාහරණයක් ලෙස `STORAGE_ENCRYPTION_KEY` වෙනස් වූ පසු):
+**එය ක්රියා කරන ආකාරය.** පුරනය වීමේදී, නැවුම් ටෝකනය සේවාදායකයේ, සංකේතනය කර, එම සැසියේ වාර්තාවේ ගබඩා වේ. එය කිසි විටෙක කුකියක, ලොගයක හෝ API ප්‍රතිචාරයක දමා නැත. විරාමය පසු වූ පසු, උපකරණ පුවරුව භාවිතා කරන පුද්ගලයෙකුගේ ඊළඟ ඉල්ලීම සම්මත `grant_type=refresh_token` ඇමතුමක් (`src/lib/auth/oidcSessionRevalidation.ts`) ක්‍රියාරම්භ කරයි. සමාන්තර ඉල්ලීම් එක් ඇමතුමක් බෙදා ගන්නා අතර, සැසිය දිගටම කරගෙන යාමට පෙර කරකවන ලද නැවුම් ටෝකනයක් සුරැකේ.
+
+| සපයන්නාගේ පිළිතුර                                                                    | ප්රතිඵලය                                                                                                                         |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| ඇතුළත් වීමේ නීති සම්මත කරන එකම `iss` සහ `sub` සඳහා ID ටෝකනයක් සමඟ සාර්ථකත්වය              | සැසිය දිගටම පවතී                                                                                                                  |
+| ID ටෝකනයක් නොමැතිව සාර්ථකත්වය                                                        | වත්මන් අවසර ලැයිස්තුව තවමත් විෂයයට ගැළපේ නම් හෝ පුරනය වීමේ දී සුරකින ලද සත්‍යාපිත විද්‍යුත් තැපෑල සමඟ සැසිය දිගටම පවතී;** භූමිකාවන් නැවත පරීක්ෂා නොකෙරේ** |
+| වලංගු නොවන ID ටෝකනයක්, වෙනත් පරිශීලකයෙක්, හෝ තවදුරටත් ප්‍රවේශය සමත් නොවන පරිශීලකයෙක්          | සැසිය අවසන් වේ                                                                                                                   |
+| `invalid_grant`                                                                  | සැසිය අවසන් වේ                                                                                                                   |
+| කල් ඉකුත්වීම, ජාල දෝෂය, 5xx, හෝ `invalid_client` වැනි වෙනත් දෝෂයක් (වැරදි සේවාදායක රහසක්) | සෑම මිනිත්තුවකම නැවත උත්සාහ කළා; සැසිය තවත් විනාඩි 10 කට පසුව අවසන් වේ                                                                    |
+
+කුකිය පිළිගන්නා සෑම තැනකම අවසන් වූ සැසියක් ප්‍රතික්ෂේප කරනු ලබන අතර, `reason` සහ `sessionFingerprint` සමඟ `auth.oidc.session_ended` ලෙස විගණනය කෙරේ.
+
+**අවලංගු කිරීමේ ප්‍රමාදය.** සපයන්නා වෙතින් ඉවත් කරන ලද පරිශීලකයෙකුට ඊළඟ පරීක්ෂාව තෙක් උපකරණ පුවරුව භාවිතා කළ හැක, එම නිසා පරතරය දක්වා. සපයන්නා වෙත ළඟා විය නොහැකි නම්, හෝ ටැබය ඡන්ද විමසීමක් පමණක් නම්, සීමාව වන්නේ පරතරය සහ විනාඩි 10යි. සාමාන්‍ය සැසි ආයු කාලය තවමත් අදාළ වේ: මෙම ප්‍රකාරයට සැසියක් අවසන් කළ හැක්කේ කලින් පමණි.
+
+**සීමාවන් සහ අතුරු ආබාධ:**
+
+- **ටෝකනය නැවුම් කිරීමට අවශ්‍යයි.** සපයන්නා කිසිවක් ආපසු නොදුන්නේ නම්, පරීක්ෂා කළ නොහැකි සැසියක් විවෘත කිරීම වෙනුවට `oidc_error=no_refresh_token` සමඟින් පුරනය වීම අසාර්ථක වේ. සමහර සැපයුම්කරුවන්ට `oidcScopes` හි `offline_access` අවශ්‍ය වේ. එවැනි ටෝකනයක් සපයන්නාගේම SSO සැසියට වඩා වැඩි කාලයක් පවතිනු ඇත, එබැවින් එතැනින් ඉවත් වීම OmniRoute සැසිය අවසන් නොවිය හැක. සපයන්නාගේ නැවුම් ටෝකනයේ ආයු කාලයට වඩා `oidcSessionRevalidationMinutes` කෙටි කරන්න; එසේ නොමැතිනම් සෑම චෙක්පතක්ම කල් ඉකුත් වූ ටෝකනයක් සපුරාලන අතර සැසිය අවසන් කරයි.
+- **භූමිකාවන්ට නැවුම් කළ ID ටෝකනයක් අවශ්‍ය වේ.** OpenID Connect සපයන්නෙකුට එය මග හැරීමට ඉඩ දෙයි. එවිට ප්‍රදානයේ අවසානය තවමත් පරීක්ෂා කර ඇති අතර වත්මන් subject/verified-email අවසර ලැයිස්තුව විෂයට යොදනු ලබන අතර පුරනය වීමේදී සත්‍යාපිත විද්‍යුත් තැපෑල සුරකින නමුත් ඉවත් කළ භූමිකාවක් දක්නට නොලැබේ. ඔබේ ඇතුළත් වීමේ රීතිය කියවන හිමිකම් පෑම හෝ සත්‍යාපිත විද්‍යුත් තැපෑල නොමැති නැවුම් කළ ID ටෝකනයක් එය සම්මත නොවන අතර සැසිය අවසන් වේ.
+- **නිෂ්ක්‍රීය ටැබ්.** නැවුම් කිරීමක් සපයන්නාගේ ක්‍රියාකාරකම් ලෙස ගණන් ගත හැක. පිටුවක් විවෘත කිරීම හෝ පොයින්ටරය හෝ යතුරුපුවරු ආදානයෙන් විනාඩියක් ඇතුළත ඉල්ලීමක් පමණක් ප්‍රේරණය කරයි. උපකරණ පුවරුව කිසිවක් ලබා නොදෙන කෙටි කාලීන `omniroute_active` කුකිය සමඟ ආදානය සංඥා කරයි. විවෘතව තබා ඇති ටැබයක් ඡන්ද විමසීම පවත්වා ගෙන යන නමුත්, පරතරය සහ මිනිත්තු 10 ට පසුව ප්‍රතික්ෂේප කරනු ලැබේ. පුද්ගලයා ආපසු පැමිණි විට, චෙක්පත සිදු කරනු ලබන අතර එය සමත් වුවහොත් සැසිය දිගටම පවතී. අසාර්ථක පරීක්ෂාවකින් පසුව අවසාන දිනය අවසන් බව.
+- **මාදිලිය මාරු කිරීම** පවතින OIDC සැසි අවසන් කරයි, මන්ද ඒවාට ගබඩා කර ඇති නැවුම් ටෝකනයක් නොමැත. මෙම විශේෂාංගය නොමැතිව නිකුතුවක් මඟින් විවෘත කරන ලද සැසිවලට `oidc` ලකුණක් නොමැති අතර මුරපද සැසි හැර පැවසිය නොහැක: ඒවා වරනය වීම, මුරපදය වෙනස් කිරීම හෝ කල් ඉකුත් වන තෙක් පවතී. එකක් භාවිතයේ තබා ඇති අතර, `DASHBOARD_SESSION_MAX_AGE_HOURS` කෙටි නිරපේක්ෂ සීමාවක් සකසන්නේ නම් මිස, ස්ලයිඩින් සැසි අලුත් කිරීම එහි කල් ඉකුත්වීම ඉදිරියට ගෙන යයි. ඒවා එකවර අවසන් කිරීමට කළමනාකරණ මුරපදය වෙනස් කරන්න. දැනට පවතින OIDC සැසි අවසන් වන අතර මීළඟ පුරනය වීම රඳා පවතින්නේ සැපයුම්කරු නැවුම් ටෝකනයක් ලබා දීම මත බැවින් මුරපද පුරනය අක්‍රිය කර ඇති අතරතුර මාදිලිය ක්‍රියාත්මක කිරීම ප්‍රතික්ෂේප වේ.
+- **මාදිලිය අක්රිය කිරීම** ගබඩා කර ඇති සියලුම නැවුම් ටෝකන් මකා දමයි. වරනය, මුරපද වෙනස් කිරීම සහ සැසියක අවසානය ඒවා ද මකා දමන්න. කල් ඉකුත් වූ වාර්තාවක් ඊළඟ සැසියේදී ලිවීමේදී හෝ නියමිත පිරිසිදු කිරීමේදී (සෑම පැය 6කට වරක්) ඉවත් කරනු ලැබේ.
+- **`oidcIssuer` හෝ `oidcClientId` වෙනස් කිරීම** බලපෑමට ලක් වූ සැසි ඔවුන්ගේ ඊළඟ චෙක්පතේදී අවසන් කරයි. ටෝකනය කිසි විටෙකත් නව සැපයුම්කරු වෙත යවනු නොලැබේ.
+- **කළමනාකරණ මුරපදය වෙනස් කිරීම** OIDC සැසියකින් බ්‍රවුසරය ද ඉවත් වේ. එය නැවත සැපයුම්කරු හරහා පුරනය විය යුතුය.
+- **වරනය දේශීය වේ.** එය ගබඩා කර ඇති ටෝකනය මකා දමන නමුත් සැපයුම්කරුගෙන් එය අවලංගු නොකරයි.
+- **උපස්ථ.** සම්පූර්ණ දත්ත සමුදා උපස්ථයක අනෙකුත් ගබඩා කර ඇති අක්තපත්‍ර මෙන් සංකේතාත්මක ටෝකන අඩංගු වේ. අපනයනයක JSON කොටස එසේ නොවේ.
+
+#### විකල්ප TOTP ද්වි-සාධක පිවිසුම (#16619)
+
+සැකසීම් → ආරක්‍ෂාවෙන් ලියාපදිංචි විය; ක්‍රියාකරු එය ක්‍රියාත්මක කරන තුරු අක්‍රිය කරන්න (`src/server/auth/dashboardMfa.ts`).
+
+- **එය ආවරණය කරන දේ:** මුරපද පිවිසුම (`POST /api/auth/login`, එවිට `POST /api/auth/mfa/verify` අවශ්‍ය වේ) සහ `omniroute connect` (`POST /api/cli/connect`, මුරපදය පමණක් හුවමාරු කිරීම ප්‍රතික්ෂේප කරන අතර කේතය `totp` ලෙස ගනී).
+- **එය ආවරණය නොකරන දේ:** OIDC / SSO පුරනය වීම (`/api/auth/oidc/callback`) OmniRoute TOTP ඉල්ලන්නේ නැත. එය අනන්‍යතා සපයන්නාගේම දෙවන සාධකය මත රඳා පවතී, එබැවින් OIDC සක්‍රීය කර ඇත්නම් IdP තුළ MFA බලාත්මක කරන්න.
+- **ප්රකෘතිමත් වීම** (අහිමි වූ උපාංගය, ප්‍රතිසාධන කේත ඉතිරිව නැත, හෝ තවදුරටත් සත්‍යාපනය කළ නොහැකි සාධකයක්, උදාහරණයක් ලෙස `STORAGE_ENCRYPTION_KEY` වෙනස් වූ පසු):
   1. `OMNIROUTE_DISABLE_MFA=true` සමඟ සේවාදායකය නැවත ආරම්භ කරන්න.
-  2. සත්කාරකයේම (ලූප්බැක් peer සහ ලූප්බැක් `Host`, එනම්
-     `http://localhost:20128` වැනි) මුරපදය භාවිතයෙන් පුරනය වන්න. දෙවන සාධකය එම
-     origin එක සඳහා පමණක් මඟහැරේ; අනෙක් සෑම origin එකකටම තවමත් කේතය අවශ්ය වේ.
-  3. Settings → Security → Disable වෙත ගොස්, මුරපදය ඇතුළත් කර කේතය හිස්ව තබන්න. `POST /api/auth/mfa/disable` මඟින් `code` නොමැති body එකක් පිළිගන්නේ විචල්යය සකසා ඇති විට සහ ඉල්ලීම සත්කාරකයෙන් පැමිණෙන විට පමණි; එයට තවමත් dashboard සැසිය සහ වත්මන් මුරපදය අවශ්ය වන අතර, එය `auth.mfa.disabled` ලෙස `secondFactor: "recovery_switch"` සමඟ audit කරනු ලැබේ.
-  4. `OMNIROUTE_DISABLE_MFA` unset කර, සේවාදායකය නැවත ආරම්භ කරන්න. අවශ්ය නම් නැවත
-     ලියාපදිංචි වන්න.
+  2. ධාරකයේදීම (loopback peer සහ loopback `Host`, `http://localhost:20128` වැනි), මුරපදය සමඟින් පුරනය වන්න. දෙවන සාධකය මඟ හැරෙන්නේ එම සම්භවය සඳහා පමණි; අනෙක් සෑම සම්භවයක්ම තවමත් කේතය අවශ්‍ය වේ.
+  3. සැකසීම් තුළ → Security → Disable, මුරපදය ඇතුළත් කර කේතය හිස්ව තබන්න. `POST /api/auth/mfa/disable` `code` නොමැති ශරීරයක් පිළිගනු ලබන්නේ විචල්‍යය සකසා ඇති අතර ඉල්ලීම සත්කාරකයෙන් ලැබෙන විට පමණි; එයට තවමත් උපකරණ පුවරුවේ සැසිය සහ වත්මන් මුරපදය අවශ්‍ය වන අතර `auth.mfa.disabled` ලෙස විගණනය කෙරේ `secondFactor: "recovery_switch"`.
+  4. `OMNIROUTE_DISABLE_MFA` සැකසීම ඉවත් කරන්න, නැවත ආරම්භ කරන්න, සහ අවශ්‍ය නම් නැවත ලියාපදිංචි වන්න.
 
 ## මාර්ග පන්ති
 
 `src/server/authz/types.ts` පන්ති තුනක් නිර්වචනය කරයි; නිශ්චිතව වර්ගීකරණය කළ නොහැකි ඕනෑම මාර්ගයක් `MANAGEMENT` වෙත ආපසු වැටේ.
 
-| පන්තිය       | විස්තරය                                                                                                                                            | සත්‍යාපනය අවශ්‍යයි                                               |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `PUBLIC`     | පැහැදිලිවම ආරක්ෂිත මාර්ග — පුරනය, පිටවීම, තත්ත්‍වය, සෞඛ්‍යය, ඇතුල්වීමේ බූට්ස්ට්‍රැප්.                                                              | කිසිවක් නැත                                                      |
+| පන්තිය         | විස්තරය                                                                                                                                        | සත්‍යාපනය අවශ්‍යයි                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `PUBLIC`     | පැහැදිලිවම ආරක්ෂිත මාර්ග — පුරනය, පිටවීම, තත්ත්‍වය, සෞඛ්‍යය, ඇතුල්වීමේ බූට්ස්ට්‍රැප්.                                                                           | කිසිවක් නැත                                                   |
 | `CLIENT_API` | ආදර්ශ-සේවා අන්ත ලක්ෂ්‍ය — `/api/v1/*`, `/api/v1beta/*`, සහ අන්වර්ථ `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | ඵලදායි `REQUIRE_API_KEY` විශේෂාංග ධජය සබල කර ඇති විට දරන්නා යතුර |
-| `MANAGEMENT` | උපකරණ පුවරු පිටු, සැකසීම්, සපයන්නන්, යතුරු, පරිපාලක සහ රෝග විනිශ්චය අන්ත ලක්ෂ්‍ය.                                                                  | `manage` විෂය පථය සහිත උපකරණ පුවරු සැසිය OR දරන්නා               |
+| `MANAGEMENT` | උපකරණ පුවරු පිටු, සැකසීම්, සපයන්නන්, යතුරු, පරිපාලක සහ රෝග විනිශ්චය අන්ත ලක්ෂ්‍ය.                                                                             | `manage` විෂය පථය සහිත උපකරණ පුවරු සැසිය OR දරන්නා               |
 
 `MANAGEMENT` ක්‍රියා කිහිපයක් වේ** ක්රියාකරු-පමණි** : `manage` යතුරක් මදි. ගබඩා කර ඇති අක්තපත්‍ර අපනයනය කිරීම (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), සජීවී දත්ත හරහා උපස්ථයක් ප්‍රතිසාධනය කිරීම (`POST /api/db-backups/import` ඇතුළුව `dryRun=true`, `POST /api/db-backups` id මගින් ප්‍රතිසාධනය කිරීම, `POST /api/settings/import-json`), ප්‍රතිස්ථාපන ලක්ෂ්‍ය විනාශ කිරීම (`DELETE /api/db-backups` පිරිසිදු කිරීම සහ `PATCH /api/db-backups` එය රඳවා තබා ගැනීම සෑම විටම ස්වයංක්‍රීය CLI සැසියකින් පසු එය පවත්වාගෙන යාම, dash පුවරුවක් ධාවනය කිරීම අවශ්‍ය වන බැවින් විෂය, හෝ පුරනය වීම අබල කර ඇත. සමමුහුර්ත ටෝකනයක් (`POST /api/sync/tokens`) නිකුත් කිරීම සහ `admin` CLI ප්‍රවේශ ටෝකනයක් (`POST /api/cli/tokens`) සකස් කිරීම සඳහා උපකරණ පුවරු සැසියක් හෝ සෑම පිවිසුම් මාදිලියකම දේශීය CLI විෂය අවශ්‍ය වේ. ඕනෑම විෂය පථයක API යතුරු සහ `oma_` ප්‍රවේශ ටෝකන ක්‍රියාකරු අක්තපත්‍ර නොවේ: ඒවා අවශ්‍ය විටෙක `403` ලබා ගනී. චෙක්පත `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`) හි ජීවත් වේ. පිවිසුම් සැකසීම් වෙනස් කිරීම ක්‍රියාකරුට පමණක් ද වේ: `POST /api/settings/require-login` (කළමනාකරණ මුරපදය සකසන්න / `requireLogin` ටොගල් කරන්න) එම අක්තපත්‍ර පමණක් පිළිගන්නේ මුරපදයක් පවතින විට — පළමු ධාවන බූට්ස්ට්‍රැප් කවුළුව (තවමත් මුරපදයක් නොමැත) — නොවෙනස්ව පවතින අතර ඩෑෂ්බෝඩ් සැසියකින් එය `currentPassword` යැවිය යුතු අතර මුරපදය ප්‍රතිස්ථාපනය කිරීමට හෝ වැරදී ඇති විට `settings.update_failed` `403` දේශීය CLI සහ පුරනය වීම අක්‍රිය කර ඇති අවස්ථාවක් ප්‍රතිසාධන මාර්ගය තබා ගන්නා අතර එය නොමැතිව මුරපදයක් සැකසිය හැක, මන්ද දෙකම දත්ත නාමාවලිය හිමි ධාරකයට බැඳී ඇත.
 

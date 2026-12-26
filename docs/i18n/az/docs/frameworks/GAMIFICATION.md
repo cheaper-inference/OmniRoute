@@ -763,18 +763,18 @@ Marşrut → CORS ilkin sorğusu → Sorğu gövdəsinin yoxlanması (Zod) → A
 
 ## MCP Alətləri (8)
 
-Mövcud alətlərlə yanaşı `open-sse/mcp-server/` daxilində qeydiyyatdan keçirilib. `gamification` icazə əhatəsi ilə məhdudlaşdırılıb.
+[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts) -da qeydiyyatdan keçib. Reyestr oxu alətləri üçün `read:gamification` və köçürmə və dəvətin yaradılması üçün `write:gamification` elan edir. `?` buraxıla bilən girişi qeyd edir.
 
-| Alət                       | Təsvir                                               | Giriş Sxemi                  |           |
-| -------------------------- | ---------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Əhatə/dövr üzrə liderlər cədvəlini əldə edir         | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Çağıranın reytinqini və qonşularını əldə edir        | `{ scope }`                  |
-| `gamification_profile`     | XP, səviyyə, titul və seriya xülasəsini gətirir      | `{}`                         |
-| `gamification_badges`      | Qazanılmış nişanları və ya bütün tərifləri sadalayır | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Başqa istifadəçiyə tokenlər göndərir                 | `{ to, amount }`             |
-| `gamification_invite`      | Dəvət kodlarını yaradır və ya sadalayır              | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | İcma serverlərini sadalayır və ya qoşulur            | `{ action, token? }`         |
-| `gamification_anomalies`   | Anomaliya hesabatlarına baxır (admin əhatəsi)        | `{ limit?, since? }`         |
+| Alət                       | Təsvir                                                                | Daxiletmə sxemi                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Bir əhatə dairəsi üçün liderlər sıralaması alın                       | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`), `limit?` (nömrə, 1–100; default 50) |
+| `gamification_rank`        | Liderlər cədvəlində API açarının dərəcəsini əldə edin                 | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`)                 |
+| `gamification_profile`     | API açarı üçün XP, səviyyə, başlıq, zolaq və nişanlar əldə edin       | `apiKeyId` (simli)                                                                                                     |
+| `gamification_badges`      | API açarı üçün nişan təriflərini və ya qazanılmış nişanları sadalayın | `apiKeyId?` (simli), `category?` (simli)                                                                               |
+| `gamification_transfer`    | Tokenləri API düymələri arasında köçürün                              | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (müsbət ədəd), `reason?` (string)                             |
+| `gamification_invite`      | Server bağlantısı üçün dəvət nişanı yaradın                           | `apiKeyId` (sətir), `serverUrl?` (string), `maxUses?` (müsbət nömrə; default 1)                                        |
+| `gamification_servers`     | Əlaqədar icma serverlərini siyahıya salın                             | `{}`                                                                                                                   |
+| `gamification_anomalies`   | Anormal XP fəaliyyətini qeyd edin (yalnız admin)                      | `{}`                                                                                                                   |
 
 ---
 

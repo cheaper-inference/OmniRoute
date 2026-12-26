@@ -532,28 +532,28 @@ Dvije binarne datoteke izložene u `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Direktorij                                           | Vrsta                                                                                                            |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Jedinični testovi putem Node nativnog pokretača testova (1821 datoteka, plus podmappe `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testovi međumodulne integracije i stanja baze podataka                                                           |
-| `tests/e2e/`                                         | Playwright UI testovi                                                                                            |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolni e2e testovi                                                                                   |
-| `tests/translator/`                                  | Testovi specifični za prevoditelja                                                                               |
-| `tests/security/`                                    | Sigurnosne regresije                                                                                             |
-| `tests/load/`                                        | Testovi opterećenja i stresa                                                                                     |
-| `tests/golden-set/`                                  | Referentni izlazi za regresije prevoditelja                                                                      |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podrška                                                                                                          |
+| Imenik                                               | Tip                                                                                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Jedinični testovi putem izvornog pokretača testiranja Node (1821 datoteka, plus poddirektorije `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Testovi DB-stanja + za više modula                                                                                         |
+| `tests/e2e/`                                         | Playwright UI testovi                                                                                                      |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokol e2e                                                                                                       |
+| `tests/translator/`                                  | Testovi specifični za prevoditelja                                                                                         |
+| `tests/security/`                                    | Sigurnosne regresije                                                                                                       |
+| `tests/load/`                                        | Testovi opterećenja / stresa                                                                                               |
+| `tests/golden-set/`                                  | Referentni izlazi za regresije prevoditelja                                                                                |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | podrška                                                                                                                    |
 
 Uobičajene naredbe:
 
-| Naredba                                                  | Što pokreće                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `npm run test:unit`                                      | Svi `tests/unit/*.test.ts` putem Node pokretača testova (istodobnost 10) |
-| `npm run test:vitest`                                    | Vitest skup testova (MCP, autoCombo, cache)                              |
-| `npm run test:e2e`                                       | Playwright UI skup testova                                               |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokolni e2e testovi                                         |
-| `npm run test:coverage`                                  | Provjera pokrivenosti (≥60% redaka/iskaza/funkcija/grana)                |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Pokretanje pojedinačne datoteke                                          |
+| Naredba                                                                                                                                       | Što radi                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Svi `tests/unit/*.test.ts` putem pokretača testiranja čvora (istodobnost 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest paket (MCP, autoCombo, predmemorija)                                  |
+| `npm run test:e2e`                                                                                                                            | Playwright UI apartman                                                       |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                       |
+| `npm run test:coverage`                                                                                                                       | Vrata pokrivenosti (≥ 60% lines/statements/functions/branches)               |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Pokretanje jedne datoteke                                                    |
 
 ---
 

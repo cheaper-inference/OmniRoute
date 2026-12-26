@@ -437,17 +437,16 @@ Nuobauda skiriama po visų kitų taškų skaičiavimo faktorių. Tai sumažina a
 
 Komponentai (visi `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponentas            | Tikslas                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Įvadinė kortelė, paaiškinanti kvotos dalijimąsi naujiems vartotojams                     |
-| `CreatePoolModal`      | Sukurti naują kvotų telkinį (ryšio + pavadinimas + pradiniai paskirstymai)               |
-| `PoolCard`             | Grupės santrauka: pavadinimas, ryšys, paskirstymo skaičius                               |
-| `DimensionBar`         | Kiekvienam matmeniui sukrauta juosta: kiekvieno rakto dalis + naudojama visame pasaulyje |
-| `AllocationTable`      | Stalas su sunaudota, teisinga dalis, deficit/surplus, skolinimosi vėliavėlė              |
-| `BurnRateChart`        | EMA degimo greičio linijinė diagrama (tingūs kartojimai per `dynamic()`)                 |
-| `EditAllocationsModal` | Redaguokite fondo paskirstymo svorius, viršutines ribas ir strategijas                   |
-| `BorrowModeField`      | Pasiskolinimo režimo parinkiklis (`saturation` arba `consent`) vedlyje                   |
-| `LendingBadge`         | Tik skaitomas ženklelis ant rakto, kuris skolina, tik `consent` baseinuose               |
+| Komponentas        | Tikslas                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Įvadinė kortelė, paaiškinanti kvotos dalijimąsi naujiems vartotojams                     |
+| `PoolWizard`       | Sukurkite arba redaguokite telkinį: paskyrą, plano limitus, raktus ir paskirstymus       |
+| `PoolCard`         | Grupės santrauka: pavadinimas, ryšys, paskirstymo skaičius                               |
+| `DimensionBar`     | Kiekvienam matmeniui sukrauta juosta: kiekvieno rakto dalis + naudojama visame pasaulyje |
+| `AllocationTable`  | Stalas su sunaudota, teisinga dalis, deficit/surplus, skolinimosi vėliavėlė              |
+| `BurnRateChart`    | EMA degimo greičio linijinė diagrama (tingūs kartojimai per `dynamic()`)                 |
+| `BorrowModeField`  | Pasiskolinimo režimo parinkiklis (`saturation` arba `consent`) vedlyje                   |
+| `LendingBadge`     | Tik skaitomas ženklelis ant rakto, kuris skolina, tik `consent` baseinuose               |
 
 Skolinimo ženklelis rodo procentą ir, kai nustatytas, terminą UTC su zona pavadinimu. Jis nustato terminą naudojimo momentinės nuotraukos metu. Pasibaigęs arba neįskaitomas terminas rodomas kaip `lending expired`.
 
@@ -459,11 +458,11 @@ Puslapio kabliukai:
 
 Baseino vedlio klavišų žingsnis turi `Show usage by member to key holders` langelį. Ji nustato telkinio `memberBreakdown` parinktį (žr. [Narių naudojimas](#member-usage) ). Po juo vedlys įspėja, kad kas nors, kas žino, kokį klavišą naudojo, gali suderinti juostą su tuo klavišu. Pažymėjus langelį, taip sakoma, kai veiksmo sąraše yra mažiau nei trys arba daugiau nei 20 klavišų, nes juostos lieka paslėptos. Jis skaičiuoja veiksmo raktus ir negali pasakyti, kuris iš jų gali pateikti užklausas.
 
-### `/dashboard/costs/quota-share/plans` — Tiekėjo plano konfig
+### Teikėjo plano konfigūracija
 
-- `ProviderPlanConfigClient.tsx`: išskleidžiamasis meniu, skirtas pasirinkti teikėją, peržiūrėti išspręstą planą (automatinis iš katalogo arba rankinis nepaisymas) ir redaguoti matmenis.
+- Antrasis telkinio vedlio veiksmas redaguoja pirmojo telkinio ryšio plano matmenis.
 - Pakeitimai rašyti į `PUT /api/quota/plans/[connectionId]`.
-- Ištrynus grąžinamas katalogas arba tuščias planas.
+- `DELETE` tuo pačiu keliu grįžta į katalogą arba į tuščią planą.
 
 ---
 

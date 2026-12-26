@@ -1592,7 +1592,7 @@ Das Kanalmodell (`latest` = v3 bis 4.0 GA, `next` = rc, `nightly` = `develop` Bu
 
 ---
 
-## Audiotranskription
+## Audio-Transkription
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1600,26 +1600,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribieren Sie Audiodateien mit einem beliebigen konfigurierten STT-Anbieter. Das erste Pfadsegment wählt den nativen Anbieter aus (`openai/…`, `deepgram/…`). Gateways, die das Modell eines anderen Anbieters erneut bereitstellen, verwenden eine qualifizierte ID
-(`openrouter/deepgram/nova-3`).
+Transkribieren Sie Audiodateien mit jedem konfigurierten STT Anbieter. Das erste Pfadsegment wählt den nativen Anbieter (`openai/…`, `deepgram/…`). Gateways, die das Modell eines anderen Anbieters erneut exportieren, verwenden eine qualifizierte ID (`openrouter/deepgram/nova-3`).
 
-Wählen Sie **Codex Transcribe (OAuth)** im Tab **Sprache zu Text** aus oder senden Sie
-`model=cx/transcribe` (`codex/transcribe` funktioniert ebenfalls). OmniRoute verwendet eine
-bestehende Codex-OAuth-Verbindung wieder und sendet die Aufzeichnung an den internen
-Transkriptionsendpunkt von ChatGPT.
+Wählen**Codex Transkribieren (OAuth)** im** Sprache zum Text** tab oder senden Sie `model=cx/transcribe` (`codex/transcribe` funktioniert auch). OmniRoute verwendet eine vorhandene Codex OAuth -Verbindung wieder und sendet die Aufzeichnung an den internen Transkriptionsendpunkt von ChatGPT.
 
-> **Nicht offizieller Endpunkt.** Dies ist keine dokumentierte OpenAI-API. Die Audiodaten werden
-> über das für die Verbindung konfigurierte Proxy an OpenAI gesendet, und der Endpunkt kann
-> ohne vorherige Ankündigung geändert werden oder nicht mehr funktionieren. Die Auswahl erfolgt
-> ausschließlich durch das Modell: `cx/transcribe` wird niemals automatisch ausgewählt. Verwenden
-> Sie es nur für Audiodaten, zu deren Übermittlung an OpenAI Sie berechtigt sind.
+> **Inoffizieller Endpunkt.** Dies ist kein dokumentiertes OpenAI API. Das Audio wird unter dem Codex OAuth Konto an OpenAI gesendet (über den konfigurierten Proxy der Verbindung), und der Endpunkt kann sich ohne Vorankündigung ändern oder nicht mehr funktionieren. Die Aktivierung erfolgt nur nach Modell: `cx/transcribe` wird niemals automatisch ausgewählt. Verwenden Sie es nur für Audio, das Sie an OpenAI senden dürfen.
 
-Dieses Modell akzeptiert eine Multipart-`file`-Datei mit bis zu 25 MiB und 120 Sekunden Länge. Das optionale
-`response_format` ist `json` (Standard, mit einem Feld `text`) oder `text`. Sprache,
-Prompts, Zeitstempel und Untertitelformate werden nicht unterstützt. FFmpeg konvertiert die
-Audiodaten lokal in eine monophone 16-kHz-PCM16-WAV-Datei. FFmpeg muss sich in `PATH` befinden:
-Das standardmäßige Docker-Image enthält es nicht. Erstellen Sie das Image daher mit
-`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ohne FFmpeg schlägt die Anfrage mit 503 fehl.
+Dieses Modell akzeptiert einen mehrteiligen `file` mit bis zu 25 MiB und 120 Sekunden. Der optionale `response_format` ist `json` (Standard, mit einem `text` Feld) oder `text`. Sprache, Eingabeaufforderungen, Zeitstempel und Untertitelformate werden nicht unterstützt. FFmpeg konvertiert das Audio lokal in Mono 16 kHz PCM16 WAV. FFmpeg muss auf `PATH` sein: Das Standard Docker Image enthält es nicht, also erstellen Sie es mit `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ohne FFmpeg schlägt die Anfrage mit 503 fehl.
 
 **Anfrage:**
 
@@ -1627,7 +1614,7 @@ Das standardmäßige Docker-Image enthält es nicht. Erstellen Sie das Image dah
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Antwort:**
@@ -1635,29 +1622,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Beispielmodell-IDs:** `openai/whisper-1` (erfordert einen OpenAI-Schlüssel),
-`openrouter/deepgram/nova-3` (erfordert einen OpenRouter-Schlüssel),
-`deepgram/nova-3` (erfordert einen nativen Deepgram-Schlüssel). Eine Anfrage mit
-`deepgram/nova-3` verwendet **nicht** OpenRouter.
+**Beispiel-Modell-IDs:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Das Präfix wählt den Anbieter aus. Wenn dieser Anbieter keinen Schlüssel hat, geht die Anfrage an den ersten verbundenen Anbieter, der das gleiche Modell auflistet und den Ihr API Schlüssel nicht blockiert, sodass `deepgram/nova-3` über OpenRouter geht, wenn nur OpenRouter einen Schlüssel hat. Audio für einen benutzerdefinierten Anbieter bleibt bei diesem Anbieter.
 
 **Unterstützte Formate:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Transkription im Datei-Modus über den
-Gemini-Live-WebSocket (erfordert einen Gemini-API-Schlüssel). Der Upload wird mit `ffmpeg`
-in monophones PCM mit 16 kHz konvertiert (muss sich in `PATH` befinden, sofern die Datei nicht
-bereits eine monophone PCM-WAV-Datei mit 16 kHz ist), an die Sitzung gestreamt und der
-finalisierte Text als `{ "text": "..." }` zurückgegeben. Optionale Formularfelder für
-`language` und `prompt` werden weitergeleitet. Einschränkungen: Uploads über 25 MiB oder
-dekodierte Audiodaten mit einer Länge von mehr als 10 Minuten werden mit `413` beantwortet;
-eine Konvertierung, die länger als 60 s läuft, wird beendet und mit `504` beantwortet. Der
-API-Schlüssel wird ausschließlich im Header `x-goog-api-key` und niemals in der WebSocket-URL
-gesendet.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** Verwenden Sie das `json` Format mit `gpt-transcribe`. Es werden wiederholte `languages[]` und `keywords[]` -Formularfelder benötigt. ein einzelnes `language` wird als `languages[]` weitergeleitet. Für Zeitstempel `verbose_json`, `srt` oder `vtt` verwenden Sie `whisper-1`, das OpenAI am 26.02.2027 zusammen mit `/v1/audio/translations` herunterfährt.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Transkription im Dateimodus über den Gemini Live WebSocket (erfordert einen Gemini API Schlüssel). Der Upload wird mit `ffmpeg` in 16 kHz mono PCM konvertiert (muss auf `PATH` sein, es sei denn, die Datei ist bereits eine 16 kHz mono PCM WAV), in die Sitzung gestreamt und der endgültige Text wird als `{ "text": "..." }` zurückgegeben. Optionale `language` und `prompt` -Formularfelder werden weitergeleitet. Beschränkungen: Uploads über 25 MiB oder dekodiertes Audio länger als 10 Minuten Antwort `413`; eine Konvertierung, die länger als 60 s läuft, wird abgebrochen und antwortet `504`. Der API Schlüssel wird nur im `x-goog-api-key` Header gesendet, niemals im WebSocket URL.
 
 ---
 

@@ -74,7 +74,7 @@ Todos os corpos de erro são moldados por `createErrorResponse()` → `{ error: 
 
 ## Back-end de roteamento de retransmissão do eixo B — (lado de despacho)
 
-Somente o caminho do proxy de retransmissão `/api/v1/relay/chat/completions` seleciona um back-end de despacho; a superfície principal `/api/v1/chat/completions` nunca consulta `routingBackend.ts`.
+O caminho do proxy de retransmissão `/api/v1/relay/chat/completions` seleciona um back-end de despacho. `/v1/chat/completions` e `/v1/messages` leem a mesma configuração por meio `src/shared/services/bifrost/bifrostRouting.ts` e mantêm algumas solicitações no pipeline nativo: consulte [endpoints Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Seleção** (`resolveRelayRoutingBackend`): uma única alternância de ambiente global — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Se não definido, `auto` quando o Bifrost estiver configurado + habilitado, caso contrário `ts`.
 - **Comportamento:**

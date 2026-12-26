@@ -500,18 +500,18 @@ Kui pakkuja läheb korduvalt olekusse OPEN:
 
 ---
 
-## Heli transkribeerimise probleemid
+## Heli transkriptsiooniprobleemid
 
-### Tõrge „Unsupported model“
+### Viga "Toetamata mudel".
 
-- Kasutage mudeli ID-d, mille esimene segment viitab pakkujale, kelle jaoks teil on identimisteave (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Ainult `deepgram/nova-3` kasutamine nõuab Deepgrami võtit.
-- Veenduge, et pakkuja oleks ühendatud jaotises **Dashboard → Providers**
+- Kasutage mudeli ID-d, mille esimene segment on teenusepakkuja, mille jaoks teil on mandaadid (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), või seda, mille loetleb ka teine ühendatud pakkuja.
+- Veenduge, et teenusepakkuja on ühendatud** Armatuurlaud → pakkujad**
 
-### Transkriptsioon on tühi või nurjub
+### Transkriptsioon tagastatakse tühjana või ebaõnnestub
 
 - Kontrollige toetatud helivorminguid: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Veenduge, et faili suurus jääks pakkuja piirangutesse (tavaliselt < 25MB)
-- Kontrollige pakkuja kaardil pakkuja API-võtme kehtivust
+- Kontrollige, kas faili suurus on pakkuja piirangute piires (tavaliselt < 25 MB)
+- Kontrollige teenusepakkuja API võtme kehtivust pakkuja kaardil
 
 ---
 

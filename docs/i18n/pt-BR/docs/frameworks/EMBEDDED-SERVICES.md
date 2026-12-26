@@ -470,6 +470,16 @@ Bifrost é um back-end de retransmissão de gateway Go AI (`@maximhq/bifrost`). 
 
 **Fiação de roteamento:** Quando `BIFROST_BASE_URL` não está definido e a instância supervisionada do Bifrost está em execução, `getBifrostRoutingConfig()` (em `routingBackend.ts`) usa automaticamente `http://127.0.0.1:{port}` como base de retransmissão URL. O env `BIFROST_BASE_URL` explícito sempre tem precedência.
 
+**Solicitações que permanecem no pipeline nativo:** Bifrost escolhe sua própria conta de provedor. As solicitações que necessitam da conta ou dos registros do OmniRoute são atendidas pelo próprio OmniRoute. Em `/v1/chat/completions` e `/v1/messages` eles carregam o cabeçalho `X-Routing-Fallback: bifrost-ineligible`, também quando `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- uma opção de redação está ativada (solicitação PII, resposta PII ou credenciais);
+- um gancho de pré-solicitação global ou um plugin está ativo;
+- a chave foi desconectada ou a solicitação carrega `x-omniroute-no-log`;
+- o modelo é um combo ou uma rota `auto`, ou a chave ou a solicitação corrige outro modelo;
+- a chave API possui contas permitidas ou preferenciais, um proxy de saída, pools de cotas, um limite de sessões simultâneas, um orçamento (próprio, de seu grupo ou de sua equipe), um limite de token ou uma cota de chave por minuto ou mensal.
+
+Tal solicitação precisa de uma conta de provedor em OmniRoute; uma conta que existe apenas na configuração Bifrost não atende. Modelos, endpoints, cronograma e limites de solicitação de uma chave são verificados antes do sidecar ser chamado.
+
 ---
 
 ### 4.5 Terminais Dario (12 rotas)

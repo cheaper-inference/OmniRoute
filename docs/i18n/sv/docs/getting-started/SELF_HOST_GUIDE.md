@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Ingen byggverktygskedja, ingen nod, ingen git-klon krävs: du laddar ner två fi
 
 ## Steg 1 — Konfigurera (1 min)
 
-Ladda ner de två självvärdfilerna till en tom katalog, fäst vid releasetaggen och skapa din `.env` från mallen:
+Ladda ner de två självvärdfilerna till en tom katalog och skapa din `.env` från mallen. `main` grenen har den senaste utgåvan:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ De andra variablerna (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Drar `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimerad) och `redis:8.8.5-alpine`, startar båda och väntar på att Redis ska vara frisk innan appen startar.
+Drar `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimerad) och `redis:8.8.6-alpine`, startar båda och väntar på att Redis ska vara frisk innan appen startar.
 
 ### Steg 3 — Verifiera (30 s)
 
@@ -204,7 +204,7 @@ För TLS /a-domän, kör Caddy eller Traefik framför och lämna `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Självvärdfilerna finns inte i din nuvarande katalog. Ladda ner dem först (se [steg 1](#step-1--configure-1-min) ); de skickas från v3.8.51 och framåt, så den taggstiftade URLs finns inte för v3.8.50 eller tidigare. På v3.8.50 använd [`docker run` flödet](../guides/DOCKER_GUIDE.md#quick-run).
+Självvärdfilerna finns inte i din nuvarande katalog. Ladda ner dem först (se [steg 1](#step-1--configure-1-min) ). De är för v3.8.51 och senare. På v3.8.50 använd [`docker run` flödet](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -214,7 +214,7 @@ Den filen läses endast av npm CLI installationen. Docker flödet läser `.env` 
 </details>
 
 <details>
-<summary><code>docker compose up</code> börjar bara Redis</summary>
+<summary><code>docker compose up</code> startar bara Redis</summary>
 
 Du kör** full** `docker-compose.yml`, vars apptjänster är profilskyddade. För enkommandosökvägen använd självvärdfilen:
 

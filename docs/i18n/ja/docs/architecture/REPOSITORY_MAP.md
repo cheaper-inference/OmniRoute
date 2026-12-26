@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ファイル    | 目的                                                                                 |
 | ----------- | ------------------------------------------------------------------------------------ |
 | `AGENTS.md` | すべてのAIアシスタントにとって唯一の信頼できる情報源: 規約、品質ゲート、厳格なルール |
-| `CLAUDE.md` | クロード コード – 固有のデルタ。 `AGENTS.md`をインポートします                       |
+| `CLAUDE.md` | Claudeコード固有のデルタ。 `AGENTS.md`をインポートします                             |
 | `GEMINI.md` | ジェミニ特有のデルタ。 `AGENTS.md`をポイントバックします                             |
 
 ネストされたガイドも、説明するコードの隣に存在します: `open-sse/services/AGENTS.md`および`src/lib/db/AGENTS.md`。
@@ -109,15 +109,15 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### lint とフォーマット
 
-| ファイル                                  | 目的                                                                                        |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | メインのESLintフラット構成 (`npm run lint`、 `config/quality/eslint-suppressions.json`あり) |
-| `eslint.complexity-ratchets.config.mjs`   | 1 つのESLintパスで複雑性および認知的複雑性のラチェットによって使用されるスタンドアロン構成  |
-| `eslint.complexity.config.mjs`            | コア`complexity` + `max-lines-per-function`のみを含むスタンドアロン構成 (テストで使用)      |
-| `prettier.config.mjs` / `.prettierignore` | Prettierルールと除外事項                                                                    |
-| `.editorconfig`                           | エディターのデフォルト (スペース 2 個のインデント)                                          |
-| `.markdownlint.json`                      | アドバイザリー マークダウン lint (`npm run lint:md`)                                        |
-| `.vale.ini`                               | アドバイザリー散文リント (`npm run lint:prose`)、 `.vale/`の語彙                            |
+| ファイル                                  | 目的                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | メインのESLintフラット構成 (`npm run lint`、 `config/quality/eslint-suppressions.json`あり)               |
+| `eslint.complexity-ratchets.config.mjs`   | 1 つのESLintパスで複雑性および認知的複雑性のラチェットによって使用されるスタンドアロン構成                |
+| `eslint.complexity.config.mjs`            | コア`complexity` + `max-lines-per-function`のみを含むスタンドアロン構成 (テストで使用)                    |
+| `prettier.config.mjs` / `.prettierignore` | Prettierルールと除外事項                                                                                  |
+| `.editorconfig`                           | エディターのデフォルト (スペース 2 個のインデント)                                                        |
+| `.markdownlint.json`                      | アドバイザリー マークダウン lint (`npm run lint:md`)、 `.markdownlint-cli2.jsonc`でスキップされるファイル |
+| `.vale.ini`                               | アドバイザリー散文リント (`npm run lint:prose`)、 `.vale/`の語彙                                          |
 
 ### テスト、評価、適用範囲
 
@@ -131,7 +131,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `stryker.conf.mjs`            | Stryker 突然変異テスト (`npm run test:mutation`; `mutate`から`tap.testFiles`を計算)                 |
 | `stryker.disablebail.mjs`     | テスト冗長性測定用のベイルなしのストライカー バリアント                                             |
 | `promptfooconfig.yaml`        | Promptfoo LLM セキュリティ スイート                                                                 |
-| `codecov.yml`                 | Codecov パッチ適用設定                                                                              |
+| `codecov.yml`                 | Codecov パッチ カバレッジ設定                                                                       |
 
 ### Dockerと展開
 

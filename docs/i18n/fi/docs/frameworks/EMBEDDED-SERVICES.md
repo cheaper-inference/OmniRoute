@@ -439,7 +439,7 @@ Jaettu `GET /api/services/{name}/logs` -päätepiste (katso §4.1) toimii kaikis
 
 ### 4.3 Mux-päätepisteet (8 reittiä)
 
-Muxilla on sama päätepisteen muoto kuin CLIProxyAPI — ei ole `rotate-key` reittiä API pinnassa (siirtotietunnus luodaan samalla tavalla kuin 9Routerin `getOrCreateApiKey("mux")` kautta ja injektoidaan `MUX_SERVER_AUTH_TOKEN` env var:n kautta, mutta kiertopäätepistettä ei ole vielä olemassa). Mux on vain elinkaarihallittu: toisin kuin 9Routerilla, sillä ei ole Layer 4 -suoritinta, eikä sitä ole koskaan rekisteröity reitityksen tarjoajaksi.
+Muxilla on sama päätepisteen muoto kuin CLIProxyAPI — ei ole `rotate-key` -reittiä API pinnassa (siirtotietunnus luodaan samalla tavalla kuin 9Routerin `getOrCreateApiKey("mux")` kautta ja injektoidaan `MUX_SERVER_AUTH_TOKEN` env var:n kautta, mutta kiertopäätepistettä ei ole vielä olemassa). Mux on vain elinkaarihallittu: toisin kuin 9Routerilla, sillä ei ole Layer 4 -suoritinta, eikä sitä ole koskaan rekisteröity reitityksen tarjoajaksi.
 
 | Menetelmä | Polku                          | Kuvaus                                   |
 | --------- | ------------------------------ | ---------------------------------------- |
@@ -469,6 +469,16 @@ Bifrost on Go AI-yhdyskäytävän rele-taustaosa (`@maximhq/bifrost`). Se käytt
 | `GET`     | `/api/services/bifrost/logs`       | SSE log tail (jaetun `[name]/logs` dynaamisen reitin kautta) |
 
 **Reittijohdot:** Kun `BIFROST_BASE_URL` ei ole asetettu ja valvottu Bifrost-ilmentymä on käynnissä, `getBifrostRoutingConfig()` (kohdassa `routingBackend.ts`) käyttää automaattisesti `http://127.0.0.1:{port}` välityskantana URL. Eksplisiittinen `BIFROST_BASE_URL` env on aina etusijalla.
+
+**Pyynnöt, jotka pysyvät alkuperäisessä putkissa:** Bifrost valitsee oman palveluntarjoajatilinsä. Pyynnöt, jotka tarvitsevat tiliä tai OmniRoute -tietueita, palvelee OmniRoute itse. `/v1/chat/completions` ssä ja `/v1/messages` ne sisältävät otsikon `X-Routing-Fallback: bifrost-ineligible`, myös kun `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- muokkauskytkin on päällä (request PII, vastaus PII tai valtuustiedot);
+- yleinen esipyyntökoukku tai laajennus on aktiivinen;
+- avain on kirjautunut ulos tai pyyntö sisältää `x-omniroute-no-log`;
+- malli on yhdistelmä- tai `auto` reitti, tai avain tai pyyntö korjaa toisen mallin;
+- API -avaimella on sallittuja tai ensisijaisia tilejä, lähtevä välityspalvelin, kiintiövarastot, samanaikaisten istuntojen rajoitus, budjetti (oma, ryhmän tai tiimin budjetti), token-raja tai minuutti- tai kuukausiavainkiintiö.
+
+Tällainen pyyntö vaatii palveluntarjoajan tilin OmniRoute ssa; tili, joka on olemassa vain Bifrost-kokoonpanossa, ei palvele sitä. Mallit, päätepisteet, aikataulu ja avaimen pyyntörajat tarkistetaan ennen sivuvaunun kutsumista.
 
 ---
 
@@ -515,7 +525,7 @@ LLMLingua on pikapakkaus sivuvaunun kääre `@atjsh/llmlingua-2` (todellinen ONN
 
 **Sivuvaunusopimus:** palvelinkomentosarja paljastaa `GET /health` (instant — ei odota mallia) ja `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Malli latautuu laiskasti ensimmäisellä `/compress` -kutsulla.
 
-**Kompressiojohdot:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` kutsuu `LLMLINGUA_BASE_URL` (oletus `http://127.0.0.1:20135`) ja hyväksyy vain sivuvaunun vastauksen, kun se on ehdottomasti lyhyempi kuin syöte; kaikki viat (ei käynnissä, aikakatkaisu, ei-operaatiovaste) palaavat prosessin sisäiseen worker-säikeen taustajärjestelmään (`./worker.ts`).
+**Kompressiojohdot:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` kutsuu `LLMLINGUA_BASE_URL` (oletus `http://127.0.0.1:20135`) ja hyväksyy vain sivuvaunun vastauksen, kun se on ehdottomasti lyhyempi kuin syöte; kaikki viat (ei käynnissä, aikakatkaisu, ei-operaatiovaste) palaavat prosessin sisäiseen worker-säikeen taustaohjelmaan (`./worker.ts`).
 
 ---
 
@@ -526,7 +536,7 @@ sing-boxilla on sama päätepisteen muoto kuin Mux — no `rotate-key` route, ei
 | Menetelmä | Polku                                        | Kuvaus                                                                                  |
 | --------- | -------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `POST`    | `/api/services/singbox/install`              | Lataa + verify kiinnitetty sing-box-julkaisu                                            |
-| `POST`    | `/api/services/singbox/start`                | Aloita laululaatikko (`sing-box run -c config.json`)                                    |
+| `POST`    | `/api/services/singbox/start`                | Aloita sing-box (`sing-box run -c config.json`)                                         |
 | `POST`    | `/api/services/singbox/stop`                 | Lopeta lauluboksi                                                                       |
 | `POST`    | `/api/services/singbox/restart`              | Käynnistä laululaatikko uudelleen                                                       |
 | `POST`    | `/api/services/singbox/update`               | Re-verify/reinstall kiinnitetty vapautus                                                |
@@ -555,9 +565,7 @@ Tämä välityspalvelin:
 - Poistaa vastauksesta `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*`
 - Kirjoittaa uudelleen HTML -vastaukset injektoimaan `<base href>` ja normalisoimaan absoluuttiset polut (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket päivitykset sulautettuun kojelautaan hoitaa kumppanipalvelin erillisessä portissa (katso `src/lib/services/embedWsProxy.ts`).
-
-Jokainen päivitys valtuutetaan ennen tunnelin avautumista samoilla säännöillä kuin HTTP -upotusreitillä: vertaissovelluksen on oltava takaisinkytkentä ilman käänteisen välityspalvelimen edelleenlähetysotsikkoa, selaimen `Origin` on oltava kojelaudan alkuperä (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` laajentaa takaisinsilmukan oletusarvoja) ja soittaja tarvitsee kojelautaistunnon tai API -näppäinvapaan.
+WebSocket päivitykset sulautettuun kojelautaan hoitaa kumppanipalvelin erillisessä portissa (katso `src/lib/services/embedWsProxy.ts`). Jokainen päivitys valtuutetaan ennen tunnelin avautumista samoilla säännöillä kuin HTTP -upotusreitillä: vertaissovelluksen on oltava takaisinkytkentä ilman käänteisen välityspalvelimen edelleenlähetysotsikkoa, selaimen `Origin` on oltava kojelaudan alkuperä (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` laajentaa silmukan oletusarvoja) ja soittaja tarvitsee kojelautaistunnon tai dashboard-sco logiless on dashboard-sco API.
 
 **Turvallisuus:** Upotetut välityspalvelimen reitit luokitellaan `LOCAL_ONLY_API_PREFIXES` kategoriaan, ja niihin pääsee vain silmukan kautta. Hyökkääjä, joka saa JWT Cloudflare/Ngrok tunnelin kautta, ei voi käyttää välityspalvelinta sulautettuihin palveluihin.
 

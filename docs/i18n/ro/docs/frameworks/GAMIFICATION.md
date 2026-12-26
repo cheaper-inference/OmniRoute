@@ -782,21 +782,20 @@ Rută → Verificare preliminară CORS → Validarea corpului (Zod) → Autentif
 
 ---
 
-## Instrumente MCP (8)
+## MCP Tools (8)
 
-Înregistrate în `open-sse/mcp-server/` alături de instrumentele existente. Limitate la
-domeniul de permisiuni `gamification`.
+Înregistrat în [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Registrul declară `read:gamification` pentru instrumentele de citire și `write:gamification` pentru transfer și crearea invitației. Un `?` marchează o intrare care poate fi omisă.
 
-| Instrument                 | Descriere                                                  | Schemă de intrare            |           |
-| -------------------------- | ---------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Obține clasamentul pentru un domeniu/o perioadă            | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Obține poziția apelantului și vecinii săi                  | `{ scope }`                  |
-| `gamification_profile`     | Obține rezumatul XP-ului, nivelului, titlului și seriei    | `{}`                         |
-| `gamification_badges`      | Listează insignele obținute sau toate definițiile          | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Trimite tokenuri unui alt utilizator                       | `{ to, amount }`             |
-| `gamification_invite`      | Generează sau listează codurile de invitație               | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Listează sau conectează servere ale comunității            | `{ action, token? }`         |
-| `gamification_anomalies`   | Afișează rapoartele de anomalii (domeniu de administrator) | `{ limit?, since? }`         |
+| Instrument                 | Descriere                                                                 | Schema de intrare                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `gamification_leaderboard` | Obțineți clasamente în clasament pentru un domeniu                        | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; implicit `global`), `limit?` (număr, 1–100; implicit 50) |
+| `gamification_rank`        | Obțineți rangul unei chei API într-un domeniu de clasament                | `apiKeyId` (șir), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; implicit `global`)                     |
+| `gamification_profile`     | Obțineți XP, nivel, titlu, serie și insigne pentru o cheie API            | `apiKeyId` (șir)                                                                                                         |
+| `gamification_badges`      | Listați definițiile insignelor sau insignele câștigate pentru o cheie API | `apiKeyId?` (șir), `category?` (șir)                                                                                     |
+| `gamification_transfer`    | Transferați jetoane între cheile API                                      | `fromApiKeyId` (șir), `toApiKeyId` (șir), `amount` (număr pozitiv), `reason?` (șir)                                      |
+| `gamification_invite`      | Creați un jeton de invitație pentru o conexiune la server                 | `apiKeyId` (șir), `serverUrl?` (șir), `maxUses?` (număr pozitiv; implicit 1)                                             |
+| `gamification_servers`     | Listați serverele comunității conectate                                   | `{}`                                                                                                                     |
+| `gamification_anomalies`   | Obțineți activitate XP anormală semnalată (numai administrator)           | `{}`                                                                                                                     |
 
 ---
 

@@ -33,13 +33,13 @@
 
 `domain/routing/routerBackends.ts` കരാർ ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ഉള്ള കോഡ്) ഓരോ എഞ്ചിനും അതിൻ്റെ ജീവിതചക്രം, കഴിവുകൾ, സേവന ഐഡൻ്റിറ്റി, ഡിഫോൾട്ട് പോർട്ട്, ഹെൽത്ത് കോൺഫിഗറേഷൻ, ടെലിമെട്രി സപ്പോർട്ട് എന്നിവയോടൊപ്പം ഒരിക്കൽ പ്രഖ്യാപിക്കുന്നു. ഉപഭോക്താക്കൾ ഓരോ സൈഡ്കാറിനും പ്രത്യേക കേസിംഗിന് പകരം `getRouterBackend(id)`, `listRouterBackends()`, `listRouterBackendsByCapability(cap)` എന്നിവയിലൂടെ എഞ്ചിനുകൾ നോക്കുന്നു.
 
-| ബാക്കെൻഡ്   | ജീവിത ചക്രം  | സേവനം (ആക്സിസ് എ) | റിലേ ബാക്കെൻഡ് (ആക്സിസ് ബി) | ആരോഗ്യം       | ഡിഫോൾട്ട് പോർട്ട് |
-| ----------- | ------------ | ----------------- | --------------------------- | ------------- | ----------------- |
-| `ts`        | `in-process` | —                 | `ts` (സ്വദേശം)              | —             | —                 |
-| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`          | `/health`     | —                 |
-| `cliproxy`  | `supervised` | `cliproxy`        | — (ദാതാവ്)                  | `/v1/models`  | 8317              |
-| `9router`   | `supervised` | `9router`         | — (ദാതാവ്)                  | `/api/health` | 20130             |
-| `vibeproxy` | `external`   | —                 | — (ദാതാവ് അഡാപ്റ്റർ)        | `/v1/models`  | —                 |
+| ബാക്കെൻഡ്     | ജീവിത ചക്രം   | സേവനം (ആക്സിസ് എ) | റിലേ ബാക്കെൻഡ് (ആക്സിസ് ബി) | ആരോഗ്യം        | ഡിഫോൾട്ട് പോർട്ട് |
+| ----------- | ------------ | --------------- | ----------------------- | ------------- | ------------- |
+| `ts`        | `in-process` | —               | `ts` (സ്വദേശം)           | —             | —             |
+| `bifrost`   | `external`¹  | —¹              | `bifrost` / `auto`      | `/health`     | —             |
+| `cliproxy`  | `supervised` | `cliproxy`      | — (ദാതാവ്)               | `/v1/models`  | 8317          |
+| `9router`   | `supervised` | `9router`       | — (ദാതാവ്)               | `/api/health` | 20130         |
+| `vibeproxy` | `external`   | —               | — (ദാതാവ് അഡാപ്റ്റർ)       | `/v1/models`  | —             |
 
 ¹ ഒരു `supervised` ഉൾച്ചേർത്ത സേവനത്തിലേക്കുള്ള Bifrost-ൻ്റെ പ്രമോഷൻ ( `/api/services/bifrost/` ൽ നിന്ന്installable/startable ) [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ൽ ട്രാക്ക് ചെയ്യപ്പെടുന്നു; ഇത് ലയിക്കുന്നത് വരെ, Bifrost `external` -only ആണ് ( `BIFROST_BASE_URL` വഴി മാത്രം എത്തിച്ചേരാനാകും).
 
@@ -66,15 +66,15 @@
 Status code-കൾ രൂപകൽപ്പനപ്രകാരം **state/verb/path-നിഷ്ഠമാണ്** — ഇത് കരാറാണ്,
 പൊരുത്തക്കേടല്ല:
 
-| Call                             | വ്യവസ്ഥ                          | Status                               |
-| -------------------------------- | -------------------------------- | ------------------------------------ |
-| `POST .../start`                 | service `not_installed`          | **409** (മുൻവ്യവസ്ഥ)                 |
-| `POST .../stop`                  | ഇതിനകം stopped                   | **200** (idempotent no-op)           |
-| `GET .../status`                 | OK                               | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`                 | spawn പരാജയം                     | **503** (താൽക്കാലികം)                |
-| `GET .../status`, `.../stop`     | കൈകാര്യം ചെയ്യാത്ത error         | **500**                              |
-| `GET /api/services/<x>/logs`     | അജ്ഞാത tool `<x>`                | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`      | `X-Reveal-Confirm: yes` ഇല്ല     | **403** (9router-ന് മാത്രം)          |
+| Call                           | വ്യവസ്ഥ                           | Status                               |
+| ------------------------------ | ------------------------------- | ------------------------------------ |
+| `POST .../start`               | service `not_installed`         | **409** (മുൻവ്യവസ്ഥ)                    |
+| `POST .../stop`                | ഇതിനകം stopped                  | **200** (idempotent no-op)           |
+| `GET .../status`               | OK                              | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`               | spawn പരാജയം                    | **503** (താൽക്കാലികം)                 |
+| `GET .../status`, `.../stop`   | കൈകാര്യം ചെയ്യാത്ത error           | **500**                              |
+| `GET /api/services/<x>/logs`   | അജ്ഞാത tool `<x>`                | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`    | `X-Reveal-Confirm: yes` ഇല്ല     | **403** (9router-ന് മാത്രം)            |
 | **ഏതെങ്കിലും** `/api/services/*` | caller loopback/private-LAN അല്ല | **403 LOCAL_ONLY**                   |
 
 എല്ലാ error body-കളും `createErrorResponse()` വഴി →
@@ -93,7 +93,7 @@ child process-കൾ spawn ചെയ്യുന്നതിനാൽ, `src/serv
 
 ## ആക്സിസ് ബി — റിലേ റൂട്ടിംഗ് ബാക്കെൻഡ് (ഡിസ്പാച്ച് സൈഡ്)
 
-റിലേ പ്രോക്സി പാത്ത് `/api/v1/relay/chat/completions` മാത്രം ഒരു ഡിസ്പാച്ച് ബാക്കെൻഡ് തിരഞ്ഞെടുക്കുന്നു; പ്രധാന `/api/v1/chat/completions` ഉപരിതലം ഒരിക്കലും `routingBackend.ts` യുമായി കൂടിയാലോചിക്കുന്നില്ല.
+റിലേ പ്രോക്സി പാത്ത് `/api/v1/relay/chat/completions` ഒരു ഡിസ്പാച്ച് ബാക്കെൻഡ് തിരഞ്ഞെടുക്കുന്നു. `/v1/chat/completions`, `/v1/messages` ഒരേ ക്രമീകരണം `src/shared/services/bifrost/bifrostRouting.ts` വഴി വായിക്കുകയും നേറ്റീവ് പൈപ്പ്ലൈനിൽ ചില അഭ്യർത്ഥനകൾ സൂക്ഷിക്കുകയും ചെയ്യുക: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) കാണുക.
 
 - **തിരഞ്ഞെടുക്കൽ** (`resolveRelayRoutingBackend`): ഒരൊറ്റ ആഗോള env ടോഗിൾ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ, Bifrost കോൺഫിഗർ ചെയ്യുമ്പോൾ `auto` + പ്രവർത്തനക്ഷമമാക്കി, അല്ലെങ്കിൽ `ts`.
 - **പെരുമാറ്റം:**

@@ -4,19 +4,15 @@
 
 ---
 
-Mee ka `omniroute` CLI rụọ ọrụ na laptọọpụ gị ebe OmniRoute n’onwe ya na-arụ ọrụ n’ebe ọzọ
-(VPS, sava ụlọ, ma ọ bụ kọmputa ọzọ dị na Tailnet gị). Ị ga-eji
-`omniroute connect` banye otu ugboro, site mgbe ahụ gaa n’ihu, **iwu CLI niile** ga-elekwasị anya na sava ahụ dịpụrụ adịpụ
-— otu iwu ahụ, otu nsonaazụ ahụ, naanị na a na-eme ya megide sava ahụ dịpụrụ adịpụ.
+Gbaa `omniroute` CLI na laptọọpụ gị ka OmniRoute n'onwe ya na-agba ọsọ ebe ọzọ ( VPS, ihe nkesa ụlọ, igwe ọzọ na Tailnet gị). Ị na-abanye na `omniroute connect` otu ugboro, na site na mgbe ahụ CLI na-enye iwu na-elekwasị anya na ihe nkesa dịpụrụ adịpụ — otu iwu, otu mmepụta, dị nnọọ gburu megide ime obodo. Ole na ole nwere ike ime naanị igwe ha na-agba: lee [Iwu na-anọ na igwe gị](#commands-that-stay-on-your-machine).
 
-Enweghị ngwá ọrụ nke abụọ ị ga-etinye: ọnọdụ ime ihe n’ebe dịpụrụ adịpụ bụ `omniroute` CLI nkịtị
-tinyere **access tokens** nwere oke ikike.
+Enweghị ngwá ọrụ nke abụọ iji wụnye: ọnọdụ dịpụrụ adịpụ bụ `omniroute` CLI na-emekarị gbakwunyere scoped** ohere akara** .
 
 ```bash
-npm install -g omniroute                 # CLI nkịtị
-omniroute connect 192.168.0.15           # banye (okwuntughe → token nwere oke ikike)
-omniroute models list                    # ← ugbu a, ọ na-edepụta model ndị dị na sava DỊPỤRỤ ADỊPỤ
-omniroute configure codex                # ← na-edepụta profaịlụ Codex n'ọrụ mpaghara site na katalọgụ dịpụrụ adịpụ
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI na-akwado ya site na `GET /api/cli/whoami` wee chekwaa ya dị ka ihe na-ar�
 
 ---
 
-## Oke ikike
+## Oke
 
-Ọkwa atọ, nke ahaziri n’usoro ikike (`admin ⊃ write ⊃ read`):
+Ọkwa atọ, nhazi ọkwa (`admin ⊃ write ⊃ read`):
 
-| Oke ikike | Ihe ọ nwere ike ime                                                              |
-| --------- | -------------------------------------------------------------------------------- |
-| `read`    | depụta/nyochaa — `models list`, `providers status`, `logs`, `usage`, `cost`      |
-| `write`   | read **+** hazie/tinye n’ọrụ — `setup-codex`, `keys add`, `config set`, ngwakọta |
-| `admin`   | write **+** jikwaa — `tokens` CRUD, tinye providers, services, policy, oauth     |
+| Oke     | Nwere ike ime                                                             |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | gụọ**+** configure/apply — `setup-codex`, `config set`, combos            |
+| `admin` | dee**+** jikwaa — `tokens` CRUD, tinye ndị na-eweta, ọrụ, amụma, outh     |
 
-Sava na-achọpụta oke ikike ụzọ ọ bụla chọrọ site na HTTP method
-(`GET`→read, mgbanwe→write), tinyere admin allowlist maka akụkụ ndị nwere mmetụta pụrụ iche
-(mgbanwe `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token na-enweghị oke ikike zuru ezu ga-enweta `403` tinyere ozi doro anya.
+Ihe nkesa na-enye ohere nke ụzọ ọ bụla chọrọ site na usoro HTTP (`GET` → agụ, mmụgharị → dee) gbakwunyere ndepụta ikike nchịkwa maka elu dị nro (`/api/cli/tokens`, mutations `/api/providers`, `/api/oauth`, `/api/services`, ...). Ihe nrịbama nke enweghị oke na-enweta `403` nwere ozi doro anya.
 
-> Ụzọ ndị na-amalite process (`/api/services/*`, `/api/mcp/*`, …) na-anọgide
-> **naanị maka loopback** — token dịpụrụ adịpụ enweghị ike iru ha, n’agbanyeghị oke ikike ya.
+> Ụzọ ndị na-emepụta usoro (`/api/services/*`, `/api/mcp/*`, ...) na-anọ** loopback-naanị** — akara ngosi dịpụrụ adịpụ enweghị ike iru ha, n'agbanyeghị oke ya.
+
+---
+
+## Iwu na-adị na igwe gị
+
+Iwu ndị a na-arụ ọrụ na nchekwa data, faịlụ ma ọ bụ usoro nke igwe ha na-arụ ọrụ:
+
+| Iwu                                                                                                                                                      | Maka sava dịpụrụ adịpụ, jiri                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` na-eru ya maka ọnụ ọnụ dakọtara) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                      |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                         |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                        |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                             |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | otu iwu ahụ, na igwe ahụ                                                |
+
+Mgbe ị na-akpọ aha ihe nkesa dịpụrụ adịpụ na `--context` ma ọ bụ `--base-url`, ha na-akwụsị, gbanwee ihe ọ bụla ma bipụta iwu iji kama. Mgbe ọ na-abịa naanị site na ọnọdụ na-arụ ọrụ ma ọ bụ site na gburugburu ebe obibi, `keys add`, `keys list`, `keys remove` na `providers rotate` kwụsị kwa; ndị ọzọ na-eme ihe na igwe gị wee kwuo ya.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` na iwu `combo` tụgharịrị gaa na nchekwa data igwe gị naanị mgbe ebumnuche bụ ihe nkesa nke igwe gị yana ihe nkesa ahụ kwụsịrị. Iwu `keys` atọ a na-emekwa ya mgbe ihe nkesa ahụ enweghị ụzọ ha chọrọ. Ihe nkesa nke igwe gị pụtara adreesị loopback na `PORT` ( `20128` ndabara), `DASHBOARD_PORT` ma ọ bụ `API_PORT`. Ọdụ ụgbọ mmiri loopback ọ bụla nwere ike ịbụ ọwara na sava dịpụrụ adịpụ, yabụ ọ na-agụta dị ka otu. Enweghị ike ịkọrọ ọwara dị n'otu ọdụ ụgbọ mmiri nke igwe gị: mechie ya tupu ịmee iwu ndị a.
+
+Ọ bụrụ na ị gbanwee `PORT` ka ị chekwachara ihe gbara ya gburugburu, ọnọdụ `default` na-edobe ọdụ ụgbọ mmiri ochie wee gụọkwa dị ka ihe nkesa dịpụrụ adịpụ. Jiri ọdụ ụgbọ mmiri ọhụrụ chekwaa okirikiri wee tụgharịa gaa na ya:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -313,9 +331,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # bupụ OMNIROUTE_API_KEY tupu
 
 ---
 
-## Ijikwaa contexts (ịgbanwe n'etiti sava)
+## Ijikwa ọnọdụ (gbanwee n'etiti sava)
 
-A **context** bụ sava echekwara (baseUrl + credential + scope). `omniroute connect` na-emepụta otu ma mee ka ọ rụọ ọrụ; site mgbe ahụ gaa n'ihu, iwu ọ bụla na-elekwasị anya na ya. Jikwaa ma gbanwee n'etiti ha na `omniroute contexts`:
+A** gburugburu** bụ ihe nkesa echekwara (baseUrl + nzere + scope). `omniroute connect` na-emepụta otu ma mee ka ọ rụọ ọrụ; site na mgbe ahụ, iwu lekwasịrị ya anya. Jikwaa wee gbanwee n'etiti ha na `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -328,17 +346,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Gbanwee sava** — iwu ọ bụla na-esote na-agbaso context na-arụ ọrụ:
+**Gbanwee sava** iwu — na-eso ọnọdụ a na-arụ ọrụ, ewezuga [ndị na-anọ na igwe gị](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
-omniroute tokens list              #   (na-agba ọsọ megide VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
-omniroute tokens list              #   (na-agba ọsọ megide sava mpaghara)
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Tinye context n'onwe gị** (n'ọnọdụ `connect`), nyochaa, ma ọ bụ gbanwee aha:
+**Jiri aka tinye ihe gbara ya gburugburu** (kama `connect`), nyochaa, ma ọ bụ nyegharịa aha:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -347,24 +365,24 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Wepụ context** — na-arịọ maka nkwenye; gafere `--yes` ka ịwụpụ ya (achọrọ maka scripts / shells na-abụghị interactive, nke na-ajụ n'enweghị nsogbu):
+**Wepu ihe gbara ya gburugburu** — kpaliri maka nkwenye; gafere `--yes` ka ịwụpụ ya (chọrọ maka scripts / shells na-adịghị emekọrịta ihe, nke na-agbada n'enweghị nsogbu):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) enweghị ike iwepụ. Iwepụ context na-arụ ọrụ na-alaghachi na `default`. Ndụmọdụ: iwepụ context na-ewepụ naanị credential **mpaghara** echekwara — kagbuo token ahụ na sava ahụ na `omniroute tokens revoke <id>` iji gbuo ohere n'ezie.
+> `default` (localhost) enweghị ike iwepụ. Iwepu ihe gbara ya gburugburu daa azụ na `default`. Ndụmọdụ: iwepu ihe gbara ya gburugburu na-agbadata naanị** mpaghara** nzere — echekwara kagbuo akara ngosi na ihe nkesa na `omniroute tokens revoke <id>` iji gbuo ohere n'ezie.
 
-**Export / import** contexts (dịka ọmụmaatụ, iji bufee ha n'etiti igwe). Exports na-ewepụ credentials na ndabara, gụnyere credentials echekwara site na nkwado faịlụ. Jiri `--include-secrets` n'ụzọ doro anya mgbe achọrọ nkwado nwere ike ibugharị nke nwere credential:
+**Mbupụ/bubata** onodu (dika ibughari ha n'etiti igwe). Mbupu na-ewepụ nzere site na ndabara, gụnyere nzere echekwara na ọdịda faịlụ. Jiri `--include-secrets` n'ezoghị ọnụ mgbe achọrọ nkwado nkwado nwere ike ibugharị:
 
 ```bash
-omniroute contexts export --out contexts.json     # ezoro ezo; ebe nchekwa ndabara: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # dee n'elu; --merge iji debe ndị dị adị
-omniroute contexts migrate --yes                  # bufee tokens plaintext ochie na keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` na-edozi ntụaka keychain tupu exporting ma na-ada ma ọ bụrụ na enweghị ike ịgụ credential ọ bụla akpọrọ aha. `--no-secrets` na-ebute ụzọ mgbe niile. A na-ede faịlụ export n'ụzọ atomic na mode `0600`. Were export nwere ihe nzuzo doro anya dị ka ihe nzuzo. Na sistemụ na-enweghị isi na-enweghị keychain OS nwere ike iji, CLI na-alaghachi na `config.json` na mode `0600` ma na-ebipụta ịdọ aka ná ntị otu oge; export ndabara na-anọgide na-ezoro ezo na mode a.
+`--include-secrets` na-edozi nrụtụ aka keychain tupu ibupu mbupụ wee daa ma ọ bụrụ na enweghị ike ịgụ nzere ọ bụla e zoro aka na ya. `--no-secrets` na-ebute ụzọ mgbe niile. A na-eji ụdị `0600` dee faịlụ mbupu n'ụzọ atọm. Were mbupu na-ebu ihe nzuzo dị ka ihe nzuzo. Na sistemụ enweghị isi na-enweghị igodo OS -eji, CLI daa azụ na `config.json` na ọnọdụ `0600` wee bipụta ịdọ aka ná ntị otu oge; mbupụ ndabara na-anọgide na-emegharị na ọnọdụ a.
 
 ---
 

@@ -581,14 +581,14 @@ Jika perintah tersebut mengembalikan hasil selain `ok`, **segera hentikan penggu
 
 ### Skenario 1: File WAL Hilang
 
-File `-wal` hilang, tetapi `-shm` dan DB utama masih utuh:
+File `-wal` hilang tetapi `-shm` dan DB utama masih utuh:
 
 ```bash
-# Pulih secara otomatis saat dibuka berikutnya
+# Recovers automatically on next open
 omniroute
 ```
 
-Jika SQLite tidak dapat melakukan pemulihan otomatis:
+Jika SQLite tidak dapat pulih secara otomatis:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -601,24 +601,23 @@ mv recovered.db ~/.omniroute/storage.sqlite
 Pulihkan dari cadangan:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` hanya mengunduh arsip `.tar.gz` lengkap dari server yang sedang berjalan
-(`GET /api/db-backups/exportAll`, memerlukan kredensial operator); perintah ini tidak memulihkan apa pun.
+`omniroute sync pull [outPath]` hanya mengunduh arsip `.tar.gz` lengkap dari server yang sedang berjalan (`GET /api/db-backups/exportAll`, diperlukan kredensial operator); itu tidak memulihkan apa pun.
 
 ### Skenario 3: Kunci Enkripsi Hilang
 
-**Pemulihan tidak dapat dilakukan** tanpa kunci tersebut. Kolom yang dienkripsi tidak dapat dibaca. Tambahkan kembali semua penyedia secara manual dengan kredensial baru.
+**Tidak ada pemulihan yang mungkin terjadi** tanpa kuncinya. Bidang terenkripsi tidak dapat dibaca. Tambahkan kembali semua penyedia secara manual dengan kredensial baru.
 
-> **Mitigasi**: Selalu cadangkan kunci enkripsi secara terpisah, idealnya di pengelola kata sandi atau KMS.
+> **Mitigasi** : Selalu buat cadangan kunci enkripsi secara terpisah, idealnya di pengelola kata sandi atau KMS.
 
 ### Skenario 4: Disk Penuh
 
 SQLite akan mengembalikan kesalahan `SQLITE_FULL`. Kosongkan ruang disk, lalu:
 
 ```bash
-# Lakukan checkpoint pada WAL untuk mengosongkan ruang
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

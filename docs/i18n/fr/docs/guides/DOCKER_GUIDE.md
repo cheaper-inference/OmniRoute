@@ -15,6 +15,7 @@
 - [Durcissement des conteneurs](#container-hardening)
 - [Configuration des outils hôte CLI lorsque OmniRoute s'exécute dans Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Side-car](#redis-sidecar)
+- [Qdrant Side-car](#qdrant-sidecar)
 - [Composition de production](#production-compose)
 - [Étapes du fichier Docker](#dockerfile-stages)
 - [Variables d'environnement critiques](#critical-environment-variables)
@@ -229,6 +230,49 @@ Il n’est pas recommandé de **désactiver Redis** (le limiteur de débit bascu
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Side-car
+
+Le profil `memory` exécute Qdrant en tant que magasin de vecteurs facultatif. Voir [Système de mémoire](../frameworks/MEMORY.md) pour savoir quand l'utiliser.
+
+Une nouvelle installation ne nécessite aucune étape supplémentaire : `docker compose --profile memory up -d` crée un volume vide.
+
+### Mise à niveau d'un volume Qdrant existant
+
+Qdrant ne prend pas en charge le saut des versions mineures sur un seul nœud : chaque démarrage migre le stockage du mineur précédent. Le démarrage de l'image actuelle sur un volume plus ancien peut s'arrêter au démarrage avec `Failed to read segment state`. Parcourez le volume `omniroute-qdrant-data` via le dernier correctif de chaque mineur avant de démarrer le nouveau fichier de composition.
+
+1. Arrêtez le side-car et enregistrez une copie du volume dans le répertoire actuel :
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Démarrez chaque version une fois, dans l'ordre. La boucle s'arrête à la première version qui ne démarre pas ou n'est pas prête :
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Redémarrez le side-car : `docker compose --profile memory up -d`.
+
+Ignorez les versions sur lesquelles votre volume a déjà été exécuté. OmniRoute v3.8.55 et versions antérieures ont livré Qdrant v1.12.4, et v3.8.56 ont livré la v1.17.1 ; la boucle commence à la v1.17.1 car elle ouvre le stockage écrit par la v1.12.4.
+
+Si une étape échoue, supprimez le conteneur `qdrant-upgrade` et restaurez `qdrant-storage.tgz` dans le volume avant de réessayer. OmniRoute continue de fonctionner pendant ce temps : la récupération revient au magasin local lorsque Qdrant est inaccessible.
+
 ## Composition de production
 
 Pour un instantané de production isolé exécuté avec le développement, utilisez `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Pour un instantané de production isolé exécuté avec le développement, utili
 | Port du tableau de bord par défaut | `PROD_DASHBOARD_PORT=20130` (mappé sur `${DASHBOARD_PORT:-20128}` interne)          |
 | Port API par défaut                | `PROD_API_PORT=20131`                                                               |
 | Image                              | `omniroute:prod` (construit à partir de la cible `runner-cli` )                     |
-| conteneur Redis                    | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` dédié)              |
+| conteneur Redis                    | `omniroute-redis-prod` (`redis:8.8.6`, volume `redis-prod-data` dédié)              |
 | Volume de données                  | `omniroute-prod-data` (nommé, persisté au fil des reconstructions)                  |
 | Bilans de santé                    | `node healthcheck.mjs` + `redis-cli ping`, avec `depends_on` fermé sur Redis health |
 

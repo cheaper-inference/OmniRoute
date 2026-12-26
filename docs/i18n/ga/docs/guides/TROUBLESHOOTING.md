@@ -499,18 +499,18 @@ Má théann soláthraí isteach sa staid OPEN arís agus arís eile:
 
 ---
 
-## Fadhbanna le Tras-scríobh Fuaime
+## Saincheisteanna Trascríobh Fuaime
 
-### Earráid "Samhail nach dtacaítear léi"
+### Earráid "samhail gan tacaíocht".
 
-- Úsáid aitheantas samhla arb é an chéad mhír de ná soláthraí a bhfuil dintiúir agat dó (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Teastaíonn eochair dhúchasach Deepgram le haghaidh `deepgram/nova-3` gan réimír.
-- Deimhnigh go bhfuil an soláthraí nasctha in **Painéal → Soláthraithe**
+- Úsáid samhail aitheantais a bhfuil a chéad mhír ina soláthraí a bhfuil dintiúir agat dó (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), nó ceann a liostaíonn soláthraí nasctha eile freisin.
+- Fíoraigh go bhfuil an soláthraí ceangailte** Soláthraithe → na nIonstraimí**
 
-### Tá an tras-scríobh folamh nó teipeann air
+### Filleann an trascríobh folamh nó teipeann air
 
-- Seiceáil na formáidí fuaime a dtacaítear leo: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Deimhnigh go bhfuil méid an chomhaid laistigh de theorainneacha an tsoláthraí (< 25MB de ghnáth)
-- Seiceáil bailíocht eochair API an tsoláthraí i gcárta an tsoláthraí
+- Seiceáil formáidí fuaime a dtacaítear leo: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Fíoraigh go bhfuil méid comhaid laistigh de theorainneacha an tsoláthraí (go hiondúil < 25MB)
+- Seiceáil bailíocht eochrach an tsoláthraí API i gcárta an tsoláthraí
 
 ---
 

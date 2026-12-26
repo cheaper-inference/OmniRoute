@@ -31,15 +31,15 @@ kalmar sirri a duk lokacin aiwatarwa ba.
    token ɗin da ake sa ran samu da salt iri ɗaya sannan ta kwatanta ta hanyar `timingSafeEqual` domin
    hana gano shi ta hanyar bambancin lokacin aiwatarwa.
 
-## Siffofin tsaro
+## Kaddarorin tsaro
 
-| Siffa                              | Bayani                                                                                                                                                                                                                                                                        |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback kawai**                 | Ana karɓarsa ne kawai idan alamar kasancewar takwaran sabar a cikin gida da aka amince da ita (wadda aka samo daga ainihin adireshin takwaran TCP) ta nuna loopback. Ba a taɓa amincewa da kan `Host` da abokin ciniki ke sarrafawa wajen tantance kasancewa a cikin gida ba. |
-| **Kwatantawa cikin lokaci ɗaya**   | `crypto.timingSafeEqual` yana hana hare-haren da suka dogara da bambancin lokaci.                                                                                                                                                                                             |
-| **Ba za a iya juyawa ba**          | Ba za a iya dawo da machine-id daga sakamakon HMAC ba.                                                                                                                                                                                                                        |
-| **Ba a kauce wa kariyar `always`** | Ana tantance `isAlwaysProtectedPath()` kafin duba token na CLI. `/api/shutdown` da `/api/settings/database` koyaushe suna buƙatar JWT.                                                                                                                                        |
-| **Ba za a iya fitarwa ba**         | Ba a taɓa rubuta token ɗin zuwa faifai ko saka shi cikin rajista ba.                                                                                                                                                                                                          |
+| Dukiya                                 | Daki-daki                                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-kawai**                     | An karɓa kawai lokacin da amintaccen tambarin yanki na uwar garken (wanda aka samo daga ainihin adireshin tsarar TCP ) ya ce loopback. Ba a taɓa amincewa da taken `Host` mai sarrafa abokin ciniki don wurin ba. |
+| **Kwatanta-lokaci-lokaci**             | `crypto.timingSafeEqual` yana hana harin lokaci.                                                                                                                                                                  |
+| **Ba mai jujjuyawa ba**                | fitarwa HMAC ba zai iya dawo da injin-id ba.                                                                                                                                                                      |
+| **A kan hanyoyin `always` -protected** | Karɓa, kamar yadda akan sauran hanyoyin gudanarwa: ana duba alamar kafin `isAlwaysProtectedPath()`, wanda ke kiyaye waɗannan hanyoyin kawai lokacin da aka kashe shiga.                                           |
+| **Ba za a iya fitarwa ba**             | Ba a taɓa rubuta alamar zuwa faifai ko shiga ba.                                                                                                                                                                  |
 
 ## Gishirin tsoho (bazuwar ƙima ga kowace shigarwa)
 

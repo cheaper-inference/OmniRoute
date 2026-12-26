@@ -288,12 +288,12 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for transportoppsett og omfangstildelinger.
 
 ## Driftstips
 
-- **Hovedbryter:** `settings.skillsEnabled = false` blokkerer all kjøring og returnerer HTTP `503` på `/api/skills/executions`. Registeret fortsetter å lastes inn.
-- **Lås utgående trafikk:** la `SKILLS_SANDBOX_NETWORK_ENABLED` være usatt (standard) for fullstendig isolert sandkassekjøring. `networkEnabled: true` per kall krever fortsatt hovedporten.
-- **Tillat bestemte images:** angi `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` for å utvide tillatelseslisten.
-- **Revider kjøringer:** `/dashboard/skills/executions` og `omniroute_skills_executions` spør begge mot `skill_executions`. Vellykkede kjøringer inkluderer `durationMs`; feil inkluderer `errorMessage`.
-- **Cache-invalidering:** kall `skillRegistry.invalidateCache()` etter manuelle databaseendringer; ellers må du vente i 60 s.
-- **Anonymt arbeidsområde:** når `apiKeyId` er tom, hashes alle kall til det samme `"anonymous"`-arbeidsområdet — kode som tar hensyn til deling, bør alltid sende en reell nøkkel.
+- **Hovedbryter:** `settings.skillsEnabled = false` blokkerer all kjøring og returnerer HTTP `503` på `/api/skills/executions`. Registeret fortsetter å laste.
+- **Lås utgang:** behold `SKILLS_SANDBOX_NETWORK_ENABLED` deaktivert (standard) for full luftgapet sandkasse. Per-anrop `networkEnabled: true` krever fortsatt hovedporten.
+- **Tillat spesifikke bilder:** angi `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` for å utvide tillatelseslisten.
+- **Revisjonsutførelser:** Utførelser-fanen til `/dashboard/omni-skills` og `omniroute_skills_executions` MCP verktøyet spør begge `skill_executions`. Vellykkede kjøringer inkluderer `durationMs`; feil inkluderer `errorMessage`.
+- **Ugyldig buffer:** kall `skillRegistry.invalidateCache()` etter manuelle DB -redigeringer; ellers vent 60 s.
+- **Anonym arbeidsplass:** når `apiKeyId` er tom, skal alle anrop hash til det samme `"anonymous"` arbeidsområdet — share-aware kode alltid sende en ekte nøkkel.
 
 ---
 

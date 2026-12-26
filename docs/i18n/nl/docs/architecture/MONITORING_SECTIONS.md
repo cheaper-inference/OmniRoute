@@ -30,15 +30,14 @@ Monitoring      ← GEREORGANISEERD (Groep B, plan 16)
 
 Padvoorvoegsel: `/dashboard/costs/`
 
-| Item             | URL                                  | Beschrijving                                            |
-| ---------------- | ------------------------------------ | ------------------------------------------------------- |
-| Overzicht        | `/dashboard/costs`                   | Geaggregeerd kostendashboard (verplaatst uit Analytics) |
-| Prijzen          | `/dashboard/costs/pricing`           | Prijstabel per model                                    |
-| Begroting        | `/dashboard/costs/budget`            | Budgetdrempels + -waarschuwingen                        |
-| Quota delen      | `/dashboard/costs/quota-share`       | Quota Share verzamelt + gebruik                         |
-| Planconfiguratie | `/dashboard/costs/quota-share/plans` | Planoverschrijvingen per provider                       |
+| Item        | URL                            | Beschrijving                                            |
+| ----------- | ------------------------------ | ------------------------------------------------------- |
+| Overzicht   | `/dashboard/costs`             | Geaggregeerd kostendashboard (verplaatst uit Analytics) |
+| Prijzen     | `/dashboard/costs/pricing`     | Prijstabel per model                                    |
+| Begroting   | `/dashboard/costs/budget`      | Budgetdrempels + -waarschuwingen                        |
+| Quota delen | `/dashboard/costs/quota-share` | Quota Share-pools, abonnementslimieten en gebruik       |
 
-**Grondgedachte** : Prijzen, budget en quotadeling vielen voorheen onder `Monitoring > Costs Parameters`. Door ze naar een speciale sectie op het hoogste niveau te verplaatsen, kunnen ze worden ontdekt zonder door de observatietools te hoeven navigeren.
+**Reden** : Prijzen, budget en quotadeling vielen voorheen onder `Monitoring > Costs Parameters`. Door ze naar een speciale sectie op het hoogste niveau te verplaatsen, kunnen ze worden ontdekt zonder door de observatietools te hoeven navigeren.
 
 ---
 

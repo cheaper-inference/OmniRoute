@@ -15,6 +15,7 @@
 - [कंटेनर कडक होणे](#container-hardening)
 - [जेव्हा OmniRoute Docker मध्ये चालते तेव्हा होस्ट CLI टूल्स कॉन्फिगर करणे](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis साइडकार](#redis-sidecar)
+- [Qdrant साइडकार](#qdrant-sidecar)
 - [उत्पादन रचना](#production-compose)
 - [डॉकरफाइल टप्पे](#dockerfile-stages)
 - [गंभीर पर्यावरण परिवर्तने](#critical-environment-variables)
@@ -230,6 +231,49 @@ OmniRoute वितरित दर-मर्यादक आणि सामा
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant साइडकार
+
+`memory` प्रोफाइल Qdrant पर्यायी वेक्टर स्टोअर म्हणून चालवते. [मेमरी सिस्टीम](../frameworks/MEMORY.md) कधी वापरायची ते पहा.
+
+नवीन स्थापनेसाठी कोणत्याही अतिरिक्त चरणांची आवश्यकता नाही: `docker compose --profile memory up -d` रिक्त व्हॉल्यूम तयार करते.
+
+### विद्यमान Qdrant व्हॉल्यूम अपग्रेड करत आहे
+
+Qdrant एकाच नोडवर किरकोळ आवृत्त्या वगळण्यास समर्थन देत नाही: प्रत्येक प्रारंभ मागील मायनरमधून स्टोरेज स्थलांतरित करतो. जुन्या व्हॉल्यूमवर वर्तमान प्रतिमा सुरू करणे `Failed to read segment state` सह स्टार्टअपवर थांबू शकते. तुम्ही नवीन कंपोझ फाइल सुरू करण्यापूर्वी प्रत्येक मायनरच्या नवीनतम पॅचद्वारे `omniroute-qdrant-data` व्हॉल्यूम स्टेप करा.
+
+1. साइडकार थांबवा आणि वर्तमान निर्देशिकेत व्हॉल्यूमची एक प्रत जतन करा:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. क्रमाने प्रत्येक आवृत्ती एकदाच सुरू करा. लूप पहिल्या आवृत्तीवर थांबतो जी सुरू होत नाही किंवा तयार होत नाही:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. साइडकार पुन्हा सुरू करा: `docker compose --profile memory up -d`.
+
+तुमचा व्हॉल्यूम आधीच चालू असलेल्या आवृत्त्या वगळा. OmniRoute v3.8.55 आणि पूर्वी पाठवलेले Qdrant v1.12.4, आणि v3.8.56 पाठवलेले v1.17.1; लूप v1.17.1 पासून सुरू होते कारण ते v1.12.4 ने लिहिलेले स्टोरेज उघडते.
+
+एखादे पाऊल अयशस्वी झाल्यास, `qdrant-upgrade` कंटेनर काढा आणि पुन्हा प्रयत्न करण्यापूर्वी `qdrant-storage.tgz` व्हॉल्यूममध्ये पुनर्संचयित करा. दरम्यान OmniRoute काम करत राहते: जेव्हा Qdrant अगम्य असते तेव्हा पुनर्प्राप्ती स्थानिक स्टोअरमध्ये येते.
+
 ## उत्पादन रचना
 
 dev च्या बाजूने चालणाऱ्या वेगळ्या उत्पादन स्नॅपशॉटसाठी, `docker-compose.prod.yml` वापरा.
@@ -240,7 +284,7 @@ dev च्या बाजूने चालणाऱ्या वेगळ्�
 | डीफॉल्ट डॅशबोर्ड पोर्ट | `PROD_DASHBOARD_PORT=20130` (अंतर्गत `${DASHBOARD_PORT:-20128}` वर मॅप केलेले)        |
 | डीफॉल्ट API पोर्ट    | `PROD_API_PORT=20131`                                                           |
 | प्रतिमा             | `omniroute:prod` ( `runner-cli` लक्ष्यापासून तयार केलेले)                             |
-| Redis कंटेनर         | `omniroute-redis-prod` (`redis:8.8.5`, समर्पित `redis-prod-data` खंड)             |
+| Redis कंटेनर         | `omniroute-redis-prod` (`redis:8.8.6`, समर्पित `redis-prod-data` खंड)             |
 | डेटा व्हॉल्यूम         | `omniroute-prod-data` (नाव दिलेले, पुनर्बांधणीमध्ये कायम)                              |
 | आरोग्य तपासणी       | `node healthcheck.mjs` + `redis-cli ping`, Redis आरोग्यावर `depends_on` gated सह |
 
@@ -412,7 +456,7 @@ Docker हेल्थचेक सक्रिय `OMNIROUTE_BASE_PATH` सह 
 
 ## Docker कॅडीसह तयार करा (HTTPS ऑटो-टीएलएस)
 
-Caddy च्या स्वयंचलित SSL तरतूदीचा वापर करून OmniRoute सुरक्षितपणे उघड केले जाऊ शकते. तुमच्या डोमेनचे DNS A रेकॉर्ड तुमच्या सर्व्हरच्या IP कडे निर्देश करते याची खात्री करा.
+Caddy च्या स्वयंचलित SSL तरतूदीचा वापर करून OmniRoute सुरक्षितपणे उघड केले जाऊ शकते. तुमच्या डोमेनचे DNS A रेकॉर्ड तुमच्या सर्व्हरच्या IP कडे निर्देश करत असल्याची खात्री करा.
 
 ```yaml
 services:

@@ -286,14 +286,14 @@ Féach [MCP-SERVER.md](./MCP-SERVER.md) chun cumraíocht iompair agus sannachái
 
 ---
 
-## Leideanna Oibríochtúla
+## Leideanna Oibriúcháin
 
-- **Máistirlasc:** cuireann `settings.skillsEnabled = false` bac ar gach rith agus tugann sé HTTP `503` ar `/api/skills/executions`. Leanann an chlárlann de bheith á lódáil.
-- **Cuir srian ar thrácht amach:** fág `SKILLS_SANDBOX_NETWORK_ENABLED` gan socrú (an réamhshocrú) le haghaidh bosca gainimh atá go hiomlán scoite ón líonra. Teastaíonn cead ón máistirgheata fós ó `networkEnabled: true` in aghaidh an ghlao.
-- **Ceadaigh íomhánna sonracha:** socraigh `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` chun an liosta ceadaithe a leathnú.
-- **Iniúch rití:** déanann `/dashboard/skills/executions` agus `omniroute_skills_executions` araon ceist ar `skill_executions`. Áirítear `durationMs` le rití rathúla; áirítear `errorMessage` le teipeanna.
-- **Neamhbhailíochtú taisce:** glaoigh ar `skillRegistry.invalidateCache()` tar éis athruithe láimhe ar an mbunachar sonraí; murach sin fan 60 s.
-- **Spás oibre anaithnid:** nuair atá `apiKeyId` folamh, déantar hais de gach glao chuig an spás oibre `"anonymous"` céanna — ba cheart do chód atá feasach ar chomhroinnt fíoreochair a chur ar aghaidh i gcónaí.
+- **lasc máistir:** blocálann `settings.skillsEnabled = false` gach forghníomhú agus filleann sé HTTP `503` ar `/api/skills/executions`. Leanann an chlár ag lódáil.
+- **Glasáil síos bealach amach:** coinnigh `SKILLS_SANDBOX_NETWORK_ENABLED` unset (réamhshocraithe) le haghaidh bosca gainimh lán-aer. Éilíonn `networkEnabled: true` per-call fós an máistir geata.
+- **Ceadaigh íomhánna ar leith:** socraigh `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` chun an liosta ceadaithe a shíneadh.
+- **Feidhmeanna iniúchta:** an táb Forghníomhaithe de `/dashboard/omni-skills` agus an uirlis `omniroute_skills_executions` MCP an dá cheist `skill_executions`. I measc na ritheanna rathúla tá `durationMs`; Áirítear leis na teipeanna `errorMessage`.
+- **Neamhbhailíocht taisce:** glaoigh ar `skillRegistry.invalidateCache()` tar éis athruithe láimhe DB ; ar shlí eile fan 60 s.
+- **Spás oibre gan ainm:** nuair a bhíonn `apiKeyId` folamh, ba cheart go n- — `"anonymous"` -aware céanna i gcónaí eochair fíor.
 
 ---
 

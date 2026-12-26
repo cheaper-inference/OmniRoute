@@ -19,13 +19,13 @@ Bu, CLI alt komandalarının (`omniroute status`, `omniroute providers` və s.) 
 
 ## Təhlükəsizlik xüsusiyyətləri
 
-| Xüsusiyyət                                         | Təfərrüat                                                                                                                                                                                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Yalnız geridöngə**                               | Yalnız serverin etibarlı həmkar lokallığı işarəsi (real TCP həmkar ünvanından əldə edilir) geridöngəni göstərdikdə qəbul olunur. Müştəri tərəfindən idarə olunan `Host` başlığına lokallığın müəyyən edilməsi üçün heç vaxt etibar edilmir. |
-| **Sabit vaxtlı müqayisə**                          | `crypto.timingSafeEqual` zamanlama hücumlarının qarşısını alır.                                                                                                                                                                             |
-| **Geri çevrilməyən**                               | HMAC çıxışından maşın identifikatorunu bərpa etmək mümkün deyil.                                                                                                                                                                            |
-| **`always` ilə qorunan hissədən yan keçid yoxdur** | `isAlwaysProtectedPath()` CLI tokeninin yoxlanmasından əvvəl qiymətləndirilir. `/api/shutdown` və `/api/settings/database` həmişə JWT tələb edir.                                                                                           |
-| **Eksport edilə bilməyən**                         | Token heç vaxt diskə yazılmır və ya jurnala qeyd edilmir.                                                                                                                                                                                   |
+| Əmlak                                  | Detal                                                                                                                                                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Yalnız geri dönmə**                  | Yalnız serverin etibarlı peer-lokal möhürü (əsl TCP peer ünvanından əldə edilir) geri dönmə dedikdə qəbul edilir. Müştəri tərəfindən idarə olunan `Host` başlığına heç vaxt yerlilik üçün etibar edilmir. |
+| **Daimi müqayisə**                     | `crypto.timingSafeEqual` zamanlama hücumlarının qarşısını alır.                                                                                                                                           |
+| **Geri dönməz**                        | HMAC çıxışı maşın identifikatorunu bərpa edə bilmir.                                                                                                                                                      |
+| **`always` -protected marşrutlarında** | Digər idarəetmə marşrutlarında olduğu kimi qəbul edilir: mö'cüzə `isAlwaysProtectedPath()` əvvəl yoxlanılır, yalnız giriş deaktiv edildikdə bu marşrutları kilidli saxlayır.                              |
+| **İxrac olunmayan**                    | Token heç vaxt diskə yazılmır və ya daxil edilmir.                                                                                                                                                        |
 
 ## Standart salt (hər quraşdırma üçün təsadüfi)
 

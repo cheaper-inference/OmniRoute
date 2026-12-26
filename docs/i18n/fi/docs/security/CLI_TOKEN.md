@@ -33,15 +33,15 @@ salasanaa jokaisella suorituskerralla.
    uudelleen samalla suolalla ja vertaa sitä `timingSafeEqual`-funktiolla estääkseen
    ajoitukseen perustuvan tunnisteen selvittämisen.
 
-## Tietoturvaominaisuudet
+## Turvallisuusominaisuudet
 
-| Ominaisuus                          | Kuvaus                                                                                                                                                                                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vain loopback-yhteydet**          | Hyväksytään vain, kun palvelimen luotettu vertaisyhteyden paikallisuusmerkintä (joka johdetaan todellisesta TCP-vertaisosoitteesta) osoittaa loopback-yhteyttä. Asiakkaan hallitsemaan `Host`-otsakkeeseen ei koskaan luoteta paikallisuuden määrittämisessä. |
-| **Vakioaikainen vertailu**          | `crypto.timingSafeEqual` estää ajoitushyökkäykset.                                                                                                                                                                                                            |
-| **Peruuttamaton**                   | Koneen tunnusta ei voi palauttaa HMAC-tulosteesta.                                                                                                                                                                                                            |
-| **Ei `always`-suojauksen ohitusta** | `isAlwaysProtectedPath()` arvioidaan ennen CLI-tunnisteen tarkistusta. `/api/shutdown` ja `/api/settings/database` vaativat aina JWT:n.                                                                                                                       |
-| **Ei vietävissä**                   | Tunnistetta ei koskaan kirjoiteta levylle eikä lokiteta.                                                                                                                                                                                                      |
+| Omaisuus                           | Yksityiskohta                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Vain takaisinkytkentä**          | Hyväksytään vain, kun palvelimen luotettava vertaispaikkaleima (johdettu todellisesta TCP vertaisosoitteesta) sanoo silmukan. Asiakasohjattu `Host` -otsikko ei ole koskaan luotettava paikkakunnan suhteen. |
+| **Jatkuvan ajan vertailu**         | `crypto.timingSafeEqual` estää ajoitushyökkäykset.                                                                                                                                                           |
+| **Ei palautuva**                   | HMAC lähtö ei voi palauttaa konetunnusta.                                                                                                                                                                    |
+| **`always` -protected -reiteillä** | Hyväksytty, kuten muillakin hallintareiteillä: token tarkistetaan ennen `isAlwaysProtectedPath()`, joka pitää nämä reitit lukittuina vain, kun kirjautuminen on estetty.                                     |
+| **Ei vientikelpoinen**             | Tokenia ei koskaan kirjoiteta levylle tai kirjata lokiin.                                                                                                                                                    |
 
 ## Oletussuola (satunnainen asennuskohtaisesti)
 

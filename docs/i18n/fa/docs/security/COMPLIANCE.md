@@ -10,74 +10,59 @@ OmniRoute اقدامات اداری، رویدادهای احراز هویت، �
 
 پیاده سازی در `src/lib/compliance/index.ts` (T-43 — "کنترل های انطباق") و `src/lib/compliance/providerAudit.ts` زندگی می کند. ممیزی مینویسد هرگز پرتاب نمیشود: در صورت شکست، تماس بیصدا بلعیده میشود، بنابراین گزارش حسابرسی نمیتواند جریان درخواست اصلی را بشکند.
 
-## چه چیزهایی ثبت میشوند
+## آنچه ثبت می شود
 
-### رویدادهای ممیزی اداری (`audit_log`)
+### رویدادهای حسابرسی اداری (`audit_log`)
 
-هر فراخوانی `logAuditEvent({ action, actor, target, details, ... })` یک
-ردیف تولید میکند. رشتههای action از الگوی `domain.verb` (یا
-`domain.verb.outcome`) پیروی میکنند. انواع action تأییدشده در کد شامل موارد
-زیر هستند:
+هر تماس به `logAuditEvent({ action, actor, target, details, ... })` یک ردیف ایجاد می کند. رشته های اکشن از الگوی `domain.verb` (یا `domain.verb.outcome`) پیروی می کنند. انواع اقدامات درون درختی تایید شده عبارتند از:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| اقدام                                | منبع                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-هر ورودی شامل `action`، `actor` (بهصورت پیشفرض برابر با `"system"`)،
-`target`، `details`/`metadata` (با قالب JSON)، `ip_address`، `resource_type`،
-`status`، `request_id` و `timestamp` است. کلیدهای حساس (`apiKey`،
-`accessToken`، `refreshToken`، `password`، هر چیزی مطابق با
-`*token`/`*secret`/`*apikey` و موارد مشابه) پیش از نوشتن ردیف، بهصورت بازگشتی
-با `"[redacted]"` جایگزین میشوند.
+هر ورودی `action`، `actor` (پیشفرض به `"system"`)، `target`، `details`/`metadata` (JSON)، `ip_address`، `resource_type`، `status`، `request_id`، و `timestamp` را میگیرد. کلیدهای حساس (`apiKey`، `accessToken`، `refreshToken`، `password`، هر چیزی که با `*token`/`*secret`/`*apikey` و غیره مطابقت داشته باشد) قبل از نوشتن ردیف به صورت بازگشتی به `"[redacted]"` تبدیل میشوند.
 
-ردیفهای `api_key.auth.touch`، فراداده و خواندنهای موفق مربوط به کلید API
-(GET/HEAD) را ثبت میکنند که هرگز به گزارش درخواست نمیرسند: کدام کلید، چه
-زمانی و مسیر نرمالشده؛ این موارد بهصورت تجمیعی ثبت شده و تعدادشان به ۱٬۰۰۰
-ردیف محدود میشود. کلیدهای دارای `noLog` و کلید محیطی نادیده گرفته میشوند.
-نشانی IP و user-agent فراخواننده فقط زمانی اضافه میشوند که feature flag
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` فعال باشد (بهصورت پیشفرض غیرفعال است).
+ردیفهای `api_key.auth.touch` ابردادههای موفق کلید API و خواندههای اکتشافی (GET/HEAD) را ثبت میکنند که هرگز به گزارش درخواست نمیرسند: کدام کلید، چه زمانی، و مسیر نرمالشده، ادغام شده و در 1000 ردیف محدود شده است. کلیدهای دارای `noLog` و کلید محیطی حذف می شوند. آدرس IP تماسگیرنده و عامل کاربر فقط زمانی اضافه میشوند که پرچم ویژگی `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` روشن باشد (بهطور پیشفرض خاموش).
 
-### فراخوانیهای ابزار MCP (`mcp_tool_audit`)
+### فراخوانی ابزار MCP (`mcp_tool_audit`)
 
-هر فراخوانی ابزار MCP از طریق
-`open-sse/mcp-server/audit.ts` یک ردیف مینویسد. طرحواره (برگرفته از
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+هر فراخوانی ابزار MCP یک ردیف از طریق `open-sse/mcp-server/audit.ts` می نویسد. طرحواره (از `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Notes                             |
+| ستون             | یادداشت ها                        |
 | ---------------- | --------------------------------- |
 | `id`             | افزایش خودکار                     |
 | `tool_name`      | شناسه ابزار MCP                   |
-| `input_hash`     | sha256 ورودی (بدون ذخیره payload) |
-| `output_summary` | خلاصه کوتاه و کوتاهشده            |
-| `duration_ms`    | زمان سپریشده                      |
-| `api_key_id`     | فراخواننده (nullable)             |
+| `input_hash`     | ورودی sha256 (بدون بار ذخیره شده) |
+| `output_summary` | خلاصه کوتاه و کوتاه               |
+| `duration_ms`    | زمان دیوار                        |
+| `api_key_id`     | تماس گیرنده (غیرقابل استفاده)     |
 | `success`        | `1` / `0`                         |
-| `error_code`     | کد خطای نهایی هنگام شکست          |
+| `error_code`     | کد خطای ترمینال در صورت خرابی     |
 | `created_at`     | مهر زمانی ISO                     |
 
-### گزارشهای درخواست / استفاده
+### گزارش های درخواست / استفاده
 
-این موارد، دادههای تلهمتری عملیاتی هستند (و دقیقاً ممیزی اداری محسوب
-نمیشوند)، اما از همان خط لوله نگهداری استفاده میکنند:
+اینها تله متری عملیاتی هستند (نه کاملاً حسابرسی مدیریتی) اما خط لوله حفظ یکسانی دارند:
 
-- `usage_history` — خلاصهسازی استفاده بهازای هر درخواست
-- `call_logs` — گزارش کامل هر درخواست (مشمول سقف ردیف، مطابق توضیحات زیر)
-- `proxy_logs` — گزارش ترافیک پراکسی (مشمول سقف ردیف)
-- `request_detail_logs` — گزارش جزئیات قدیمی درخواست (در صورت وجود همچنان پاکسازی میشود)
+- جمع آوری استفاده از `usage_history` — در هر درخواست
+- `call_logs` — گزارش کامل به ازای هر درخواست (با توجه به سرپوش ردیف، به زیر مراجعه کنید)
+- گزارش ترافیک پراکسی `proxy_logs` — (مطابق با محدودیت ردیف)
+- ثبت درخواست تفصیلی میراث `request_detail_logs` — (در صورت وجود همچنان هرس می شود)
 
 ## شِمای ذخیرهسازی
 

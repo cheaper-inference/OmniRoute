@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-स्थानिक, व्युत्पन्न किंवा खाजगी मार्ग (सर्व दुर्लक्षित, कधीही वचनबद्ध नाही, पुढे वर्णन केलेले नाही):
+स्थानिक, व्युत्पन्न किंवा खाजगी मार्ग (सर्व दुर्लक्षित, कधीही वचनबद्ध नाहीत, पुढे वर्णन केलेले नाही):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | फाईल        | उद्देश                                                                |
 | ----------- | ------------------------------------------------------------------- |
 | `AGENTS.md` | प्रत्येक AI सहाय्यकासाठी सत्याचा एकच स्रोत: अधिवेशने, दर्जेदार गेट्स, कठोर नियम |
-| `CLAUDE.md` | क्लॉड कोड-विशिष्ट डेल्टा; `AGENTS.md` आयात करतो                         |
+| `CLAUDE.md` | Claude कोड-विशिष्ट डेल्टा; `AGENTS.md` आयात करतो                       |
 | `GEMINI.md` | मिथुन-विशिष्ट डेल्टा; `AGENTS.md` कडे परत निर्देश करतो                     |
 
 नेस्टेड मार्गदर्शक देखील त्यांनी वर्णन केलेल्या कोडच्या पुढे अस्तित्वात आहेत: `open-sse/services/AGENTS.md` आणि `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | फक्त कोर `complexity` + `max-lines-per-function` सह स्टँडअलोन कॉन्फिगरेशन (चाचण्यांद्वारे वापरलेले) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier नियम आणि अपवाद                                                                  |
 | `.editorconfig`                           | एडिटर डीफॉल्ट (2-स्पेस इंडेंटेशन)                                                               |
-| `.markdownlint.json`                      | सल्लागार मार्कडाउन लिंट (`npm run lint:md`)                                                 |
+| `.markdownlint.json`                      | ॲडव्हायझरी मार्कडाउन लिंट (`npm run lint:md`), फाइल्स ते `.markdownlint-cli2.jsonc` मध्ये वगळते  |
 | `.vale.ini`                               | सल्लागार गद्य लिंट (`npm run lint:prose`), `.vale/` मध्ये शब्दसंग्रह                             |
 
 ### चाचण्या, मूल्यमापन आणि कव्हरेज
@@ -153,13 +153,13 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `.gitleaks.toml`                             | gitleaks गुप्त-स्कॅन नियम आणि अनुमत सूची                                         |
 | `.trivyignore`                               | कंटेनर इमेज स्कॅनसाठी स्वीकृत-जोखीम सप्रेशन                                         |
 | `.zizmor.yml`                                | zizmor GitHub क्रिया सुरक्षा-ऑडिट कॉन्फिगरेशन                                   |
-| `socket.yml`                                 | Socket.dev ॲप कॉन्फिगरेशन (पथ दुर्लक्षित करतो; CI गेट नाही)                      |
+| `socket.yml`                                 | Socket.dev ॲप कॉन्फिगरेशन (पाथ दुर्लक्षित करतो; CI गेट नाही)                     |
 | `sonar-project.properties`                   | SonarQube/SonarCloud प्रकल्प कॉन्फिगरेशन                                       |
 | `knip.json`                                  | निप न वापरलेले files/exports/deps कॉन्फिगरेशन ( फीड `npm run check:dead-code`) |
 | `.size-limit.json`                           | बंडल-आकाराचे अंदाजपत्रक                                                        |
 | `.mergify.yml`                               | मर्जिफाय मर्ज-क्यू कॉन्फिगरेशन                                                   |
 | `.coderabbit.yaml`                           | CodeRabbit पुनरावलोकन कॉन्फिगरेशन                                             |
-| `.cbmignore`                                 | कोडबेस-मेमरी-एमसीपी कोड इंडेक्ससाठी सूचीकडे दुर्लक्ष करा                             |
+| `.cbmignore`                                 | कोडबेस-मेमरी-एमसीपी कोड निर्देशांकासाठी सूचीकडे दुर्लक्ष करा                         |
 | `.gitignore` / `.gitattributes` / `.mailmap` | नियमांकडे दुर्लक्ष करा, स्क्रिप्ट्ससाठी LF ओळ शेवट, प्रामाणिक लेखक ओळख                 |
 
 ### पर्यावरण टेम्पलेट, राज्य आणि फीड
@@ -219,7 +219,7 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | वाहतूक निरीक्षक REST API — पहा [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                              |
 | `app/(dashboard)/dashboard/`                                        | डॅशबोर्ड विभागासाठी एक फोल्डर (प्रदाते, कॉम्बो, लॉग, वापर, खर्च, कॅशे, कॉम्प्रेशन, मेमरी, खेळाचे मैदान, शोध-साधने, सेटिंग्ज, साधने, …)                    |
 | `app/(dashboard)/home/`                                             | होम स्क्रीन आणि त्याचे विजेट्स                                                                                                             |
-| `app/docs/`                                                         | डॉक्स दर्शक `source.config.ts` मध्ये सूचीबद्ध Fumadocs विभाग प्रस्तुत करत आहे                                                                  |
+| `app/docs/`                                                         | `source.config.ts` मध्ये सूचीबद्ध केलेल्या Fumadocs विभागांचे रेंडरिंग डॉक्स दर्शक                                                                 |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | रूट लेआउट, रूट एंट्री (रीडायरेक्ट), PWA मॅनिफेस्ट, ग्लोबल CSS                                                                                   |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | त्रुटी सीमा आणि फॉलबॅक                                                                                                                  |
 
@@ -267,7 +267,7 @@ API मार्ग `Route → CORS → Zod validation → optional auth → pol
 | `db/core.ts`          | `getDbInstance()` सिंगलटन (WAL जर्नलिंग)                                                             |
 | `db/migrations/`      | क्रमांकित, अदम्य `.sql` स्थलांतर (लेखनाच्या वेळी 236 फाइल्स; `check-migration-numbering.mjs` गार्ड्स क्रमांकन) |
 | `db/migrationRunner/` | स्थलांतर धावपटू                                                                                      |
-| `db/adapters/`        | SQLite ड्रायव्हर अडॅप्टर (better-sqlite3, नोड: sqlite, bun: sqlite, sql.js)                           |
+| `db/adapters/`        | SQLite ड्रायव्हर अडॅप्टर्स (better-sqlite3, नोड: sqlite, bun: sqlite, sql.js)                          |
 | `db/repositories/`    | SQLite रेपॉजिटरी अंमलबजावणी (कॉम्बोज, प्लेग्राउंड प्रीसेट, राउटिंग कॉन्फिगरेशन)                               |
 | `db/<domain>.ts`      | सुमारे 213 डोमेन मॉड्यूल (प्रदाते, कॉम्बो, apiKeys, सेटिंग्ज, वापर, …) — नेहमी थेट आयात करतात                  |
 

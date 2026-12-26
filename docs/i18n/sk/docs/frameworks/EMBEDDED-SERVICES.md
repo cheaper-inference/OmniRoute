@@ -471,6 +471,16 @@ Bifrost je backend prenosovej brány Go AI (`@maximhq/bifrost`). Používa rovna
 
 **Smerovanie kabeláže:** Keď `BIFROST_BASE_URL` nie je nastavené a je spustená kontrolovaná inštancia Bifrost, `getBifrostRoutingConfig()` (v `routingBackend.ts`) automaticky použije `http://127.0.0.1:{port}` ako základ prenosu URL. Explicitné `BIFROST_BASE_URL` env má vždy prednosť.
 
+**Požiadavky, ktoré zostávajú v natívnom kanáli:** Bifrost si vyberie svoj vlastný účet poskytovateľa. Žiadosti, ktoré vyžadujú účet alebo záznamy OmniRoute obsluhuje samotný OmniRoute. Na `/v1/chat/completions` a `/v1/messages` nesú hlavičku `X-Routing-Fallback: bifrost-ineligible`, aj keď `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- je zapnutý prepínač redakcie (požiadavka PII, odpoveď PII alebo poverenia);
+- je aktívny globálny hák predbežnej žiadosti alebo doplnok;
+- kľúč má odhlásenie alebo požiadavka nesie `x-omniroute-no-log`;
+- model je kombinácia alebo trasa `auto`, alebo kľúč alebo požiadavka opravuje iný model;
+- kľúč API má povolené alebo preferované účty, outbound proxy, kvóty, limit na simultánne relácie, rozpočet (vlastný, jeho skupiny alebo jeho tímu), limit tokenov alebo minútovú alebo mesačnú kvótu kľúča.
+
+Takáto žiadosť vyžaduje účet poskytovateľa v OmniRoute; účet, ktorý existuje len v konfigurácii Bifrost, ho neobsluhuje. Pred privolaním postranného vozíka sa skontrolujú modely, koncové body, plán a limity požiadaviek kľúča.
+
 ---
 
 ### 4.5 Koncové body Dario (12 trás)

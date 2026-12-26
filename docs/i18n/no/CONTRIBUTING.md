@@ -166,7 +166,7 @@ Omfang (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Dekningsnotater:
 
 Før du åpner en PR, bruk [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til å kjøre den fokuserte loopen for det du endret. Den komplette enhetspakken (delt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dekningsgulvet og skralle (se "Dekningsnotater" ovenfor), og produksjonsoppbyggingen er CI ansvar — kjører dem lokalt legger ikke til noe signal som PR -sjekkene ikke allerede vil gi deg, og på mindre maskiner kan det mette verten (#8084):
 
-- Kjør testfilene som dekker endringen din: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Kjør testfilene som dekker endringen din: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Kjør `npm run lint`
 - Inkluder eller oppdater automatiserte tester i samme PR når produksjonskoden endres
 - I `node:test` filer, sett hver `await` på toppnivå (som `await import(...)`) før den første `test()` / `describe()`: under `--test-force-exit`, tester som er registrert etter at den stille kan aldri kjøres (#18045; håndheves av `npm run check:test-tla-order`)
@@ -403,7 +403,7 @@ Skriv enhetstester i `tests/unit/` som minst dekker:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Åpne PR og legg til `Closes #<issue>` i beskrivelsen.

@@ -13,8 +13,9 @@
 - [Docker Skriv](#docker-compose)
 - [Tilgængelige profiler](#available-profiles)
 - [Beholderhærdning](#container-hardening)
-- [Konfiguration af værts CLI -værktøjer, når OmniRoute kører i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Konfiguration af vært CLI -værktøjer, når OmniRoute kører i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidevogn](#redis-sidecar)
+- [Qdrant Sidevogn](#qdrant-sidecar)
 - [Produktion komponere](#production-compose)
 - [Dockerfile-stadier](#dockerfile-stages)
 - [Kritiske miljøvariabler](#critical-environment-variables)
@@ -22,7 +23,7 @@
 - [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
 - [Billed-tags](#image-tags)
 - [Dashboard-opdateringer i Docker](#dashboard-updates-in-docker)
-- [Tilgængelighed: standard SQLite er enkelt-replika](#availability-default-sqlite-is-single-replica)
+- [Tilgængelighed: standard SQLite er enkelt replika](#availability-default-sqlite-is-single-replica)
 - [Gemini regionale fejl inde i Docker](#gemini-regional-errors-inside-docker)
 - [Vigtige bemærkninger](#important-notes)
 
@@ -229,7 +230,50 @@ Det anbefales ikke at **deaktivere Redis** (hastighedsbegrænseren vil gå over 
 docker compose up -d --scale redis=0
 ```
 
-## Produktion Compose
+## Qdrant Sidevogn
+
+`memory` profilen kører Qdrant som et valgfrit vektorlager. Se [Hukommelsessystem](../frameworks/MEMORY.md) for, hvornår det skal bruges.
+
+En ny installation behøver ikke noget ekstra trin: `docker compose --profile memory up -d` opretter et tomt volumen.
+
+### Opgradering af en eksisterende Qdrant volumen
+
+Qdrant understøtter ikke at springe mindre versioner over på en enkelt node: hver start migrerer lageret fra den forrige mindre. Start af det aktuelle billede på en ældre diskenhed kan stoppe ved opstart med `Failed to read segment state`. Træd `omniroute-qdrant-data` volumen gennem den seneste patch af hver minor, før du starter den nye compose-fil.
+
+1. Stop sidevognen og gem en kopi af volumen i den aktuelle mappe:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Start hver version én gang i rækkefølge. Sløjfen stopper ved den første version, der ikke starter eller ikke bliver klar:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Start sidevognen igen: `docker compose --profile memory up -d`.
+
+Spring de versioner over, dit volumen allerede har kørt på. OmniRoute v3.8.55 og tidligere afsendt Qdrant v1.12.4 og v3.8.56 afsendt v1.17.1; løkken starter ved v1.17.1, fordi den åbner lager skrevet af v1.12.4.
+
+Hvis et trin mislykkes, skal du fjerne `qdrant-upgrade` beholderen og gendanne `qdrant-storage.tgz` i volumen, før du prøver igen. OmniRoute fortsætter med at arbejde imens: Hentning falder tilbage til den lokale butik, når Qdrant ikke er tilgængelig.
+
+## Produktion komponere
 
 Brug `docker-compose.prod.yml` til et isoleret produktionsøjebliksbillede, der kører sammen med dev.
 
@@ -239,7 +283,7 @@ Brug `docker-compose.prod.yml` til et isoleret produktionsøjebliksbillede, der 
 | Standard dashboard-port | `PROD_DASHBOARD_PORT=20130` (tilknyttet intern `${DASHBOARD_PORT:-20128}`)         |
 | Standard API port       | `PROD_API_PORT=20131`                                                              |
 | Billede                 | `omniroute:prod` (bygget fra `runner-cli` mål)                                     |
-| Redis container         | `omniroute-redis-prod` (`redis:8.8.5`, dedikeret `redis-prod-data` volumen)        |
+| Redis container         | `omniroute-redis-prod` (`redis:8.8.6`, dedikeret `redis-prod-data` volumen)        |
 | Datamængde              | `omniroute-prod-data` (navngivet, vedblev på tværs af genopbygninger)              |
 | Sundhedstjek            | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis sundhed |
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy indstiller standardvideresendelseshovederne for opstrømscontaineren. OmniRoute bruger `NEXT_PUBLIC_BASE_URL` som den kanoniske offentlige oprindelse for OAuth tilbagekald og genererede offentlige links; autentificerede dashboard-skrivninger bruger anmodninger med samme oprindelse plus sessionsbundet CSRF beskyttelse. Aktiver kun `OMNIROUTE_TRUST_PROXY` for avancerede implementeringer, hvor du med vilje ønsker, at OmniRoute skal udlede den offentlige oprindelse fra betroede videresendte overskrifter i stedet for eksplicit konfiguration.
+Caddy indstiller standard videresendelseshoveder for opstrømscontaineren. OmniRoute bruger `NEXT_PUBLIC_BASE_URL` som den kanoniske offentlige oprindelse for OAuth tilbagekald og genererede offentlige links; autentificerede dashboard-skrivninger bruger anmodninger med samme oprindelse plus sessionsbundet CSRF beskyttelse. Aktiver kun `OMNIROUTE_TRUST_PROXY` for avancerede implementeringer, hvor du med vilje ønsker, at OmniRoute skal udlede den offentlige oprindelse fra betroede videresendte overskrifter i stedet for eksplicit konfiguration.
 
 ## Cloudflare Quick Tunnel
 

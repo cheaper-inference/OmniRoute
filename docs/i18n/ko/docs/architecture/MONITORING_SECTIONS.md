@@ -30,13 +30,12 @@ API 키
 
 경로 접두어: `/dashboard/costs/`
 
-| 목          | URL                                  | 설명                                       |
-| ----------- | ------------------------------------ | ------------------------------------------ |
-| 개요        | `/dashboard/costs`                   | 집계된 비용 대시보드(Analytics에서 이동됨) |
-| 가격        | `/dashboard/costs/pricing`           | 모델별 가격표                              |
-| 예산        | `/dashboard/costs/budget`            | 예산 임계값 + 알림                         |
-| 할당량 공유 | `/dashboard/costs/quota-share`       | 할당량 공유 풀 + 사용량                    |
-| 계획 구성   | `/dashboard/costs/quota-share/plans` | 공급자별 요금제 재정의                     |
+| 목          | URL                            | 설명                                       |
+| ----------- | ------------------------------ | ------------------------------------------ |
+| 개요        | `/dashboard/costs`             | 집계된 비용 대시보드(Analytics에서 이동됨) |
+| 가격        | `/dashboard/costs/pricing`     | 모델별 가격표                              |
+| 예산        | `/dashboard/costs/budget`      | 예산 임계값 + 알림                         |
+| 할당량 공유 | `/dashboard/costs/quota-share` | 할당량 공유 풀, 계획 한도 및 사용량        |
 
 **이론적 해석** : 가격 책정, 예산 및 할당량 공유는 이전에 `Monitoring > Costs Parameters` 에 속했습니다. 전용 최상위 섹션으로 이동하면 관찰 도구를 탐색하지 않고도 검색할 수 있습니다.
 

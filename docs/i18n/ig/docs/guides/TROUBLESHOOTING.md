@@ -493,18 +493,18 @@ Mgbe circuit breaker nke provider nọ na steeti OPEN, a na-egbochi arịrịọ
 
 ---
 
-## Nsogbu Ntụgharị Ọdịyo Ka Ọ Bụrụ Ederede
+## Okwu ndegharị ọdịyo
 
-### Njehie "Unsupported model"
+### mperi "Ụdị anaghị akwado".
 
-- Jiri model id nke akụkụ mbụ ya bụ provider ị nwere credentials maka ya (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` naanị ya chọrọ native Deepgram key.
-- Nyochaa na ejikọrọ provider ahụ na **Dashboard → Providers**
+- Jiri id nlereanya nke akụkụ nke mbụ bụ onye na-eweta ị nwere nzere maka (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ma ọ bụ nke onye ọzọ ejikọrọ na-edepụtakwara.
+- Chọpụta na ejikọrọ onye na-eweta ya** Dashboard → Ndị na-enye**
 
-### Ntụgharị ederede na-alọghachi n'efu ma ọ bụ daa
+### Ndegharị na-alaghachi efu ma ọ bụ daa
 
-- Lelee ụdị ọdịyo a na-akwado: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Nyochaa na nha faịlụ ahụ nọ n'ime oke provider (ọ na-abụkarị < 25MB)
-- Lelee izi ezi nke API key provider na kaadị provider ahụ
+- Lelee usoro ọdịyo akwadoro: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Nyochaa nha faịlụ dị n'ime oke ndị na-eweta (ọ na-abụkarị < 25MB)
+- Lelee izi ezi igodo API onye na-eweta na kaadị ndị na-eweta
 
 ---
 

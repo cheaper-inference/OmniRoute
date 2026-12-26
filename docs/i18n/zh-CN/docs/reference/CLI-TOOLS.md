@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove`是 API 优先的，因此适用于活动的本地或远程上下文。凭证输入应使用`--credential-stdin`或`--credential-env`； `--dry-run --json`仅报告经过编辑的presence/shape. `providers available`读取OmniRoute目录； `providers list/test/test-all/validate`保留其本地SQLite行为，并且不需要服务器运行。
+`providers add/import/auth/edit/remove`是 API 优先的，因此适用于活动的本地或远程上下文。凭证输入应使用`--credential-stdin`或`--credential-env`； `--dry-run --json`仅报告经过编辑的presence/shape. `providers available`读取OmniRoute目录； `providers list/test/test-all/validate`读取本机的数据库并且不需要服务器正在运行。对于远程服务器，请参阅[保留在您计算机上的命令](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine)。
 
 对于自定义 OpenAI 兼容或 Anthropic 兼容节点，使用`omniroute keys add "$NODE_ID" --stdin`将凭证附加到`omniroute nodes add`返回的节点ID 。这需要活动上下文的正在运行的服务器和管理身份验证。 CLI使用`POST /api/providers`来验证节点并将其端点设置复制到连接中。缺少节点、授权失败或服务器不可用会返回错误，而不创建本地回退凭据。
 

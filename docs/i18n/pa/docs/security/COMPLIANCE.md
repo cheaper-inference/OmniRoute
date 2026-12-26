@@ -12,70 +12,57 @@ OmniRoute ਪ੍ਰਸ਼ਾਸਕੀ ਕਾਰਵਾਈਆਂ, ਪ੍ਰਮਾ�
 
 ## ਕੀ ਲੌਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ
 
-### ਪ੍ਰਸ਼ਾਸਕੀ ਆਡਿਟ ਇਵੈਂਟ (`audit_log`)
+### ਪ੍ਰਬੰਧਕੀ ਆਡਿਟ ਇਵੈਂਟਸ (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` ਨੂੰ ਕੀਤੀ ਹਰ ਕਾਲ
-ਇੱਕ ਕਤਾਰ ਬਣਾਉਂਦੀ ਹੈ। ਐਕਸ਼ਨ ਸਟ੍ਰਿੰਗਾਂ `domain.verb` (ਜਾਂ `domain.verb.outcome`)
-ਪੈਟਰਨ ਦੀ ਪਾਲਣਾ ਕਰਦੀਆਂ ਹਨ। ਟ੍ਰੀ ਵਿੱਚ ਪੁਸ਼ਟੀ ਕੀਤੀਆਂ ਐਕਸ਼ਨ ਕਿਸਮਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹਨ:
+`logAuditEvent({ action, actor, target, details, ... })` ਨੂੰ ਹਰ ਕਾਲ ਇੱਕ ਕਤਾਰ ਪੈਦਾ ਕਰਦੀ ਹੈ। ਐਕਸ਼ਨ ਸਤਰ ਇੱਕ `domain.verb` (ਜਾਂ `domain.verb.outcome`) ਪੈਟਰਨ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ। ਦਰਖਤ ਵਿੱਚ ਕਾਰਵਾਈ ਦੀਆਂ ਕਿਸਮਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਗਈ ਹੈ:
 
-| ਐਕਸ਼ਨ                                | ਸਰੋਤ                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| ਕਾਰਵਾਈ                               | ਸਰੋਤ                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ਹਰ ਐਂਟਰੀ ਵਿੱਚ `action`, `actor` (ਡਿਫ਼ਾਲਟ `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, ਅਤੇ `timestamp` ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ। ਸੰਵੇਦਨਸ਼ੀਲ ਕੁੰਜੀਆਂ (`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey` ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਕੋਈ ਵੀ ਚੀਜ਼,
-ਆਦਿ) ਨੂੰ ਕਤਾਰ ਲਿਖੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਦੁਹਰਾਅਵਾਂ ਰੂਪ ਵਿੱਚ `"[redacted]"` ਨਾਲ ਬਦਲ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
+ਹਰੇਕ ਐਂਟਰੀ `action`, `actor` ( `"system"` ਲਈ ਡਿਫਾਲਟ), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, ਅਤੇ `timestamp` ਨੂੰ ਕੈਪਚਰ ਕਰਦੀ ਹੈ। ਸੰਵੇਦਨਸ਼ੀਲ ਕੁੰਜੀਆਂ (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`, ਆਦਿ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਕੋਈ ਵੀ ਚੀਜ਼) ਕਤਾਰ ਲਿਖੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ `"[redacted]"` ਤੇ ਮੁੜ-ਮੁੜ ਸੰਸ਼ੋਧਿਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
 
-`api_key.auth.touch` ਕਤਾਰਾਂ ਸਫਲ API-ਕੁੰਜੀ ਮੈਟਾਡਾਟਾ ਅਤੇ ਖੋਜ-ਸੰਬੰਧੀ
-ਰੀਡਾਂ (GET/HEAD) ਨੂੰ ਦਰਜ ਕਰਦੀਆਂ ਹਨ, ਜੋ ਕਦੇ ਵੀ ਰਿਕਵੈਸਟ ਲੌਗ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦੀਆਂ:
-ਕਿਹੜੀ ਕੁੰਜੀ, ਕਦੋਂ, ਅਤੇ ਸਧਾਰਣੀਕ੍ਰਿਤ ਪਾਥ; ਇਹਨਾਂ ਨੂੰ ਇਕੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ
-ਵੱਧ ਤੋਂ ਵੱਧ 1,000 ਕਤਾਰਾਂ ਤੱਕ ਸੀਮਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। `noLog` ਵਾਲੀਆਂ ਕੁੰਜੀਆਂ ਅਤੇ
-ਵਾਤਾਵਰਣ ਕੁੰਜੀ ਨੂੰ ਛੱਡ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਕਾਲਰ ਦਾ IP ਪਤਾ ਅਤੇ ਯੂਜ਼ਰ-ਏਜੰਟ
-ਸਿਰਫ਼ ਉਦੋਂ ਜੋੜੇ ਜਾਂਦੇ ਹਨ ਜਦੋਂ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ਫੀਚਰ ਫਲੈਗ
-ਚਾਲੂ ਹੋਵੇ (ਡਿਫ਼ਾਲਟ ਰੂਪ ਵਿੱਚ ਬੰਦ)।
+`api_key.auth.touch` ਕਤਾਰਾਂ ਸਫਲ API-ਕੁੰਜੀ ਮੈਟਾਡੇਟਾ ਅਤੇ ਖੋਜ ਰੀਡਜ਼ (GET/HEAD) ਨੂੰ ਰਿਕਾਰਡ ਕਰਦੀਆਂ ਹਨ ਜੋ ਕਦੇ ਵੀ ਬੇਨਤੀ ਲੌਗ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦੀਆਂ ਹਨ: ਕਿਹੜੀ ਕੁੰਜੀ, ਕਦੋਂ, ਅਤੇ ਸਧਾਰਣ ਮਾਰਗ, 1,000 ਕਤਾਰਾਂ 'ਤੇ ਇਕੱਠੇ ਅਤੇ ਕੈਪ ਕੀਤਾ ਗਿਆ ਹੈ। `noLog` ਅਤੇ ਵਾਤਾਵਰਣ ਕੁੰਜੀ ਵਾਲੀਆਂ ਕੁੰਜੀਆਂ ਛੱਡ ਦਿੱਤੀਆਂ ਗਈਆਂ ਹਨ। ਕਾਲਰ ਦਾ IP ਪਤਾ ਅਤੇ ਉਪਭੋਗਤਾ-ਏਜੰਟ ਸਿਰਫ਼ ਉਦੋਂ ਹੀ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ਵਿਸ਼ੇਸ਼ਤਾ ਫਲੈਗ ਚਾਲੂ ਹੁੰਦਾ ਹੈ (ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ)।
 
 ### MCP ਟੂਲ ਕਾਲਾਂ (`mcp_tool_audit`)
 
-ਹਰ MCP ਟੂਲ ਇਨਵੋਕੇਸ਼ਨ `open-sse/mcp-server/audit.ts` ਰਾਹੀਂ ਇੱਕ ਕਤਾਰ ਲਿਖਦਾ ਹੈ।
-ਸਕੀਮਾ (`src/lib/db/migrations/002_mcp_a2a_tables.sql` ਤੋਂ):
+ਹਰ MCP ਟੂਲ ਇਨਵੋਕੇਸ਼ਨ `open-sse/mcp-server/audit.ts` ਰਾਹੀਂ ਇੱਕ ਕਤਾਰ ਲਿਖਦਾ ਹੈ। ਸਕੀਮਾ ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` ਤੋਂ):
 
 | ਕਾਲਮ             | ਨੋਟਸ                                     |
-| ---------------- | ---------------------------------------- |
-| `id`             | ਆਟੋਇਨਕ੍ਰੀਮੈਂਟ                            |
+| ---------------- | --------------------------------------- |
+| `id`             | ਆਟੋ-ਇੰਕਰੀਮੈਂਟ                               |
 | `tool_name`      | MCP ਟੂਲ ਪਛਾਣਕਰਤਾ                         |
-| `input_hash`     | ਇਨਪੁੱਟ ਦਾ sha256 (ਪੇਲੋਡ ਸਟੋਰ ਨਹੀਂ ਹੁੰਦਾ) |
-| `output_summary` | ਛੋਟਾ, ਕੱਟਿਆ ਹੋਇਆ ਸਾਰ                     |
-| `duration_ms`    | ਕੁੱਲ ਲੱਗਿਆ ਸਮਾਂ                          |
-| `api_key_id`     | ਕਾਲਰ (ਨੱਲਯੋਗ)                            |
-| `success`        | `1` / `0`                                |
-| `error_code`     | ਅਸਫਲਤਾ ਵੇਲੇ ਅੰਤਿਮ ਗਲਤੀ ਕੋਡ               |
-| `created_at`     | ISO ਟਾਈਮਸਟੈਂਪ                            |
+| `input_hash`     | ਇੰਪੁੱਟ ਦਾ sha256 (ਕੋਈ ਪੇਲੋਡ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਗਿਆ) |
+| `output_summary` | ਛੋਟਾ, ਕੱਟਿਆ ਸੰਖੇਪ                           |
+| `duration_ms`    | ਕੰਧ ਦਾ ਸਮਾਂ                               |
+| `api_key_id`     | ਕਾਲ ਕਰਨ ਵਾਲਾ (ਅਨੁਕੂਲ)                     |
+| `success`        | `1` / `0`                               |
+| `error_code`     | ਅਸਫਲਤਾ 'ਤੇ ਟਰਮੀਨਲ ਗਲਤੀ ਕੋਡ                |
+| `created_at`     | ISO ਟਾਈਮਸਟੈਂਪ                             |
 
-### ਰਿਕਵੈਸਟ / ਵਰਤੋਂ ਲੌਗ
+### ਬੇਨਤੀ/ਵਰਤੋਂ ਲੌਗ
 
-ਇਹ ਓਪਰੇਸ਼ਨਲ ਟੈਲੀਮੈਟਰੀ ਹਨ (ਸਖ਼ਤੀ ਨਾਲ ਪ੍ਰਸ਼ਾਸਕੀ ਆਡਿਟ ਨਹੀਂ), ਪਰ ਇਹ ਉਹੀ
-ਰਿਟੈਂਸ਼ਨ ਪਾਈਪਲਾਈਨ ਸਾਂਝੀ ਕਰਦੇ ਹਨ:
+ਇਹ ਸੰਚਾਲਨ ਟੈਲੀਮੈਟਰੀ ਹਨ (ਸਖਤ ਤੌਰ 'ਤੇ ਐਡਮਿਨ ਆਡਿਟ ਨਹੀਂ) ਪਰ ਸਮਾਨ ਧਾਰਨ ਪਾਈਪਲਾਈਨ ਨੂੰ ਸਾਂਝਾ ਕਰਦੇ ਹਨ:
 
-- `usage_history` — ਹਰ ਰਿਕਵੈਸਟ ਦੀ ਵਰਤੋਂ ਦਾ ਰੋਲ-ਅੱਪ
-- `call_logs` — ਹਰ ਰਿਕਵੈਸਟ ਦਾ ਪੂਰਾ ਲੌਗ (ਕਤਾਰ-ਸੀਮਾ ਦੇ ਅਧੀਨ, ਹੇਠਾਂ ਦੇਖੋ)
-- `proxy_logs` — ਪ੍ਰੌਕਸੀ ਟ੍ਰੈਫ਼ਿਕ ਲੌਗ (ਕਤਾਰ-ਸੀਮਾ ਦੇ ਅਧੀਨ)
-- `request_detail_logs` — ਵਿਰਾਸਤੀ ਵਿਸਤ੍ਰਿਤ ਰਿਕਵੈਸਟ ਲੌਗ (ਮੌਜੂਦ ਹੋਣ ’ਤੇ ਅਜੇ ਵੀ ਸਾਫ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ)
+- `usage_history` — ਪ੍ਰਤੀ-ਬੇਨਤੀ ਵਰਤੋਂ ਰੋਲ-ਅੱਪ
+- `call_logs` — ਪੂਰਾ ਪ੍ਰਤੀ ਬੇਨਤੀ ਲੌਗ (ਰੋ-ਕੈਪ ਦੇ ਅਧੀਨ, ਹੇਠਾਂ ਦੇਖੋ)
+- `proxy_logs` — ਪ੍ਰੌਕਸੀ ਟ੍ਰੈਫਿਕ ਲੌਗ (ਰੋ-ਕੈਪ ਦੇ ਅਧੀਨ)
+- `request_detail_logs` — ਪੁਰਾਤਨ ਵਿਸਤ੍ਰਿਤ ਬੇਨਤੀ ਲੌਗ (ਜੇ ਮੌਜੂਦ ਹੈ ਤਾਂ ਅਜੇ ਵੀ ਕੱਟਿਆ ਗਿਆ)
 
 ## ਸਟੋਰੇਜ ਸਕੀਮਾ
 
@@ -103,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ਦੋ ਵੱਖਰੀਆਂ ਧਾਰਨ ਵਿੰਡੋਜ਼ ਨੂੰ ਸਨਮਾਨਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ:
 
-| Env var                     | ਡਿਫਾਲਟ   | 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ                                                 |
+| Env var                     | ਡਿਫਾਲਟ   | 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ਲਈ ਰੋ-ਕੈਪ ਟ੍ਰਿਮ                                       |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ਲਈ ਰੋ-ਕੈਪ ਟ੍ਰਿਮ                                      |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ਲਈ ਰੋ-ਕੈਪ ਟ੍ਰਿਮ                                          |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ਲਈ ਰੋ-ਕੈਪ ਟ੍ਰਿਮ                                         |
 
 `cleanupExpiredLogs()` ਰੀਟੈਨਸ਼ਨ ਪਾਸ ਚਲਾਉਂਦਾ ਹੈ। ਇਹ ਬਿਨਾਂ ਉਡੀਕ ਕੀਤੇ `src/instrumentation-node.ts` ਤੋਂ ਸਰਵਰ ਸਟਾਰਟਅਪ ਤੋਂ ਬਾਅਦ ਨਿਯਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਇਸਲਈ ਸਟਾਰਟਅਪ ਇੱਕ ਵੱਡੇ ਮਿਆਦ ਪੁੱਗੇ `usage_history` ਬੈਕਲਾਗ ਨੂੰ ਰੋਲ ਅੱਪ ਕਰਨ ਅਤੇ ਮਿਟਾਉਣ ਦੀ ਉਡੀਕ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਪਾਸ ਬੈਕਗ੍ਰਾਉਂਡ ਵਿੱਚ ਪ੍ਰਤੀ ਕਥਨ ਇੱਕ UTC ਦਿਨ ਚੱਲਦਾ ਹੈ ਅਤੇ ਦਿਨਾਂ ਦੇ ਵਿਚਕਾਰ ਉਪਜ ਹੁੰਦਾ ਹੈ (ਹਰੇਕ ਦਿਨ ਦਾ ਰੋਲਅਪ ਅਤੇ ਡਿਲੀਟ ਅਜੇ ਵੀ SQLite ਤੇ ਸਮਕਾਲੀ ਰੂਪ ਵਿੱਚ ਚਲਾਇਆ ਜਾਂਦਾ ਹੈ), ਅਤੇ ਅਨੁਸੂਚਿਤ ਧਾਰਨ ਪਾਸ ਓਵਰਲੈਪਿੰਗ ਦੀ ਬਜਾਏ ਇਸਦੇ ਪਿੱਛੇ ਸੀਰੀਅਲਾਈਜ਼ ਹੁੰਦਾ ਹੈ। ਹਰੇਕ ਰਨ ਪ੍ਰਤੀ-ਸਾਰਣੀ ਮਿਟਾਉਣ ਦੀ ਗਿਣਤੀ ਦੇ ਨਾਲ ਇੱਕ `compliance.cleanup` ਆਡਿਟ ਇਵੈਂਟ ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ, ਅਤੇ ਵਰਤੋਂ-ਇਤਿਹਾਸ ਪਾਸ ਮਿਟਾਏ ਗਏ ਦਿਨ ਪ੍ਰਤੀ ਇੱਕ ਪ੍ਰਗਤੀ ਲਾਈਨ ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ। ਲੰਬੇ ਲਿਖਣ ਵਾਲੇ ਤਾਲੇ ਤੋਂ ਬਚਣ ਲਈ ਪ੍ਰੌਕਸੀ ਲੌਗ ਟ੍ਰਿਮਿੰਗ ਨੂੰ ਬੈਚ ਕੀਤਾ ਗਿਆ ਹੈ (`BATCH_SIZE = 5000`)। ਮਿਆਦ ਪੁੱਗੀਆਂ `call_logs` ਕਤਾਰਾਂ ਅਤੇ `call_logs` ਕੈਪ ਉੱਤੇ ਕਤਾਰਾਂ ਇੱਕ ਵਾਰ ਵਿੱਚ 500 ਮਿਟਾ ਦਿੱਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਪਾਸ ਇਹਨਾਂ ਵਿੱਚੋਂ ਹਰੇਕ ਬੈਚ ਦੇ ਬਾਅਦ ਇਵੈਂਟ ਲੂਪ ਨੂੰ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਬੇਨਤੀਆਂ ਵਿਚਕਾਰ ਵਿੱਚ ਦਿੱਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।
 
@@ -146,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| ਐਂਡਪੌਇੰਟ                    | ਢੰਗ   | ਵੇਰਵਾ                                    | ਪ੍ਰਮਾਣੀਕਰਨ |
-| --------------------------- | ----- | ---------------------------------------- | ---------- |
+| ਐਂਡਪੌਇੰਟ                       | ਢੰਗ    | ਵੇਰਵਾ                              | ਪ੍ਰਮਾਣੀਕਰਨ  |
+| --------------------------- | ----- | --------------------------------- | ---------- |
 | `/api/compliance/audit-log` | `GET` | ਫ਼ਿਲਟਰਾਂ ਸਮੇਤ ਪੰਨਾਬੱਧ ਐਡਮਿਨ ਆਡਿਟ ਐਂਟਰੀਆਂ | management |
-| `/api/mcp/audit`            | `GET` | ਪੰਨਾਬੱਧ MCP ਟੂਲ ਆਡਿਟ ਐਂਟਰੀਆਂ             | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | ਇਕੱਤਰਿਤ MCP ਆਡਿਟ ਅੰਕੜੇ                   | (open-sse) |
+| `/api/mcp/audit`            | `GET` | ਪੰਨਾਬੱਧ MCP ਟੂਲ ਆਡਿਟ ਐਂਟਰੀਆਂ           | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET` | ਇਕੱਤਰਿਤ MCP ਆਡਿਟ ਅੰਕੜੇ               | (open-sse) |
 
 ਇਸ ਵੇਲੇ ਕੋਈ CSV ਐਕਸਪੋਰਟ ਐਂਡਪੌਇੰਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ — ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਐਕਸਪੋਰਟ ਕਰੋ ਜਾਂ
 SQLite ਡੇਟਾਬੇਸ ਨੂੰ ਸਿੱਧਾ ਕਵੇਰੀ ਕਰੋ।

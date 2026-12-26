@@ -12,132 +12,89 @@ OmniRoute እያንዳንዱን API ጥያቄ የሚዘጋ የመንገዱን �
 
 > ምንጭ [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## ሁለት የማረጋገጫ ሁነታዎች
+## ሁለት ማረጋገጫ ሁነታዎች
 
-### 1. API ቁልፍ (Bearer)
+### 1. API ቁልፍ (ተሸካሚ)
 
-ከOpenAI/Anthropic/Gemini ጋር ተኳሃኝ ለሆኑ የደንበኛ APIዎች እና ቁልፉ `manage` ስኮፕ ሲኖረው ለሚያገለግሉ ጥቂት የአስተዳደር መንገዶች ይጠቅማል።
+ቁልፉ `manage` ወሰን ሲኖረው OpenAI/Anthropic/Gemini-compatible ደንበኛ APIs እና ለጥቂት የአስተዳደር መንገዶች ጥቅም ላይ ይውላል።
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-በ`src/sse/services/auth.ts` ውስጥ በሚገኙት `isValidApiKey()` / `extractApiKey()` ይረጋገጣል፤ እንዲሁም በ`src/shared/utils/apiAuth.ts` በኩል እንደገና ይላካል። አረጋጋጩ የ`OMNIROUTE_API_KEY` / `ROUTER_API_KEY` የአካባቢ ተለዋዋጮችን እንደ ቋሚ የማስተላለፊያ ቁልፎችም ይቀበላል (ጉዳይ #1350)።
+በ `isValidApiKey()` / `extractApiKey()` በ `src/sse/services/auth.ts` የተረጋገጠ እና በ `src/shared/utils/apiAuth.ts` በኩል እንደገና ወደ ውጭ ተልኳል። አረጋጋጩ እንዲሁም `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env varsን እንደ ቋሚ ማለፊያ ቁልፎች (እትም #1350) ይቀበላል።
 
-### 2. የዳሽቦርድ ክፍለ ጊዜ (`auth_token` ኩኪ)
+### 2. ዳሽቦርድ ክፍለ ጊዜ (auth_token ኩኪ)
 
-ለዳሽቦርድ ገጾች እና ለአስተዳደር ሥራዎች።
+ለዳሽቦርድ ገፆች እና የአስተዳዳሪ ስራዎች።
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-ኩኪው እንደ ክፍለ ጊዜ የሚቆጠረው JWT ሲረጋገጥ **እና** `authenticated: true` ሲይዝ ብቻ ነው
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)። ኩኪውን የሚጠቀሙ ሁሉም አካላት (የዳሽቦርድ መንገድ ጠባቂ (`isDashboardSessionAuthenticated()`))፣ የauthz ቧንቧ መስመር እድሳት፣ WebSocket እጅ መጨባበጥ፣ የቀጥታ ሰርቨር፣ `/api/settings/require-login` እና `/api/auth/status`) በዚያ አጋዥ በኩል ያልፋሉ።
-በ`JWT_SECRET` የተፈረሙ ሌሎች JWTዎችም አሉ — Cursor CLI passthrough ለቁልፍ ባለቤቶች `iss "omniroute" / aud "cursor-cli"` ቶከኖችን ያመነጫል — እነዚህም በፍጹም ክፍለ ጊዜዎች አይደሉም
-(#13298)።
+ኩኪ አንድ ክፍለ ጊዜ JWT ሲያረጋግጥ ብቻ ነው።** እና** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) ይይዛል። እያንዳንዱ የኩኪ ተጠቃሚ (ዳሽቦርድ መንገድ ጠባቂ (`isDashboardSessionAuthenticated()`))፣ authz ቧንቧ መስመር እድሳት፣ WebSocket መጨባበጥ፣ የቀጥታ አገልጋይ፣ `/api/settings/require-login`፣ `/api/auth/status`) በዚያ ረዳት ውስጥ ያልፋል። ሌሎች JWTs `JWT_SECRET` ጋር የተፈራረሙ — የ Cursor CLI ማለፊያ minnts `iss "omniroute" / aud "cursor-cli"` ቶከኖች ለቁልፍ ያዢዎች — እና መቼም ክፍለ ጊዜዎች አይደሉም (#13298)።
 
-በ`src/shared/utils/apiAuth.ts` ውስጥ ባለው `isDashboardSessionAuthenticated()` ይረጋገጣል። በ30 ቀን የሕይወት ዘመኑ ውስጥ ከ7 ቀናት በታች የሚቀሩት ከሆነ ቧንቧ መስመሩ JWTን በራስ-ሰር ያድሳል።
+በ `isDashboardSessionAuthenticated()` የተረጋገጠ `src/shared/utils/apiAuth.ts` የቧንቧ መስመር JWT በ 30 ቀናት ዕድሜው ከ 7 ቀናት ያነሰ ሲቀረው በራስ-ሰር ያድሳል።
 
-አንድ ክፍለ ጊዜ 30 ቀኑ ሳያልቅም ሊያበቃ ይችላል፤ ምክንያቱም እያንዳንዱ አመንጪ በ`mintDashboardSessionToken` በኩል ያልፋል (`iat` የችግኝ ጊዜ እና `jti` መለያ ይዞ)፣ አረጋጋጩም ሁለት ቅንብሮችን ይፈትሻል፦ `sessionsValidAfter`፣ ይህም በይለፍ ቃል ለውጥ የሚዘጋጅ ሲሆን ከዚያ በፊት የተሰጠ እያንዳንዱ ክፍለ ጊዜ እንዳይረጋገጥ ያደርጋል (ይለፍ ቃሉን የቀየረው አሳሽ አዲስ ኩኪ ያገኛል)፣ እና `revokedDashboardSessions`፣ ይህም `POST /api/auth/logout` የወጣበትን ክፍለ ጊዜ `jti` የሚጨምርበት ነው። በቀድሞ ልቀት የተመነጩ ክፍለ ጊዜዎች ከሁለቱም ክሌሞች አንዳቸውንም አይይዙም፤ ስለዚህ የመጀመሪያው የይለፍ ቃል ለውጥ እስኪደረግ ድረስ ልክ ሆነው ይቆያሉ። ቅንብሮቹ ሊነበቡ ካልቻሉ ክፍለ ጊዜው እንደታመነ አይቆጠርም።
+አንድ ክፍለ ጊዜ እንዲሁ 30 ቀናት ከማለቁ በፊት ሊጠናቀቅ ይችላል፣ ምክንያቱም እያንዳንዱ ሚንተር በ `mintDashboardSessionToken` (ችግር ጊዜ `iat` እና አንድ መታወቂያ `jti`) ውስጥ ያልፋል እና አረጋጋጩ ሁለት መቼቶችን ይፈትሻል `sessionsValidAfter`, በይለፍ ቃል ተቀይሯል ስለዚህ እያንዳንዱ ክፍለ ጊዜ ማረጋገጡን ከማቆሙ በፊት (የይለፍ ቃል የለወጠው አሳሽ አዲስ ኩኪ ያገኛል) እና `revokedDashboardSessions`, `POST /api/auth/logout` የወጣበትን ክፍለ ጊዜ `jti`። በአሮጌ ልቀት የተሰሩ ክፍለ-ጊዜዎች የይገባኛል ጥያቄን አይያዙም እና የመጀመሪያው የይለፍ ቃል እስኪቀየር ድረስ ይቆያሉ። ቅንብሮቹ ሊነበቡ ካልቻሉ, ክፍለ-ጊዜው አይታመንም.
 
-አንዳንድ የአስተዳደር መንገዶች ከሁለቱም ሁነታዎች ማለትም ከኩኪ **ወይም** `Bearer <key>` ይቀበላሉ፤ ይህም የAPI ቁልፉ `manage` (ወይም `admin`) ስኮፕ ሲኖረው ነው። በv3.8 የተጨመረውን “በAPI ጥሪዎች ሊዋቀር የሚችል” የሥራ ፍሰት የሚያስችለው ይህ ነው።
+አንዳንድ የአስተዳደር መንገዶች ይቀበላሉ።** ወይ** ሁነታ: ኩኪ OR `Bearer <key>` የ API ቁልፍ የ `manage` (ወይም `admin`) ወሰን ሲኖረው። በv3.8 ላይ የተጨመረውን "በ API ጥሪዎች ሊዋቀር የሚችል" የስራ ፍሰትን የሚያስችለው ይህ ነው።
 
-#### አማራጭ OIDC የመግቢያ መከላከያ (#6973)
+#### አማራጭ OIDC መግቢያ በር (#6973)
 
-የዳሽቦርድ አስተዳዳሪ መግቢያ ከነባሪው የይለፍ ቃል መግቢያ ጎን ለጎን እንደ አማራጭ OIDC (OpenID Connect) ፍሰትንም ይደግፋል — የይለፍ ቃል መግቢያ በጭራሽ አይወገድም፣ ብቻ ይጨመርበታል፦
+የዳሽቦርድ አስተዳዳሪ መግቢያ እንዲሁ ይደግፋል** መርጦ መግባት** OIDC (OpenID Connect) ከነባሪው የይለፍ ቃል መግቢያ ጋር የሚፈሰው ፍሰት — ይለፍ ቃል መግባት በጭራሽ አይወገድም፣ ብቻ ይሟላል
 
-- `settings.oidcEnabled === true` **ካልሆነ** እና `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` ሁሉም ካልተዋቀሩ በስተቀር የተሰናከለ ነው (ቅንብሮች → ማረጋገጫ)።
-  አለበለዚያ `GET /api/auth/oidc/login` `400` ይመልሳል።
-- `GET /api/auth/oidc/login` `authorization_endpoint`ን ከአውጪው
-  `/.well-known/openid-configuration` ይፈልግና (ወደ
-  `<issuer>/authorize` እንደ አማራጭ ይመለሳል)፣ የማዞሪያ URIውን ከገቢው ጥያቄ
-  (`x-forwarded-proto`ን ከግምት ውስጥ በማስገባት) ይገነባል፣ እና በ`httpOnly`
-  `oidc_state` ኩኪ ውስጥ የተከማቸ የዘፈቀደ `state` በመጠቀም ወደ IdPው
-  ያዞራል።
-- `GET /api/auth/oidc/callback` `state`ን ያረጋግጣል፣ የፈቃድ
-  ኮዱን ይለዋውጣል፣ እና የID ቶከኑን ፊርማ በአውጪው JWKS
-  (`jose`'s `createRemoteJWKSet`፣ ለእያንዳንዱ JWKS URI የሚሸጎጥ) አማካኝነት ከ`issuer`/`audience`
-  ማረጋገጫዎች ጋር ያረጋግጣል። ወደ ዳሽቦርዱ ለመግባት ባዶ ያልሆነ
-  `oidcAllowedSubjects` ዝርዝር፣ የ`oidcAdmissionClaim` ፖሊሲ ወይም ሁለቱም ያስፈልጋሉ።
-  የርዕሰ-ጉዳዮች ዝርዝሩ `sub`ን ወይም `email`ን የሚያዛምደው
-  `email_verified === true` ሲሆን ብቻ ነው። አማራጭ የይገባኛል ፖሊሲው
-  በነጥብ የተለየ የID-ቶከን ይገባኛል መንገድ (ለምሳሌ፣ `realm_access.roles`) እና
-  ተቀባይነት ያላቸውን እሴቶች የያዘ ድርድር ይወስዳል፤ የተፈታው ይገባኛል ቢያንስ
-  አንድ ተቀባይነት ያለው እሴት የያዘ የሕብረቁምፊዎች ድርድር መሆን አለበት።
-  ሁለቱም ፖሊሲዎች ከተዋቀሩ፣ ሁለቱም ማለፍ አለባቸው። የጎደሉ/ቅርጸት የተበላሹ
-  ይገባኛሎች በነባሪ ውድቅ ይደረጋሉ፣ እና ከሁለቱ ፖሊሲዎች አንዱም ከሌለ
-  የመልስ ጥሪው መግባትን ይከለክላል (`not_configured`)። ነባር በርዕሰ-ጉዳይ ብቻ
-  የተመሠረቱ ውቅሮች ሳይለወጡ ይቀጥላሉ።
-- Keycloak በተለምዶ የrealm ሚናዎችን ወደ የመዳረሻ ቶከኖች ያዛምዳል፣ የግድ ወደ ID
-  ቶከኖች አይደለም። የrealm ሚናውን `admin` ለመጠየቅ፣
-  `realm_access.roles`ን በ**ID ቶከኑ** ውስጥ የሚያካትት የፕሮቶኮል አዛማጅ
-  ለዚህ ደንበኛ ያዋቅሩ፣ ከዚያ `oidcAdmissionClaim`ን ወደ
-  `{ "path": "realm_access.roles", "values": ["admin"] }` ያዘጋጁ።
-  በሚና ብቻ የተመሠረተ መግቢያን ከማንቃትዎ በፊት ለዚህ ደንበኛ ትክክለኛውን
-  የID-ቶከን ይገባኛል ያረጋግጡ፤ መተግበሪያው የመዳረሻ-ቶከን ሚናዎችን አያነብም።
-  በIdP በኩል ያለ የቶከን ውድቅ ማድረግ ይህን በመተግበሪያው በኩል የሚደረግ
-  ማረጋገጫ ሊያጠናክር ይችላል፣ ነገር ግን አይተካውም።
-- ሲሳካ፣ የይለፍ ቃል መግቢያው የሚያወጣውን **በትክክል ተመሳሳይ** የ30 ቀን
-  `auth_token` JWT (`src/app/api/auth/login/route.ts`) ያወጣል፤ ስለዚህ የተቀረው
-  የዳሽቦርድ ክፍለ-ጊዜ ሂደት (ራስ-ሰር ማደስ፣ የኩኪ ጠቋሚዎች) ሳይለወጥ ይቆያል —
-  OIDC የሚተካው ኩኪው እንዴት እንደሚወጣ ብቻ ነው፣ የሚሰጠውን ፈቃድ አይደለም።
-  በIdP ሚናዎች/ቡድኖች ላይ የሚደረጉ ለውጦች ነባር OmniRoute ክፍለ-ጊዜዎችን
-  ዋጋ-ቢስ አያደርጉም፤ መውጣት፣ የይለፍ ቃል ማዞር ወይም የክፍለ-ጊዜ ማብቂያ
-  አሁንም የእነሱን የሕይወት ዘመን ይቆጣጠራሉ።
-- እያንዳንዱ `oidc*` ቅንብር (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) በ`SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`) ውስጥ ይገኛል፤ የጥያቄው አካል
-  የአስተዳደር የይለፍ ቃሉን እንደ `currentPassword` ካልያዘ፣ `PATCH /api/settings`
-  `400 PASSWORD_REQUIRED` ይመልሳል (ስህተት ሲሆን `401 PASSWORD_MISMATCH`)።
-  `oidcDisablePasswordLogin` በይለፍ ቃል _መግባትን_ (`POST /api/auth/login`)
-  ይከለክላል፣ ነገር ግን የተከማቸውን የይለፍ ቃል hash ያቆያል፣ እና ዳግም ማረጋገጫው
-  አሁንም `currentPassword`ን ከእሱ ጋር ያረጋግጣል።
-- `corsOrigins` እና `bruteForceProtection` እንዲሁ በ`SECURITY_IMPACTING_SETTINGS_KEYS`
-  ውስጥ ናቸው፤ ከሁለቱ አንዱን ማላላት የመግቢያ መከላከያዎችን ያዳክማል፣ ስለዚህ
-  ተመሳሳዩን የ`currentPassword` ዳግም ማረጋገጫ ይጠይቃሉ (የደህንነት ትሩ
-  ይጠይቀዋል)፣ እና የJSON ማስመጣቱ እነሱን ያስወግዳል።
-- እያንዳንዱ የደህንነት-ፖሊሲ ቁልፍ — የ`SECURITY_IMPACTING_SETTINGS_KEYS` ግቤቶች፣
-  እያንዳንዱ `oidc*` ቁልፍ እና የዳሽቦርድ ክፍለ-ጊዜ ሁኔታ — በ`PATCH /api/settings`
-  ላይ **ለኦፕሬተር ብቻ** ነው፤ manage ወሰን ያለው API ቁልፍ ወይም የ`oma_`
-  መዳረሻ ቶከን ትክክለኛውን `currentPassword` ቢልክም እንኳ በ`403` ውድቅ
-  ይደረጋል፣ እና ውድቅ ማድረጉ እንደ `settings.update_failed` ከ
-  `reason: OPERATOR_REQUIRED` ጋር በኦዲት ይመዘገባል
-  (`requireOperatorCredential()` በ`src/lib/api/operatorCredential.ts`)።
-  መደበኛ ቅንብሮች (ገጽታ፣ የማሳያ ምርጫዎች) በ`manage` ቁልፍ
-  ወይም በ`admin` መዳረሻ ቶከን እንዲጻፉ ይቆያሉ። በ`/api/settings` ራሱ ላይ
-  የሚደረግ እያንዳንዱ ለውጥ (እንዲሁም በ`/api/settings/require-login` ላይ)
-  የ`admin` መዳረሻ-ቶከን ወሰንንም ይፈልጋል
-  (`ADMIN_MUTATION_EXACT_PATHS` በ`src/server/authz/accessScopes.ts`፣ ትክክለኛ-መንገድ
-  ማዛመድ)፤ `GET` `read` ሆኖ ይቆያል፣ እና ሌሎቹ የ`/api/settings/*` ንዑስ-መንገዶች
-  (ፕሮክሲዎች፣ የጥምር ነባሪዎች፣ የሞዴል ተለዋጭ ስሞች፣ መጭመቅ፣ ማጽዳቶች…)
-  በዘዴው የሚገመተውን `write` ወሰን ይዘው ይቆያሉ።
-- `POST /api/settings/import-json` ያንን ዳግም ማረጋገጫ ይዘላል፣ ስለዚህ ከመጻፉ
-  በፊት በ`IMPORT_STRIPPED_SETTINGS_KEYS` (በዚያው ፋይል) ውስጥ ያለውን እያንዳንዱን
-  ቁልፍ ያስወግዳል፤ የይለፍ ቃሉን እና `currentPassword`ን፣ እያንዳንዱን
-  የ`SECURITY_IMPACTING_SETTINGS_KEYS` ግቤት፣ እና የዳሽቦርድ ክፍለ-ጊዜ ሁኔታን
-  (`sessionsValidAfter`, `revokedDashboardSessions`)። ስለዚህ የቆየ ምትኬን
-  ማስመጣት በይለፍ ቃል ለውጥ ወይም በመውጣት አስቀድሞ የተቋረጠ ክፍለ-ጊዜን
-  እንደገና ሊያስነሳ አይችልም።
+- `settings.oidcEnabled === true` ካልሆነ በስተቀር ተሰናክሏል።** እና** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` ሁሉም ተዋቅረዋል (ቅንጅቶች → Auth)። `GET /api/auth/oidc/login` ያለበለዚያ `400` ይመልሳል።
+- `GET /api/auth/oidc/login` `authorization_endpoint` ከሰጪው `/.well-known/openid-configuration` ያገኘው (ወደ `<issuer>/authorize` ተመልሶ ይወድቃል)፣ ከመጪው ጥያቄ (`x-forwarded-proto` -aware) URI ይገነባል፣ እና በዘፈቀደ `state` በ `httpOnly` `oidc_state` ኩኪ ውስጥ ወደ IdP ያዞራል።
+- `GET /api/auth/oidc/callback` `state` ያጸድቃል፣ የፈቀዳ ኮድ ይለውጣል እና የ ID token ፊርማ በሰጪው JWKS (`jose`'s `createRemoteJWKSet`፣ cached per JWKS URI) `issuer`/`audience` ቼኮች ያረጋግጣል። የዳሽቦርድ መግቢያ ባዶ ያልሆነ `oidcAllowedSubjects` ዝርዝር፣ `oidcAdmissionClaim` ፖሊሲ ወይም ሁለቱንም ይፈልጋል። የርዕሰ ጉዳዩ ዝርዝር `sub` ወይም `email` የሚዛመደው `email_verified === true` ሲሆን ብቻ ነው። የአማራጭ የይገባኛል ጥያቄ ፖሊሲ በነጥብ-የተለየ መታወቂያ-ቶከን የይገባኛል ጥያቄ ዱካ (ለምሳሌ፣ `realm_access.roles`) እና ተቀባይነት ያላቸውን እሴቶች ድርድር ይወስዳል። የተፈታው የይገባኛል ጥያቄ ቢያንስ አንድ ተቀባይነት ያለው እሴት የያዘ የሕብረቁምፊዎች ድርድር መሆን አለበት። ሁለቱም ፖሊሲዎች ከተዋቀሩ ሁለቱም ማለፍ አለባቸው። Missing/malformed የይገባኛል ጥያቄ አልተዘጋም እና ያለ ሁለቱም ፖሊሲ መልሶ መደወል መግባትን አይቀበልም (`not_configured`)። ነባር የርዕስ-ብቻ ውቅሮች ሳይቀየሩ ይቀጥላሉ።
+- የቁልፍ ክሎክ በመደበኛነት የግዛት ሚናዎችን ወደ መዳረሻ ቶከኖች ያዘጋጃል፣ የግድ ID ቶከን አይደለም። የግዛት ሚና `admin` ለመፈለግ፣ ለዚህ ደንበኛ የፕሮቶኮል ካርታን ያዋቅሩ፣ በውስጡም `realm_access.roles` ያካትታል።**ID ማስመሰያ** , ከዚያ `oidcAdmissionClaim` ወደ `{ "path": "realm_access.roles", "values": ["admin"] }` ያዘጋጁ. ሚና-ብቻ መግባትን ከማንቃትዎ በፊት ለዚህ ደንበኛ ትክክለኛውን የመታወቂያ ማስመሰያ ጥያቄ ያረጋግጡ። አፕሊኬሽኑ የመዳረሻ-ቶከን ሚናዎችን አያነብም። ከአይዲፒ ጎን ማስመሰያ አለመቀበል ሊሟላ ይችላል ነገርግን ይህን የመተግበሪያ-ጎን ቼክ አይተካም።
+- በስኬት ላይ በተመሳሳይ የ30-ቀን `auth_token` JWT የይለፍ ቃል መግቢያ ጉዳዮችን (`src/app/api/auth/login/route.ts`)፣ እና ክፍለ ጊዜው እንዴት እንደተከፈተ የሚያመለክት የ `oidc: true` የይገባኛል ጥያቄን ይቀንሳል። የተቀረው የዳሽቦርድ ክፍለ ጊዜ ቧንቧ መስመር (ራስ-አድስ፣ የኩኪ ባንዲራዎች) ያልተለወጠ — OIDC የሚተካው ኩኪው እንዴት እንደሚመረት ብቻ ነው እንጂ የሚሰጠውን አይደለም። በነባሪ፣ ወደ IdP roles/groups የሚደረጉ ለውጦች ነባር OmniRoute ክፍለ-ጊዜዎችን አያጠፉም። መውጣት፣ የይለፍ ቃል ማሽከርከር ወይም የክፍለ-ጊዜው ማብቂያ አሁንም በሕይወት ዘመናቸው ይመራሉ። ያንን ለመቀየር [OIDC ክፍለ ጊዜ ማሻሻያ](#oidc-session-revalidation) ይመልከቱ።
+- እያንዳንዱ `oidc*` መቼት (`oidcEnabled`, `oidcDisablePasswordLogin` `src/shared/constants/securityImpactingSettings.ts` `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` ውስጥ ነው: `PATCH /api/settings` መልስ `400 PASSWORD_REQUIRED` አካል አስተዳደር የይለፍ ቃል `currentPassword` (ስህተት ሲሆን `401 PASSWORD_MISMATCH` ) ይዞ በስተቀር. `oidcDisablePasswordLogin` የይለፍ ቃል _login_ (`POST /api/auth/login`) አይቀበልም ነገር ግን የተከማቸ የይለፍ ቃል ሃሽ ያስቀምጣል፣ እና እንደገና ማረጋገጫ አሁንም `currentPassword` በእሱ ላይ ያረጋግጣል።
+- `corsOrigins` እና `bruteForceProtection` በ `SECURITY_IMPACTING_SETTINGS_KEYS` ውስጥም አሉ፡ መፍታት ወይ የመግባት መከላከያን ያዳክማል፣ ስለዚህ ተመሳሳይ `currentPassword` ድጋሚ ማረጋገጫ ወስደዋል (የሴኩሪቲ ትሩ ይጠይቀዋል) እና JSON ማስመጣት ይጥላቸዋል።
+- እያንዳንዱ የደህንነት-ፖሊሲ ቁልፍ — የ `SECURITY_IMPACTING_SETTINGS_KEYS` ግቤቶች፣ እያንዳንዱ `oidc*` ቁልፍ እና የዳሽቦርድ ክፍለ ጊዜ — ነው** ኦፕሬተር-ብቻ** በ `PATCH /api/settings` ላይ፡ በአስተዳዳሪ የሚወሰን API ቁልፍ ወይም የ `oma_` መዳረሻ ማስመሰያ በ `403` ትክክለኛውን `currentPassword` ሲልክ እንኳን ውድቅ ይደረጋል፣ እና እምቢታው እንደ `settings.update_failed` በ `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` በ `src/lib/api/operatorCredential.ts`) ኦዲት ይደረጋል። የተለመዱ ቅንብሮች (ጭብጥ፣ የማሳያ ምርጫዎች) ለ `manage` ቁልፍ ወይም ለ `admin` መዳረሻ ማስመሰያ እንደተፃፉ ይቆያሉ። እያንዳንዱ የ `/api/settings` ሚውቴሽን (እና የ `/api/settings/require-login`) እንዲሁ የ `admin` መዳረሻ-ቶከን ወሰን ያስፈልገዋል (`ADMIN_MUTATION_EXACT_PATHS` በ `src/server/authz/accessScopes.ts`፣ ትክክለኛ-መንገድ ተዛማጅ)። `GET` `read` ይቆያል፣ እና ሌሎች `/api/settings/*` ንኡስ መስመሮች (ፕሮክሲዎች፣ ጥምር ነባሪዎች፣ የሞዴል ቅጽል ስሞች፣ መጭመቂያ፣ ማጽጃዎች…) በዘዴ የሚገመተውን `write` ወሰን ይጠብቃሉ።
+- `POST /api/settings/import-json` እንደገና የወጣውን ይዘላል፣ ስለዚህ ከመፃፉ በፊት እያንዳንዱን ቁልፍ በ `IMPORT_STRIPPED_SETTINGS_KEYS` (ተመሳሳይ ፋይል) ይጥላል፡ የይለፍ ቃሉ እና `currentPassword`፣ እያንዳንዱ `SECURITY_IMPACTING_SETTINGS_KEYS` ግቤት እና የዳሽቦርዱ ክፍለ ጊዜ ሁኔታ (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`)። የድሮ ምትኬን ማስመጣት ስለዚህ የይለፍ ቃል የተቀየረበትን ክፍለ ጊዜ ወይም ዘግቶ መውጣትን ማደስ አይችልም።
 
-#### አማራጭ TOTP ባለሁለት-ደረጃ መግቢያ (#16619)
+#### OIDC ክፍለ ጊዜ ማሻሻያ
 
-ከቅንብሮች → ደህንነት ይመዘገባል፤ ኦፕሬተሩ እስኪያነቃው ድረስ ጠፍቶ ይቆያል
-(`src/server/auth/dashboardMfa.ts`)።
+`oidcSessionRevalidationMinutes` (ነባሪ `0` = ጠፍቷል፣ ቢበዛ `1440`) OmniRoute የማንነት አቅራቢውን እንደገና የ OIDC ዳሽቦርድ ክፍለ ጊዜ ይቀጥል እንደሆነ እንዲጠይቅ ያደርገዋል። `15` ምክንያታዊ ጅምር ነው። በ `PATCH /api/settings` ያዋቅሩት። `STORAGE_ENCRYPTION_KEY` ያስፈልገዋል; ያለ አንድ ጥያቄው ከ `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` ጋር አይሳካም. የይለፍ ቃል እና የይለፍ ቃል ክፍለ ጊዜዎች እና OIDC ቶከኖች በ `/v1/*` ላይ አይነኩም።
 
-- **የሚሸፍነው፦** በይለፍ ቃል መግባት (`POST /api/auth/login`፣ ከዚያም
-  `POST /api/auth/mfa/verify` ያስፈልገዋል) እና `omniroute connect` (`POST /api/cli/connect`፣
-  የይለፍ ቃል-ብቻ ልውውጥን ውድቅ ያደርጋል እና ኮዱን እንደ `totp` ይቀበላል)።
-- **የማይሸፍነው፦** OIDC / SSO መግባት (`/api/auth/oidc/callback`) የOmniRoute TOTPን
-  አይጠይቅም። የሚተማመነው በመለያ አቅራቢው የራሱ ሁለተኛ የማረጋገጫ ዘዴ ላይ ነው፤ ስለዚህ OIDC ከነቃ MFAን በIdP ላይ ያስገድዱ።
-- **መልሶ ማግኛ** (መሣሪያ ከጠፋ፣ ምንም የመልሶ ማግኛ ኮድ ካልቀረ፣ ወይም አንድ የማረጋገጫ ዘዴ ከአሁን በኋላ ሊረጋገጥ ካልቻለ፣ ለምሳሌ `STORAGE_ENCRYPTION_KEY` ከተቀየረ)፦
-  1. አገልጋዩን በ`OMNIROUTE_DISABLE_MFA=true` እንደገና ያስጀምሩ።
-  2. በራሱ አስተናጋጅ ላይ (loopback peer እና loopback `Host`፣ ለምሳሌ
-     `http://localhost:20128`) በይለፍ ቃል ይግቡ። ሁለተኛው የማረጋገጫ ዘዴ ለዚያ origin ብቻ ይተዋል፤ ሌሎች ሁሉም originዎች አሁንም ኮዱን ይፈልጋሉ።
-  3. በቅንብሮች → ደህንነት → አሰናክል ውስጥ የይለፍ ቃሉን ያስገቡና የኮድ መስኩን ባዶ ይተዉት። `POST /api/auth/mfa/disable` የ`code` የሌለበትን body የሚቀበለው ተለዋዋጩ በተቀመጠበት እና ጥያቄው ከአስተናጋጁ በመጣበት ጊዜ ብቻ ነው፤ አሁንም የdashboard ክፍለ ጊዜን እና የአሁኑን ይለፍ ቃል ይፈልጋል፣ እንዲሁም እንደ `auth.mfa.disabled` ከ`secondFactor: "recovery_switch"` ጋር በመዝገብ ይቀመጣል።
-  4. `OMNIROUTE_DISABLE_MFA` ን ያስወግዱ፣ እንደገና ያስጀምሩ፣ እና ካስፈለገ እንደገና ያስመዝግቡ።
+**እንዴት እንደሚሰራ።** በመለያ ሲገቡ የማደስ ማስመሰያው በአገልጋዩ ላይ ተከማችቷል፣ ተመስጥሯል፣ በዚያ ክፍለ ጊዜ መዝገብ ውስጥ። በፍፁም በኩኪ፣ ሎግ ወይም API ምላሽ ውስጥ አይቀመጥም። ክፍተቱ ካለፈ በኋላ፣ ዳሽቦርዱን ከሚጠቀም ሰው የሚቀጥለው ጥያቄ መደበኛ `grant_type=refresh_token` ጥሪ (`src/lib/auth/oidcSessionRevalidation.ts`) ያስነሳል። ትይዩ ጥያቄዎች አንድ ጥሪ ይጋራሉ፣ እና ክፍለ ጊዜው ከመቀጠሉ በፊት የተሽከረከረ የማደስ ምልክት ይቀመጣል።
+
+| የአቅራቢው መልስ                                                                         | ውጤት                                                                                                                    |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| ስኬት፣ ለተመሳሳይ `iss` እና `sub` የመግቢያ ደንቦቹን በሚያልፈው ID ማስመሰያ                             | ክፍለ-ጊዜው ይቀጥላል                                                                                                          |
+| ያለ ID ማስመሰያ ስኬት                                                                    | የአሁኑ የፈቃድ ዝርዝር አሁንም ከርዕሰ ጉዳዩ ጋር የሚዛመድ ከሆነ ወይም በመለያ መግቢያ ላይ የተቀመጠ የተረጋገጠ ኢሜይል ከሆነ ክፍለ-ጊዜው ይቀጥላል።** ሚናዎች እንደገና አይመረመሩም** |
+| ልክ ያልሆነ ID ማስመሰያ፣ ሌላ ተጠቃሚ ወይም ከአሁን በኋላ መግቢያን ያላለፈ ተጠቃሚ                             | ክፍለ ጊዜው ያበቃል                                                                                                           |
+| `invalid_grant`                                                                    | ክፍለ ጊዜው ያበቃል                                                                                                           |
+| ጊዜው አልቋል፣ የአውታረ መረብ ስህተት፣ 5xx፣ ወይም ሌላ ስህተት እንደ `invalid_client` (የተሳሳተ የደንበኛ ሚስጥር) | በየደቂቃው እንደገና ይሞከራል; ክፍለ ጊዜው ከ 10 ደቂቃዎች በኋላ ያበቃል                                                                        |
+
+የተጠናቀቀ ክፍለ ጊዜ ኩኪው ተቀባይነት ባገኘበት ቦታ ሁሉ ውድቅ ይደረጋል፣ እና በ `reason` እና `sessionFingerprint` እንደ `auth.oidc.session_ended` ኦዲት ይደረጋል።
+
+**የስረዛ መዘግየት።** በአገልግሎት አቅራቢው ላይ የተወገደ ተጠቃሚ እስከሚቀጥለው ቼክ ድረስ ዳሽቦርዱን መጠቀሙን መቀጠል ይችላል፣ ስለዚህ እስከ ክፍተቱ ድረስ። አቅራቢው ሊደረስበት ካልቻለ ወይም ትሩ ድምጽ መስጠት ብቻ ከሆነ፣ ገደቡ የጊዜ ክፍተት እና 10 ደቂቃ ነው። የመደበኛው ክፍለ ጊዜ የህይወት ዘመን አሁንም ይሠራል፡ ይህ ሁነታ አንድን ክፍለ ጊዜ ቀደም ብሎ ብቻ ሊያጠናቅቅ ይችላል።
+
+**ገደቦች እና የጎንዮሽ ጉዳቶች:**
+
+- **የማደስ ማስመሰያ ያስፈልጋል።** አቅራቢው ምንም ካልመለሰ፣ ሊፈተሽ የማይችል ክፍለ ጊዜ ከመክፈት ይልቅ መግቢያው በ `oidc_error=no_refresh_token` አልተሳካም። አንዳንድ አቅራቢዎች `offline_access` በ `oidcScopes` ያስፈልጋቸዋል። እንዲህ ዓይነቱ ማስመሰያ የአቅራቢውን የራሱን SSO ክፍለ ጊዜ ሊያልፍ ይችላል፣ ስለዚህ እዚያ መውጣት የ OmniRoute ክፍለ ጊዜን ላያቆም ይችላል። `oidcSessionRevalidationMinutes` ከአቅራቢው የማደስ ማስመሰያ የህይወት ዘመን ያነሰ ያቀናብሩ፤ አለበለዚያ እያንዳንዱ ቼክ ጊዜው ያለፈበት ማስመሰያ ያሟላል እና ክፍለ ጊዜውን ያበቃል።
+- **ሚናዎች የታደሰ ID ማስመሰያ ያስፈልጋቸዋል።** OpenID Connect አቅራቢው እንዲተወው ያስችለዋል። ከዚያ የስጦታው መጨረሻ አሁንም ምልክት ይደረግበታል እና አሁን ያለው subject/verified-email ፍቃድ ዝርዝር በርዕሰ ጉዳይ ላይ ይተገበራል እና በመለያ መግቢያ ላይ የተረጋገጠ ኢሜል ተቀምጧል ነገር ግን የተወገደ ሚና አልታየም. የይገባኛል ጥያቄው ወይም የተረጋገጠ ኢሜል የሌለው የታደሰ ID ማስመሰያ አያልፍም እና ክፍለ ጊዜው ያበቃል።
+- **የስራ ፈት ትሮች።** ማደስ በአቅራቢው ላይ እንደ እንቅስቃሴ ሊቆጠር ይችላል። ገጽን መክፈት ወይም በጠቋሚ ወይም በቁልፍ ሰሌዳ ግቤት ውስጥ ጥያቄ አንድን ብቻ ያስነሳል። ዳሽቦርዱ ለአጭር ጊዜ የሚቆይ `omniroute_active` ኩኪ ግቤትን ያሳያል፣ ይህም ምንም አይሰጥም። ክፍት የቀረው ትር ድምጽ መስጠቱን ይቀጥላል፣ ነገር ግን ከክፍለ ጊዜው እና ከ10 ደቂቃ በኋላ ውድቅ ተደርጓል። ሰውዬው ሲመለስ ቼኩ ከዚያም ካለፈ ክፍለ ጊዜው ይቀጥላል። ከተሳካ ፍተሻ በኋላ ቀነ-ገደቡ የመጨረሻ ነው።
+- **ሁነታውን በማብራት ላይ** ነባር OIDC ክፍለ ጊዜዎችን ያበቃል፣ ምክንያቱም የተከማቸ የማደስ ምልክት ስለሌላቸው። ያለዚህ ባህሪ በመልቀቂያ የተከፈቱ ክፍለ ጊዜዎች ምንም `oidc` ምልክት የላቸውም እና ከይለፍ ቃል ክፍለ ጊዜዎች ውጭ ሊነገሩ አይችሉም፡ ዘግተው እስኪወጡ ድረስ ይቆያሉ፣ የይለፍ ቃል እስኪቀየር ወይም እስኪያልቅ ድረስ። አንዱ ጥቅም ላይ ሲውል፣ `DASHBOARD_SESSION_MAX_AGE_HOURS` አጭር ፍፁም ገደብ ካላስቀመጠ በስተቀር፣ የተንሸራታች ክፍለ ጊዜ እድሳት ጊዜው የሚያበቃበትን ጊዜ ወደፊት ያንቀሳቅሰዋል። በአንዴ ለመጨረስ የአስተዳደር ይለፍ ቃል ይቀይሩ። በይለፍ ቃል መግባት ሲሰናከል ሁነታውን ማብራት ውድቅ ሆኗል፣ ምክንያቱም ያሉት OIDC ክፍለ-ጊዜዎች የሚያልቁ እና ቀጣዩ መግባት የሚወሰነው በአቅራቢው የማደስ ምልክት ሲመልስ ነው።
+- **ሁነታውን በማጥፋት ላይ** ሁሉንም የተከማቹ የማደስ ምልክቶችን ይሰርዛል። ዘግተው ውጡ፣ የይለፍ ቃል ለውጥ እና የክፍለ ጊዜው መጨረሻም ይሰርዟቸው። ጊዜው ያለፈበት መዝገብ በሚቀጥለው ክፍለ ጊዜ ይፃፋል ወይም በታቀደለት ጽዳት (በየ6 ሰዓቱ)፣ የትኛውም ቀድሞ ይመጣል።
+- **`oidcIssuer` ወይም `oidcClientId` መቀየር** የተጎዱትን ክፍለ ጊዜዎች በሚቀጥለው ቼክ ያጠናቅቃሉ። ማስመሰያው በጭራሽ ወደ አዲሱ አቅራቢ አይላክም።
+- **የአስተዳደር ይለፍ ቃል በመቀየር ላይ** ከ OIDC ክፍለ ጊዜ አሳሽ መውጣቱን ያሳያል። እንደገና በአቅራቢው በኩል መግባት አለበት።
+- **መውጣት የአካባቢ ነው።** የተከማቸ ቶከንን ይሰርዛል ነገርግን በአቅራቢው አይሽረውም።
+- **ምትኬዎች።** ሙሉ የውሂብ ጎታ መጠባበቂያ እንደሌሎች የተከማቹ ምስክርነቶች የተመሰጠሩ ቶከኖችን ይዟል። ወደ ውጭ የሚላከው JSON ክፍል አይሰራም።
+
+#### አማራጭ TOTP ባለሁለት ደረጃ መግቢያ (#16619)
+
+ከቅንብሮች → ደህንነት የተመዘገበ; ኦፕሬተሩ (`src/server/auth/dashboardMfa.ts`) እስኪያበራ ድረስ አጥፋ።
+
+- **የሚሸፍነው፡-** የይለፍ ቃል መግቢያ (`POST /api/auth/login`, ከዚያም `POST /api/auth/mfa/verify` ያስፈልገዋል ) እና `omniroute connect` (`POST /api/cli/connect`, የይለፍ ቃል ብቻ መለዋወጥ እምቢ እና ኮዱን `totp` አድርጎ ይወስዳል).
+- **የማይሸፍነው፡-** OIDC / SSO መግባት (`/api/auth/oidc/callback`) OmniRoute TOTP አይጠይቅም። እሱ በራሱ ማንነት አቅራቢው ሁለተኛ ደረጃ ላይ ይመሰረታል፣ ስለዚህ OIDC የነቃ ከሆነ MFA በ IdP ያስፈጽሙ።
+- **ማገገም** (የጠፋ መሳሪያ፣ ምንም የመልሶ ማግኛ ኮዶች አልቀሩም ወይም ከአሁን በኋላ ሊረጋገጥ የማይችል ነገር፣ ለምሳሌ `STORAGE_ENCRYPTION_KEY` ከተቀየረ በኋላ)
+  1. አገልጋዩን በ `OMNIROUTE_DISABLE_MFA=true` እንደገና ያስጀምሩ።
+  2. በአስተናጋጁ ራሱ (loopback peer እና loopback `Host`፣እንደ `http://localhost:20128` ያሉ)፣ በይለፍ ቃል ይግቡ። ሁለተኛው ምክንያት የተዘለለው ለዚያ መነሻ ብቻ ነው; ማንኛውም ሌላ ምንጭ አሁንም ኮድ ያስፈልገዋል.
+  3. በቅንብሮች → ሴኩሪቲ → አሰናክል፣ የይለፍ ቃሉን ያስገቡ እና ኮዱን ባዶ ይተዉት። `POST /api/auth/mfa/disable` ያለ `code` አካልን የሚቀበለው ተለዋዋጭ ሲዘጋጅ እና ጥያቄው ከአስተናጋጁ ሲመጣ ብቻ ነው; አሁንም የዳሽቦርዱን ክፍለ ጊዜ እና የአሁኑን የይለፍ ቃል ይፈልጋል፣ እና በ `secondFactor: "recovery_switch"` እንደ `auth.mfa.disabled` ኦዲት ይደረጋል።
+  4. `OMNIROUTE_DISABLE_MFA` ያራግፉ፣ እንደገና ያስጀምሩ እና ካስፈለገ እንደገና ይመዝገቡ።
 
 ## የመንገድ ክፍሎች
 
@@ -184,7 +141,7 @@ Incoming request → src/proxy.ts
 
 `src/shared/constants/publicApiRoutes.ts` ግልጽ የተፈቀደ ዝርዝር ነው፡-
 
-ዝርዝሩ የተከፋፈለው በ** ቅርጽ** , and the split is load-bearing (GHSA-74g9-q8f6-793h): a prefix is matched with `startsWith()`, so it also matches every adjacent path sharing its leading characters. `/api/usage/om-usage` እንደ ቅድመ ቅጥያ `/api/usage/om-usage<anything>` PUBLIC ምልክት ተደርጎበታል፣ እና በመቀጠል ያንን በራሱ ማረጋገጫ የሌለውን ተቆጣጣሪ `/api/usage/[connectionId]` — ለማድረግ ይፈታል።
+ዝርዝሩ የተከፋፈለው በ** ቅርጽ** , እና ክፍፍሉ ተሸካሚ ነው (GHSA-74g9-q8f6-793h)፡ ቅድመ ቅጥያ ከ `startsWith()` ጋር ይዛመዳል፣ ስለዚህ እንዲሁም መሪ ገጸ ባህሪያቱን ከሚጋራው ከጎን ካሉት መንገዶች ጋር ይዛመዳል። `/api/usage/om-usage` እንደ ቅድመ ቅጥያ `/api/usage/om-usage<anything>` PUBLIC ምልክት ተደርጎበታል፣ እና በመቀጠል ያንን በራሱ ማረጋገጫ የሌለውን ተቆጣጣሪ `/api/usage/[connectionId]` — ለማድረግ ይፈታል።
 
 ```ts
 // Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).

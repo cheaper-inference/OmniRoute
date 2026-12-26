@@ -288,12 +288,12 @@ Tazama [MCP-SERVER.md](./MCP-SERVER.md) kwa usanidi wa usafirishaji na ugawaji w
 
 ## Vidokezo vya Uendeshaji
 
-- **Swichi kuu:** `settings.skillsEnabled = false` huzuia utekelezaji wote na kurejesha HTTP `503` kwenye `/api/skills/executions`. Rejesta huendelea kupakia.
-- **Zuia kabisa trafiki ya kutoka:** acha `SKILLS_SANDBOX_NETWORK_ENABLED` bila kuwekwa (chaguo-msingi) ili mazingira yaliyotengwa yasitenganishwe kabisa na mtandao. `networkEnabled: true` ya kila mwito bado inahitaji lango kuu.
-- **Ruhusu picha mahususi:** weka `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` ili kupanua orodha ya ruhusa.
-- **Kagua utekelezaji:** `/dashboard/skills/executions` na `omniroute_skills_executions` zote huuliza `skill_executions`. Uendeshaji uliofaulu hujumuisha `durationMs`; ulioshindwa hujumuisha `errorMessage`.
-- **Ubatilishaji wa akiba:** ita `skillRegistry.invalidateCache()` baada ya mabadiliko ya moja kwa moja kwenye DB; vinginevyo subiri sekunde 60.
-- **Nafasi ya kazi isiyojulikana:** wakati `apiKeyId` ni tupu, miito yote huhashiwa kwenye nafasi ileile ya kazi ya `"anonymous"` — msimbo unaozingatia ushirikishaji unapaswa daima kupitisha ufunguo halisi.
+- **Kubadilisha bwana:** `settings.skillsEnabled = false` inazuia utekelezaji wote na inarudisha HTTP `503` kwenye `/api/skills/executions`. Usajili unaendelea kupakia.
+- **Funga njia ya kutoka:** weka `SKILLS_SANDBOX_NETWORK_ENABLED` ikiwa haijawekwa (chaguo-msingi) kwa sanduku la mchanga lililo na nafasi ya hewa kabisa. Kwa kila simu `networkEnabled: true` bado inahitaji lango kuu.
+- **Ruhusu picha mahususi:** weka `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` kupanua orodha ya wanaoruhusiwa.
+- **Utekelezaji wa ukaguzi:** kichupo cha Utekelezaji cha `/dashboard/omni-skills` na zana ya `omniroute_skills_executions` MCP zote uliza `skill_executions`. Uendeshaji uliofaulu ni pamoja na `durationMs`; kushindwa ni pamoja na `errorMessage`.
+- **Ubatilishaji wa akiba:** piga `skillRegistry.invalidateCache()` baada ya hariri za mwongozo DB ; vinginevyo subiri 60 s.
+- **Nafasi ya kazi isiyojulikana:** wakati `apiKeyId` ni tupu, simu zote hash kwa nafasi sawa ya kazi ya `"anonymous"` — unaofahamu kushiriki unapaswa kupitisha ufunguo halisi kila wakati.
 
 ---
 

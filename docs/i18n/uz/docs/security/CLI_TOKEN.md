@@ -36,13 +36,13 @@ boshqaruv endpointlariga murojaat qilish imkonini beradi.
 
 ## Xavfsizlik xususiyatlari
 
-| Xususiyat                                                  | Tafsilot                                                                                                                                                                                                                              |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Faqat loopback**                                         | Faqat serverning ishonchli tugun-lokallik belgisi (haqiqiy TCP tugun manzilidan hosil qilinadi) loopback ekanini ko‘rsatganda qabul qilinadi. Lokallikni aniqlashda mijoz boshqaradigan `Host` sarlavhasiga hech qachon ishonilmaydi. |
-| **Doimiy vaqtda taqqoslash**                               | `crypto.timingSafeEqual` vaqt tahliliga asoslangan hujumlarning oldini oladi.                                                                                                                                                         |
-| **Qaytarib bo‘lmaydi**                                     | HMAC chiqishidan machine-id’ni tiklab bo‘lmaydi.                                                                                                                                                                                      |
-| **`always` bilan himoyalangan yo‘llarni chetlab o‘tmaydi** | `isAlwaysProtectedPath()` CLI tokeni tekshirilishidan oldin baholanadi. `/api/shutdown` va `/api/settings/database` har doim JWT talab qiladi.                                                                                        |
-| **Eksport qilib bo‘lmaydi**                                | Token hech qachon diskka yozilmaydi yoki jurnallarga qayd etilmaydi.                                                                                                                                                                  |
+| Mulk                                   | Tafsilot                                                                                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Faqat orqaga qaytish**               | Faqat serverning ishonchli peer-locality tamg'asi (haqiqiy TCP peer manzilidan olingan) orqaga qaytish deganda qabul qilinadi. Mijoz tomonidan boshqariladigan `Host` sarlavhasi hech qachon mahalliy joy uchun ishonchli emas. |
+| **Doimiy taqqoslash**                  | `crypto.timingSafeEqual` vaqtni belgilash hujumlarining oldini oladi.                                                                                                                                                           |
+| **Qaytarib bo'lmaydigan**              | HMAC chiqishi mashina identifikatorini tiklay olmaydi.                                                                                                                                                                          |
+| **`always` -protected marshrutlarida** | Boshqa boshqaruv marshrutlarida bo'lgani kabi qabul qilinadi: token `isAlwaysProtectedPath()` oldin tekshiriladi, bu faqat login o'chirilganida ushbu marshrutlarni qulflangan holda saqlaydi.                                  |
+| **Eksport qilinmaydi**                 | Token hech qachon diskka yozilmaydi yoki jurnalga yozilmaydi.                                                                                                                                                                   |
 
 ## Standart salt (har bir o‘rnatishda tasodifiy)
 

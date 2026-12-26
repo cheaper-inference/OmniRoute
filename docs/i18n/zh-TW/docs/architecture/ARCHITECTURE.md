@@ -8,77 +8,76 @@
 
 ## 執行摘要
 
-OmniRoute 是一個建置於 Next.js 上的本機 AI 路由閘道與儀表板。
-它提供單一 OpenAI 相容端點（`/v1/*`），並透過轉譯、備援、權杖重新整理與使用量追蹤，在多個上游提供者之間路由流量。
+OmniRoute是基於Next.js建構的本機AI路由閘道器和儀表板。它提供單一 OpenAI 相容端點 (`/v1/*`)，並透過轉換、回退、令牌刷新和使用追蹤在多個上游提供者之間路由流量。
 
-核心功能：
+核心能力：
 
-- 為 CLI／工具提供 OpenAI 相容 API 介面（541 個提供者、159 個執行器模組）
-- 跨提供者格式進行請求／回應轉譯
-- 模型組合備援（多模型序列）
-- 結構化組合步驟（`provider + model + connection`），依 `compositeTiers` 在執行階段排序
-- 帳戶層級備援（每個提供者支援多個帳戶）
-- 在主要聊天路徑中進行配額預檢與具配額感知的 P2C 帳戶選擇
-- OAuth + API 金鑰提供者連線管理（27 個 OAuth 提供者模組）
-- 透過 `/v1/embeddings` 產生嵌入（18 個提供者）
-- 透過 `/v1/images/generations` 產生影像（10+ 個提供者、20+ 個模型）
-- 透過 `/v1/audio/transcriptions` 進行音訊轉錄（18 個提供者）
-- 透過 `/v1/audio/speech` 進行文字轉語音（24 個內建提供者）
-- 透過 `/v1/videos/generations` 產生影片（ComfyUI + SD WebUI）
-- 透過 `/v1/music/generations` 產生音樂（ComfyUI）
-- 透過 `/v1/search` 進行網路搜尋（20 個提供者）
-- 透過 `/v1/moderations` 進行內容審核
-- 透過 `/v1/rerank` 進行重新排序
-- 為推理模型解析思考標籤（`<think>...</think>`）
-- 回應清理，以嚴格相容 OpenAI SDK
-- 角色正規化（developer→system、system→user），以實現跨提供者相容性
+- 用於CLI/tools的 OpenAI 相容API表面（541 個提供程序，159 個執行程序模組）
+- 跨提供者格式的Request/response翻譯
+- 模型組合後備（多模型序列）
+- 結構化組合步驟 (`provider + model + connection`)，運行時按`compositeTiers`排序
+- 帳戶級回退（每個提供者多個帳戶）
+- 主聊天路徑中的配額預檢和配額感知P2C帳戶選擇
+- OAuth + API 金鑰提供者連線管理（27 個OAuth提供者模組）
+- 透過`/v1/embeddings`嵌入產生（18 個提供者）
+- 透過`/v1/images/generations`產生圖像（10 個+提供者，20 個+模型）
+- 透過`/v1/audio/transcriptions`進行音訊轉錄（18 個提供者）
+- 透過`/v1/audio/speech`進行文字轉語音（24 個內建提供者）
+- 透過`/v1/videos/generations`產生視訊 (ComfyUI + SD WebUI)
+- 透過`/v1/music/generations` (ComfyUI) 產生音樂
+- 透過`/v1/search`進行網路搜尋（20 個提供者）
+- 透過`/v1/moderations`進行審核
+- 透過`/v1/rerank`重新排名
+- 考慮標籤解析（`<think>...</think>`）用於推理模型
+- 回應清理以實現嚴格的OpenAI SDK相容性
+- 角色規範化（開發者→系統、系統→用戶）以實現跨提供者相容性
 - 結構化輸出轉換（json_schema → Gemini responseSchema）
-- 為提供者、金鑰、別名、組合、設定與定價提供本機持久化（122 個 DB 模組）
-- 使用量／成本追蹤與請求記錄
-- 可選的雲端同步，支援多裝置／狀態同步
-- API 存取控制的 IP 允許清單／封鎖清單
-- 思考預算管理（passthrough/auto/custom/adaptive）
+- 提供者、金鑰、別名、組合、設定、定價的本地持久性（122 個DB模組）
+- Usage/cost追蹤和請求記錄
+- 用於multi-device/state同步的可選雲端同步
+- IP allowlist/blocklist用於API存取控制
+- 預算管理思維（passthrough/auto/custom/adaptive）
 - 全域系統提示注入
-- 工作階段追蹤與指紋識別
-- 具提供者專屬設定檔的每帳戶增強型速率限制
-- 用於提供者韌性的斷路器模式
-- 透過互斥鎖定防止驚群效應
-- 基於簽章的請求去重快取
-- 領域層：成本規則、備援原則、鎖定原則
-- Context Relay：用於帳戶輪替連續性的工作階段交接摘要
-- 領域狀態持久化（用於備援、預算、鎖定與斷路器的 SQLite 寫入穿透快取）
-- 用於集中式請求評估的策略引擎（鎖定 → 預算 → 備援）
-- 請求遙測，並彙總 p50/p95/p99 延遲
-- 組合目標遙測，以及透過 `combo_execution_key` / `combo_step_id` 追蹤歷史組合目標健康狀態
-- 關聯 ID（X-Request-Id），用於端對端追蹤
-- 合規稽核記錄，支援依 API 金鑰選擇退出
-- 用於 LLM 品質保證的評估框架
-- 健康狀態儀表板，提供即時提供者斷路器狀態
-- MCP Server（110 個工具），支援 3 種傳輸方式（stdio/SSE/Streamable HTTP）
-- A2A Server（JSON-RPC 2.0 + SSE），支援技能與工作生命週期
-- 記憶系統（擷取、注入、檢索、摘要）
-- 技能系統（登錄表、執行器、沙箱、內建技能）
-- MITM Proxy，支援憑證管理與 DNS 處理
+- 會話追蹤和指紋識別
+- 透過特定於提供者的設定檔增強每個帳戶的速率限制
+- 提供者彈性的斷路器模式
+- 透過互斥鎖實現防雷群保護
+- 基於簽名的請求重複資料刪除快取
+- 領域層：成本規則、回退策略、鎖定策略
+- 上下文中繼：帳戶輪換連續性的會話切換摘要
+- 網域狀態持久性（用於回退、預算、鎖定、斷路器的SQLite直寫式快取）
+- 用於集中請求評估的策略引擎（鎖定→預算→後備）
+- 使用p50/p95/p99延遲聚合請求遙測
+- 透過`combo_execution_key` / `combo_step_id`組合目標遙測和歷史組合目標健康狀況
+- 用於端對端追蹤的關聯ID (X-Request-Id)
+- 根據API金鑰選擇退出的合規性審核日誌記錄
+- LLM品質保證評估框架
+- 具有即時提供者斷路器狀態的健康儀表板
+- MCP伺服器（110 個工具），具有 3 種傳輸方式 (stdio/SSE/Streamable HTTP)
+- A2A伺服器（JSON-RPC 2.0 + SSE）具有技能和任務生命週期
+- 記憶系統（擷取、注射、檢索、總結）
+- 技能係統（註冊中心、執行器、沙箱、內建技能）
+- 具有憑證管理和DNS處理功能的MITM代理
 - 提示注入防護中介軟體
-- 提示壓縮管線，支援 Caveman、RTK、堆疊管線、壓縮組合、語言套件與分析
-- ACP（Agent Communication Protocol）登錄表
-- 模組化 OAuth 提供者（`src/lib/oauth/providers/` 下的 22 個個別模組）
-- 解除安裝／完整解除安裝指令碼
-- OAuth 環境修復動作
-- 為 OpenAI 相容 WS 用戶端提供 WebSocket 橋接（`/v1/ws`）
-- 同步權杖管理（發行／撤銷、具 ETag 版本控制的設定套件下載）
-- GLM Thinking（`glmt`）一級提供者預設設定
-- 混合式權杖計數（提供者端 `/messages/count_tokens`，並在失敗時使用估算）
-- 模型別名自動預先植入（啟動時進行 30+ 種跨代理方言正規化）
-- 安全的對外擷取，具備 SSRF 防護、私有 URL 封鎖與可設定重試
-- 具冷卻感知的聊天重試，支援可設定的 `requestRetry` 與 `maxRetryIntervalSec`
-- 啟動時使用 Zod 進行執行階段環境驗證
-- 合規稽核 v2，支援分頁、提供者 CRUD 事件與 SSRF 封鎖驗證記錄
+- 使用 Caveman、 RTK、堆疊管道、壓縮組合、語言套件和分析來提示壓縮管道
+- ACP （代理通訊協定）註冊表
+- 模組化OAuth提供者（ `src/lib/oauth/providers/`下有 22 個單獨的模組）
+- Uninstall/full-uninstall腳本
+- OAuth環境修復行動
+- 用於相容於 OpenAI 的WS客戶端的WebSocket橋接器 (`/v1/ws`)
+- 同步令牌管理（issue/revoke、ETag 版本設定包下載）
+- GLM思維（`glmt`）一流提供者預設
+- 混合令牌計數（具有估計回退的提供者端`/messages/count_tokens` ）
+- 模型別名自動播種（啟動時 30 個+跨代理方言標準化）
+- 透過SSRF防護、私有URL阻止和可配置重試進行安全出站提取
+- 使用可設定的`requestRetry`和`maxRetryIntervalSec`進行冷卻感知聊天重試
+- 啟動時使用Zod驗證運行環境
+- 具有分頁、提供者CRUD事件和 SSRF 阻止的驗證日誌記錄的合規性審核 v2
 
-主要執行階段模型：
+主要運行時模型：
 
-- `src/app/api/*` 下的 Next.js 應用程式路由同時實作儀表板 API 與相容性 API
-- `src/sse/*` + `open-sse/*` 中的共用 SSE／路由核心負責提供者執行、轉譯、串流、備援與使用量管理
+- `src/app/api/*`下的Next.js應用程式路由同時實作儀表板APIs和相容性APIs
+- `src/sse/*` + `open-sse/*`中的共享SSE/routing核心處理提供者執行、轉換、串流、回退和使用
 
 ## 參考圖表
 
@@ -112,50 +111,46 @@ v3.8.0 平台的標準版本控制 Mermaid 原始檔位於
 - 本地程序外的提供者 SLA/控制平面
 - 外部 CLI 二進位檔案本身（Claude CLI、Codex CLI 等）
 
-## 儀表板介面（目前）
+## 儀表板表面（目前）
 
-`src/app/(dashboard)/dashboard/` 下的主要頁面：
+`src/app/(dashboard)/dashboard/`下的主要頁面：
 
-- `/dashboard` — 快速入門 + 提供者概覽
-- `/dashboard/endpoint` — 端點代理 + MCP + A2A + API 端點分頁
-- `/dashboard/providers` — 提供者連線與憑證
-- `/dashboard/combos` — 組合策略、範本、步驟式建構器、模型路由規則、手動持久化排序
-- `/dashboard/auto-combo` — Auto Combo Engine：評分權重、模式套件、虛擬工廠預設、遙測
-- `/dashboard/costs` — 成本彙總與定價可見性
-- `/dashboard/analytics` — 使用情況分析、評估、組合目標健康狀態
-- `/dashboard/limits` — 配額／速率控制
-- `/dashboard/cli-tools` — CLI 初始設定、執行階段偵測、設定產生
-- `/dashboard/agents` — 偵測到的 ACP 代理程式 + 自訂代理程式註冊
-- `/dashboard/cloud-agents` — 雲端託管代理程式任務（Codex Cloud、Devin、Jules）與任務生命週期
-- `/dashboard/skills` — A2A 技能登錄、沙箱執行、內建技能目錄
-- `/dashboard/memory` — 持久化對話記憶的檢查與擷取
-- `/dashboard/webhooks` — 對外 webhook 訂閱、密鑰輪替、重試統計資料
-- `/dashboard/batch` — 批次工作提交與進度
-- `/dashboard/cache` — 旁路讀取與推理快取統計資料、逐出控制
-- `/dashboard/playground` — 使用任何已設定組合／模型的互動式聊天測試場
-- `/dashboard/changelog` — 應用程式內的變更日誌檢視器（轉譯 `CHANGELOG.md`）
-- `/dashboard/system` — 執行階段診斷、版本資訊、環境驗證介面
-- `/dashboard/onboarding` — 新安裝項目的首次執行設定精靈
-- `/dashboard/media` — 圖片／影片／音樂測試場
-- `/dashboard/search-tools` — 搜尋提供者測試與歷史記錄
-- `/dashboard/health` — 運作時間、斷路器、速率限制、受配額監控的工作階段
-- `/dashboard/logs` — 請求／代理／稽核／主控台日誌
-- `/dashboard/settings` — 系統設定分頁（一般、路由、組合預設值等）
-- `/dashboard/context/caveman` — Caveman 壓縮規則、語言套件、預覽與輸出模式
-- `/dashboard/context/rtk` — RTK 命令輸出篩選器、預覽與執行階段安全設定
-- `/dashboard/context/combos` — 指派給路由組合的具名壓縮管線
-- `/dashboard/translator` — 翻譯器檢查與請求格式轉換預覽
-- `/dashboard/audit` — 具備分頁與結構化中繼資料的合規稽核日誌瀏覽器
-- `/dashboard/usage` — 與 `usage_history` 關聯的逐請求使用情況瀏覽器
-- `/dashboard/compression` — 壓縮分析、統計資料與管線指派
-- `/dashboard/api-manager` — API 金鑰生命週期與模型權限
+- `/dashboard` —快速入門+提供者概述
+- `/dashboard/endpoint` —端點代理+ MCP + A2A + API選項卡
+- `/dashboard/providers` —提供者連線和憑證
+- `/dashboard/combos` —組合策略、範本、基於步驟的建構器、模型路由規則、手動持久性排序
+- `/dashboard/auto-combo` — Auto Combo Engine：權重評分、模式套件、虛擬工廠預設、遙測
+- `/dashboard/costs` —成本匯總和定價可見性
+- `/dashboard/analytics` —使用分析、評估、組合目標健康狀況
+- `/dashboard/limits` — quota/rate控制
+- `/dashboard/cli-tools` — CLI入門、運行時偵測、配置生成
+- `/dashboard/agents` —偵測到ACP代理+自訂代理註冊
+- `/dashboard/cloud-agents` —雲端託管代理任務（Codex Cloud、 Devin、 Jules）和任務生命週期
+- `/dashboard/skills` — A2A技能登錄、沙箱執行、內建技能目錄
+- `/dashboard/memory` —持久性會話記憶體檢查與檢索
+- `/dashboard/webhooks` —出站 webhook 訂閱、秘密輪替、重試統計
+- `/dashboard/batch` —批次作業提交及進度
+- `/dashboard/cache` —通讀與推理快取統計、逐出控制
+- `/dashboard/playground` —針對任何配置的combo/model的互動式聊天遊樂場
+- `/dashboard/changelog` —應用內變更日誌檢視器（呈現`CHANGELOG.md`）
+- `/dashboard/runtime` —即時熔斷、冷卻、模型鎖定、會話和配額警報
+- 用於出站提供者連線的`/dashboard/system/proxy` —上游代理設定
+- `/dashboard/onboarding` —新安裝的首次運作設定精靈
+- `/dashboard/media-providers` —提供者按媒體類型分組，例如圖像、視訊、音樂和語音
+- `/dashboard/search-tools` —搜尋提供者測試和歷史記錄
+- `/dashboard/health` —正常運作時間、斷路器、速率限制、配額監控會話
+- `/dashboard/logs` — request/proxy/audit/console日誌
+- `/dashboard/settings` —系統設定標籤（常規、路由、組合預設值等）
+- `/dashboard/context/caveman` — Caveman壓縮規則、語言包、預覽和輸出模式
+- `/dashboard/context/rtk` — RTK指令輸出過濾器、預覽和運行時安全性設定
+- `/dashboard/context/combos` —分配給路由組合的命名壓縮管道
+- `/dashboard/translator` —翻譯器檢查和請求格式轉換預覽
+- `/dashboard/audit` —合規稽核日誌瀏覽器，具有分頁和結構化元數據
+- `/dashboard/usage` —每個請求使用瀏覽器綁定到`usage_history`
+- `/dashboard/compression` —壓縮分析、統計和管道分配
+- `/dashboard/api-manager` — API金鑰生命週期與模型權限
 
-UI 層：每個頁面都會在單一殼層內轉譯 — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx`（套件的
-`SidebarProvider`/`SidebarInset`，以及 OmniRoute 的 `Sidebar.tsx` 和 `Header.tsx`）。頁面會從
-`@/shared/components`（位於 `packages/ui-kit` 的內嵌 Keak CI UI Kit 之轉接器）或套件元件子路徑（`@omniroute/ui-kit/table`、`…/page-header`）匯入其
-建構區塊，並透過 `<Icon>`（`ICON_MAP` → Lucide）使用圖示。佈景主題（預設為 `system`，可使用淺色／深色）與設計權杖
-皆透過 `src/app/globals.css` 中的橋接層由套件提供。詳細資訊：`docs/architecture/DESIGN_SYSTEM.md`。
+UI層：每個頁面都在一個 shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx`內呈現（該套件的`SidebarProvider`/`SidebarInset`、 OmniRoute的`Sidebar.tsx`和`Header.tsx`）。頁面從`@/shared/components` （透過`packages/ui-kit`中供應的 Keak CI UI套件的適配器）或套件組件子路徑（`@omniroute/ui-kit/table`、 `…/page-header`）匯入其建構塊，並透過`<Icon>` (`ICON_MAP` → Lucide ) 匯入圖示。主題（預設為`system` ， light/dark）和令牌透過`src/app/globals.css`中的橋來自套件。詳情： `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## 高層級系統上下文
 
@@ -397,7 +392,7 @@ Guardrails 模組是一個可熱重載的中間件層，用於檢查PII、提示
 
 ### D. 域層
 
-`src/domain/`命名空間包含領域服務和保留的評估合約。它不是每個請求的強制策略入口點。
+`src/domain/`命名空間包含域服務和保留的評估合約。它不是每個請求的強制策略入口點。
 
 即時聊天路徑從`src/shared/utils/apiKeyPolicy.ts`呼叫`enforceApiKeyPolicy()` ；解析模型和組合成員的授權是在`src/sse/handlers/chat/resolvedModelPolicy.ts`中實現的。 `src/app/api/v1/chat/completions/route.ts`中的自託管項目還在調度之前強制執行 API 金鑰策略。組合解析透過`open-sse/services/combo.ts`進行。
 
@@ -412,7 +407,7 @@ Guardrails 模組是一個可熱重載的中間件層，用於檢查PII、提示
 - Connection/model規則加入者： `src/domain/connectionModelRules.ts`
 - 模型可用性快照： `src/domain/modelAvailability.ts`
 - 提供者到期追蹤： `src/domain/providerExpiration.ts`
-- 配額快取： `src/domain/quotaCache.ts`。提供者新增和刪除配額視窗（OpenAI刪除了某些計劃的 5 小時Codex視窗），因此讀取提供者的適配器證明已完成的使用（`quotasComplete`，請參閱`src/lib/usage/usageReading.ts`）是帳戶的完整視窗集：先前已知但不存在的視窗已退休，在快取中，在`quota_snapshots`中重新啟動補水（附加的飽和桶中），在持久的視窗已退休，在快取中，在Codex中重新啟動補水（附加的飽和桶中），在持久的狀態下和功能中Claude退休桶中部分證據（回應標頭、陳舊副本）僅更新其攜帶的視窗。
+- 配額快取： `src/domain/quotaCache.ts`。提供者添加和删除配额窗口（OpenAI删除了某些计划的 5 小时Codex窗口），因此读取提供者的适配器证明已完成的使用（`quotasComplete`，请参阅`src/lib/usage/usageReading.ts`）是帐户的完整窗口集：之前已知但不存在的窗口已退休，在缓存中，在`quota_snapshots`中重新启动补水（附加的退休记录），在持久的Codex配额状态和Claude的饱和桶中。部分證據（回應標頭、陳舊副本）僅更新其攜帶的視窗。
 - 降解狀態： `src/domain/degradation.ts`
 - 設定審核： `src/domain/configAudit.ts`
 - OmniRoute回應元資料產生器： `src/domain/omnirouteResponseMeta.ts`
@@ -436,7 +431,9 @@ Guardrails 模組是一個可熱重載的中間件層，用於檢查PII、提示
 
 ### F. 工作流程FSM與任務感知路由器
 
-有限狀態機驅動的路由器位於組合選擇之上，可根據偵測到的工作流程階段（計畫、執行、審查）和背景任務關聯來引導流量。
+A finite-state-machine driven router layered above combo selection to direct traffic based on the detected workflow stage (planning, execution, review) and background-task affinity.
+
+當任務感知路由器選擇一條將被[拒絕的](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503)`auto`路由時，該請求將保留它所要求的模型 (`src/sse/handlers/chat/taskAwareRoute.ts`)。
 
 - 工作流程FSM: `open-sse/services/workflowFSM.ts`
 - 任務感知路由器： `open-sse/services/taskAwareRouter.ts`
@@ -450,7 +447,7 @@ FSM轉換納入 Auto Combo 的評分中，偏向於background/automation任務�
 一些提供者提供了專用的彈性和隱形模組，這些模組搭載在全域斷路器/連接冷卻/模型鎖定層上：
 
 - Antigravity 429 引擎： `open-sse/services/antigravity429Engine.ts` （輪換身分、清理反應標頭、透過`antigravityCredits.ts`、 `antigravityHeaderScrub.ts`、 `antigravityHeaders.ts`、 `antigravityIdentity.ts`、 `antigravityVersion.ts`驅動credits/version追蹤）
-- Antigravity 429 防護： `open-sse/services/antigravity429Guard.ts` （所有主機上的上游 429 的每個請求預算， `ANTIGRAVITY_MAX_429_ATTEMPTS`；本地應答拒絕正文的相同重新發送； `src/sse/handlers/chat.ts`不會透過冷卻感知重試重新啟動此類請求）
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (per-request budget of upstream 429s across all hosts, `ANTIGRAVITY_MAX_429_ATTEMPTS`; an identical re-send of a refused body is answered locally; `src/sse/handlers/chat.ts` does not restart such a request through the cooldown-aware retry)
 - ModelScope配額保單： `open-sse/services/modelscopePolicy.ts`
 - Claude代碼CCH （相容通道握手）： `open-sse/services/claudeCodeCCH.ts`，加上`claudeCodeCompatible.ts`、 `claudeCodeConstraints.ts`、 `claudeCodeExtraRemap.ts`、 `claudeCodeToolRemapper.ts`
 - Claude代碼指紋整形： `open-sse/services/claudeCodeFingerprint.ts`
@@ -465,11 +462,11 @@ FSM轉換納入 Auto Combo 的評分中，偏向於background/automation任務�
   - 儲存： `webhooks` SQLite表（透過`src/lib/db/webhooks.ts`）
   - 儀表板： `/dashboard/webhooks` （訂閱、機密、重試歷史）
   - 有關事件分類和重試語義，請參閱[`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) 。
-- **推理快取**—可重播推理區塊，用於發出思考標記（Claude、 GLMT等）的提供者，因此連續回合可以跳過重新思考。
+- **推理快取**—可重播推理區塊，用於發出思考令牌（Claude、 GLMT等）的提供者，因此連續回合可以跳過重新思考。
   - DB層： `src/lib/db/reasoningCache.ts`
   - 服務層： `open-sse/services/reasoningCache.ts`
   - 有關重播語義，請參閱[`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) 。
-- **讀取快取**—短期回應快取，由簽章鍵入，用於崩潰來自損壞的上游SDKs相同重試。
+- **讀取快取**—短期回應快取，由簽名鍵控，用於崩潰來自損壞的上游SDKs相同重試。
   - DB層： `src/lib/db/readCache.ts`
   - 統計端點： `GET /api/cache/stats`，儀表板位於`/dashboard/cache`
 

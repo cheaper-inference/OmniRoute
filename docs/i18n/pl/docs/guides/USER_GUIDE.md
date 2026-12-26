@@ -768,7 +768,7 @@ Te klucze trafiają do `providerSpecificData` połączenia (na przykład poprzez
 
 - `toolNameMaxLength` (liczba całkowita, 1–1024) — dla połączeń zgodnych z formatem czatu OpenAI, których brama odrzuca długie nazwy narzędzi. Dłuższe nazwy są wysyłane jako krótkie aliasy i przywracane w odpowiedzi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code mają już aliasy o długości ponad 64 znaków bez ustawień. Wartość połączenia zastępuje wartość domyślną platformy Azure OpenAI / Azure AI Foundry (połączenie platformy Azure za bardziej rygorystyczną bramą) i ustawia limit dla niestandardowego zgodnego węzła; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code zachowują limit rejestru i ignorują go.
 - `quotaEndpoint` — punkt końcowy quota/credits bramy, odczytaj pasek przydziałów w panelu kontrolnym i routing uwzględniający przydziały. Działa zarówno na połączeniach kompatybilnych z OpenAI, jak i Anthropic; pełny kształt jest udokumentowany w `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: ustaw na `"openai-format"`, aby zachować znaczniki `cache_control` klienta w żądaniach w formacie OpenAI dla nadrzędnych źródeł, które je akceptują, takich jak proxy LiteLLM lub kompatybilne z Anthropic. Domyślnie jest wyłączone. Połączenia kompatybilne z OpenAI mają to również na pulpicie nawigacyjnym, ponieważ** Przekazywanie kontroli pamięci podręcznej** w oknach dialogowych Dodaj i Edytuj połączenie. Ta opcja sama w sobie nie wystarczy. Z** Kontrola pamięci podręcznej klienta** w trybie automatycznym (domyślnie) znaczniki są przechowywane tylko dla żądań kodu Claude i tylko wtedy, gdy połączenie również ustawia `cache.supportsPromptCaching` na `true`, jak w przykładzie poniżej. Aby zachować je dla każdego klienta, wybierz** Zawsze zachowaj** Zamiast. `PUT` zastępuje cały obiekt `cache`, więc wyślij oba klucze.
+- `cache.cacheControlPassthrough`: ustaw na `"openai-format"`, aby zachować znaczniki `cache_control` klienta w żądaniach w formacie OpenAI dla nadrzędnych źródeł, które je akceptują, takich jak proxy LiteLLM lub kompatybilne z Anthropic. Domyślnie jest wyłączone. Połączenia kompatybilne z OpenAI mają to również na pulpicie nawigacyjnym, ponieważ** Przekazywanie kontroli pamięci podręcznej** w oknach dialogowych Dodaj i Edytuj połączenie. Ta opcja sama w sobie nie wystarczy. Z** Kontrola pamięci podręcznej klienta** w trybie automatycznym (domyślnie) znaczniki są przechowywane tylko dla żądań kodu Claude i tylko wtedy, gdy połączenie również ustawia `cache.supportsPromptCaching` na `true`, jak w przykładzie poniżej. Aby zachować je dla każdego klienta, pozostaw przejście włączone i ustaw** Kontrola pamięci podręcznej klienta** Do** Zawsze zachowaj** . `PUT` zastępuje cały obiekt `cache`, więc wyślij oba klucze.
 
 ```json
 {
@@ -806,7 +806,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Tylko żądania wysłane do wyraźnie dozwolonego elementu równorzędnego URL otrzymują nagłówek `X-OmniRoute-Peer-Trace`. Brama odrzuca powtarzającą się instancję ID lub wyczerpany budżet przeskoku z HTTP `508 Loop Detected`; zwykli dostawcy wyższego szczebla nie otrzymują metadanych równorzędnych.
 
-Łańcuch równorzędny nie jest replikacją bazy danych ani przełączaniem awaryjnym hosta. Każda brama utrzymuje niezależny stan SQLite, pamięci podręczne, liczniki szybkości i sesje. Używaj sprawdzonego odwrotnego proxy lub przełączania awaryjnego klienta, aby zapewnić dostępność active/passive lub active/active i nigdy nie montuj jednej bazy danych SQLite w wielu działających instancjach OmniRoute.
+Łańcuch równorzędny nie jest replikacją bazy danych ani przełączaniem awaryjnym hosta. Każda brama utrzymuje niezależny stan SQLite, pamięci podręczne, liczniki szybkości i sesje. Aby zapewnić dostępność active/passive lub active/active, należy używać sprawdzonego odwrotnego proxy lub przełączania awaryjnego klienta i nigdy nie montować jednej bazy danych SQLite w wielu działających instancjach OmniRoute.
 
 ### Dedykowane trasy dostawców
 
@@ -1100,7 +1100,7 @@ Strona ustawień jest zorganizowana w** 7 zakładek** dla łatwej nawigacji:
 | **Bezpieczeństwo** | ustawienia Login/Password, kontrola dostępu IP, uwierzytelnianie API dla `/models`, blokowanie dostawców, ochrona przed natychmiastowym wstrzyknięciem                                                  |
 | **Rozgromienie**   | Globalna strategia routingu (Fill First / Round Robin / P2C / Random / Najrzadziej używane / Optymalizacja kosztowa), aliasy modeli z symbolami wieloznacznymi, łańcuchy rezerwowe, domyślne kombinacje |
 | **Odporność**      | Kolejka żądań, czas oczekiwania na połączenie, konfiguracja wyłącznika dostawcy i zachowanie oczekiwania na ochłodzenie                                                                                 |
-| **Zaawansowany**   | Globalna konfiguracja serwera proxy (HTTP/SOCKS5), zastąpienie serwera proxy dla każdego dostawcy                                                                                                       |
+| **Zaawansowany**   | Globalna konfiguracja proxy (HTTP/SOCKS5), zastąpienia proxy dla poszczególnych dostawców                                                                                                               |
 
 Ogólne nie duplikuje już notatek rejestrowania i pamięci podręcznej w trybie tylko do odczytu. Ustawienia przechowywania i optymalizacji bazy danych są zachowywane poprzez `/api/settings/database`; ręczne czyszczenie pamięci podręcznej wykorzystuje `DELETE /api/cache`. Limity wierszy żądań i dzienników proxy są kontrolowane przez `CALL_LOGS_TABLE_MAX_ROWS` i `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` jest natywną trasą Deepgram i wymaga klucza API Deepgram. Jeśli skonfigurowano tylko OpenRouter, użyj `openrouter/deepgram/nova-3`.
+Prefiks wybiera dostawcę. Gdy ten dostawca nie ma klucza, żądanie trafia do pierwszego połączonego dostawcy, który wystawia ten sam model, więc `deepgram/nova-3` przechodzi przez OpenRouter jeśli tylko OpenRouter ma klucz.
 
 **Zamiana mowy na tekst (transkrypcja)** dostawcy:
 
@@ -1193,7 +1193,7 @@ Skonfiguruj równoważenie poszczególnych kombinacji** Pulpit nawigacyjny → C
 
 Można ustawić globalne domyślne kombinacje** Pulpit nawigacyjny → Ustawienia → Routing → Domyślne ustawienia kombinacji** . Limity czasu docelowego kombinacji domyślnie dziedziczą limit czasu bieżącego żądania. Używać** Docelowy limit czasu (sekundy)** w przypadku domyślnych kombinacji lub pojedynczej kombinacji tylko wtedy, gdy krótszy limit na cel powinien wywołać szybszy powrót.
 
-Optymalizacje kombinacji z zerowym opóźnieniem są opcjonalne. Wyjechać** Optymalizacje z zerowym opóźnieniem** wyłączone, aby uniemożliwić tym funkcjom opóźnienia ściganie się z celami zastępczymi, pomijanie celów w oparciu o historię TTFT lub kompresowanie żądań zastępczych; włączenie tej opcji umożliwia skonfigurowanie zabezpieczeń, predykcyjnych pominięć TTFT i proaktywną kompresję awaryjną w celu zamiany wierności routing/request na mniejsze opóźnienia.
+Optymalizacje kombinacji z zerowym opóźnieniem są opcjonalne. Wyjechać** Optymalizacje z zerowym opóźnieniem** wyłączone, aby uniemożliwić tym funkcjom opóźnienia ściganie się z celami zastępczymi, pomijanie celów w oparciu o historię TTFT lub kompresowanie żądań zastępczych; włączenie tej opcji umożliwia skonfigurowanie zabezpieczeń, predykcyjnych pominięć TTFT i proaktywną kompresję rezerwową w celu zamiany wierności routing/request na mniejsze opóźnienia.
 
 Wyłączyć** Bufor tokenów rozumowania** gdy dostawcy wyższego szczebla wymagają ścisłych limitów `max_tokens` / `maxOutputTokens`. Po włączeniu routing kombinowany dodaje rezerwę modelu wnioskowania tylko dla modeli ze znanym limitem wyjściowym i pozostawia limit tokenów klienta niezmieniony, gdy wartość bezpiecznego buforowania przekroczy ten limit. Jeśli limit klienta jest już powyżej znanego limitu, OmniRoute ogranicza go do tego limitu przed wysłaniem żądania nadrzędnego.
 

@@ -15,6 +15,7 @@
 - [การแข็งตัวของภาชนะ](#container-hardening)
 - [การกำหนดค่าเครื่องมือโฮสต์ CLI เมื่อ OmniRoute ทำงานใน Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis ไซด์คาร์](#redis-sidecar)
+- [Qdrant ไซด์คาร์](#qdrant-sidecar)
 - [การผลิต](#production-compose)
 - [ขั้นตอน Dockerfile](#dockerfile-stages)
 - [ตัวแปรสภาพแวดล้อมที่สำคัญ](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute ใช้ Redis เพื่อรองรับตัวจำกั
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant ไซด์คาร์
+
+โปรไฟล์ `memory` รัน Qdrant เป็นที่เก็บเวกเตอร์เผื่อเลือก ดู [ระบบหน่วยความจำ](../frameworks/MEMORY.md) ว่าควรใช้งานเมื่อใด
+
+การติดตั้งใหม่ไม่จำเป็นต้องมีขั้นตอนเพิ่มเติม: `docker compose --profile memory up -d` จะสร้างโวลุ่มว่าง
+
+### การอัพเกรดวอลุ่ม Qdrant ที่มีอยู่
+
+Qdrant ไม่รองรับการข้ามเวอร์ชันรองบนโหนดเดียว: การเริ่มต้นแต่ละครั้งจะย้ายที่เก็บข้อมูลจากเวอร์ชันรองก่อนหน้า การเริ่มอิมเมจปัจจุบันบนโวลุ่มเก่าสามารถหยุดเมื่อเริ่มต้นด้วย `Failed to read segment state` เพิ่มระดับเสียง `omniroute-qdrant-data` ผ่านแพตช์ล่าสุดของผู้เยาว์แต่ละคนก่อนที่คุณจะเริ่มไฟล์เขียนใหม่
+
+1. หยุดรถเทียมข้างรถจักรยานยนต์และบันทึกสำเนาของโวลุ่มในไดเร็กทอรีปัจจุบัน:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. เริ่มแต่ละเวอร์ชันหนึ่งครั้งตามลำดับ การวนซ้ำหยุดที่เวอร์ชันแรกที่ไม่เริ่มหรือไม่พร้อม:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. เริ่มรถเทียมข้างรถจักรยานยนต์อีกครั้ง: `docker compose --profile memory up -d`
+
+ข้ามเวอร์ชันที่โวลุ่มของคุณใช้งานอยู่แล้ว OmniRoute v3.8.55 และรุ่นก่อนหน้านี้จัดส่ง Qdrant v1.12.4 และ v3.8.56 จัดส่ง v1.17.1; การวนซ้ำเริ่มต้นที่ v1.17.1 เพราะจะเปิดที่เก็บข้อมูลที่เขียนโดย v1.12.4
+
+หากขั้นตอนหนึ่งล้มเหลว ให้ลบคอนเทนเนอร์ `qdrant-upgrade` ออกและกู้คืน `qdrant-storage.tgz` ลงในโวลุ่มก่อนที่จะลองอีกครั้ง OmniRoute ยังคงทำงานต่อไป: การดึงข้อมูลจะกลับไปที่ร้านค้าในพื้นที่เมื่อไม่สามารถเข้าถึง Qdrant ได้
+
 ## การผลิต
 
 สำหรับสแน็ปช็อตการผลิตแบบแยกที่ทำงานควบคู่ไปกับ dev ให้ใช้ `docker-compose.prod.yml`
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | พอร์ตแดชบอร์ดเริ่มต้น | `PROD_DASHBOARD_PORT=20130` (แมปกับภายใน `${DASHBOARD_PORT:-20128}`)                      |
 | พอร์ต API เริ่มต้น   | `PROD_API_PORT=20131`                                                                    |
 | ภาพ              | `omniroute:prod` (สร้างจากเป้าหมาย `runner-cli` )                                          |
-| คอนเทนเนอร์Redis  | `omniroute-redis-prod` (`redis:8.8.5`, วอลุ่ม `redis-prod-data` เฉพาะ)                     |
+| คอนเทนเนอร์Redis  | `omniroute-redis-prod` (`redis:8.8.6`, วอลุ่ม `redis-prod-data` เฉพาะ)                     |
 | ปริมาณข้อมูล        | `omniroute-prod-data` (ตั้งชื่อ และคงอยู่ตลอดทั้งการสร้างใหม่)                                     |
 | การตรวจสุขภาพ     | `node healthcheck.mjs` + `redis-cli ping` โดยที่ `depends_on` มีรั้วรอบขอบชิดเกี่ยวกับสุขภาพ Redis |
 

@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI-eszköz konfigurálása
+## CLI Tool Configuration
 
-### 1) Szolgáltatók csatlakoztatása és API-kulcs létrehozása
+### 1) Csatlakoztassa a szolgáltatókat, és hozzon létre API kulcsot
 
-1. Nyissa meg az Irányítópult → `Providers` oldalt, és csatlakoztasson legalább egy szolgáltatót (OAuth vagy API-kulcs használatával).
-2. Nyissa meg az Irányítópult → `Endpoints` oldalt, és hozzon létre egy API-kulcsot.
-3. (Nem kötelező) Nyissa meg az Irányítópult → `Combos` oldalt, és állítsa be a tartalék láncot.
+1. Nyissa meg a Dashboard → `Providers`, és csatlakoztasson legalább egy szolgáltatót (OAuth vagy API billentyű).
+2. Nyissa meg a Dashboard → `Endpoints`, és hozzon létre egy API kulcsot.
+3. (Opcionális) Nyissa meg a Dashboard → `Combos` alkalmazást, és állítsa be a tartalék láncot.
 
-### 2) A kódolási eszköz beállítása
-
-```txt
-Alap URL:  http://localhost:20128/v1
-API-kulcs: [másolja ki az Endpoint oldalról]
-Modell:    if/qwen3.8-max-preview (vagy bármilyen szolgáltató-/modell-előtag)
-```
-
-Ha a szerkesztője nem tudja elküldeni az `Authorization: Bearer ...` fejlécet, használja helyette a tokent tartalmazó kompatibilitási alap-URL-t:
+### 2) Irányítsa meg kódoló eszközét
 
 ```txt
-Alap URL:          http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modellek URL-je:   http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Csevegés URL-je:   http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama-címkék URL-je: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Működik a Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode és az OpenAI-kompatibilis SDK-k használatával.
+Ha a szerkesztője nem tudja elküldeni `Authorization: Bearer ...`, használja helyette a tokenizált kompatibilitási alapot:
 
-#### Automatikus konfigurálás a `setup-*` parancsokkal
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Az alap-URL és a kulcs kézi beillesztése helyett hagyja, hogy az OmniRoute az élő modellkatalógus alapján létrehozza az egyes eszközök
-saját konfigurációját. Eszközönként egy parancs szükséges:
+A kérésnapló és a használati előzmények ezeket az útvonalakat a kulcs helyett `[redacted]` val tárolják. A fordított proxy vagy a OmniRoute előtti hozzáférési napló továbbra is a teljes URL látja, ezért előnyben részesítse a `Authorization` fejlécet, amikor a szerkesztő el tudja küldeni.
+
+Működik Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode és OpenAI-kompatibilis SDKs fájlokkal.
+
+#### Automatikus konfigurálás a `setup-*`
+
+Az alap URL és a kulcs kézzel történő beillesztése helyett hagyja, hogy OmniRoute írja ki az egyes eszközök saját konfigurációját az élő modellkatalógusból. Eszközönként egy parancs:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profilok
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-kompatibilis)
-omniroute setup-cline        # Cline CLI + VS Code-bővítmény beállításai
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # kiírja a Cursor alkalmazáson belüli lépéseit
-omniroute setup-roo          # Roo Code-importálás + autoImport-mutató
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Mindegyik támogatja a `--remote <url> --api-key <key>` kapcsolókat, amelyekkel egy helyi eszköz egy
-**távoli** OmniRoute használatára konfigurálható, valamint az előnézethez a `--dry-run` kapcsolót. Ha egy CLI-t a megfelelő
-beillesztett környezeti változókkal, konfigurációs fájl írása nélkül szeretne elindítani, használja az általános
-`omniroute run <target>` indítót (claude, codex, aider, goose, opencode, qwen, gemini);
-a korábbi, eszközspecifikus `omniroute launch` (Claude Code) és
-`omniroute launch-codex` (Codex) indítók továbbra is elérhetők.
+Mindegyik elfogadja `--remote <url> --api-key <key>` egy helyi eszköz konfigurálásához a** távoli** OmniRoute, plusz `--dry-run` az előnézethez. Egy CLI elindításához a megfelelő env-vel, és egyáltalán nincs beírva konfiguráció, használja a `omniroute run <target>` általános indítót (claude, codex, aider, goose, opencode, qwen, gemini); a régi eszközönkénti indítók, `omniroute launch` (Claude Code) és `omniroute launch-codex` (Codex) továbbra is elérhetők.
 
-A teljes táblázatért (az egyes parancsok által írt fájlok, minden kapcsoló, helyi és távoli használat, valamint az alap-URL
-`/v1` konvenciói) tekintse meg a **[CLI-integrációk](./CLI-INTEGRATIONS.md)** című dokumentumot.
+A teljes táblázatot (amit írnak az egyes parancsok, minden jelzőt, helyi és távoli, alap-URL `/v1` konvenciókat), lásd** [CLI integrációk](./CLI-INTEGRATIONS.md)** .
 
-Az egyes eszközök részletes konfigurációjáért (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot és továbbiak) tekintse meg a különálló **[CLI-eszközök útmutatóját](../reference/CLI-TOOLS.md)**.
+A részletes szerszámonkénti konfigurációért (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot és egyebek) tekintse meg a dedikált** [CLI Tools Guide](../reference/CLI-TOOLS.md)** .
 
 ---
 

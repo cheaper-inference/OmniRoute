@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ OmniRoute پروفائلز کے ساتھ ایک نفیس `docker-compose.yml` ب
 
 ## مرحلہ 1 — ترتیب دیں (1 منٹ)
 
-دو سیلف ہوسٹ فائلوں کو ایک خالی ڈائرکٹری میں ڈاؤن لوڈ کریں، ریلیز ٹیگ پر پن کیا گیا، اور ٹیمپلیٹ سے اپنا `.env` بنائیں:
+دو خود میزبان فائلوں کو ایک خالی ڈائرکٹری میں ڈاؤن لوڈ کریں اور ٹیمپلیٹ سے اپنا `.env` بنائیں۔ `main` برانچ میں تازہ ترین ریلیز ہے:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (ملٹی آرک AMD64 + ARM64، ~ 530 MB کمپریسڈ) اور `redis:8.8.5-alpine` کو کھینچتا ہے، دونوں کو شروع کرتا ہے، اور ایپ کے بوٹ ہونے سے پہلے Redis صحت مند ہونے کا انتظار کرتا ہے۔
+`cheaperinference/omniroute:latest` (ملٹی آرک AMD64 + ARM64، ~ 530 MB کمپریسڈ) اور `redis:8.8.6-alpine` کو کھینچتا ہے، دونوں کو شروع کرتا ہے، اور ایپ کے بوٹ ہونے سے پہلے Redis صحت مند ہونے کا انتظار کرتا ہے۔
 
 ### مرحلہ 3 — تصدیق کریں (30 سیکنڈ)
 
@@ -204,7 +204,7 @@ TLS /a ڈومین کے لیے، سامنے Caddy یا Traefik چلائیں او�
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-خود میزبان فائلیں آپ کی موجودہ ڈائریکٹری میں نہیں ہیں۔ انہیں پہلے ڈاؤن لوڈ کریں ( [مرحلہ 1](#step-1--configure-1-min) دیکھیں)؛ وہ v3.8.51 سے بھیجے جاتے ہیں، لہذا ٹیگ پن والا URLs v3.8.50 یا اس سے پہلے کے لیے موجود نہیں ہے۔ v3.8.50 پر [`docker run` بہاؤ](../guides/DOCKER_GUIDE.md#quick-run) استعمال کریں۔
+خود میزبان فائلیں آپ کی موجودہ ڈائریکٹری میں نہیں ہیں۔ پہلے انہیں ڈاؤن لوڈ کریں ( [مرحلہ 1](#step-1--configure-1-min) دیکھیں)۔ وہ v3.8.51 اور بعد کے لیے ہیں۔ v3.8.50 پر [`docker run` فلو](../guides/DOCKER_GUIDE.md#quick-run) استعمال کریں۔
 </details>
 
 <details>
@@ -230,7 +230,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 - چیک کریں Redis ہے: `docker inspect --format '{{.State.Health.Status}}' omniroute-redis`
 - ایپ لاگز چیک کریں: `docker logs omniroute`
-- ہیلتھ چیک `/healthz` کی تحقیقات کرتا ہے اور پہلے سے طے شدہ طور پر 180 s آغاز کی اجازت دیتا ہے۔ کمپوز فائل میں `start_period` میں اضافہ کریں اگر ایپ لاگز یہ ظاہر کرتے ہیں کہ پہلے بوٹ پر ڈیٹا بیس کی منتقلی آپ کے میزبان پر 180 سیکنڈ سے زیادہ وقت لیتی ہے۔
+- ہیلتھ چیک `/healthz` کی جانچ پڑتال کرتا ہے اور پہلے سے طے شدہ طور پر 180 s آغاز کی اجازت دیتا ہے۔ کمپوز فائل میں `start_period` بڑھائیں اگر ایپ لاگز یہ ظاہر کرتے ہیں کہ پہلے بوٹ پر ڈیٹا بیس کی منتقلی میں آپ کے میزبان پر 180 سیکنڈ سے زیادہ وقت لگتا ہے۔
 
 </details>
 

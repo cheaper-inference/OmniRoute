@@ -4,19 +4,15 @@
 
 ---
 
-شغّل واجهة سطر الأوامر `omniroute` على حاسوبك المحمول بينما يعمل OmniRoute نفسه في مكان آخر
-(خادم VPS، أو خادم منزلي، أو جهاز آخر على شبكة Tailnet الخاصة بك). تسجّل الدخول مرة واحدة باستخدام
-`omniroute connect`، ومنذ ذلك الحين يستهدف **كل** أمر في واجهة سطر الأوامر ذلك الخادم البعيد
-— الأوامر نفسها والمخرجات نفسها، لكن التنفيذ يتم على الخادم البعيد.
+قم بتشغيل `omniroute` CLI على الكمبيوتر المحمول الخاص بك بينما يعمل OmniRoute نفسه في مكان آخر ( VPS، خادم منزلي، جهاز آخر على Tailnet الخاص بك). تقوم بتسجيل الدخول مرة واحدة باستخدام `omniroute connect`، ومن ثم فصاعدًا تستهدف أوامر CLI ذلك الخادم البعيد — نفس الأوامر، نفس الإخراج، يتم تنفيذها للتو على جهاز التحكم عن بعد. يمكن لعدد قليل منها العمل فقط على الجهاز الذي تعمل عليه: راجع [الأوامر التي تبقى على جهازك](#commands-that-stay-on-your-machine).
 
-لا توجد أداة ثانية لتثبيتها: الوضع البعيد هو واجهة سطر الأوامر العادية `omniroute`
-بالإضافة إلى **رموز وصول** محددة النطاق.
+لا توجد أداة ثانية لتثبيتها: الوضع البعيد هو `omniroute` CLI plus ranged العادي** رموز الوصول** .
 
 ```bash
-npm install -g omniroute                 # واجهة سطر الأوامر العادية
-omniroute connect 192.168.0.15           # تسجيل الدخول (كلمة المرور ← رمز محدد النطاق)
-omniroute models list                    # ← يسرد الآن نماذج الخادم البعيد
-omniroute configure codex                # ← ينشئ ملف تعريف Codex محليًا من الكتالوج البعيد
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -82,19 +78,41 @@ omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 
 ثلاثة مستويات هرمية (`admin ⊃ write ⊃ read`):
 
-| النطاق  | ما يمكنه فعله                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| `read`  | العرض/الفحص — `models list`، و`providers status`، و`logs`، و`usage`، و`cost`                    |
-| `write` | القراءة **+** التهيئة/التطبيق — `setup-codex`، و`keys add`، و`config set`، والتركيبات           |
-| `admin` | الكتابة **+** الإدارة — عمليات CRUD على `tokens`، وإضافة المزوّدين، والخدمات، والسياسات، وoauth |
+| نِطَاق    | يمكن أن تفعل                                                                  |
+| ------- | ----------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`     |
+| `write` | يقرأ**+** configure/apply — `setup-codex`، `config set`، المجموعات            |
+| `admin` | يكتب**+** إدارة — `tokens` CRUD وإضافة مقدمي الخدمات والخدمات والسياسة وoauth |
 
-يستنتج الخادم النطاق الذي يتطلبه كل مسار من طريقة HTTP
-(`GET`←قراءة، والتعديلات←كتابة)، بالإضافة إلى قائمة سماح للمشرف للأسطح الحساسة
-(`/api/cli/tokens`، وتعديلات `/api/providers`، و`/api/oauth`، و`/api/services`، …).
-يحصل الرمز ذو النطاق غير الكافي على `403` مع رسالة واضحة.
+يستنتج الخادم النطاق الذي يتطلبه كل مسار من التابع HTTP (قراءة `GET` →، كتابة الطفرات →) بالإضافة إلى القائمة المسموح بها للمشرف للأسطح الحساسة (`/api/cli/tokens`، `/api/providers` muts، `/api/oauth`، `/api/services`، ...). الرمز المميز ذو النطاق غير الكافي يحصل على `403` برسالة واضحة.
 
-> تظل المسارات التي تُنشئ عمليات (`/api/services/*`، و`/api/mcp/*`، …)
-> **مقصورة على loopback** — ولا يمكن لرمز بعيد الوصول إليها مطلقًا، بغض النظر عن نطاقه.
+> تبقى المسارات التي تفرخ العمليات (`/api/services/*`، `/api/mcp/*`، …).** الاسترجاع فقط** — لا يمكن للرمز البعيد الوصول إليهم أبدًا، بغض النظر عن النطاق.
+
+---
+
+## الأوامر التي تبقى على جهازك
+
+تعمل هذه الأوامر على قاعدة البيانات أو الملفات أو عمليات الجهاز الذي تعمل عليه:
+
+| يأمر                                                                                                                                                     | بالنسبة للخادم البعيد، استخدم                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` يصل إليه للحصول على عقدة متوافقة) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                       |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                          |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                         |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                              |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | نفس الأمر، على هذا الجهاز                                                |
+
+عندما تقوم بتسمية خادم بعيد بـ `--context` أو `--base-url`، فإنه يتوقف ولا يغير شيئًا ويطبع الأمر الذي سيتم استخدامه بدلاً من ذلك. عندما يأتي فقط من السياق النشط أو من البيئة، `keys add` و `keys list` و `keys remove` و `providers rotate` تتوقف أيضًا؛ يتصرف الآخرون على جهازك ويقولون ذلك.
+
+تنتقل أوامر `keys add` و `keys list` و `keys remove` و `providers rotate` و `combo` إلى قاعدة بيانات جهازك فقط عندما يكون الهدف هو الخادم الخاص بجهازك ويكون هذا الخادم متوقفًا عن التشغيل. تقوم أوامر `keys` الثلاثة بذلك أيضًا عندما لا يكون لدى هذا الخادم المسار الذي يحتاجه. الخادم الخاص بجهازك يعني عنوان استرجاع على `PORT` (الافتراضي `20128`) أو `DASHBOARD_PORT` أو `API_PORT`. قد يكون أي منفذ استرجاع آخر بمثابة نفق لخادم بعيد، لذلك يتم اعتباره واحدًا. لا يمكن التمييز بين النفق الموجود على أحد منافذ جهازك: أغلقه قبل تشغيل هذه الأوامر.
+
+إذا قمت بتغيير `PORT` بعد حفظ السياق، فسيحتفظ سياق `default` بالمنفذ القديم ويعتبر بمثابة خادم بعيد أيضًا. احفظ سياقًا بالمنفذ الجديد وقم بالتبديل إليه:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -290,14 +308,14 @@ omniroute run codex --dry-run --json
 | ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Codex       | `omniroute setup-codex`    | ملفات تعريف `~/.codex/<name>.config.toml` (لكل نموذج)                                                                                                                       |
 | Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (لكل نموذج)                                                                                                                       |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: مزوّد `omniroute` المتوافق مع openai مع كل نماذج الكتالوج (شغّل `opencode -m omniroute/<model>`)                                        |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: مزوّد `omniroute` المتوافق مع openai مع كل نماذج الكتالوج (شغّل `opencode -m omniroute/<model>`)                                          |
 | Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (وضع CLI) + يطبع إعدادات امتداد VS Code لتلصقها (متوافق مع OpenAI، وعنوان Base URL **دون** `/v1`)                                |
 | Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + إعدادات `kilocode.*` لـ VS Code، متوافقة مع OpenAI، وعنوان Base URL **مع** `/v1`                                                    |
 | Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI الأمر `cn`): `provider: openai`، و`apiBase` **مع** `/v1`، والمفتاح عبر `${{ secrets.OMNIROUTE_API_KEY }}`                |
-| Cursor      | `omniroute setup-cursor`   | يطبع خطوات داخل التطبيق (Settings ← Models ← Override OpenAI Base URL **مع** `/v1` + المفتاح + النموذج). إعداد Cursor قاعدة SQLite مُعتمة، ونافذة الدردشة فقط               |
+| Cursor      | `omniroute setup-cursor`   | يطبع خطوات داخل التطبيق (Settings ← Models ← Override OpenAI Base URL **مع** `/v1` + المفتاح + النموذج). إعداد Cursor قاعدة SQLite مُعتمة، ونافذة الدردشة فقط                |
 | Roo Code    | `omniroute setup-roo`      | يكتب ملف JSON لاستيراد Roo (`~/.omniroute/roo-settings.json`) ويضبط `roo-cline.autoImportSettingsPath` ويطبع خطوات الواجهة (متوافق مع OpenAI، وعنوان Base URL **مع** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: مزوّد `openai-compat`، و`base_url` **مع** `/v1`، والمفتاح عبر `$OMNIROUTE_API_KEY`                                                            |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`، و`api_url` **مع** `/v1`، ويقرأ Zed المفتاح من `$OMNIROUTE_API_KEY` (ولا يُكتب أبدًا)          |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: مزوّد `openai-compat`، و`base_url` **مع** `/v1`، والمفتاح عبر `$OMNIROUTE_API_KEY`                                                             |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`، و`api_url` **مع** `/v1`، ويقرأ Zed المفتاح من `$OMNIROUTE_API_KEY` (ولا يُكتب أبدًا)            |
 | Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **دون** `/v1` + `GOOSE_MODEL`) + وصفة بيئة (env recipe)                                              |
 | Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **دون** `/v1` + `model: openai/<id>`) + وصفة بيئة (`aider --message --yes`)                                                          |
 | Qwen Code   | `omniroute setup-qwen`     | إدخال `modelProviders.openai` بالإصدار V4 في `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` في `~/.qwen/.env`                                                                |
@@ -322,56 +340,56 @@ opencode -m omniroute/glm/glm-5.2 "..."          # صدّر OMNIROUTE_API_KEY أ
 
 ## إدارة السياقات (التبديل بين الخوادم)
 
-**السياق** هو خادم محفوظ (baseUrl + credential + scope). ينشئ `omniroute connect` سياقًا ويجعله نشطًا؛ ومنذ ذلك الحين تستهدف كل الأوامر هذا السياق. قم بإدارتها والتبديل بينها باستخدام `omniroute contexts`:
+أ** سياق** هو خادم محفوظ (نطاق baseUrl + لبيانات الاعتماد + ). `omniroute connect` ينشئ واحدًا ويجعله نشطًا؛ ومنذ ذلك الحين فصاعدًا، استهدفته الأوامر. إدارة والتبديل بينهما باستخدام `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # جميع السياقات؛ يتم تمييز السياق النشط بـ ●
-omniroute contexts current         # الخادم النشط، حالة المصادقة، النطاق
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | الاسم   | عنوان URL الأساسي         | المصادقة | النطاق | الوصف
-● | vps     | http://100.67.86.91:20128 | token | admin | OmniRoute عن بعد (…)
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**تبديل الخوادم** — يتبع كل أمر لاحق السياق النشط:
+**تبديل الخوادم** تتبع أوامر — السياق النشط، باستثناء [تلك التي تبقى على جهازك](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → جميع الأوامر تستهدف الآن الخادم الافتراضي الخاص (VPS) البعيد
-omniroute tokens list              #   (يعمل على الخادم الافتراضي الخاص (VPS))
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → العودة إلى localhost
-omniroute tokens list              #   (يعمل على الخادم المحلي)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**إضافة سياق يدويًا** (بدلاً من `connect`)، أو فحصه، أو إعادة تسميته:
+**أضف سياقًا يدويًا** (بدلاً من `connect`) أو فحص أو إعادة تسمية:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
-  --access-token oma_live_xxxx --scope write --description "صندوق الاختبار"
-omniroute contexts show staging    # التفاصيل الكاملة لسياق واحد
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**إزالة سياق** — يطلب تأكيدًا؛ مرر `--yes` لتخطيه (مطلوب للنصوص البرمجية / الصدف غير التفاعلية، والتي ترفض بأمان بخلاف ذلك):
+**إزالة السياق** — يطالب بالتأكيد؛ قم بتمرير `--yes` لتخطيه (مطلوب للنصوص البرمجية/الأصداف غير التفاعلية، والتي سيتم رفضها بأمان):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> لا يمكن إزالة `default` (localhost). تؤدي إزالة السياق النشط إلى العودة إلى `default`. نصيحة: إزالة سياق تؤدي فقط إلى حذف بيانات الاعتماد المحفوظة **محليًا** — قم بإلغاء الرمز المميز على الخادم باستخدام `omniroute tokens revoke <id>` لإنهاء الوصول فعليًا.
+> لا يمكن إزالة `default` (المضيف المحلي). تعود إزالة السياق النشط إلى `default`. نصيحة: تؤدي إزالة السياق إلى إسقاط** محلي** تقوم بيانات الاعتماد المحفوظة — بإلغاء الرمز المميز الموجود على الخادم باستخدام `omniroute tokens revoke <id>` لإيقاف الوصول فعليًا.
 
-**تصدير / استيراد** السياقات (على سبيل المثال لنقلها بين الأجهزة). تستبعد عمليات التصدير بيانات الاعتماد افتراضيًا، بما في ذلك بيانات الاعتماد المخزنة بواسطة آلية الرجوع للملف. استخدم `--include-secrets` بشكل صريح عندما تكون هناك حاجة لنسخة احتياطية محمولة تحتوي على بيانات اعتماد:
+**تصدير / استيراد** السياقات (على سبيل المثال لنقلها بين الأجهزة). تحذف عمليات التصدير بيانات الاعتماد بشكل افتراضي، بما في ذلك بيانات الاعتماد المخزنة بواسطة الملف الاحتياطي. استخدم `--include-secrets` بشكل صريح عند الحاجة إلى نسخة احتياطية محمولة تحمل بيانات الاعتماد:
 
 ```bash
-omniroute contexts export --out contexts.json     # منقح؛ الوجهة الافتراضية: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # الكتابة فوق؛ --merge للاحتفاظ بالموجود
-omniroute contexts migrate --yes                  # نقل الرموز المميزة القديمة ذات النص العادي إلى سلسلة المفاتيح
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-يقوم `--include-secrets` بحل مراجع سلسلة المفاتيح قبل التصدير ويفشل إذا تعذر قراءة أي بيانات اعتماد مشار إليها. يأخذ `--no-secrets` الأسبقية دائمًا. تتم كتابة ملفات التصدير بشكل ذري بوضع `0600`. تعامل مع التصدير الصريح الذي يحتوي على أسرار كمادة سرية. على الأنظمة التي لا تحتوي على واجهة رسومية (headless systems) وبدون سلسلة مفاتيح نظام تشغيل قابلة للاستخدام، يعود CLI إلى `config.json` بوضع `0600` ويطبع تحذيرًا لمرة واحدة؛ ويبقى التصدير الافتراضي منقحًا في هذا الوضع.
+يقوم `--include-secrets` بحل مراجع سلسلة المفاتيح قبل التصدير ويفشل إذا تعذر قراءة أي بيانات اعتماد مرجعية. `--no-secrets` دائما له الأسبقية. تتم كتابة ملفات التصدير ذريًا باستخدام الوضع `0600`. التعامل مع الصادرات الصريحة التي تحتوي على مواد سرية على أنها مواد سرية. في الأنظمة مقطوعة الرأس التي لا تحتوي على سلسلة مفاتيح OS قابلة للاستخدام، يعود CLI إلى `config.json` باستخدام الوضع `0600` ويطبع تحذيرًا لمرة واحدة؛ ويظل التصدير الافتراضي منقحًا في هذا الوضع.
 
 ---
 
@@ -425,12 +443,12 @@ omniroute contexts remove 192-168-0-15 --yes   # حذف السياق المحل�
 
 ## نقاط نهاية API (مرجع)
 
-| الطريقة | المسار                | المصادقة                          | النطاق                   |
-| ------- | --------------------- | --------------------------------- | ------------------------ |
+| الطريقة | المسار                | المصادقة                        | النطاق                   |
+| ------- | --------------------- | ------------------------------- | ------------------------ |
 | POST    | `/api/cli/connect`    | كلمة المرور؛ و2FA إذا كان مفعّلًا | — (عام، محمي بكلمة مرور) |
-| GET     | `/api/cli/whoami`     | رمز وصول                          | قراءة                    |
-| GET     | `/api/cli/tokens`     | رمز وصول                          | إدارة                    |
-| POST    | `/api/cli/tokens`     | رمز وصول                          | إدارة                    |
-| DELETE  | `/api/cli/tokens/:id` | رمز وصول                          | إدارة                    |
+| GET     | `/api/cli/whoami`     | رمز وصول                        | قراءة                    |
+| GET     | `/api/cli/tokens`     | رمز وصول                        | إدارة                    |
+| POST    | `/api/cli/tokens`     | رمز وصول                        | إدارة                    |
+| DELETE  | `/api/cli/tokens/:id` | رمز وصول                        | إدارة                    |
 
 راجع [openapi.yaml](../openapi.yaml) للاطلاع على المخططات الكاملة.

@@ -1593,36 +1593,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribējiet audio failus, izmantojot jebkuru konfigurētu STT nodrošinātāju. Pirmais ceļa
-segments atlasa vietējo nodrošinātāju (`openai/…`, `deepgram/…`). Vārtejas, kas
-atkārtoti eksportē cita piegādātāja modeli, izmanto kvalificētu ID
-(`openrouter/deepgram/nova-3`).
+Transkribējiet audio failus, izmantojot jebkuru konfigurētu STT pakalpojumu sniedzēju. Pirmajā ceļa segmentā tiek atlasīts vietējais nodrošinātājs (`openai/…`, `deepgram/…`). Vārtejas, kas atkārtoti eksportē cita pārdevēja modeli, izmanto kvalificētu ID (`openrouter/deepgram/nova-3`).
 
-Cilnē **Runa tekstā** atlasiet **Codex Transcribe (OAuth)** vai nosūtiet
-`model=cx/transcribe` (`codex/transcribe` arī darbojas). OmniRoute atkārtoti izmanto
-esošu Codex OAuth savienojumu un nosūta ierakstu uz ChatGPT iekšējo transkripcijas
-galapunktu.
+Izvēlieties**Codex transkribēt (OAuth)** sadaļā** Runa uz tekstu** cilni vai nosūtiet `model=cx/transcribe` (darbojas arī `codex/transcribe` ). OmniRoute atkārtoti izmanto esošu Codex OAuth savienojumu un nosūta ierakstu uz ChatGPT iekšējo transkripcijas galapunktu.
 
-> **Neoficiāls galapunkts.** Šī nav dokumentēta OpenAI API. Audio tiek nosūtīts uz
-> OpenAI, izmantojot Codex OAuth kontu (caur savienojumā konfigurēto starpniekserveri), un
-> galapunkts var mainīties vai pārstāt darboties bez iepriekšēja brīdinājuma. Tas tiek
-> iespējots tikai pēc modeļa izvēles: `cx/transcribe` nekad netiek atlasīts automātiski.
-> Izmantojiet to tikai audio nosūtīšanai uz OpenAI, ko esat pilnvarots nosūtīt.
+> **Neoficiāls galapunkts.** Tas nav dokumentēts OpenAI API. Audio tiek nosūtīts uz OpenAI, izmantojot Codex OAuth kontu (izmantojot savienojuma konfigurēto starpniekserveri), un galapunkts var mainīties vai pārtraukt darbību bez brīdinājuma. To var izvēlēties tikai pēc modeļa: `cx/transcribe` nekad netiek atlasīts automātiski. Izmantojiet to tikai audio, kuru esat pilnvarots nosūtīt uz OpenAI.
 
-Šis modelis pieņem multipart `file`, kura lielums nepārsniedz 25 MiB un ilgums — 120 sekundes. Neobligātais
-`response_format` var būt `json` (noklusējums, ar `text` lauku) vai `text`. Valoda,
-uzvednes, laika zīmogi un subtitru formāti netiek atbalstīti. FFmpeg lokāli pārveido
-audio par mono 16 kHz PCM16 WAV. FFmpeg jābūt pieejamam sistēmas `PATH`: noklusējuma Docker
-attēls to neietver, tāpēc izveidojiet attēlu ar `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Bez FFmpeg pieprasījums neizdodas ar 503.
+Šis modelis pieņem vairāku daļu `file` līdz 25 MiB un 120 sekundēm. Izvēles `response_format` ir `json` (noklusējums, ar `text` lauku) vai `text`. Valoda, uzvednes, laikspiedoli un subtitru formāti netiek atbalstīti. FFmpeg pārvērš audio lokāli mono 16 kHz PCM16 WAV. FFmpeg jābūt uz `PATH`: noklusējuma Docker attēlā tas nav iekļauts, tāpēc veidojiet ar `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Bez FFmpeg pieprasījums neizdodas ar 503.
 
-**Pieprasījums:**
+**Pieprasīt:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Atbilde:**
@@ -1630,27 +1615,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Modeļu ID piemēri:** `openai/whisper-1` (nepieciešama OpenAI atslēga),
-`openrouter/deepgram/nova-3` (nepieciešama OpenRouter atslēga),
-`deepgram/nova-3` (nepieciešama vietējā Deepgram atslēga). Vienkāršs
-`deepgram/nova-3` pieprasījums **neizmanto** OpenRouter.
+**Modeļu ID piemēri:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefikss izvēlas pakalpojumu sniedzēju. Ja šim pakalpojumu sniedzējam nav atslēgas, pieprasījums tiek nosūtīts pirmajam pievienotajam pakalpojumu sniedzējam, kurš norāda to pašu modeli un kuru jūsu API atslēga nebloķē, tāpēc `deepgram/nova-3` iet caur OpenRouter, ja tikai OpenRouter ir atslēga. Pielāgota pakalpojumu sniedzēja audio paliek šim pakalpojumu sniedzējam.
 
 **Atbalstītie formāti:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failu režīma transkripcija, izmantojot Gemini Live
-WebSocket (nepieciešama Gemini API atslēga). Augšupielādētais fails tiek pārveidots par
-16 kHz mono PCM, izmantojot `ffmpeg` (tam jābūt pieejamam sistēmas `PATH`, izņemot gadījumu,
-ja fails jau ir 16 kHz mono PCM WAV), nosūtīts sesijai straumēšanas režīmā, un pabeigtais teksts tiek
-atgriezts kā `{ "text": "..." }`. Neobligātie `language` un `prompt` veidlapas lauki tiek
-pārsūtīti tālāk. Ierobežojumi: augšupielādes, kas pārsniedz 25 MiB, vai dekodētais audio, kura ilgums pārsniedz 10 minūtes, atgriež
-`413`; ja pārveidošana ilgst vairāk nekā 60 s, tā tiek pārtraukta un tiek atgriezts `504`. API atslēga tiek nosūtīta tikai
-`x-goog-api-key` galvenē, nekad WebSocket URL.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** izmantojiet `json` formātu ar `gpt-transcribe`. Tas aizņem atkārtotus `languages[]` un `keywords[]` formas laukus; viens `language` tiek pārsūtīts kā `languages[]`. Laikspiedoliem `verbose_json`, `srt` vai `vtt` izmantojiet `whisper-1`, ko OpenAI izslēdz 2027.02.26. kopā ar `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** faila režīma transkripcija, izmantojot Gemini Live WebSocket (nepieciešama Gemini API atslēga). Augšupielāde tiek pārveidota par 16 kHz mono PCM ar `ffmpeg` (jābūt ieslēgtai `PATH`, ja vien fails jau nav 16 kHz mono PCM WAV), tiek straumēts sesijā, un pabeigtais teksts tiek atgriezts kā `{ "text": "..." }`. Tiek pārsūtīti neobligātie `language` un `prompt` veidlapas lauki. Ierobežojumi: augšupielādes virs 25 MiB vai dekodēts audio, kas ilgāks par 10 minūtēm, atbilde `413`; reklāmguvums, kas ilgst ilgāk par 60 s, tiek nogalināts un atbild `504`. API taustiņš tiek nosūtīts tikai `x-goog-api-key` galvenē, nekad WebSocket URL.
+
+---
 
 ## Ollama saderība
 

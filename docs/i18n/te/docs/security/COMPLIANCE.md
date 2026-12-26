@@ -10,73 +10,59 @@ OmniRoute SQLite-మద్దతుగల ఆడిట్ టేబుల్ల�
 
 అమలు `src/lib/compliance/index.ts` (T-43 — "అనుకూల నియంత్రణలు") మరియు `src/lib/compliance/providerAudit.ts`. ఆడిట్ వ్రాతలు ఎప్పుడూ త్రో చేయవు: ఏదైనా విఫలమైనప్పుడు కాల్ నిశ్శబ్దంగా మింగబడుతుంది కాబట్టి ఆడిట్ లాగింగ్ ప్రధాన అభ్యర్థన ప్రవాహాన్ని విచ్ఛిన్నం చేయదు.
 
-## ఏవి లాగ్ చేయబడతాయి
+## ఏది లాగిన్ అవుతుంది
 
-### పరిపాలనా ఆడిట్ ఈవెంట్లు (`audit_log`)
+### అడ్మినిస్ట్రేటివ్ ఆడిట్ ఈవెంట్లు (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` కు చేసే ప్రతి కాల్
-ఒక వరుసను సృష్టిస్తుంది. యాక్షన్ స్ట్రింగ్లు `domain.verb` (లేదా
-`domain.verb.outcome`) నమూనాను అనుసరిస్తాయి. ట్రీలో నిర్ధారించబడిన యాక్షన్ రకాలు:
+`logAuditEvent({ action, actor, target, details, ... })` కి చేసే ప్రతి కాల్ ఒక అడ్డు వరుసను ఉత్పత్తి చేస్తుంది. యాక్షన్ స్ట్రింగ్లు `domain.verb` (లేదా `domain.verb.outcome`) నమూనాను అనుసరిస్తాయి. ధృవీకరించబడిన ఇన్-ట్రీ చర్య రకాలు:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| చర్య                                  | మూలం                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ప్రతి ఎంట్రీలో `action`, `actor` (డిఫాల్ట్గా `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, మరియు `timestamp` ఉంటాయి. సున్నితమైన కీలు (`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey` కు సరిపోలే ఏదైనా
-విలువ మొదలైనవి) వరుసను రాయడానికి ముందు పునరావృతంగా `"[redacted]"` గా
-రెడాక్ట్ చేయబడతాయి.
+ప్రతి ఎంట్రీ `action`, `actor` ( `"system"` కు డిఫాల్ట్లు ), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` మరియు `timestamp` సంగ్రహిస్తుంది. సెన్సిటివ్ కీలు (`apiKey`, `accessToken`, `refreshToken`, `password`, ఏదైనా సరిపోలే `*token`/`*secret`/`*apikey` మొదలైనవి) అడ్డు వరుసను వ్రాయడానికి ముందు `"[redacted]"` కి పునరావృతంగా సవరించబడతాయి.
 
-`api_key.auth.touch` వరుసలు రిక్వెస్ట్ లాగ్కు చేరని విజయవంతమైన API కీ మెటాడేటా
-మరియు డిస్కవరీ రీడ్లను (GET/HEAD) నమోదు చేస్తాయి: ఏ కీ, ఎప్పుడు, మరియు
-సాధారణీకరించిన పాత్; ఇవి సమీకరించబడి గరిష్ఠంగా 1,000 వరుసలకు పరిమితం చేయబడతాయి.
-`noLog` ఉన్న కీలు మరియు ఎన్విరాన్మెంట్ కీ మినహాయించబడతాయి. `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`
-ఫీచర్ ఫ్లాగ్ ఆన్లో ఉన్నప్పుడు మాత్రమే (డిఫాల్ట్గా ఆఫ్లో ఉంటుంది) కాలర్ యొక్క
-IP చిరునామా మరియు యూజర్-ఏజెంట్ జోడించబడతాయి.
+`api_key.auth.touch` అడ్డు వరుసలు విజయవంతమైన API-కీ మెటాడేటాను రికార్డ్ చేస్తాయి మరియు అభ్యర్థన లాగ్ను ఎప్పటికీ చేరుకోని డిస్కవరీ రీడ్లు (GET/HEAD) `noLog` మరియు ఎన్విరాన్మెంట్ కీతో కీలు దాటవేయబడ్డాయి. కాలర్ యొక్క IP చిరునామా మరియు వినియోగదారు-ఏజెంట్ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ఫీచర్ ఫ్లాగ్ ఆన్లో ఉన్నప్పుడు మాత్రమే జోడించబడతాయి (డిఫాల్ట్గా ఆఫ్).
 
-### MCP టూల్ కాల్లు (`mcp_tool_audit`)
+### MCP టూల్ కాల్స్ (`mcp_tool_audit`)
 
-ప్రతి MCP టూల్ ఇన్వొకేషన్ `open-sse/mcp-server/audit.ts` ద్వారా ఒక వరుసను
-రాస్తుంది. స్కీమా
-`src/lib/db/migrations/002_mcp_a2a_tables.sql` నుండి:
+ప్రతి MCP సాధనం ఆహ్వానం `open-sse/mcp-server/audit.ts` ద్వారా వరుసను వ్రాస్తుంది. స్కీమా ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` నుండి):
 
-| Column           | Notes                                       |
-| ---------------- | ------------------------------------------- |
-| `id`             | ఆటోఇన్క్రిమెంట్                             |
-| `tool_name`      | MCP టూల్ ఐడెంటిఫైయర్                        |
+| కాలమ్              | గమనికలు                            |
+| ---------------- | --------------------------------- |
+| `id`             | స్వయం పెరుగుదల                      |
+| `tool_name`      | MCP టూల్ ఐడెంటిఫైయర్                   |
 | `input_hash`     | ఇన్పుట్ యొక్క sha256 (పేలోడ్ నిల్వ చేయబడదు) |
-| `output_summary` | సంక్షిప్త, కుదించబడిన సారాంశం               |
-| `duration_ms`    | గడిచిన సమయం                                 |
-| `api_key_id`     | కాలర్ (నల్ కావచ్చు)                         |
-| `success`        | `1` / `0`                                   |
-| `error_code`     | విఫలమైనప్పుడు టెర్మినల్ ఎరర్ కోడ్           |
-| `created_at`     | ISO టైమ్స్టాంప్                             |
+| `output_summary` | చిన్న, కుదించబడిన సారాంశం               |
+| `duration_ms`    | గోడ సమయం                           |
+| `api_key_id`     | కాలర్ (చెల్లించదగినది)                   |
+| `success`        | `1` / `0`                         |
+| `error_code`     | వైఫల్యంపై టెర్మినల్ ఎర్రర్ కోడ్              |
+| `created_at`     | ISO టైమ్స్టాంప్                        |
 
-### రిక్వెస్ట్ / వినియోగ లాగ్లు
+### అభ్యర్థన / వినియోగ లాగ్లు
 
-ఇవి ఆపరేషనల్ టెలిమెట్రీ (కచ్చితంగా అడ్మిన్ ఆడిట్ కాదు), అయితే ఇదే
-రిటెన్షన్ పైప్లైన్ను పంచుకుంటాయి:
+ఇవి ఆపరేషనల్ టెలిమెట్రీ (ఖచ్చితంగా అడ్మిన్ ఆడిట్ కాదు) కానీ అదే నిలుపుదల పైప్లైన్ను పంచుకుంటాయి:
 
-- `usage_history` — ప్రతి రిక్వెస్ట్కు వినియోగ రోల్-అప్
-- `call_logs` — ప్రతి రిక్వెస్ట్కు పూర్తి లాగ్ (క్రింద చూడగల వరుస-పరిమితికి లోబడి ఉంటుంది)
-- `proxy_logs` — ప్రాక్సీ ట్రాఫిక్ లాగ్ (వరుస-పరిమితికి లోబడి ఉంటుంది)
-- `request_detail_logs` — లెగసీ వివరమైన రిక్వెస్ట్ లాగ్ (ఉన్నట్లయితే ఇప్పటికీ ప్రూన్ చేయబడుతుంది)
+- `usage_history` — ప్రతి అభ్యర్థన వినియోగ రోల్-అప్
+- `call_logs` — పూర్తి ప్రతి అభ్యర్థన లాగ్ (రో-క్యాప్కి లోబడి, క్రింద చూడండి)
+- `proxy_logs` — ప్రాక్సీ ట్రాఫిక్ లాగ్ (రో-క్యాప్కి లోబడి)
+- `request_detail_logs` — లెగసీ వివరణాత్మక అభ్యర్థన లాగ్ (ఉన్నట్లయితే ఇప్పటికీ కత్తిరించబడుతుంది)
 
 ## నిల్వ స్కీమా
 
@@ -104,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 రెండు వేర్వేరు నిలుపుదల విండోలు గౌరవించబడ్డాయి:
 
-| ఎన్వి వర్                   | డిఫాల్ట్ | కు వర్తిస్తుంది                                                   |
+| ఎన్వి వర్                      | డిఫాల్ట్     | కు వర్తిస్తుంది                                                       |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` కోసం రో-క్యాప్ ట్రిమ్                                 |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` కోసం రో-క్యాప్ ట్రిమ్                                |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` కోసం రో-క్యాప్ ట్రిమ్                                         |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` కోసం రో-క్యాప్ ట్రిమ్                                        |
 
 `cleanupExpiredLogs()` నిలుపుదల పాస్ను అమలు చేస్తుంది. `src/instrumentation-node.ts` నుండి సర్వర్ స్టార్టప్ అయిన తర్వాత ఎదురుచూడకుండానే ఇది షెడ్యూల్ చేయబడుతుంది, కాబట్టి స్టార్టప్ పెద్దగా గడువు ముగిసిన `usage_history` బ్యాక్లాగ్ రోల్ అప్ మరియు తొలగించబడే వరకు వేచి ఉండదు. పాస్ బ్యాక్గ్రౌండ్లో ఒక్కో స్టేట్మెంట్కు ఒక UTC రోజు నడుస్తుంది మరియు రోజుల మధ్య వస్తుంది (ప్రతి రోజు రోల్అప్ మరియు డిలీట్ ఇప్పటికీ SQLite లో సింక్రోనస్గా ఎగ్జిక్యూట్ అవుతుంది), మరియు షెడ్యూల్ చేసిన రిటెన్షన్ పాస్ దాని వెనుక అతివ్యాప్తి చెందడానికి బదులుగా సీరియలైజ్ అవుతుంది. ప్రతి పరుగు ప్రతి-టేబుల్ తొలగింపు గణనలతో `compliance.cleanup` ఆడిట్ ఈవెంట్ను లాగ్ చేస్తుంది మరియు వినియోగ-చరిత్ర పాస్ తొలగించబడిన రోజుకు ఒక ప్రోగ్రెస్ లైన్ను లాగ్ చేస్తుంది. లాంగ్ రైట్ లాక్లను నివారించడానికి ప్రాక్సీ లాగ్ ట్రిమ్మింగ్ బ్యాచ్ చేయబడింది (`BATCH_SIZE = 5000`). `call_logs` టోపీపై గడువు ముగిసిన `call_logs` అడ్డు వరుసలు మరియు అడ్డు వరుసలు ఒకేసారి 500 తొలగించబడతాయి. ఈ ప్రతి బ్యాచ్ తర్వాత పాస్ ఈవెంట్ లూప్కు వస్తుంది, కాబట్టి అభ్యర్థనలు మధ్యలో అందించబడతాయి.
 
@@ -147,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| ఎండ్పాయింట్                 | పద్ధతి | వివరణ                                               | ప్రామాణీకరణ |
-| --------------------------- | ------ | --------------------------------------------------- | ----------- |
-| `/api/compliance/audit-log` | `GET`  | ఫిల్టర్లతో పేజీలుగా విభజించిన అడ్మిన్ ఆడిట్ నమోదులు | management  |
-| `/api/mcp/audit`            | `GET`  | పేజీలుగా విభజించిన MCP సాధన ఆడిట్ నమోదులు           | (open-sse)  |
-| `/api/mcp/audit/stats`      | `GET`  | సమగ్రపరచిన MCP ఆడిట్ గణాంకాలు                       | (open-sse)  |
+| ఎండ్పాయింట్                     | పద్ధతి  | వివరణ                                | ప్రామాణీకరణ    |
+| --------------------------- | ----- | ----------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET` | ఫిల్టర్లతో పేజీలుగా విభజించిన అడ్మిన్ ఆడిట్ నమోదులు | management |
+| `/api/mcp/audit`            | `GET` | పేజీలుగా విభజించిన MCP సాధన ఆడిట్ నమోదులు     | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET` | సమగ్రపరచిన MCP ఆడిట్ గణాంకాలు             | (open-sse) |
 
 ప్రస్తుతం CSV ఎగుమతి ఎండ్పాయింట్ అందించబడటం లేదు — డ్యాష్బోర్డ్ నుండి ఎగుమతి చేయండి లేదా
 SQLite డేటాబేస్ను నేరుగా క్వెరీ చేయండి.

@@ -271,7 +271,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` i `sensenovaAccessToken` są wymienione w `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), więc są szyfrowane w spoczynku i usuwane z odpowiedzi dostawcy API.
+`sensenovaRefreshToken` i `sensenovaAccessToken` są wymienione w `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), więc są szyfrowane w stanie spoczynku i usuwane z odpowiedzi dostawcy API.
 
 **Co stanie się dalej** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -289,7 +289,7 @@ Połączenia OpenAdapter pokazują limit planu w** Limity dostawcy →** , czyta
 
 ## REST API
 
-### Lista rekordów użytkowania
+### Lista rekordów użycia
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -389,7 +389,7 @@ Przechowywanie historii użytkowania konfiguruje się w Ustawieniach bazy danych
 
 Domyślnie historia użytkowania jest zachowywana** 90 dni** .
 
-Migawki przydziałów dostawcy są czyszczone osobno, z wbudowanym limitem wynoszącym 90 dni. Zapisana wartość zastępuje ją:** Migawki przydziału (dni)** w Ustawieniach bazy danych akceptuje wartości od 1 do 365, a `retention.quotaSnapshots` w API akceptuje wartości od 1 do 3650. Każde zapisanie na tej stronie panelu kontrolnego przechowuje również wartość pokazaną w polu.
+Migawki przydziałów dostawcy są czyszczone osobno, z wbudowanym limitem wynoszącym 90 dni. Zapisana wartość zastępuje ją:** Migawki przydziału (dni)** w Ustawieniach bazy danych akceptuje wartości od 1 do 365, a `retention.quotaSnapshots` w API akceptuje wartości od 1 do 3650. Zapisanie ustawień bazy danych w panelu kontrolnym powoduje również zapisanie wartości pokazanej w tym polu.
 
 ### Posprzątać
 
@@ -403,9 +403,9 @@ Stare rekordy są czyszczone przez `src/lib/db/cleanup.ts`:
 
 | Stawka żądania  | Przechowywanie 30 dni | Przechowywanie 90 dni |
 | --------------- | --------------------- | --------------------- |
-| 100 req/day     | ~ 3 MB                | ~ 9 MB                |
-| 1,000 req/day   | ~ 30 MB               | ~ 90MB                |
-| 10,000 req/day  | ~ 300MB               | ~ 900 MB              |
+| 100 req/day     | ~ 3 MB                | ~ 9MB                 |
+| 1,000 req/day   | ~ 30MB                | ~ 90MB                |
+| 10,000 req/day  | ~ 300MB               | ~ 900MB               |
 | 100,000 req/day | ~ 3 GB                | ~ 9 GB                |
 
 W przypadku bardzo dużego ruchu należy rozważyć:
@@ -488,7 +488,7 @@ GET /api/usage/analytics?groupBy=apiKey
 ### „Kwota nie jest egzekwowana”
 
 - Sprawdź ustawienie `quotaLimit` klucza
-- Sprawdź, `quotaWindow` jest poprawnie ustawione
+- Sprawdź, `quotaWindow` jest poprawnie ustawiona
 - Poszukaj rekordów `quotaSnapshots` — które powinny być tworzone na każde żądanie
 
 ---

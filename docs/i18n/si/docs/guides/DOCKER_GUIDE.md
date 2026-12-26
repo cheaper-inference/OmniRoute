@@ -15,6 +15,7 @@
 - [බහාලුම් දැඩි කිරීම](#container-hardening)
 - [OmniRoute Docker හි ධාවනය වන විට සත්කාරක CLI මෙවලම් වින්‍යාස කිරීම](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis සයිඩ්කාර්](#redis-sidecar)
+- [Qdrant සයිඩ්කාර්](#qdrant-sidecar)
 - [නිෂ්පාදන සංයුතිය](#production-compose)
 - [ඩොකර්ෆයිල් අදියර](#dockerfile-stages)
 - [විවේචනාත්මක පාරිසරික විචල්යයන්](#critical-environment-variables)
@@ -231,6 +232,49 @@ OmniRoute විසින් බෙදාහැරුණු අනුපාත �
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant සයිඩ්කාර්
+
+`memory` පැතිකඩ විකල්ප දෛශික ගබඩාවක් ලෙස Qdrant ධාවනය කරයි. එය භාවිතා කළ යුත්තේ කවදාද යන්න සඳහා [මතක පද්ධතිය](../frameworks/MEMORY.md) බලන්න.
+
+නව ස්ථාපනයකට අමතර පියවරක් අවශ්‍ය නොවේ: `docker compose --profile memory up -d` හිස් පරිමාවක් නිර්මාණය කරයි.
+
+### පවතින Qdrant පරිමාවක් උත්ශ්‍රේණි කිරීම
+
+Qdrant තනි නෝඩයක් මත සුළු අනුවාද මග හැරීමට සහය නොදක්වයි: සෑම ආරම්භයක්ම පෙර මයිනර් වෙතින් ගබඩාව සංක්‍රමණය කරයි. වත්මන් රූපය පැරණි වෙළුමකින් ආරම්භ කිරීම `Failed to read segment state` සමඟ ආරම්භයේදී නතර කළ හැක. ඔබ නව රචනා ගොනුව ආරම්භ කිරීමට පෙර සෑම බාලවයස්කරුවෙකුගේම නවතම පැච් එක හරහා `omniroute-qdrant-data` පරිමාව පියවර ගන්න.
+
+1. සයිඩ්කාර් එක නවතා වත්මන් නාමාවලියෙහි පරිමාවේ පිටපතක් සුරකින්න:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. එක් එක් අනුවාදය එක් වරක්, පිළිවෙලට ආරම්භ කරන්න. ලූපය ආරම්භ නොවන හෝ සූදානම් නොවන පළමු අනුවාදයේ නතර වේ:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. සයිඩ්කාර් නැවත අරඹන්න: `docker compose --profile memory up -d`.
+
+ඔබගේ ශබ්දය දැනටමත් ක්‍රියාත්මක කර ඇති අනුවාද මඟ හරින්න. OmniRoute v3.8.55 සහ කලින් නැව්ගත කළ Qdrant v1.12.4, සහ v3.8.56 නැව්ගත කළ v1.17.1; v1.12.4 විසින් ලියන ලද ගබඩාව විවෘත කරන නිසා ලූපය v1.17.1 හිදී ආරම්භ වේ.
+
+පියවරක් අසාර්ථක වුවහොත්, ඔබ නැවත උත්සාහ කිරීමට පෙර `qdrant-upgrade` කන්ටේනරය ඉවත් කර පරිමාවට `qdrant-storage.tgz` ප්‍රතිසාධනය කරන්න. OmniRoute මේ අතර ක්‍රියා කරයි: Qdrant වෙත ළඟා විය නොහැකි වූ විට නැවත ලබා ගැනීම දේශීය ගබඩාවට වැටේ.
+
 ## නිෂ්පාදන සංයුතිය
 
 dev සමඟින් ධාවනය වන හුදකලා නිෂ්පාදන සැණරුවක් සඳහා, `docker-compose.prod.yml` භාවිතා කරන්න.
@@ -241,7 +285,7 @@ dev සමඟින් ධාවනය වන හුදකලා නිෂ්ප
 | පෙරනිමි උපකරණ පුවරු වරාය | `PROD_DASHBOARD_PORT=20130` (අභ්‍යන්තර `${DASHBOARD_PORT:-20128}` වෙත සිතියම්ගත කර ඇත) |
 | පෙරනිමි API වරාය       | `PROD_API_PORT=20131`                                                             |
 | රූපය                  | `omniroute:prod` ( `runner-cli` ඉලක්කයෙන් ගොඩනගා ඇත)                                |
-| Redis කන්ටේනරය        | `omniroute-redis-prod` (`redis:8.8.5`, කැප වූ `redis-prod-data` පරිමාව)             |
+| Redis කන්ටේනරය        | `omniroute-redis-prod` (`redis:8.8.6`, කැප වූ `redis-prod-data` පරිමාව)             |
 | දත්ත පරිමාව            | `omniroute-prod-data` (නැමැති, නැවත ගොඩනැංවීම් හරහා දිගටම පවතී)                        |
 | සෞඛ්‍ය පරීක්‍ෂණ         | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` gated on Redis health     |
 

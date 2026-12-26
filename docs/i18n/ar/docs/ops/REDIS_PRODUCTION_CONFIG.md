@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. إعدادات الإنشاء Docker
 
-المنتج يؤلف (`docker-compose.prod.yml`) يستخدم `redis:8.8.5-alpine`. يضيف:
+المنتج يؤلف (`docker-compose.prod.yml`) يستخدم `redis:8.8.6-alpine`. يضيف:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ redis:
 
 ### 6. الخوادم المتوافقة مع Redis
 
-يجب على أي خادم مستخدم هنا تشغيل برامج Lua النصية: محدد المعدل هو `EVAL` واحد. على خادم لا يحتوي على Lua، يقوم `checkRateLimit()` بتسجيل `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` والاحتساب لكل عملية، لذلك تفرض كل نسخة متماثلة الحد من تلقاء نفسها. يقوم متجر تقارب الجلسة المشتركة (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) أيضًا بقراءة الدبابيس وتحديثها باستخدام `EVAL`؛ بدون Lua يقوم بتسجيل `[SESSION_AFFINITY] Redis error; falling back to SQLite.` وتحتفظ كل نسخة متماثلة بالدبابيس الخاصة بها. تستخدم أحمال العمل الأخرى أوامر عادية (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes وsets)، ولا ترسل الواجهة الخلفية Redis لذاكرة التخزين المؤقت الدلالية أي أوامر `FT.*`.
+يجب على أي خادم مستخدم هنا تشغيل برامج Lua النصية: محدد المعدل هو `EVAL` واحد. على خادم لا يحتوي على Lua، يقوم `checkRateLimit()` بتسجيل `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` والاحتساب لكل عملية، لذا فإن كل نسخة متماثلة تفرض الحد من تلقاء نفسها. يقوم متجر تقارب الجلسة المشتركة (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) أيضًا بقراءة الدبابيس وتحديثها باستخدام `EVAL`؛ بدون Lua يقوم بتسجيل `[SESSION_AFFINITY] Redis error; falling back to SQLite.` وتحتفظ كل نسخة متماثلة بالدبابيس الخاصة بها. تستخدم أحمال العمل الأخرى أوامر عادية (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes وsets)، ولا ترسل الواجهة الخلفية Redis لذاكرة التخزين المؤقت الدلالية أي أوامر `FT.*`.
 
 تم الاختبار مع OmniRoute 3.8.52: KiviDB 1.2.0 مع صورة Lua الخاصة بها (`kividb/kividb:v1.2.0-lua`). محدد المعدل (بما في ذلك عملية ثانية لمشاركة العدادات)، وذاكرة التخزين المؤقت للمصادقة، ومخزن الحصص، وقاطع دائرة التسخين، ومخزن ذاكرة التخزين المؤقت الدلالي، وطلب `/v1/chat/completions` من خلال معالج الدردشة اجتاز 18 من 19 عملية فحص تم تمريرها على Redis 8.10.3. الشيء الذي يختلف: `INCRBYFLOAT` يخزن `0.1 + 0.2` كـ `0.30000000000000004` حيث يخزن Redis `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). يقوم متجر الحصص بتوزيع كليهما باستخدام `parseFloat`، لكن الرقمين يختلفان في الأرقام الأخيرة، لذلك يمكن أن تظهر المقارنة التي تقع تمامًا على حدود الحصة بشكل مختلف. لم يكن متجر تقارب الجلسة جزءًا من هذا التشغيل. ( [الإعداد](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) ، [النتائج](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | مصادقة ذاكرة التخزين المؤقت — Redis→SQLite الاحتياطي                |
 | `src/lib/quota/redisQuotaStore.ts` | عميل Redis منفصل لمخزن الحصص الاختياري                              |
 | `src/lib/quota/storeFactory.ts`    | التبديل بين برامج تشغيل الحصص `sqlite` و `redis`                    |
-| `docker-compose.prod.yml`          | حاوية Prod Redis (صورة `redis:8.8.5-alpine`)                        |
+| `docker-compose.prod.yml`          | حاوية Prod Redis (صورة `redis:8.8.6-alpine`)                        |
 | `.env.example`                     | وثائق Redis env vars                                                |
 | `src/app/api/local/redis/`         | طرق API لتنسيق حاوية التطوير                                        |
 | `bin/cli/commands/redis.mjs`       | أوامر CLI لتنسيق حاوية التطوير                                      |

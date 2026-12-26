@@ -35,7 +35,7 @@ Az itt bemutatott két profil **horizontális skálázási lehetőséget kínál
 
 | Szolgáltatás | Kép                     | Portok      | Megjegyzések                                       |
 | ------------ | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; tartós hangerő `omniroute_qdrant_data` |
+| `qdrant`     | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW index; tartós hangerő `omniroute-qdrant-data` |
 
 **Aktiválás:** flip `qdrantEnabled = true` a Beállítások UI** vagy** `QDRANT_HOST=qdrant` env. Az elsőbbségi szabályokért lásd [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (alapértelmezett beállítási táblázat: → env var → ).
 

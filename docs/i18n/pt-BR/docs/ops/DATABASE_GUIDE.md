@@ -577,18 +577,18 @@ Se retornar qualquer resultado diferente de `ok`, **pare de usar o banco de dado
 
 ---
 
-## Recuperação de Desastres
+## Recuperação de desastres
 
-### Cenário 1: Arquivo WAL Perdido
+### Cenário 1: arquivo WAL perdido
 
-O arquivo `-wal` está ausente, mas o `-shm` e o banco de dados principal estão intactos:
+O arquivo `-wal` está faltando, mas `-shm` e DB principal estão intactos:
 
 ```bash
-# Recupera automaticamente na próxima abertura
+# Recovers automatically on next open
 omniroute
 ```
 
-Se o SQLite não conseguir realizar a recuperação automática:
+Se SQLite não conseguir se recuperar automaticamente:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Cenário 2: Arquivo Principal do Banco de Dados Corrompido
+### Cenário 2: arquivo DB principal corrompido
 
-Restaure a partir do backup:
+Restaurar do backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` apenas baixa um arquivo `.tar.gz` completo de um servidor em execução
-(`GET /api/db-backups/exportAll`, credencial de operador obrigatória); ele não restaura nada.
+`omniroute sync pull [outPath]` baixa apenas um arquivo `.tar.gz` completo de um servidor em execução (`GET /api/db-backups/exportAll`, é necessária credencial de operador); não restaura nada.
 
-### Cenário 3: Chave de Criptografia Perdida
+### Cenário 3: Chave de criptografia perdida
 
-**Nenhuma recuperação é possível** sem a chave. Os campos criptografados ficam ilegíveis. Adicione novamente todos os provedores manualmente com novas credenciais.
+**Nenhuma recuperação possível** sem a chave. Os campos criptografados são ilegíveis. Adicione novamente todos os provedores manualmente com novas credenciais.
 
-> **Mitigação**: Sempre faça backup da chave de criptografia separadamente, de preferência em um gerenciador de senhas ou KMS.
+> **Mitigação** : sempre faça backup da chave de criptografia separadamente, de preferência em um gerenciador de senhas ou KMS.
 
 ### Cenário 4: Disco Cheio
 
-O SQLite retornará erros `SQLITE_FULL`. Libere espaço em disco e, em seguida:
+SQLite retornará erros `SQLITE_FULL`. Espaço livre em disco, então:
 
 ```bash
-# Faz checkpoint do WAL para liberar espaço
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

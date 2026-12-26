@@ -781,21 +781,20 @@ Rotta → Talba preliminari CORS → Validazzjoni tal-korp (Zod) → Awtentikazz
 
 ---
 
-## Għodod MCP (8)
+## MCP Għodda (8)
 
-Irreġistrati f’`open-sse/mcp-server/` flimkien mal-għodod eżistenti. Limitati għall-ambitu tal-permess
-`gamification`.
+Registered fiz- [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Ir-reġistru jiddikjara `read:gamification` għall-għodod tal-qari u `write:gamification` għat-trasferiment u jistieden ħolqien. `?` jimmarka input li jista' jitħalla barra.
 
-| Għodda                     | Deskrizzjoni                                           | Skema tal-Input              |           |
-| -------------------------- | ------------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Ikseb il-klassifika għal ambitu/perjodu                | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Ikseb il-grad tal-utent u dawk ta’ madwaru             | `{ scope }`                  |
-| `gamification_profile`     | Ikseb sommarju tal-XP, livell, titlu u sensiela        | `{}`                         |
-| `gamification_badges`      | Elenka l-badges miksuba jew id-definizzjonijiet kollha | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Ibgħat tokens lil utent ieħor                          | `{ to, amount }`             |
-| `gamification_invite`      | Iġġenera jew elenka kodiċijiet ta’ stedina             | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Elenka jew qabbad servers tal-komunità                 | `{ action, token? }`         |
-| `gamification_anomalies`   | Ara rapporti dwar anomaliji (ambitu ta’ amministratur) | `{ limit?, since? }`         |
+| Għodda                     | Deskrizzjoni                                                               | Skema tal-Input                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Ikseb klassifiki tal-leaderboard għal ambitu                               | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`), `limit?` (numru, 1–100; default 50) |
+| `gamification_rank`        | Ikseb rank ta 'ċavetta API f'ambitu ta' leaderboard                        | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`)                 |
+| `gamification_profile`     | Ikseb XP, livell, titolu, strixxa u badges għal ċavetta API                | `apiKeyId` (string)                                                                                                    |
+| `gamification_badges`      | Elenka d-definizzjonijiet tal-badge jew il-badges miksuba għal ċavetta API | `apiKeyId?` (sekwenza), `category?` (sekwenza)                                                                         |
+| `gamification_transfer`    | Ittrasferixxi tokens bejn ċwievet API                                      | `fromApiKeyId` (sekwenza), `toApiKeyId` (sekwenza), `amount` (numru pożittiv), `reason?` (sekwenza)                    |
+| `gamification_invite`      | Oħloq token ta' stedina għal konnessjoni ta' server                        | `apiKeyId` (sekwenza), `serverUrl?` (sekwenza), `maxUses?` (numru pożittiv; default 1)                                 |
+| `gamification_servers`     | Elenka s-servers tal-komunità konnessi                                     | `{}`                                                                                                                   |
+| `gamification_anomalies`   | Ikseb attività XP anomala mmarkata (admin biss)                            | `{}`                                                                                                                   |
 
 ---
 

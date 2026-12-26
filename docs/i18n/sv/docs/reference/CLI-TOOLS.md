@@ -655,7 +655,7 @@ För**Kiro IDE** skrivbordsapp, använd MITM slutpunkten som exponeras av OmniRo
 
 ## 10. Intern OmniRoute CLI
 
-`omniroute` binären tillhandahåller kommandon för serverns livscykel, installation, diagnostik och leverantörshantering. Ingångspunkt: `bin/omniroute.mjs`.
+`omniroute` binären tillhandahåller kommandon för serverlivscykel, installation, diagnostik och leverantörshantering. Ingångspunkt: `bin/omniroute.mjs`.
 
 ```bash
 omniroute                              # Start server (default port 20128)
@@ -682,7 +682,7 @@ omniroute setup --add-provider \
   --test-provider                      # Add and test a provider in one shot
 ```
 
-Igenkända miljövariabler för icke-interaktiva inställningar:
+Kända miljövariabler för icke-interaktiva inställningar:
 
 | Var                 | Ändamål                                                              |
 | ------------------- | -------------------------------------------------------------------- |
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` är API-first och fungerar därför mot den aktiva lokala eller fjärrkontexten. Autentiseringsinmatning bör använda `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterar endast redigerad presence/shape. `providers available` läser OmniRoute -katalogen; `providers list/test/test-all/validate` behåller sitt lokala SQLite beteende och kräver inte att servern körs.
+`providers add/import/auth/edit/remove` är API-first och fungerar därför mot den aktiva lokala eller fjärrkontexten. Autentiseringsinmatning bör använda `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterar endast redigerad presence/shape. `providers available` läser OmniRoute -katalogen; `providers list/test/test-all/validate` läser denna maskins databas och kräver inte att servern körs. För en fjärrserver, se [Kommandon som stannar på din maskin](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 För en anpassad OpenAI-kompatibel eller Antropisk-kompatibel nod, bifoga referenser till noden ID som returneras av `omniroute nodes add`, med hjälp av `omniroute keys add "$NODE_ID" --stdin`. Detta kräver en körande server och hanteringsautentisering för det aktiva sammanhanget. CLI använder `POST /api/providers`, som validerar noden och kopierar dess slutpunktsinställningar till anslutningen. En saknad nod, auktoriseringsfel eller otillgänglig server returnerar ett fel utan att skapa en lokal reservreferens.
 

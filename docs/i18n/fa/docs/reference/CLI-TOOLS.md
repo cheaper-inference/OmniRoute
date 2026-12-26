@@ -178,7 +178,7 @@ omniroute setup-omp
 | windsurf            | BYOK محدود به مدلهای منتخب Claude بههمراه URL/توکن سازمانی |
 | amp                 | اکوسیستم بسته (Sourcegraph)                                |
 | amazon-q / kiro-cli | احراز هویت AWS SSO، بدون URL سفارشی                        |
-| cowork              | Anthropic Desktop، بدون نقطهٔ پایانی قابل پیکربندی         |
+| cowork              | Anthropic Desktop، بدون نقطهٔ پایانی قابل پیکربندی          |
 
 برای ارجاع متقابل کامل، به `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` مراجعه کنید.
 
@@ -279,8 +279,8 @@ interface ToolBatchStatus {
 
 فضاهای نام جدید اضافهشده در طرح 14 F9:
 
-| فضای نام    | هدف                                                                          |
-| ----------- | ---------------------------------------------------------------------------- |
+| فضای نام    | هدف                                                                         |
+| ----------- | --------------------------------------------------------------------------- |
 | `cliCommon` | رشتههای مشترک (برچسبهای کارت، متنهای مفهومی/مقایسهای، برچسبهای صفحهٔ جزئیات) |
 | `cliCode`   | رشتههای صفحهٔ CLI Code                                                       |
 | `cliAgents` | رشتههای صفحهٔ CLI Agents                                                     |
@@ -724,9 +724,9 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` اولین API هستند و بنابراین در برابر زمینه فعال محلی یا راه دور کار می کنند. ورودی اعتبارنامه باید `--credential-stdin` یا `--credential-env` استفاده کند. `--dry-run --json` گزارش فقط ویرایش شده presence/shape. `providers available` کاتالوگ OmniRoute را می خواند. `providers list/test/test-all/validate` رفتار SQLite محلی خود را حفظ می کند و نیازی به اجرای سرور ندارد.
+`providers add/import/auth/edit/remove` اولین API هستند و بنابراین در برابر زمینه فعال محلی یا راه دور کار می کنند. ورودی اعتبارنامه باید `--credential-stdin` یا `--credential-env` استفاده کند. `--dry-run --json` گزارش فقط ویرایش شده presence/shape. `providers available` کاتالوگ OmniRoute را می خواند. `providers list/test/test-all/validate` پایگاه داده این دستگاه را می خواند و نیازی به اجرا شدن سرور ندارد. برای سرور راه دور، به [دستوراتی که در دستگاه شما باقی میمانند](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) مراجعه کنید.
 
-برای یک گره سفارشی سازگار با OpenAI یا سازگار با Anthropic، اعتبارنامه را به گره ID که توسط `omniroute nodes add` بازگردانده شده است، با استفاده از `omniroute keys add "$NODE_ID" --stdin` متصل کنید. این به یک سرور در حال اجرا و احراز هویت مدیریت برای زمینه فعال نیاز دارد. CLI از `POST /api/providers` استفاده می کند که گره را اعتبارسنجی می کند و تنظیمات نقطه پایانی آن را در اتصال کپی می کند. یک گره از دست رفته، خرابی مجوز، یا سرور غیرقابل دسترس، یک خطا را بدون ایجاد اعتبار بازگشتی محلی برمیگرداند.
+برای یک گره سفارشی سازگار با OpenAI یا سازگار با Anthropic، اعتبارنامه را به گره ID که توسط `omniroute nodes add` بازگردانده شده است، با استفاده از `omniroute keys add "$NODE_ID" --stdin` متصل کنید. این به یک سرور در حال اجرا و احراز هویت مدیریت برای زمینه فعال نیاز دارد. CLI از `POST /api/providers` استفاده میکند که گره را تایید میکند و تنظیمات نقطه پایانی آن را در اتصال کپی میکند. یک گره از دست رفته، خرابی مجوز، یا سرور غیرقابل دسترس، یک خطا را بدون ایجاد اعتبار بازگشتی محلی برمیگرداند.
 
 `nodes add --base-url` نقطه پایانی گره را تنظیم می کند. از آدرس سرور در `OMNIROUTE_BASE_URL` متمایز است. برای فایل های OpenAPI ، `omniroute openapi dump --format json --out ./openapi.json` استفاده کنید. `--output` جهانی قالب بندی نمایش CLI را انتخاب می کند، نه نام فایل مقصد.
 

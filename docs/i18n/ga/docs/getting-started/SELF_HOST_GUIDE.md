@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Níl aon uirlisí tógála, gan Nód, ní gá clón git: íoslódálann tú dhá
 
 ## Céim 1 — (1 nóiméad)
 
-Íoslódáil an dá chomhad féin-óstach isteach i eolaire folamh, pinte chuig an gclib scaoileadh, agus cruthaigh do `.env` ón teimpléad:
+Íoslódáil an dá chomhad féin-óstach isteach i eolaire folamh agus cruthaigh do `.env` ón teimpléad. Tá an scaoileadh is déanaí ag brainse `main` :
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-Éilíonn `REQUIRE_API_KEY=true` go mbíonn eochair `/v1` ag teastáil le haghaidh iarratais API (feidhmíonn seisiún deais logáilte isteach freisin), agus teastaíonn logáil isteach ón deais nuair a bhíonn pasfhocal ann. Ar an gcéad chuairt cruthaíonn tú an pasfhocal logáil isteach i draoi bordála an deais; Gan bacadh leis an gcéim sin, bainfear logáil isteach ar an painéal, fiú le `REQUIRE_API_KEY=true`. Déanann Docker port-forwarding cuma do bhrabhsálaí neamh-áitiúil don choimeádán, mar sin tar éis duit an pasfhocal a chur isteach iarrann an draoi comhartha bootstrap aonuaire, a phriontálann an coimeádán chuig a loga ag an nóiméad sin:
+Éilíonn `REQUIRE_API_KEY=true` go mbíonn eochair API ag teastáil ó iarratais `/v1` (feidhmíonn seisiún deais logáilte isteach freisin), agus teastaíonn logáil isteach ón deais nuair a bhíonn pasfhocal ann. Ar an gcéad chuairt cruthaíonn tú an pasfhocal logáil isteach i draoi bordála an deais; Gan bacadh leis an gcéim sin, bainfear logáil isteach ar an painéal, fiú le `REQUIRE_API_KEY=true`. Déanann Docker port-forwarding cuma do bhrabhsálaí neamh-áitiúil don choimeádán, mar sin tar éis duit an pasfhocal a chur isteach iarrann an draoi comhartha bootstrap aonuaire, a phriontálann an coimeádán chuig a loga ag an nóiméad sin:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Tá mainneachtainí ciallmhara ag na hathróga eile (`DASHBOARD_PORT`, `API_PORT
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Tarraingíonn `cheaperinference/omniroute:latest` (il-áirse AMD64 + ARM64, ~ 530 MB comhbhrúite) agus `redis:8.8.5-alpine`, tosaíonn an dá cheann, agus fanann sé go mbeidh Redis sláintiúil roimh bhuataisí an aip.
+Tarraingíonn `cheaperinference/omniroute:latest` (il-áirse AMD64 + ARM64, ~ 530 MB comhbhrúite) agus `redis:8.8.6-alpine`, tosaíonn an dá cheann, agus fanann sé go mbeidh Redis sláintiúil roimh bhuataisí an aip.
 
 ### Céim 3 — Fíoraigh (30 s)
 
@@ -204,7 +204,7 @@ Le haghaidh TLS / a fearainn, reáchtáil Caddy nó Traefik chun tosaigh agus f�
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Níl na comhaid féin-óstach i do eolaire reatha. Íoslódáil iad ar dtús (féach [Céim 1](#step-1--configure-1-min) ); seoltar siad ó v3.8.51 ar aghaidh, mar sin níl an URLs clibe-pinned ann do v3.8.50 nó níos luaithe. Ar v3.8.50 úsáid an [sreabhadh `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Níl na comhaid féin-óstach i do eolaire reatha. Íoslódáil iad ar dtús (féach [Céim 1](#step-1--configure-1-min) ). Tá siad le haghaidh v3.8.51 agus níos déanaí. Ar v3.8.50 úsáid an [sreabhadh `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -263,7 +263,7 @@ Dhá bhealach chun é a dheisiú, gan an réamhshocrú doiciméadaithe a athrú:
 <summary>Theipeann ar sholáthraithe fianán gréasáin (Gemini Web, Claude Turnstile).
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-Longa an íomhá `base` gan Cróimiam. Úsáideann an cumadóireacht féin-óstach an íomhá `base` foilsithe. Do sholáthróirí fianán gréasáin, aistrigh go dtí an cumadóireacht iomlán leis an bpróifíl `web` (a chruinníonn Playwright/Chromium):
+Longa an íomhá `base` gan Cróimiam. Úsáideann an cumadóireacht féin-óstach an íomhá `base` foilsithe. Do sholáthraithe fianán gréasáin, aistrigh go dtí an cumadóireacht iomlán leis an bpróifíl `web` (a chudaíonn Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -275,7 +275,7 @@ Féach [DOCKER_GUIDE — Próifílí ar Fáil](../guides/DOCKER_GUIDE.md#availab
 <details>
 <summary>Port 20128 in úsáid cheana féin</summary>
 
-Socraigh `DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT` i `.env` chuig calafoirt saor in aisce agus athreáchtáil `up -d`.
+Socraigh `DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT` i `.env` chun calafoirt saor in aisce agus athreáchtáil `up -d`.
 </details>
 
 ---

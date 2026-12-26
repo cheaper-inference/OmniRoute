@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 默认情况下，使用历史记录会保留**90天**。
 
-Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Any save on that dashboard page also stores the value shown in the field.
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Saving the Database Settings in the dashboard also stores the value shown in that field.
 
 ### 清理
 
@@ -492,4 +492,4 @@ GET /api/usage/analytics?groupBy=apiKey
 - [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) —定价同步环境变量
 - [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast` `auto/cheap`如何降低成本
 - [API_REFERENCE.md](../reference/API_REFERENCE.md) —完整`/api/usage/*`参考
-- 资料来源： `open-sse/services/usage.ts`、 `src/lib/usageAnalytics.ts`、 `src/lib/db/usage*.ts`
+- 来源： `open-sse/services/usage.ts`、 `src/lib/usageAnalytics.ts`、 `src/lib/db/usage*.ts`

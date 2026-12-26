@@ -140,11 +140,11 @@ omniroute providers validate
 
 ---
 
-## Configuration ng CLI Tool
+## CLI Tool Configuration
 
-### 1) Ikonekta ang mga Provider at Gumawa ng API Key
+### 1) Ikonekta ang Mga Provider at Gumawa API Key
 
-1. Buksan ang Dashboard → `Providers` at ikonekta ang kahit isang provider (OAuth o API key).
+1. Buksan ang Dashboard → `Providers` at kumonekta ng hindi bababa sa isang provider (OAuth o API key).
 2. Buksan ang Dashboard → `Endpoints` at gumawa ng API key.
 3. (Opsyonal) Buksan ang Dashboard → `Combos` at itakda ang iyong fallback chain.
 
@@ -152,11 +152,11 @@ omniroute providers validate
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [kopyahin mula sa pahina ng Endpoint]
-Model:    if/qwen3.8-max-preview (o anumang prefix ng provider/model)
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Kung hindi maipadala ng iyong editor ang `Authorization: Bearer ...`, gamitin sa halip ang tokenized compatibility base:
+Kung hindi maipadala ng iyong editor `Authorization: Bearer ...`, gamitin na lang ang tokenized compatibility base:
 
 ```txt
 Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
@@ -165,20 +165,22 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Gumagana sa Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, at mga SDK na compatible sa OpenAI.
+Ang log ng kahilingan at ang kasaysayan ng paggamit ay nag-iimbak ng mga landas na ito na may `[redacted]` bilang kapalit ng susi. Nakikita pa rin ng reverse proxy o access log sa harap ng OmniRoute ang buong URL, kaya mas gusto ang `Authorization` header sa tuwing maipapadala ito ng editor.
+
+Gumagana sa Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, at OpenAI-compatible SDKs.
 
 #### Awtomatikong i-configure gamit ang `setup-*`
 
-Sa halip na manu-manong i-paste ang base URL at key, hayaan ang OmniRoute na isulat ang sariling config ng bawat tool mula sa aktuwal na model catalog. Isang command para sa bawat tool:
+Sa halip na i-paste ang base URL at key gamit ang kamay, hayaang isulat OmniRoute ang sariling config ng bawat tool mula sa live na model catalog. Isang utos bawat tool:
 
 ```bash
-omniroute setup-codex        # Mga profile sa ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (compatible sa OpenAI)
-omniroute setup-cline        # Mga setting ng Cline CLI + VS Code extension
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Ipinapakita ang mga hakbang sa loob ng app ng Cursor
+omniroute setup-cursor       # prints Cursor's in-app steps
 omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
@@ -187,11 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Tumatanggap ang bawat isa ng `--remote <url> --api-key <key>` upang mag-configure ng lokal na tool para sa isang **remote** na OmniRoute, pati na rin ng `--dry-run` para makita muna ang preview. Upang maglunsad ng CLI na may tamang naka-inject na env at walang anumang isinusulat na config, gamitin ang generic launcher na `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); available pa rin ang mga legacy na per-tool launcher na `omniroute launch` (Claude Code) at `omniroute launch-codex` (Codex).
+Ang bawat isa ay tumatanggap `--remote <url> --api-key <key>` upang i-configure ang isang lokal na tool laban sa a** remote** OmniRoute, kasama ang `--dry-run` upang i-preview. Upang maglunsad ng CLI na may tamang env na na-inject at walang nakasulat na config, gamitin ang generic na launcher `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); ang legacy na per-tool launcher `omniroute launch` (Claude Code) at `omniroute launch-codex` (Codex) ay nananatiling available.
 
-Para sa kumpletong talahanayan (kung ano ang isinusulat ng bawat command, lahat ng flag, local kumpara sa remote, at mga convention ng base URL na `/v1`), tingnan ang **[Mga Integrasyon ng CLI](./CLI-INTEGRATIONS.md)**.
+Para sa buong talahanayan (kung ano ang isinusulat ng bawat command, bawat flag, local vs remote, base-URL `/v1` convention), tingnan** [Mga Pagsasama-sama CLI](./CLI-INTEGRATIONS.md)** .
 
-Para sa detalyadong configuration ng bawat tool (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, at iba pa), tingnan ang nakalaang **[Gabay sa mga CLI Tool](../reference/CLI-TOOLS.md)**.
+Para sa detalyadong pagsasaayos ng bawat tool (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, at higit pa), tingnan ang nakalaang** [CLI Tools Guide](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -333,7 +335,7 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ## Void Linux (xbps-src) Template
 
-Para sa mga gumagamit ng Void Linux, maaari kang bumuo ng isang native na package gamit ang `xbps-src`. I-save ang block na ito bilang `srcpkgs/omniroute/template`:
+Para sa mga gumagamit ng Void Linux, maaari kang bumuo ng isang native na pakete gamit ang `xbps-src`. I-save ang block na ito bilang `srcpkgs/omniroute/template`:
 
 ```bash
 # Template file for 'omniroute'

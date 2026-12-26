@@ -142,45 +142,46 @@ omniroute providers validate
 
 ## Konfigurasi Alat CLI
 
-### 1) Sambungkan Penyedia dan Cipta Kunci API
+### 1) Sambungkan Pembekal dan Cipta Kunci API
 
-1. Buka Dashboard → `Providers` dan sambungkan sekurang-kurangnya satu penyedia (OAuth atau kunci API).
-2. Buka Dashboard → `Endpoints` dan cipta kunci API.
-3. (Pilihan) Buka Dashboard → `Combos` dan tetapkan rantaian sandaran anda.
+1. Buka Papan Pemuka → `Providers` dan sambungkan sekurang-kurangnya satu pembekal ( kunci OAuth atau API ).
+2. Buka Papan Pemuka → `Endpoints` dan buat kunci API.
+3. (Pilihan) Buka Papan Pemuka → `Combos` dan tetapkan rantaian sandaran anda.
 
 ### 2) Halakan Alat Pengekodan Anda
 
 ```txt
-URL Asas:  http://localhost:20128/v1
-Kunci API: [salin daripada halaman Endpoint]
-Model:     if/qwen3.8-max-preview (atau sebarang awalan penyedia/model)
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Jika editor anda tidak dapat menghantar `Authorization: Bearer ...`, gunakan asas keserasian bertoken sebagai ganti:
+Jika editor anda tidak boleh menghantar `Authorization: Bearer ...`, gunakan asas keserasian token sebagai ganti:
 
 ```txt
-URL Asas:         http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL Model:        http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL Sembang:      http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL Teg Ollama:   http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Berfungsi dengan Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode dan SDK yang serasi dengan OpenAI.
+Log permintaan dan sejarah penggunaan menyimpan laluan ini dengan `[redacted]` sebagai ganti kunci. Proksi terbalik atau log akses di hadapan OmniRoute masih melihat URL penuh, jadi lebih suka pengepala `Authorization` apabila editor boleh menghantarnya.
 
-#### Konfigurasi secara automatik dengan `setup-*`
+Berfungsi dengan Kod Claude, Codex CLI, Cursor, Cline, OpenClaw, OpenCode dan SDKs yang serasi dengan OpenAI.
 
-Daripada menampal URL asas dan kunci secara manual, biarkan OmniRoute menulis konfigurasi
-tersendiri bagi setiap alat daripada katalog model langsung. Satu perintah bagi setiap alat:
+#### Autokonfigurasi dengan `setup-*`
+
+Daripada menampal URL asas dan kunci dengan tangan, biarkan OmniRoute menulis konfigurasi setiap alat sendiri daripada katalog model langsung. Satu arahan setiap alat:
 
 ```bash
-omniroute setup-codex        # profil ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (serasi dengan OpenAI)
-omniroute setup-cline        # tetapan Cline CLI + sambungan VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # mencetak langkah dalam aplikasi Cursor
-omniroute setup-roo          # import Roo Code + penuding autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Setiap perintah menerima `--remote <url> --api-key <key>` untuk mengkonfigurasi alat setempat supaya menggunakan
-OmniRoute **jauh**, serta `--dry-run` untuk pratonton. Untuk melancarkan CLI dengan persekitaran yang betul
-disuntik dan tanpa menulis sebarang konfigurasi, gunakan pelancar generik
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-pelancar legasi khusus bagi setiap alat, `omniroute launch` (Claude Code) dan
-`omniroute launch-codex` (Codex), kekal tersedia.
+Masing-masing menerima `--remote <url> --api-key <key>` untuk mengkonfigurasi alat setempat terhadap a** jauh** OmniRoute, tambah `--dry-run` untuk pratonton. Untuk melancarkan CLI dengan env yang betul disuntik dan tiada konfigurasi ditulis sama sekali, gunakan pelancar generik `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); pelancar per-alat legasi `omniroute launch` ( Kod Claude ) dan `omniroute launch-codex` (Codex) kekal tersedia.
 
-Untuk jadual penuh (perkara yang ditulis oleh setiap perintah, setiap bendera, setempat berbanding jauh, konvensyen
-URL asas `/v1`), lihat **[Integrasi CLI](./CLI-INTEGRATIONS.md)**.
+Untuk jadual penuh (apa yang ditulis oleh setiap arahan, setiap bendera, tempatan vs jauh, konvensyen `/v1` URL asas), lihat** [CLI Integrasi](./CLI-INTEGRATIONS.md)** .
 
-Untuk konfigurasi terperinci bagi setiap alat (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot dan banyak lagi), lihat **[Panduan Alat CLI](../reference/CLI-TOOLS.md)** khusus.
+Untuk konfigurasi setiap alat terperinci ( Kod Claude, Codex CLI, Cursor, Cline, OpenClaw, Kod Kilo, Copilot dan banyak lagi), lihat** [Panduan Alat CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -338,7 +333,7 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ---
 
-## Void Linux (xbps-src) Templat
+## Templat Linux (xbps-src) tidak sah
 
 Untuk pengguna Void Linux, anda boleh membina pakej asli menggunakan `xbps-src`. Simpan blok ini sebagai `srcpkgs/omniroute/template`:
 

@@ -288,12 +288,12 @@ Zie [MCP-SERVER.md](./MCP-SERVER.md) voor het instellen van het transport en het
 
 ## Operationele tips
 
-- **Hoofdschakelaar:** `settings.skillsEnabled = false` blokkeert alle uitvoeringen en retourneert HTTP `503` voor `/api/skills/executions`. Het register wordt nog steeds geladen.
-- **Uitgaand verkeer beperken:** laat `SKILLS_SANDBOX_NETWORK_ENABLED` oningesteld (standaard) voor volledig van het netwerk afgeschermde sandboxing. `networkEnabled: true` per aanroep vereist nog steeds dat de hoofdschakelaar is ingeschakeld.
-- **Specifieke images toestaan:** stel `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` in om de allowlist uit te breiden.
-- **Uitvoeringen controleren:** `/dashboard/skills/executions` en `omniroute_skills_executions` bevragen beide `skill_executions`. Geslaagde uitvoeringen bevatten `durationMs`; mislukte uitvoeringen bevatten `errorMessage`.
-- **Cache-invalidatie:** roep `skillRegistry.invalidateCache()` aan na handmatige databasebewerkingen; wacht anders 60 s.
-- **Anonieme workspace:** wanneer `apiKeyId` leeg is, worden alle aanroepen naar dezelfde `"anonymous"`-workspace gehasht — code die rekening houdt met gedeeld gebruik moet altijd een echte sleutel doorgeven.
+- **Hoofdschakelaar:** `settings.skillsEnabled = false` blokkeert alle uitvoeringen en retourneert HTTP `503` op `/api/skills/executions`. Het register blijft laden.
+- **Uitgang vergrendelen:** laat `SKILLS_SANDBOX_NETWORK_ENABLED` uitgeschakeld (standaard) voor volledig air-gapped sandboxing. Voor `networkEnabled: true` per oproep is nog steeds de hoofdpoort vereist.
+- **Specifieke afbeeldingen toestaan:** stel `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` in om de toelatingslijst uit te breiden.
+- **Audituitvoeringen:** het tabblad Uitvoeringen van `/dashboard/omni-skills` en de `omniroute_skills_executions` MCP tool vragen beide naar `skill_executions`. Succesvolle runs omvatten `durationMs`; fouten omvatten `errorMessage`.
+- **Cache-invalidatie:** bel `skillRegistry.invalidateCache()` na handmatige DB bewerkingen; wacht anders 60 s.
+- **Anonieme werkruimte:** als `apiKeyId` leeg is, moeten alle hash-aanroepen naar dezelfde `"anonymous"` werkruimte — share-bewuste code altijd een echte sleutel doorgeven.
 
 ---
 

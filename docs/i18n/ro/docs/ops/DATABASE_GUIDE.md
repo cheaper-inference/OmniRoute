@@ -578,16 +578,16 @@ Dacă returnează orice altceva decât `ok`, **opriți imediat utilizarea bazei 
 
 ## Recuperare în caz de dezastru
 
-### Scenariul 1: Fișierul WAL a fost pierdut
+### Scenariul 1: fișierul WAL pierdut
 
-Fișierul `-wal` lipsește, dar fișierul `-shm` și baza de date principală sunt intacte:
+Fișierul `-wal` lipsește, dar `-shm` și DB principal sunt intacte:
 
 ```bash
-# Se recuperează automat la următoarea deschidere
+# Recovers automatically on next open
 omniroute
 ```
 
-Dacă SQLite nu poate efectua recuperarea automată:
+Dacă SQLite nu se poate recupera automat:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenariul 2: Fișierul principal al bazei de date este corupt
+### Scenariul 2: Fișierul principal DB este corupt
 
-Restaurați din copia de rezervă:
+Restaurare din backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` doar descarcă o arhivă `.tar.gz` completă de pe un server în execuție
-(`GET /api/db-backups/exportAll`, sunt necesare acreditările operatorului); nu restaurează nimic.
+`omniroute sync pull [outPath]` descarcă doar o arhivă `.tar.gz` completă de pe un server care rulează (`GET /api/db-backups/exportAll`, este necesară acreditările de operator); nu restabileste nimic.
 
-### Scenariul 3: Cheia de criptare a fost pierdută
+### Scenariul 3: Cheie de criptare pierdută
 
-**Recuperarea nu este posibilă** fără cheie. Câmpurile criptate nu pot fi citite. Adăugați din nou manual toți furnizorii, folosind acreditări noi.
+**Nu este posibilă recuperarea** fără cheie. Câmpurile criptate sunt ilizibile. Readăugați manual toți furnizorii cu noi acreditări.
 
-> **Măsură de protecție**: Efectuați întotdeauna separat o copie de rezervă a cheii de criptare, de preferință într-un manager de parole sau într-un KMS.
+> **Atenuare** : Efectuați întotdeauna copii de rezervă separat pentru cheia de criptare, în mod ideal într-un manager de parole sau KMS.
 
-### Scenariul 4: Discul este plin
+### Scenariul 4: disc plin
 
-SQLite va returna erori `SQLITE_FULL`. Eliberați spațiu pe disc, apoi:
+SQLite va returna erori `SQLITE_FULL`. Spațiu liber pe disc, apoi:
 
 ```bash
-# Efectuați un checkpoint WAL pentru a elibera spațiu
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

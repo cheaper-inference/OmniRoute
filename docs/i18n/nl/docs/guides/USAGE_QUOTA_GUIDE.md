@@ -157,7 +157,7 @@ De `usageAnalytics.ts` module berekent dashboardwidgets op basis van onbewerkte 
 
 | Bereik   | Raam                                      | Gebruiksgeval                   |
 | -------- | ----------------------------------------- | ------------------------------- |
-| `1d`     | Laatste 24 uur                            | Detectie van kostenpiek per uur |
+| `1d`     | Afgelopen 24 uur                          | Detectie van kostenpiek per uur |
 | `7d`     | Laatste 7 dagen                           | Wekelijkse beoordeling          |
 | `30d`    | Laatste 30 dagen                          | Maandelijkse facturering        |
 | `90d`    | Laatste 90 dagen                          | Kwartaalanalyse                 |
@@ -382,7 +382,7 @@ Het bewaren van de gebruiksgeschiedenis wordt geconfigureerd via de Database-ins
 
 Standaard wordt de gebruiksgeschiedenis bewaard** 90 dagen** .
 
-Quotummomentopnamen van providers worden afzonderlijk geveegd, met een ingebouwde afsluiting van 90 dagen. Een opgeslagen waarde vervangt deze:** Momentopnamen van quota (dagen)** in de Database-instellingen accepteert 1 tot 365, en `retention.quotaSnapshots` in de API accepteert 1 tot 3650. Bij elke opslag op die dashboardpagina wordt ook de waarde opgeslagen die in het veld wordt weergegeven.
+Quotummomentopnamen van providers worden afzonderlijk geveegd, met een ingebouwde afsluiting van 90 dagen. Een opgeslagen waarde vervangt deze:** Momentopnamen van quota (dagen)** in de Database-instellingen accepteert 1 tot 365, en `retention.quotaSnapshots` in de API accepteert 1 tot 3650. Door de Database-instellingen in het dashboard op te slaan, wordt ook de waarde opgeslagen die in dat veld wordt weergegeven.
 
 ### Opruimen
 

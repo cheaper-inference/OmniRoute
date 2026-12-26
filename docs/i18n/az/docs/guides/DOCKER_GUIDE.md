@@ -15,6 +15,7 @@
 - [Konteynerin bərkidilməsi](#container-hardening)
 - [OmniRoute Docker də işlədiyi zaman host CLI alətlərinin konfiqurasiyası](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [İstehsal Tərtib](#production-compose)
 - [Dockerfile Mərhələləri](#dockerfile-stages)
 - [Kritik Mühit Dəyişənləri](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute paylanmış sorğu tezliyi məhdudlaşdırıcısını və ortaq keşi 
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+`memory` profili isteğe bağlı vektor mağazası kimi Qdrant işləyir. Nə vaxt istifadə olunacağını öyrənmək üçün [Yaddaş sisteminə](../frameworks/MEMORY.md) baxın.
+
+Yeni quraşdırma əlavə addım tələb etmir: `docker compose --profile memory up -d` boş həcm yaradır.
+
+### Mövcud Qdrant həcmi təkmilləşdirilir
+
+Qdrant bir node üzrə kiçik versiyaları atlamağı dəstəkləmir: hər bir başlanğıc yaddaşı əvvəlki minordan köçürür. Cari şəklin köhnə həcmdə başlaması `Failed to read segment state` ilə başlanğıcda dayandırıla bilər. Yeni tərtib faylına başlamazdan əvvəl `omniroute-qdrant-data` həcmini hər bir azyaşlının ən son yamağından keçin.
+
+1. Yan arabanı dayandırın və həcmin bir nüsxəsini cari kataloqda saxlayın:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Hər versiyanı ardıcıl olaraq bir dəfə başlayın. Döngə başlamayan və ya hazır olmayan ilk versiyada dayanır:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Yan arabanı yenidən işə salın: `docker compose --profile memory up -d`.
+
+Həcminizin artıq işlədiyi versiyaları keçin. OmniRoute v3.8.55 və daha əvvəl göndərilmiş Qdrant v1.12.4 və v3.8.56 göndərilmiş v1.17.1; loop v1.17.1-dən başlayır, çünki v1.12.4 tərəfindən yazılmış yaddaşı açır.
+
+Əgər addım uğursuz olarsa, yenidən cəhd etməzdən əvvəl `qdrant-upgrade` konteynerini çıxarın və `qdrant-storage.tgz` həcmə bərpa edin. OmniRoute bu vaxt işləməyə davam edir: Qdrant əlçatmaz olduqda axtarış yenidən yerli mağazaya düşür.
+
 ## İstehsal Tərtib
 
 Dev ilə birlikdə işləyən təcrid olunmuş istehsal snapshot üçün `docker-compose.prod.yml` istifadə edin.
@@ -239,7 +283,7 @@ Dev ilə birlikdə işləyən təcrid olunmuş istehsal snapshot üçün `docker
 | Defolt idarə paneli portu | `PROD_DASHBOARD_PORT=20130` (daxili `${DASHBOARD_PORT:-20128}` ilə əlaqələndirilir) |
 | Defolt API portu          | `PROD_API_PORT=20131`                                                               |
 | Şəkil                     | `omniroute:prod` ( `runner-cli` hədəfindən yaradılmışdır)                           |
-| Redis konteyner           | `omniroute-redis-prod` (`redis:8.8.5`, ayrılmış `redis-prod-data` həcmi)            |
+| Redis konteyner           | `omniroute-redis-prod` (`redis:8.8.6`, ayrılmış `redis-prod-data` həcmi)            |
 | Məlumat həcmi             | `omniroute-prod-data` (adlandırıldı, yenidən qurulmalarda davam etdi)               |
 | Sağlamlıq yoxlamaları     | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` qapalı Redis sağlamlığı ilə |
 

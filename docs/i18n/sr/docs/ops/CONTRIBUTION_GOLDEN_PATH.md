@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **Фокусирана петља**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **Фокусирана петља**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLI каталози живе одвојено под `bin/cli/locales/`.
 - Тачно сачувајте ICU чуваре места и ознаке. Немојте преводити product/provider/model имена, имена протокола и заглавља, команде, code/JSON идентификаторе, URLs, променљиве окружења или заштићене термине као што су `OmniRoute`, `OAuth`, `MCP` и `A2A`. Тренутна листа извора је `scripts/i18n/glossary/protected-terms.json`.
 
-Функција PR уређује само `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); остали локалитети се завршавају једном по издању освежавањем издања или таласом превода (`docs/guides/I18N.md` → "Феатуре PRs тоуцх `en.json` онли"). `npm run check:pr-derived-paths` не успева функцију PR која уређује други каталог језика.
+Функција PR уређује само `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); остали локалитети се завршавају једном по издању освежавањем издања или таласом превода (`docs/guides/I18N.md` → "Феатуре PRs тоуцх `en.json` онли"). `npm run check:pr-derived-paths` не успе у функцији PR која уређује други каталог локалних стандарда.
 
 **Фокусирана петља**
 
@@ -125,20 +125,20 @@ npm run lint
 **Уговори**
 
 - Јавне команде и заставице у `bin/cli/`, генерисане API команде, излазни кодови, stdout/stderr и JSON излазни облици, config/environment понашање и упаковане датотеке.
-- CLI стрингови окренути кориснику морају да користе слој CLI и18н (`t()` кључеви који постоје у `bin/cli/locales/en.json`). Функција PR уређује само `en.json`; `pt-BR` и остали локалитети су завршени при издавању.
+- CLI стрингови окренути кориснику морају да користе CLI и18н слој (`t()` кључеви који постоје у `bin/cli/locales/en.json`). Функција PR уређује само `en.json`; `pt-BR` и остали локалитети су завршени при издавању.
 - Сачувајте чвор као подржано време извођења и објављени бинарни уговор.
 
 **Фокусирана петља**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-Користите тачну команду у привременом директоријуму података када понашање зависи од рашчлањивања, датотека или излазног статуса. CI врши шире провере артефаката пакета и екосистема.
+Користите тачну команду у привременом директоријуму података када понашање зависи од рашчлањивања, датотека или излазног статуса. CI врши провјеру артефаката ширег пакета и екосистема.
 
 ### База података
 
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ npm run lint
 **Фокусирана петља**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Користите `npm run build` локално само када промена утиче на компилацију, самостални склоп, средства или груписање у времену извођења. Користите `npm run build:release` само за release/deploy валидацију. CI-ов буилд је коначни сигнал за више платформи; За промене Electron специфичне за платформу потребна је одговарајућа фокусирана конструкција или доказ дима.
+Користите `npm run build` локално само када промена утиче на компилацију, самостални склоп, средства или груписање у времену извођења. Користите `npm run build:release` само за release/deploy валидацију. CI буилд је коначни сигнал за више платформи; За промене Electron специфичне за платформу потребна је одговарајућа фокусирана конструкција или доказ дима.
 
 ## Развојне скрипте за дељену машину
 

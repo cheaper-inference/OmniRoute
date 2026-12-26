@@ -33,13 +33,13 @@ vnesti JWT ali geslo.
 
 ## Varnostne lastnosti
 
-| Lastnost                          | Podrobnosti                                                                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Samo povratna zanka**           | Sprejeto samo, kadar strežnikov zaupanja vreden zaznamek lokalnosti vrstnika (izpeljan iz dejanskega naslova vrstnika TCP) kaže povratno zanko. Glavi `Host`, ki jo nadzoruje odjemalec, se za določanje lokalnosti nikoli ne zaupa. |
-| **Primerjava v konstantnem času** | `crypto.timingSafeEqual` preprečuje časovne napade.                                                                                                                                                                                  |
-| **Nepovratno**                    | Iz izhoda HMAC ni mogoče pridobiti ID-ja naprave.                                                                                                                                                                                    |
-| **Brez obhoda zaščite `always`**  | `isAlwaysProtectedPath()` se ovrednoti pred preverjanjem žetona CLI. `/api/shutdown` in `/api/settings/database` vedno zahtevata JWT.                                                                                                |
-| **Ni mogoče izvoziti**            | Žeton se nikoli ne zapiše na disk ali v dnevnike.                                                                                                                                                                                    |
+| Lastnina                          | Podrobnost                                                                                                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samo povratna zanka**           | Sprejeto le, če strežnikov žig zaupanja vrednega enakovrednega kraja (izpeljanega iz pravega naslova enakovrednega TCP ) pravi povratno zanko. Glava `Host`, ki jo nadzira odjemalec, ni nikoli zaupanja vredna za lokalnost. |
+| **Primerjava v konstantnem času** | `crypto.timingSafeEqual` preprečuje časovne napade.                                                                                                                                                                           |
+| **Nereverzibilno**                | izhod HMAC ne more obnoviti ID-ja stroja.                                                                                                                                                                                     |
+| **Na `always` -protected**        | Sprejeto, tako kot pri drugih upravljalnih poteh: žeton se preveri pred `isAlwaysProtectedPath()`, ki ohranja te poti zaklenjene le, ko je prijava onemogočena.                                                               |
+| **Neizvozno**                     | Žeton se nikoli ne zapiše na disk ali zabeleži.                                                                                                                                                                               |
 
 ## Privzeta sol (naključna za vsako namestitev)
 

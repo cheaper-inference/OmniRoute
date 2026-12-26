@@ -84,9 +84,9 @@ dan 17). Mengaksesnya melalui tunnel publik menghasilkan `403` berdasarkan desai
 
 ## Backend perutean relai — Axis B (sisi pengiriman)
 
-Hanya jalur proxy relai `/api/v1/relay/chat/completions` yang memilih backend pengiriman; permukaan `/api/v1/chat/completions` utama tidak pernah berkonsultasi dengan `routingBackend.ts`.
+Jalur proksi relai `/api/v1/relay/chat/completions` memilih backend pengiriman. `/v1/chat/completions` dan `/v1/messages` membaca pengaturan yang sama melalui `src/shared/services/bifrost/bifrostRouting.ts` dan menyimpan beberapa permintaan pada pipeline asli: lihat [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Pilihan** (`resolveRelayRoutingBackend`): satu saklar env global — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jika tidak disetel, `auto` saat Bifrost dikonfigurasi + diaktifkan, jika tidak `ts`.
+- **Pilihan** (`resolveRelayRoutingBackend`): satu env global tunggal — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jika tidak disetel, `auto` saat Bifrost dikonfigurasi + diaktifkan, jika tidak `ts`.
 - **Perilaku:**
   - `bifrost` (dipaksa): Kegagalan bifrost → hard `502`, tidak ada fallback.
   - `auto`: coba Bifrost, di failure/cooldown diam-diam beralih ke asli.

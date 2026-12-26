@@ -798,21 +798,20 @@ Minden útvonal a szabványos OmniRoute mintát követi:
 
 ---
 
-## MCP-eszközök (8)
+## MCP Tools (8)
 
-A meglévő eszközök mellett, az `open-sse/mcp-server/` könyvtárban regisztrálva. A
-`gamification` jogosultsági hatókör alá tartoznak.
+[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts) -ban regisztrálva. A rendszerleíró adatbázis deklarálja `read:gamification` az olvasási eszközökhöz, `write:gamification` pedig az átvitelhez és a meghívók létrehozásához. A `?` olyan bemenetet jelöl, amely elhagyható.
 
-| Eszköz                     | Leírás                                                    | Bemeneti séma                |           |
-| -------------------------- | --------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Ranglista lekérése egy hatókörre/időszakra                | `{ scope, period?, limit? }` |
-| `gamification_rank`        | A hívó rangjának és szomszédainak lekérése                | `{ scope }`                  |
-| `gamification_profile`     | XP-, szint-, cím- és sorozatösszesítő lekérése            | `{}`                         |
-| `gamification_badges`      | Megszerzett jelvények vagy összes definíció               | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Tokenek küldése egy másik felhasználónak                  | `{ to, amount }`             |
-| `gamification_invite`      | Meghívókódok létrehozása vagy listázása                   | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Közösségi szerverek listázása vagy csatlakoztatása        | `{ action, token? }`         |
-| `gamification_anomalies`   | Anomáliajelentések megtekintése (adminisztrátori hatókör) | `{ limit?, since? }`         |
+| Eszköz                     | Leírás                                                                         | Beviteli séma                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Szerezzen rangsort a ranglistán egy hatókörhöz                                 | `scope?` (szám: `global`, `weekly`, `monthly`, `tokens_shared`; alapértelmezett `global`), `limit?` (szám, 1–100; alapértelmezett 50) |
+| `gamification_rank`        | Szerezzen be egy API kulcsot a ranglistán                                      | `apiKeyId` (karakterlánc), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; alapértelmezett `global`)                  |
+| `gamification_profile`     | Szerezzen XP, szintet, címet, sorozatot és jelvényeket egy API kulcsért        | `apiKeyId` (karakterlánc)                                                                                                             |
+| `gamification_badges`      | Sorolja fel a jelvénydefiníciókat vagy a szerzett jelvényeket egy API kulcshoz | `apiKeyId?` (karakterlánc), `category?` (karakterlánc)                                                                                |
+| `gamification_transfer`    | Tokenek átvitele API billentyűk között                                         | `fromApiKeyId` (karakterlánc), `toApiKeyId` (karakterlánc), `amount` (pozitív szám), `reason?` (karakterlánc)                         |
+| `gamification_invite`      | Hozzon létre egy meghívó tokent a szerverkapcsolathoz                          | `apiKeyId` (karakterlánc), `serverUrl?` (karakterlánc), `maxUses?` (pozitív szám; alapértelmezett 1)                                  |
+| `gamification_servers`     | Sorolja fel a csatlakoztatott közösségi szervereket                            | `{}`                                                                                                                                  |
+| `gamification_anomalies`   | Megjelölt rendellenes XP -tevékenység (csak rendszergazda)                     | `{}`                                                                                                                                  |
 
 ---
 

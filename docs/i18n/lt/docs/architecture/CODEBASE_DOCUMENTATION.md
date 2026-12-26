@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| Katalogas                                            | Tipas                                                                                                                    |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `tests/unit/`                                        | Vienetų testai, vykdomi naudojant integruotą Node testų vykdyklę (1821 failas ir `api/`, `auth/`, `authz/` pakatalogiai) |
-| `tests/integration/`                                 | Kelių modulių ir DB būsenos testai                                                                                       |
-| `tests/e2e/`                                         | Playwright naudotojo sąsajos testai                                                                                      |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolų e2e testai                                                                                             |
-| `tests/translator/`                                  | Vertėjui skirti testai                                                                                                   |
-| `tests/security/`                                    | Saugumo regresijos                                                                                                       |
-| `tests/load/`                                        | Apkrovos / streso testai                                                                                                 |
-| `tests/golden-set/`                                  | Etaloninės vertėjo regresijų išvestys                                                                                    |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Pagalbiniai failai                                                                                                       |
+| Katalogas                                            | Tipas                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Įrenginio testavimas naudojant Node native test runner (1821 failas, plius `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Kryžminio modulio + DB būsenos testai                                                                         |
+| `tests/e2e/`                                         | Playwright UI testai                                                                                          |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolas e2e                                                                                        |
+| `tests/translator/`                                  | Vertėjams skirti testai                                                                                       |
+| `tests/security/`                                    | Saugumo regresijos                                                                                            |
+| `tests/load/`                                        | Apkrovos/streso testai                                                                                        |
+| `tests/golden-set/`                                  | Vertėjo regresijų atskaitos išvestys                                                                          |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Palaikymas                                                                                                    |
 
-Dažniausiai naudojamos komandos:
+Įprastos komandos:
 
-| Komanda                                                  | Ką ji paleidžia                                                         |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Visus `tests/unit/*.test.ts` per Node testų vykdyklę (lygiagretumas 10) |
-| `npm run test:vitest`                                    | Vitest testų rinkinį (MCP, autoCombo, podėlis)                          |
-| `npm run test:e2e`                                       | Playwright naudotojo sąsajos testų rinkinį                              |
-| `npm run test:protocols:e2e`                             | MCP ir A2A protokolų e2e testus                                         |
-| `npm run test:coverage`                                  | Aprėpties slenkstį (≥60 % eilučių / sakinių / funkcijų / šakų)          |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Vieno failo paleidimą                                                   |
+| komandą                                                                                                                                       | Ką jis veikia                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Visi `tests/unit/*.test.ts` per mazgo bandomąjį paleidiklį (10 lygiagrečiai) |
+| `npm run test:vitest`                                                                                                                         | Vitest komplektas (MCP, autoCombo, talpykla)                                 |
+| `npm run test:e2e`                                                                                                                            | Playwright UI komplektas                                                     |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokolas e2e                                                     |
+| `npm run test:coverage`                                                                                                                       | Aprėpties vartai (≥ 60% lines/statements/functions/branches)                 |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Vieno failo paleidimas                                                       |
 
 ---
 

@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| Kataloog                                             | tüüp                                                                                                    |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Ühiktestid Node'i pärandite testijooksjaga (1821 faili, pluss `api/`, `auth/`, `authz/` alamkataloogid) |
-| `tests/integration/`                                 | Ristmooduli + DB-oleku testid                                                                           |
-| `tests/e2e/`                                         | Playwright kasutajaliidese testid                                                                       |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolli e2e                                                                                  |
-| `tests/translator/`                                  | Tõlkija-spetsiifilised testid                                                                           |
-| `tests/security/`                                    | Turvaregressioonid                                                                                      |
-| `tests/load/`                                        | Koormus / stressitestid                                                                                 |
-| `tests/golden-set/`                                  | Tõlkija regressioonide võrdlusväljundid                                                                 |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Toetavad ressursid                                                                                      |
+| Kataloog                                             | Tüüp                                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Ühikutestid Node'i natiivse testikäivitaja kaudu (1821 faili, pluss `api/`, `auth/`, `authz/` alamkataloogid) |
+| `tests/integration/`                                 | Moodulitevahelised + DB-oleku testid                                                                          |
+| `tests/e2e/`                                         | Playwright UI testid                                                                                          |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokoll e2e                                                                                         |
+| `tests/translator/`                                  | Tõlkispetsiifilised testid                                                                                    |
+| `tests/security/`                                    | Turvalisuse taandarengud                                                                                      |
+| `tests/load/`                                        | Koormus- / stressitestid                                                                                      |
+| `tests/golden-set/`                                  | Tõlkija regressioonide võrdlusväljundid                                                                       |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Toetus                                                                                                        |
 
-Üldised käsud:
+Levinud käsud:
 
-| Käsk                                                     | Mida see käivitab                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Kõik `tests/unit/*.test.ts` Node'i testijooksjaga (paralleelsus 10) |
-| `npm run test:vitest`                                    | Vitest komplekt (MCP, autoCombo, cache)                             |
-| `npm run test:e2e`                                       | Playwright kasutajaliidese komplekt                                 |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokolli e2e                                            |
-| `npm run test:coverage`                                  | Katvuse värav (≥60% ridu/lauseid/funktsioone/harusid)               |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Üksiku faili käivitamine                                            |
+| Käsk                                                                                                                                          | Mida see jookseb                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Kõik `tests/unit/*.test.ts` sõlme testimise kaudu (samaaegsus 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest komplekt (MCP, autoCombo, vahemälu)                        |
+| `npm run test:e2e`                                                                                                                            | Playwright UI komplekt                                            |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokoll e2e                                           |
+| `npm run test:coverage`                                                                                                                       | Katvusvärav (≥ 60% lines/statements/functions/branches)           |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Ühe faili käivitamine                                             |
 
 ---
 

@@ -6,79 +6,78 @@
 
 🌐 **Asụsụ:** 🇺🇸 [Bekee](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-## Nchịkọta Onye Isi
+## Nchịkọta onye isi
 
-OmniRoute bụ ọnụ ụzọ ntụgharị AI mpaghara na dashboard e wuru na Next.js.
-Ọ na-enye otu njedebe dakọtara na OpenAI (`/v1/*`) ma na-ebugharị okporo ụzọ n'etiti ọtụtụ ndị na-eweta ọrụ dị n’elu site na ntụgharị, fallback, mmeghari token, na nsuso ojiji.
+OmniRoute bụ okporo ụzọ AI mpaghara yana dashboard arụnyere na Next.js. Ọ na-enye otu njedebe OpenAI dakọtara (`/v1/*`) yana okporo ụzọ gafere ọtụtụ ndị na-eweta elu nwere ntụgharị asụsụ, ndaghachi azụ, ume ọhụrụ token, na nsochi ojiji.
 
-Ikike ndị bụ isi:
+Ikike isi:
 
-- API dakọtara na OpenAI maka CLI/ngwaọrụ (541 ndị na-eweta ọrụ, 159 modul executor)
-- Ntụgharị arịrịọ/nzaghachi n’etiti usoro ndị na-eweta ọrụ
-- Fallback ngwakọta model (usoro ọtụtụ model)
-- Nzọụkwụ ngwakọta ahaziri ahazi (`provider + model + connection`) na nhazi oge n’oge ọsọ site na `compositeTiers`
-- Fallback n’ogo akaụntụ (ọtụtụ akaụntụ maka onye na-eweta ọrụ ọ bụla)
-- Nlele quota tupu arịrịọ na nhọrọ akaụntụ P2C maara quota n’ụzọ isi chat
-- Njikwa njikọ ndị na-eweta ọrụ OAuth + API-key (27 modul ndị na-eweta OAuth)
-- Mmepụta embedding site na `/v1/embeddings` (18 ndị na-eweta ọrụ)
-- Mmepụta onyonyo site na `/v1/images/generations` (10+ ndị na-eweta ọrụ, 20+ model)
-- Ntughari ọdịyo ka ọ bụrụ ederede site na `/v1/audio/transcriptions` (18 ndị na-eweta ọrụ)
-- Ntughari ederede ka ọ bụrụ okwu site na `/v1/audio/speech` (24 ndị na-eweta ọrụ arụnyere n’ime)
-- Mmepụta vidiyo site na `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Mmepụta egwu site na `/v1/music/generations` (ComfyUI)
-- Nchọ web site na `/v1/search` (20 ndị na-eweta ọrụ)
-- Moderation site na `/v1/moderations`
-- Nhazigharị ọkwa site na `/v1/rerank`
-- Nyocha mkpado echiche (`<think>...</think>`) maka model na-eme echiche
-- Nhicha nzaghachi maka ndakọrịta siri ike na OpenAI SDK
-- Nhazi ọrụ (developer→system, system→user) maka ndakọrịta n’etiti ndị na-eweta ọrụ
-- Ntughari mmepụta ahaziri ahazi (json_schema → Gemini responseSchema)
-- Nchekwa mpaghara maka ndị na-eweta ọrụ, igodo, aha nnọchi, ngwakọta, ntọala, ọnụahịa (122 modul DB)
-- Nsochi ojiji/ọnụ ahịa na ndekọ arịrịọ
-- Mmekọrịta igwe ojii nhọrọ maka mmekọrịta ọtụtụ ngwaọrụ/ọnọdụ
-- Ndepụta IP ndị kwere/egbochiri maka njikwa ohere API
-- Njikwa mmefu echiche (passthrough/auto/custom/adaptive)
-- Ntinye system prompt zuru ụwa ọnụ
-- Nsochi session na fingerprinting
-- Mmachi ọnụego emelitere n’akaụntụ ọ bụla nwere profaịlụ akọwapụtara onye na-eweta ọrụ
-- Usoro circuit breaker maka nkwụsi ike onye na-eweta ọrụ
-- Nchedo megide ìgwè arịrịọ na-abịa n’otu oge site na mkpọchi mutex
-- Cache deduplication arịrịọ dabere na signature
-- Layer ngalaba: iwu ọnụ ahịa, amụma fallback, amụma lockout
-- Context Relay: nchịkọta inyefe session maka ịga n’ihu mgbe a na-atụgharị akaụntụ
-- Nchekwa ọnọdụ ngalaba (cache SQLite write-through maka fallbacks, mmefu, lockouts, circuit breakers)
-- Injin amụma maka nyocha arịrịọ etiti (lockout → budget → fallback)
-- Telemetry arịrịọ nwere nchịkọta latency p50/p95/p99
-- Telemetry ebumnuche ngwakọta na ahụike akụkọ ihe mere eme nke ebumnuche ngwakọta site na `combo_execution_key` / `combo_step_id`
-- ID njikọ (X-Request-Id) maka tracing site na mmalite ruo na njedebe
-- Ndekọ nyocha nnabata iwu nwere nhọrọ ịpụ maka API key ọ bụla
-- Framework eval maka mmesi obi ike ịdị mma LLM
-- Dashboard ahụike nwere ọnọdụ circuit breaker ndị na-eweta ọrụ n’oge dị adị
-- MCP Server (ngwaọrụ 110) nwere transports 3 (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) nwere skills na usoro ndụ task
-- Usoro ebe nchekwa (mwepụta, ntinye, retrieval, nchịkọta)
-- Usoro skills (registry, executor, sandbox, skills arụnyere n’ime)
-- Proxy MITM nwere njikwa asambodo na njikwa DNS
-- Middleware nchedo megide prompt injection
-- Pipeline mkpakọ prompt nwere Caveman, RTK, pipeline ndị a tụkọtara, ngwakọta mkpakọ, ngwugwu asụsụ, na analytics
-- Registry ACP (Agent Communication Protocol)
-- Ndị na-eweta OAuth modular (22 modul nke ọ bụla n’okpuru `src/lib/oauth/providers/`)
-- Script iwepụ/uninstall zuru ezu
-- Omume mmezi gburugburu OAuth
-- Àkwà mmiri WebSocket maka ndị ahịa OpenAI-compatible WS (`/v1/ws`)
-- Njikwa token sync (issue/revoke, nbudata ngwugwu nhazi ETag-versioned)
-- GLM Thinking (`glmt`) preset onye na-eweta ọrụ nke mbụ
-- Ọgụgụ token ngwakọ (onye na-eweta ọrụ n’akụkụ `/messages/count_tokens` yana estimation fallback)
-- Ntinye akpaghị aka nke aha nnọchi model (30+ nhazi asụsụ dị iche iche n’etiti proxy dị iche iche n’oge mmalite)
-- Fetch outbound dị nchebe nwere nchedo SSRF, igbochi URL nkeonwe, na retry a pụrụ ịhazi
-- Retry chat maara cooldown nwere `requestRetry` na `maxRetryIntervalSec` a pụrụ ịhazi
-- Nkwado gburugburu runtime site na Zod n’oge mmalite
-- Compliance audit v2 nwere pagination, ihe omume CRUD onye na-eweta ọrụ, na ndekọ nkwado nke gbochiri SSRF
+- OpenAI-dakọtara API elu maka CLI/tools (541 ndị na-eweta, 159 executor modul)
+- ntụgharị asụsụ Request/response n'ofe ụdị ndị na-eweta
+- Nlereanya combo ọdịda (usoro ihe nlere ọtụtụ)
+- Nzọụkwụ ngwakọta ahaziri ahazi (`provider + model + connection`) yana ịtụ oge ojiri aga site na `compositeTiers`
+- Nlaghachi azụ nke ọkwa akaụntụ (ọtụtụ akaụntụ maka onye na-eweta ya)
+- Quota preflight na oke-maara akaụntụ P2C n'ụzọ nkata bụ isi
+- njikwa njikọ onye na-eweta OAuth + API (modul ndị na-eweta OAuth 27)
+- Na-etinye ọgbọ site na `/v1/embeddings` (ndị na-eweta 18)
+- Ọgbọ onyonyo site na `/v1/images/generations` (ndị na-eweta + 10, ụdị 20 + )
+- Ndegharị ọdịyo site na `/v1/audio/transcriptions` (ndị na-eweta 18)
+- Ederede gaa na-okwu site na `/v1/audio/speech` (ndị na-eweta arụrụ n'ime 24)
+- Ọgbọ vidiyo site na `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Ọgbọ egwu site na `/v1/music/generations` (ComfyUI)
+- Ọchụchọ webụ site na `/v1/search` (ndị na-eweta 20)
+- Mgbanwe site na `/v1/moderations`
+- Ntughari site na `/v1/rerank`
+- Chee echiche mkpado mkpado (`<think>...</think>`) maka ụdị echiche
+- Idocha nzaghachi maka ndakọrịta OpenAI SDK siri ike
+- Nhazi nke ọrụ (usoro → onye nrụpụta, onye ọrụ → sistemụ) maka ndakọrịta ndị na-eweta obe
+- Ntugharị mmepụta ahaziri (json_schema → Gemini responseSchema)
+- Nkwụsi ike mpaghara maka ndị na-eweta, igodo, utu aha, combos, ntọala, ọnụahịa (modul DB 122)
+- Usage/cost nsuso na ịrịọ ndekọ
+- Mmekọrịta igwe ojii nhọrọ maka mmekọrịta multi-device/state
+- IP allowlist/blocklist maka njikwa ohere API
+- Njikwa mmefu ego iche echiche (passthrough/auto/custom/adaptive)
+- Usoro ịgba ọgwụ mgbochi ọrịa zuru ụwa ọnụ
+- Nleba nke oge na akara mkpịsị aka
+- Na-eji profaịlụ ndị na-eweta ndị na-eweta ihe na-eme ka mmachi ọnụego kwa-akaụntụ kwalite
+- Usoro ihe nkesa sekit maka nkwụsi ike nke onye na-eweta ya
+- Nchekwa igwe mgbochi égbè eluigwe nwere mkpọchi mutex
+- cache mwepu arịrịọ dabere mbinye aka
+- Ngalaba oyi akwa: iwu ọnụ ahịa, amụma ọdịda, amụma mkpọchi
+- Ntugharị ihe dị na ya: nchịkọta aka nke oge maka ngbanwe akaụntụ
+- Nkwụsi ike nke steeti ngalaba (SQLite dee-site na cache maka ndaghachi azụ, mmefu ego, mkpọchi, ndị na-emebi sekit)
+- Injin amụma maka nyocha arịrịọ etiti (mkpọchi → budget → fallback)
+- Rịọ telemetry ya na nchịkọta latency p50/p95/p99
+- Combo lekwasịrị anya telemetry na ahụ ike gbadoro anya akụkọ ihe mere eme site na `combo_execution_key` / `combo_step_id`
+- Mmekọrịta ID (X-Arịrịọ-Id) maka nchụso ngwụcha ruo ọgwụgwụ
+- Ndebanye nyocha nnabata site na ịpụpụ kwa igodo API
+- Eval framework maka mmesi obi ike LLM
+- Dashboard ahụike nwere ọkwa sekit nke na-eweta oge
+- MCP Server (ngwaọrụ 110) nwere ụgbọ njem 3 (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) nwere nkà na usoro ndụ ọrụ
+- Sistemụ ebe nchekwa (mwepụta, ịgba ọgwụ, iweghachi, nchịkọta)
+- Sistemụ nka (ndebanye aha, onye mmebe, igbe ájá, nka arụnyere n'ime)
+- MITM proxy nwere njikwa akwụkwọ yana njikwa DNS
+- Ngwa ngwa ịgba ọgwụ mgbochi etiti
+- Pipeline mkpakọ ngwa ngwa na Caveman, RTK, pipeline ekpokọtara, combos mkpakọ, ngwugwu asụsụ, na nyocha.
+- ACP (Agent Communication Protocol) ndekọ
+- Ndị na-enye OAuth modular (modul 22 n'okpuru `src/lib/oauth/providers/`)
+- scripts Uninstall/full-uninstall
+- OAuth mmezi gburugburu ebe obibi edinam
+- akwa mmiri WebSocket maka ndị ahịa WS OpenAI dakọtara (`/v1/ws`)
+- Njikwa mmekọrịta mmekọrịta (issue/revoke, ETag-ụdị config budata)
+- GLM Thinking (`glmt`) preset nke onye na-eweta klas mbụ
+- Ngụkọ ngwakọ ngwakọ ( `/messages/count_tokens` n'akụkụ onye na-eweta ya nwere nleghachi azụ azụ)
+- Model utu aha auto-seeding (30 + cross-proxy dialect normalizations na mmalite)
+- Ọpụpụ enweghị nchekwa yana onye nche SSRF, igbochi URL nkeonwe yana nwaa nhazigharị
+- Nchọgharị Cooldown maara nke ọma na `requestRetry` na `maxRetryIntervalSec` nwere ike ịhazi
+- Nkwado gburugburu oge ojiri na Zod na mmalite
+- Nyochaa nnabata v2 nwere pagination, ihe omume CRUD eweta, yana ndenye nkwado egbochiri SSRF
 
-Ụdị runtime bụ isi:
+Ụdị oge ojiri agba agba:
 
-- Ụzọ app Next.js dị n’okpuru `src/app/api/*` na-arụ ọrụ ma dị ka API dashboard ma dị ka API ndakọrịta
-- Isi SSE/routing a na-ekerịta dị na `src/sse/*` + `open-sse/*` na-ahụ maka ime onye na-eweta ọrụ, ntụgharị, streaming, fallback, na ojiji
+- Ụzọ ngwa Next.js n'okpuru `src/app/api/*` mejuputa ma dashboard APIs yana ndakọrịta APIs
+- Isi SSE/routing kekọrịtara na `src/sse/*` + `open-sse/*` na-ejikwa ogbugbu ndị na-eweta, ntụgharị asụsụ, nkwanye, ndaghachi azụ na ojiji.
 
 ## Eserese Nrụtụaka
 
@@ -112,50 +111,46 @@ e jikọtara ndị fọdụrụ na ntuziaka ndị metụtara ngalaba ha kpọmkw
 - SLA/control plane nke provider dị n’èzí process mpaghara
 - Binary CLI mpụga n’onwe ha (Claude CLI, Codex CLI, wdg.)
 
-## Akụkụ Dashboard (Dị Ugbu A)
+## Elu dashboard (Ugbu a)
 
-Ibe ndị bụ isi dị n'okpuru `src/app/(dashboard)/dashboard/`:
+Isi ibe n'okpuru `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — mbido ngwa ngwa + nchịkọta ndị na-eweta ọrụ
-- `/dashboard/endpoint` — proxy ebe njedebe + taabụ ebe njedebe MCP + A2A + API
-- `/dashboard/providers` — njikọ na nzere njirimara ndị na-eweta ọrụ
-- `/dashboard/combos` — atụmatụ combo, ndebiri, ihe nrụpụta dabere na nzọụkwụ, iwu ntụgharị model, nhazi aka a na-echekwa
-- `/dashboard/auto-combo` — Injin Auto Combo: ibu akara, ngwugwu ọnọdụ, ntọala ụlọ ọrụ mebere edobere tupu oge, telemetry
-- `/dashboard/costs` — nchịkọta ọnụ ahịa na ngosipụta ọnụahịa
-- `/dashboard/analytics` — nyocha ojiji, ntule, ọnọdụ ahụike ebumnuche combo
-- `/dashboard/limits` — njikwa oke oke/nha arịrịọ
-- `/dashboard/cli-tools` — ntinye mbido CLI, nchọpụta gburugburu oge-agba ọsọ, imepụta nhazi
-- `/dashboard/agents` — ndị nnọchi anya ACP achọpụtara + ndebanye onye nnọchi anya ahaziri iche
-- `/dashboard/cloud-agents` — ọrụ ndị nnọchi anya a na-akwado n'igwe ojii (Codex Cloud, Devin, Jules) na usoro ndụ ọrụ
-- `/dashboard/skills` — ndekọ nka A2A, mmezu n'ime sandbox, katalọgụ nka arụnyere n'ime sistemụ
-- `/dashboard/memory` — nyocha na iweghachite ebe nchekwa mkparịta ụka na-adịgide adịgide
-- `/dashboard/webhooks` — ndebanye webhook na-apụ apụ, mgbanwe nzuzo, ọnụ ọgụgụ nnwale ọzọ
-- `/dashboard/batch` — izipu ọrụ n'ìgwè na ọganihu
-- `/dashboard/cache` — ọnụ ọgụgụ cache read-through na reasoning, njikwa ịchụpụ data
-- `/dashboard/playground` — ebe nnwale nkata mmekọrịta megide combo/model ọ bụla ahaziri
-- `/dashboard/changelog` — ihe nlele ndekọ mgbanwe n'ime ngwa (na-egosipụta `CHANGELOG.md`)
-- `/dashboard/system` — nyocha gburugburu oge-agba ọsọ, ozi ụdị, ebe nkwado gburugburu
-- `/dashboard/onboarding` — ọkachamara nhazi mbụ maka nrụnye ọhụrụ
-- `/dashboard/media` — ebe nnwale onyonyo/vidiyo/egwu
-- `/dashboard/search-tools` — nnwale ndị na-eweta ọchụchọ na akụkọ ihe mere eme
-- `/dashboard/health` — oge sistemụ ji arụ ọrụ, ndị nkwụsị sekit, oke nha arịrịọ, nnọkọ a na-enyocha oke ojiji ha
-- `/dashboard/logs` — ndekọ arịrịọ/proxy/audit/console
-- `/dashboard/settings` — taabụ ntọala sistemụ (izugbe, ntụgharị, ndabara combo, dgz.)
-- `/dashboard/context/caveman` — iwu mkpakọ Caveman, ngwugwu asụsụ, nlele tupu oge, na ọnọdụ mmepụta
-- `/dashboard/context/rtk` — ihe nzacha mmepụta iwu RTK, nlele tupu oge, na ntọala nchekwa gburugburu oge-agba ọsọ
-- `/dashboard/context/combos` — usoro mkpakọ enyere aha nke e kenyere combo ntụgharị
-- `/dashboard/translator` — nyocha ntụgharị asụsụ na nlele tupu oge nke mgbanwe usoro arịrịọ
-- `/dashboard/audit` — ihe nchọgharị ndekọ audit nrubeisi nwere pagination na metadata ahaziri
-- `/dashboard/usage` — ihe nchọgharị ojiji nke arịrịọ ọ bụla jikọtara na `usage_history`
-- `/dashboard/compression` — nyocha mkpakọ, ọnụ ọgụgụ, na ikenye usoro
-- `/dashboard/api-manager` — usoro ndụ igodo API na ikike model
+- `/dashboard` — ngwa ngwa mmalite + onye na-eweta nkọwa
+- `/dashboard/endpoint` — njedebe proxy + MCP + A2A + API taabụ njedebe
+- `/dashboard/providers` — njikọ ndị na-eweta na nzere
+- `/dashboard/combos` — combo atumatu, ndebiri, onye na-ewu ihe dabere na nzọụkwụ, iwu ngagharị ihe nlegharị anya, akwụkwọ ntuziaka nọgidere na-atụ.
+- `/dashboard/auto-combo` — Auto Combo Engine: nha nha, ngwugwu ụdị, presets factory mebere, telemetry
+- `/dashboard/costs` — mkpokọta ọnụ ahịa yana ọhụhụ ọnụahịa
+- `/dashboard/analytics` — ojiji nyocha, nlebanya, combo lekwasịrị anya ahụike
+- `/dashboard/limits` — quota/rate njikwa
+- `/dashboard/cli-tools` — CLI n'ụgbọ mmiri, nchọpụta oge, nhazi nhazi
+- `/dashboard/agents` — achọpụtara ACP ndị nnọchite ndebanye aha ndị nnọchi anya +
+- Ọrụ `/dashboard/cloud-agents` — igwe ojii na-akwado ọrụ (Codex Cloud, Devin, Jules) na okirikiri ndụ ọrụ
+- `/dashboard/skills` — A2A ndekọ nka, ogbugbu sandbox, katalọgụ nka arụnyere
+- `/dashboard/memory` — nyochaa ebe nchekwa mkparịta ụka na iweghachite
+- ndebanye — `/dashboard/webhooks` -apụ apụ webhook, ntụgharị nzuzo, nwaa stats
+- `/dashboard/batch` — batch ọrụ ntinye na ọganihu
+- `/dashboard/cache` — ịgụ-site na ịtụgharị uche ọnụ ọgụgụ cache, njikwa nchụpụ
+- `/dashboard/playground` — mkparịta ụka mkparịta ụka megide combo/model ọ bụla ahaziri
+- `/dashboard/changelog` — n'ime-ng ihe nlegharị anya (na-atụgharị `CHANGELOG.md`)
+- `/dashboard/runtime` — live sekit breakers, cooldowns, nlereanya lockouts, sessions and quota alerts
+- `/dashboard/system/proxy` — ntọala proxy elu maka njikọ ndị na-eweta ọpụpụ
+- `/dashboard/onboarding` — ọkachamara ntọlite nke mbụ maka nrụnye ọhụrụ
+- `/dashboard/media-providers` — ndị na-eweta site n'ụdị mgbasa ozi chịkọtara, dị ka onyonyo, vidiyo, egwu na okwu
+- Nnwale na akụkọ ihe mere eme `/dashboard/search-tools` — onye na-eweta ọchụchọ
+- `/dashboard/health` — uptime, ndị na-emebi sekit, oke ọnụego, nnọkọ nleba anya n'oke
+- `/dashboard/logs` — request/proxy/audit/console ndekọ
+- `/dashboard/settings` — taabụ ntọala sistemụ (izugbe, ụzọ, ndabara combo, wdg)
+- `/dashboard/context/caveman` — iwu mkpakọ Caveman, ngwungwu asụsụ, nhụchalụ, na ụdị mmepụta
+- `/dashboard/context/rtk` — RTK ihe nzacha mmepụta iwu, nhụchalụ, na ntọala nchekwa oge ojiri gaa
+- `/dashboard/context/combos` — aha ya bụ pipeline mkpakọ ekenyere na-ebugharị combos
+- Nleba ihe ntụgharị `/dashboard/translator` — na arịrịọ nhụchalụ ntụgharị ntụgharị
+- `/dashboard/audit` — nnabata nyocha ihe nchọgharị nwere pagination na metadata ahaziri
+- `/dashboard/usage` — kwa arịrịọ ihe nchọgharị ejikọtara na `usage_history`
+- `/dashboard/compression` — nchịkọta mkpakọ, ọnụ ọgụgụ, na ọrụ pipeline
+- `/dashboard/api-manager` — API igodo ndụ okirikiri na ikike ụdị
 
-Oyi akwa UI: a na-egosipụta ibe ọ bụla n'ime otu shei — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` nke kit ahụ, `Sidebar.tsx` na `Header.tsx` nke OmniRoute). Ibe ndị ahụ na-ebubata
-akụkụ owuwu ha site na `@/shared/components` (adapters dị n'elu Keak CI UI Kit e tinyere n'ime
-`packages/ui-kit`) ma ọ bụ site na ụzọ nta komponent kit (`@omniroute/ui-kit/table`, `…/page-header`), yana
-akara ngosi site na `<Icon>` (`ICON_MAP` → Lucide). Isiokwu (`system` na ndabara, ìhè/ọchịchịrị) na token na-abịa
-site na kit ahụ site na àkwà mmiri dị na `src/app/globals.css`. Nkọwa: `docs/architecture/DESIGN_SYSTEM.md`.
+oyi akwa UI : ibe ọ bụla na-atụgharị n'ime otu shei — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (ngwa ahụ `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` na `Header.tsx`). Ibe akwụkwọ na-ebubata ngọngọ ụlọ ha site na `@/shared/components` (ndị na-eme mgbanwe n'elu Keak CI UI Kit na `packages/ui-kit`) ma ọ bụ site na ngwa ngwa ngwa (`@omniroute/ui-kit/table`, `…/page-header`), na akara ngosi site na `<Icon>` (`ICON_MAP` → Lucide). Isiokwu (`system` na ndabara, light/dark) na akara sitere na ngwa ahụ site na àkwà mmiri dị na `src/app/globals.css`. Nkọwa: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Ọnọdụ Sistemu n'Ogo Dị Elu
 
@@ -366,7 +361,7 @@ Ngwakọta akpaaka na-agbakọ akara ma na-ahọrọ ebumnuche ụzọ n'oge ar�
 
 Ikike isi:
 
-- **22 ụzọ aghụghọ** (ihe dị mkpa, arọ, njuputa-mbụ, gburugburu-robin, P2C, random, opekempe-eji, ọnụ ahịa-kacha mma, nrụpụta-mmata, nrụpụta-window, expiry-mbụ, headroom, oke-oke, siri-random,** akpaaka** , lkgp, okirikiri nhọrọ ukwuu, cache-kachasị mma, okirikiri-ịgbagharị,** ngwakọta** , pipeline, jev) — auto bụ isi okwu mgbakwunye na v3.8.0; `fusion` (panel fan-out + ọkà nchikota, `open-sse/services/fusion.ts`) dị ọhụrụ na v3.8.36.
+- **22 ụzọ aghụghọ** (ihe dị mkpa, arọ, njuputa-mbụ, gburugburu-robin, P2C, random, opekempe-eji, ọnụ ahịa-kacha mma, nrụpụta-mmata, nrụpụta-window, expiry-mbụ, headroom, oke-oke, siri-random,** akpaaka** , lkgp, okirikiri nhọrọ ukwuu, cache-kachasị mma, okirikiri nhọrọ ukwuu,** ngwakọta** , pipeline, jev) — auto bụ isi okwu mgbakwunye na v3.8.0; `fusion` (panel fan-out + ọkàikpe njikọ, `open-sse/services/fusion.ts`) dị ọhụrụ na v3.8.36.
 - **Isi ihe iri na isii** : oke, ahụike, ọnụ ahịa mgbanwe, mgbagha azụ, ọrụ dabara na iri ndị ọzọ. Tebụl nke akwụkwọ akụkọ na oke ibu ha na-ebi na [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — na-eweghachi ya ebe a ga-enye ya ebe nke abụọ ọ ga-aga stale.
 - **Ụlọ ọrụ mmepụta ihe** na-emepụta combos ephemeral mgbe enweghị ngwakọta aha ya bụ nke dabara na ya, na-ewepụta ndị na-aga ime site na njikọ ndị na-eweta ọrụ dị mma.
 - **prefixes akpaaka** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — nke ọ bụla na-akwado site na profaịlụ ịdị arọ emeziri.
@@ -406,7 +401,7 @@ Oghere aha `src/domain/` nwere ọrụ ngalaba yana nkwekọrịta nyocha echekw
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` na `src/lib/container.ts` ka na-anọgide na-anwale nkwekọrịta, ọ bụghị wiring nke ụzọ arịrịọ ahụ. Akpa ahụ na-edebanye aha injin amụma, mana ụzọ arịrịọ mmepụta nke nyocha anaghị edozi ya. Ịgbanwe nkwekọrịta ndị ahụ naanị anaghị agbanwe amụma nkata ndụ ma ọ bụ ụzọ mgbapụ; ijikọ ma ọ bụ wepụ ha chọrọ mkpebi imewe dị iche.
 
-- Njin amụma echekwara: `src/domain/policyEngine.ts` — mkpọchi → mmefu ego → nleba anya ọdịda
+- Njin amụma echekwara: `src/domain/policyEngine.ts` — mkpọchi → mmefu ego → nleba anya azụ
 - Iwu ọnụ ahịa: `src/domain/costRules.ts`
 - Amụma ọdịda: `src/domain/fallbackPolicy.ts`
 - Amụma mkpọchi: `src/domain/lockoutPolicy.ts`
@@ -423,7 +418,7 @@ Oghere aha `src/domain/` nwere ọrụ ngalaba yana nkwekọrịta nyocha echekw
 
 ### E. Pipeline ikike
 
-Pipeline ikike na-ahazi arịrịọ ọ bụla na-abata ma tinye n'agbụ amụma dabara adaba tupu ezipụ ya.
+Pipeline ikike na-ahazi arịrịọ ọ bụla na-abata ma tinye n'agbụ amụma dabara adaba tupu izipu ya.
 
 - Ntinye pipeline: `src/server/authz/pipeline.ts`
 - Arịrịọ nkewa: `src/server/authz/classify.ts` — na-ekewa ụzọ ndakọrịta ọha na ụzọ njikwa
@@ -440,6 +435,8 @@ Maka iwu nhazi ụzọ zuru oke, lee [`docs/architecture/AUTHZ_GUIDE.md`](./AUTH
 ### F. Workflow FSM na Task-Aware Router
 
 Igwe rawụta steeti na-enweghị ngwụcha nke gbagoro n'elu nhọrọ combo iji duzie okporo ụzọ dabere na usoro nrụpụta ọrụ achọpụtara (atụmatụ, mmezu, nyocha) yana mmekọrịta ndabere-ọrụ.
+
+Mgbe rawụta maara ọrụ na-ahọrọ ụzọ `auto` nke a ga- [ajụ](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), arịrịọ ahụ na-edobe ihe nlereanya ọ rịọrọ (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Usoro ọrụ FSM: `open-sse/services/workflowFSM.ts`
 - Rụtụ ọrụ maara ọrụ: `open-sse/services/taskAwareRouter.ts`

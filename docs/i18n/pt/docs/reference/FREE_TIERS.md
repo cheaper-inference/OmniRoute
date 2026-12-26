@@ -233,7 +233,7 @@ A maioria dos números de “tokens grátis por mês” neste espaço são somas
 
 ## mesa de atenção ToS
 
-> **O sinalizador ToS é consultivo, não um portão de encaminhamento.** Os fornecedores marcados `tos` ainda estão incluídos no encaminhamento e combo/fallback por defeito; a bandeira só aparece em `/dashboard/free-tiers` e `/api/free-tier/summary`. O parâmetro de consulta `excludeTosAvoid` afeta apenas a visualização resumida, não o encaminhamento global. O veredicto está em `open-sse/config/freeTierCatalog.ts` (informativo, não lido pelos mecanismos de encaminhamento).
+> **`avoid` também mantém um fornecedor fora das rotas `auto`.** Por defeito (`excludeTosAvoid`), o encaminhamento automático ignora os fornecedores marcados como `avoid`, mesmo com uma conta ligada; encomendar o modelo diretamente ainda funciona. Para os incluir, ative "Incluir fornecedores marcados como ToS: evitar em automático" na página Combos. Os outros veredictos são consultivos e só aparecem em `/dashboard/free-tiers` e `/api/free-tier/summary`. O parâmetro de consulta `excludeTosAvoid` deste endpoint apenas filtra o resumo, não o encaminhamento. O veredicto reside em `open-sse/config/freeTierCatalog.ts`.
 
 > Uma leitura rápida dos termos de cada fornecedor para um proxy pessoal auto-hospedado e de utilizador único. `caution` = uma cláusula de uso pessoal ou proxy que vale a pena verificar; `ambiguous` = claro; `ok` = explicitamente permitido. Aconselhamento informativo, não jurídico — você decide.
 
@@ -329,7 +329,7 @@ A maioria dos números de “tokens grátis por mês” neste espaço são somas
 | `gitlawb`        | desconhecido | Nenhuma ToS ou política de utilização aceitável encontrada; restrições proxy/resale desconhecidas — assumem cautela ao utilizar proxy auto-hospedado.                                                 |
 | `liquid`         | desconhecido | Não existe nenhum API alojado para proxy; A utilização comercial do modelo de código aberto é gratuita para organizações com receitas anuais inferiores a 10 milhões de dólares. Sem auto-hospedagem… |
 | `yi`             | desconhecido | ToS não pode ser acedido publicamente sem login; nenhuma cláusula proxy/resale pôde ser revista. Padrão de utilização de proxy pessoal auto-hospedado…                                                |
-| `comfyui`        | ok           | A licença de código aberto GPL-3. 0 permite explicitamente a utilização de proxy pessoal auto-hospedado; Comfy Org ToS confirma uso comercial de…                                                     |
+| `comfyui`        | ok           | A licença de código aberto GPL-3. 0 permite explicitamente a utilização de proxy pessoal auto-hospedado; Comfy Org ToS confirma o uso comercial de…                                                   |
 | `scaleway`       | ok           | Os Termos Gerais de Serviços da Scaleway são um contrato de cloud comercial padrão sem proibição explícita de auto-hosped…                                                                            |
 | `sdwebui`        | ok           | Licença AGPL-3.0: gratuita para auto-hospedagem para uso pessoal, sem restrições de volume de utilização; um proxy pessoal usando isto…                                                               |
 | `searxng-search` | ok           | A licença de código aberto AGPL-3. 0 permite explicitamente a utilização de proxy pessoal auto-hospedado sem restrição de tipo de utilização, revenda…                                                |

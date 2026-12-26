@@ -273,7 +273,7 @@ Avvia 9Router. Registra un supervisore se non è già registrato, quindi chiama 
 
 #### `POST /api/services/9router/stop`
 
-Arresta con grazia 9Router. Invia SIGTERM, aspetta 15 s, poi SIGKILL se ancora vivo. Idempotente quando già fermo.
+Arresta con grazia 9Router. Invia SIGTERM, aspetta 15 s, poi SIGKILL se è ancora vivo. Idempotente quando già fermo.
 
 **Corpo della richiesta:** nessuno
 
@@ -470,6 +470,16 @@ Bifrost è un backend relè gateway Go AI (`@maximhq/bifrost`). Utilizza la stes
 | `GET`  | `/api/services/bifrost/logs`       | SSE log tail (tramite percorso dinamico `[name]/logs` condiviso) |
 
 **Cablaggio di instradamento:** Quando `BIFROST_BASE_URL` non è impostato e l'istanza Bifrost supervisionata è in esecuzione, `getBifrostRoutingConfig()` (in `routingBackend.ts`) utilizza automaticamente `http://127.0.0.1:{port}` come base di inoltro URL. L'esplicito `BIFROST_BASE_URL` env ha sempre la precedenza.
+
+**Richieste che rimangono sulla pipeline nativa:** Bifrost sceglie il proprio account fornitore. Le richieste che necessitano dell'account o dei record di OmniRoute vengono servite da OmniRoute stesso. Su `/v1/chat/completions` e `/v1/messages` portano l'intestazione `X-Routing-Fallback: bifrost-ineligible`, anche quando `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- è attivo un interruttore di redazione (richiesta PII, risposta PII o credenziali);
+- è attivo un hook di pre-richiesta globale o un plugin;
+- la chiave ha effettuato la disconnessione o la richiesta trasporta `x-omniroute-no-log`;
+- il modello è una combo o una rotta `auto`, oppure la chiave o la richiesta risolve un altro modello;
+- la chiave API ha account consentiti o preferiti, un proxy in uscita, pool di quote, un limite alle sessioni simultanee, un budget (proprio, del proprio gruppo o del proprio team), un limite di token o una quota di chiave al minuto o mensile.
+
+Tale richiesta necessita di un account fornitore in OmniRoute; un account che esiste solo nella configurazione Bifrost non lo serve. Modelli, endpoint, pianificazione e limiti di richiesta di una chiave vengono controllati prima che venga chiamato il sidecar.
 
 ---
 

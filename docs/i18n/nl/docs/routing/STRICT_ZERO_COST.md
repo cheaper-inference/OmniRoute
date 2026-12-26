@@ -63,96 +63,49 @@ direct na `filterPaidOnlyCandidates`):
 
 ## Verbindingsveiligheid (verificatie per verbinding, nooit per kandidaat)
 
-Een kandidaat in de auto-combopool is niet altijd aan één verbinding gekoppeld. Een ‘logische’ kandidaat
-(`connectionId: null`) bevat een `allowedConnectionIds`-toelatingslijst — één of meer daadwerkelijke
-providerverbindingen/-accounts die elk de aanvraag zouden kunnen afhandelen — en welk account daadwerkelijk
-wordt gebruikt, wordt later bepaald, tijdens de verzending, door `open-sse/services/combo/autoStrategy.ts`
-(waarbij `allowedConnectionIds` wordt doorsneden met de eigen logica voor verbindingsselectie, rond regel 315-331).
+Een kandidaat in de auto-combopool is niet altijd gebonden aan één aansluiting. Een "logische" kandidaat (`connectionId: null`) heeft een `allowedConnectionIds` toelatingslijst — een of meer daadwerkelijke providers connections/accounts waarvan er allemaal het verzoek — kunnen vervullen en welk account feitelijk wordt gebruikt, wordt later, op het moment van verzending, bepaald door `open-sse/services/combo/autoStrategy.ts` ( `allowedConnectionIds` kruist zijn eigen verbindingsselectielogica, ~ regel 315-331).
 
-STRICT_ZERO_COST verifieert de status voor gratis toegang van **elke verbinding in die toelatingslijst
-afzonderlijk** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) en beperkt
-`allowedConnectionIds` tot exact de subset die als `SAFE` is teruggekomen — nooit de volledige
-oorspronkelijke lijst en nooit één willekeurig gekozen element. Concreet:
+STRICT_ZERO_COST verifieert de staat van vrije toegang van** elke verbinding op de toelatingslijst afzonderlijk** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) en herschrijft `allowedConnectionIds` tot precies de subset die `SAFE` — terugkwam, nooit de volledige originele lijst, en nooit een enkel willekeurig gekozen lid. Concreet:
 
-- Account A `SAFE`, account B `UNKNOWN`/uitgeput/factureerbaar → alleen A blijft selecteerbaar.
-- Alle accounts `UNKNOWN` → de kandidaat wordt volledig verwijderd (lege veilige set).
-- Een kandidaat met één verbinding (`connectionId` rechtstreeks ingesteld, zonder toelatingslijst) die niet slaagt, wordt
-  direct verwijderd en nooit geretourneerd met een lege `allowedConnectionIds`.
+- Rekening A `SAFE`, rekening B `UNKNOWN`/uitgeput/factureerbaar → alleen A blijft selecteerbaar.
+- Alle accounts `UNKNOWN` → de kandidaat wordt volledig verwijderd (lege kluisset).
+- Een kandidaat met één verbinding (`connectionId` direct ingesteld, geen toelatingslijst) die faalt, wordt meteen verwijderd en nooit geretourneerd met een lege `allowedConnectionIds`.
 
-Omdat `autoStrategy.ts` `allowedConnectionIds` al als harde toelatingslijst afdwingt voordat
-een verbinding voor verzending wordt geselecteerd, volstaat het om deze lijst te beperken tot de geverifieerde `SAFE`-subset
-om te garanderen dat de verbinding die tijdens de verzending daadwerkelijk wordt gebruikt, altijd een verbinding is die door dit filter zelf is geverifieerd —
-nooit een ander, niet-geverifieerd account voor dezelfde kandidaat. Zie
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` voor het regressiebewijs
-(gevallen A/B/C voor omzeiling zonder sleutel, gevallen 1-5 met meerdere accounts).
+Omdat `autoStrategy.ts` `allowedConnectionIds` al afdwingt als een harde toelatingslijst voordat een verbinding wordt geselecteerd om naar te verzenden, is het herschrijven ervan naar de geverifieerde-SAFE-subset voldoende om te garanderen dat de verbinding die daadwerkelijk wordt gebruikt bij verzending altijd één is. Dit filter zelf heeft — nooit een ander, niet-geverifieerd account op dezelfde kandidaat geverifieerd. Zie `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` voor het regressiebewijs (sleutelloze bypass-gevallen A/B/C, gevallen met meerdere accounts 1-5).
 
-`automatisch ontdekt`: een provider/model dat morgen met de juiste metadata wordt uitgebracht (in de
-catalogus, met een gebruiksadapter, `hardStopGuaranteed: true`) is bruikbaar zodra OmniRoute ervan op de hoogte is
-— geen codewijziging, geen vermelding in een whitelist en niets om in deze module te bewerken. Als een item uit
-de catalogus wordt verwijderd, verdwijnt het op dezelfde manier. Zie
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` voor het regressiebewijs (via
-injecteerbare fixtures, zonder de echte catalogus te wijzigen).
+`discovered automatically`: een provider/model die morgen wordt verzonden met de juiste metadata (in de catalogus, met een gebruiksadapter, `hardStopGuaranteed: true`) is bruikbaar zodra OmniRoute hiervan op de hoogte is. — geen codewijziging, geen vermelding op de witte lijst, niets om te bewerken in deze module. Eén die uit de catalogus is verwijderd, verdwijnt op dezelfde manier. Zie `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` voor het regressiebewijs (via injecteerbare armaturen, niet door de echte catalogus te muteren).
 
-## Quotacaching (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Quotumcaching (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Hergebruikt `getUsageForProvider()` — geen tweede quotasysteem. Er staat een kortstondige cache in het geheugen,
-met een levensduur gelijk aan die van het proces, vóór deze functie (TTL gelijk aan de standaardwaarde van
-`autoRefreshProviderQuotaInterval`), zodat een aanvraagsnelheid op Telegram-schaal nooit leidt tot een live
-aanroep van de facturerings-API per kandidaat per aanvraag. Leesbewerkingen zijn synchroon: een cachemisser retourneert
-`undefined` (→ uitgesloten, gesloten bij fouten) en start een vernieuwing op de achtergrond voor de _volgende_ leesbewerking —
-nergens in het opbouwpad van de kandidatenpool wordt ooit op een netwerkaanroep gewacht.
+Hergebruik `getUsageForProvider()` — geen tweede quotasysteem. Ervoor zit een korte cache met een proceslevensduur in het geheugen (TTL gelijk aan de standaard `autoRefreshProviderQuotaInterval`), zodat een verzoeksnelheid op Telegram-schaal nooit een live facturerings-API-oproep per kandidaat per verzoek activeert. Leesbewerkingen zijn synchroon: een cache-misser retourneert `undefined` (→ uitgesloten, fail-closed) en start een achtergrondvernieuwing voor de _next_ read — Niets in het build-pad van de kandidaat-pool wacht ooit op een netwerkoproep. Het verzoek zelf wacht één keer: wanneer een ontbrekende meting het enige is dat een gesloten route leeg laat, leest `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) deze gedurende maximaal 2,5 seconden, en bouwt de pool opnieuw op voordat de route wordt [geweigerd](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Die lezing vernieuwt eerst een verlopen OAuth token; de achtergronden doen dat nooit.
 
-`invalidateFreeAccessState(provider, connectionId)` wordt aangeroepen vanuit
-`src/sse/services/auth.ts::markAccountUnavailable()` zodra een verbinding om welke
-reden dan ook mislukt, zodat bij de eerstvolgende opbouw van de pool een geldige cachemisser wordt gelezen in plaats van een verouderde `SAFE`-vermelding —
-zonder na een 402/403/quotum-uitgeput-reactie te hoeven wachten tot de TTL is verstreken.
+`invalidateFreeAccessState(provider, connectionId)` wordt aangeroepen vanuit `src/sse/services/auth.ts::markAccountUnavailable()` op het moment dat een verbinding om welke reden dan ook mislukt, dus de eerstvolgende pool-build leest een schone cache-misser in plaats van een verouderde `SAFE` -invoer — niet wachten op de TTL na een 402/403/quota-exhausted -antwoord.
 
-## ToS-beveiliging (onafhankelijk van economische veiligheid)
+## ToS guard (onafhankelijk van economische veiligheid)
 
-`excludeTosAvoid` (standaard `false`) verwijdert elke kandidaat waarvan het gecureerde `tos`-oordeel
-(`FreeModelBudget.tos`) `"avoid"` is — hiervoor wordt hetzelfde veld hergebruikt dat al wordt ingevuld door de documentatie naast die van `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Dit staat bewust los van
-`freeAccessPolicy`: een kandidaat kan economisch `SAFE` zijn en hier toch om
-contractuele redenen worden uitgesloten, of worden behouden wanneer deze beveiliging uitstaat, zelfs als
-`freeAccessPolicy: "strict"` aanstaat.
+`excludeTosAvoid` (standaard `true`) verwijdert elke kandidaat wiens samengestelde `tos` -oordeel (`FreeModelBudget.tos`) `"avoid"` is. — hergebruikt hetzelfde veld als de zusterdocumenten (`docs/reference/FREE_TIERS.md`) van `hidePaidModels` die al zijn ingevuld. Opzettelijk gescheiden van `freeAccessPolicy`: een kandidaat kan economisch `SAFE` zijn en hier nog steeds uitgesloten worden om contractuele redenen, of binnengelaten worden als deze bewaker weg is, zelfs als `freeAccessPolicy: "strict"` aan is.
 
-## Bekijken wat de beveiliging uitsluit
+## Kijken naar wat de bewaker uitsluit
 
-`GET /v1/auto-combo/{channel}/candidates` vermeldt elke kandidaat, inclusief de kandidaten die door deze beveiliging
-buiten de dispatch zouden worden gehouden, en elke kandidaat bevat `freeAccessExclusion` — `null` wanneer aan de beveiliging
-is voldaan, anders de reden. De lijst rapporteert alleen; deze dwingt niets af. Wanneer het beleid wordt uitgeschakeld,
-is het veld overal `null` en kost dit niets.
+`GET /v1/auto-combo/{channel}/candidates` somt elke kandidaat op, inclusief degenen die deze bewaker buiten de zending zou houden, en elk draagt `freeAccessExclusion` — `null` als de bewaker tevreden is, anders de reden. De vermeldingsrapporten; het wordt nooit afgedwongen. Het uitschakelen van het beleid laat het veld `null` overal achter en kost niets.
 
-| `freeAccessExclusion`  | Wat het betekent                                                                                                                                | Wat u eraan kunt doen                                                                                                                            |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Het provider/model-paar ontbreekt in `FREE_MODEL_BUDGETS`.                                                                                      | Voeg een gecureerde vermelding toe, of accepteer dat nieuwe paren aanvankelijk worden uitgesloten — dat is zo ontworpen.                         |
-| `regime-not-free`      | Het staat in de catalogus, maar het `freeType` ervan verleent geen gratis toegang (bijvoorbeeld een beëindigd niveau).                          | Er hoeft niets te worden opgelost. Het model kost geld.                                                                                          |
-| `no-hard-stop`         | Gratis regime, maar `hardStopGuaranteed` is niet `true`, waardoor overschrijding van de limiet ongemerkt tot facturering kan leiden.            | Verifieer de voorwaarden van de provider en stel de vlag in met de bron in een opmerking — nooit om de catalogus uit te breiden.                 |
-| `contradictory-noauth` | Een kandidaat zonder authenticatie waarvan de catalogusvermelding niet `keyless` is. Wordt bij inconsistente metadata uit voorzorg uitgesloten. | Corrigeer de catalogusvermelding; de twee feiten spreken elkaar tegen.                                                                           |
-| `exhausted`            | Een recente meting geeft aan dat de limiet is opgebruikt.                                                                                       | Wacht op de reset. Dit lost zichzelf op.                                                                                                         |
-| `state-unknown`        | Er is geen quotameting, of de meting is te oud om te vertrouwen.                                                                                | Onderzoek dit: mogelijk is voor de provider geen gebruiksadapter geregistreerd of mislukt het ophalen van het quotum.                            |
-| `no-connection`        | De kandidaat bevat helemaal geen account dat kan worden gecontroleerd.                                                                          | Dit is geen quotumprobleem: de kandidaat is zonder verbinding opgebouwd, dus er is nooit iets opgezocht. Controleer hoe de pool is samengesteld. |
+| `freeAccessExclusion`  | Wat het betekent                                                                                                                                | Wat eraan te doen                                                                                                                          |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Het provider/model paar ontbreekt in `FREE_MODEL_BUDGETS`.                                                                                      | Voeg een samengesteld item toe, of accepteer dat nieuwe paren uitgesloten worden — dat is het ontwerp.                                     |
+| `regime-not-free`      | Gecatalogiseerd, maar `freeType` ervan biedt geen gratis toegang (bijvoorbeeld een beëindigde laag).                                            | Niets te repareren. Het model kost geld.                                                                                                   |
+| `no-hard-stop`         | Gratis regime, maar `hardStopGuaranteed` is geen `true`, dus het overschrijden van de vergoeding zou stilletjes kunnen beginnen met factureren. | Controleer de voorwaarden van de provider en plaats de vlag bij de bron in een commentaar — om de catalogus nooit te laten groeien.        |
+| `contradictory-noauth` | Een kandidaat zonder authenticatie wiens catalogusinvoer niet `keyless` is. Fail-closed voor inconsistente metagegevens.                        | Corrigeer de catalogusvermelding; de twee feiten zijn het daar niet mee eens.                                                              |
+| `exhausted`            | Een nieuwe lezing zegt dat de toelage is opgebruikt.                                                                                            | Wacht op de reset. Deze lost zichzelf op.                                                                                                  |
+| `state-unknown`        | Geen quota-lezing, of iemand die te oud is om te vertrouwen.                                                                                    | Ga kijken: de provider heeft mogelijk geen gebruiksadapter geregistreerd of het ophalen van de quota mislukt.                              |
+| `no-connection`        | De kandidaat hoeft helemaal geen rekening te controleren.                                                                                       | Geen quotumprobleem: de kandidaat is gebouwd zonder aansluiting, er is dus nooit iets opgezocht. Controleer hoe het zwembad is gemonteerd. |
 
-Vooral de laatste twee moeten van elkaar worden onderscheiden. Een opgebruikte limiet wordt vanzelf
-gereset; een meting die nooit binnenkomt, betekent dat het opzoeken zelf niet werkt. Tot nu toe zagen
-beide gevallen er van buitenaf hetzelfde uit — de kandidaat verdween simpelweg.
+De laatste twee zijn het paar dat het waard is om te scheiden. Een opgebruikte vergoeding wordt vanzelf gereset; een meting die nooit binnenkomt, betekent dat de zoekopdracht zelf is verbroken, en tot nu toe leken beide er van buitenaf identiek uit te zien — was de kandidaat eenvoudigweg verdwenen.
 
-**Er blijft één hiaat bestaan, en dat is opzettelijk.** `excludeTosAvoid` verwijdert kandidaten nog steeds voordat de
-lijst wordt opgebouwd, waardoor een model met het gecureerde oordeel `tos: "avoid"` ontbreekt zonder dat daarvoor een reden wordt gegeven — dezelfde
-onzichtbaarheid die deze sectie zojuist voor de kosteloze beveiliging heeft verholpen. Ook dit oplossen vereist een beslissing over wat
-een ToS-uitsluiting moet rapporteren, en dat is een andere kwestie dan economische veiligheid; deze pagina benoemt
-het hiaat in plaats van te doen alsof het niet bestaat.
+**Er blijft één leemte bestaan, en die is opzettelijk.** `excludeTosAvoid` verwijdert nog steeds kandidaten voordat de lijst is opgebouwd, dus een model samengesteld `tos: "avoid"` is zonder reden afwezig, gezien — dezelfde onzichtbaarheid die deze sectie zojuist heeft gesloten voor de nulkostenbewaker. Het sluiten ervan betekent ook dat we moeten beslissen wat een ToS uitsluiting moet rapporteren, wat een vraag is die los staat van economische veiligheid; deze pagina benoemt de kloof in plaats van te doen alsof deze er niet is.
 
-Voor een offlinevergelijking vóór en na werkt `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` nog steeds
-met de kandidaatuitvoer van een live-instance; het leest de werkelijke `connectionId` van elke kandidaat, zodat het
-ook het pad voor verbindingsveiligheid doorloopt. Keyless kandidaten moeten worden aangeleverd met de synthetische
-`connectionId` zonder authenticatie, nooit met een echte verbinding. exacte aantallen kandidaten
-zijn nog steeds afhankelijk van live modeldetectie en moeten in de doelimplementatie worden gemeten in plaats van
-uit een oudere uitvoering te worden overgenomen. Een `recurring-*`-kandidaat slaagt alleen wanneer deze zowel een geregistreerde
-gebruiksadapter als `hardStopGuaranteed: true` heeft; onvolledige metadata blijven uit voorzorg tot uitsluiting leiden.
+Voor een offline before/after werkt `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` nog steeds tegen de kandidatenuitvoer van een live-instantie; het leest de echte `connectionId` van elke kandidaat, dus oefent het ook het verbindingsveiligheidspad uit. Keyless kandidaten moeten arriveren met de synthetische no-auth `connectionId`, nooit een echte verbinding. Het exacte aantal kandidaten is nog steeds afhankelijk van de detectie van live modellen en moet worden gemeten op basis van de doelimplementatie in plaats van te worden gekopieerd uit een oudere run. Een `recurring-*` kandidaat slaagt alleen als deze zowel een geregistreerde gebruiksadapter als `hardStopGuaranteed: true` heeft; onvolledige metadata blijven fail-closed.
 
-Met `excludeTosAvoid: true` wordt elke kandidaat met het gecureerde oordeel `tos: "avoid"` verwijderd. Dit is een verwachte afweging bij het inschakelen van de ToS-beveiliging, geen bug: de beveiliging is
-juist om deze reden standaard `false` (zie ‘ToS-beveiliging’ hierboven).
+Met `excludeTosAvoid: true`, de standaardinstelling, wordt elke kandidaat die is samengesteld als `tos: "avoid"` verwijderd, waardoor de resterende sleutelloze pool van een implementatie kan worden leeggemaakt. Dit is de verwachte afweging van de ToS bewaker, geen bug. Om deze providers in `auto` -routes te accepteren, schakelt u 'Inclusief providers gemarkeerd met ToS: vermijd in auto' in op de Combos-pagina, of slaat u `excludeTosAvoid: false` op.
 
 ## Inschakelen
 
@@ -161,5 +114,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Beide nieuwe instellingen hebben standaard de waarden van vóór de functie (`"off"` / `false`) — als geen van beide wordt ingeschakeld,
-verandert er niets aan het bestaande routeringsgedrag van `auto/*`.
+`freeAccessPolicy` is standaard `"off"`, wat niets verandert aan de `auto/*` routering. `excludeTosAvoid` is standaard `true`; In het bovenstaande voorbeeld wordt dit uitgeschakeld.

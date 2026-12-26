@@ -193,7 +193,7 @@ Gamitin ang AgentBridge Server Card sa `/dashboard/tools/agent-bridge`:
 | Aksyon               | Paglalarawan                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Simulan ang Server   | Nagbubunga ng `src/mitm/server.cjs` sa port 443. Sa ilalim ng modelong root-CA, lumilikha ito ng `ca.crt` sa unang pagsisimula at nagtitiwala sa aktibong cert kapag may available na sudo password                                                                                                                                                                                                                              |
-| Itigil ang Server    | Magalang na isinasara ang proseso ng bata                                                                                                                                                                                                                                                                                                                                                                                        |
+| Itigil ang Server    | Magiliw na isinara ang proseso ng bata                                                                                                                                                                                                                                                                                                                                                                                           |
 | I-restart ang Server | Ihinto ang pagsisimula + (kumukuha ng mga pagbabago sa target at isang muling nabuong cert)                                                                                                                                                                                                                                                                                                                                      |
 | Trust Cert           | Ini-install ang aktibong cert sa OS trust store: `DATA_DIR/mitm/ca.crt` sa ilalim ng root-CA model, `DATA_DIR/mitm/server.crt` sa isang legacy-leaf install                                                                                                                                                                                                                                                                      |
 | I-download ang Cert  | Nagda-download ng aktibong cert para sa manu-manong pag-install (`omniroute-mitm-ca.crt` = `ca.crt`, o `omniroute-mitm.crt` = `server.crt` sa isang legacy-leaf install)                                                                                                                                                                                                                                                         |
@@ -240,7 +240,7 @@ Ang OS-trust + NSS na hakbang sa itaas ay nananatiling kinakailangan (ang Chromi
 
 Para sa bawat ahente na gusto mong harangin, ang (mga) host API nito ay dapat magresolba sa `127.0.0.1`. Awtomatikong pinamamahalaan AgentBridge ang mga entry `/etc/hosts` kapag nag-toggle ka DNS para sa isang ahente sa Setup Wizard.
 
-Halimbawa ng mga entry `/etc/hosts` para sa GitHub Copilot:
+Mga halimbawa `/etc/hosts` entry para sa GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
@@ -283,7 +283,7 @@ Ang bawat agent card ay mayroon ding sariling** Ibalik ang default** button (`PO
 | Suriin ang pangalan | Kung ano ang bini-verify nito                                            | Hint sa kabiguan                                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server-running`    | Aktibo ang proseso ng MITM server                                        | "Hindi tumatakbo ang MITM server. Simulan ito sa tab AgentBridge."                                                                                              |
-| `server-reachable`  | Ang MITM server ay tumatanggap ng mga koneksyon sa port nito (TCP probe) | "Ang MITM server ay hindi tumatanggap ng mga koneksyon sa port nito. Suriin kung ang port ay libre at mayroon kang mga pribilehiyo na i-bind ito."              |
+| `server-reachable`  | Ang MITM server ay tumatanggap ng mga koneksyon sa port nito (TCP probe) | "Ang MITM server ay hindi tumatanggap ng mga koneksyon sa port nito. Suriin na ang port ay libre at mayroon kang mga pribilehiyo na i-bind ito."                |
 | `cert-exists`       | Ang MITM certificate ay nabuo sa disk                                    | "Wala pang nabubuong MITM certificate. Bumuo ng isa mula sa tab AgentBridge."                                                                                   |
 | `cert-trusted`      | Ang MITM root CA ay nasa OS trust store                                  | "Ang MITM root CA ay hindi pinagkakatiwalaan ng OS store, kaya TLS interception ay mabibigo. Pagkatiwalaan ang certificate mula sa AgentBridge tab."            |
 | `dns-configured`    | Ang mga target na hostname ay na-spoof sa `/etc/hosts`                   | "Ang mga target na hostname ay hindi na-spoof sa /etc/hosts, kaya hindi naaabot ng trapiko ang proxy. Paganahin DNS para sa (mga) ahente na gusto mong makuha." |
@@ -314,7 +314,7 @@ Kasama sa pag-export ang eksaktong tatlong piraso (sinadya ang mga built-in na d
 }
 ```
 
-**Pag-uugali sa pag-import** (`POST /api/tools/agent-bridge/config`): bypass pattern at per-agent mappings** palitan ang pakyawan** ; idinagdag ang mga custom na host** idempotently** (`INSERT OR IGNORE`). Iniuulat ng tugon kung ilan sa bawat isa ang inilapat:
+**Pag-uugali sa pag-import** (`POST /api/tools/agent-bridge/config`): bypass pattern at per-agent mappings** palitan ang pakyawan** ; idinagdag ang mga custom na host** idempotently** (`INSERT OR IGNORE`). Ang isang file na nagmamapa ng parehong modelo ng higit sa isang beses para sa isang ahente ay tinanggihan ng `400`, at walang nakaimbak. Iniuulat ng tugon kung ilan sa bawat isa ang inilapat:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -473,42 +473,42 @@ Kung humarang ang AgentBridge ngunit nabigo ang lahat ng kahilingan:
 
 ---
 
-## §7 Sanggunian ng API
+## §7 API reference
 
-Ang lahat ng ruta ay `LOCAL_ONLY` (loopback-only, ipinapatupad bago ang auth) at `SPAWN_CAPABLE`. Tingnan ang `src/server/authz/routeGuard.ts`.
+Ang lahat ng mga ruta ay `LOCAL_ONLY` (loopback-only, ipinapatupad bago ang auth) at `SPAWN_CAPABLE`. Tingnan `src/server/authz/routeGuard.ts`.
 
-Batayang path: `/api/tools/agent-bridge/`
+Base path: `/api/tools/agent-bridge/`
 
-| Paraan              | Path                                           | Paglalarawan                                                                                                                            |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Pangkalahatang estado ng server + detection/status ng bawat agent                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents`               | Ilista ang mga nakarehistrong agent (id, pangalan, mga host, viability, estado)                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Estado ng isang agent (target config + detection + nakaimbak na estado)                                                                 |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | I-update ang `setup_completed` para sa agent                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Patakbuhin ang detection probe para sa agent (`installed`, `version?`, `path?`)                                                         |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | I-enable/i-disable ang DNS para sa agent (`{enabled: boolean}`)                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mga model mapping para sa agent                                                                                                         |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Palitan ang mga model mapping                                                                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Ibalik sa default: alisin ang DNS spoofing ng agent na ito, i-clear ang mga mapping nito, at i-reset ang estado nito (tingnan ang §3.6) |
-| POST                | `/api/tools/agent-bridge/server`               | Simulan/ihinto/i-restart ang server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Status ng cert (`exists`, `trusted`, `path`)                                                                                            |
-| POST                | `/api/tools/agent-bridge/cert`                 | Pagkatiwalaan (i-install) ang MITM root CA                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Alisin ang tiwala (tanggalin) sa MITM root CA — idempotent (tingnan ang §3.6)                                                           |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Muling buuin ang aktibong cert nang hindi binabago ang modelo ng cert (legacy leaf, o root-CA rotation — tingnan ang §3.1)              |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | I-stream ang aktibong PEM cert para ma-download (`ca.crt` sa ilalim ng root-CA model, `server.crt` sa isang legacy-leaf install)        |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Ilista ang mga bypass pattern (`default` + `user`)                                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Palitan nang buo ang mga bypass pattern na tinukoy ng user                                                                              |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alisin ang isang bypass pattern na tinukoy ng user                                                                                      |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Self-test ng capture pipeline (tingnan ang §3.6)                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | I-undo ang naulilang MITM system state (tingnan ang §3.6)                                                                               |
-| GET                 | `/api/tools/agent-bridge/config`               | I-export ang portable config JSON (tingnan ang §3.7)                                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | I-import ang portable config JSON (tingnan ang §3.7)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Kunin ang naka-configure na upstream CA path                                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | I-validate + i-persist ang upstream CA path                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | I-validate lamang (dry-run) ang isang upstream CA path — hindi ito pine-persist                                                         |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt capture mode — tingnan ang `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi kino-compile sa `/docs`)       |
+| Pamamaraan          | Daan                                           | Paglalarawan                                                                                                                         |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET                 | `/api/tools/agent-bridge/state`                | Global server state + per-agent detection/status                                                                                     |
+| GET                 | `/api/tools/agent-bridge/agents`               | Maglista ng mga rehistradong ahente (id, pangalan, host, viability, estado)                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Estado ng isang ahente (target config + detection + stored state)                                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | I-update `setup_completed` para sa ahente                                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Patakbuhin ang detection probe para sa ahente (`installed`, `version?`, `path?`)                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS para sa ahente (`{enabled: boolean}`)                                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mga modelong pagmamapa para sa ahente                                                                                                |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Palitan ang mga pagmamapa ng modelo                                                                                                  |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Ibalik ang default: i-un-spoof DNS ng ahente na ito, i-clear ang mga mapping nito, i-reset ang estado nito (tingnan ang §3.6)        |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                    |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Cert status (`exists`, `trusted`, `path`)                                                                                            |
+| POST                | `/api/tools/agent-bridge/cert`                 | Pagkatiwalaan (i-install) ang MITM root CA                                                                                           |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Hindi pagkatiwalaan (alisin) ang MITM root CA — idempotent (tingnan ang §3.6)                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Buuin muli ang aktibong cert nang hindi binabago ang modelo ng cert (legacy leaf, o root-CA rotation — tingnan ang §3.1)             |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | I-stream ang aktibong PEM cert para sa pag-download (`ca.crt` sa ilalim ng root-CA model, `server.crt` sa isang legacy-leaf install) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Listahan ng mga bypass pattern (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Palitan ang mga pattern ng bypass na tinukoy ng gumagamit nang pakyawan; binabasa sila ng server kapag nagsimula ito                 |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alisin ang isang pattern ng bypass na tinukoy ng user                                                                                |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline self-test (tingnan ang §3.6)                                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | I-undo ang naulilang MITM system state (tingnan ang §3.6)                                                                            |
+| GET                 | `/api/tools/agent-bridge/config`               | I-export ang portable config JSON (tingnan ang §3.7)                                                                                 |
+| POST                | `/api/tools/agent-bridge/config`               | Mag-import ng portable config JSON (tingnan ang §3.7)                                                                                |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | I-configure ang upstream CA path                                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | I-validate + na nagpapatuloy sa upstream CA path                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | I-validate-only (dry-run) ang isang upstream CA path — ay hindi nagpapatuloy                                                         |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt capture mode — tingnan `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi pinagsama sa `/docs`)           |
 
-Kumpletong mga OpenAPI schema: `docs/openapi.yaml` → tag na `AgentBridge`.
+Buong OpenAPI schema: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

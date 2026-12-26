@@ -579,16 +579,16 @@ Pokud příkaz vrátí cokoli jiného než `ok`, **okamžitě přestaňte datab�
 
 ## Obnova po havárii
 
-### Scénář 1: Soubor WAL byl ztracen
+### Scénář 1: Ztráta souboru WAL
 
-Soubor `-wal` chybí, ale soubor `-shm` a hlavní databáze jsou neporušené:
+Soubor `-wal` chybí, ale `-shm` a hlavní DB jsou nedotčené:
 
 ```bash
-# Automaticky se obnoví při příštím otevření
+# Recovers automatically on next open
 omniroute
 ```
 
-Pokud SQLite nedokáže provést automatickou obnovu:
+Pokud SQLite nemůže automaticky obnovit:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scénář 2: Hlavní databázový soubor je poškozen
+### Scénář 2: Hlavní soubor DB je poškozen
 
-Obnovte jej ze zálohy:
+Obnovit ze zálohy:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` pouze stáhne úplný archiv `.tar.gz` ze spuštěného serveru
-(`GET /api/db-backups/exportAll`, vyžadováno oprávnění operátora); žádnou obnovu neprovede.
+`omniroute sync pull [outPath]` stáhne pouze celý archiv `.tar.gz` ze spuštěného serveru (`GET /api/db-backups/exportAll`, vyžadováno pověření operátora); nic neobnovuje.
 
-### Scénář 3: Šifrovací klíč byl ztracen
+### Scénář 3: Ztráta šifrovacího klíče
 
-Bez klíče **není obnova možná**. Zašifrovaná pole nelze přečíst. Znovu ručně přidejte všechny poskytovatele s novými přihlašovacími údaji.
+**Není možné zotavení** bez klíče. Zašifrovaná pole jsou nečitelná. Znovu ručně přidejte všechny poskytovatele s novými přihlašovacími údaji.
 
-> **Zmírnění rizika**: Šifrovací klíč vždy zálohujte samostatně, ideálně ve správci hesel nebo systému KMS.
+> **Zmírnění** : Vždy zálohujte šifrovací klíč samostatně, ideálně ve správci hesel nebo KMS.
 
-### Scénář 4: Plný disk
+### Scénář 4: Disk plný
 
-SQLite bude vracet chyby `SQLITE_FULL`. Uvolněte místo na disku a poté spusťte:
+SQLite vrátí chyby `SQLITE_FULL`. Uvolněte místo na disku a poté:
 
 ```bash
-# Proveďte kontrolní bod WAL a uvolněte místo
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

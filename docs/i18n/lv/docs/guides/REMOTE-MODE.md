@@ -4,19 +4,15 @@
 
 ---
 
-Palaidiet `omniroute` CLI savā klēpjdatorā, kamēr pats OmniRoute darbojas citur
-(VPS, mājas serverī vai citā ierīcē jūsu Tailnet tīklā). Vienreiz piesakieties ar
-`omniroute connect`, un turpmāk **katra** CLI komanda tiks izpildīta attālajā
-serverī — tās pašas komandas, tā pati izvade, tikai izpilde notiek attāli.
+Palaidiet `omniroute` CLI savā klēpjdatorā, kamēr pats OmniRoute darbojas kaut kur citur ( VPS, mājas serveris, cita iekārta jūsu Tailnet). Jūs piesakāties vienreiz, izmantojot `omniroute connect`, un no tā brīža CLI komandas ir paredzētas šim attālajam serverim — tās pašas komandas, viena un tā pati izvade, tikai izpildīta pret tālvadības pulti. Daži var darboties tikai tajā iekārtā, kurā tie darbojas: skatiet [sadaļu Iekārtā paliekošās komandas](#commands-that-stay-on-your-machine).
 
-Nav jāinstalē otrs rīks: attālais režīms izmanto parasto `omniroute` CLI
-kopā ar tvēruma **piekļuves pilnvarām**.
+Nav otrā instalējamā rīka: tālvadības režīms ir parastais `omniroute` CLI plus Scodd** piekļuves marķieri** .
 
 ```bash
-npm install -g omniroute                 # parastais CLI
-omniroute connect 192.168.0.15           # pieteikšanās (parole → tvēruma pilnvara)
-omniroute models list                    # ← tagad uzskaita ATTĀLĀ servera modeļus
-omniroute configure codex                # ← izveido lokālu Codex profilu no attālā kataloga
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,24 +74,45 @@ CLI to apstiprina, izmantojot `GET /api/cli/whoami`, un saglabā to kā aktīvo 
 
 ---
 
-## Tvērumi
+## Darbības jomas
 
-Trīs hierarhiski līmeņi (`admin ⊃ write ⊃ read`):
+Trīs līmeņi, hierarhiski (`admin ⊃ write ⊃ read`):
 
-| Tvērums | Atļautās darbības                                                                                |
-| ------- | ------------------------------------------------------------------------------------------------ |
-| `read`  | uzskaitīt/pārbaudīt — `models list`, `providers status`, `logs`, `usage`, `cost`                 |
-| `write` | lasīt **+** konfigurēt/lieto — `setup-codex`, `keys add`, `config set`, kombinācijas             |
-| `admin` | rakstīt **+** pārvaldīt — `tokens` CRUD, pievienot nodrošinātājus, pakalpojumus, politiku, oauth |
+| Darbības joma | Var darīt                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `read`        | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                               |
+| `write`       | lasīt**+** configure/apply — `setup-codex`, `config set`, kombinācijas                                  |
+| `admin`       | rakstīt**+** pārvaldīt — `tokens` CRUD, pievienot pakalpojumu sniedzējus, pakalpojumus, politiku, oauth |
 
-Serveris nosaka katram maršrutam nepieciešamo tvērumu pēc HTTP metodes
-(`GET`→read, izmaiņas→write), kā arī izmanto admin atļauto sarakstu sensitīvajām
-saskarnēm (`/api/cli/tokens`, `/api/providers` izmaiņas, `/api/oauth`, `/api/services`, …).
-Pilnvara ar nepietiekamu tvērumu saņem `403` ar skaidru ziņojumu.
+Serveris secina katram maršrutam nepieciešamo tvērumu, izmantojot HTTP metodi (`GET` → lasīšana, mutācijas → rakstīšana), kā arī administratora atļauju sarakstu jutīgām virsmām (`/api/cli/tokens`, `/api/providers` mutācijas, `/api/oauth`, `/api/services`, …). Marķieris ar nepietiekamu tvērumu saņem `403` ar skaidru ziņojumu.
 
-> Maršruti, kas palaiž procesus (`/api/services/*`, `/api/mcp/*`, …), paliek
-> pieejami **tikai lokālajā cilpā** — attāla pilnvara tiem nekad nevar piekļūt
-> neatkarīgi no tvēruma.
+> Maršruti, kas rada procesus (`/api/services/*`, `/api/mcp/*`, …), paliek** tikai cilpa** — attālais marķieris nekad tos nevar sasniegt neatkarīgi no darbības jomas.
+
+---
+
+## Komandas, kas paliek jūsu mašīnā
+
+Šīs komandas darbojas datu bāzē, failos vai tās iekārtas procesos, kurā tās darbojas:
+
+| Komanda                                                                                                                                                  | Attālajam serverim izmantojiet                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` to sasniedz saderīgam mezglam) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                    |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                       |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                      |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                           |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | tā pati komanda šajā mašīnā                                           |
+
+Kad attālajam serverim piešķirat nosaukumu ar `--context` vai `--base-url`, tie apstājas, neko nemaina un izdrukā tā vietā izmantojamo komandu. Ja tas nāk tikai no aktīvā konteksta vai no vides, `keys add`, `keys list`, `keys remove` un `providers rotate` arī apstājas; pārējie darbojas tavā mašīnā un tā saka.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` un `combo` komandas pārvēršas jūsu datora datu bāzē tikai tad, ja mērķis ir jūsu mašīnas serveris un šis serveris ir izslēgts. Trīs `keys` komandas to dara arī tad, ja šim serverim nav vajadzīgā maršruta. Jūsu mašīnas serveris nozīmē cilpas adresi `PORT` (noklusējuma `20128`), `DASHBOARD_PORT` vai `API_PORT`. Jebkurš cits atpakaļcilpas ports var būt tunelis uz attālo serveri, tāpēc tas tiek uzskatīts par vienu. Tuneli vienā no jūsu mašīnas portiem nevar atšķirt: aizveriet to, pirms izpildāt šīs komandas.
+
+Ja maināt `PORT` pēc konteksta saglabāšanas, `default` konteksts saglabā veco portu un arī tiek uzskatīts par attālo serveri. Saglabājiet kontekstu ar jauno portu un pārslēdzieties uz to:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -321,11 +338,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # vispirms eksportējiet OMNIRO
 
 ## Kontekstu pārvaldība (pārslēgšanās starp serveriem)
 
-**Konteksts** ir saglabāts serveris (baseUrl + akreditācijas dati + tvērums). `omniroute connect` izveido vienu un padara to aktīvu; no tā brīža katra komanda to mērķē. Pārvaldiet un pārslēdzieties starp tiem ar `omniroute contexts`:
+A** kontekstā** ir saglabāts serveris (baseUrl + akreditācijas datu + tvērums). `omniroute connect` izveido vienu un padara to aktīvu; no tā brīža komandas ir vērstas uz to. Pārvaldiet un pārslēdzieties starp tiem, izmantojot `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # visi konteksti; aktīvais ir atzīmēts ar ●
-omniroute contexts current         # aktīvais serveris, autentifikācijas statuss, tvērums
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -334,43 +351,43 @@ omniroute contexts current         # aktīvais serveris, autentifikācijas statu
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Pārslēgt serverus** — katra nākamā komanda seko aktīvajam kontekstam:
+**Pārslēgt serverus** — komandas seko aktīvajam kontekstam, izņemot [tās, kas paliek jūsu datorā](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → visas komandas tagad mērķē attālo VPS
-omniroute tokens list              #   (darbojas pret VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → atpakaļ uz localhost
-omniroute tokens list              #   (darbojas pret lokālo serveri)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Pievienot kontekstu manuāli** (`connect` vietā), pārbaudīt vai pārdēvēt:
+**Pievienojiet kontekstu manuāli** ( `connect` vietā), pārbaudiet vai pārdēvējiet:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # pilna informācija par vienu kontekstu
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Noņemt kontekstu** — prasa apstiprinājumu; nododiet `--yes`, lai to izlaistu (nepieciešams skriptiem / neinteraktīvām čaulām, kas citādi droši atteiksies):
+**Noņemiet kontekstu** — prasa apstiprinājumu; nododiet `--yes`, lai to izlaistu (nepieciešams skriptiem/neinteraktīvām čaulām, kuras citādi tiek droši noraidītas):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) nevar noņemt. Aktīvā konteksta noņemšana atgriežas pie `default`. Padoms: konteksta noņemšana tikai atceļ **lokāli** saglabātos akreditācijas datus — atsaukiet marķieri serverī ar `omniroute tokens revoke <id>`, lai faktiski pārtrauktu piekļuvi.
+> `default` (localhost) nevar noņemt. Aktīvā konteksta noņemšana tiek atgriezta uz `default`. Padoms. Noņemot kontekstu, tiek noņemts tikai** vietējā** saglabātie akreditācijas dati — atsaukt tokenu serverī ar `omniroute tokens revoke <id>`, lai faktiski iznīcinātu piekļuvi.
 
-**Eksportēt / importēt** kontekstus (piemēram, lai tos pārvietotu starp mašīnām). Eksporti pēc noklusējuma izlaiž akreditācijas datus, ieskaitot akreditācijas datus, kas saglabāti ar failu atgriezenisko saiti. Izmantojiet `--include-secrets` skaidri, ja nepieciešama pārnēsājama dublējumkopija ar akreditācijas datiem:
+**Eksports / imports** kontekstā (piemēram, lai tās pārvietotu starp mašīnām). Eksportējot pēc noklusējuma, netiek izmantoti akreditācijas dati, tostarp faila rezerves akreditācijas dati. Izmantojiet `--include-secrets` skaidri, ja ir nepieciešama pārnēsājama akreditācijas datu dublēšana:
 
 ```bash
-omniroute contexts export --out contexts.json     # rediģēts; noklusējuma galamērķis: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # pārrakstīt; --merge, lai saglabātu esošos
-omniroute contexts migrate --yes                  # pārvietot vecos vienkāršā teksta marķierus uz atslēgu piekariņu
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` atrisina atslēgu piekariņa atsauces pirms eksportēšanas un neizdodas, ja kādu atsauci nevar nolasīt. `--no-secrets` vienmēr ir prioritāte. Eksporta faili tiek rakstīti atomiski ar režīmu `0600`. Uzskatiet skaidru eksportu ar slepeniem datiem par slepenu materiālu. Sistēmās bez galvas (headless systems) bez lietojama OS atslēgu piekariņa CLI atgriežas pie `config.json` ar režīmu `0600` un izdrukā vienreizēju brīdinājumu; noklusējuma eksports šajā režīmā paliek rediģēts.
+`--include-secrets` atrisina atslēgu ķēdes atsauces pirms eksportēšanas un neizdodas, ja nevar nolasīt atsauces akreditācijas datus. `--no-secrets` vienmēr ir prioritāte. Eksporta faili tiek rakstīti atomiski ar režīmu `0600`. Uztveriet nepārprotamu noslēpumu saturošu eksportu kā slepenu materiālu. Sistēmās bez galvām bez lietojama OS atslēgu piekariņa CLI atgriežas uz `config.json` ar režīmu `0600` un izdrukā vienreizēju brīdinājumu; noklusējuma eksportēšana šajā režīmā paliek rediģēta.
 
 ---
 

@@ -8,23 +8,24 @@
 
 ## 目錄
 
-- [快速執行](#quick-run)
-- [使用環境檔案](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [快速奔跑](#quick-run)
+- [附環境文件](#with-environment-file)
+- [Docker撰寫](#docker-compose)
 - [可用的設定檔](#available-profiles)
-- [容器強化](#container-hardening)
-- [OmniRoute 在 Docker 中執行時設定主機 CLI 工具](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis 邊車](#redis-sidecar)
-- [正式環境 Compose](#production-compose)
+- [容器硬化](#container-hardening)
+- [當OmniRoute在Docker中運行時配置主機CLI工具](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis邊車](#redis-sidecar)
+- [Qdrant邊車](#qdrant-sidecar)
+- [製作組合](#production-compose)
 - [Dockerfile 階段](#dockerfile-stages)
 - [關鍵環境變數](#critical-environment-variables)
-- [使用 Caddy 的 Docker Compose（HTTPS）](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare 快速通道](#cloudflare-quick-tunnel)
-- [映像標籤](#image-tags)
-- [Docker 中的儀表板更新](#dashboard-updates-in-docker)
-- [可用性：預設 SQLite 為單一副本](#availability-default-sqlite-is-single-replica)
-- [Docker 內的 Gemini 區域錯誤](#gemini-regional-errors-inside-docker)
-- [重要注意事項](#important-notes)
+- [Docker與 Caddy 一起撰寫 (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare快速隧道](#cloudflare-quick-tunnel)
+- [圖片標籤](#image-tags)
+- [Docker中的儀表板更新](#dashboard-updates-in-docker)
+- [可用性：預設SQLite是單副本](#availability-default-sqlite-is-single-replica)
+- [Docker內的Gemini區域錯誤](#gemini-regional-errors-inside-docker)
+- [重要提示](#important-notes)
 
 ---
 
@@ -236,6 +237,49 @@ OmniRoute 仰賴 Redis 支援分散式速率限制器與共用快取。`redis` �
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant邊車
+
+`memory`設定檔將Qdrant作為可選向量儲存運行。請參閱[記憶體系統](../frameworks/MEMORY.md)以了解何時使用它。
+
+新安裝不需要額外的步驟： `docker compose --profile memory up -d`建立一個空磁碟區。
+
+### 升級現有Qdrant卷
+
+Qdrant不支援在單一節點上跳過次要版本：每次啟動都會從前一個次要版本遷移儲存。使用`Failed to read segment state`在舊磁碟區上啟動目前映像可能會在啟動時停止。在啟動新的 compose 檔案之前，對`omniroute-qdrant-data`磁碟區逐步執行每個次要版本的最新補丁。
+
+1. 停止 sidecar 並將磁碟區的副本保存在目前目錄中：
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. 依序啟動每個版本一次。循環在第一個未啟動或未就緒的版本停止：
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. 再次啟動 sidecar： `docker compose --profile memory up -d`。
+
+跳過您的磁碟區已運行的版本。 OmniRoute v3.8.55及更早版本發布了Qdrant v1.12.4，v3.8.56發布了v1.17.1；循環從 v1.17.1 開始，因為它打開由 v1.12.4 寫入的存儲。
+
+如果某個步驟失敗，請刪除`qdrant-upgrade`容器並將`qdrant-storage.tgz`還原到磁碟區中，然後再重試。同時， OmniRoute繼續運作：當Qdrant無法存取時，檢索會回退到本機儲存。
+
 ## 製作組合
 
 對於與開發一起運行的隔離生產快照，請使用`docker-compose.prod.yml`。
@@ -246,7 +290,7 @@ docker compose up -d --scale redis=0
 | 預設儀表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到內部`${DASHBOARD_PORT:-20128}`）    |
 | 預設API端口    | `PROD_API_PORT=20131`                                                   |
 | 影像           | `omniroute:prod` （從`runner-cli`目標建構）                             |
-| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，專用`redis-prod-data`卷）       |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.6`，專用`redis-prod-data`卷）       |
 | 數據量         | `omniroute-prod-data` （已命名，在重建過程中持續存在）                  |
 | 健康檢查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 

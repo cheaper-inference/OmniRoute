@@ -4,19 +4,15 @@
 
 ---
 
-在你的笔记本电脑上运行 `omniroute` CLI，而 OmniRoute 本身则运行在其他位置
-（VPS、家庭服务器或 Tailnet 中的另一台机器）。你只需使用
-`omniroute connect` 登录一次，此后**每个** CLI 命令都会以该远程
-服务器为目标——命令相同、输出相同，只是在远程服务器上执行。
+在您的笔记本电脑上运行`omniroute` CLI而OmniRoute本身在其他地方运行（ VPS、家庭服务器、Tailnet 上的另一台机器）。您使用`omniroute connect`登录一次，从那时起， CLI命令将目标指向远程服务器—相同的命令，相同的输出，只是针对远程执行。少数只能在它们运行的机器上运行：请参阅[保留在您机器上的命令](#commands-that-stay-on-your-machine)。
 
-无需安装第二个工具：远程模式就是常规的 `omniroute` CLI
-加上具有作用域的**访问令牌**。
+无需安装第二个工具：远程模式是常规`omniroute` CLI加上范围**访问令牌**。
 
 ```bash
-npm install -g omniroute                 # 常规 CLI
-omniroute connect 192.168.0.15           # 登录（密码 → 具有作用域的令牌）
-omniroute models list                    # ← 现在列出远程服务器的模型
-omniroute configure codex                # ← 根据远程目录写入本地 Codex 配置
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI通过`GET /api/cli/whoami`验证它并将其保存为活动上下文。
 
 ---
 
-## 作用域
+## 范围
 
-三个层级，按层次包含（`admin ⊃ write ⊃ read`）：
+三个级别，分层（`admin ⊃ write ⊃ read`）：
 
-| 作用域  | 可以执行                                                                |
-| ------- | ----------------------------------------------------------------------- |
-| `read`  | 列出/检查——`models list`、`providers status`、`logs`、`usage`、`cost`   |
-| `write` | read **+** 配置/应用——`setup-codex`、`keys add`、`config set`、组合操作 |
-| `admin` | write **+** 管理——`tokens` CRUD、添加提供者、服务、策略、oauth          |
+| 范围    | 可以做                                                                    |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | 读**+** configure/apply — `setup-codex`, `config set`, 组合               |
+| `admin` | 写**+**管理— `tokens` CRUD，添加提供者、服务、策略、oauth                 |
 
-服务器会根据 HTTP 方法推断每个路由所需的作用域
-（`GET`→read，变更操作→write），并通过管理员白名单限制敏感接口
-（`/api/cli/tokens`、`/api/providers` 变更操作、`/api/oauth`、`/api/services`，……）。
-作用域不足的令牌会收到 `403` 响应以及清晰的说明消息。
+服务器从HTTP方法（`GET` →读取、突变→写入）以及敏感表面的管理允许列表（`/api/cli/tokens`、 `/api/providers`突变、 `/api/oauth`、 `/api/services`等）推断每个路由所需的范围。范围不足的令牌会获得带有明确消息的`403` 。
 
-> 会启动进程的路由（`/api/services/*`、`/api/mcp/*`，……）仍然
-> **仅限回环地址访问**——无论作用域为何，远程令牌都无法访问这些路由。
+> 产生进程的路由（`/api/services/*`， `/api/mcp/*`，...）保留**仅环回**—远程令牌永远无法到达它们，无论范围如何。
+
+---
+
+## 保留在您机器上的命令
+
+这些命令适用于数据库、文件或它们运行的机器的进程：
+
+| 命令                                                                                                                                                     | 对于远程服务器，请使用                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` （`keys add`确实达到了兼容节点） |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                          |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                             |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`            |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                 |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | 同一台机器上的相同命令                                      |
+
+当您使用`--context`或`--base-url`命名远程服务器时，它们会停止，不进行任何更改并打印要使用的命令。当它仅来自活动上下文或环境时， `keys add`、 `keys list`、 `keys remove`和`providers rotate`也会停止；其他人在你的机器上行动并这么说。
+
+仅当目标是您计算机自己的服务器并且该服务器关闭时`keys add`、 `keys list`、 `keys remove`、 `providers rotate`和`combo`命令才会转向您计算机的数据库。当该服务器没有所需的路由时，这三个`keys`命令也会执行此操作。您机器自己的服务器意味着`PORT` （默认`20128`）、 `DASHBOARD_PORT`或`API_PORT`上的环回地址。任何其他环回端口都可能是通往远程服务器的隧道，因此它算作一个。您计算机自己的端口之一上的隧道无法区分：在运行这些命令之前将其关闭。
+
+如果您在保存上下文后更改`PORT` ，则`default`上下文将保留旧端口并也算作远程服务器。使用新端口保存上下文并切换到它：
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -281,11 +299,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # 先导出 OMNIROUTE_API_KEY
 
 ## 管理上下文（在服务器之间切换）
 
-**上下文**是已保存的服务器（baseUrl + 凭据 + 范围）。`omniroute connect` 会创建一个上下文并使其处于活动状态；从那时起，每个命令都将以此上下文为目标。使用 `omniroute contexts` 管理和切换它们：
+一个**语境**是已保存的服务器（baseUrl +凭证+范围）。 `omniroute connect`创建一个并使其处于活动状态；从那时起，命令就以它为目标。使用`omniroute contexts`管理它们并在它们之间切换：
 
 ```bash
-omniroute contexts list            # 所有上下文；活动上下文标有 ●
-omniroute contexts current         # 活动服务器、认证状态、范围
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -294,43 +312,43 @@ omniroute contexts current         # 活动服务器、认证状态、范围
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**切换服务器** — 每个后续命令都将遵循活动上下文：
+**切换服务器**—命令遵循活动上下文，[但保留在您计算机上的命令](#commands-that-stay-on-your-machine)除外：
 
 ```bash
-omniroute contexts use vps         # → 所有命令现在都将访问远程 VPS
-omniroute tokens list              #   （针对 VPS 运行）
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → 返回到 localhost
-omniroute tokens list              #   （针对本地服务器运行）
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**手动添加上下文**（而不是 `connect`）、检查或重命名：
+**手动添加上下文**（而不是`connect`）、检查或重命名：
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # 一个上下文的完整详细信息
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**移除上下文** — 会提示确认；传递 `--yes` 以跳过确认（脚本/非交互式 shell 需要，否则会安全地拒绝）：
+**删除上下文**—提示确认；传递`--yes`来跳过它（脚本/非交互式 shell 需要，否则会安全拒绝）：
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) 无法移除。移除活动上下文会回退到 `default`。提示：移除上下文只会删除**本地**保存的凭据 — 要真正终止访问，请使用 `omniroute tokens revoke <id>` 在服务器上撤销令牌。
+> `default` (localhost) 无法删除。删除活动上下文回退到`default`。提示：删除上下文只会删除**当地的**保存的凭证—使用`omniroute tokens revoke <id>`撤销服务器上的令牌以实际终止访问。
 
-**导出/导入**上下文（例如，在机器之间移动它们）。默认情况下，导出会省略凭据，包括通过文件回退存储的凭据。当需要可移植的包含凭据的备份时，请明确使用 `--include-secrets`：
+**出口/进口**上下文（例如在机器之间移动它们）。默认情况下，导出会忽略凭据，包括文件后备存储的凭据。当需要便携式凭证备份时显式使用`--include-secrets` ：
 
 ```bash
-omniroute contexts export --out contexts.json     # 已编辑；默认目的地：stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # 覆盖；使用 --merge 保留现有
-omniroute contexts migrate --yes                  # 将旧版明文令牌移动到密钥链
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` 在导出前解析密钥链引用，如果任何引用的凭据无法读取，则会失败。`--no-secrets` 始终优先。导出文件以 `0600` 模式原子写入。请将明确包含秘密的导出视为秘密材料。在没有可用操作系统密钥链的无头系统上，CLI 会回退到 `0600` 模式的 `config.json` 并打印一次性警告；在此模式下，默认导出仍将是编辑过的。
+`--include-secrets`在导出之前解析钥匙串引用，如果无法读取任何引用的凭据，则会失败。 `--no-secrets`始终优先。导出文件以`0600`模式原子写入。将明确包含秘密的导出视为秘密材料。在没有可用OS钥匙串的无头系统上， CLI会回退到`0600`模式的`config.json`并打印一次性警告；在此模式下，默认导出仍保持编辑状态。
 
 ---
 

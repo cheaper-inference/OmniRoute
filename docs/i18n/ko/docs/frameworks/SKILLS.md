@@ -288,12 +288,12 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ## 운영 팁
 
-- **마스터 스위치:** `settings.skillsEnabled = false`는 모든 실행을 차단하고 `/api/skills/executions`에서 HTTP `503`을 반환합니다. 레지스트리는 계속 로드됩니다.
-- **외부 통신 차단:** 완전히 에어갭된 샌드박싱을 위해 `SKILLS_SANDBOX_NETWORK_ENABLED`를 설정하지 않은 상태(기본값)로 유지하세요. 호출별 `networkEnabled: true`도 여전히 마스터 게이트의 허용이 필요합니다.
-- **특정 이미지 허용:** 허용 목록을 확장하려면 `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`를 설정하세요.
-- **실행 감사:** `/dashboard/skills/executions`와 `omniroute_skills_executions`는 모두 `skill_executions`를 쿼리합니다. 성공한 실행에는 `durationMs`가 포함되고, 실패한 실행에는 `errorMessage`가 포함됩니다.
-- **캐시 무효화:** 수동으로 DB를 편집한 후 `skillRegistry.invalidateCache()`를 호출하세요. 그렇지 않으면 60초 동안 기다리세요.
-- **익명 워크스페이스:** `apiKeyId`가 비어 있으면 모든 호출이 동일한 `"anonymous"` 워크스페이스로 해시됩니다. 공유를 고려하는 코드는 항상 실제 키를 전달해야 합니다.
+- **마스터 스위치:** `settings.skillsEnabled = false` 모든 실행을 차단하고 `/api/skills/executions` 에서 HTTP `503` 반환합니다. 레지스트리가 계속 로드됩니다.
+- **출구 잠금:** 완전한 에어갭 샌드박싱을 위해서는 `SKILLS_SANDBOX_NETWORK_ENABLED` 설정하지 않은 상태(기본값)로 유지하세요. 호출별 `networkEnabled: true` 여전히 마스터 게이트가 필요합니다.
+- **특정 이미지 허용:** 허용 목록을 확장하려면 `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` 설정하세요.
+- **감사 실행:** `/dashboard/omni-skills` 의 실행 탭과 `omniroute_skills_executions` MCP 도구는 모두 `skill_executions` 쿼리합니다. 성공적인 실행에는 `durationMs` 포함됩니다. 실패에는 `errorMessage` 포함됩니다.
+- **캐시 무효화:** DB 수동으로 편집한 후 `skillRegistry.invalidateCache()` 호출합니다. 그렇지 않으면 60초를 기다리세요.
+- **익명 작업 공간:** `apiKeyId` 비어 있으면 동일한 `"anonymous"` 작업 공간에 대한 모든 호출 해시 — 공유 인식 코드는 항상 실제 키를 전달해야 합니다.
 
 ---
 

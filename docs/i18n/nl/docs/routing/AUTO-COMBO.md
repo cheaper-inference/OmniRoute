@@ -44,9 +44,9 @@ Achtervoegsels in OpenRouter-stijl zijn gescheiden** wat voor traject** (categor
 | `auto/vision`          | modellen met zichtfunctie en gewichten die op kwaliteit staan                     |
 | `auto/multimodal:free` | modellen met multimodale capaciteit, alleen free-tier                             |
 
-Elke geldige `auto/<category>[:<tier>]` wordt op verzoek afgehandeld; een samengestelde subset wordt geadverteerd in `/v1/models` en het dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier -filtering is** standaard fail-closed** : als er geen geschikte modellen overeenkomen, heeft de virtuele combo een lege pool en retourneert de chat-resolver HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Het filter is `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
+Elke geldige `auto/<category>[:<tier>]` wordt op verzoek afgehandeld; een samengestelde subset wordt geadverteerd in `/v1/models` en het dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier -filtering is** standaard fail-closed** : als er geen in aanmerking komende modellen overeenkomen, wordt de route [geweigerd met HTTP 503](#when-an-auto-route-is-refused-http-503). Het filter is `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` herstelt de oude category/tier fallback naar de volledige pool wanneer het filter niets oplevert; Hierdoor kan de aangevraagde laag of capaciteitsbeperking worden verwijderd. Modelfamiliefilters maken nooit gebruik van deze terugval, en routering op basis van alleen abonnementen vereist nog steeds geverifieerde capaciteit die in het abonnement is opgenomen.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` herstelt de oude category/tier fallback naar de volledige pool wanneer het filter niets oplevert; Hierdoor kan de aangevraagde laag of capaciteitsbeperking worden verwijderd. Modelfamiliefilters maken nooit gebruik van die terugval, routering voor alleen abonnementen vereist nog steeds geverifieerde capaciteit die in het plan is opgenomen, en een route die wordt gesloten door een operatorinstelling of door een accountuitsluiting van de API sleutel blijft gesloten.
 
 > **Live-modelintelligentie:** auto-routing fitness wordt live geïnformeerd** Arena ELO** ranglijst +** modellen.dev** niveaugegevens wanneer de `ARENA_ELO_SYNC_ENABLED` vlag is ingeschakeld (valt anders terug op de statische fitnesskaart).
 
@@ -81,15 +81,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Multi-account bewust:** Logische provider/model kandidaten behouden de toelatingslijsten voor in aanmerking komende accounts
 - ✅** Geen opgeslagen combo vereist:** De virtuele configuratie blijft in het geheugen; normale routeringsstatistieken en runtimestatus kunnen nog steeds bestaan
 
+### Wanneer een `auto` -route wordt geweigerd (HTTP 503)
+
+Sommige `auto` routes zijn dat wel** gesloten** : wanneer niemand ze kan bedienen, antwoordt OmniRoute HTTP 503 in plaats van de route uit de rest van de actieve catalogus te vullen. Het verzoek bereikt geen enkele provider, en het mondiale fallback-model geeft er ook geen antwoord op. Een lege route is gesloten wanneer:
+
+- het filtert op modelfamilie (`auto/glm`), op capaciteit (`auto/vision`) of op de `free`/`pro` laag (`auto/coding:free`), of het is `auto/subscription`;
+- een operatorinstelling bepaalt wie mag bedienen: `freeAccessPolicy: "strict"` doet dat altijd, en `hidePaidModels`, een modelzichtbaarheidslijst en `excludeTosAvoid` doen dat wanneer ze een model van een verbonden account overslaan, zelfs een model dat is gepauzeerd of dat `auto` weglaat;
+- de API sleutel sluit een account op dat kanaal uit (zie de volgende sectie).
+
+Elke andere lege route breidt zich nog steeds uit naar de actieve verbindingen.
+
+Wanneer alleen een ontbrekende quotumwaarde een gesloten route leeg laat, vraagt het verzoek eerst om het quotum, waarbij indien nodig de verlopen aanmelding van het account wordt vernieuwd. Het wacht maximaal 2,5 seconden en controleert vervolgens de route opnieuw voordat deze wordt geweigerd.
+
+Een route die alleen door een instelling of door de sleutel wordt afgesloten, zonder eigen filter, wacht ook tot een vergrendeld model terugkomt, standaard maximaal 90 seconden, maar alleen op de sloten waarop een [combo wacht](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Het slot achtergelaten door een 429 van een provider zonder limieten per model in OmniRoute (bijvoorbeeld OpenAI of Mistral) is daar niet een van. Voor een dergelijke vergrendeling en voor een gepauzeerd account geldt de weigering onmiddellijk en geldt de resterende tijd.
+
+Het bericht vermeldt de reden zonder accounts te noemen. De reden kijkt alleen naar de accounts die de sleutel kan gebruiken:
+
+| Reden                                                                            | Wat helpt                                                                                                                           |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Het resterende quotum is nog niet bekend                                         | Probeer het binnenkort opnieuw; Als dit aanhoudt, logt u opnieuw in op het account                                                  |
+| De overeenkomende accounts zijn onderbroken                                      | Probeer het opnieuw wanneer de pauze eindigt                                                                                        |
+| Voor de overeenkomende accounts is geen quotum meer beschikbaar                  | Probeer het opnieuw na de reset                                                                                                     |
+| De verbonden accounts zijn van providers die met ToS "vermijden" zijn gemarkeerd | Schakel 'Inclusief providers gemarkeerd met ToS: vermijd in automatisch' in op de Combo-pagina, of vraag het model rechtstreeks aan |
+| De huidige routeringsinstellingen, of de sleutel, laten niemand achter           | Wijzig ze of koppel een ander account                                                                                               |
+| Er zijn geen aangesloten providerovereenkomsten                                  | Sluit er een aan, of gebruik een andere route                                                                                       |
+
+Wanneer het wachten bekend is, draagt het antwoord `Retry-After`. `x-should-retry: false` vertelt de client het verzoek niet te herhalen, omdat de wachttijd onbekend is of langer dan 60 seconden duurt. Een streamingverzoek dat heeft gewacht, heeft mogelijk al een open verbinding: het ontvangt dezelfde reden als een foutgebeurtenis, zonder deze headers.
+
+Een modelalias van een `auto` -route krijgt dezelfde weigering, hetzelfde wachten op het quotum en dezelfde uitgesloten accounts. Het kan in één keer worden geweigerd als de route zelf zou wachten op een vergrendeld model.
+
+Een stap van een opgeslagen combo wordt niet geweigerd: als de route leeg is, antwoordt de volgende stap, en als geen enkele stap dat kan, kan het globale fallback-model dat nog steeds doen. Een eenvoudige `auto` -stap wacht eerst op het quotum; een `auto/…` stap niet. De uitgesloten accounts van de sleutel worden niet gelezen voor de stappen van een opgeslagen combo, voor een globaal fallback-model dat is ingesteld op `auto` of voor een alias die wordt gebruikt terwijl automatische routering is uitgeschakeld.
+
 ### Kandidaatcontrole per sleutel (#7819, niveau 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = het achtervoegsel na `auto/`, of de letterlijke `auto` voor het basiskanaal) is een** alleen-lezen** eindpunt dat de huidige kandidatenpool van een `auto/*` kanaal opsomt, versierd met live bereikbaarheid, waarbij de bestaande veerkracht-lezingen worden hergebruikt (nooit ruwe breker `state`):
 
 - leverancier stroomonderbreker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- verbinding cooldown — `rateLimitedUntil` / `testStatus` op de opgeloste `provider_connections` rij
+- verbinding cooldown — `rateLimitedUntil` / `testStatus` op de opgeloste `provider_connections` rij (de `unavailable` status kan de pauze ongeveer een minuut overleven, terwijl routes het account al gebruiken)
 - model vergrendeling — `isModelLocked(provider, connectionId, model)`
 
-Elke kandidaat draagt ook de `excluded` vlag van deze API sleutel. Uitsluitingen worden opgeslagen per API-sleutel (`auto_candidate_overrides` tabel, migratie `128`) — OmniRoute is een enkele tenant zonder `users` tabel, dus `apiKeyId` is de dichtstbijzijnde echte identiteit per beller — en wordt afgedwongen bij het chokepoint van de kandidaat-pool in `open-sse/services/autoCombo/virtualFactory.ts` via de pure, op eenheden geteste `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Het filter is** fail-open** : een niet-ingestelde apiKeyId/channel of een DB lookup-fout laten beide de pool ongefilterd achter, dus een operator zonder geconfigureerde overschrijvingen ziet de routeringsbyte identiek aan vóór deze functie.
+Elke kandidaat draagt ook de `excluded` vlag van deze API sleutel. Uitsluitingen worden opgeslagen per API-sleutel (`auto_candidate_overrides` tabel, migratie `128`) — OmniRoute is een enkele tenant zonder `users` tabel, dus `apiKeyId` is de dichtstbijzijnde echte identiteit per beller — en wordt afgedwongen bij het chokepoint van de kandidaat-pool in `open-sse/services/autoCombo/virtualFactory.ts` via de pure, op eenheden geteste `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Het filter is** fail-open** : een niet-ingestelde apiKeyId/channel of een DB lookup-fout laten beide de pool ongefilterd achter, dus een operator zonder geconfigureerde overschrijvingen ziet de routeringsbyte identiek aan vóór deze functie. Zodra een sleutel een account op een kanaal uitsluit, blijft daar een lege pool leeg: het verzoek wordt [geweigerd](#when-an-auto-route-is-refused-http-503) in plaats van het uitgesloten account te bereiken.
 
 **Uitgesteld tot een vervolgprobleem:** per kandidaat weegt + expliciete ordening (niveau 3 — wordt meegenomen in de bestaande weighted/priority -strategiepaden) en het vastzetten van een specifieke `combo.ts` strategie per `auto/*` kanaal (niveau 4). Zie het #7819 plan voor de open vraag of overschrijvingen per API-sleutel moeten blijven of globaal moeten worden, gezien het single-tenant-model.
 
@@ -107,7 +138,7 @@ handleComboChat (same engine as persisted combos)
 Auto-scoring selects best provider/model per request
 ```
 
-**Implementatie bestanden:**
+**Implementatiebestanden:**
 
 | Bestand                                                   | Doel                                                 |
 | --------------------------------------------------------- | ---------------------------------------------------- |
@@ -268,13 +299,13 @@ Voor een zacht budget wordt dezelfde set in aanmerking komende modellen gebruikt
 
 ## Alle routeringsstrategieën
 
-OmniRoute's combo-engine ondersteunt** 22 routeringsstrategieën** (aangegeven in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). De Auto Combo-engine zelf valt onder de `auto` strategie; de anderen zijn beschikbaar voor aanhoudende combo's.
+OmniRoute's combo-engine ondersteunt** 22 routeringsstrategieën** (aangegeven in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). De Auto Combo-engine zelf valt onder de `auto` -strategie; de anderen zijn beschikbaar voor aanhoudende combo's.
 
 | Strategie           | Beschrijving                                                                                                                                                                                                                                                                                                                                                                                                                |
 | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `priority`          | Eerste doel geordende lijst met expliciete prioriteit                                                                                                                                                                                                                                                                                                                                                                       |
 | `weighted`          | Proportionele willekeurige trekking per aanvraag op basis van streefgewicht; de andere doelen worden fallbacks (zie hieronder)                                                                                                                                                                                                                                                                                              |
-| `round-robin`       | Doorloop doelen op volgorde, in plakkerige batches (standaard 3 successen per doel; zie hieronder)                                                                                                                                                                                                                                                                                                                          |
+| `round-robin`       | Blader op volgorde door doelen, in plakkerige batches (standaard 3 successen per doel; zie hieronder)                                                                                                                                                                                                                                                                                                                       |
 | `context-relay`     | Prioriteitsvolgorde plus een samenvatting van de overdracht wanneer het gesprek naar een ander account wordt verplaatst                                                                                                                                                                                                                                                                                                     |
 | `fill-first`        | Vul het quotum van elk doel voordat u naar het volgende gaat                                                                                                                                                                                                                                                                                                                                                                |
 | `p2c`               | Probeer twee doelen uit en geef de voorkeur aan de gezondere, snellere                                                                                                                                                                                                                                                                                                                                                      |
@@ -297,7 +328,7 @@ OmniRoute's combo-engine ondersteunt** 22 routeringsstrategieën** (aangegeven i
 
 ⭐ = Nieuw in v3.8.0 · 🧬 = Nieuw in v3.8.36
 
-De `jev` strategie voert alleen betaalde TypeSafe oproepen uit als `COMBO_JEV_STRATEGY_ENABLED` is ingeschakeld. Een opgeslagen TypeSafe sleutel alleen maakt dit niet mogelijk. Als de vlag uit is, houdt de combo de order van de operator aan zonder die oproep te doen (`open-sse/services/combo/jevAsk.ts`).
+De `jev` strategie voert alleen betaalde TypeSafe oproepen uit als `COMBO_JEV_STRATEGY_ENABLED` is ingeschakeld. Een opgeslagen TypeSafe sleutel alleen maakt dit niet mogelijk. Als de vlag uit is, houdt de combo de order van de operator aan zonder die oproep te doen (`open-sse/services/combo/jevAsk.ts`). Wanneer OmniRoute geen gebruikerstekst vindt om te verzenden, houdt de combo die volgorde ook aan zonder te bellen. Het leest alleen `messages`, `input` en `prompt`, dus dit omvat een zoekopdracht, het ophalen van een pagina, een herrangschikking, een insluitingsverzoek waarvan `input` een lijst is, en een afbeelding in een gesprek zonder tekst.
 
 ### Prioriteitsvolgorde en compatibiliteitsverzoek
 
@@ -305,21 +336,22 @@ De `jev` strategie voert alleen betaalde TypeSafe oproepen uit als `COMBO_JEV_ST
 
 Een kort verzoek kan bijvoorbeeld de opgeslagen bestelling behouden, terwijl een lang verzoek eerst een lager gerangschikt model kan proberen. Als wordt geschat dat het verzoek de bekende contextlimiet van een doel overschrijdt en er meerdere kandidaten overblijven, kan het compatibiliteitsfilter doelen promoten die lijken te passen. De raming kan zowel het input- als het gevraagde outputbudget omvatten. De gepromote doelen behouden hun opgeslagen volgorde, en de doelen met een te klein of onbekend contextvenster volgen ze, ook in opgeslagen volgorde. Een te klein of onbekend contextvenster is op zichzelf geen harde uitsluiting. In één geval worden de passende doelen nog steeds opnieuw geordend: wanneer de schatting hoger is dan een handmatige contextoverschrijving, maar niet meer dan vijf keer zo hoog, gaan de passende doelen met een opgeslagen overschrijving eerst, dan dat handmatige overschrijvingsdoel en vervolgens de passende doelen waarvan de limiet alleen uit de catalogus komt. Een opgeslagen overschrijving kan afkomstig zijn van automatische modeldetectie, maar ook van een bewerking door een operator.
 
-Met de combo-optie `demoteZeroOutputHeadroom`, standaard uitgeschakeld, kan de gevraagde uitvoer ook de volgorde wijzigen. Als dit is ingeschakeld, wanneer een verzoek om redenering vraagt en het bekende outputplafond van een redeneerdoel gelijk is aan `max_tokens`, worden de latere doelen met een bekend groter plafond eerder geprobeerd, omdat redenering het hele budget kan gebruiken voordat het antwoord begint. Schakel het in in de geavanceerde instellingen van de combo ("Probeer eerst modellen met meer uitvoerruimte") of stel het in in de `config` van de combo. De globale combo wordt standaard ingesteld en de provider negeert deze.
+De combo-optie `demoteZeroOutputHeadroom`, standaard uitgeschakeld, laat de gevraagde uitvoer ook de volgorde wijzigen. Als dit is ingeschakeld, wordt bij een verzoek om redenering gevraagd en het bekende outputplafond van een redeneerdoel gelijk aan `max_tokens`, worden de latere doelen met een bekend groter plafond eerder geprobeerd, omdat redenering het hele budget kan gebruiken voordat het antwoord begint. Schakel het in in de geavanceerde instellingen van de combo ("Probeer eerst modellen met meer uitvoerruimte") of stel het in in de `config` van de combo. De globale combo wordt standaard ingesteld en de provider negeert deze.
 
 De optie verandert alleen de volgorde. Het verhoogt nooit de `max_tokens` van de cliënt, dus stuurt het op zichzelf dezelfde waarde naar het doel met het hogere plafond (`open-sse/services/reasoningTokenBuffer.ts`). Het grotere plafond wordt in twee gevallen gebruikt:
 
 - Een verzoek in OpenAI-formaat gaat naar een doel in Claude-formaat met een numeriek denkbudget. De vertaler telt dat budget op bij `max_tokens`, tot aan het plafond van het doel (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` wordt boven de gevraagde waarde ingesteld. OmniRoute verhoogt vervolgens `max_tokens` naar die verdieping, tot aan het plafond van het doelwit.
 
-Vier dingen beperken de verandering:
+Vijf dingen beperken de verandering:
 
-- Een doel dat alleen vooruitgang wil boeken bij het opraken van de quota, blijft op zijn plaats, en geen enkel later doel gaat daar verder op vooruit.
+- Een doel dat alleen vooruitgang wil boeken bij de uitputting van de quota, blijft op zijn plaats, en geen enkel later doel gaat daaraan voorbij.
 - In een `weighted` combo gaat een doelwit waarvan de stap het gewicht `0` heeft, nooit vooruit. Het blijft een terugval.
 - Een doel met een onbekend contextvenster passeert nooit een doel waarvan bekend is dat het past.
+- Geen enkel doel verplaatst zich van de ene contextgroep naar de andere. Wanneer wordt geschat dat het verzoek de bekende contextlimiet van een doel overschrijdt, vormen de passende doelen met een opgeslagen contextoverschrijving een groep die voorop blijft lopen op de alleen uit de catalogus bestaande doelen, zelfs als er geen uitvoerruimte meer over is. `priority` en `auto` splitsen de groepen alleen wanneer de schatting hoger is dan een handmatige contextoverschrijving, maar niet meer dan vijf keer (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` behoudt de opgeslagen volgorde.
 
-De optie heeft geen effect in `round-robin`, `jev`, `fusion` en `pipeline` combo's. Het herschikt ook niet de ingangen van een combo die een geneste combo met `nestedComboMode: "execute"` uitvoert; de geneste combo volgt zijn eigen instelling. In strategieën zoals `cost-optimized`, `least-used` en `random` wordt de prompt-cache-affiniteit later uitgevoerd en kan de doelen opnieuw worden geordend.
+De optie heeft geen effect in `round-robin`, `jev`, `fusion` en `pipeline` combo's. Het herschikt ook niet de ingangen van een combo die een geneste combo met `nestedComboMode: "execute"` uitvoert; de geneste combo volgt zijn eigen instelling. In strategieën zoals `cost-optimized`, `least-used` en `random` wordt de prompt-cache-affiniteit later uitgevoerd en kan de doelen opnieuw worden geordend. In `context-relay` gebeurt dat alleen wanneer de client een `prompt_cache_key` verzendt, op het hoogste niveau of in `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Als `evalRouting` is ingeschakeld, kunnen in aanmerking komende recente evaluatieresultaten de doelen opnieuw rangschikken voordat het compatibiliteitsfilter wordt uitgevoerd.
 
@@ -352,7 +384,7 @@ Optioneel hanteert `config.agenticOrchestration.contextCompaction` vóór elke p
 }
 ```
 
-Dit zijn geserialiseerde JSON tekenbudgetten die door de operator zijn geselecteerd, geen token-contextvensters of gegarandeerde upstream-limieten. Exact model IDs overschrijft de standaard. Boven de drempel verwijdert compactie identieke gereedschapsdefinities, trimt overmaats gereedschapsbewijsmateriaal met een overzicht en verwijdert oude complete geschiedenisgroepen richting de doelverhouding. Het behoudt system/developer -instructies, het laatste gebruikersverzoek, de laatste toolronde inclusief parallelle calls/results en de leidende routeringsinstructie van Gemini. Instructies op het hoogste niveau en gereedschapsinstellingen blijven behouden. Een weglatingsmarkering registreert de verwijderde geschiedenis; dit is deterministisch bijsnijden, geen semantische samenvatting. Als de vastgezette context het budget nog steeds overschrijdt, retourneert het verzoek 413 voordat contact wordt opgenomen met het model. Als compactie is uitgeschakeld of onder de drempel ligt, wordt het verzoek ongewijzigd doorgegeven.
+Dit zijn geserialiseerde JSON tekenbudgetten die door de operator zijn geselecteerd, geen token-contextvensters of gegarandeerde upstream-limieten. Exact model IDs overschrijft de standaard. Boven de drempel verwijdert compactie identieke gereedschapsdefinities, trimt overmaats gereedschapsbewijsmateriaal met een overzicht en verwijdert oude complete geschiedenisgroepen richting de doelverhouding. Het behoudt system/developer -instructies, het laatste gebruikersverzoek, de laatste toolronde inclusief parallelle calls/results en de leidende routeringsinstructie van Gemini. Instructies op het hoogste niveau en gereedschapsinstellingen blijven behouden. Een weglatingsmarkering registreert de verwijderde geschiedenis; dit is deterministisch bijsnijden, geen semantische samenvatting. Als de vastgezette context het budget nog steeds overschrijdt, retourneert het verzoek 413 voordat contact wordt opgenomen met het model. Als verdichting is uitgeschakeld of onder de drempel ligt, wordt het verzoek ongewijzigd doorgegeven.
 
 Bij voortzetting van gereedschapsresultaten stopt OmniRoute ook met de uitvoering wanneer twee opeenvolgende voltooide rondes dezelfde tooloproepen herhalen met ongewijzigde resultaten, of wanneer elk expliciet gemarkeerd resultaat in twee opeenvolgende rondes mislukt. Gewijzigde resultaten maken herhaalde oproepen mogelijk (bijvoorbeeld polling). De bewaker wordt gereset bij een nieuw gebruikersverzoek, groepeert parallelle oproepen in één ronde en ondersteunt Anthropic, chatvoltooiingen, reacties en Gemini geschiedenissen. De planner ontvangt de reden en is eigenaar van het uiteindelijke antwoord, ook als hij om een nieuwe gereedschapsronde vraagt.
 

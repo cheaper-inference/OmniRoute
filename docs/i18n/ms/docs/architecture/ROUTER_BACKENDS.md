@@ -91,16 +91,16 @@ dan 17). Mengaksesnya melalui terowong awam akan menghasilkan `403` mengikut rek
 
 ## Bahagian belakang penghalaan geganti Axis B — (sebelah penghantaran)
 
-Hanya laluan proksi geganti `/api/v1/relay/chat/completions` memilih hujung belakang penghantaran; permukaan `/api/v1/chat/completions` utama tidak pernah merujuk kepada `routingBackend.ts`.
+Laluan proksi geganti `/api/v1/relay/chat/completions` memilih hujung belakang penghantaran. `/v1/chat/completions` dan `/v1/messages` membaca tetapan yang sama melalui `src/shared/services/bifrost/bifrostRouting.ts` dan menyimpan beberapa permintaan pada saluran paip asli: lihat [titik akhir Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Pemilihan** (`resolveRelayRoutingBackend`): togol env global tunggal — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jika tidak ditetapkan, `auto` apabila Bifrost dikonfigurasikan + didayakan, jika tidak `ts`.
+- **Pemilihan** (`resolveRelayRoutingBackend`): satu togol env global tunggal — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jika tidak ditetapkan, `auto` apabila Bifrost dikonfigurasikan + didayakan, jika tidak `ts`.
 - **Kelakuan:**
   - `bifrost` (terpaksa): Kegagalan bifrost → hard `502`, tiada sandaran.
   - `auto`: cuba Bifrost, pada failure/cooldown secara senyap jatuh ke asli.
   - `ts` / post-fallback: saluran paip `open-sse` translator/executor.
 - **Cooldown:** per-`baseUrl` kegagalan cooldown dalam `bifrostCooldown.ts`.
 
-Pemilihan adalah** semua-atau-tiada pada tahap relay hari ini** — tiada pertukaran enjin setiap pembekal atau setiap permintaan pada `release/v3.8.43`. Gerbang setiap permintaan sedang ditambah oleh kerja manifes sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifes + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), yang membenarkan `auto` menghalakan hanya pembekal yang layak nyata melalui Bifrost.
+Pemilihan adalah** semua-atau-tiada pada tahap relay hari ini** — tiada pertukaran enjin setiap pembekal atau setiap permintaan pada `release/v3.8.43`. Gerbang setiap permintaan sedang ditambah oleh kerja manifes sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), yang membenarkan `auto` menghalakan hanya pembekal yang layak nyata melalui Bifrost.
 
 ## Integrasi papan pemuka
 

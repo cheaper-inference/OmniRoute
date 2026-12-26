@@ -171,7 +171,7 @@ Scopes (v3.8)፦ `db`፣ `sse`፣ `oauth`፣ `dashboard`፣ `api`፣ `cli`፣ `d
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -217,9 +217,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 - `npm run test:coverage` ከመሮጥዎ በፊት `coverage/` ያጸዳል `c8` ለዋናው ክፍል የሙከራ ስብስብ የምንጭ ሽፋን ይለካል፣ `tests/**` አያካትትም እና `open-sse/**` ያካትታል።
 - የእሱ `--check-coverage` ባንዲራዎች 60% statements/lines/functions/branches. ያስፈጽማሉ ይህ በ [`AGENTS.md`](../../../AGENTS.md) ውስጥ ያለው የሃርድ ደንብ 9 ፍፁም ወለል ነው እንጂ የመጎተት ጥያቄን የሚወስን ባር አይደለም።
-- የማገጃው ባር የሽፋን ማጭበርበሪያ ነው፡ የ `coverage.*` መለኪያዎች በ [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ፣ በ CI ተፈረደ።** ሽፋን** ማረጋገጥ. የወቅቱን ዋጋዎች ከዶክ ሳይሆን ከፋይል ያንብቡ፡ መውጣቱ በ `npm run quality:ratchet -- --update` ያጠነክራቸዋል። 60% ወለሉን የሚያልፍ ሩጫ አሁንም መሮጥ ሊወድቅ ይችላል።
+- የማገጃው ባር የሽፋን ማጭበርበሪያ ነው፡ የ `coverage.*` መለኪያዎች በ [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ፣ በ CI ተፈርዶበታል** ሽፋን** ማረጋገጥ. የወቅቱን ዋጋዎች ከዶክ ሳይሆን ከፋይል ያንብቡ፡ መውጣቱ በ `npm run quality:ratchet -- --update` ያጠነክራቸዋል። 60% ወለሉን የሚያልፍ ሩጫ አሁንም መሮጥ ሊወድቅ ይችላል።
 - በተለመደው የእድገት ማሽን ላይ ሞኖሊቲክ `npm run test:coverage` ላይጨርስ ይችላል. ሙሉው ስብስብ በአስር ጊጋባይት ጥሬ ቪ8 ሽፋን ይጽፋል፣ እና `c8` ሁሉንም በሩጫው መጨረሻ ላይ ያጠፋል። CI በዚያ መንገድ አያሄድም። እያንዳንዱ ክፍል ሻርድ የራሱን ሽፋን ያጠፋል፣ እና የሽፋን ስራው የሻርዱን ውጤት ወደ አንድ ዘገባ ያዋህዳል ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ፣ ክፍሎች "Unit cover: merged per shard" እና "The cover ratchet runs in `test-coverage`").
-- የመጎተት ጥያቄን የሚወስነውን ውጤት ለማንበብ ይክፈቱት።** ሽፋን** ማረጋገጥ. የሥራው ማጠቃለያ የሽፋን ዘገባውን እና የውጤቱን ውጤት ይይዛል, እና `coverage-report` አርቲፊኬቱ `coverage-summary.json` እና `coverage-report.md` ይይዛል. ስራው የሚሰራው እያንዳንዱ ክፍል ሲሮጥ እና ሲያልፍ ብቻ ነው። በረቂቅ ጎትት ጥያቄ ላይ፣በመጎተት ጥያቄ ላይ CI ምንም ኮድ እንዳልተለወጠ ወይም ከቀይ ሻርድ በኋላ፣** ሽፋን** ምንም ማጠቃለያ ወይም ቅርስ ሳይኖር እንደ ተዘለለ ያሳያል። ኮድን የሚቀይር እና ከዚህ ማከማቻ ቅርንጫፍ በተከፈተ ረቂቅ ባልሆነ የመጎተት ጥያቄ ላይ፣ እ.ኤ.አ**PR ሽፋን አስተያየት** ስራ ሪፖርቱን እንደ አስተያየት ይለጥፋል. ሽፋን በማይሰራበት ጊዜ ያ አስተያየት የሽፋን ቅርስ አልተገኘም ይላል።
+- የመጎተት ጥያቄን የሚወስነውን ውጤት ለማንበብ ይክፈቱት።** ሽፋን** ማረጋገጥ. የሥራው ማጠቃለያ የሽፋን ዘገባውን እና የውጤቱን ውጤት ይይዛል, እና `coverage-report` አርቲፊኬቱ `coverage-summary.json` እና `coverage-report.md` ይይዛል. ስራው የሚሰራው እያንዳንዱ ክፍል ሲሮጥ እና ሲያልፍ ብቻ ነው። በረቂቅ ጎትት ጥያቄ ላይ፣በመጎተት ጥያቄ ላይ CI ምንም ኮድ እንዳልተለወጠ ወይም ከቀይ ሻርድ በኋላ፣** ሽፋን** ምንም ማጠቃለያ ወይም ቅርስ ሳይኖር እንደ ተዘለለ ያሳያል። ኮድን የሚቀይር እና ከዚህ ማከማቻ ቅርንጫፍ የተከፈተ ረቂቅ ባልሆነ የመጎተት ጥያቄ ላይ፣ እ.ኤ.አ**PR ሽፋን አስተያየት** ስራ ሪፖርቱን እንደ አስተያየት ይለጥፋል. ሽፋን በማይሰራበት ጊዜ ያ አስተያየት የሽፋን ቅርስ አልተገኘም ይላል።
 - PR በ `src/`፣ `open-sse/`፣ `electron/` ወይም `bin/` ውስጥ የምርት ኮድ ከቀየረ፣ በተመሳሳይ PR ውስጥ አውቶማቲክ ሙከራዎችን ማከል ወይም ማዘመን አለበት።
 - `npm run coverage:report` ዝርዝር የፋይል-በ-ፋይል ዘገባን ከቅርብ ጊዜ የሽፋን ሂደት ያትማል
 - `npm run test:coverage:legacy` ለታሪካዊ ንጽጽር የቆየውን መለኪያ ይጠብቃል።
@@ -229,22 +229,22 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 PR ከመክፈትዎ በፊት፣ ለቀየሩት ነገር ትኩረት የተደረገበትን ዙር ለማሄድ [አስተዋፅዖ ወርቃማ መንገድን](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ይጠቀሙ። የሙሉ ክፍል ስብስብ (በ CI ውስጥ የተከፋፈለ ፣ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ይመልከቱ) ፣ Vitest፣ የሽፋኑ ወለል እና ራትቼት (ከላይ ያለውን "የሽፋን ማስታወሻዎችን" ይመልከቱ) እና የምርት ግንባታው CI ሃላፊነት ነው — እነሱን በአካባቢው ማስኬድ ምንም ምልክት አይጨምርም የ PR ቼኮች ቀድሞውኑ አይሰጡዎትም ፣ እና በትንሽ ማሽኖች ላይ አስተናጋጁን (#8084):
 
-- ለውጥዎን የሚሸፍኑትን የሙከራ ፋይሎችን ያሂዱ `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- ለውጥዎን የሚሸፍኑትን የሙከራ ፋይሎችን ያሂዱ `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint`
 - የምርት ኮድ በተለወጠ ቁጥር በተመሳሳይ PR ውስጥ አውቶማቲክ ሙከራዎችን ያካትቱ ወይም ያዘምኑ
 - በ `node:test` ፋይሎች ውስጥ፣ እያንዳንዱን ከፍተኛ ደረጃ `await` (እንደ `await import(...)` ያሉ) ከመጀመሪያው `test()` / `describe()` በፊት ያስቀምጡ `--test-force-exit` ስር፣ ከሱ በኋላ የተመዘገቡ ሙከራዎች በጸጥታ በጭራሽ ሊሄዱ አይችሉም (#18045፣ በ `npm run check:test-tla-order` ተፈጻሚ)
 - የምርት ኮድ ሲቀየር የተቀየሩትን ወይም የተጨመሩትን የሙከራ ፋይሎችን በ PR መግለጫ ውስጥ ያካትቱ
-- የፕሮጀክቱ ሚስጥሮች በ CI ሲዋቀሩ PR ላይ ያለውን SonarQube ውጤት ያረጋግጡ
+- የፕሮጀክቱ ምስጢሮች በ CI ውስጥ ሲዋቀሩ PR ላይ ያለውን SonarQube ውጤት ይፈትሹ
 
 አሁን ያለው የሙከራ ሁኔታ፡-** 122 ዩኒት የሙከራ ፋይሎች** መሸፈኛ፡
 
 - የአቅራቢ ተርጓሚዎች እና የቅርጸት ልወጣ
-- የደረጃ መገደብ፣ የወረዳ ተላላፊ እና የመቋቋም ችሎታ
+- ተመን መገደብ፣ የወረዳ ሰባሪ እና የመቋቋም ችሎታ
 - የትርጓሜ መሸጎጫ፣ ራስን አቅም፣ የሂደት ክትትል
-- የውሂብ ጎታ ክወናዎች እና ንድፍ (21 DB ሞጁሎች)
+- የውሂብ ጎታ ስራዎች እና እቅድ (21 DB ሞጁሎች)
 - OAuth ፍሰቶች እና ማረጋገጫ
 - API የመጨረሻ ነጥብ ማረጋገጫ (Zod v4)
-- MCP አገልጋይ መሳሪያዎች እና ወሰን ማስፈጸም
+- MCP የአገልጋይ መሳሪያዎች እና ወሰን ማስፈጸሚያ
 - የማህደረ ትውስታ እና የችሎታ ስርዓቶች
 
 ---
@@ -402,12 +402,12 @@ docs/
 
    ለዚያ ረድፍ ማንኛውንም ግቤት በመተካት JSON ወደ `evidence` ድርድር በ `config/quality/free-catalog-evidence.json` ያክሉ። እያንዳንዱን `TODO` ከተጠየቀ ከምንጩ የተቀነጨበ፣ ማጠቃለያ፣ ውስንነቶች፣ እና የእርስዎን ስም ወይም GitHub እጀታ ይሙሉ። ካለ የረድፉን የድሮ ቁልፍ ከ `debt` ያስወግዱ። የተወገዱ፣ የተሰየሙ ወይም `discontinued` ምልክት የተደረገባቸውን ሞዴል IDs ያረጁ መዝገቦችን ያስወግዱ።
 
-4. በተመሳሳዩ PR የአቅራቢውን መጠይቅ በ `scripts/quality/catalog-drift/manifest.json` ያዘምኑ። የሚጠበቀውን ሀረግ ወይም JSON ማረጋገጫ፣ `excerpt.sha256_16`, እና `backs` እንደ አስፈላጊነቱ ያዘምኑ። አቅራቢው ከሌለው መጠይቅን ያክሉ። የወል GET ወደ ገጽ ወይም API በአቅራቢው በራሱ ጎራ ይጠቀሙ። የዛሬው ምንጭ ከካታሎግ ጋር የሚጋጭ ከሆነ እና ማስተካከያው መጠበቅ ካለበት ለመደበቅ `backs` አይቀይሩት። በችግሩ ውስጥ እና በ PR መግለጫ ውስጥ እንዲህ ይበሉ. መመርመሪያው ችግሩ እንደተጠናቀቀ ከተዘጋ በኋላ ተመሳሳይ ለውጥ ካገኘ፣ መርማሪው አሁንም የድሮውን መነሻ መስመር እንደሚያይ ፈላጊው አስተያየት ሰጥቷል።
+4. በተመሳሳዩ PR የአቅራቢውን መጠይቅ በ `scripts/quality/catalog-drift/manifest.json` ያዘምኑ። የሚጠበቀውን ሀረግ ወይም JSON ማረጋገጫ፣ `excerpt.sha256_16`, እና `backs` እንደ አስፈላጊነቱ ያዘምኑ። አቅራቢው ከሌለው መጠይቅን ያክሉ። የወል GET ወደ ገጽ ወይም API በአቅራቢው በራሱ ጎራ ይጠቀሙ። የዛሬው ምንጭ ካታሎጉን የሚቃረን ከሆነ እና ማስተካከያው መጠበቅ ካለበት ለመደበቅ `backs` አይቀይሩት። በችግሩ ውስጥ እና በ PR መግለጫ ውስጥ እንዲህ ይበሉ. መመርመሪያው ችግሩ እንደተጠናቀቀ ከተዘጋ በኋላ ተመሳሳይ ለውጥ ካገኘ፣ መርማሪው አሁንም የድሮውን መነሻ መስመር እንደሚያይ አስተያየቶችን ሰጥቷል።
 5. ሁለቱንም ቼኮች ያሂዱ.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR ይክፈቱ እና `Closes #<issue>` ወደ መግለጫው ያክሉ።

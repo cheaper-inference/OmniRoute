@@ -93,73 +93,43 @@ kúrò nínú kátálọ́ọ̀gù yóò pòórá lọ́nà kan náà. Wo
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` fún ẹ̀rí ìdènà ìpadàsẹ́yìn (nípasẹ̀
 àwọn fixture tí a lè fi sínú rẹ̀, kì í ṣe nípa yíyí kátálọ́ọ̀gù gidi padà).
 
-## Ìfipamọ́ quota sínú cache (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Iṣakojọpọ ipin (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Ó tún ń lo `getUsageForProvider()` — kò sí ètò quota kejì. Cache kékeré kan tí ó wà nínú memory,
-tí ó sì wà jálẹ̀ gbogbo ìgbà ayé process, wà níwájú rẹ̀ (TTL tó dọ́gba pẹ̀lú
-`autoRefreshProviderQuotaInterval` àìyípadà) kí ìwọ̀n ìbéèrè tó tó ti Telegram má bàa fa
-ìpè billing-API lọ́wọ́lọ́wọ́ fún olùdíje kọ̀ọ̀kan nínú ìbéèrè kọ̀ọ̀kan. Kíkà máa ń ṣẹlẹ̀ lẹ́sẹ̀kẹsẹ̀: àìrí nǹkan nínú cache máa dá
-`undefined` padà (→ a yọ ọ́ kúrò, a sì ti i pa nígbà ìkùnà), ó sì bẹ̀rẹ̀ ìmúdójúìwọ̀n lẹ́yìn-rìn fún kíkà _tó kàn_ —
-kò sí ohunkóhun nínú ipa ọ̀nà ìkọ́ àkójọpọ̀ olùdíje tí ó dúró de ìpè nẹ́tíwọ́ọ̀kì.
+Tun lo `getUsageForProvider()` — ko si eto ipin keji. A kukuru, ni-iranti, ilana-igbesi aye kaṣe joko ni iwaju ti o (TTL dogba si awọn aiyipada `autoRefreshProviderQuotaInterval`) ki a Telegram-iwọn ìbéèrè oṣuwọn kò okunfa kan ifiwe ìdíyelé-API ipe fun oludije fun ìbéèrè. Awọn kika jẹ mimuuṣiṣẹpọ: kaṣe kan padanu yoo pada `undefined` (iyasoto →, kuna-pipade) ati bẹrẹ isọdọtun isale fun _next_ ka — nkankan ni ọna-itumọ adagun-idije nigbagbogbo n duro de ipe nẹtiwọọki kan. Ibeere funrarẹ duro ni ẹẹkan: nigbati kika ti o padanu jẹ gbogbo eyiti o fi ipa-ọna pipade silẹ ofo, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) ka rẹ, fun awọn aaya 2.5, ati kọ adagun-odo lẹẹkansi ṣaaju ki ipa ọna naa ti [kọ](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Ti o ka tunse ohun pari ami OAuth akọkọ; awọn abẹlẹ kò ṣe.
 
-A máa ń pe `invalidateFreeAccessState(provider, connectionId)` láti inú
-`src/sse/services/auth.ts::markAccountUnavailable()` ní kété tí ìsopọ̀ kan bá kùnà fún ìdí
-èyíkéyìí, nítorí náà ìkọ́ àkójọpọ̀ tó tẹ̀ lé e yóò rí àìrí nǹkan nínú cache tó mọ́ dípò àkọọlẹ̀ `SAFE` tí ó ti pẹ́ —
-kò nílò láti dúró kí TTL parí lẹ́yìn ìdáhùn 402/403/quota-exhausted.
+`invalidateFreeAccessState(provider, connectionId)` ni a npe ni lati `src/sse/services/auth.ts::markAccountUnavailable()` ni akoko asopọ kan kuna fun eyikeyi idi, ki awọn gan tókàn pool Kọ miss kaṣe mimọ dipo ti a stale `SAFE` titẹsi — ko si nduro jade TTL lẹhin kan 402/403/quota-exhausted esi.
 
-## Ìdábòbò ToS (olóminira kúrò nínú ààbò ọrọ̀ ajé)
+## ToS oluso (ominira ti aabo aje)
 
-`excludeTosAvoid` (àìyípadà rẹ̀ ni `false`) máa ń yọ olùdíje èyíkéyìí tí ìdájọ́ `tos` tí a ti ṣàkóso rẹ̀
-(`FreeModelBudget.tos`) bá jẹ́ `"avoid"` — ó tún lo field kan náà tí àwọn àkọsílẹ̀ ẹlẹgbẹ́ `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) ti ń kún tẹ́lẹ̀. A mọ̀ọ́mọ̀ yà á sọ́tọ̀ kúrò nínú
-`freeAccessPolicy`: olùdíje kan lè jẹ́ `SAFE` nípa ọrọ̀ ajé, síbẹ̀ kí a yọ ọ́ kúrò níbí fún
-àwọn ìdí àdéhùn, tàbí kí a fi í sílẹ̀ nígbà tí ìdábòbò yìí bá wà ní pípa, kódà bí `freeAccessPolicy: "strict"` bá wà ní títàn.
+`excludeTosAvoid` (aiyipada `true`) silẹ eyikeyi oludije ti idajo `tos` ti o ni itọju (`FreeModelBudget.tos`) jẹ `"avoid"` — tun lo aaye kanna `hidePaidModels`'s sibling docs (`docs/reference/FREE_TIERS.md`) tẹlẹ populate. Mọọmọ yato si `freeAccessPolicy`: oludije le jẹ `SAFE` ti ọrọ-aje ati pe o tun yọkuro nibi fun awọn idi adehun, tabi fi silẹ nigbati iṣọ yii ba wa ni pipa paapaa pẹlu `freeAccessPolicy: "strict"` lori.
 
-## Rírí ohun tí ìdábòbò náà yọ kúrò
+## Ri ohun ti oluso excludes
 
-`GET /v1/auto-combo/{channel}/candidates` ṣe àkójọ gbogbo olùdíje, pẹ̀lú àwọn tí ìdábòbò yìí
-ì bá ti dá dúró láti rán jáde, olúkúlùkù sì ní `freeAccessExclusion` — `null` nígbà tí a bá
-tẹ́ ìdábòbò náà lọ́rùn, bí bẹ́ẹ̀ kọ́, ó jẹ́ ìdí náà. Àkójọ náà ń jabo nìkan; kò fipá mú ohunkóhun. Pípa ìlànà náà
-máa ń fi field náà sí `null` ní gbogbo ibi, kò sì ná ohunkóhun.
+`GET /v1/auto-combo/{channel}/candidates` ṣe atokọ gbogbo awọn oludije, pẹlu awọn ti oluso yii yoo pa kuro ninu fifiranṣẹ, ati pe ọkọọkan gbe `freeAccessExclusion` — `null` nigbati oluso naa ba ni itẹlọrun, bibẹẹkọ idi naa. Awọn ijabọ atokọ; ko fi agbara mu. Yipada eto imulo kuro ni aaye `null` nibi gbogbo ati pe ko ni idiyele.
 
-| `freeAccessExclusion`  | Ohun tí ó túmọ̀ sí                                                                                                          | Ohun tí a lè ṣe nípa rẹ̀                                                                                                      |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Tọkọtaya olùpèsè/model náà kò sí nínú `FREE_MODEL_BUDGETS`.                                                                | Ṣàfikún àkọsílẹ̀ tí a ti ṣàkóso, tàbí gba pé a máa yọ àwọn tọkọtaya tuntun kúrò ní ìbẹ̀rẹ̀ — bẹ́ẹ̀ ni a ṣe ṣe àpẹrẹ rẹ̀.           |
-| `regime-not-free`      | Ó wà nínú àkójọ, ṣùgbọ́n `freeType` rẹ̀ kì í ṣe èyí tí ó ń fúnni ní ààyè ìlò ọ̀fẹ́ (fún àpẹẹrẹ, ìpele tí a ti fòpin sí).       | Kò sí ohun tí a lè túnṣe. Model náà ń ná owó.                                                                                |
-| `no-hard-stop`         | Ètò ọ̀fẹ́ ni, ṣùgbọ́n `hardStopGuaranteed` kì í ṣe `true`, nítorí náà lílo ju ìyè ààyè náà lọ lè bẹ̀rẹ̀ sí í gba owó láìkìlọ̀.   | Ṣàyẹ̀wò àwọn òfin olùpèsè náà, kí o sì ṣètò flag náà pẹ̀lú orísun inú àlàyé — má ṣe é láti mú kí àkójọ náà tóbi láé.           |
-| `contradictory-noauth` | Olùdíje tí kò nílò ìfàṣẹsí, ṣùgbọ́n tí àkọsílẹ̀ rẹ̀ nínú àkójọ kì í ṣe `keyless`. Ó máa ń kọ̀ nígbà tí metadata kò bá bára mu. | Ṣàtúnṣe àkọsílẹ̀ inú àkójọ náà; àwọn òtítọ́ méjèèjì kò bára mu.                                                                |
-| `exhausted`            | Ìkà tuntun fi hàn pé a ti lo gbogbo ìyè ààyè náà tán.                                                                      | Dúró de àtúntò rẹ̀. Èyí máa ń yanjú ara rẹ̀.                                                                                   |
-| `state-unknown`        | Kò sí ìkà quota, tàbí ó ti pẹ́ jù débi pé a kò lè gbẹ́kẹ̀ lé e.                                                               | Lọ ṣàyẹ̀wò: ó ṣeé ṣe kí olùpèsè náà má ní usage adapter tí a forúkọ rẹ̀ sílẹ̀, tàbí kí gbígba quota náà má ṣiṣẹ́.                |
-| `no-connection`        | Olùdíje náà kò ní account kankan láti ṣàyẹ̀wò rárá.                                                                         | Kì í ṣe ìṣòro quota: a kọ olùdíje náà láìsí connection, nítorí náà kò sí ohun tí a ṣàyẹ̀wò rí. Ṣàyẹ̀wò bí a ṣe kó pool náà jọ. |
+| `freeAccessExclusion`  | Ohun ti o tumo si                                                                                                       | Kini lati ṣe nipa rẹ                                                                                                              |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | bata provider/model ko si ni `FREE_MODEL_BUDGETS`.                                                                      | Ṣafikun titẹ sii ti a ti sọ di mimọ, tabi gba pe awọn orisii tuntun bẹrẹ yọkuro — ti o jẹ apẹrẹ.                                  |
+| `regime-not-free`      | Catalogued, ṣugbọn `freeType` rẹ kii ṣe ọkan ti o funni ni iwọle ọfẹ (ipele ti o dawọ duro, fun apẹẹrẹ).                | Ko si nkankan lati ṣatunṣe. Awọn awoṣe na owo.                                                                                    |
+| `no-hard-stop`         | Ilana ọfẹ, ṣugbọn `hardStopGuaranteed` kii ṣe `true`, nitorinaa ti o kọja awọn alawansi naa le ni ipalọlọ bẹrẹ ìdíyelé. | Ṣe idaniloju awọn ofin olupese ati ṣeto asia pẹlu orisun ni asọye — lati dagba lailai katalogi naa.                               |
+| `contradictory-noauth` | Oludije ti ko ni iwe-aṣẹ ti titẹsi katalogi kii ṣe `keyless`. Ikuna-ni pipade lori metadata aisedede.                   | Ṣe atunṣe titẹsi katalogi; awọn otitọ meji ko fohunsokan.                                                                         |
+| `exhausted`            | Iwe kika tuntun sọ pe alawansi ti lo soke.                                                                              | Duro fun atunto. Eyi ṣe ipinnu funrararẹ.                                                                                         |
+| `state-unknown`        | Ko si kika ipin, tabi ọkan ti o dagba ju lati gbẹkẹle.                                                                  | Lọ wo: olupese le ko ni aami ohun ti nmu badọgba lilo, tabi gbigba ipin naa kuna.                                                 |
+| `no-connection`        | Oludije ko ni akọọlẹ kan lati ṣayẹwo rara.                                                                              | Kii ṣe iṣoro ipin kan: a ti kọ oludije laisi asopọ, nitorinaa ko si nkankan ti a wo lailai. Ṣayẹwo bi a ti ṣajọpọ adagun-omi naa. |
 
-Àwọn méjì tó kẹ́yìn ni ó yẹ kí a yà sọ́tọ̀. Ìyè ààyè tí a ti lò tán máa ń tún ara rẹ̀ ṣe; ìkà
-tí kò dé rárá túmọ̀ sí pé ìwádìí fúnra rẹ̀ ti bàjẹ́, títí di báyìí sì ni àwọn méjèèjì ti dà bí ohun kan náà láti
-ìta — olùdíje náà kàn pòórá.
+Awọn ti o kẹhin meji ni awọn bata tọ Iyapa. Ifunni ti o rẹwẹsi tun bẹrẹ funrararẹ; kika ti ko de rara tumọ si wiwa funrarẹ ti bajẹ, ati pe titi di bayi awọn mejeeji dabi aami kanna lati ita — oludije kan parẹ.
 
-**Àlàfo kan ṣì wà, a sì mọ̀ọ́mọ̀ fi í sílẹ̀.** `excludeTosAvoid` ṣì ń yọ àwọn olùdíje kúrò kí a tó
-kọ àkójọ náà, nítorí náà model tí a ti ṣàkóso gẹ́gẹ́ bí `tos: "avoid"` kò ní hàn láìsí ìdí kankan — àìríkan náà
-gan-an tí abala yìí ṣẹ̀ṣẹ̀ yanjú fún ìdábòbò aláìnáwó. Títẹ̀síwájú láti yanjú èyí pẹ̀lú túmọ̀ sí ṣíṣe ìpinnu ohun tí
-ìyọkúrò ToS yẹ kí ó jabo, èyí sì jẹ́ ìbéèrè tó yàtọ̀ sí ààbò ọrọ̀ ajé; ojú-ewé yìí dárúkọ
-àlàfo náà dípò ṣíṣe bí ẹni pé kò sí níbẹ̀.
+**Aafo kan wa, ati pe o mọọmọ.** `excludeTosAvoid` tun yọ awọn oludije kuro ṣaaju ki o to kọ atokọ naa, nitorinaa awoṣe curated `tos: "avoid"` ko si pẹlu idi kan ti a fun — airi kanna apakan yii ti o kan ni pipade fun ẹṣọ idiyele-odo. Pipade rẹ paapaa tumọ si ipinnu kini iyasọtọ ToS yẹ ki o jabo, eyiti o jẹ ibeere ti o yatọ lati aabo eto-ọrọ; oju-iwe yii ṣe orukọ aafo dipo ki o dibọn pe ko si nibẹ.
 
-Fún àfiwé offline ṣáájú/lẹ́yìn, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` ṣì ń ṣiṣẹ́
-lórí candidates output ti instance tó ń ṣiṣẹ́; ó máa ń ka `connectionId` gidi ti olùdíje kọ̀ọ̀kan, nítorí náà ó
-tún máa ń dán ipa-ọ̀nà ààbò connection wò. Àwọn olùdíje keyless gbọ́dọ̀ dé pẹ̀lú
-`connectionId` no-auth àfọwọ́ṣe, kì í ṣe connection gidi láé. iye àwọn olùdíje gan-an
-ṣì sinmi lórí ìṣàwárí model ní àsìkò gidi, ó sì yẹ kí a wọn án lórí deployment tí a fẹ́ lò dípò
-dídà á kọ láti inú ìṣiṣẹ́ àtijọ́. Olùdíje `recurring-*` máa ń kọjá nìkan nígbà tí ó bá ní
-usage adapter tí a forúkọ rẹ̀ sílẹ̀ àti `hardStopGuaranteed: true`; metadata tí kò pé ṣì máa ń fa ìkọ̀sílẹ̀.
+Fun before/after aisinipo kan, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` tun n ṣiṣẹ lodi si awọn abajade awọn oludije ifiwe apẹẹrẹ; o ka `connectionId` gidi oludije kọọkan, nitorinaa o tun lo ọna asopọ-aabo. Awọn oludije ti ko ni bọtini gbọdọ de pẹlu sintetiki no-auth `connectionId`, kii ṣe asopọ gidi kan. Awọn kika oludije gangan tun dale lori wiwa awoṣe laaye ati pe o yẹ ki o wọnwọn lori imuṣiṣẹ ibi-afẹde dipo daakọ lati ṣiṣe ti ogbo. Oludije `recurring-*` kọja nikan nigbati o ni mejeeji ti nmu badọgba lilo ti a forukọsilẹ ati `hardStopGuaranteed: true`; metadata ti ko pe ku-pipade.
 
-Pẹ̀lú `excludeTosAvoid: true`, a máa yọ gbogbo olùdíje tí a ti ṣàkóso gẹ́gẹ́ bí `tos: "avoid"` kúrò.
-Èyí jẹ́ pàṣípààrọ̀ tí a retí nígbà títan ìdábòbò ToS, kì í ṣe àṣìṣe: ìdábòbò náà jẹ́ `false`
-ní àìyípadà fún ìdí yìí gan-an (wo "Ìdábòbò ToS" lókè).
+Pẹlu `excludeTosAvoid: true`, aiyipada, gbogbo oludije curated bi `tos: "avoid"` ti wa ni kuro, eyi ti o le ofo a imuṣiṣẹ kan ti o ku adagun ailokun bọtini. Eyi ni iṣowo ti a nireti ti ẹṣọ ToS, kii ṣe kokoro kan. Lati gba awọn olupese wọnyẹn ni awọn ipa ọna `auto`, tan “Fi awọn olupese ti samisi ToS: yago fun ni adaṣe” lori oju-iwe Combos, tabi fi `excludeTosAvoid: false` pamọ.
 
-## Ṣíṣe ìmúṣiṣẹ́
+## Muu ṣiṣẹ
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Àwọn ètò tuntun méjèèjì lo àwọn iye tí wọ́n ní ṣáájú àfikún ẹ̀yà náà gẹ́gẹ́ bí àìyípadà (`"off"` / `false`) — ṣíṣàì mú èyíkéyìí ṣiṣẹ́
-kò ní yí ìhùwàsí ìtọ́sọ́nà `auto/*` èyíkéyìí tó wà tẹ́lẹ̀ padà.
+`freeAccessPolicy` aiyipada si `"off"`, eyi ti ko yipada ohunkohun ninu `auto/*` afisona. awọn aṣiṣe `excludeTosAvoid` si `true`; apẹẹrẹ loke wa ni pipa.

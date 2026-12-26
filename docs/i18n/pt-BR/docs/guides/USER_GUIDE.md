@@ -747,7 +747,7 @@ Qualquer gateway que fale o OpenAI API (um proxy auto-hospedado, vLLM, um agrega
 2. **Nome** : um rótulo de exibição para o nó.
 3. **Prefixo** : o nome do roteamento. Os clientes chamam os modelos como `<prefix>/<model>`, portanto, um nó com prefixo `mygw` atende `mygw/gpt-4o-mini`. Obrigatório; não há restrição de caracteres.
 4. **Tipo API** : a família de endpoints que o gateway atende (conclusões de bate-papo, respostas, incorporações, áudio, imagens).
-5. **Base URL** : a raiz API, até `/v1` inclusive (por exemplo `https://gateway.example.com/v1`), não o caminho `/chat/completions` completo. Gateways com caminhos não padrão os definem em** Configurações avançadas** (caminho do bate-papo, caminho dos modelos).
+5. **Base URL** : a raiz API, até e incluindo `/v1` (por exemplo `https://gateway.example.com/v1`), não o caminho `/chat/completions` completo. Gateways com caminhos não padrão os definem em** Configurações avançadas** (caminho do bate-papo, caminho dos modelos).
 6. O** Chave API (para verificação)** campo apenas testa a conexão. Após criar o nó, abra-o e use** Adicionar conexão** para armazenar a chave que as solicitações usarão.
 
 O nó obtém um id interno no formato `openai-compatible-<apiType>-<uuid>`; você nunca precisa digitá-lo, o prefixo é o nome público.
@@ -768,7 +768,7 @@ Essas chaves vão para o `providerSpecificData` de uma conexão (por exemplo, vi
 
 - `toolNameMaxLength` (inteiro, 1–1024) — para conexões compatíveis com formato de bate-papo OpenAI cujo gateway rejeita nomes de ferramentas longos. Nomes mais longos são enviados como aliases curtos e restaurados na resposta. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go e Muse Code já alias de nomes com mais de 64 caracteres sem configuração. Um valor de conexão substitui o padrão Azure OpenAI /Azure AI Foundry (uma conexão do Azure atrás de um gateway mais rigoroso) e define o limite para um nó compatível personalizado; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go e Muse Code mantêm seu limite de registro e o ignoram.
 - `quotaEndpoint` — o endpoint quota/credits do gateway, leia a faixa de cota do painel e o roteamento com reconhecimento de cota. Funciona em conexões compatíveis com OpenAI e Anthropic; a forma completa está documentada em `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: configure-o como `"openai-format"` para manter os marcadores `cache_control` do cliente em solicitações no formato OpenAI, para upstreams que os aceitam, como LiteLLM ou proxies compatíveis com Anthropic. Está desativado por padrão. Conexões compatíveis com OpenAI também o possuem no painel, como** Passagem de controle de cache** nas caixas de diálogo Adicionar e Editar conexão. Essa opção não é suficiente por si só. Com** Controle de cache do cliente** em automático (o padrão), os marcadores são mantidos apenas para solicitações de código Claude e somente quando a conexão também define `cache.supportsPromptCaching` como `true`, como no exemplo abaixo. Para mantê-los para cada cliente, escolha** Sempre preservar** em vez de. `PUT` substitui todo o objeto `cache`, então envie ambas as chaves.
+- `cache.cacheControlPassthrough`: configure-o como `"openai-format"` para manter os marcadores `cache_control` do cliente em solicitações no formato OpenAI, para upstreams que os aceitam, como LiteLLM ou proxies compatíveis com Anthropic. Está desativado por padrão. Conexões compatíveis com OpenAI também o possuem no painel, como** Passagem de controle de cache** nas caixas de diálogo Adicionar e Editar conexão. Essa opção não é suficiente por si só. Com** Controle de cache do cliente** em automático (o padrão), os marcadores são mantidos apenas para solicitações de código Claude e somente quando a conexão também define `cache.supportsPromptCaching` como `true`, como no exemplo abaixo. Para mantê-los para cada cliente, deixe o passthrough ativado e defina** Controle de cache do cliente** para** Sempre preservar** . `PUT` substitui todo o objeto `cache`, então envie ambas as chaves.
 
 ```json
 {
@@ -1056,7 +1056,7 @@ OmniRoute implementa resiliência em nível de provedor com cinco componentes:
 
 ### Exportação/importação de banco de dados
 
-Gerenciar backups de banco de dados em** Configurações do painel → Sistema e armazenamento →** .
+Gerenciar backups de banco de dados em** Painel → Configurações → Sistema e armazenamento** .
 
 | Ação                        | Descrição                                                                                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` é a rota nativa do Deepgram e precisa de uma chave Deepgram API. Se apenas OpenRouter estiver configurado, use `openrouter/deepgram/nova-3`.
+O prefixo escolhe o provedor. Quando esse provedor não tem chave, a solicitação vai para o primeiro provedor conectado que lista o mesmo modelo, então `deepgram/nova-3` passa por OpenRouter se apenas OpenRouter tiver uma chave.
 
 **Fala para Texto (transcrição)** fornecedores:
 

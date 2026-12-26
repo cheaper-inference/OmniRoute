@@ -286,14 +286,14 @@ Nəqliyyat sazlanması və əhatə dairəsi təyinatları üçün [MCP-SERVER.md
 
 ---
 
-## Əməliyyat Məsləhətləri
+## Əməliyyat göstərişləri
 
-- **Əsas keçid:** `settings.skillsEnabled = false` bütün icraları bloklayır və `/api/skills/executions` ünvanında HTTP `503` qaytarır. Reyestr yüklənməyə davam edir.
-- **Çıxış trafikinə məhdudiyyət qoyun:** tamamilə şəbəkədən təcrid edilmiş izolyasiya üçün `SKILLS_SANDBOX_NETWORK_ENABLED` dəyişənini təyin etməyin (standart davranış). Hər çağırış üçün `networkEnabled: true` təyin edilsə belə, əsas icazə keçidi aktiv olmalıdır.
-- **Müəyyən obrazlara icazə verin:** icazə siyahısını genişləndirmək üçün `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` təyin edin.
-- **İcraları audit edin:** həm `/dashboard/skills/executions`, həm də `omniroute_skills_executions`, `skill_executions` məlumatlarını sorğulayır. Uğurlu icralara `durationMs`, uğursuz icralara isə `errorMessage` daxildir.
-- **Keşin etibarsızlaşdırılması:** verilənlər bazasında əl ilə dəyişiklik etdikdən sonra `skillRegistry.invalidateCache()` çağırın; əks halda 60 saniyə gözləyin.
-- **Anonim iş sahəsi:** `apiKeyId` boş olduqda bütün çağırışlar eyni `"anonymous"` iş sahəsinə heşlənir — paylaşımı nəzərə alan kod həmişə həqiqi açar ötürməlidir.
+- **Əsas keçid:** `settings.skillsEnabled = false` bütün icranı bloklayır və `/api/skills/executions` HTTP `503` qaytarır. Reyestr yüklənməyə davam edir.
+- **Çıxışı kilidləyin:** tam hava boşluqlu sandboxing üçün `SKILLS_SANDBOX_NETWORK_ENABLED` ayarlanmamış saxlayın (defolt). Zəng başına `networkEnabled: true` hələ də master gate tələb edir.
+- **Xüsusi şəkillərə icazə verin:** icazə siyahısını genişləndirmək üçün `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` təyin edin.
+- **Audit icraatları:** `/dashboard/omni-skills` nın İcralar nişanı və `omniroute_skills_executions` MCP aləti hər iki sorğu `skill_executions`. Uğurlu qaçışlara `durationMs` daxildir; uğursuzluqlar `errorMessage` daxildir.
+- **Keş etibarsızlığı:** manuel DB redaktələrindən sonra `skillRegistry.invalidateCache()` zəng edin; əks halda 60 s gözləyin.
+- **Anonim iş sahəsi:** `apiKeyId` boş olduqda, eyni `"anonymous"` iş sahəsinə bütün zənglər hash — paylaşılan kod həmişə real açardan keçməlidir.
 
 ---
 

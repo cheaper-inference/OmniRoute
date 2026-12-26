@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Yerli, yaradılan və ya şəxsi yollar (hamısı yoxlanılıb, heç vaxt törədilməyib, daha ətraflı təsvir edilməyib):
+Yerli, yaradılan və ya şəxsi yollar (hamısı yoxlanılır, heç vaxt törədilmir, daha ətraflı təsvir edilmir):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Depozit kökündə (`git ls-files | grep -v /`) bütün izlənilən fayllar funk
 | Fayl        | Məqsəd                                                                                          |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Hər bir AI köməkçisi üçün tək həqiqət mənbəyi: konvensiyalar, keyfiyyət qapıları, sərt qaydalar |
-| `CLAUDE.md` | Klod koduna məxsus deltalar; `AGENTS.md` idxal edir                                             |
+| `CLAUDE.md` | Claude Kodu – xüsusi deltalar; idxal `AGENTS.md`                                                |
 | `GEMINI.md` | Əkizlər bürcünə xas deltalar; `AGENTS.md` qayıdır                                               |
 
 İç-içə bələdçilər də təsvir etdikləri kodun yanında mövcuddur: `open-sse/services/AGENTS.md` və `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Depozit kökündə (`git ls-files | grep -v /`) bütün izlənilən fayllar funk
 | `eslint.complexity.config.mjs`            | Yalnız əsas `complexity` + `max-lines-per-function` ilə müstəqil konfiqurasiya (testlər tərəfindən istifadə olunur)   |
 | `prettier.config.mjs` / `.prettierignore` | Prettier qaydaları və istisnalar                                                                                      |
 | `.editorconfig`                           | Redaktor defoltları (2 boşluq girinti)                                                                                |
-| `.markdownlint.json`                      | Məsləhət işarəsi (`npm run lint:md`)                                                                                  |
+| `.markdownlint.json`                      | Məsləhət işarəsi lint (`npm run lint:md`), `.markdownlint-cli2.jsonc`-də ötürdüyü fayllar                             |
 | `.vale.ini`                               | Məsləhət nəsri lint (`npm run lint:prose`), `.vale/`-də lüğət                                                         |
 
 ### Testlər, qiymətləndirmə və əhatə dairəsi
@@ -135,16 +135,16 @@ Depozit kökündə (`git ls-files | grep -v /`) bütün izlənilən fayllar funk
 
 ### Docker və yerləşdirmə
 
-| Fayl                              | Məqsəd                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `Dockerfile`                      | Çoxmərhələli şəkil (`builder` → `runner-base` → `runner-web` / `runner-cli*`)           |
-| `Dockerfile.bun`                  | Bun işləmə müddətində alternativ şəkil ( `docker-publish.yml` tərəfindən yaradılmışdır) |
-| `docker-compose.yml`              | Profillərlə defolt tərtib (əsas, veb, cli, host, yaddaş, cliproxyapi, …)                |
-| `docker-compose.prod.yml`         | 20130 portunda istehsal-snapshot nümunəsini ayırın                                      |
-| `docker-compose.selfhost.yml`     | Bir əmrli geri dönmə öz-özünə host ( `.env.selfhost.example` ilə cütləşir)              |
-| `docker-compose.ollama-local.yml` | Docker OmniRoute ev sahibi-doğma Ollama ilə danışır                                     |
-| `.dockerignore`                   | Docker quruluş kontekstində istisnalar                                                  |
-| `fly.toml`                        | Fly.io proqram konfiqurasiyası (port 20128, `/data` həcmi)                              |
+| Fayl                              | Məqsəd                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| `Dockerfile`                      | Çoxmərhələli şəkil (`builder` → `runner-base` → `runner-web` / `runner-cli*`)         |
+| `Dockerfile.bun`                  | Bun icra müddətində alternativ şəkil ( `docker-publish.yml` tərəfindən yaradılmışdır) |
+| `docker-compose.yml`              | Profillərlə defolt tərtib (əsas, veb, cli, host, yaddaş, cliproxyapi, …)              |
+| `docker-compose.prod.yml`         | 20130 portunda ayrıca istehsal-snapshot nümunəsi                                      |
+| `docker-compose.selfhost.yml`     | Bir əmrli geri dönmə öz-özünə host ( `.env.selfhost.example` ilə cütləşir)            |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute ev sahibi-doğma Ollama ilə danışır                                   |
+| `.dockerignore`                   | Docker quruluş kontekstində istisnalar                                                |
+| `fly.toml`                        | Fly.io proqram konfiqurasiyası (port 20128, `/data` həcmi)                            |
 
 ### Təhlükəsizlik, təchizat zənciri və repozitor botları
 
@@ -268,7 +268,7 @@ Bilməyə dəyər yüksək səviyyəli modullar:
 | `db/migrations/`      | Nömrələnmiş, idempotent `.sql` miqrasiyaları (yazı zamanı 236 fayl; `check-migration-numbering.mjs` mühafizəçilərinin nömrələnməsi) |
 | `db/migrationRunner/` | Miqrasiya qaçışı                                                                                                                    |
 | `db/adapters/`        | SQLite driver adapterləri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
-| `db/repositories/`    | SQLite repository tətbiqləri (kombolar, oyun meydançası əvvəlcədən təyinləri, marşrutlaşdırma konfiqurasiyası)                      |
+| `db/repositories/`    | SQLite repozitoriya tətbiqləri (kombolar, oyun meydançası əvvəlcədən təyinləri, marşrutlaşdırma konfiqurasiyası)                    |
 | `db/<domain>.ts`      | Təxminən 213 domen modulu (provayderlər, kombinatlar, apiKeys, parametrlər, istifadə, …) — həmişə bunları birbaşa idxal edir.       |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
@@ -282,7 +282,7 @@ Bilməyə dəyər yüksək səviyyəli modullar:
 | `server/authz/`                                                | Avtorizasiya boru kəməri və marşrut mühafizəsi (`routeGuard.ts`) — bax [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS mənşəli qətnamə və CORS — bax [CORS.md](../security/CORS.md)                                                                                        |
 | `server/ws/`                                                   | Canlı tablosuna WebSocket server                                                                                                                                  |
-| `shared/components/`                                           | `packages/ui-kit` — üzərindən tablosuna komponentlər və adapterlər bax [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                       |
+| `shared/components/`                                           | Dashboard komponentləri və `packages/ui-kit` — üzərindəki adapterlər bax [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                     |
 | `shared/constants/`                                            | Provayder kataloqu (`providers.ts`), marşrutlaşdırma strategiyaları, CLI alətləri, ikon xəritəsi, yuxarı başlıq redaktəsi, ...                                    |
 | `shared/validation/`                                           | Zod sxemləri və doğrulama köməkçiləri                                                                                                                             |
 | `shared/utils/`                                                | Devre açarı, API açarı auth, gətirmə fasilələri, xüsusiyyət bayraqları, ...                                                                                       |

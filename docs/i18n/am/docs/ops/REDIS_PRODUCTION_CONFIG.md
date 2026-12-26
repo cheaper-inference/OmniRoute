@@ -113,11 +113,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker ቅንብሮችን ጻፍ
 
-ፕሮድ አዘጋጅ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ይጠቀማል። አክል፡
+ፕሮድ አዘጋጅ (`docker-compose.prod.yml`) `redis:8.8.6-alpine` ይጠቀማል። አክል፡
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -196,7 +196,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                |
 | `src/lib/quota/redisQuotaStore.ts` | ለአማራጭ የኮታ መደብር የተለየ Redis ደንበኛ                    |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` እና `redis` ኮታ ነጂዎች መካከል ይቀያየራል።          |
-| `docker-compose.prod.yml`          | Prod Redis መያዣ (ምስል `redis:8.8.5-alpine`)         |
+| `docker-compose.prod.yml`          | Prod Redis መያዣ (ምስል `redis:8.8.6-alpine`)         |
 | `.env.example`                     | Redis env vars ሰነድ                                |
 | `src/app/api/local/redis/`         | API መስመሮች ለ dev ኮንቴነር ኦርኬስትራ                      |
-| `bin/cli/commands/redis.mjs`       | CLI ለ dev ኮንቴነር ኦርኬስትራ ያዛል                        |
+| `bin/cli/commands/redis.mjs`       | CLI ለዴቭ ኮንቴይነር ኦርኬስትራ ያዛል                         |

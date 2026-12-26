@@ -577,16 +577,16 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ## 災難復原
 
-### 情境 1：WAL 檔案遺失
+### 場景1： WAL檔案遺失
 
-`-wal` 檔案遺失，但 `-shm` 與主資料庫仍完整：
+`-wal`檔案遺失，但`-shm`和主DB完好無損：
 
 ```bash
-# 下次開啟時會自動復原
+# Recovers automatically on next open
 omniroute
 ```
 
-如果 SQLite 無法自動復原：
+如果SQLite無法自動復原：
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -594,29 +594,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 情境 2：主資料庫檔案損毀
+### 場景 2：主DB檔案損壞
 
 從備份還原：
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` 只會從執行中的伺服器下載完整的 `.tar.gz` 封存檔
-（`GET /api/db-backups/exportAll`，需要操作員憑證）；它不會還原任何內容。
+`omniroute sync pull [outPath]`僅從正在運行的伺服器下載完整的`.tar.gz`存檔（`GET /api/db-backups/exportAll`，需要操作員憑證）；它不會恢復任何東西。
 
-### 情境 3：加密金鑰遺失
+### 場景 3：加密金鑰遺失
 
-沒有金鑰就**無法復原**。加密欄位將無法讀取。請使用新的憑證，手動重新新增所有提供者。
+**無法恢復**沒有鑰匙。加密的欄位不可讀。使用新憑證手動重新新增所有提供者。
 
-> **緩解措施**：務必另外備份加密金鑰，最好儲存在密碼管理器或 KMS 中。
+> **減輕**：始終單獨備份加密金鑰，最好在密碼管理器或KMS中備份。
 
-### 情境 4：磁碟空間已滿
+### 場景 4：磁碟已滿
 
-SQLite 將傳回 `SQLITE_FULL` 錯誤。釋放磁碟空間後，執行：
+SQLite將回傳`SQLITE_FULL`錯誤。釋放磁碟空間，然後：
 
 ```bash
-# 對 WAL 執行檢查點操作以釋放空間
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

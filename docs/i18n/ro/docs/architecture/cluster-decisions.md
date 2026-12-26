@@ -35,7 +35,7 @@ Cele două profiluri de aici sunt **opțiuni de scalare pentru implementările c
 
 | Serviciu | Imagine                 | Porturi     | Note                                                     |
 | -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indicele HNSW ; volum persistent `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | indicele HNSW ; volum persistent `omniroute-qdrant-data` |
 
 **Activare:** flip `qdrantEnabled = true` în Setări UI** sau** set `QDRANT_HOST=qdrant` env. Consultați [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pentru regulile de precedență (tabelul de setări → env var → implicit).
 

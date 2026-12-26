@@ -166,7 +166,7 @@ Périmètres (v3.8) : `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Notes de couverture :
 
 Avant d'ouvrir un PR, utilisez le [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) pour exécuter la boucle ciblée pour ce que vous avez modifié. La suite complète d'unités (partagée dans CI, voir [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, le plancher de couverture et le cliquet (voir "Notes de PR " ci-dessus) et la version de production sont sous la responsabilité #8084CI—
 
-- Exécutez les fichiers de test qui couvrent votre modification : `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Exécutez les fichiers de test qui couvrent votre modification : `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Exécuter `npm run lint`
 - Inclure ou mettre à jour les tests automatisés dans le même PR chaque fois que le code de production change
 - Dans les fichiers `node:test`, placez chaque `await` de niveau supérieur (tel que `await import(...)`) avant le premier `test()` / `describe()`: sous `--test-force-exit`, les tests enregistrés après ne peuvent jamais s'exécuter en silence (#18045; appliqué par `npm run check:test-tla-order`)
@@ -401,7 +401,7 @@ Ajoutez les définitions des modèles dans `open-sse/config/providerRegistry.ts`
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Ouvrez le PR et ajoutez `Closes #<issue>` à sa description.

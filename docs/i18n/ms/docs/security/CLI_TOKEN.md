@@ -31,15 +31,15 @@ kata laluan pada setiap pelaksanaan.
    yang dijangkakan dengan garam yang sama dan membandingkannya melalui `timingSafeEqual` untuk
    menghalang pengekstrakan berasaskan pemasaan.
 
-## Ciri keselamatan
+## Sifat keselamatan
 
-| Ciri                                     | Butiran                                                                                                                                                                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gelung balik sahaja**                  | Diterima hanya apabila cap lokaliti rakan dipercayai pelayan (yang diperoleh daripada alamat rakan TCP sebenar) menunjukkan gelung balik. Pengepala `Host` yang dikawal klien tidak pernah dipercayai untuk menentukan lokaliti. |
-| **Perbandingan masa malar**              | `crypto.timingSafeEqual` menghalang serangan pemasaan.                                                                                                                                                                           |
-| **Tidak boleh diterbalikkan**            | Output HMAC tidak boleh digunakan untuk mendapatkan semula ID mesin.                                                                                                                                                             |
-| **Tiada pintasan perlindungan `always`** | `isAlwaysProtectedPath()` dinilai sebelum pemeriksaan token CLI. `/api/shutdown` dan `/api/settings/database` sentiasa memerlukan JWT.                                                                                           |
-| **Tidak boleh dieksport**                | Token tidak pernah ditulis ke cakera atau direkodkan dalam log.                                                                                                                                                                  |
+| Harta benda                         | Perincian                                                                                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Loopback sahaja**                 | Diterima hanya apabila setem peer-locality yang dipercayai pelayan (berasal daripada alamat peer TCP sebenar) menyatakan loopback. Pengepala `Host` yang dikawal pelanggan tidak pernah dipercayai untuk lokaliti. |
+| **Perbandingan masa tetap**         | `crypto.timingSafeEqual` menghalang serangan masa.                                                                                                                                                                 |
+| **Tidak boleh diterbalikkan**       | output HMAC tidak dapat memulihkan id mesin.                                                                                                                                                                       |
+| **Pada laluan `always` -protected** | Diterima, seperti pada laluan pengurusan lain: token disemak sebelum `isAlwaysProtectedPath()`, yang hanya memastikan laluan ini dikunci apabila log masuk dilumpuhkan.                                            |
+| **Tidak boleh dieksport**           | Token tidak pernah ditulis ke cakera atau dilog.                                                                                                                                                                   |
 
 ## Salt lalai (rawak bagi setiap pemasangan)
 

@@ -437,33 +437,32 @@ Kazna se primjenjuje nakon svih ostalih faktora bodovanja. Smanjuje vjerojatnost
 
 Komponente (sve u `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| komponenta             | Svrha                                                                         |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Uvodna kartica koja objašnjava dijeljenje kvota novim korisnicima             |
-| `CreatePoolModal`      | Stvorite novi skup kvota (veza + ime + početne dodjele)                       |
-| `PoolCard`             | Sažetak po skupu: naziv, veza, broj dodjele                                   |
-| `DimensionBar`         | Složena traka po dimenziji: svaki ključ dijeli globalnu upotrebu +            |
-| `AllocationTable`      | Tablica s potrošenim, poštenim udjelom, deficit/surplus, zastavom posudbe     |
-| `BurnRateChart`        | EMA linijski grafikon stope sagorijevanja (lijeni Recharts putem `dynamic()`) |
-| `EditAllocationsModal` | Uredite težine dodjele, ograničenja i pravila za skup                         |
-| `BorrowModeField`      | Izbornik načina posuđivanja (`saturation` ili `consent`) u čarobnjaku         |
-| `LendingBadge`         | Značka samo za čitanje na ključu koji posuđuje, samo u `consent` skupovima    |
+| komponenta         | Svrha                                                                         |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Uvodna kartica koja objašnjava dijeljenje kvota novim korisnicima             |
+| `PoolWizard`       | Stvorite ili uredite skup: račun, ograničenja plana, ključeve i dodjele       |
+| `PoolCard`         | Sažetak po skupu: naziv, veza, broj dodjele                                   |
+| `DimensionBar`     | Složena traka po dimenziji: svaki ključ dijeli globalnu upotrebu +            |
+| `AllocationTable`  | Tablica s potrošenim, poštenim udjelom, deficit/surplus, zastavom posudbe     |
+| `BurnRateChart`    | EMA linijski grafikon stope sagorijevanja (lijeni Recharts putem `dynamic()`) |
+| `BorrowModeField`  | Izbornik načina posuđivanja (`saturation` ili `consent`) u čarobnjaku         |
+| `LendingBadge`     | Značka samo za čitanje na ključu koji posuđuje, samo u `consent` skupovima    |
 
-Značka za posuđivanje pokazuje postotak i, kada je postavljen, rok u UTC s nazivom zone. Procjenjuje rok u trenutku snimke korištenja. Istekao ili nečitljiv rok prikazuje se kao `lending expired`.
+Značka za posuđivanje prikazuje postotak i, kada je postavljen, rok u UTC s nazivom zone. Procjenjuje rok u trenutku snimke korištenja. Istekao ili nečitljiv rok prikazuje se kao `lending expired`.
 
 Stranica se zakači:
 
 - `usePools` — dohvaća `GET /api/quota/pools` svakih 30s.
 - `usePoolUsage` — dohvaća `GET /api/quota/pools/[id]/usage` na zahtjev.
-- `useLocalStoragePoolMigration` — se pokreće jednom prilikom montiranja za migraciju naslijeđenih LS podataka.
+- `useLocalStoragePoolMigration` — se pokreće jednom prilikom montiranja radi migracije naslijeđenih LS podataka.
 
 Korak ključeva čarobnjaka bazena ima `Show usage by member to key holders` okvir. Postavlja opciju `memberBreakdown` skupa (pogledajte [Člansko korištenje](#member-usage) ). Ispod njega, čarobnjak upozorava da netko tko zna koji je ključ korišten može povezati traku s tim ključem. Kad je okvir označen, tako piše kada korak navodi manje od tri ili više od 20 ključeva, jer trake tada ostaju skrivene. Broji ključeve u koraku i ne može reći koji od njih može postavljati zahtjeve.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguracija plana pružatelja usluga
+### Konfiguracija plana pružatelja usluga
 
-- `ProviderPlanConfigClient.tsx`: padajući izbornik za odabir pružatelja, pregled riješenog plana (automatski iz kataloga ili ručno nadjačavanje) i uređivanje dimenzija.
+- Drugi korak čarobnjaka za bazen uređuje dimenzije plana prve veze bazena.
 - Promjene pišu u `PUT /api/quota/plans/[connectionId]`.
-- Brisanje se vraća na katalog ili prazan plan.
+- `DELETE` na istom putu vraća u katalog ili u prazan plan.
 
 ---
 

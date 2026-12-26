@@ -75,9 +75,9 @@ Alle Fehlerkörper werden durch `createErrorResponse()` → `{ error: { message,
 
 ## Achse B — -Relay-Routing-Backend (Versandseite)
 
-Nur der Relay-Proxy-Pfad `/api/v1/relay/chat/completions` wählt ein Dispatch-Backend aus; Die Hauptoberfläche `/api/v1/chat/completions` konsultiert nie `routingBackend.ts`.
+Der Relay-Proxy-Pfad `/api/v1/relay/chat/completions` wählt ein Dispatch-Backend aus. `/v1/chat/completions` und `/v1/messages` lesen die gleiche Einstellung über `src/shared/services/bifrost/bifrostRouting.ts` und behalten einige Anfragen in der nativen Pipeline: siehe [Bifrost-Endpunkte](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Auswahl** (`resolveRelayRoutingBackend`): ein einzelner globaler Env-Umschalter — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Wenn nicht festgelegt, `auto` wenn Bifrost konfiguriert ist + aktiviert, andernfalls `ts`.
+- **Auswahl** (`resolveRelayRoutingBackend`): ein einzelner globaler Env-Toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Wenn nicht festgelegt, `auto` wenn Bifrost konfiguriert ist + aktiviert, andernfalls `ts`.
 - **Verhalten:**
   - `bifrost` (erzwungen): Bifrost-Fehler → hard `502`, kein Fallback.
   - `auto`: Versuchen Sie es mit Bifrost, auf failure/cooldown fallen Sie stillschweigend auf native um.

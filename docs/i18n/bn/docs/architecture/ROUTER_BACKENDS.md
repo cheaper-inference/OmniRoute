@@ -34,13 +34,13 @@
 
 `domain/routing/routerBackends.ts` চুক্তি (কোড [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) সাথে ল্যান্ড করে) প্রতিটি ইঞ্জিনকে একবার ঘোষণা করে, এর জীবনচক্র, ক্ষমতা, পরিষেবা পরিচয়, ডিফল্ট পোর্ট, হেলথ কনফিগারেশন এবং টেলিমেট্রি সমর্থন সহ। ভোক্তারা প্রতিটি সাইডকারকে বিশেষ-কেসিংয়ের পরিবর্তে `getRouterBackend(id)`, `listRouterBackends()` এবং `listRouterBackendsByCapability(cap)` এর মাধ্যমে ইঞ্জিনগুলি দেখেন।
 
-| ব্যাকএন্ড   | জীবনচক্র     | পরিষেবা (অক্ষ A) | রিলে ব্যাকএন্ড (অক্ষ B)    | স্বাস্থ্য     | ডিফল্ট পোর্ট |
-| ----------- | ------------ | ---------------- | -------------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —                | `ts` (দেশীয়)              | —             | —            |
-| `bifrost`   | `external`¹  | —¹               | `bifrost` / `auto`         | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`       | — (প্রদানকারী)             | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`        | — (প্রদানকারী)             | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —                | — (প্রদানকারী অ্যাডাপ্টার) | `/v1/models`  | —            |
+| ব্যাকএন্ড     | জীবনচক্র      | পরিষেবা (অক্ষ A) | রিলে ব্যাকএন্ড (অক্ষ B)    | স্বাস্থ্য        | ডিফল্ট পোর্ট |
+| ----------- | ------------ | --------------- | ----------------------- | ------------- | ---------- |
+| `ts`        | `in-process` | —               | `ts` (দেশীয়)            | —             | —          |
+| `bifrost`   | `external`¹  | —¹              | `bifrost` / `auto`      | `/health`     | —          |
+| `cliproxy`  | `supervised` | `cliproxy`      | — (প্রদানকারী)           | `/v1/models`  | 8317       |
+| `9router`   | `supervised` | `9router`       | — (প্রদানকারী)           | `/api/health` | 20130      |
+| `vibeproxy` | `external`   | —               | — (প্রদানকারী অ্যাডাপ্টার) | `/v1/models`  | —          |
 
 ¹ একটি `supervised` এমবেডেড পরিষেবাতে বিফ্রস্টের প্রচার ( `/api/services/bifrost/` থেকেinstallable/startable ) [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) এ ট্র্যাক করা হয়েছে; এটি একত্রিত না হওয়া পর্যন্ত, বিফ্রস্ট `external` -only (শুধুমাত্র `BIFROST_BASE_URL` মাধ্যমে পৌঁছানো যায়)।
 
@@ -66,16 +66,16 @@
 স্ট্যাটাস কোডগুলো **ডিজাইন অনুযায়ী state/verb/path-নির্দিষ্ট** — এটি চুক্তির অংশ,
 অসামঞ্জস্য নয়:
 
-| কল                           | শর্ত                              | স্ট্যাটাস                            |
-| ---------------------------- | --------------------------------- | ------------------------------------ |
-| `POST .../start`             | সার্ভিস `not_installed`           | **409** (পূর্বশর্ত)                  |
-| `POST .../stop`              | ইতিমধ্যে বন্ধ                     | **200** (আইডেমপোটেন্ট নো-অপ)         |
-| `GET .../status`             | ঠিক আছে                           | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | spawn ব্যর্থতা                    | **503** (সাময়িক)                    |
-| `GET .../status`, `.../stop` | অনিয়ন্ত্রিত ত্রুটি               | **500**                              |
-| `GET /api/services/<x>/logs` | অজানা টুল `<x>`                   | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` অনুপস্থিত | **403** (শুধু 9router)               |
-| **যেকোনো** `/api/services/*` | কলকারী loopback/private-LAN নয়   | **403 LOCAL_ONLY**                   |
+| কল                           | শর্ত                             | স্ট্যাটাস                              |
+| ---------------------------- | ------------------------------- | ------------------------------------ |
+| `POST .../start`             | সার্ভিস `not_installed`          | **409** (পূর্বশর্ত)                     |
+| `POST .../stop`              | ইতিমধ্যে বন্ধ                     | **200** (আইডেমপোটেন্ট নো-অপ)          |
+| `GET .../status`             | ঠিক আছে                         | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | spawn ব্যর্থতা                    | **503** (সাময়িক)                     |
+| `GET .../status`, `.../stop` | অনিয়ন্ত্রিত ত্রুটি                  | **500**                              |
+| `GET /api/services/<x>/logs` | অজানা টুল `<x>`                  | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` অনুপস্থিত | **403** (শুধু 9router)                 |
+| **যেকোনো** `/api/services/*` | কলকারী loopback/private-LAN নয়  | **403 LOCAL_ONLY**                   |
 
 সব ত্রুটির বডি `createErrorResponse()` দ্বারা এই আকারে তৈরি হয় →
 `{ error: { message, type }, requestId }`, যেখানে `type` স্ট্যাটাস থেকে নির্ধারিত হয়
@@ -91,7 +91,7 @@
 
 ## Axis B — রিলে রাউটিং ব্যাকএন্ড (প্রেরণের দিক)
 
-শুধুমাত্র রিলে প্রক্সি পাথ `/api/v1/relay/chat/completions` একটি ডিসপ্যাচ ব্যাকএন্ড নির্বাচন করে; প্রধান `/api/v1/chat/completions` পৃষ্ঠ কখনই `routingBackend.ts` সাথে পরামর্শ করে না।
+রিলে প্রক্সি পাথ `/api/v1/relay/chat/completions` একটি ডিসপ্যাচ ব্যাকএন্ড নির্বাচন করে। `/v1/chat/completions` এবং `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` এর মাধ্যমে একই সেটিং পড়ে এবং নেটিভ পাইপলাইনে কিছু অনুরোধ রাখে: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) দেখুন।
 
 - **নির্বাচন** (`resolveRelayRoutingBackend`): একটি একক বিশ্বব্যাপী এনভি টগল — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. যদি সেট করা না থাকে, `auto` যখন Bifrost কনফিগার করা হয়+ সক্ষম, অন্যথায় `ts`।
 - **আচরণ:**
@@ -100,7 +100,7 @@
   - `ts` / পোস্ট-ফলব্যাক: নেটিভ `open-sse` translator/executor পাইপলাইন।
 - **কুলডাউন:** per-`baseUrl` ব্যর্থতা `bifrostCooldown.ts` এ কুলডাউন।
 
-নির্বাচন হল** আজ রিলে স্তরে সব-বা-কিছুই নয়** — `release/v3.8.43` এ কোনো প্রতি-প্রদানকারী বা প্রতি-অনুরোধের ইঞ্জিন সোয়াপ নেই। প্রতি-অনুরোধের গেটটি সাইডকার-মেনিফেস্ট কাজের ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) ম্যানিফেস্ট + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) দ্বারা যুক্ত করা হচ্ছে, যা Bifrost-এর মাধ্যমে `auto` রুট শুধুমাত্র ম্যানিফেস্ট-যোগ্য প্রদানকারীকে করতে দেয়।
+নির্বাচন হল** আজ রিলে স্তরে সব-বা-কিছুই নয়** — `release/v3.8.43` এ কোনো প্রতি-প্রদানকারী বা প্রতি-অনুরোধের ইঞ্জিন অদলবদল নেই। প্রতি-অনুরোধের গেটটি সাইডকার-মেনিফেস্ট কাজের ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) ম্যানিফেস্ট + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) দ্বারা যুক্ত করা হচ্ছে, যা Bifrost-এর মাধ্যমে `auto` রুট শুধুমাত্র ম্যানিফেস্ট-যোগ্য প্রদানকারীকে করতে দেয়।
 
 ## ড্যাশবোর্ড ইন্টিগ্রেশন
 

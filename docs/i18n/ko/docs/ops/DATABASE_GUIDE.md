@@ -581,14 +581,14 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ### 시나리오 1: WAL 파일 손실
 
-`-wal` 파일이 없지만 `-shm` 파일과 기본 DB는 온전한 경우:
+`-wal` 파일이 누락되었지만 `-shm` 및 기본 DB 는 그대로 유지됩니다.
 
 ```bash
-# 다음 실행 시 자동으로 복구됩니다
+# Recovers automatically on next open
 omniroute
 ```
 
-SQLite에서 자동으로 복구할 수 없는 경우:
+SQLite 자동 복구할 수 없는 경우:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 시나리오 2: 기본 DB 파일 손상
+### 시나리오 2: 기본 DB 파일이 손상됨
 
-백업에서 복원합니다:
+백업에서 복원:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]`은 실행 중인 서버에서 전체 `.tar.gz` 아카이브만 다운로드하며
-(`GET /api/db-backups/exportAll`, 운영자 자격 증명 필요), 아무것도 복원하지 않습니다.
+`omniroute sync pull [outPath]` 실행 중인 서버에서만 전체 `.tar.gz` 아카이브를 다운로드합니다(`GET /api/db-backups/exportAll`, 운영자 자격 증명 필요). 아무것도 복원하지 않습니다.
 
-### 시나리오 3: 암호화 키 손실
+### 시나리오 3: 암호화 키 분실
 
-키가 없으면 **복구할 수 없습니다**. 암호화된 필드는 읽을 수 없습니다. 새 자격 증명을 사용하여 모든 공급자를 수동으로 다시 추가하세요.
+**복구 불가능** 키 없이. 암호화된 필드는 읽을 수 없습니다. 새 자격 증명을 사용하여 모든 공급자를 수동으로 다시 추가합니다.
 
-> **완화 조치**: 암호화 키는 항상 별도로 백업하세요. 가급적 암호 관리자나 KMS에 백업하는 것이 좋습니다.
+> **완화** : 항상 암호화 키를 별도로 백업하세요. 이상적으로는 비밀번호 관리자나 KMS 에 백업하세요.
 
 ### 시나리오 4: 디스크 가득 참
 
-SQLite에서 `SQLITE_FULL` 오류가 반환됩니다. 디스크 공간을 확보한 후 다음을 실행하세요:
+SQLite `SQLITE_FULL` 오류를 반환합니다. 여유 디스크 공간을 확보한 후:
 
 ```bash
-# 공간을 확보하기 위해 WAL 체크포인트를 수행합니다
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

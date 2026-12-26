@@ -93,65 +93,37 @@ eltávolított elem ugyanilyen módon eltűnik. A regresszió bizonyítását l�
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (injektálható
 tesztadatokkal, nem a valódi katalógus módosításával).
 
-## Kvótagyorsítótárazás (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Kvóta gyorsítótár (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Újra felhasználja a `getUsageForProvider()` függvényt — nincs második kvótarendszer. Egy rövid élettartamú, memóriában tárolt,
-a folyamat élettartamához kötött gyorsítótár helyezkedik el előtte (a TTL megegyezik az alapértelmezett
-`autoRefreshProviderQuotaInterval` értékével), így még a Telegram léptékű kérési gyakoriság sem vált ki élő
-számlázási API-hívást minden egyes kérés minden egyes jelöltjéhez. Az olvasások szinkronok: egy gyorsítótárhiány
-`undefined` értéket ad vissza (→ kizárás, hiba esetén zárt működés), és háttérben frissítést indít a _következő_ olvasáshoz —
-a jelöltkészlet összeállítási útvonalán semmi sem vár hálózati hívásra.
+Újrafelhasználja `getUsageForProvider()` — nincs második kvótarendszer. Előtte egy rövid, a memóriában lévő, folyamat-élettartamra tartó gyorsítótár található (TTL egyenlő az alapértelmezett `autoRefreshProviderQuotaInterval` vel), így a Telegram-skálás kérési arány soha nem indít élő számlázási API-hívást jelöltenként és kérésenként. Az olvasások szinkronban zajlanak: a cache miss visszaadja `undefined` (kizárt →, sikertelen bezárás), és elindítja a háttérfrissítést a _next_ read — ami a jelölt-készlet összeépítési útvonalában soha nem vár hálózati hívásra. Maga a kérés egyszer vár: ha egy hiányzó leolvasás már csak üresen hagy egy lezárt útvonalat, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) elolvassa, legfeljebb 2,5 másodpercig, és újra felépíti a készletet, mielőtt az útvonalat [elutasítják](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Ez az olvasás először a lejárt OAuth tokent újítja meg; a háttérben élők sosem.
 
-Az `invalidateFreeAccessState(provider, connectionId)` függvényt az
-`src/sse/services/auth.ts::markAccountUnavailable()` azonnal meghívja, amikor egy kapcsolat bármilyen
-okból meghiúsul, így a legközelebbi készlet-összeállítás tiszta gyorsítótárhiányt olvas egy elavult `SAFE` bejegyzés helyett —
-egy 402/403/kvótakimerülési válasz után nem kell megvárni a TTL lejártát.
+`invalidateFreeAccessState(provider, connectionId)` `src/sse/services/auth.ts::markAccountUnavailable()` ből abban a pillanatban hívódik meg, amikor a kapcsolat bármilyen okból meghiúsul, így a következő pool build egy tiszta cache miss-t olvas ki egy elavult `SAFE` bejegyzés helyett. — nem kell kivárni a TTL a 402/403/quota-exhausted válasz után.
 
-## ToS-védelem (a gazdasági biztonságtól függetlenül)
+## ToS őr (gazdasági biztonságtól független)
 
-Az `excludeTosAvoid` (alapértelmezés szerint `false`) elvet minden olyan jelöltet, amelynek ellenőrzött `tos` minősítése
-(`FreeModelBudget.tos`) `"avoid"` — ugyanazt a mezőt használja újra, amelyet a `hidePaidModels` kapcsolódó dokumentációja
-(`docs/reference/FREE_TIERS.md`) már feltölt. Szándékosan elkülönül a
-`freeAccessPolicy` beállítástól: egy jelölt gazdasági szempontból lehet `SAFE`, mégis kizárható itt
-szerződéses okokból, vagy bent maradhat, amikor ez a védelem ki van kapcsolva, még akkor is, ha a `freeAccessPolicy: "strict"` be van kapcsolva.
+`excludeTosAvoid` (alapértelmezett `true`) eldob minden olyan jelöltet, akinek a kiválasztott `tos` -verdiktje (`FreeModelBudget.tos`) `"avoid"` — újra felhasználja ugyanazt a mezőt, `hidePaidModels` már feltöltött testvérdokumentumait (`docs/reference/FREE_TIERS.md`). Szándékosan el kell különíteni `freeAccessPolicy` tól: egy jelölt gazdaságilag `SAFE` lehet, és szerződéses okokból továbbra is kizárható, vagy bent maradhat, ha ez a gárda még bekapcsolt `freeAccessPolicy: "strict"` mellett is ki van kapcsolva.
 
-## Annak megtekintése, hogy mit zár ki a védelem
+## Látva, mit zár ki az őr
 
-A `GET /v1/auto-combo/{channel}/candidates` minden jelöltet felsorol, beleértve azokat is, amelyeket ez a védelem
-kizárna a továbbításból, és mindegyik tartalmazza a `freeAccessExclusion` mezőt — ez `null`, ha a jelölt
-megfelel a védelemnek, ellenkező esetben pedig az indokot tartalmazza. A lista csak jelentést készít; soha nem kényszeríti ki a szabályt. A szabályzat kikapcsolásakor
-a mező mindenhol `null` marad, és ez semmilyen költséggel nem jár.
+`GET /v1/auto-combo/{channel}/candidates` felsorolja az összes jelöltet, beleértve azokat is, akiket ez az őr távol tartana, és mindegyik hordozza `freeAccessExclusion` — `null` ha az őr elégedett, ellenkező esetben az ok. A listázási jelentések; soha nem érvényesíti. A házirend kikapcsolása mindenhol `null` hagy, és nem kerül semmibe.
 
-| `freeAccessExclusion`  | Mit jelent                                                                                                                                        | Mi a teendő                                                                                                                                               |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | A szolgáltató/modell páros nem szerepel a `FREE_MODEL_BUDGETS` között.                                                                            | Adjon hozzá egy ellenőrzött bejegyzést, vagy fogadja el, hogy az új párosok kezdetben ki vannak zárva — ez szándékos működés.                             |
-| `regime-not-free`      | Katalogizálva van, de a `freeType` értéke nem ingyenes hozzáférést biztosító típus (például egy megszüntetett csomag).                            | Nincs mit javítani. A modell pénzbe kerül.                                                                                                                |
-| `no-hard-stop`         | Ingyenes konstrukció, de a `hardStopGuaranteed` értéke nem `true`, ezért a keret túllépése észrevétlenül számlázást indíthat el.                  | Ellenőrizze a szolgáltató feltételeit, és állítsa be a jelzőt úgy, hogy megjegyzésben megadja a forrást — soha ne pusztán a katalógus bővítése érdekében. |
-| `contradictory-noauth` | Hitelesítést nem igénylő jelölt, amelynek katalógusbejegyzése nem `keyless`. Ellentmondásos metaadatok esetén a rendszer zárt állapotban hibázik. | Javítsa a katalógusbejegyzést; a két tény ellentmond egymásnak.                                                                                           |
-| `exhausted`            | Egy friss leolvasás szerint a keret elfogyott.                                                                                                    | Várja meg a visszaállítást. Ez magától megoldódik.                                                                                                        |
-| `state-unknown`        | Nincs kvótaleolvasás, vagy az túl régi ahhoz, hogy megbízható legyen.                                                                             | Vizsgálja meg: lehet, hogy a szolgáltatóhoz nincs regisztrálva használati adapter, vagy a kvóta lekérése sikertelen.                                      |
-| `no-connection`        | A jelölthöz egyáltalán nem tartozik ellenőrizhető fiók.                                                                                           | Ez nem kvótaprobléma: a jelölt kapcsolat nélkül készült, így nem volt mit lekérdezni. Ellenőrizze, hogyan állították össze a készletet.                   |
+| `freeAccessExclusion`  | Mit jelent                                                                                                               | Mit kell tenni ellene                                                                                                                 |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `not-in-catalog`       | A provider/model pár hiányzik `FREE_MODEL_BUDGETS` ből.                                                                  | Adjon hozzá egy válogatott bejegyzést, vagy fogadja el, hogy az új párok a kizárt — kezdődnek, ez a terv.                             |
+| `regime-not-free`      | Katalógusba van sorolva, de a `freeType` nem olyan, amely ingyenes hozzáférést biztosít (például egy megszűnt szint).    | Nincs mit javítani. A modell pénzbe kerül.                                                                                            |
+| `no-hard-stop`         | Szabad rezsim, de `hardStopGuaranteed` nem `true`, így a juttatás túllépése csendben elindulhat a számlázás.             | Ellenőrizze a szolgáltató feltételeit, és állítsa be a jelzőt a forrással egy megjegyzésben — hogy soha ne bővítse a katalógust.      |
+| `contradictory-noauth` | Nem hitelesített jelölt, akinek a katalógus bejegyzése nem `keyless`. Sikertelen bezárás inkonzisztens metaadatok miatt. | Javítsa ki a katalógusbejegyzést; a két tény nem egyezik.                                                                             |
+| `exhausted`            | Egy friss olvasat szerint a juttatás elfogyott.                                                                          | Várja meg a visszaállítást. Ez magától megoldódik.                                                                                    |
+| `state-unknown`        | Nincs kvótaolvasás, vagy túl öreg ahhoz, hogy megbízzon.                                                                 | Nézze meg: előfordulhat, hogy a szolgáltató nem rendelkezik regisztrált használati adapterrel, vagy a kvótalekérés sikertelen.        |
+| `no-connection`        | A jelöltnek nincs ellenőrizhető számlája.                                                                                | Nem kvótaprobléma: a jelölt kapcsolat nélkül épült, így soha nem néztek utána semmit. Ellenőrizze, hogyan szerelték össze a medencét. |
 
-Az utolsó kettőt érdemes megkülönböztetni. A kimerült keret magától visszaáll; ha azonban a leolvasás
-soha nem érkezik meg, az azt jelenti, hogy maga a lekérdezés hibás, és eddig kívülről mindkettő ugyanolyannak
-látszott — a jelölt egyszerűen eltűnt.
+Az utolsó kettő az a pár, amelyet érdemes szétválasztani. A kimerült juttatás magától visszaáll; a soha meg nem érkezett leolvasás azt jelenti, hogy maga a keresés megszakadt, és eddig mindkettő egyformának tűnt kívülről — a jelölt egyszerűen eltűnt.
 
-**Egy hiányosság megmaradt, és ez szándékos.** Az `excludeTosAvoid` továbbra is eltávolítja a jelölteket, mielőtt
-a lista elkészülne, ezért egy `tos: "avoid"` minősítésű modell indoklás nélkül hiányzik — ugyanazzal
-a láthatatlansággal, amelyet ez a szakasz éppen megszüntetett a nulla költségű védelem esetében. Ennek megszüntetéséhez azt is
-el kell dönteni, hogy mit jelentsen egy ToS-alapú kizárás, ami a gazdasági biztonságtól különálló kérdés; ez az oldal
-megnevezi a hiányosságot, ahelyett hogy úgy tenne, mintha nem létezne.
+**Egy rés maradt, és ez szándékos.** `excludeTosAvoid` továbbra is eltávolítja a jelölteket a lista elkészítése előtt, így `tos: "avoid"` által válogatott modell ok nélkül hiányzik — ugyanazt a láthatatlanságot, ezt a szakaszt csak a nulla költségű őrség miatt zártuk be. A lezárás azt is jelenti, hogy eldöntjük, mit jelentsen egy ToS kizárás, ami a gazdasági biztonságtól külön kérdés; ez az oldal inkább megnevezi a rést, mintsem úgy tesz, mintha nem lenne ott.
 
-Offline előtte/utána összehasonlításhoz az `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` továbbra is használható
-egy élő példány jelöltkimenetével; minden jelölt valódi `connectionId` értékét olvassa, így
-a kapcsolatbiztonsági útvonalat is teszteli. A kulcs nélküli jelölteknek a szintetikus,
-hitelesítés nélküli `connectionId` értékkel kell érkezniük, soha nem valódi kapcsolattal. a jelöltek pontos száma
-továbbra is az élő modellfelderítéstől függ, ezért azt a céltelepítésen kell megmérni ahelyett, hogy
-egy régebbi futtatásból másolnák át. Egy `recurring-*` jelölt csak akkor felel meg, ha rendelkezik regisztrált
-használati adapterrel, és a `hardStopGuaranteed: true` is teljesül; hiányos metaadatok esetén a rendszer továbbra is zárt állapotban hibázik.
+Offline before/after esetén `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` továbbra is működik az élő példány jelölt kimenete ellen; beolvassa minden jelölt valódi `connectionId`, így a kapcsolatbiztonsági utat is gyakorolja. A kulcs nélküli jelölteknek a szintetikus no-ath `connectionId` vel kell érkezniük, soha nem kell valódi kapcsolattal. A jelöltek pontos száma továbbra is az élő modell felfedezésétől függ, és a céltelepítésen kell mérni ahelyett, hogy egy régebbi futtatásból kellene másolni. A `recurring-*` jelölt csak akkor felel meg, ha rendelkezik regisztrált használati adapterrel és `hardStopGuaranteed: true` is; a hiányos metaadatok sikertelenül zárva maradnak.
 
-Az `excludeTosAvoid: true` beállítással minden `tos: "avoid"` minősítésű jelölt eltávolításra kerül. Ez a ToS-védelem bekapcsolásának várható kompromisszuma, nem hiba: a védelem alapértelmezés szerint éppen
-ezért `false` (lásd fent a „ToS-védelem” című részt).
+Az alapértelmezett `excludeTosAvoid: true` esetén minden `tos: "avoid"` ként kiválasztott jelölt eltávolításra kerül, ami kiürítheti a központi telepítés fennmaradó kulcs nélküli készletét. Ez a ToS gárda várható kompromisszuma, nem bug. Ha el szeretné fogadni ezeket a szolgáltatókat `auto` útvonalakon, kapcsolja be a „ ToS jelzésű szolgáltatók szerepeltetése: auto-ban elkerülése” lehetőséget a Combos oldalon, vagy mentse el `excludeTosAvoid: false`.
 
 ## Engedélyezés
 
@@ -160,5 +132,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Mindkét új beállítás alapértelmezés szerint a funkció bevezetése előtti értékét (`"off"` / `false`) használja — egyik engedélyezése sem
-módosítja a meglévő `auto/*` útválasztási viselkedést.
+`freeAccessPolicy` alapértelmezett értéke `"off"`, ami semmit sem változtat `auto/*` útválasztáson. `excludeTosAvoid` alapértelmezés szerint `true`; a fenti példa kikapcsolja.

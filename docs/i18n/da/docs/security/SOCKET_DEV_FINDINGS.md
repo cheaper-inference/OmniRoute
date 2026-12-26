@@ -24,47 +24,32 @@ så udvider vi attesteringen her.
 
 ---
 
-## §1 — Installation af MITM-rod-CA (`77484.js`)
+## §1 — MITM root-CA installation (`77484.js`)
 
-**Kildefiler**:
+**Kildefiler** :
 
-- `src/mitm/cert/install.ts` — offentlig `installCert()` / `uninstallCert()`,
-  platformsafhængige `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — fælles `execFile`- / `spawn`- / PowerShell-
-  hjælpefunktioner, som bruges af installationsstierne.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — delte `execFile` / `spawn` / PowerShell hjælpere brugt af installationsstierne.
 
-**Udløser**: Brugeren klikker på "Aktivér MITM-proxy" i det lokale kontrolpanel på
-`/dashboard/cli-tools/mitm`. Ruten er begrænset til loopback — se fast regel nr. 17 i
-`CLAUDE.md` og `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. En lækket
-JWT, der eksponeres via en tunnel, **kan ikke** udløse denne kodesti.
+**Udløser** : brugeren starter MITM serveren i det lokale dashboard, ved `/dashboard/tools/agent-bridge` eller på Antigravity kortet i `/dashboard/cli-code/antigravity`, eller klikker** Tillidscertifikat** på første side. Ruterne er kun lokale — se hård regel #17 i `CLAUDE.md` og `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. En lækket JWT blotlagt via en tunnel** ikke kan** udløse denne kodesti.
 
-**Privilegerede handlinger, der udføres (pr. platform)**:
+**Privilegerede operationer udført (pr. platform)** :
 
 | OS                     | Kommando(er)                                                                                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | opdatering af NSS-database pr. profil via `certutil -d sql:<profile>`                                             |
+| Linux+Firefox/Chromium | per-profil NSS DB opdatering via `certutil -d sql:<profile>`                                                      |
 
-Det er de samme kommandoer, som bruges af `mitmproxy`, Charles Proxy, Fiddler og
-Caddy. Det forhold, at de findes i OmniRoute, er dokumenteret i
-`docs/security/STEALTH_GUIDE.md`.
+Det er de samme kommandoer, der bruges af `mitmproxy`, Charles Proxy, Fiddler og Caddy. At de findes i OmniRoute er dokumenteret ved `docs/security/STEALTH_GUIDE.md`.
 
-**Afhjælpning i v3.8.6**:
+**v3.8.6 afbødning** :
 
-- `runElevatedPowerShell()` bruger ikke længere `-EncodedCommand <base64utf16le>`.
-  Den privilegerede nyttelast skrives til en midlertidig `.ps1`-fil pr. kald (tilstand 0o600,
-  i en privat `mkdtempSync`-mappe) og refereres via `-File`. Filen
-  fjernes med `unlink` i `finally`. Dette fjerner det klassiske fingeraftryk for
-  base64-baseret privilegieforøgelse via PowerShell, som blev markeret af Socket.devs AI-
-  klassifikator.
-- `installCertWindows` indeholder en indlejret `SECURITY-AUDITOR-NOTE:`-blok,
-  der henviser hertil.
+- `runElevatedPowerShell()` bruger ikke længere `-EncodedCommand <base64utf16le>`. Den forhøjede nyttelast skrives til en per-call temp `.ps1` fil (tilstand 0o600, inde i en privat `mkdtempSync` mappe) og refereres via `-File`. Filen er frakoblet i `finally`. Dette fjerner lærebogen base64-elevation-via-PowerShell fingeraftryk markeret af Socket.devs AI klassifikator.
+- `installCertWindows` bærer en inline `SECURITY-AUDITOR-NOTE:` -blok, der peger her.
 
-**Hvorfor vi beholder det**: MITM-proxyen er en dokumenteret funktion, der bruges af
-`docs/security/STEALTH_GUIDE.md` og `docs/frameworks/MITM-PROXY.md`. En fjernelse
-ville ødelægge agentbroens funktionalitet.
+**Hvorfor beholder vi det** : MITM proxyen er en dokumenteret funktion, der bruges af `docs/security/STEALTH_GUIDE.md` og `docs/frameworks/AGENTBRIDGE.md`. Fjernelse af det ville bryde agent-bridge-funktionssættet.
 
 ---
 
@@ -136,40 +121,26 @@ af `execFileWithPassword` til afvikling af `sudo`-kommandoer.
 
 ---
 
-## §4 / §6 — Tjenesteovervågning for 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — router service supervisor (`api/services/9router/{start,restart}/route.js`)
 
-**Kildefiler**:
+**Kildefiler** :
 
-- `src/app/api/services/9router/_lib.ts` — fabrik til tjenesteovervågning.
+- `src/app/api/services/9router/_lib.ts` — supervisor fabrik.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — generisk spawn / health-poll / log-buffer.
+- `src/lib/services/ServiceSupervisor.ts` — generisk spawn / sundhedsafstemning / log-buffer.
 
-**Udløser**: Brugeren klikker på "Installér" / "Start" på siden med indlejrede
-tjenester i det lokale dashboard.
+**Udløser** : bruger klikker på "Installer" / "Start" på siden med indlejrede tjenester i det lokale dashboard.
 
-**Beskyttelsesforanstaltninger, der allerede er implementeret**:
+**Allerede på plads beskyttelser** :
 
-- Alle `/api/services/*`-ruter er LOCAL_ONLY i henhold til
-  `src/server/authz/routeGuard.ts` (ufravigelig regel nr. 17).
-  Loopback-håndhævelsen sker før enhver godkendelseskontrol — en lækket JWT kan
-  ikke nå dem.
-- 9routers databasepost oprettes med `status='not_installed', auto_start=0` (se
-  `src/lib/db/migrations/071_services.sql:19`). Tjenesten starter **ikke** ved
-  første opstart.
-- `spawn()` kaldes med stien til den binære fil, som returneres af
-  `resolveSpawnArgs(apiKey, PORT)` i `src/lib/services/installers/ninerouter.ts`,
-  hvilket er en fast tilladelsesliste over understøttede binære filer.
-- Stdout/stderr bufferlagres i hukommelsen (grænse på 5 MB, se `_lib.ts`) —
-  der skrives ikke til disken, medmindre brugeren aktiverer logning fra
-  dashboardet.
+- Alle `/api/services/*` ruter er LOCAL_ONLY per `src/server/authz/routeGuard.ts` (hård regel #17). Loopback-håndhævelse sker før nogen godkendelseskontrol — en lækket JWT ikke kan nå dem.
+- 9router DB rækken er seedet som `status='not_installed', auto_start=0` (se `src/lib/db/migrations/071_services.sql:19`). Det gør tjenesten** ikke** start ved første lancering.
+- `spawn()` kaldes med den binære sti returneret af `resolveSpawnArgs(apiKey, PORT)` i `src/lib/services/installers/ninerouter.ts`, som er en fast tilladelsesliste over understøttede binære filer.
+- Stdout/stderr er bufret i hukommelsen (5 MB cap, se `_lib.ts`) — ingen skrivning på disk, medmindre brugeren aktiverer logning fra dashboardet.
 
-**Afhjælpning i v3.8.6**: Ingen funktionel ændring. Den minimale byggeprofil
-(`OMNIROUTE_BUILD_PROFILE=minimal`) erstatter
-`src/lib/services/installers/ninerouter.ts` med en stub for brugere, der ønsker
-de privilegerede kodeveje fysisk fjernet fra bundtet.
+**v3.8.6 afbødning** : ingen funktionsændring. Den minimale build-profil (`OMNIROUTE_BUILD_PROFILE=minimal`) erstatter `src/lib/services/installers/ninerouter.ts` med en stub for brugere, der ønsker de privilegerede stier fysisk fjernet fra bundtet.
 
-**Hvorfor vi beholder det**: 9router er en valgfri ledsagertjeneste, der kan
-installeres lokalt (tænk: et plugin i WordPress-stil) — strengt tilvalg.
+**Hvorfor beholder vi det** : 9router er en valgfri, lokalt installerbar ledsagertjeneste (tænk: WordPress-stil plugin) — streng opt-in.
 
 ---
 

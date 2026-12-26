@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **ফোকাসড লুপ**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ফোকাসড লুপ**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ npm run lint
 **ফোকাসড লুপ**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ npm run lint
 **ফোকাসড লুপ**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-স্থানীয়ভাবে `npm run build` ব্যবহার করুন শুধুমাত্র যখন পরিবর্তনটি সংকলন, স্বতন্ত্র সমাবেশ, সম্পদ, বা রানটাইম বান্ডলিংকে প্রভাবিত করে। শুধুমাত্র release/deploy বৈধতার জন্য `npm run build:release` ব্যবহার করুন। CI এর বিল্ড চূড়ান্ত ক্রস-প্ল্যাটফর্ম সংকেত; প্ল্যাটফর্ম-নির্দিষ্ট Electron পরিবর্তনের জন্য ম্যাচিং ফোকাসড বিল্ড বা স্মোক প্রমাণ প্রয়োজন।
+স্থানীয়ভাবে `npm run build` ব্যবহার করুন শুধুমাত্র যখন পরিবর্তনটি সংকলন, স্বতন্ত্র সমাবেশ, সম্পদ বা রানটাইম বান্ডলিংকে প্রভাবিত করে। শুধুমাত্র release/deploy বৈধতার জন্য `npm run build:release` ব্যবহার করুন। CI এর বিল্ড চূড়ান্ত ক্রস-প্ল্যাটফর্ম সংকেত; প্ল্যাটফর্ম-নির্দিষ্ট Electron পরিবর্তনের জন্য ম্যাচিং ফোকাসড বিল্ড বা স্মোক প্রমাণ প্রয়োজন।
 
 ## শেয়ার্ড মেশিনের জন্য ডেভেলপার স্ক্রিপ্ট
 
@@ -246,11 +246,11 @@ start করুন। Exit code: সফল হলে `0`, validation বা prom
 
 ## স্থানীয় লুপ বনাম CI
 
-| প্রতিটি প্যাচের জন্য স্থানীয়ভাবে চালান                                         | CI বিস্তৃত সংকেত প্রদান করে                                                |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| উপরের সরাসরি আচরণ পরীক্ষা এবং ক্যাটাগরি গেটসমূহ                                 | শার্ড করা সম্পূর্ণ ইউনিট স্যুট এবং সিরিয়াল পরীক্ষা                        |
-| `npm run lint`                                                                  | Vitest স্যুট এবং কভারেজ/গুণমান র্যাচেট                                     |
-| প্রভাবিত কনট্র্যাক্টে প্রয়োজন হলেই কেবল টাইপচেক বা বিল্ড                       | প্রোডাকশন বিল্ড, নিরাপত্তা, ডকস, ডিপেন্ডেন্সি এবং PR-পলিসি গেট             |
+| প্রতিটি প্যাচের জন্য স্থানীয়ভাবে চালান                                       | CI বিস্তৃত সংকেত প্রদান করে                                        |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| উপরের সরাসরি আচরণ পরীক্ষা এবং ক্যাটাগরি গেটসমূহ                             | শার্ড করা সম্পূর্ণ ইউনিট স্যুট এবং সিরিয়াল পরীক্ষা                     |
+| `npm run lint`                                                           | Vitest স্যুট এবং কভারেজ/গুণমান র্যাচেট                              |
+| প্রভাবিত কনট্র্যাক্টে প্রয়োজন হলেই কেবল টাইপচেক বা বিল্ড                       | প্রোডাকশন বিল্ড, নিরাপত্তা, ডকস, ডিপেন্ডেন্সি এবং PR-পলিসি গেট       |
 | অটোমেশন আচরণটি প্রমাণ করতে না পারলেই কেবল ম্যানুয়াল ইন্টারঅ্যাকশন/লাইভ পরীক্ষা | ওয়ার্কফ্লো দ্বারা কনফিগার করা ক্রস-জব ইন্টিগ্রেশন এবং প্ল্যাটফর্ম পরীক্ষা |
 
 একটি সফল ফোকাসড লুপ পরিবর্তিত কনট্র্যাক্ট সম্পর্কে প্রমাণ দেয়, তবে সম্পর্কহীন CI পরীক্ষাগুলো

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ open http://127.0.0.1:20128
 
 ## الخطوة الأولى: تكوين — (دقيقة واحدة)
 
-قم بتنزيل ملفي المضيف الذاتي في دليل فارغ، مثبتًا على علامة الإصدار، وقم بإنشاء `.env` الخاص بك من القالب:
+قم بتنزيل ملفي المضيف الذاتي في دليل فارغ وقم بإنشاء `.env` الخاص بك من القالب. فرع `main` يحمل أحدث إصدار:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` يجعل طلبات `/v1` تتطلب مفتاح API (تعمل أيضًا جلسة لوحة المعلومات التي تم تسجيل الدخول فيها)، وتتطلب لوحة المعلومات تسجيل الدخول بمجرد وجود كلمة مرور. في الزيارة الأولى، يمكنك إنشاء كلمة مرور تسجيل الدخول في معالج الإعداد الخاص بلوحة المعلومات؛ يؤدي تخطي هذه الخطوة إلى إيقاف تسجيل الدخول إلى لوحة المعلومات، حتى مع `REQUIRE_API_KEY=true`. تجعل إعادة توجيه منفذ Docker متصفحك يبدو غير محلي بالنسبة للحاوية، لذلك بعد إرسال كلمة المرور، يطلب المعالج رمز تمهيد لمرة واحدة، والذي تطبعه الحاوية في سجلها في تلك اللحظة:
+`REQUIRE_API_KEY=true` يجعل طلبات `/v1` تتطلب مفتاح API (تعمل أيضًا جلسة لوحة المعلومات التي تم تسجيل الدخول فيها)، وتتطلب لوحة المعلومات تسجيل الدخول بمجرد وجود كلمة مرور. في أول زيارة لك، يمكنك إنشاء كلمة مرور تسجيل الدخول في معالج الإعداد الخاص بلوحة المعلومات؛ يؤدي تخطي هذه الخطوة إلى إيقاف تسجيل الدخول إلى لوحة المعلومات، حتى مع `REQUIRE_API_KEY=true`. تجعل إعادة توجيه منفذ Docker متصفحك يبدو غير محلي بالنسبة للحاوية، لذلك بعد إرسال كلمة المرور، يطلب المعالج رمز تمهيد لمرة واحدة، والذي تطبعه الحاوية في سجلها في تلك اللحظة:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-يسحب `cheaperinference/omniroute:latest` (متعدد الأقواس AMD64 + ARM64 و ~ 530 MB مضغوط) و `redis:8.8.5-alpine`، ويبدأ تشغيل كليهما، وينتظر حتى يصبح Redis سليمًا قبل تشغيل التطبيق.
+يسحب `cheaperinference/omniroute:latest` (متعدد الأقواس AMD64 + ARM64 و ~ 530 MB مضغوط) و `redis:8.8.6-alpine`، ويبدأ تشغيل كليهما، وينتظر حتى يصبح Redis سليمًا قبل تشغيل التطبيق.
 
 ### الخطوة 3 — (30 ثانية)
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-ملفات المضيف الذاتي ليست في الدليل الحالي الخاص بك. قم بتنزيلها أولاً (راجع [الخطوة 1](#step-1--configure-1-min) )؛ يتم شحنها من الإصدار v3.8.51 وما بعده، لذا فإن URLs المثبت بالعلامة غير موجود للإصدار 3.8.50 أو الإصدارات الأقدم. في الإصدار 3.8.50، استخدم [تدفق `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+ملفات المضيف الذاتي ليست في الدليل الحالي الخاص بك. قم بتنزيلها أولاً (راجع [الخطوة 1](#step-1--configure-1-min) ). وهي مخصصة للإصدار v3.8.51 والإصدارات الأحدث. في الإصدار 3.8.50 استخدم [تدفق `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

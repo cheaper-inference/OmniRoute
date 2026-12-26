@@ -33,13 +33,13 @@ passord ved hver kjøring.
 
 ## Sikkerhetsegenskaper
 
-| Egenskap                                   | Detalj                                                                                                                                                                                                                 |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bare loopback**                          | Godtas bare når serverens klarerte stempel for motpartens lokalitet (utledet fra den faktiske TCP-adressen til motparten) angir loopback. Det klientkontrollerte `Host`-hodet brukes aldri som grunnlag for lokalitet. |
-| **Sammenligning med konstant kjøretid**    | `crypto.timingSafeEqual` forhindrer tidsangrep.                                                                                                                                                                        |
-| **Ikke-reversibelt**                       | Maskin-ID-en kan ikke utledes fra HMAC-resultatet.                                                                                                                                                                     |
-| **Ingen omgåelse av `always`-beskyttelse** | `isAlwaysProtectedPath()` evalueres før CLI-tokenkontrollen. `/api/shutdown` og `/api/settings/database` krever alltid JWT.                                                                                            |
-| **Ikke-eksporterbart**                     | Tokenet skrives aldri til disk eller logges.                                                                                                                                                                           |
+| Eiendom                           | Detalj                                                                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bare loopback**                 | Godtas bare når serverens pålitelige peer-locality-stempel (avledet fra den virkelige TCP peer-adressen) sier loopback. Den klientkontrollerte `Host` headeren er aldri klarert for lokalitet. |
+| **Konstant-tid sammenligne**      | `crypto.timingSafeEqual` forhindrer timing av angrep.                                                                                                                                          |
+| **Ikke-reversibel**               | HMAC utgangen kan ikke gjenopprette maskin-ID.                                                                                                                                                 |
+| **På `always` -protected -ruter** | Akseptert, som på de andre administrasjonsrutene: tokenet sjekkes før `isAlwaysProtectedPath()`, som bare holder disse rutene låst når pålogging er deaktivert.                                |
+| **Ikke-eksporterbar**             | Token blir aldri skrevet til disk eller logget.                                                                                                                                                |
 
 ## Standardsalt (tilfeldig per installasjon)
 

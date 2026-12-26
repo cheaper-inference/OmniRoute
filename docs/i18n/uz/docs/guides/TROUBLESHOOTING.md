@@ -500,18 +500,18 @@ Agar provayder qayta-qayta OPEN holatiga o‘tsa:
 
 ---
 
-## Audio transkripsiya bilan bogʻliq muammolar
+## Audio transkripsiya muammolari
 
-### "Qoʻllab-quvvatlanmaydigan model" xatosi
+### "Qo'llab-quvvatlanmaydigan model" xatosi
 
-- Birinchi segmenti hisob ma’lumotlaringiz mavjud bo‘lgan provayderni bildiruvchi model id identifikatoridan foydalaning (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Oddiy `deepgram/nova-3` uchun mahalliy Deepgram kaliti talab qilinadi.
-- Provayder **Boshqaruv paneli → Provayderlar** bo‘limida ulanganini tekshiring
+- Birinchi segmenti hisob maʼlumotlariga ega boʻlgan provayder (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) yoki boshqa ulangan provayder roʻyxatida boʻlgan model identifikatoridan foydalaning.
+- Provayder ulanganligini tekshiring** Boshqaruv paneli → provayderlari**
 
-### Transkripsiya bo‘sh qaytmoqda yoki bajarilmayapti
+### Transkripsiya bo'sh qaytariladi yoki bajarilmaydi
 
-- Qo‘llab-quvvatlanadigan audio formatlarni tekshiring: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Fayl hajmi provayder cheklovlari doirasida ekanini tekshiring (odatda < 25MB)
-- Provayder kartasida API kaliti haqiqiyligini tekshiring
+- Qo'llab-quvvatlanadigan audio formatlarini tekshiring: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Fayl hajmi provayder chegaralari ichida ekanligini tekshiring (odatda < 25MB)
+- Provayder kartasida provayder API kalitining amal qilishini tekshiring
 
 ---
 

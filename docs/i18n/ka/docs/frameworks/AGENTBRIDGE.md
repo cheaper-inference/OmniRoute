@@ -221,7 +221,7 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-ან გამოიყენეთ "Trust Cert" ღილაკი დაფაზე (აწარმოებს შესაბამის ბრძანებას თქვენი OS სთვის, საჭიროების შემთხვევაში sudo-ის მოთხოვნით).
+ან გამოიყენეთ "Trust Cert" ღილაკი საინფორმაციო დაფაზე (აწარმოებს შესაბამის ბრძანებას თქვენი OS სთვის, საჭიროების შემთხვევაში sudo მოთხოვნით).
 
 #### ელექტრონზე დაფუძნებული IDEs უგულებელყოფს OS ნდობის მაღაზიას (`NODE_EXTRA_CA_CERTS`)
 
@@ -231,7 +231,7 @@ certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **გაუშვით IDE ამ ჭურვიდან.** მისი დაწყება დესკტოპის ხატიდან / Dock / Start მენიუდან ხდება** არა** მემკვიდრეობით გარსების ექსპორტი და `~/.config/environment.d/*.conf` მოქმედებს მხოლოდ ახალი გრაფიკული შესვლის შემდეგ. სრულად გათიშეთ IDE პირველი — Electron ის ერთტონიანი საკეტი ნიშნავს, რომ მეორე გაშვება მხოლოდ არსებულ პროცესზე ფოკუსირებს და ახალი გარემო იგნორირებულია.
+2. **გაუშვით IDE ამ ჭურვიდან.** მისი დაწყება დესკტოპის ხატიდან / Dock / Start მენიუდან ხდება** არა** მემკვიდრეობით გარსების ექსპორტი და `~/.config/environment.d/*.conf` ვრცელდება მხოლოდ ახალი გრაფიკული შესვლის შემდეგ. სრულად გათიშეთ IDE პირველი — Electron ის ერთჯერადი საკეტი ნიშნავს, რომ მეორე გაშვება მხოლოდ არსებულ პროცესზე ფოკუსირებს და ახალი გარემო იგნორირებულია.
 
 OS-trust + NSS ნაბიჯი ზემოთ რჩება აუცილებელი (Chromium ქსელის დასტა, რომელიც გამოიყენება ზოგიერთი auth flow-ის მიერ, კითხულობს თითო მომხმარებლის NSS მაღაზიას და აქვს `*.googleapis.com` სთვის საკუთარი სტატიკური ქინძისთავები, რომლებსაც ადგილობრივად სანდო CA უგულებელყოფს). `NODE_EXTRA_CA_CERTS` ფარავს კვანძის `fetch` გზას მის თავზე.
 
@@ -287,7 +287,7 @@ AgentBridge წყვეტს სერთიფიკატებს (OAuth �
 | `cert-trusted`     | MITM root CA არის OS ნდობის მაღაზიაში                  | " MITM root CA არ არის სანდო OS მაღაზიაში, ამიტომ TLS ჩარევა ვერ მოხერხდება. ენდეთ სერთიფიკატს AgentBridge ჩანართიდან."                                   |
 | `dns-configured`   | სამიზნე ჰოსტების სახელები გაყალბებულია `/etc/hosts` ში | "სამიზნე ჰოსტების სახელები არ არის გაყალბებული /etc/hosts-ში, ამიტომ ტრაფიკი არასოდეს აღწევს პროქსი. ჩართეთ DNS აგენტ(ებ)ისთვის, რომლის გადაღებაც გსურთ." |
 
-**ობოლი სახელმწიფოს ბანერი:** როდესაც გვერდი აღმოაჩენს ავარიის შედეგად დატოვებულ მდგომარეობას (DNS spoof / CA / სისტემის პროქსი), ბარათი აჩვენებს ქარვის ბანერს — _"წინა სესიამ დატოვა სისტემის მდგომარეობა (DNS spoof, CA, ან სისტემის პროქსი). გაუშვით Repair მის გასასუფთავებლად."_ — და ხაზს უსვამს** შეკეთება** ღილაკი. `Repair` არის ProxyBridge ის `--cleanup` დროშის განაცხადის ფენის ანალოგი (ის გადასცემს `repairMitm()` ს `src/mitm/manager.ts` ში).
+**ობოლი სახელმწიფოს ბანერი:** როდესაც გვერდი აღმოაჩენს ავარიის შედეგად დატოვებულ მდგომარეობას (DNS spoof / CA / სისტემის პროქსი), ბარათზე ნაჩვენებია ქარვისფერი ბანერი — _"წინა სესიამ დატოვა სისტემის მდგომარეობა (DNS spoof, CA ან სისტემის პროქსი). გაუშვით Repair მის გასასუფთავებლად."_ — და ხაზს უსვამს** შეკეთება** ღილაკი. `Repair` არის ProxyBridge ის `--cleanup` დროშის განაცხადის ფენის ანალოგი (ის გადასცემს `repairMitm()` ს `src/mitm/manager.ts` ში).
 
 > MITM root CA ინახება stop/start ზე დაყენებული, რათა თავიდან იქნას აცილებული განმეორებითი sudo მოთხოვნა (იგივე ქცევა, როგორც mitmproxy/Charles), ამიტომ მისი წაშლა აშკარაა.** ამოიღეთ CA** მოქმედება და არა ის, რაც ავტომატურად ხდება გაჩერებაზე.
 
@@ -313,7 +313,7 @@ AgentBridge შეუძლია სერიალიზაცია** ოპ�
 }
 ```
 
-**იმპორტის ქცევა** (`POST /api/tools/agent-bridge/config`): შემოვლითი შაბლონები და თითო აგენტის რუქები** შეცვალოს საბითუმო** ; დამატებულია მორგებული მასპინძლები** უსინდისოდ** (`INSERT OR IGNORE`). პასუხი იუწყება, თუ რამდენი იყო გამოყენებული:
+**იმპორტის ქცევა** (`POST /api/tools/agent-bridge/config`): შემოვლითი შაბლონები და თითო აგენტის რუქები** შეცვალოს საბითუმო** ; დამატებულია მორგებული მასპინძლები** უსინდისოდ** (`INSERT OR IGNORE`). ფაილი, რომელიც ერთსა და იმავე მოდელს არაერთხელ ასახავს ერთი აგენტისთვის, უარყოფილია `400` ით და არაფერი ინახება. პასუხი იუწყება, თუ რამდენი იყო გამოყენებული:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ ipconfig /flushdns
 
 ---
 
-## §7 API ცნობარი
+## §7 API მითითება
 
-ყველა მარშრუტი არის `LOCAL_ONLY` (მხოლოდ loopback, ავთენტიფიკაციამდე იძულებით კონტროლდება) და `SPAWN_CAPABLE`. იხილეთ `src/server/authz/routeGuard.ts`.
+ყველა მარშრუტი არის `LOCAL_ONLY` (მხოლოდ loopback-ი, ამოქმედებული ავტორიზაციამდე) და `SPAWN_CAPABLE`. იხილეთ `src/server/authz/routeGuard.ts`.
 
 საბაზისო გზა: `/api/tools/agent-bridge/`
 
-| მეთოდი              | გზა                                            | აღწერა                                                                                                                                          |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | სერვერის გლობალური მდგომარეობა + თითოეული აგენტის აღმოჩენა/სტატუსი                                                                              |
-| GET                 | `/api/tools/agent-bridge/agents`               | რეგისტრირებული აგენტების სია (id, სახელი, ჰოსტები, მუშაობისუნარიანობა, მდგომარეობა)                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | ერთი აგენტის მდგომარეობა (სამიზნის კონფიგურაცია + აღმოჩენა + შენახული მდგომარეობა)                                                              |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | აგენტისთვის `setup_completed`-ის განახლება                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | აგენტისთვის აღმოჩენის შემოწმების გაშვება (`installed`, `version?`, `path?`)                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | აგენტისთვის DNS-ის ჩართვა/გამორთვა (`{enabled: boolean}`)                                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | აგენტის მოდელების შესაბამისობები                                                                                                                |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | მოდელების შესაბამისობების ჩანაცვლება                                                                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ნაგულისხმევი მდგომარეობის აღდგენა: ამ აგენტის DNS-ის სპუფინგის გაუქმება, მისი შესაბამისობების გასუფთავება და მდგომარეობის ჩამოყრა (იხილეთ §3.6) |
-| POST                | `/api/tools/agent-bridge/server`               | სერვერის გაშვება/გაჩერება/ხელახლა გაშვება (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                               |
-| GET                 | `/api/tools/agent-bridge/cert`                 | სერტიფიკატის სტატუსი (`exists`, `trusted`, `path`)                                                                                              |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM-ის ძირეული CA-ის ნდობის მინიჭება (ინსტალაცია)                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM-ის ძირეული CA-ის ნდობის გაუქმება (წაშლა) — იდემპოტენტურია (იხილეთ §3.6)                                                                    |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | აქტიური სერტიფიკატის ხელახლა გენერირება სერტიფიკატის მოდელის შეუცვლელად (მემკვიდრეობითი leaf, ან ძირეული CA-ის როტაცია — იხილეთ §3.1)           |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | აქტიური PEM სერტიფიკატის ჩამოსატვირთად ნაკადის სახით მიწოდება (`ca.crt` ძირეული CA-ის მოდელში, `server.crt` მემკვიდრეობით leaf ინსტალაციაში)    |
-| GET                 | `/api/tools/agent-bridge/bypass`               | გვერდის ავლის შაბლონების სია (`default` + `user`)                                                                                               |
-| POST                | `/api/tools/agent-bridge/bypass`               | მომხმარებლის მიერ განსაზღვრული გვერდის ავლის შაბლონების სრულად ჩანაცვლება                                                                       |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | მომხმარებლის მიერ განსაზღვრული ერთი გვერდის ავლის შაბლონის წაშლა                                                                                |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | ჩაჭერის კონვეიერის თვითტესტირება (იხილეთ §3.6)                                                                                                  |
-| POST                | `/api/tools/agent-bridge/repair`               | MITM-ის ობლად დარჩენილი სისტემური მდგომარეობის გაუქმება (იხილეთ §3.6)                                                                           |
-| GET                 | `/api/tools/agent-bridge/config`               | პორტატული კონფიგურაციის JSON-ის ექსპორტი (იხილეთ §3.7)                                                                                          |
-| POST                | `/api/tools/agent-bridge/config`               | პორტატული კონფიგურაციის JSON-ის იმპორტი (იხილეთ §3.7)                                                                                           |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | კონფიგურირებული upstream CA-ის გზის მიღება                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | upstream CA-ის გზის ვალიდაცია + შენახვა                                                                                                         |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | upstream CA-ის გზის მხოლოდ ვალიდაცია (საცდელი გაშვება) — არ ინახება                                                                             |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY-ის გამჭვირვალე გაშიფვრით ჩაჭერის რეჟიმი — იხილეთ `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs`-ში კომპილირებული არ არის)          |
+| მეთოდი              | ბილიკი                                         | აღწერა                                                                                                                            |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | გლობალური სერვერის მდგომარეობა + თითო აგენტზე detection/status                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | რეგისტრირებული აგენტების სია (ID, სახელი, მასპინძლები, სიცოცხლისუნარიანობა, მდგომარეობა)                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | ერთი აგენტის მდგომარეობა (სამიზნე კონფიგურაცია + აღმოჩენის + შენახული მდგომარეობა)                                                |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | განაახლეთ `setup_completed` აგენტისთვის                                                                                           |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | გაუშვით გამოვლენის ზონდი აგენტისთვის (`installed`, `version?`, `path?`)                                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS აგენტისთვის (`{enabled: boolean}`)                                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | მოდელის რუკები აგენტისთვის                                                                                                        |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | შეცვალეთ მოდელის რუკები                                                                                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ნაგულისხმევი აღდგენა: გააყალბეთ ამ აგენტის DNS, გაასუფთავეთ მისი რუკები, გადააყენეთ მისი მდგომარეობა (იხ. §3.6)                   |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart სერვერი (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                |
+| GET                 | `/api/tools/agent-bridge/cert`                 | სერტიფიკატის სტატუსი (`exists`, `trusted`, `path`)                                                                                |
+| POST                | `/api/tools/agent-bridge/cert`                 | ენდეთ (დააინსტალირეთ) MITM root CA                                                                                                |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | არ ენდოთ (ამოშალეთ) MITM ძირი CA — idempotent (იხ. §3.6)                                                                          |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | აქტიური სერტიფიკატის რეგენერაცია სერტიფიკატის მოდელის შეცვლის გარეშე (მემკვიდრეობის ფურცელი, ან root-CA როტაცია — იხილეთ §3.1)    |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | აქტიური PEM სერთიფიკატის სტრიმინგი ჩამოსატვირთად (`ca.crt` root-CA მოდელის ქვეშ, `server.crt` legacy-leaf ინსტალაციაზე)           |
+| GET                 | `/api/tools/agent-bridge/bypass`               | შემოვლითი შაბლონების სია (`default` + `user`)                                                                                     |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | მომხმარებლის მიერ განსაზღვრული შემოვლითი შაბლონების საბითუმო ჩანაცვლება; სერვერი კითხულობს მათ დაწყებისას                         |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | ამოიღეთ ერთი მომხმარებლის მიერ განსაზღვრული შემოვლითი ნიმუში                                                                      |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline-ის თვითტესტი (იხ. §3.6)                                                                                          |
+| POST                | `/api/tools/agent-bridge/repair`               | ობოლი MITM სისტემის მდგომარეობის გაუქმება (იხ. §3.6)                                                                              |
+| GET                 | `/api/tools/agent-bridge/config`               | პორტატული JSON კონფიგურაციის ექსპორტი (იხ. §3.7)                                                                                  |
+| POST                | `/api/tools/agent-bridge/config`               | პორტატული JSON კონფიგურაციის იმპორტი (იხ. §3.7)                                                                                   |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | მიიღეთ კონფიგურაცია ზემოთ CA ბილიკი                                                                                               |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | დაადასტურეთ + persist upstream CA ბილიკი                                                                                          |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | მხოლოდ ვალიდაცია (მშრალი გაშვება) ზემოთ CA ბილიკი — არ შენარჩუნდება                                                               |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY გამჭვირვალე-გაშიფვრის გადაღების რეჟიმი — იხილეთ `docs/security/MITM-TPROXY-DECRYPT.md` (git; არ არის შედგენილი `/docs` ში) |
 
-OpenAPI-ის სრული სქემები: `docs/openapi.yaml` → ტეგი `AgentBridge`.
+სრული OpenAPI სქემები: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

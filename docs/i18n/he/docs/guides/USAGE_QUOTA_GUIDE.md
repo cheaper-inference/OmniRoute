@@ -151,11 +151,11 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 ---
 
-## צבירת טווח תאריכים
+## צבירה של טווח תאריכים
 
 מודול `usageAnalytics.ts` מחשב ווידג'טים של לוח המחוונים מנתוני שימוש גולמיים. הוא תומך ב-7 טווחי זמן:
 
-| לָנוּעַ  | חַלוֹן                         | מקרה שימוש                  |
+| לָנוּעַ     | חַלוֹן                           | מקרה שימוש                  |
 | -------- | ------------------------------ | --------------------------- |
 | `1d`     | 24 השעות האחרונות              | זיהוי עלויות עלויות לפי שעה |
 | `7d`     | 7 ימים אחרונים                 | סקירה שבועית                |
@@ -169,11 +169,11 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 עבור כל טווח תאריכים, שכבת הניתוח מחשבת:
 
-| יישומון                | תֵאוּר                                             |
+| יישומון                | תֵאוּר                                               |
 | ---------------------- | -------------------------------------------------- |
 | **כרטיסי סיכום**       | סה"כ בקשות, עלות כוללת, סה"כ אסימונים, שיעור הצלחה |
 | **תרשים מגמות יומי**   | עלות אסימוני + ליום, מוערמים לפי דגם               |
-| **מפת חום פעילות**     | רשת של שעות היום × יום שבוע, ספירת בקשות צבע =     |
+| **מפת חום פעילות**     | רשת של שעות היום של × יום בשבוע, ספירת בקשות צבע = |
 | **פירוט הדגם**         | תרשים עוגה של עלות לפי דגם                         |
 | **פירוט הספק**         | תרשים עמודות של בקשות לפי ספק                      |
 | **מפתחות API עליונים** | טבלה של 10 מפתחות ראשונים לפי עלות                 |
@@ -251,11 +251,11 @@ Request ──▶ quotaCheck()
 
 ## מכסת SenseNova Token Plan
 
-מאזן SenseNova Token Plan נחשף רק על ידי קונסולת SenseNova, אשר דוחה את מפתח ההסקת API. כדי לקרוא אותו, OmniRoute צריך אסימון רענון מהכניסה למסוף (`signin.sensecore.cn`) המאוחסנת בחיבור. בלי אחד, לא מוצגת מכסה עבור החיבור.
+מאזן SenseNova Token Plan נחשף רק על ידי קונסולת SenseNova, אשר דוחה את מפתח ההסקת API. כדי לקרוא אותו, OmniRoute צריך אסימון רענון מהכניסה למסוף (`signin.sensecore.cn`) המאוחסנת בחיבור. ללא אחד, לא מוצגת מכסה עבור החיבור.
 
 **אילו חיבורים:** ספק ה- `sensenova` המובנה, וחיבורים מותאמים אישית תואמי OpenAI או Anthropic שהמארח של `providerSpecificData.baseUrl` שלהם הוא `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
-**אחסון האסימון:** אין שדה לוח מחוונים עבורו. כתוב אותו דרך חיבור הספק API, הדורש אישור ניהול ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) וממזג `providerSpecificData` עם המפתחות שכבר מאוחסנים:
+**אחסון האסימון:** אין שדה לוח מחוונים עבורו. כתוב את זה דרך חיבור הספק API, הדורש אישור ניהול ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) וממזג `providerSpecificData` עם המפתחות שכבר מאוחסנים:
 
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
@@ -264,7 +264,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` ו- `sensenovaAccessToken` רשומים ב- `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), כך שהם מוצפנים במצב מנוחה ומופשטים מתשובות API ספק.
+`sensenovaRefreshToken` ו- `sensenovaAccessToken` רשומים ב- `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), כך שהם מוצפנים במצב מנוחה ומופשטים מתגובות ה- API ספק.
 
 **מה קורה אחר כך** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## מכסת תוכנית OpenAdapter
 
-חיבורי OpenAdapter מציגים את מכסת התוכנית שלהם** שימוש ב- → ספק מגבלות** , קרא מ- `https://api.openadapter.in/v1/usage` עם אותו מפתח API כמו צ'אט (`open-sse/services/usage/openadapter.ts`). OpenAdapter מדווח על אחוזים, לא ספירת בקשות, עבור ארבעה חלונות: 5 שעות, יומי, שבועי וחודשי. החלון היומי מוצג בלבד ולעולם לא מוציא חשבון מהניתוב. חיבור עם URL בסיס מותאם אישית על מארח אחר אינו מציג מכסה, מכיוון שהמפתח שלו לעולם לא נשלח אל OpenAdapter.
+חיבורי OpenAdapter מציגים את מכסת התוכנית שלהם** שימוש ב- → ספק מגבלות** , קרא מ- `https://api.openadapter.in/v1/usage` עם אותו מפתח API כמו צ'אט (`open-sse/services/usage/openadapter.ts`). OpenAdapter מדווח על אחוזים, לא ספירת בקשות, עבור ארבעה חלונות: 5 שעות, יומי, שבועי וחודשי. החלון היומי מוצג בלבד ולעולם אינו מוציא חשבון מהניתוב. חיבור עם URL בסיס מותאם אישית על מארח אחר אינו מציג מכסה, מכיוון שהמפתח שלו לעולם לא נשלח אל OpenAdapter.
 
 ---
 
@@ -314,7 +314,7 @@ GET /api/usage?provider=openai&range=1d
 }
 ```
 
-### קבל סיכום אנליטיקה
+### קבל סיכום אנליטיקס
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -356,7 +356,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 שני כלי MCP חושפים נתוני שימוש לסוכנים (ראה `open-sse/mcp-server/tools/`):
 
-| כְּלִי                  | תֵאוּר                                  |
+| כְּלִי                     | תֵאוּר                                    |
 | ----------------------- | --------------------------------------- |
 | `omniroute_cost_report` | יוצר דוח עלות לכל מפתח עבור תקופה נתונה |
 | `omniroute_check_quota` | מחזירה סטטוס מכסה נוכחי עבור מפתח API   |
@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 כברירת מחדל, היסטוריית השימוש נשמרת עבור** 90 ימים** .
 
-תמונות מצב של מכסת ספקים נסחפות בנפרד, עם חתך מובנה של 90 יום. ערך שמור מחליף אותו:** צילומי מכסה (ימים)** בהגדרות מסד הנתונים מקבל 1 עד 365, ו- `retention.quotaSnapshots` ב- API מקבל 1 עד 3650. כל שמירה בדף זה של לוח המחוונים מאחסנת גם את הערך המוצג בשדה.
+תמונות מצב של מכסת ספקים נסחפות בנפרד, עם חתך מובנה של 90 יום. ערך שמור מחליף אותו:** צילומי מכסה (ימים)** בהגדרות מסד הנתונים מקבל 1 עד 365, ו- `retention.quotaSnapshots` ב- API מקבל 1 עד 3650. שמירת הגדרות מסד הנתונים בלוח המחוונים מאחסנת גם את הערך המוצג באותו שדה.
 
 ### ניקיון
 
@@ -474,7 +474,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "חסרים רשומות"
 
-- בדוק את הגדרות שימור DB תחת לוח מחוונים → מסד נתונים → Cleanup — רשומות ישנות נמחקות על ידי משימת הניקוי התקופתית (`src/lib/db/cleanup.ts`)
+- בדוק את הגדרות שימור DB תחת לוח המחוונים → מסד נתונים → Cleanup — רשומות ישנות נמחקות על ידי משימת הניקוי התקופתית (`src/lib/db/cleanup.ts`)
 - בדוק אם יש שגיאות ב- `src/lib/db/usage*.ts` — כשלי כתיבה DB נרשמו אך לא צצו
 - ודא שהבקשה אכן הגיעה לניתוב המשולב של בדיקת `chatCore` —
 

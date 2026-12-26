@@ -722,7 +722,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` on API-eesmärk ja töötab seetõttu aktiivse kohaliku või kaugkonteksti vastu. Mandaadi sisend peaks kasutama `--credential-stdin` või `--credential-env`; `--dry-run --json` teatab ainult redigeeritud presence/shape. `providers available` loeb OmniRoute kataloogi; `providers list/test/test-all/validate` säilitab oma kohaliku SQLite käitumise ega nõua serveri töötamist.
+`providers add/import/auth/edit/remove` on API-eesmärk ja töötab seetõttu aktiivse kohaliku või kaugkonteksti vastu. Mandaadi sisend peaks kasutama `--credential-stdin` või `--credential-env`; `--dry-run --json` teatab ainult redigeeritud presence/shape. `providers available` loeb OmniRoute kataloogi; `providers list/test/test-all/validate` loeb selle masina andmebaasi ja ei nõua, et server töötaks. Kaugserveri kohta vaadake [jaotist Käsud, mis jäävad teie arvutisse](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Kohandatud OpenAI-ga või Anthropic-ühilduva sõlme jaoks lisage `omniroute nodes add` tagastatud sõlmele ID mandaadid, kasutades `omniroute keys add "$NODE_ID" --stdin`. See nõuab aktiivse konteksti jaoks töötavat serverit ja halduse autentimist. CLI kasutab `POST /api/providers`, mis kinnitab sõlme ja kopeerib selle lõpp-punkti sätted ühendust. Puuduv sõlm, autoriseerimise tõrge või kättesaamatu server tagastab tõrketeate ilma kohalikku varumandaadi loomata.
 

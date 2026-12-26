@@ -267,13 +267,13 @@ AgentBridge presreće vjerodajnice (OAuth tokene, API ključeve) koje IDE korist
 
 Kontrolna ploča izlaže a** Održavanje i dijagnostika** kartica (`AgentBridgeMaintenanceCard`, u `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) koja prikazuje operativne MITM rute koje prethodno nisu imale UI. Njegov podnaslov: _"Samotestirajte cjevovod za snimanje, poništite zaostalo stanje sustava i premjestite svoje postavke između strojeva."_ Pomoćnici klijenta kartice žive u `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Gumb                    | Ruta                                   | Što radi                                                                                                                                                                              |
-| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dijagnosticirati**    | `GET /api/tools/agent-bridge/diagnose` | Pokreće samoprovjeru cjevovoda za snimanje i prikazuje izvješće o provjeri (✓/✗ + savjet za ispravljanje).                                                                            |
-| **Popravak**            | `POST /api/tools/agent-bridge/repair`  | Poništava napušteno stanje MITM sustava ( lažni unosi DNS, root CA, proxy sustava) koje je ostavilo pad ili SIGKILL. Idempotentni — javlja "Ništa za popraviti" kada je stanje čisto. |
-| **Ukloni CA**           | `DELETE /api/tools/agent-bridge/cert`  | Poništava povjerenje i uklanja MITM root CA iz OS trust store (eksplicitno, idempotentno). Prikazuje se samo kada je CA trenutno pouzdan; zahtijeva umetnuti "Ukloniti CA?" potvrda.  |
-| **Izvoz konfiguracije** | `GET /api/tools/agent-bridge/config`   | Preuzima prijenosnu konfiguraciju JSON (pogledajte §3.7).                                                                                                                             |
-| **Uvezi konfiguraciju** | `POST /api/tools/agent-bridge/config`  | Učitava prethodno izvezenu konfiguraciju JSON (pogledajte §3.7).                                                                                                                      |
+| Gumb                    | Ruta                                   | Što radi                                                                                                                                                                             |
+| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Dijagnosticirati**    | `GET /api/tools/agent-bridge/diagnose` | Pokreće samoprovjeru cjevovoda za snimanje i prikazuje izvješće o provjeri (✓/✗ + savjet za ispravljanje).                                                                           |
+| **Popravak**            | `POST /api/tools/agent-bridge/repair`  | Poništava oštećeno stanje MITM sustava ( lažni unosi DNS, root CA, proxy sustava) koje je ostavilo pad ili SIGKILL. Idempotentni — javlja "Ništa za popraviti" kada je stanje čisto. |
+| **Ukloni CA**           | `DELETE /api/tools/agent-bridge/cert`  | Poništava povjerenje i uklanja MITM root CA iz OS trust store (eksplicitno, idempotentno). Prikazuje se samo kada je CA trenutno pouzdan; zahtijeva umetnuti "Ukloniti CA?" potvrda. |
+| **Izvoz konfiguracije** | `GET /api/tools/agent-bridge/config`   | Preuzima prijenosnu konfiguraciju JSON (pogledajte §3.7).                                                                                                                            |
+| **Uvezi konfiguraciju** | `POST /api/tools/agent-bridge/config`  | Učitava prethodno izvezenu konfiguraciju JSON (pogledajte §3.7).                                                                                                                     |
 
 Svaka kartica agenta također ima svoju** Vrati zadano** gumb (`POST /api/tools/agent-bridge/agents/{id}/reset`) — poništavanje po agentu jednim klikom koje poništava lažiranje samo hostova tog agenta, briše njegova spremljena mapiranja modela i poništava njegovo `dns_enabled`/`setup_completed` stanje, tako da IDE ponovno razgovara sa stvarnim uzvodnim uređajem nakon potpunog ponovnog pokretanja. To čini** ne** dodirnite dijeljeni MITM poslužitelj ili root CA (ostali agenti i dalje mogu ovisiti o njima) — oni ostaju dostupni putem kartice poslužitelja i** Ukloni CA** akcija gore. Na Windows također pokreće `ipconfig /flushdns`, budući da Windows DNS klijent predmemorira unose host-datoteke i inače neće ispustiti upravo uklonjenu prevaru.
 
@@ -313,7 +313,7 @@ Izvoz uključuje točno tri komada (ugrađene zadane postavke su namjerno**NOT**
 }
 ```
 
-**Uvozno ponašanje** (`POST /api/tools/agent-bridge/config`): obrasci zaobilaženja i preslikavanja po agentima** zamijeniti na veliko** ; dodaju se prilagođeni hostovi** idempotentno** (`INSERT OR IGNORE`). Odgovor prikazuje koliko je od svakog primijenjeno:
+**Uvozno ponašanje** (`POST /api/tools/agent-bridge/config`): obrasci zaobilaženja i preslikavanja po agentima** zamijeniti na veliko** ; dodaju se prilagođeni hostovi** idempotentno** (`INSERT OR IGNORE`). Datoteka koja mapira isti model više puta za jednog agenta odbija se sa `400` i ništa se ne pohranjuje. U odgovoru se navodi koliko je od svakog primijenjeno:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Ako AgentBridge presreće, ali svi zahtjevi ne uspiju:
 
 ---
 
-## §7 Referenca API-ja
+## §7 API referenca
 
-Sve su rute `LOCAL_ONLY` (samo za povratnu petlju, provodi se prije autentifikacije) i `SPAWN_CAPABLE`. Pogledajte `src/server/authz/routeGuard.ts`.
+Sve rute su `LOCAL_ONLY` (samo povratna petlja, nametnuta prije autentifikacije) i `SPAWN_CAPABLE`. Vidi `src/server/authz/routeGuard.ts`.
 
-Osnovna putanja: `/api/tools/agent-bridge/`
+Osnovni put: `/api/tools/agent-bridge/`
 
-| Metoda              | Putanja                                        | Opis                                                                                                                                                                    |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globalno stanje poslužitelja + otkrivanje/status po agentu                                                                                                              |
-| GET                 | `/api/tools/agent-bridge/agents`               | Popis registriranih agenata (id, naziv, hostovi, upotrebljivost, stanje)                                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stanje jednog agenta (konfiguracija cilja + otkrivanje + pohranjeno stanje)                                                                                             |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ažuriranje vrijednosti `setup_completed` za agenta                                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Pokretanje provjere otkrivanja za agenta (`installed`, `version?`, `path?`)                                                                                             |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Omogućavanje/onemogućavanje DNS-a za agenta (`{enabled: boolean}`)                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapiranja modela za agenta                                                                                                                                              |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Zamjena mapiranja modela                                                                                                                                                |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Vraćanje zadanog stanja: poništava lažiranje DNS-a ovog agenta, briše njegova mapiranja i resetira njegovo stanje (vidi §3.6)                                           |
-| POST                | `/api/tools/agent-bridge/server`               | Pokretanje/zaustavljanje/ponovno pokretanje poslužitelja (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                        |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Status certifikata (`exists`, `trusted`, `path`)                                                                                                                        |
-| POST                | `/api/tools/agent-bridge/cert`                 | Dodavanje korijenskog CA certifikata za MITM među pouzdane (instalacija)                                                                                                |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Uklanjanje korijenskog CA certifikata za MITM iz pouzdanih (deinstalacija) — idempotentno (vidi §3.6)                                                                   |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Ponovno generiranje aktivnog certifikata bez promjene modela certifikata (naslijeđeni krajnji certifikat ili rotacija korijenskog CA certifikata — vidi §3.1)           |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Slanje aktivnog PEM certifikata kao toka za preuzimanje (`ca.crt` u modelu korijenskog CA certifikata, `server.crt` u instalaciji s naslijeđenim krajnjim certifikatom) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Popis uzoraka za zaobilaženje (`default` + `user`)                                                                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Potpuna zamjena korisnički definiranih uzoraka za zaobilaženje                                                                                                          |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Uklanjanje jednog korisnički definiranog uzorka za zaobilaženje                                                                                                         |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Samotestiranje procesnog lanca za presretanje (vidi §3.6)                                                                                                               |
-| POST                | `/api/tools/agent-bridge/repair`               | Poništavanje napuštenog stanja MITM-a u sustavu (vidi §3.6)                                                                                                             |
-| GET                 | `/api/tools/agent-bridge/config`               | Izvoz prijenosne konfiguracije u JSON-u (vidi §3.7)                                                                                                                     |
-| POST                | `/api/tools/agent-bridge/config`               | Uvoz prijenosne konfiguracije u JSON-u (vidi §3.7)                                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Dohvaćanje konfigurirane putanje nadređenog CA certifikata                                                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Provjera valjanosti + trajna pohrana putanje nadređenog CA certifikata                                                                                                  |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Samo provjera valjanosti (probno izvođenje) putanje nadređenog CA certifikata — bez trajne pohrane                                                                      |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY način presretanja s transparentnim dešifriranjem — vidi `docs/security/MITM-TPROXY-DECRYPT.md` (git; nije ugrađeno u `/docs`)                                    |
+| metoda              | Put                                            | Opis                                                                                                                                      |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Globalno stanje poslužitelja + po agentu detection/status                                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents`               | Popis registriranih agenata (id, ime, domaćini, održivost, stanje)                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stanje jednog agenta (ciljana konfiguracija + otkrivanje + pohranjeno stanje)                                                             |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ažurirajte `setup_completed` za agenta                                                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Pokreni detekciju sonde za agenta (`installed`, `version?`, `path?`)                                                                      |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS za agenta (`{enabled: boolean}`)                                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Preslikavanja modela za agenta                                                                                                            |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Zamijenite preslikavanja modela                                                                                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Vrati zadano: poništi lažiranje DNS ovog agenta, izbriši njegova mapiranja, poništi njegovo stanje (pogledaj §3.6)                        |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart poslužitelj (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                    |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Status certifikata (`exists`, `trusted`, `path`)                                                                                          |
+| POST                | `/api/tools/agent-bridge/cert`                 | Vjerujte (instalirajte) MITM root CA                                                                                                      |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Ne vjerujte (uklonite) MITM korijen CA — idempotent (vidi §3.6)                                                                           |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Ponovno generirajte aktivni certifikat bez mijenjanja modela certifikata (naslijeđeni list ili rotacija korijenskog CA — pogledajte §3.1) |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Strujanje aktivnog PEM certifikata za preuzimanje (`ca.crt` pod root-CA modelom, `server.crt` na naslijeđenoj instalaciji)                |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Popis uzoraka zaobilaženja (`default` + `user`)                                                                                           |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Zamjena korisnički definiranih premosnih uzoraka na veliko; poslužitelj ih čita kada se pokrene                                           |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Uklonite jedan korisnički definiran uzorak premosnice                                                                                     |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Samotestiranje zahvatnog cjevovoda (vidi §3.6)                                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | Poništavanje napuštenog stanja MITM sustava (pogledajte §3.6)                                                                             |
+| GET                 | `/api/tools/agent-bridge/config`               | Izvoz prijenosne konfiguracije JSON (pogledajte §3.7)                                                                                     |
+| POST                | `/api/tools/agent-bridge/config`               | Uvoz prijenosne konfiguracije JSON (pogledajte §3.7)                                                                                      |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Konfigurirajte uzvodni CA put                                                                                                             |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Provjera valjanosti + postojanosti uzvodne CA staze                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Samo provjera valjanosti (dry-run) uzvodna CA staza — ne postoji                                                                          |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparentno-dešifrirani način snimanja — vidi `docs/security/MITM-TPROXY-DECRYPT.md` (git; nije kompajliran u `/docs`)           |
 
-Potpune OpenAPI sheme: `docs/openapi.yaml` → oznaka `AgentBridge`.
+Pune OpenAPI sheme: `docs/openapi.yaml` → oznaka `AgentBridge`.
 
 ---
 

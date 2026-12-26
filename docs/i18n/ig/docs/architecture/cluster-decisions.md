@@ -35,13 +35,13 @@ Profaịlụ abụọ a bụ **nhọrọ maka ịgbasa nhazi ndị ruru oke SQLi
 
 | Ọrụ      | Onyonyo                 | ọdụ ụgbọ mmiri | Ihe ndetu                                                  |
 | -------- | ----------------------- | -------------- | ---------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP    | HNSW index; olu na-adịgide adịgide `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP    | HNSW index; olu na-adịgide adịgide `omniroute-qdrant-data` |
 
 **Nkwalite:** tụgharịa `qdrantEnabled = true` na Ntọala UI** ma ọ bụ** setịpụrụ `QDRANT_HOST=qdrant` env. Hụ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) maka iwu izizi (tebulu ntọala → env var → ndabara).
 
 **Ihe atụ:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lee ahịrị `.env.example` 1672-1683).
 
-### `bifrost` — Bifrost Tier-1 rawụta Sidecar
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
 **Mgbe ị ga-atụgharị:**
 

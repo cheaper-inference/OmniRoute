@@ -15,6 +15,7 @@
 - [Konténer keményedés](#container-hardening)
 - [A gazdagép CLI -eszközök konfigurálása, amikor OmniRoute Docker ben fut](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Oldalkocsi](#redis-sidecar)
+- [Qdrant Oldalkocsi](#qdrant-sidecar)
 - [Gyártás Összeállítás](#production-compose)
 - [Dockerfile szakaszai](#dockerfile-stages)
 - [Kritikus környezeti változók](#critical-environment-variables)
@@ -42,7 +43,7 @@ docker run -d \
   cheaperinference/omniroute:latest
 ```
 
-## Környezeti fájllal
+## Környezetfájllal
 
 ```bash
 # Copy and edit .env first
@@ -230,19 +231,62 @@ A **Redis letiltása** nem ajánlott (a sebességkorlátozó a memórián belül
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Oldalkocsi
+
+A `memory` profil opcionális vektortárolóként futtatja Qdrant. Lásd: [Memóriarendszer](../frameworks/MEMORY.md), hogy mikor kell használni.
+
+Egy új telepítés nem igényel további lépést: a `docker compose --profile memory up -d` üres kötetet hoz létre.
+
+### Meglévő Qdrant kötet frissítése
+
+Qdrant nem támogatja a kisebb verziók kihagyását egyetlen csomóponton: minden indítás átállítja a tárolót az előző mellékről. Az aktuális kép indítása egy régebbi köteten leállhat az indításkor `Failed to read segment state` segítségével. Lépjen végig a `omniroute-qdrant-data` köteten az egyes minorok legújabb javításán, mielőtt elindítaná az új írófájlt.
+
+1. Állítsa le az oldalkocsit, és mentse a kötet másolatát az aktuális könyvtárba:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Minden verziót egyszer indítson el, sorrendben. A ciklus megáll az első verziónál, amely nem indul el vagy nem válik készen:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Indítsa újra az oldalkocsit: `docker compose --profile memory up -d`.
+
+Hagyja ki azokat a verziókat, amelyeken a kötet már futott. OmniRoute v3.8.55 és korábban szállított Qdrant v1.12.4 és v3.8.56 szállított v1.17.1; a ciklus a v1.17.1-nél kezdődik, mert megnyitja a v1.12.4 által írt tárhelyet.
+
+Ha egy lépés sikertelen, távolítsa el a `qdrant-upgrade` tárolót, és állítsa vissza `qdrant-storage.tgz` a kötetbe, mielőtt újra próbálkozna. OmniRoute eközben tovább működik: ha Qdrant nem érhető el, a visszakeresés a helyi áruházba esik.
+
 ## Gyártás Összeállítás
 
 A fejlesztő mellett futó izolált éles pillanatképhez használja `docker-compose.prod.yml`.
 
-| Részlet                        | Érték                                                                              |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| Fájl                           | `docker-compose.prod.yml`                                                          |
-| Alapértelmezett műszerfal port | `PROD_DASHBOARD_PORT=20130` (belső `${DASHBOARD_PORT:-20128}` re leképezve)        |
-| Alapértelmezett API port       | `PROD_API_PORT=20131`                                                              |
-| Kép                            | `omniroute:prod` ( `runner-cli` célból épült)                                      |
-| Redis konténer                 | `omniroute-redis-prod` (`redis:8.8.5`, dedikált `redis-prod-data` hangerő)         |
-| Adatmennyiség                  | `omniroute-prod-data` (elnevezett, az átépítéseken át megmaradt)                   |
-| Egészségügyi ellenőrzések      | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` kapuval a Redis egészségre |
+| Részlet                        | Érték                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Fájl                           | `docker-compose.prod.yml`                                                                      |
+| Alapértelmezett műszerfal port | `PROD_DASHBOARD_PORT=20130` (belső `${DASHBOARD_PORT:-20128}` re leképezve)                    |
+| Alapértelmezett API port       | `PROD_API_PORT=20131`                                                                          |
+| Kép                            | `omniroute:prod` ( `runner-cli` célból épült)                                                  |
+| Redis konténer                 | `omniroute-redis-prod` (`redis:8.8.6`, dedikált `redis-prod-data` hangerő)                     |
+| Adatmennyiség                  | `omniroute-prod-data` (elnevezett, az átépítések során megmaradt)                              |
+| Egészségügyi ellenőrzések      | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` vel, amely Redis egészségre vonatkozik |
 
 Hogyan kell használni:
 

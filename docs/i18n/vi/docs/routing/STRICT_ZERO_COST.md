@@ -63,98 +63,51 @@ ngay sau `filterPaidOnlyCandidates`):
      một con số mới), và báo cáo `remainingFreeAllowance` cao hơn một biên an toàn nhỏ.
 4. **`freeType: "discontinued"`** → luôn bị loại.
 
-## An toàn kết nối (xác minh theo từng kết nối, không bao giờ theo từng ứng viên)
+## An toàn kết nối (xác minh mỗi kết nối, không bao giờ cho mỗi ứng viên)
 
-Một ứng viên trong nhóm tổ hợp tự động không phải lúc nào cũng được gắn với một kết nối. Một ứng viên "logic"
-(`connectionId: null`) mang theo danh sách cho phép `allowedConnectionIds` — một hoặc nhiều kết nối/tài khoản
-nhà cung cấp thực tế, trong đó bất kỳ kết nối/tài khoản nào cũng có thể phục vụ yêu cầu — và tài khoản thực sự
-được sử dụng sẽ được quyết định sau, tại thời điểm điều phối, bởi `open-sse/services/combo/autoStrategy.ts`
-(bằng cách lấy giao của `allowedConnectionIds` với logic lựa chọn kết nối riêng của nó, khoảng dòng 315-331).
+Một ứng cử viên trong nhóm kết hợp tự động không phải lúc nào cũng bị ràng buộc với một kết nối. Một ứng cử viên "logic" (`connectionId: null`) mang trong danh sách cho phép `allowedConnectionIds` — một hoặc nhiều nhà cung cấp thực tế connections/accounts bất kỳ nhà cung cấp nào trong số đó có thể phục vụ yêu cầu — và tài khoản thực sự được sử dụng sẽ được quyết định sau đó, tại thời điểm gửi, bởi `open-sse/services/combo/autoStrategy.ts` (giao `allowedConnectionIds` với logic lựa chọn kết nối của chính nó, dòng ~ 315-331).
 
-STRICT_ZERO_COST xác minh trạng thái truy cập miễn phí của **từng kết nối trong danh sách cho phép đó
-một cách riêng biệt** (`evaluateCandidateConnections()` trong `strictZeroCostFilter.ts`) và thu hẹp
-`allowedConnectionIds` xuống chính xác tập con trả về `SAFE` — không bao giờ là toàn bộ danh sách
-ban đầu và cũng không bao giờ là một thành viên đơn lẻ được chọn tùy ý. Cụ thể:
+STRICT_ZERO_COST xác minh trạng thái truy cập miễn phí của** từng kết nối trong danh sách cho phép đó** (`evaluateCandidateConnections()` trong `strictZeroCostFilter.ts`) và viết lại `allowedConnectionIds` thành chính xác tập hợp con trả về `SAFE` — không bao giờ có danh sách ban đầu đầy đủ và không bao giờ có một thành viên được chọn tùy ý. Cụ thể:
 
-- Tài khoản A `SAFE`, tài khoản B `UNKNOWN`/hết hạn mức/có tính phí → chỉ A còn có thể được chọn.
-- Tất cả tài khoản đều `UNKNOWN` → ứng viên bị loại bỏ hoàn toàn (tập an toàn rỗng).
-- Một ứng viên chỉ có một kết nối (`connectionId` được đặt trực tiếp, không có danh sách cho phép) nếu không đạt yêu cầu sẽ
-  bị loại bỏ ngay, không bao giờ được trả về với `allowedConnectionIds` rỗng.
+- Tài khoản A `SAFE`, tài khoản B `UNKNOWN`/đã hết/có thể lập hoá đơn → chỉ có A là có thể chọn.
+- Tất cả các tài khoản `UNKNOWN` → của ứng viên sẽ bị loại bỏ hoàn toàn (bộ an toàn trống).
+- Một ứng cử viên kết nối đơn (`connectionId` được đặt trực tiếp, không có danh sách cho phép) không thành công sẽ bị loại bỏ hoàn toàn, không bao giờ được trả về với `allowedConnectionIds` trống.
 
-Vì `autoStrategy.ts` đã thực thi `allowedConnectionIds` như một danh sách cho phép bắt buộc trước khi
-chọn kết nối để điều phối, việc thu hẹp nó xuống tập con đã được xác minh là `SAFE` là đủ để
-đảm bảo kết nối thực sự được sử dụng tại thời điểm điều phối luôn là kết nối mà chính bộ lọc này đã xác minh —
-không bao giờ là một tài khoản khác, chưa được xác minh, trên cùng ứng viên. Xem
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` để biết bằng chứng hồi quy
-(các trường hợp bỏ qua không dùng khóa A/B/C, các trường hợp nhiều tài khoản 1-5).
+Vì `autoStrategy.ts` đã thực thi `allowedConnectionIds` dưới dạng danh sách cho phép cứng trước khi chọn kết nối để gửi đến, nên việc ghi lại nó vào tập hợp con SAFE đã được xác minh là đủ để đảm bảo kết nối thực sự được sử dụng khi gửi đi luôn là kết nối mà chính bộ lọc này đã xác minh — không bao giờ là một tài khoản khác, chưa được xác minh trên cùng một ứng cử viên. Xem `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` để biết bằng chứng hồi quy (các trường hợp bỏ qua không cần chìa khóa A/B/C, các trường hợp nhiều tài khoản 1-5).
 
-`được tự động phát hiện`: một nhà cung cấp/mô hình được phát hành vào ngày mai với siêu dữ liệu phù hợp (có trong
-danh mục, có bộ điều hợp mức sử dụng, `hardStopGuaranteed: true`) sẽ có thể sử dụng ngay khi OmniRoute biết
-đến nó — không cần thay đổi mã, không cần mục nhập trong danh sách trắng, không cần chỉnh sửa gì trong mô-đun này. Một mục bị xóa khỏi
-danh mục cũng sẽ biến mất theo cách tương tự. Xem
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` để biết bằng chứng hồi quy (thông qua
-các fixture có thể chèn, không phải bằng cách sửa đổi danh mục thực).
+`discovered automatically`: một provider/model được giao vào ngày mai với siêu dữ liệu phù hợp (trong danh mục, với bộ chuyển đổi sử dụng, `hardStopGuaranteed: true`) có thể sử dụng được vào thời điểm OmniRoute biết về nó — không thay đổi mã, không có mục nhập danh sách trắng, không có gì để chỉnh sửa trong mô-đun này. Một cái bị xóa khỏi danh mục sẽ biến mất theo cách tương tự. Xem `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` để biết bằng chứng hồi quy (thông qua các thiết bị cố định có thể tiêm, không phải bằng cách thay đổi danh mục thực).
 
-## Bộ nhớ đệm hạn mức (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Bộ nhớ đệm hạn ngạch (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Tái sử dụng `getUsageForProvider()` — không có hệ thống hạn mức thứ hai. Một bộ nhớ đệm ngắn hạn trong bộ nhớ,
-có vòng đời theo tiến trình được đặt phía trước hàm này (TTL bằng với
-`autoRefreshProviderQuotaInterval` mặc định), nhờ đó tốc độ yêu cầu ở quy mô Telegram không bao giờ kích hoạt một
-lệnh gọi API thanh toán trực tiếp cho từng ứng viên trong từng yêu cầu. Các thao tác đọc là đồng bộ: khi không tìm thấy trong bộ nhớ đệm,
-hàm trả về `undefined` (→ bị loại trừ, đóng an toàn) và khởi chạy làm mới nền cho lần đọc _tiếp theo_ —
-không có thao tác nào trong đường dẫn xây dựng nhóm ứng viên phải chờ một lệnh gọi mạng.
+Tái sử dụng `getUsageForProvider()` — không có hệ thống hạn ngạch thứ hai. Một bộ nhớ đệm ngắn, trong bộ nhớ, có thời gian xử lý nằm ở phía trước nó (TTL bằng `autoRefreshProviderQuotaInterval` mặc định), do đó, tốc độ yêu cầu ở quy mô Telegram không bao giờ kích hoạt lệnh gọi API thanh toán trực tiếp cho mỗi ứng viên cho mỗi yêu cầu. Các lần đọc diễn ra đồng bộ: lỗi bộ nhớ đệm trả về `undefined` (→ bị loại trừ, đóng không thành công) và bắt đầu làm mới nền cho _next_ read — không có gì trong đường dẫn xây dựng nhóm ứng viên chờ lệnh gọi mạng. Bản thân yêu cầu chờ một lần: khi chỉ còn thiếu một lần đọc khiến tuyến đường đã đóng trống, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) sẽ đọc nó trong tối đa 2,5 giây và xây dựng lại nhóm trước khi tuyến đường bị [từ chối](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Việc đọc đó sẽ làm mới mã thông báo OAuth đã hết hạn trước; những cái nền không bao giờ làm.
 
-`invalidateFreeAccessState(provider, connectionId)` được gọi từ
-`src/sse/services/auth.ts::markAccountUnavailable()` ngay khi một kết nối gặp lỗi vì bất kỳ
-lý do nào, vì vậy lần xây dựng nhóm kế tiếp sẽ đọc một trạng thái không tìm thấy sạch trong bộ nhớ đệm thay vì một mục `SAFE` đã lỗi thời —
-không cần chờ TTL hết hạn sau phản hồi 402/403/hết hạn mức.
+`invalidateFreeAccessState(provider, connectionId)` được gọi từ `src/sse/services/auth.ts::markAccountUnavailable()` ngay khi kết nối không thành công vì bất kỳ lý do gì, do đó, bản dựng nhóm tiếp theo sẽ đọc lỗi bộ nhớ đệm sạch thay vì mục `SAFE` cũ — không chờ TTL sau phản hồi 402/403/quota-exhausted.
 
-## Bộ lọc ToS (độc lập với an toàn kinh tế)
+## bảo vệ ToS (độc lập với an toàn kinh tế)
 
-`excludeTosAvoid` (mặc định là `false`) loại bỏ mọi ứng viên có kết luận `tos` đã được tuyển chọn
-(`FreeModelBudget.tos`) là `"avoid"` — tái sử dụng chính trường mà tài liệu liên quan đến `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) đã điền sẵn. Bộ lọc này được chủ ý tách biệt khỏi
-`freeAccessPolicy`: một ứng viên có thể an toàn về mặt kinh tế (`SAFE`) nhưng vẫn bị loại tại đây vì
-lý do hợp đồng, hoặc vẫn được giữ lại khi bộ lọc này tắt ngay cả khi `freeAccessPolicy: "strict"` đang bật.
+`excludeTosAvoid` ( `true` mặc định) loại bỏ bất kỳ ứng cử viên nào có phán quyết `tos` được quản lý (`FreeModelBudget.tos`) là `"avoid"` — sử dụng lại cùng một trường tài liệu anh chị em của `hidePaidModels`(`docs/reference/FREE_TIERS.md`) đã được điền. Cố tình tách khỏi `freeAccessPolicy`: một ứng cử viên có thể là `SAFE` về mặt kinh tế và vẫn bị loại ở đây vì lý do hợp đồng hoặc bị bỏ lại khi người bảo vệ này tắt ngay cả khi bật `freeAccessPolicy: "strict"`.
 
-## Xem những gì bộ lọc loại trừ
+## Xem những gì người bảo vệ loại trừ
 
-`GET /v1/auto-combo/{channel}/candidates` liệt kê mọi ứng viên, bao gồm cả những ứng viên mà bộ lọc này
-sẽ không cho phép điều phối, và mỗi ứng viên đều có `freeAccessExclusion` — là `null` khi đáp ứng
-bộ lọc, nếu không thì là lý do. Danh sách này chỉ báo cáo; nó không bao giờ thực thi. Việc tắt chính sách
-khiến trường này luôn là `null` ở mọi nơi và không phát sinh chi phí.
+`GET /v1/auto-combo/{channel}/candidates` liệt kê mọi ứng cử viên, bao gồm cả những người mà người bảo vệ này sẽ không cử đi, và mỗi người sẽ mang `freeAccessExclusion` — `null` khi người bảo vệ hài lòng, nếu không thì lý do. Báo cáo niêm yết; nó không bao giờ thực thi. Việc tắt chính sách sẽ khiến trường `null` ở khắp mọi nơi và không mất phí.
 
-| `freeAccessExclusion`  | Ý nghĩa                                                                                                                                        | Cách xử lý                                                                                                                                             |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Cặp nhà cung cấp/mô hình không có trong `FREE_MODEL_BUDGETS`.                                                                                  | Thêm một mục đã được tuyển chọn, hoặc chấp nhận rằng các cặp mới mặc định sẽ bị loại — đó là chủ đích thiết kế.                                        |
-| `regime-not-free`      | Có trong danh mục, nhưng `freeType` không thuộc loại cấp quyền truy cập miễn phí (ví dụ: một gói đã ngừng cung cấp).                           | Không có gì cần sửa. Mô hình này tốn phí.                                                                                                              |
-| `no-hard-stop`         | Chế độ miễn phí, nhưng `hardStopGuaranteed` không phải là `true`, nên việc vượt quá hạn mức có thể âm thầm bắt đầu tính phí.                   | Xác minh điều khoản của nhà cung cấp và đặt cờ kèm nguồn trong một chú thích — tuyệt đối không làm vậy chỉ để mở rộng danh mục.                        |
-| `contradictory-noauth` | Một ứng viên không cần xác thực nhưng mục tương ứng trong danh mục không phải là `keyless`. Từ chối mặc định khi siêu dữ liệu không nhất quán. | Sửa mục trong danh mục; hai dữ kiện này mâu thuẫn với nhau.                                                                                            |
-| `exhausted`            | Một số liệu mới cho biết hạn mức đã được dùng hết.                                                                                             | Chờ đến khi đặt lại hạn mức. Trường hợp này sẽ tự giải quyết.                                                                                          |
-| `state-unknown`        | Không có số liệu hạn ngạch, hoặc số liệu đã quá cũ nên không đáng tin cậy.                                                                     | Hãy kiểm tra: nhà cung cấp có thể chưa đăng ký bộ điều hợp mức sử dụng, hoặc việc truy xuất hạn ngạch đang thất bại.                                   |
-| `no-connection`        | Ứng viên hoàn toàn không có tài khoản để kiểm tra.                                                                                             | Đây không phải vấn đề hạn ngạch: ứng viên được tạo mà không có kết nối, nên không có gì từng được tra cứu. Hãy kiểm tra cách tập ứng viên được tạo ra. |
+| `freeAccessExclusion`  | Nó có nghĩa là gì                                                                                                                        | Phải làm gì với nó                                                                                                                            |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Cặp provider/model không có trong `FREE_MODEL_BUDGETS`.                                                                                  | Thêm một mục được quản lý hoặc chấp nhận rằng các cặp mới bắt đầu loại trừ — là thiết kế.                                                     |
+| `regime-not-free`      | Đã được phân loại, nhưng `freeType` của nó không phải là cấp quyền truy cập miễn phí (ví dụ: một cấp độ đã ngừng hoạt động).             | Không có gì để sửa chữa. Mô hình tốn tiền.                                                                                                    |
+| `no-hard-stop`         | Chế độ miễn phí, nhưng `hardStopGuaranteed` không phải là `true`, do đó, việc vượt quá mức cho phép có thể âm thầm bắt đầu thanh toán.   | Xác minh các điều khoản của nhà cung cấp và đặt cờ với nguồn trong nhận xét — không bao giờ phát triển danh mục.                              |
+| `contradictory-noauth` | Một ứng cử viên không có xác thực có mục nhập danh mục không phải là `keyless`. Đóng không thành công trên siêu dữ liệu không nhất quán. | Sửa mục nhập danh mục; hai sự thật không đồng ý.                                                                                              |
+| `exhausted`            | Một bài đọc mới cho biết khoản trợ cấp đã được sử dụng hết.                                                                              | Chờ thiết lập lại. Điều này tự giải quyết.                                                                                                    |
+| `state-unknown`        | Không có hạn ngạch đọc hoặc quá cũ để tin tưởng.                                                                                         | Hãy xem: nhà cung cấp có thể chưa đăng ký bộ điều hợp sử dụng hoặc quá trình tìm nạp hạn ngạch không thành công.                              |
+| `no-connection`        | Ứng viên không có tài khoản nào để kiểm tra cả.                                                                                          | Không phải là vấn đề về hạn ngạch: ứng viên được xây dựng mà không có kết nối, vì vậy không có gì được tra cứu. Kiểm tra cách lắp ráp hồ bơi. |
 
-Hai trường hợp cuối là cặp đáng được phân biệt. Hạn mức đã dùng hết sẽ tự đặt lại; nếu số liệu
-không bao giờ xuất hiện thì bản thân việc tra cứu đã bị lỗi, và cho đến nay cả hai trường hợp đều
-trông giống hệt nhau từ bên ngoài — ứng viên đơn giản là biến mất.
+Hai cái cuối cùng là cặp đáng để tách ra. Khoản trợ cấp đã hết sẽ tự thiết lập lại; một kết quả không bao giờ đến có nghĩa là bản thân việc tra cứu đã bị hỏng và cho đến bây giờ cả hai đều trông giống hệt nhau từ bên ngoài — ứng viên chỉ đơn giản biến mất.
 
-**Vẫn còn một khoảng trống, và đó là chủ ý.** `excludeTosAvoid` vẫn loại bỏ ứng viên trước khi
-danh sách được tạo, vì vậy một mô hình có `tos: "avoid"` được tuyển chọn sẽ không xuất hiện mà không
-đưa ra lý do — cùng một kiểu vô hình mà phần này vừa khắc phục cho bộ lọc chi phí bằng không. Việc
-khắc phục cả trường hợp này đòi hỏi phải quyết định một loại trừ ToS nên báo cáo điều gì, mà đó là
-một câu hỏi riêng biệt với an toàn kinh tế; trang này nêu rõ khoảng trống thay vì giả vờ rằng nó
-không tồn tại.
+**Vẫn còn một khoảng trống, và đó là sự cố ý.** `excludeTosAvoid` vẫn loại bỏ các ứng cử viên trước khi danh sách được xây dựng, do đó, một mô hình `tos: "avoid"` được tuyển chọn sẽ vắng mặt mà không có lý do gì do — có khả năng tàng hình tương tự mà phần này vừa đóng đối với người bảo vệ không tốn phí. Việc đóng nó cũng có nghĩa là quyết định loại trừ ToS sẽ báo cáo những gì, đây là một câu hỏi tách biệt với an toàn kinh tế; trang này đặt tên cho khoảng trống thay vì giả vờ như nó không có ở đó.
 
-Để so sánh trước/sau ở chế độ ngoại tuyến, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` vẫn hoạt động
-với đầu ra ứng viên của một phiên bản đang chạy; nó đọc `connectionId` thực tế của từng ứng viên, vì vậy
-cũng kiểm tra luồng an toàn kết nối. Các ứng viên keyless phải đi kèm `connectionId` không cần xác thực
-tổng hợp, tuyệt đối không phải một kết nối thực. số lượng ứng viên chính xác
-vẫn phụ thuộc vào việc khám phá mô hình trực tiếp và nên được đo trên môi trường triển khai đích thay vì
-sao chép từ một lần chạy cũ. Một ứng viên `recurring-*` chỉ vượt qua khi vừa có bộ điều hợp mức sử dụng
-đã đăng ký, vừa có `hardStopGuaranteed: true`; siêu dữ liệu không đầy đủ vẫn bị từ chối mặc định.
+Đối với before/after ngoại tuyến, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` vẫn hoạt động dựa trên đầu ra ứng cử viên của phiên bản trực tiếp; nó đọc `connectionId` thực của từng ứng viên, do đó, nó cũng thực hiện đường dẫn an toàn kết nối. Các ứng cử viên không cần chìa khóa phải đến với `connectionId` không xác thực tổng hợp, không bao giờ có kết nối thực sự. Số lượng ứng viên chính xác vẫn phụ thuộc vào việc khám phá mô hình trực tiếp và phải được đo lường khi triển khai mục tiêu thay vì sao chép từ lần chạy cũ hơn. Ứng cử viên `recurring-*` chỉ vượt qua khi nó có cả bộ điều hợp sử dụng đã đăng ký và `hardStopGuaranteed: true`; siêu dữ liệu không đầy đủ vẫn bị đóng không thành công.
 
-Khi `excludeTosAvoid: true`, mọi ứng viên được tuyển chọn với `tos: "avoid"` đều bị loại bỏ. Đây là sự đánh đổi được dự kiến khi bật bộ lọc ToS, không phải lỗi: bộ lọc mặc định là `false`
-chính vì lý do này (xem phần "Bộ lọc ToS" ở trên).
+Với `excludeTosAvoid: true`, mặc định, mọi ứng viên được quản lý dưới dạng `tos: "avoid"` sẽ bị xóa, điều này có thể làm trống nhóm không cần khóa còn lại của quá trình triển khai. Đây là sự đánh đổi được mong đợi của bộ bảo vệ ToS chứ không phải lỗi. Để chấp nhận những nhà cung cấp đó trong tuyến `auto`, hãy bật "Bao gồm các nhà cung cấp được đánh dấu ToS: tránh trong tự động" trên trang Combo hoặc lưu `excludeTosAvoid: false`.
 
 ## Kích hoạt
 
@@ -163,5 +116,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Cả hai cài đặt mới đều mặc định sử dụng các giá trị trước khi có tính năng (`"off"` / `false`) — nếu không kích hoạt cài đặt nào thì
-sẽ không thay đổi bất kỳ hành vi định tuyến `auto/*` hiện có nào.
+`freeAccessPolicy` mặc định là `"off"`, điều này không thay đổi gì trong định tuyến `auto/*`. `excludeTosAvoid` mặc định là `true`; ví dụ trên tắt nó đi.

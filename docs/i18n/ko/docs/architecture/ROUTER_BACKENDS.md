@@ -84,14 +84,14 @@
 
 ## Axis B — 릴레이 라우팅 백엔드(디스패치 측)
 
-릴레이 프록시 경로 `/api/v1/relay/chat/completions` 만이 디스패치 백엔드를 선택합니다. 기본 `/api/v1/chat/completions` 표면은 절대 `routingBackend.ts` 참조하지 않습니다.
+릴레이 프록시 경로 `/api/v1/relay/chat/completions` 디스패치 백엔드를 선택합니다. `/v1/chat/completions` 및 `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` 통해 동일한 설정을 읽고 기본 파이프라인에서 일부 요청을 유지합니다. [Bifrost 엔드포인트를](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) 참조하세요.
 
 - **선택** (`resolveRelayRoutingBackend`): 단일 전역 환경 토글 — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. 설정하지 않으면 Bifrost가 구성될 때 + `auto` 활성화되고, 그렇지 않으면 `ts` 활성화됩니다.
 - **행동:**
   - `bifrost` (강제): Bifrost 실패 → hard `502`, 대체 없음.
   - `auto`: Bifrost를 사용해 보세요. failure/cooldown 에서는 자동으로 네이티브로 전환됩니다.
   - `ts` / 사후 대체: 기본 `open-sse` translator/executor 파이프라인.
-- **쿨다운:** `bifrostCooldown.ts` 의 `baseUrl` 실패 쿨다운.
+- **쿨타임:** `bifrostCooldown.ts` 의 `baseUrl` 실패 쿨다운.
 
 선택은** 오늘 릴레이 수준에서는 전부 아니면 전무입니다.** — `release/v3.8.43` 에는 공급자별 또는 요청별 엔진 스왑이 없습니다. 요청별 게이트는 사이드카 매니페스트 작업( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) 매니페스트 + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)에 의해 추가되고 있으며, 이를 통해 `auto` 매니페스트에 적합한 공급자만 Bifrost를 통해 라우팅할 수 있습니다.
 

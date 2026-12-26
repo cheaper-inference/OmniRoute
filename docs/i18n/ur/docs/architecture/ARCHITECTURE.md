@@ -6,79 +6,78 @@
 
 🌐 **زبانیں:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)۔
 
-## انتظامی خلاصہ
+## ایگزیکٹو خلاصہ
 
-OmniRoute ایک مقامی AI روٹنگ گیٹ وے اور ڈیش بورڈ ہے جو Next.js پر بنایا گیا ہے۔
-یہ ایک واحد OpenAI-compatible اینڈپوائنٹ (`/v1/*`) فراہم کرتا ہے اور ترجمہ، فال بیک، ٹوکن ریفریش، اور استعمال کی ٹریکنگ کے ساتھ متعدد اپ اسٹریم فراہم کنندگان کے درمیان ٹریفک روٹ کرتا ہے۔
+OmniRoute ایک مقامی AI روٹنگ گیٹ وے اور ڈیش بورڈ ہے جو Next.js پر بنایا گیا ہے۔ یہ ایک واحد OpenAI- مطابقت پذیر اختتامی نقطہ (`/v1/*`) فراہم کرتا ہے اور متعدد اپ اسٹریم فراہم کنندگان میں ترجمے، فال بیک، ٹوکن ریفریش، اور استعمال سے باخبر رہنے کے ساتھ ٹریفک کو روٹ کرتا ہے۔
 
 بنیادی صلاحیتیں:
 
-- CLI/ٹولز کے لیے OpenAI-compatible API سطح (541 فراہم کنندگان، 159 ایگزیکیوٹر ماڈیولز)
-- فراہم کنندگان کے فارمیٹس کے درمیان درخواست/جواب کا ترجمہ
-- ماڈل کومبو فال بیک (کثیر ماڈل سلسلہ)
-- ساخت یافتہ کومبو مراحل (`provider + model + connection`) جن کی رن ٹائم ترتیب `compositeTiers` کے ذریعے طے ہوتی ہے
-- اکاؤنٹ سطح کا فال بیک (فی فراہم کنندہ متعدد اکاؤنٹس)
-- مرکزی چیٹ پاتھ میں کوٹا پری فلائٹ اور کوٹا سے آگاہ P2C اکاؤنٹ انتخاب
-- OAuth اور API-key فراہم کنندہ کنکشن مینجمنٹ (27 OAuth فراہم کنندہ ماڈیولز)
-- `/v1/embeddings` کے ذریعے ایمبیڈنگ کی تیاری (18 فراہم کنندگان)
-- `/v1/images/generations` کے ذریعے تصویر کی تیاری (10+ فراہم کنندگان، 20+ ماڈلز)
+- CLI/tools کے لیے OpenAI سے مطابقت رکھنے والی API سطح (541 فراہم کنندگان، 159 ایگزیکیوٹر ماڈیولز)
+- فراہم کنندہ فارمیٹس میں Request/response ترجمہ
+- ماڈل کومبو فال بیک (ملٹی ماڈل ترتیب)
+- `compositeTiers` کے ذریعے رن ٹائم آرڈرنگ کے ساتھ سٹرکچرڈ کومبو سٹیپس (`provider + model + connection`)
+- اکاؤنٹ کی سطح کا فال بیک (ملٹی اکاؤنٹ فی فراہم کنندہ)
+- مرکزی چیٹ پاتھ میں کوٹہ پری فلائٹ اور کوٹہ سے آگاہ P2C اکاؤنٹ کا انتخاب
+- OAuth + API کلیدی فراہم کنندہ کنکشن مینجمنٹ (27 OAuth فراہم کنندہ ماڈیولز)
+- `/v1/embeddings` کے ذریعے ایمبیڈنگ جنریشن (18 فراہم کنندگان)
+- تصویر کی تخلیق بذریعہ `/v1/images/generations` (10 + فراہم کنندگان، 20 + ماڈلز)
 - `/v1/audio/transcriptions` کے ذریعے آڈیو ٹرانسکرپشن (18 فراہم کنندگان)
-- `/v1/audio/speech` کے ذریعے ٹیکسٹ ٹو اسپیچ (24 بلٹ اِن فراہم کنندگان)
-- `/v1/videos/generations` کے ذریعے ویڈیو کی تیاری (ComfyUI + SD WebUI)
-- `/v1/music/generations` کے ذریعے موسیقی کی تیاری (ComfyUI)
+- `/v1/audio/speech` کے ذریعے ٹیکسٹ ٹو اسپیچ (24 بلٹ ان فراہم کنندگان)
+- ویڈیو جنریشن بذریعہ `/v1/videos/generations` (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) کے ذریعے موسیقی کی نسل
 - `/v1/search` کے ذریعے ویب تلاش (20 فراہم کنندگان)
-- `/v1/moderations` کے ذریعے موڈریشنز
-- `/v1/rerank` کے ذریعے دوبارہ درجہ بندی
-- استدلالی ماڈلز کے لیے تھنک ٹیگ پارسنگ (`<think>...</think>`)
-- سخت OpenAI SDK مطابقت کے لیے جواب کی صفائی
-- کراس فراہم کنندہ مطابقت کے لیے کرداروں کی معمول پر لانا (developer→system، system→user)
-- ساخت یافتہ آؤٹ پٹ کی تبدیلی (json_schema → Gemini responseSchema)
-- فراہم کنندگان، کلیدوں، عرفیات، کومبو، ترتیبات، اور قیمتوں کے لیے مقامی مستقل ذخیرہ (122 DB ماڈیولز)
-- استعمال/لاگت کی ٹریکنگ اور درخواستوں کی لاگنگ
-- متعدد ڈیوائسز/حالت کی ہم وقت سازی کے لیے اختیاری کلاؤڈ سنک
-- API رسائی کنٹرول کے لیے IP اجازت فہرست/بلاک فہرست
+- `/v1/moderations` کے ذریعے اعتدال
+- `/v1/rerank` کے ذریعے دوبارہ درجہ بندی کرنا
+- استدلال کے ماڈلز کے لیے ٹیگ پارسنگ (`<think>...</think>`) کے بارے میں سوچیں۔
+- سخت OpenAI SDK مطابقت کے لیے ریسپانس سینیٹائزیشن
+- کراس پرووائیڈر مطابقت کے لیے رول نارملائزیشن (ڈیولپر → سسٹم، سسٹم → صارف)
+- سٹرکچرڈ آؤٹ پٹ کنورژن (json_schema → Gemini responseSchema)
+- فراہم کنندگان، کلیدوں، عرفی ناموں، کومبوز، ترتیبات، قیمتوں کا تعین (122 DB ماڈیولز) کے لیے مقامی استقامت
+- Usage/cost ٹریکنگ اور لاگنگ کی درخواست
+- multi-device/state مطابقت پذیری کے لیے اختیاری کلاؤڈ سنک
+- IP allowlist/blocklist برائے API رسائی کنٹرول
 - تھنکنگ بجٹ مینجمنٹ (passthrough/auto/custom/adaptive)
-- عالمی سسٹم پرامپٹ انجیکشن
+- گلوبل سسٹم پرامپٹ انجیکشن
 - سیشن ٹریکنگ اور فنگر پرنٹنگ
-- فراہم کنندہ کے لحاظ سے مخصوص پروفائلز کے ساتھ فی اکاؤنٹ بہتر ریٹ لمٹنگ
+- فراہم کنندہ کے مخصوص پروفائلز کے ساتھ محدود فی اکاؤنٹ بڑھا ہوا شرح
 - فراہم کنندہ کی لچک کے لیے سرکٹ بریکر پیٹرن
-- mutex لاکنگ کے ذریعے اینٹی تھنڈرنگ ہرڈ تحفظ
-- دستخط پر مبنی درخواست ڈی ڈپلیکیشن کیش
-- ڈومین پرت: لاگت کے قواعد، فال بیک پالیسی، لاک آؤٹ پالیسی
-- Context Relay: اکاؤنٹ روٹیشن کے تسلسل کے لیے سیشن ہینڈ آف خلاصے
-- ڈومین حالت کا مستقل ذخیرہ (فال بیکس، بجٹس، لاک آؤٹس، اور سرکٹ بریکرز کے لیے SQLite write-through کیش)
-- مرکزی درخواست کی جانچ کے لیے پالیسی انجن (lockout → budget → fallback)
-- p50/p95/p99 لیٹنسی ایگریگیشن کے ساتھ درخواست ٹیلی میٹری
-- `combo_execution_key` / `combo_step_id` کے ذریعے کومبو ہدف ٹیلی میٹری اور تاریخی کومبو ہدف کی صحت
-- اینڈ ٹو اینڈ ٹریسنگ کے لیے کوریلیشن ID (X-Request-Id)
-- فی API کلید آپٹ آؤٹ کے ساتھ تعمیلی آڈٹ لاگنگ
-- LLM معیار کی یقین دہانی کے لیے ایوالوایشن فریم ورک
-- ریئل ٹائم فراہم کنندہ سرکٹ بریکر حالت کے ساتھ ہیلتھ ڈیش بورڈ
-- MCP Server (110 ٹولز) جس میں 3 ٹرانسپورٹس (stdio/SSE/Streamable HTTP) شامل ہیں
-- A2A Server (JSON-RPC 2.0 + SSE) جس میں اسکلز اور ٹاسک لائف سائیکل شامل ہیں
-- میموری سسٹم (اخراج، انجیکشن، بازیافت، خلاصہ سازی)
-- اسکلز سسٹم (رجسٹری، ایگزیکیوٹر، سینڈ باکس، بلٹ اِن اسکلز)
+- mutex لاکنگ کے ساتھ اینٹی تھنڈرنگ ہرڈ پروٹیکشن
+- دستخط پر مبنی درخواست کی ڈپلیکیشن کیشے
+- ڈومین پرت: لاگت کے اصول، فال بیک پالیسی، لاک آؤٹ پالیسی
+- سیاق و سباق کا ریلے: اکاؤنٹ کی گردش کے تسلسل کے لیے سیشن ہینڈ آف کے خلاصے
+- ڈومین اسٹیٹ استقامت (فال بیکس، بجٹ، لاک آؤٹ، سرکٹ بریکرز کے لیے SQLite رائٹ تھرو کیش)
+- مرکزی درخواست کی تشخیص کے لیے پالیسی انجن (لاک آؤٹ → بجٹ → فال بیک)
+- p50/p95/p99 لیٹنسی ایگریگیشن کے ساتھ ٹیلی میٹری کی درخواست کریں۔
+- کومبو ٹارگٹ ٹیلی میٹری اور تاریخی کومبو ٹارگٹ ہیلتھ بذریعہ `combo_execution_key` / `combo_step_id`
+- اینڈ ٹو اینڈ ٹریسنگ کے لیے ارتباط ID (X-Request-Id)
+- آپٹ آؤٹ فی API کلید کے ساتھ تعمیل آڈٹ لاگنگ
+- LLM کوالٹی اشورینس کے لیے Eval فریم ورک
+- ریئل ٹائم فراہم کنندہ سرکٹ بریکر اسٹیٹس کے ساتھ ہیلتھ ڈیش بورڈ
+- MCP سرور (110 ٹولز) 3 ٹرانسپورٹ کے ساتھ (stdio/SSE/Streamable HTTP)
+- A2A سرور (JSON-RPC 2.0 + SSE) مہارت اور ٹاسک لائف سائیکل کے ساتھ
+- میموری سسٹم (نکالنا، انجکشن، بازیافت، خلاصہ)
+- سکلز سسٹم (رجسٹری، ایگزیکیوٹر، سینڈ باکس، بلٹ ان سکلز)
 - سرٹیفکیٹ مینجمنٹ اور DNS ہینڈلنگ کے ساتھ MITM پراکسی
-- پرامپٹ انجیکشن گارڈ مڈل ویئر
-- Caveman، RTK، اسٹیکڈ پائپ لائنز، کمپریشن کومبو، لینگویج پیکس، اور اینالیٹکس کے ساتھ پرامپٹ کمپریشن پائپ لائن
-- ACP (Agent Communication Protocol) رجسٹری
-- ماڈیولر OAuth فراہم کنندگان (`src/lib/oauth/providers/` کے تحت 22 انفرادی ماڈیولز)
-- اَن انسٹال/مکمل اَن انسٹال اسکرپٹس
-- OAuth ماحول کی مرمت کی کارروائی
-- OpenAI-compatible WS کلائنٹس کے لیے WebSocket برج (`/v1/ws`)
-- سنک ٹوکن مینجمنٹ (جاری/منسوخ، ETag-versioned کنفیگ بنڈل ڈاؤن لوڈ)
-- GLM Thinking (`glmt`) فرسٹ کلاس فراہم کنندہ پری سیٹ
-- ہائبرڈ ٹوکن کاؤنٹنگ (تخمینے کے فال بیک کے ساتھ فراہم کنندہ کی جانب سے `/messages/count_tokens`)
-- ماڈل عرفی ناموں کی خودکار سیڈنگ (اسٹارٹ اپ پر 30+ کراس پراکسی ڈائلیکٹ نارملائزیشنز)
-- SSRF گارڈ، نجی URL بلاکنگ، اور قابل تشکیل ری ٹرائی کے ساتھ محفوظ آؤٹ باؤنڈ fetch
-- قابل تشکیل `requestRetry` اور `maxRetryIntervalSec` کے ساتھ کول ڈاؤن سے آگاہ چیٹ ری ٹرائیز
-- اسٹارٹ اپ پر Zod کے ساتھ رن ٹائم ماحول کی توثیق
-- صفحہ بندی، فراہم کنندہ CRUD ایونٹس، اور SSRF-blocked توثیقی لاگنگ کے ساتھ تعمیلی آڈٹ v2
+- فوری انجیکشن گارڈ مڈل ویئر
+- Caveman، RTK، اسٹیک شدہ پائپ لائنز، کمپریشن کومبوز، لینگویج پیک، اور تجزیات کے ساتھ فوری کمپریشن پائپ لائن
+- ACP (ایجنٹ کمیونیکیشن پروٹوکول) رجسٹری
+- ماڈیولر OAuth فراہم کنندگان ( `src/lib/oauth/providers/` کے تحت 22 انفرادی ماڈیولز)
+- Uninstall/full-uninstall اسکرپٹس
+- OAuth ماحولیاتی مرمت کی کارروائی
+- اوپن اے آئی سے مطابقت رکھنے والے WS کلائنٹس کے لیے WebSocket پل (`/v1/ws`)
+- مطابقت پذیری ٹوکن مینجمنٹ (issue/revoke, ETag-versioned config بنڈل ڈاؤن لوڈ)
+- GLM تھنکنگ (`glmt`) فرسٹ کلاس فراہم کنندہ پیش سیٹ
+- ہائبرڈ ٹوکن گنتی (اندازہ فال بیک کے ساتھ فراہم کنندہ کی طرف `/messages/count_tokens` )
+- ماڈل عرف آٹو سیڈنگ (شروع میں 30 + کراس پراکسی بولی نارملائزیشن)
+- SSRF گارڈ، نجی URL بلاکنگ، اور قابل ترتیب دوبارہ کوشش کے ساتھ محفوظ آؤٹ باؤنڈ بازیافت
+- کولڈاؤن-آگاہی چیٹ کنفیگر ایبل `requestRetry` اور `maxRetryIntervalSec` کے ساتھ دوبارہ کوشش کرتا ہے۔
+- سٹارٹ اپ پر Zod کے ساتھ رن ٹائم ماحول کی توثیق
+- تعمیل آڈٹ v2 صفحہ بندی، فراہم کنندہ CRUD ایونٹس، اور SSRF کے ذریعے بلاک شدہ توثیق لاگنگ کے ساتھ
 
-بنیادی رن ٹائم ماڈل:
+پرائمری رن ٹائم ماڈل:
 
-- `src/app/api/*` کے تحت Next.js ایپ روٹس ڈیش بورڈ APIs اور مطابقتی APIs دونوں نافذ کرتے ہیں
-- `src/sse/*` + `open-sse/*` میں مشترکہ SSE/روٹنگ کور فراہم کنندہ کے نفاذ، ترجمہ، اسٹریمنگ، فال بیک، اور استعمال کو سنبھالتا ہے
+- Next.js ایپ روٹس `src/app/api/*` کے تحت ڈیش بورڈ APIs اور مطابقت APIs دونوں کو نافذ کرتے ہیں
+- `src/sse/*` + `open-sse/*` میں مشترکہ SSE/routing کور فراہم کنندہ کے عمل درآمد، ترجمہ، سلسلہ بندی، فال بیک، اور استعمال کو ہینڈل کرتا ہے۔
 
 ## حوالہ جاتی خاکے
 
@@ -112,51 +111,46 @@ v3.8.0 پلیٹ فارم کے لیے مستند، ورژن کنٹرول شدہ M
 - مقامی پراسیس سے باہر فراہم کنندہ کا SLA/کنٹرول پلین
 - خود بیرونی CLI بائنریز (Claude CLI، Codex CLI، وغیرہ)
 
-## ڈیش بورڈ کی سطح (موجودہ)
+## ڈیش بورڈ سطح (موجودہ)
 
 `src/app/(dashboard)/dashboard/` کے تحت مرکزی صفحات:
 
-- `/dashboard` — فوری آغاز + فراہم کنندگان کا جائزہ
-- `/dashboard/endpoint` — اینڈ پوائنٹ پراکسی + MCP + A2A + API اینڈ پوائنٹ ٹیبز
-- `/dashboard/providers` — فراہم کنندگان کے کنکشنز اور اسناد
-- `/dashboard/combos` — کومبو حکمت عملیاں، ٹیمپلیٹس، مرحلہ وار بلڈر، ماڈل روٹنگ کے قواعد، دستی طور پر محفوظ کردہ ترتیب
-- `/dashboard/auto-combo` — Auto Combo Engine: اسکورنگ کے اوزان، موڈ پیکس، ورچوئل فیکٹری پری سیٹس، ٹیلی میٹری
-- `/dashboard/costs` — لاگت کا مجموعہ اور قیمتوں کی مرئیت
-- `/dashboard/analytics` — استعمال کے تجزیات، جائزے، کومبو اہداف کی صحت
-- `/dashboard/limits` — کوٹا/شرح کے کنٹرولز
-- `/dashboard/cli-tools` — CLI آن بورڈنگ، رن ٹائم کی شناخت، کنفیگریشن کی تیاری
-- `/dashboard/agents` — شناخت شدہ ACP ایجنٹس + حسبِ ضرورت ایجنٹ رجسٹریشن
-- `/dashboard/cloud-agents` — کلاؤڈ پر ہوسٹ کردہ ایجنٹ ٹاسکس (Codex Cloud، Devin، Jules) اور ٹاسک لائف سائیکل
-- `/dashboard/skills` — A2A مہارتوں کی رجسٹری، سینڈ باکس عمل درآمد، پہلے سے شامل مہارتوں کا کیٹلاگ
-- `/dashboard/memory` — مستقل مکالماتی میموری کا معائنہ اور بازیافت
-- `/dashboard/webhooks` — آؤٹ باؤنڈ ویب ہُک سبسکرپشنز، سیکرٹ کی تبدیلی، دوبارہ کوشش کے اعدادوشمار
-- `/dashboard/batch` — بیچ جاب جمع کرانا اور پیش رفت
-- `/dashboard/cache` — ریڈ تھرو اور ریزننگ کیش کے اعدادوشمار، اخراج کے کنٹرولز
-- `/dashboard/playground` — کسی بھی کنفیگر کردہ کومبو/ماڈل کے ساتھ انٹرایکٹو چیٹ پلے گراؤنڈ
-- `/dashboard/changelog` — ایپ کے اندر تبدیلیوں کا ناظر (`CHANGELOG.md` کو رینڈر کرتا ہے)
-- `/dashboard/system` — رن ٹائم تشخیص، ورژن کی معلومات، ماحول کی توثیق کی سطح
-- `/dashboard/onboarding` — نئی تنصیبات کے لیے پہلی بار سیٹ اپ وزرڈ
-- `/dashboard/media` — تصویر/ویڈیو/موسیقی کا پلے گراؤنڈ
+- `/dashboard` — فوری آغاز + فراہم کنندہ کا جائزہ
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API اینڈ پوائنٹ ٹیبز
+- `/dashboard/providers` — فراہم کنندہ کنکشن اور اسناد
+- `/dashboard/combos` — کومبو حکمت عملی، ٹیمپلیٹس، سٹیپ بیسڈ بلڈر، ماڈل روٹنگ رولز، مینوئل پرسسٹڈ آرڈرنگ
+- `/dashboard/auto-combo` — آٹو کومبو انجن: اسکورنگ وزن، موڈ پیک، ورچوئل فیکٹری پری سیٹ، ٹیلی میٹری
+- `/dashboard/costs` — لاگت کی جمع اور قیمتوں کے تعین کی نمائش
+- `/dashboard/analytics` — استعمال کے تجزیات، تشخیص، کومبو ہدف صحت
+- `/dashboard/limits` — quota/rate کنٹرولز
+- `/dashboard/cli-tools` — CLI آن بورڈنگ، رن ٹائم کا پتہ لگانے، کنفگ جنریشن
+- `/dashboard/agents` — نے ACP ایجنٹوں کا پتہ لگایا + کسٹم ایجنٹ کی رجسٹریشن
+- `/dashboard/cloud-agents` — کلاؤڈ ہوسٹڈ ایجنٹ کے کام (Codex کلاؤڈ، Devin، Jules) اور ٹاسک لائف سائیکل
+- `/dashboard/skills` — A2A مہارت کی رجسٹری، سینڈ باکس پر عمل درآمد، بلٹ ان اسکل کیٹلاگ
+- `/dashboard/memory` — مسلسل بات چیت کی میموری کا معائنہ اور بازیافت
+- `/dashboard/webhooks` — آؤٹ باؤنڈ ویب ہک سبسکرپشنز، خفیہ گردش، اعدادوشمار کی دوبارہ کوشش کریں
+- `/dashboard/batch` — بیچ ملازمت جمع کروانا اور پیشرفت
+- `/dashboard/cache` — پڑھنے کے ذریعے اور استدلال کیش کے اعدادوشمار، بے دخلی کنٹرولز
+- کسی بھی ترتیب شدہ combo/model کے خلاف `/dashboard/playground` — انٹرایکٹو چیٹ کھیل کا میدان
+- `/dashboard/changelog` — ان ایپ چینج لاگ ویور ( `CHANGELOG.md` رینڈر کرتا ہے)
+- `/dashboard/runtime` — لائیو سرکٹ بریکرز، کولڈاؤنز، ماڈل لاک آؤٹس، سیشنز اور کوٹہ الرٹس
+- آؤٹ باؤنڈ فراہم کنندہ کنکشن کے لیے `/dashboard/system/proxy` — اپ اسٹریم پراکسی سیٹنگز
+- نئی تنصیبات کے لیے `/dashboard/onboarding` — فرسٹ رن سیٹ اپ وزرڈ
+- `/dashboard/media-providers` — فراہم کنندگان کو میڈیا قسم کے لحاظ سے گروپ کیا گیا ہے، جیسے کہ تصویر، ویڈیو، موسیقی اور تقریر
 - `/dashboard/search-tools` — تلاش فراہم کنندہ کی جانچ اور تاریخ
-- `/dashboard/health` — اپ ٹائم، سرکٹ بریکرز، شرح کی حدود، کوٹا کی نگرانی والے سیشنز
-- `/dashboard/logs` — درخواست/پراکسی/آڈٹ/کنسول لاگز
-- `/dashboard/settings` — سسٹم سیٹنگز کے ٹیبز (عمومی، روٹنگ، کومبو ڈیفالٹس وغیرہ)
-- `/dashboard/context/caveman` — Caveman کمپریشن کے قواعد، لینگویج پیکس، پیش منظر، اور آؤٹ پٹ موڈ
-- `/dashboard/context/rtk` — RTK کمانڈ آؤٹ پٹ فلٹرز، پیش منظر، اور رن ٹائم حفاظتی سیٹنگز
-- `/dashboard/context/combos` — روٹنگ کومبوز کو تفویض کردہ نام والی کمپریشن پائپ لائنز
-- `/dashboard/translator` — مترجم کا معائنہ اور درخواست کے فارمیٹ کی تبدیلی کا پیش منظر
-- `/dashboard/audit` — صفحہ بندی اور ساخت یافتہ میٹا ڈیٹا کے ساتھ تعمیلی آڈٹ لاگ براؤزر
-- `/dashboard/usage` — `usage_history` سے منسلک فی درخواست استعمال کا براؤزر
-- `/dashboard/compression` — کمپریشن کے تجزیات، اعدادوشمار، اور پائپ لائن کی تفویض
-- `/dashboard/api-manager` — API کلید کا لائف سائیکل اور ماڈل کی اجازتیں
+- `/dashboard/health` — اپ ٹائم، سرکٹ بریکرز، شرح کی حدیں، کوٹہ کی نگرانی کے سیشن
+- `/dashboard/logs` — request/proxy/audit/console لاگز
+- `/dashboard/settings` — سسٹم سیٹنگز ٹیبز (جنرل، روٹنگ، کومبو ڈیفالٹس وغیرہ)
+- `/dashboard/context/caveman` — کیو مین کمپریشن رولز، لینگویج پیک، پیش نظارہ، اور آؤٹ پٹ موڈ
+- `/dashboard/context/rtk` — RTK کمانڈ آؤٹ پٹ فلٹرز، پیش نظارہ، اور رن ٹائم حفاظتی ترتیبات
+- `/dashboard/context/combos` — نامی کمپریشن پائپ لائنز روٹنگ کومبوس کو تفویض کی گئی ہیں۔
+- `/dashboard/translator` — مترجم کا معائنہ اور درخواست کی شکل میں تبدیلی کا پیش نظارہ
+- صفحہ بندی اور ساختی میٹا ڈیٹا کے ساتھ `/dashboard/audit` — تعمیل آڈٹ لاگ براؤزر
+- `/dashboard/usage` — فی درخواست استعمال براؤزر `usage_history` سے منسلک ہے۔
+- `/dashboard/compression` — کمپریشن تجزیات، شماریات، اور پائپ لائن تفویض
+- `/dashboard/api-manager` — API کلیدی لائف سائیکل اور ماڈل کی اجازتیں۔
 
-UI تہہ: ہر صفحہ ایک ہی شیل کے اندر رینڈر ہوتا ہے — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (کٹ کے
-`SidebarProvider`/`SidebarInset`، OmniRoute کے `Sidebar.tsx` اور `Header.tsx`)۔ صفحات اپنے
-تعمیراتی اجزا `@/shared/components` (`packages/ui-kit` میں وینڈر کردہ Keak CI UI Kit پر اڈاپٹرز) یا
-کٹ کے جزوی ذیلی راستوں (`@omniroute/ui-kit/table`، `…/page-header`) سے درآمد کرتے ہیں، اور
-آئیکنز `<Icon>` (`ICON_MAP` → Lucide) کے ذریعے درآمد ہوتے ہیں۔ تھیم (بطور ڈیفالٹ `system`، روشن/تاریک) اور ٹوکنز
-`src/app/globals.css` میں موجود برج کے ذریعے کٹ سے آتے ہیں۔ تفصیلات: `docs/architecture/DESIGN_SYSTEM.md`۔
+UI پرت: ہر صفحہ ایک شیل کے اندر رینڈر ہوتا ہے — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (کِٹ کا `SidebarProvider`/`SidebarInset`، OmniRoute's `Sidebar.tsx` اور `Header.tsx`)۔ صفحات اپنے بلڈنگ بلاکس کو `@/shared/components` سے درآمد کرتے ہیں ( `packages/ui-kit` میں فروخت شدہ Keak CI UI Kit پر اڈیپٹر) یا kit component subpaths (`@omniroute/ui-kit/table`, `…/page-header`) سے، اور `<Icon>` (`ICON_MAP` → Lucide) کے ذریعے شبیہیں درآمد کرتے ہیں۔ تھیم (`system` از ڈیفالٹ، light/dark) اور ٹوکنز `src/app/globals.css` میں پل کے ذریعے کٹ سے آتے ہیں۔ تفصیلات: `docs/architecture/DESIGN_SYSTEM.md`۔
 
 ## اعلیٰ سطحی نظام کا سیاق و سباق
 
@@ -371,7 +365,7 @@ OmniRoute مقامی طور پر چلنے والے AI ٹول پراسیسز کو
 - **16 فیکٹر اسکورنگ** : کوٹہ، صحت، الٹا لاگت، الٹا تاخیر، ٹاسک فٹ اور مزید دس۔ عوامل اور ان کے پہلے سے طے شدہ وزن کا کینونیکل جدول [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — میں رہتا ہے اسے یہاں پر بحال کرنے سے اسے باسی ہونے کے لئے دوسرا مقام ملے گا۔
 - **ورچوئل فیکٹری** صحت مند فعال فراہم کنندہ کنکشنز سے امیدواروں کو سورس کرتے ہوئے، نام کا کوئی مماثل کمبو موجود نہ ہونے پر عارضی کمبوز کو حقیقت بناتا ہے۔
 - **خودکار سابقے** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — ہر ایک کو ٹیونڈ ویٹ پروفائل کی حمایت حاصل ہے۔
-- **6 موڈ پیک** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` اور `chaos-mode` — پیش سیٹ وزن کی کنفیگریشنز ڈیش بورڈ سے کال کی جا سکتی ہیں۔ (مندرجہ بالا `auto/*` سابقے کے ساتھ الجھن میں نہ پڑیں، جو درخواست کے وقت کی مختلف حالتیں ہیں۔)
+- **6 موڈ پیک** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` اور `chaos-mode` — پیش سیٹ وزن کی کنفیگریشنز ڈیش بورڈ سے کال کی جا سکتی ہیں۔ (مندرجہ بالا `auto/*` سابقے کے ساتھ الجھن میں نہ پڑیں، جو کہ درخواست کے وقت کی مختلف حالتیں ہیں۔)
 
 الگورتھم کی مکمل تفصیل کے لیے (فیکٹر فارمولے، وزن کی ترتیب)، دیکھیں [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) ۔
 
@@ -412,15 +406,15 @@ OmniRoute مقامی طور پر چلنے والے AI ٹول پراسیسز کو
 - فال بیک پالیسی: `src/domain/fallbackPolicy.ts`
 - لاک آؤٹ پالیسی: `src/domain/lockoutPolicy.ts`
 - ٹیگ پر مبنی روٹنگ: `src/domain/tagRouter.ts`
-- محفوظ کامبو حل کرنے والا: `src/domain/comboResolver.ts` — اسٹینڈ اسٹون سلیکشن معاہدہ؛ لائیو کومبو روٹنگ `open-sse/services/combo.ts` میں لاگو ہوتی ہے۔
+- محفوظ شدہ کومبو حل کرنے والا: `src/domain/comboResolver.ts` — اسٹینڈ اسٹون سلیکشن معاہدہ؛ لائیو کومبو روٹنگ `open-sse/services/combo.ts` میں لاگو ہوتی ہے۔
 - Connection/model قاعدہ جوڑنے والا: `src/domain/connectionModelRules.ts`
 - ماڈل کی دستیابی کے اسنیپ شاٹس: `src/domain/modelAvailability.ts`
 - فراہم کنندہ کی میعاد ختم ہونے سے باخبر رہنا: `src/domain/providerExpiration.ts`
-- کوٹہ کیش: `src/domain/quotaCache.ts` فراہم `src/lib/usage/usageReading.ts` کوٹہ ونڈو کو شامل اور ہٹاتے ہیں (OpenAI کچھ منصوبوں کے لیے 5 گھنٹے کی Codex ونڈو کو گرا دیا)، اس لیے فراہم کنندہ کے اڈاپٹر کے مکمل ہونے کی تصدیق کو پڑھنے `quotasComplete` استعمال اکاؤنٹ کا مکمل ونڈو سیٹ ہے: ایک ونڈو جو پہلے معلوم ہوتی ہے لیکن اس سے غیر حاضر ہے، ریٹائرڈ ہے، `quota_snapshots` میں، ری ہائیڈرینڈ ایپ میں ریکارڈ)، مسلسل Codex کوٹہ حالت میں اور Claude کی سیچوریشن بالٹی میں۔ جزوی ثبوت (جوابی ہیڈر، باسی کاپیاں) صرف ان کھڑکیوں کو اپ ڈیٹ کرتا ہے جو اس کے پاس ہے۔
+- کوٹہ کیش: `src/domain/quotaCache.ts` فراہم `src/lib/usage/usageReading.ts` کوٹہ ونڈو کو شامل اور ہٹاتے ہیں (OpenAI کچھ منصوبوں کے لیے 5 گھنٹے کی Codex ونڈو کو گرا دیا)`quotasComplete` اس لیے فراہم کنندہ کے اڈاپٹر کے مکمل ہونے کی تصدیق کو پڑھنے والا استعمال اکاؤنٹ کا مکمل ونڈو سیٹ ہے: ایک ونڈو جو پہلے معلوم ہوتی ہے لیکن اس سے غیر حاضر ہے، ریٹائرڈ ہے، کیشے میں، ری ہائیڈرینڈ `quota_snapshots` میں ریکارڈ)، مسلسل Codex کوٹہ کی حالت میں اور Claude کی سنترپتی بالٹیوں میں۔ جزوی ثبوت (رسپانس ہیڈرز، باسی کاپیاں) صرف ان کھڑکیوں کو اپ ڈیٹ کرتا ہے جو اس کے پاس ہے۔
 - تنزلی کی حالت: `src/domain/degradation.ts`
 - کنفیگریشن آڈٹ: `src/domain/configAudit.ts`
 - OmniRoute جواب میٹا ڈیٹا بلڈر: `src/domain/omnirouteResponseMeta.ts`
-- تشخیص کا ذیلی نظام: `src/domain/assessment/` — متواتر تشخیص کی نوکریاں
+- تشخیص کا ذیلی نظام: `src/domain/assessment/` — متواتر تشخیصی جابز
 
 ### E. اجازت دینے والی پائپ لائن
 
@@ -441,6 +435,8 @@ OmniRoute مقامی طور پر چلنے والے AI ٹول پراسیسز کو
 ### F. ورک فلو FSM اور Task-Aware Router
 
 کامبو سلیکشن کے اوپر ایک محدود ریاستی مشین سے چلنے والا راؤٹر پتہ چلا ورک فلو اسٹیج (منصوبہ بندی، عمل درآمد، جائزہ) اور بیک گراؤنڈ ٹاسک سے تعلق کی بنیاد پر براہ راست ٹریفک کے لیے لیئرڈ ہے۔
+
+جب ٹاسک سے آگاہ راؤٹر ایک `auto` روٹ چنتا ہے جس سے [انکار کر دیا](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) جائے گا، تو درخواست اس ماڈل کو برقرار رکھتی ہے جس کے لیے اس نے کہا تھا (`src/sse/handlers/chat/taskAwareRoute.ts`)۔
 
 - ورک فلو FSM: `open-sse/services/workflowFSM.ts`
 - ٹاسک سے آگاہ روٹر: `open-sse/services/taskAwareRouter.ts`
@@ -918,7 +914,7 @@ flowchart LR
 | Codex               | openai-responses | OAuth                       | ✅ لازمی         | ❌           | ✅          | ✅ شرح کی حدود     |
 | ChatGPT Web (Codex) | openai-responses | براؤزر سیشن                 | ✅ لازمی         | ❌           | ❌          | ❌                 |
 | GitHub Copilot      | openai           | OAuth + Copilot ٹوکن        | ✅               | ✅           | ✅          | ✅ کوٹا اسنیپ شاٹس |
-| Cursor              | cursor           | حسبِ ضرورت چیک سم           | ✅               | ✅           | ❌          | ❌                 |
+| Cursor              | cursor           | حسبِ ضرورت چیک سم            | ✅               | ✅           | ❌          | ❌                 |
 | Kiro                | kiro             | AWS SSO OIDC                | ✅ (EventStream) | ❌           | ✅          | ✅ استعمال کی حدود |
 | Qoder               | openai           | OAuth / PAT                 | ✅               | ✅           | ✅          | ⚠️ فی درخواست      |
 | Kilo Code           | openai           | OAuth                       | ✅               | ✅           | ✅          | ❌                 |
@@ -953,7 +949,7 @@ flowchart LR
 | KIE                 | openai           | API کلید                    | ✅               | ✅           | ❌          | ❌                 |
 | Devin Desktop       | openai           | درآمد کردہ API کلید         | ✅ (Connect→SSE) | ✅           | ❌          | ⚠️ فی درخواست      |
 | GitLab Duo          | openai           | OAuth (GitLab)              | ✅               | ✅           | ✅          | ❌                 |
-| Devin CLI           | openai           | مقامی CLI لاگ اِن           | ✅               | ✅           | ❌          | ✅ ٹاسک API        |
+| Devin CLI           | openai           | مقامی CLI لاگ اِن            | ✅               | ✅           | ❌          | ✅ ٹاسک API        |
 | Codex Cloud         | openai-responses | OAuth                       | ✅               | ❌           | ✅          | ✅ شرح کی حدود     |
 | Jules               | openai           | OAuth                       | ✅               | ✅           | ✅          | ✅ ٹاسک API        |
 | AgentRouter         | openai           | API کلید                    | ✅               | ✅           | ❌          | ❌                 |
@@ -966,7 +962,7 @@ flowchart LR
 | Petals              | openai           | کوئی نہیں                   | ✅               | ✅           | ❌          | ❌                 |
 | Qoder               | openai           | OAuth / PAT                 | ✅               | ✅           | ✅          | ⚠️ فی درخواست      |
 | OpenCode (Go/Zen)   | openai           | OAuth                       | ✅               | ✅           | ✅          | ❌                 |
-| CLIProxyAPI         | openai           | حسبِ ضرورت                  | ✅               | ✅           | ❌          | ❌                 |
+| CLIProxyAPI         | openai           | حسبِ ضرورت                   | ✅               | ✅           | ❌          | ❌                 |
 
 ## فارمیٹ ترجمے کی کوریج
 

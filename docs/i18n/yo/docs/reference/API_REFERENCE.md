@@ -1562,7 +1562,7 @@ Awoṣe ikanni (`latest` = v3 titi di 4.0 GA, `next` = rc, `nightly` = `develop`
 
 ---
 
-## Ìtúpalẹ̀ Ohùn
+## Igbasilẹ ohun
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1570,64 +1570,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Yí àwọn fáìlì ohùn padà sí ọ̀rọ̀ nípa lílo olùpèsè STT èyíkéyìí tí a ti ṣètò. Apá ọ̀nà
-àkọ́kọ́ ni ó yan olùpèsè abinibi (`openai/…`, `deepgram/…`). Àwọn gateway tí
-wọ́n ń tún pèsè àwòṣe olùtajà mìíràn máa ń lo ID tó ní àfikún orúkọ
-(`openrouter/deepgram/nova-3`).
+Ṣe akọwe awọn faili ohun pẹlu lilo eyikeyi atunto olupese STT. Apa ọna akọkọ yan olupese abinibi (`openai/…`, `deepgram/…`). Awọn ẹnu-ọna ti o tun gbejade awoṣe ataja miiran lo id to peye (`openrouter/deepgram/nova-3`).
 
-Yan **Codex Transcribe (OAuth)** nínú taabu **Ọ̀rọ̀ sí Ọ̀rọ̀** tàbí fi
-`model=cx/transcribe` ránṣẹ́ (`codex/transcribe` náà ń ṣiṣẹ́). OmniRoute tún máa ń lo
-ìsopọ̀ Codex OAuth tó wà tẹ́lẹ̀, ó sì máa ń rán ìgbasilẹ náà sí endpoint ìtúpalẹ̀
-abẹ́nú ChatGPT.
+Yan**Codex Transcribe (OAuth)** ninu awọn** Ọrọ sisọ si Ọrọ** taabu, tabi firanṣẹ `model=cx/transcribe` (`codex/transcribe` tun ṣiṣẹ). OmniRoute tun lo asopọ OAuth Codex o wa tẹlẹ ati fi igbasilẹ naa ranṣẹ si aaye ipari transcription ti inu ChatGPT.
 
-> **Endpoint tí kò jẹ́ ti ọ̀fíìsì.** Èyí kì í ṣe API OpenAI tí a ti ṣe àkọsílẹ̀ rẹ̀. A ń rán ohun náà sí
-> OpenAI lábẹ́ àkáǹtì Codex OAuth (nípasẹ̀ proxy tí a ṣètò nínú ìsopọ̀), endpoint náà sì lè
-> yí padà tàbí dáwọ́ dúró láìsí ìkìlọ̀. Àṣàyàn rẹ̀ dá lórí àwòṣe nìkan:
-> `cx/transcribe` kì í ṣe àṣàyàn aládàáṣiṣẹ́ láé. Lo ó nìkan fún ohùn tí o ní àṣẹ láti
-> rán sí OpenAI.
+> **Laigba aṣẹ opin.** Eyi kii ṣe akọsilẹ OpenAI API. A fi ohun naa ranṣẹ si OpenAI labẹ akọọlẹ Codex OAuth (nipasẹ aṣoju atunto asopọ), ati pe aaye ipari le yipada tabi da iṣẹ duro laisi akiyesi. O ti wa ni ijade nipasẹ awoṣe nikan: `cx/transcribe` ko yan ni aladaaṣe. Lo o fun ohun nikan ti o fun ni aṣẹ lati firanṣẹ si OpenAI.
 
-Àwòṣe yìí gba `file` multipart tó tó 25 MiB àti ìṣẹ́jú-àáyá 120. `response_format` tó jẹ́ àṣàyàn
-jẹ́ `json` (àìpẹ́, pẹ̀lú pápá `text`) tàbí `text`. Èdè, àwọn ìtọ́nisọ́nà, àwọn àmì àkókò,
-àti àwọn fọ́ọ̀mù àkọlé abẹ́rẹ̀ kò ní àtìlẹ́yìn. FFmpeg máa ń yí ohùn padà ní agbègbè sí
-mono 16 kHz PCM16 WAV. FFmpeg gbọ́dọ̀ wà lórí `PATH`: àwòrán Docker àìpẹ́ kò ní í nínú,
-nítorí náà kọ́ ọ pẹ̀lú `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Láìsí FFmpeg, ìbéèrè náà máa ń kuna pẹ̀lú 503.
+Awoṣe yii gba `file` multipart kan to 25 MiB ati awọn aaya 120. `response_format` iyan jẹ `json` (aiyipada, pẹlu aaye `text` ) tabi `text`. Ede, awọn itọka, awọn iwe akoko, ati awọn ọna kika atunkọ ko ṣe atilẹyin. FFmpeg ṣe iyipada ohun afetigbọ ni agbegbe si mono 16 kHz PCM16 WAV. FFmpeg gbọdọ wa lori `PATH`: aworan Docker aiyipada ko pẹlu rẹ, nitorina kọ pẹlu `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Laisi FFmpeg ibeere naa kuna pẹlu 503.
 
-**Ìbéèrè:**
+**Ibere:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Ìdáhùn:**
+**Idahun:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Àwọn ID àwòṣe àpẹẹrẹ:** `openai/whisper-1` (ó nílò kọ́kọ́rọ́ OpenAI),
-`openrouter/deepgram/nova-3` (ó nílò kọ́kọ́rọ́ OpenRouter),
-`deepgram/nova-3` (ó nílò kọ́kọ́rọ́ Deepgram abinibi). Ìbéèrè
-`deepgram/nova-3` tí kò ní àfikún kì í lo OpenRouter.
+**Awọn ids awoṣe apẹẹrẹ:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Apejuwe naa yan olupese. Nigbati olupese yẹn ko ba ni bọtini, ibeere naa lọ si olupese akọkọ ti o sopọ ti o ṣe atokọ awoṣe kanna ati pe bọtini API rẹ ko ni dina, nitorinaa `deepgram/nova-3` lọ nipasẹ OpenRouter ti o ba jẹ pe OpenRouter nikan ni bọtini kan. Ohun fun olupese aṣa duro pẹlu olupese yẹn.
 
-**Àwọn fọ́ọ̀mù tí a ń tìlẹ́yìn:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+**Awọn ọna kika atilẹyin:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** ìtúpalẹ̀ ní ipo fáìlì lórí
-WebSocket Gemini Live (ó nílò kọ́kọ́rọ́ API Gemini). A máa ń yí fáìlì tí a gbé wọlé padà sí
-16 kHz mono PCM pẹ̀lú `ffmpeg` (ó gbọ́dọ̀ wà lórí `PATH`, àyàfi tí fáìlì náà bá ti jẹ́
-16 kHz mono PCM WAV), a sì máa ń gbé e sórí session; a ó sì dá ọ̀rọ̀ tó parí padà gẹ́gẹ́ bí
-`{ "text": "..." }`. Àwọn pápá fọ́ọ̀mù `language` àti `prompt` tó jẹ́ àṣàyàn ni a máa ń
-rán lọ síwájú. Ààlà: àwọn ìgbésókè tó ju 25 MiB lọ tàbí ohùn tí a tú kó tó ju ìṣẹ́jú mẹ́wàá lọ máa ń
-dáhùn `413`; tí ìyípadà bá gba ju ìṣẹ́jú-aaya 60 lọ, a máa pa á, ó sì máa dáhùn `504`.
-A máa ń fi kọ́kọ́rọ́ API ránṣẹ́ nínú àkọlé `x-goog-api-key` nìkan, kì í ṣe nínú URL WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** lo ọna kika `json` pẹlu `gpt-transcribe`. O gba tun `languages[]` ati awọn aaye fọọmu `keywords[]` ; `language` kan ni a dari siwaju bi `languages[]`. Fun awọn aami akoko, `verbose_json`, `srt` tabi `vtt`, lo `whisper-1`, eyi ti OpenAI tiipa ni 2027-02-26 paapọ pẹlu `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcription mode-faili lori Gemini Live WebSocket (nilo bọtini Gemini API ). Irùsókè naa ti yipada si 16 kHz mono PCM pẹlu `ffmpeg` (gbọdọ wa lori `PATH`, ayafi ti faili ba ti jẹ 16 kHz mono PCM WAV tẹlẹ), ṣiṣan si igba ati ọrọ ti o pari ti pada bi `{ "text": "..." }`. Iyan `language` ati awọn aaye fọọmu `prompt` jẹ dariji. Awọn ifilelẹ lọ: awọn ikojọpọ loke 25 MiB tabi ohun afetigbọ ti o gun ju iṣẹju mẹwa 10 dahun `413`; iyipada ti o nṣiṣẹ to gun ju 60 s ti wa ni pipa ati idahun `504`. Bọtini API ni a firanṣẹ ni akọsori `x-goog-api-key` nikan, rara ni WebSocket URL.
 
 ---
 

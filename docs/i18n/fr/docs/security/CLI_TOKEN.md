@@ -33,13 +33,13 @@ mot de passe à chaque invocation.
 
 ## Propriétés de sécurité
 
-| Propriété                                         | Détail                                                                                                                                                                                                                                              |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bouclage uniquement**                           | Accepté uniquement lorsque l’indicateur fiable de localité du pair du serveur (dérivé de l’adresse réelle du pair TCP) indique une adresse de bouclage. L’en-tête `Host`, contrôlé par le client, n’est jamais utilisé pour déterminer la localité. |
-| **Comparaison en temps constant**                 | `crypto.timingSafeEqual` empêche les attaques temporelles.                                                                                                                                                                                          |
-| **Non réversible**                                | La sortie HMAC ne permet pas de retrouver l’identifiant de la machine.                                                                                                                                                                              |
-| **Aucun contournement de la protection `always`** | `isAlwaysProtectedPath()` est évaluée avant la vérification du jeton de l’interface en ligne de commande. `/api/shutdown` et `/api/settings/database` nécessitent toujours un JWT.                                                                  |
-| **Non exportable**                                | Le jeton n’est jamais écrit sur le disque ni consigné dans les journaux.                                                                                                                                                                            |
+| Propriété                                   | Détail                                                                                                                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bouclage uniquement**                     | Accepté uniquement lorsque le tampon de localité homologue de confiance du serveur (dérivé de l'adresse homologue TCP réelle) indique bouclage. L'en-tête `Host` contrôlé par le client n'est jamais fiable pour la localité. |
+| **Comparaison à temps constant**            | `crypto.timingSafeEqual` empêche les attaques temporelles.                                                                                                                                                                    |
+| **Non réversible**                          | La sortie HMAC ne peut pas récupérer l'identifiant de la machine.                                                                                                                                                             |
+| **Sur les itinéraires `always` -protected** | Accepté, comme sur les autres routes de gestion : le token est vérifié avant `isAlwaysProtectedPath()`, ce qui ne maintient ces routes verrouillées que lorsque la connexion est désactivée.                                  |
+| **Non exportable**                          | Le jeton n’est jamais écrit sur le disque ni enregistré.                                                                                                                                                                      |
 
 ## Sel par défaut (aléatoire pour chaque installation)
 

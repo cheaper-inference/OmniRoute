@@ -6,79 +6,78 @@
 
 🌐 **Keeled:** 🇺🇸 [Inglise](./ARCHITECTURE.md) | 🇪🇹 [Amhaari](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Araabia](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Aserbaidžaani](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgaaria](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengali](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosnia](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Tšehhi](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Taani](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Saksa](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Kreeka](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Hispaania](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Pärsia](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Soome](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Prantsuse](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Iiri](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gudžarati](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Heebrea](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Horvaatia](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Ungari](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armeenia](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indoneesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Ibo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Itaalia](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Jaapani](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Gruusia](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmeeri](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Korea](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Leedu](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Läti](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malajalami](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marathi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malai](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malta](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birma](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepali](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Hollandi](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norra](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odiia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Pandžabi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipiini](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Poola](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugali (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugali (Brasiilia)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rumeenia](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Vene](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Singali](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovaki](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Sloveeni](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Serbia](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Rootsi](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Suahiili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamili](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Tai](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türgi](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukraina](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Usbeki](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnami](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Joruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Hiina (lihtsustatud)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Hiina (traditsiooniline)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-## Juhtkokkuvõte
+## Kokkuvõte
 
-OmniRoute on Next.js-il põhinev kohalik tehisintellekti marsruutimise lüüs ja juhtpaneel.
-See pakub üht OpenAI-ga ühilduvat lõpp-punkti (`/v1/*`) ning suunab liikluse mitme ülesvoolupakkuja vahel, pakkudes tõlget, varuühendust, žetoonide värskendamist ja kasutuse jälgimist.
+OmniRoute on kohalik AI marsruutimise lüüs ja armatuurlaud, mis on ehitatud Next.js. See pakub ühtset OpenAI-ga ühilduvat lõpp-punkti (`/v1/*`) ja suunab liiklust mitme ülesvoolu pakkuja vahel koos tõlke, varu, loa värskendamise ja kasutamise jälgimisega.
 
-Põhivõimalused:
+Põhilised võimalused:
 
-- OpenAI-ga ühilduv API-liides CLI-tööriistadele (541 pakkujat, 159 täitmismoodulit)
-- Päringute ja vastuste tõlkimine pakkujate vormingute vahel
-- Mudelikombo varuühendus (mitme mudeli jada)
-- Struktureeritud kombo sammud (`provider + model + connection`) koos käitusaegse järjestamisega `compositeTiers` abil
-- Kontotaseme varuühendus (ühe pakkuja mitu kontot)
-- Kvoodi eelkontroll ja kvooditeadlik P2C-kontovalik peamises vestluse töövoos
-- OAuth-i ja API-võtmega pakkujaühenduste haldus (27 OAuth-pakkuja moodulit)
-- Manuste loomine `/v1/embeddings` kaudu (18 pakkujat)
-- Piltide loomine `/v1/images/generations` kaudu (10+ pakkujat, 20+ mudelit)
-- Heli transkribeerimine `/v1/audio/transcriptions` kaudu (18 pakkujat)
-- Teksti kõneks teisendamine `/v1/audio/speech` kaudu (24 sisseehitatud pakkujat)
-- Videote loomine `/v1/videos/generations` kaudu (ComfyUI + SD WebUI)
-- Muusika loomine `/v1/music/generations` kaudu (ComfyUI)
+- OpenAI-ga ühilduv API pind CLI/tools jaoks (541 pakkujat, 159 täitjamoodulit)
+- Request/response tõlge teenusepakkuja vormingute vahel
+- Mudeli kombineeritud varu (mitme mudeli jada)
+- Struktureeritud kombineeritud sammud (`provider + model + connection`) koos käitusaja järjestamisega `compositeTiers` järgi
+- Kontotaseme varu (mitu kontot pakkuja kohta)
+- Kvoodi eelkontrolli ja kvooditeadlik P2C konto valik põhivestluse teel
+- OAuth + API-võtme pakkuja ühenduse haldus (27 OAuth pakkuja moodulit)
+- Genereerimise manustamine `/v1/embeddings` kaudu (18 pakkujat)
+- Pildi genereerimine `/v1/images/generations` kaudu (10 + pakkujat, 20 + mudelit)
+- Heli transkriptsioon `/v1/audio/transcriptions` kaudu (18 pakkujat)
+- Tekst kõneks `/v1/audio/speech` kaudu (24 sisseehitatud pakkujat)
+- Video genereerimine `/v1/videos/generations` kaudu (ComfyUI + SD WebUI)
+- Muusika genereerimine `/v1/music/generations` kaudu (ComfyUI)
 - Veebiotsing `/v1/search` kaudu (20 pakkujat)
-- Modereerimised `/v1/moderations` kaudu
-- Ümberjärjestamine `/v1/rerank` kaudu
-- Mõtlemissiltide (`<think>...</think>`) parsimine arutlusmudelite jaoks
-- Vastuste puhastamine range OpenAI SDK ühilduvuse tagamiseks
-- Rollide normaliseerimine (developer→system, system→user) pakkujateülese ühilduvuse tagamiseks
+- Modereerimine `/v1/moderations` kaudu
+- Ümberpaigutamine `/v1/rerank` kaudu
+- Mõelge arutlusmudelite jaoks sildi sõelumisele (`<think>...</think>`).
+- Reaktsioonide desinfitseerimine range OpenAI SDK ühilduvuse tagamiseks
+- Rollide normaliseerimine (arendaja → süsteem, süsteemi → kasutaja) pakkujatevahelise ühilduvuse tagamiseks
 - Struktureeritud väljundi teisendamine (json_schema → Gemini responseSchema)
-- Pakkujate, võtmete, varjunimede, kombo’de, seadete ja hinnastuse lokaalne püsimälu (122 andmebaasimoodulit)
-- Kasutuse ja kulude jälgimine ning päringute logimine
-- Valikuline pilvesünkroonimine mitme seadme ja oleku sünkroonimiseks
-- IP lubatud ja blokeeritud loend API-juurdepääsu kontrolliks
-- Mõtlemise eelarve haldus (passthrough/auto/custom/adaptive)
-- Üleilmse süsteemiviiba lisamine
-- Seansside jälgimine ja sõrmejälgede loomine
-- Kontopõhine täiustatud kiiruse piiramine pakkujaspetsiifiliste profiilidega
-- Kaitselüliti muster pakkujate töökindluse tagamiseks
-- Pöördumatu koormuslaine kaitse mutex-lukustuse abil
-- Signatuuripõhine päringute deduplitseerimise vahemälu
-- Domeenikiht: kulureeglid, varuühenduse poliitika, lukustuspoliitika
-- Context Relay: seansi üleandmise kokkuvõtted konto vahetamise järjepidevuse tagamiseks
-- Domeenioleku püsimälu (SQLite’i write-through-vahemälu varuühenduste, eelarvete, lukustuste ja kaitselülitite jaoks)
-- Poliitikamootor päringute keskseks hindamiseks (lukustus → eelarve → varuühendus)
-- Päringutelemeetria p50/p95/p99 latentsuse koondamisega
-- Kombo sihtmärkide telemeetria ja kombo sihtmärkide ajalooline seisundi jälgimine `combo_execution_key` / `combo_step_id` abil
-- Korrelatsiooni ID (X-Request-Id) täielikuks jälgimiseks
-- Vastavusauditi logimine API-võtme kohta loobumise võimalusega
-- Hindamisraamistik LLM-i kvaliteedi tagamiseks
-- Tervise juhtpaneel pakkujate kaitselülitite reaalajas olekuga
-- MCP Server (110 tööriista) 3 transpordiviisiga (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) oskuste ja ülesannete elutsükliga
-- Mälusüsteem (ekstraheerimine, sisestamine, hankimine, kokkuvõtete loomine)
+- Pakkujate, võtmete, varjunimede, kombinatsioonide, seadete, hinnakujunduse kohalik püsivus (122 DB moodulit)
+- Usage/cost jälgimine ja taotluste logimine
+- Valikuline pilvesünkroonimine multi-device/state sünkroonimiseks
+- IP allowlist/blocklist API juurdepääsu juhtimiseks
+- Mõtlev eelarvejuhtimine (passthrough/auto/custom/adaptive)
+- Globaalne süsteemi kiire süstimine
+- Seansi jälgimine ja sõrmejälgede võtmine
+- Kontopõhine täiustatud tariifipiirang teenusepakkujapõhiste profiilidega
+- Kaitselüliti muster pakkuja vastupidavuse tagamiseks
+- Äikesevastane karjakaitse mutex-lukuga
+- Allkirjapõhine päringu deduplikatsiooni vahemälu
+- Domeenikiht: kulureeglid, varupoliitika, sulgemispoliitika
+- Konteksti edastamine: seansi üleandmise kokkuvõtted konto vaheldumise järjepidevuse jaoks
+- Domeeni oleku püsivus (SQLite läbikirjutamise vahemälu varude, eelarvete, lukustuste, kaitselülitite jaoks)
+- Tsentraliseeritud taotluste hindamise poliitikamootor (lockout → budget → backback)
+- Taotlege telemeetriat p50/p95/p99 latentsusagregatsiooniga
+- Kombineeritud sihtmärgi telemeetria ja ajalooline kombineeritud sihtmärk tervise `combo_execution_key` / `combo_step_id` kaudu
+- Korrelatsioon ID (X-Request-Id) otsast lõpuni jälgimiseks
+- Vastavusauditi logimine loobumisega API võtme kohta
+- Eval raamistik LLM kvaliteedi tagamiseks
+- Tervise armatuurlaud reaalajas teenusepakkuja kaitselüliti olekuga
+- MCP server (110 tööriista) 3 transpordiga (stdio/SSE/Streamable HTTP)
+- A2A server (JSON-RPC 2.0 + SSE) oskuste ja ülesannete elutsükliga
+- Mälusüsteem (väljavõte, süstimine, otsimine, kokkuvõte)
 - Oskuste süsteem (register, täitja, liivakast, sisseehitatud oskused)
-- MITM-puhverserver sertifikaadihalduse ja DNS-i käsitlusega
-- Viibasüstimise kaitse vahevara
-- Viibakompressiooni töövoog Cavemani, RTK, virnastatud töövoogude, kombo-kompressiooni, keelepakettide ja analüütikaga
-- ACP (Agent Communication Protocol) register
-- Modulaarseid OAuth-pakkujaid (22 individuaalset moodulit kaustas `src/lib/oauth/providers/`)
-- Desinstalli/täieliku desinstalli skriptid
-- OAuth-keskkonna parandamise toiming
-- WebSocketi sild OpenAI-ga ühilduvatele WS-klientidele (`/v1/ws`)
-- Sünkroonimisloa haldus (väljastamine/tühistamine, ETag-versiooniga konfiguratsioonipaketi allalaadimine)
+- MITM puhverserver sertifikaadihalduse ja DNS -käsitlusega
+- Kiire süstimiskaitse vahevara
+- Kiire tihenduskonveier Cavemani, RTK, virnastatud konveierite, tihenduskombode, keelepakettide ja analüütikaga
+- ACP (agendi sideprotokolli) register
+- Modulaarsed OAuth pakkujad (22 individuaalset moodulit `src/lib/oauth/providers/` all)
+- Uninstall/full-uninstall skriptid
+- OAuth keskkonna parandamise tegevus
+- WebSocket sild OpenAI-ga ühilduvatele WS klientidele (`/v1/ws`)
+- Sünkroonimisloa haldus (issue/revoke, ETag-versiooniga konfiguratsioonipaketi allalaadimine)
 - GLM Thinking (`glmt`) esmaklassiline pakkuja eelseadistus
-- Hübriidne žetoonide loendamine (pakkujapoolne `/messages/count_tokens` koos hindamisel põhineva varulahendusega)
-- Mudelialiaste automaatne algväärtustamine (käivitamisel 30+ puhverserveriteülest dialekti normaliseerimist)
-- Turvaline väljuv allalaadimine SSRF-kaitse, privaatsete URL-ide blokeerimise ja konfigureeritava korduskatsega
-- Jahtumisajast teadlikud vestluse korduskatsed konfigureeritava `requestRetry` ja `maxRetryIntervalSec` abil
-- Käituskeskkonna valideerimine Zodiga käivitamisel
-- Vastavusauditi v2 koos lehekülgede kaupa kuvamise, pakkujate CRUD-sündmuste ja SSRF-i blokeeritud valideerimise logimisega
+- Hübriidlubade loendamine (pakkujapoolne `/messages/count_tokens` koos hinnangu tagavaraga)
+- Mudeli aliase automaatne külvamine (30 + puhverserveriülese dialekti normaliseerimine käivitamisel)
+- Ohutu väljaminev toomine SSRF valvega, privaatne URL blokeerimine ja konfigureeritav uuesti proovimine
+- Jahtumisteadlik vestluse korduskatsed konfigureeritavate `requestRetry` ja `maxRetryIntervalSec` abil
+- Käituskeskkonna valideerimine Zod käivitamisel
+- Vastavusaudit v2 koos lehekülgede, pakkuja CRUD sündmuste ja SSRF-blokeeritud valideerimise logimisega
 
-Peamine käitusmudel:
+Esmane käitusaegne mudel:
 
-- Next.js-i rakenduse marsruudid asukohas `src/app/api/*` rakendavad nii juhtpaneeli API-sid kui ka ühilduvus-API-sid
-- Jagatud SSE/marsruutimise tuum asukohas `src/sse/*` + `open-sse/*` haldab pakkujate käivitamist, tõlkimist, voogedastust, varuühendust ja kasutust
+- Next.js rakenduse marsruudid `src/app/api/*` all rakendavad nii armatuurlaua APIs kui ka ühilduvus APIs
+- Jagatud SSE/routing tuum rakenduses `src/sse/*` + `open-sse/*` haldab teenusepakkuja täitmist, tõlkimist, voogesitust, varundust ja kasutamist
 
 ## Viitediagrammid
 
@@ -110,51 +109,46 @@ kaustas [`docs/diagrams/`](../diagrams/README.md). Allpool on toodud kaks näide
 - Teenusepakkuja SLA/juhtimistasand väljaspool kohalikku protsessi
 - Välised CLI binaarfailid (Claude CLI, Codex CLI, jne)
 
-## Juhtpaneeli vaated (praegused)
+## Armatuurlaua pind (praegune)
 
-Peamised lehed kataloogis `src/app/(dashboard)/dashboard/`:
+`src/app/(dashboard)/dashboard/` all:
 
-- `/dashboard` — kiirkäivitus ja teenusepakkujate ülevaade
-- `/dashboard/endpoint` — lõpp-punkti puhverserveri ning MCP, A2A ja API lõpp-punktide vahekaardid
-- `/dashboard/providers` — teenusepakkujate ühendused ja pääsuandmed
-- `/dashboard/combos` — kombinatsioonistrateegiad, mallid, sammupõhine koostur, mudelite marsruutimisreeglid ja käsitsi määratud püsiv järjestus
-- `/dashboard/auto-combo` — automaatne kombinatsioonimootor: hindamiskaalud, režiimipaketid, virtuaalse tehase eelseadistused ja telemeetria
-- `/dashboard/costs` — kulude koondamine ja hinnastuse nähtavus
-- `/dashboard/analytics` — kasutusanalüütika, hindamised ja kombinatsiooni sihtmärkide seisund
-- `/dashboard/limits` — kvoodi- ja kiirusepiirangud
-- `/dashboard/cli-tools` — CLI kasutuselevõtt, käituskeskkonna tuvastamine ja konfiguratsiooni genereerimine
-- `/dashboard/agents` — tuvastatud ACP agendid ja kohandatud agentide registreerimine
-- `/dashboard/cloud-agents` — pilves majutatud agentide ülesanded (Codex Cloud, Devin, Jules) ja ülesannete elutsükkel
-- `/dashboard/skills` — A2A oskuste register, isoleeritud keskkonnas käitamine ja sisseehitatud oskuste kataloog
-- `/dashboard/memory` — püsiva vestlusmälu uurimine ja sealt teabe hankimine
-- `/dashboard/webhooks` — väljaminevate veebihaakide tellimused, saladuste roteerimine ja korduskatsete statistika
-- `/dashboard/batch` — pakktööde esitamine ja edenemine
-- `/dashboard/cache` — läbiloetava ja arutluskäigu vahemälu statistika ning eemaldamise juhtelemendid
-- `/dashboard/playground` — interaktiivne vestluse katsekeskkond mis tahes konfigureeritud kombinatsiooni või mudeli jaoks
-- `/dashboard/changelog` — rakendusesisene muudatuste logi vaatur (renderdab faili `CHANGELOG.md`)
-- `/dashboard/system` — käituskeskkonna diagnostika, versiooniteave ja keskkonna valideerimise vaade
-- `/dashboard/onboarding` — uute paigalduste esmase seadistamise viisard
-- `/dashboard/media` — piltide, videote ja muusika katsekeskkond
-- `/dashboard/search-tools` — otsinguteenuse pakkujate testimine ja ajalugu
-- `/dashboard/health` — töövõimeaeg, kaitselülitid, kiirusepiirangud ja kvoodijälgimisega seansid
-- `/dashboard/logs` — päringu-, puhverserveri-, auditi- ja konsoolilogid
-- `/dashboard/settings` — süsteemiseadete vahekaardid (üldine, marsruutimine, kombinatsioonide vaikeväärtused jne)
-- `/dashboard/context/caveman` — Cavemani tihendusreeglid, keelepaketid, eelvaade ja väljundrežiim
-- `/dashboard/context/rtk` — RTK käsuväljundi filtrid, eelvaade ja käituskeskkonna ohutusseaded
-- `/dashboard/context/combos` — nimega tihenduskonveierid, mis on määratud marsruutimiskombinatsioonidele
-- `/dashboard/translator` — tõlkija uurimine ja päringuvormingu teisendamise eelvaade
-- `/dashboard/audit` — lehekülgjaotuse ja struktureeritud metaandmetega vastavusauditi logi brauser
-- `/dashboard/usage` — üksikpäringute kasutusandmete brauser, mis on seotud tabeliga `usage_history`
-- `/dashboard/compression` — tihendusanalüütika, statistika ja konveierite määramine
-- `/dashboard/api-manager` — API võtmete elutsükkel ja mudelite õigused
+- `/dashboard` — kiirkäivitus + pakkuja ülevaade
+- `/dashboard/endpoint` — lõpp-punkti puhverserver + MCP + A2A + API lõpp-punkti vahekaardid
+- `/dashboard/providers` — pakkuja ühendused ja mandaadid
+- `/dashboard/combos` — kombineeritud strateegiad, mallid, astmepõhine koostaja, mudeli marsruutimise reeglid, käsitsi püsiv tellimine
+- `/dashboard/auto-combo` — automaatne kombineeritud mootor: raskuste hindamine, režiimipaketid, virtuaalsed tehase eelseadistused, telemeetria
+- `/dashboard/costs` — kulude koondamine ja hinnakujunduse nähtavus
+- `/dashboard/analytics` — kasutusanalüüs, hinnangud, kombineeritud eesmärgi tervis
+- `/dashboard/limits` — quota/rate juhtnupud
+- `/dashboard/cli-tools` — CLI sisseehitamine, käitusaja tuvastamine, konfiguratsiooni genereerimine
+- `/dashboard/agents` — tuvastas ACP agendid + kohandatud agendi registreerimine
+- `/dashboard/cloud-agents` — pilve hostitud agendi ülesanded (Codex Cloud, Devin, Jules) ja ülesande elutsükkel
+- `/dashboard/skills` — A2A oskuste register, liivakasti täitmine, sisseehitatud oskuste kataloog
+- `/dashboard/memory` — püsiv vestlusmälu kontroll ja otsimine
+- `/dashboard/webhooks` — väljamineva veebihaagi tellimused, salajane pööramine, uuesti proovimise statistika
+- `/dashboard/batch` — partiitöö esitamine ja edenemine
+- `/dashboard/cache` — läbilugemise ja põhjenduste vahemälu statistika, väljatõstmise juhtelemendid
+- `/dashboard/playground` — interaktiivne vestlusmänguväljak mis tahes konfigureeritud combo/model vastu
+- `/dashboard/changelog` — rakendusesisene muudatuste logi vaataja (renderdab `CHANGELOG.md`)
+- `/dashboard/runtime` — pingestatud kaitselülitid, jahtumised, mudeli lukustused, seansid ja kvoodihoiatused
+- `/dashboard/system/proxy` — ülesvoolu puhverserveri sätted väljamineva teenusepakkuja ühenduste jaoks
+- `/dashboard/onboarding` — esmakäivitusviisard uute installide jaoks
+- `/dashboard/media-providers` — pakkujad, mis on rühmitatud meediumiliikide järgi, nagu pilt, video, muusika ja kõne
+- `/dashboard/search-tools` — otsingupakkuja testimine ja ajalugu
+- `/dashboard/health` — tööaeg, kaitselülitid, kiiruspiirangud, kvoodiga jälgitavad seansid
+- `/dashboard/logs` — request/proxy/audit/console
+- `/dashboard/settings` — süsteemiseadete vahekaardid (üldine, marsruutimine, kombineeritud vaikeseaded jne)
+- `/dashboard/context/caveman` — Cavemani pakkimisreeglid, keelepaketid, eelvaade ja väljundrežiim
+- `/dashboard/context/rtk` — RTK käsu-väljundfiltrid, eelvaade ja käitusaja ohutusseaded
+- `/dashboard/context/combos` — nimega tihenduskonveierid, mis on määratud marsruutimiskombodele
+- `/dashboard/translator` — tõlkija kontrollimine ja vormingu teisendamise eelvaate taotlemine
+- `/dashboard/audit` — vastavusauditi logibrauser lehekülgede ja struktureeritud metaandmetega
+- `/dashboard/usage` — päringupõhine kasutusbrauser, mis on seotud `usage_history`
+- `/dashboard/compression` — tihendamise analüüs, statistika ja konveieri määramine
+- `/dashboard/api-manager` — API võtme elutsükkel ja mudeli load
 
-Kasutajaliidese kiht: iga leht renderdatakse ühes kestas — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (komplekti
-`SidebarProvider`/`SidebarInset` ning OmniRoute'i `Sidebar.tsx` ja `Header.tsx`). Lehed impordivad oma
-koosteplokid moodulist `@/shared/components` (projekti kaasatud Keak CI UI Kiti adapterid kataloogis
-`packages/ui-kit`) või komplekti komponentide alamteedelt (`@omniroute/ui-kit/table`, `…/page-header`) ning
-ikoone komponendi `<Icon>` kaudu (`ICON_MAP` → Lucide). Teema (vaikimisi `system`, hele/tume) ja tõendid pärinevad
-komplektist faili `src/app/globals.css` silla kaudu. Üksikasjad: `docs/architecture/DESIGN_SYSTEM.md`.
+UI kiht: iga leht renderdub ühes kestas — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (komplekti `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` ja `Header.tsx`). Lehed impordivad oma ehitusplokid `@/shared/components` (adapterid müüdava Keak CI UI komplekti kaudu `packages/ui-kit`) või komplekti komponentide alamteedelt (`@omniroute/ui-kit/table`, `…/page-header`) ja ikoone `<Icon>` kaudu (`ICON_MAP` → Lucide). Teema (vaikimisi `system`, light/dark) ja märgid tulevad komplektist `src/app/globals.css` i silla kaudu. Üksikasjad: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Kõrgetasemeline süsteemikontekst
 
@@ -409,7 +403,7 @@ Reaalajas vestluse tee kutsub `enforceApiKeyPolicy()` -st `src/shared/utils/apiK
 - Varupoliitika: `src/domain/fallbackPolicy.ts`
 - Lukustuspoliitika: `src/domain/lockoutPolicy.ts`
 - Sildipõhine marsruutimine: `src/domain/tagRouter.ts`
-- Reserveeritud kombineeritud lahendaja: `src/domain/comboResolver.ts` — eraldiseisev valikuleping; reaalajas kombineeritud marsruutimist rakendatakse `open-sse/services/combo.ts`
+- Reserveeritud kombineeritud lahendaja: `src/domain/comboResolver.ts` — eraldiseisev valikuleping; reaalajas kombineeritud marsruutimine on rakendatud `open-sse/services/combo.ts`
 - Connection/model reegli liitja: `src/domain/connectionModelRules.ts`
 - Mudeli saadavuse hetktõmmised: `src/domain/modelAvailability.ts`
 - Pakkuja aegumise jälgimine: `src/domain/providerExpiration.ts`
@@ -438,6 +432,8 @@ Täielikud marsruudi klassifitseerimise reeglid leiate jaotisest [`docs/architec
 ### F. Töövoo FSM ja Task-Aware ruuter
 
 Lõpliku olekuga masinaga juhitav ruuter, mis on kombineeritud valiku kohal, et suunata liiklust tuvastatud töövoo etapi (planeerimine, teostamine, ülevaatamine) ja taustaülesannete afiinsuse põhjal.
+
+Kui ülesandeteadlik ruuter valib `auto` marsruudi, millest [keeldutakse](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), säilitab päring taotletud mudeli (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Töövoog FSM: `open-sse/services/workflowFSM.ts`
 - Ülesanneteadlik ruuter: `open-sse/services/taskAwareRouter.ts`

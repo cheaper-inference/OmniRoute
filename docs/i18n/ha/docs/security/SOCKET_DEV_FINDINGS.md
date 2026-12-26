@@ -24,47 +24,32 @@ za mu faɗaɗa wannan shaidar a nan.
 
 ---
 
-## §1 — Shigar da tushen CA na MITM (`77484.js`)
+## §1 — MITM tushen-CA shigar (`77484.js`)
 
-**Fayilolin tushe**:
+**Fayilolin tushen** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` na jama'a,
-  da `installCertWindows/Mac/Linux` na kowane dandamali.
-- `src/mitm/systemCommands.ts` — mataimakan `execFile` / `spawn` / PowerShell
-  da hanyoyin shigarwa suke amfani da su tare.
+- `src/mitm/cert/install.ts` — jama'a `installCert()` / `uninstallCert()`, per-platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — an raba `execFile` / `spawn` / PowerShell mataimakan da hanyoyin shigarwa ke amfani da su.
 
-**Abin da ke tayar da aiki**: mai amfani ya danna "Enable MITM proxy" a cikin dashboard na gida a
-`/dashboard/cli-tools/mitm`. Hanyar loopback ce kawai — duba ƙa'ida mai tsauri #17 a cikin
-`CLAUDE.md` da `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT da ya fallasa
-ta hanyar tunnel **ba zai iya** tayar da wannan hanyar lamba ba.
+**Tasiri** : mai amfani yana fara uwar garken MITM a cikin dashboard na gida, a `/dashboard/tools/agent-bridge` ko a katin Antigravity na `/dashboard/cli-code/antigravity`, ko dannawa.** Amintaccen Cert** a shafi na farko. Hanyoyin suna cikin gida-kawai — duba tsarin mulki mai wuyar #17 a `CLAUDE.md` da `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT da aka zube ya fallasa ta hanyar rami** ba zai iya ba** kunna wannan hanyar code.
 
-**Ayyukan da ke buƙatar gata da ake aiwatarwa (ga kowane dandamali)**:
+**Ayyuka masu gata da aka yi (kowace dandamali)** :
 
-| OS                     | Umurni                                                                                                            |
+| OS                     | Umurni (s)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` ta hanyar UAC                                                                    |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | sabunta NSS DB na kowane profile ta hanyar `certutil -d sql:<profile>`                                            |
+| Linux+Firefox/Chromium | sabunta bayanan NSS DB ta hanyar `certutil -d sql:<profile>`                                                      |
 
-Waɗannan su ne umurnai iri ɗaya da `mitmproxy`, Charles Proxy, Fiddler, da
-Caddy suke amfani da su. An rubuta bayanin kasancewarsu a cikin OmniRoute a
-`docs/security/STEALTH_GUIDE.md`.
+Waɗannan umarni iri ɗaya ne da `mitmproxy`, Charles Proxy, Fiddler, da Caddy ke amfani da su. Gaskiyar cewa sun wanzu a cikin OmniRoute an rubuta su a `docs/security/STEALTH_GUIDE.md`.
 
-**Matakin rage haɗari na v3.8.6**:
+**v3.8.6 ragewa** :
 
-- `runElevatedPowerShell()` ba ya ƙara amfani da `-EncodedCommand <base64utf16le>`.
-  Ana rubuta payload ɗin da aka ɗaukaka zuwa fayil `.ps1` na wucin gadi na kowane kira (mode 0o600,
-  a cikin directory mai zaman kansa na `mkdtempSync`) sannan a kira shi ta hanyar `-File`. Ana
-  unlink ɗin fayil ɗin a cikin `finally`. Wannan yana kawar da sawun da aka saba gani na
-  ɗaukaka-gata-ta-PowerShell-da-base64 wanda mai rarrabewar AI na Socket.dev ya yi wa
-  alama.
-- `installCertWindows` yana ɗauke da block na `SECURITY-AUDITOR-NOTE:` a cikin lambar
-  wanda ke nuni zuwa nan.
+- `runElevatedPowerShell()` baya amfani da `-EncodedCommand <base64utf16le>`. An rubuta nauyin nauyin da aka ɗaukaka zuwa kowane kira temp `.ps1` fayil (yanayin 0o600, a cikin kundin adireshin `mkdtempSync` mai zaman kansa) kuma an yi nuni ta hanyar `-File`. Ba a haɗa fayil ɗin a cikin `finally`. Wannan yana cire littafin base64-elevation-via-PowerShell yatsa wanda Socket.dev's AI classifier ke nunawa.
+- `installCertWindows` tana ɗauke da shingen `SECURITY-AUDITOR-NOTE:` na layi yana nuni anan.
 
-**Dalilin da ya sa muke riƙe shi**: MITM proxy wani fasali ne da aka rubuta bayaninsa wanda
-`docs/security/STEALTH_GUIDE.md` da `docs/frameworks/MITM-PROXY.md` suke amfani da shi. Cire
-shi zai lalata tarin fasalolin agent-bridge.
+**Me yasa muke ajiye shi** : wakilin MITM siffa ce da aka rubuta ta `docs/security/STEALTH_GUIDE.md` da `docs/frameworks/AGENTBRIDGE.md`. Cire shi zai karya saitin fasalin wakili-gada.
 
 ---
 

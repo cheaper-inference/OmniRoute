@@ -4,66 +4,44 @@
 
 ---
 
-> **Qo‘llanish doirasi bo‘yicha izoh:** `socket.yml` Socket.dev xizmatining npm artefakti e’lon qilingandan keyin reyestr tomonida bajariladigan skanerlashini sozlaydi (yetkazib berilmaydigan `tests/`, `docs/` va yig‘ish hisobotlari kabi kontent uchun e’tiborsiz qoldiriladigan yo‘llar). U CI/PR birlashtirish to‘sig‘ini o‘rnatmaydi — `.github/workflows` ichidagi hech qanday ish jarayoni, `package.json` skripti yoki `Makefile` maqsadi Socket.dev xizmatini ishga tushirmaydi.
+> **Qo'llash bo'yicha eslatma:** `socket.yml` Socket.dev registr tomonida npm artefaktini nashrdan keyingi skanerlashni sozlaydi ( `tests/`, `docs/` va hisobotlarni tuzish kabi jo‘natilmagan kontent uchun yo‘llarni e’tiborsiz qoldiring). U CI/PR birlashma eshigi — ga ulanmaydi, `.github/workflows` da ish jarayoni yo'q, `package.json` skripti yo'q va hech qanday `Makefile` maqsadi Socket.dev ni chaqirmaydi.
 
-Ushbu hujjat `omniroute@3.8.5` bo‘yicha aniqlangan oltita
-`AI tomonidan aniqlangan ehtimoliy zararli dastur` topilmasi va
-`omniroute@3.8.6` da qo‘llangan yumshatish choralari uchun kuzatuvchi tomonidan yozilgan attestatsiyadir. Uning maqsadlari:
+Ushbu hujjat `omniroute@3.8.5` qarshi ko'tarilgan oltita `AI-detected potential malware` xulosasi va `omniroute@3.8.6` da qo'llaniladigan yumshatish choralari uchun saqlovchi tomonidan tasdiqlangan attestatsiya hisoblanadi. U shunday mavjud:
 
-1. Xavfsizlik quvuri operatorlari topilmalarni amaldagi manba kodi bilan
-   taqqoslab baholashlari zarur bo‘lganda havola qilishlari uchun yagona manbani taqdim etish.
-2. Kelajakdagi AI skanerlari belgilangan har bir yo‘l qasddan yaratilgani,
-   ixtiyoriy ravishda yoqilishi va hujjatlashtirilgani haqidagi kuzatuvchi imzolagan bayonotni aniqlay olishi.
-3. Har bir chaqiruv nuqtasi _nima sababdan_ aynan shu tarzda tuzilganining yozma qaydiga ega bo‘lish —
-   shunda kelajakdagi refaktoring ataylab olib tashlangan izni tasodifan qayta kiritmaydi.
+1. Xavfsizlik quvurlari operatorlari topilmalarni haqiqiy manbaga nisbatan baholash kerak bo'lganda iqtibos keltirish uchun bitta havolaga ega.
+2. Kelajakdagi AI skanerlari har bir belgilangan yo'l qasddan, ro'yxatdan o'tish va hujjatlashtirilganligi haqidagi texnik xodim tomonidan imzolangan da'voni qabul qilishi mumkin.
+3. Bizda _nega_ har bir qo'ng'iroq sayti — bo'lgan shaklda tuzilganligi haqida yozma ma'lumotga egamiz, shuning uchun kelajakdagi refaktor ataylab olib tashlangan barmoq izini tasodifan qayta kiritmaydi.
 
-Agar v3.8.6 dagi yumshatish choralari chiqarilgandan keyin quyidagi chaqiruv
-nuqtalaridan birortasi skaneringiz tomonidan yana belgilansa, skanerlash izi bilan birga muammo oching va
-biz bu yerdagi attestatsiyani kengaytiramiz.
+Agar v3.8.6 yumshatilishi yuborilganidan keyin quyidagi qo‘ng‘iroq saytlaridan birini qayta belgilovchi skanerdan foydalansangiz, skanerlash izi bilan muammoni oching va biz bu yerda attestatsiyani uzaytiramiz.
 
 ---
 
-## §1 — MITM ildiz CA sertifikatini o‘rnatish (`77484.js`)
+## §1 — MITM root-CA o'rnatish (`77484.js`)
 
-**Manba fayllari**:
+**Manba fayllar** :
 
-- `src/mitm/cert/install.ts` — ochiq `installCert()` / `uninstallCert()`,
-  har bir platformaga xos `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — o‘rnatish yo‘llari foydalanadigan umumiy `execFile` / `spawn` / PowerShell
-  yordamchi funksiyalari.
+- `src/mitm/cert/install.ts` — ommaviy `installCert()` / `uninstallCert()`, har bir platforma `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — o'rnatish yo'llari tomonidan ishlatiladigan `execFile` / `spawn` / PowerShell yordamchilari bilan birgalikda.
 
-**Ishga tushirish sharti**: foydalanuvchi mahalliy boshqaruv panelidagi
-`/dashboard/cli-tools/mitm` sahifasida "MITM proksisini yoqish" tugmasini bosadi. Bu marshrut faqat loopback orqali ishlaydi —
-`CLAUDE.md` faylidagi 17-qat’iy qoida va `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ga
-qarang. Tunnel orqali oshkor bo‘lgan JWT bu kod yo‘lini ishga tushira
-**olmaydi**.
+**Trigger** : foydalanuvchi MITM serverini mahalliy asboblar panelida, `/dashboard/tools/agent-bridge` da yoki `/dashboard/cli-code/antigravity` ning Antigravity kartasida ishga tushiradi yoki bosadi** Ishonch sertifikati** birinchi sahifada. Marshrutlar faqat mahalliy — `CLAUDE.md` va `src/server/authz/routeGuard.ts::isLocalOnlyPath()` da #17 qattiq qoidasiga qarang. Tunnel orqali oqib chiqayotgan JWT** mumkin emas** ushbu kod yo'lini ishga tushiring.
 
-**Bajariladigan imtiyozli amallar (platformalar bo‘yicha)**:
+**Amalga oshirilgan imtiyozli operatsiyalar (har bir platforma uchun)** :
 
-| OT                     | Buyruq(lar)                                                                                                       |
+| OS                     | Buyruq(lar)                                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC orqali `certutil -addstore Root <cert>`                                                                       |
+| Windows                | `certutil -addstore Root <cert>` UAC orqali                                                                       |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
 | Linux+Firefox/Chromium | `certutil -d sql:<profile>` orqali har bir profil uchun NSS DB yangilanishi                                       |
 
-Bular `mitmproxy`, Charles Proxy, Fiddler va Caddy ishlatadigan buyruqlarning
-o‘zidir. Ularning OmniRoute tarkibida mavjudligi
-`docs/security/STEALTH_GUIDE.md` da hujjatlashtirilgan.
+Bu `mitmproxy`, Charlz Proksi, Fiddler va Caddy tomonidan ishlatiladigan bir xil buyruqlar. Ularning OmniRoute da mavjudligi `docs/security/STEALTH_GUIDE.md` da hujjatlashtirilgan.
 
-**v3.8.6 yumshatish chorasi**:
+**v3.8.6 yumshatish** :
 
-- `runElevatedPowerShell()` endi `-EncodedCommand <base64utf16le>` dan foydalanmaydi.
-  Yuqori huquqli bajariladigan kod har bir chaqiruv uchun vaqtinchalik `.ps1` fayliga yoziladi (0o600 rejimida,
-  xususiy `mkdtempSync` katalogi ichida) va unga `-File` orqali murojaat qilinadi.
-  Fayl `finally` ichida o‘chiriladi. Bu Socket.dev AI
-  klassifikatori belgilagan PowerShell orqali base64-kodlangan yuqori huquq olishga xos klassik raqamli izni olib tashlaydi.
-- `installCertWindows` shu yerga yo‘naltiruvchi ichki `SECURITY-AUDITOR-NOTE:` blokini
-  o‘z ichiga oladi.
+- `runElevatedPowerShell()` endi `-EncodedCommand <base64utf16le>` foydalanmaydi. Ko'tarilgan foydali yuk har bir qo'ng'iroq uchun temp `.ps1` fayliga yoziladi (rejim 0o600, shaxsiy `mkdtempSync` katalogida) va `-File` orqali havola qilinadi. Fayl `finally` da uzilgan. Bu Socket.dev AI klassifikatori tomonidan belgilangan base64-elevation-via-PowerShell barmoq izini darslikdan olib tashlaydi.
+- `installCertWindows` bu yerga ishora qiluvchi inline `SECURITY-AUDITOR-NOTE:` blokini olib yuradi.
 
-**Nega uni saqlab qolamiz**: MITM proksisi
-`docs/security/STEALTH_GUIDE.md` va `docs/frameworks/MITM-PROXY.md` da ishlatiladigan hujjatlashtirilgan funksiyadir. Uni olib tashlash
-agent-ko‘prik funksiyalari to‘plamini buzadi.
+**Nega biz uni saqlaymiz** : MITM proksi - bu `docs/security/STEALTH_GUIDE.md` va `docs/frameworks/AGENTBRIDGE.md` tomonidan qo'llaniladigan hujjatlashtirilgan xususiyatdir. Uni olib tashlash agent-ko'prik funksiyalarini buzadi.
 
 ---
 

@@ -766,21 +766,20 @@ XPの付与、転送、バッジ獲得、異常検出はすべて、以下の情
 
 ---
 
-## MCP ツール (8)
+## MCPツール (8)
 
-既存のツールとともに `open-sse/mcp-server/` に登録されています。
-`gamification` 権限スコープの配下にあります。
+[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts)に登録されました。レジストリは、読み取りツール用に`read:gamification`宣言し、転送および招待作成用に`write:gamification`を宣言します。 `?` 、省略できる入力をマークします。
 
-| ツール                     | 説明                                       | 入力スキーマ                 |           |
-| -------------------------- | ------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | スコープ／期間のリーダーボードを取得       | `{ scope, period?, limit? }` |
-| `gamification_rank`        | 呼び出し元の順位と前後のユーザーを取得     | `{ scope }`                  |
-| `gamification_profile`     | XP、レベル、称号、ストリークの概要を取得   | `{}`                         |
-| `gamification_badges`      | 獲得済みバッジまたはすべての定義を一覧表示 | `{ earned?: boolean }`       |
-| `gamification_transfer`    | 別のユーザーにトークンを送信               | `{ to, amount }`             |
-| `gamification_invite`      | 招待コードを生成または一覧表示             | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | コミュニティサーバーを一覧表示または接続   | `{ action, token? }`         |
-| `gamification_anomalies`   | 異常レポートを表示（管理者スコープ）       | `{ limit?, since? }`         |
+| 道具                       | 説明                                                            | 入力スキーマ                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | スコープのリーダーボードランキングを取得する                    | `scope?` (列挙: `global`、 `weekly`、 `monthly`、 `tokens_shared`、デフォルトは`global`)、 `limit?` (数値、1 ～ 100、デフォルトは 50) |
+| `gamification_rank`        | リーダーボード スコープでAPIキーのランクを取得する              | `apiKeyId` (文字列)、 `scope?` (列挙型: `global`、 `weekly`、 `monthly`、 `tokens_shared`、デフォルトは`global`)                      |
+| `gamification_profile`     | APIキーのXP、レベル、タイトル、ストリーク、バッジを取得します   | `apiKeyId` (文字列)                                                                                                                   |
+| `gamification_badges`      | APIキーのバッジ定義または獲得したバッジをリストする             | `apiKeyId?` (文字列)、 `category?` (文字列)                                                                                           |
+| `gamification_transfer`    | APIキー間でトークンを転送する                                   | `fromApiKeyId` (文字列)、 `toApiKeyId` (文字列)、 `amount` (正の数)、 `reason?` (文字列)                                              |
+| `gamification_invite`      | サーバー接続用の招待トークンを作成する                          | `apiKeyId` (文字列)、 `serverUrl?` (文字列)、 `maxUses?` (正の数、デフォルトは 1)                                                     |
+| `gamification_servers`     | 接続されているコミュニティサーバーをリストする                  | `{}`                                                                                                                                  |
+| `gamification_anomalies`   | フラグが立てられた異常なXPアクティビティを取得する (管理者のみ) | `{}`                                                                                                                                  |
 
 ---
 

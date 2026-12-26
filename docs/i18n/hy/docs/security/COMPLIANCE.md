@@ -10,75 +10,59 @@ OmniRoute գրանցում է վարչական գործողություններ,
 
 Իրականացումը գործում է `src/lib/compliance/index.ts` ում (T-43 — «Համապատասխանության վերահսկում») և `src/lib/compliance/providerAudit.ts`: Աուդիտը գրում է, երբեք չի նետում. ցանկացած ձախողման դեպքում զանգը լուռ կուլ է տրվում, ուստի աուդիտի գրանցումը չի կարող խախտել հիմնական հարցումների հոսքը:
 
-## Ինչն է գրանցվում
+## Ինչ է գրանցվում
 
-### Վարչական աուդիտի իրադարձություններ (`audit_log`)
+### Վարչական աուդիտի միջոցառումներ (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })`-ի յուրաքանչյուր կանչ
-ստեղծում է մեկ տող։ Գործողությունների տողերը հետևում են `domain.verb` (կամ
-`domain.verb.outcome`) ձևաչափին։ Ծառայում ներառված և հաստատված գործողությունների
-տեսակները ներառում են՝
+`logAuditEvent({ action, actor, target, details, ... })` ի յուրաքանչյուր զանգ առաջացնում է մեկ տող: Գործողությունների տողերը հետևում են `domain.verb` (կամ `domain.verb.outcome`) օրինակին: Հաստատված ներծառային գործողությունների տեսակները ներառում են.
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Գործողություն                        | Աղբյուր                                                             |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Յուրաքանչյուր գրառում ներառում է `action`, `actor` (կանխադրված արժեքը՝
-`"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`,
-`status`, `request_id` և `timestamp`։ Զգայուն բանալիները (`apiKey`, `accessToken`,
-`refreshToken`, `password`, ինչպես նաև `*token`/`*secret`/`*apikey` ձևաչափին
-համապատասխանող ցանկացած բանալի և այլն) տողը գրելուց առաջ ռեկուրսիվորեն
-փոխարինվում են `"[redacted]"` արժեքով։
+Յուրաքանչյուր մուտքագրում է `action`, `actor` (կանխադրված է `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` և `timestamp`: Զգայուն ստեղները (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`, և այլն) համապատասխանող ցանկացած բան, տողի գրվելուց առաջ վերադասավորվում են `"[redacted]"` :
 
-`api_key.auth.touch` տողերում գրանցվում են API բանալու հաջողված մետատվյալների և
-հայտնաբերման ընթերցումները (GET/HEAD), որոնք երբեք չեն հասնում հարցումների
-գրանցամատյան՝ որ բանալին, երբ և նորմալացված ուղին։ Դրանք միավորվում են և
-սահմանափակվում առավելագույնը 1,000 տողով։ `noLog` ունեցող բանալիները և
-միջավայրի բանալին բաց են թողնվում։ Կանչողի IP հասցեն և user-agent-ը ավելացվում են
-միայն այն դեպքում, երբ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ֆունկցիայի դրոշակը
-միացված է (կանխադրված՝ անջատված)։
+`api_key.auth.touch` տողերը գրանցում են հաջող API ստեղնի մետատվյալներ և հայտնաբերման ընթերցումներ (GET/HEAD), որոնք երբեք չեն հասնում հարցումների մատյան. որ բանալին, երբ և նորմալացված ուղին միավորվել և փակվել է 1000 տողով: `noLog` ով և շրջակա միջավայրի ստեղներով ստեղները բաց են թողնվում: Զանգահարողի IP հասցեն և օգտագործողի գործակալը ավելացվում են միայն այն ժամանակ, երբ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` հատկանիշի դրոշը միացված է (կանխադրված անջատված է):
 
-### MCP գործիքի կանչեր (`mcp_tool_audit`)
+### MCP գործիքի զանգեր (`mcp_tool_audit`)
 
-MCP գործիքի յուրաքանչյուր կանչ տող է գրում `open-sse/mcp-server/audit.ts`-ի
-միջոցով։ Սխեման (ըստ
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`-ի)՝
+Յուրաքանչյուր MCP գործիքի կանչում տող է գրում `open-sse/mcp-server/audit.ts` միջով: Սխեման ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` ից):
 
-| Column           | Notes                                         |
-| ---------------- | --------------------------------------------- |
-| `id`             | ավտոմատ ավելացում                             |
-| `tool_name`      | MCP գործիքի նույնացուցիչ                      |
-| `input_hash`     | մուտքի sha256-ը (բովանդակությունը չի պահվում) |
-| `output_summary` | կարճ, կրճատված ամփոփում                       |
-| `duration_ms`    | անցած ժամանակը                                |
-| `api_key_id`     | կանչողը (կարող է լինել null)                  |
-| `success`        | `1` / `0`                                     |
-| `error_code`     | ձախողման դեպքում վերջնական սխալի կոդը         |
-| `created_at`     | ISO ժամանակադրոշմ                             |
+| Սյունակ          | Նշումներ                                    |
+| ---------------- | ------------------------------------------- |
+| `id`             | ինքնաաճացում                                |
+| `tool_name`      | MCP գործիքի նույնացուցիչ                    |
+| `input_hash`     | sha256 մուտքագրում (օգտակար բեռ չի պահվում) |
+| `output_summary` | կարճ, կտրված ամփոփում                       |
+| `duration_ms`    | պատի ժամանակ                                |
+| `api_key_id`     | զանգահարող (չեղարկվող)                      |
+| `success`        | `1` / `0`                                   |
+| `error_code`     | տերմինալի սխալի կոդը ձախողման դեպքում       |
+| `created_at`     | ISO ժամանակի դրոշմ                          |
 
-### Հարցումների / օգտագործման գրանցամատյաններ
+### Հարցման / օգտագործման տեղեկամատյաններ
 
-Սրանք գործառնական հեռաչափության տվյալներ են (ոչ խիստ իմաստով վարչական աուդիտ),
-սակայն օգտագործում են պահպանման նույն խողովակաշարը։
+Սրանք գործառնական հեռաչափություն են (ոչ խիստ ադմինիստրատիվ աուդիտ), բայց ունեն նույն պահպանման խողովակաշարը.
 
-- `usage_history` — յուրաքանչյուր հարցման օգտագործման ամփոփ տվյալներ
-- `call_logs` — յուրաքանչյուր հարցման ամբողջական գրանցամատյան (ենթակա է տողերի քանակի սահմանափակման, տես ստորև)
-- `proxy_logs` — պրոքսիի երթևեկության գրանցամատյան (ենթակա է տողերի քանակի սահմանափակման)
-- `request_detail_logs` — հարցումների հին մանրամասն գրանցամատյան (առկայության դեպքում դեռ մաքրվում է)
+- `usage_history` — յուրաքանչյուր հարցման օգտագործման roll-up
+- `call_logs` — ամբողջական յուրաքանչյուր հարցման մատյան (ենթակա է տողերի գլխարկով, տես ստորև)
+- `proxy_logs` — վստահված անձի երթևեկության մատյան (ենթակա է տողերի գլխարկով)
+- `request_detail_logs` — ժառանգության մանրամասն հարցումների մատյան (առկայության դեպքում դեռ կտրված է)
 
 ## Պահեստավորման սխեմա
 

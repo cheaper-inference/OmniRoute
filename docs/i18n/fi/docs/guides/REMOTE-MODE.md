@@ -4,19 +4,15 @@
 
 ---
 
-Suorita `omniroute`-CLI:tä kannettavallasi samalla, kun OmniRoute itse toimii muualla
-(VPS-palvelimella, kotipalvelimella tai toisella Tailnet-verkkosi koneella). Kirjaudut kerran sisään
-komennolla `omniroute connect`, minkä jälkeen **jokainen** CLI-komento kohdistuu kyseiseen
-etäpalvelimeen — samat komennot ja sama tuloste, mutta suoritus tapahtuu etäpalvelimella.
+Suorita `omniroute` CLI kannettavassasi, kun OmniRoute itse toimii jossain muualla ( VPS, kotipalvelin, toinen kone Tailnetissäsi). Kirjaudut sisään kerran komennolla `omniroute connect`, ja siitä lähtien CLI -komennot kohdistavat etäpalvelimeen — samat komennot, sama tulos, vain suoritettu kaukosäätimellä. Jotkut voivat toimia vain koneella, jolla he käyttävät: katso [Komennot, jotka pysyvät koneessasi](#commands-that-stay-on-your-machine).
 
-Asennettavaa erillistä työkalua ei ole: etätila käyttää tavallista `omniroute`-CLI:tä
-sekä rajattuja **käyttöoikeustunnuksia**.
+Toista asennustyökalua ei ole: etätila on tavallinen `omniroute` CLI plus Scod** pääsytunnukset** .
 
 ```bash
-npm install -g omniroute                 # tavallinen CLI
-omniroute connect 192.168.0.15           # kirjaudu sisään (salasana → rajattu tunnus)
-omniroute models list                    # ← listaa nyt ETÄPALVELIMEN mallit
-omniroute configure codex                # ← kirjoittaa paikallisen Codex-profiilin etäluettelosta
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI vahvistaa sen `GET /api/cli/whoami` kautta ja tallentaa sen aktiivisena kont
 
 ---
 
-## Käyttöalueet
+## Soveltamisalat
 
-Kolme hierarkkista tasoa (`admin ⊃ write ⊃ read`):
+Kolme tasoa, hierarkkinen (`admin ⊃ write ⊃ read`):
 
-| Käyttöalue | Sallitut toiminnot                                                                              |
-| ---------- | ----------------------------------------------------------------------------------------------- |
-| `read`     | luettelointi/tarkastelu — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write`    | luku **+** määritys/käyttöönotto — `setup-codex`, `keys add`, `config set`, yhdistelmät         |
-| `admin`    | kirjoitus **+** hallinta — `tokens`-CRUD, palveluntarjoajien lisäys, palvelut, käytännöt, oauth |
+| Laajuus | Voi tehdä                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                        |
+| `write` | lukea**+** configure/apply — `setup-codex`, `config set`, yhdistelmät                            |
+| `admin` | kirjoittaa**+** hallita — `tokens` CRUD, lisätä palveluntarjoajia, palveluita, käytäntöjä, oauth |
 
-Palvelin päättelee kunkin reitin edellyttämän käyttöalueen HTTP-metodista
-(`GET`→read, muutokset→write) sekä arkaluonteisten kohteiden admin-sallittujen luettelosta
-(`/api/cli/tokens`, `/api/providers`-muutokset, `/api/oauth`, `/api/services`, …).
-Jos tunnuksen käyttöalue ei riitä, palvelin palauttaa tilakoodin `403` ja selkeän viestin.
+Palvelin päättelee kunkin reitin vaatiman laajuuden HTTP menetelmästä (`GET` → read, mutaatiot → write) sekä herkkien pintojen järjestelmänvalvojan sallittujen luettelon (`/api/cli/tokens`, `/api/providers` mutaatiot, `/api/oauth`, `/api/services`, …). Token, jonka laajuus on riittämätön, saa `403` selkeän viestin.
 
-> Prosesseja käynnistävät reitit (`/api/services/*`, `/api/mcp/*`, …) pysyvät
-> **vain loopback-yhteyksille sallittuina** — etätunnuksella niitä ei voi koskaan käyttää käyttöalueesta riippumatta.
+> Reitit, jotka synnyttävät prosesseja (`/api/services/*`, `/api/mcp/*`, …) pysyvät** vain takaisinkytkentä** — etätunnus ei voi koskaan tavoittaa heitä laajuudesta riippumatta.
+
+---
+
+## Komennot, jotka jäävät koneellesi
+
+Nämä komennot toimivat tietokannassa, tiedostoissa tai koneen prosesseissa, jossa ne toimivat:
+
+| Komento                                                                                                                                                  | Käytä etäpalvelimelle                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` tavoittaa sen yhteensopivan solmun kohdalla) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                                  |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                     |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                                    |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                         |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | sama komento kyseisessä koneessa                                                    |
+
+Kun annat etäpalvelimen nimeksi `--context` tai `--base-url`, ne pysähtyvät, eivät muuta mitään ja tulostavat sen sijaan käytettävän komennon. Kun se tulee vain aktiivisesta kontekstista tai ympäristöstä, myös `keys add`, `keys list`, `keys remove` ja `providers rotate` pysähtyvät; muut toimivat sinun koneellasi ja sanovat niin.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ja `combo` -komennot kääntyvät koneen tietokantaan vain, kun kohteena on koneen oma palvelin ja palvelin on pois päältä. Kolme `keys` -komentoa tekevät sen myös silloin, kun kyseisellä palvelimella ei ole niiden tarvitsemaa reittiä. Koneesi oma palvelin tarkoittaa silmukkaosoitetta `PORT` (oletus `20128`), `DASHBOARD_PORT` tai `API_PORT`. Mikä tahansa muu silmukkaportti voi olla tunneli etäpalvelimeen, joten se lasketaan yhdeksi. Koneesi omissa porteissa olevaa tunnelia ei voi erottaa toisistaan: sulje se ennen kuin suoritat nämä komennot.
+
+Jos muutat `PORT` kontekstin tallentamisen jälkeen, `default` konteksti säilyttää vanhan portin ja lasketaan myös etäpalvelimeksi. Tallenna konteksti uudella portilla ja vaihda siihen:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -324,11 +342,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # vie ensin OMNIROUTE_API_KEY
 
 ## Kontekstien hallinta (palvelimien välillä vaihtaminen)
 
-**Konteksti** on tallennettu palvelin (baseUrl + tunnistetieto + laajuus). `omniroute connect` luo sellaisen ja tekee siitä aktiivisen; siitä eteenpäin jokainen komento kohdistuu siihen. Hallitse ja vaihda niiden välillä komennolla `omniroute contexts`:
+A** yhteydessä** on tallennettu palvelin (baseUrl + credential + Scope). `omniroute connect` luo sellaisen ja aktivoi sen; siitä lähtien komennot kohdistuvat siihen. Hallitse ja vaihda niitä `omniroute contexts` lla:
 
 ```bash
-omniroute contexts list            # kaikki kontekstit; aktiivinen on merkitty ●
-omniroute contexts current         # aktiivinen palvelin, todennustila, laajuus
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -337,43 +355,43 @@ omniroute contexts current         # aktiivinen palvelin, todennustila, laajuus
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Vaihda palvelimia** – jokainen seuraava komento noudattaa aktiivista kontekstia:
+**Vaihda palvelimia** — -komennot seuraavat aktiivista kontekstia, paitsi [ne, jotka jäävät koneellesi](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → kaikki komennot kohdistuvat nyt etä-VPS:ään
-omniroute tokens list              #   (ajetaan VPS:ää vasten)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → takaisin localhostiin
-omniroute tokens list              #   (ajetaan paikallista palvelinta vasten)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Lisää konteksti manuaalisesti** (`connect`-komennon sijaan), tarkastele tai nimeä uudelleen:
+**Lisää konteksti manuaalisesti** ( `connect` sijaan), tarkasta tai nimeä uudelleen:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # yhden kontekstin kaikki tiedot
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Poista konteksti** – pyytää vahvistusta; ohita se `--yes`-lipulla (tarvitaan skripteissä / ei-interaktiivisissa kuorissa, jotka muuten kieltäytyvät turvallisesti):
+**Poista konteksti** — pyytää vahvistusta; ohita se antamalla `--yes` (pakollinen komentosarjoille / ei-interaktiivisille komentotulkeille, jotka muuten hylätään turvallisesti):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default`-kontekstia (localhost) ei voi poistaa. Aktiivisen kontekstin poistaminen palauttaa oletukseksi `default`-kontekstin. Vinkki: kontekstin poistaminen poistaa vain **paikallisesti** tallennetun tunnistetiedon – kumoa tunnus palvelimelta komennolla `omniroute tokens revoke <id>` poistaaksesi pääsyn kokonaan.
+> `default` (localhost) ei voi poistaa. Aktiivisen kontekstin poistaminen palaa kohtaan `default`. Vinkki: kontekstin poistaminen vain pudottaa** paikallinen** tallennetut valtuustiedot — peruuttaa palvelimen tunnuksen `omniroute tokens revoke <id>` llä estääksesi pääsyn.
 
-**Vie / tuo** konteksteja (esim. siirtääksesi niitä koneiden välillä). Vienti jättää tunnistetiedot oletuksena pois, mukaan lukien tiedostovarmistuksen tallentamat tunnistetiedot. Käytä `--include-secrets`-lippua eksplisiittisesti, kun tarvitaan siirrettävä tunnistetietoja sisältävä varmuuskopio:
+**Vienti / tuonti** konteksteihin (esim. siirtämään niitä koneiden välillä). Viedissä kirjautumistiedot jätetään pois oletusarvoisesti, mukaan lukien varatiedoston tallentamat tunnistetiedot. Käytä `--include-secrets` nimenomaisesti, kun tarvitaan kannettava valtuustietoa sisältävä varmuuskopio:
 
 ```bash
-omniroute contexts export --out contexts.json     # sensuroitu; oletuskohde: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ylikirjoita; --merge säilyttää olemassa olevat
-omniroute contexts migrate --yes                  # siirrä vanhat selväkieliset tunnukset avainnippuun
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ratkaisee avainnippuviittaukset ennen vientiä ja epäonnistuu, jos jotakin viitattua tunnistetietoa ei voida lukea. `--no-secrets` on aina etusijalla. Vientitiedostot kirjoitetaan atomisesti tilassa `0600`. Käsittele eksplisiittistä salaisuuksia sisältävää vientiä salaisena materiaalina. Päätteettömissä järjestelmissä, joissa ei ole käyttökelpoista käyttöjärjestelmän avainnippua, CLI palautuu `config.json`-tiedostoon tilassa `0600` ja tulostaa kertaluonteisen varoituksen; oletusvienti pysyy sensuroituna tässä tilassa.
+`--include-secrets` ratkaisee avainnipuviittaukset ennen vientiä ja epäonnistuu, jos mitään viitattua valtuustietoa ei voida lukea. `--no-secrets` on aina etusijalla. Vientitiedostot kirjoitetaan atomisesti mode `0600` llä. Käsittele eksplisiittistä salaisuutta sisältävää vientiä salaisena materiaalina. Päättömässä järjestelmässä ilman käyttökelpoista OS -avainnippua CLI palautuu `config.json` -tilaan `0600` -tilassa ja tulostaa kertavaroituksen; oletusvienti jää poistetuksi tässä tilassa.
 
 ---
 

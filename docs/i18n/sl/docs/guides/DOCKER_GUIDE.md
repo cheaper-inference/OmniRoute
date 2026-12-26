@@ -15,6 +15,7 @@
 - [Utrjevanje posode](#container-hardening)
 - [Konfiguriranje orodij gostitelja CLI, ko se OmniRoute izvaja v Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Produkcija Compose](#production-compose)
 - [Stopnje Dockerfile](#dockerfile-stages)
 - [Kritične spremenljivke okolja](#critical-environment-variables)
@@ -213,9 +214,52 @@ Povezane okoljske spremenljivke:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profil `memory` izvaja Qdrant kot izbirno vektorsko shrambo. Glejte [Pomnilniški sistem](../frameworks/MEMORY.md) za informacije o tem, kdaj ga uporabiti.
+
+Nova namestitev ne potrebuje nobenega dodatnega koraka: `docker compose --profile memory up -d` ustvari prazen nosilec.
+
+### Nadgradnja obstoječega nosilca Qdrant
+
+Qdrant ne podpira preskoka podrazličic na enem vozlišču: vsak zagon preseli shrambo iz prejšnje podrazličice. Zagon trenutne slike na starejšem nosilcu se lahko ustavi ob zagonu z `Failed to read segment state`. Preden začnete ustvarjati novo datoteko za sestavljanje, prestopite nosilec `omniroute-qdrant-data` skozi najnovejši popravek vsakega pomožnega.
+
+1. Ustavite stransko prikolico in shranite kopijo nosilca v trenutni imenik:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Zaženite vsako različico enkrat po vrstnem redu. Zanka se ustavi pri prvi različici, ki se ne zažene ali ni pripravljena:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Znova zaženite prikolico: `docker compose --profile memory up -d`.
+
+Preskočite različice, na katerih se vaš nosilec že izvaja. OmniRoute v3.8.55 in starejše dobavljene Qdrant v1.12.4 in v3.8.56 dobavljene v1.17.1; zanka se začne pri v1.17.1, ker odpre shrambo, ki jo je napisal v1.12.4.
+
+Če korak ne uspe, odstranite vsebnik `qdrant-upgrade` in obnovite `qdrant-storage.tgz` v nosilec, preden poskusite znova. OmniRoute medtem še naprej deluje: iskanje se vrne v lokalno trgovino, ko Qdrant ni dosegljiv.
+
 ## Produkcija Compose
 
-Za izoliran posnetek proizvodnje, ki teče skupaj z razvijalcem, uporabite `docker-compose.prod.yml`.
+Za izoliran produkcijski posnetek, ki teče skupaj z razvijalcem, uporabite `docker-compose.prod.yml`.
 
 | Podrobnost                     | Vrednost                                                                                     |
 | ------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -223,7 +267,7 @@ Za izoliran posnetek proizvodnje, ki teče skupaj z razvijalcem, uporabite `dock
 | Privzeta vrata nadzorne plošče | `PROD_DASHBOARD_PORT=20130` (preslikano v notranji `${DASHBOARD_PORT:-20128}`)               |
 | Privzeta vrata API             | `PROD_API_PORT=20131`                                                                        |
 | Slika                          | `omniroute:prod` (zgrajen iz cilja `runner-cli` )                                            |
-| posoda Redis                   | `omniroute-redis-prod` (`redis:8.8.5`, namenski nosilec `redis-prod-data` )                  |
+| zabojnik Redis                 | `omniroute-redis-prod` (`redis:8.8.6`, namenski nosilec `redis-prod-data` )                  |
 | Količina podatkov              | `omniroute-prod-data` (poimenovan, vztrajal med vnovičnimi izgradnjami)                      |
 | Zdravstveni pregledi           | `node healthcheck.mjs` + `redis-cli ping`, pri čemer je `depends_on` omejen na zdravje Redis |
 
@@ -240,7 +284,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-Prod stack teče vzporedno s sestavljanjem za razvijalce (različna imena vsebnikov, vrata in nosilci), tako da lahko še naprej ponavljate lokalno, medtem ko produkcija ne deluje.
+Prod stack teče vzporedno s sestavljanjem za razvijalce (različna imena vsebnikov, vrata in nosilci), tako da lahko še naprej ponavljate lokalno, medtem ko proizvodnja ne deluje.
 
 ## Stopnje Dockerfile
 

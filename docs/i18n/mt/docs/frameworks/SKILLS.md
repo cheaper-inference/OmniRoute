@@ -286,14 +286,14 @@ Ara [MCP-SERVER.md](./MCP-SERVER.md) għall-konfigurazzjoni tat-trasport u l-ass
 
 ---
 
-## Suġġerimenti Operattivi
+## Għajnuniet Operattivi
 
-- **Swiċċ prinċipali:** `settings.skillsEnabled = false` jimblokka kull eżekuzzjoni u jirritorna HTTP `503` fuq `/api/skills/executions`. Ir-reġistru jkompli jitgħabba.
-- **Illimita l-egress:** ħalli `SKILLS_SANDBOX_NETWORK_ENABLED` mhux issettjat (l-imġiba awtomatika) għal sandboxing kompletament iżolat min-network. `networkEnabled: true` għal sejħa individwali xorta jeħtieġ il-kontroll prinċipali.
-- **Ippermetti immaġnijiet speċifiċi:** issettja `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` biex testendi l-lista ta' dawk permessi.
-- **Awditja l-eżekuzzjonijiet:** kemm `/dashboard/skills/executions` kif ukoll `omniroute_skills_executions` jagħmlu query fuq `skill_executions`. Eżekuzzjonijiet li jirnexxu jinkludu `durationMs`; dawk li jfallu jinkludu `errorMessage`.
-- **Invalidazzjoni tal-cache:** sejjaħ `skillRegistry.invalidateCache()` wara bidliet manwali fid-DB; inkella stenna 60 s.
-- **Workspace anonimu:** meta `apiKeyId` ikun vojt, is-sejħiet kollha jiġu hashjati lejn l-istess workspace `"anonymous"` — kodiċi konxju tal-kondiviżjoni għandu dejjem jgħaddi key reali.
+- **Swiċċ ewlieni:** `settings.skillsEnabled = false` jimblokka l-eżekuzzjoni kollha u jirritorna HTTP `503` fuq `/api/skills/executions`. Ir-reġistru jkompli jgħabbi.
+- **Lock down egress:** żomm `SKILLS_SANDBOX_NETWORK_ENABLED` unset (default) għal sandboxing kompletament bl-arja. Per-call `networkEnabled: true` xorta jeħtieġ il-master gate.
+- **Ħalli immaġini speċifiċi:** issettja `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` biex testendi l-allowlist.
+- **Eżekuzzjonijiet tal-awditjar:** it-tab Eżekuzzjonijiet ta' `/dashboard/omni-skills` u l-għodda `omniroute_skills_executions` MCP it-tnejn jitolbu `skill_executions`. ġirjiet b'suċċess jinkludu `durationMs`; fallimenti jinkludu `errorMessage`.
+- **Invalidazzjoni tal-cache:** sejħa `skillRegistry.invalidateCache()` wara edits manwali DB ; inkella stenna 60 s.
+- **Spazju tax-xogħol anonimu:** meta `apiKeyId` tkun vojta, is-sejħiet kollha hash għall-istess kodiċi `"anonymous"` workspace — share-aware għandhom dejjem jgħaddu ċavetta reali.
 
 ---
 

@@ -34,13 +34,13 @@ kata sandi pada setiap pemanggilan.
 
 ## Properti keamanan
 
-| Properti                                 | Detail                                                                                                                                                                                                                              |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hanya loopback**                       | Diterima hanya ketika penanda lokalitas peer tepercaya milik server (yang diperoleh dari alamat peer TCP sebenarnya) menunjukkan loopback. Header `Host` yang dikendalikan klien tidak pernah dipercaya untuk menentukan lokalitas. |
-| **Perbandingan waktu konstan**           | `crypto.timingSafeEqual` mencegah serangan pewaktuan.                                                                                                                                                                               |
-| **Tidak dapat dibalik**                  | Output HMAC tidak dapat digunakan untuk mendapatkan kembali machine-id.                                                                                                                                                             |
-| **Tidak melewati perlindungan `always`** | `isAlwaysProtectedPath()` dievaluasi sebelum pemeriksaan token CLI. `/api/shutdown` dan `/api/settings/database` selalu memerlukan JWT.                                                                                             |
-| **Tidak dapat diekspor**                 | Token tidak pernah ditulis ke disk atau dicatat dalam log.                                                                                                                                                                          |
+| Milik                             | Detil                                                                                                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hanya loopback**                | Diterima hanya ketika stempel lokalitas rekan tepercaya server (berasal dari alamat rekan TCP asli) menyatakan loopback. Header `Host` yang dikontrol klien tidak pernah dipercaya untuk lokalitas. |
+| **Perbandingan waktu konstan**    | `crypto.timingSafeEqual` mencegah serangan waktu.                                                                                                                                                   |
+| **Tidak dapat dibalik**           | keluaran HMAC tidak dapat memulihkan id mesin.                                                                                                                                                      |
+| **Pada rute `always` -protected** | Diterima, seperti pada rute manajemen lainnya: token diperiksa sebelum `isAlwaysProtectedPath()`, yang hanya membuat rute ini terkunci ketika login dinonaktifkan.                                  |
+| **Tidak dapat diekspor**          | Token tidak pernah ditulis ke disk atau dicatat.                                                                                                                                                    |
 
 ## Salt bawaan (acak per instalasi)
 

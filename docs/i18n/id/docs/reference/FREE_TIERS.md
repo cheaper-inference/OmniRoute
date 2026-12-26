@@ -232,7 +232,7 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 
 ## ToS tabel perhatian
 
-> **ToS flag adalah penasehat, bukan gerbang routing.** Penyedia yang ditandai `tos` masih disertakan dalam perutean dan combo/fallback secara default; bendera hanya muncul di `/dashboard/free-tiers` dan `/api/free-tier/summary`. Parameter kueri `excludeTosAvoid` hanya memengaruhi tampilan ringkasan, bukan perutean global. Putusannya ada dalam `open-sse/config/freeTierCatalog.ts` (informasional, tidak dibaca oleh mesin perutean).
+> **`avoid` juga menjauhkan penyedia dari rute `auto`.** Secara default (`excludeTosAvoid`), perutean otomatis melewati penyedia bertanda `avoid`, bahkan dengan akun yang terhubung; meminta model secara langsung masih berfungsi. Untuk menyertakannya, aktifkan "Sertakan penyedia bertanda ToS: hindari secara otomatis" di halaman Kombo. Putusan lainnya bersifat nasihat dan hanya muncul di `/dashboard/free-tiers` dan `/api/free-tier/summary`. Parameter kueri `excludeTosAvoid` dari titik akhir tersebut memfilter ringkasan saja, bukan perutean. Putusannya ada di `open-sse/config/freeTierCatalog.ts`.
 
 > Bacaan singkat tentang persyaratan masing-masing penyedia untuk proxy pribadi pengguna tunggal yang dihosting sendiri. `caution` = klausa penggunaan pribadi atau proksi yang perlu diperiksa; `ambiguous` = tidak jelas; `ok` = secara eksplisit diizinkan. Informasional, bukan nasihat hukum — Anda yang memutuskan.
 
@@ -289,7 +289,7 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 | `gemini`         | peringatan    | ToS secara eksplisit menyatakan bahwa tingkat gratis adalah untuk "pengembang yang membangun dengan model Google AI untuk tujuan profesional atau bisnis…                               |
 | `groq`           | peringatan    | Perjanjian Layanan §6.3 melarang penjualan kembali, mensublisensikan, atau mendistribusikan akses API ; §3.2 bar reselling/leasing acco…                                                |
 | `huggingchat`    | peringatan    | Hugging Face ToS tidak secara eksplisit melarang proxy pribadi yang dihosting sendiri, tetapi istilah tambahan (direferensikan tetapi tidak sepenuhnya…                                 |
-| `huggingface`    | peringatan    | ToS memberikan lisensi terbatas untuk access/use layanan; dokumen tidak secara eksplisit mengizinkan atau melarang pengguna tunggal…                                                    |
+| `huggingface`    | peringatan    | ToS memberikan lisensi terbatas untuk access/use layanan; dokumen tersebut tidak secara eksplisit mengizinkan atau melarang pengguna tunggal…                                           |
 | `hyperbolic`     | peringatan    | ToS memberikan akses API "semata-mata untuk tujuan bisnis pribadi atau internal Anda" dan secara eksplisit melarang perizinan, …                                                        |
 | `inference-net`  | peringatan    | ToS secara eksplisit melarang "mensublisensikan, menjual kembali, mendistribusikan" dan mentransfer kunci API tanpa izin tertulis; satu-u…                                              |
 | `jina-ai`        | peringatan    | Token 10 juta gratis secara eksplisit bersifat non-komersial (lisensi model CC-BY-NC 4.0); proksi pribadi pengguna tunggal untuk L pribadi…                                             |
@@ -331,7 +331,7 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 | `comfyui`        | Oke           | lisensi sumber terbuka GPL-3.0 secara eksplisit mengizinkan penggunaan proxy pribadi yang dihosting sendiri; Comfy Org ToS mengonfirmasi penggunaan komersial…                          |
 | `scaleway`       | Oke           | Ketentuan Umum Layanan Scaleway adalah perjanjian cloud komersial standar tanpa larangan eksplisit terhadap self-host…                                                                  |
 | `sdwebui`        | Oke           | lisensi AGPL-3.0: bebas untuk dihosting sendiri untuk penggunaan pribadi tanpa batasan volume penggunaan; proxy pribadi menggunakan ini…                                                |
-| `searxng-search` | Oke           | AGPL-3.0 lisensi sumber terbuka secara eksplisit mengizinkan penggunaan proxy pribadi yang dihosting sendiri tanpa batasan pada jenis penggunaan, dijual kembali…                       |
+| `searxng-search` | Oke           | lisensi sumber terbuka AGPL-3.0 secara eksplisit mengizinkan penggunaan proxy pribadi yang dihosting sendiri tanpa batasan pada jenis penggunaan, dijual kembali…                       |
 
 ---
 

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Ei rakennustyökaluketjua, ei solmua tai git-kloonia: lataat kaksi tiedostoa (ki
 
 ## Vaihe 1 — Määritä (1 min)
 
-Lataa kaksi itseisäntätiedostoa tyhjään hakemistoon, jotka on kiinnitetty julkaisutunnisteeseen, ja luo `.env` mallista:
+Lataa kaksi itseisäntätiedostoa tyhjään hakemistoon ja luo `.env` mallista. `main` haaralla on uusin julkaisu:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Muilla muuttujilla (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Vetää `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB pakattu) ja `redis:8.8.5-alpine`, käynnistää molemmat ja odottaa, että Redis on kunnossa ennen kuin sovellus käynnistyy.
+Vetää `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB pakattu) ja `redis:8.8.6-alpine`, käynnistää molemmat ja odottaa, että Redis on kunnossa ennen kuin sovellus käynnistyy.
 
 ### Vaihe 3 — Vahvista (30 s)
 
@@ -204,7 +204,7 @@ Jos kyseessä on TLS / verkkotunnus, suorita Caddy tai Traefik edessä ja jätä
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Itseisäntätiedostot eivät ole nykyisessä hakemistossasi. Lataa ne ensin (katso [vaihe 1](#step-1--configure-1-min) ); ne toimitetaan versiosta 3.8.51 alkaen, joten tunnisteella kiinnitettyjä URLs ei ole versiossa 3.8.50 tai aiemmassa. Käytä versiossa 3.8.50 [`docker run` kulkua](../guides/DOCKER_GUIDE.md#quick-run).
+Itseisäntätiedostot eivät ole nykyisessä hakemistossasi. Lataa ne ensin (katso [Vaihe 1](#step-1--configure-1-min) ). Ne ovat versioille 3.8.51 ja uudemmille. Käytä versiossa 3.8.50 [`docker run` virtausta](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -230,7 +230,7 @@ Tai valitse profiili kokonaisuudessaan: `docker compose --profile base up -d`.
 
 - Tarkista, että Redis on päällä: `docker inspect --format '{{.State.Health.Status}}' omniroute-redis`
 - Tarkista sovelluslokit: `docker logs omniroute`
-- Terveystarkastus mittaa `/healthz` ja sallii oletusarvoisesti 180 sekunnin aloitusjakson. Suurenna kirjoitustiedoston `start_period` arvoa, jos sovelluslokit osoittavat, että tietokannan siirrot ensimmäisellä käynnistyksellä kestävät yli 180 sekuntia isännässäsi.
+- Terveystarkastus mittaa `/healthz` ja sallii oletusarvoisesti 180 sekunnin aloitusjakson. Suurenna kirjoitustiedoston `start_period` arvoa, jos sovelluslokit osoittavat, että tietokannan siirrot ensimmäisellä käynnistyksellä vievät isännässäsi kauemmin kuin 180 sekuntia.
 
 </details>
 

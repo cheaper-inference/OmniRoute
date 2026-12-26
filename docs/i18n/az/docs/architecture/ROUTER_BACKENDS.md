@@ -84,7 +84,7 @@ maşın tərəfindən emal edilə bilən fərqləndiricidir. Mesajlar əvvəlcə
 
 ## Axis B — relay marşrutlaşdırma arxa hissəsi (göndərmə tərəfi)
 
-Yalnız relay proksi yolu `/api/v1/relay/chat/completions` göndərmə arxa ucunu seçir; əsas `/api/v1/chat/completions` səthi heç vaxt `routingBackend.ts` məsləhətləşmir.
+Relay proksi yolu `/api/v1/relay/chat/completions` göndərmə arxa ucunu seçir. `/v1/chat/completions` və `/v1/messages` eyni parametri `src/shared/services/bifrost/bifrostRouting.ts` vasitəsilə oxuyur və bəzi sorğuları yerli boru kəmərində saxlayır: [Bifrost son nöqtələrinə](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) baxın.
 
 - **Seçim** (`resolveRelayRoutingBackend`): tək qlobal env keçidi — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ayarlanmamışsa, Bifrost konfiqurasiya edildikdə `auto` + aktivdir, əks halda `ts`.
 - **Davranış:**

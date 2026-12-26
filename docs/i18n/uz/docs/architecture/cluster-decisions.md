@@ -35,7 +35,7 @@ Bu yerdagi ikki profil **SQLite imkoniyatlari chegarasiga yetgan joylashtirishla
 
 | Xizmat   | Rasm                    | Portlar     | Eslatmalar                                        |
 | -------- | ----------------------- | ----------- | ------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksi; doimiy hajm `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeksi; doimiy hajm `omniroute-qdrant-data` |
 
 **Faollashtirish:** Sozlamalar UI -da `qdrantEnabled = true` aylantiring** yoki** `QDRANT_HOST=qdrant` env. Ustunlik qoidalari uchun [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ga qarang (sozlamalar jadvali → env var → sukut).
 

@@ -12,153 +12,99 @@ OmniRoute ਕੋਲ ਇੱਕ ਰੂਟ-ਜਾਗਰੂਕ ਅਧਿਕਾਰ �
 
 > ਸਰੋਤ: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## ਦੋ ਪ੍ਰਮਾਣੀਕਰਨ ਮੋਡ
+## ਦੋ ਪ੍ਰਮਾਣਿਕਤਾ ਮੋਡ
 
-### 1. API Key (Bearer)
+### 1. API ਕੁੰਜੀ (ਧਾਰਕ)
 
-OpenAI/Anthropic/Gemini-ਅਨੁਕੂਲ ਕਲਾਇੰਟ APIs ਅਤੇ ਕੁਝ ਪ੍ਰਬੰਧਨ ਰੂਟਾਂ ਲਈ ਵਰਤੀ ਜਾਂਦੀ ਹੈ, ਜਦੋਂ key ਕੋਲ `manage` scope ਹੋਵੇ।
+OpenAI/Anthropic/Gemini-compatible ਕਲਾਇੰਟ APIs ਅਤੇ ਕੁਝ ਪ੍ਰਬੰਧਨ ਰੂਟਾਂ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਕੁੰਜੀ ਵਿੱਚ `manage` ਸਕੋਪ ਹੁੰਦਾ ਹੈ।
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` ਵਿੱਚ `isValidApiKey()` / `extractApiKey()` ਦੁਆਰਾ ਵੈਧਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ ਅਤੇ `src/shared/utils/apiAuth.ts` ਰਾਹੀਂ ਦੁਬਾਰਾ export ਕੀਤੀ ਜਾਂਦੀ ਹੈ। Validator `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars ਨੂੰ ਸਥਾਈ passthrough keys ਵਜੋਂ ਵੀ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ (issue #1350)।
+`src/sse/services/auth.ts` ਵਿੱਚ `isValidApiKey()` / `extractApiKey()` ਦੁਆਰਾ ਪ੍ਰਮਾਣਿਤ ਅਤੇ `src/shared/utils/apiAuth.ts` ਦੁਆਰਾ ਮੁੜ-ਨਿਰਯਾਤ ਕੀਤਾ ਗਿਆ। ਵੈਲੀਡੇਟਰ `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars ਨੂੰ ਸਥਾਈ ਪਾਸਥਰੂ ਕੁੰਜੀਆਂ ਦੇ ਤੌਰ 'ਤੇ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ (ਮਸਲਾ #1350)।
 
-### 2. Dashboard Session (auth_token cookie)
+### 2. ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ (auth_token ਕੂਕੀ)
 
-Dashboard ਪੰਨਿਆਂ ਅਤੇ admin ਕਾਰਵਾਈਆਂ ਲਈ।
+ਡੈਸ਼ਬੋਰਡ ਪੰਨਿਆਂ ਅਤੇ ਐਡਮਿਨ ਓਪਰੇਸ਼ਨਾਂ ਲਈ।
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie ਸਿਰਫ਼ ਉਦੋਂ session ਹੁੰਦੀ ਹੈ ਜਦੋਂ JWT ਦੀ ਪੁਸ਼ਟੀ ਹੋਵੇ **ਅਤੇ** ਉਸ ਵਿੱਚ `authenticated: true` ਮੌਜੂਦ ਹੋਵੇ
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)। Cookie ਦੇ ਹਰ consumer (dashboard route guard (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live
-server, `/api/settings/require-login`, `/api/auth/status`) ਇਸ helper ਰਾਹੀਂ ਜਾਂਦਾ ਹੈ।
-`JWT_SECRET` ਨਾਲ sign ਕੀਤੇ ਹੋਰ JWTs ਵੀ ਮੌਜੂਦ ਹਨ — Cursor CLI passthrough key holders ਲਈ
-`iss "omniroute" / aud "cursor-cli"` tokens ਬਣਾਉਂਦਾ ਹੈ — ਅਤੇ ਉਹ ਕਦੇ ਵੀ sessions ਨਹੀਂ ਹੁੰਦੇ
-(#13298)।
+ਇੱਕ ਕੂਕੀ ਇੱਕ ਸੈਸ਼ਨ ਹੁੰਦਾ ਹੈ ਜਦੋਂ JWT ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ** ਅਤੇ** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) ਰੱਖਦਾ ਹੈ। ਕੂਕੀ (ਡੈਸ਼ਬੋਰਡ ਰੂਟ ਗਾਰਡ (`isDashboardSessionAuthenticated()`), authz ਪਾਈਪਲਾਈਨ ਰਿਫਰੈਸ਼, WebSocket ਹੈਂਡਸ਼ੇਕ, ਲਾਈਵ ਸਰਵਰ, `/api/settings/require-login`, `/api/auth/status`) ਦਾ ਹਰ ਉਪਭੋਗਤਾ ਉਸ ਸਹਾਇਕ ਦੁਆਰਾ ਜਾਂਦਾ ਹੈ। `JWT_SECRET` ਨਾਲ ਹਸਤਾਖਰ ਕੀਤੇ ਹੋਰ JWTs ਮੌਜੂਦ ਹਨ — Cursor CLI ਪਾਸਥਰੂ ਕੁੰਜੀ ਧਾਰਕਾਂ — ਲਈ `iss "omniroute" / aud "cursor-cli"` ਟੋਕਨ ਹਨ ਅਤੇ ਕਦੇ ਵੀ ਸੈਸ਼ਨ ਨਹੀਂ ਹੁੰਦੇ (#13298)।
 
-`src/shared/utils/apiAuth.ts` ਵਿੱਚ `isDashboardSessionAuthenticated()` ਦੁਆਰਾ ਪੁਸ਼ਟੀ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। Pipeline 30 ਦਿਨਾਂ ਦੀ lifetime ਵਿੱਚ 7 ਦਿਨਾਂ ਤੋਂ ਘੱਟ ਸਮਾਂ ਬਾਕੀ ਹੋਣ 'ਤੇ JWT ਨੂੰ ਆਪਣੇ-ਆਪ refresh ਕਰਦਾ ਹੈ।
+`src/shared/utils/apiAuth.ts` ਵਿੱਚ `isDashboardSessionAuthenticated()` ਦੁਆਰਾ ਪੁਸ਼ਟੀ ਕੀਤੀ ਗਈ। ਪਾਈਪਲਾਈਨ JWT ਨੂੰ ਸਵੈ-ਤਾਜ਼ਾ ਕਰਦੀ ਹੈ ਜਦੋਂ ਇਸਦੇ 30-ਦਿਨਾਂ ਦੇ ਜੀਵਨ ਕਾਲ ਵਿੱਚ 7 ਦਿਨ ਤੋਂ ਘੱਟ ਬਚੇ ਹੁੰਦੇ ਹਨ।
 
-Session ਆਪਣੇ 30 ਦਿਨ ਪੂਰੇ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਵੀ ਖਤਮ ਹੋ ਸਕਦੀ ਹੈ, ਕਿਉਂਕਿ ਹਰ minter `mintDashboardSessionToken` ਰਾਹੀਂ ਜਾਂਦਾ ਹੈ (ਇੱਕ issue time `iat` ਅਤੇ ਇੱਕ id `jti` ਦੇ ਨਾਲ) ਅਤੇ verifier ਦੋ settings ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ: `sessionsValidAfter`, ਜੋ password ਬਦਲਣ 'ਤੇ set ਹੁੰਦੀ ਹੈ ਤਾਂ ਜੋ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਜਾਰੀ ਕੀਤੀ ਹਰ session ਦੀ verification ਰੁਕ ਜਾਵੇ (password ਬਦਲਣ ਵਾਲੇ browser ਨੂੰ ਨਵੀਂ cookie ਮਿਲਦੀ ਹੈ), ਅਤੇ `revokedDashboardSessions`, ਜਿਸ ਵਿੱਚ `POST /api/auth/logout` sign-out ਕੀਤੀ session ਦਾ `jti` ਜੋੜਦਾ ਹੈ। ਪੁਰਾਣੇ release ਦੁਆਰਾ mint ਕੀਤੀਆਂ sessions ਵਿੱਚ ਕੋਈ ਵੀ claim ਨਹੀਂ ਹੁੰਦਾ ਅਤੇ ਉਹ ਪਹਿਲੇ password change ਤੱਕ valid ਰਹਿੰਦੀਆਂ ਹਨ। ਜੇ settings ਪੜ੍ਹੀਆਂ ਨਾ ਜਾ ਸਕਣ, ਤਾਂ session 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।
+ਇੱਕ ਸੈਸ਼ਨ ਇਸਦੇ 30 ਦਿਨ ਖਤਮ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਵੀ ਖਤਮ ਹੋ ਸਕਦਾ ਹੈ, ਕਿਉਂਕਿ ਹਰ ਮਿੰਟ `mintDashboardSessionToken` (ਇੱਕ ਮੁੱਦੇ ਦਾ ਸਮਾਂ `iat` ਅਤੇ ਇੱਕ id `jti`) ਵਿੱਚੋਂ ਲੰਘਦਾ ਹੈ ਅਤੇ ਤਸਦੀਕ ਕਰਨ ਵਾਲਾ ਦੋ ਸੈਟਿੰਗਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ: `sessionsValidAfter`, ਇੱਕ ਪਾਸਵਰਡ ਤਬਦੀਲੀ ਦੁਆਰਾ ਸੈੱਟ ਕੀਤਾ ਗਿਆ ਹੈ ਤਾਂ ਜੋ ਹਰ ਸ਼ੈਸ਼ਨ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਨਾ ਬੰਦ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਜਾਰੀ ਕੀਤਾ ਜਾਵੇ (ਪਾਸਵਰਡ ਬਦਲਣ ਵਾਲੇ ਬ੍ਰਾਊਜ਼ਰ ਨੂੰ ਇੱਕ ਤਾਜ਼ਾ ਕੂਕੀ ਮਿਲਦੀ ਹੈ `POST /api/auth/logout`, ਅਤੇ `revokedDashboardSessions`' ਸੈਸ਼ਨ ਨੂੰ ਸਾਈਨ ਆਊਟ ਕਰਨ ਲਈ `jti` ਪੁਰਾਣੇ ਰੀਲੀਜ਼ ਦੁਆਰਾ ਬਣਾਏ ਗਏ ਸੈਸ਼ਨਾਂ ਵਿੱਚ ਕੋਈ ਦਾਅਵਾ ਨਹੀਂ ਹੁੰਦਾ ਹੈ ਅਤੇ ਪਹਿਲੇ ਪਾਸਵਰਡ ਵਿੱਚ ਤਬਦੀਲੀ ਹੋਣ ਤੱਕ ਵੈਧ ਰਹਿੰਦੇ ਹਨ। ਜੇਕਰ ਸੈਟਿੰਗਾਂ ਨੂੰ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ ਹੈ, ਤਾਂ ਸੈਸ਼ਨ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ।
 
-ਕੁਝ management routes ਦੋਵਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਇੱਕ mode ਨੂੰ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ: cookie **ਜਾਂ** `Bearer <key>`, ਜਦੋਂ API key ਕੋਲ `manage` (ਜਾਂ `admin`) scope ਹੋਵੇ। ਇਹੀ v3.8 ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤੇ "configurable via API calls" workflow ਨੂੰ ਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ।
+ਕੁਝ ਪ੍ਰਬੰਧਨ ਰੂਟ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ** ਜਾਂ ਤਾਂ** ਮੋਡ: ਕੂਕੀ OR `Bearer <key>` ਜਦੋਂ API ਕੁੰਜੀ ਵਿੱਚ `manage` (ਜਾਂ `admin`) ਸਕੋਪ ਹੋਵੇ। ਇਹ ਉਹ ਹੈ ਜੋ v3.8 ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤੇ ਗਏ " API ਕਾਲਾਂ ਰਾਹੀਂ ਸੰਰਚਨਾਯੋਗ" ਵਰਕਫਲੋ ਨੂੰ ਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ।
 
-#### Optional OIDC login gate (#6973)
+#### ਵਿਕਲਪਿਕ OIDC ਲਾਗਇਨ ਗੇਟ (#6973)
 
-Dashboard admin login, default password login ਦੇ ਨਾਲ **opt-in** OIDC (OpenID Connect) flow ਨੂੰ ਵੀ support ਕਰਦਾ ਹੈ — password login ਨੂੰ ਕਦੇ ਹਟਾਇਆ ਨਹੀਂ ਜਾਂਦਾ, ਸਿਰਫ਼ ਇਸ ਵਿੱਚ ਵਾਧਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ:
+ਡੈਸ਼ਬੋਰਡ ਐਡਮਿਨ ਲੌਗਇਨ ਵੀ ਇੱਕ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ** ਚੋਣ ਕਰੋ** ਡਿਫੌਲਟ ਪਾਸਵਰਡ ਲੌਗਇਨ ਦੇ ਨਾਲ OIDC (OpenID ਕਨੈਕਟ) ਦਾ ਪ੍ਰਵਾਹ — ਪਾਸਵਰਡ ਲੌਗਇਨ ਕਦੇ ਨਹੀਂ ਹਟਾਇਆ ਜਾਂਦਾ, ਸਿਰਫ ਪੂਰਕ:
 
-- ਅਸਮਰੱਥ ਰਹਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ `settings.oidcEnabled === true` **ਅਤੇ** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` ਤਿੰਨੇ ਕੌਂਫਿਗਰ ਨਾ ਹੋਣ (Settings → Auth)।
-  `GET /api/auth/oidc/login` ਹੋਰ ਸਥਿਤੀਆਂ ਵਿੱਚ `400` ਵਾਪਸ ਕਰਦਾ ਹੈ।
-- `GET /api/auth/oidc/login` issuer ਦੀ
-  `/.well-known/openid-configuration` ਤੋਂ `authorization_endpoint` ਖੋਜਦਾ ਹੈ
-  (`<issuer>/authorize` ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ), ਆਉਣ ਵਾਲੀ ਬੇਨਤੀ ਤੋਂ ਰੀਡਾਇਰੈਕਟ URI
-  ਬਣਾਉਂਦਾ ਹੈ (`x-forwarded-proto` ਨੂੰ ਧਿਆਨ ਵਿੱਚ ਰੱਖਦੇ ਹੋਏ), ਅਤੇ ਇੱਕ ਯਾਦ੍ਰਿਚਛਿਕ
-  `state` ਨਾਲ IdP ਵੱਲ ਰੀਡਾਇਰੈਕਟ ਕਰਦਾ ਹੈ, ਜੋ `httpOnly` `oidc_state` ਕੁਕੀ ਵਿੱਚ
-  ਸਟੋਰ ਹੁੰਦਾ ਹੈ।
-- `GET /api/auth/oidc/callback` `state` ਦੀ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ, authorization code
-  ਦਾ ਅਦਲਾ-ਬਦਲੀ ਕਰਦਾ ਹੈ, ਅਤੇ issuer ਦੇ JWKS ਰਾਹੀਂ ID token ਦੇ ਦਸਤਖ਼ਤ ਦੀ ਪੁਸ਼ਟੀ
-  ਕਰਦਾ ਹੈ (`jose` ਦਾ `createRemoteJWKSet`, ਜੋ ਹਰ JWKS URI ਲਈ ਕੈਸ਼ ਹੁੰਦਾ ਹੈ),
-  ਨਾਲ ਹੀ `issuer`/`audience` ਜਾਂਚਾਂ ਵੀ ਕਰਦਾ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਦਾਖ਼ਲੇ ਲਈ ਇੱਕ
-  ਗੈਰ-ਖਾਲੀ `oidcAllowedSubjects` ਸੂਚੀ, ਇੱਕ `oidcAdmissionClaim` ਨੀਤੀ, ਜਾਂ ਦੋਵੇਂ
-  ਲਾਜ਼ਮੀ ਹਨ। ਵਿਸ਼ਾ-ਸੂਚੀ `sub` ਜਾਂ `email` ਨਾਲ ਤਦ ਹੀ ਮੇਲ ਖਾਂਦੀ ਹੈ ਜਦੋਂ
-  `email_verified === true` ਹੋਵੇ। ਵਿਕਲਪਿਕ claim ਨੀਤੀ ਬਿੰਦੀ-ਵੱਖ ਕੀਤੇ ID-token
-  claim ਮਾਰਗ (ਉਦਾਹਰਨ ਲਈ, `realm_access.roles`) ਅਤੇ ਸਵੀਕਾਰ ਕੀਤੀਆਂ ਕੀਮਤਾਂ ਦੀ
-  ਇੱਕ ਐਰੇ ਲੈਂਦੀ ਹੈ; ਹੱਲ ਕੀਤਾ ਗਿਆ claim strings ਦੀ ਇੱਕ ਐਰੇ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜਿਸ
-  ਵਿੱਚ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸਵੀਕਾਰ ਕੀਤੀ ਕੀਮਤ ਹੋਵੇ। ਜੇ ਦੋਵੇਂ ਨੀਤੀਆਂ ਕੌਂਫਿਗਰ ਕੀਤੀਆਂ ਹੋਣ,
-  ਤਾਂ ਦੋਵੇਂ ਦਾ ਪਾਸ ਹੋਣਾ ਲਾਜ਼ਮੀ ਹੈ। ਗੁੰਮ ਜਾਂ ਗਲਤ-ਰੂਪ claims ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ
-  ਅਸਫਲ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਨੀਤੀ ਨਾ ਹੋਣ ਤੇ callback ਲੌਗਇਨ
-  (`not_configured`) ਨੂੰ ਅਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। ਮੌਜੂਦਾ ਸਿਰਫ਼-ਵਿਸ਼ਾ ਕੌਂਫਿਗਰੇਸ਼ਨਾਂ
-  ਬਿਨਾਂ ਕਿਸੇ ਬਦਲਾਅ ਦੇ ਜਾਰੀ ਰਹਿੰਦੀਆਂ ਹਨ।
-- Keycloak ਆਮ ਤੌਰ ਤੇ realm roles ਨੂੰ access tokens ਵਿੱਚ ਮੈਪ ਕਰਦਾ ਹੈ, ID tokens
-  ਵਿੱਚ ਲਾਜ਼ਮੀ ਤੌਰ ਤੇ ਨਹੀਂ। Realm role `admin` ਲਾਜ਼ਮੀ ਕਰਨ ਲਈ ਇਸ client ਲਈ ਇੱਕ
-  protocol mapper ਕੌਂਫਿਗਰ ਕਰੋ ਜੋ `realm_access.roles` ਨੂੰ ਇਸਦੇ **ID token** ਵਿੱਚ
-  ਸ਼ਾਮਲ ਕਰੇ, ਫਿਰ `oidcAdmissionClaim` ਨੂੰ
-  `{ "path": "realm_access.roles", "values": ["admin"] }` ਤੇ ਸੈੱਟ ਕਰੋ।
-  Role-only admission ਚਾਲੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ client ਲਈ ਅਸਲ ID-token claim ਦੀ
-  ਜਾਂਚ ਕਰੋ; ਐਪਲੀਕੇਸ਼ਨ access-token roles ਨਹੀਂ ਪੜ੍ਹਦੀ। IdP-ਪਾਸੇ token refusal
-  ਵਾਧੂ ਸੁਰੱਖਿਆ ਦੇ ਸਕਦਾ ਹੈ, ਪਰ ਐਪਲੀਕੇਸ਼ਨ-ਪਾਸੇ ਦੀ ਇਸ ਜਾਂਚ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈ ਸਕਦਾ।
-- ਸਫਲਤਾ ਤੇ ਇਹ ਬਿਲਕੁਲ ਉਹੀ 30-ਦਿਨਾਂ ਵਾਲਾ `auth_token` JWT ਜਾਰੀ ਕਰਦਾ ਹੈ ਜੋ
-  password login ਜਾਰੀ ਕਰਦਾ ਹੈ (`src/app/api/auth/login/route.ts`), ਇਸ ਲਈ
-  ਬਾਕੀ ਡੈਸ਼ਬੋਰਡ session pipeline (auto-refresh, cookie flags) ਵਿੱਚ ਕੋਈ ਬਦਲਾਅ
-  ਨਹੀਂ ਹੁੰਦਾ — OIDC ਸਿਰਫ਼ ਇਹ ਬਦਲਦਾ ਹੈ ਕਿ ਕੁਕੀ ਕਿਵੇਂ ਜਾਰੀ ਹੁੰਦੀ ਹੈ, ਇਹ ਨਹੀਂ ਕਿ
-  ਉਹ ਕੀ ਅਧਿਕਾਰ ਦਿੰਦੀ ਹੈ। IdP roles/groups ਵਿੱਚ ਬਦਲਾਅ ਮੌਜੂਦਾ OmniRoute sessions
-  ਨੂੰ ਅਵੈਧ ਨਹੀਂ ਕਰਦੇ; logout, password rotation, ਜਾਂ session expiry ਅਜੇ ਵੀ
-  ਉਨ੍ਹਾਂ ਦੀ ਮਿਆਦ ਨਿਰਧਾਰਤ ਕਰਦੇ ਹਨ।
-- ਹਰ `oidc*` setting (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) ਵਿੱਚ
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`) ਸ਼ਾਮਲ ਹੈ:
-  `PATCH /api/settings` `400 PASSWORD_REQUIRED` ਵਾਪਸ ਕਰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ body ਵਿੱਚ
-  management password `currentPassword` ਵਜੋਂ ਨਾ ਦਿੱਤਾ ਗਿਆ ਹੋਵੇ
-  (`401 PASSWORD_MISMATCH` ਜਦੋਂ ਇਹ ਗਲਤ ਹੋਵੇ)। `oidcDisablePasswordLogin`
-  password _login_ (`POST /api/auth/login`) ਨੂੰ ਅਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਪਰ ਸਟੋਰ ਕੀਤਾ
-  password hash ਕਾਇਮ ਰੱਖਦਾ ਹੈ, ਅਤੇ re-auth ਅਜੇ ਵੀ `currentPassword` ਦੀ ਉਸ ਨਾਲ
-  ਜਾਂਚ ਕਰਦਾ ਹੈ।
-- `corsOrigins` ਅਤੇ `bruteForceProtection` ਵੀ
-  `SECURITY_IMPACTING_SETTINGS_KEYS` ਵਿੱਚ ਹਨ: ਕਿਸੇ ਵੀ ਇੱਕ ਨੂੰ ਢਿੱਲਾ ਕਰਨਾ
-  login defenses ਨੂੰ ਕਮਜ਼ੋਰ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਇਹ ਵੀ ਉਹੀ `currentPassword`
-  re-auth ਲਾਜ਼ਮੀ ਕਰਦੇ ਹਨ (Security tab ਇਸਦੀ ਮੰਗ ਕਰਦਾ ਹੈ), ਅਤੇ JSON import
-  ਇਨ੍ਹਾਂ ਨੂੰ ਹਟਾ ਦਿੰਦਾ ਹੈ।
-- ਹਰ security-policy key — `SECURITY_IMPACTING_SETTINGS_KEYS` ਦੀਆਂ entries,
-  ਹਰ `oidc*` key ਅਤੇ dashboard session state — `PATCH /api/settings` ਤੇ
-  **operator-only** ਹੈ: manage-scoped API key ਜਾਂ `oma_` access token ਨੂੰ
-  `403` ਨਾਲ ਅਸਵੀਕਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਭਾਵੇਂ ਉਹ ਸਹੀ `currentPassword` ਭੇਜੇ, ਅਤੇ
-  ਇਸ ਅਸਵੀਕਾਰਤਾ ਦਾ audit `settings.update_failed` ਵਜੋਂ
-  `reason: OPERATOR_REQUIRED` ਨਾਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ
-  (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`)।
-  ਆਮ settings (theme, display preferences) `manage` key ਜਾਂ `admin` access token
-  ਲਈ ਲਿਖਣਯੋਗ ਰਹਿੰਦੀਆਂ ਹਨ। `/api/settings` ਖੁਦ (ਅਤੇ
-  `/api/settings/require-login`) ਦੀ ਹਰ mutation ਲਈ ਵੀ `admin` access-token
-  scope ਲਾਜ਼ਮੀ ਹੈ (`ADMIN_MUTATION_EXACT_PATHS` in
-  `src/server/authz/accessScopes.ts`, exact-path match); `GET` ਲਈ `read` ਹੀ
-  ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਹੋਰ `/api/settings/*` sub-routes (proxies, combo defaults,
-  model aliases, compression, purges…) method-inferred `write` scope ਹੀ
-  ਵਰਤਦੀਆਂ ਹਨ।
-- `POST /api/settings/import-json` ਉਹ re-auth ਛੱਡ ਦਿੰਦਾ ਹੈ, ਇਸ ਲਈ ਲਿਖਣ ਤੋਂ
-  ਪਹਿਲਾਂ ਇਹ `IMPORT_STRIPPED_SETTINGS_KEYS` (ਉਸੇ file) ਵਿੱਚ ਦਿੱਤੀ ਹਰ key ਨੂੰ
-  ਹਟਾ ਦਿੰਦਾ ਹੈ: password ਅਤੇ `currentPassword`, ਹਰ
-  `SECURITY_IMPACTING_SETTINGS_KEYS` entry, ਅਤੇ dashboard session state
-  (`sessionsValidAfter`, `revokedDashboardSessions`)। ਇਸ ਲਈ ਪੁਰਾਣੇ backup ਨੂੰ
-  import ਕਰਨ ਨਾਲ ਉਹ session ਮੁੜ ਸਰਗਰਮ ਨਹੀਂ ਹੋ ਸਕਦਾ ਜਿਸਨੂੰ password ਬਦਲਾਅ ਜਾਂ
-  sign-out ਪਹਿਲਾਂ ਹੀ ਸਮਾਪਤ ਕਰ ਚੁੱਕਾ ਹੈ।
+- `settings.oidcEnabled === true` ਤੱਕ ਅਯੋਗ ਹੈ** ਅਤੇ** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` ਸਭ ਕੌਂਫਿਗਰ ਕੀਤੇ ਗਏ ਹਨ (ਸੈਟਿੰਗਜ਼ → Auth)। `GET /api/auth/oidc/login` ਨਹੀਂ ਤਾਂ `400` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+- `GET /api/auth/oidc/login` ਜਾਰੀਕਰਤਾ ਦੇ `/.well-known/openid-configuration` ਤੋਂ `authorization_endpoint` ਦੀ ਖੋਜ ਕਰਦਾ ਹੈ ( `<issuer>/authorize` ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ), ਆਉਣ ਵਾਲੀ ਬੇਨਤੀ (`x-forwarded-proto` -aware) ਤੋਂ ਰੀਡਾਇਰੈਕਟ URI ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ `httpOnly` `oidc_state` ਕੂਕੀ ਵਿੱਚ ਸਟੋਰ ਕੀਤੇ ਇੱਕ ਬੇਤਰਤੀਬ `state` ਨਾਲ IdP ਨੂੰ ਰੀਡਾਇਰੈਕਟ ਕਰਦਾ ਹੈ।
+- `GET /api/auth/oidc/callback` `state` ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ, ਪ੍ਰਮਾਣੀਕਰਨ ਕੋਡ ਦਾ ਆਦਾਨ-ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, ਅਤੇ `issuer`/`audience` ਜਾਂਚਾਂ ਦੇ ਨਾਲ ਜਾਰੀਕਰਤਾ ਦੇ JWKS (`jose`'s `createRemoteJWKSet`, ਕੈਸ਼ਡ ਪ੍ਰਤੀ JWKS URI) ਰਾਹੀਂ ID ਟੋਕਨ ਦੇ ਦਸਤਖਤ ਦੀ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਦਾਖਲੇ ਲਈ ਬਿਨਾਂ ਖਾਲੀ `oidcAllowedSubjects` ਸੂਚੀ, ਇੱਕ `oidcAdmissionClaim` ਨੀਤੀ, ਜਾਂ ਦੋਵਾਂ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ। ਵਿਸ਼ਾ ਸੂਚੀ `sub` ਜਾਂ `email` ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ ਜਦੋਂ `email_verified === true`. ਵਿਕਲਪਿਕ ਦਾਅਵਾ ਨੀਤੀ ਇੱਕ ਬਿੰਦੂ-ਵੱਖ ID-ਟੋਕਨ ਦਾਅਵਾ ਮਾਰਗ (ਉਦਾਹਰਨ ਲਈ, `realm_access.roles`) ਅਤੇ ਸਵੀਕਾਰ ਕੀਤੇ ਮੁੱਲਾਂ ਦੀ ਇੱਕ ਲੜੀ ਲੈਂਦੀ ਹੈ; ਹੱਲ ਕੀਤਾ ਦਾਅਵਾ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸਵੀਕਾਰ ਮੁੱਲ ਵਾਲੀ ਸਤਰ ਦੀ ਇੱਕ ਲੜੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ। ਜੇਕਰ ਦੋਵੇਂ ਨੀਤੀਆਂ ਕੌਂਫਿਗਰ ਕੀਤੀਆਂ ਗਈਆਂ ਹਨ, ਤਾਂ ਦੋਵਾਂ ਦਾ ਪਾਸ ਹੋਣਾ ਲਾਜ਼ਮੀ ਹੈ। Missing/malformed ਦਾਅਵੇ ਫੇਲ ਬੰਦ ਹੋ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਬਿਨਾਂ ਕਿਸੇ ਨੀਤੀ ਦੇ ਕਾਲਬੈਕ ਲੌਗਇਨ (`not_configured`) ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ। ਮੌਜੂਦਾ ਵਿਸ਼ੇ-ਸਿਰਫ਼ ਸੰਰਚਨਾਵਾਂ ਬਿਨਾਂ ਬਦਲੇ ਜਾਰੀ ਰਹਿੰਦੀਆਂ ਹਨ।
+- ਕੀਕਲੌਕ ਆਮ ਤੌਰ 'ਤੇ ਐਕਸੈਸ ਟੋਕਨਾਂ ਵਿੱਚ ਖੇਤਰ ਦੀਆਂ ਭੂਮਿਕਾਵਾਂ ਨੂੰ ਮੈਪ ਕਰਦਾ ਹੈ, ਜ਼ਰੂਰੀ ਨਹੀਂ ID ਟੋਕਨਾਂ. ਰੀਅਲਮ ਰੋਲ `admin` ਦੀ ਲੋੜ ਲਈ, ਇਸ ਕਲਾਇੰਟ ਲਈ ਇੱਕ ਪ੍ਰੋਟੋਕੋਲ ਮੈਪਰ ਕੌਂਫਿਗਰ ਕਰੋ ਜਿਸ ਵਿੱਚ `realm_access.roles` ਸ਼ਾਮਲ ਹੈ**ID ਟੋਕਨ** , ਫਿਰ `oidcAdmissionClaim` ਨੂੰ `{ "path": "realm_access.roles", "values": ["admin"] }` ਤੇ ਸੈੱਟ ਕਰੋ। ਰੋਲ-ਓਨਲੀ ਦਾਖਲੇ ਨੂੰ ਸਮਰੱਥ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਕਲਾਇੰਟ ਲਈ ਅਸਲ ID-ਟੋਕਨ ਦਾਅਵੇ ਦੀ ਜਾਂਚ ਕਰੋ; ਐਪਲੀਕੇਸ਼ਨ ਐਕਸੈਸ-ਟੋਕਨ ਰੋਲ ਨੂੰ ਨਹੀਂ ਪੜ੍ਹਦੀ ਹੈ। ਆਈਡੀਪੀ-ਸਾਈਡ ਟੋਕਨ ਇਨਕਾਰ ਪੂਰਕ ਹੋ ਸਕਦਾ ਹੈ ਪਰ ਇਸ ਐਪਲੀਕੇਸ਼ਨ-ਸਾਈਡ ਜਾਂਚ ਨੂੰ ਨਹੀਂ ਬਦਲਦਾ।
+- ਸਫਲਤਾ 'ਤੇ ਇਹ ਉਸੇ 30-ਦਿਨ ਦੇ `auth_token` JWT ਪਾਸਵਰਡ ਲੌਗਇਨ ਮੁੱਦਿਆਂ (`src/app/api/auth/login/route.ts`), ਨਾਲ ਹੀ ਇੱਕ `oidc: true` ਦਾਅਵਾ ਕਰਦਾ ਹੈ ਜੋ ਇਹ ਦਰਸਾਉਂਦਾ ਹੈ ਕਿ ਸੈਸ਼ਨ ਕਿਵੇਂ ਖੋਲ੍ਹਿਆ ਗਿਆ ਸੀ। ਬਾਕੀ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਪਾਈਪਲਾਈਨ (ਆਟੋ-ਰਿਫ੍ਰੈਸ਼, ਕੂਕੀ ਫਲੈਗ) ਨਾ ਬਦਲੇ ਹੋਏ — OIDC ਸਿਰਫ਼ ਇਸ ਗੱਲ ਨੂੰ ਬਦਲਦਾ ਹੈ ਕਿ ਕੂਕੀ ਨੂੰ ਕਿਵੇਂ ਮਿਨਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਨਾ ਕਿ ਇਹ ਕੀ ਦਿੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ, IdP roles/groups ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਮੌਜੂਦਾ OmniRoute ਸੈਸ਼ਨਾਂ ਨੂੰ ਅਯੋਗ ਨਹੀਂ ਕਰਦੀਆਂ; ਲੌਗਆਉਟ, ਪਾਸਵਰਡ ਰੋਟੇਸ਼ਨ, ਜਾਂ ਸੈਸ਼ਨ ਦੀ ਮਿਆਦ ਅਜੇ ਵੀ ਉਹਨਾਂ ਦੇ ਜੀਵਨ ਕਾਲ ਨੂੰ ਨਿਯੰਤਰਿਤ ਕਰਦੀ ਹੈ। ਇਸ ਨੂੰ ਬਦਲਣ ਲਈ [OIDC ਸੈਸ਼ਨ ਪੁਨਰ-ਪ੍ਰਮਾਣਿਕਤਾ](#oidc-session-revalidation) ਦੇਖੋ।
+- ਹਰ `oidc*` ਸੈਟਿੰਗ (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) ਵਿੱਚ ਹੈ : `PATCH /api/settings` `400 PASSWORD_REQUIRED` ਜਵਾਬ ਦਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਇਹ ਪ੍ਰਬੰਧਨ ਪਾਸਵਰਡ ਦੇ ਤੌਰ 'ਤੇ ਗਲਤ `currentPassword` ਹੁੰਦਾ ਹੈ (ਜਦੋਂ ਇਹ ਪ੍ਰਬੰਧਨ ਪਾਸਵਰਡ `401 PASSWORD_MISMATCH` ਹੁੰਦਾ)। `oidcDisablePasswordLogin` ਪਾਸਵਰਡ _login_ (`POST /api/auth/login`) ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ ਪਰ ਸਟੋਰ ਕੀਤੇ ਪਾਸਵਰਡ ਹੈਸ਼ ਨੂੰ ਰੱਖਦਾ ਹੈ, ਅਤੇ ਮੁੜ-ਪ੍ਰਮਾਣਨ ਫਿਰ ਵੀ ਇਸ ਦੇ ਵਿਰੁੱਧ `currentPassword` ਜਾਂਚ ਕਰਦਾ ਹੈ।
+- `corsOrigins` ਅਤੇ `bruteForceProtection` ਵੀ `SECURITY_IMPACTING_SETTINGS_KEYS` ਵਿੱਚ ਹਨ: ਢਿੱਲਾ ਕਰਨ ਨਾਲ ਜਾਂ ਤਾਂ ਲੌਗਇਨ ਸੁਰੱਖਿਆ ਕਮਜ਼ੋਰ ਹੋ ਜਾਂਦੀ ਹੈ, ਇਸਲਈ ਉਹ ਉਹੀ `currentPassword` ਰੀ-ਅਥ ਲੈਂਦੇ ਹਨ (ਸੁਰੱਖਿਆ ਟੈਬ ਇਸ ਲਈ ਪੁੱਛਦੀ ਹੈ) ਅਤੇ JSON ਆਯਾਤ ਉਹਨਾਂ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ।
+- ਹਰ ਸੁਰੱਖਿਆ-ਨੀਤੀ ਕੁੰਜੀ — `SECURITY_IMPACTING_SETTINGS_KEYS` ਐਂਟਰੀਆਂ, ਹਰ `oidc*` ਕੁੰਜੀ ਅਤੇ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਦੀ ਸਥਿਤੀ — ਹੈ** ਓਪਰੇਟਰ-ਸਿਰਫ਼** `PATCH /api/settings`'ਤੇ: ਇੱਕ ਪ੍ਰਬੰਧਨ-ਸਕੋਪਡ API ਕੁੰਜੀ ਜਾਂ ਇੱਕ `oma_` ਐਕਸੈਸ ਟੋਕਨ ਨੂੰ `403` ਨਾਲ ਇਨਕਾਰ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਭਾਵੇਂ ਇਹ ਸਹੀ `currentPassword` ਭੇਜਦਾ ਹੈ, ਅਤੇ ਇਨਕਾਰ ਨੂੰ `reason: OPERATOR_REQUIRED` ( `src/lib/api/operatorCredential.ts` ਵਿੱਚ `requireOperatorCredential()` ) ਨਾਲ `settings.update_failed` ਵਜੋਂ ਆਡਿਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਆਮ ਸੈਟਿੰਗਾਂ (ਥੀਮ, ਡਿਸਪਲੇ ਤਰਜੀਹਾਂ) ਇੱਕ `manage` ਕੁੰਜੀ ਜਾਂ ਇੱਕ `admin` ਐਕਸੈਸ ਟੋਕਨ ਲਈ ਲਿਖਣਯੋਗ ਰਹਿੰਦੀਆਂ ਹਨ। `/api/settings` ਦੇ ਹਰੇਕ ਮਿਊਟੇਸ਼ਨ (ਅਤੇ `/api/settings/require-login` ਦੇ) ਨੂੰ ਵੀ `admin` ਐਕਸੈਸ-ਟੋਕਨ ਸਕੋਪ ( `src/server/authz/accessScopes.ts` ਵਿੱਚ `ADMIN_MUTATION_EXACT_PATHS`, ਸਹੀ-ਪਾਥ ਮੈਚ) ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ; `GET` `read` ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਹੋਰ `/api/settings/*` ਉਪ-ਰੂਟ (ਪ੍ਰੌਕਸੀਜ਼, ਕੰਬੋ ਡਿਫਾਲਟ, ਮਾਡਲ ਉਪਨਾਮ, ਕੰਪਰੈਸ਼ਨ, ਪਰਜਸ...) ਵਿਧੀ-ਅੰਦਾਜ਼ਾ `write` ਸਕੋਪ ਨੂੰ ਰੱਖਦੇ ਹਨ।
+- `POST /api/settings/import-json` ਉਸ ਨੂੰ ਮੁੜ-ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਇਹ ਲਿਖਣ ਤੋਂ ਪਹਿਲਾਂ `IMPORT_STRIPPED_SETTINGS_KEYS` (ਇੱਕੋ ਫਾਈਲ) ਵਿੱਚ ਹਰੇਕ ਕੁੰਜੀ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ: ਪਾਸਵਰਡ ਅਤੇ `currentPassword`, ਹਰ `SECURITY_IMPACTING_SETTINGS_KEYS` ਐਂਟਰੀ, ਅਤੇ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਸਥਿਤੀ (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`)। ਇਸ ਲਈ ਇੱਕ ਪੁਰਾਣੇ ਬੈਕਅੱਪ ਨੂੰ ਆਯਾਤ ਕਰਨਾ ਇੱਕ ਸੈਸ਼ਨ ਨੂੰ ਮੁੜ ਸੁਰਜੀਤ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਇੱਕ ਪਾਸਵਰਡ ਤਬਦੀਲੀ ਜਾਂ ਸਾਈਨ-ਆਊਟ ਪਹਿਲਾਂ ਹੀ ਖਤਮ ਹੋ ਗਿਆ ਹੈ।
 
-#### ਵਿਕਲਪਿਕ TOTP ਦੋ-ਕਾਰਕ login (#16619)
+#### OIDC ਸੈਸ਼ਨ ਦੀ ਮੁੜ ਪ੍ਰਮਾਣਿਕਤਾ
 
-Settings → Security ਤੋਂ enroll ਕੀਤਾ ਜਾਂਦਾ ਹੈ; operator ਵੱਲੋਂ ਇਸਨੂੰ ਚਾਲੂ ਕਰਨ ਤੱਕ
-ਬੰਦ ਰਹਿੰਦਾ ਹੈ (`src/server/auth/dashboardMfa.ts`)।
+`oidcSessionRevalidationMinutes` (ਡਿਫਾਲਟ `0` = ਬੰਦ, ਵੱਧ ਤੋਂ ਵੱਧ `1440`) OmniRoute ਪਛਾਣ ਪ੍ਰਦਾਤਾ ਨੂੰ ਦੁਬਾਰਾ ਪੁੱਛਦਾ ਹੈ ਕਿ ਕੀ ਇੱਕ OIDC ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਜਾਰੀ ਰਹਿ ਸਕਦਾ ਹੈ। `15` ਇੱਕ ਵਾਜਬ ਸ਼ੁਰੂਆਤ ਹੈ। ਇਸਨੂੰ `PATCH /api/settings` ਨਾਲ ਸੈੱਟ ਕਰੋ। ਇਸ ਨੂੰ `STORAGE_ENCRYPTION_KEY` ਲੋੜ ਹੈ; ਇੱਕ ਤੋਂ ਬਿਨਾਂ ਬੇਨਤੀ `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` ਨਾਲ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ। `/v1/*` ਤੇ ਪਾਸਵਰਡ ਅਤੇ ਪਾਸਕੁੰਜੀ ਸੈਸ਼ਨ ਅਤੇ OIDC ਟੋਕਨ ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਹੁੰਦੇ ਹਨ।
 
-- **ਇਸ ਵਿੱਚ ਕੀ ਸ਼ਾਮਲ ਹੈ:** ਪਾਸਵਰਡ ਲੌਗਇਨ (`POST /api/auth/login`, ਜਿਸ ਤੋਂ ਬਾਅਦ
-  `POST /api/auth/mfa/verify` ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ) ਅਤੇ `omniroute connect` (`POST /api/cli/connect`,
-  ਜੋ ਸਿਰਫ਼ ਪਾਸਵਰਡ ਵਾਲੇ ਅਦਾਨ-ਪ੍ਰਦਾਨ ਨੂੰ ਅਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਕੋਡ ਨੂੰ `totp` ਵਜੋਂ ਲੈਂਦਾ ਹੈ)।
-- **ਇਸ ਵਿੱਚ ਕੀ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ:** OIDC / SSO ਸਾਈਨ-ਇਨ (`/api/auth/oidc/callback`) ਲਈ
-  OmniRoute TOTP ਨਹੀਂ ਮੰਗਿਆ ਜਾਂਦਾ। ਇਹ ਪਛਾਣ ਪ੍ਰਦਾਤਾ ਦੇ ਆਪਣੇ ਦੂਜੇ ਕਾਰਕ 'ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ,
-  ਇਸ ਲਈ ਜੇ OIDC ਸਮਰੱਥ ਹੈ ਤਾਂ IdP ਵਿੱਚ MFA ਲਾਗੂ ਕਰੋ।
-- **ਰਿਕਵਰੀ** (ਡਿਵਾਈਸ ਗੁੰਮ ਹੋਣ, ਕੋਈ ਰਿਕਵਰੀ ਕੋਡ ਬਾਕੀ ਨਾ ਰਹਿਣ, ਜਾਂ ਕਿਸੇ ਅਜਿਹੇ ਕਾਰਕ ਦੀ
-  ਪੁਸ਼ਟੀ ਨਾ ਹੋ ਸਕਣ ਦੀ ਸਥਿਤੀ ਵਿੱਚ, ਉਦਾਹਰਨ ਲਈ `STORAGE_ENCRYPTION_KEY` ਬਦਲਣ ਤੋਂ ਬਾਅਦ):
-  1. ਸਰਵਰ ਨੂੰ `OMNIROUTE_DISABLE_MFA=true` ਨਾਲ ਮੁੜ ਚਾਲੂ ਕਰੋ।
-  2. ਖੁਦ ਹੋਸਟ 'ਤੇ (ਲੂਪਬੈਕ ਪੀਅਰ ਅਤੇ ਲੂਪਬੈਕ `Host`, ਜਿਵੇਂ
-     `http://localhost:20128`), ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ। ਦੂਜਾ ਕਾਰਕ ਸਿਰਫ਼ ਉਸ origin ਲਈ
-     ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ; ਹਰ ਹੋਰ origin ਲਈ ਹਾਲੇ ਵੀ ਕੋਡ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
-  3. ਸੈਟਿੰਗਾਂ → ਸੁਰੱਖਿਆ → ਅਯੋਗ ਕਰੋ ਵਿੱਚ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ ਅਤੇ ਕੋਡ ਖਾਲੀ ਛੱਡੋ।
-     `POST /api/auth/mfa/disable` ਸਿਰਫ਼ ਉਸ ਵੇਲੇ `code` ਤੋਂ ਬਿਨਾਂ ਬਾਡੀ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਜਦੋਂ
-     ਵੇਰੀਏਬਲ ਸੈੱਟ ਹੋਵੇ ਅਤੇ ਬੇਨਤੀ ਹੋਸਟ ਤੋਂ ਆਈ ਹੋਵੇ; ਇਸ ਲਈ ਹਾਲੇ ਵੀ
-     ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਅਤੇ ਮੌਜੂਦਾ ਪਾਸਵਰਡ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਇਸਨੂੰ
-     `auth.mfa.disabled` ਵਜੋਂ `secondFactor: "recovery_switch"` ਦੇ ਨਾਲ ਆਡਿਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
-  4. `OMNIROUTE_DISABLE_MFA` ਨੂੰ ਅਨਸੈੱਟ ਕਰੋ, ਮੁੜ ਚਾਲੂ ਕਰੋ, ਅਤੇ ਲੋੜ ਪੈਣ 'ਤੇ ਦੁਬਾਰਾ ਨਾਮਾਂਕਨ ਕਰੋ।
+**ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ।** ਸਾਈਨ-ਇਨ ਕਰਨ 'ਤੇ ਰਿਫਰੈਸ਼ ਟੋਕਨ ਸਰਵਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਏਨਕ੍ਰਿਪਟਡ, ਉਸ ਸੈਸ਼ਨ ਦੇ ਰਿਕਾਰਡ ਵਿੱਚ। ਇਹ ਕਦੇ ਵੀ ਕੂਕੀਜ਼, ਲੌਗ ਜਾਂ API ਜਵਾਬ ਵਿੱਚ ਨਹੀਂ ਪਾਇਆ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਵਾਰ ਅੰਤਰਾਲ ਲੰਘ ਜਾਣ ਤੋਂ ਬਾਅਦ, ਡੈਸ਼ਬੋਰਡ ਦੀ ਵਰਤੋਂ ਕਰਨ ਵਾਲੇ ਵਿਅਕਤੀ ਦੀ ਅਗਲੀ ਬੇਨਤੀ ਇੱਕ ਮਿਆਰੀ `grant_type=refresh_token` ਕਾਲ (`src/lib/auth/oidcSessionRevalidation.ts`) ਨੂੰ ਚਾਲੂ ਕਰਦੀ ਹੈ। ਸਮਾਂਤਰ ਬੇਨਤੀਆਂ ਇੱਕ ਕਾਲ ਨੂੰ ਸਾਂਝਾ ਕਰਦੀਆਂ ਹਨ, ਅਤੇ ਸੈਸ਼ਨ ਦੇ ਜਾਰੀ ਰਹਿਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਘੁੰਮਾਇਆ ਰਿਫ੍ਰੈਸ਼ ਟੋਕਨ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+
+| ਪ੍ਰਦਾਤਾ ਜਵਾਬ                                                                            | ਨਤੀਜਾ                                                                                                                                       |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| ਸਫਲਤਾ, ਉਸੇ `iss` ਅਤੇ `sub` ਲਈ ਇੱਕ ID ਟੋਕਨ ਦੇ ਨਾਲ ਜੋ ਦਾਖਲਾ ਨਿਯਮਾਂ ਨੂੰ ਪਾਸ ਕਰਦਾ ਹੈ                 | ਸੈਸ਼ਨ ਜਾਰੀ ਹੈ                                                                                                                                  |
+| ID ਟੋਕਨ ਤੋਂ ਬਿਨਾਂ ਸਫਲਤਾ                                                                    | ਸੈਸ਼ਨ ਜਾਰੀ ਰਹਿੰਦਾ ਹੈ ਜੇਕਰ ਮੌਜੂਦਾ ਅਨੁਮਤੀ ਸੂਚੀ ਅਜੇ ਵੀ ਸਾਈਨ-ਇਨ ਕਰਨ ਵੇਲੇ ਰੱਖਿਅਤ ਕੀਤੇ ਵਿਸ਼ੇ ਜਾਂ ਪ੍ਰਮਾਣਿਤ ਈਮੇਲ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ;** ਭੂਮਿਕਾਵਾਂ ਦੀ ਦੁਬਾਰਾ ਜਾਂਚ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ** |
+| ਇੱਕ ਅਵੈਧ ID ਟੋਕਨ, ਕੋਈ ਹੋਰ ਉਪਭੋਗਤਾ, ਜਾਂ ਇੱਕ ਉਪਭੋਗਤਾ ਜੋ ਹੁਣ ਦਾਖਲਾ ਪਾਸ ਨਹੀਂ ਕਰਦਾ ਹੈ                    | ਸੈਸ਼ਨ ਖਤਮ ਹੁੰਦਾ ਹੈ                                                                                                                               |
+| `invalid_grant`                                                                        | ਸੈਸ਼ਨ ਖਤਮ ਹੁੰਦਾ ਹੈ                                                                                                                               |
+| ਸਮਾਂ ਸਮਾਪਤ, ਨੈੱਟਵਰਕ ਗਲਤੀ, 5xx, ਜਾਂ ਕੋਈ ਹੋਰ ਗਲਤੀ ਜਿਵੇਂ ਕਿ `invalid_client` (ਇੱਕ ਗਲਤ ਕਲਾਇੰਟ ਸੀਕ੍ਰੇਟ) | ਹਰ ਮਿੰਟ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ; ਸੈਸ਼ਨ 10 ਹੋਰ ਮਿੰਟਾਂ ਬਾਅਦ ਖਤਮ ਹੁੰਦਾ ਹੈ                                                                                       |
+
+ਜਿੱਥੇ ਵੀ ਕੂਕੀ ਸਵੀਕਾਰ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਉੱਥੇ ਇੱਕ ਸਮਾਪਤ ਹੋਏ ਸੈਸ਼ਨ ਨੂੰ ਇਨਕਾਰ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇੱਕ `reason` ਅਤੇ `sessionFingerprint` ਨਾਲ `auth.oidc.session_ended` ਵਜੋਂ ਆਡਿਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+
+**ਰੱਦ ਕਰਨ ਵਿੱਚ ਦੇਰੀ।** ਪ੍ਰਦਾਤਾ 'ਤੇ ਹਟਾਇਆ ਗਿਆ ਉਪਭੋਗਤਾ ਅਗਲੀ ਜਾਂਚ ਤੱਕ ਡੈਸ਼ਬੋਰਡ ਦੀ ਵਰਤੋਂ ਜਾਰੀ ਰੱਖ ਸਕਦਾ ਹੈ, ਇਸ ਲਈ ਅੰਤਰਾਲ ਤੱਕ। ਜੇਕਰ ਪ੍ਰਦਾਤਾ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ ਹੈ, ਜਾਂ ਟੈਬ ਸਿਰਫ਼ ਪੋਲਿੰਗ ਹੈ, ਸੀਮਾ ਅੰਤਰਾਲ ਅਤੇ 10 ਮਿੰਟ ਹੈ। ਸਧਾਰਣ ਸੈਸ਼ਨ ਦਾ ਜੀਵਨ ਕਾਲ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ: ਇਹ ਮੋਡ ਸਿਰਫ ਇੱਕ ਸੈਸ਼ਨ ਪਹਿਲਾਂ ਖਤਮ ਕਰ ਸਕਦਾ ਹੈ।
+
+**ਸੀਮਾਵਾਂ ਅਤੇ ਮਾੜੇ ਪ੍ਰਭਾਵ:**
+
+- **ਰਿਫ੍ਰੈਸ਼ ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ।** ਜੇਕਰ ਪ੍ਰਦਾਤਾ ਕੋਈ ਵੀ ਵਾਪਸ ਨਹੀਂ ਕਰਦਾ, ਤਾਂ ਸਾਈਨ-ਇਨ ਇੱਕ ਸੈਸ਼ਨ ਖੋਲ੍ਹਣ ਦੀ ਬਜਾਏ `oidc_error=no_refresh_token` ਨਾਲ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ ਜਿਸਦੀ ਜਾਂਚ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ। ਕੁਝ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ `oidcScopes` ਵਿੱਚ `offline_access` ਲੋੜ ਹੁੰਦੀ ਹੈ। ਅਜਿਹਾ ਟੋਕਨ ਪ੍ਰਦਾਤਾ ਦੇ ਆਪਣੇ SSO ਸੈਸ਼ਨ ਤੋਂ ਬਾਹਰ ਰਹਿ ਸਕਦਾ ਹੈ, ਇਸ ਲਈ ਉੱਥੇ ਸਾਈਨ ਆਊਟ ਕਰਨ ਨਾਲ OmniRoute ਸੈਸ਼ਨ ਖਤਮ ਨਹੀਂ ਹੋ ਸਕਦਾ ਹੈ। ਪ੍ਰਦਾਤਾ ਦੇ ਰਿਫਰੈਸ਼ ਟੋਕਨ ਦੇ ਜੀਵਨ ਕਾਲ ਤੋਂ ਛੋਟਾ `oidcSessionRevalidationMinutes` ਸੈੱਟ ਕਰੋ; ਨਹੀਂ ਤਾਂ ਹਰੇਕ ਚੈੱਕ ਇੱਕ ਮਿਆਦ ਪੁੱਗੇ ਟੋਕਨ ਨੂੰ ਪੂਰਾ ਕਰਦਾ ਹੈ ਅਤੇ ਸੈਸ਼ਨ ਨੂੰ ਖਤਮ ਕਰਦਾ ਹੈ।
+- **ਭੂਮਿਕਾਵਾਂ ਲਈ ਇੱਕ ਤਾਜ਼ਾ ID ਟੋਕਨ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।** OpenID ਕਨੈਕਟ ਇੱਕ ਪ੍ਰਦਾਤਾ ਨੂੰ ਇਸਨੂੰ ਛੱਡਣ ਦਿੰਦਾ ਹੈ। ਫਿਰ ਗ੍ਰਾਂਟ ਦੇ ਅੰਤ ਦੀ ਅਜੇ ਵੀ ਜਾਂਚ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਅਤੇ ਮੌਜੂਦਾ subject/verified-email ਅਨੁਮਤੀ ਸੂਚੀ ਨੂੰ ਵਿਸ਼ੇ 'ਤੇ ਲਾਗੂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਸਾਈਨ-ਇਨ ਕਰਨ ਵੇਲੇ ਸੁਰੱਖਿਅਤ ਕੀਤੀ ਈਮੇਲ ਪ੍ਰਮਾਣਿਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਪਰ ਹਟਾਈ ਗਈ ਭੂਮਿਕਾ ਨੂੰ ਧਿਆਨ ਵਿੱਚ ਨਹੀਂ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਤਾਜ਼ਾ ਕੀਤਾ ID ਟੋਕਨ ਜਿਸ ਵਿੱਚ ਤੁਹਾਡੇ ਦਾਖਲੇ ਦੇ ਨਿਯਮ ਨੂੰ ਪੜ੍ਹਿਆ ਗਿਆ ਦਾਅਵਾ ਜਾਂ ਪ੍ਰਮਾਣਿਤ ਈਮੇਲ ਦੀ ਘਾਟ ਹੈ, ਇਸ ਨੂੰ ਪਾਸ ਨਹੀਂ ਕਰਦਾ ਹੈ, ਅਤੇ ਸੈਸ਼ਨ ਸਮਾਪਤ ਹੋ ਜਾਂਦਾ ਹੈ।
+- **ਨਿਸ਼ਕਿਰਿਆ ਟੈਬਾਂ।** ਰਿਫ੍ਰੈਸ਼ ਨੂੰ ਪ੍ਰਦਾਤਾ 'ਤੇ ਗਤੀਵਿਧੀ ਵਜੋਂ ਗਿਣਿਆ ਜਾ ਸਕਦਾ ਹੈ। ਸਿਰਫ਼ ਇੱਕ ਪੰਨਾ ਖੋਲ੍ਹਣਾ, ਜਾਂ ਪੁਆਇੰਟਰ ਜਾਂ ਕੀਬੋਰਡ ਇਨਪੁਟ ਦੇ ਇੱਕ ਮਿੰਟ ਦੇ ਅੰਦਰ ਇੱਕ ਬੇਨਤੀ, ਇੱਕ ਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ `omniroute_active` ਕੂਕੀ ਦੇ ਨਾਲ ਇੰਪੁੱਟ ਨੂੰ ਸੰਕੇਤ ਕਰਦਾ ਹੈ, ਜੋ ਕੁਝ ਵੀ ਨਹੀਂ ਦਿੰਦਾ। ਖੁੱਲ੍ਹੀ ਛੱਡੀ ਗਈ ਟੈਬ ਪੋਲਿੰਗ ਜਾਰੀ ਰੱਖਦੀ ਹੈ, ਪਰ ਅੰਤਰਾਲ ਅਤੇ 10 ਮਿੰਟਾਂ ਤੋਂ ਬਾਅਦ ਇਨਕਾਰ ਕਰ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਜਦੋਂ ਵਿਅਕਤੀ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਚੈਕ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਜੇਕਰ ਇਹ ਪਾਸ ਹੋ ਜਾਂਦਾ ਹੈ ਤਾਂ ਸੈਸ਼ਨ ਜਾਰੀ ਰਹਿੰਦਾ ਹੈ। ਇੱਕ ਅਸਫਲ ਜਾਂਚ ਤੋਂ ਬਾਅਦ ਉਹ ਸਮਾਂ ਸੀਮਾ ਅੰਤਿਮ ਹੈ।
+- **ਮੋਡ ਨੂੰ ਚਾਲੂ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ** ਮੌਜੂਦਾ OIDC ਸੈਸ਼ਨਾਂ ਨੂੰ ਖਤਮ ਕਰਦਾ ਹੈ, ਕਿਉਂਕਿ ਉਹਨਾਂ ਕੋਲ ਕੋਈ ਸਟੋਰ ਕੀਤਾ ਰਿਫਰੈਸ਼ ਟੋਕਨ ਨਹੀਂ ਹੈ। ਇਸ ਵਿਸ਼ੇਸ਼ਤਾ ਤੋਂ ਬਿਨਾਂ ਰੀਲੀਜ਼ ਦੁਆਰਾ ਖੋਲ੍ਹੇ ਗਏ ਸੈਸ਼ਨਾਂ ਦਾ ਕੋਈ `oidc` ਚਿੰਨ੍ਹ ਨਹੀਂ ਹੈ ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਪਾਸਵਰਡ ਸੈਸ਼ਨਾਂ ਤੋਂ ਇਲਾਵਾ ਨਹੀਂ ਕਿਹਾ ਜਾ ਸਕਦਾ ਹੈ: ਉਹ ਸਾਈਨ-ਆਊਟ, ਪਾਸਵਰਡ ਬਦਲਣ ਜਾਂ ਮਿਆਦ ਪੁੱਗਣ ਤੱਕ ਚੱਲਦੇ ਹਨ। ਜਦੋਂ ਕਿ ਇੱਕ ਨੂੰ ਵਰਤੋਂ ਵਿੱਚ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ, ਸਲਾਈਡਿੰਗ ਸੈਸ਼ਨ ਨਵੀਨੀਕਰਨ ਆਪਣੀ ਮਿਆਦ ਨੂੰ ਅੱਗੇ ਵਧਾਉਂਦਾ ਹੈ, ਜਦੋਂ ਤੱਕ ਕਿ `DASHBOARD_SESSION_MAX_AGE_HOURS` ਇੱਕ ਛੋਟੀ ਸੰਪੂਰਨ ਸੀਮਾ ਨਿਰਧਾਰਤ ਨਹੀਂ ਕਰਦਾ। ਉਹਨਾਂ ਨੂੰ ਇੱਕੋ ਵਾਰ ਖਤਮ ਕਰਨ ਲਈ ਪ੍ਰਬੰਧਨ ਪਾਸਵਰਡ ਬਦਲੋ। ਪਾਸਵਰਡ ਸਾਈਨ-ਇਨ ਅਸਮਰੱਥ ਹੋਣ 'ਤੇ ਮੋਡ ਨੂੰ ਚਾਲੂ ਕਰਨ ਤੋਂ ਇਨਕਾਰ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਕਿਉਂਕਿ ਮੌਜੂਦਾ OIDC ਸੈਸ਼ਨ ਖਤਮ ਹੁੰਦੇ ਹਨ ਅਤੇ ਅਗਲਾ ਸਾਈਨ-ਇਨ ਰਿਫ੍ਰੈਸ਼ ਟੋਕਨ ਵਾਪਸ ਕਰਨ ਵਾਲੇ ਪ੍ਰਦਾਤਾ 'ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ।
+- **ਮੋਡ ਨੂੰ ਬੰਦ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ** ਸਾਰੇ ਸਟੋਰ ਕੀਤੇ ਰਿਫਰੈਸ਼ ਟੋਕਨਾਂ ਨੂੰ ਮਿਟਾਉਂਦਾ ਹੈ। ਸਾਈਨ-ਆਊਟ, ਇੱਕ ਪਾਸਵਰਡ ਤਬਦੀਲੀ ਅਤੇ ਇੱਕ ਸੈਸ਼ਨ ਦੇ ਅੰਤ ਵਿੱਚ ਉਹਨਾਂ ਨੂੰ ਵੀ ਮਿਟਾਓ। ਇੱਕ ਮਿਆਦ ਪੁੱਗੇ ਰਿਕਾਰਡ ਨੂੰ ਅਗਲੇ ਸੈਸ਼ਨ ਵਿੱਚ ਲਿਖਣ ਜਾਂ ਨਿਯਤ ਸਫਾਈ (ਹਰ 6 ਘੰਟੇ) ਵਿੱਚ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਜੋ ਵੀ ਪਹਿਲਾਂ ਆਉਂਦਾ ਹੈ।
+- **`oidcIssuer` ਜਾਂ `oidcClientId` ਨੂੰ ਬਦਲਣਾ** ਪ੍ਰਭਾਵਿਤ ਸੈਸ਼ਨਾਂ ਨੂੰ ਉਹਨਾਂ ਦੀ ਅਗਲੀ ਜਾਂਚ 'ਤੇ ਖਤਮ ਕਰਦਾ ਹੈ। ਟੋਕਨ ਕਦੇ ਵੀ ਨਵੇਂ ਪ੍ਰਦਾਤਾ ਨੂੰ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ।
+- **ਪ੍ਰਬੰਧਨ ਪਾਸਵਰਡ ਬਦਲਣਾ** ਇੱਕ OIDC ਸੈਸ਼ਨ ਤੋਂ ਉਸ ਬ੍ਰਾਊਜ਼ਰ ਨੂੰ ਵੀ ਸਾਈਨ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ ਪ੍ਰਦਾਤਾ ਦੁਆਰਾ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰਨਾ ਹੋਵੇਗਾ।
+- **ਸਾਈਨ-ਆਊਟ ਸਥਾਨਕ ਹੈ।** ਇਹ ਸਟੋਰ ਕੀਤੇ ਟੋਕਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ ਪਰ ਪ੍ਰਦਾਤਾ 'ਤੇ ਇਸਨੂੰ ਰੱਦ ਨਹੀਂ ਕਰਦਾ ਹੈ।
+- **ਬੈਕਅੱਪ।** ਇੱਕ ਪੂਰੇ ਡੇਟਾਬੇਸ ਬੈਕਅੱਪ ਵਿੱਚ ਇਨਕ੍ਰਿਪਟਡ ਟੋਕਨ ਹੁੰਦੇ ਹਨ, ਜਿਵੇਂ ਕਿ ਹੋਰ ਸਟੋਰ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰ। ਇੱਕ ਨਿਰਯਾਤ ਦਾ JSON ਹਿੱਸਾ ਨਹੀਂ ਹੈ।
+
+#### ਵਿਕਲਪਿਕ TOTP ਦੋ-ਕਾਰਕ ਲੌਗਇਨ (#16619)
+
+ਸੈਟਿੰਗਾਂ → ਸੁਰੱਖਿਆ ਤੋਂ ਦਾਖਲਾ; ਜਦੋਂ ਤੱਕ ਓਪਰੇਟਰ ਇਸਨੂੰ ਚਾਲੂ ਨਹੀਂ ਕਰਦਾ (`src/server/auth/dashboardMfa.ts`) ਬੰਦ ਕਰੋ।
+
+- **ਇਹ ਕੀ ਕਵਰ ਕਰਦਾ ਹੈ:** ਪਾਸਵਰਡ ਲੌਗਇਨ (`POST /api/auth/login`, ਜਿਸਨੂੰ ਫਿਰ `POST /api/auth/mfa/verify` ਲੋੜ ਹੁੰਦੀ ਹੈ ) ਅਤੇ `omniroute connect` (`POST /api/cli/connect`, ਜੋ ਕਿ ਇੱਕ ਪਾਸਵਰਡ-ਸਿਰਫ਼ ਐਕਸਚੇਂਜ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਕੋਡ ਨੂੰ `totp` ਵਜੋਂ ਲੈਂਦਾ ਹੈ)।
+- **ਇਹ ਕੀ ਕਵਰ ਨਹੀਂ ਕਰਦਾ:** OIDC / SSO ਸਾਈਨ-ਇਨ (`/api/auth/oidc/callback`) OmniRoute TOTP ਦੀ ਮੰਗ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਇਹ ਪਛਾਣ ਪ੍ਰਦਾਤਾ ਦੇ ਆਪਣੇ ਦੂਜੇ ਕਾਰਕ 'ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ IdP ਵਿੱਚ MFA ਲਾਗੂ ਕਰੋ ਜੇਕਰ OIDC ਸਮਰਥਿਤ ਹੈ।
+- **ਰਿਕਵਰੀ** (ਗੁੰਮ ਹੋਈ ਡਿਵਾਈਸ, ਕੋਈ ਰਿਕਵਰੀ ਕੋਡ ਨਹੀਂ ਬਚਿਆ, ਜਾਂ ਕੋਈ ਅਜਿਹਾ ਕਾਰਕ ਜਿਸਦੀ ਹੁਣ ਤਸਦੀਕ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ, ਉਦਾਹਰਨ ਲਈ `STORAGE_ENCRYPTION_KEY` ਬਦਲਣ ਤੋਂ ਬਾਅਦ):
+  1. ਸਰਵਰ ਨੂੰ `OMNIROUTE_DISABLE_MFA=true` ਨਾਲ ਰੀਸਟਾਰਟ ਕਰੋ।
+  2. ਹੋਸਟ 'ਤੇ ਹੀ (ਲੂਪਬੈਕ ਪੀਅਰ ਅਤੇ ਲੂਪਬੈਕ `Host`, ਜਿਵੇਂ ਕਿ `http://localhost:20128`), ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ। ਦੂਜਾ ਕਾਰਕ ਸਿਰਫ ਉਸ ਮੂਲ ਲਈ ਛੱਡਿਆ ਗਿਆ ਹੈ; ਹਰ ਦੂਜੇ ਮੂਲ ਨੂੰ ਅਜੇ ਵੀ ਕੋਡ ਦੀ ਲੋੜ ਹੈ।
+  3. ਸੈਟਿੰਗਾਂ ਵਿੱਚ → ਸੁਰੱਖਿਆ → ਅਯੋਗ ਕਰੋ, ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ ਅਤੇ ਕੋਡ ਨੂੰ ਖਾਲੀ ਛੱਡੋ। `POST /api/auth/mfa/disable` ਬਿਨਾਂ `code` ਸਰੀਰ ਨੂੰ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਜਦੋਂ ਵੇਰੀਏਬਲ ਸੈੱਟ ਹੁੰਦਾ ਹੈ ਅਤੇ ਬੇਨਤੀ ਹੋਸਟ ਤੋਂ ਆਉਂਦੀ ਹੈ; ਇਸ ਨੂੰ ਅਜੇ ਵੀ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਅਤੇ ਮੌਜੂਦਾ ਪਾਸਵਰਡ ਦੀ ਲੋੜ ਹੈ, ਅਤੇ `secondFactor: "recovery_switch"` ਨਾਲ `auth.mfa.disabled` ਵਜੋਂ ਆਡਿਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+  4. `OMNIROUTE_DISABLE_MFA` ਨੂੰ ਅਣਸੈੱਟ ਕਰੋ, ਮੁੜ ਚਾਲੂ ਕਰੋ, ਅਤੇ ਲੋੜ ਪੈਣ 'ਤੇ ਦੁਬਾਰਾ ਦਾਖਲਾ ਕਰੋ।
 
 ## ਰੂਟ ਕਲਾਸਾਂ
 
 `src/server/authz/types.ts` ਤਿੰਨ ਸ਼੍ਰੇਣੀਆਂ ਨੂੰ ਪਰਿਭਾਸ਼ਿਤ ਕਰਦਾ ਹੈ; ਕੋਈ ਵੀ ਰੂਟ ਜਿਸ ਨੂੰ ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਵਰਗੀਕ੍ਰਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ, ਵਾਪਸ `MANAGEMENT`'ਤੇ ਆਉਂਦਾ ਹੈ।
 
-| ਕਲਾਸ         | ਵਰਣਨ                                                                                                                                             | ਪ੍ਰਮਾਣਿਕਤਾ ਦੀ ਲੋੜ ਹੈ                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `PUBLIC`     | ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ ਸੁਰੱਖਿਅਤ ਰਸਤੇ — ਲੌਗਇਨ, ਲੌਗਆਉਟ, ਸਥਿਤੀ, ਸਿਹਤ, ਆਨਬੋਰਡਿੰਗ ਬੂਟਸਟਰੈਪ।                                                                   | ਕੋਈ ਨਹੀਂ                                                                  |
+| ਕਲਾਸ         | ਵਰਣਨ                                                                                                                                        | ਪ੍ਰਮਾਣਿਕਤਾ ਦੀ ਲੋੜ ਹੈ                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `PUBLIC`     | ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ ਸੁਰੱਖਿਅਤ ਰਸਤੇ — ਲੌਗਇਨ, ਲੌਗਆਉਟ, ਸਥਿਤੀ, ਸਿਹਤ, ਆਨਬੋਰਡਿੰਗ ਬੂਟਸਟਰੈਪ।                                                                           | ਕੋਈ ਨਹੀਂ                                                       |
 | `CLIENT_API` | ਮਾਡਲ-ਸਰਵਿੰਗ ਐਂਡਪੁਆਇੰਟ — `/api/v1/*`, `/api/v1beta/*`, ਪਲੱਸ ਉਪਨਾਮ `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`। | ਬੇਅਰਰ ਕੁੰਜੀ ਜਦੋਂ ਪ੍ਰਭਾਵੀ `REQUIRE_API_KEY` ਵਿਸ਼ੇਸ਼ਤਾ ਫਲੈਗ ਸਮਰਥਿਤ ਹੁੰਦਾ ਹੈ |
-| `MANAGEMENT` | ਡੈਸ਼ਬੋਰਡ ਪੰਨੇ, ਸੈਟਿੰਗਾਂ, ਪ੍ਰਦਾਤਾ, ਕੁੰਜੀਆਂ, ਐਡਮਿਨ ਅਤੇ ਡਾਇਗਨੌਸਟਿਕਸ ਐਂਡਪੁਆਇੰਟ।                                                                      | `manage` ਸਕੋਪ ਦੇ ਨਾਲ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ OR ਬੇਅਰਰ                              |
+| `MANAGEMENT` | ਡੈਸ਼ਬੋਰਡ ਪੰਨੇ, ਸੈਟਿੰਗਾਂ, ਪ੍ਰਦਾਤਾ, ਕੁੰਜੀਆਂ, ਐਡਮਿਨ ਅਤੇ ਡਾਇਗਨੌਸਟਿਕਸ ਐਂਡਪੁਆਇੰਟ।                                                                                  | `manage` ਸਕੋਪ ਦੇ ਨਾਲ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ OR ਬੇਅਰਰ                         |
 
 ਕੁਝ `MANAGEMENT` ਕਿਰਿਆਵਾਂ ਹਨ** ਓਪਰੇਟਰ-ਸਿਰਫ਼** : ਇੱਕ `manage` ਕੁੰਜੀ ਕਾਫ਼ੀ ਨਹੀਂ ਹੈ। ਸਟੋਰ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਨੂੰ ਨਿਰਯਾਤ ਕਰਨਾ (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), ਲਾਈਵ ਡੇਟਾ ਉੱਤੇ ਇੱਕ ਬੈਕਅਪ ਰੀਸਟੋਰ ਕਰਨਾ (`POST /api/db-backups/import` ਸਮੇਤ `dryRun=true`, `POST /api/db-backups` ਰੀਸਟੋਰ id ਦੁਆਰਾ , `POST /api/settings/import-json`), ਰੀਸਟੋਰ ਪੁਆਇੰਟਾਂ ਨੂੰ ਨਸ਼ਟ ਕਰਨਾ (`DELETE /api/db-backups` ਕਲੀਨਅੱਪ, ਅਤੇ `PATCH /api/db-backups` ਕਿਉਂਕਿ ਇਸ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਣਾ ਹਰ ਇੱਕ ਸੈਸ਼ਨ ਦੇ ਬਾਅਦ ਇੱਕ ਆਟੋਮੈਟਿਕ ਡ੍ਰਾਈਵ ਕਰਨ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ) CLI ਵਿਸ਼ਾ, ਜਾਂ ਲੌਗਇਨ ਅਯੋਗ ਹੈ। ਇੱਕ ਸਿੰਕ ਟੋਕਨ (`POST /api/sync/tokens`) ਜਾਰੀ ਕਰਨ ਅਤੇ ਇੱਕ `admin` CLI ਐਕਸੈਸ ਟੋਕਨ (`POST /api/cli/tokens`) ਨੂੰ ਮਿੰਟਿੰਗ ਕਰਨ ਲਈ ਹਰੇਕ ਲੌਗਇਨ ਮੋਡ ਵਿੱਚ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਜਾਂ ਸਥਾਨਕ CLI ਵਿਸ਼ੇ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ। ਕਿਸੇ ਵੀ ਸਕੋਪ ਦੀਆਂ API ਕੁੰਜੀਆਂ ਅਤੇ `oma_` ਐਕਸੈਸ ਟੋਕਨ ਆਪਰੇਟਰ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨਹੀਂ ਹਨ: ਜਦੋਂ ਵੀ ਲੋੜ ਹੁੰਦੀ ਹੈ ਤਾਂ ਉਹ `403` ਪ੍ਰਾਪਤ ਕਰਦੇ ਹਨ। ਚੈੱਕ `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`) ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ। ਲੌਗਇਨ ਸੈਟਿੰਗਾਂ ਨੂੰ ਬਦਲਣਾ ਸਿਰਫ ਓਪਰੇਟਰ ਲਈ ਵੀ ਹੈ: `POST /api/settings/require-login` (ਪ੍ਰਬੰਧਨ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ / `requireLogin` ਟੌਗਲ ਕਰੋ) ਸਿਰਫ ਉਹਨਾਂ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਜਦੋਂ ਇੱਕ ਪਾਸਵਰਡ ਮੌਜੂਦ ਹੁੰਦਾ ਹੈ — ਪਹਿਲੀ-ਚਾਲਿਤ ਬੂਟਸਟਰੈਪ ਵਿੰਡੋ (ਅਜੇ ਕੋਈ ਪਾਸਵਰਡ ਨਹੀਂ) — ਬਦਲਿਆ ਨਹੀਂ ਜਾਂਦਾ ਹੈ ਅਤੇ ਇੱਕ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਨੂੰ ਪਾਸਵਰਡ ਨੂੰ ਬਦਲਣ ਲਈ `currentPassword` ਭੇਜਣਾ ਚਾਹੀਦਾ ਹੈ (`403` ਗਲਤ ਜਾਂ ਗਲਤ `settings.update_failed`'ਤੇ)। ਲੋਕਲ CLI ਅਤੇ ਲੌਗਇਨ ਅਯੋਗ ਹੋਣ ਵਾਲੀ ਇੱਕ ਉਦਾਹਰਣ ਰਿਕਵਰੀ ਮਾਰਗ ਨੂੰ ਰੱਖਦੀ ਹੈ ਅਤੇ ਇਸ ਤੋਂ ਬਿਨਾਂ ਇੱਕ ਪਾਸਵਰਡ ਸੈਟ ਕਰ ਸਕਦੀ ਹੈ, ਕਿਉਂਕਿ ਦੋਵੇਂ ਹੋਸਟ ਨਾਲ ਬੰਨ੍ਹੇ ਹੋਏ ਹਨ ਜੋ ਡੇਟਾ ਡਾਇਰੈਕਟਰੀ ਦਾ ਮਾਲਕ ਹੈ।
 
@@ -195,7 +141,7 @@ Incoming request → src/proxy.ts
 
 `src/shared/constants/publicApiRoutes.ts` ਸਪਸ਼ਟ ਅਨੁਮਤੀ ਸੂਚੀ ਹੈ:
 
-ਸੂਚੀ ਦੁਆਰਾ ਵੰਡਿਆ ਗਿਆ ਹੈ** ਸ਼ਕਲ** , ਅਤੇ ਸਪਲਿਟ ਲੋਡ-ਬੇਅਰਿੰਗ ਹੈ (GHSA-74g9-q8f6-793h): ਇੱਕ ਅਗੇਤਰ `startsWith()` ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ, ਇਸਲਈ ਇਹ ਇਸਦੇ ਪ੍ਰਮੁੱਖ ਅੱਖਰਾਂ ਨੂੰ ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਹਰੇਕ ਨਾਲ ਲੱਗਦੇ ਮਾਰਗ ਨਾਲ ਵੀ ਮੇਲ ਖਾਂਦਾ ਹੈ। `/api/usage/om-usage` ਇੱਕ ਅਗੇਤਰ ਵਜੋਂ `/api/usage/om-usage<anything>` PUBLIC ਮਾਰਕ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਅਗਲਾ ਨਿਪਟਾਰਾ ਕਰਦਾ ਹੈ ਕਿ ਇੱਕ ਹੈਂਡਲਰ ਨੂੰ `/api/usage/[connectionId]` — ਕਰਨਾ ਹੈ ਜਿਸਦਾ ਕੋਈ ਪ੍ਰਮਾਣਿਕਤਾ ਨਹੀਂ ਹੈ।
+ਸੂਚੀ ਨੂੰ ਵੰਡਿਆ ਗਿਆ ਹੈ** ਸ਼ਕਲ** , ਅਤੇ ਸਪਲਿਟ ਲੋਡ-ਬੇਅਰਿੰਗ ਹੈ (GHSA-74g9-q8f6-793h): ਇੱਕ ਅਗੇਤਰ `startsWith()` ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ, ਇਸਲਈ ਇਹ ਇਸਦੇ ਪ੍ਰਮੁੱਖ ਅੱਖਰਾਂ ਨੂੰ ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਹਰੇਕ ਨਾਲ ਲੱਗਦੇ ਮਾਰਗ ਨਾਲ ਵੀ ਮੇਲ ਖਾਂਦਾ ਹੈ। `/api/usage/om-usage` ਇੱਕ ਅਗੇਤਰ ਵਜੋਂ `/api/usage/om-usage<anything>` PUBLIC ਮਾਰਕ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਅਗਲਾ ਨਿਪਟਾਰਾ ਕਰਦਾ ਹੈ ਕਿ ਇੱਕ ਹੈਂਡਲਰ ਨੂੰ `/api/usage/[connectionId]` — ਕਰਨਾ ਹੈ ਜਿਸਦਾ ਕੋਈ ਪ੍ਰਮਾਣਿਕਤਾ ਨਹੀਂ ਹੈ।
 
 ```ts
 // Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).

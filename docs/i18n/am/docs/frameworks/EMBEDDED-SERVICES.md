@@ -471,6 +471,16 @@ CLIProxyAPI ከ 9 ራውተር ሲቀነስ `rotate-key`፣ እና `accounts`፣
 
 **የማዞሪያ መስመር፡** `BIFROST_BASE_URL` ሳይዋቀር ሲቀር እና ክትትል የሚደረግበት Bifrost ምሳሌ ሲሄድ፣ `getBifrostRoutingConfig()` (በ `routingBackend.ts` ውስጥ) በራስሰር `http://127.0.0.1:{port}` እንደ ሪሌይ መሰረት URL ይጠቀማል። ግልጽ `BIFROST_BASE_URL` env ሁል ጊዜ ቅድሚያ ይሰጣል።
 
+**በአገሬው ቧንቧ ላይ የሚቆዩ ጥያቄዎች፡-** ቢፍሮስት የራሱን የአቅራቢ መለያ ይመርጣል። ሂሳቡን የሚያስፈልጋቸው ጥያቄዎች ወይም OmniRoute መዝገቦች የሚቀርቡት በ OmniRoute በራሱ ነው። በ `/v1/chat/completions` እና `/v1/messages` ላይ የራስጌውን `X-Routing-Fallback: bifrost-ineligible` ይይዛሉ፣ እንዲሁም `OMNIROUTE_RELAY_BACKEND=bifrost` ሲይዙ፡-
+
+- የመቀየሪያ መቀየሪያ በርቷል (ጥያቄ PII, ምላሽ PII ወይም ምስክርነቶች);
+- ዓለም አቀፍ ቅድመ-ጥያቄ መንጠቆ ወይም ተሰኪ ንቁ ነው;
+- ቁልፉ ዘግቷል, ወይም ጥያቄው `x-omniroute-no-log` ይይዛል;
+- ሞዴሉ ጥምር ወይም `auto` መንገድ ነው ፣ ወይም ቁልፉ ወይም ጥያቄው ሌላ ሞዴል ያስተካክላል ፣
+- የ API ቁልፍ የፈቀደው ወይም የመረጠው መለያዎች፣ ወደ ውጭ የሚወጣ ፕሮክሲ፣ የኮታ ገንዳዎች፣ በአንድ ጊዜ ክፍለ ጊዜዎች ላይ ገደብ፣ በጀት (የራሱ፣ የቡድኑ ወይም የቡድኑ)፣ የማስመሰያ ገደብ፣ ወይም የአንድ ደቂቃ ወይም ወርሃዊ ቁልፍ ኮታ።
+
+እንዲህ ዓይነቱ ጥያቄ በ OmniRoute ውስጥ የአቅራቢ መለያ ያስፈልገዋል; በቢፍሮስት ውቅረት ውስጥ ብቻ ያለ መለያ አያገለግልም። ሞዴሎች፣ የመጨረሻ ነጥቦች፣ የጊዜ ሰሌዳ እና የቁልፍ ጥያቄ ገደቦች የጎን መኪናው ከመጠራቱ በፊት ይጣራሉ።
+
 ---
 
 ### 4.5 የዳሪዮ የመጨረሻ ነጥቦች (12 መንገዶች)
@@ -492,7 +502,7 @@ open-wa (`@open-wa/wa-automate`) WhatsApp ድርን በራስ ሰር ለመስ�
 | `POST` | `/api/services/openwa/auto-start` | ራስ-ጀምርን ቀያይር                               |
 | `GET`  | `/api/services/openwa/logs`       | SSE ሎግ ጅራት (በተጋራ `[name]/logs` ተለዋዋጭ መንገድ) |
 
-**API ቁልፍ:** እንደ `WA_KEY` — ክፍት-ዋ አጠቃላይ `WA_*` -prefixed env በ `--key`/`-k` CLI አማራጭ ላይ ይሽረው (`dist/cli/setup.js::envArgs()`፣ በተጫነው 4.76.0 ጥቅል ላይ የተረጋገጠ)። ቅድመ ቅጥያ `ow_` በ `generateServiceApiKey()` ሲፈጠር። ክፍት-ዋ ቁልፉን ከ `key`/`api_key` HTTP ራስጌ ( `Authorization: Bearer` አይደለም) ያነባል; `/api-docs*` ከቼክ በግልጽ ነፃ ነው (`setupAuthenticationLayer` በ `dist/cli/server.js`)፣ ስለዚህ የጤና ምርመራው ምንም የማረጋገጫ ርዕስ አያስፈልገውም።
+**API ቁልፍ** እንደ `WA_KEY` — ክፍት-ዋ አጠቃላይ `WA_*` -prefixed env በ `--key`/`-k` CLI አማራጭ ላይ ይሽረው (`dist/cli/setup.js::envArgs()`፣ በተጫነው 4.76.0 ጥቅል ላይ የተረጋገጠ)። ቅድመ ቅጥያ `ow_` በ `generateServiceApiKey()` ሲፈጠር። ክፍት-ዋ ቁልፉን ከ `key`/`api_key` HTTP ራስጌ ( `Authorization: Bearer` አይደለም) ያነባል; `/api-docs*` ከቼክ በግልጽ ነፃ ነው (`setupAuthenticationLayer` በ `dist/cli/server.js`)፣ ስለዚህ የጤና ምርመራው ምንም የማረጋገጫ ርዕስ አያስፈልገውም።
 
 **ማጣመር፡** open-wa ኦፊሴላዊ ያልሆነ እና ከ WhatsApp — ጋር ግንኙነት የለውም የተገናኘው ቁጥሩ ከ WhatsApp የራሱ አውቶማቲክ ማወቂያ የመከልከል አደጋ አለው። በመጀመሪያ ጅምር ላይ፣ የማጣመሪያው QR ኮድ ወደ stdout ታትሟል እና በነባሩ Logs panel/SSE ዥረት — በኩል በዚህ ውህደት ውስጥ ምንም የተወሰነ የQR-ምስል የመጨረሻ ነጥብ የለም።
 

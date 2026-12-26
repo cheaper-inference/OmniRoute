@@ -40,15 +40,15 @@
 - `src/shared/constants/providers/` मा प्रदायक परिभाषा र `src/shared/constants/providers.ts` मा यसको संरचना।
 - मोडेल र क्षमताहरू `open-sse/config/providerRegistry.ts` वा यसको निकालिएको रजिस्ट्री फाइलहरूमा।
 - Executor/translator चयन, OAuth वा API-कुञ्जी कन्फिगरेसन र ड्यासबोर्ड सम्पत्तिहरू। पुन: उत्पन्न गरिएको `docs/reference/PROVIDER_REFERENCE.md` वा README रेखाचित्रहरू कमिट नगर्नुहोस्: रिलिज रिफ्रेसले तिनीहरूलाई पुन: लेख्छ (`check:pr-derived-paths` तिनीहरूलाई बोक्ने सुविधा PR असफल हुन्छ)।
-- सार्वजनिक प्रमाणहरूले `resolvePublicCred()` प्रयोग गर्नुपर्छ; त्रुटि प्रतिक्रियाहरूले साझा सेनिटाइज गरिएको त्रुटि सहयोगीहरू प्रयोग गर्नुपर्छ। `docs/security/PUBLIC_CREDS.md` (git; `/docs` मा कम्पाइल गरिएको छैन) र [त्रुटि सेनिटाइजेशन](../security/ERROR_SANITIZATION.md) हेर्नुहोस्।
+- सार्वजनिक प्रमाणहरूले `resolvePublicCred()` प्रयोग गर्नुपर्छ; त्रुटि प्रतिक्रियाहरूले साझा सेनिटाइज त्रुटि सहायकहरू प्रयोग गर्नुपर्छ। `docs/security/PUBLIC_CREDS.md` (git; `/docs` मा कम्पाइल गरिएको छैन) र [त्रुटि सेनिटाइजेशन](../security/ERROR_SANITIZATION.md) हेर्नुहोस्।
 
 **फोकस गरिएको लूप**
 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -62,12 +62,12 @@ npm run lint
 - `src/shared/constants/routingStrategies.ts` मा सार्वजनिक रणनीति मान र UI मेटाडेटा।
 - `open-sse/services/combo.ts` र `open-sse/services/combo/` अन्तर्गत प्रेषण र अर्डर गर्दै।
 - कम्बो योजनाहरू, दृढता, लचिलोपन अवस्था, मोडेल क्षमताहरू, र API/UI नियन्त्रणहरू।
-- व्यवहार परिवर्तन हुँदा [स्वत: कम्बो इन्जिन](../routing/AUTO-COMBO.md) र लचिलोपन कागजात।
+- व्यवहार परिवर्तन हुँदा [स्वत: कम्बो इन्जिन](../routing/AUTO-COMBO.md) र लचिलो कागजात।
 
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -243,11 +243,11 @@ Exit codes: सफलताका लागि `0`, validation वा promotion 
 
 ## स्थानीय लूप बनाम CI
 
-| प्रत्येक प्याचका लागि स्थानीय रूपमा चलाउनुहोस्                                 | CI ले व्यापक संकेत प्रदान गर्छ                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| माथिका प्रत्यक्ष व्यवहार परीक्षणहरू र श्रेणी गेटहरू                            | शार्ड गरिएको पूर्ण युनिट सुइट र क्रमिक परीक्षणहरू                   |
-| `npm run lint`                                                                 | Vitest सुइटहरू र कभरेज/गुणस्तर र्याचेटहरू                           |
-| प्रभावित कन्ट्र्याक्टले आवश्यक ठहर्याउँदा मात्र टाइपचेक वा बिल्ड               | उत्पादन बिल्ड, सुरक्षा, दस्तावेज, निर्भरता र PR-नीति गेटहरू         |
+| प्रत्येक प्याचका लागि स्थानीय रूपमा चलाउनुहोस्                            | CI ले व्यापक संकेत प्रदान गर्छ                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| माथिका प्रत्यक्ष व्यवहार परीक्षणहरू र श्रेणी गेटहरू                         | शार्ड गरिएको पूर्ण युनिट सुइट र क्रमिक परीक्षणहरू                |
+| `npm run lint`                                                    | Vitest सुइटहरू र कभरेज/गुणस्तर र्याचेटहरू                        |
+| प्रभावित कन्ट्र्याक्टले आवश्यक ठहर्याउँदा मात्र टाइपचेक वा बिल्ड              | उत्पादन बिल्ड, सुरक्षा, दस्तावेज, निर्भरता र PR-नीति गेटहरू       |
 | स्वचालनले व्यवहार प्रमाणित गर्न नसक्दा मात्र म्यानुअल अन्तरक्रिया/लाइभ जाँचहरू | वर्कफ्लोद्वारा कन्फिगर गरिएका क्रस-जबसँग एकीकरण र प्लेटफर्म जाँचहरू |
 
 सफल केन्द्रित लूप परिवर्तन गरिएको कन्ट्र्याक्टबारेको प्रमाण हो, असम्बन्धित CI जाँचहरू

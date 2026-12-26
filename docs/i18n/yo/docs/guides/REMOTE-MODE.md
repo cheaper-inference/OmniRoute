@@ -4,19 +4,15 @@
 
 ---
 
-Ṣi `omniroute` CLI ṣiṣẹ́ lórí kọ̀ǹpútà alágbèéká rẹ nígbà tí OmniRoute fúnra rẹ̀ ń ṣiṣẹ́ níbòmíràn
-(VPS kan, olupin ilé kan, ẹ̀rọ míì lórí Tailnet rẹ). O wọlé lẹ́ẹ̀kan pẹ̀lú
-`omniroute connect`, láti ìgbà náà lọ, **gbogbo** àṣẹ CLI yóò tọ́ka sí olupin
-jíjìn yẹn — àwọn àṣẹ kan náà, àbájáde kan náà, àmọ́ a ó ṣiṣẹ́ wọn lórí olupin jíjìn náà.
+Ṣiṣe `omniroute` CLI lori kọǹpútà alágbèéká rẹ nigba ti OmniRoute funrararẹ nṣiṣẹ ni ibomiiran ( VPS, olupin ile kan, ẹrọ miiran lori Tailnet rẹ). O wọle lẹẹkan pẹlu `omniroute connect`, ati lati lẹhinna lori CLI awọn pipaṣẹ ibi-afẹde pe olupin latọna jijin — awọn aṣẹ kanna, iṣẹjade kanna, kan ti a ṣe lodi si isakoṣo latọna jijin. Awọn diẹ le ṣe nikan lori ẹrọ ti wọn nṣiṣẹ lori: wo [Awọn aṣẹ ti o duro lori ẹrọ rẹ](#commands-that-stay-on-your-machine).
 
-Kò sí irinṣẹ́ kejì láti fi sori ẹrọ: ipò jíjìn jẹ́ `omniroute` CLI déédéé
-pẹ̀lú àwọn **tóókì ìráyè** tí a ti fi ààlà sí.
+Ko si ohun elo keji lati fi sori ẹrọ: ipo latọna jijin jẹ `omniroute` CLI deede pẹlu scoped** wiwọle àmi** .
 
 ```bash
-npm install -g omniroute                 # CLI déédéé
-omniroute connect 192.168.0.15           # wọlé (ọ̀rọ̀ aṣínà → tóókì tí a fi ààlà sí)
-omniroute models list                    # ← ó ti ń ṣàfihàn àwọn módẹ́ẹ̀lì olupin JÍJÌN báyìí
-omniroute configure codex                # ← ó kọ prófáìlì Codex agbègbè láti inú àkójọ jíjìn
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,47 @@ CLI naa jẹri rẹ nipasẹ `GET /api/cli/whoami` o si fi pamọ bi ipo ti nṣ
 
 ---
 
-## Àwọn ààlà
+## Awọn aaye
 
-Ìpele mẹ́ta, ní ọ̀nà onípele (`admin ⊃ write ⊃ read`):
+Awọn ipele mẹta, akosoagbasomode (`admin ⊃ write ⊃ read`):
 
-| Ààlà    | Ohun tí ó lè ṣe                                                               |
-| ------- | ----------------------------------------------------------------------------- |
-| `read`  | ṣàkójọ̀/ṣàyẹ̀wò — `models list`, `providers status`, `logs`, `usage`, `cost`    |
-| `write` | read **+** tò/fi sílò — `setup-codex`, `keys add`, `config set`, combos       |
-| `admin` | write **+** ṣàkóso — `tokens` CRUD, fi providers kun, services, policy, oauth |
+| Ààlà    | Le ṣe                                                                            |
+| ------- | -------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`        |
+| `write` | ka**+** configure/apply — `setup-codex`, `config set`, combos                    |
+| `admin` | kọ**+** ṣakoso — `tokens` CRUD, ṣafikun awọn olupese, awọn iṣẹ, eto imulo, oauth |
 
-Olupin máa ń mọ ààlà tí ipa-ọ̀nà kọ̀ọ̀kan nílò láti inú method HTTP
-(`GET`→read, àwọn ìyípadà→write), pẹ̀lú àtòjọ ìyọ̀nda admin fún àwọn abala tó ní ìfura
-(`/api/cli/tokens`, àwọn ìyípadà `/api/providers`, `/api/oauth`, `/api/services`, …).
-Tóókì tí ààlà rẹ̀ kò tó máa gba `403` pẹ̀lú ìfiránṣẹ́ tó ṣe kedere.
+Olupin naa ṣe afihan aaye ti ipa ọna kọọkan nilo lati ọna HTTP ( kika `GET` →, awọn iyipada → kikọ) pẹlu atokọ alabojuto fun awọn aaye ifura (`/api/cli/tokens`, awọn iyipada `/api/providers`, `/api/oauth`, `/api/services`,…). Àmi tí kò ní ààlà tó ń gba `403` pẹ̀lú ìfiránṣẹ́ tó mọ́.
 
-> Àwọn ipa-ọ̀nà tí ń dá àwọn process sílẹ̀ (`/api/services/*`, `/api/mcp/*`, …) ṣì jẹ́
-> **loopback-only** — tóókì jíjìn kò lè dé ọ̀dọ̀ wọn láé, láìka ààlà rẹ̀ sí.
+> Awọn ipa ọna ti o fa awọn ilana (`/api/services/*`, `/api/mcp/*`, …) duro** loopback-nikan** — àmi latọna jijin ko le de ọdọ wọn laelae, laibikita iwọn.
+
+---
+
+## Awọn aṣẹ ti o duro lori ẹrọ rẹ
+
+Awọn aṣẹ wọnyi ṣiṣẹ lori ibi ipamọ data, awọn faili tabi awọn ilana ti ẹrọ ti wọn ṣiṣẹ lori:
+
+| Òfin                                                                                                                                                     | Fun olupin latọna jijin, lo                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` de ọdọ rẹ fun ipade ibaramu) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                  |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                     |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                    |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                         |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | aṣẹ kanna, lori ẹrọ naa                                             |
+
+Nigbati o ba lorukọ olupin latọna jijin pẹlu `--context` tabi `--base-url`, wọn da duro, yi ohunkohun pada ko si tẹ aṣẹ lati lo dipo. Nigbati o ba wa nikan lati ipo ti nṣiṣe lọwọ tabi lati agbegbe, `keys add`, `keys list`, `keys remove` ati `providers rotate` duro paapaa; awọn miiran sise lori rẹ ẹrọ ati ki o sọ bẹ.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ati awọn aṣẹ `combo` yipada si ibi ipamọ data ẹrọ rẹ nikan nigbati ibi-afẹde ba jẹ olupin ti ẹrọ tirẹ ati pe olupin naa wa ni pipa. Awọn aṣẹ `keys` mẹta naa tun ṣe nigbati olupin yẹn ko ni ipa ọna ti wọn nilo. Olupin ti ẹrọ rẹ tumọ si adirẹsi loopback lori `PORT` (aiyipada `20128`), `DASHBOARD_PORT` tabi `API_PORT`. Eyikeyi ibudo loopback miiran le jẹ oju eefin si olupin latọna jijin, nitorinaa o ka bi ọkan. Eefin kan lori ọkan ninu awọn ebute oko oju omi ti ẹrọ rẹ ko le sọ lọtọ: pa a ṣaaju ṣiṣe awọn aṣẹ wọnyi.
+
+Ti o ba yi `PORT` pada lẹhin fifipamọ ọrọ-ọrọ kan, ọrọ-ọrọ `default` tọju ibudo atijọ ati pe o ka bi olupin latọna jijin paapaa. Fi ọrọ-ọrọ pamọ pẹlu ibudo tuntun ki o yipada si:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
+
+---
 
 ## Ṣíṣopọ̀ Antigravity lórí ìfìdásílẹ̀ jíjìnnà
 
@@ -311,13 +331,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # kọ́kọ́ okeere OMNIROUTE
 
 ---
 
-## Ṣiṣakoso awọn ipo (yipada laarin awọn olupin)
+## Ṣiṣakoṣo awọn ipo-ọrọ (yipada laarin awọn olupin)
 
-Ìpò kan (context) jẹ́ olupin tí a ti fipamọ́ (baseUrl + credential + scope). `omniroute connect` nṣẹda ọkan ti o si mu u ṣiṣẹ; lati igba naa gbogbo aṣẹ yoo fojusi rẹ. Ṣakoso ati yipada laarin wọn pẹlu `omniroute contexts`:
+A** ti o tọ** jẹ olupin ti a fipamọ (baseUrl + ẹrí + dopin). `omniroute connect` ṣẹda ọkan o si mu ki o ṣiṣẹ; láti ìgbà náà lọ àwọn àṣẹ àfojúsùn rẹ̀. Ṣakoso ati yipada laarin wọn pẹlu `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # gbogbo awọn ipo; eyi ti nṣiṣẹ lọwọ ni a samisi ●
-omniroute contexts current         # olupin ti nṣiṣẹ lọwọ, ipo ijẹrisi, ipari
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -326,43 +346,43 @@ omniroute contexts current         # olupin ti nṣiṣẹ lọwọ, ipo ijẹri
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Yipada awọn olupin** — gbogbo aṣẹ ti o tẹle yoo tẹle ipo ti nṣiṣẹ lọwọ:
+**Yipada awọn olupin** Awọn aṣẹ — tẹle ipo ti nṣiṣe lọwọ, ayafi [awọn ti o duro lori ẹrọ rẹ](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → gbogbo awọn aṣẹ bayi yoo lu VPS latọna jijin
-omniroute tokens list              #   (ṣiṣẹ lodi si VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → pada si localhost
-omniroute tokens list              #   (ṣiṣẹ lodi si olupin agbegbe)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Fi ipo kan kun pẹlu ọwọ** (dipo `connect`), ṣayẹwo, tabi tun lorukọ:
+**Ṣafikun ọrọ-ọrọ kan pẹlu ọwọ** (dipo `connect`), ṣayẹwo, tabi fun lorukọ mii:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # awọn alaye kikun fun ipo kan
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Yọ ipo kan kuro** — yoo beere fun ijẹrisi; kọja `--yes` lati foju rẹ (o nilo fun awọn iwe afọwọkọ / awọn ikarahun ti kii ṣe ibaraẹnisọrọ, eyiti yoo kọ lailewu bibẹẹkọ):
+**Yọ ọrọ-ọrọ kuro** — ta fun ìmúdájú; kọja `--yes` lati foju rẹ (beere fun awọn iwe afọwọkọ / awọn ikarahun ti kii ṣe ibaraenisepo, eyiti bibẹẹkọ kọ lailewu):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ko le yọ kuro. Yiyọ ipo ti nṣiṣẹ lọwọ yoo pada si `default`. Imọran: yiyọ ipo kan kuro nikan npa iwe-ẹri ti a ti fipamọ **agbegbe** rẹ — fagilee ami-ẹri naa lori olupin pẹlu `omniroute tokens revoke <id>` lati pa iwọle patapata.
+> `default` (localhost) ko le yọkuro. Yiyọ ipo ti nṣiṣe lọwọ ṣubu pada si `default`. Imọran: yiyọ o tọ nikan silẹ** agbegbe** — ẹrí ti o fipamọ fagilee ami-ami lori olupin pẹlu `omniroute tokens revoke <id>` lati pa wiwọle gangan.
 
-**Ṣe okeere / gbe wọle awọn ipo** (fun apẹẹrẹ lati gbe wọn laarin awọn ẹrọ). Awọn okeere npa awọn iwe-ẹri kuro nipasẹ aiyipada, pẹlu awọn iwe-ẹri ti o fipamọ nipasẹ ifasẹhin faili. Lo `--include-secrets` ni gbangba nigbati o ba nilo afẹyinti ti o ni iwe-ẹri ti o le gbe:
+**Gbejade / gbe wọle** àrà (fun apẹẹrẹ lati gbe wọn laarin awọn ẹrọ). Awọn okeere fi awọn iwe-ẹri silẹ nipasẹ aiyipada, pẹlu awọn iwe-ẹri ti o fipamọ nipasẹ ifẹhinti faili. Lo `--include-secrets` ni gbangba nigba ti o nilo afẹyinti ti o ni ẹri-ẹri:
 
 ```bash
-omniroute contexts export --out contexts.json     # ti yọ kuro; ibi ti aiyipada: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # kọ lori; --merge lati tọju eyi ti o wa tẹlẹ
-omniroute contexts migrate --yes                  # gbe awọn ami-ẹri plaintext atijọ si keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` nyanju awọn itọkasi keychain ṣaaju ṣiṣe okeere ati pe yoo kuna ti ko ba le ka iwe-ẹri eyikeyi ti a tọka si. `--no-secrets` nigbagbogbo ni ipo akọkọ. Awọn faili okeere ni a kọ ni atomiki pẹlu ipo `0600`. Tọju okeere ti o ni aṣiri ni gbangba bi ohun elo aṣiri. Lori awọn eto ti ko ni ori laisi keychain OS ti o wulo, CLI yoo pada si `config.json` pẹlu ipo `0600` ati pe yoo tẹ ikilọ ẹyọkan kan; okeere aiyipada yoo wa ni piparẹ ni ipo yii.
+`--include-secrets` ṣe ipinnu awọn itọkasi keychain ṣaaju gbigbejade ati kuna ti eyikeyi iwe-ẹri itọkasi ko ba le ka. `--no-secrets` nigbagbogbo gba iṣaaju. Awọn faili okeere jẹ kikọ atomiki pẹlu ipo `0600`. Toju ohun ti ko boju mu aṣiri okeere bi ohun elo ìkọkọ. Lori awọn ọna ṣiṣe ti ko ni ori laisi bọtini bọtini OS ti o ṣee ṣe, CLI ṣubu pada si `config.json` pẹlu ipo `0600` ati tẹ ikilọ ọkan-akoko kan; okeere aiyipada si maa wa redacted ni yi mode.
 
 ---
 

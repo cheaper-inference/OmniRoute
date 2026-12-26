@@ -140,58 +140,60 @@ omniroute providers validate
 
 ---
 
-## CLI 工具設定
+## CLI工具配置
 
-### 1) 連接提供者並建立 API 金鑰
+### 1) 連接提供者並建立API密鑰
 
-1. 開啟儀表板 → `Providers`，並連接至少一個提供者（OAuth 或 API 金鑰）。
-2. 開啟儀表板 → `Endpoints`，並建立一組 API 金鑰。
-3. （選用）開啟儀表板 → `Combos`，並設定備援鏈。
+1. 開啟儀表板→ `Providers`並連接至少一個提供者（OAuth或API金鑰）。
+2. 開啟儀表板→ `Endpoints`並建立API金鑰。
+3. （可選）開啟儀表板→ `Combos`並設定後備鏈。
 
-### 2) 將程式開發工具指向 OmniRoute
-
-```txt
-基礎 URL：http://localhost:20128/v1
-API 金鑰：[從 Endpoint 頁面複製]
-模型：    if/qwen3.8-max-preview（或任何提供者/模型前綴）
-```
-
-如果您的編輯器無法傳送 `Authorization: Bearer ...`，請改用包含權杖的相容性基礎網址：
+### 2) 指出你的程式設計工具
 
 ```txt
-基礎 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/
-模型 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-聊天 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama 標籤 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-支援 Claude Code、Codex CLI、Cursor、Cline、OpenClaw、OpenCode，以及與 OpenAI 相容的 SDK。
+如果您的編輯器無法傳送`Authorization: Bearer ...`，請改用標記化的相容性基礎：
 
-#### 使用 `setup-*` 自動設定
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-無需手動貼上基礎 URL 和金鑰，讓 OmniRoute 根據即時模型目錄，為每個工具寫入各自的設定。每個工具使用一個命令：
+請求日誌和使用歷史記錄使用`[redacted]`代替金鑰儲存這些路徑。 OmniRoute前面的反向代理或存取日誌仍然可以看到完整的URL，因此只要編輯器可以發送它，就更喜歡`Authorization`標頭。
+
+適用於Claude Code、 Codex CLI、 Cursor、 Cline、 OpenClaw、 OpenCode和 OpenAI 相容的SDKs。
+
+#### 使用`setup-*`自動配置
+
+讓OmniRoute從即時模型目錄中編寫每個工具自己的配置，而不是手動貼上基本URL和金鑰。每個工具一個指令：
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml 設定檔
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json（與 OpenAI 相容）
-omniroute setup-cline        # Cline CLI + VS Code 擴充功能設定
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
-omniroute setup-continue     # ~/.continue/config.yaml（Continue / cn）
-omniroute setup-cursor       # 顯示 Cursor 的應用程式內操作步驟
-omniroute setup-roo          # Roo Code 匯入 + autoImport 指標
+omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
-omniroute setup-zed          # ~/.config/zed/settings.json（openai_compatible）
+omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-每個命令都接受 `--remote <url> --api-key <key>`，以便將本機工具設定為連接至**遠端** OmniRoute，並可使用 `--dry-run` 預覽。若要注入正確的環境變數來啟動 CLI，且完全不寫入任何設定，請使用通用啟動器 `omniroute run <target>`（claude、codex、aider、goose、opencode、qwen、gemini）；舊版的各工具啟動器 `omniroute launch`（Claude Code）和 `omniroute launch-codex`（Codex）仍然可用。
+每個都接受`--remote <url> --api-key <key>`來配置本地工具**偏僻的**OmniRoute，加上`--dry-run`進行預覽。要啟動注入正確環境且根本不編寫配置的CLI ，請使用通用啟動器`omniroute run <target>` （claude、codex、aider、goose、opencode、qwen、gemini）；舊的每個工具啟動器`omniroute launch` （Claude代碼）和`omniroute launch-codex` （Codex）仍然可用。
 
-如需完整表格（每個命令會寫入的內容、所有旗標、本機與遠端的差異，以及基礎 URL 的 `/v1` 慣例），請參閱 **[CLI 整合](./CLI-INTEGRATIONS.md)**。
+有關完整表格（每個命令寫入的內容、每個標誌、本地與遠端、基本 URL `/v1`約定），請參閱**[CLI集成](./CLI-INTEGRATIONS.md)**。
 
-如需各工具的詳細設定方式（Claude Code、Codex CLI、Cursor、Cline、OpenClaw、Kilo Code、Copilot 等），請參閱專門的 **[CLI 工具指南](../reference/CLI-TOOLS.md)**。
+有關每個工具的詳細配置（Claude Code、 Codex CLI、 Cursor、 Cline、 OpenClaw、 Kilo Code 、 Copilot等），請參閱專用的**[CLI工具指南](../reference/CLI-TOOLS.md)**。
 
 ---
 

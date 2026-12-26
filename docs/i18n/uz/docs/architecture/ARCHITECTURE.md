@@ -6,79 +6,78 @@
 
 🌐 **Tillar:** 🇺🇸 [Inglizcha](./ARCHITECTURE.md) | 🇪🇹 [Amxarcha](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arabcha](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Ozarbayjoncha](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bolgarcha](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengalcha](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosniyacha](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Chexcha](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Daniyacha](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Nemischa](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Yunoncha](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Ispancha](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Estoncha](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Forscha](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Fincha](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Fransuzcha](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Irlandcha](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gujaratiycha](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausacha](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Ibroniycha](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindcha](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Xorvatcha](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Vengrcha](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armancha](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indonezcha](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbocha](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italyancha](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Yaponcha](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Gruzincha](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Kxmercha](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannadacha](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Koreyscha](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Litovcha](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latishcha](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malayalamcha](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marathicha](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaycha](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Mal’tacha](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birmacha](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepalcha](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Niderlandcha](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvegcha](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odiya](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Panjobcha](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipincha](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polyakcha](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugalcha (Portugaliya)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugalcha (Braziliya)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rumincha](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ruscha](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Sinhalcha](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovakcha](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovencha](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Serbcha](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Shvedcha](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Suahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamilcha](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugucha](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Taycha](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Turkcha](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukraincha](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urd ucha](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vyetnamcha](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorubacha](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Xitoycha (soddalashtirilgan)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Xitoycha (an’anaviy)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## Ijrochi xulosa
+## Kirish; qisqa Umumiy ma'lumot
 
-OmniRoute Next.js asosida qurilgan mahalliy AI marshrutlash shlyuzi va boshqaruv panelidir.
-U yagona OpenAI bilan mos keluvchi (`/v1/*`) endpointni taqdim etadi hamda trafikni tarjima, zaxira yo‘naltirish, tokenni yangilash va foydalanishni kuzatish imkoniyatlari bilan bir nechta yuqori oqim provayderlari bo‘ylab yo‘naltiradi.
+OmniRoute - Next.js-da qurilgan mahalliy AI marshrutlash shlyuzi va asboblar paneli. U yagona OpenAI-ga mos keladigan so'nggi nuqtani (`/v1/*`) taqdim etadi va tarjima, qaytarish, tokenni yangilash va foydalanishni kuzatish bilan bir nechta yuqori oqim provayderlari bo'ylab trafikni yo'naltiradi.
 
-Asosiy imkoniyatlar:
+Asosiy qobiliyatlar:
 
-- CLI vositalari uchun OpenAI bilan mos keluvchi API yuzasi (541 ta provayder, 159 ta executor moduli)
-- Provayder formatlari bo‘ylab so‘rov/javob tarjimasi
-- Modellar kombinatsiyasi bo‘yicha zaxira yo‘naltirish (ko‘p modelli ketma-ketlik)
-- Strukturaviy kombinatsiya bosqichlari (`provider + model + connection`), `compositeTiers` orqali bajarilish vaqtida tartiblash
-- Hisob darajasidagi zaxira yo‘naltirish (har bir provayder uchun bir nechta hisob)
-- Asosiy chat yo‘lida kvotani oldindan tekshirish va kvotani hisobga oluvchi P2C hisob tanlovi
-- OAuth va API kalitli provayder ulanishlarini boshqarish (27 ta OAuth provayder moduli)
-- `/v1/embeddings` orqali embedding generatsiyasi (18 ta provayder)
-- `/v1/images/generations` orqali tasvir generatsiyasi (10+ ta provayder, 20+ ta model)
-- `/v1/audio/transcriptions` orqali audio transkripsiyasi (18 ta provayder)
-- `/v1/audio/speech` orqali matnni nutqqa aylantirish (24 ta ichki provayder)
-- `/v1/videos/generations` orqali video generatsiyasi (ComfyUI + SD WebUI)
-- `/v1/music/generations` orqali musiqa generatsiyasi (ComfyUI)
+- CLI/tools uchun OpenAI-mos API yuzasi (541 ta provayder, 159 ta ijrochi modul)
+- provayder formatlari bo'ylab Request/response tarjimasi
+- Model kombinatsiyasi (ko'p modelli ketma-ketlik)
+- Strukturaviy kombinatsiyalangan qadamlar (`provider + model + connection`) `compositeTiers` tomonidan ish vaqti tartibi
+- Hisob darajasidagi zaxira (har bir provayder uchun bir nechta hisob)
+- Asosiy chat yoʻlida kvotadan oldingi parvoz va kvotadan xabardor P2C hisobini tanlash
+- OAuth + API-kalit provayderi ulanishini boshqarish (27 OAuth provayder moduli)
+- `/v1/embeddings` orqali oʻrnatish yaratish (18 ta provayder)
+- `/v1/images/generations` orqali tasvir yaratish (10 + provayder, 20 + model)
+- `/v1/audio/transcriptions` orqali audio transkripsiya (18 ta provayder)
+- `/v1/audio/speech` orqali matndan nutqqa (24 ta o'rnatilgan provayder)
+- `/v1/videos/generations` orqali video yaratish (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) orqali musiqa yaratish
 - `/v1/search` orqali veb-qidiruv (20 ta provayder)
-- `/v1/moderations` orqali moderatsiya
-- `/v1/rerank` orqali qayta reytinglash
-- Fikrlovchi modellar uchun think teglari (`<think>...</think>`)ni tahlil qilish
-- OpenAI SDK bilan qat’iy moslik uchun javoblarni sanitizatsiya qilish
-- Provayderlararo moslik uchun rollarni normallashtirish (developer→system, system→user)
-- Strukturaviy chiqishni o‘zgartirish (json_schema → Gemini responseSchema)
-- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar va narxlar uchun mahalliy saqlash (122 ta DB moduli)
-- Foydalanish/xarajatlarni kuzatish va so‘rovlarni qayd etish
-- Ko‘p qurilma/holat sinxronizatsiyasi uchun ixtiyoriy bulutli sinxronizatsiya
-- API kirishini boshqarish uchun IP ruxsat berilganlar/qora ro‘yxati
-- Fikrlash budjetini boshqarish (passthrough/auto/custom/adaptive)
-- Global tizim promptini kiritish
-- Seanslarni kuzatish va fingerprinting
-- Provayderga xos profillar bilan har bir hisob uchun kuchaytirilgan tezlikni cheklash
-- Provayder barqarorligi uchun circuit breaker andozasi
-- Mutex blokirovkalash orqali bir vaqtda haddan tashqari ko‘p so‘rov yuborilishidan himoyalanish
-- Imzoga asoslangan so‘rovlarni takroriy bajarishni oldini oluvchi kesh
-- Domen qatlami: xarajat qoidalari, zaxira yo‘naltirish siyosati, bloklash siyosati
-- Context Relay: hisoblarni aylantirish uzluksizligi uchun seans topshirish xulosalari
-- Domen holatini saqlash (zaxira yo‘naltirishlar, budjetlar, bloklashlar va circuit breakerlar uchun SQLite write-through keshi)
-- So‘rovlarni markazlashgan baholash uchun siyosat mexanizmi (bloklash → budjet → zaxira yo‘naltirish)
-- p50/p95/p99 kechikishlarini jamlovchi so‘rov telemetriyasi
-- `combo_execution_key` / `combo_step_id` orqali kombinatsiya maqsadi telemetriyasi va tarixiy kombinatsiya maqsadi holati
-- Yakuniydan-yakunigacha kuzatish uchun korrelyatsiya identifikatori (X-Request-Id)
-- Har bir API kaliti uchun o‘chirib qo‘yish imkoniyati mavjud muvofiqlik auditi jurnali
-- LLM sifatini ta’minlash uchun baholash freymvorki
-- Provayderlarning real vaqt rejimidagi circuit breaker holatiga ega sog‘liq paneli
-- MCP Server (110 ta vosita) va 3 ta transport (stdio/SSE/Streamable HTTP)
-- Ko‘nikmalar va topshiriq hayotiy sikliga ega A2A Server (JSON-RPC 2.0 + SSE)
-- Xotira tizimi (ajratib olish, kiritish, qidirib topish, xulosa qilish)
-- Ko‘nikmalar tizimi (reyestr, bajaruvchi, sandbox, ichki ko‘nikmalar)
-- Sertifikatlarni boshqarish va DNS bilan ishlashga ega MITM proksi
-- Prompt injectiondan himoyalovchi middleware
-- Caveman, RTK, stekli pipeline’lar, siqish kombinatsiyalari, til paketlari va analitikaga ega prompt siqish pipeline’i
-- ACP (Agent Communication Protocol) reyestri
-- Modulli OAuth provayderlari (`src/lib/oauth/providers/` ostidagi 22 ta alohida modul)
-- O‘chirish/to‘liq o‘chirish skriptlari
-- OAuth muhitini tiklash amali
-- OpenAI bilan mos WS mijozlari uchun WebSocket ko‘prigi (`/v1/ws`)
-- Sinxronizatsiya tokenlarini boshqarish (berish/bekor qilish, ETag-versiyalangan konfiguratsiya to‘plamini yuklab olish)
-- Birinchi darajali provayder preset’i sifatida GLM Thinking (`glmt`)
-- Gibrid token sanash (provayder tomonidagi `/messages/count_tokens`, baholashga asoslangan zaxira bilan)
-- Model taxalluslarini avtomatik boshlang‘ich to‘ldirish (ishga tushishda 30+ ta proksiaro dialekt normallashtirilishi)
-- SSRF himoyasi, shaxsiy URL’larni bloklash va sozlanadigan qayta urinishga ega xavfsiz tashqi fetch
-- Sozlanadigan `requestRetry` va `maxRetryIntervalSec` bilan cooldownni hisobga oluvchi chat qayta urinishlari
-- Ishga tushishda Zod bilan bajariladigan muhitni tekshirish
-- Sahifalash, provayder CRUD hodisalari va SSRF bloklanganini tekshirish qaydlariga ega muvofiqlik auditi v2
+- `/v1/moderations` orqali moderatsiyalar
+- `/v1/rerank` orqali qayta tartiblash
+- Fikrlash modellari uchun tegni tahlil qilish (`<think>...</think>`) haqida o'ylang
+- Qattiq OpenAI SDK muvofiqligi uchun javob sanitarizatsiyasi
+- Provayderlararo muvofiqligi uchun rolni normallashtirish (ishlab chiquvchi → tizimi, tizim → foydalanuvchisi)
+- Strukturaviy chiqish konvertatsiyasi (json_schema → Gemini responseSchema)
+- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar, narxlar uchun mahalliy barqarorlik (122 DB moduli)
+- Usage/cost kuzatuvi va so'rovlar jurnali
+- multi-device/state sinxronlash uchun ixtiyoriy bulutli sinxronlash
+- API kirishni boshqarish uchun IP allowlist/blocklist
+- Byudjetni o'ylash (passthrough/auto/custom/adaptive)
+- Global tizim tezkor in'ektsiya
+- Seansni kuzatish va barmoq izlari
+- Provayderga xos profillar bilan har bir hisob uchun kengaytirilgan tarif chegarasi
+- Provayderning chidamliligi uchun o'chirgich namunasi
+- Muteks qulflash bilan momaqaldiroqqa qarshi poda himoyasi
+- Imzoga asoslangan so'rovni deuplikatsiya keshi
+- Domen qatlami: xarajat qoidalari, zaxira siyosati, blokirovka siyosati
+- Kontekst relayi: hisob aylanishining uzluksizligi uchun sessiyani topshirish xulosalari
+- Domen holatining barqarorligi (qaytarilishlar, byudjetlar, blokirovkalar, o'chirgichlar uchun SQLite yozish keshi)
+- Markazlashtirilgan soʻrovni baholash uchun siyosat mexanizmi (lokaut → byudjeti → zaxirasi)
+- p50/p95/p99 kechikish yig‘indisi bilan telemetriyani so‘rang
+- `combo_execution_key` / `combo_step_id` orqali birlashtirilgan maqsadli telemetriya va tarixiy kombinatsiyalangan maqsadli sog'liq
+- Oxir-oqibat kuzatish uchun korrelyatsiya ID (X-Request-Id).
+- Har bir API kaliti uchun rad etish bilan muvofiqlik auditi jurnali
+- LLM sifatini ta'minlash uchun asosni baholash
+- Haqiqiy vaqtda provayderning elektron to'xtatuvchisi holatiga ega sog'liqni saqlash paneli
+- 3 ta transportga ega MCP Server (110 ta asbob) (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) ko'nikmalar va vazifalarning hayot aylanishiga ega
+- Xotira tizimi (ekstraktsiya, in'ektsiya, qidirish, umumlashtirish)
+- Ko'nikmalar tizimi (ro'yxatga olish kitobi, ijrochi, sandbox, o'rnatilgan ko'nikmalar)
+- sertifikat boshqaruvi va DNS bilan ishlash bilan MITM proksi
+- Tezkor in'ektsiya himoyasi o'rta dasturi
+- Caveman, RTK, stacked pipelines, siqish kombinatsiyalari, til paketlari va tahlillar bilan tezkor siqish quvur liniyasi
+- ACP (Agent Communication Protocol) registri
+- Modulli OAuth provayderlari ( `src/lib/oauth/providers/` ostida 22 ta individual modul)
+- Uninstall/full-uninstall skriptlari
+- OAuth muhitini ta'mirlash harakati
+- OpenAI-ga mos keladigan WS mijozlari uchun WebSocket ko'prigi (`/v1/ws`)
+- Sinxronlash tokenini boshqarish (issue/revoke, ETag versiyasidagi konfiguratsiya paketini yuklab olish)
+- GLM Thinking (`glmt`) birinchi darajali provayder oldindan o'rnatilgan
+- Gibrid tokenlarni hisoblash (provayder tomonidagi `/messages/count_tokens` hisob-kitobi bilan)
+- Model taxallusni avtomatik ekish (boshlashda 30 + oʻzaro proksi dialektini normallashtirish)
+- SSRF himoyasi, shaxsiy URL blokirovkasi va sozlanishi mumkin bo'lgan qayta urinish bilan xavfsiz chiqish
+- Sozlanishi mumkin bo'lgan `requestRetry` va `maxRetryIntervalSec` bilan sovish vaqtini hisobga olgan holda chat qayta uriladi
+- Ishga tushganda Zod bilan ish vaqti muhitini tekshirish
+- Sahifalar, provayder CRUD hodisalari va SSRF tomonidan bloklangan tekshirish jurnali bilan muvofiqlik auditi v2.
 
-Asosiy ishga tushirish modeli:
+Asosiy ish vaqti modeli:
 
-- `src/app/api/*` ostidagi Next.js ilova route’lari boshqaruv paneli API’lari va moslik API’larini amalga oshiradi
-- `src/sse/*` + `open-sse/*` ichidagi umumiy SSE/marshrutlash yadrosi provayderlarni bajarish, tarjima, oqim uzatish, zaxira yo‘naltirish va foydalanishni boshqaradi
+- `src/app/api/*` ostidagi Next.js ilova marshrutlari asboblar paneli APIs va APIs mosligini amalga oshiradi
+- `src/sse/*` + `open-sse/*` -dagi umumiy SSE/routing yadrosi provayderning bajarilishi, tarjimasi, strimingi, qaytarilishi va foydalanishini boshqaradi.
 
 ## Maʼlumotnoma diagrammalari
 
@@ -116,47 +115,42 @@ qolganlariga tegishli soha qoʻllanmalaridan havolalar berilgan.
 
 `src/app/(dashboard)/dashboard/` ostidagi asosiy sahifalar:
 
-- `/dashboard` — tezkor boshlash + provayderlar haqida umumiy maʼlumot
-- `/dashboard/endpoint` — endpoint proksisi + MCP + A2A + API endpoint varaqlari
-- `/dashboard/providers` — provayder ulanishlari va hisob maʼlumotlari
-- `/dashboard/combos` — kombo strategiyalari, shablonlar, bosqichlarga asoslangan konstruktor, modellarni yoʻnaltirish qoidalari, qoʻlda saqlanadigan tartib
-- `/dashboard/auto-combo` — Auto Combo Engine: baholash vaznlari, rejim paketlari, virtual fabrika tayyor sozlamalari, telemetriya
-- `/dashboard/costs` — xarajatlarni umumlashtirish va narxlar koʻrinuvchanligi
-- `/dashboard/analytics` — foydalanish tahlili, baholashlar, kombo maqsadlarining holati
-- `/dashboard/limits` — kvota/tezlik boshqaruvlari
-- `/dashboard/cli-tools` — CLI bilan boshlash, bajarilish muhitini aniqlash, konfiguratsiya yaratish
-- `/dashboard/agents` — aniqlangan ACP agentlari + maxsus agentlarni roʻyxatdan oʻtkazish
-- `/dashboard/cloud-agents` — bulutda joylashtirilgan agent vazifalari (Codex Cloud, Devin, Jules) va vazifa hayotiy sikli
-- `/dashboard/skills` — A2A koʻnikmalar reyestri, izolyatsiyalangan muhitda bajarish, ichki koʻnikmalar katalogi
-- `/dashboard/memory` — doimiy suhbat xotirasini tekshirish va undan maʼlumot olish
-- `/dashboard/webhooks` — chiquvchi webhook obunalari, maxfiy kalitlarni almashtirish, qayta urinish statistikasi
-- `/dashboard/batch` — paketli vazifalarni yuborish va bajarilish jarayoni
-- `/dashboard/cache` — oʻqish orqali toʻldiriladigan va mulohaza yuritish keshi statistikasi, chiqarib tashlash boshqaruvlari
-- `/dashboard/playground` — sozlangan istalgan kombo/model bilan interaktiv chat sinov maydoni
-- `/dashboard/changelog` — ilova ichidagi oʻzgarishlar jurnali koʻruvchisi (`CHANGELOG.md` faylini aks ettiradi)
-- `/dashboard/system` — bajarilish muhiti diagnostikasi, versiya maʼlumotlari, muhitni tekshirish yuzasi
-- `/dashboard/onboarding` — yangi oʻrnatishlar uchun ilk ishga tushirishni sozlash ustasi
-- `/dashboard/media` — tasvir/video/musiqa sinov maydoni
-- `/dashboard/search-tools` — qidiruv provayderlarini sinash va tarix
-- `/dashboard/health` — uzluksiz ishlash vaqti, zanjir uzgichlar, tezlik cheklovlari, kvotasi kuzatiladigan seanslar
-- `/dashboard/logs` — soʻrov/proksi/audit/konsol jurnallari
-- `/dashboard/settings` — tizim sozlamalari varaqlari (umumiy, yoʻnaltirish, standart kombo sozlamalari va hokazo)
-- `/dashboard/context/caveman` — Caveman siqish qoidalari, til paketlari, oldindan koʻrish va chiqish rejimi
-- `/dashboard/context/rtk` — RTK buyruq chiqishi filtrlari, oldindan koʻrish va bajarilish muhiti xavfsizligi sozlamalari
-- `/dashboard/context/combos` — yoʻnaltirish kombolariga tayinlangan nomli siqish konveyerlari
-- `/dashboard/translator` — tarjimonni tekshirish va soʻrov formatini oʻzgartirishni oldindan koʻrish
-- `/dashboard/audit` — sahifalash va tuzilmali metadata bilan muvofiqlik auditi jurnali brauzeri
-- `/dashboard/usage` — `usage_history` bilan bogʻlangan har bir soʻrov boʻyicha foydalanish brauzeri
-- `/dashboard/compression` — siqish tahlili, statistika va konveyerlarni tayinlash
-- `/dashboard/api-manager` — API kalitining hayotiy sikli va model ruxsatlari
+- `/dashboard` — tez ishga tushirish + provayderi haqida umumiy ma'lumot
+- `/dashboard/endpoint` — endpoint proksi + MCP + A2A + API nuqta yorliqlari
+- `/dashboard/providers` — provayder ulanishlari va hisob ma'lumotlari
+- `/dashboard/combos` — birlashgan strategiyalari, andozalar, bosqichma-bosqich quruvchi, model marshrutlash qoidalari, qo‘lda doimiy buyurtma
+- `/dashboard/auto-combo` — Auto Combo Engine: reyting og‘irliklari, rejim to‘plamlari, virtual zavod sozlamalari, telemetriya
+- `/dashboard/costs` — xarajatlarni yig'ish va narxlashning ko'rinishi
+- `/dashboard/analytics` — foydalanish tahlillari, baholashlar, kombinatsiyalangan maqsadli sog'liq
+- `/dashboard/limits` — quota/rate boshqaruvlari
+- `/dashboard/cli-tools` — CLI ishga tushirish, ish vaqtini aniqlash, konfiguratsiyani yaratish
+- `/dashboard/agents` — aniqlandi ACP agentlari + maxsus agentni ro'yxatdan o'tkazish
+- `/dashboard/cloud-agents` — bulutda joylashgan agent vazifalari (Codex Cloud, Devin, Jules) va vazifalarning hayot aylanishi
+- `/dashboard/skills` — A2A malaka registri, sinov muhiti ijrosi, o‘rnatilgan mahorat katalogi
+- `/dashboard/memory` — doimiy suhbat xotirasini tekshirish va olish
+- `/dashboard/webhooks` — chiquvchi webhook obunalari, maxfiy aylanish, qayta urinish statistikasi
+- `/dashboard/batch` — to'plamini topshirish va borish
+- `/dashboard/cache` — o'qish va mantiqiy kesh statistikasi, evakuatsiya nazorati
+- `/dashboard/playground` — har qanday sozlangan combo/model qarshi interaktiv chat maydonchasi
+- `/dashboard/changelog` — ilova ichidagi oʻzgarishlar jurnalini koʻrish vositasi ( `CHANGELOG.md` ni koʻrsatadi)
+- `/dashboard/runtime` — jonli o‘chirgichlar, sovutish vaqti, model blokirovkalari, seanslar va kvotalar haqida ogohlantirishlar
+- chiquvchi provayder ulanishlari uchun `/dashboard/system/proxy` — upstream proksi sozlamalari
+- yangi o'rnatishlar uchun `/dashboard/onboarding` — birinchi ishga tushirish o'rnatish ustasi
+- `/dashboard/media-providers` — provayderlari tasvir, video, musiqa va nutq kabi media turlari bo'yicha guruhlangan
+- `/dashboard/search-tools` — qidiruv provayderi sinovi va tarixi
+- `/dashboard/health` — ish vaqti, o'chirgichlar, tezlik chegaralari, kvota bilan nazorat qilinadigan seanslar
+- `/dashboard/logs` — request/proxy/audit/console jurnallari
+- `/dashboard/settings` — tizim sozlamalari yorliqlari (umumiy, marshrutlash, birlashtirilgan standart sozlamalar va boshqalar)
+- `/dashboard/context/caveman` — Caveman siqish qoidalari, til paketlari, oldindan ko'rish va chiqish rejimi
+- `/dashboard/context/rtk` — RTK buyruq chiqarish filtrlari, oldindan ko‘rish va ish vaqti xavfsizligi sozlamalari
+- `/dashboard/context/combos` — marshrutlash kombinatsiyalariga tayinlangan siqish quvurlari deb nomlangan
+- `/dashboard/translator` — tarjimon tekshiruvi va so'rov formatini o'zgartirishni oldindan ko'rish
+- `/dashboard/audit` — muvofiqlik tekshiruvi jurnali brauzeri sahifalash va tuzilgan metamaʼlumotlarga ega
+- `/dashboard/usage` — har bir so'rovdan foydalanish brauzeri `usage_history` bilan bog'langan
+- `/dashboard/compression` — siqish tahlili, statistika va quvur liniyasini tayinlash
+- `/dashboard/api-manager` — API kaliti hayot aylanishi va model ruxsatnomalari
 
-UI qatlami: har bir sahifa yagona qobiq ichida aks ettiriladi — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (toʻplamning
-`SidebarProvider`/`SidebarInset` komponentlari, OmniRoute’ning `Sidebar.tsx` va `Header.tsx` fayllari). Sahifalar oʻz
-qurilish bloklarini `@/shared/components` manzilidan (`packages/ui-kit` ichiga kiritilgan Keak CI UI Kit ustidagi
-adapterlar) yoki toʻplam komponentlarining quyi yoʻllaridan (`@omniroute/ui-kit/table`, `…/page-header`), belgilarni esa
-`<Icon>` orqali (`ICON_MAP` → Lucide) import qiladi. Mavzu (standart boʻyicha `system`, och/toʻq) va tokenlar
-`src/app/globals.css` ichidagi koʻprik orqali toʻplamdan olinadi. Tafsilotlar: `docs/architecture/DESIGN_SYSTEM.md`.
+UI qatlami: har bir sahifa bitta qobiq ichida ko'rsatiladi — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (to'plamning `SidebarProvider`/`SidebarInset`, OmniRoute ning `Sidebar.tsx` va `Header.tsx`). Sahifalar o‘z qurilish bloklarini `@/shared/components` ( `packages/ui-kit` da sotiladigan Keak CI UI to‘plamidagi adapterlar) yoki to‘plam komponenti pastki yo‘llaridan (`@omniroute/ui-kit/table`, `…/page-header`) va piktogrammalarni `<Icon>` (`ICON_MAP` → Lucide) orqali import qiladi. Mavzu (sukut bo'yicha `system`, light/dark) va tokenlar to'plamdan `src/app/globals.css`-dagi ko'prik orqali keladi. Tafsilotlar: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Yuqori Darajadagi Tizim Konteksti
 
@@ -380,7 +374,7 @@ To'liq algoritmik tafsilot (omil formulalari, vaznni sozlash) uchun [`docs/routi
 Cloud Agents uchinchi tomon tomonidan joylashtirilgan kod-agent platformalarini (Codex Cloud, Devin, Jules) yagona JB tomonidan qo'llab-quvvatlanadigan vazifalarning hayot aylanishi ortida o'rab oladi. Barcha vazifa creation/inspection so'nggi nuqtalari boshqaruv autentifikatsiyasini talab qiladi.
 
 - Modul ildizi: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, plus `agents/` ostidagi har bir agent uchun quyi kataloglari)
-- Har bir agent uchun ilovalar: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Har bir agentni amalga oshirish: `agents/codex/`, `agents/devin/`, `agents/jules/`
 - Umumiy yakuniy nuqtalar: `/api/v1/agents/tasks/*` (list/create/get/cancel)
 - Boshqaruvning so'nggi nuqtalari: `/api/cloud/*` (ta'minlash, holat, to'plam)
 - Boshqaruv paneli: `/dashboard/cloud-agents`
@@ -405,7 +399,7 @@ Qoidalar majmuasini yaratish va chegarani sozlash uchun [`docs/security/GUARDRAI
 
 Jonli suhbat yo'li `src/shared/utils/apiKeyPolicy.ts` dan `enforceApiKeyPolicy()` chaqiradi; hal qilingan modellar va birlashgan a'zolarning avtorizatsiyasi `src/sse/handlers/chat/resolvedModelPolicy.ts` da amalga oshiriladi. `src/app/api/v1/chat/completions/route.ts` -dagi o'z-o'zidan joylashtirilgan yozuv jo'natishdan oldin API-kalit siyosatini ham qo'llaydi. Kombo o'lchamlari `open-sse/services/combo.ts` orqali ishlaydi.
 
-`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` va `src/lib/container.ts` sinovdan o‘tgan shartnomalar bo‘lib qoladi, bu so‘rov yo‘lini ulash emas. Konteyner siyosat mexanizmini qayd qiladi, lekin tekshirilgan ishlab chiqarish so'rovi yo'li uni hal qilmaydi. Ushbu shartnomalarni o'zgartirishning o'zi jonli chat siyosati yoki kombinatsiyalangan marshrutni o'zgartirmaydi; ularni ulash yoki olib tashlash alohida dizayn qarorini talab qiladi.
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` va `src/lib/container.ts` sinovdan o'tgan shartnomalar bo'lib qoladi, bu so'rov yo'lini ulash emas. Konteyner siyosat mexanizmini qayd qiladi, lekin tekshirilgan ishlab chiqarish so'rovi yo'li uni hal qilmaydi. Faqatgina ushbu shartnomalarni o'zgartirish jonli chat siyosati yoki birlashgan marshrutni o'zgartirmaydi; ularni ulash yoki olib tashlash alohida dizayn qarorini talab qiladi.
 
 - Zaxiralangan siyosat mexanizmi: `src/domain/policyEngine.ts` — lockout → budjet → zaxira baholash
 - Narx qoidalari: `src/domain/costRules.ts`
@@ -414,7 +408,7 @@ Jonli suhbat yo'li `src/shared/utils/apiKeyPolicy.ts` dan `enforceApiKeyPolicy()
 - Tegga asoslangan marshrutlash: `src/domain/tagRouter.ts`
 - Zaxiralangan kombo hal qiluvchi: `src/domain/comboResolver.ts` — mustaqil tanlash shartnomasi; jonli kombinatsiyalangan marshrutlash `open-sse/services/combo.ts` da amalga oshiriladi
 - Connection/model qoidasini birlashtiruvchi: `src/domain/connectionModelRules.ts`
-- Model mavjudligi haqidagi oniy suratlar: `src/domain/modelAvailability.ts`
+- Model mavjudligi haqidagi lavhalar: `src/domain/modelAvailability.ts`
 - Provayderning amal qilish muddatini kuzatish: `src/domain/providerExpiration.ts`
 - Kvota keshi: `src/domain/quotaCache.ts`. Provayderlar kvota oynalarini qo'shadi va olib tashlaydi (OpenAI ba'zi rejalar uchun 5 soatlik Codex oynasini o'chirib qo'ydi), shuning uchun provayder adapteridan foydalanish to'liq ekanligini tasdiqlaydi (`quotasComplete`, `src/lib/usage/usageReading.ts` ga qarang) hisobning to'liq oynasi to'plamidir: ilgari ma'lum bo'lgan, lekin unda mavjud bo'lmagan oyna o'chirilgan, keshda, `quota_snapshots` (rehidrqfda, rehidrtanzda) doimiy Codex kvota holati va Claude ning to'yinganlik chelaklarida. Qisman dalillar (javob sarlavhalari, eskirgan nusxalar) faqat o'zi olib yuradigan oynalarni yangilaydi.
 - Degradatsiya holati: `src/domain/degradation.ts`
@@ -428,7 +422,7 @@ Avtorizatsiya quvuri har bir kiruvchi so'rovni tasniflaydi va jo'natishdan oldin
 
 - Quvur liniyasiga kirish: `src/server/authz/pipeline.ts`
 - So'rov tasniflagichi: `src/server/authz/classify.ts` — umumiy muvofiqlik yo'nalishlarini boshqaruv yo'nalishlaridan ajratib turadi
-- Umumiy foydalanish yo'llari inventarizatsiyasi: `src/shared/constants/publicApiRoutes.ts`
+- Umumiy marshrut inventarizatsiyasi: `src/shared/constants/publicApiRoutes.ts`
 - Qoidalar: `src/server/authz/policies/` — tuziladigan predikatlar (`requireApiKey`, `requireManagement`, `requireFreshAuth` va boshqalar)
 - Sarlavha yordam dasturlari: `src/server/authz/headers.ts`
 - Tasdiqlash yordamchisi: `src/server/authz/assertAuth.ts`
@@ -441,6 +435,8 @@ To'liq marshrutni tasniflash qoidalari uchun [`docs/architecture/AUTHZ_GUIDE.md`
 ### F. Workflow FSM va Task-Aware Router
 
 Aniqlangan ish jarayoni bosqichi (rejalashtirish, bajarish, ko'rib chiqish) va fon vazifalari yaqinligi asosida trafikni yo'naltirish uchun kombinatsiyalangan tanlovdan yuqori qatlamli cheklangan holatli mashinaga boshqariladigan marshrutizator.
+
+Vazifadan xabardor marshrutizator [rad etilishi](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) mumkin bo'lgan `auto` marshrutini tanlaganida, so'rov o'zi so'ragan modelni saqlab qoladi (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Ish jarayoni FSM: `open-sse/services/workflowFSM.ts`
 - Vazifadan xabardor router: `open-sse/services/taskAwareRouter.ts`

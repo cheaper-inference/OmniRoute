@@ -91,7 +91,7 @@ discriminatorul acționabil programatic. Mesajele sunt pre-sanitizate
 
 ## Backend de rutare a releului axa B — (partea de expediere)
 
-Doar calea proxy de releu `/api/v1/relay/chat/completions` selectează un backend de expediere; suprafața principală `/api/v1/chat/completions` nu consultă niciodată `routingBackend.ts`.
+Calea proxy de releu `/api/v1/relay/chat/completions` selectează un backend de expediere. `/v1/chat/completions` și `/v1/messages` citesc aceeași setare prin `src/shared/services/bifrost/bifrostRouting.ts` și păstrează unele solicitări pe conducta nativă: consultați [punctele finale Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Selecţie** (`resolveRelayRoutingBackend`): o singură comutare globală înv — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Dacă este nesetat, `auto` când Bifrost este configurat + activat, altfel `ts`.
 - **Comportament:**

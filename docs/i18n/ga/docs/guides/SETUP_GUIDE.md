@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## Cumraíocht Uirlis CLI
+## CLI Cumraíocht Uirlis
 
-### 1) Ceangail Soláthraithe agus Cruthaigh Eochair API
+### 1) Soláthraithe Ceangail agus Cruthaigh API Eochair
 
-1. Oscail Dashboard → `Providers` agus ceangail soláthraí amháin ar a laghad (OAuth nó eochair API).
-2. Oscail Dashboard → `Endpoints` agus cruthaigh eochair API.
-3. (Roghnach) Oscail Dashboard → `Combos` agus socraigh do shlabhra cúltaca.
+1. Oscail an Deais → `Providers` agus ceangail soláthraí amháin ar a laghad (eochair OAuth nó API ).
+2. Oscail an Deais → `Endpoints` agus cruthaigh eochair API.
+3. (Roghnach) Oscail Painéal na nIonstraimí → `Combos` agus socraigh do slabhra fallback.
 
-### 2) Cumraigh d’Uirlis Ríomhchláraithe
-
-```txt
-Bun-URL: http://localhost:20128/v1
-Eochair API:  [cóipeáil ón leathanach Endpoint]
-Samhail:    if/qwen3.8-max-preview (nó réimír soláthraí/samhla ar bith)
-```
-
-Mura féidir le d’eagarthóir `Authorization: Bearer ...` a sheoladh, bain úsáid as an mbonn comhoiriúnachta tokenaithe ina ionad:
+### 2) Pointe Do Uirlis Codála
 
 ```txt
-Bun-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL na Samhlacha: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL Comhrá: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL Clibeanna Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Oibríonn sé le Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, agus SDKanna atá comhoiriúnach le OpenAI.
+Mura féidir le d'eagarthóir `Authorization: Bearer ...` a sheoladh, bain úsáid as an mbonn comhoiriúnachta tokenized ina ionad sin:
 
-#### Uathchumraigh le `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-In ionad an bun-URL agus an eochair a ghreamú de láimh, lig do OmniRoute cumraíocht
-gach uirlise a scríobh ón gcatalóg bheo samhlacha. Ordú amháin in aghaidh na huirlise:
+Stórálann an loga iarratais agus an stair úsáide na cosáin seo le `[redacted]` in ionad na heochrach. Feiceann seachfhreastalaí droim ar ais nó logáil rochtana os comhair OmniRoute an URL iomlán fós, mar sin is fearr an ceanntásc `Authorization` aon uair is féidir leis an eagarthóir é a sheoladh.
+
+Oibríonn sé le Cód Claude, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, agus OpenAI-comhoiriúnach SDKs.
+
+#### Cumraigh go huathoibríoch le `setup-*`
+
+In ionad an URL bonn agus an eochair a ghreamú de láimh, lig do OmniRoute cumraíocht gach uirlis féin a scríobh ón gcatalóg samhlacha beo. Ordú amháin in aghaidh an uirlis:
 
 ```bash
-omniroute setup-codex        # próifílí ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (comhoiriúnach le OpenAI)
-omniroute setup-cline        # socruithe Cline CLI + eisínteacht VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # priontálann sé céimeanna Cursor laistigh den aip
-omniroute setup-roo          # iompórtáil Roo Code + pointeoir autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Glacann gach ceann acu le `--remote <url> --api-key <key>` chun uirlis áitiúil a chumrú i gcoinne
-OmniRoute **cianda**, chomh maith le `--dry-run` chun réamhamharc a dhéanamh. Chun CLI a thosú leis an
-timpeallacht cheart insteallta agus gan aon chumraíocht a scríobh ar chor ar bith, úsáid an tosaitheoir ginearálta
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-tá na tosaitheoirí oidhreachta in aghaidh na huirlise `omniroute launch` (Claude Code) agus
-`omniroute launch-codex` (Codex) ar fáil fós.
+Glacann gach ceann acu le `--remote <url> --api-key <key>` chun uirlis áitiúil a chumrú i gcoinne a** iargúlta** OmniRoute, móide `--dry-run` chun réamhamharc. Chun CLI a sheoladh leis an env ceart agus gan aon chumraíocht scríofa ar chor ar bith, bain úsáid as an tosaitheoir cineálach `omniroute run <target>` (claude, codex, aider, gé, opencode, qwen, gemini); tá na lainseálaithe oidhreachta in aghaidh an uirlis `omniroute launch` ( Cód Claude ) agus `omniroute launch-codex` (Codex) fós ar fáil.
 
-Chun an tábla iomlán a fheiceáil (cad a scríobhann gach ordú, gach bratach, áitiúil i gcomparáid le cianda, coinbhinsiúin
-`/v1` don bhun-URL), féach **[Comhtháthuithe CLI](./CLI-INTEGRATIONS.md)**.
+Le haghaidh an tábla iomlán (an méid a scríobhann gach ordú, gach bratach, coinbhinsiúin áitiúla vs cianda, bonn-URL `/v1` ), féach** [Comhtháthú CLI](./CLI-INTEGRATIONS.md)** .
 
-Le haghaidh cumraíocht mhionsonraithe de réir uirlise (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, agus tuilleadh), féach an **[Treoir d’Uirlisí CLI](../reference/CLI-TOOLS.md)** tiomnaithe.
+Le haghaidh cumraíocht mhionsonraithe in aghaidh an uirlis ( Cód Claude, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, agus níos mó), féach ar an tiomnaithe** [Treoir uirlisí CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 

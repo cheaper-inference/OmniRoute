@@ -30,15 +30,14 @@ Giám sát         ← ĐƯỢC TỔ CHỨC LẠI (Nhóm B, kế hoạch 16)
 
 Tiền tố đường dẫn: `/dashboard/costs/`
 
-| Mục               | URL                                  | Sự miêu tả                                                |
-| ----------------- | ------------------------------------ | --------------------------------------------------------- |
-| Tổng quan         | `/dashboard/costs`                   | Trang tổng quan chi phí tổng hợp (đã chuyển từ Analytics) |
-| Định giá          | `/dashboard/costs/pricing`           | Bảng giá theo từng mẫu                                    |
-| Ngân sách         | `/dashboard/costs/budget`            | Ngưỡng ngân sách cảnh báo +                               |
-| Chia sẻ hạn ngạch | `/dashboard/costs/quota-share`       | Hạn ngạch Chia sẻ nhóm sử dụng +                          |
-| Cấu hình gói      | `/dashboard/costs/quota-share/plans` | Ghi đè gói của mỗi nhà cung cấp                           |
+| Mục               | URL                            | Sự miêu tả                                                |
+| ----------------- | ------------------------------ | --------------------------------------------------------- |
+| Tổng quan         | `/dashboard/costs`             | Trang tổng quan chi phí tổng hợp (đã chuyển từ Analytics) |
+| Định giá          | `/dashboard/costs/pricing`     | Bảng giá theo từng mẫu                                    |
+| Ngân sách         | `/dashboard/costs/budget`      | Ngưỡng ngân sách cảnh báo +                               |
+| Chia sẻ hạn ngạch | `/dashboard/costs/quota-share` | Nhóm chia sẻ hạn ngạch, giới hạn gói và mức sử dụng       |
 
-**Cơ sở lý luận** : Giá cả, ngân sách và chia sẻ hạn ngạch trước đây thuộc `Monitoring > Costs Parameters`. Việc di chuyển chúng đến một phần cấp cao nhất chuyên dụng giúp chúng có thể được khám phá mà không cần điều hướng qua công cụ có khả năng quan sát.
+**Cơ sở lý luận** : Định giá, Ngân sách và Chia sẻ hạn ngạch trước đây thuộc `Monitoring > Costs Parameters`. Việc di chuyển chúng đến một phần cấp cao nhất chuyên dụng giúp chúng có thể được khám phá mà không cần điều hướng qua công cụ có khả năng quan sát.
 
 ---
 

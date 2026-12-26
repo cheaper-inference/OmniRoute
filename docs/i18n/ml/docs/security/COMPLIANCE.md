@@ -10,72 +10,59 @@ OmniRoute അഡ്മിനിസ്ട്രേറ്റീവ് പ്രവ
 
 `src/lib/compliance/index.ts` (T-43 — "കംപ്ലയൻസ് കൺട്രോൾസ്"), `src/lib/compliance/providerAudit.ts` എന്നിവയിലാണ് നടപ്പിലാക്കൽ. ഓഡിറ്റ് റൈറ്റുകൾ ഒരിക്കലും എറിയരുത്: ഏതെങ്കിലും പരാജയത്തിൽ കോൾ നിശബ്ദമായി വിഴുങ്ങുന്നു, അതിനാൽ ഓഡിറ്റ് ലോഗിംഗിന് പ്രധാന അഭ്യർത്ഥന ഫ്ലോ തകർക്കാൻ കഴിയില്ല.
 
-## എന്താണ് രേഖപ്പെടുത്തുന്നത്
+## എന്താണ് ലോഗിൻ ചെയ്യുന്നത്
 
-### അഡ്മിനിസ്ട്രേറ്റീവ് ഓഡിറ്റ് ഇവന്റുകൾ (`audit_log`)
+### അഡ്മിനിസ്ട്രേറ്റീവ് ഓഡിറ്റ് ഇവൻ്റുകൾ (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` എന്നതിലേക്കുള്ള ഓരോ വിളിയും
-ഒരു വരി സൃഷ്ടിക്കുന്നു. ആക്ഷൻ സ്ട്രിംഗുകൾ `domain.verb` (അല്ലെങ്കിൽ
-`domain.verb.outcome`) പാറ്റേൺ പിന്തുടരുന്നു. ഇൻ-ട്രീയിൽ സ്ഥിരീകരിച്ച ആക്ഷൻ തരങ്ങൾ:
+`logAuditEvent({ action, actor, target, details, ... })` ലേക്കുള്ള ഓരോ കോളും ഒരു വരി സൃഷ്ടിക്കുന്നു. ആക്ഷൻ സ്ട്രിംഗുകൾ ഒരു `domain.verb` (അല്ലെങ്കിൽ `domain.verb.outcome`) പാറ്റേൺ പിന്തുടരുന്നു. സ്ഥിരീകരിച്ച ഇൻ-ട്രീ പ്രവർത്തന തരങ്ങളിൽ ഇവ ഉൾപ്പെടുന്നു:
 
-| ആക്ഷൻ                                | ഉറവിടം                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| ആക്ഷൻ                                 | ഉറവിടം                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ഓരോ എൻട്രിയും `action`, `actor` (സ്ഥിരസ്ഥിതിയായി `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, `timestamp` എന്നിവ രേഖപ്പെടുത്തുന്നു. സെൻസിറ്റീവ് കീകൾ
-(`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`
-എന്നിവയുമായി പൊരുത്തപ്പെടുന്നവ ഉൾപ്പെടെ) വരി എഴുതുന്നതിന് മുമ്പ് ആവർത്തനമായി
-`"[redacted]"` ആയി മറച്ചുവയ്ക്കുന്നു.
+ഓരോ എൻട്രിയും `action`, `actor` ( `"system"` ലേക്കുള്ള സ്ഥിരസ്ഥിതി), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, `timestamp` എന്നിവ ക്യാപ്ചർ ചെയ്യുന്നു. സെൻസിറ്റീവ് കീകൾ (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` മുതലായവയുമായി പൊരുത്തപ്പെടുന്ന എന്തും) വരി എഴുതുന്നതിന് മുമ്പ് ആവർത്തിച്ച് `"[redacted]"` ലേക്ക് പുനർനിർമ്മിക്കുന്നു.
 
-`api_key.auth.touch` വരികൾ വിജയകരമായ API കീ മെറ്റാഡാറ്റയും അഭ്യർത്ഥന ലോഗിൽ
-എത്താത്ത ഡിസ്കവറി റീഡുകളും (GET/HEAD) രേഖപ്പെടുത്തുന്നു: ഏത് കീ, എപ്പോൾ,
-നോർമലൈസ് ചെയ്ത പാത എന്നിവ. ഇവ കൂട്ടിച്ചേർത്ത് പരമാവധി 1,000 വരികളായി
-പരിമിതപ്പെടുത്തുന്നു. `noLog` ഉള്ള കീകളും എൻവയോൺമെന്റ് കീയും ഒഴിവാക്കുന്നു.
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ഫീച്ചർ ഫ്ലാഗ് ഓണായിരിക്കുമ്പോൾ മാത്രം
-കോളറുടെ IP വിലാസവും user-agent-ഉം ചേർക്കുന്നു (സ്ഥിരസ്ഥിതിയായി ഓഫാണ്).
+`api_key.auth.touch` വരികൾ വിജയകരമായ API-കീ മെറ്റാഡാറ്റയും ഡിസ്കവറി റീഡുകളും (GET/HEAD) രേഖപ്പെടുത്തുന്നു, അത് ഒരിക്കലും അഭ്യർത്ഥന ലോഗിൽ എത്തില്ല: ഏത് കീ, എപ്പോൾ, നോർമലൈസ് ചെയ്ത പാത്ത്, 1,000 വരികളിൽ സംയോജിപ്പിച്ച് അടച്ചിരിക്കുന്നു. `noLog` ഉള്ള കീകളും പരിസ്ഥിതി കീയും ഒഴിവാക്കി. `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ഫീച്ചർ ഫ്ലാഗ് ഓണായിരിക്കുമ്പോൾ മാത്രമേ വിളിക്കുന്നയാളുടെ IP വിലാസവും ഉപയോക്തൃ-ഏജൻ്റും ചേർക്കുകയുള്ളൂ (സ്ഥിരസ്ഥിതിയായി ഓഫ്).
 
 ### MCP ടൂൾ കോളുകൾ (`mcp_tool_audit`)
 
-ഓരോ MCP ടൂൾ ഇൻവൊക്കേഷനും `open-sse/mcp-server/audit.ts` വഴി ഒരു വരി
-എഴുതുന്നു. സ്കീമ (`src/lib/db/migrations/002_mcp_a2a_tables.sql` ൽ നിന്ന്):
+എല്ലാ MCP ടൂൾ ഇൻവോക്കേഷനും `open-sse/mcp-server/audit.ts` വഴി ഒരു വരി എഴുതുന്നു. സ്കീമ ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` യിൽ നിന്ന്):
 
-| കോളം             | കുറിപ്പുകൾ                                      |
-| ---------------- | ----------------------------------------------- |
-| `id`             | സ്വയമേവ വർധിക്കുന്നത്                           |
-| `tool_name`      | MCP ടൂൾ ഐഡന്റിഫയർ                               |
-| `input_hash`     | ഇൻപുട്ടിന്റെ sha256 (പേയ്ലോഡ് സംഭരിക്കുന്നില്ല) |
-| `output_summary` | ചുരുക്കിയ, ഹ്രസ്വമായ സംഗ്രഹം                    |
-| `duration_ms`    | ആകെ എടുത്ത സമയം                                 |
-| `api_key_id`     | കോളർ (nullable)                                 |
-| `success`        | `1` / `0`                                       |
-| `error_code`     | പരാജയപ്പെടുമ്പോഴുള്ള ടെർമിനൽ എറർ കോഡ്           |
-| `created_at`     | ISO ടൈംസ്റ്റാമ്പ്                               |
+| കോളം             | കുറിപ്പുകൾ                            |
+| ---------------- | ---------------------------------- |
+| `id`             | സ്വയം വർദ്ധനവ്                        |
+| `tool_name`      | MCP ടൂൾ ഐഡൻ്റിഫയർ                    |
+| `input_hash`     | sha256 ഇൻപുട്ട് (പേലോഡ് സംഭരിച്ചിട്ടില്ല) |
+| `output_summary` | ഹ്രസ്വവും വെട്ടിച്ചുരുക്കിയതുമായ സംഗ്രഹം     |
+| `duration_ms`    | മതിൽ സമയം                          |
+| `api_key_id`     | വിളിക്കുന്നയാൾ (അസാധുവാക്കാവുന്ന)         |
+| `success`        | `1` / `0`                          |
+| `error_code`     | പരാജയത്തിൽ ടെർമിനൽ പിശക് കോഡ്         |
+| `created_at`     | ISO ടൈംസ്റ്റാമ്പ്                      |
 
 ### അഭ്യർത്ഥന / ഉപയോഗ ലോഗുകൾ
 
-ഇവ പ്രവർത്തന ടെലിമെട്രിയാണ് (കർശനമായി അഡ്മിൻ ഓഡിറ്റ് അല്ലെങ്കിലും) കൂടാതെ
-അതേ നിലനിർത്തൽ പൈപ്പ്ലൈൻ പങ്കിടുന്നു:
+ഇവ പ്രവർത്തന ടെലിമെട്രിയാണ് (കർശനമായി അഡ്മിൻ ഓഡിറ്റ് അല്ല) എന്നാൽ ഒരേ നിലനിർത്തൽ പൈപ്പ്ലൈൻ പങ്കിടുന്നു:
 
-- `usage_history` — ഓരോ അഭ്യർത്ഥനയ്ക്കുമുള്ള ഉപയോഗത്തിന്റെ സംഗ്രഹം
-- `call_logs` — ഓരോ അഭ്യർത്ഥനയുടെയും പൂർണ്ണ ലോഗ് (വരി പരിധിക്ക് വിധേയം, താഴെ കാണുക)
-- `proxy_logs` — പ്രോക്സി ട്രാഫിക് ലോഗ് (വരി പരിധിക്ക് വിധേയം)
-- `request_detail_logs` — ലെഗസി വിശദമായ അഭ്യർത്ഥന ലോഗ് (നിലവിലുണ്ടെങ്കിൽ ഇപ്പോഴും പ്രൂൺ ചെയ്യുന്നു)
+- ഓരോ അഭ്യർത്ഥനയിലും`usage_history` — ഉപയോഗ റോൾ-അപ്പ്
+- `call_logs` — പൂർണ്ണമായ ഓരോ അഭ്യർത്ഥന ലോഗ് (റോ-ക്യാപ്പിന് വിധേയമായി, താഴെ കാണുക)
+- `proxy_logs` — പ്രോക്സി ട്രാഫിക് ലോഗ് (റോ-ക്യാപ്പിന് വിധേയമായി)
+- `request_detail_logs` — ലെഗസി വിശദമായ അഭ്യർത്ഥന ലോഗ് (ഉണ്ടെങ്കിൽ ഇപ്പോഴും വെട്ടിമാറ്റും)
 
 ## സ്റ്റോറേജ് സ്കീമ
 
@@ -103,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 രണ്ട് വ്യത്യസ്ത നിലനിർത്തൽ വിൻഡോകൾ ബഹുമാനിക്കപ്പെടുന്നു:
 
-| Env var                     | സ്ഥിരസ്ഥിതി | എന്നിവയ്ക്ക് ബാധകമാണ്                                             |
-| --------------------------- | ----------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | `call_logs` റോ-ക്യാപ് ട്രിം                                       |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | `proxy_logs` റോ-ക്യാപ് ട്രിം                                      |
+| Env var                     | സ്ഥിരസ്ഥിതി | എന്നിവയ്ക്ക് ബാധകമാണ്                                                  |
+| --------------------------- | --------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | `call_logs` റോ-ക്യാപ് ട്രിം                                          |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | `proxy_logs` റോ-ക്യാപ് ട്രിം                                         |
 
 `cleanupExpiredLogs()` നിലനിർത്തൽ പാസ് പ്രവർത്തിപ്പിക്കുന്നു. കാത്തിരിക്കാതെ തന്നെ `src/instrumentation-node.ts` ൽ നിന്നുള്ള സെർവർ സ്റ്റാർട്ടപ്പിന് ശേഷം ഇത് ഷെഡ്യൂൾ ചെയ്യുന്നു, അതിനാൽ കാലഹരണപ്പെട്ട ഒരു വലിയ `usage_history` ബാക്ക്ലോഗ് റോൾ അപ്പ് ചെയ്യാനും ഇല്ലാതാക്കാനും സ്റ്റാർട്ടപ്പ് കാത്തിരിക്കുന്നില്ല. പാസ്സ്റ്റേറ്റ്മെൻ്റിന് ഒരു UTC ദിവസം പശ്ചാത്തലത്തിൽ പ്രവർത്തിക്കുകയും ദിവസങ്ങൾക്കിടയിൽ ഫലം നൽകുകയും ചെയ്യുന്നു (ഓരോ ദിവസത്തെ റോളപ്പും ഡിലീറ്റും ഇപ്പോഴും SQLite ൽ സമന്വയിപ്പിക്കുന്നു), കൂടാതെ ഷെഡ്യൂൾ ചെയ്ത നിലനിർത്തൽ പാസ് ഓവർലാപ്പുചെയ്യുന്നതിന് പകരം അതിൻ്റെ പിന്നിൽ സീരിയലൈസ് ചെയ്യുന്നു. ഓരോ റണ്ണും ഓരോ ടേബിളിനും ഡിലീറ്റ് കൗണ്ടുകൾ ഉപയോഗിച്ച് ഒരു `compliance.cleanup` ഓഡിറ്റ് ഇവൻ്റ് ലോഗ് ചെയ്യുന്നു, കൂടാതെ യൂസേജ്-ഹിസ്റ്ററി പാസ് ഇല്ലാതാക്കിയ ഓരോ ദിവസവും ഒരു പ്രോഗ്രസ് ലൈൻ രേഖപ്പെടുത്തുന്നു. ലോംഗ് റൈറ്റ് ലോക്കുകൾ ഒഴിവാക്കാൻ പ്രോക്സി ലോഗ് ട്രിമ്മിംഗ് ബാച്ച് ചെയ്തിരിക്കുന്നു (`BATCH_SIZE = 5000`). കാലഹരണപ്പെട്ട `call_logs` വരികളും `call_logs` ക്യാപ്പിന് മുകളിലുള്ള വരികളും ഒരു സമയം 500 ഇല്ലാതാക്കും. ഈ ഓരോ ബാച്ചുകൾക്കുശേഷവും പാസ് ഇവൻ്റ് ലൂപ്പിലേക്ക് ലഭിക്കുന്നു, അതിനാൽ അഭ്യർത്ഥനകൾ അതിനിടയിൽ നൽകപ്പെടും.
 
@@ -146,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| എൻഡ്പോയിന്റ്                | രീതി  | വിവരണം                                                         | പ്രാമാണീകരണം |
-| --------------------------- | ----- | -------------------------------------------------------------- | ------------ |
-| `/api/compliance/audit-log` | `GET` | ഫിൽട്ടറുകളോടുകൂടിയ, പേജുകളായി വിഭജിച്ച അഡ്മിൻ ഓഡിറ്റ് എൻട്രികൾ | മാനേജ്മെന്റ് |
-| `/api/mcp/audit`            | `GET` | പേജുകളായി വിഭജിച്ച MCP ടൂൾ ഓഡിറ്റ് എൻട്രികൾ                    | (open-sse)   |
-| `/api/mcp/audit/stats`      | `GET` | സമാഹരിച്ച MCP ഓഡിറ്റ് സ്ഥിതിവിവരക്കണക്കുകൾ                     | (open-sse)   |
+| എൻഡ്പോയിന്റ്                   | രീതി  | വിവരണം                                               | പ്രാമാണീകരണം |
+| --------------------------- | ----- | ---------------------------------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET` | ഫിൽട്ടറുകളോടുകൂടിയ, പേജുകളായി വിഭജിച്ച അഡ്മിൻ ഓഡിറ്റ് എൻട്രികൾ | മാനേജ്മെന്റ്   |
+| `/api/mcp/audit`            | `GET` | പേജുകളായി വിഭജിച്ച MCP ടൂൾ ഓഡിറ്റ് എൻട്രികൾ                | (open-sse)  |
+| `/api/mcp/audit/stats`      | `GET` | സമാഹരിച്ച MCP ഓഡിറ്റ് സ്ഥിതിവിവരക്കണക്കുകൾ                  | (open-sse)  |
 
 നിലവിൽ CSV എക്സ്പോർട്ട് എൻഡ്പോയിന്റ് ലഭ്യമല്ല — ഡാഷ്ബോർഡിൽ നിന്ന് എക്സ്പോർട്ട് ചെയ്യുക അല്ലെങ്കിൽ
 SQLite ഡാറ്റാബേസിൽ നേരിട്ട് ക്വറി നടത്തുക.

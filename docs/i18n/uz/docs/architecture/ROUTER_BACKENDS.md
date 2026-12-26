@@ -74,7 +74,7 @@ Barcha xato jismlar `createErrorResponse()` → `{ error: { message, type }, req
 
 ## B eksa — reley marshrutlash orqa tomoni (jo'natish tomoni)
 
-Faqat relay proksi yo'li `/api/v1/relay/chat/completions` dispetcherlik serverini tanlaydi; asosiy `/api/v1/chat/completions` yuzasi hech qachon `routingBackend.ts` bilan maslahatlashmaydi.
+Relay proksi yo'li `/api/v1/relay/chat/completions` dispetcherlik serverini tanlaydi. `/v1/chat/completions` va `/v1/messages` bir xil sozlamalarni `src/shared/services/bifrost/bifrostRouting.ts` orqali o‘qiydi va ba’zi so‘rovlarni mahalliy quvur liniyasida saqlaydi: [Bifrost so‘nggi nuqtalariga](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) qarang.
 
 - **Tanlash** (`resolveRelayRoutingBackend`): yagona global env almashish — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Agar sozlanmagan boʻlsa, Bifrost sozlanganda `auto` + yoqilgan boʻlsa, `ts`.
 - **Xulq-atvori:**
