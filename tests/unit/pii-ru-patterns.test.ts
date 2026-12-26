@@ -30,6 +30,7 @@ const { setPiiSettings, clearPiiSettingsCache } = await import("../../src/lib/db
 const { clearAllFeatureFlagOverrides } = await import("../../src/lib/db/featureFlags.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { sanitizePII } = await import("../../src/lib/piiSanitizer.ts");
+const { createPiiSseTransform } = await import("../../src/lib/streamingPiiTransform.ts");
 const { processPII } = await import("../../src/shared/utils/inputSanitizer.ts");
 const { PIIMaskerGuardrail } = await import("../../src/lib/guardrails/piiMasker.ts");
 const { runWithRequestTokenVault } = await import("../../src/lib/pii/requestTokenVaultScope.ts");
@@ -590,6 +591,79 @@ test("overlapping matches keep their label unless a Russian type took part", () 
     const req = processPII("+79991234567", true, { enabledTypes: new Set(enabledTypes) });
     assert.equal(req.text, "[RU_PHONE_REDACTED]");
     assert.equal(sanitizePII("+79991234567").text, "[RU_PHONE_REDACTED]");
+  } finally {
+    resetAll();
+  }
+});
+
+/** The text a client reads when the answer arrives in pieces of `size` characters. */
+async function streamAnswer(answer: string, size: number): Promise<string> {
+  const frames: object[] = [];
+  for (let i = 0; i < answer.length; i += size) {
+    frames.push({ choices: [{ index: 0, delta: { content: answer.slice(i, i + size) } }] });
+  }
+  frames.push({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+  const encoder = new TextEncoder();
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const frame of frames) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(frame)}\n\n`));
+      }
+      controller.close();
+    },
+  });
+  const body = await new Response(source.pipeThrough(createPiiSseTransform())).text();
+  return body
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map(
+      (line) => JSON.parse(line.slice(6)) as { choices?: Array<{ delta?: { content?: string } }> }
+    )
+    .map((frame) => frame.choices?.[0]?.delta?.content ?? "")
+    .join("");
+}
+
+const STREAM_FILLER = "plain words of the answer ".repeat(12);
+
+async function assertStreamMatches(sample: string, masked: string, note: string) {
+  const answer = `${STREAM_FILLER}${sample} ${STREAM_FILLER}`;
+  const expected = `${STREAM_FILLER}${masked} ${STREAM_FILLER}`;
+  assert.equal(sanitizePII(answer).text, expected, `whole answer, ${note}`);
+  for (const size of [1, 3, 7, 40]) {
+    assert.equal(await streamAnswer(answer, size), expected, `pieces of ${size}, ${note}`);
+  }
+}
+
+test("a Russian identifier split between pieces of a stream is masked as in a whole answer", async () => {
+  resetAll();
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    setPiiSettings({ enabledTypes: [...RU_IDS], customPatterns: [] });
+    clearPiiSettingsCache();
+    for (const { name, value, context = "id: ", label } of VALID) {
+      await assertStreamMatches(`${context}${value}`, `${context}${label}`, `${name} ${value}`);
+    }
+
+    // phone_br matches the digits after "+" too: the Russian label wins in a stream as well.
+    setPiiSettings({ enabledTypes: ["phone_ru", "phone_br"], customPatterns: [] });
+    clearPiiSettingsCache();
+    await assertStreamMatches("+79991234567", "[RU_PHONE_REDACTED]", "phone_ru over phone_br");
+  } finally {
+    resetAll();
+  }
+});
+
+test("with no Russian type on, a stream keeps the US/BR phone labels and the Russian samples", async () => {
+  resetAll();
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    for (const { name, value, context = "id: " } of VALID) {
+      const masked = HIDDEN_AS_GENERIC_PHONE[value]?.text ?? value;
+      await assertStreamMatches(`${context}${value}`, `${context}${masked}`, `${name} ${value}`);
+    }
+    for (const sample of ["+1 (415) 555-0199", "+55 11 98765-4321", "a.415-555-0199@example.com"]) {
+      await assertStreamMatches(sample, "[PHONE_REDACTED]", sample);
+    }
   } finally {
     resetAll();
   }
