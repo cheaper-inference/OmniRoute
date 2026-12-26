@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-26T17:39:50Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-26T17:50:15.059Z",
     "attempts": 0,
     "bisect": null,
@@ -101,7 +101,8 @@
         "Gate / CI",
         "Lint"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -188,18 +189,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T21:38:43.497Z",
-      "type": "landed",
-      "batchId": "b15",
-      "prs": [
-        24001,
-        24003,
-        24006
-      ],
-      "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51671454971"
-    },
     {
       "at": "2026-12-24T22:15:49.913Z",
       "type": "batch-started",
@@ -3470,9 +3459,27 @@
       "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
       "detail": "re-running the failed jobs of b64 once (Quality Ratchet, CI Dashboard, Gate / CI, Lint) before dequeuing #24215",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51993504650"
+    },
+    {
+      "at": "2026-12-26T19:12:13.671Z",
+      "type": "checks-green",
+      "batchId": "b64",
+      "prs": [
+        24215
+      ],
+      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+      "detail": "green after re-running Quality Ratchet, CI Dashboard, Gate / CI, Lint (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Quality Ratchet",
+        "CI Dashboard",
+        "Gate / CI",
+        "Lint"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995140641"
     }
   ],
-  "updatedAt": "2026-12-26T18:58:56.646Z",
+  "updatedAt": "2026-12-26T19:12:38.796Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-26T18:05:15.630Z",
   "stack": [
@@ -3567,5 +3574,9 @@
       "startedAt": "2026-12-26T18:05:59.874Z",
       "status": "red"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-26T19:12:38.795Z"
+  }
 }
