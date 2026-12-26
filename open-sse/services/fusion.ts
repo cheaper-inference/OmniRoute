@@ -255,6 +255,115 @@ function dispatchFusionModel(
     : handleSingleModel(body, model.modelStr, model);
 }
 
+function panelFailure(
+  res: Response | Sentinel | undefined,
+  model: string,
+  log: ComboLogger
+): string | null {
+  if (!res) {
+    log.warn("FUSION", `Panel ${model} dropped (straggler/timeout)`);
+    return "straggler_dropped";
+  }
+  const sentinel = res as Sentinel;
+  if (sentinel.__timeout) {
+    log.warn("FUSION", `Panel ${model} timed out`);
+    return "timeout";
+  }
+  if (sentinel.__error) {
+    log.warn("FUSION", `Panel ${model} threw`, {
+      error: sanitizeErrorMessage(sentinel.__error as Error),
+    });
+    return "threw";
+  }
+  const resp = res as Response;
+  if (!resp.ok) {
+    // Per-member reason keeps the exact status code (e.g. status_429 for a
+    // rate-limit fan-fail, status_503 for an outage) — strictly more
+    // informative than the earlier aggregate rate-limit count (#6454).
+    const reason = `status_${resp.status}`;
+    log.warn("FUSION", `Panel ${model} ${resp.status === 429 ? "rate-limited" : "failed"}`, {
+      status: resp.status,
+    });
+    return reason;
+  }
+  return null;
+}
+
+async function readPanelResults(
+  settled: Array<Response | Sentinel | undefined>,
+  panelToDispatch: FusionModel[],
+  log: ComboLogger
+) {
+  const answers: Array<{ model: string; text: string; target: FusionModel }> = [];
+  const failures: Array<{ model: string; reason: string }> = [];
+  for (let i = 0; i < settled.length; i++) {
+    const res = settled[i];
+    const target = panelToDispatch[i];
+    const model = getFusionModelString(target);
+    const reason = panelFailure(res, model, log);
+    if (reason) {
+      failures.push({ model, reason });
+      continue;
+    }
+    const resp = res as Response;
+    try {
+      const json = await resp.clone().json();
+      const text = extractPanelText(json);
+      if (text) {
+        answers.push({ model, text, target });
+        log.info("FUSION", `Panel ${model} ok (${text.length} chars)`);
+      } else {
+        log.warn("FUSION", `Panel ${model} returned empty content`);
+        failures.push({ model, reason: "empty_content" });
+      }
+    } catch (e) {
+      log.warn("FUSION", `Panel ${model} unparseable`, {
+        error: sanitizeErrorMessage(e as Error),
+      });
+      failures.push({ model, reason: "unparseable" });
+    }
+  }
+
+  return { answers, failures };
+}
+
+function resolveThinPanel(
+  answers: Array<{ model: string; target: FusionModel }>,
+  failures: Array<{ model: string; reason: string }>,
+  hasExplicitJudge: boolean,
+  log: ComboLogger,
+  dispatch: (target: FusionModel) => Promise<Response>
+): Response | Promise<Response> | null {
+  // 3. Degrade gracefully when the panel is too thin to fuse.
+  if (answers.length === 0) {
+    // Surface per-member reasons so operators can distinguish a rate-limit
+    // fan-fail (reason=rate_limited) from an outage (issue #6454). This supersedes
+    // the earlier aggregate "N rate-limited, M failed" summary — per-member is
+    // strictly more informative. Still routed through errorResponse for sanitization.
+    const detail = failures.map((f) => `${f.model}=${f.reason}`).join(", ");
+    log.warn("FUSION", `No live models: ${detail}`);
+    return errorResponse(
+      503,
+      detail ? `All fusion panel models failed: ${detail}` : "All fusion panel models failed"
+    );
+  }
+  if (answers.length === 1) {
+    // No explicit judgeModel configured: the "judge" is just panel[0], so
+    // synthesizing from a single source through itself would be redundant —
+    // answer directly with the lone survivor (issue #6454).
+    if (!hasExplicitJudge) {
+      log.info("FUSION", `Only ${answers[0].model} succeeded — answering directly (no fusion)`);
+      return dispatch(answers[0].target);
+    }
+    // An explicit judgeModel IS configured: honor it even with a single
+    // surviving panel answer, rather than silently substituting the panel
+    // member for the configured judge (issue #6455). The judge still adds
+    // value reviewing/polishing a lone source per its documented contract.
+  }
+
+  return null;
+}
+
 /**
  * Handle a fusion combo: fan the prompt out to every panel model in parallel,
  * then a judge model synthesizes one final answer from all panel responses.
@@ -396,85 +505,12 @@ export async function handleFusionChat({
   log.info("FUSION", `fan-out collected in ${Date.now() - t0}ms`);
 
   // 2. Collect successful answers + per-member failure reasons (issue #6454).
-  const answers: Array<{ model: string; text: string; target: FusionModel }> = [];
-  const failures: Array<{ model: string; reason: string }> = [];
-  for (let i = 0; i < settled.length; i++) {
-    const res = settled[i];
-    const target = panelToDispatch[i];
-    const model = getFusionModelString(target);
-    if (!res) {
-      log.warn("FUSION", `Panel ${model} dropped (straggler/timeout)`);
-      failures.push({ model, reason: "straggler_dropped" });
-      continue;
-    }
-    const sentinel = res as Sentinel;
-    if (sentinel.__timeout) {
-      log.warn("FUSION", `Panel ${model} timed out`);
-      failures.push({ model, reason: "timeout" });
-      continue;
-    }
-    if (sentinel.__error) {
-      log.warn("FUSION", `Panel ${model} threw`, {
-        error: sanitizeErrorMessage(sentinel.__error as Error),
-      });
-      failures.push({ model, reason: "threw" });
-      continue;
-    }
-    const resp = res as Response;
-    if (!resp.ok) {
-      // Per-member reason keeps the exact status code (e.g. status_429 for a
-      // rate-limit fan-fail, status_503 for an outage) — strictly more
-      // informative than the earlier aggregate rate-limit count (#6454).
-      failures.push({ model, reason: `status_${resp.status}` });
-      log.warn("FUSION", `Panel ${model} ${resp.status === 429 ? "rate-limited" : "failed"}`, {
-        status: resp.status,
-      });
-      continue;
-    }
-    try {
-      const json = await resp.clone().json();
-      const text = extractPanelText(json);
-      if (text) {
-        answers.push({ model, text, target });
-        log.info("FUSION", `Panel ${model} ok (${text.length} chars)`);
-      } else {
-        log.warn("FUSION", `Panel ${model} returned empty content`);
-        failures.push({ model, reason: "empty_content" });
-      }
-    } catch (e) {
-      log.warn("FUSION", `Panel ${model} unparseable`, {
-        error: sanitizeErrorMessage(e as Error),
-      });
-      failures.push({ model, reason: "unparseable" });
-    }
-  }
+  const { answers, failures } = await readPanelResults(settled, panelToDispatch, log);
 
-  // 3. Degrade gracefully when the panel is too thin to fuse.
-  if (answers.length === 0) {
-    // Surface per-member reasons so operators can distinguish a rate-limit
-    // fan-fail (reason=rate_limited) from an outage (issue #6454). This supersedes
-    // the earlier aggregate "N rate-limited, M failed" summary — per-member is
-    // strictly more informative. Still routed through errorResponse for sanitization.
-    const detail = failures.map((f) => `${f.model}=${f.reason}`).join(", ");
-    log.warn("FUSION", `No live models: ${detail}`);
-    return errorResponse(
-      503,
-      detail ? `All fusion panel models failed: ${detail}` : "All fusion panel models failed"
-    );
-  }
-  if (answers.length === 1) {
-    // No explicit judgeModel configured: the "judge" is just panel[0], so
-    // synthesizing from a single source through itself would be redundant —
-    // answer directly with the lone survivor (issue #6454).
-    if (!hasExplicitJudge) {
-      log.info("FUSION", `Only ${answers[0].model} succeeded — answering directly (no fusion)`);
-      return dispatchFusionModel(handleSingleModel, body, answers[0].target);
-    }
-    // An explicit judgeModel IS configured: honor it even with a single
-    // surviving panel answer, rather than silently substituting the panel
-    // member for the configured judge (issue #6455). The judge still adds
-    // value reviewing/polishing a lone source per its documented contract.
-  }
+  const thinPanel = resolveThinPanel(answers, failures, hasExplicitJudge, log, (target) =>
+    dispatchFusionModel(handleSingleModel, body, target)
+  );
+  if (thinPanel) return thinPanel;
 
   // Resolve the judge that ACTUALLY runs synthesis. An explicit judgeModel is
   // honored as configured (operator intent — kept even if it was down during
