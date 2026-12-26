@@ -136,6 +136,32 @@ export function parsePerplexitySonarModels(data: any): any[] {
   );
 }
 
+// Sidehop's public /v1/models also lists `jev-1.14`, which is served on
+// `/v1/decisions` and can't chat. Each row names its route in `endpoint`, so keep
+// rows served on /v1/chat/completions (and rows that name no endpoint), with the
+// context window each row lists.
+const SIDEHOP_CHAT_ENDPOINT = "/v1/chat/completions";
+
+export function parseSidehopChatModels(data: any): any[] {
+  const models = Array.isArray(data?.data) ? data.data : [];
+  return models
+    .filter(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        model.id.length > 0 &&
+        (model.endpoint === undefined ||
+          model.endpoint === null ||
+          model.endpoint === SIDEHOP_CHAT_ENDPOINT)
+    )
+    .map((model: any) => ({
+      id: model.id,
+      name: model.id,
+      ...(typeof model.context_length === "number" && model.context_length > 0
+        ? { contextLength: model.context_length }
+        : {}),
+    }));
+}
+
 // EmpirioLabs AI's public /v1/models also lists image, video, speech and embedding
 // models. Each entry names the routes it serves in `supported_endpoints`, so keep
 // only the chat completions models and carry the catalog's context window, output
@@ -1178,6 +1204,15 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: parsePerplexitySonarModels,
+  },
+  // Sidehop's /v1/models also lists jev-1.14 (served on /v1/decisions); keep chat rows only.
+  sidehop: {
+    url: "https://api.sidehop.com/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseSidehopChatModels,
   },
   cohere: {
     url: "https://api.cohere.com/v2/models",
