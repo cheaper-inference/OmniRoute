@@ -75,7 +75,7 @@ export function withChatAdmission(
     });
     if (admission.admit === false) {
       void logAdmissionRejection(admission.response, {
-        path: new URL(request.url).pathname,
+        request,
         model: "-",
         requestBody: null,
         apiKeyId: null,
@@ -89,7 +89,7 @@ export function withChatAdmission(
       const structure = await admitSmallBodyStructure(admission.request, lease, options);
       if (structure.admit === false) {
         void logAdmissionRejection(structure.response, {
-          path: new URL(request.url).pathname,
+          request,
           model: "-",
           requestBody: null,
           apiKeyId: null,

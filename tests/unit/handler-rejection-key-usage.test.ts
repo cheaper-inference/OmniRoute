@@ -27,7 +27,7 @@ test.after(() => {
 });
 
 const entry = (apiKeyId: string | null) => ({
-  path: "/v1/chat/completions",
+  request: { url: "http://localhost/v1/chat/completions" },
   model: "gpt-4o",
   requestBody: { model: "gpt-4o" },
   apiKeyId,
