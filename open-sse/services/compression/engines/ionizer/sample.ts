@@ -84,6 +84,18 @@ export interface IonizeResult {
   totalCount: number;
 }
 
+/** Keep each row that introduces at least one previously unseen key. */
+function schemaCoverageIndices(rows: Array<Record<string, unknown>>): Set<number> {
+  const indices = new Set<number>();
+  const seenKeys = new Set<string>();
+  for (let i = 0; i < rows.length; i++) {
+    const previousSize = seenKeys.size;
+    for (const key of Object.keys(rows[i])) seenKeys.add(key);
+    if (seenKeys.size > previousSize) indices.add(i);
+  }
+  return indices;
+}
+
 /**
  * Pick a representative subset of rows: schema-cover (first row introducing each new key)
  * ∪ ALL error rows ∪ first-K ∪ last-K ∪ a seeded uniform sample of the remaining middle,
@@ -93,18 +105,7 @@ export function ionize(rows: Array<Record<string, unknown>>, opts: IonizeOptions
   const n = rows.length;
   if (n <= opts.targetRows) return { kept: rows, keptCount: n, totalCount: n };
 
-  const keep = new Set<number>();
-  const seenKeys = new Set<string>();
-  for (let i = 0; i < n; i++) {
-    let novel = false;
-    for (const key of Object.keys(rows[i])) {
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        novel = true;
-      }
-    }
-    if (novel) keep.add(i);
-  }
+  const keep = schemaCoverageIndices(rows);
   for (let i = 0; i < n; i++) if (isErrorRow(rows[i])) keep.add(i);
   for (let i = 0; i < Math.min(opts.firstK, n); i++) keep.add(i);
   for (let i = Math.max(0, n - opts.lastK); i < n; i++) keep.add(i);
