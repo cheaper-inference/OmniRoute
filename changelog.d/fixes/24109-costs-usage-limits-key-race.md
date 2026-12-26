@@ -1,0 +1,1 @@
+- **fix(dashboard):** on Costs, an answer that arrives late for one API key no longer fills the USD quota card of another. Save could then write the first key's limits to the second. ([#24109](https://github.com/cheaper-inference/OmniRoute/pull/24109))

@@ -1,3 +1,4 @@
+import { inlineImageDataUrlMarker } from "../logPayloads";
 import { redactCredentials } from "./credentialMasker";
 
 /**
@@ -17,7 +18,7 @@ const MAX_DEPTH = 32;
 const MAX_NODES = 20_000;
 
 function redactString(value: string): string {
-  return redactCredentials(value).text;
+  return redactCredentials(inlineImageDataUrlMarker(value) ?? value).text;
 }
 
 function walk(value: unknown, depth: number, budget: { nodes: number }): unknown {

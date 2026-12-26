@@ -326,12 +326,12 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ## Cifrado en reposo
 
-Los campos sensibles (claves de API, tokens de OAuth y cadenas de conexión) se cifran en reposo mediante **AES-256-GCM**.
+Los campos confidenciales (claves API, tokens OAuth, cadenas de conexión) se cifran en reposo utilizando**AES-256-GCM** .
 
 ### Cómo funciona
 
 ```ts
-// src/lib/db/encryption.ts (simplificado)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,33 +340,36 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Dónde se utiliza
+### donde se usa
 
-- `provider_connections.api_key`: cifrado en el nivel de la aplicación
-- `provider_connections.access_token`, `refresh_token`, `id_token`: cifrados en el nivel de la aplicación
-- Entradas de `key_value` con `namespace = "secrets"`: cifradas en el nivel de la aplicación
-- `proxy_registry.auth`: cifrado en el nivel de la aplicación (si está presente)
+- `provider_connections.api_key` — cifrado a nivel de aplicación
+- `provider_connections.access_token`, `refresh_token`, `id_token` — cifrados a nivel de aplicación
+- Entradas `key_value` con `namespace = "secrets"` — cifradas a nivel de aplicación
+- `proxy_registry.password` — cifrado a nivel de aplicación
+- `webhooks.secret` — cifrado a nivel de aplicación (la clave con la que se realiza la firma del webhook)
+
+Las contraseñas de proxy y los secretos de webhook se cifran cuando se guardan con `STORAGE_ENCRYPTION_KEY` set. Las filas guardadas antes de que se estableciera la clave no se reescriben al inicio: permanecen en texto sin formato hasta que se editan y guardan nuevamente, y continúan funcionando mientras tanto. Para cifrar una fila antigua, abra el proxy o webhook en el panel y guárdelo nuevamente.
 
 ### Clave de cifrado
 
-La clave de cifrado se deriva de una **frase de contraseña** (configurada mediante la variable de entorno `STORAGE_ENCRYPTION_KEY`) y una **sal** (almacenada en la base de datos). Ambas son necesarias para descifrar los datos.
+La clave de cifrado se deriva de un** frase de contraseña** (establecido a través de `STORAGE_ENCRYPTION_KEY` env var) y un** sal** (almacenado en el DB). Ambos son necesarios para descifrar datos.
 
 ```bash
-# Genere una frase de contraseña segura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Configúrela en .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Importante**: perder la clave de cifrado implica perder el acceso a todos los datos cifrados. **Realice una copia de seguridad de la clave por separado de la base de datos**.
+> **Crítico** : Perder la clave de cifrado significa perder el acceso a todos los datos cifrados.** Haga una copia de seguridad de la clave por separado de la base de datos** .
 
-### Qué NO está cifrado
+### ¿Qué es NOT cifrado?
 
-Por motivos de rendimiento, los siguientes elementos se almacenan en texto sin formato:
+Por motivos de rendimiento, lo siguiente se almacena en texto plano:
 
-- Nombres para mostrar de los proveedores
-- Definiciones de modelos (ya son públicas)
+- Nombres para mostrar del proveedor
+- Definiciones de modelos (ya públicas)
 - Reglas de enrutamiento
 - Registros de uso (sin PII)
 

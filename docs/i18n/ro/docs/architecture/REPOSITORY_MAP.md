@@ -269,7 +269,7 @@ Module de nivel superior care merită cunoscute:
 | `db/migrationRunner/` | alergător de migrație                                                                                                             |
 | `db/adapters/`        | adaptoare driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | Implementări ale depozitului SQLite (combo, presetări pentru teren de joacă, configurație de rutare)                              |
-| `db/<domain>.ts`      | Aproximativ 175 de module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct            |
+| `db/<domain>.ts`      | Aproximativ 213 de module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct            |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inventar porți și politici: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Suprimarea ESLint înghețată aplicată de `npm run lint`                                                                                                             |
 | `quality/gate-manifest.json`             | Manifestul poarta verificat de `scripts/quality/gate-manifest.mjs`                                                                                                 |
 | `quality/vitest-exclusions.json`         | Inventar de carantină pentru `vitest.quarantine.config.ts`                                                                                                         |
-| `quality/skill-templates/`               | Șabloane canonice SKILL.md verificate de `scripts/quality/check-skill-contract.mjs`                                                                                |
 | `quality/release-acceptance.schema.json` | Schema dovezi de eliberare-acceptare — vezi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                                           |
 | `release/`                               | Reconcilieri din jurnalul de modificări și manifestul nativ wreq-js, inventarul de licențe și notificări                                                           |
 

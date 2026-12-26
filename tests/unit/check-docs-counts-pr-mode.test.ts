@@ -82,6 +82,7 @@ const FACTS = {
   providers: 393,
   providerReferenceTotal: 393,
   migrations: 239,
+  dbModules: 213,
   locales: 66,
   routingStrategies: 21,
   scoringFactors: 16,
@@ -158,6 +159,7 @@ const mirrorRow = (count: string) =>
 test("every check declares its scope, and every derived check has a locator", () => {
   const expected: Record<string, Check["scope"]> = {
     "DB migrations count (README mirrors)": "derived",
+    "DB modules count (README mirrors)": "derived",
     // Reach figures (docs/reference/reach-facts.json). These fixture facts carry no snapshot, so
     // the checks judge the shape of the two README blocks only, in both modes.
     "README reach Collected on (distributionCollectedOn)": "invariant",
@@ -191,6 +193,7 @@ test("every check declares its scope, and every derived check has a locator", ()
     "No free-token figure (package.json, llm.txt)": "invariant",
     "Row-sum figure required (headline block files)": "invariant",
     "DB migrations count": "derived",
+    "DB modules count": "derived",
     "Package version (docs prose)": "derived",
     "Coverage floor (docs vs blocking ratchet)": "derived",
     "i18n locales count": "release-only",
@@ -299,6 +302,82 @@ test("pr: editing a managed number fails — even when the new value is the live
     assert.match(violations[0].detail, new RegExp(`"${to} providers" \\(line 2\\)`));
     assert.match(violations[0].detail, /release:refresh-derived/);
   }
+});
+
+test("the README's module count is managed next to its migration count", () => {
+  const row = (modules: number, migrations: number) =>
+    `<tr><td><b>Database</b></td><td>SQLite — ${modules} modules in <code>src/lib/db/</code>, ${migrations} migrations</td></tr>\n`;
+  // other "N modules" prose is not this claim
+  const other = "The router is split in 12 modules.\n";
+  const plan = gate.planDerivedRewrites({
+    facts: FACTS,
+    readFile: mem({ "README.md": PAIR + other + row(178, 230) }),
+  });
+  const readme = plan.files.find((f) => f.path === "README.md");
+  assert.equal(readme?.after, PAIR + other + row(213, 239));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ "README.md": row(178, 239) }),
+    readHead: mem({ "README.md": row(213, 239) }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [["README.md", "DB modules count", "edited-value"]]
+  );
+});
+
+test("the repository map's module count is managed too", () => {
+  const map = "docs/architecture/REPOSITORY_MAP.md";
+  const row = (modules: number) => `About ${modules} domain modules (providers, combos, …)\n`;
+  const plan = gate.planDerivedRewrites({ facts: FACTS, readFile: mem({ [map]: row(175) }) });
+  assert.equal(plan.files.find((f) => f.path === map)?.after, row(213));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ [map]: row(175) }),
+    readHead: mem({ [map]: row(213) }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [[map, "DB modules count", "edited-value"]]
+  );
+});
+
+test("a README mirror's module count is managed too, in the mirror's own digits", () => {
+  const fa = "docs/i18n/fa/README.md";
+  const row = (modules: string) => mirrorRow("۲۳۹").replace("137", modules);
+  const plan = gate.planDerivedRewrites({ facts: FACTS, readFile: mem({ [fa]: row("۱۷۸") }) });
+  assert.equal(plan.files.find((f) => f.path === fa)?.after, row("۲۱۳"));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ [fa]: row("۱۷۸") }),
+    readHead: mem({ [fa]: row("۲۱۳") }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [[fa, "DB modules count (README mirrors)", "edited-value"]]
+  );
+});
+
+test("facts without a module count leave every module claim unjudged", () => {
+  const files = { "README.md": "—", "docs/i18n/fa/README.md": mirrorRow("۲۳۹") };
+  files["README.md"] = "SQLite — 178 modules in <code>src/lib/db/</code>, 239 migrations\n";
+  const { dbModules: _absent, ...older } = FACTS;
+  const checks = gate
+    .buildChecks({ facts: older as typeof FACTS })
+    .filter((c) => c.label.startsWith("DB modules count"));
+  assert.equal(checks.length, 2);
+  for (const c of checks) {
+    const file = c.label.endsWith("(README mirrors)") ? "docs/i18n/fa/README.md" : "README.md";
+    assert.equal(c.validate?.(files[file]).ok, true, c.label);
+  }
+  const plan = gate.planDerivedRewrites({ facts: older as typeof FACTS, readFile: mem(files) });
+  assert.equal(
+    plan.files.find((f) => f.changes.some((ch) => ch.label.startsWith("DB modules count"))),
+    undefined
+  );
 });
 
 test("pr: reusing a value the base already states is not an edit", () => {

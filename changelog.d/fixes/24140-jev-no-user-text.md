@@ -1,0 +1,1 @@
+- **fix(combo):** a `jev` combo no longer asks TypeSafe when OmniRoute finds no user text to send, as in a search, a page fetch, a rerank, an embeddings request with a list `input`, or an image in a conversation with no text. Before, it paid for a choice made on an empty excerpt, and that choice could drop providers from the fallback list. These requests now keep your order.

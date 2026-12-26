@@ -6,6 +6,7 @@ import {
   getWebRuntimeEnv,
   validateWebRuntimeEnv,
 } from "../../src/lib/env/runtimeEnv.ts";
+import { isBackgroundServicesDisabled } from "../../src/lib/env/backgroundServices.ts";
 
 function buildEnv(overrides = {}) {
   return {
@@ -86,4 +87,33 @@ test("formatRuntimeEnvValidationErrors preserves hints but never requires raw va
 
   assert.match(message, /API_KEY_SECRET/);
   assert.match(message, /openssl rand -hex 32/);
+});
+
+test("the start check accepts every on and off word of OMNIROUTE_DISABLE_BACKGROUND_SERVICES", () => {
+  for (const [word, disabled] of [
+    ["1", true],
+    ["true", true],
+    ["yes", true],
+    ["on", true],
+    [" TRUE ", true],
+    ["On", true],
+    ["0", false],
+    ["false", false],
+    ["no", false],
+    ["off", false],
+    ["", false],
+  ] as const) {
+    const env = buildEnv({ OMNIROUTE_DISABLE_BACKGROUND_SERVICES: word });
+    const result = validateWebRuntimeEnv(env);
+
+    assert.deepEqual(result.errors, [], `value ${JSON.stringify(word)}`);
+    assert.equal(isBackgroundServicesDisabled(env), disabled, `value ${JSON.stringify(word)}`);
+  }
+});
+
+test("the start check still rejects an unknown OMNIROUTE_DISABLE_BACKGROUND_SERVICES word", () => {
+  const result = validateWebRuntimeEnv(buildEnv({ OMNIROUTE_DISABLE_BACKGROUND_SERVICES: "ture" }));
+
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((e) => e.name === "OMNIROUTE_DISABLE_BACKGROUND_SERVICES"));
 });

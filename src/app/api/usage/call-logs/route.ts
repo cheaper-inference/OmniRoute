@@ -5,12 +5,21 @@ import { z } from "zod";
 export const dynamic = "force-dynamic";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getCallLogs } from "@/lib/usageDb";
-import { getCallLogTotals, type CallLogFilter } from "@/lib/usage/callLogQuery";
+import {
+  getCallLogTotals,
+  getHiddenCallLogCount,
+  type CallLogFilter,
+} from "@/lib/usage/callLogQuery";
 import { getCompletedDetails, getPendingById } from "@/lib/usage/usageHistory";
 import { getProviderConnections } from "@/lib/db/providers";
 import { createErrorResponse } from "@/lib/api/errorResponse";
 import { getProviderNodes } from "@/models";
 import { matchesSearch } from "@/shared/utils/turkishText";
+import {
+  isInternalCallLogRow,
+  matchesAnyCallLogCategory,
+} from "@/lib/usage/callLogs/classification";
+import { parseExcludedCategoriesParam } from "@/shared/utils/callLogCategories";
 
 type CallLogListRowsInput = {
   logs: any[];
@@ -34,6 +43,19 @@ function rowPriority(row: any): number {
 }
 
 /**
+ * JS mirror of the `hideInternal` / `excludeCategories` SQL predicates in
+ * buildCallLogFilterSql(), so in-memory active/completed rows are hidden
+ * exactly like persisted rows.
+ */
+function rowPassesVisibilityFilters(row: any, filter: Record<string, any>): boolean {
+  if (filter.hideInternal === true && isInternalCallLogRow(row ?? {})) return false;
+  if (filter.excludeCategories?.length > 0) {
+    return !matchesAnyCallLogCategory(row ?? {}, filter.excludeCategories);
+  }
+  return true;
+}
+
+/**
  * Applies the active filter predicates to a single merged call-log row.
  *
  * `getCallLogs()` already filters the persisted DB rows server-side, but the
@@ -53,6 +75,7 @@ function rowPriority(row: any): number {
 export function rowMatchesFilter(row: any, filter: Record<string, any>): boolean {
   if (!filter) return true;
   if (filter.connectionId && row?.connectionId !== filter.connectionId) return false;
+  if (!rowPassesVisibilityFilters(row, filter)) return false;
 
   if (filter.status === "error") {
     if (!isHttpLogError(row)) return false;
@@ -175,6 +198,7 @@ export function buildCallLogListRows({
       comboName: null,
       error: null,
       correlationId: detail.correlationId || null,
+      requestType: detail.requestType ?? null,
       active: true,
       // Retain DB filter metadata while the exact attempt is still active.
       ...(persisted
@@ -239,6 +263,7 @@ export function buildCallLogListRows({
       comboName: null,
       error: detail.error || null,
       correlationId: detail.correlationId || null,
+      requestType: detail.requestType ?? null,
       active: false,
       completed: true,
       completedAt: completedAt ? new Date(completedAt).toISOString() : null,
@@ -278,6 +303,11 @@ const callLogQuerySchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "1"),
+  hideInternal: z
+    .string()
+    .optional()
+    .transform((value) => value === "1" || value === "true"),
+  excludeCategories: z.string().max(256).optional(),
   includeTotals: z.enum(["1"]).optional(),
 });
 
@@ -287,6 +317,15 @@ function loadTotals(filter: CallLogFilter) {
   } catch (error) {
     console.error("[API ERROR] /api/usage/call-logs totals failed:", error);
     return null;
+  }
+}
+
+function loadHiddenCount(filter: CallLogFilter) {
+  try {
+    return getHiddenCallLogCount(filter);
+  } catch (error) {
+    console.error("[API ERROR] /api/usage/call-logs hidden count failed:", error);
+    return undefined;
   }
 }
 
@@ -301,7 +340,10 @@ export async function GET(request: Request) {
     if (!parsed.success) {
       return createErrorResponse({ status: 400, message: "Invalid call log filters" });
     }
-    const { includeTotals, ...filter } = parsed.data;
+    const { includeTotals, excludeCategories: rawExcludeCategories, ...rest } = parsed.data;
+    const filter: CallLogFilter = { ...rest };
+    const excludeCategories = parseExcludedCategoriesParam(rawExcludeCategories);
+    if (excludeCategories.length > 0) filter.excludeCategories = excludeCategories;
 
     // This endpoint is polled every 2-10s by the logs dashboard. A full
     // `getProviderConnections()` read wraps every row in a lazy-decrypt proxy
@@ -338,7 +380,10 @@ export async function GET(request: Request) {
       matchesLiveRow: includeTotals ? (row) => rowMatchesFilter(row, filter) : undefined,
     });
 
-    if (includeTotals) return NextResponse.json({ rows, totals });
+    if (includeTotals) {
+      // hiddenCount is left out of the JSON when no visibility filter is active.
+      return NextResponse.json({ rows, totals, hiddenCount: loadHiddenCount(filter) });
+    }
     const filtered = rows.filter((r: any) => rowMatchesFilter(r, filter));
     return NextResponse.json(filtered);
   } catch (error) {

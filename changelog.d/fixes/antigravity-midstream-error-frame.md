@@ -1,0 +1,1 @@
+- **fix(sse):** when a provider fails in the middle of an answer, Antigravity clients get the error in Google's format, without a `data: [DONE]`. They used to get the OpenAI error, which they cannot read.

@@ -166,36 +166,36 @@ Hii huisaidia OmniRoute kujifunza ni watoa huduma gani wanaofanya kazi vizuri za
 
 ## Maswali ya Kawaida
 
-### "Je, daima itachagua modeli ghali zaidi?"
+### "Itakuwa daima kuchukua mfano wa gharama kubwa zaidi?"
 
-**Hapana.** Gharama ni 15% tu ya alama kwa chaguo-msingi. Mtoa huduma wa bei nafuu, mwenye kasi na anayeaminika anaweza kumshinda wa gharama kubwa. Tumia `auto/cheap` ikiwa unataka kuipa gharama kipaumbele zaidi.
+**Hapana.** Gharama ni 15% tu ya alama kwa chaguo-msingi. Mtoa huduma wa bei nafuu, wa haraka na mwenye afya anaweza kushinda gharama kubwa. Tumia `auto/cheap` ikiwa unataka kutanguliza gharama hata zaidi.
 
-### "Itakuwaje ikiwa mtoa huduma ataacha kufanya kazi?"
+### "Je, ikiwa mtoaji atashuka?"
 
-OmniRoute humruka kiotomatiki na kujaribu anayefuata. Ikiwa mtoa huduma ataendelea kushindwa, ataondolewa kwa muda (dakika 5-30). Huhitaji kufanya chochote.
+OmniRoute huiruka kiotomatiki na kujaribu inayofuata. Ikiwa mtoa huduma ataendelea kufeli, haitajumuishwa kwa muda (dakika 5-30). Huna haja ya kufanya chochote.
 
-### "Je, ninaweza kuona ni mtoa huduma gani aliyetumika?"
+### "Naweza kuona ni mtoa huduma gani aliyetumika?"
 
-Angalia vichwa vya majibu — OmniRoute hujumuisha mtoa huduma na modeli iliyotumika katika kila jibu.
+Angalia vichwa vya majibu — OmniRoute inajumuisha mtoaji na muundo unaotumika katika kila jibu.
 
 ### "Je, inajifunza kutokana na matumizi yangu?"
 
-Ndiyo! Mfumo wa utoaji alama hutumia data ya kihistoria (ucheleweshaji, viwango vya hitilafu, viwango vya mafanikio) kufanya maamuzi bora zaidi kadiri muda unavyopita.
+Ndiyo! Mfumo wa bao hutumia data ya kihistoria (muda wa kusubiri, viwango vya makosa, viwango vya mafanikio) kufanya maamuzi bora zaidi kwa wakati.
 
 ### "Kuna tofauti gani kati ya `auto` na `auto/smart`?"
 
-- `auto` — Uwiano, uchunguzi wa 5%
-- `auto/smart` — Ubora kwanza (uzani sawa na `auto/coding`), uchunguzi wa 10%
+- `auto` — Imesawazishwa, 5% ya uchunguzi
+- `auto/smart` — Ubora wa kwanza (uzito sawa na `auto/coding`), uvumbuzi 10%
 
-Tumia `auto/smart` unapotaka ubora bora zaidi na uko tayari kukubali uchunguzi wa mara kwa mara.
+Tumia `auto/smart` unapotaka ubora bora na uko sawa na uchunguzi wa mara kwa mara.
 
-### "Je, ninaweza kulazimisha matumizi ya mtoa huduma mahususi?"
+### "Je, ninaweza kulazimisha mtoa huduma maalum?"
 
-Ndiyo! Tumia mchanganyiko wenye mkakati wa `priority` badala ya `auto`, kisha utume **jina kamili** la mchanganyiko kama sehemu ya `model` (kwa mfano `model: "my-combo"` — si `auto`). Tazama [Rejeleo la Kiufundi](../routing/AUTO-COMBO.md) kwa maelezo zaidi.
+Ndiyo! Tumia mchanganyiko na mkakati wa `priority` badala ya `auto`, kisha tuma za kuchana** jina kamili** kama uwanja wa `model` (kwa mfano `model: "my-combo"` — sio `auto`). Agizo lililohifadhiwa ndio mahali pa kuanzia; [uoanifu wa ombi](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) unaweza kubadilisha ni shabaha gani inajaribiwa kwanza.
 
-### "Hii inatofautianaje na round-robin?"
+### "Hii ni tofauti gani na robin-raundi?"
 
-Round-robin huzunguka kwa watoa huduma kwa mpangilio. Auto-combo **humpa kila mtoa huduma alama** na kumchagua aliye bora zaidi. Ni nadhifu zaidi — huzingatia hali, kasi, gharama na ubora.
+Mizunguko ya mzunguko kupitia watoa huduma kwa mpangilio. Mchanganyiko otomatiki** alama kila mtoa huduma** na huchagua bora zaidi. Ni nadhifu zaidi — inazingatia afya, kasi, gharama na ubora.
 
 ---
 

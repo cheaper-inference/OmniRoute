@@ -22,9 +22,17 @@
 //                          owner's own PRs). Numbers not open on the frozen base are ignored
 //                          with a warning; a repeated number counts once.
 //   --max-batches=<n>      Stop after n batches and print how many PRs are left.
+//   --recheck              Write nothing: list the PRs on release/v<next> whose CI last ran on the old
+//                          base, going by their test merge. PRs in conflict are only counted: their CI
+//                          starts once the conflict is resolved. Only <current> and <next> matter. It
+//                          misses a PR whose test merge another read already rebuilt, and an earlier
+//                          --recheck is such a read: keep its list.
 //
 // Exit codes: 0 done (or stopped on --max-batches), 1 a PR did not take the retarget or the next
-// branch is missing, 2 usage error, 3 the run queue did not drain within --wait-timeout-min.
+// branch is missing, 2 usage error, 3 the run queue did not drain within --wait-timeout-min, 4 the
+// PRs that are left have a test merge that is too young, or that could not be read, 5 a PR on the
+// next base, with no conflict, was tested on the old one, or nobody could tell (the run stops at the
+// first one; --recheck lists them all).
 // Every stop is safe to resume: the script is idempotent, run the same command again.
 //
 // WHY THIS EXISTS AS A SCRIPT AND NOT A `gh pr edit` LOOP IN THE SKILL:
@@ -46,6 +54,13 @@
 //      the same runners, stood still for about an hour. Hence batches (--batch), a wait for
 //      the run queue before each batch (--max-queued), and an order (--first) so the PRs
 //      that need CI right away (merge-ready, the owner's) do not land in the middle.
+//   5. The test merge (2026-12-24, v3.8.56 -> v3.8.57). GitHub keeps the test merge of a
+//      retargeted PR when it is younger than 12 hours, so its CI runs on the OLD base: 36 PRs
+//      went from green to red that way. Hence the age check right before each retarget (a PR whose
+//      test merge is too new stays, and the script prints when it is ready), the look at the new
+//      test merge right after it, and --recheck. The rule, and why the age is never read from the
+//      PR itself: scripts/release/lib/test-merge.mjs. A push to the frozen branch can restart the
+//      12 hours of the PRs that wait there.
 //
 // Idempotent: a PR already based on release/v<next> is skipped, so a resumed
 // release re-runs this safely.
@@ -59,9 +74,18 @@ import { execFileSync } from "node:child_process";
 
 import { realpathSync } from "node:fs";
 
+import { git, testMerges } from "./lib/test-merge.mjs";
+
 const REPO = "cheaper-inference/OmniRoute";
 
-export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2, WAIT_TIMEOUT: 3 });
+export const EXIT = Object.freeze({
+  OK: 0,
+  FAILED: 1,
+  USAGE: 2,
+  WAIT_TIMEOUT: 3,
+  WAITING: 4,
+  STALE_MERGE: 5,
+});
 export const DEFAULTS = Object.freeze({ batch: 30, maxQueued: 50, waitTimeoutMin: 120 });
 /** How often the run queue is polled while waiting. */
 export const POLL_MS = 60_000;
@@ -69,10 +93,16 @@ export const POLL_MS = 60_000;
 export const SETTLE_MS = 30_000;
 /** Ceiling of the PR listing. Hitting it is an error, never a silent truncation. */
 export const LIST_LIMIT = 5000;
+/** How old a test merge has to be before its PR is retargeted: GitHub's 12 hours, plus a margin. */
+const MERGE_AGE_MS = (12 * 60 + 15) * 60_000;
+/** How many times to look for the new test merge after a retarget, and how far apart. */
+const MERGE_LOOKS = 10;
+const MERGE_LOOK_MS = 3_000;
 
 const USAGE =
   "Usage: node scripts/release/rehome-open-prs.mjs <current> <next> [--dry-run] [--batch=<n>]\n" +
   "         [--max-queued=<n>] [--wait-timeout-min=<n>] [--first=<n,n,...>] [--max-batches=<n>]\n" +
+  "         [--recheck]\n" +
   "   e.g. node scripts/release/rehome-open-prs.mjs 3.8.49 3.8.50 --first=22001,22002\n" +
   "   defaults: --batch=30 --max-queued=50 (-1 = no wait) --wait-timeout-min=120; --batch=0 = no batches";
 
@@ -133,6 +163,7 @@ export function parseArgs(argv) {
     waitTimeoutMin: DEFAULTS.waitTimeoutMin,
     first: [],
     maxBatches: undefined,
+    recheck: false,
   };
   const positional = [];
   for (const arg of argv) {
@@ -147,6 +178,10 @@ export function parseArgs(argv) {
       case "--dry-run":
         if (value !== undefined) throw new UsageError("--dry-run takes no value");
         opts.dryRun = true;
+        break;
+      case "--recheck":
+        if (value !== undefined) throw new UsageError("--recheck takes no value");
+        opts.recheck = true;
         break;
       case "--batch":
         opts.batch = parseInteger(flag, value, 0);
@@ -291,7 +326,50 @@ export function queuedRuns(ghFn) {
   return n;
 }
 
-function rehomeOne(ghFn, pr, current, nextBase) {
+/**
+ * Pure: does this PR have to wait? merge is its answer from testMerges().read. Returns null when it
+ * can be retargeted now, else { until }: the time it can, or null when the merge could not be read.
+ */
+function mustWait(merge, nowMs) {
+  if (merge === null) return null;
+  if (merge === undefined) return { until: null };
+  const until = merge.builtAt + MERGE_AGE_MS;
+  return nowMs >= until ? null : { until };
+}
+
+const list = (numbers) => numbers.map((n) => "#" + n).join(", ");
+
+/** "#3 (2026-12-24T13:15Z), #8 (2026-12-24T21:15Z)", the first one to be ready at the head. */
+function listWithTime(items) {
+  return [...items]
+    .sort((a, b) => a.until - b.until || a.number - b.number)
+    .map(({ number, until }) => {
+      const minute = new Date(Math.ceil(until / 60_000) * 60_000);
+      return "#" + number + " (" + minute.toISOString().slice(0, 16) + "Z)";
+    })
+    .join(", ");
+}
+
+/**
+ * Where GitHub built the test merges of these PRs, all on the next base: Map of number to
+ * { place, builtAt }. GitHub needs a moment, and its first answer after a retarget can still be
+ * about the old base, so this looks again until it says "next", or "conflict" from the second look.
+ */
+async function settlePlaces(merges, numbers, sleep) {
+  const places = new Map();
+  let open = numbers;
+  for (let look = 1; open.length > 0 && look <= MERGE_LOOKS; look++) {
+    if (look > 1) await sleep(MERGE_LOOK_MS);
+    for (const [n, found] of merges.compute(open)) places.set(n, found);
+    open = open.filter((n) => {
+      const { place } = places.get(n);
+      return !(place === "next" || (place === "conflict" && look > 1));
+    });
+  }
+  return places;
+}
+
+function retarget(ghFn, pr, nextBase) {
   ghFn(["pr", "edit", String(pr.number), "--repo", REPO, "--base", nextBase], { allowFail: true });
 
   // The read-back is the whole point: `gh pr edit --base` exits 0 on failure.
@@ -309,8 +387,22 @@ function rehomeOne(ghFn, pr, current, nextBase) {
     ],
     { allowFail: true }
   );
-  if (actual !== nextBase) return { ok: false, actual };
+  return { ok: actual === nextBase, actual };
+}
 
+/** What the comment on a re-homed PR says about CI, by the place of its test merge. */
+function ciNote(place) {
+  if (place === "next") return "No action needed from you; CI will re-run against the new base.";
+  if (place === "conflict") {
+    return "It has merge conflicts with the new base, so CI starts once they are resolved.";
+  }
+  return (
+    "The checks shown here may still come from the old base; the next push runs them against the " +
+    "new one. If the PR shows merge conflicts, resolve those first."
+  );
+}
+
+function announce(ghFn, pr, current, nextBase, place) {
   ghFn(
     [
       "pr",
@@ -325,11 +417,11 @@ function rehomeOne(ghFn, pr, current, nextBase) {
         current +
         " entered its release freeze, so the branch now belongs " +
         "to the release captain and development continues on the next cycle. Nothing is wrong with this " +
-        "PR — it just needed a live base. No action needed from you; CI will re-run against the new base.",
+        "PR — it just needed a live base. " +
+        ciNote(place),
     ],
     { allowFail: true }
   );
-  return { ok: true };
 }
 
 function describeBatch(batch) {
@@ -339,12 +431,68 @@ function describeBatch(batch) {
   );
 }
 
+/** --recheck: which PRs on nextBase had their CI on the old base, going by their test merge? */
+async function recheck({ ghFn, merges, nextBase, sleep, log, error }) {
+  const numbers = listOpenPrs(ghFn, nextBase).map((pr) => pr.number);
+
+  // The refs first. Asking GitHub about a PR can rebuild its merge, and then the old one is gone.
+  const before = merges.read(numbers);
+  const onNext = merges.areOnNext([...before.values()].filter(Boolean).map((merge) => merge.base));
+  /** true or false: is it on nextBase? null: the PR never had one. undefined: not read. */
+  const wasOnNext = (n) => before.get(n) && onNext.get(before.get(n).base);
+  const toAsk = numbers.filter((n) => wasOnNext(n) === false || wasOnNext(n) === null);
+  const places = await settlePlaces(merges, toAsk, sleep);
+
+  const groups = Object.groupBy(numbers, (n) => {
+    const was = wasOnNext(n);
+    if (was === true) return "fine";
+    if (was === undefined) return "unread";
+    const { place } = places.get(n);
+    if (place === "conflict") return "conflict";
+    if (was === null) return place === "next" ? "fine" : "unread";
+    return place === "next" ? "rebuilt" : "stale";
+  });
+  const { fine = [], conflict = [], stale = [], rebuilt = [], unread = [] } = groups;
+  const toLookAt = stale.length + rebuilt.length + unread.length;
+  log(
+    numbers.length +
+      " open PR(s) on " +
+      nextBase +
+      ": " +
+      fine.length +
+      " with the test merge on it, " +
+      conflict.length +
+      " in conflict, " +
+      toLookAt +
+      " to look at"
+  );
+  if (stale.length + rebuilt.length > 0) {
+    error("\n✖ tested on the old base. Keep this list: the next --recheck can miss PRs of it.");
+  }
+  if (stale.length) {
+    const items = stale.map((n) => ({ number: n, until: before.get(n).builtAt + MERGE_AGE_MS }));
+    error(
+      "  A push to the PR rebuilds its test merge and starts CI. Without one, GitHub can rebuild it" +
+        "\n  from the time shown on, when --recheck reads it after a landing on " +
+        nextBase +
+        ": " +
+        listWithTime(items)
+    );
+  }
+  if (rebuilt.length) {
+    error("  Test merge rebuilt already, so draft and then ready is enough: " + list(rebuilt));
+  }
+  if (unread.length) error("\n✖ not read: " + list(unread) + "\n  Run --recheck again.");
+  return toLookAt === 0 ? EXIT.OK : EXIT.STALE_MERGE;
+}
+
 /**
- * The whole run. deps (all injectable): gh, sleep, now, log, error. Resolves the exit code.
+ * The whole run. deps (all injectable): gh, git, sleep, now, log, error. Resolves the exit code.
  * Throws only on an unexpected gh failure while listing; the caller prints it.
  */
 export async function run(opts, deps = {}) {
   const ghFn = deps.gh ?? gh;
+  const gitFn = deps.git ?? git;
   const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((line) => console.log(line));
@@ -363,6 +511,15 @@ export async function run(opts, deps = {}) {
     return EXIT.FAILED;
   }
 
+  const merges = testMerges({
+    gh: ghFn,
+    git: gitFn,
+    repo: REPO,
+    frozenBase: currentBase,
+    nextBase,
+  });
+  if (opts.recheck) return recheck({ ghFn, merges, nextBase, sleep, log, error });
+
   const prs = listOpenPrs(ghFn, currentBase);
   const { ordered, ignored, duplicates } = prioritize(prs, opts.first);
   for (const n of ignored) {
@@ -380,7 +537,19 @@ export async function run(opts, deps = {}) {
     } else todo.push({ pr, reason });
   }
 
-  const batches = splitBatches(todo, opts.batch);
+  const waiting = [];
+  /** Keeps the PRs that can be retargeted now and puts the others in waiting. */
+  const readyNow = (items) => {
+    const found = merges.read(items.map(({ pr }) => pr.number));
+    return items.filter(({ pr }) => {
+      const wait = mustWait(found.get(pr.number), now());
+      if (wait) waiting.push({ number: pr.number, ...wait });
+      return !wait;
+    });
+  };
+
+  const ready = readyNow(todo);
+  const batches = splitBatches(ready, opts.batch);
   const planned = opts.maxBatches ? Math.min(batches.length, opts.maxBatches) : batches.length;
   log(
     prs.length +
@@ -393,7 +562,7 @@ export async function run(opts, deps = {}) {
   );
   log(
     "Plan: " +
-      todo.length +
+      ready.length +
       " PR(s) to re-home in " +
       batches.length +
       " batch(es)" +
@@ -407,7 +576,10 @@ export async function run(opts, deps = {}) {
         : ", no wait for the run queue") +
       (opts.maxBatches ? ", stopping after " + planned + " batch(es)" : "")
   );
-  const firstShown = ordered.filter((pr) => opts.first.includes(pr.number)).map((pr) => pr.number);
+  if (waiting.length) {
+    log(waiting.length + " more have to wait (test merge younger than 12 h 15 min, or not read)");
+  }
+  const firstShown = ready.map(({ pr }) => pr.number).filter((n) => opts.first.includes(n));
   if (firstShown.length) log("Priority (--first): " + firstShown.map((n) => "#" + n).join(", "));
   batches.forEach((batch, i) => {
     log(
@@ -427,9 +599,10 @@ export async function run(opts, deps = {}) {
   const moved = [];
   const failed = [];
   let timedOut = false;
+  let stoppedAt = null;
   let batchesDone = 0;
 
-  for (let i = 0; i < planned; i++) {
+  for (let i = 0; i < planned && stoppedAt === null; i++) {
     if (!dryRun && opts.maxQueued >= 0) {
       if (i > 0) await sleep(SETTLE_MS);
       log("batch " + (i + 1) + "/" + batches.length + ": waiting for the run queue");
@@ -451,13 +624,18 @@ export async function run(opts, deps = {}) {
         "batch " + (i + 1) + "/" + batches.length + ": re-homing " + batches[i].length + " PR(s)"
       );
     }
-    for (const { pr, reason } of batches[i]) {
+    for (const item of batches[i]) {
+      const { pr, reason } = item;
       if (dryRun) {
         log("  →  #" + pr.number + " would retarget — " + reason);
         moved.push(pr.number);
         continue;
       }
-      const result = rehomeOne(ghFn, pr, current, nextBase);
+      if (readyNow([item]).length === 0) {
+        log("  ·  #" + pr.number + " waits — its test merge is new, or was not read this time");
+        continue;
+      }
+      const result = retarget(ghFn, pr, nextBase);
       if (!result.ok) {
         error(
           "  ✖  #" + pr.number + " STILL on " + (result.actual ?? "?") + " — retarget did not take"
@@ -465,14 +643,25 @@ export async function run(opts, deps = {}) {
         failed.push({ number: pr.number, actual: result.actual });
         continue;
       }
-      log("  ✔  #" + pr.number + " → " + nextBase);
+      const { place } = (await settlePlaces(merges, [pr.number], sleep)).get(pr.number);
+      announce(ghFn, pr, current, nextBase, place);
+      log(
+        "  ✔  #" +
+          pr.number +
+          " → " +
+          nextBase +
+          (place === "conflict" ? " (in conflict, no CI)" : "")
+      );
       moved.push(pr.number);
+      if (place === "old" || place === "unknown") {
+        stoppedAt = pr.number;
+        break;
+      }
     }
     batchesDone++;
   }
 
-  const attempted = batches.slice(0, batchesDone).reduce((sum, b) => sum + b.length, 0);
-  const remaining = todo.length - attempted;
+  const remaining = todo.length - moved.length - failed.length;
   log(
     "\n" +
       moved.length +
@@ -489,6 +678,12 @@ export async function run(opts, deps = {}) {
     (dryRun ? "Would re-home: " : "Re-homed: ") +
       (moved.length ? moved.map((n) => "#" + n).join(" ") : "none")
   );
+  const young = waiting.filter((item) => item.until !== null);
+  const unread = waiting.filter((item) => item.until === null).map((item) => item.number);
+  if (young.length) {
+    log("Test merge too young, run this again from the times shown on: " + listWithTime(young));
+  }
+  if (unread.length) log("Test merge could not be read, run this again now: " + list(unread));
 
   if (timedOut) {
     error(
@@ -508,6 +703,21 @@ export async function run(opts, deps = {}) {
     );
     return EXIT.WAIT_TIMEOUT;
   }
+  if (stoppedAt !== null) {
+    error(
+      "\n✖ stopped at #" +
+        stoppedAt +
+        ": it is on " +
+        nextBase +
+        ", but its test merge did not show up there, so its CI may have run on the old code." +
+        "\n  " +
+        remaining +
+        " PR(s) still on " +
+        currentBase +
+        ". Look at it with --recheck before running this again."
+    );
+    return EXIT.STALE_MERGE;
+  }
   if (failed.length) {
     error(
       "\n✖ " +
@@ -519,7 +729,8 @@ export async function run(opts, deps = {}) {
     );
     return EXIT.FAILED;
   }
-  if (remaining > 0) {
+  const batchesLeft = batches.length - batchesDone;
+  if (batchesLeft > 0) {
     log(
       "\nStopped after " +
         batchesDone +
@@ -532,7 +743,7 @@ export async function run(opts, deps = {}) {
         ". Run the same command again to continue."
     );
   }
-  if (!dryRun && moved.length > 0 && remaining === 0) {
+  if (!dryRun && moved.length + waiting.length > 0 && batchesLeft === 0) {
     log(
       "\nReminder (0a.0b): flip the repo default_branch so PRs opened from now on are born on the\n" +
         "right base — this script cannot reach PRs that do not exist yet:\n" +
@@ -542,6 +753,16 @@ export async function run(opts, deps = {}) {
         nextBase +
         '"'
     );
+  }
+  if (!dryRun && waiting.length > 0 && batchesLeft === 0) {
+    error(
+      "\n✖ " +
+        waiting.length +
+        " PR(s) left on " +
+        currentBase +
+        ". A push to that branch can restart their 12 hours."
+    );
+    return EXIT.WAITING;
   }
   return EXIT.OK;
 }

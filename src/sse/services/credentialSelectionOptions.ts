@@ -67,8 +67,11 @@ export interface CredentialSelectionOptions {
   comboExpandedConnection?: boolean;
   /** Configured combo pin opted into fresh-session admission, without releasing the pin. */
   comboPinnedSessionAdmission?: boolean;
-  /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+  /** The combo's session stickiness bound this conversation to an account (forced or preferred). */
   comboStickyConnection?: boolean;
+  /** Account the combo's session stickiness prefers on a provider-level (unforced) target. */
+  stickyPreferredConnectionId?: string | null;
+  /** Sticky preference already applied by the caller; see the selection order in auth.ts. */
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
   /** Candidate availability checks must not create, touch or replace session bindings. */

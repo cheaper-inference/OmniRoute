@@ -269,7 +269,7 @@ Moduli tal-ogħla livell ta’ min ikun jaf:
 | `db/migrationRunner/` | Migrazzjoni runner                                                                                                                   |
 | `db/adapters/`        | adapters tas-sewwieq SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
 | `db/repositories/`    | Implimentazzjonijiet tar-repożitorju SQLite (combos, presets tal-bitħa, konfigurazzjoni tar-rotot)                                   |
-| `db/<domain>.ts`      | Madwar 175 modulu tad-dominju (fornituri, combos, apiKeys, settings, użu, …) — dejjem jimporta dawn direttament                      |
+| `db/<domain>.ts`      | Madwar 213 modulu tad-dominju (fornituri, combos, apiKeys, settings, użu, …) — dejjem jimporta dawn direttament                      |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,9 +491,8 @@ Inventarju tal-bieb u policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Soppressjoni ESLint iffriżata applikata minn `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Manifest tal-bieb iċċekkjat minn `scripts/quality/gate-manifest.mjs`                                                                      |
 | `quality/vitest-exclusions.json`         | Inventarju ta' kwarantina ghaz `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Mudelli SKILL.md kanoniċi kkontrollati minn `scripts/quality/check-skill-contract.mjs`                                                    |
 | `quality/release-acceptance.schema.json` | Rilaxx-aċċettazzjoni evidenza schema — ara [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                   |
-| `release/`                               | Rikonċiljazzjoni tal-bidliet fil-log u l-manifest indiġenu wreq-js, inventarju tal-liċenzja u avviżi                                      |
+| `release/`                               | Rikonċiljazzjoni tal-log tal-bidliet u l-manifest indiġenu wreq-js, inventarju tal-liċenzja u avviżi                                      |
 
 ## `changelog.d/` — frammenti changelog
 

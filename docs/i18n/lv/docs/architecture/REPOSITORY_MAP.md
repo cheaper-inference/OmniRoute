@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Lokālie, ģenerētie vai privātie ceļi (visi ignorēti, nekad nav noteikti, nav sīkāk aprakstīti):
+Lokālie, ģenerētie vai privātie ceļi (visi tiek ignorēti, nekad nav veikti, nav sīkāk aprakstīti):
 
 ```
 node_modules/            # npm dependencies
@@ -269,7 +269,7 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | `db/migrationRunner/` | Migrācijas skrējējs                                                                                                                |
 | `db/adapters/`        | SQLite draiveru adapteri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | SQLite repozitorija implementācijas (kombinācijas, rotaļu laukuma sākotnējie iestatījumi, maršrutēšanas konfigurācija)             |
-| `db/<domain>.ts`      | Aptuveni 175 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr importē tos tieši |
+| `db/<domain>.ts`      | Aptuveni 213 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr importē tos tieši |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Vārtu inventārs un politikas: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` lietotie iesaldētie ESLint slāpējumi                                                                             |
 | `quality/gate-manifest.json`             | Vārtu manifestu pārbaudīja `scripts/quality/gate-manifest.mjs`                                                                  |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karantīnas inventārs                                                                              |
-| `quality/skill-templates/`               | Kanoniskās SKILL.md veidnes pārbaudīja `scripts/quality/check-skill-contract.mjs`                                               |
 | `quality/release-acceptance.schema.json` | Izlaišanas-pieņemšanas pierādījumu shēmu — skatiet [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                 |
 | `release/`                               | Izmaiņu žurnāla saskaņošana un wreq-js vietējais manifests, licences inventārs un paziņojumi                                    |
 

@@ -4,14 +4,9 @@
 
 ---
 
-> **Fonte única da verdade:** todas as regras do projeto para assistentes de IA estão em
-> [`AGENTS.md`](AGENTS.md). Leia-o integralmente antes de qualquer alteração — ele contém as 23 Regras Rígidas,
-> os critérios de qualidade, as convenções de código, as regras de localização de arquivos / organização da raiz do repositório, o mapa do repositório
-> e as observações sobre acesso ao ambiente de desenvolvimento local que antes estavam neste arquivo.
+> Leia [AGENTS.md](../../../AGENTS.md) antes de fazer alterações. Ele contém as regras compartilhadas por todos os contribuidores: as 23 regras rígidas, os critérios de qualidade, as convenções de código, o lugar de cada arquivo, o mapa do repositório e o acesso ao ambiente de desenvolvimento local.
 
-Observações específicas do Gemini:
+Observações que valem só para o Gemini:
 
-- As habilidades são ativadas por meio da ferramenta `activate_skill` (os metadados das habilidades são carregados no início da sessão e
-  o conteúdo completo é ativado sob demanda).
-- Atualmente, não há outras regras exclusivas do Gemini. Não adicione novamente as regras do projeto aqui — edite
-  `AGENTS.md`, para que todos os assistentes vejam as mesmas instruções.
+- As habilidades são ativadas com a ferramenta `activate_skill` (os metadados delas são carregados no início da sessão e o conteúdo completo é ativado sob demanda).
+- Hoje não há outras regras que valham só para o Gemini. Não volte a colocar regras do projeto aqui: edite o `AGENTS.md`, para que todos os assistentes vejam as mesmas instruções.

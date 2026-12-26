@@ -13,6 +13,17 @@ test("the log copy budget covers ordinary string entries without changing the in
 
 const openAiKey = "sk-" + "a".repeat(48);
 
+test("stored images are omitted without scanning the encoded bytes as prose", () => {
+  const image = "data:image/png;base64," + "AIza" + "A".repeat(36);
+  const body = { image, note: "key " + openAiKey };
+  const copy = redactCredentialsForLog(body);
+  assert.equal(copy.image.includes("AIza"), false);
+  assert.match(copy.image, /image\/png/);
+  assert.doesNotMatch(copy.image, /REDACTED/);
+  assert.equal(copy.note.includes(openAiKey), false);
+  assert.equal(body.image, image);
+});
+
 test("a credential anywhere in a log payload is masked", () => {
   const body = {
     messages: [{ role: "user", content: `my key is ${openAiKey}` }],

@@ -19,7 +19,16 @@ export const MISTRAL_MODEL_DEPRECATIONS_URL = "https://docs.mistral.ai/getting-s
 export type ModelLifecycleStatus = "untracked" | "deprecated" | "shutdown";
 export type ModelLifecycleAction = "allow" | "warn" | "reject";
 export type ModelLifecycleKind =
-  "audio" | "computer-use" | "deep-research" | "realtime" | "search" | "speech" | "text";
+  | "audio"
+  | "computer-use"
+  | "deep-research"
+  | "image"
+  | "realtime"
+  | "search"
+  | "speech"
+  | "text"
+  | "transcription"
+  | "video";
 
 export type ModelLifecycleReplacement = {
   provider: string;
@@ -98,16 +107,14 @@ function mistralRecord(
 }
 
 /**
- * Unambiguous shutdowns from the official OpenAI deprecations page, verified
- * 2026-07-26. The page lists gpt-4-1106-preview with conflicting shutdown dates,
- * so that model is intentionally omitted until the upstream conflict is resolved.
+ * Shutdowns from the official OpenAI deprecations page, verified 2026-12-24. Where the page
+ * offers two replacements, a row names the one that takes the same kind of request.
  */
 export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.freeze([
   openAiRecord("computer-use-preview-2025-03-11", "2026-07-23", "gpt-5.6-terra", "computer-use"),
   openAiRecord("computer-use-preview", "2026-07-23", "gpt-5.6-terra", "computer-use"),
   openAiRecord("gpt-4o-mini-search-preview-2025-03-11", "2026-07-23", "gpt-5.6-terra", "search"),
   openAiRecord("gpt-4o-search-preview-2025-03-11", "2026-07-23", "gpt-5.6-terra", "search"),
-  openAiRecord("gpt-4o-mini-tts-2025-03-20", "2026-07-23", "gpt-4o-mini-tts-2025-12-15", "speech"),
   openAiRecord("gpt-5-chat-latest", "2026-07-23", "gpt-5.6-sol", "text"),
   openAiRecord("gpt-5-codex", "2026-07-23", "gpt-5.6-sol", "text"),
   openAiRecord("gpt-5.1-chat-latest", "2026-07-23", "gpt-5.6-sol", "text"),
@@ -127,6 +134,106 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   openAiRecord("gpt-4-0314", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-0125-preview", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-turbo-preview", "2026-03-26", null, "text"),
+  openAiRecord("gpt-4o-realtime-preview-2025-06-03", "2026-05-07", "gpt-realtime-1.5", "realtime"),
+  openAiRecord("gpt-4o-realtime-preview-2024-12-17", "2026-05-07", "gpt-realtime-1.5", "realtime"),
+  openAiRecord("sora-2", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-pro", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-2025-10-06", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-2025-12-08", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-pro-2025-10-06", "2026-09-24", null, "video"),
+  openAiRecord("gpt-3.5-turbo-instruct", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("babbage-002", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("davinci-002", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-3.5-turbo-1106", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-5.4-cyber", "2026-10-01", null, "text"),
+  openAiRecord("gpt-3.5-turbo", "2026-10-23", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-4-0613", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4-1106-preview", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4-turbo", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4-turbo-2024-04-09", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4.1-nano", "2026-10-23", "gpt-5.6-luna", "text"),
+  openAiRecord("gpt-4.1-nano-2025-04-14", "2026-10-23", "gpt-5.6-luna", "text"),
+  openAiRecord("gpt-4o-2024-05-13", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-image-1", "2026-10-23", "gpt-image-2.5-sunburst", "image"),
+  openAiRecord("o1-2024-12-17", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o1", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o1-pro-2025-03-19", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o1-pro", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o3-mini-2025-01-31", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o3-mini", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o4-mini-2025-04-16", "2026-10-23", "gpt-5.6-terra", "text"),
+  openAiRecord("o4-mini", "2026-10-23", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-image-1-mini", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-image-1.5", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-image-1.5-2025-12-16", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("chatgpt-image-latest", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-5", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5-2025-08-07", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5-mini", "2026-12-11", "gpt-6.1-terra", "text"),
+  openAiRecord("gpt-5-mini-2025-08-07", "2026-12-11", "gpt-6.1-terra", "text"),
+  openAiRecord("gpt-5-nano", "2026-12-11", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5-nano-2025-08-07", "2026-12-11", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5-pro", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5-pro-2025-10-06", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3-2025-04-16", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3-pro", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3-pro-2025-06-10", "2026-12-11", "gpt-6.2-sol", "text"),
+  // The page offers gpt-realtime-2.1-mini for these five. It runs on the Realtime API alone, so
+  // nothing from OpenAI takes over /v1/audio/speech.
+  openAiRecord("tts-1", "2027-01-06", null, "speech"),
+  openAiRecord("tts-1-hd", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts-2025-03-20", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts-2025-12-15", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-2024-08-06", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-2024-11-20", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-mini", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-mini-2024-07-18", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1-2025-04-14", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1-mini", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1-mini-2025-04-14", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-realtime", "2027-01-20", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-realtime-2025-08-28", "2027-01-20", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-audio", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-audio-2025-08-28", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-4o-audio", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-4o-realtime", "2027-01-20", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-realtime-mini", "2027-01-20", "gpt-realtime-2.1-mini", "realtime"),
+  openAiRecord("gpt-realtime-mini-2025-12-15", "2027-01-20", "gpt-realtime-2.1-mini", "realtime"),
+  openAiRecord("gpt-audio-mini", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-audio-mini-2025-12-15", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-4o-mini-realtime", "2027-01-20", "gpt-realtime-2.1-mini", "realtime"),
+  openAiRecord("gpt-4o-mini-audio", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord(
+    "gpt-4o-mini-transcribe-2025-03-20",
+    "2027-01-20",
+    "gpt-4o-mini-transcribe-2025-12-15",
+    "transcription"
+  ),
+  openAiRecord("gpt-5.5-cyber-preview", "2027-02-01", null, "text"),
+  openAiRecord("gpt-image-2", "2027-02-10", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-image-2-2026-04-21", "2027-02-10", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("whisper-1", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord("gpt-4o-transcribe", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord("gpt-4o-mini-transcribe", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord(
+    "gpt-4o-mini-transcribe-2025-12-15",
+    "2027-02-26",
+    "gpt-transcribe",
+    "transcription"
+  ),
+  openAiRecord("gpt-4o-transcribe-diarize", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord("gpt-5.3-codex", "2027-04-01", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5.4-nano", "2027-04-01", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5.4-nano-2026-03-17", "2027-04-01", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5.1", "2027-04-01", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5.1-2025-11-13", "2027-04-01", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-realtime-2", "2027-06-01", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-live-1", "2027-06-01", "gpt-live-1.1", "realtime"),
   // #21894: Mistral retires Codestral 25.08 (codestral-2508, alias codestral-latest) on
   // 2026-12-31 with no replacement ("Deprecated & retired models" table, verified
   // 2026-12-01). Requests warn until then and are rejected with 410 from that date.
@@ -156,6 +263,17 @@ for (const record of MODEL_LIFECYCLE_RECORDS) {
   }
   if (record.replacement) Object.freeze(record.replacement);
   RECORDS_BY_KEY.set(key, Object.freeze(record));
+}
+
+let testClock: (() => number) | null = null;
+
+/** Only the test suite sets this; see tests/_setup/modelLifecycleClock.ts. */
+export function __setModelLifecycleClockForTests(clock: (() => number) | null): void {
+  testClock = clock;
+}
+
+function lifecycleNow(): number {
+  return testClock ? testClock() : Date.now();
 }
 
 function toTimestamp(asOf: Date | number | string): number {
@@ -250,7 +368,7 @@ function reachesVendorApi(baseUrl: unknown, vendorDomain: string): boolean {
 export function getModelLifecycleDecision(
   provider: string | null | undefined,
   model: string | null | undefined,
-  asOf: Date | number | string = Date.now(),
+  asOf: Date | number | string = lifecycleNow(),
   baseUrl?: unknown
 ): ModelLifecycleDecision {
   const normalizedProvider = typeof provider === "string" ? provider.trim().toLowerCase() : "";
@@ -330,7 +448,7 @@ export type ModelSelectionOptions = {
 export function filterSelectableModels<T extends { id: string }>(
   provider: string,
   models: readonly T[],
-  { asOf = Date.now(), ...options }: ModelSelectionOptions = {}
+  { asOf = lifecycleNow(), ...options }: ModelSelectionOptions = {}
 ): T[] {
   return models.filter((model) => isModelSelectable(provider, model.id, { asOf, ...options }));
 }
@@ -339,7 +457,7 @@ export function isModelSelectable(
   provider: string,
   model: string,
   {
-    asOf = Date.now(),
+    asOf = lifecycleNow(),
     includeDeprecated = false,
     includeShutdown = false,
     baseUrl,

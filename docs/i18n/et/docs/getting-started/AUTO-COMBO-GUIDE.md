@@ -166,36 +166,36 @@ See aitab OmniRoute'il õppida, millised teenusepakkujad sobivad teie kasutusmus
 
 ## Levinud küsimused
 
-### „Kas see valib alati kõige kallima mudeli?”
+### "Kas see valib alati kõige kallima mudeli?"
 
-**Ei.** Vaikimisi moodustab hind skoorist ainult 15%. Odav, kiire ja töökindel teenusepakkuja võib kallimat edestada. Kasutage valikut `auto/cheap`, kui soovite hinda veelgi enam prioriseerida.
+**Ei.** Maksumus on vaikimisi vaid 15% skoorist. Odav, kiire ja tervislik teenusepakkuja võib kallimast võita. Kasutage `auto/cheap`, kui soovite kulusid veelgi enam tähtsustada.
 
-### „Mis juhtub, kui teenusepakkuja lakkab töötamast?”
+### "Mis siis, kui teenuseosutaja kaob?"
 
-OmniRoute jätab selle automaatselt vahele ja proovib järgmist. Kui teenusepakkuja tõrked jätkuvad, jäetakse see ajutiselt välja (5–30 minutiks). Te ei pea midagi tegema.
+OmniRoute jätab selle automaatselt vahele ja proovib järgmist. Kui teenusepakkuja pidevalt ebaõnnestub, välistatakse see ajutiselt (5–30 minutit). Sa ei pea midagi tegema.
 
-### „Kas ma näen, millist teenusepakkujat kasutati?”
+### "Kas ma saan näha, millist teenusepakkujat kasutati?"
 
-Kontrollige vastuse päiseid — OmniRoute lisab igale vastusele kasutatud teenusepakkuja ja mudeli.
+Kontrollige vastuse päiseid. — OmniRoute sisaldab igas vastuses kasutatud pakkujat ja mudelit.
 
-### „Kas see õpib minu kasutusest?”
+### "Kas see õpib minu kasutamisest?"
 
-Jah! Hindamissüsteem kasutab ajaloolisi andmeid (latentsus, tõrkemäärad, õnnestumismäärad), et teha aja jooksul paremaid otsuseid.
+Jah! Hindamissüsteem kasutab ajaloolisi andmeid (latentsusaeg, veamäär, edukuse määr), et teha aja jooksul paremaid otsuseid.
 
-### „Mis vahe on valikutel `auto` ja `auto/smart`?”
+### "Mis vahe on `auto` ja `auto/smart` vahel?"
 
-- `auto` — tasakaalustatud, 5% uurimist
-- `auto/smart` — kvaliteet ennekõike (samad kaalud nagu valikul `auto/coding`), 10% uurimist
+- `auto` — Tasakaalustatud, 5% uurimine
+- `auto/smart` — Kvaliteet esiteks (sama kaaluga kui `auto/coding`), 10% uurimine
 
-Kasutage valikut `auto/smart`, kui soovite parimat kvaliteeti ja teile sobib aeg-ajalt toimuv uurimine.
+Kasutage `auto/smart` kui soovite parimat kvaliteeti ja aeg-ajalt uurida.
 
-### „Kas saan sundida kasutama kindlat teenusepakkujat?”
+### "Kas ma saan sundida konkreetset pakkujat?"
 
-Jah! Kasutage `auto` asemel kombinatsiooni strateegiaga `priority` ja seejärel saatke kombinatsiooni **täpne nimi** väljana `model` (nt `model: "my-combo"` — mitte `auto`). Üksikasju vaadake [tehnilisest teatmikust](../routing/AUTO-COMBO.md).
+Jah! Kasutage `auto` asemel kombinatsiooni `priority` strateegiaga ja seejärel saatke kombinatsioonid** täpne nimi** `model` väljana (nt `model: "my-combo"` — mitte `auto`). Salvestatud järjestus on lähtepunkt; [päringu ühilduvus](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) võib muuta seda, millist sihtmärki esimesena proovitakse.
 
-### „Mille poolest erineb see tsüklilisest jaotusest?”
+### "Kuidas see erineb ringmängust?"
 
-Tsükliline jaotus käib teenusepakkujad järjekorras läbi. Automaatne kombinatsioon **hindab iga teenusepakkujat** ja valib parima. See on nutikam — arvesse võetakse töökindlust, kiirust, hinda ja kvaliteeti.
+Ring-robin tsüklid läbi pakkujate järjekorras. Automaatne kombinatsioon** hinded iga pakkuja** ja valib välja parima. See on nutikam — mis võtab arvesse tervist, kiirust, kulusid ja kvaliteeti.
 
 ---
 

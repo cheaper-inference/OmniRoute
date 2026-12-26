@@ -18,7 +18,7 @@
  * never turn into a second failure on the response path.
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
-import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { redactVideoOnLogCopy } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
 
 export interface RejectedRequestUsageInput {
@@ -46,6 +46,8 @@ export interface RejectedRequestUsageInput {
    * dashboard log detail had no request to inspect — see #7360 follow-up.
    */
   requestBody?: unknown;
+  /** When true (per-key `no_log` or `x-omniroute-no-log` header), omit payload artifacts. */
+  noLog?: boolean;
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -66,6 +68,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     connectionId = undefined,
     startTime,
     requestBody = null,
+    noLog = false,
   } = input;
 
   const now = Date.now();
@@ -90,9 +93,10 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
     requestBody:
-      requestBody == null
-        ? requestBody
-        : redactVideoTranscriptFieldsForLog(redactCredentialsForLog(requestBody)),
+      noLog || requestBody == null
+        ? null
+        : redactVideoOnLogCopy(redactCredentialsForLog(requestBody)),
+    noLog,
     comboName,
     comboStepId,
     comboExecutionKey,

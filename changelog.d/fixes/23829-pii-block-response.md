@@ -1,1 +1,0 @@
-- **fix(guardrails):** With the response filter on and `PII_RESPONSE_SANITIZATION_MODE=block`, a non-streaming chat response with personal data now gets a 400, and one in the semantic cache is not replayed. The mode no longer stops requests, and call logs keep the text redacted. ([#23829](https://github.com/cheaper-inference/OmniRoute/pull/23829))

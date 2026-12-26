@@ -91,6 +91,7 @@ import { registerApiCommands } from "../api-commands/registry.mjs";
 import { registerPlugin } from "./plugin.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
+import { limitLocalCommands } from "../local-only.mjs";
 
 export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerMemory(program);
@@ -187,4 +188,5 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerPlugin(program);
   registerRadar(program);
   registerPacks(program);
+  limitLocalCommands(program);
 }

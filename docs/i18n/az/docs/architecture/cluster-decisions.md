@@ -23,41 +23,41 @@ Buradakı iki profil **SQLite limitinə çatan yerləşdirmələr üçün miqyas
 
 ## İki profil
 
-### `memory` — Qdrant Vektor Yaddaşı Yan Konteyneri
+### `memory` — Qdrant Vektor Yaddaş Sidecar
 
-**Nə zaman aktivləşdirilməlidir:**
+**Nə vaxt çevirmək lazımdır:**
 
-- Hər yerləşdirmə üçün > 1M embedding olduqda (sqlite-vec böyük miqyasda yavaşlamağa başlayır).
-- `omniroute-1/2/3` arasında ortaq vektor vəziyyətinə ehtiyacı olan çoxreplikalı yerləşdirmə üçün.
-- Artıq xarici Qdrant klasteriniz varsa (Qdrant Cloud, lokal infrastruktur).
-
-**Nə əlavə edir:**
-
-| Xidmət   | Təsvir                  | Portlar     | Qeydlər                                           |
-| -------- | ----------------------- | ----------- | ------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW indeksi; daimi `omniroute_qdrant_data` həcmi |
-
-**Aktivləşdirmə:** Parametrlər interfeysində `qdrantEnabled = true` parametrini aktivləşdirin **və ya** `QDRANT_HOST=qdrant` mühit dəyişənini təyin edin. Üstünlük qaydaları üçün [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) faylına baxın (parametrlər cədvəli → mühit dəyişəni → standart dəyər).
-
-**Mühit dəyişənləri:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` faylının 1672-1683-cü sətirlərinə baxın).
-
-### `bifrost` — Bifrost Tier-1 Yönləndirici Yan Konteyneri
-
-**Nə zaman aktivləşdirilməlidir:**
-
-- ≥3 `omniroute` replikası işlədirsinizsə və provayder rotasiyasını vahid Go prosesində mərkəzləşdirmək istəyirsinizsə.
-- Bütün replikalardakı yuxarı axın provayder sorğuları üçün vahid audit/jurnallaşdırma səthi istəyirsinizsə.
-- Tier-1 yönləndirmə qatını OmniRoute replikalarından asılı olmayaraq üfüqi şəkildə miqyaslandırmaq istəyirsinizsə.
+- Hər yerləşdirmə üçün > 1M yerləşdirmə (sqlite-vec miqyasda yavaşlamağa başlayır).
+- `omniroute-1/2/3`-da paylaşılan vektor vəziyyətinə ehtiyacı olan multi-replika yerləşdirmə.
+- Artıq xarici Qdrant klasteriniz var (Qdrant Cloud, on-prem).
 
 **Nə əlavə edir:**
 
-| Xidmət    | Təsvir                            | Portlar | Qeydlər                                                                      |
-| --------- | --------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go əsaslı Tier-1 yönləndiricisi; daimi `omniroute_bifrost_logs` jurnal həcmi |
+| Xidmət   | Şəkil                   | Limanlar    | Qeydlər                                            |
+| -------- | ----------------------- | ----------- | -------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksi; davamlı həcm `omniroute_qdrant_data` |
 
-**Aktivləşdirmə:** `.env.example` daxilində `BIFROST_BASE_URL=http://bifrost:8080` təyin edin. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ünvanındakı mövcud yan konteyner proksi marşrutu (PR #4381-də əlavə edilib) bunu avtomatik olaraq istifadə edəcək.
+**Aktivləşdirmə:** Parametrlər UI də `qdrantEnabled = true` çevirin** və ya** `QDRANT_HOST=qdrant` env təyin edin. Üstünlük qaydaları üçün [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) baxın (parametrlər cədvəli → env var → default).
 
-**Mühit dəyişənləri:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` faylının 1685-1695-ci sətirlərinə baxın).
+**Ənv variantları:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (bax: `.env.example` sətirləri 1672-1683).
+
+### `bifrost` — Bifrost Tier-1 Router Sidecar
+
+**Nə vaxt çevirmək lazımdır:**
+
+- Siz ≥ 3 `omniroute` replikalarını işlədirsiniz və provayderin fırlanmasının tək Go prosesində mərkəzləşdirilməsini istəyirsiniz.
+- Bütün replikalarda yuxarı provayder sorğuları üçün tək audit/logging səthi istəyirsiniz.
+- Siz OmniRoute replikalarından asılı olmayaraq Tier-1 marşrutlaşdırma qatının üfüqi miqyasını istəyirsiniz.
+
+**Nə əlavə edir:**
+
+| Xidmət    | Şəkil                             | Limanlar | Qeydlər                                                                  |
+| --------- | --------------------------------- | -------- | ------------------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | Go-based Tier-1 router; davamlı qeydlərin həcmi `omniroute_bifrost_logs` |
+
+**Aktivləşdirmə:** `.env.example`-da `BIFROST_BASE_URL=http://bifrost:8080` təyin edin. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) -də mövcud yan araba proksi marşrutu ( PR #4381-ə əlavə edilib) bunu avtomatik seçəcək.
+
+**Ənv variantları:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (bax: `.env.example` sətirləri 1685-1695).
 
 ## Bu PR-in açıq şəkildə ETMƏDİYİ işlər
 

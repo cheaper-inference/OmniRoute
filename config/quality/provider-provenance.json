@@ -1908,6 +1908,97 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "serpsearch-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpsearch.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The free tier includes 1,000 requests/month with no credit card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpsearch.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "outcrawl",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://outcrawl.ai/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "1,000 credits a month No card needed. Search: 5 credits per 10 results",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://outcrawl.ai/legal/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "wikipedia-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Unauthenticated bot requests with a compliant User-Agent header | 200",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "serpbase-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpbase.dev/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Every new account starts with 500 free credits, no card needed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpbase.dev/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "fastcrw",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.fastcrw.com/credit-costs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The FREE plan gives 1000 free credits once, for the lifetime of the account, not monthly, and they never reset: 500 at signup and up to 500 more from onboarding tasks.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://fastcrw.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "apiserpent-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apiserpent.com/docs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "New Web credit: $0.60/1K API calls Default",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://apiserpent.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "dataforseo-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://dataforseo.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "You can sign up for free and use your $1 trial credit available to new accounts for trying our APIs",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://dataforseo.com/terms-of-service",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12420,6 +12511,230 @@
           "source": "listing-api",
           "sourceUrl": "https://gw.lunaroute.com/v1/models",
           "checkedAt": "2026-12-16"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpsearch-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "outcrawl": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/legal/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "wikipedia-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpbase-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fastcrw": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fastcrw.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "apiserpent-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "dataforseo-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dataforseo.com/terms-of-service",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
         }
       ],
       "historicalGaps": []

@@ -79,6 +79,17 @@ for (const mode of ["translate", "passthrough"]) {
       start + delta + end + "event: message_stop\ndata: {\n\n",
       "invalid_sse_payload",
     ],
+    ["bare [DONE] without stop", start + delta + end + "data: [DONE]\n\n", "invalid_sse_payload"],
+    [
+      "bare error sharing the [DONE] frame",
+      start + delta + end + stop + '{"error":{"message":"busy"}}\ndata: [DONE]\n\n',
+      "invalid_sse_payload",
+    ],
+    [
+      "named [DONE] after stop",
+      start + delta + end + stop + "event: message_stop\ndata: [DONE]\n\n",
+      "invalid_sse_payload",
+    ],
   ]) {
     test(`${mode} rejects EOF ${label}`, async () => {
       const r = await run(mode, wire);
@@ -130,6 +141,21 @@ for (const mode of ["translate", "passthrough"]) {
     assert.deepEqual(r.completed, [200]);
     assert.deepEqual(r.failures, []);
   });
+  // #24005: some Claude-wire gateways append the OpenAI end-of-stream sentinel.
+  for (const tail of [
+    "data: [DONE]\n\n",
+    "data: [DONE]\n",
+    "data: [DONE]",
+    ": keepalive\ndata: [DONE]\n\n",
+  ]) {
+    test(`${mode} ignores ${JSON.stringify(tail)} after message_stop`, async () => {
+      const r = await run(mode, start + delta + end + stop + tail);
+      assert.deepEqual(r.completed, [200], JSON.stringify(r));
+      assert.deepEqual(r.failures, []);
+      assert.equal(r.output.match(/event: message_stop/g)?.length, 1);
+      assert.ok(!r.output.includes("[DONE]"));
+    });
+  }
   test(`${mode} retains genuine upstream error`, async () => {
     const r = await run(
       mode,

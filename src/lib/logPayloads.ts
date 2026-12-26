@@ -434,7 +434,7 @@ function inlineImageMarker(mime: string, base64: string): string {
   return `[inline image: ${mime}, ${bytes} bytes, ${base64.length} base64 chars]`;
 }
 
-function inlineImageDataUrlMarker(value: string): string | null {
+export function inlineImageDataUrlMarker(value: string): string | null {
   if (!value.startsWith("data:image/")) return null;
   const comma = value.indexOf(",");
   const header = comma > 0 && comma <= 200 ? value.slice(5, comma) : "";

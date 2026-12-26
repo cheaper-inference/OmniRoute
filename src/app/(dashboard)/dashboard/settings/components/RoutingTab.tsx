@@ -29,6 +29,7 @@ import { compareTr } from "@/shared/utils/turkishText";
 import AntigravityCreditsCard from "./AntigravityCreditsCard";
 import { HERMES } from "./systemTransformsHermesDefaults";
 import IconChip from "@/shared/components/IconChip";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { InlineCode } from "@omniroute/ui-kit/inline-code";
 
 // Provider keys (mirror of open-sse/services/systemTransforms.ts).
@@ -1583,7 +1584,7 @@ export default function RoutingTab() {
                 } else {
                   setLkgpCacheStatus({
                     type: "error",
-                    message: data.error || t("lkgpCacheClearFailed"),
+                    message: extractApiErrorMessage(data, t("lkgpCacheClearFailed")),
                   });
                 }
               } catch {

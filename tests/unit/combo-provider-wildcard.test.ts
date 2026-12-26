@@ -36,6 +36,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 
 const core = await import("../../src/lib/db/core.ts");
 core.getDbInstance(); // initialise DB + run migrations
+test.after(() => core.resetDbInstance());
 
 const { normalizeComboRecord } = await import("../../src/lib/combos/steps.ts");
 
@@ -510,4 +511,29 @@ test("normalizeComboRecord: preserves provider-wildcard steps for DB round-trip"
   assert.equal((normalized.models[0] as { connectionId?: string }).connectionId, "conn-main");
   assert.equal(normalized.models[1].kind, "provider-wildcard");
   assert.equal((normalized.models[1] as { modelPattern: string }).modelPattern, "qwen*");
+});
+
+test("wildcard expansion trims optional metadata and drops empty connection IDs", async () => {
+  const providerId = "test-trim-provider-" + Date.now();
+  await seedSyncedModels(providerId, "conn-trim", ["model-m"]);
+  const result = await expandProviderWildcardsInCombo(
+    makeCombo([
+      {
+        kind: "provider-wildcard",
+        providerId: " " + providerId + " ",
+        modelPattern: " model-* ",
+        label: "   ",
+        connectionId: " conn-trim ",
+        allowedConnectionIds: [" ", 12, " conn-trim ", null],
+        weight: Number.NaN,
+      },
+    ])
+  );
+  assert.equal(result.models.length, 1);
+  const step = result.models[0] as Record<string, unknown>;
+  assert.equal(step.model, providerId + "/model-m");
+  assert.equal(step.connectionId, "conn-trim");
+  assert.deepEqual(step.allowedConnectionIds, ["conn-trim"]);
+  assert.equal("label" in step, false);
+  assert.equal(step.weight, 0);
 });

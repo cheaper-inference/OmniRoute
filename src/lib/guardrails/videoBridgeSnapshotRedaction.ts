@@ -67,8 +67,8 @@ function isVideoCarrierPart(part: UnknownRecord): boolean {
 
 /**
  * Overwrites transcript field VALUES in place on `part` and its `video_url`/`source`
- * sub-objects. Only ever called on a part that already lives inside the function's own
- * `structuredClone`, never on caller-owned data. Keys are overwritten, never deleted, so
+ * sub-objects. Only called on a private log copy, never on caller-owned data.
+ * Keys are overwritten, never deleted, so
  * downstream shape/observability (e.g. "this part had a transcript") is preserved.
  */
 function redactTranscriptFieldsOnPart(part: unknown): void {
@@ -112,11 +112,16 @@ function redactContainer(container: unknown): void {
  */
 export function redactVideoTranscriptFieldsForLog(body: unknown): unknown {
   if (!isPlainRecord(body)) return body;
-  const cloned = structuredClone(body) as UnknownRecord;
+  return redactVideoOnLogCopy(structuredClone(body));
+}
+
+/** Only use this on a fresh log copy that no longer shares objects with the input. */
+export function redactVideoOnLogCopy(copy: unknown): unknown {
+  if (!isPlainRecord(copy)) return copy;
   for (const key of CONTAINER_KEYS) {
-    redactContainer(cloned[key]);
+    redactContainer(copy[key]);
   }
-  return cloned;
+  return copy;
 }
 
 interface ClientRawRequestLike {
