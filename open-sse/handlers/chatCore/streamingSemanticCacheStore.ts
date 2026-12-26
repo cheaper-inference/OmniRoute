@@ -9,6 +9,7 @@
  * skip-on-too-large, and the `Number(...) || 0` token accounting. The early return was the last
  * statement of the callback, so returning from this helper is equivalent.
  */
+import { isDeterministicPiiModeActive } from "../../../open-sse/utils/piiTokenVault.ts";
 import {
   generateSignature as defaultGenerateSignature,
   outputContractOf,
@@ -138,7 +139,7 @@ function skipsForPrivacy(args: StreamingCacheArgs): boolean {
   return Boolean(
     args.provider === "muse-code" ||
     args.videoTranscriptSensitive ||
-    args.piiTokensMinted ||
+    (args.piiTokensMinted && !isDeterministicPiiModeActive()) ||
     args.maskingActive
   );
 }

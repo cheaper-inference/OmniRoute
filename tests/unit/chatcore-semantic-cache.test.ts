@@ -145,6 +145,30 @@ test("checkSemanticCache MISS also works for the Responses-API `input` body shap
   assert.equal(persistCalls.length, 0);
 });
 
+test("a cached response with an unresolved placeholder is a miss before logging", async () => {
+  const model = "gpt-4o";
+  const input = [{ role: "user", content: "cache replay sentinel" }];
+  const signature = generateSignature(model, input, 0, undefined, undefined);
+  setCachedResponse(
+    signature,
+    model,
+    {
+      choices: [{ message: { role: "assistant", content: "<<PII_TEST_AAAAAAAA_1>>" } }],
+    },
+    0
+  );
+  const { args, persistCalls } = makeBaseArgs({
+    semanticCacheEnabled: true,
+    model,
+    body: { model, messages: input, temperature: 0 },
+    reqLogger: { logConvertedResponse: () => {} },
+    log: null,
+  });
+
+  assert.equal(await checkSemanticCache(args as Parameters<typeof checkSemanticCache>[0]), null);
+  assert.equal(persistCalls.length, 0);
+});
+
 test("Muse fresh sessions neither reuse cached opaque output nor store their own", async () => {
   const model = "muse-spark";
   const apiKeyId = "muse-cache-regression";
