@@ -36,12 +36,12 @@ published v3 line and `release/vX.Y.Z` is still the integration branch.
 
 ## Where should my PR go?
 
-| You are sending…   | Until 3.8.54            | 3.8.55 → 3.8.59                                               | After 3.9.0 |
-| ------------------ | ----------------------- | ------------------------------------------------------------- | ----------- |
-| Bug fix / security | active `release/v3.8.x` | same                                                          | `stable/v3` |
-| Provider update    | active `release/v3.8.x` | same                                                          | `stable/v3` |
-| Docs / i18n        | active `release/v3.8.x` | same                                                          | `stable/v3` |
-| New feature        | active `release/v3.8.x` | held with the `v4-feature` label once the freeze is announced | `develop`   |
+| You are sending…   | Until 3.8.54            | 3.8.55 → 3.8.59                                                                                 | After 3.9.0 |
+| ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------- | ----------- |
+| Bug fix / security | active `release/v3.8.x` | same                                                                                            | `stable/v3` |
+| Provider update    | active `release/v3.8.x` | same                                                                                            | `stable/v3` |
+| Docs / i18n        | active `release/v3.8.x` | same                                                                                            | `stable/v3` |
+| New feature        | active `release/v3.8.x` | a maintainer can hold it with the `v4-feature` label; all are held once the freeze is announced | `develop`   |
 
 The "active" release branch is the highest open `release/v*` branch. If a
 [release freeze](./BRANCHING_MODEL.md#release-freeze-parallel-cycles) is open, that is the
@@ -103,8 +103,11 @@ improvements still land.
 
 ## The `v4-feature` rule
 
-Once the feature freeze is announced (see the [ROADMAP](../../ROADMAP.md)), a third-party PR that
-adds a feature (rather than fixing a bug, updating a provider, or changing docs/i18n):
+From 3.8.55 on, a maintainer can hold a third-party PR that adds a feature for v4 at any time. Once
+the feature freeze is announced, all of them are held (see the [ROADMAP](../../ROADMAP.md)). A bug
+fix, a provider update or a docs/i18n change is not a feature.
+
+A held PR:
 
 1. Gets the `v4-feature` label. It is **not closed** — the contribution is kept.
 2. Stays open, without merging into the v3 release branch.
