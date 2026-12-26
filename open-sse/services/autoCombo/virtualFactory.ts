@@ -44,6 +44,7 @@ import {
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
+import { isKnownToolCallOnlyModel } from "./toolCallOnlyFilter";
 import {
   allowsUnfilteredAutoPool,
   failClosedAutoConfig,
@@ -630,6 +631,8 @@ export async function readActiveCatalog(
     }
     for (const model of ids) catalog.push({ provider, model, connectionId: null });
   }
+  // Keep tool-call-only models for the settings-closure diagnosis. Candidate discovery
+  // and fallback expansion exclude them independently.
   return catalog;
 }
 
@@ -844,17 +847,18 @@ export async function prepareVirtualAutoComboInputs(
   ]);
 
   const connectedProviders = new Set(validConnections.map((conn) => conn.provider));
-  const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] => [
-    ...candidatePool,
-    ...getNoAuthCandidates(
-      connectedProviders,
-      blockedProviders,
-      disabledNoAuthProviders,
-      noAuthProviderSpecificData,
-      hiddenModelsMap,
-      bypassNoAuthAllowlist
-    ),
-  ];
+  const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] =>
+    [
+      ...candidatePool,
+      ...getNoAuthCandidates(
+        connectedProviders,
+        blockedProviders,
+        disabledNoAuthProviders,
+        noAuthProviderSpecificData,
+        hiddenModelsMap,
+        bypassNoAuthAllowlist
+      ),
+    ].filter(({ provider, model }) => !isKnownToolCallOnlyModel(provider, model));
   const buildPreparedPool = (connected: VirtualAutoComboCandidate[]) => {
     let pool = connected;
 
