@@ -16,7 +16,8 @@ export const APIKEY_PROVIDERS_FASTRUN = {
     // Prepaid credits billed per token. The $1 credit for a verified email is a one-time
     // signup credit, not a token quota, so there is no free-catalog row.
     hasFree: true,
-    freeNote: "$1 in free credits once the account's email address is verified (one per person).",
+    freeNote:
+      "One-time $1 in free credits once the account's email address is verified (one per person).",
     authHint:
       "Create an API key (fr_...) on the API keys page of the fastrun dashboard, then paste it here. Headless: FASTRUN_API_KEY with OMNIROUTE_PROVIDER_ENV_KEYS=true.",
     apiHint:
