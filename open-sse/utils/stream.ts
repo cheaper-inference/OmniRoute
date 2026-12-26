@@ -3415,17 +3415,16 @@ export function createSSEStream(options: StreamOptions = {}) {
               holdClaudeStop
             );
             buffer = "";
-            if (claudeTerminal?.invalid(true)) {
+            // A pending bare error is reported below, with the provider's cause.
+            if (claudeTerminal?.invalid(!pendingBareFailure)) {
               forwardPendingClaudeText(controller);
-              // An invalid frame that only became visible in the final,
-              // unterminated tail is a premature EOF; a complete frame with
-              // invalid framing is a payload error.
+              // A premature EOF: no frame was refused, or only the unterminated tail
+              // was. A complete frame with invalid framing is a payload error.
+              const cut = unterminatedTail || !claudeTerminal.invalid();
               abortWithPublicStreamError(
                 controller,
-                unterminatedTail
-                  ? "Claude stream ended before message_stop"
-                  : "Invalid Claude SSE frame",
-                unterminatedTail ? "stream_early_eof" : "invalid_sse_payload"
+                cut ? "Claude stream ended before message_stop" : "Invalid Claude SSE frame",
+                cut ? "stream_early_eof" : "invalid_sse_payload"
               );
               return;
             }

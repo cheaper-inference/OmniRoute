@@ -245,6 +245,29 @@ for (const [name, frame] of Object.entries(UNTYPED_ERRORS)) {
   }
 }
 
+// No frame is wrong here: the provider went away. The code says so, because an invalid payload
+// also puts the account on cooldown.
+const UNFINISHED: Record<string, string> = {
+  "a cut explained in plain text": start + text + "data: upstream connect error\n\n",
+  "a cut explained in plain text, then [DONE]":
+    start + text + "data: upstream connect error\n\n" + done,
+  "plain text after the message_delta, then a cut": body + "data: keep-alive\n\n",
+  "a stream with only [DONE]": done,
+  "a stream with only pings and text": "event: ping\ndata: {}\n\ndata: keep-alive\n\n",
+};
+for (const [name, wire] of Object.entries(UNFINISHED)) {
+  for (const client of CLIENT_NAMES) {
+    test(`${client} client: ${name} fails as an early end`, async () => {
+      await runAll(client, wire, ({ statuses, failures, end }, label) => {
+        assert.ok(!statuses.includes(200), label);
+        assert.equal(end, "error", label);
+        assert.equal(failures.length, 1, label);
+        assert.match(failures[0], /^stream_early_eof:/, label);
+      });
+    });
+  }
+}
+
 const REJECTED: Record<string, string> = {
   "a stop forged inside a ping": body + 'event: ping\ndata: {"type":"message_stop"}\n\n',
   "a stop forged across two data lines":
@@ -254,12 +277,6 @@ const REJECTED: Record<string, string> = {
   "a broken message_stop": body + 'event: message_stop\ndata: {"type":"message_stop"\n\n',
   "two payloads in one frame": body + 'data: {"type":"ping"}\ndata: {"type":"message_stop"}\n\n',
   "a bare error in the [DONE] frame": complete + '{"error":{"message":"busy"}}\n' + done,
-  "a stream with only [DONE]": done,
-  "a stream with only pings and text": "event: ping\ndata: {}\n\ndata: keep-alive\n\n",
-  "a cut explained in plain text": start + text + "data: upstream connect error\n\n",
-  "a cut explained in plain text, then [DONE]":
-    start + text + "data: upstream connect error\n\n" + done,
-  "plain text after the message_delta, then a cut": body + "data: upstream connect error\n\n",
   "an error event with empty data": complete + "event: error\ndata:\n\n",
   "an error event that only carries [DONE]": start + text + "event: error\n" + done,
   "a bare error in the {done:true} frame":
