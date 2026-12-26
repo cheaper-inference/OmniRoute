@@ -1049,7 +1049,13 @@ function publishedCall(state, name: string, rawArgs: string): { tool: string; ar
  */
 function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
   const msgIdx = () => (state.reasoningId ? state.reasoningIndex + 1 : idx);
-  const sendText = (text: string) => text && emitTextContent(state, emit, msgIdx(), text);
+  const sendText = (text: string) => {
+    if (!text) return;
+    // Held text is not a part of a refusal that was sent before it.
+    const openIdx = aliasedMessageIndex(state, msgIdx());
+    if (state.msgRefusal?.[openIdx]) closeMessage(state, emit, openIdx);
+    emitTextContent(state, emit, msgIdx(), text);
+  };
   const isDeclared = (name: string) => isDeclaredTextualToolName(state, name);
   const rest = completed ? finishTextualToolCalls(state, isDeclared) : "";
   const plan = planTextualToolCalls(state, completed, isDeclared, (name, args) =>

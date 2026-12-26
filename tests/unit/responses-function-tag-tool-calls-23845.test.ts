@@ -723,7 +723,9 @@ function runInOrder(deltas: Json[], finish: string | null = "stop", request: Jso
   const items = terminal.output.map((item) => {
     if (item.type === "function_call") return `call ${item.name}`;
     const parts = (item.content ?? item.summary) as Array<{ text?: string; refusal?: string }>;
-    const kind = item.type === "message" ? "text" : String(item.type);
+    const isRefusal = parts.some((part) => part.refusal !== undefined);
+    const messageKind = isRefusal ? "refusal" : "text";
+    const kind = item.type === "message" ? messageKind : String(item.type);
     return `${kind} ${parts.map((part) => part.text ?? part.refusal).join("")}`;
   });
   return { items, arrived: arrived(), live };
@@ -800,7 +802,7 @@ test("a structured call or a refusal still follows the reasoning before it (#238
 
   const refused = runInOrder([...held, { refusal: "No." }]);
   assert.deepEqual(refused.live, ["reasoning later", "refusal No."]);
-  assert.deepEqual(refused.items, ["reasoning later", "text No. After", textualCall]);
+  assert.deepEqual(refused.items, ["reasoning later", "refusal No.", "text  After", textualCall]);
 
   const called = runInOrder([...held, structured]);
   assert.deepEqual(called.live, ["reasoning later"]);
@@ -815,6 +817,16 @@ test("a structured call or a refusal still follows the reasoning before it (#238
     "text  After",
     textualCall,
   ]);
+});
+
+test("a JSON call whose name is not a string stays text (#23845)", () => {
+  for (const name of ["1", "true", '{"a":1}', '["control_probe"]']) {
+    const markup = `<tool_call>{"name":${name},"arguments":{}}</tool_call>`;
+    for (const finish of ["stop", "length", null]) {
+      const ran = runInOrder([{ content: `Before ${markup} after` }], finish);
+      assert.deepEqual(ran.items, [`text Before ${markup} after`]);
+    }
+  }
 });
 
 test("reasoning is not held without a textual call (#23845)", () => {
