@@ -115,7 +115,8 @@ async function resolveExplicitCandidate(
 async function resolveDynamicCandidates(
   targetAllow: Set<string> | null,
   keyAllow: Set<string> | null,
-  ctx: EligibilityCtx
+  ctx: EligibilityCtx,
+  preferredConnectionId?: string | null
 ): Promise<TargetConcurrencyPool> {
   if (!ctx.provider || ctx.provider === "unknown") return { gated: false };
   const rows = await getCachedProviderPoolConnections({
@@ -130,6 +131,9 @@ async function resolveDynamicCandidates(
     return isConnEligible(conn, id, candidateProvider(conn, ctx.provider), ctx);
   });
   if (eligible.length === 0) return { gated: false };
+  // The account serving the conversation is tried first; its siblings only when it is full.
+  const preferred = eligible.findIndex((conn) => conn.id === preferredConnectionId);
+  if (preferred > 0) eligible.unshift(...eligible.splice(preferred, 1));
 
   const caps = await Promise.all(eligible.map((c) => lookupPositiveCap(String(c.id).trim())));
   if (caps.some((cap) => !cap)) return { gated: false };
@@ -146,6 +150,8 @@ export async function resolveTargetConcurrencyCandidates(args: {
   provider: string | null | undefined;
   connectionId?: string | null;
   allowedConnectionIds?: readonly string[] | null;
+  /** Account that served the conversation, on a target that names no account of its own. */
+  preferredConnectionId?: string | null;
   apiKeyAllowedConnections?: readonly string[] | null;
   model?: string | null;
   allowRateLimitedConnection?: boolean;
@@ -164,7 +170,12 @@ export async function resolveTargetConcurrencyCandidates(args: {
       : null;
   return explicitId
     ? resolveExplicitCandidate(explicitId, keyAllow, ctx)
-    : resolveDynamicCandidates(toIdSet(args.allowedConnectionIds), keyAllow, ctx);
+    : resolveDynamicCandidates(
+        toIdSet(args.allowedConnectionIds),
+        keyAllow,
+        ctx,
+        args.preferredConnectionId
+      );
 }
 
 /** Returns `"blocked"`, `"occupied"`, or `null` when at least one candidate has room. */

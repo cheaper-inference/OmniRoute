@@ -80,6 +80,7 @@ import {
 } from "../services/provider.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { getForcedReasoningEffort } from "../utils/reasoningRuleContext.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   runWithOnPersist,
   getRefreshLeadMs,
@@ -1578,7 +1579,9 @@ export class BaseExecutor {
             tb.input = stripTrailingAssistantInputForProvider(tb.input, this.provider);
           }
           if (Array.isArray(tb?.messages)) {
-            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[]);
+            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[], {
+              keepReasoningOnlyTurns: acceptsReasoningOnlyTurns(this.provider),
+            });
             // fixToolAdjacency enforces Claude's strict adjacency rule
             // (tool_result must be in immediately next message).
             // Only apply for Claude/Claude-compatible — OpenAI allows results

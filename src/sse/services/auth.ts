@@ -180,6 +180,7 @@ import {
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
+import { kimiRefusalScope } from "@omniroute/open-sse/services/kimiRefusal.ts";
 import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
@@ -1219,6 +1220,18 @@ export async function isCodexPoolPlanIneligibleForModel(
   return pool.length > 0 && filterCodexPlanEligible("codex", pool, requestedModel).length === 0;
 }
 
+/** The account whose concurrency slot this request already holds, when it is in `connections`. */
+function findReservedAccount(
+  provider: string,
+  connections: ProviderConnectionView[]
+): ProviderConnectionView | undefined {
+  const activeTurn = getActiveAccountQueueTurn();
+  if (!activeTurn?.isHeld()) return undefined;
+  return connections.find((connection) =>
+    accountQueueTurnMatchesConnection(activeTurn, provider, connection.id, connection.provider)
+  );
+}
+
 /**
  * Skip accounts at their effective execution cap, including provider defaults and adaptive
  * limits. Keep the original order when every account is full (or there is no cap).
@@ -1228,13 +1241,8 @@ function skipFullAccounts(
   connections: ProviderConnectionView[],
   providerDefault: number | null | undefined
 ): ProviderConnectionView[] {
-  const activeTurn = getActiveAccountQueueTurn();
-  if (activeTurn?.isHeld()) {
-    const reserved = connections.find((connection) =>
-      accountQueueTurnMatchesConnection(activeTurn, provider, connection.id, connection.provider)
-    );
-    if (reserved) return [reserved];
-  }
+  const reserved = findReservedAccount(provider, connections);
+  if (reserved) return [reserved];
   const open = connections.filter((connection) => {
     const fields = buildConnectionConcurrencyFields(connection);
     if (hasAccountQueue(provider)) {
@@ -2475,6 +2483,23 @@ export async function getProviderCredentials(
       : undefined;
     let selectedByApiKeyPreference = false;
     let preferredFallbackAvailable = false;
+    // A conversation's own account outranks the API key's preference list: the combo's session
+    // stickiness already served this session on it. Eligibility gates have run above, so an
+    // unavailable pin simply falls through to the preference list and the normal strategy.
+    const stickyPreferredConnectionId = options.stickyPreferredConnectionId;
+    let selectedBySessionPin = false;
+    if (!connection && stickyPreferredConnectionId) {
+      // #22421: the combo reserves the pinned account's slot first. A reservation on a sibling
+      // means the pinned account is full, so the request does not go back to wait for it.
+      const reserved = findReservedAccount(provider, allOrderedConnections);
+      connection = pickPreferredConnection(reserved ? [reserved] : allOrderedConnections, [
+        stickyPreferredConnectionId,
+      ]);
+      if (connection) {
+        selectedBySessionPin = true;
+        log.debug("AUTH", `${provider} session pin selected ${connection.id.slice(0, 8)}...`);
+      }
+    }
     if (!connection && options.preferredConnectionIds?.length) {
       const preferred = pickPreferredConnection(
         allOrderedConnections,
@@ -2716,6 +2741,7 @@ export async function getProviderCredentials(
       options.reserveOAuthSession === true &&
       connection?.authType === "oauth" &&
       !selectedByApiKeyPreference &&
+      !selectedBySessionPin &&
       !keepDeadlinePick
     ) {
       const selectedPriority = connection.priority || 999;
@@ -3754,6 +3780,12 @@ export async function markAccountUnavailable(
       }
     }
 
+    // Kimi: the request asked for more context than the plan allows. The account and the model
+    // serve a smaller one, so move to the next account and leave no lock behind.
+    if (kimiRefusalScope(provider, status, errorText) === "context") {
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
+
     // #16824: a verified ModelScope model-access refusal does not invalidate
     // the credential. Probe isolation above takes precedence; real requests
     // lock only the rejected model and leave sibling models routable.
@@ -4599,7 +4631,7 @@ export async function clearAccountError(
 
   if (!hasError) return; // Skip if already clean
 
-  await updateProviderConnection(connectionId, {
+  const cleared = {
     testStatus: "active",
     lastError: null,
     lastErrorAt: null,
@@ -4608,7 +4640,8 @@ export async function clearAccountError(
     errorCode: null,
     rateLimitedUntil: null,
     backoffLevel: 0,
-  });
+  };
+  await updateProviderConnection(connectionId, cleared, { keepRefusal: true });
   log.info("AUTH", `Account ${connectionId.slice(0, 8)} error cleared`);
 }
 

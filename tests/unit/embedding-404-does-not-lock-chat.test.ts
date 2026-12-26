@@ -19,6 +19,9 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const nodesDb = await import("../../src/lib/db/providers/nodes.ts");
 const fallback = await import("../../open-sse/services/accountFallback.ts");
+// Load the service before any test replaces globalThis.fetch: its first import installs the
+// patched fetch, which would otherwise take the place of the mock and open a real connection.
+await import("../../src/lib/embeddings/service.ts");
 
 const MODEL = "mock-small";
 

@@ -3,9 +3,9 @@
  */
 
 import { getDbInstance } from "../core";
-import { invalidateDbCache } from "../readCache";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { backupDbFile } from "../backup";
-import { bumpProxyConfigGeneration } from "../settings";
+import { bumpProxyConfigGeneration } from "../settings/proxyResolutionState";
 import { stripCodexChildCooldownsFromConnection } from "./codexAccountState";
 import { withCodexConnectionWrite } from "../codexConnectionFences";
 

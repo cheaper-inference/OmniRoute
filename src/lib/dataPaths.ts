@@ -98,7 +98,7 @@ export function resolveDataDir({ isCloud = false }: { isCloud?: boolean } = {}):
  *
  * `NODE_TEST_CONTEXT` is set by `node --test` in every spawned test process, `VITEST` by
  * vitest, and `NODE_ENV=test` by the npm scripts — between them they cover both runners
- * plus the AGENTS.md single-file command, which does NOT load
+ * plus a bare `node --test` on one file, which does NOT load
  * `tests/_setup/isolateDataDir.ts`.
  */
 export function isTestContext(): boolean {
@@ -146,7 +146,7 @@ export function resolveWritableDataDir({ isCloud = false }: { isCloud?: boolean 
 
   // #10428: a test/eval-probe run that never chose a DATA_DIR would otherwise open the
   // OPERATOR'S REAL database (~/.omniroute/storage.sqlite — live provider credentials).
-  // Redirect to a throwaway dir instead of throwing: the documented single-file command
+  // Redirect to a throwaway dir instead of throwing: the short single-file command
   // (`node --import tsx/esm --test tests/unit/x.test.ts`) does not load the isolation
   // setup, and a hard failure there would only teach people to disable the guard.
   // `OMNIROUTE_ALLOW_DEFAULT_DATA_DIR=1` opts back in, so the intent is recorded.

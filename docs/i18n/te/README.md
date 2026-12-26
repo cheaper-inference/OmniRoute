@@ -72,7 +72,7 @@ OmniRoute డజన్ల కొద్దీ AI ప్రొవైడర్ల �
 <div align="center">
   <b>🌐 67 భాషల్లో</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai మరియు Zoo Code కేటలాగ్లో లేదా CLI �
 | npm డౌన్లోడ్లు, గత 30 రోజుల్లో          |   249,000+ | `omniroute`, సేకరణ తేదీకి ముందు ఉన్న 30 రోజులు                                                     |
 | Docker పుల్లు, రెండు ఇమేజ్లు         | 2,688,000+ | `diegosouzapw/omniroute` మరియు `cheaperinference/omniroute`, February 2026 నుండి               |
 | అన్ని GitHub విడుదల ఆస్తుల డౌన్లోడ్లు    |   775,000+ | ఇన్స్టాలర్లు, అప్డేట్ మానిఫెస్ట్లు, సోర్స్ ఆర్కైవ్లు, SBOMలు మరియు ఐచ్ఛిక ప్యాక్లు                                   |
-| Discord సభ్యులు                   |      2,572 | ప్రాజెక్ట్ Discord సర్వర్ సభ్యులు                                                                    |
-| Telegram సభ్యులు                  |      2,410 | ప్రాజెక్ట్ Telegram గ్రూప్ సభ్యులు                                                                   |
+| Discord సభ్యులు                   |      2,578 | ప్రాజెక్ట్ Discord సర్వర్ సభ్యులు                                                                    |
+| Telegram సభ్యులు                  |      2,414 | ప్రాజెక్ట్ Telegram గ్రూప్ సభ్యులు                                                                   |
 | WhatsApp అనుచరులు                |        379 | ప్రాజెక్ట్ WhatsApp ఛానల్ అనుచరులు                                                                  |
 | మొదటి ప్రచురణ నుండి npm డౌన్లోడ్లు       | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                  |
 | Docker పుల్లు, చారిత్రక ఇమేజ్          |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                        |
@@ -1428,12 +1428,12 @@ Linux/systemd Quadlet సెటప్.
 
 | <img width="2000" height="0" alt=""> వేదిక |     వీడియోలు |    తెలిసిన వీక్షణలు |
 | ---------------------------------------- | --------: | -------------: |
-| YouTube                                  |     2,528 |     17,527,377 |
-| Instagram                                |       675 |     18,210,203 |
-| TikTok                                   |       825 |     13,668,846 |
-| **మొత్తం**                                 | **4,028** | **49,406,426** |
+| YouTube                                  |     2,547 |     17,527,377 |
+| Instagram                                |       680 |     18,210,203 |
+| TikTok                                   |       838 |     13,668,846 |
+| **మొత్తం**                                 | **4,065** | **49,406,426** |
 
-2026-12-23 నాటి స్నాప్షాట్: **4,028 ప్రత్యేక వీడియోలు** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 తెలిసిన వీక్షణలు**, **2,481 ఛానెల్లు మరియు ప్రొఫైళ్లు**. కేనానికల్ URL ఆధారంగా డూప్లికేట్లు విలీనం చేయబడతాయి; అత్యధిక లెక్కను ఉంచుతాము. ఇంకా వీక్షణల సంఖ్య లేని వీడియోలు లెక్కించబడవు. సేకరణ సమయాలు వేదికను బట్టి మారుతాయి.
+2026-12-23 నాటి స్నాప్షాట్: **4,065 ప్రత్యేక వీడియోలు** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 తెలిసిన వీక్షణలు**, **2,505 ఛానెల్లు మరియు ప్రొఫైళ్లు**. కేనానికల్ URL ఆధారంగా డూప్లికేట్లు విలీనం చేయబడతాయి; అత్యధిక లెక్కను ఉంచుతాము. ఇంకా వీక్షణల సంఖ్య లేని వీడియోలు లెక్కించబడవు. సేకరణ సమయాలు వేదికను బట్టి మారుతాయి.
 
 ### మీరు వీడియో రూపొందించి ఉంటే
 
@@ -1484,7 +1484,7 @@ Linux/systemd Quadlet సెటప్.
   <tr><td nowrap><b>రన్టైమ్</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.xలో 22.22.2 నుండి, అలాగే 24.x నుండి 26.x వరకు). కొన్ని బిల్డ్ స్క్రిప్ట్లను అమలు చేయడానికి మరియు ఉత్తమ-ప్రయత్న అనుకూలత మార్గం కోసం మాత్రమే Bun 1.4.5 స్థిరీకరించబడింది; ఇది మద్దతు ఉన్న రన్టైమ్ కాదు</td></tr>
   <tr><td nowrap><b>భాష</b></td><td>యాప్ మరియు స్ట్రీమింగ్ ఇంజిన్ కోసం TypeScript 6 (<code>src/</code> మరియు <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>లో ES-module JavaScriptగా ఉంది</td></tr>
   <tr><td nowrap><b>ఫ్రేమ్వర్క్</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)తో</td></tr>
-  <tr><td nowrap><b>డేటాబేస్</b></td><td>better-sqlite3 ద్వారా WAL జర్నలింగ్తో SQLite, డ్రైవర్ ఫాల్బ్యాక్ చైన్తో — <code>src/lib/db/</code>లో 178 మాడ్యూల్లు, 281 మైగ్రేషన్లు</td></tr>
+  <tr><td nowrap><b>డేటాబేస్</b></td><td>better-sqlite3 ద్వారా WAL జర్నలింగ్తో SQLite, డ్రైవర్ ఫాల్బ్యాక్ చైన్తో — <code>src/lib/db/</code>లో 213 మాడ్యూల్లు, 281 మైగ్రేషన్లు</td></tr>
   <tr><td nowrap><b>మెమరీ</b></td><td>SQLite FTS5 పూర్తి-టెక్స్ట్ శోధన + typed decayతో int8-quantized వెక్టర్ ఎంబెడ్డింగ్లు; ఐచ్ఛిక Qdrant</td></tr>
   <tr><td nowrap><b>స్కీమాలు</b></td><td>Zod 4 — API కాంట్రాక్ట్లు మరియు MCP టూల్ ఇన్పుట్/అవుట్పుట్ ధ్రువీకరణ</td></tr>
   <tr><td nowrap><b>ప్రోటోకాల్స్</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 టూల్స్) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 క్లయెంట్ అనుకూలతతో</td></tr>

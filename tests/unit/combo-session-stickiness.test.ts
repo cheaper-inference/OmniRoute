@@ -14,12 +14,11 @@
  * - applySessionStickiness: different hashes → can map to different connections
  * - applySessionStickiness: saturation fetch error → fail-open
  * - applySessionStickiness: terminal connection status / rateLimitedUntil → rebind (#6692)
- * - recordStickyBinding / clearStickyBinding / peekStickyConnectionId lifecycle
+ * - recordStickyBinding / clearStickyBinding / peekStickyBinding lifecycle
  */
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { HeadroomSaturation } from "../../open-sse/services/combo/headroomRanking.ts";
 import type { StickyConnectionHealth } from "../../open-sse/services/combo/sessionStickiness.ts";
 
 const mod = await import("../../open-sse/services/combo/sessionStickiness.ts");
@@ -29,10 +28,10 @@ const {
   recordStickyBinding,
   clearStickyBinding,
   clearAllStickyBindings,
-  peekStickyConnectionId,
-  __setStickinessHeadroomFetcherForTests,
+  peekStickyBinding,
+  peekSessionStickinessBinding,
   __setStickinessConnectionFetcherForTests,
-  STICKINESS_HEADROOM_THRESHOLD,
+  recordSuccessfulComboStickyBinding,
 } = mod;
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -53,10 +52,6 @@ function makeTarget(
   };
 }
 
-function injectSat(sat: HeadroomSaturation | undefined): void {
-  __setStickinessHeadroomFetcherForTests(async (_id: string) => sat);
-}
-
 function injectConnectionHealth(byId: Record<string, StickyConnectionHealth | undefined>): void {
   __setStickinessConnectionFetcherForTests(async (connectionId: string) => byId[connectionId]);
 }
@@ -65,8 +60,6 @@ function injectConnectionHealth(byId: Record<string, StickyConnectionHealth | un
 
 test.beforeEach(() => {
   clearAllStickyBindings();
-  // Default: healthy connection (headroom = 0.5)
-  injectSat({ util5h: 0.3, util7d: 0.2 });
   // Default: unknown to the connection-health fetcher (fail-open, never terminal).
   // Without this override every test would hit the real dynamic-import → DB path
   // (resolveConnectionHealth's production branch), which is slow and non-deterministic
@@ -75,7 +68,6 @@ test.beforeEach(() => {
 });
 
 test.after(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
 });
 
@@ -155,25 +147,23 @@ test("same message hash → same connection in repeated calls while healthy", as
   assert.equal(r2.targets[0].connectionId, "conn-B");
 });
 
-test("saturated connection → rebind (clear sticky, return normal ordering)", async () => {
-  injectSat({ util5h: 0.9, util7d: 0.9 }); // headroom = 0.1, below threshold
+// Contract statement, not coverage of the utilisation exclusion: nothing here can inject a
+// utilisation reading, because the module no longer reads one. It asserts the other half — a
+// healthy pin is never released and the binding survives the call.
+test("a healthy pin is never released and the binding survives the call", async () => {
   const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
-  const messages = [{ role: "user", content: "Saturation test" }];
+  const messages = [{ role: "user", content: "Busy but healthy" }];
   const hash = deriveMessageHash(messages)!;
-
-  recordStickyBinding(hash, "conn-A");
+  recordStickyBinding(hash, "conn-B");
 
   const result = await applySessionStickiness(targets, messages);
-
-  assert.equal(result.stuck, false, "should NOT be stuck when saturated");
-  // Normal order preserved (conn-A stays at index 0 — just not "stuck")
-  assert.equal(result.targets[0].connectionId, "conn-A");
-
-  // Binding must have been cleared — subsequent call also returns not stuck
-  // (even with healthy fetcher since the binding is gone)
-  injectSat({ util5h: 0.1, util7d: 0.1 }); // now healthy
-  const result2 = await applySessionStickiness(targets, messages);
-  assert.equal(result2.stuck, false, "binding was cleared, no stickiness on follow-up");
+  assert.equal(result.stuck, true, "a busy account is not a failed one");
+  assert.equal(result.targets[0].connectionId, "conn-B");
+  assert.equal(
+    peekStickyBinding(hash)?.connectionId ?? null,
+    "conn-B",
+    "the binding stays recorded"
+  );
 });
 
 test("no user message in body → normal ordering, no crash", async () => {
@@ -194,7 +184,6 @@ test("no user message in body → normal ordering, no crash", async () => {
 });
 
 test("different message hashes can map to different connections", async () => {
-  injectSat({ util5h: 0.0, util7d: 0.0 }); // full headroom
   const targets = [makeTarget("conn-X"), makeTarget("conn-Y")];
 
   const msgs1 = [{ role: "user", content: "Conversation Alpha" }];
@@ -217,7 +206,6 @@ test("different message hashes can map to different connections", async () => {
 });
 
 test("identical first messages do not leak sticky targets across combos", async () => {
-  injectSat({ util5h: 0.0, util7d: 0.0 });
   const messages = [{ role: "user", content: "Shared control prompt" }];
   const targets = [
     makeTarget("conn-primary"),
@@ -246,25 +234,6 @@ test("identical first messages do not leak sticky targets across combos", async 
   );
 });
 
-test("saturation fetch error → fail-open (original order, no crash)", async () => {
-  __setStickinessHeadroomFetcherForTests(async (_id: string) => {
-    throw new Error("network failure");
-  });
-
-  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
-  const messages = [{ role: "user", content: "Error path" }];
-  const hash = deriveMessageHash(messages)!;
-  recordStickyBinding(hash, "conn-A");
-
-  const result = await applySessionStickiness(targets, messages);
-  assert.equal(result.stuck, false, "must not crash on fetcher error");
-  assert.deepEqual(
-    result.targets.map((t) => t.connectionId),
-    ["conn-A", "conn-B"],
-    "original order preserved"
-  );
-});
-
 test("single target list → no-op, no sticky lookup performed", async () => {
   const targets = [makeTarget("conn-solo")];
   const messages = [{ role: "user", content: "Only one target" }];
@@ -276,32 +245,7 @@ test("single target list → no-op, no sticky lookup performed", async () => {
   assert.deepEqual(result.targets, targets);
 });
 
-test("STICKINESS_HEADROOM_THRESHOLD: connection below threshold is NOT reused", async () => {
-  // headroom = 1 − 0.9 = 0.1, clearly below threshold 0.15
-  injectSat({ util5h: 0.9, util7d: 0.0 });
-  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
-  const messages = [{ role: "user", content: "Below threshold" }];
-  const hash = deriveMessageHash(messages)!;
-  recordStickyBinding(hash, "conn-A");
-
-  const result = await applySessionStickiness(targets, messages);
-  assert.equal(result.stuck, false, "connection below threshold must not be reused");
-});
-
-test("connection just above threshold IS reused", async () => {
-  // headroom = 1 − 0.84 = 0.16 > 0.15
-  injectSat({ util5h: 0.84, util7d: 0.0 });
-  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
-  const messages = [{ role: "user", content: "Above threshold" }];
-  const hash = deriveMessageHash(messages)!;
-  recordStickyBinding(hash, "conn-A");
-
-  const result = await applySessionStickiness(targets, messages);
-  assert.ok(result.stuck, "connection just above threshold should be reused");
-  assert.equal(result.targets[0].connectionId, "conn-A");
-});
-
-test("sticky connection no longer in target list → clear binding, normal order", async () => {
+test("sticky connection no longer in target list → normal order, binding kept for its TTL", async () => {
   const targets = [makeTarget("conn-X"), makeTarget("conn-Y")];
   const messages = [{ role: "user", content: "Removed connection" }];
   const hash = deriveMessageHash(messages)!;
@@ -314,6 +258,13 @@ test("sticky connection no longer in target list → clear binding, normal order
   assert.deepEqual(
     result.targets.map((t) => t.connectionId),
     ["conn-X", "conn-Y"]
+  );
+  // A candidate set that cannot express the pin must not destroy it: the next turn may have the
+  // account back (a re-expanded pool) and the TTL still bounds a genuinely dead one.
+  assert.equal(
+    peekSessionStickinessBinding(messages, undefined, undefined).connectionId,
+    "conn-GONE",
+    "the binding survives a request shape that cannot match it"
   );
 });
 
@@ -377,7 +328,6 @@ test("messageHash is returned in result even when no binding exists", async () =
 // end-to-end repro.
 
 test("#6692: credits_exhausted sticky connection is rebound even with full headroom", async () => {
-  injectSat({ util5h: 0.0, util7d: 0.0 }); // full headroom — would pass the old gate
   injectConnectionHealth({ "conn-A": { testStatus: "credits_exhausted" } });
 
   const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
@@ -389,13 +339,12 @@ test("#6692: credits_exhausted sticky connection is rebound even with full headr
   assert.equal(result.stuck, false, "credits_exhausted must release the pin");
 
   // Binding must actually be cleared (not just skipped this call).
-  assert.equal(peekStickyConnectionId(hash), null);
+  assert.equal(peekStickyBinding(hash)?.connectionId ?? null, null);
 });
 
 test("#6692: banned / expired statuses also release the pin", async () => {
   for (const status of ["banned", "expired"]) {
     clearAllStickyBindings();
-    injectSat({ util5h: 0.0, util7d: 0.0 });
     injectConnectionHealth({ "conn-A": { testStatus: status } });
 
     const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
@@ -409,7 +358,6 @@ test("#6692: banned / expired statuses also release the pin", async () => {
 });
 
 test("#6692: connection still inside rateLimitedUntil window releases the pin", async () => {
-  injectSat({ util5h: 0.0, util7d: 0.0 });
   const future = new Date(Date.now() + 60_000).toISOString();
   injectConnectionHealth({ "conn-A": { rateLimitedUntil: future } });
 
@@ -423,7 +371,6 @@ test("#6692: connection still inside rateLimitedUntil window releases the pin", 
 });
 
 test("#6692: rateLimitedUntil in the past does NOT release the pin", async () => {
-  injectSat({ util5h: 0.0, util7d: 0.0 });
   const past = new Date(Date.now() - 60_000).toISOString();
   injectConnectionHealth({ "conn-A": { rateLimitedUntil: past } });
 
@@ -438,7 +385,6 @@ test("#6692: rateLimitedUntil in the past does NOT release the pin", async () =>
 });
 
 test("#6692: connection-health fetch error → fail-open (pin preserved)", async () => {
-  injectSat({ util5h: 0.0, util7d: 0.0 });
   __setStickinessConnectionFetcherForTests(async () => {
     throw new Error("db unavailable");
   });
@@ -458,15 +404,15 @@ test("#6692: connection-health fetch error → fail-open (pin preserved)", async
   assert.equal(result.stuck, false, "a connection-health fetch error must fail open, not crash");
 });
 
-test("peekStickyConnectionId: reflects the current binding without mutating it", () => {
+test("peekStickyBinding: reflects the current binding without mutating it", () => {
   const messages = [{ role: "user", content: "Peek test" }];
   const hash = deriveMessageHash(messages)!;
 
-  assert.equal(peekStickyConnectionId(hash), null, "no binding yet");
+  assert.equal(peekStickyBinding(hash)?.connectionId ?? null, null, "no binding yet");
   recordStickyBinding(hash, "conn-peek");
-  assert.equal(peekStickyConnectionId(hash), "conn-peek");
+  assert.equal(peekStickyBinding(hash)?.connectionId ?? null, "conn-peek");
   // Peeking again must not clear or otherwise mutate the binding.
-  assert.equal(peekStickyConnectionId(hash), "conn-peek");
+  assert.equal(peekStickyBinding(hash)?.connectionId ?? null, "conn-peek");
 });
 
 // ─── #15241: operator-declared order outranks stickiness promotion ───────────
@@ -485,7 +431,7 @@ test("#15241: respectDeclaredOrder keeps the declared head over a mid-list stick
   assert.equal(result.targets[0].connectionId, "conn-A", "declared head stays first");
   assert.equal(result.targets[1].connectionId, "conn-B");
   // the binding survives — only the reorder is barred, a later success refreshes it
-  assert.equal(peekStickyConnectionId(hash), "conn-B");
+  assert.equal(peekStickyBinding(hash)?.connectionId ?? null, "conn-B");
 });
 
 test("#15241: respectDeclaredOrder leaves a sticky connection already at the head untouched", async () => {
@@ -513,3 +459,362 @@ test("#15241: without respectDeclaredOrder a mid-list sticky connection still pr
   assert.equal(result.stuck, true, "strategies without a declared head keep the reorder");
   assert.equal(result.targets[0].connectionId, "conn-B");
 });
+
+// ─── Explicit session identity scopes the pin to one conversation ────────────
+
+test("explicit session identity keeps two sessions with the same opening apart", async () => {
+  const messages = [{ role: "user", content: "Identical opening in both conversations" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+
+  // Session 1 was served by conn-B on its first turn.
+  const first = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:session-1",
+  });
+  assert.equal(first.stuck, false, "no binding yet");
+  assert.ok(first.messageHash, "session identity must yield a key");
+  recordStickyBinding(first.messageHash!, "conn-B");
+
+  const second = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:session-1",
+  });
+  assert.equal(second.stuck, true, "the owning session keeps its pin");
+  assert.equal(second.targets[0].connectionId, "conn-B");
+
+  // Session 2 opens with the same text but is a different conversation.
+  const other = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:session-2",
+  });
+  assert.equal(other.stuck, false, "a different session must not inherit the pin");
+  assert.notEqual(other.messageHash, second.messageHash, "keys must differ per session");
+});
+
+test("content-derived session key falls back to the message fingerprint", async () => {
+  const messages = [{ role: "user", content: "Client without a session header" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+
+  const noIdentity = await applySessionStickiness(targets, messages, "combo-x");
+  const contentDerived = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "input:sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  });
+
+  assert.equal(
+    contentDerived.messageHash,
+    noIdentity.messageHash,
+    "a content fingerprint must not become a second key shape"
+  );
+});
+
+test("peekSessionStickinessBinding reads the binding written for the same session", async () => {
+  const messages = [{ role: "user", content: "Peek parity" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+
+  const applied = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:peek-session",
+  });
+  recordStickyBinding(applied.messageHash!, "conn-B");
+
+  const sameSession = peekSessionStickinessBinding(messages, "combo-x", "header:peek-session");
+  assert.equal(sameSession.connectionId, "conn-B", "the failure guard must see the same key");
+
+  const otherSession = peekSessionStickinessBinding(messages, "combo-x", "header:other-session");
+  assert.equal(otherSession.connectionId, null, "another session must not see the pin");
+});
+
+// ─── Provider-level combos: bind the account that actually served ────────────
+
+function makeProviderTarget(
+  provider: string,
+  modelStr: string
+): import("../../open-sse/services/combo/types.ts").ResolvedComboTarget {
+  return {
+    kind: "model",
+    stepId: `step-${provider}-${modelStr}`,
+    executionKey: `key-${provider}-${modelStr}`,
+    modelStr,
+    provider,
+    providerId: null,
+    connectionId: null,
+    weight: 1,
+    label: null,
+  };
+}
+
+test("recordSuccessfulComboStickyBinding records the serving account for a provider-level combo", async () => {
+  const messages = [{ role: "user", content: "Shorthand combo, no declared account" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+  const opened = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:served-session",
+  });
+  assert.ok(opened.messageHash);
+
+  // Priority/round-robin pass a declared connection of null and the served account here.
+  recordSuccessfulComboStickyBinding(
+    {
+      sticky: { messageHash: opened.messageHash },
+      combo: { name: "combo-x" },
+    },
+    null,
+    "conn-B",
+    "gpt-4/conn-B"
+  );
+
+  const binding = peekSessionStickinessBinding(messages, "combo-x", "header:served-session");
+  assert.equal(binding.connectionId, "conn-B", "the pin must name the account that served");
+  assert.equal(binding.modelStr, "gpt-4/conn-B", "the pin keeps the model identity");
+});
+
+test("a provider-level target prefers the pinned account and keeps its siblings", async () => {
+  const messages = [{ role: "user", content: "Preference path" }];
+  const targets = [
+    makeProviderTarget("openai", "gpt-4/m1"),
+    makeProviderTarget("anthropic", "claude/m2"),
+  ];
+
+  const opened = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:prefer-session",
+  });
+  recordStickyBinding(opened.messageHash!, "conn-B", "combo-x", "gpt-4/m1");
+
+  const applied = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:prefer-session",
+  });
+
+  assert.equal(applied.stuck, true, "a provider-level combo can prefer its serving account");
+  assert.equal(applied.targets[0].stickyPreferredConnectionId, "conn-B");
+  assert.equal(applied.targets[0].connectionId, null, "the target still names no account");
+  assert.equal(applied.targets[0].stickyConnection, true, "continuing conversation marker");
+  assert.equal(applied.targets[1].stickyPreferredConnectionId, undefined, "siblings untouched");
+});
+
+test("a provider-level target whose account is not allowed is not preferred", async () => {
+  const messages = [{ role: "user", content: "Allow list excludes the pin" }];
+  const only = { ...makeProviderTarget("openai", "gpt-4/m1"), allowedConnectionIds: ["conn-A"] };
+
+  const opened = await applySessionStickiness([only], messages, "combo-x", {
+    sessionKey: "header:allow-session",
+  });
+  recordStickyBinding(opened.messageHash!, "conn-B", "combo-x", "gpt-4/m1");
+
+  const applied = await applySessionStickiness([only], messages, "combo-x", {
+    sessionKey: "header:allow-session",
+  });
+
+  assert.equal(applied.stuck, false);
+  assert.equal(applied.targets[0].stickyPreferredConnectionId, undefined);
+});
+
+test("a pin recorded for another model is not preferred", async () => {
+  const messages = [{ role: "user", content: "Model identity matters" }];
+  const targets = [makeProviderTarget("openai", "gpt-4/m1")];
+
+  const opened = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:model-session",
+  });
+  recordStickyBinding(opened.messageHash!, "conn-B", "combo-x", "gpt-4/other");
+
+  const applied = await applySessionStickiness(targets, messages, "combo-x", {
+    sessionKey: "header:model-session",
+  });
+
+  assert.equal(applied.stuck, false);
+});
+
+test("the store keeps more live sessions than the old 500-entry cap", () => {
+  const messageFor = (index: number) => [{ role: "user", content: `session ${index}` }];
+  for (let index = 0; index < 600; index += 1) {
+    const { messageHash } = peekSessionStickinessBinding(
+      messageFor(index),
+      "combo-x",
+      `header:cap-session-${index}`
+    );
+    assert.ok(messageHash, "each session identity yields a key");
+    recordStickyBinding(messageHash!, "conn-A");
+  }
+
+  const first = peekSessionStickinessBinding(messageFor(0), "combo-x", "header:cap-session-0");
+  assert.equal(first.connectionId, "conn-A", "a session older than 500 bindings keeps its pin");
+});
+
+// ─── The pin names a step, not just an account ──────────────────────────────
+
+const twoStepTargets = [
+  { ...makeTarget("conn-B"), executionKey: "step-one@conn-B", modelStr: "gpt-4/one" },
+  { ...makeTarget("conn-B"), executionKey: "step-two@conn-B", modelStr: "gpt-4/two" },
+];
+
+test("a pin recorded for one step is not applied to another step on the same account", async () => {
+  const messages = [{ role: "user", content: "Two steps, one account" }];
+  const opened = await applySessionStickiness(twoStepTargets, messages, "combo-x", {
+    sessionKey: "header:step-session",
+  });
+  // Same account and same model for both steps: only the step distinguishes the binding.
+  recordSuccessfulComboStickyBinding(
+    {
+      sticky: { messageHash: opened.messageHash },
+      combo: { name: "combo-x" },
+    },
+    null,
+    "conn-B",
+    "gpt-4/shared",
+    "step-one"
+  );
+
+  const binding = peekSessionStickinessBinding(messages, "combo-x", "header:step-session");
+  assert.equal(binding.connectionId, "conn-B");
+
+  // The pinned step is listed second, so a model-only match would promote the wrong target.
+  const swapped = [
+    { ...makeTarget("conn-B"), executionKey: "step-two@conn-B", modelStr: "gpt-4/shared" },
+    { ...makeTarget("conn-B"), executionKey: "step-one@conn-B", modelStr: "gpt-4/shared" },
+  ];
+  const applied = await applySessionStickiness(swapped, messages, "combo-x", {
+    sessionKey: "header:step-session",
+  });
+  assert.equal(applied.stuck, true);
+  assert.equal(
+    applied.targets[0].executionKey,
+    "step-one@conn-B",
+    "the pinned step wins even when it starts second"
+  );
+});
+
+test("the scoped peek and write use one identity even without a session header", async () => {
+  const messages = [{ role: "user", content: "ordinary conversation" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+  const options = { callerScope: "caller-a" };
+  const first = await applySessionStickiness(targets, messages, "combo-keyed", options);
+  assert.ok(first.messageHash);
+  recordStickyBinding(first.messageHash, "conn-A", "combo-keyed", targets[0].modelStr);
+  const matching = peekSessionStickinessBinding(messages, "combo-keyed", null, "caller-a");
+  assert.equal(matching.messageHash, first.messageHash);
+  assert.equal(matching.connectionId, "conn-A");
+  assert.equal(
+    peekSessionStickinessBinding(messages, "combo-keyed", null, "caller-b").connectionId,
+    null
+  );
+});
+
+test("model-selecting strategies keep the selected model and reuse its eligible account", async () => {
+  const messages = [{ role: "user", content: "model changes between turns" }];
+  const options = { sessionKey: "header:model-switch", respectModelDeck: true };
+  const oldModel = makeProviderTarget("openai", "openai/old");
+  const newModel = makeProviderTarget("openai", "openai/new");
+  const first = await applySessionStickiness([oldModel, newModel], messages, "combo-auto", options);
+  assert.ok(first.messageHash);
+  recordStickyBinding(
+    first.messageHash,
+    "conn-A",
+    "combo-auto",
+    oldModel.modelStr,
+    oldModel.executionKey
+  );
+  const second = await applySessionStickiness(
+    [newModel, oldModel],
+    messages,
+    "combo-auto",
+    options
+  );
+  assert.equal(second.targets[0].modelStr, newModel.modelStr);
+  assert.equal(second.targets[0].stickyPreferredConnectionId, "conn-A");
+  assert.equal(second.targets[1].stickyPreferredConnectionId, undefined);
+});
+
+test("ordered strategies may retain an account inside the chosen step but not lift a fallback", async () => {
+  const messages = [{ role: "user", content: "recovered primary" }];
+  const options = { sessionKey: "header:ordered-recovery", respectDeclaredOrder: true };
+  const primary = { ...makeTarget("conn-A"), executionKey: "primary@conn-A" };
+  const sibling = { ...primary, connectionId: "conn-B", executionKey: "primary@conn-B" };
+  const fallback = { ...makeTarget("conn-C"), executionKey: "fallback@conn-C" };
+  const first = await applySessionStickiness(
+    [primary, fallback],
+    messages,
+    "combo-recovery",
+    options
+  );
+  assert.ok(first.messageHash);
+  recordStickyBinding(first.messageHash, "conn-C", "combo-recovery", fallback.modelStr, "fallback");
+  const recovered = await applySessionStickiness(
+    [primary, fallback],
+    messages,
+    "combo-recovery",
+    options
+  );
+  assert.equal(recovered.targets[0].connectionId, "conn-A");
+  recordStickyBinding(first.messageHash, "conn-B", "combo-recovery", primary.modelStr, "primary");
+  const sameStep = await applySessionStickiness(
+    [primary, sibling, fallback],
+    messages,
+    "combo-recovery",
+    options
+  );
+  assert.equal(sameStep.targets[0].connectionId, "conn-B");
+});
+
+test("a delayed health check cannot clear a newer sticky account", async () => {
+  const messages = [{ role: "user", content: "ordinary concurrent conversation" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+  const initial = await applySessionStickiness(targets, messages, "combo-concurrent");
+  assert.ok(initial.messageHash);
+  recordStickyBinding(initial.messageHash, "conn-A", "combo-concurrent", targets[0].modelStr);
+  let finishHealth!: (health: StickyConnectionHealth) => void;
+  let entered!: () => void;
+  const checking = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  __setStickinessConnectionFetcherForTests(async () => {
+    entered();
+    return new Promise<StickyConnectionHealth>((resolve) => {
+      finishHealth = resolve;
+    });
+  });
+  const pending = applySessionStickiness(targets, messages, "combo-concurrent");
+  await checking;
+  recordStickyBinding(initial.messageHash, "conn-B", "combo-concurrent", targets[1].modelStr);
+  finishHealth({ testStatus: "banned" });
+  await pending;
+  assert.equal(peekStickyBinding(initial.messageHash)?.connectionId, "conn-B");
+});
+
+for (const health of [{ testStatus: "active" }, { testStatus: "banned" }]) {
+  for (const viaOtherAccount of [false, true]) {
+    test(`a stale ${health.testStatus} result cannot change a newer same-account binding (round trip=${viaOtherAccount})`, async () => {
+      const messages = [{ role: "user", content: "concurrent same-account binding" }];
+      const targets = [makeTarget("conn-B"), makeTarget("conn-A")];
+      const initial = await applySessionStickiness(targets, messages, "same-account");
+      assert.ok(initial.messageHash);
+      const key = initial.messageHash;
+      recordStickyBinding(
+        key,
+        "conn-A",
+        "same-account",
+        targets[1].modelStr,
+        targets[1].executionKey
+      );
+
+      let entered!: () => void;
+      let finish!: (value: StickyConnectionHealth) => void;
+      const checking = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      __setStickinessConnectionFetcherForTests(async () => {
+        entered();
+        return new Promise<StickyConnectionHealth>((resolve) => {
+          finish = resolve;
+        });
+      });
+      const pending = applySessionStickiness(targets, messages, "same-account");
+      await checking;
+      if (viaOtherAccount) recordStickyBinding(key, "conn-B", "same-account", targets[0].modelStr);
+      recordStickyBinding(key, "conn-A", "same-account", "openai/new-model", "new-step");
+      finish(health);
+      const result = await pending;
+      assert.equal(result.stuck, false);
+      assert.deepEqual(result.targets, targets);
+      assert.deepEqual(peekStickyBinding(key), {
+        connectionId: "conn-A",
+        modelStr: "openai/new-model",
+        stepKey: "new-step",
+      });
+    });
+  }
+}

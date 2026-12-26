@@ -312,6 +312,7 @@ async function acquireSpilloverTurnForTarget(
     provider: target.provider,
     connectionId: target.connectionId,
     allowedConnectionIds: target.allowedConnectionIds,
+    preferredConnectionId: target.stickyPreferredConnectionId,
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
     model: parseModel(target.modelStr).model || target.modelStr,
     allowRateLimitedConnection:

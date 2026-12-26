@@ -100,6 +100,8 @@ Chạy cùng một query/URL lên đến** 4 nhà cung cấp song song** (D22):
 
 ## Danh mục nhà cung cấp
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Tìm kiếm và tìm nạp
 
 các** tìm kiếm DeepSeek** thẻ thuộc về** Nhà cung cấp tìm kiếm** tại `/dashboard/providers`, với cả khả năng Tìm kiếm và Tìm nạp. Nó sử dụng các công cụ DeepSeek độc lập APIs, độc lập với mô hình trò chuyện DeepSeek. Thêm khóa DeepSeek API vào `deepseek-search` hoặc để các tuyến tìm kiếm và tìm nạp sử dụng lại kết nối trò chuyện `deepseek` đang hoạt động. Các hạn chế kết nối khóa API vẫn áp dụng cho dự phòng đó.

@@ -105,6 +105,8 @@ Ipinapakita ng feature flag na `RADAR_ENABLED` ang mga screen ng Radar bilang de
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Ang pag-sync ng data ay HIWALAY na kailangang i-opt in — ang pangako sa privacy
 
 Naka-store ang pag-opt in sa pag-sync sa `radar_settings.opt_in` (`src/lib/db/radar.ts`,

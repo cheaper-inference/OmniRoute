@@ -3,8 +3,10 @@
  * the denial to the requested model across providers. Explicit credential
  * failures take precedence. Kilo also uses `PAID_MODEL_AUTH_REQUIRED` for paid
  * models unavailable to the account, leaving its free models accessible.
+ * Kimi Coding names the model, or its context size, that the plan does not include.
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
+import { kimiRefusalScope } from "../kimiRefusal.ts";
 import { getM365FailureScope } from "../m365ErrorPolicy.ts";
 
 const MODEL_ACCESS_DENIAL_MESSAGE =
@@ -30,6 +32,8 @@ export function isModelScopedAccessDenial(
   if (getM365FailureScope(provider, status, errorText, structuredError) === "model") return true;
   if (isKiloPaidModelAuthRequired(provider, status, errorText, structuredError, upstreamErrorBody))
     return true;
+  const kimiScope = kimiRefusalScope(provider, status, errorText);
+  if (kimiScope === "model" || kimiScope === "context") return true;
   return isInvalidModelAccessDenial(status, errorText, structuredError);
 }
 

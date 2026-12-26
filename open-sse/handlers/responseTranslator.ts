@@ -565,8 +565,8 @@ export function translateNonStreamingResponse(
               }
 
               const message: JsonRecord = { role: "assistant" };
-              if (contentParts.length === 1 && contentParts[0].type === "text") {
-                message.content = contentParts[0].text;
+              if (contentParts.length > 0 && contentParts.every((p) => p.type === "text")) {
+                message.content = contentParts.map((p) => p.text).join("");
               } else if (contentParts.length > 0) {
                 message.content = contentParts;
               } else if (textContent) {
