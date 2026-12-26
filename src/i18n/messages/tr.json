@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck çoklu aracı orkestratörü",
       "5dive": "5dive — kendi sunucunuzda çalışan kodlama aracıları filosu; tek bir auth profili hepsini OmniRoute'a yönlendirir",
       "whycodes": "OpenAI uyumlu temel URL'ye sahip WhyCodes otonom CLI aracısı",
-      "mistral-vibe": "Mistral Vibe CLI ve via-acp kodlama aracısı — özel sağlayıcısı, ~/ aracılığıyla.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI ve vibe-acp kodlama aracısı — ~/.vibe/config.toml üzerinden özel sağlayıcı",
       "zed": "Zed kod düzenleyicisi — OpenAI uyumlu bir sağlayıcı üzerinden yerleşik ajan"
     },
     "guides": {

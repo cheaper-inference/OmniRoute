@@ -15,18 +15,22 @@ type TokenLog = {
   };
   usageEvidence?: UsageEvidence | null;
 };
-/** Adds the share of input to a cache read; two reported counts leave the source to the tooltip. */
+/** Adds the share of input to a cache read, unless either count is unknown. */
 function withCacheReadPercentage({ tokens, usageEvidence }: TokenLog, sourced: string): string {
   const input = tokens?.in ?? 0;
-  const cacheRead = tokens?.cacheRead ?? 0;
+  const cacheRead = tokens?.cacheRead ?? -1;
   const sources = [usageEvidence?.input.source, usageEvidence?.cacheRead.source];
-  if (input <= 0 || cacheRead <= 0 || sources.includes("unknown")) return sourced;
+  if (input <= 0 || cacheRead < 0 || sources.includes("unknown")) return sourced;
   const percentage = formatCachePercentage(input, cacheRead);
-  return sources.every((source) => source === "reported")
-    ? `${cacheRead.toLocaleString()} (${percentage}%)`
-    : `${sourced} · ${percentage}%`;
+  if (usageEvidence?.cacheRead.source === "reported") {
+    // An estimated input total makes the share an estimate too.
+    const approx = usageEvidence.input.source === "reported" ? "" : "~";
+    return `${sourced} (${approx}${percentage}%)`;
+  }
+  // A zero that nobody reported may be a placeholder, not a cache miss.
+  return cacheRead > 0 ? `${sourced} · ${percentage}%` : sourced;
 }
-/** One evidence label per counter; wire placeholders never imply a cache miss. */
+/** Counts not reported by the provider are labelled; wire placeholders never imply a cache miss. */
 export default function RequestLogTokens({ log }: { log: TokenLog }) {
   const t = useTranslations("common.usageEvidence");
   const cache = useTranslations("cache");
@@ -66,7 +70,6 @@ export default function RequestLogTokens({ log }: { log: TokenLog }) {
       {counters.map((counter, index) => {
         const sourced = formatUsageCounter(counter.value, counter.evidence, t);
         const value = counter.short === "CR" ? withCacheReadPercentage(log, sourced) : sourced;
-        const title = value === sourced ? counter.label : `${counter.label}: ${sourced}`;
         return (
           <Fragment key={counter.short}>
             {index > 0 && (
@@ -76,7 +79,7 @@ export default function RequestLogTokens({ log }: { log: TokenLog }) {
             )}
             <span aria-label={`${counter.label}: ${value}`}>
               <span className="text-text-muted">{counter.short}:</span>{" "}
-              <span className={counter.color} title={title}>
+              <span className={counter.color} title={counter.label}>
                 {value}
               </span>
             </span>

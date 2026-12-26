@@ -29,6 +29,8 @@ Jei aptinkate OmniRoute saugos spragą, praneškite apie tai atsakingai:
 | 3.7.x   | ✅ Saugumo palaikymas                              |
 | < 3.7.0 | ❌ Nepalaikoma                                     |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS palaikymo langas (v3.9.x)
 
 Po 3.8.59 yra kita versija** 3.9.0** , kuris atidaro ilgalaikės palaikymo liniją `stable/v3` atšaka (žr [`ROADMAP.md`](../../../ROADMAP.md) → "3 fazė — v3.9.0 LTS").

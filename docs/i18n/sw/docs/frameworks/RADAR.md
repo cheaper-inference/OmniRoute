@@ -102,6 +102,8 @@ Bendera ya kipengele cha `RADAR_ENABLED` huonyesha skrini za Radar kwa chaguomsi
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Usawazishaji wa data ni wa KUJISAJILI kwa hiari TOFAUTI — ahadi ya faragha
 
 Kujisajili kwa hiari kwa usawazishaji huhifadhiwa katika `radar_settings.opt_in` (`src/lib/db/radar.ts`,

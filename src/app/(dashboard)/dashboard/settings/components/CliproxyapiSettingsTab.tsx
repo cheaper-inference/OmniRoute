@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card, Button, Input, Toggle, Spinner } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface Settings {
   cliproxyapi_fallback_enabled?: boolean;
@@ -59,7 +60,7 @@ export default function CliproxyapiSettingsTab() {
           })
         );
       } else {
-        setImportResult(data.error || t("importFailed"));
+        setImportResult(extractApiErrorMessage(data, t("importFailed")));
       }
     } catch {
       setImportResult(t("importFailed"));

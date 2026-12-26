@@ -72,7 +72,7 @@ OmniRoute yana sanya matakan kyauta na masu samar da AI da dama a bayan API guda
 <div align="center">
   <b>🌐 A cikin harsuna 67</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Turanci (en)" title="Turanci (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Turanci (en)" title="Turanci (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -1484,7 +1484,7 @@ Abubuwan da aka gina OmniRoute da su, kamar yadda aka bayyana a cikin [`package.
   <tr><td nowrap><b>Mahallin gudu</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x daga 22.22.2, da 24.x zuwa 26.x). An kulle Bun 1.4.5 ne kawai don gudanar da wasu rubutun gini da kuma hanyar dacewa ta ƙoƙarin iya aiki; ba mahallin gudu ne da ake tallafawa ba</td></tr>
   <tr><td nowrap><b>Harshen shirye-shirye</b></td><td>TypeScript 6 don manhajar da injin yawo (<code>src/</code> da <code>open-sse/</code>); CLI na <code>omniroute</code> da ke cikin <code>bin/</code> JavaScript ne na ES-module</td></tr>
   <tr><td nowrap><b>Tsarin aiki</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tare da Keak CI UI Kit da aka shigar a cikin ma'ajiyar lambar (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Ma'ajiyar bayanai</b></td><td>SQLite tare da journaling na WAL ta hanyar better-sqlite3, tare da jerin madadin drivers — modules 178 a cikin <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>Ma'ajiyar bayanai</b></td><td>SQLite tare da journaling na WAL ta hanyar better-sqlite3, tare da jerin madadin drivers — modules 213 a cikin <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>Ƙwaƙwalwa</b></td><td>Binciken cikakken rubutu na SQLite FTS5 + vector embeddings da aka ƙididdige su zuwa int8 tare da ruɓewa mai nau'in bayanai; Qdrant na zaɓi</td></tr>
   <tr><td nowrap><b>Tsare-tsaren bayanai</b></td><td>Zod 4 — kwangilolin API da ingancin shigarwa/fitarwa na kayan aikin MCP</td></tr>
   <tr><td nowrap><b>Ka'idoji</b></td><td>MCP (stdio / SSE / Streamable HTTP, kayan aiki 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) tare da dacewar abokin ciniki na A2A v1.0</td></tr>
@@ -1501,6 +1501,8 @@ Abubuwan da aka gina OmniRoute da su, kamar yadda aka bayyana a cikin [`package.
 </table>
 
 <br/>
+
+<a id="documentation"></a>
 
 ## Takardun Bayani
 

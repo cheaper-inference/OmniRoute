@@ -9,6 +9,7 @@ import { Progress } from "@omniroute/ui-kit/progress";
 import Collapsible from "@/shared/components/Collapsible";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Input from "@/shared/components/Input";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
 import { exampleBodyForModel } from "../../exampleBody";
 import { useProviderOptions } from "../../hooks/useProviderOptions";
@@ -149,7 +150,7 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: t("translationFailed", { error: translateData.error ?? "" }),
+            error: t("translationFailed", { error: extractApiErrorMessage(translateData, "") }),
             latency: Date.now() - start,
           },
         }));
@@ -171,7 +172,10 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: errData.error || t("errorMessage", { message: `HTTP ${sendRes.status}` }),
+            error: extractApiErrorMessage(
+              errData,
+              t("errorMessage", { message: `HTTP ${sendRes.status}` })
+            ),
             latency,
             httpStatus: sendRes.status,
           },

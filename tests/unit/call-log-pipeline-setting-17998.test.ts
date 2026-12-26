@@ -12,6 +12,10 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
+// The two chat runs below happen in children without the suite's preloads. Without the clock,
+// gpt-4o-mini is refused before the request logger from the day OpenAI retires it.
+const LIFECYCLE_CLOCK_URL = new URL("../_setup/modelLifecycleClock.ts", import.meta.url).href;
+
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-17998-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 const ORIGINAL_ENV = process.env.ENABLE_REQUEST_LOGS;
@@ -306,6 +310,8 @@ test("ENABLE_REQUEST_LOGS=true does not turn capture on for a noLog API key", ()
       "tsx/esm",
       "--import",
       pathToFileURL(path.join(repoRoot, "open-sse/utils/setupPolyfill.ts")).href,
+      "--import",
+      LIFECYCLE_CLOCK_URL,
       "--input-type=module",
       "-e",
       NO_LOG_CHILD,
@@ -414,6 +420,8 @@ test("noLog wins over every upgrade combination, and the control follows one rea
       "tsx/esm",
       "--import",
       pathToFileURL(path.join(repoRoot, "open-sse/utils/setupPolyfill.ts")).href,
+      "--import",
+      LIFECYCLE_CLOCK_URL,
       "--input-type=module",
       "-e",
       NO_LOG_MATRIX_CHILD,

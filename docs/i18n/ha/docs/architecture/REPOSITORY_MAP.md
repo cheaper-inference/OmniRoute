@@ -269,7 +269,7 @@ Manyan kayayyaki masu daraja da ya kamata a sani:
 | `db/migrationRunner/` | Mai gudun hijira                                                                                                               |
 | `db/adapters/`        | adaftar direban SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                       |
 | `db/repositories/`    | aiwatar da ma'ajiyar SQLite (combos, saitattun filin wasa, saiti na hanya)                                                     |
-| `db/<domain>.ts`      | Kimanin nau'ikan yanki guda 175 (masu samarwa, combos, apiKeys, saituna, amfani,…) — koyaushe suna shigo da waɗannan kai tsaye |
+| `db/<domain>.ts`      | Kimanin nau'ikan yanki guda 213 (masu samarwa, combos, apiKeys, saituna, amfani,…) — koyaushe suna shigo da waɗannan kai tsaye |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

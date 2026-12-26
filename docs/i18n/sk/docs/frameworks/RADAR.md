@@ -102,6 +102,8 @@ Príznak funkcie `RADAR_ENABLED` predvolene zobrazuje obrazovky Radaru
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Synchronizácia údajov je SAMOSTATNE voliteľná — záväzok ochrany súkromia
 
 Voliteľná synchronizácia sa ukladá v `radar_settings.opt_in` (`src/lib/db/radar.ts`,

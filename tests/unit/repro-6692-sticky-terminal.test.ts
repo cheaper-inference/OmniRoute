@@ -37,7 +37,6 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { HeadroomSaturation } from "../../open-sse/services/combo/headroomRanking.ts";
 import type { StickyConnectionHealth } from "../../open-sse/services/combo/sessionStickiness.ts";
 
 const mod = await import("../../open-sse/services/combo/sessionStickiness.ts");
@@ -46,7 +45,6 @@ const {
   applySessionStickiness,
   recordStickyBinding,
   clearAllStickyBindings,
-  __setStickinessHeadroomFetcherForTests,
   __setStickinessConnectionFetcherForTests,
 } = mod;
 
@@ -66,10 +64,6 @@ function makeTarget(
   };
 }
 
-function injectSat(sat: HeadroomSaturation | undefined): void {
-  __setStickinessHeadroomFetcherForTests(async (_id: string) => sat);
-}
-
 function injectConnectionHealth(byId: Record<string, StickyConnectionHealth | undefined>): void {
   __setStickinessConnectionFetcherForTests(async (connectionId: string) => byId[connectionId]);
 }
@@ -79,7 +73,6 @@ test.beforeEach(() => {
 });
 
 test.after(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
 });
 
@@ -88,7 +81,6 @@ test("BUG #6692: sticky pin survives a terminal (credits_exhausted) account — 
   // credits_exhausted / banned / daily-soft-capped account reports on THESE
   // axes, since the terminal state is orthogonal to 5h/weekly percentage
   // utilization (issue #6692, both reporters).
-  injectSat({ util5h: 0.05, util7d: 0.05 }); // headroom = 0.95, well above threshold
 
   // The bound connection is durably dead (credits_exhausted); the fallback
   // connection is unknown to the health fetcher (fail-open → healthy).
@@ -131,7 +123,6 @@ test("BUG #6692: sticky pin survives a terminal (credits_exhausted) account — 
 });
 
 test("BUG #6692 (rate-limited variant): sticky pin releases while the bound connection is still inside its rateLimitedUntil window", async () => {
-  injectSat({ util5h: 0.05, util7d: 0.05 });
   const future = new Date(Date.now() + 60_000).toISOString();
   injectConnectionHealth({ "conn-cooling": { rateLimitedUntil: future } });
 
@@ -148,7 +139,6 @@ test("BUG #6692 (rate-limited variant): sticky pin releases while the bound conn
 });
 
 test("healthy sticky connection (unknown to the connection-health fetcher) still stays pinned — fail-open preserved", async () => {
-  injectSat({ util5h: 0.05, util7d: 0.05 });
   injectConnectionHealth({}); // unknown connection → fail-open → not terminal
 
   const targets = [makeTarget("conn-a"), makeTarget("conn-b")];

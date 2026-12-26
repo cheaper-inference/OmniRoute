@@ -13,6 +13,7 @@ import {
   SegmentedTabs,
   Textarea,
 } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface ImportMistralVibeAuthModalProps {
   onClose: () => void;
@@ -149,7 +150,7 @@ async function postVibeImport(
     });
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
-      setError(data.error || failMessage);
+      setError(extractApiErrorMessage(data, failMessage));
       return;
     }
     notifySuccess(successMessage);

@@ -50,16 +50,28 @@ it.each([
     expected: "800 (80%)",
   },
   {
-    name: "a reported cache miss without a percentage",
+    name: "0% for a reported cache miss",
     tokens: { in: 1000, cacheRead: 0 },
     sources: reported,
-    expected: "0 (reported)",
+    expected: "0 (0%)",
   },
   {
-    name: "the source label when there is no input total",
+    name: "no percentage for a zero whose source was never recorded",
+    tokens: { in: 1000, cacheRead: 0 },
+    sources: null,
+    expected: "0 (source unknown)",
+  },
+  {
+    name: "N/A when the cache count is missing",
+    tokens: { in: 1000, cacheRead: null },
+    sources: reported,
+    expected: "N/A",
+  },
+  {
+    name: "only the count when there is no input total",
     tokens: { in: 0, cacheRead: 800 },
     sources: reported,
-    expected: "800 (reported)",
+    expected: "800",
   },
   {
     name: "both label and percentage when the source was never recorded",
@@ -68,16 +80,22 @@ it.each([
     expected: "800 (source unknown) · 80%",
   },
   {
-    name: "both label and percentage when the input total is estimated",
+    name: "an approximate percentage when the input total is estimated",
     tokens: { in: 1000, cacheRead: 800 },
     sources: { input: "estimated", cacheRead: "reported" } as const,
-    expected: "800 (reported) · 80%",
+    expected: "800 (~80%)",
+  },
+  {
+    name: "both label and percentage when the cache read is estimated",
+    tokens: { in: 1000, cacheRead: 800 },
+    sources: { input: "reported", cacheRead: "estimated" } as const,
+    expected: "800 (estimated) · 80%",
   },
   {
     name: "no percentage when the input total is unknown",
     tokens: { in: 1000, cacheRead: 800 },
     sources: { input: "unknown", cacheRead: "reported" } as const,
-    expected: "800 (reported)",
+    expected: "800",
   },
   {
     name: "N/A when the provider sent no usable cache count",
@@ -90,7 +108,7 @@ it.each([
   expect(screen.getByLabelText(`${label}: ${expected}`).textContent).toBe(`CR: ${expected}`);
 });
 
-it("keeps the source in the tooltip when the percentage replaces it", () => {
+it("names the counter in the tooltip without repeating the source", () => {
   renderCacheRead({ in: 1000, cacheRead: 800 }, reported);
-  expect(screen.getByText("800 (80%)").getAttribute("title")).toBe(`${label}: 800 (reported)`);
+  expect(screen.getByText("800 (80%)").getAttribute("title")).toBe(label);
 });

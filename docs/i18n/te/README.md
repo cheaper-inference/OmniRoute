@@ -72,7 +72,7 @@ OmniRoute డజన్ల కొద్దీ AI ప్రొవైడర్ల �
 <div align="center">
   <b>🌐 67 భాషల్లో</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -1484,7 +1484,7 @@ Linux/systemd Quadlet సెటప్.
   <tr><td nowrap><b>రన్టైమ్</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.xలో 22.22.2 నుండి, అలాగే 24.x నుండి 26.x వరకు). కొన్ని బిల్డ్ స్క్రిప్ట్లను అమలు చేయడానికి మరియు ఉత్తమ-ప్రయత్న అనుకూలత మార్గం కోసం మాత్రమే Bun 1.4.5 స్థిరీకరించబడింది; ఇది మద్దతు ఉన్న రన్టైమ్ కాదు</td></tr>
   <tr><td nowrap><b>భాష</b></td><td>యాప్ మరియు స్ట్రీమింగ్ ఇంజిన్ కోసం TypeScript 6 (<code>src/</code> మరియు <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>లో ES-module JavaScriptగా ఉంది</td></tr>
   <tr><td nowrap><b>ఫ్రేమ్వర్క్</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)తో</td></tr>
-  <tr><td nowrap><b>డేటాబేస్</b></td><td>better-sqlite3 ద్వారా WAL జర్నలింగ్తో SQLite, డ్రైవర్ ఫాల్బ్యాక్ చైన్తో — <code>src/lib/db/</code>లో 178 మాడ్యూల్లు, 281 మైగ్రేషన్లు</td></tr>
+  <tr><td nowrap><b>డేటాబేస్</b></td><td>better-sqlite3 ద్వారా WAL జర్నలింగ్తో SQLite, డ్రైవర్ ఫాల్బ్యాక్ చైన్తో — <code>src/lib/db/</code>లో 213 మాడ్యూల్లు, 281 మైగ్రేషన్లు</td></tr>
   <tr><td nowrap><b>మెమరీ</b></td><td>SQLite FTS5 పూర్తి-టెక్స్ట్ శోధన + typed decayతో int8-quantized వెక్టర్ ఎంబెడ్డింగ్లు; ఐచ్ఛిక Qdrant</td></tr>
   <tr><td nowrap><b>స్కీమాలు</b></td><td>Zod 4 — API కాంట్రాక్ట్లు మరియు MCP టూల్ ఇన్పుట్/అవుట్పుట్ ధ్రువీకరణ</td></tr>
   <tr><td nowrap><b>ప్రోటోకాల్స్</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 టూల్స్) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 క్లయెంట్ అనుకూలతతో</td></tr>

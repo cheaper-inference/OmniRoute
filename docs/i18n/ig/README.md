@@ -72,7 +72,7 @@ OmniRoute na-etinye ọkwa efu nke ọtụtụ ndị na-enye ọrụ AI n’az�
 <div align="center">
   <b>🌐 N’asụsụ 67</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -983,6 +983,8 @@ omniroute doctor          # lelee nhazi, nchekwa data, ọdụ ụgbọ mmiri, N
 
 Flag zuru ụwa ọnụ `--output table|json|jsonl|csv` na-eme ka otu iwu ndị ahụ jiri mee ihe site na scripts na CI.
 
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
+
 ### Ọnọdụ dịpụrụ adịpụ: CLI dị na laptop gị, OmniRoute dị na server
 
 Banye otu ugboro na server dịpụrụ adịpụ. CLI na-echekwa ya dị ka **context**, ma iwu ndị ọzọ ga-arụ ọrụ megide server ahụ ruo mgbe ị gbanwere ya.
@@ -1479,7 +1481,7 @@ Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](../../../pac
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x site na 22.22.2, na 24.x ruo 26.x). A kpọchiri Bun 1.4.5 naanị iji mee ụfọdụ build scripts na ụzọ ndakọrịta nke a na-agbalị n'ụzọ kacha mma; ọ bụghị runtime a na-akwado</td></tr>
   <tr><td nowrap><b>Asụsụ</b></td><td>TypeScript 6 maka ngwa ahụ na streaming engine (<code>src/</code> na <code>open-sse/</code>); CLI <code>omniroute</code> dị na <code>bin/</code> bụ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tinyere Keak CI UI Kit e tinyere n'ime ọrụ ahụ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 178 dị na <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 213 dị na <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + vector embeddings nke e jiri int8 mee quantization ma nwee typed decay; Qdrant bụ nhọrọ</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts na nyocha MCP tool input/output</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>

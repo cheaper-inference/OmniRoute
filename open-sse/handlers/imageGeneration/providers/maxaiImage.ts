@@ -20,7 +20,7 @@ import { buildMaxaiSignedHeaders } from "../../../executors/maxai/signing.ts";
 import { ensureMaxaiConstants } from "../../../executors/maxai/constantsStore.ts";
 import { MAXAI_BASE_URL, maxaiStaticHeaders } from "../../../executors/maxai/protocol.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
-import { saveImageErrorResult, saveImageSuccessResult } from "../../imageGeneration.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 
 export const MAXAI_IMAGE_PATH = "/gpt/get_image_generate_response";
 const MAXAI_IMAGE_DEFAULT_SIZE = "1024x1024";
@@ -54,7 +54,8 @@ export function resolveMaxaiImageModel(model: unknown): string {
  * the model default. Models with no constraint pass the size through.
  */
 export function snapMaxaiImageSize(model: string, size: unknown): string {
-  const requested = typeof size === "string" && size.trim() ? size.trim() : MAXAI_IMAGE_DEFAULT_SIZE;
+  const requested =
+    typeof size === "string" && size.trim() ? size.trim() : MAXAI_IMAGE_DEFAULT_SIZE;
   const allowed = MAXAI_STRICT_SIZE_MODELS[model];
   if (!allowed) return requested; // flux / sd3: no constraint
   return allowed.has(requested) ? requested : MAXAI_IMAGE_DEFAULT_SIZE;
@@ -68,7 +69,11 @@ export function extractMaxaiImageUrls(json: unknown): string[] {
   let items: unknown[] = [];
   if (Array.isArray(json)) {
     items = json;
-  } else if (json && typeof json === "object" && Array.isArray((json as Record<string, unknown>).data)) {
+  } else if (
+    json &&
+    typeof json === "object" &&
+    Array.isArray((json as Record<string, unknown>).data)
+  ) {
     items = (json as Record<string, unknown>).data as unknown[];
   }
   const urls: string[] = [];
@@ -158,7 +163,10 @@ export async function handleMaxaiImageGeneration({
   }
   const headers: Record<string, string> = {
     ...maxaiStaticHeaders(),
-    ...buildMaxaiSignedHeaders({ path: MAXAI_IMAGE_PATH, userId: cred.userId, deviceId: cred.deviceId }, constants),
+    ...buildMaxaiSignedHeaders(
+      { path: MAXAI_IMAGE_PATH, userId: cred.userId, deviceId: cred.deviceId },
+      constants
+    ),
     Authorization: `Bearer ${cred.accessToken}`,
     "Content-Type": "application/json",
   };
@@ -174,7 +182,14 @@ export async function handleMaxaiImageGeneration({
   } catch (err) {
     const errorText = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
     log?.error?.("IMAGE", `${provider} maxai-image transport error: ${errorText}`);
-    return saveImageErrorResult({ provider, model, status: 502, startTime, error: errorText, requestBody });
+    return saveImageErrorResult({
+      provider,
+      model,
+      status: 502,
+      startTime,
+      error: errorText,
+      requestBody,
+    });
   }
 
   if (!resp.ok) {

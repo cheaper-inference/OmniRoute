@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Дивіться [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) та [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) для оригінальної плутанини в цьому документі.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Як це працює (постійні автоматичні комбо)
 
 Механізм автоматичного комбінування динамічно підраховує кандидатам provider/model які використовують** 16 заявлених факторів** (визначено в `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Сума ваги за замовчуванням дорівнює `1.0`; спеціальні ваги перенормовані за допомогою `normalizeScoringWeights()`. За замовчуванням три фактори мають нульову вагу: `cacheAffinity`, `resetWindowAffinity` і `reliability`. Пакети режимів дають `reliability` вагу `0.03` або `0.04` у `reliability-first`; `quality` містить `0.03` за замовчуванням і в `quality-first`, а також `0.02` в інших пакетах. `cacheAffinity` також виключає дедуплікацію кешу підказок за межами зваженої оцінки.
@@ -547,6 +549,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Стратегії автороутера
 

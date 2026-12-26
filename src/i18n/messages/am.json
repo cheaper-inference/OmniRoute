@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck የብዙ ወኪሎች አስተባባሪ",
       "5dive": "5dive — በራስ አገልጋይ ላይ የሚስተናገድ የኮድ ወኪሎች ስብስብ፤ አንድ የማንነት ማረጋገጫ መገለጫ ሁሉንም ወደ OmniRoute ያመራል",
       "whycodes": "WhyCodes ራስ-ገዝ ወኪል CLI ከOpenAI ጋር ተኳሃኝ base URL ያለው",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ኮድ ወኪል — ብጁ አቅራቢ በ ~/ በኩል።vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp የኮድ ወኪል — ብጁ አቅራቢ በ ~/.vibe/config.toml በኩል",
       "zed": "Zed የኮድ አርታዒ — አብሮ የተሰራ ወኪል በOpenAI-ተኳሃኝ አቅራቢ በኩል"
     },
     "guides": {
@@ -14077,7 +14077,7 @@
     "droid": "Droid",
     "codex": "Codex",
     "claude": "Claude",
-    "kilo": "ኪሎ"
+    "kilo": "Kilo"
   },
   "runtime": {
     "title": "የአሂድ ሁኔታ",

@@ -629,6 +629,8 @@ tá `MODEL_AVAILABILITY_EVIDENCE_ENABLED` múchta de réir réamhshocraithe agus
 
 Ní scipeann an ródú na spriocanna deimhnithe agus féadann sé nasc nó sprioc teaglama eile a roghnú fós. Mura bhfuil aon sprioc fós incháilithe mar gheall ar asláithreacht dheimhnithe, filleann comhrá díreach `404 model_not_found`. Ní sholáthraíonn an dul in éag `Retry-After` atá os comhair na gcliant. Déantar infheictheacht na catalóige agus gnáthfhuaraithe a bhainistiú ar leithligh.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Tagairt thapa gníomhaire — runtime state
 
 > Ar athraíodh a ionad focal ar fhocal ó `AGENTS.md` → "Resilience Runtime State" (PR #12743) agus mar sin fanann treoir na ngníomhairí faoi bhuiséad comhthéacs 40k. Is é an dearcadh comhdhlúite, aghaidh ar ghníomhairí de na hailt thuas; fanann na hailt uimhrithe mar thagairt iomlán.

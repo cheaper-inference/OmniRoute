@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { chaosText, type ChaosTranslator } from "./chaosI18n";
 import type { ChaosTestResult } from "./components/ChaosTestResultsPanel";
 import type { ChaosPageConfig, ChaosPageMessage } from "./chaosPageTypes";
@@ -41,7 +42,7 @@ export function useChaosTestRun(
         const err = await res.json().catch(() => ({ error: null }));
         setMessage({
           type: "error",
-          text: err.error || chaosText(t, "testFailed", "Test failed"),
+          text: extractApiErrorMessage(err, chaosText(t, "testFailed", "Test failed")),
         });
       }
     } catch (err: any) {

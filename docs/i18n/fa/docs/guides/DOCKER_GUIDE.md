@@ -209,7 +209,7 @@ OmniRoute برای پشتیبانی از محدودکنندهٔ نرخ توزی�
 | پورت میزبان (قابل تغییر) | `REDIS_PORT` (مقدار پیشفرض `6379`)           |
 | رابط میزبان (قابل تغییر) | `REDIS_BIND_HOST` (مقدار پیشفرض `127.0.0.1`) |
 | والیوم                   | `omniroute-redis-data` → `/data`             |
-| بررسی سلامت              | `redis-cli ping` (با فاصلهٔ زمانی 10 ثانیه)  |
+| بررسی سلامت              | `redis-cli ping` (با فاصلهٔ زمانی 10 ثانیه)   |
 
 متغیرهای محیطی مرتبط:
 
@@ -317,6 +317,8 @@ docker build --target runner-base \
 - فرآیند واقعی سرور توسط لانچر مستقل شروع می شود که `OMNIROUTE_MEMORY_MB` می خواند و `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` را اضافه می کند.
 - Node از آخرین مقدار `--max-old-space-size` مکرر استفاده می کند، بنابراین تنظیم `OMNIROUTE_MEMORY_MB` محدودیت موثر heap Docker را کنترل می کند.
 - از آنجایی که تصویر همیشه آن را تنظیم میکند، بک کالیبرهشده با RAM خود راهانداز هرگز تحت Docker اعمال نمیشود. آن را به صراحت برای حجم کاری بالا ببرید (جدول زیر). `2048` هنوز برای عامل کدگذاری `/v1/responses` بسیار کوچک است.
+
+<a id="runtime-ram-for-coding-agents"></a>
 
 ### زمان اجرا RAM برای عوامل برنامه نویسی
 
@@ -467,6 +469,8 @@ Caddy هدرهای ارسال استاندارد را برای کانتینر ب
 همین تصاویر در سه مخزن، با خلاصههای هر معماری یکسان منتشر میشوند: `cheaperinference/omniroute` (Docker Hub، سازمان استنتاج ارزانتر، از 3.8.53 به بعد)، `ghcr.io/cheaper-inference/omniroute` و `diegosouzapw/omniroute` میراث، که تاریخچه کشش خود را حفظ میکند و همچنان هر نسخه را دریافت میکند. استقرارهای موجود `diegosouzapw/omniroute` به روز می شوند. تغییر نام تصویر اختیاری است. کانال پیش انتشار `:next` / `:next-web` زیر فقط برای `diegosouzapw/omniroute` و GHCR منتشر شده است.
 
 مانیفست چند پلتفرمی: `linux/amd64` + `linux/arm64` بومی (Apple Silicon، AWS Graviton، Raspberry Pi). Docker معماری مطابق را به طور خودکار انتخاب می کند. اگر نیاز به تقلید AMD64 در میزبان ARM دارید، `--platform linux/amd64` پاس کنید.
+
+<a id="release-channels"></a>
 
 ### کانال های انتشار
 

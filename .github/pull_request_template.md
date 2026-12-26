@@ -14,7 +14,7 @@ See the [Release Strategy](../docs/ops/RELEASE_STRATEGY.md), the
 [ROADMAP](../ROADMAP.md):
 
 - [ ] Base is the active `release/v3.8.x` branch (the highest open `release/v*`), not `main`
-- [ ] New feature? From 3.8.55 on it is held with the `v4-feature` label for the v4 channel
+- [ ] New feature? A maintainer can hold it for the v4 channel with the `v4-feature` label
 - Focused templates: append `?template=feature.md` or `?template=bugfix.md` to the compare URL
 
 ## Validation

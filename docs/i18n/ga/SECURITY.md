@@ -29,6 +29,8 @@ Má aimsíonn tú leochaileacht slándála in OmniRoute, tuairiscigh go freagrac
 | 3.7.x   | ✅ Slándáil                                         |
 | < 3.7.0 | ❌ Gan tacaíocht                                    |
 
+<a id="lts-support-window-v39x"></a>
+
 ## fuinneog tacaíochta LTS (v3.9.x)
 
 Tar éis 3.8.59 is é an chéad leagan eile** 3.9.0** , a osclaíonn an líne tacaíochta fadtéarmach ar an mbrainse `stable/v3` (féach [`ROADMAP.md`](../../../ROADMAP.md) → "Céim 3 — v3.9.0 LTS").
