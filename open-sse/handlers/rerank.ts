@@ -383,6 +383,7 @@ export async function handleRerank({
       saveCallLog({
         method: "POST",
         path: "/v1/rerank",
+        requestType: "rerank",
         status: res.status,
         model: `${effectiveProviderId}/${modelId}`,
         provider: effectiveProviderId,
@@ -433,6 +434,7 @@ export async function handleRerank({
     saveCallLog({
       method: "POST",
       path: "/v1/rerank",
+      requestType: "rerank",
       status: 200,
       model: `${effectiveProviderId}/${modelId}`,
       provider: effectiveProviderId,
@@ -466,6 +468,7 @@ export async function handleRerank({
     saveCallLog({
       method: "POST",
       path: "/v1/rerank",
+      requestType: "rerank",
       status: 500,
       model: `${effectiveProviderId}/${modelId}`,
       provider: effectiveProviderId,
