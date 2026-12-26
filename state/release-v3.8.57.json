@@ -127,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 67,
-    "ciRuns": 68,
+    "batchSeq": 68,
+    "ciRuns": 69,
     "landedPrs": 198,
     "landedBatches": 58,
     "redBatches": 10,
@@ -136,24 +136,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-24T23:39:58.634Z",
-      "type": "checks-green",
-      "batchId": "b17",
-      "prs": [
-        23924,
-        23926,
-        24008
-      ],
-      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
-      "detail": "green after re-running Gate / CI, Unit Tests (15/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51687823310"
-    },
     {
       "at": "2026-12-24T23:40:20.856Z",
       "type": "land-blessed",
@@ -3399,9 +3381,83 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51997817327"
+    },
+    {
+      "at": "2026-12-26T19:51:50.475Z",
+      "type": "batch-started",
+      "batchId": "b68",
+      "prs": [
+        24125
+      ],
+      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
+      "detail": "1 PR(s) on 8445a09aef6e; window 11; stacked on b67, compared with e004fe5326f5",
+      "labeledAt": {
+        "24125": "2026-12-26T19:45:02Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51999770268"
     }
   ],
-  "updatedAt": "2026-12-26T19:42:58.337Z",
+  "updatedAt": "2026-12-26T19:51:52.027Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T19:42:51.053Z"
+  "lastFullReadAt": "2026-12-26T19:51:05.208Z",
+  "stack": [
+    {
+      "batchId": "b68",
+      "candidateRef": "omni-queue/release-v3.8.57/b68-75b783057b19",
+      "candidateSha": "75b783057b191e34fcd7590524240e3f5e40f53b",
+      "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+      "compareSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+      "treeSha": "f4b9268e4a5f44010b2ae59dbca02ea125f0e4fc",
+      "prs": [
+        {
+          "n": 24125,
+          "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
+          "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
+          "author": "Gauravchaudhary76",
+          "labeledAt": "2026-12-26T19:45:02Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24236,
+          "head": "92291652d39e68dc0f9e8704d7101c5bd361e5f0",
+          "title": "fix(providers): check the key at the address saved in the connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T18:07:09Z"
+        },
+        {
+          "n": 24145,
+          "head": "025e48d83ef3c701ea0b4fc1cf16efe172aa7153",
+          "title": "fix(dashboard): surface key_value model aliases and sweep node-prefix aliases on delete",
+          "author": "tadatrolai",
+          "labeledAt": "2026-12-26T18:43:45Z"
+        },
+        {
+          "n": 24225,
+          "head": "d103187f9ec19332753ff125463e2e9f11622052",
+          "title": "feat(providers): add BharatCode provider logo",
+          "author": "thenabbu",
+          "labeledAt": "2026-12-26T18:45:36Z"
+        },
+        {
+          "n": 24228,
+          "head": "417582d6c251abc57857f55ff69c97719f341d43",
+          "title": "fix(sse): strip rejected top-level maxRetries on 422 recovery",
+          "author": "kiqicc",
+          "labeledAt": "2026-12-26T18:56:21Z"
+        },
+        {
+          "n": 24168,
+          "head": "ad2532c6262f54c5a01b9fcc53912527387f3fb5",
+          "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.57",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T19:26:52Z"
+        }
+      ],
+      "startedAt": "2026-12-26T19:51:45.903Z",
+      "status": "testing"
+    }
+  ]
 }
