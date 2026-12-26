@@ -148,9 +148,19 @@ test("every RU pattern core is bounded, marked optIn, and compiles per call", ()
 
 // The generic US/BR phone patterns are not part of the Russian opt-in: with the default selection
 // they keep hiding any number of their shape, including these two Russian samples.
-const HIDDEN_AS_GENERIC_PHONE: Record<string, string> = {
-  "+79991234567": "+[PHONE_REDACTED]",
-  "7707083893": "[PHONE_REDACTED]",
+// Both sanitizers count one detection per rule that matches, even when two rules match the same
+// digits. "7707083893" has both shapes on the request side; the response-side phone_br needs a
+// Brazilian subscriber number (9xxxx or 2xxx to 5xxx), so only phone_us counts there.
+const HIDDEN_AS_GENERIC_PHONE: Record<
+  string,
+  { text: string; request: string[]; response: string[] }
+> = {
+  "+79991234567": { text: "+[PHONE_REDACTED]", request: ["phone_br"], response: ["phone_br"] },
+  "7707083893": {
+    text: "[PHONE_REDACTED]",
+    request: ["phone_us", "phone_br"],
+    response: ["phone_us"],
+  },
 };
 
 test("Scenario A1: default enabledTypes=null leaves RU PII untouched and preserves US/BR priority", async () => {
@@ -163,15 +173,22 @@ test("Scenario A1: default enabledTypes=null leaves RU PII untouched and preserv
     for (const entry of VALID) {
       const input = `${entry.context ?? "id: "}${entry.value} end`;
       const generic = HIDDEN_AS_GENERIC_PHONE[entry.value];
-      const expected = generic ? input.replace(entry.value, generic) : input;
-      const expectedDetections = generic ? 1 : 0;
+      const expected = generic ? input.replace(entry.value, generic.text) : input;
       const req = processPII(input, true);
       assert.equal(req.text, expected, `default request masker: ${entry.name}`);
-      assert.equal(req.detections.length, expectedDetections, `request: ${entry.name}`);
+      assert.deepEqual(
+        req.detections,
+        (generic?.request ?? []).map((type) => ({ type, count: 1 })),
+        `request: ${entry.name}`
+      );
 
       const res = sanitizePII(input);
       assert.equal(res.text, expected, `default response sanitizer: ${entry.name}`);
-      assert.equal(res.detections.length, expectedDetections, `response: ${entry.name}`);
+      assert.deepEqual(
+        res.detections.map(({ pattern, count }) => ({ pattern, count })),
+        (generic?.response ?? []).map((pattern) => ({ pattern, count: 1 })),
+        `response: ${entry.name}`
+      );
     }
 
     for (const entry of VALID) {
