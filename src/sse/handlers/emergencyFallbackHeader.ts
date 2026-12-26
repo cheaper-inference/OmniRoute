@@ -13,6 +13,7 @@ import {
   type ActiveSyncedCatalog,
 } from "@/lib/db/models/activeSyncedCatalog";
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
+import { isDescribeCall } from "@/shared/middleware/chatAdmissionIdentity";
 import * as log from "../utils/logger";
 
 /**
@@ -62,6 +63,32 @@ export function markEmergencyFallback(
 ): Response {
   log.warn("EMERGENCY_FALLBACK", `Served by emergency fallback: ${fromModel} -> ${toModel}`);
   return withEmergencyFallbackHeader(response, fromModel, toModel);
+}
+
+/**
+ * Whether a request may hop, once, to the emergency model.
+ *
+ * Combo targets never do: the combo is the operator's fallback policy (target-level orchestration
+ * plus the global fallback #689 after it), and a per-target hop burns extra upstream calls against
+ * exhausted providers (#1731).
+ *
+ * Automated probes (the dashboard's account test, the combo live test, assessments) never do: they
+ * check one provider/account, so the fallback model's answer would report an out-of-credit account
+ * as working. Same rule provider failover applies to a live test (providerFailover.ts isPinned).
+ *
+ * The description of an image never does: the vision bridge tries its own next model.
+ */
+export function mayUseEmergencyModel(
+  request: Request | null | undefined,
+  comboName: string | null | undefined,
+  options: {
+    automatedProbe?: boolean;
+    emergencyFallbackTried?: boolean;
+    providerFailoverPending?: boolean;
+  }
+): boolean {
+  if (options.emergencyFallbackTried || options.providerFailoverPending) return false;
+  return !comboName && !options.automatedProbe && !isDescribeCall(request);
 }
 
 type CatalogLoader = (providerId: string) => Promise<ActiveSyncedCatalog>;

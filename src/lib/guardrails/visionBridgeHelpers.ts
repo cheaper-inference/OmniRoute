@@ -374,6 +374,8 @@ export interface VisionModelConfig {
   routeThroughOmniRoute?: boolean;
   /** Optional parent deadline/abort propagated by multi-step media bridges. */
   signal?: AbortSignal;
+  /** Who sent the image. Used on the OmniRoute self-loop. */
+  caller?: import("./visionBridgeKeyScope").DescribeCaller;
   /** Injectable fetch (tests). Defaults to undici fetch to bypass the runtime's hooked global fetch. */
   fetchImpl?: typeof fetch;
   /** Receives the actual successful model while the public return value remains a string. */
@@ -859,6 +861,10 @@ async function callVisionModelSingle(
         // only runs for our own listener, so the token never leaves the process.
         headers["x-omniroute-admission-bypass"] = "internal";
         headers[SELF_HOP_HEADER] = ownListenerSelfHopToken();
+        // The request that has the image already uses the caller's memory.
+        headers["x-omniroute-no-memory"] = "true";
+        if (config.caller?.noLog) headers["x-omniroute-no-log"] = "true";
+        if (config.caller?.apiKeyId) headers[SELF_LOOP_KEY_ID_HEADER] = config.caller.apiKeyId;
         // Scope the sub-request to the caller's key: the receiving chat request
         // applies that key's connection/model policy (honored only alongside the
         // self-loop bearer, so it can only narrow access).

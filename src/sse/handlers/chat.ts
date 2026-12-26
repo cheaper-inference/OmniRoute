@@ -73,7 +73,10 @@ import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/service
 import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { resolveRequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
-import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
+import {
+  isDescribeCall,
+  isInternalAdmissionBypass,
+} from "@/shared/middleware/chatAdmissionIdentity.ts";
 import { ASSESSMENT_PROBE_MARK, refuseUnisolatedChatProbe } from "@/lib/providers/chatProbePolicy";
 import { acceptHeaderForcesStream } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
 import { normalizeVisionImagesInBody } from "@omniroute/open-sse/utils/visionImageNormalization.ts";
@@ -146,8 +149,11 @@ import { isManagedComboUnsupported } from "./chat/managedComboSupport.ts";
 import * as muse from "./chat/museOwnership.ts";
 import { upstreamErrorCodeOf } from "./chat/retryErrorCode.ts";
 import { comboCheckProvider, ghComboGate } from "./chat/githubLiveCatalogFilter.ts";
-import { markEmergencyFallback } from "./emergencyFallbackHeader.ts";
-import { resolveEmergencyFallbackDecision } from "./emergencyFallbackHeader.ts";
+import {
+  markEmergencyFallback,
+  mayUseEmergencyModel,
+  resolveEmergencyFallbackDecision,
+} from "./emergencyFallbackHeader.ts";
 import { resolveInternalUpstreamStartTimeoutMs } from "../services/internalUpstreamStartTimeout";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { resolvePreferredConnectionUpstreamStartTimeoutMs } from "../services/preferredConnectionFailover";
@@ -1130,7 +1136,7 @@ async function handleAdmittedChat(
   }
 
   // T08: per-key active session limit (0 = unlimited).
-  if (apiKeyInfo?.id && sessionId) {
+  if (apiKeyInfo?.id && sessionId && !isDescribeCall(request)) {
     const maxSessions =
       typeof apiKeyInfo.maxSessions === "number" && apiKeyInfo.maxSessions > 0
         ? apiKeyInfo.maxSessions
@@ -3390,16 +3396,7 @@ async function handleSingleModelChat(
 
       // Emergency fallback for budget exhaustion (402 / billing / quota keywords):
       // reroute to a free model (default provider/model: nvidia + nvidia/nemotron-3.5-super-vl-120b-a12b) exactly once.
-      // Combo targets never emergency-hop: the combo is the operator's fallback policy
-      // (target-level orchestration plus the global fallback #689 after it), and a
-      // per-target hop burns extra upstream calls against exhausted providers (#1731).
-      // Automated probes (the dashboard's account test, the combo live test, assessments)
-      // never hop either: they check one provider/account, so the fallback model's answer
-      // would report an out-of-credit account as working. Same rule provider failover
-      // applies to a live test (providerFailover.ts isPinned).
-      const emergencyHopAllowed =
-        !runtimeOptions.providerFailoverPending && !comboName && !runtimeOptions.automatedProbe;
-      if (!runtimeOptions.emergencyFallbackTried && emergencyHopAllowed) {
+      if (mayUseEmergencyModel(request, comboName, runtimeOptions)) {
         const fallbackDecision = await resolveEmergencyFallbackDecision(
           Number(result.status || 0),
           String(result.error || ""),

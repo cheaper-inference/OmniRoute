@@ -127,8 +127,9 @@ target** rejects the image request locally with a clear HTTP 400 instead of
 forwarding image bytes to an incapable upstream (#17069). For targets with
 unknown or native vision capability, the describe path retains its previous
 fail-open behavior (meta `{ skipped: true, reason: "no_permitted_vision_model" }`).
-Requests without a key, and keys without these restrictions, behave exactly as
-before.
+Requests without a key, and keys without these restrictions, may use every
+vision model. On the self-loop, the describe call of any stored key also names
+that key: it runs with the key's settings and its usage counts for the key.
 
 #### Task-aware describe prompt (`modalityBridgeVisionTaskAware`)
 

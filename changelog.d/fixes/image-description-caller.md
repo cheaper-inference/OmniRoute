@@ -1,0 +1,1 @@
+- **fix(guardrails):** when a text-only model gets an image or a video, the description runs with the API key of the request and counts as usage of that key

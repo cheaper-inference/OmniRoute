@@ -42,7 +42,11 @@ import {
   hasUsableCredentialsForModel,
 } from "./visionBridgeCredentials";
 import { MAX_COMBO_DEPTH } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
-import { combineCredentialChecks, resolveVisionBridgeKeyScope } from "./visionBridgeKeyScope";
+import {
+  combineCredentialChecks,
+  resolveDescribeCaller,
+  resolveVisionBridgeKeyScope,
+} from "./visionBridgeKeyScope";
 import {
   DEFAULT_VISION_DESCRIBE_CONCURRENCY,
   resolveBareModelVisionTarget,
@@ -734,6 +738,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       signal: context.signal,
       prompt: composedPrompt,
       fetchImpl: undiciFetch as unknown as typeof fetch,
+      caller: await resolveDescribeCaller(context),
       ...(keyScope ? { keyScope } : {}),
     };
 
