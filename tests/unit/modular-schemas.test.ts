@@ -4,6 +4,7 @@ import {
   createProviderSchema,
   createKeySchema,
   loginSchema,
+  validateBody,
 } from "../../src/shared/validation/schemas.ts";
 
 test("modular schemas: createProviderSchema validates correctly", () => {
@@ -39,4 +40,13 @@ test("validation helpers only export request-body helper APIs", async () => {
   assert.equal("loginSchema" in helpers, false);
   assert.equal(typeof helpers.validateBody, "function");
   assert.equal(typeof helpers.isValidationFailure, "function");
+});
+
+test("the schema entry point preserves field paths when validating a request", () => {
+  const result = validateBody(createKeySchema, { name: 123 });
+  assert.ok("error" in result);
+  assert.deepEqual(
+    result.error.details.map((detail) => detail.field),
+    ["name"]
+  );
 });
