@@ -21,3 +21,19 @@ test("CLI error formatting tolerates non-Error thrown values", () => {
   assert.equal(formatCliError(undefined, false), "undefined");
   assert.equal(formatCliError(null, true), "null");
 });
+
+test("CLI stack output requires OMNIROUTE_DEBUG_STACK=1 when no override is given", () => {
+  const previous = process.env.OMNIROUTE_DEBUG_STACK;
+  const error = new Error("provider unavailable");
+  try {
+    delete process.env.OMNIROUTE_DEBUG_STACK;
+    assert.equal(formatCliError(error), error.message);
+    process.env.OMNIROUTE_DEBUG_STACK = "0";
+    assert.equal(formatCliError(error), error.message);
+    process.env.OMNIROUTE_DEBUG_STACK = "1";
+    assert.equal(formatCliError(error), error.stack);
+  } finally {
+    if (previous === undefined) delete process.env.OMNIROUTE_DEBUG_STACK;
+    else process.env.OMNIROUTE_DEBUG_STACK = previous;
+  }
+});
