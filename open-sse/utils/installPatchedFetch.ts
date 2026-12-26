@@ -7,13 +7,15 @@
  * proxy settings stopped applying, and undici v8 dispatchers reached Node's built-in fetch,
  * which fails with "invalid onRequestStart method". In development, restoring the original
  * therefore restores the patch; any other assignment (Next's own wrapper, a mock) is kept.
+ * Outside Next, putting the original back is deliberate (a test restoring its stub), so the
+ * assignment stays plain there. Next sets NEXT_RUNTIME in the code it compiles.
  */
 export function installPatchedFetch(
   patched: typeof globalThis.fetch,
   original: typeof globalThis.fetch,
-  isDev = process.env.NODE_ENV === "development"
+  isNextDev = process.env.NODE_ENV === "development" && process.env.NEXT_RUNTIME === "nodejs"
 ): true {
-  if (!isDev) {
+  if (!isNextDev) {
     globalThis.fetch = patched;
     return true;
   }

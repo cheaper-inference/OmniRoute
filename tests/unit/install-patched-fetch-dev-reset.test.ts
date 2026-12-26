@@ -29,3 +29,19 @@ test("outside development fetch stays a plain assignment", () => {
   globalThis.fetch = original;
   assert.equal(globalThis.fetch, original);
 });
+
+test("development mode outside Next keeps a restored fetch", (t) => {
+  const env = { NODE_ENV: process.env.NODE_ENV, NEXT_RUNTIME: process.env.NEXT_RUNTIME };
+  t.after(() => {
+    for (const [name, value] of Object.entries(env)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  process.env.NODE_ENV = "development";
+  delete process.env.NEXT_RUNTIME;
+
+  installPatchedFetch(patched, original);
+  globalThis.fetch = original;
+  assert.equal(globalThis.fetch, original);
+});
