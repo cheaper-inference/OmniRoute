@@ -3,6 +3,10 @@ import test, { type TestContext } from "node:test";
 
 import { handleAudioSpeech } from "../../../open-sse/handlers/audioSpeech.ts";
 import { handleAudioTranscription } from "../../../open-sse/handlers/audioTranscription.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../../../open-sse/utils/proxyFetchTransportSupport.ts";
 import type { MediaWaveExpectation } from "./mediaProviderWave.ts";
 
 export const API_KEY = "voice-unit-key";
@@ -11,6 +15,8 @@ export interface UpstreamCall {
   url: string;
   method: string;
   redirect?: RequestRedirect;
+  /** Whether the request is never sent again once it may have arrived. */
+  noReplay: boolean;
   headers: Record<string, string>;
   /** The JSON body, or the fields of a form with each file as its name. */
   body: unknown;
@@ -28,18 +34,20 @@ async function readBody({ body, headers }: RequestInit): Promise<unknown> {
 /** Answers the upstream requests in order. An Error, or a request too many, fails the network. */
 export function mockUpstream(t: TestContext, ...replies: (Response | Error)[]): UpstreamCall[] {
   const calls: UpstreamCall[] = [];
-  t.mock.method(globalThis, "fetch", async (url: string | URL, init: RequestInit = {}) => {
+  const fetchMock = async (url: string | URL, init: FetchWithDispatcherOptions = {}) => {
     calls.push({
       url: String(url),
       method: init.method ?? "GET",
       redirect: init.redirect,
+      noReplay: init[PROXY_FETCH_NO_REPLAY] === true,
       headers: Object.fromEntries(new Headers(init.headers)),
       body: await readBody(init),
     });
     const reply = replies.shift() ?? new Error(`Unexpected request to ${url}`);
     if (reply instanceof Error) throw reply;
     return reply;
-  });
+  };
+  t.mock.method(globalThis, "fetch", fetchMock);
   return calls;
 }
 
@@ -128,6 +136,7 @@ export function testSpeechProviders(cases: SpeechCase[]): void {
         url,
         method: "POST",
         redirect: "error",
+        noReplay: true,
         headers: { "content-type": "application/json", ...headers },
       };
       assert.deepEqual(calls, [

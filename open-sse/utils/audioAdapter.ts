@@ -8,6 +8,10 @@ import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { audioErrorResponse, audioStreamResponse, upstreamErrorResponse } from "./audioResponse.ts";
 import { CORS_HEADERS } from "./cors.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "./proxyFetchTransportSupport.ts";
 
 interface AdapterRequest {
   providerConfig: AudioProvider;
@@ -40,16 +44,20 @@ export class AudioAdapterError extends Error {
   }
 }
 
-/** Turns what an adapter throws into an answer; only an AudioAdapterError keeps its message. */
+/** What the caller may see of a failure: only an AudioAdapterError keeps its message. */
+export function shownFailure({ providerConfig }: AdapterRequest, error: unknown) {
+  if (error instanceof AudioAdapterError) return error;
+  return new AudioAdapterError(502, `${providerConfig.id} request failed`);
+}
+
+/** Turns what an adapter throws into an answer. */
 export function audioAdapter<T extends AdapterRequest>(run: Adapter<T>): Adapter<T> {
   return async (request) => {
     try {
       return await run(request);
     } catch (error) {
-      if (error instanceof AudioAdapterError) {
-        return audioErrorResponse(error.status, error.message);
-      }
-      return audioErrorResponse(502, `${request.providerConfig.id} request failed`);
+      const { status, message } = shownFailure(request, error);
+      return audioErrorResponse(status, message);
     }
   };
 }
@@ -104,18 +112,23 @@ export function speechSpeed({ body }: SpeechRequest, min: number, max: number): 
   return typeof body.speed === "number" ? Math.min(Math.max(body.speed, min), max) : undefined;
 }
 
-/** Calls the provider. A redirect is a failure, so the key never leaves the fixed host. */
+/**
+ * Calls the provider. A redirect is a failure, so the key never leaves the fixed host. A POST
+ * that may have arrived can already be billed, so it is never sent again.
+ */
 export function callProvider(
   { providerConfig, signal }: AdapterRequest,
-  { url = providerConfig.baseUrl, ...init }: RequestInit & { url?: string }
+  { url = providerConfig.baseUrl, method = "POST", ...init }: RequestInit & { url?: string }
 ): Promise<Response> {
   const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  return fetch(url, {
-    method: "POST",
+  const options: FetchWithDispatcherOptions = {
     ...init,
+    method,
     redirect: "error",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
+    [PROXY_FETCH_NO_REPLAY]: method === "POST",
+  };
+  return fetch(url, options);
 }
 
 export function postJson(

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
 import { AUDIO_SPEECH_PROVIDERS } from "../../open-sse/config/audioRegistry.ts";
+import { log } from "../../open-sse/utils/logger.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { AUDIO_ONLY_PROVIDERS } from "../../src/shared/constants/providers.ts";
@@ -211,16 +212,22 @@ test("SpeechFlow creates a task, waits for it and returns its plain text", async
 
   const query = "https://api.speechflow.io/asr/file/v1/query?taskId=task+1&resultType=4";
   assert.deepEqual(
-    calls.map(({ url, method, redirect, body }) => ({ url, method, redirect, body })),
+    calls.map(({ headers, ...call }) => call),
     [
       {
         url: "https://api.speechflow.io/asr/file/v1/create?lang=pt",
         method: "POST",
         redirect: "error",
+        noReplay: true,
         body: { lang: "pt", file: "clip.wav" },
       },
-      { url: query, method: "GET", redirect: "error", body: undefined },
-      { url: query, method: "GET", redirect: "error", body: undefined },
+      ...Array(2).fill({
+        url: query,
+        method: "GET",
+        redirect: "error",
+        noReplay: false,
+        body: undefined,
+      }),
     ]
   );
   for (const { headers } of calls) {
@@ -264,8 +271,25 @@ test("SpeechFlow failures come from the code in the body", async (t) => {
     assert.equal(res.status, status, String(code));
     assert.match(await errorMessage(res), /Refused by the service/);
   }
-  mockUpstream(t, speechflowReply(10000, { taskId: "t1" }), speechflowReply(11402));
-  assert.equal((await speechflow()).status, 400);
+});
+
+test("a SpeechFlow failure after the create names the task, which is already billed", async (t) => {
+  t.mock.method(globalThis, "setTimeout", (callback: () => void) => callback());
+  const info = t.mock.method(log, "info", () => undefined);
+  for (const [reply, status, message] of [
+    [speechflowReply(11402, { msg: "Bad format" }), 400, "SpeechFlow error 11402: Bad format"],
+    [speechflowReply(9, { msg: "Down\n    at /srv/app.py" }), 502, "SpeechFlow error 9: Down"],
+    [new Error("connect ECONNREFUSED 10.0.0.9"), 502, "speechflow request failed"],
+  ] as const) {
+    mockUpstream(t, speechflowReply(10000, { taskId: "t1" }), reply);
+    const res = await speechflow();
+    assert.equal(res.status, status);
+    assert.equal(await errorMessage(res), `${message} [task t1]`);
+  }
+  assert.deepEqual(
+    info.mock.calls.map(({ arguments: line }) => line),
+    Array(3).fill(["AUDIO", "speechflow created task t1"])
+  );
 });
 
 test("SpeechFlow stops waiting after two minutes", async (t) => {
@@ -281,7 +305,9 @@ test("SpeechFlow stops waiting after two minutes", async (t) => {
     speechflowReply(11001),
     new Response("busy", { status: 503 })
   );
-  assert.equal((await speechflow()).status, 504);
+  const res = await speechflow();
+  assert.equal(res.status, 504);
+  assert.match(await errorMessage(res), /timed out after 120s \[task t1\]$/);
   assert.equal(calls.length, 3);
 });
 

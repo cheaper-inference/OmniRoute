@@ -219,6 +219,7 @@ test("Google Cloud transcription completes the language and joins the results", 
     url: "https://speech.googleapis.com/v1/speech:recognize",
     method: "POST",
     redirect: "error",
+    noReplay: true,
     headers: { "content-type": "application/json", ...googleKey },
     body: {
       config: { languageCode, enableAutomaticPunctuation: true },
@@ -273,6 +274,7 @@ test("Voicegain transcribes in one request and reads the first alternative", asy
     url: "https://api.voicegain.ai/v1/asr/transcribe",
     method: "POST",
     redirect: "error",
+    noReplay: true,
     headers: { "content-type": "application/json", ...bearer },
     body: {
       audio: { source: { inline: { data: btoa("audio") } } },

@@ -3,12 +3,15 @@ import {
   audioAdapter,
   bareLanguage,
   callProvider,
+  shownFailure,
   textField,
   transcriptResponse,
   type TranscriptionRequest,
 } from "../utils/audioAdapter.ts";
 import { buildMultipartBody } from "../utils/audioMultipart.ts";
 import { upstreamErrorResponse } from "../utils/audioResponse.ts";
+import { sanitizeErrorMessage } from "../utils/errorSanitization.ts";
+import { log } from "../utils/logger.ts";
 
 const LANGUAGES = "en, fr, de, id, it, ja, ko, zh, pt, ru, es, zht, tr, vi".split(", ");
 const POLL_INTERVAL_MS = 2_000;
@@ -58,7 +61,28 @@ function speechflowError({ code, msg }: SpeechflowReply): AudioAdapterError {
   );
 }
 
-/** SpeechFlow transcription: create a task, then ask for its plain text until it is ready. */
+/** Asks for the plain text of a task until it is ready. */
+async function waitForText(
+  request: TranscriptionRequest,
+  headers: Record<string, string>,
+  taskId: string
+): Promise<Response> {
+  // resultType 4 is plain text.
+  const query = new URLSearchParams({ taskId, resultType: "4" });
+  const url = `${new URL("query", request.providerConfig.baseUrl)}?${query}`;
+  const start = Date.now();
+  while (Date.now() - start < MAX_WAIT_MS) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    const res = await callProvider(request, { url, method: "GET", headers });
+    if (!res.ok) continue;
+    const reply: SpeechflowReply = await res.json();
+    if (reply.code === READY) return transcriptResponse(reply.result);
+    if (reply.code !== WAITING) throw speechflowError(reply);
+  }
+  throw new AudioAdapterError(504, "speechflow transcription timed out after 120s");
+}
+
+/** SpeechFlow transcription: create a task, then wait for its text. */
 export const handleSpeechflowTranscription = audioAdapter(async (request: TranscriptionRequest) => {
   const { providerConfig, token, file, formData } = request;
   const headers = speechflowHeaders(token);
@@ -74,17 +98,13 @@ export const handleSpeechflowTranscription = audioAdapter(async (request: Transc
   const task: SpeechflowReply = await created.json();
   if (task.code !== CREATED) throw speechflowError(task);
 
-  // resultType 4 is plain text.
-  const query = new URLSearchParams({ taskId: task.taskId, resultType: "4" });
-  const url = `${new URL("query", providerConfig.baseUrl)}?${query}`;
-  const start = Date.now();
-  while (Date.now() - start < MAX_WAIT_MS) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    const res = await callProvider(request, { url, method: "GET", headers });
-    if (!res.ok) continue;
-    const reply: SpeechflowReply = await res.json();
-    if (reply.code === READY) return transcriptResponse(reply.result);
-    if (reply.code !== WAITING) throw speechflowError(reply);
+  const taskId = sanitizeErrorMessage(task.taskId).slice(0, 100);
+  log.info("AUDIO", `speechflow created task ${taskId}`);
+  try {
+    return await waitForText(request, headers, task.taskId);
+  } catch (error) {
+    // The task is already billed, so the failure says which one it is.
+    const { status, message } = shownFailure(request, error);
+    throw new AudioAdapterError(status, `${sanitizeErrorMessage(message)} [task ${taskId}]`);
   }
-  throw new AudioAdapterError(504, "speechflow transcription timed out after 120s");
 });
