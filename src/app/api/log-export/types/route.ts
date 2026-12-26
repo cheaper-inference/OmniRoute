@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
   try {
     return NextResponse.json({ types: describeLogExportDestinationTypes() });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to list log export destination types" },
       { status: 500 }
