@@ -22,6 +22,8 @@
  *   credential point dashboard login at an attacker-controlled IdP, allowlist the
  *   attacker's own subject, or send the code to another host. Every `oidc*` key of the
  *   settings schema belongs here (pinned by `tests/unit/oidc-settings-reauth.test.ts`).
+ * - `oidcSessionRevalidationMinutes`: whether the identity provider can end an OIDC session early.
+ *   Without re-auth, a stolen session could switch off the check that would end it.
  * - `corsOrigins` / `bruteForceProtection`: which browser origins may call the management
  *   API with the operator's cookie, and whether repeated failed logins are throttled.
  *   Loosening either weakens the login defenses, so both need the same re-auth (the Security
@@ -56,6 +58,7 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
   "oidcAdmissionClaim",
   "oidcRedirectPath",
   "oidcScopes",
+  "oidcSessionRevalidationMinutes",
   "corsOrigins",
   "bruteForceProtection",
   "entraSsoEnabled",
@@ -80,13 +83,15 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
 
 /**
  * Dashboard session state written by the server, never by an operator: the cutoff a password
- * change sets (`SESSIONS_VALID_AFTER_SETTING`) and the ids of signed-out sessions
- * (`REVOKED_SESSIONS_SETTING`), both in `src/shared/utils/dashboardSessionToken.ts`. Kept as
+ * change sets (`SESSIONS_VALID_AFTER_SETTING`), the cutoff enabling OIDC revalidation sets
+ * (`OIDC_SESSIONS_VALID_AFTER_SETTING`), and the ids of signed-out sessions
+ * (`REVOKED_SESSIONS_SETTING`), all in `src/shared/utils/dashboardSessionToken.ts`. Kept as
  * literals so this constants module does not pull in `jose`; the names are pinned to those
  * constants by `tests/unit/settings-import-json-session-state.test.ts`.
  */
 export const DASHBOARD_SESSION_STATE_SETTINGS_KEYS = [
   "sessionsValidAfter",
+  "oidcSessionsValidAfter",
   "revokedDashboardSessions",
 ] as const;
 

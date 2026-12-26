@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ROUTING_STRATEGY_VALUES } from "@/shared/constants/routingStrategies";
 import { SUPPORTED_BATCH_ENDPOINTS } from "@/shared/constants/batchEndpoints";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
+import { MAX_MANAGEMENT_PASSWORD_LENGTH } from "@/shared/constants/managementPassword.mjs";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { HIDEABLE_SIDEBAR_ITEM_IDS } from "@/shared/constants/sidebarVisibility";
@@ -332,7 +333,14 @@ export const updateResilienceSchema = z
 export const updateRequireLoginSchema = z
   .object({
     requireLogin: z.boolean().optional(),
-    password: z.string().min(4, "Password must be at least 4 characters").optional(),
+    password: z
+      .string()
+      .min(4, "Password must be at least 4 characters")
+      .max(
+        MAX_MANAGEMENT_PASSWORD_LENGTH,
+        `Password must be at most ${MAX_MANAGEMENT_PASSWORD_LENGTH} characters`
+      )
+      .optional(),
     // Proof of the current password for a password change. Whether it is required depends on
     // the caller's credential kind (a dashboard session must send it, the local CLI and the
     // bootstrap window must not have to), so the route enforces it, not the schema.

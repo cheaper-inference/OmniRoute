@@ -4,8 +4,8 @@ import {
 } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 import type { DispatchHealthMerge } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { getDbInstance } from "../core";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { decryptConnectionFields, encryptConnectionFields } from "../encryption";
-import { invalidateDbCache } from "../readCache";
 import { parseProviderSpecificData } from "../webSessionDedup";
 import { selectedApiKeyMaterial } from "@omniroute/open-sse/utils/selectedApiKeyMaterial.ts";
 import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";

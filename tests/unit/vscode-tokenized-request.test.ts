@@ -72,13 +72,18 @@ test("vscode tokenized request helper leaves a URL without a key segment alone",
   }
 });
 
-test("vscode tokenized request helper keeps the path key usable next to the client's own headers", () => {
-  const request = new Request("http://localhost/api/v1/vscode/sk-path/models", {
-    headers: { authorization: "Bearer client-token", "x-api-key": "client-key" },
-  });
-  const rewritten = tokenizedRequest.withPathTokenApiKey(request);
+for (const [name, blank] of [
+  ["absent", {}],
+  ["blank", { "x-goog-api-key": " " }],
+] as [string, Record<string, string>][]) {
+  test(`vscode tokenized request helper keeps the path key usable next to the client's own headers (last one ${name})`, () => {
+    const request = new Request("http://localhost/api/v1/vscode/sk-path/models", {
+      headers: { authorization: "Bearer client-token", "x-api-key": "client-key", ...blank },
+    });
+    const rewritten = tokenizedRequest.withPathTokenApiKey(request);
 
-  assert.equal(rewritten.headers.get("authorization"), "Bearer client-token");
-  assert.equal(rewritten.headers.get("x-api-key"), "client-key");
-  assert.equal(rewritten.headers.get("x-goog-api-key"), "sk-path");
-});
+    assert.equal(rewritten.headers.get("authorization"), "Bearer client-token");
+    assert.equal(rewritten.headers.get("x-api-key"), "client-key");
+    assert.equal(rewritten.headers.get("x-goog-api-key"), "sk-path");
+  });
+}

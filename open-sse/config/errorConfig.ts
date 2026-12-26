@@ -99,6 +99,9 @@ export const COOLDOWN_MS = {
   // geoBlocked/gcpProjectRequired). Not used for relay client allowlists, which
   // depend on the calling client.
   planHarnessRefusal: 24 * 60 * 60 * 1000,
+  // Kimi Coding login refused because the membership was not verified or the client was not
+  // accepted. Kimi's own advice for the first one is to wait a moment and retry.
+  kimiAccountRefusal: 2 * 60 * 1000,
 };
 
 /**

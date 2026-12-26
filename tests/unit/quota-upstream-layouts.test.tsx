@@ -81,6 +81,7 @@ for (const locale of ["en", "zh-CN"]) {
             lastRefreshedAt={{}}
             emailsVisible
             providerLabels={{ claude: "Claude" }}
+            now={now.getTime()}
             togglingActiveId={null}
             onRefresh={vi.fn()}
             onOpenCutoff={vi.fn()}
@@ -160,6 +161,7 @@ for (const layout of ["overview", "full", "compact"]) {
           lastRefreshedAt={{}}
           emailsVisible
           providerLabels={PROVIDER_LABEL}
+          now={now.getTime()}
           togglingActiveId={null}
           onRefresh={onRefresh}
           onOpenCutoff={vi.fn()}

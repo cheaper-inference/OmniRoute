@@ -142,6 +142,9 @@ const SORTED_PREFIXES: readonly { prefix: string; categoryId: string }[] =
  * Returns `null` if the path doesn't match any category (e.g. management routes).
  */
 export function resolveEndpointCategory(pathname: string): string | null {
+  // Voice management. `[provider]` is a dynamic segment, so match any spelling of it.
+  if (/^\/v1\/providers\/[^/]+\/voices(\/|$)/.test(pathname)) return "audio";
+
   for (const { prefix, categoryId } of SORTED_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(prefix + "/")) {
       return categoryId;

@@ -7,6 +7,7 @@ import path from "node:path";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { createPrompt, printError, printHeading, printInfo, printSuccess } from "../io.mjs";
 import { writePrivateFileAtomic } from "../private-file.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 const MANAGED_ENV_KEYS = new Set([
@@ -205,8 +206,8 @@ export function registerSetupGemini(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupGeminiCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupGeminiCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exitCode = code;
     });
 }
