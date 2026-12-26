@@ -168,4 +168,91 @@ describe("opencode config generator — duplicate display names", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  /** Runs the generator over a config file that already holds `models`. */
+  async function regenerate(catalog: unknown[], models: Record<string, unknown>) {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-config-dupnames-"));
+    const configPath = path.join(tmpDir, "opencode.json");
+    try {
+      fs.writeFileSync(configPath, JSON.stringify({ provider: { omniroute: { models } } }), {
+        mode: 0o600,
+      });
+      const cfg = await generate(catalog, configPath);
+      return Object.fromEntries(
+        Object.entries(cfg.provider.omniroute.models as Record<string, { name: string }>).map(
+          ([id, entry]) => [id, entry.name]
+        )
+      );
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  const SHARED_CATALOG = [
+    { id: "alpha/shared-model", owned_by: "alpha", display_name: "alpha/Shared Model" },
+    { id: "beta/shared-model", owned_by: "beta", display_name: "beta/Shared Model" },
+  ];
+
+  it("keeps a name the user wrote and suffixes the catalog name that matches it", async () => {
+    const names = await regenerate(
+      [
+        { id: "alpha/shared-model", owned_by: "alpha", display_name: "alpha/Shared Model" },
+        { id: "beta/other-model", owned_by: "beta", display_name: "beta/Other Model" },
+      ],
+      { "beta/other-model": { name: "Shared Model" } }
+    );
+    assert.deepStrictEqual(names, {
+      "alpha/shared-model": "Shared Model (alpha)",
+      "beta/other-model": "Shared Model",
+    });
+  });
+
+  it("keeps two equal names when the user wrote both", async () => {
+    const names = await regenerate(SHARED_CATALOG, {
+      "alpha/shared-model": { name: "Mine" },
+      "beta/shared-model": { name: "Mine" },
+    });
+    assert.deepStrictEqual(names, { "alpha/shared-model": "Mine", "beta/shared-model": "Mine" });
+  });
+
+  it("suffixes duplicate names an earlier run left in the file", async () => {
+    const names = await regenerate(SHARED_CATALOG, {
+      "alpha/shared-model": { name: "Shared Model" },
+      "beta/shared-model": { name: "Shared Model" },
+    });
+    assert.deepStrictEqual(names, {
+      "alpha/shared-model": "Shared Model (alpha)",
+      "beta/shared-model": "Shared Model (beta)",
+    });
+  });
+
+  it("does not mistake a suffix from an earlier run for a name the user wrote", async () => {
+    const names = await regenerate(
+      [
+        { id: "alpha/shared-model", owned_by: "alpha", display_name: "alpha/Shared Model" },
+        { id: "gamma/bar", owned_by: "gamma", display_name: "gamma/Bar" },
+      ],
+      {
+        "alpha/shared-model": { name: "Shared Model (alpha)" },
+        "gamma/bar": { name: "Shared Model (alpha)" },
+      }
+    );
+    assert.deepStrictEqual(names, {
+      "alpha/shared-model": "Shared Model (alpha/shared-model)",
+      "gamma/bar": "Shared Model (alpha)",
+    });
+  });
+
+  it("gives the same names when it runs again over its own output", async () => {
+    const first = await regenerate(SHARED_CATALOG, {});
+    const again = await regenerate(
+      SHARED_CATALOG,
+      Object.fromEntries(Object.entries(first).map(([id, name]) => [id, { name }]))
+    );
+    assert.deepStrictEqual(first, {
+      "alpha/shared-model": "Shared Model (alpha)",
+      "beta/shared-model": "Shared Model (beta)",
+    });
+    assert.deepStrictEqual(again, first);
+  });
 });

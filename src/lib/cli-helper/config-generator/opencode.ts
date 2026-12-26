@@ -239,6 +239,20 @@ function resolveContextLength(entry: CatalogModelEntry): number | undefined {
   return undefined;
 }
 
+/** Display name OmniRoute gives a model before any duplicate suffix. */
+function resolveCatalogName(id: string, catalog: CatalogModelEntry | undefined): string {
+  const catalogName = catalog?.display_name ?? catalog?.name;
+  const nativeName = typeof catalogName === "string" ? catalogName.trim() : "";
+  const providerPrefix = catalog?.owned_by ? `${catalog.owned_by}/` : "";
+  const modelName = nativeName.startsWith(providerPrefix)
+    ? nativeName.slice(providerPrefix.length)
+    : nativeName;
+  const autoName = id.startsWith("auto/")
+    ? `Auto ${id.slice("auto/".length).replace(/(^|[-_])([a-z])/g, (_, separator, letter) => `${separator === "" ? "" : " "}${letter.toUpperCase()}`)}`
+    : "";
+  return autoName || modelName || id;
+}
+
 /**
  * Build the entry that ends up under `provider.<name>.models[id]` in the
  * emitted opencode.json. Precedence:
@@ -259,20 +273,9 @@ function buildModelEntry(
 ): ExistingModelEntry {
   // Carry over user-set names first, then native catalog display metadata.
   // Technical ids remain map keys; names are presentation only.
-  const catalogName = catalog?.display_name ?? catalog?.name;
-  const nativeName = typeof catalogName === "string" ? catalogName.trim() : "";
-  const providerPrefix = catalog?.owned_by ? `${catalog.owned_by}/` : "";
-  const modelName = nativeName.startsWith(providerPrefix)
-    ? nativeName.slice(providerPrefix.length)
-    : nativeName;
-  const autoName = id.startsWith("auto/")
-    ? `Auto ${id.slice("auto/".length).replace(/(^|[-_])([a-z])/g, (_, separator, letter) => `${separator === "" ? "" : " "}${letter.toUpperCase()}`)}`
-    : "";
   const name =
     (typeof existing?.name === "string" && existing.name.trim() !== id && existing.name.trim()) ||
-    autoName ||
-    modelName ||
-    id;
+    resolveCatalogName(id, catalog);
 
   const entry: ExistingModelEntry = { name };
 
@@ -340,58 +343,84 @@ function buildModelEntry(
   return entry;
 }
 
+/** Labels a duplicate can take, in order: the provider node (first id segment), then the full id. */
+function duplicateNameCandidates(name: string, id: string): string[] {
+  const slash = id.indexOf("/");
+  const fullIdName = `${name} (${id})`;
+  return slash > 0 ? [`${name} (${id.slice(0, slash)})`, fullIdName] : [fullIdName];
+}
+
+/**
+ * First candidate nobody uses, then an incrementing suffix. Each step must advance: a candidate
+ * already taken (e.g. by an entry literally named `<name> (<id>)`) would otherwise loop forever
+ * and block the event loop.
+ */
+function firstFreeName(name: string, id: string, taken: ReadonlySet<string>): string {
+  const candidates = duplicateNameCandidates(name, id);
+  const free = candidates.find((candidate) => !taken.has(candidate));
+  if (free) return free;
+  const fullIdName = candidates[candidates.length - 1];
+  let n = 2;
+  while (taken.has(`${fullIdName} (${n})`)) n += 1;
+  return `${fullIdName} (${n})`;
+}
+
+/**
+ * Whether the name in the user's file is their own. A previous run also left names there, so
+ * "already in the file" is not enough: the catalog name, alone or with one of our duplicate
+ * suffixes, is ours.
+ */
+function isUserWrittenName(
+  id: string,
+  catalog: CatalogModelEntry | undefined,
+  existing: ExistingModelEntry | undefined
+): boolean {
+  const name = typeof existing?.name === "string" ? existing.name.trim() : "";
+  if (!name || name === id) return false;
+  const catalogName = resolveCatalogName(id, catalog);
+  if (name === catalogName) return false;
+  const unnumbered = name.replace(/ \(\d+\)$/, "");
+  return !duplicateNameCandidates(catalogName, id).some(
+    (candidate) => candidate === name || candidate === unnumbered
+  );
+}
+
 /**
  * OpenCode's model picker shows only the display `name`, so two catalog entries
  * that resolve to the same name look identical — typically the same
  * model served by two provider nodes whose catalog labels differ only by the
- * `owned_by/` prefix that `buildModelEntry` strips. Append a suffix to colliding
+ * `owned_by/` prefix that `resolveCatalogName` strips. Append a suffix to colliding
  * names only so each becomes unique: the provider node (first id segment),
  * falling back to the full id when the node alone is still not unique (e.g.
- * reasoning variants of one model). Unique labels are left untouched.
+ * reasoning variants of one model). Unique labels and names the user wrote are
+ * left untouched.
  */
-function ensureUniqueModelNames(models: Record<string, ExistingModelEntry>): void {
+function ensureUniqueModelNames(
+  models: Record<string, ExistingModelEntry>,
+  catalogById: ReadonlyMap<string, CatalogModelEntry>,
+  existingModels: Record<string, ExistingModelEntry>
+): void {
+  const taken = new Set<string>();
   const idsByName = new Map<string, string[]>();
-  for (const [id, entry] of Object.entries(models)) {
-    if (typeof entry.name !== "string" || entry.name.trim() === "") continue;
-    const ids = idsByName.get(entry.name);
-    if (ids) ids.push(id);
-    else idsByName.set(entry.name, [id]);
+  for (const [id, { name }] of Object.entries(models)) {
+    if (typeof name !== "string" || name.trim() === "") continue;
+    if (isUserWrittenName(id, catalogById.get(id), existingModels[id])) taken.add(name);
+    else idsByName.set(name, [...(idsByName.get(name) ?? []), id]);
   }
 
-  // Seed the global set with the names of unique groups, which are emitted
-  // unchanged, so a suffixed candidate can never collide with an untouched
-  // entry that merely happens to equal `<name> (<node>)`.
-  const emitted = new Set<string>();
-  for (const [name, ids] of idsByName) {
-    if (ids.length < 2) emitted.add(name);
+  const groups = [...idsByName];
+  const colliding = groups.filter(([name, ids]) => ids.length > 1 || taken.has(name));
+  // Names that stay as they are, reserved first so a suffixed candidate can never
+  // equal an untouched entry that merely happens to be `<name> (<node>)`.
+  for (const [name, ids] of groups) {
+    if (ids.length === 1) taken.add(name);
   }
 
-  for (const [name, ids] of idsByName) {
-    if (ids.length < 2) continue;
-    for (const id of ids) {
-      const slash = id.indexOf("/");
-      const node = slash > 0 ? id.slice(0, slash) : "";
-      const fullIdName = `${name} (${id})`;
-      const nodeName = node && node !== id ? `${name} (${node})` : null;
-      // Preference order: node suffix, then full id, then an incrementing
-      // suffix. Each step must advance — a candidate already in `emitted`
-      // (e.g. a unique entry literally named `<name> (<id>)`) would otherwise
-      // loop forever and block the event loop.
-      let candidate: string;
-      if (nodeName && !emitted.has(nodeName)) {
-        candidate = nodeName;
-      } else if (!emitted.has(fullIdName)) {
-        candidate = fullIdName;
-      } else {
-        let n = 2;
-        do {
-          candidate = `${fullIdName} (${n})`;
-          n += 1;
-        } while (emitted.has(candidate));
-      }
-      models[id].name = candidate;
-      emitted.add(candidate);
-    }
+  for (const id of colliding.flatMap(([, ids]) => ids)) {
+    // From the catalog name, so a suffix left by an earlier run is replaced instead of repeated.
+    const uniqueName = firstFreeName(resolveCatalogName(id, catalogById.get(id)), id, taken);
+    models[id].name = uniqueName;
+    taken.add(uniqueName);
   }
 }
 
@@ -547,7 +576,7 @@ export async function generateOpencodeConfig(options: GenerateOpencodeOptions): 
   for (const id of mergedIds) {
     mergedModels[id] = buildModelEntry(id, catalogById.get(id), existingModels[id]);
   }
-  ensureUniqueModelNames(mergedModels);
+  ensureUniqueModelNames(mergedModels, catalogById, existingModels);
 
   const provider: Record<string, unknown> = {
     name: existingProvider?.name ?? "OmniRoute",
