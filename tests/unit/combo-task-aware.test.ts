@@ -23,7 +23,28 @@ import {
   comboConversationAffinity,
   clearConversationAffinity,
 } from "../../open-sse/services/taskAwareRouting.ts";
+import { getResolvedModelCapabilities } from "../../open-sse/services/modelCapabilities.ts";
 import type { ResolvedComboTarget } from "../../open-sse/services/combo/types.ts";
+
+after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
+it("applies context and output penalties independently only above their limits", () => {
+  const model = "anthropic/claude-haiku-4.5";
+  const { contextWindow, maxOutputTokens } = getResolvedModelCapabilities(model);
+  assert.ok(contextWindow && maxOutputTokens);
+  const boundary = Math.floor(contextWindow * 0.85) * 4;
+  const task = classifyTask({});
+  const score = (promptChars: number, outputTokens: number) =>
+    scoreModelForTask(model, { ...task, promptChars, outputTokens });
+  const baseline = score(0, 0);
+  assert.equal(score(boundary, maxOutputTokens), baseline);
+  assert.equal(score(boundary + 1, maxOutputTokens), baseline - 200);
+  assert.equal(score(boundary, maxOutputTokens + 1), baseline - 80);
+  assert.equal(score(boundary + 1, maxOutputTokens + 1), baseline - 280);
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

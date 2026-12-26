@@ -325,9 +325,34 @@ export function modelPowerScore(modelStr: string): number {
   return Math.max(0, Math.min(150, score));
 }
 
-// Hard capabilities: missing one drops request data (images, PDFs). Maps TS
-// ResolvedModelCapabilities fields that correspond to hard-cap modalities.
-const HARD_CAP_CHECKS = new Set(["vision"]);
+function capabilityPenalty(
+  caps: ReturnType<typeof getResolvedModelCapabilities>,
+  task: TaskClassification,
+  required: Set<string>
+): number {
+  let penalty = 0;
+  // A hard vision miss moves the model to the back without removing it from fallback.
+  if (required.has("vision") && caps.supportsVision !== true) penalty += 10000;
+  const needsReasoning = required.has("reasoning") || task.weight >= TASK_LEVEL_WEIGHT.heavy;
+  if (needsReasoning && !caps.reasoning) penalty += 120;
+  if (required.has("search") && !caps.toolCalling) penalty += 30;
+  return penalty;
+}
+
+function tokenLimitPenalty(
+  caps: ReturnType<typeof getResolvedModelCapabilities>,
+  task: TaskClassification
+): number {
+  let penalty = 0;
+  const estimatedPromptTokens = Math.ceil((task.promptChars ?? 0) / 4);
+  const ctxLimit = caps.contextWindow ?? 0;
+  if (ctxLimit > 0 && estimatedPromptTokens > ctxLimit * 0.85) penalty += 200;
+
+  const maxOut = caps.maxOutputTokens ?? 0;
+  if (maxOut > 0 && task.outputTokens > 0 && task.outputTokens > maxOut) penalty += 80;
+
+  return penalty;
+}
 
 /**
  * Score a single model for a given task + capability requirements.
@@ -343,23 +368,9 @@ export function scoreModelForTask(
   const power = modelPowerScore(modelStr);
   let score = 100 - Math.abs(power - target);
 
-  // Hard capability misses: drop score heavily so the model sorts to the back
-  // but stays in the list (fallback still tries every model).
-  for (const cap of required) {
-    if (!HARD_CAP_CHECKS.has(cap)) continue;
-    if (cap === "vision" && caps.supportsVision !== true) score -= 10000;
-  }
+  score -= capabilityPenalty(caps, task, required);
 
-  if ((required.has("reasoning") || task.weight >= TASK_LEVEL_WEIGHT.heavy) && !caps.reasoning)
-    score -= 120;
-  if (required.has("search") && !caps.toolCalling) score -= 30;
-
-  const estimatedPromptTokens = Math.ceil((task.promptChars ?? 0) / 4);
-  const ctxLimit = caps.contextWindow ?? 0;
-  if (ctxLimit > 0 && estimatedPromptTokens > ctxLimit * 0.85) score -= 200;
-
-  const maxOut = caps.maxOutputTokens ?? 0;
-  if (maxOut > 0 && task.outputTokens > 0 && task.outputTokens > maxOut) score -= 80;
+  score -= tokenLimitPenalty(caps, task);
 
   if (task.level === "light" && power > 95) score -= 35;
   if (task.level === "standard" && power > 125) score -= 10;
