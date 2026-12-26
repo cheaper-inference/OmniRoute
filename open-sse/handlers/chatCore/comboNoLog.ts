@@ -27,3 +27,11 @@ export function readComboNoLogFlag(combo: ComboLike | null | undefined): boolean
   if (!config || typeof config !== "object" || Array.isArray(config)) return false;
   return (config as Record<string, unknown>).noLog === true;
 }
+
+/** A combo reached from another one: either combo turning Logging off is enough. */
+export function eitherComboNoLog(
+  outerNoLog: boolean | undefined,
+  combo: ComboLike | null | undefined
+): boolean {
+  return outerNoLog === true || readComboNoLogFlag(combo);
+}
