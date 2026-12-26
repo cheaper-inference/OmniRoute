@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 50,
-    "ciRuns": 50,
+    "batchSeq": 51,
+    "ciRuns": 51,
     "landedPrs": 170,
     "landedBatches": 43,
     "redBatches": 5,
@@ -3280,8 +3280,73 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51941331664"
+    },
+    {
+      "at": "2026-12-26T11:36:38.912Z",
+      "type": "batch-started",
+      "batchId": "b51",
+      "prs": [
+        24174,
+        24186,
+        24189
+      ],
+      "sha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
+      "detail": "3 PR(s) on 322125ae543b; window 12; stacked on b50, compared with 9954be33a7af",
+      "labeledAt": {
+        "24174": "2026-12-26T11:31:14Z",
+        "24186": "2026-12-26T11:35:06Z",
+        "24189": "2026-12-26T11:35:17Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51941923835"
     }
   ],
-  "updatedAt": "2026-12-26T11:30:52.853Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-26T11:36:40.423Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-26T11:35:54.368Z",
+  "stack": [
+    {
+      "batchId": "b51",
+      "candidateRef": "omni-queue/release-v3.8.57/b51-52a78ef01866",
+      "candidateSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
+      "baseSha": "322125ae543b829bdb147395679d3c7b24c897c0",
+      "compareSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
+      "treeSha": "3fc64d2452c1eb74ed683326c3a41451db2baba5",
+      "prs": [
+        {
+          "n": 24174,
+          "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
+          "title": "fix(bifrost): use the normal request path for keys with limits",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:31:14Z"
+        },
+        {
+          "n": 24186,
+          "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
+          "title": "fix(docker): ship the password reset command in the published image",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:35:06Z"
+        },
+        {
+          "n": 24189,
+          "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
+          "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-26T11:35:17Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24131,
+          "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
+          "title": "test: keep fake upstream events in order and measure only the requested wait",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:29:50Z"
+        }
+      ],
+      "startedAt": "2026-12-26T11:36:34.424Z",
+      "status": "testing"
+    }
+  ]
 }
