@@ -5,7 +5,10 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 import { createComboRoutingHarness } from "../integration/_comboRoutingHarness.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 const h = await createComboRoutingHarness("onboarding-connection-address");
 const providersRoute = await import("../../src/app/api/providers/route.ts");
@@ -13,6 +16,7 @@ const testRoute = await import("../../src/app/api/providers/[id]/test/route.ts")
 const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
 
 const GATEWAY = "https://gateway.example.com";
+const KEY = "sk-test-0000";
 const CARDS = [
   { provider: "openai", model: "gpt-4o", address: "/v1" },
   { provider: "anthropic", model: "claude-sonnet-4-5", address: "/v1/messages" },
@@ -41,10 +45,12 @@ for (const { provider, model, address } of CARDS) {
   test(`a connection of ${provider} works at the address saved for it`, async () => {
     const called = new Set<string>();
     // The key is the gateway's own: the provider's site refuses it.
-    globalThis.fetch = async (input: string | URL | Request) => {
-      const { origin, pathname } = new URL(input instanceof Request ? input.url : String(input));
+    globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const { origin, pathname } = new URL(request.url);
       called.add(origin + pathname);
-      if (origin !== GATEWAY) return h.failure(401);
+      const key = request.headers.get("x-api-key") ?? request.headers.get("authorization");
+      if (origin !== GATEWAY || !key?.endsWith(KEY)) return h.failure(401);
       return provider === "anthropic" ? h.buildClaudeResponse("ok") : h.buildOpenAIResponse("ok");
     };
 
@@ -53,7 +59,7 @@ for (const { provider, model, address } of CARDS) {
       post("/api/providers", {
         provider,
         name: provider,
-        apiKey: "sk-test-0000",
+        apiKey: KEY,
         isActive: true,
         providerSpecificData: { baseUrl: GATEWAY + address },
       })
@@ -65,6 +71,9 @@ for (const { provider, model, address } of CARDS) {
     });
     const verdict = await tested.json();
     assert.equal(verdict.valid, true, JSON.stringify(verdict));
+    const root = GATEWAY + address.replace("/messages", "");
+    const chatUrl = root + (provider === "anthropic" ? "/messages" : "/chat/completions");
+    for (const url of called) assert.ok([chatUrl, `${root}/models`].includes(url), url);
     called.clear();
 
     const answer = await chatRoute.POST(
@@ -76,7 +85,6 @@ for (const { provider, model, address } of CARDS) {
     );
 
     assert.equal(answer.status, 200, await answer.text());
-    const path = address.endsWith("/messages") ? address : `${address}/chat/completions`;
-    assert.deepEqual([...called], [GATEWAY + path]);
+    assert.deepEqual([...called], [chatUrl]);
   });
 }
