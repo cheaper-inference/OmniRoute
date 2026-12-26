@@ -32,7 +32,7 @@
         "labeledAt": "2026-12-26T05:07:38Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-26T05:14:21.569Z",
     "attempts": 0,
     "bisect": null,
@@ -91,7 +91,8 @@
       "jobs": [
         "Gate / Quality"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -3209,9 +3210,26 @@
       "sha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
       "detail": "re-running the failed jobs of b47 once (Gate / Quality) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51904369507"
+    },
+    {
+      "at": "2026-12-26T05:42:54.779Z",
+      "type": "checks-green",
+      "batchId": "b47",
+      "prs": [
+        24111,
+        24109,
+        24119
+      ],
+      "sha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
+      "detail": "green after re-running Gate / Quality (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / Quality"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51904481848"
     }
   ],
-  "updatedAt": "2026-12-26T05:41:57.718Z",
+  "updatedAt": "2026-12-26T05:43:47.418Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-26T05:27:17.689Z",
   "stack": [
@@ -3299,5 +3317,9 @@
       "startedAt": "2026-12-26T05:28:00.315Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-26T05:43:47.418Z"
+  }
 }
