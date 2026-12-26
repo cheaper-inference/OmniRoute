@@ -21,7 +21,19 @@
     "stage": "testing",
     "startedAt": "2026-12-26T16:29:28.261Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b60-e9bcb56683a1",
+      "requestedAt": "2026-12-26T16:59:15.454Z",
+      "afterMs": 1798304328000,
+      "runIds": [
+        51975521930
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (2/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -99,54 +111,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 60,
-    "ciRuns": 60,
+    "batchSeq": 61,
+    "ciRuns": 61,
     "landedPrs": 188,
     "landedBatches": 53,
-    "redBatches": 6,
+    "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T19:10:45.320Z",
-      "type": "land-blessed",
-      "batchId": "b10",
-      "prs": [
-        23928
-      ],
-      "sha": "52f165f4d008adc0db27239e01516b86ac111821",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51650202583"
-    },
-    {
-      "at": "2026-12-24T19:10:48.888Z",
-      "type": "landed",
-      "batchId": "b10",
-      "prs": [
-        23928
-      ],
-      "sha": "52f165f4d008adc0db27239e01516b86ac111821",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51650202583"
-    },
-    {
-      "at": "2026-12-24T19:11:18.732Z",
-      "type": "batch-started",
-      "batchId": "b11",
-      "prs": [
-        23998,
-        24004
-      ],
-      "sha": "9dafa6eefa06d3b32fe04d4149368915c53e24fd",
-      "detail": "2 PR(s) on 52f165f4d008; window 7",
-      "labeledAt": {
-        "23998": "2026-12-24T19:04:52Z",
-        "24004": "2026-12-24T19:05:17Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51650202583"
-    },
     {
       "at": "2026-12-24T19:18:26.059Z",
       "type": "batch-started",
@@ -3345,9 +3318,133 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51975393194"
+    },
+    {
+      "at": "2026-12-26T16:59:15.455Z",
+      "type": "checks-red",
+      "batchId": "b60",
+      "prs": [
+        24211
+      ],
+      "sha": "e9bcb56683a17aba7c80b63597e85633e5918760",
+      "detail": "Gate / CI, Unit Tests (2/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51979038049"
+    },
+    {
+      "at": "2026-12-26T16:59:15.455Z",
+      "type": "flaky-rerun",
+      "batchId": "b60",
+      "prs": [
+        24211
+      ],
+      "sha": "e9bcb56683a17aba7c80b63597e85633e5918760",
+      "detail": "re-running the failed jobs of b60 once (Gate / CI, Unit Tests (2/16)) before dequeuing #24211",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51979038049"
+    },
+    {
+      "at": "2026-12-26T17:00:04.576Z",
+      "type": "batch-started",
+      "batchId": "b61",
+      "prs": [
+        24124,
+        24221,
+        24209,
+        24217,
+        22665,
+        24218
+      ],
+      "sha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
+      "detail": "6 PR(s) on e9bcb56683a1; window 12; stacked on b60, compared with f0c105c333fd",
+      "labeledAt": {
+        "22665": "2026-12-26T16:54:46Z",
+        "24124": "2026-12-26T16:54:13Z",
+        "24209": "2026-12-26T16:54:31Z",
+        "24217": "2026-12-26T16:54:38Z",
+        "24218": "2026-12-26T16:54:54Z",
+        "24221": "2026-12-26T16:54:22Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51979038049"
     }
   ],
-  "updatedAt": "2026-12-26T16:54:07.341Z",
+  "updatedAt": "2026-12-26T17:00:06.429Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T16:54:02.919Z"
+  "lastFullReadAt": "2026-12-26T16:59:19.180Z",
+  "stack": [
+    {
+      "batchId": "b61",
+      "candidateRef": "omni-queue/release-v3.8.57/b61-e4c07c2a7bb9",
+      "candidateSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
+      "baseSha": "e9bcb56683a17aba7c80b63597e85633e5918760",
+      "compareSha": "f0c105c333fd63d816244042bc8586bc52de52c3",
+      "treeSha": "a3b9e1ab7b82ef859c112fc7a7fdde30149dce3a",
+      "prs": [
+        {
+          "n": 24124,
+          "head": "1ff4b73f7c181aac922c278501ba6c9467a38827",
+          "title": "fix(providers): treat a one-slash model-list override as absolute in the Vibe plan guard",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-26T16:54:13Z"
+        },
+        {
+          "n": 24221,
+          "head": "3b4d198b6e9d5408fbb6afd177870af15ea3641a",
+          "title": "test(combo): keep a busy session pinned until its quota runs out",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-26T16:54:22Z"
+        },
+        {
+          "n": 24209,
+          "head": "d5cca4cbbdcab8e1cffaf061cef5fbb1174f5d04",
+          "title": "fix(tests): avoid eagerly loading db core during tempDataDir cleanup",
+          "author": "krishna-bairagi",
+          "labeledAt": "2026-12-26T16:54:31Z"
+        },
+        {
+          "n": 24217,
+          "head": "63aface5e7875160091e119b9a06aaabda80ad41",
+          "title": "fix(providers): replace FreeTheAI fallback models that new accounts cannot use",
+          "author": "vibheksoni",
+          "labeledAt": "2026-12-26T16:54:38Z"
+        },
+        {
+          "n": 22665,
+          "head": "f7436eb79c507f2ab76b205631052f1a43ad77b2",
+          "title": "fix(sse): drain inactive channel tails before channel transitions (#21545)",
+          "author": "ZanDev32",
+          "labeledAt": "2026-12-26T16:54:46Z"
+        },
+        {
+          "n": 24218,
+          "head": "ba295399ac96392c7d7622b06ea38834e6787724",
+          "title": "fix(onboarding): save the custom address typed in the first-run setup",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T16:54:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24211,
+          "head": "973cd9ab9545f9195086b329746d95639a96bb0c",
+          "title": "fix(cli): --timeout reaches the commands that have their own",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T16:28:23Z"
+        }
+      ],
+      "startedAt": "2026-12-26T16:59:57.873Z",
+      "status": "testing"
+    }
+  ]
 }
