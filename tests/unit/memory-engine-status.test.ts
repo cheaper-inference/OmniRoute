@@ -240,3 +240,33 @@ test("engineStatus(): cacheStats shape matches schema (hits, misses, size are nu
   assert.ok(cs.misses >= 0, "misses must be >= 0");
   assert.ok(cs.size >= 0, "size must be >= 0");
 });
+
+test("engineStatus(): rerank keeps the full model path after the provider prefix", async (t) => {
+  const { updateSettings } = await import("../../src/lib/db/settings.ts");
+  const { invalidateMemorySettingsCache } = await import("../../src/lib/memory/settings.ts");
+  const { engineStatus } = await import("../../src/lib/memory/retrieval.ts");
+  t.after(invalidateMemorySettingsCache);
+
+  await updateSettings({
+    memoryRerankEnabled: true,
+    memoryRerankProviderModel: "local/team/model",
+  });
+  invalidateMemorySettingsCache();
+  assert.deepEqual((await engineStatus()).rerank, {
+    enabled: true,
+    available: true,
+    provider: "local",
+    model: "team/model",
+    reason: "rerank active: local/team/model",
+  });
+
+  await updateSettings({ memoryRerankProviderModel: null });
+  invalidateMemorySettingsCache();
+  assert.deepEqual((await engineStatus()).rerank, {
+    enabled: true,
+    available: false,
+    provider: null,
+    model: null,
+    reason: "rerank enabled but provider not configured",
+  });
+});
