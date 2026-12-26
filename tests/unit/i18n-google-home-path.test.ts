@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 
 const google = await import("../../scripts/i18n/lib/google-translate.mjs");
 
@@ -44,26 +43,39 @@ test("a string that is only a home path is not sent to the translator", async ()
   assert.deepEqual(calls, []);
 });
 
-test("every home path of the English catalog is masked as one token", () => {
-  const catalog = JSON.parse(
-    readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8")
-  ) as unknown;
-  const strings: string[] = [];
-  const collect = (node: unknown) => {
-    if (typeof node === "string") strings.push(node);
-    else if (node && typeof node === "object") Object.values(node).forEach(collect);
-  };
-  collect(catalog);
-  const paths = strings.flatMap((text) =>
-    [...text.matchAll(/~\/[.\w][\w./-]*\w/g)].map(([path]) => ({ text, path }))
-  );
-  assert.ok(paths.length > 10, "expected home paths in the English catalog");
-  assert.deepEqual(
-    paths.filter(
-      ({ text, path }) => !google.maskInline(text).tokens.some(({ raw }) => raw.includes(path))
-    ),
-    []
-  );
+test("each written form of a home path is masked as one token", () => {
+  const forms: Array<[text: string, path: string]> = [
+    ["Custom provider via ~/.vibe/config.toml", "~/.vibe/config.toml"],
+    ["Set DATA_DIR=~/.omniroute before the start", "~/.omniroute"],
+    [
+      "Regenerate each ~/.claude/profiles/…/settings.json file",
+      "~/.claude/profiles/…/settings.json",
+    ],
+    ["Edit ~/.claude/.../settings.json by hand", "~/.claude/.../settings.json"],
+    ["Open ~/.claude/<name>/settings.json to check", "~/.claude/<name>/settings.json"],
+    ["Copies the token to ~/.zed...", "~/.zed"],
+  ];
+  for (const [text, path] of forms) {
+    const raws = google.maskInline(text).tokens.map(({ raw }) => raw);
+    assert.deepEqual(
+      raws.filter((raw) => raw.includes("~") || raw.includes("/")),
+      [path],
+      text
+    );
+  }
+});
+
+test("a UI string keeps a home path with a quoted or variable folder in one piece", async () => {
+  const sources = [
+    "Regenerate ~/.claude/profiles/'<name>'/settings.json after a sync",
+    "Files are saved in ~/.omniroute/{folder}/cache on this machine",
+    "Set DATA_DIR=~/.omniroute before the start",
+  ];
+  const out = await google.translateStringsWithGoogle(sources, "et", {
+    fetchImpl: splitHomePrefix,
+    backoffMs: 1,
+  });
+  assert.deepEqual(out, sources);
 });
 
 test("strikethrough and an approximate number are masked as before", () => {
