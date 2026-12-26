@@ -20,6 +20,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import "./modelLifecycleClock.ts";
 
 // File logger worker threads can outlive a test's temporary DATA_DIR cleanup and then
 // raise ENOENT/ENOTEMPTY after the test has already passed. Keep the global test default
