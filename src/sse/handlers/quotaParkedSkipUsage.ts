@@ -17,7 +17,12 @@
 import * as log from "../utils/logger";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
-import type { RejectedRequestUsageInput } from "./rejectedRequestUsage";
+import { getComboFailureLogError } from "./comboFailureLogging";
+import {
+  recordRejectedRequestUsage,
+  resolveRejectedComboProvider,
+  type RejectedRequestUsageInput,
+} from "./rejectedRequestUsage";
 
 /** The request-scoped values of handleSingleModelChat that attribute a rejection. */
 export interface ChatRejectionScope {
@@ -72,8 +77,6 @@ export function chatRejectionAttribution(scope: ChatRejectionScope) {
 
 async function recordSafely(input: RejectedRequestUsageInput, what: string): Promise<void> {
   try {
-    // Lazy, as chat.ts always loaded it: keeps usageDb off chat.ts's static import graph.
-    const { recordRejectedRequestUsage } = await import("./rejectedRequestUsage");
     await recordRejectedRequestUsage(input);
   } catch (err) {
     log.debug("CHAT", `[${input.provider}/${input.model}] ${what} log failed`, {
@@ -103,6 +106,26 @@ export async function recordGateRejection(
       ...chatRejectionAttribution(scope),
     },
     "gate rejection"
+  );
+}
+
+/** A combo that failed as a whole: one row for the request, with what the client sent. */
+export async function recordComboRejection(
+  response: Response,
+  comboName: string,
+  scope: ChatRejectionScope
+): Promise<void> {
+  const model = scope.body?.model || scope.modelStr || "-";
+  await recordSafely(
+    {
+      status: response.status,
+      model,
+      provider: resolveRejectedComboProvider(model, comboName),
+      error: await getComboFailureLogError(response, comboName),
+      requestBody: scope.clientRawRequest?.body ?? null,
+      ...chatRejectionAttribution({ ...scope, comboName, isCombo: true }),
+    },
+    "combo rejection"
   );
 }
 
@@ -192,6 +215,7 @@ export async function recordNoCredentialsRejection(
       provider: skip.provider,
       error: errorMsg,
       requestBody: scope.clientRawRequest?.body ?? null,
+      logOnly: !scope.apiKeyInfo?.id,
       ...chatRejectionAttribution(scope),
     },
     "no-credentials rejection"

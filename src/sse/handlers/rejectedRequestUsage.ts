@@ -18,7 +18,7 @@
  * never turn into a second failure on the response path.
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
-import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -47,6 +47,8 @@ export interface RejectedRequestUsageInput {
   requestBody?: unknown;
   /** When true (per-key `no_log` or `x-omniroute-no-log` header), omit payload artifacts. */
   noLog?: boolean;
+  /** Writes only the call_logs row: there is no key whose usage the refusal counts against. */
+  logOnly?: boolean;
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -68,6 +70,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     startTime,
     requestBody = null,
     noLog = false,
+    logOnly = false,
   } = input;
 
   const now = Date.now();
@@ -86,13 +89,9 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     duration,
     tokens: {},
     error: error || null,
-    // #12150 P2 item 7: this request was rejected BEFORE the guardrail chain ran
-    // (circuit-breaker-open / combo-exhausted), so the video-bridge guardrail
-    // never redacted the transcript. Redact defensively here — a no-op clone for
-    // any non-video body, structured field substitution (never bypassable by cue
-    // content) for a video one. See videoBridgeSnapshotRedaction.ts.
-    requestBody:
-      noLog || requestBody == null ? null : redactVideoTranscriptFieldsForLog(requestBody),
+    // This is what the client sent, before any guardrail: video transcripts (#12150 P2 item 7),
+    // personal data and credentials are masked here.
+    requestBody: noLog || requestBody == null ? null : await maskRequestForLog(requestBody),
     noLog,
     comboName,
     comboStepId,
@@ -102,6 +101,8 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     correlationId,
     sessionTag,
   }).catch(() => {});
+
+  if (logOnly) return;
 
   // 2. usage_history — so the per-api-key usage counter reflects rejected
   //    traffic (success:false), matching persistFailureUsage semantics.

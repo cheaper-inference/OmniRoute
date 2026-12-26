@@ -194,7 +194,7 @@ function maskChatToolCalls(record: JsonRecord, mask: (text: string) => string): 
   }
 }
 
-function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize) {
+function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize, recordStats = true) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return { detections: [] as PiiDetection[], modified: false, payload };
   }
@@ -235,13 +235,18 @@ function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize) {
     }
   }
 
-  if (redact) recordPiiDetections("request", detections);
+  if (recordStats) recordPiiDetections("request", detections);
 
   return {
     detections,
     modified,
     payload: modified ? clonedPayload : payload,
   };
+}
+
+/** The same mask for the copy a log keeps. Its findings do not count in the statistics again. */
+export function maskRequestPiiForLog(payload: unknown): unknown {
+  return cloneAndMaskRequestPayload(payload, undefined, false).payload;
 }
 
 function maskResponsesOutput(response: JsonRecord) {

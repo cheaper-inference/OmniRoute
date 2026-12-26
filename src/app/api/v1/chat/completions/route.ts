@@ -192,7 +192,7 @@ async function handleChatCompletionPost(request) {
   });
   if (admissionResult.admit === false) {
     void logAdmissionRejection(admissionResult.response, {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -307,7 +307,7 @@ async function handleChatCompletionPost(request) {
         });
         if (structuralAdmission.admit === false) {
           void logAdmissionRejection(structuralAdmission.response, {
-            path: new URL(request.url).pathname,
+            request,
             model:
               typeof parsedBody?.model === "string" && parsedBody.model ? parsedBody.model : "-",
             requestBody: parsedBody ?? null,
