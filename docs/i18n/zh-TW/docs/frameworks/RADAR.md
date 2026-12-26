@@ -4,18 +4,13 @@
 
 ---
 
-> **唯一真實來源：** `src/lib/radar/`、`src/lib/db/radar.ts`、`src/app/api/radar/`
-> **託管服務證據範圍：** 此處所述的伺服器端規則已於
-> 2026-09-01，針對版本為
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed` 的刻意設為私有的 Radar 伺服器完成驗證。該實作並未發布於
-> 此 OSS 儲存庫中；託管服務的可用性仍是獨立的營運狀態。
+> **事實來源：** `src/lib/radar/`, , `src/lib/db/radar.ts`, , , , , , `src/app/api/radar/`**託管服務證據邊界：**此處所述的伺服器端規則於 2026 年 12 月 18 日針對有意私有的 Radar 伺服器進行了驗證，準確版本為`main@13c768c1649439566a4979a67dc0b388df09d224`。此實作並未分佈在此OSS儲存庫中；託管可用性仍然是單獨的操作狀態。
+>
+> **公共頁面：** [radar.omniroute.online](https://radar.omniroute.online/)顯示英文版即時目錄，完整表格位於[radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo) 。葡萄牙語頁面是[radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/) 。
 
-Radar 是一個**選用的附加元件**，會在發布基準（
-`open-sse/config/freeModelCatalog.data.ts` 中的 `FREE_MODEL_BUDGETS`）上疊加一份經簽署且新近整理的免費模型
-目錄。之所以存在，是因為免費層級的生態變化速度比發布週期更快——提供者會在版本發布之間新增、縮減或停止提供免費配額，而基準目錄只能在新版本發布時重新整理。
+雷達是一種**可選附加元件**它在發布基線（ `open-sse/config/freeModelCatalog.data.ts`中的`FREE_MODEL_BUDGETS` ）之上覆蓋了一個簽署的、新策劃的自由模型目錄。它的存在是因為免費層格局的變化速度比發布節奏—提供者在版本之間添加、縮小或終止免費配額的速度更快，並且基線目錄只能在新版本發佈時刷新。
 
-發布目錄不需要 GitHub star 即可使用。Radar 會在讀取時更新限制與
-狀態，也能在版本發布之間加入新發現的模型。營運人員可以在本機隱藏及還原模型。請參閱[讀取時覆蓋合併規則](#read-time-overlay-merge-rules)。
+發布目錄無需GitHub星號即可使用。 Radar 在讀取時刷新限制和狀態，並且可以在版本之間新增發現的模型。操作員可以在本地隱藏和恢復模型。請參閱[讀取時覆蓋合併規則](#read-time-overlay-merge-rules)。
 
 ---
 
@@ -154,137 +149,160 @@ Radar 同步絕不會傳送提示、回應、對話、提供者憑證、模型�
 
 ---
 
-## 安全性模型
+## 安全模型
 
-### 對精確位元組進行 Ed25519 簽章
+### Ed25519 精確位元組簽名
 
-Feed payload 使用 Ed25519 簽署。`verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) 會針對透過網路接收的**精確回應位元組**
-驗證簽章 — payload 在驗證前絕不會重新序列化，因此逐位元組重新編碼不會在不知情的情況下使簽章檢查失效或繞過簽章檢查。
-驗證失敗（`invalid_signature`）會在 payload 進行剖析或快取前中止同步。
+Feed 有效負載使用 Ed25519 進行簽章。 `verifyFeedBytes()` (`src/lib/radar/verify.ts`) 驗證簽名**確切的回應位元組**透過線路—接收到的有效負載在驗證之前永遠不會重新序列化，因此逐位元組重新編碼不能默默地使或繞過簽章檢查。驗證失敗 (`invalid_signature`) 會在解析或快取有效負載之前中止同步。
 
-### 固定公開金鑰 + 輪替
+### 固定公鑰+輪換
 
-用於驗證的公開金鑰固定在 `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) 中。今天用於簽署的金鑰位於最前面，離線備用金鑰已固定在其後，因此金鑰輪替不必等待用戶端發行新版本。Feed 只要有任何一個固定金鑰接受其簽章即可通過驗證。輪替時，新的簽署金鑰移至最前面，而舊金鑰會保留，直到所有快取的 feed 都重新簽署為止。`RADAR_FEED_PUBKEY` 會取代整個陣列，因此 fork 不會繼承備用金鑰。
+驗證公鑰固定在`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) 中。今天簽署的金鑰排在第一位，脫機保留金鑰已固定在其後面，因此輪換不會等待客戶端釋放。提要會驗證任何固定金鑰何時接受其簽章。在輪換時，新的簽章金鑰移到前面，舊的簽章金鑰保留下來，直到每個快取的提要都重新簽署。 `RADAR_FEED_PUBKEY`取代整個數組，因此分叉不會繼承保留密鑰。
 
-### 適合 Fork 的環境變數覆寫
+### Fork 友善的環境覆蓋
 
-兩個環境變數可讓 fork 與自行託管者將用戶端指向自己的 feed，而非預設的 OmniRoute 服務 — 請參閱下方的
-[如何自行託管 Feed](#how-to-self-host-a-feed)：
+兩個環境變數讓 fork 和自架服務將客戶端指向自己的 feed，而不是預設的OmniRoute服務—請參閱下面的[如何自架 feed](#how-to-self-host-a-feed) ：
 
-| 變數                | 用途                                                                     |
-| ------------------- | ------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | 覆寫 feed 基礎 URL（預設為 `https://radar.omniroute.online`）。          |
-| `RADAR_FEED_PUBKEY` | 覆寫固定公開金鑰（base64-DER SPKI 或 PEM），以這個單一金鑰取代內建陣列。 |
+| 瓦爾                | 目的                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | 覆蓋 feed 基礎URL （預設`https://radar.omniroute.online`）。       |
+| `RADAR_FEED_PUBKEY` | 覆寫固定的公鑰（base64-DER SPKI或PEM），用此單一機密取代內建數組。 |
 
-### 版本下限
+### 版底
 
-`syncRadar()` 會拒絕下載的 feed，若其 `version` 並未嚴格新於目前快取的版本（`compareVersions()`，以點號分隔的 `YYYY.MM.DD.n` 比較） —
-`{ status: "stale" }`。如此可避免遭入侵或設定錯誤的 feed 端點，將用戶端回復至較舊且簽章不同的 payload。
+`syncRadar()`將下載目錄的簽章`version`與快取版本進行比較。 `compareVersions()`一次讀取`YYYY.MM.DD.n`一個數字分量。更高版本取代了快取。舊版本或同等版本傳回`{ status: "stale" }`並保留快取的有效負載。這可以防止受損或配置錯誤的提要端點將客戶端回滾到較舊的有效負載。具有相同層級的同等版本仍會更新`fetchedAt`。
 
-### 兩個日期，以及為何兩者都要保留
+兩種相容情況替換底層或底層的快取：
 
-快取的 feed 包含兩個不同的日期，而混淆兩者正是同時保留它們的原因：
+- 用作`community`的目錄會取代快取的`live`目錄，即使其版本較舊。
+- 架構 v2 目錄將取代具有相同版本和服務層的快取架構 v1 目錄。
 
-| 欄位          | 來源               | 回答的問題               |
-| ------------- | ------------------ | ------------------------ |
-| `generatedAt` | 已簽署的 feed 內容 | **資料**有多舊           |
-| `fetchedAt`   | 此安裝的時鐘       | 此安裝上次確認快取的時間 |
+### 兩個日期，以及為什麼保留這兩個日期
 
-幾分鐘前擷取的 feed 可能包含數週前的數據，因此單獨依靠 `fetchedAt` 無法告訴操作人員 overlay 是否比其所依據的 baseline 更新。兩者都會持久化至 `radar_feed_cache`，由 `getRadarCatalog().meta` 回傳，並由 `GET /api/radar/status` 分別回報。在 `generated_at` 欄位存在之前快取的資料列（migration 163）讀回時會是 `null` — 未知狀態會維持未知，而不是借用擷取時間。`radar_referrals_cache` 自 migration 142 起便一直保留自己的 `generated_at`。
+快取的提要帶有兩個不同的日期，混淆它們是保留兩者的全部目的：
 
-上方的版本下限比較的是 `version`，而不是任一日期。
+| 場地          | 來自           | 答案                     |
+| ------------- | -------------- | ------------------------ |
+| `generatedAt` | 簽名的提要正文 | 幾歲了**數據**是         |
+| `fetchedAt`   | 此安裝的時鐘   | 此安裝上次確認快取的時間 |
 
-儀表板會顯示 `Last fetched`。Offers 與 Intel 快取只儲存 `fetchedAt`，因此它們在 `GET /api/radar/status` 中的項目會省略 `generatedAt`。
+幾分鐘前獲取的提要可以攜帶幾週前的數據，因此`fetchedAt`無法單獨告訴操作員覆蓋層是否比其所在的基線更新。兩者都保存在`radar_feed_cache`中，由`getRadarCatalog().meta`返回，並由`GET /api/radar/status`單獨報告。在`generated_at`列存在之前快取的行（遷移 163）會讀回，因為`null` —未知保持未知，而不是藉用獲取時間。 `radar_referrals_cache`自遷移 142 以來一直保留自己的`generated_at` 。
 
-### Schema 驗證
+上面的版本比較的是`version`，而不是任何一個日期。
 
-下載的位元組會在簽章驗證**之後**，依據 `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`，Zod schema) 進行剖析與驗證。Schema 不符時會回傳 `{ status: "invalid_schema" }`，且快取維持不變。每次讀取時（`getRadarCatalog()`）也會再次對快取的 payload 進行防禦性重新驗證 — 損毀或手動編輯過的快取資料列會回退至 baseline，而不會被提供。
+儀表板顯示`Last fetched`。 Offers 和 Intel 快取僅儲存`fetchedAt`，因此它們在`GET /api/radar/status`中的條目省略了`generatedAt`。
 
-### 回應大小上限（10 MB）
+### 模式驗證
 
-`syncRadar()` 對 feed 回應本文強制執行 **10 MB 硬性上限** — 已簽署的 feed 是 KB 規模的 JSON 文件，因此超過此大小表示 `RADAR_FEED_URL` 設定錯誤或具有惡意（或上游提供了垃圾內容），而不是合法的目錄。
-限制分為兩層：
+下載的位元組根據`RadarFeedSchema` （`src/lib/radar/feedSchema.ts`， Zod模式）進行解析和驗證**後**簽名驗證。模式不匹配返回`{ status: "invalid_schema" }`且快取保持不變。每次讀取 (`getRadarCatalog()`) —時，快取的有效負載都會再次進行防禦性重新驗證，損壞或手動編輯的快取行會回退到基線而不是被提供服務。
 
-1. 當 `Content-Length` 標頭已宣告超過上限的值時，預先檢查會完全略過本文讀取。
-2. 讀取本文時的累計總量檢查會強制執行上限，即使缺少 `Content-Length` 或其低估了實際大小也一樣 — 絕不會單獨信任該標頭。串接累積的區塊可保留之後 Ed25519 簽章檢查所需的精確位元組。
+### 反應大小上限 (10 MB)
 
-超過上限時會回傳 `{ status: "too_large" }`，且快取維持不變，遵循與其他所有同步失敗（`invalid_signature`、`invalid_schema`、`stale`）相同的非破壞性模式。
+`syncRadar()`強制執行**10 MB硬頂**在 feed 回應主體—上，簽署的 feed 是一個 KB 級的JSON文件，因此超過此範圍的任何內容都指向配置錯誤或惡意的`RADAR_FEED_URL` （或上游服務垃圾），而不是合法的目錄。執法分為兩層：
+
+1. 當標頭已經宣告超過上限的值時， `Content-Length`預檢檢查會完全跳過讀取正文。
+2. 即使`Content-Length`不存在或低估了—實際大小，讀取正文時的運行總計檢查也會強制執行上限，而頭本身永遠不會受到信任。連接累積的區塊可以保留之後 Ed25519 簽章檢查所需的確切位元組。
+
+超過上限將傳回`{ status: "too_large" }`並保持快取不變，遵循與其他所有同步失敗（`invalid_signature`、 `invalid_schema`、 `stale`）相同的非破壞性模式。
 
 ---
 
-## 層級：`community` 與 `live`
+## 託管和飼料合約
 
-目錄結構描述接受 `community` 與 `live`。較舊的資訊提供來源仍可提供
-`community` 快照。啟用星號強制驗證時，向即時資訊提供來源發出的請求需要有效的通行證。若服務因缺少有效通行證而拒絕請求，同步可能會回傳 `star_required`，並保留現有快取。
+官方 Radar 主機是一個靜態網站。它發布簽署的JSON文件，並且不會根據每個請求決定其內容。 OmniRoute在解析或快取提要之前，會根據確切的回應位元組驗證 Ed25519 簽章。請參閱[安全模型](#security-model)。
 
-### OmniRoute 如何讀取提供的層級
+Feed 主機會回答這些請求。只需要目錄。
 
-`syncRadar()` 會從 `x-omniroute-feed-tier` 回應標頭接受 `community` 或 `live`。若標頭缺失或無效，則會使用已簽署本文中的 `tier` 欄位。OmniRoute 會快取解析後的值，並在儀表板中顯示該值。
+| 要求                        | OmniRoute讀什麼                        |
+| --------------------------- | -------------------------------------- |
+| `GET /v1/catalog/latest`    | 簽署的自由模式目錄。                   |
+| `GET /v1/referrals/latest`  | 簽名的推薦連結來源。                   |
+| `GET /v1/promotions/latest` | 已簽署的促銷訊息。                     |
+| `GET /v1/offers/latest`     | 已簽署的遺產提供提要。                 |
+| `GET /v1/intel/latest`      | 已簽署的英特爾來源。                   |
+| `GET /health`               | `starGate`中的星門狀態。此回覆未簽名。 |
 
-## Star 解鎖
+該合約使用三個標頭。
 
-Feed 的 `GET /health` 會回報包含 `mode`（`off` 或 `enforce`）與
-`enforceAfter`（時間戳記或 `null`）的 `starGate`。目前閘門為 `off`。只有在 feed 伺服器將
-`mode` 設為 `enforce`，且任何 `enforceAfter` 時間戳記已到達時，存取權才會變更。
-當 `enforceAfter` 設為 `null` 時，會立即開始強制執行。
+| 標頭                         | 方向     | 合約                                                                 |
+| ---------------------------- | -------- | -------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | 回覆     | 每個簽名的 feed 上的確切正文字節的 Base64 Ed25519 簽名。             |
+| `x-omniroute-feed-tier`      | 回覆     | 兼容性標籤。請參閱[層級](#tiers-community-and-live)。                |
+| `x-omniroute-radar-schema`   | 索取目錄 | OmniRoute發送`2`。無論有或沒有，官方主機都會提供相同的架構 v2 檔案。 |
 
-強制執行開始後，即時目錄更新、促銷活動、優惠方案與 Intel
-都需要在 [OmniRoute GitHub 儲存庫](https://github.com/cheaper-inference/OmniRoute) 上加星號。
-公開頁面、目錄總數與方法論、推薦、以及 feed 健康狀態，無需加星號即可使用。
-發行目錄也會持續提供。路由、`/v1/models` 和 `auto` 都會使用發行目錄。
+### 版本和發布節奏
 
-### 授權與驗證
+官方出版商根據UTC的出版分鐘得出目錄`version` 。格式為`YYYY.MM.DD.n`，其中`n`是 100 加上自午夜UTC以來經過的分鐘數。稍後的一分鐘會給出更高的版本，因此即使目錄資料沒有更改，每個出版物也會透過[版本下限](#version-floor)。官方主辦單位每天至少發布一次。
 
-1. 當解鎖卡片出現時，在 Radar 或 Free Tiers 儀表板上選取 **Unlock with GitHub**。
-   在終端機中執行 `omniroute radar star`。
-2. 在 [github.com/login/device](https://github.com/login/device) 輸入顯示的代碼，
-   並授權此裝置。GitHub 裝置流程不會要求任何 OAuth 範圍。
-3. OmniRoute 會將權杖傳送至 Radar feed 伺服器。Radar 會檢查您的星號狀態，
-   並回傳已簽署的通行證。當檢查成功且同步功能已啟用時，儀表板會重試同步。
-   如果 Radar 找不到星號，請為儲存庫加星號，然後選取 **Check again**，或使用
-   `--recheck` 來重複使用已儲存的權杖。
+選擇加入後， OmniRoute每小時檢查其快取的壽命。 24 小時後，它會再次下載目錄、舊優惠和英特爾。推薦和促銷有六個小時的窗口。
 
-OmniRoute 會呼叫 `POST https://github.com/login/device/code` 以要求代碼，並呼叫
-`POST https://github.com/login/oauth/access_token` 以輪詢權杖。Radar
-會在其 feed 伺服器上處理儲存庫星號檢查。在同步期間，OmniRoute
-會嘗試在通行證即將到期或 feed 回報通行證已到期後，更新通行證。
+### 添加劑目錄字段
 
-### 儲存與移除
+`totals.rowSum`、 `totals.socialGatedTokensPerMonth`和`priceReference`是目錄中的可選添加項目。如果其中一個未通過驗證，用戶端會將其視為不存在並仍接受提要。 `priceReference`是一個具有兩個正數`yearlyUsd`和`lifetimeUsd`以及`YYYY-MM-DD`格式的`checkedAt`日期的物件。
 
-OmniRoute 會將通行證、GitHub 權杖、登入資訊及通行證到期時間儲存在本機
-SQLite `radar_settings` 資料表中。當設定
-`STORAGE_ENCRYPTION_KEY` 時，會在靜態儲存期間加密通行證與權杖。
-若未設定該金鑰，則會以純文字儲存。Feed 伺服器不會保存權杖或通行證。
+### 有門的行
 
-若要移除授權，請執行 `omniroute radar star --forget`，或向儀表板傳送已驗證的
-`DELETE /api/radar/star`。這兩種方式都會清除已儲存的通行證與權杖，
-以及登入資訊和通行證到期時間。關閉 Radar 同步功能也會清除這些資料。
+官方發布者給出了一個目錄行，其中列出了`rate_only`的`gates`和`budget.kind` ，其中沒有每月分配。當門控配額已知時，該行在`gatedTokensPerMonth`中單獨攜帶它，並帶有可選的`gatedPoolId`。 OmniRoute僅當該行具有`new-accounts-only`以外的閘門時才使用該數量。
 
-### CLI 選項
+---
 
-| 選項        | 行為                                       |
-| ----------- | ------------------------------------------ |
-| `--status`  | 顯示目前的解鎖狀態。                       |
-| `--forget`  | 清除本機授權。                             |
-| `--recheck` | 使用已儲存的權杖再次驗證星號狀態。         |
-| `--json`    | 將結果寫入 JSON。將裝置提示傳送至 stderr。 |
+## 等級： `community`和`live`
 
-每次呼叫只能使用 `--status`、`--forget` 或 `--recheck` 其中一個。
-`--json` 可與其中任一選項搭配使用。
+靜態主機為每個提要發布一個簽名檔。每個可以取得提要的用戶端都會收到相同的內容。該層是兼容性標籤。主機發送包含目錄和推薦的`community` ，以及包含促銷、舊優惠和 Intel 的`live` 。目錄架構仍然接受這兩個值。
 
-### 本機儀表板路由
+當星型強制執行處於活動狀態時，對星型門控源的請求需要有效的通行證。如果服務因缺少有效通行證而拒絕請求，sync 可以返回`star_required`並保留現有快取。
 
-這些路由需要驗證，且必須啟用 `RADAR_ENABLED` 旗標。
+### OmniRoute如何讀取服務層
 
-| 方法     | 路由                      | 行為                           |
-| -------- | ------------------------- | ------------------------------ |
-| `POST`   | `/api/radar/star/start`   | 開始裝置授權並回傳使用者代碼。 |
-| `POST`   | `/api/radar/star/poll`    | 輪詢授權並驗證星號狀態。       |
-| `POST`   | `/api/radar/star/recheck` | 使用已儲存的權杖驗證星號狀態。 |
-| `DELETE` | `/api/radar/star`         | 清除已儲存的授權。             |
+服務層來自`x-omniroute-feed-tier`回應標頭。在官方主機上，簽署的目錄主體為`live` ，標頭為`community`。 OmniRoute信任標頭。
+
+對於目錄和引用， `parseServedTierHeader()`接受`community`或`live`。如果標頭遺失或無效，目錄讀取器將使用簽名正文的`tier`字段，引用讀取器將使用`community`。 OmniRoute快取解析的值並將其顯示在儀表板中。
+
+促銷要求標頭中包含`live` ，並為任何其他值傳回`wrong_tier` 。傳統報價和英特爾不讀取標頭。一旦他們接受簽署的 feed，他們就會儲存`live` 。
+
+---
+
+## 星解鎖
+
+feed 的`GET /health`報告`starGate`和`mode` （`off`或`enforce`）和`enforceAfter` （時間戳或`null`）。只有當 feed 伺服器將`mode`設為`enforce`並且已達到任何`enforceAfter`時間戳記時，存取才會變更。將`enforceAfter`設定為`null`後，立即開始執行。
+
+一旦強制執行開始，即時目錄更新、促銷、優惠和英特爾都需要在[OmniRoute GitHub儲存庫](https://github.com/cheaper-inference/OmniRoute)上加星。公共頁面、目錄總數和方法、推薦和飼料健康是開放的，沒有星級。發布目錄也仍然可用。路由、 `/v1/models`和`auto`使用發布目錄。
+
+### 授權並驗證
+
+1. 選擇**使用GitHub解鎖**當解鎖卡出現時，在雷達或免費套餐儀表板上。在終端機中，運行`omniroute radar star`。
+2. 在[github.com/login/device](https://github.com/login/device)輸入顯示的代碼並對設備進行授權。 GitHub設備流不請求OAuth範圍。
+3. OmniRoute將令牌傳送到 Radar feed 伺服器。雷達檢查您的星星並返回簽名的通行證。檢查成功並啟用同步後，儀表板會重試同步。如果雷達找不到星星，請為儲存庫加註星標並選擇**再次檢查**或使用`--recheck`來重複使用儲存的令牌。
+
+OmniRoute呼叫`POST https://github.com/login/device/code`請求代碼，並呼叫`POST https://github.com/login/oauth/access_token`輪詢令牌。 Radar 在其來源伺服器上處理儲存庫星級檢查。在同步期間， OmniRoute會嘗試在即將到期或 feed 報告已過期後續訂通行證。
+
+### 儲存和清除
+
+OmniRoute將通行證、 GitHub令牌、登入名稱和通行證過期時間儲存在本機SQLite `radar_settings`表中。配置`STORAGE_ENCRYPTION_KEY`時，它會對靜態的通行證和令牌進行加密。如果沒有該密鑰，它會將它們儲存為明文。來源伺服器不會保留令牌或通行證。
+
+若要刪除授權，請執行`omniroute radar star --forget`，或將經過驗證的`DELETE /api/radar/star`傳送到儀表板。兩者都會清除儲存的通行證和令牌，以及登入和通行證過期。關閉雷達同步也會清除它們。
+
+### CLI選項
+
+| 選項        | 行為                                          |
+| ----------- | --------------------------------------------- |
+| `--status`  | 顯示目前解鎖狀態。                            |
+| `--forget`  | 清除本地授權。                                |
+| `--recheck` | 使用儲存的令牌再次驗證星號。                  |
+| `--json`    | 將結果寫成JSON。將裝置提示符號傳送到 stderr。 |
+
+每次呼叫使用`--status`、 `--forget`或`--recheck`之一。 `--json`可以與其中任何一個組合。
+
+### 本地儀表板路線
+
+這些路由需要身份驗證和啟用的`RADAR_ENABLED`標誌。
+
+| 方法     | 路線                      | 行為                         |
+| -------- | ------------------------- | ---------------------------- |
+| `POST`   | `/api/radar/star/start`   | 啟動設備授權並返回使用者碼。 |
+| `POST`   | `/api/radar/star/poll`    | 輪詢授權並驗證星星。         |
+| `POST`   | `/api/radar/star/recheck` | 使用已儲存的令牌驗證星星。   |
+| `DELETE` | `/api/radar/star`         | 清除已儲存的授權。           |
 
 ---
 
@@ -351,303 +369,180 @@ MCP 用戶端可以透過 `omniroute_radar_catalog` (`read:radar`) 讀取相同�
 
 ---
 
-## 本機介面 — 絕非動態來源 Proxy
+## 本地表面—從來就不是 feed 代理
 
-以下本機 Radar 路由系列支援 `src/app/api/radar/` 下的 UI：
+下面的本地 Radar 路線系列支援`src/app/api/radar/`下的UI ：
 
-| Route                                 | Method | Purpose                                                                                              |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | 從本機快取傳回合併後的目錄（`getRadarCatalog()`）。                                                  |
-| `/api/radar/sync`                     | POST   | 在伺服器端觸發 `syncRadar()`；傳回產生的狀態。                                                       |
-| `/api/radar/settings`                 | GET    | 傳回 `{ optIn }`。                                                                                   |
-| `/api/radar/settings`                 | POST   | 從 `{ optIn: boolean }` 設定選擇加入狀態。                                                           |
-| `/api/radar/referrals`                | GET    | 從本機快取傳回 `{ fixed, campaigns, tier }` — 請參閱下方的[推薦連結](#referral-links-free-credits)。 |
-| `/api/radar/promotions`               | GET    | 從本機促銷快取傳回 `{ promotions, meta }`。                                                          |
-| `/api/radar/promotions/sync`          | POST   | 在選擇加入時於伺服器端執行 `syncRadarPromotions()`。                                                 |
-| `/api/radar/promotions/{id}/feedback` | POST   | 在選擇加入 Radar 同步時，提交匿名的 `works` 或 `ended` 投票。                                        |
-| `/api/radar/offers`                   | GET    | 傳回舊版 offers 快取中的有效項目。                                                                   |
-| `/api/radar/offers/sync`              | POST   | 在選擇加入時於伺服器端執行 `syncRadarOffers()`。                                                     |
-| `/api/radar/intel`                    | GET    | 傳回經驗證的本機 Intel 及其快取中繼資料。                                                            |
-| `/api/radar/intel/sync`               | POST   | 在選擇加入時於伺服器端觸發 `syncRadarIntel()`。                                                      |
-| `/api/radar/status`                   | GET    | 傳回目錄、推薦、offers 和 Intel 的唯讀本機設定／快取狀態，不包含機密資訊。                           |
-| `/api/radar/sync-all`                 | POST   | 在伺服器端執行目錄、推薦、舊版 offers、促銷和 Intel 的同步。傳回每個動態來源的狀態。                 |
-| `/api/radar/local-model-state`        | GET    | 列出用於編輯／還原控制項的持久化覆寫項目和 tombstone。                                               |
-| `/api/radar/local-model-state`        | PATCH  | 設定或清除經驗證的 `displayName`／`enabled` 覆寫欄位。                                               |
-| `/api/radar/local-model-state`        | PUT    | 使用 `{ provider, modelId, tombstoned }` 建立或移除 tombstone。                                      |
-| `/api/radar/local-model-state`        | DELETE | 清除可編輯的覆寫欄位，同時保留任何 tombstone。                                                       |
+| 路線                                  | 方法   | 目的                                                                                               |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | 從本機快取返回合併目錄 (`getRadarCatalog()`)。                                                     |
+| `/api/radar/sync`                     | POST   | 觸發`syncRadar()`伺服器端；傳回結果狀態。                                                          |
+| `/api/radar/settings`                 | GET    | 返回`{ optIn }`。                                                                                  |
+| `/api/radar/settings`                 | POST   | 設定`{ optIn: boolean }`的選擇加入。                                                               |
+| `/api/radar/referrals`                | GET    | 從本機快取返回`{ fixed, campaigns, tier }` —請參閱下面的[建議連結](#referral-links-free-credits)。 |
+| `/api/radar/promotions`               | GET    | 從本地促銷快取返回`{ promotions, meta }` 。                                                        |
+| `/api/radar/promotions/sync`          | POST   | 選擇加入後在伺服器端執行`syncRadarPromotions()` 。                                                 |
+| `/api/radar/promotions/{id}/feedback` | POST   | 選擇加入雷達同步時提交匿名`works`或`ended`投票。                                                   |
+| `/api/radar/offers`                   | GET    | 從舊優惠快取中返回活動條目。                                                                       |
+| `/api/radar/offers/sync`              | POST   | 選擇加入後在伺服器端執行`syncRadarOffers()` 。                                                     |
+| `/api/radar/intel`                    | GET    | 傳回經過驗證的本機 Intel 及其快取元資料。                                                          |
+| `/api/radar/intel/sync`               | POST   | 選擇加入時觸發`syncRadarIntel()`伺服器端。                                                         |
+| `/api/radar/status`                   | GET    | 返回目錄、推薦、優惠和 Intel 的唯讀本地settings/cache狀態，無秘密。                                |
+| `/api/radar/sync-all`                 | POST   | 運行目錄、推薦、舊優惠、促銷和英特爾的伺服器端同步。傳回每個 feed 的狀態。                         |
+| `/api/radar/local-model-state`        | GET    | 列出edit/restore控制項的持久覆蓋和邏輯刪除。                                                       |
+| `/api/radar/local-model-state`        | PATCH  | 設定或清除已驗證的`displayName`/`enabled`覆蓋欄位。                                                |
+| `/api/radar/local-model-state`        | PUT    | 使用`{ provider, modelId, tombstoned }`建立或刪除墓碑。                                            |
+| `/api/radar/local-model-state`        | DELETE | 清除可編輯覆蓋字段，同時保留任何邏輯刪除。                                                         |
 
-瀏覽器會與本機 OmniRoute 伺服器通訊。動態來源下載會在
-`src/lib/radar/sync.ts`、`referralsSync.ts`、`offersSync.ts`、`promotionsSync.ts` 和
-`intelSync.ts` 中於伺服器端執行。
+瀏覽器與本機OmniRoute伺服器通訊。來源下載在`src/lib/radar/sync.ts`、 `referralsSync.ts`、 `offersSync.ts`、 `promotionsSync.ts`和`intelSync.ts`中在伺服器端運行。
 
-當 `RADAR_ENABLED` 關閉時，所有 Radar 端點都會傳回 `404`（請參閱上方的
-[Flag](#flag-radar_enabled-default-off)），並依照全存放庫的錯誤清理規則
-（`docs/security/ERROR_SANITIZATION.md`），透過
-`buildErrorBody()`／`sanitizeErrorMessage()` 處理路由錯誤回應。
+當`RADAR_ENABLED`關閉時，所有 Radar 端點都會傳回`404` （請參閱上面的[標誌](#flag-radar_enabled-default-off)），並根據儲存庫範圍的錯誤清理規則 (`docs/security/ERROR_SANITIZATION.md`) 透過`buildErrorBody()`/`sanitizeErrorMessage()`路由錯誤回應。
 
 ### 驗證
 
-所有 Radar 端點都需要透過 `isAuthenticated()`
-（`src/shared/utils/apiAuth.ts`）進行驗證 — 可以是儀表板工作階段 Cookie，或具管理範圍的
-API 金鑰；這與保護 `/api/settings/*` 其餘部分的閘門相同。旗標關閉時的 `404` 檢查一律會在
-驗證檢查**之前**執行，因此在 `RADAR_ENABLED`
-關閉的安裝中，不會僅為了得知該介面不存在而顯示驗證提示，且位元組內容保持完全相同；
-旗標開啟後，未經驗證的要求會在任何資料庫讀取或寫入之前取得 `401`。
+所有 Radar 端點都需要透過`isAuthenticated()` (`src/shared/utils/apiAuth.ts`) —儀表板會話 cookie 或管理範圍的API金鑰進行驗證，這是保護`/api/settings/*`其餘部分的同一門。標誌關閉`404`檢查始終運行**前**身份驗證檢查，因此關閉`RADAR_ENABLED`的安裝保持位元組相同（沒有身份驗證提示只是為了了解表面不存在）；一旦該標誌打開，未經身份驗證的請求將在任何DB讀取或寫入之前獲取`401` 。
 
-`GET /api/free-tier/summary` 提供儀表板使用的免費層目錄。
-目前的 Radar 覆蓋資料可供所有呼叫者使用。當目前的覆蓋資料無法取得時，
-會使用發行目錄作為後援。
-現有的總計和 `perModel` 會遵循 `?excludeTosAvoid=1`。
-執行個體的使用量和剩餘權杖僅在通過驗證時可用。
+`GET /api/free-tier/summary`提供儀表板使用的免費目錄。每個呼叫者都可以使用目前的雷達覆蓋圖。當目前覆蓋不可用時，發布目錄將用作後備。現有總榮譽`perModel`和`?excludeTosAvoid=1`。實例的使用情況和剩餘令牌僅透過身份驗證才可用。
 
-- `source` 提供目錄的 `kind`（`release` 或 `radar`）、`version`、
-  `generatedAt` 和 `servedAt`（皆為 UTC）。對於發行版，`version` 為 `null`，
-  而 `generatedAt` 是發行目錄的整理日期。
-- `realTokens` 計算符合資格的週期性 tokens，每個共用配額只計算一次，
-  不包括 ToS-`avoid` 項目。`socialGatedTokens` 回報受社群門檻限制的獨立總數。
-  兩者皆使用提供時的目錄，並套用公開標題規則，不論查詢篩選條件為何。
-- `rowSum` 包含 `row-sum-v1` 方法、`liveTokens`、`retiredTokens`、
-  `totalTokens` 和 `retiredShare`。它會逐列加總週期性配額，包括符合資格的已結束方案。
-  `rowSumSource` 指出資料來源或發行版計算方式。
-  缺少或不受支援的資料來源方法會使用發行版計算方式。
-  只有在 `rowSumSource` 符合 `source.kind` 時，客戶端才應將 row sum 與
-  `realTokens` 並列顯示。
-- 當提供時的 Radar 資料來源包含有效參考值時，`priceReference` 為
-  `{ yearlyUsd, lifetimeUsd, checkedAt }`。否則為 `null`。`checkedAt` 使用
-  `YYYY-MM-DD`。
-- 每個 `perModel` 列都包含 `inRelease`，表示是否屬於隨附的免費模型目錄；以及
-  `routable`，表示提供者是否屬於本機登錄表。
-- `activePromotions` 從本機促銷快取回報 `{ tokens, count, nextExpiry, asOf }`。
-  當 Radar 停用或快取無法使用時，值為 `null`。
-  資格規則列於[促銷](#promotions)之下。
+- `source`在UTC中給出目錄的`kind` （`release`或`radar`）、 `version`、 `generatedAt`和`servedAt` 。對於發布， `version`是`null` ， `generatedAt`是發布目錄的管理日期。
+- `realTokens`對符合條件的循環令牌進行計數，每個共享配額計數一次，不包括 ToS-`avoid`條目。 `socialGatedTokens`報告社交門背後的單獨總數。無論查詢過濾器如何，兩者都使用提供的目錄並應用公共標題規則。
+- `rowSum`包含`row-sum-v1`方法、 `liveTokens`、 `retiredTokens`、 `totalTokens`和`retiredShare`。它逐行添加經常性配額，包括符合條件的最終優惠。 `rowSumSource`標識進料或釋放計算。缺少或不受支援的供給方法使用釋放計算。只有當`rowSumSource`與`source.kind`匹配時，客戶端才應在`realTokens`旁邊顯示行總和。
+- 當所提供的雷達源包含有效參考時，`priceReference`為`{ yearlyUsd, lifetimeUsd, checkedAt }` 。否則就是`null` 。 `checkedAt`使用`YYYY-MM-DD`。
+- 每個`perModel`行都包含`inRelease`表示已發布的免費模型目錄中的成員資格）和`routable`表示本機註冊表中的提供者成員資格）。
+- `activePromotions`從本地促銷快取報告`{ tokens, count, nextExpiry, asOf }` 。當雷達停用或快取不可用時為`null` 。資格規則列在[「促銷」](#promotions)下。
 
-### 如何提交促銷線索
+### 如何發送促銷線索
 
-請使用 [GitHub 上的 Radar 促銷線索表單](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-告訴我們提供者的優惠方案。請輸入提供者名稱、其網站上的優惠連結，以及
-優惠內容。如果提供者沒有優惠頁面，請連結至其首頁，並在詳細資料中說明
-你在哪裡看到該優惠。
+使用[GitHub上的 Radar 促銷潛在客戶表單](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)向我們介紹提供者的報價。輸入提供者名稱、其網站上的優惠連結以及優惠包含的內容。如果提供者沒有優惠頁面，請連結到其主頁並詳細說明您在哪裡看到優惠。
 
-如果你知道結束日期，請一併填寫；也請填寫你在哪裡看到該優惠，以及獨立的來源連結（若有）。
-請完成兩項確認。獎勵核取方塊為選填項目。
-推薦連結和推薦計畫條款欄位皆為選填，且會公開顯示。
+新增結束日期（如果您知道）、您在哪裡看到優惠以及單獨的來源連結（如果您有）。完成兩項確認。獎勵複選框是可選的。推薦連結和推薦計畫條款欄位都是可選且公開的。
 
-每條線索在任何優惠發布前，都會由人員進行檢查。
+在發布任何報價之前，會有專人檢查每個線索。
 
-### 優惠俱樂部政策
+### 提供俱樂部政策
 
-1. 貼文是線索，不是證明。我們會在每項優惠列入清單前進行檢查。如果我們在提供者自己的網站上找到該優惠，就會加上「已驗證」標章以及檢查日期。如果無法在該網站上找到，仍可將其列入清單，但會標示為未驗證。
-2. 可列入的內容：註冊額度、週期性額度、限時促銷、限時免費的模型、提供者官方推薦計畫提供的獎勵，以及我們自行協商的優惠。
-3. 絕不列入的內容：第三方代碼、共用金鑰、縮短連結、提供者網域以外的連結、多帳號技巧、帳務漏洞、「連結你的錢包」優惠，以及任何需要第三方軟體的內容。只接受真正的優惠，不接受任何花招。
-4. 部分連結是推薦連結，其中大多數是我們的連結。如果你推薦一項我們核准的優惠，並同時提供自己的推薦連結，只要該計畫條款允許公開發布，我們就會在該優惠上展示你的連結 7 天。之後，該優惠會恢復使用我們的連結或官方頁面。每個推薦連結都會在按鈕旁標示「推薦連結」，並在旁邊附上官方連結。我們只列出條款允許公開發布的推薦計畫。
-5. 促銷不會改變我們的免費 token 數量。促銷有效期間，會以標示為額外優惠的形式顯示在官方數量之上，促銷結束後即會消失。只有提供者以 tokens 表示的促銷才會計入這項額外數量。美元額度仍以美元表示。
-6. 機器人只負責尋找優惠。每項優惠都會由人員逐一核准。只有在優惠到期，或我們檢查的頁面連續兩次無法使用時，機器人才會移除優惠。
-7. 預設情況下，我們不會保留提交線索者的姓名、帳號名稱或文字內容。想要獲得獎勵？請在線索表單中勾選方塊、加入你的推薦連結，或兩者都做。第一個提交後證實有效的優惠者，會在優惠上線後獲得獎勵。你提供的推薦連結會在該優惠上保留 7 天（見第 4 點），而計畫針對透過該連結完成註冊所支付的任何款項都會給你。兩個推薦欄位都會公開顯示，如同議題的其他內容。
-8. 任何人都可以將優惠標記為「有效」或「已結束」。計數會顯示在卡片上，並在我們再次檢查該優惠時重新開始計算。當「已結束」票數達到三票以上且超過「有效」票數時，該優惠會移至我們檢查佇列的前端，並加上「我們正在檢查」的備註。投票絕不會移除優惠。我們不會儲存投票者的身分。投票只會保留一個混淆後的 ID，而防濫用限制會將你的 IP 位址以混淆形式保留 10 分鐘。
+1. 貼文是線索，不是證據。我們會在每個報價出現在清單上之前對其進行檢查。如果我們在提供者自己的網站上找到它，它會獲得「已驗證」徽章和我們檢查的日期。如果我們在那裡找不到它，它仍然可以出現在清單中，標記為未驗證。
+2. 獲得的內容：註冊積分、循環積分、限時促銷、限時免費模型、提供者官方推薦計劃的獎金以及我們自己協商的交易。
+3. 永遠不會進入的內容：第三方程式碼、共享金鑰、縮短的連結、提供者網域以外的連結、多帳戶技巧、計費漏洞、「連接您的錢包」優惠以及任何需要第三方軟體的內容。僅限真實優惠。沒有任何技巧。
+4. 有些連結是推薦連結。大多數是我們的。如果您建議我們批准的優惠並發送您自己的推薦連結，只要該計劃的條款允許公開發布，我們就會在該優惠上顯示您的連結 7 天。之後，優惠將返回我們的連結或官方頁面。每個推薦連結的按鈕旁邊都會顯示“推薦連結”，旁邊還有官方連結。我們僅列出條款允許公開發布的推薦計劃。
+5. 促銷活動不會改變我們的免費代幣數量。當促銷活動正在進行時，它會在官方號碼上方顯示為附加標籤，並在促銷結束時消失。只有提供者以代幣形式註明的促銷活動才會計入該額外費用。美元積分仍以美元形式存在。
+6. 機器人只會找報價。一個人一次批准每一項。機器人只會在報價過期或我們檢查的頁面連續兩次關閉時才會取消報價。
+7. 預設情況下，我們不會保留發送線索的人員的姓名、使用者名稱或文字。想要獎勵嗎？勾選潛在客戶表格中的複選框，添加您的推薦連結，或兩者兼而有之。一旦報價生效，第一個發送有效報價的人就會獲得獎勵。您發送的推薦連結會在優惠中保留 7 天（請參閱第 4 點），並且計劃透過該連結支付的註冊費用將歸您所有。與問題的其餘部分一樣，這兩個推薦欄位都是公開的。
+8. 任何人都可以將報價標記為“有效”或“已結束”。當報價變更或團隊成員再次批准時，計數會顯示在卡片上並重設。三張或更多“已結束”票（多於“有效”票），請將報價移至我們支票的前面，並添加“我們正在檢查”註釋。投票永遠不會降低報價。我們不儲存投票者。投票僅保留亂碼的ID，反濫用限制將您的IP地址的亂碼形式保留 10 分鐘。
+
+---
 
 ## 促銷活動
 
-在 Radar 中開啟 **促銷活動**，即可查看簽署的 `GET /v1/promotions/latest`
-摘要中的優惠。儀表板頁面為 `/dashboard/radar/offers`。頁面會在項目到期時
-隱藏這些項目，並在摘要提供開始與結束日期時顯示它們。
+打開**促銷活動**在 Radar 中查看來自已簽署`GET /v1/promotions/latest` feed 的報價。儀表板頁面是`/dashboard/radar/offers`。它會隱藏條目的結束時間，並顯示提要提供條目的開始日期和結束日期。
 
-每張卡片都會列出條件，包括必要卡片或電話號碼等門檻。僅能在提供者工具內取得的
-優惠會顯示 **僅限在工具內** 標籤。卡片會根據 `verified` 顯示
-**已在提供者頁面上驗證** 或 **未驗證**。檢查日期會另外顯示在
-**已於提供者頁面上檢查，日期為** 或 **已手動檢查，日期為** 之後，具體取決於檢查方式。
-以美元標示的額度會以美元顯示。
-當卡片含有推薦連結時，**推薦連結** 會顯示在 **註冊** 旁邊。
-**官方頁面（無推薦）** 連結會與其並列。
+每張卡都列出了條件，包括所需卡或電話號碼等門檻。僅在提供者工具內提供的優惠包含**僅在工具內部**徽章。卡片展示**在提供者的頁面上驗證**或者**未驗證**基於`verified`。檢查日期單獨出現在**在提供者的頁面上檢查**或者**手動檢查**，取決於檢查方法。以美元表示的積分以美元顯示。當卡有推薦連結時，**推薦連結**出現在旁邊**報名**。這**官方頁面（無推薦）**連結位於它旁邊。
 
-瀏覽器會讀取 `GET /api/radar/promotions` 以載入本機快取。它可以透過
-`POST /api/radar/promotions/sync` 要求重新整理。`syncRadarPromotions()` 會在使用者選擇加入後下載
-摘要，並在剖析及快取有效負載之前驗證簽章。
-每小時排程器會在促銷活動快取至少已有六小時時重新整理一次。
-摘要版本相同時會更新擷取時間。重新整理失敗時，快取仍可使用。
+瀏覽器讀取`GET /api/radar/promotions`載入本機快取。它可以透過`POST /api/radar/promotions/sync`請求刷新。 `syncRadarPromotions()`在選擇加入後下載提要，並在解析和快取有效負載之前驗證簽名。一旦促銷快取至少有六個小時的歷史，每小時調度程式就會刷新促銷快取。相同的 feed 版本會更新取得時間。刷新失敗會使快取可用。
 
-`GET /api/free-tier/summary` 會在 `activePromotions` 中個別計算有效促銷活動。
-優惠符合資格的條件是：已開始、具有未來的結束日期、提供 API 權杖，且沒有
-任何門檻。總和會接受每日、每月及一次性權杖數量。每日數量會使用 30 天計算。
-對每個提供者而言，總和會取符合資格的最大數量。兩種驗證狀態都可能符合資格。
-定期數值、`rowSum` 及 `socialGatedTokens` 會根據免費方案目錄計算。
+`GET /api/free-tier/summary`在`activePromotions`中單獨統計活躍促銷。如果報價已開始、有未來的結束日期、提供API代幣並且沒有門檻，則報價合格。該金額接受每日、每月和一次性代幣金額。每日用量可使用 30 天。對於每個提供者，該金額取最大的合格金額。兩個驗證狀態都符合資格。經常性數字、 `rowSum`和`socialGatedTokens`是根據免費套餐目錄計算的。
+
+優惠使用自己的簽名工件`GET /v1/offers/latest`和單獨的快取。當功能標誌啟用且操作員選擇加入時， `syncRadarOffers()`會下載來源。截止後，源還需要有效的雷達通行證。
 
 ---
 
-## 雷達情報、支持者徽章與 CLI
+## 雷達英特爾、支持者徽章和CLI
 
-情報是位於 `GET /v1/intel/latest` 的簽署成品。封閉的 `RadarIntelFeedSchema` 僅接受由私人策展人根據已確認的比較所推導、且歸 Radar 所有的 ELO 排名，以及根據已簽署目錄快照所推導的實際目錄年齡／數量差異。方法固定使用初始評分 1000 和 K=32。尚未確認任何比較時，空的排名仍屬有效；用戶端不會自行產生排名。
+英特爾是`GET /v1/intel/latest`的簽名工件。封閉式`RadarIntelFeedSchema`只接受 Radar 擁有的ELO排名，該排名由私人策展人從已確認的比較中得出，以及從簽名目錄快照中得出的事實目錄age/count增量。此方法固定為初始評級 1000 和 K = 32。當沒有確認比較時，空白排名有效；客戶從不合成一個。
 
-`syncRadarIntel()` 會在使用者選擇加入後下載公開資訊源，並在進行結構描述驗證前，使用 Ed25519 驗證完整的回應位元組。較新的版本會取代本機快照，而相同版本只會更新其擷取時間。上游 `404` 會回傳 `{ status: "unpublished" }` 並清除情報快取。其他 HTTP 錯誤則會保留快取。當本機狀態回報有可用快取時，主要 Radar 頁面會顯示情報連結。直接開啟 `/dashboard/radar/intel` 且沒有可用快照時，會顯示空白狀態。
+`syncRadarIntel()`在選擇加入後下載提要，並在模式驗證之前使用 Ed25519 驗證確切的回應位元組。切斷後，饋送還需要有效的雷達通行證。較新的版本會取代本機快照，而同等版本僅更新其獲取時間。上游`404`返回`{ status: "unpublished" }`並清除 Intel 快取。其他HTTP錯誤保留快取。當本地狀態報告可用快取時，雷達主頁顯示 Intel 連結。當沒有快照可用時，開啟`/dashboard/radar/intel`直接顯示為空狀態。
 
-`radar-supporter` 徽章用於表彰早期 Radar 支持者。現有的授予紀錄仍會保留。Radar 同步不再授予該徽章。
+`radar-supporter`徽章是對雷達早期支持者的認可。現有獎項仍保留紀錄。雷達同步不再發出徽章。
 
-CLI 提供 `omniroute radar status` 和 `omniroute radar sync`。兩者都會與本機 OmniRoute API 通訊。`status` 讀取 `GET /api/radar/status`。`sync` 會傳送一次 `POST /api/radar/sync-all`，並輸出每個資訊源的結果。
+CLI公開`omniroute radar status`和`omniroute radar sync`。兩者都與本地OmniRoute API通信。 `status`讀取`GET /api/radar/status`。 `sync`發送一個`POST /api/radar/sync-all`並列印每個 feed 的結果。
 
 ---
 
-## 推薦連結（免費額度）
+## 推薦連結（免費積分）
 
-Radar 會依照自身排程，從獨立的 `GET /v1/referrals/latest` feed
-同步推薦連結。此 feed 不需 GitHub star 即可存取。
+Radar 按照自己的時間表同步來自獨立`GET /v1/referrals/latest` feed 的推薦連結。該提要已打開，但沒有GitHub星。
 
 ```ts
-// GET /v1/referrals/latest 回應本文（Ed25519 簽署，使用與
-// catalog feed 相同的固定金鑰）：
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — 具決定性：所有推薦
-                                  // 連結中 updatedAt 的最大值，因此兩個相同的請求會產生完全
-                                  // 相同的已簽署位元組／簽章
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure 以可選的揭露欄位擴充 RadarReferral。
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-本文不含 `tier` 欄位。`x-omniroute-feed-tier` 回應標頭是所提供層級的
-來源（`referralsSync.ts::syncRadarReferrals`）；缺少或無法辨識的標頭會降級為
-`"community"`，也就是權限最低的假設。`RadarReferralsFeedSchema`
-（`src/lib/radar/referralsFeedSchema.ts`）會驗證整個本文。兩個清單都使用
-`RadarReferralWithDisclosureSchema`，該 schema 以可選的
-`officialUrl`、`userBenefit`、`projectBenefit` 和 `termsUrl` 欄位擴充
-`RadarReferralSchema`。解析器會忽略格式錯誤的可選欄位，並保留該項目的其餘內容。每個推薦 URL 都必須使用 HTTPS。
+身體不攜帶`tier`場。 `x-omniroute-feed-tier`回應標頭是服務層 (`referralsSync.ts::syncRadarReferrals`) 的來源； absent/unrecognized標頭降級為`"community"`，即最低特權假設。 `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) 驗證整個身體。兩個列表都使用`RadarReferralWithDisclosureSchema`，它使用可選的`officialUrl`、 `userBenefit`、 `projectBenefit`和`termsUrl`字段擴展`RadarReferralSchema` 。解析器會忽略格式錯誤的選用欄位並保留條目的其餘部分。每個引用URL必須使用HTTPS。
 
-`RadarFeedSchema`（`feedSchema.ts`）中舊有、嵌入 catalog 的 `referrals` 欄位仍
-會保留，以向後相容於已快取的 catalog feed，但 `getRadarReferrals()`
-不再讀取該欄位 — 請參閱下方的[存取器](#accessor)。
+`RadarFeedSchema` (`feedSchema.ts`) 上的OLD目錄嵌入`referrals`欄位保留用於與已快取的目錄提要向後相容，但`getRadarReferrals()`不再讀取它—請參閱下面的[存取器](#accessor)。
 
 ### 同步
 
-`syncRadarReferrals()`（`src/lib/radar/referralsSync.ts`）是唯一會為推薦連結
-存取網路的模組，完全比照 `syncRadar()` 的契約：功能旗標關閉 →
-`disabled`；選擇加入為 false → `opt_out`；下載
-`${RADAR_FEED_URL}/v1/referrals/latest`
-（與 catalog 相同的 `RADAR_FEED_URL`／`RADAR_FEED_PUBKEY` fork 覆寫）；驗證
-針對確切回應位元組的 Ed25519 簽章（`verifyFeedBytes`）；依據
-`RadarReferralsFeedSchema` 驗證；並快取至 `radar_referrals_cache` 資料表
-（遷移檔 `142_radar_referrals_cache.sql`）— 此資料表完全獨立於 catalog 的
-`radar_feed_cache`。10 MB 回應上限和 `generatedAt` 下限會拒絕比快取內容更舊的
-傳入 feed，以防止重播較舊的已簽署成品。時間戳相同時會接受：伺服器刻意讓
-community 與 live 推薦變體使用相同的決定性 `generatedAt`，因此即使底層連結
-集合未變更，已簽署的 payload 和提供的層級仍可變更。絕不拋出例外 — 一律回傳狀態物件；錯誤的 `reason` 絕不包含堆疊追蹤
-資訊。
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) 處理引用的網路請求。當標誌關閉時，它會返回`disabled` ；當同步關閉時，它會返回`opt_out` 。它使用與目錄相同的`RADAR_FEED_URL`和`RADAR_FEED_PUBKEY`分支覆蓋來下載`${RADAR_FEED_URL}/v1/referrals/latest` 。無需雷達通行證，推薦源仍保持開放狀態。客戶端透過確切的回應位元組 (`verifyFeedBytes`) 驗證 Ed25519 簽名，根據`RadarReferralsFeedSchema`驗證提要，並將其快取在`radar_referrals_cache`表（遷移`142_radar_referrals_cache.sql`）中，與`radar_feed_cache`分開。 10 MB回應上限和`generatedAt`下限拒絕比快取舊的傳入提要，防止重播舊的簽署工件。接受相同的時間戳：官方主機為每個出版物發布一個引用文件，由`community`層提供服務並用該出版物的`generatedAt`標記，因此再次獲取相同的出版物將返回相同的時間戳。從不拋出—總是回傳一個狀態物件；錯誤永遠不會在`reason`中攜帶堆疊追蹤。
 
-兩個觸發條件會讓推薦快取保持最新，且都獨立於 catalog 自身的 24 小時週期：
+兩個觸發器使引用快取保持溫暖，兩者都獨立於目錄自己的 24 小時節奏：
 
-- **讀取時同步** — 選擇加入後，`GET /api/radar/referrals` 會在快取不存在或至少
-  已經過 `REFERRALS_STALE_MS`（6 小時，
-  `shouldSyncReferralsOnRead()`）時，於內嵌流程呼叫 `syncRadarReferrals()`，
-  然後才提供回應。這能讓固定連結在下一次載入 dashboard 時「永遠保持最新」，不必等待任何背景計時器。
-- **排程器側邊同步** — `radarSchedulerTick()`（`scheduler.ts`）會在 catalog
-  使用的相同每小時 tick 上，獨立評估推薦連結是否過期，並在到期時呼叫
-  `syncRadarReferrals()`。無論 catalog 本身是否在該 tick 到期，此流程都會執行，
-  且絕不影響 `RadarTickResult` 的形狀（僅為盡力而為的側邊效果，發生錯誤時會吞除）。
+- **讀取時同步**—選擇加入後，只要快取遺失或至少為`REFERRALS_STALE_MS` old (6h, `shouldSyncReferralsOnRead()`)， `GET /api/radar/referrals`就會在提供回應之前呼叫`syncRadarReferrals()`內聯。這使得固定連結在下一次儀表板加載時“始終是最新的”，而無需等待任何後台計時器。
+- **調度程序側同步**— `radarSchedulerTick()` (`scheduler.ts`) 在用於目錄的同一小時刻度上獨立評估引用的陳舊性，並在到期時呼叫`syncRadarReferrals()` 。無論目錄本身是否由於該刻度而運行，都不會影響`RadarTickResult`的形狀（僅盡力而為的副作用，因錯誤而被吞沒）。
 
-### 存取器
+### 配件
 
-`src/lib/radar/index.ts` 匯出兩個唯讀存取器。當功能旗標關閉、同步沒有同意、
-或快取遺失或無效時，兩者都會回傳空結果。
+`src/lib/radar/index.ts`匯出兩個唯讀存取器。當標誌關閉、同步未同意或快取遺失或無效時，它們會傳回空結果。
 
-- `getRadarReferrals()` 從 `radar_referrals_cache` 讀取固定連結和行銷活動，並使用
-  `RadarReferralsFeedSchema` 驗證。`filterLiveCampaigns()` 會保留沒有結束日期的
-  行銷活動，以及 `validUntil` 位於未來的行銷活動。行銷活動在結束時間到達時會從回應中移除。
-- `getDefaultReferralFor(provider)` → 對該 provider 而言具有 `isDefault: true` 的
-  `fixed` 推薦連結，或 `null`。只會查看 `fixed` — 行銷活動絕不會被用作 provider 的「預設」連結。
+- `getRadarReferrals()`從`radar_referrals_cache`讀取固定連結和活動，並使用`RadarReferralsFeedSchema`進行驗證。 `filterLiveCampaigns()`保留沒有結束日期的活動以及`validUntil`為未來日期的活動。活動在結束時間從回應中刪除。
+- `getDefaultReferralFor(provider)` →該提供者的`fixed`引用與`isDefault: true`或`null`。只查看`fixed` —行銷活動從不用作提供者的「預設」連結。
 
-實際的「某個 provider 的預設推薦連結是哪一個」規則位於
-`findDefaultReferral()`（`src/lib/radar/referrals.ts`），這是一個不含 **DB import**
-的簡單純函式 — 可安全地匯入 `"use client"` 元件。`getRadarReferrals`／
-`getDefaultReferralFor`（位於 `index.ts`）會引入 `@/lib/db/radar`，因此維持
-為僅限伺服器端使用；providers dashboard 會直接匯入 `referrals.ts`，而非
-`index.ts`（如下所述），以避免將 `better-sqlite3` 打包至瀏覽器。
+實際的「哪個引用是提供者的預設值」規則位於`findDefaultReferral()` (`src/lib/radar/referrals.ts`) 中，這是一個小型純函數，**沒有DB導入**—可以安全地匯入到`"use client"`元件中。 `getRadarReferrals`/ `getDefaultReferralFor` （在`index.ts`中）引入`@/lib/db/radar`並因此保持僅伺服器狀態；提供者儀表板直接導入`referrals.ts`而不是`index.ts` （見下文），以避免將`better-sqlite3`捆綁到瀏覽器中。
 
 ### `GET /api/radar/referrals`
 
-遵循所有其他 Radar 路由完全相同的閘道順序：`RADAR_ENABLED` 關閉 →
-`404`（優先檢查，保持位元組完全相同的慣性）；未驗證 → `401`；否則在過期時
-觸發讀取時同步（見上文），然後以
-`{ fixed, campaigns, tier }` 回傳 `200` — `tier` 直接來自（可能剛更新的）
-快取資料列，且純粹提供資訊用途。絕不直接代理 feed 伺服器 — 該路由自身的來源碼不包含 `fetch(` 呼叫；
-網路存取只會在 `syncRadarReferrals()` 內發生，與 `/api/radar/catalog` 遵循相同的僅使用本機快取原則。
+遵循與其他雷達路線完全相同的門順序： `RADAR_ENABLED` off → `404` （首先檢查，位元組相同的慣性）；未經驗證的→ `401`；否則，當過時時會觸發讀取時同步（見上文），然後`200`和`{ fixed, campaigns, tier }` — `tier`直接來自（可能會更新）快取行，並且純粹是提供信息刷新。從不直接代理 feed 伺服器—路由自己的來源不包含`fetch(`呼叫；網路僅發生在`syncRadarReferrals()`內部，與`/api/radar/catalog`相同的僅本地快取原則。
 
-### Dashboard UI — `/dashboard/radar` 上的「免費額度」分頁
+### 儀表板UI — `/dashboard/radar`上的「免費積分」標籤
 
-重複使用現有的 Radar 頁面（`src/app/(dashboard)/dashboard/radar/page.tsx`）作為
-第二個分頁，而不是新增路由 — 對於一項只是頁面已擷取資料之變體的功能而言，
-可減少路由／i18n 的涵蓋範圍。選擇加入後，分頁列會提供
-**Catalog**（現有資料表）和 **免費額度**：
+重複使用現有的雷達頁面 (`src/app/(dashboard)/dashboard/radar/page.tsx`) 作為第二個選項卡，而不是新的路線— less routing/i18n表面，以取得頁面已取得的資料的變體功能。選擇加入後，選項卡欄會提供**目錄**（現有表）和**免費積分**:
 
-- `requiredAction` 開頭為 `Referral link · Prefer no referral?` 的卡片會在
-  **Sign up** 旁顯示 **Referral link**，並在旁邊顯示 **Official page (no referral)**。
-  當 `userBenefit` 不存在或為 `null` 時，官方連結為主要連結。若有方案條款，
-  則會有其專屬連結。
-- 動作以 `No referral ·` 開頭的卡片只顯示官方連結。舊版卡片會顯示原有的指示
-  以及 **Claim credits** 連結。
-- 活動在有結束日期時會顯示該日期。連結會在新分頁中開啟，並使用
-  `noopener noreferrer`。
+- `requiredAction`以`Referral link · Prefer no referral?`開頭的牌顯示**推薦連結**旁**報名**， 和**官方頁面（無推薦）**在它旁邊。當`userBenefit`不存在或`null`時，官方連結是主要的。計劃條款有其自己的連結（如果可用）。
+- 動作以`No referral ·`開頭的卡片僅顯示官方連結。舊卡顯示其現有的說明和**索取學分**關聯。
+- 活動會顯示結束日期（如果存在）。使用`noopener noreferrer`在新分頁中開啟連結。
 
 ### 提供者標頭
 
-提供者名稱會連結至官方網站。當有推薦連結時，
-`ReferralDisclosure` 會在 **Sign up** 旁顯示 **Referral link**。官方頁面是主要
-動作。若有方案條款，則會有其專屬連結。
+提供者名稱連結到官方網站。當建議可用時， `ReferralDisclosure`會顯示**推薦連結**旁**報名**。官方頁面是主要操作。計劃條款有其自己的連結（如果可用）。
 
-`ProviderDetailPageClient` 會從 `GET /api/radar/referrals` 讀取固定清單。
-當 Radar 項目的 kind 為 `fixo`、`isDefault` 為 true、
-`referralDisclosureOf(requiredAction)` 回傳 `"referral"`，且存在
-`officialUrl` 時，該項目會提供標頭連結。其官方 URL 和推薦連結優先於目錄連結。
+`ProviderDetailPageClient`從`GET /api/radar/referrals`讀取固定列表。當 Radar 條目的類型為`fixo`、 `isDefault`為 true、 `referralDisclosureOf(requiredAction)`回傳`"referral"`且`officialUrl`存在時，它提供標頭連結。其官方URL和推薦優先於目錄連結。
 
-若沒有符合條件的 Radar 項目，`resolveProviderHeaderLinks()` 會使用目錄中的
-`website` 和選用的 `referral`。這涵蓋停用 Radar、未取得同意的同步作業、空的
-快取，以及沒有預設推薦連結的提供者。舊版贊助商連結會使用目錄 URL。
+如果沒有符合條件的 Radar 條目， `resolveProviderHeaderLinks()`將使用目錄`website`和可選的`referral`。這包括禁用的雷達、未經同意的同步、空快取和沒有預設引用的提供者。舊版贊助商連結使用目錄URL。
 
-`ProviderSchema` 會驗證提供者常數中選用的 `referral` 欄位：
+`ProviderSchema`驗證提供者常數上的可選`referral`欄位：
 
-- `url` 是 HTTPS 推薦 URL。
-- `userBenefitKey` 是英文 UI 訊息中的索引鍵，或為 `null`。
-- `termsUrl` 是方案條款所需的 HTTPS URL。
+- `url`是HTTPS引用URL。
+- `userBenefitKey`是英文UI訊息或`null`中的鍵。
+- `termsUrl`是計畫條款所需的HTTPS URL 。
 
 ---
 
-## 如何自行代管 feed
+## 如何自行託管 Feed
 
-想完全掌控型錄的分支版本或自行代管者，可以在不修改用戶端程式碼的情況下執行自己的 feed
-服務：
+想要完全控制目錄的分叉或自託管者可以發布自己的提要，而無需接觸客戶端程式碼。任何為每個路徑設定回應標頭的靜態主機都可以為其提供服務。
 
-1. 提供一個 `GET /v1/catalog/latest` 端點，回傳符合
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) 的 JSON 主體 — 頂層包含 `feed:
-"omniroute-radar"`、`schemaVersion: 2`、`version`、`tier`、`providers`、`models`、
-   `quirks` 和 `totals`。遵循 `x-omniroute-radar-schema: 2`；具備轉換相容性的伺服器
-   應將未帶有此標頭的請求預設導向個別簽署的 v1 成品。
-2. 使用 Ed25519 金鑰組簽署確切的回應位元組，並在 `x-omniroute-feed-signature` 回應標頭中
-   回傳 base64 簽章。
-3. 將 `RADAR_FEED_URL` 設為新的基底 URL，並將 `RADAR_FEED_PUBKEY` 設為相符的
-   公開金鑰（base64-DER SPKI 或 PEM）— 請參閱
-   [環境變數參考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
-4. 啟用 Radar 畫面後，透過 `POST /api/radar/settings` (`{ optIn: true }`) 選擇加入。
+1. 建構滿足`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) 和`schemaVersion: 2` JSON目錄。為每個新快照指定比之前更高的`version` 。請參閱[版本地板](#version-floor)。
+2. 使用 Ed25519 金鑰對對確切的文件位元組進行簽署。使用`x-omniroute-feed-signature`回應標頭中的 base64 簽章在`GET /v1/catalog/latest`上提供檔案。將文件及其簽名一起發布，因為OmniRoute拒絕與其簽名不匹配的正文。將`x-omniroute-feed-tier`也設定為`community` 。如果沒有該標頭， OmniRoute將使用簽名正文的`tier`欄位。 OmniRoute發送`x-omniroute-radar-schema: 2`和目錄請求，靜態主機可以忽略它。
+3. 將`RADAR_FEED_URL`設定為新的基礎URL ，將`RADAR_FEED_PUBKEY`設定為符合的公鑰（base64-DER SPKI或PEM） —請參閱[環境變數參考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
+4. 啟用雷達螢幕後，透過`POST /api/radar/settings` (`{ optIn: true }`) 選擇加入。
 
-不需要其他程式碼變更 — `verifyFeedBytes()` 會自動套用覆寫設定
-（`src/lib/radar/pinnedKeys.ts` 中的 `getFeedPublicKeys()`），而版本比較、
-結構描述驗證及合併規則會與自行代管的 feed 完全相同。
+無需更改其他程式碼— `verifyFeedBytes()`自動選擇覆蓋（ `src/lib/radar/pinnedKeys.ts`中的`getFeedPublicKeys()` ），且版本比較、架構驗證和合併規則同樣適用於自架提要。
 
-推薦連結（請參閱上方的[推薦連結（免費額度）](#referral-links-free-credits)）
-是獨立且選用的成品：僅提供 `/v1/catalog/latest` 的分支版本仍可完整運作 —
-從 `/v1/referrals/latest` 收到 `404` 時，`syncRadarReferrals()` 會降級為 `{ status: "error" }`，
-快取則會維持空白，因此 `GET /api/radar/referrals` 會持續回傳
-`{ fixed: [], campaigns: [], tier: null }`，而不會導致頁面的其餘部分失敗。若也要提供推薦連結，
-請提供符合 `RadarReferralsFeedSchema` 的 `GET /v1/referrals/latest`
-（`src/lib/radar/referralsFeedSchema.ts`），並使用與型錄 feed 相同的 Ed25519 金鑰組進行簽署。
+建議連結（請參閱上面的[建議連結（免費積分）](#referral-links-free-credits) ）是一個單獨的可選工件：僅服務`/v1/catalog/latest`分叉仍然可以完全工作— `syncRadarReferrals()`在`404`上從`/v1/referrals/latest`降級為`{ status: "error" }` ，並且快取只是保持為空，因此`GET /api/radar/referrals`不斷返回`{ fixed: [], campaigns: [], tier: null }`而不是使頁面的其餘部分失敗。要同時提供推薦連結，請提供滿足`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) 的`GET /v1/referrals/latest`並使用與目錄提要相同的 Ed25519 密鑰對對其進行簽名。
 
-促銷活動使用選用的 `GET /v1/promotions/latest` 成品。提供符合
-`src/lib/radar/promotionsSchema.ts` 中 `parseRadarPromotionsFeed()` 所接受的格式。
-將 `x-omniroute-feed-tier` 回應標頭設為 `live`，並使用相同的金鑰簽署確切的位元組。
+促銷使用可選的`GET /v1/promotions/latest`工件。在`src/lib/radar/promotionsSchema.ts`中提供`parseRadarPromotionsFeed()`接受的形狀。將`x-omniroute-feed-tier`回應標頭設為`live`並使用相同的金鑰對確切的位元組進行簽署。
 
-Intel 也以相同方式選用。自行代管者可以使用
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) 提供 `GET /v1/intel/latest`，
-並使用共用的 Ed25519 金鑰簽署確切的位元組。此端點回傳 `404` 時，會清除本機 Intel 快取。
+英特爾以同樣的方式是可選的。自託管者可以使用`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) 提供`GET /v1/intel/latest`服務，並使用共享的 Ed25519 金鑰對確切的位元組進行簽署。來自此端點的`404`會清除本機 Intel 快取。
 
 ---
 

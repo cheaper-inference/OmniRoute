@@ -29,7 +29,7 @@ Guardrail ကို လုံခြုံရေးထိန်းချုပ်
 မှတ်ပုံတင်စာရင်းသည် import လုပ်ချိန်တွင် ဤ guardrail များကို ဦးစားပေးအဆင့်အလိုက် အလိုအလျောက် load လုပ်သည်
 (`registry.ts` → `registerDefaultGuardrails()` ကိုကြည့်ပါ)။
 
-| ဦးစားပေး | အမည်                | အဆင့်(များ)    | ဖိုင်                     |
+| ဦးစားပေး | အမည်                 | အဆင့်(များ)      | ဖိုင်                        |
 | -------- | ------------------- | -------------- | ------------------------- |
 | `1`      | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
 | `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
@@ -52,17 +52,17 @@ GLM 5.3 base model နှင့် `glm-5.3-{low,high,max}` တို့တွ�
 1. ရည်ရွယ်ထားသော model သည် vision ကို ပံ့ပိုးပြီးသားဖြစ်လျှင် ကျော်သွားသည် (`isVisionBridgeForcedModel` forced-bridge list ထဲတွင် ပါဝင်ပါက ခြွင်းချက်ဖြစ်သည်)။
 2. `extractImageParts(messages)` (`visionBridgeHelpers.ts`) မှတစ်ဆင့် image အပိုင်းများကို ထုတ်ယူသည်။ ၎င်းသည် combo compatibility filter နှင့် မျှဝေသုံးစွဲသည့် တစ်ခုတည်းသော အမှန်တရားရင်းမြစ်ဖြစ်သော `open-sse/utils/mediaParts.ts` ရှိ **unified media detector** `detectMediaParts()` ထံ လွှဲပေးသည်။ ထုတ်ယူခြင်းကို `replaceImageParts` က ပြန်လည်ထည့်သွင်းနိုင်သည့် ပုံစံများ (extract↔replace contract) သို့သာ ခွင့်ပြုစာရင်းသွင်းထားသည်။ ၎င်းတို့မှာ OpenAI `image_url`၊ Anthropic base64 `source.type:"base64"`၊ Anthropic URL `source.type:"url"` နှင့် Responses API `input_image` တို့ဖြစ်သည်။ Claude Code `tool_result.content` နှင့် Responses tool outputs အတွင်း နက်ရှိုင်းစွာ ထည့်သွင်းထားသော ကိုက်ညီသည့် image များကိုလည်း မူလ path များအတိုင်း ထုတ်ယူပြီး ပြန်လည်အစားထိုးသည်။ indicator-only ပုံစံများသည် combo-filter အတွက်သာ အသုံးပြုပြီး ထုတ်ယူခြင်းမပြုပါ။ မတွေ့ရှိပါက ကျော်သွားသည်။
 3. `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`) မှတစ်ဆင့် runtime config ကို ဖြေရှင်းသည်။ `modalityBridge*` settings key အသစ်များသည် အကျုံးဝင်ပြီး legacy `visionBridge*` key များသည် **one-cycle fallback** (rollback window) အဖြစ် ဆက်လက်ရှိသည်။ bridge ကို ပိတ်ထားပါက media traversal မပြုမီ ကျော်သွားသည်။
-4. Mode selector (`modalityBridgeVisionMode`၊ အောက်ပါဇယားကိုကြည့်ပါ) သည် reroute သို့မဟုတ် describe ကို ဆုံးဖြတ်သည်။ Reroute သည် `model` တစ်ခုတည်းကိုသာ ပြောင်းထားသော `modifiedPayload` နှင့် `{ rerouted, fromModel, toModel, imagesKept }` meta ကို ပြန်ပေးသည်။
+4. မုဒ်ရွေးချယ်မှုစနစ် (`modalityBridgeVisionMode`၊ အောက်ပါဇယားကိုကြည့်ပါ) သည် လမ်းကြောင်းပြောင်းခြင်းနှင့် ဖော်ပြရန် ဆုံးဖြတ်သည်။ `model` နှင့် မက်တာ `{ rerouted, fromModel, toModel, imagesKept }` တို့ကိုသာ လဲလှယ်ခြင်းဖြင့် `modifiedPayload` ပြန်ပေးသည်။ `auto/vision` အတွက် တောင်းဆိုချက်တစ်ခုသည် အော်တို သို့မဟုတ် ပြန်လမ်းကြောင်းမုဒ်တွင် `auto/vision` သို့ ပြန်ဖြေရှင်းသောအခါ၊ ရွေးချယ်ထားသော မော်ဒယ်သည် မူရင်းပုံကို လက်ခံရရှိမည်ဖြစ်သည်။ Router သည် ရွေးချယ်ထားသော မော်ဒယ်နှင့် ချိတ်ဆက်မှုပုံသေဖြင့် ရွေးချယ်ထားသော မော်ဒယ်အပါအဝင် အခြားအခြားအရာတစ်ခုခုတွင် မူရင်းရုပ်ပုံပံ့ပိုးမှု လိုအပ်ပါသည်။ အဝေးထိန်းရုပ်ပုံ URL အတွက်၊ router သည် ပြင်ပအဖွဲ့အစည်း Claude-format ပို့ဆောင်မှုများနှင့် MiniMax ကုဒ်ကို inline-သပ်သပ်အဖြစ် လုပ်ဆောင်ပြီး URL-လုပ်နိုင်သော လှည့်ကွက်ကို စမ်းကြည့်နိုင်သည်။ Anthropic၏ကိုယ်ပိုင် API URL ကိုတိုက်ရိုက်လက်ခံနိုင်သည်။ တိကျပြတ်သားစွာ ဖော်ပြသည့်မုဒ်တွင် စာတန်းလမ်းကြောင်းကို အသုံးပြုနေဆဲဖြစ်သည်။
 5. Describe လမ်းကြောင်းတွင် image အရေအတွက်ကို `maxImages` ဖြင့် ကန့်သတ်သည်၊ task-aware prompt ကို ဖွဲ့စည်းသည်၊ describe cache ကို အသုံးပြုစစ်ဆေးသည်၊ vision model ကို **အပြိုင်** (`Promise.allSettled`) ခေါ်ဆိုပြီး ၎င်းတို့၏နေရာတွင် `[Image N]: <description>` စာသားအပိုင်းများကို ထည့်သွင်းသည်။ Describe မအောင်မြင်ပါက `null` ရလဒ်ရပြီး raw image ကို မသိရသေးသော/vision-capable target များအတွက် ထိန်းသိမ်းထားသည် (#4012)။ သို့သော် **အတည်ပြုထားသော text-only direct target** သို့မဟုတ် zero-vision combo အတွက် describe မလုပ်နိုင်သည့် image တိုင်းအတွက် `(unavailable — no vision-capable provider connected)` စာသား stub ကို ထည့်သွင်းသည်။ ၎င်းတွင် partial failure များနှင့် describe-call cap ထက်ကျော်လွန်သော image များလည်း ပါဝင်သည် (#17069)။ အားလုံးမအောင်မြင်သော combo describe fallback ကိုလည်း ဆက်လက်အသုံးပြုထားသည် (#8430)။
 6. `modifiedPayload` နှင့် meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`) ကို ပြန်ပေးသည်။
 
 #### Mode selector (`modalityBridgeVisionMode`)
 
-| Mode       | ပုံသေ | အပြုအမူ                                                                                                                                                                                                                                                                                                                            |
-| ---------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔     | မပြောင်းလဲထားသော legacy heuristic (#6640/#7204) ဖြစ်သည်။ combo မဟုတ်သော/`auto/` model များကို အကောင်းဆုံး vision model သို့ reroute လုပ်သည်။ မူလ model တွင် အသုံးပြုနိုင်သော credential ရှိပြီးသားဖြစ်လျှင် describe လုပ်သည်။ combo target များသည် အမြဲ describe လုပ်သည်။                                                          |
-| `describe` |       | အမြဲ describe လုပ်သည် — reroute block ကို လုံးဝကျော်သွားပြီး အသုံးပြုသူရွေးချယ်ထားသော model ကသာ အဖြေပေးသည်။                                                                                                                                                                                                                        |
-| `reroute`  |       | Reroute ကို အတင်းအကျပ်လုပ်သည် — credential ရှိသော model ကို ထိန်းသိမ်းရန် guard ကို ကျော်သွားသည်။ Reroute-**target** credential guard သည် ဆက်လက်အကျုံးဝင်သည်။ အသုံးပြုနိုင်သော vision target မရှိပါက bridge သည် ရှင်းလင်းသော error ဖြင့် တားဆီးပြီး text-only target သို့ describe လုပ်ခြင်း သို့မဟုတ် raw image ပို့ခြင်း မပြုပါ။ |
+| Mode       | ပုံသေ | အပြုအမူ                                                                                                                                                                                                                                                                  |
+| ---------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`     | ✔   | မပြောင်းလဲထားသော legacy heuristic (#6640/#7204) ဖြစ်သည်။ combo မဟုတ်သော/`auto/` model များကို အကောင်းဆုံး vision model သို့ reroute လုပ်သည်။ မူလ model တွင် အသုံးပြုနိုင်သော credential ရှိပြီးသားဖြစ်လျှင် describe လုပ်သည်။ combo target များသည် အမြဲ describe လုပ်သည်။                                      |
+| `describe` |     | အမြဲ describe လုပ်သည် — reroute block ကို လုံးဝကျော်သွားပြီး အသုံးပြုသူရွေးချယ်ထားသော model ကသာ အဖြေပေးသည်။                                                                                                                                                                              |
+| `reroute`  |     | Reroute ကို အတင်းအကျပ်လုပ်သည် — credential ရှိသော model ကို ထိန်းသိမ်းရန် guard ကို ကျော်သွားသည်။ Reroute-**target** credential guard သည် ဆက်လက်အကျုံးဝင်သည်။ အသုံးပြုနိုင်သော vision target မရှိပါက bridge သည် ရှင်းလင်းသော error ဖြင့် တားဆီးပြီး text-only target သို့ describe လုပ်ခြင်း သို့မဟုတ် raw image ပို့ခြင်း မပြုပါ။ |
 
 Forced mode များသည် auto heuristic မလုပ်ဆောင်မီ အရင်ဆုံး short-circuit လုပ်သည်။ `auto` အပြုအမူသည် PR-1 မတိုင်မီ guardrail နှင့် byte-identical ဖြစ်သည်။
 
@@ -129,13 +129,7 @@ forward လုပ်ပုံကို မပြောင်းလဲပါ — 
 
 #### Describe cache (`modalityBridge/bridgeCache.ts`)
 
-Describe output များအတွက် process တစ်ခုလုံးအတွင်း မျှဝေသုံးစွဲသော in-memory LRU + TTL
-cache ဖြစ်သည်။ Key = length-prefix framing (field-boundary collisions မဖြစ်စေရန်) ဖြင့်
-`sha256(imageRef + composedPrompt + configuredBridgeModel)` ဖြစ်သည်။ model component သည်
-အမှန်တကယ် ဖြေကြားခဲ့သည့် model မဟုတ်ဘဲ **ပြင်ဆင်သတ်မှတ်ထားသော** bridge model ဖြစ်သည် —
-`callVisionModel` သည် အတွင်းပိုင်းတွင် fallback ပြောင်းသုံးနိုင်သောကြောင့် attempt တစ်ခုချင်းစီ
-အလိုက် key ပြုလုပ်ပါက cache အစိတ်အပိုင်းများ ပြန့်ကျဲသွားမည်ဖြစ်သည်။ မအောင်မြင်သော
-describe များကို မည်သည့်အခါမျှ cache မလုပ်ပါ။ Settings များမှာ —
+အထွက်များကို ဖော်ပြရန်အတွက် မန်မိုရီအတွင်း LRU + TTL ကက်ရှ်၊ မျှဝေထားသော လုပ်ငန်းစဉ်တစ်ခုလုံး။ Vision key သည် အမှတ်စဉ်သတ်မှတ်ထားသော ပုံအကိုးအကား၊ အခြေခံအချက်ပြမှု နှင့် configured bridge model ကို တွဲထားသည်။ ၎င်းတွင် တုံ့ပြန်မှုတစ်ခုပြီးနောက် ကွဲပြားနိုင်သည့် အလုပ်သတိပေးချက် သို့မဟုတ် အမှန်တကယ်ဖြေကြားသည့်ပုံစံမပါဝင်သဖြင့် နောက်ပိုင်းတွင် သုံးစွဲသူတစ်ဦးမှ ပြန်လည်ပေးပို့သည့် မပြောင်းလဲသောပုံသည် ၎င်း၏ဖော်ပြချက်ကို ပြန်လည်အသုံးပြုသည်။ ခိုင်မာသော ဦးတည်ရာသို့ ဖြေရှင်းပေးသည့် ပံ့ပိုးပေးရှေ့ဆက်မပါဘဲ မော်ဒယ်အမည်သည် တူညီသော မျှဝေထားသော ကက်ရှ်ကို အသုံးပြုသည်။ မအောင်မြင်သောဖော်ပြချက်များသည် မည်သည့်အခါမျှ ကက်ရှ်မလုပ်ပါ။ ဆက်တင်များ-
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |
@@ -444,15 +438,15 @@ Abort ဖြစ်ပါက ဗီဒီယိုများကြားတွ�
 
 Runtime settings များသည် DB-backed ဖြစ်ပြီး Zod ဖြင့် validate ပြုလုပ်ထားသည်။
 
-| Key                                 | Default     | Range / behavior                                                                                                                          |
-| ----------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `modalityBridgeVideoEnabled`        | `false`     | Optional runtime၊ opt-in                                                                                                                  |
+| Key                                 | Default     | Range / behavior                                                                                                |
+| ----------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `modalityBridgeVideoEnabled`        | `false`     | Optional runtime၊ opt-in                                                                                        |
 | `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full` သည် generic caption များကို ထိန်းသိမ်းသည်။ `focused` သည် ကန့်သတ်ထားသော၊ ယုံကြည်စိတ်ချ၍မရသော နောက်ဆုံး user context ကို အသုံးပြုသည် |
-| `modalityBridgeVideoModel`          | `""`        | Vision Bridge မော်ဒယ်ကို အမွေဆက်ခံသည်                                                                                                     |
-| `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                                                                                      |
-| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`၊ `scene_aware` သို့မဟုတ် အချိုးကျ `segment_aware`။ detector မအောင်မြင်ပါက `uniform` သို့ fallback ပြုလုပ်သည်                    |
-| `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                                                       |
-| `modalityBridgeVideoTimeout`        | `120000`    | 1000–120000 ms                                                                                                                            |
+| `modalityBridgeVideoModel`          | `""`        | Vision Bridge မော်ဒယ်ကို အမွေဆက်ခံသည်                                                                                   |
+| `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                                                            |
+| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`၊ `scene_aware` သို့မဟုတ် အချိုးကျ `segment_aware`။ detector မအောင်မြင်ပါက `uniform` သို့ fallback ပြုလုပ်သည်          |
+| `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                             |
+| `modalityBridgeVideoTimeout`        | `120000`    | 1000–120000 ms                                                                                                  |
 
 ယခင်က သိမ်းဆည်းထားသော Video timeout တန်ဖိုးများသည် 120 seconds ထက် ကျော်လွန်ပါက broker
 deadline အထိ ကန့်သတ်သည်။ အသစ်ရေးသားမည့် settings များတွင် ထိုအကန့်အသတ်ထက် ကျော်လွန်သော
@@ -482,8 +476,7 @@ Caller disconnect ဖြစ်လျှင် `499` ကို ပြန်ပေ
   `output[].content[].text` တို့ကို အကျုံးဝင်သည်) ကို လုပ်ဆောင်သည်။ Redaction တစ်စုံတစ်ရာ
   ဖြစ်ပေါ်ပါက ပြုပြင်ထားသော response သည် မူရင်း response နေရာတွင် အစားထိုးသည်။
 
-Guardrail သည် မည်သည့်အခါမျှ block မလုပ်ဘဲ annotation (`meta.detections`,
-`meta.redacted`) ထည့်ခြင်း သို့မဟုတ် ပြန်လည်ရေးသားခြင်းကိုသာ လုပ်ဆောင်သည်။
+guardrail သည်တောင်းဆိုမှုကိုဘယ်တော့မှမပိတ်ပင်ပါ။ ၎င်းသည် (`meta.detections`, `meta.redacted`) ကိုသာ မှတ်စုများ သို့မဟုတ် ပြန်ရေးသည်။ ၎င်းသည် တိုက်ရိုက်ထုတ်လွှင့်ခြင်းမဟုတ်သော တုံ့ပြန်မှုကို ပိတ်ဆို့ကာ၊ ထို့နောက် `400` တစ်ခုရရှိကာ၊ `PII_RESPONSE_SANITIZATION_MODE=block` ကိုက်ညီမှုတစ်ခုကို တွေ့ရှိသည့်အခါ၊ တုံ့ပြန်ချက်ကို စစ်ဆေး၍မရသည့်အခါ ၎င်းကို ပိတ်ဆို့ထားသည်။ ထိုမုဒ်တွင် semantic cache မှ တုံ့ပြန်မှုသည် ၎င်းကို ပြန်လည်မကစားမီ post-call ချိတ်များမှတဆင့် ရောက်သွားပါသည်။ ၎င်းတို့ထဲမှ တစ်ဦးက ၎င်းကို ပိတ်ဆို့ခြင်း သို့မဟုတ် ပြောင်းလဲပါက တောင်းဆိုချက်သည် ဝန်ဆောင်မှုပေးသူထံ ရောက်သွားပါသည်။
 
 **ပြန်လည်ပြောင်းနိုင်သော vault (`PII_REVERSIBLE_VAULT_ENABLED`, မူရင်း `false`)။** `PII_REDACTION_ENABLED` နှင့် `PII_REVERSIBLE_VAULT_ENABLED` နှစ်ခုလုံးကို ဖွင့်ထားသောအခါ (DB override >
 env > မူရင်းတန်ဖိုး၊ request တစ်ခုစီအတွက် တစ်ကြိမ်သာ ဖတ်သည်) `handleChat` သည် client
@@ -514,10 +507,10 @@ guard နှင့် `/api/guardrails/test` တို့သည် vault မပ�
 Setting များကို `key_value` table (namespace `pii_settings`,
 `src/lib/db/piiSettings.ts`) တွင် သိမ်းဆည်းပြီး 1 s cache မှတစ်ဆင့် ဖတ်သည်။ API များမှာ —
 
-| Method | Path                     | Purpose                                                                                                      |
-| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/pii`      | Flag အခြေအနေ၊ `enabledTypes`၊ `customPatterns`၊ detection counter များ                                       |
-| `PUT`  | `/api/settings/pii`      | `enabledTypes` (`null` = အားလုံး) နှင့်/သို့မဟုတ် `customPatterns` ကို အစားထိုးခြင်း                         |
+| Method | Path                     | Purpose                                                                              |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------ |
+| `GET`  | `/api/settings/pii`      | Flag အခြေအနေ၊ `enabledTypes`၊ `customPatterns`၊ detection counter များ               |
+| `PUT`  | `/api/settings/pii`      | `enabledTypes` (`null` = အားလုံး) နှင့်/သို့မဟုတ် `customPatterns` ကို အစားထိုးခြင်း                |
 | `POST` | `/api/settings/pii/test` | အများဆုံး 8 KB ရှိသော sample တစ်ခုအပေါ် pattern တစ်ခုကို dry-run လုပ်ခြင်း၊ မည်သည့်အရာမျှ သိမ်းဆည်းခြင်းမရှိ |
 
 သုံးခုစလုံးသည် management auth လိုအပ်ပြီး body ကို Zod
@@ -528,19 +521,19 @@ loopback မှ ပေးပို့သော CLI token သို့မဟု�
 
 #### GDPR (EU) နှင့် POPIA (South Africa) identifier များ
 
-| Id                  | Identifier                       | Validation                                                                                              |
-| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `iban`              | IBAN                             | အသိအမှတ်ပြုနိုင်သော နိုင်ငံ၊ ထိုနိုင်ငံအတွက် တိကျသော အရှည်၊ ISO 13616 MOD-97-10                         |
-| `eu_vat`            | EU VAT နံပါတ်                    | အသိအမှတ်ပြုနိုင်သော အဖွဲ့ဝင်နိုင်ငံ prefix နှင့် ထိုနိုင်ငံ၏ နံပါတ်ပုံစံ (VIES lookup မပါဝင်)           |
-| `es_dni_nie`        | စပိန် DNI / NIE                  | ထိန်းချုပ်စာလုံး (တန်ဖိုး mod 23); NIE သည် `X/Y/Z` + ဂဏန်း 7 လုံး                                       |
-| `it_codice_fiscale` | အီတလီ Codice Fiscale             | အစုံ/မအစုံ နေရာအလိုက် ဇယားများမှ ထိန်းချုပ်စာလုံး                                                       |
-| `pl_pesel`          | ပိုလန် PESEL                     | အလေးချိန်ပေး checksum နှင့် အမှန်တကယ်ရှိသော မွေးသက္ကရာဇ်ကို encode လုပ်ထားခြင်း                         |
-| `nl_bsn`            | ဒတ်ခ်ျ BSN                       | 11-proof (အလေးချိန် 9..2၊ -1)                                                                           |
-| `de_steuer_id`      | ဂျာမန် Steuer-ID                 | ISO 7064 Mod 11,10 နှင့် ဂဏန်းဖွဲ့စည်းပုံ စည်းမျဉ်းများ (ရှေ့ဆုံး 0 မဖြစ်ရ)                             |
-| `se_personnummer`   | ဆွီဒင် personnummer              | နောက်ဆုံး ဂဏန်း 10 လုံးအပေါ် Luhn နှင့် ဖြစ်နိုင်ချေရှိသော မွေးသက္ကရာဇ် (ဂဏန်း 10 သို့မဟုတ် 12 လုံး)    |
-| `za_id`             | တောင်အာဖရိက ID နံပါတ်            | ဂဏန်း 13 လုံးလုံးအပေါ် Luhn၊ မှန်ကန်သော မွေးလ/ရက်၊ နိုင်ငံသားဖြစ်မှုဂဏန်း 0 သို့မဟုတ် 1                 |
-| `za_phone`          | တောင်အာဖရိက ဖုန်းနံပါတ်          | `+27` / `27` prefix သို့မဟုတ် space သို့မဟုတ် hyphen ဖြင့် ရေးထားသော အမျိုးသား `0..` ပုံစံ              |
-| `za_vat`            | တောင်အာဖရိက VAT နံပါတ်           | `4` ဖြင့်စသော ဂဏန်း 10 လုံး **နှင့်** ရှေ့ရှိ အက္ခရာ 48 လုံးအတွင်း "VAT" / "BTW" ပါဝင်ခြင်း             |
+| Id                  | Identifier             | Validation                                                                           |
+| ------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| `iban`              | IBAN                   | အသိအမှတ်ပြုနိုင်သော နိုင်ငံ၊ ထိုနိုင်ငံအတွက် တိကျသော အရှည်၊ ISO 13616 MOD-97-10                            |
+| `eu_vat`            | EU VAT နံပါတ်            | အသိအမှတ်ပြုနိုင်သော အဖွဲ့ဝင်နိုင်ငံ prefix နှင့် ထိုနိုင်ငံ၏ နံပါတ်ပုံစံ (VIES lookup မပါဝင်)                      |
+| `es_dni_nie`        | စပိန် DNI / NIE          | ထိန်းချုပ်စာလုံး (တန်ဖိုး mod 23); NIE သည် `X/Y/Z` + ဂဏန်း 7 လုံး                                 |
+| `it_codice_fiscale` | အီတလီ Codice Fiscale     | အစုံ/မအစုံ နေရာအလိုက် ဇယားများမှ ထိန်းချုပ်စာလုံး                                                  |
+| `pl_pesel`          | ပိုလန် PESEL              | အလေးချိန်ပေး checksum နှင့် အမှန်တကယ်ရှိသော မွေးသက္ကရာဇ်ကို encode လုပ်ထားခြင်း                        |
+| `nl_bsn`            | ဒတ်ခ်ျ BSN               | 11-proof (အလေးချိန် 9..2၊ -1)                                                          |
+| `de_steuer_id`      | ဂျာမန် Steuer-ID        | ISO 7064 Mod 11,10 နှင့် ဂဏန်းဖွဲ့စည်းပုံ စည်းမျဉ်းများ (ရှေ့ဆုံး 0 မဖြစ်ရ)                           |
+| `se_personnummer`   | ဆွီဒင် personnummer       | နောက်ဆုံး ဂဏန်း 10 လုံးအပေါ် Luhn နှင့် ဖြစ်နိုင်ချေရှိသော မွေးသက္ကရာဇ် (ဂဏန်း 10 သို့မဟုတ် 12 လုံး)            |
+| `za_id`             | တောင်အာဖရိက ID နံပါတ်      | ဂဏန်း 13 လုံးလုံးအပေါ် Luhn၊ မှန်ကန်သော မွေးလ/ရက်၊ နိုင်ငံသားဖြစ်မှုဂဏန်း 0 သို့မဟုတ် 1                      |
+| `za_phone`          | တောင်အာဖရိက ဖုန်းနံပါတ်      | `+27` / `27` prefix သို့မဟုတ် space သို့မဟုတ် hyphen ဖြင့် ရေးထားသော အမျိုးသား `0..` ပုံစံ            |
+| `za_vat`            | တောင်အာဖရိက VAT နံပါတ်     | `4` ဖြင့်စသော ဂဏန်း 10 လုံး **နှင့်** ရှေ့ရှိ အက္ခရာ 48 လုံးအတွင်း "VAT" / "BTW" ပါဝင်ခြင်း             |
 | `za_tax_ref`        | တောင်အာဖရိက အခွန်ရည်ညွှန်းနံပါတ် | `0`-`3` ဖြင့်စသော ဂဏန်း 10 လုံး၊ Luhn၊ **နှင့်** ရှေ့ရှိ အက္ခရာ 48 လုံးအတွင်း "tax" / "SARS" ပါဝင်ခြင်း |
 
 ဂဏန်းများသာပါသော ပုံစံများသည် အော်ဒါနံပါတ်များ၊ build နံပါတ်များနှင့်
@@ -563,20 +556,13 @@ Masking ကိုယ်တိုင်မှာ opt-in အဖြစ် ဆက်
 လုပ်ဆောင်ပုံကို environment variables နှင့် constructor options များက
 ထိန်းချုပ်သည်။
 
-| Setting         | Env var                                                                                               | Default | Effect                                                                                                                                                                                                   |
-| --------------- | ----------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enabled         | `INPUT_SANITIZER_ENABLED`                                                                             | `true`  | `false` ဖြစ်ပါက guardrail သည် ချက်ချင်းရပ်တန့်သည်။                                                                                                                                                       |
+| Setting         | Env var                                                                                               | Default | Effect                                                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enabled         | `INPUT_SANITIZER_ENABLED`                                                                             | `true`  | `false` ဖြစ်ပါက guardrail သည် ချက်ချင်းရပ်တန့်သည်။                                                                                                                                       |
 | Mode            | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | Injection policy: `block`၊ `warn` သို့မဟုတ် `log`။ (`redact` ကို back-compat အတွက် လက်ခံသော်လည်း injection စာသားကို **ဖယ်ရှားမပေးပါ**။ request PII rewrite ကို `PII_REDACTION_ENABLED` က ထိန်းချုပ်သည်။) |
-| Block threshold | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | block လုပ်ရန် လိုအပ်သော အနည်းဆုံး severity။ Default အခြေအနေတွင် Medium ကို observe-only အဖြစ်သာ ဆောင်ရွက်သည်။                                                                                            |
+| Block threshold | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | block လုပ်ရန် လိုအပ်သော အနည်းဆုံး severity။ Default အခြေအနေတွင် Medium ကို observe-only အဖြစ်သာ ဆောင်ရွက်သည်။                                                                                      |
 
-**Mode precedence** (`getMode`): caller `options.mode` →
-`INJECTION_GUARD_MODE` **DB feature-flag override** (Dashboard → Settings →
-Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env →
-`warn`။ ထို့ကြောင့် dashboard override သည် env vars များထက် ဦးစားပေးပြီး
-Feature Flags UI က လက်ရှိလုပ်ဆောင်နေသော guard ကို live ထိန်းချုပ်နိုင်သည်
-(restart မလိုပါ)။ DB read သည် fail-safe ဖြစ်သည်။ အမှားဖြစ်ပါက guard သည်
-env-based behavior သို့ ပြန်လည်ကျဆင်းပြီး override မသတ်မှတ်ထားပါက
-လုပ်ဆောင်ပုံသည် env-only resolution နှင့် တစ်ထပ်တည်းဖြစ်သည်။
+**မုဒ်ဦးစား** (`resolveInjectionMode`) : ခေါ်ဆိုသူ `options.mode` → `INJECTION_GUARD_MODE`**DB အင်္ဂါရပ်-အလံကို ထပ်ရေးသည်။** (ဒိုင်ခွက် → ဆက်တင်များ → လုပ်ဆောင်ချက် အလံများ) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. ဒက်ရှ်ဘုတ်ကို အစားထိုးခြင်းသည် env vars များထက် အနိုင်ရသည်၊ ထို့ကြောင့် Feature Flags UI ပြေးနေသော အစောင့်ကို တိုက်ရိုက်ထိန်းချုပ်သည် (ပြန်လည်စတင်ခြင်းမပြုပါ)။ DB ဖတ်ခြင်းသည် ပျက်ကွက်-ဘေးကင်းသည်- ၎င်းသည် အမှားအယွင်းရှိပါက၊ အစောင့်သည် env-based အပြုအမူသို့ ပြန်သွားမည်ဖြစ်ပြီး၊ ထပ်ရေးခြင်းမပြုပါက သတ်မှတ်အပြုအမူသည် env-only resolution နှင့် တူညီပါသည်။
 
 Detection sources:
 
@@ -591,7 +577,7 @@ guardrail သည် log မှတ်တမ်းတင်သော်လည်�
 `evaluatePromptInjection()` ကိုလည်း registry မှတစ်ဆင့် မဖြတ်သန်းဘဲ prompt များကို
 အကဲဖြတ်လိုသော caller များအတွက် export လုပ်ထားသည်။
 
-**စကင်ဖတ်စစ်ဆေးသည့် ကန့်သတ်ချက် (v3.8.20):** detector သည် ပေါင်းစည်းထားသော prompt စာသား၏ **ပထမ 16 KB** ကိုသာ စစ်ဆေးသည် — `src/shared/utils/inputSanitizer.ts` ရှိ `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bytes) ဖြစ်သည်။ `detectInjection()` နှင့် `evaluatePromptInjection()` နှစ်ခုစလုံးသည် pattern loop မလုပ်ဆောင်မီ `slice(0, MAX_INJECTION_SCAN_BYTES)` ကို အသုံးပြုသည်။ Injection ညွှန်ကြားချက်များသည် input ၏ အပေါ်ပိုင်းနားတွင် ရှိသောကြောင့်၊ ၎င်းသည် detection ကို အားနည်းစေခြင်းမရှိဘဲ ရာနှင့်ချီသော KB ရှိသည့် payload များတွင် regex CPU/GC အသုံးပြုမှုကို ကန့်သတ်ပေးသည် (cf. #3932, #4041)။
+**စကင်န်ဘောင် (v3.8.20)-** detector သည် အများဆုံး စစ်ဆေးသည်။** 16 KB** ချိတ်ဆက်ထားသော prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` ( `src/shared/utils/inputSanitizer.ts` တွင် စာလုံး 16 384 လုံး)။ ပုံစံကွင်းဆက်မတိုင်မီ ပိုရှည်သောစာသားကို ၎င်း၏ပထမနှင့်နောက်ဆုံး 8 KB သို့ လျှော့ချထားသည်။ ၎င်းသည် regex CPU/GC multi-hundred-KB payloads ( cf. #3932, #4041) ပေါ်တွင် ဖုံးအုပ်ထားသည်။
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -601,7 +587,7 @@ guardrail သည် log မှတ်တမ်းတင်သော်လည်�
 - `redactCredentials()` သည် payload/response tree တစ်ခုလုံးကို (`walkValue()`၊ prototype-pollution-safe၊ `WeakSet` ဖြင့် cycle-safe) လှည့်လည်စစ်ဆေးပြီး ကိုက်ညီမှုများကို `[REDACTED:<type>]` placeholder ဖြင့် အစားထိုးသည်။ အမှန်တကယ် ပြောင်းလဲသွားသော branch များကိုသာ clone လုပ်သည်။
 - `CREDENTIAL_PATTERNS` တွင် LLM provider keys (OpenAI၊ OpenAI-proj၊ Anthropic၊ Google၊ Hugging Face၊ Replicate)၊ VCS/SaaS tokens (GitHub၊ Slack၊ Linear၊ Notion၊ npm၊ Postman၊ Discord)၊ payment keys (Stripe၊ Square)၊ cloud keys (AWS access key၊ Twilio၊ SendGrid၊ Mailgun)၊ private keys / JWTs၊ credential ပါဝင်သော connection strings (`mongodb://user:pass@...` စသည်) နှင့် ယေဘုယျ `Authorization`/`x-api-key`/`api-key`/`apikey` header-value pattern တို့ ပါဝင်သည်။ Header ပုံစံ keys (`authorization`၊ `x-api-key`၊ `api-key`၊ `apikey`) များကို generic text regex ဖြင့် မဟုတ်ဘဲ structural အနေဖြင့် (value ကိုသာ ဖုံးကွယ်ပြီး `Bearer `/`Basic ` ကဲ့သို့ scheme prefix ကို ထိန်းသိမ်း၍) ဖုံးကွယ်သည်။
 - Label တစ်ခု၏ နောက်တွင်ရှိသော value သည် provider prefix မရှိသော်လည်း ဖုံးကွယ်ခံရသည် — `DB_PASSWORD=…`၊ `AWS_SECRET_ACCESS_KEY=…`၊ `client_secret: …`၊ `?api_key=…` (labels: `password`၊ `passwd`၊ `secret`၊ `secret_key`၊ `secret_access_key`၊ `api_key`၊ `access_token`၊ `refresh_token`၊ `auth_token`၊ `DB_` ကဲ့သို့ မည်သည့် prefix မဆို)။ Label နှင့် separator ကို ထားရှိပြီး value ကို `[REDACTED:secret]` ဖြင့် အစားထိုးသည်။ Value သည် အက္ခရာ 12 လုံး သို့မဟုတ် ထို့ထက်ပိုရမည်ဖြစ်သောကြောင့် `password: required` ကဲ့သို့သော prose သည် ဖတ်ရှုနိုင်သည့်အတိုင်း ကျန်ရှိသည်။ `$` သို့မဟုတ် `%` ဖြင့် စတင်သော value (variable reference) ကို မပြောင်းလဲပါ။
-- Guardrail သည် မည်သည့်အခါမျှ block မလုပ်ဘဲ ပြန်လည်ရေးသားခြင်း (`modifiedPayload` / `modifiedResponse`) နှင့် annotation ထည့်ခြင်း (`meta.credentialsRedacted`၊ `meta.count`) ကိုသာ လုပ်ဆောင်သည်။
+- guardrail သည် (`modifiedPayload` / `modifiedResponse`) နှင့် မှတ်ချက်များ (`meta.credentialsRedacted`, `meta.count`) ကို ပြန်ရေးသည်။ ၎င်းသည် ကိစ္စတစ်ခုတည်းတွင်သာ ပိတ်ဆို့သည်- အဆင့် 64 ထက် ပိုမိုနက်ရှိုင်းသော ဝန်ထုပ်ဝန်ပိုးသည် အထောက်အထားများကို စစ်ဆေး၍မရပါ၊ ထို့ကြောင့် ၎င်းကို ဖုံးကွယ်ထားခြင်းမရှိပဲ ထပ်ဆင့်ပေးပို့မည့်အစား ငြင်းပယ်ထားသည်။
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`။
 
@@ -743,7 +729,7 @@ Runner နှစ်ခုစလုံးသည် `{ blocked, payload|response, 
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` သည် လက်ရှိ request အတွက် ကျော်သွားသင့်သော guardrail အမည်များ၏ ထပ်နေမှုမရှိသော list ကို စုစည်းပေးသည်။ Channel ငါးခုကို အောက်ပါအစီအစဉ်အတိုင်း ဖတ်ရှုပြီး list တစ်ခုတည်းအဖြစ် ပေါင်းစပ်သည် (ထပ်နေသောတန်ဖိုးများကို ဖယ်ရှားရာတွင် ပထမဆုံးတွေ့သည့်တန်ဖိုးကို ထိန်းသိမ်းသည်)-
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (ဖတ်ပါ၊ သို့သော် ယနေ့တွင် ၎င်းကို ဆက်တင်မသိမ်းဆည်းပါ)
 2. Request body ၏ `disabledGuardrails` (top-level)
 3. Request body ၏ `metadata.disabledGuardrails` (`metadata` သည် object ဖြစ်သည့်အခါတွင်သာ)
 4. Header `x-omniroute-disabled-guardrails`
@@ -755,6 +741,8 @@ Channel ငါးခုစလုံးကို header နှစ်ခုအပ�
 
 တန်ဖိုးများသည် strings များပါဝင်သော arrays သို့မဟုတ် comma-separated string ဖြစ်နိုင်သည်။ အမည်များကို trim လုပ်ပြီး lowercase kebab-case သို့ normalize လုပ်သည် (`pii_masker` → `pii-masker`)။ အလွတ် entries များကို ဖယ်ရှားသည်။ ရလဒ်ကို `context.disabledGuardrails` မှတစ်ဆင့် registry သို့ ပေးပို့ပြီး ကိုက်ညီသော guardrail များကို ကျော်သွားသည် (`results` တွင် `skipped: true` ဖြစ်သည်)။
 
+`block` မုဒ်တွင် အော်ပရေတာ၏ရွေးချယ်မှုက အနိုင်ရသည်- `prompt-injection` ချန်နယ် 2 မှ 5 အထိ ကျဆင်းသွားသည်၊ တောင်းဆိုသည့်အရာများကို ဖြည့်စွက်နိုင်သည်။ ယနေ့ ချန်နယ် 1 ကို မည်သည့်အရာမှ သိမ်းဆည်းထားခြင်းမရှိသဖြင့် API သော့တစ်ခုအတွက် ခြွင်းချက်မရှိပါ- တစ်ခုလိုအပ်သော ဆာဗာတစ်ခုသည် `warn` သို့မဟုတ် `log` မုဒ်ကို အသုံးပြုသည်။ ထိုမုဒ်များနှင့် အခြားသော ကာရံမှုတိုင်းအတွက်၊ ချန်နယ်များသည် အထက်တွင်ဖော်ပြထားသည့်အတိုင်း အလုပ်လုပ်ပါသည်။
+
 ပိတ်ထားသည့် list သည် **registry** ကိုသာ သက်ရောက်သည်။ Prompt-injection `block` mode သည် မဖြစ်မနေလိုက်နာရသော boundary တစ်ခုဖြစ်သည်။ injection-guard middleware (`src/middleware/promptInjectionGuard.ts`) သည် caller ထိန်းချုပ်နိုင်သော disable list မပါဘဲ `evaluatePromptInjection()` ကို ခေါ်သည်။ ယခင်က အသုံးပြုခဲ့သော အလုပ်မလုပ်တော့သည့် `resolveDisabledGuardrails({ body })` call ကို [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) တွင် ဖယ်ရှားခဲ့သည်။ ထို့ကြောင့် `prompt-injection` ကို ပိတ်ထားသည့် request တစ်ခုသည် `block` mode တွင် ဆက်လက် reject လုပ်ခံရမည်ဖြစ်သည်။ ဤအပြုအမူသည် ဒီဇိုင်းအရ ဖြစ်သည်။ Disable channel များကို caller က ထိန်းချုပ်နိုင်သည် (request body၊ metadata၊ headers)။ ထို့ကြောင့် caller တစ်ဦးသည် operator က သတ်မှတ်ထားသော security control ကို ပိတ်နိုင်ခွင့် မရှိရပါ
 ([#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413))။ [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) မှ header union သည် registry guardrail များထဲမှ မည်သည့် guardrail များကို ကျော်သွားမည်ဆိုသည်ကိုသာ ပြောင်းလဲစေပြီး middleware ကို client က bypass လုပ်နိုင်စေခြင်း မရှိပါ။ Key တစ်ခုချင်းစီနှင့် group တစ်ခုချင်းစီအလိုက် မဖြစ်မနေလိုက်နာရမည့် guardrail policies များကို v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417) တွင် မှတ်တမ်းတင်ထားသည်။ [Coverage and limits](#coverage-and-limits) ကို ကြည့်ပါ။
 
@@ -764,7 +752,7 @@ Channel ငါးခုစလုံးကို header နှစ်ခုအပ�
 `open-sse/handlers/chatCore.ts` မှတစ်ဆင့် ဖြတ်သန်းသွားသော တောင်းဆိုချက်တစ်ခုချင်းစီအတွက်
 ([Coverage and limits](#coverage-and-limits) အောက်တွင် ဖော်ပြထားသော chat-family လမ်းကြောင်းများ):
 
-1. `resolveDisabledGuardrails(...)` သည် API key၊ body နှင့် headers တို့မှ skip list ကို တည်ဆောက်သည်။
+1. `resolveDisabledGuardrails(...)` API သော့၊ ကိုယ်ထည်နှင့် ခေါင်းစီးများ ( `prompt-injection` မှ ကိုယ်ထည်နှင့် `block` မုဒ်တွင် ခေါင်းစီးများမပါဘဲ) ကျော်သွားသည့်စာရင်းကို တည်ဆောက်သည်။
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` သည် guardrail များကို priority အစဉ်လိုက် အနိမ့်မှ အမြင့်သို့ လုပ်ဆောင်သည်-
    - ပိတ်ထားသော guardrail များကို `skipped` အဖြစ် မှတ်တမ်းတင်သည်။
    - guardrail တစ်ခုချင်းစီ၏ `preCall` သည် `modifiedPayload` မှတစ်ဆင့် payload ကို ပြန်လည်ရေးသားနိုင်သည်။
@@ -782,13 +770,13 @@ Guardrail registry ကို chat pipeline ထဲတွင်သာ ချိတ
 
 ### Hook များ အလုပ်လုပ်သည့်နေရာ
 
-| Hook / ထိန်းချုပ်မှု                | အလုပ်လုပ်သည့်နေရာ                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hook / ထိန်းချုပ်မှု                      | အလုပ်လုပ်သည့်နေရာ                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `runPreCallHooks`                   | `handleChat` (`src/sse/handlers/chat.ts`) က ကိုင်တွယ်သည့် request များ — `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (နှင့် `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` နှင့် Telegram chat proxy တို့တွင် အလုပ်လုပ်သည်။ ထို့အပြင် dashboard test endpoint `/api/guardrails/test` တွင်လည်း အလုပ်လုပ်သည်။ Pre-call block ဖြစ်ပါက HTTP 400 ပြန်ပေးသည်။ |
-| `runPostCallHooks`                  | **Non-streaming** chat response များတွင်သာ (`open-sse/handlers/chatCore/nonStreamingResponse.ts`) အလုပ်လုပ်သည်။ Stream ပြုလုပ်ထားသော response များသည် ၎င်းထံသို့ မရောက်ရှိပါ။                                                                                                                                                                                                                                                                                                                |
-| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`) ကို `PII_RESPONSE_SANITIZATION` ဖွင့်ထားသည့်အခါ `streamingPipeline.ts` တွင် pipe လုပ်ထားသည်။ ၎င်းသည် guardrail မဟုတ်သဖြင့် disable channel များက ၎င်းအပေါ် သက်ရောက်မှုမရှိပါ။                                                                                                                                                                                                                                                   |
-| Reversible PII vault                | `PII_REDACTION_ENABLED` နှင့် `PII_REVERSIBLE_VAULT_ENABLED` တို့ ဖွင့်ထားသည့်အခါ `handleChat` က ကိုင်တွယ်သည့် request များတွင်သာ အလုပ်လုပ်သည်။ Token များကို pre-call `pii-masker` က ဖန်တီးပြီး `handleChat` ထွက်သည့်အချိန်တွင် (`src/lib/pii/requestTokenVaultScope.ts`) ပြန်လည်ထားရှိသည်။ Request တစ်ခုအတွက် `pii-masker` ကို ပိတ်ထားပါက မည်သည့် token မျှ ဖန်တီးမည်မဟုတ်ပါ။                                                                                                              |
-| Injection-guard middleware (legacy) | Prompt ပါဝင်သော `/v1` route အားလုံးတွင်၊ chat-family ပါဝင်၍၊ အလုပ်လုပ်သည် ([route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d))။ Prompt injection ကိုသာ စစ်ဆေးသည်။                                                                                                                                                                                                                                                                                                  |
+| `runPostCallHooks`                  | **တိုက်ရိုက်လွှင့်ခြင်းမဟုတ်** PII filter သည် `block` မုဒ် (`postCallGuardrailContext.ts`) ရှိသည့်အခါ ချတ်တုံ့ပြန်မှုများသာ (`open-sse/handlers/chatCore/nonStreamingResponse.ts`) နှင့် semantic cache entry များ။ တိုက်ရိုက်ထုတ်လွှင့်သော တုံ့ပြန်မှုများသည် ၎င်းကို မည်သည့်အခါမျှ မရောက်ပါ။                                                                                                                                                                                                                  |
+| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`) ကို `PII_RESPONSE_SANITIZATION` ဖွင့်ထားသည့်အခါ `streamingPipeline.ts` တွင် pipe လုပ်ထားသည်။ ၎င်းသည် guardrail မဟုတ်သဖြင့် disable channel များက ၎င်းအပေါ် သက်ရောက်မှုမရှိပါ။                                                                                                                                                                                                                                       |
+| Reversible PII vault                | `PII_REDACTION_ENABLED` နှင့် `PII_REVERSIBLE_VAULT_ENABLED` တို့ ဖွင့်ထားသည့်အခါ `handleChat` က ကိုင်တွယ်သည့် request များတွင်သာ အလုပ်လုပ်သည်။ Token များကို pre-call `pii-masker` က ဖန်တီးပြီး `handleChat` ထွက်သည့်အချိန်တွင် (`src/lib/pii/requestTokenVaultScope.ts`) ပြန်လည်ထားရှိသည်။ Request တစ်ခုအတွက် `pii-masker` ကို ပိတ်ထားပါက မည်သည့် token မျှ ဖန်တီးမည်မဟုတ်ပါ။                                                                                                                                    |
+| Injection-guard middleware (legacy) | Prompt ပါဝင်သော `/v1` route အားလုံးတွင်၊ chat-family ပါဝင်၍၊ အလုပ်လုပ်သည် ([route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d))။ Prompt injection ကိုသာ စစ်ဆေးသည်။                                                                                                                                                                                                                                                                           |
 
 ### လွှမ်းခြုံမထားသည့်အရာများ
 
@@ -816,17 +804,17 @@ execution → post-call guardrails → post-call block exit → semantic-cache s
 
 Built-in guardrails များက ဖတ်ရှုသည့် environment variables များမှာ-
 
-| Variable                              | အသုံးပြုသည့်နေရာ           | အကျိုးသက်ရောက်မှု                                                                                                                                                            |
-| ------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | detection ကို လုံးဝပိတ်ရန် `false` သတ်မှတ်ပါ။                                                                                                                                |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Injection policy: `warn`၊ `block` သို့မဟုတ် `log`။ Legacy value `redact` သည် injection စာသားကို ပြန်လည်ရေးသားခြင်းမပြုပါ။                                                    |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Injection guard အတွက် mode ဖြစ်ပြီး DB feature flag တစ်ခုလည်းဖြစ်သောကြောင့် env vars များကို **အစားထိုးသည်** (DB > ENV)။                                                     |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | `MODE=block` က ပယ်ချမည့် အနည်းဆုံး severity: `high` (မူလတန်ဖိုး)၊ `medium` သို့မဟုတ် `low`။                                                                                  |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | `INPUT_SANITIZER_BLOCK_THRESHOLD` အတွက် Legacy alias။                                                                                                                        |
-| `PII_REDACTION_ENABLED`               | `pii-masker`               | `true` ဖြစ်ပါက request PII ကို ဖုံးကွယ်ပေးသည် (injection mode နှင့် သီးခြားဖြစ်သည်)။                                                                                         |
-| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | `PII_REDACTION_ENABLED` နှင့်အတူ ပြန်လည်ပြောင်းနိုင်သော tokens များကို ထုတ်ပေးပြီး 2xx responses များတွင် ၎င်းတို့ကို ပြန်လည်ရယူသည်။                                         |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream)  | Response ဘက်ရှိ masker ၏ လုပ်ဆောင်ပုံကို ထိန်းချုပ်သည်။                                                                                                                      |
-| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (မူလတန်ဖိုး)၊ `monitor` သို့မဟုတ် `block`။ DB feature flag တစ်ခုလည်းဖြစ်သည် (DB > ENV)။                                                                                |
+| Variable                              | အသုံးပြုသည့်နေရာ                | အကျိုးသက်ရောက်မှု                                                                                                                               |
+| ------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | detection ကို လုံးဝပိတ်ရန် `false` သတ်မှတ်ပါ။                                                                                                       |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Injection policy: `warn`၊ `block` သို့မဟုတ် `log`။ Legacy value `redact` သည် injection စာသားကို ပြန်လည်ရေးသားခြင်းမပြုပါ။                             |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Injection guard အတွက် mode ဖြစ်ပြီး DB feature flag တစ်ခုလည်းဖြစ်သောကြောင့် env vars များကို **အစားထိုးသည်** (DB > ENV)။                                 |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | `MODE=block` က ပယ်ချမည့် အနည်းဆုံး severity: `high` (မူလတန်ဖိုး)၊ `medium` သို့မဟုတ် `low`။                                                              |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | `INPUT_SANITIZER_BLOCK_THRESHOLD` အတွက် Legacy alias။                                                                                       |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | `true` ဖြစ်ပါက request PII ကို ဖုံးကွယ်ပေးသည် (injection mode နှင့် သီးခြားဖြစ်သည်)။                                                                    |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | `PII_REDACTION_ENABLED` နှင့်အတူ ပြန်လည်ပြောင်းနိုင်သော tokens များကို ထုတ်ပေးပြီး 2xx responses များတွင် ၎င်းတို့ကို ပြန်လည်ရယူသည်။                                 |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream)  | Response ဘက်ရှိ masker ၏ လုပ်ဆောင်ပုံကို ထိန်းချုပ်သည်။                                                                                                  |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (မူလတန်ဖိုး)၊ `monitor` သို့မဟုတ် `block`။ DB feature flag တစ်ခုလည်းဖြစ်သည် (DB > ENV)။                                                           |
 | `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (မူလတန်ဖိုး) သို့မဟုတ် `true`။ `block` နှင့်အတူ မည်သူမည်ဝါဖြစ်ကြောင်း မသတ်မှတ်နိုင်သော clients များကိုလည်း ငြင်းပယ်သည်။ DB feature flag တစ်ခုလည်းဖြစ်သည် (DB > ENV)။ |
 
 Modality Bridge guardrails များသည် env vars များမှမဟုတ်ဘဲ DB-backed settings
@@ -914,13 +902,13 @@ Injection-guard (`createInjectionGuard` / `withInjectionGuard`) သည် အသ
 ၎င်းသည် `INJECTION_GUARD_MODE` ကို လိုက်နာသည် (ပုံသေ `warn` = မှတ်တမ်းတင်ခြင်းသာလုပ်သည်။
 `block` = HTTP 400 `SECURITY_001` ကို ပြန်ပေးသည်)။
 
-| အမျိုးအစား         | Routes                                                                                                                                               | ပုံသေမုဒ် |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| စာသား (ရှိပြီးသား) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn      |
-| Generative         | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn      |
-| ဒေတာ               | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn      |
+| အမျိုးအစား        | Routes                                                                                                                                               | ပုံသေမုဒ် |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| စာသား (ရှိပြီးသား) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn  |
+| Generative      | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn  |
+| ဒေတာ            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn  |
 
-စာသားထုတ်ယူခြင်း (`extractMessageContents`) သည် `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` တို့ကို အကျုံးဝင်စေသည်။
+စာသားထုတ်ယူခြင်း (`extractMessageContents`) သည် `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` အကျုံးဝင်သည်။ တူးလ်ရလဒ်များကို တောင်းဆိုမှုဖော်မတ်သုံးခုဖြင့် ဖတ်သည်- ချတ် `role: "tool"` မက်ဆေ့ဂျ်များ၊ Claude `tool_result` ဘလောက်များနှင့် တုံ့ပြန်မှုများ ( `output` အကွက်၊ `*_output` `mcp_call` `file_search_call`၊ `code_interpreter_call`; `src/shared/utils/responsesToolOutput.ts` ကြည့်ပါ)။
 
 **Red-team (ညစဉ်၊ `nightly-llm-security.yml`):** `INJECTION_GUARD_MODE=block` တွင် route တစ်ခုချင်းစီက OWASP-LLM corpus ကို block လုပ်ကြောင်း promptfoo က အတည်ပြုသည်။ garak သည် probes များကို run လုပ်သည် (secret မရှိပါက ကျော်သွားသည်)။
 `moderations` ကိုလည်း တစ်သမတ်တည်းဖြစ်စေရန် ထည့်သွင်းထားသည်။ Block mode သည် မဖြစ်မနေလိုက်နာရမည့် boundary ဖြစ်သည်။ `evaluatePromptInjection()`

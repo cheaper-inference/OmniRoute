@@ -15,9 +15,9 @@ on:
         required: true
         type: string
       publish_npm:
-        description: "Also run the npm publish leg (turn off when re-attaching desktop assets to a release whose npm package already shipped)"
+        description: "Also run the npm publish leg. npm trusts only npm-publish.yml, so to publish, dispatch that workflow instead"
         required: false
-        default: true
+        default: false
         type: boolean
 
 # Least-privilege default: read-only at the top level; each job grants the writes it
@@ -552,8 +552,9 @@ jobs:
   publish-npm:
     name: Publish to npm
     needs: [validate, release]
-    # A re-dispatch that only re-attaches desktop assets must not publish the npm package again.
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.publish_npm }}
+    # The release event already runs npm-publish.yml, and npm trusts no other workflow. On the tag
+    # push this leg repeated that run for 45 minutes and failed.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_npm }}
     permissions:
       # Must be `write`, not `read`: this job calls the reusable npm-publish.yml whose
       # `publish` job needs `contents: write` (gh release upload — attach the SBOM, #3874).

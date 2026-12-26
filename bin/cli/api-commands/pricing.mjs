@@ -1,44 +1,82 @@
 // AUTO-GENERATED from docs/openapi.yaml. Do not edit.
-import { apiFetch } from "../api.mjs";
+import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { readFileSync } from "node:fs";
 
 export function register_pricing(parent) {
   const tag = parent.command("pricing").description("Pricing endpoints");
-  tag.command("get-api-pricing")
+  tag
+    .command("get-api-pricing")
     .description("Get model pricing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing";
-      const res = await apiFetch(url, { method: "GET", baseUrl: gOpts.baseUrl, apiKey: gOpts.apiKey });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-pricing")
+  tag
+    .command("post-api-pricing")
     .description("Set model pricing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing";
-      const res = await apiFetch(url, { method: "POST", baseUrl: gOpts.baseUrl, apiKey: gOpts.apiKey });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-pricing-defaults")
+  tag
+    .command("get-api-pricing-defaults")
     .description("Get default pricing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/defaults";
-      const res = await apiFetch(url, { method: "GET", baseUrl: gOpts.baseUrl, apiKey: gOpts.apiKey });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-pricing-models")
+  tag
+    .command("get-api-pricing-models")
     .description("Get pricing per model")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/models";
-      const res = await apiFetch(url, { method: "GET", baseUrl: gOpts.baseUrl, apiKey: gOpts.apiKey });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("get-api-pricing-unpriced-usage")
+    .description("List recent usage with no configured price")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/pricing/unpriced-usage";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("delete-api-pricing-sync")
+    .description("DELETE pricing › sync")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/pricing/sync";
+      await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
+    });
+  tag
+    .command("get-api-pricing-sync")
+    .description("GET pricing › sync")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/pricing/sync";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("post-api-pricing-sync")
+    .description("POST pricing › sync")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/pricing/sync";
+      const body = parseJsonBodyArg(opts.body ?? "{}", readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
 }

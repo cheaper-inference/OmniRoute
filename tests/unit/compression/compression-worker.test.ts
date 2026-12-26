@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { after, describe, it } from "node:test";
 import { Worker } from "node:worker_threads";
 import {
@@ -6,13 +7,24 @@ import {
   isStrictlySerializable,
 } from "../../../open-sse/services/compression/compressionWorkerProtocol.ts";
 import {
+  __setCompressionWorkerFactoryForTests,
   closeCompressionWorkerPoolForTests,
+  compressContextOffload,
   CompressionWorkerPool,
+  estimateSafeFallbackTokens,
+  estimateTokensOffload,
+  runWorkerTask,
 } from "../../../open-sse/services/compression/compressionWorkerPool.ts";
 import {
   applyCompression,
   applyCompressionAsync,
 } from "../../../open-sse/services/compression/strategySelector.ts";
+import { adaptBodyForCompression } from "../../../open-sse/services/compression/bodyAdapter.ts";
+import { compressContext, estimateTokens } from "../../../open-sse/services/contextManager.ts";
+import {
+  estimateFinalInputTokenBreakdown,
+  estimateFinalInputTokenBreakdownAsync,
+} from "../../../open-sse/handlers/chatCore/contextEstimation.ts";
 import { clearMemoStore, getMemoStats } from "../../../open-sse/services/compression/resultMemo.ts";
 import type { CompressionConfig } from "../../../open-sse/services/compression/types.ts";
 
@@ -65,6 +77,54 @@ after(() => closeCompressionWorkerPoolForTests());
 describe("compression worker eligibility", () => {
   it("accepts lite, standard, rtk, heuristic ultra, and approved rtk+caveman stacks", () => {
     assert.equal(isCompressionWorkerEligible(body, "lite", { config }), true);
+    // #22018: the default `session-dedup` + `lite` preset (and pure `headroom`) must reach
+    // the worker; `session-dedup` only stays in-process when its opt-in fuzzy pass is on.
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "session-dedup" }, { engine: "lite" }],
+        } as CompressionConfig,
+      }),
+      true
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "headroom" }, { engine: "lite" }],
+        } as CompressionConfig,
+      }),
+      true
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "session-dedup", config: { fuzzy: true } }],
+        } as CompressionConfig,
+      }),
+      false
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "session-dedup", config: { fuzzy: { enabled: true } } }],
+        } as CompressionConfig,
+      }),
+      false
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          sessionDedup: { minBlockChars: 80, fuzzy: true },
+          stackedPipeline: [{ engine: "session-dedup" }],
+        } as CompressionConfig,
+      }),
+      false
+    );
     assert.equal(isCompressionWorkerEligible(body, "standard", { config }), true);
     assert.equal(isCompressionWorkerEligible(body, "rtk", { config }), true);
     assert.equal(isCompressionWorkerEligible(body, "stacked", { config }), true);
@@ -87,7 +147,7 @@ describe("compression worker eligibility", () => {
     for (const mode of ["off", "aggressive", "omniglyph"] as const) {
       assert.equal(isCompressionWorkerEligible(body, mode, { config }), false);
     }
-    for (const engine of ["llmlingua", "omniglyph", "ccr", "session-dedup", "ultra"]) {
+    for (const engine of ["llmlingua", "omniglyph", "ccr", "ultra"]) {
       assert.equal(
         isCompressionWorkerEligible(body, "stacked", {
           config: { ...config, stackedPipeline: [{ engine }] } as CompressionConfig,
@@ -96,6 +156,22 @@ describe("compression worker eligibility", () => {
       );
     }
   });
+
+  // A saved step config is a loose record, so `fuzzy.enabled` can arrive as a non-boolean.
+  // The fuzzy pass treats any truthy value as on (runFuzzyPass), so the worker guard must too.
+  for (const enabled of [1, "false"]) {
+    it(`keeps session-dedup in-process when fuzzy.enabled is ${JSON.stringify(enabled)}`, () => {
+      assert.equal(
+        isCompressionWorkerEligible(body, "stacked", {
+          config: {
+            ...config,
+            stackedPipeline: [{ engine: "session-dedup", config: { fuzzy: { enabled } } }],
+          } as CompressionConfig,
+        }),
+        false
+      );
+    });
+  }
 
   it("rejects functions, symbols, cycles, and non-finite numbers", () => {
     for (const value of [() => undefined, Symbol("x"), NaN, Infinity]) {
@@ -407,6 +483,433 @@ describe("compression worker execution", () => {
       assert.equal(retried.compressed, true, "the next identical request must be compressed");
     } finally {
       clearMemoStore();
+    }
+  });
+
+  it("offloads large estimateTokens, compressContext, and estimateInputTokens to worker with threshold bypass and fail-open fallback", async () => {
+    const smallMessages = [{ role: "user", content: "short message" }];
+    const largeMessages = Array.from({ length: 120 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `Message ${i}: ` + "payload ".repeat(40),
+    }));
+    const largeBody = {
+      model: "gpt-test",
+      messages: largeMessages,
+      tools: [{ type: "function", function: { name: "t", parameters: {} } }],
+      system: "Be concise.",
+    };
+
+    let posted = 0;
+    const originalPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args) {
+      posted++;
+      return originalPostMessage.apply(this, args);
+    };
+    try {
+      // Small payload bypasses worker
+      const smallTokens = await estimateTokensOffload(smallMessages, () =>
+        estimateTokens(smallMessages)
+      );
+      assert.equal(smallTokens, estimateTokens(smallMessages));
+      assert.equal(posted, 0, "small payload must bypass worker");
+
+      // Large payload offloads to worker without invoking synchronous fallback
+      let tokenFallbackCalls = 0;
+      const offloadedTokens = await estimateTokensOffload(largeMessages, () => {
+        tokenFallbackCalls++;
+        return estimateTokens(largeMessages);
+      });
+      assert.equal(offloadedTokens, estimateTokens(largeMessages));
+      assert.equal(tokenFallbackCalls, 0, "successful offload must not invoke sync fallback");
+      assert.ok(posted >= 1, "large estimateTokens must offload to worker");
+
+      const postedBeforeBreakdown = posted;
+      const directWorkerBreakdown = await runWorkerTask(largeBody, "estimateInputTokens");
+      assert.deepEqual(directWorkerBreakdown, estimateFinalInputTokenBreakdown(largeBody));
+      const offloadedBreakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.deepEqual(offloadedBreakdown, estimateFinalInputTokenBreakdown(largeBody));
+      assert.ok(posted > postedBeforeBreakdown, "large estimateInputTokens must offload to worker");
+
+      const postedBeforeCompress = posted;
+      let compressFallbackCalls = 0;
+      const offloadedCompress = await compressContextOffload(
+        largeBody,
+        { maxTokens: 1500, reserveTokens: 0, countOverhead: false },
+        () => {
+          compressFallbackCalls++;
+          return compressContext(largeBody, {
+            maxTokens: 1500,
+            reserveTokens: 0,
+            countOverhead: false,
+          });
+        }
+      );
+      assert.deepEqual(
+        offloadedCompress,
+        compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0, countOverhead: false })
+      );
+      assert.equal(compressFallbackCalls, 0, "successful offload must not invoke sync fallback");
+      assert.ok(posted > postedBeforeCompress, "large compressContext must offload to worker");
+    } finally {
+      Worker.prototype.postMessage = originalPostMessage;
+    }
+
+    // Fail-open sync fallback when worker spawn fails
+    await __setCompressionWorkerFactoryForTests(() => {
+      throw new Error("simulated worker spawn failure");
+    });
+    try {
+      const fallbackTokens = await estimateTokensOffload(largeMessages, () =>
+        estimateTokens(largeMessages)
+      );
+      assert.equal(fallbackTokens, estimateTokens(largeMessages));
+
+      const fallbackBreakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.deepEqual(fallbackBreakdown, estimateFinalInputTokenBreakdown(largeBody));
+
+      const fallbackCompress = await compressContextOffload(
+        largeBody,
+        { maxTokens: 1500, reserveTokens: 0 },
+        () => compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 })
+      );
+      assert.deepEqual(
+        fallbackCompress,
+        compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 })
+      );
+    } finally {
+      await __setCompressionWorkerFactoryForTests(null);
+    }
+  });
+
+  it("leaves out of the offloaded and the fallback breakdown the Responses items a Chat target drops", async () => {
+    // Over the 64 KiB offload threshold. The image_generation_call carries raw base64 that the
+    // Responses to Chat translation drops (#20431): a Chat target must not count it on any path.
+    const responsesBody = {
+      model: "gpt-test",
+      input: [
+        { role: "user", content: [{ type: "input_text", text: "Describe the picture." }] },
+        {
+          type: "image_generation_call",
+          id: "ig_1",
+          status: "completed",
+          result: "A".repeat(80_000),
+        },
+      ],
+    };
+    const chatTarget = estimateFinalInputTokenBreakdown(responsesBody, "openai");
+    const responsesTarget = estimateFinalInputTokenBreakdown(responsesBody, "openai-responses");
+    assert.ok(chatTarget.total * 10 < responsesTarget.total, "a Chat target drops the image item");
+
+    let posted = 0;
+    const originalPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args) {
+      posted++;
+      return originalPostMessage.apply(this, args);
+    };
+    try {
+      assert.deepEqual(
+        await estimateFinalInputTokenBreakdownAsync(responsesBody, "openai"),
+        chatTarget
+      );
+      assert.deepEqual(
+        await estimateFinalInputTokenBreakdownAsync(responsesBody, "openai-responses"),
+        responsesTarget
+      );
+      assert.ok(posted >= 2, "both estimates ran in the worker");
+    } finally {
+      Worker.prototype.postMessage = originalPostMessage;
+    }
+
+    // Worker OOM: the size-based fallback leaves the image out for a Chat target too.
+    await __setCompressionWorkerFactoryForTests(() => {
+      const fake = new EventEmitter() as unknown as Worker & {
+        postMessage: () => void;
+        ref: () => void;
+        unref: () => void;
+        terminate: () => Promise<number>;
+      };
+      fake.ref = () => {};
+      fake.unref = () => {};
+      fake.terminate = async () => 0;
+      fake.postMessage = () => {
+        queueMicrotask(() => {
+          const oom = new Error("Worker terminated due to reaching memory limit") as Error & {
+            code?: string;
+          };
+          oom.code = "ERR_WORKER_OUT_OF_MEMORY";
+          fake.emit("error", oom);
+        });
+      };
+      return fake;
+    });
+    try {
+      const fallbackChat = await estimateFinalInputTokenBreakdownAsync(responsesBody, "openai");
+      const fallbackResponses = await estimateFinalInputTokenBreakdownAsync(
+        responsesBody,
+        "openai-responses"
+      );
+      assert.ok(fallbackChat.messages > 0, "the user message still counts");
+      assert.ok(
+        fallbackChat.messages * 10 < fallbackResponses.messages,
+        `fallback for a Chat target (${fallbackChat.messages}) must leave the image out (${fallbackResponses.messages})`
+      );
+    } finally {
+      await __setCompressionWorkerFactoryForTests(null);
+    }
+  });
+
+  it("preserves adapter symbol metadata across compressContextOffload worker boundary", async () => {
+    const responsesBody = {
+      model: "gpt-test",
+      input: [
+        { type: "message", role: "developer", content: "System instructions." },
+        ...Array.from({ length: 120 }, (_, i) => ({
+          type: "message",
+          role: i % 2 === 0 ? "user" : "assistant",
+          content: `Turn ${i}: ` + "payload ".repeat(40),
+        })),
+      ],
+    };
+    const syncAdapter = adaptBodyForCompression(responsesBody);
+    const syncCompressed = compressContext(syncAdapter.body, { maxTokens: 1500, reserveTokens: 0 });
+    const syncRestored = syncAdapter.restore(syncCompressed.body as Record<string, unknown>, {
+      dropMissingMappedItems: true,
+    });
+
+    const asyncAdapter = adaptBodyForCompression(responsesBody);
+    let fallbackCalls = 0;
+    const asyncCompressed = await compressContextOffload(
+      asyncAdapter.body,
+      { maxTokens: 1500, reserveTokens: 0 },
+      () => {
+        fallbackCalls++;
+        return compressContext(asyncAdapter.body, { maxTokens: 1500, reserveTokens: 0 });
+      }
+    );
+    assert.equal(fallbackCalls, 0);
+    const asyncRestored = asyncAdapter.restore(asyncCompressed.body as Record<string, unknown>, {
+      dropMissingMappedItems: true,
+    });
+    assert.deepEqual(asyncRestored, syncRestored);
+
+    const devChatBody = {
+      model: "gpt-test",
+      messages: [
+        { role: "developer", content: "Keep developer role." },
+        ...Array.from({ length: 120 }, (_, i) => ({
+          role: i % 2 === 0 ? "user" : "assistant",
+          content: `Chat ${i}: ` + "payload ".repeat(40),
+        })),
+      ],
+    };
+    const syncChatAdapter = adaptBodyForCompression(devChatBody);
+    const syncChatCompressed = compressContext(syncChatAdapter.body, {
+      maxTokens: 1500,
+      reserveTokens: 0,
+    });
+    const syncChatRestored = syncChatAdapter.restore(
+      syncChatCompressed.body as Record<string, unknown>
+    );
+
+    const asyncChatAdapter = adaptBodyForCompression(devChatBody);
+    const asyncChatCompressed = await compressContextOffload(
+      asyncChatAdapter.body,
+      { maxTokens: 1500, reserveTokens: 0 },
+      () => compressContext(asyncChatAdapter.body, { maxTokens: 1500, reserveTokens: 0 })
+    );
+    const asyncChatRestored = asyncChatAdapter.restore(
+      asyncChatCompressed.body as Record<string, unknown>
+    );
+    assert.deepEqual(asyncChatRestored, syncChatRestored);
+    assert.equal((asyncChatRestored.messages as Array<{ role: string }>)[0]?.role, "developer");
+  });
+
+  it("returns safe non-zero size-based token estimates on worker timeout and worker OOM without sync retry", async () => {
+    const largeMessages = Array.from({ length: 120 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `Timeout ${i}: ` + "payload ".repeat(40),
+    }));
+    const largeBody = {
+      model: "gpt-test",
+      messages: largeMessages,
+      tools: [{ type: "function", function: { name: "search", parameters: { q: "string" } } }],
+      system: "Always respond concisely.",
+      instructions: "Follow workspace rules.",
+    };
+    const expectedSyncTokens = estimateTokens(largeMessages);
+    const expectedSyncBreakdown = estimateFinalInputTokenBreakdown(largeBody);
+    const expectedSafeTokens = estimateSafeFallbackTokens(largeMessages);
+    assert.ok(
+      expectedSafeTokens >= Math.floor(expectedSyncTokens * 0.8),
+      `safe fallback (${expectedSafeTokens}) must stay proportional to sync estimate (${expectedSyncTokens})`
+    );
+    // Inline base64 images must stay bounded to IMAGE_TOKEN_ESTIMATE rather than raw base64 chars.
+    const hugeBase64Image = "data:image/png;base64," + "A".repeat(200_000);
+    assert.equal(estimateSafeFallbackTokens(hugeBase64Image), 1200);
+
+    // 1. Worker timeout (retryInProcess = false)
+    const prevTimeout = process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+    process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = "1";
+    await closeCompressionWorkerPoolForTests();
+    try {
+      let tokenFallbackCalls = 0;
+      const tokens = await estimateTokensOffload(largeMessages, () => {
+        tokenFallbackCalls++;
+        return estimateTokens(largeMessages);
+      });
+      assert.equal(tokens, expectedSafeTokens);
+      assert.ok(tokens > 0, "worker timeout must never return 0 for non-empty messages");
+      assert.equal(tokenFallbackCalls, 0, "timeout must not retry estimateTokens in-process");
+
+      const breakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.ok(breakdown.messages > 0);
+      assert.ok(breakdown.tools > 0);
+      assert.ok(breakdown.system > 0);
+      assert.ok(breakdown.instructions > 0);
+      assert.equal(
+        breakdown.total,
+        breakdown.messages + breakdown.tools + breakdown.system + breakdown.instructions
+      );
+      assert.ok(
+        breakdown.total >= Math.floor(expectedSyncBreakdown.total * 0.8),
+        `timeout breakdown total (${breakdown.total}) must not under-report oversized body (${expectedSyncBreakdown.total})`
+      );
+
+      let compressFallbackCalls = 0;
+      const compacted = await compressContextOffload(
+        largeBody,
+        { maxTokens: 1500, reserveTokens: 0 },
+        () => {
+          compressFallbackCalls++;
+          return compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 });
+        }
+      );
+      assert.equal(compacted.compressed, false);
+      assert.equal(compressFallbackCalls, 0, "timeout must not retry compressContext in-process");
+    } finally {
+      if (prevTimeout === undefined) delete process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+      else process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = prevTimeout;
+      await closeCompressionWorkerPoolForTests();
+    }
+
+    // 2. Worker OOM (ERR_WORKER_OUT_OF_MEMORY -> retryInProcess = false)
+    await __setCompressionWorkerFactoryForTests(() => {
+      const fake = new EventEmitter() as unknown as Worker & {
+        postMessage: () => void;
+        ref: () => void;
+        unref: () => void;
+        terminate: () => Promise<number>;
+      };
+      fake.ref = () => {};
+      fake.unref = () => {};
+      fake.terminate = async () => 0;
+      fake.postMessage = () => {
+        queueMicrotask(() => {
+          const oom = new Error("Worker terminated due to reaching memory limit") as Error & {
+            code?: string;
+          };
+          oom.code = "ERR_WORKER_OUT_OF_MEMORY";
+          fake.emit("error", oom);
+        });
+      };
+      return fake;
+    });
+    try {
+      let oomFallbackCalls = 0;
+      const oomTokens = await estimateTokensOffload(largeMessages, () => {
+        oomFallbackCalls++;
+        return estimateTokens(largeMessages);
+      });
+      assert.equal(oomTokens, expectedSafeTokens);
+      assert.ok(oomTokens > 0, "worker OOM must never return 0 for non-empty messages");
+      assert.equal(oomFallbackCalls, 0, "worker OOM must not retry estimateTokens in-process");
+
+      const oomBreakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.ok(oomBreakdown.total >= Math.floor(expectedSyncBreakdown.total * 0.8));
+      assert.equal(
+        oomBreakdown.total,
+        oomBreakdown.messages + oomBreakdown.tools + oomBreakdown.system + oomBreakdown.instructions
+      );
+
+      // Responses API string input must never collapse to ~1 token on worker OOM.
+      const stringInputBody = {
+        model: "gpt-5",
+        input: "x".repeat(200_000),
+      };
+      const expectedStringInputSync = estimateFinalInputTokenBreakdown(stringInputBody);
+      const oomStringInputBreakdown = await estimateFinalInputTokenBreakdownAsync(stringInputBody);
+      assert.ok(
+        oomStringInputBreakdown.total >= Math.floor(expectedStringInputSync.total * 0.9),
+        `OOM string-input total (${oomStringInputBreakdown.total}) must stay close to sync (${expectedStringInputSync.total})`
+      );
+      assert.equal(oomStringInputBreakdown.messages, oomStringInputBreakdown.total);
+
+      // CJK-heavy and JSON-escape-heavy payloads must keep CJK and escape weights on worker OOM.
+      const cjkMessages = [{ role: "user", content: "漢".repeat(100_000) }];
+      const expectedCjkSync = estimateTokens(cjkMessages);
+      const oomCjkTokens = await estimateTokensOffload(cjkMessages, () =>
+        estimateTokens(cjkMessages)
+      );
+      assert.ok(
+        oomCjkTokens >= Math.floor(expectedCjkSync * 0.9),
+        `OOM CJK estimate (${oomCjkTokens}) must match sync CJK weight (${expectedCjkSync})`
+      );
+
+      const escapeMessages = [{ role: "user", content: '"\n'.repeat(50_000) }];
+      const expectedEscapeSync = estimateTokens(escapeMessages);
+      const oomEscapeTokens = await estimateTokensOffload(escapeMessages, () =>
+        estimateTokens(escapeMessages)
+      );
+      assert.ok(
+        oomEscapeTokens >= Math.floor(expectedEscapeSync * 0.9),
+        `OOM escape-heavy estimate (${oomEscapeTokens}) must match sync JSON-escape weight (${expectedEscapeSync})`
+      );
+
+      // Kiro conversationState must also preserve proportional fallback token estimates on OOM.
+      const kiroBody = {
+        conversationState: {
+          currentMessage: {
+            userInputMessage: { content: "kiro payload ".repeat(10_000) },
+          },
+        },
+      };
+      const oomKiroBreakdown = await estimateFinalInputTokenBreakdownAsync(kiroBody);
+      assert.ok(
+        oomKiroBreakdown.total >=
+          Math.floor(estimateSafeFallbackTokens(kiroBody.conversationState) * 0.9),
+        `OOM Kiro breakdown (${oomKiroBreakdown.total}) must count conversationState`
+      );
+    } finally {
+      await __setCompressionWorkerFactoryForTests(null);
+    }
+
+    // 3. Also assert string-input, CJK, and escape-heavy regression shapes under worker timeout.
+    const prevTimeout2 = process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+    process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = "1";
+    await closeCompressionWorkerPoolForTests();
+    try {
+      const stringInputBody = { model: "gpt-5", input: "x".repeat(200_000) };
+      const timeoutStringBreakdown = await estimateFinalInputTokenBreakdownAsync(stringInputBody);
+      assert.ok(
+        timeoutStringBreakdown.total >=
+          Math.floor(estimateFinalInputTokenBreakdown(stringInputBody).total * 0.9)
+      );
+
+      const cjkMessages = [{ role: "user", content: "漢".repeat(100_000) }];
+      const timeoutCjkTokens = await estimateTokensOffload(cjkMessages, () =>
+        estimateTokens(cjkMessages)
+      );
+      assert.ok(timeoutCjkTokens >= Math.floor(estimateTokens(cjkMessages) * 0.9));
+
+      const escapeMessages = [{ role: "user", content: '"\n'.repeat(50_000) }];
+      const timeoutEscapeTokens = await estimateTokensOffload(escapeMessages, () =>
+        estimateTokens(escapeMessages)
+      );
+      assert.ok(timeoutEscapeTokens >= Math.floor(estimateTokens(escapeMessages) * 0.9));
+    } finally {
+      if (prevTimeout2 === undefined) delete process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+      else process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = prevTimeout2;
+      await closeCompressionWorkerPoolForTests();
     }
   });
 });

@@ -15,13 +15,9 @@
 import { getCodexClientVersion, getCodexUserAgent } from "../../../config/codexClient.ts";
 import { MAX_PROVIDER_COOLDOWN_MS, lockModel } from "../../../services/accountFallback.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
-import {
-  isCodexChatGptModelAccessError,
-  mapLegacyImageQualityToImageTool,
-  sanitizeImageProviderError,
-  saveImageErrorResult,
-  saveImageSuccessResult,
-} from "../../imageGeneration.ts";
+import { mapLegacyImageQualityToImageTool } from "../imagePayload.ts";
+import { isCodexChatGptModelAccessError, sanitizeImageProviderError } from "../imageErrors.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import {
   codexImagesUrl,
   executeCodexImagesTransport,
@@ -96,7 +92,11 @@ function saveCodexImagesFailure({
     error: transportResult.error,
     metadataError: transportResult.logError,
     path: logPath,
-    ...(transportResult.retryable || retryImageQuota ? { retryable: true } : {}),
+    ...(transportResult.submissionState === "ambiguous"
+      ? { submissionState: "ambiguous" as const, retryable: false }
+      : transportResult.retryable || retryImageQuota
+        ? { retryable: true }
+        : {}),
   });
 }
 
@@ -191,5 +191,8 @@ export async function handleCodexImagesApi({
   // The Images routes report token usage in the OpenAI gpt-image-* `usage` shape; pass it
   // through so callers (and future usage accounting) see what the image actually cost.
   if (transportResult.usage) (result.data as Record<string, unknown>).usage = transportResult.usage;
+  if (transportResult.partialCompletion) {
+    (result.data as Record<string, unknown>).partial_completion = transportResult.partialCompletion;
+  }
   return result;
 }

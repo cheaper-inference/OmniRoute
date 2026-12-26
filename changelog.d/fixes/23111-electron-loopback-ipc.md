@@ -1,1 +1,0 @@
-- **fix(electron):** the desktop window always reaches the embedded server on IPv4 loopback (`localhost` keeps its origin), navigations to other origins open in the system browser, and every IPC channel checks its sender ([#23111](https://github.com/cheaper-inference/OmniRoute/pull/23111))

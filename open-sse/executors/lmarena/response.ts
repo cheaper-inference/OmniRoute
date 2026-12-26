@@ -16,12 +16,15 @@ const SAFE_ARENA_STREAM_ERROR_NAMES = new Set([
   "BodyTimeoutError",
 ]);
 
+type ArenaBotBlockReason = "cloudflare" | "token-present" | "token-needed" | "unconfirmed";
+
 type ArenaPublicFailure =
   | { kind: "missing-cookie" }
+  | { kind: "unknown-model" }
   | {
       kind: "bot-block";
       status: number;
-      reason: "cloudflare" | "token-present" | "token-needed";
+      reason: ArenaBotBlockReason;
     }
   | { kind: "http-status"; status: number }
   | { kind: "tls-unavailable" }
@@ -49,8 +52,12 @@ const ARENA_PUBLIC_MESSAGES = {
     "Arena blocked by Cloudflare bot management. Use a residential/browser-grade network if needed, paste a fresh full Cookie header (include cf_clearance / __cf_bm when present), and optionally set providerSpecificData.recaptchaV3Token from a live browser session.",
   botTokenNeeded:
     "If this persists, supply a browser reCAPTCHA v3 token via credentials.providerSpecificData.recaptchaV3Token (in addition to the session cookie).",
+  forbiddenUnconfirmed:
+    "Arena refused the request. Possible causes: a stale session cookie, a model Arena has stopped serving, or a browser check Arena wants passed first. Paste a fresh Cookie header from arena.ai and pick a model from the current Arena list.",
   tlsUnavailable:
     "Arena TLS impersonation unavailable: Arena upstream error. Verify the wreq-js 3.2 native binding.",
+  unknownModel:
+    "Arena model not found in OmniRoute's Arena catalog. Pick a model from the Arena model list or use the model's Arena UUID.",
   upstream: "Arena upstream error",
   upstreamStream: "Arena upstream stream error",
 } as const;
@@ -59,36 +66,62 @@ function normalizeArenaErrorStatus(status: number, fallback: number): number {
   return Number.isInteger(status) && status >= 400 && status <= 599 ? status : fallback;
 }
 
+type ArenaFixedFailureKind = "missing-cookie" | "unknown-model";
+
+/** Failures whose public projection never depends on upstream data. */
+const ARENA_FIXED_FAILURES: Record<ArenaFixedFailureKind, ArenaProjectedPublicFailure> = {
+  "missing-cookie": {
+    status: 401,
+    message: ARENA_PUBLIC_MESSAGES.missingCookie,
+    type: "authentication_error",
+    code: "missing_cookie",
+  },
+  "unknown-model": {
+    status: 404,
+    message: ARENA_PUBLIC_MESSAGES.unknownModel,
+    type: "invalid_request_error",
+    code: "model_not_found",
+  },
+};
+
+/**
+ * Narrows a failure to one with a fixed public projection.
+ *
+ * @param failure - Arena failure to classify.
+ * @returns Whether the failure is listed in ARENA_FIXED_FAILURES.
+ */
+function isArenaFixedFailure(
+  failure: ArenaPublicFailure
+): failure is Extract<ArenaPublicFailure, { kind: ArenaFixedFailureKind }> {
+  return Object.hasOwn(ARENA_FIXED_FAILURES, failure.kind);
+}
+
+/** Public text for a bot-block; only `token-needed` asks for a reCAPTCHA token. */
+function botBlockMessage(reason: ArenaBotBlockReason, status: number): string {
+  switch (reason) {
+    case "cloudflare":
+      return ARENA_PUBLIC_MESSAGES.cloudflareBot;
+    case "token-present":
+      return `Arena API error: ${status}`;
+    case "token-needed":
+      return `Arena API error: ${status}. ${ARENA_PUBLIC_MESSAGES.botTokenNeeded}`;
+    case "unconfirmed":
+      return `Arena API error: ${status}. ${ARENA_PUBLIC_MESSAGES.forbiddenUnconfirmed}`;
+    default: {
+      const exhaustiveReason: never = reason;
+      return exhaustiveReason;
+    }
+  }
+}
+
 function projectArenaPublicFailure(failure: ArenaPublicFailure): ArenaProjectedPublicFailure {
+  if (isArenaFixedFailure(failure)) return { ...ARENA_FIXED_FAILURES[failure.kind] };
   switch (failure.kind) {
-    case "missing-cookie":
-      return {
-        status: 401,
-        message: ARENA_PUBLIC_MESSAGES.missingCookie,
-        type: "authentication_error",
-        code: "missing_cookie",
-      };
     case "bot-block": {
       const status = normalizeArenaErrorStatus(failure.status, 403);
-      let message: string;
-      switch (failure.reason) {
-        case "cloudflare":
-          message = ARENA_PUBLIC_MESSAGES.cloudflareBot;
-          break;
-        case "token-present":
-          message = `Arena API error: ${status}`;
-          break;
-        case "token-needed":
-          message = `Arena API error: ${status}. ${ARENA_PUBLIC_MESSAGES.botTokenNeeded}`;
-          break;
-        default: {
-          const exhaustiveReason: never = failure.reason;
-          return exhaustiveReason;
-        }
-      }
       return {
         status,
-        message,
+        message: botBlockMessage(failure.reason, status),
         type: "api_error",
         code: "cloudflare_or_bot",
       };
@@ -197,10 +230,51 @@ export function missingCookieResult(
   };
 }
 
+/**
+ * Local 404 for a model that has no Arena UUID. Arena's create-evaluation
+ * schema only accepts UUIDs, so sending the raw name upstream fails with an
+ * opaque error (#23269).
+ *
+ * @param url - Arena endpoint the request would have used.
+ * @param headers - Request headers that would have been sent.
+ * @param transformedBody - Request body that would have been sent.
+ * @returns Executor result with a `model_not_found` error response.
+ */
+export function unknownModelResult(
+  url: string,
+  headers: Record<string, string>,
+  transformedBody: unknown
+) {
+  return {
+    response: errorResponse({ kind: "unknown-model" }),
+    url,
+    headers,
+    transformedBody,
+  };
+}
+
 function isBotOrChallenge(status: number, text: string | null | undefined): boolean {
   if (status === 403) return true;
   if (isCloudflareChallenge(text)) return true;
   return Boolean(text && text.trimStart().startsWith("<!DOCTYPE"));
+}
+
+/** Whether the upstream body mentions reCAPTCHA. Only this boolean leaves the body. */
+function mentionsRecaptcha(text: string | null | undefined): boolean {
+  return typeof text === "string" && /recaptcha/i.test(text);
+}
+
+function botBlockReason(
+  text: string | null | undefined,
+  hasRecaptcha: boolean,
+  status: number
+): ArenaBotBlockReason {
+  if (isCloudflareChallenge(text)) return "cloudflare";
+  if (hasRecaptcha) return "token-present";
+  // #23269: a bare 403 does not say why Arena refused, so the reCAPTCHA token hint needs
+  // the body to mention reCAPTCHA.
+  if (status === 403 && !mentionsRecaptcha(text)) return "unconfirmed";
+  return "token-needed";
 }
 
 function botBlockFailure(
@@ -208,12 +282,7 @@ function botBlockFailure(
   hasRecaptcha: boolean,
   status: number
 ): ArenaPublicFailure {
-  const reason = isCloudflareChallenge(text)
-    ? "cloudflare"
-    : hasRecaptcha
-      ? "token-present"
-      : "token-needed";
-  return { kind: "bot-block", status, reason };
+  return { kind: "bot-block", status, reason: botBlockReason(text, hasRecaptcha, status) };
 }
 
 /** Map non-2xx / CF TLS results to an executor failure payload, or null if OK. */

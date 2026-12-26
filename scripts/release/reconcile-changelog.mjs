@@ -403,7 +403,9 @@ export function renderSection({
   const handles = new Set();
   for (const b of bullets) {
     for (const n of refsIn(normalizeLinks(b))) if (prNumbers.has(n)) prRefs.add(n);
-    for (const m of normalizeLinks(b).matchAll(/@([A-Za-z0-9_-]+)/g)) handles.add(m[1]);
+    // Package names sit in code (`@opencode/cli`) and are not people.
+    const prose = normalizeLinks(b).replace(/`[^`]*`/g, "");
+    for (const m of prose.matchAll(/@([A-Za-z0-9_-]+)/g)) handles.add(m[1]);
   }
   const people = new Set([...Object.keys(ranking.counts), ...handles].map((x) => x.toLowerCase()));
   const units = landingUnits(rows);

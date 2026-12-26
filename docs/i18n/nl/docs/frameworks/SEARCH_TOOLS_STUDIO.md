@@ -101,13 +101,27 @@ Voert dezelfde query/URL uit tot** 4 aanbieders parallel** (D22):
 
 ## Leverancierscatalogus
 
+### DeepSeek Zoeken en ophalen
+
+De**DeepSeek Zoeken** kaart hoort eronder** Zoekaanbieders** op `/dashboard/providers`, met zowel zoek- als ophaalmogelijkheden. Het maakt gebruik van de zelfstandige DeepSeek tools APIs, onafhankelijk van het DeepSeek chatmodel. Voeg een DeepSeek API sleutel toe aan `deepseek-search`, of laat de zoek- en ophaalroutes een actieve `deepseek` chatverbinding hergebruiken. Verbindingsbeperkingen voor API-sleutels zijn nog steeds van toepassing op die terugval.
+
+`POST /v1/search` gebruikt DeepSeek Search alleen als het verzoek er een naam aan geeft. Een aanvraag zonder `provider` blijft kiezen tussen de andere zoekmachines, ook als er een DeepSeek verbinding actief is.
+
+Gebruik `provider: "deepseek-search"` met `POST /v1/search` of `POST /v1/web/fetch` (ook beschikbaar via de bestaande MCP webtools). Zoeken accepteert bovendien de verzoekalias `deepseek`. Zoeken ondersteunt webresultaten, 1–50 resultaten en zoekopdrachten van 1–128 Unicode-tekens inclusief filters. `domain_filter`, `language` en day/week/month/year `time_range` wijzen toe aan queryoperatoren. Bestaande queryoperatoren blijven behouden. `provider_options` ondersteunt `need_content`, `ori_question` en IP-gebaseerde `localization`; `content_options.full_page` maakt ook `need_content` mogelijk.
+
+Land, paginering-offset, uurbereiken en `content_options.max_characters` worden afgewezen in plaats van stilzwijgend genegeerd. Fetch accepteert HTTP(S) URLs zonder ingesloten inloggegevens, retourneert alleen Markdown, beperkt de geretourneerde inhoud tot 100.000 tekens en ondersteunt geen crawldiepte of wachten op selectors. Beide upstream-eindpunten zijn vast en omleidingen zijn uitgeschakeld om de API sleutel te beschermen.
+
+Elke succesvolle, niet-lege stroomopwaartse aanvraag kost** $ 0,00075** , onafhankelijk van het aantal resultaten. Lege zoekresultaten en mislukkingen kosten nul; in de cache opgeslagen zoekreacties maken geen nieuwe upstream-oproep. Dit zijn op zichzelf staande API prijzen: zoekopdrachten die het model uitvoert via de server-side tools van DeepSeek worden niet per verzoek gefactureerd (alleen modeltokens wel). Zie de [officiële Search & Fetch-gids](https://api-docs.deepseek.com/guides/search/).
+
+### Catalogusreactie
+
 `ProviderCatalog.tsx` toont de volledige providerlijst van `GET /api/search/providers` (uitgebreid in F4 met ophaalproviders):
 
 | `kind` | `"search"` (24 providers) of `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, scherp zoeken) |
 
-De status is** afgeleid op verzoektijdstip** door te controleren of er inloggegevens bestaan en of alle sleutels momenteel in cooldown zijn.
+De status is** afgeleid op aanvraagtijdstip** door te controleren of er inloggegevens bestaan en of alle sleutels momenteel in cooldown zijn.
 
-`codex-search` (Codex Web Search) heeft geen eigen sleutel: het gebruikt een aangesloten Codex (ChatGPT)-account, dus elke zoekopdracht besteedt ChatGPT abonnementsquota en duurt ongeveer 10-40 seconden. Het wordt uitgevoerd wanneer een verzoek het een naam geeft; automatische selectie heeft de `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -functievlag nodig (standaard uitgeschakeld).
+`codex-search` (Codex Web Search) heeft geen eigen sleutel: het gebruikt een verbonden Codex (ChatGPT)-account, dus elke zoekopdracht besteedt ChatGPT abonnementsquota en duurt ongeveer 10-40 seconden. Het wordt uitgevoerd wanneer een verzoek het een naam geeft; automatische selectie heeft de `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -functievlag nodig (standaard uitgeschakeld).
 
 ---
 

@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Quraşdırma üçün öz asılılıq ağacı ilə yoxlamadan istifadə edin. CI-nın npm versiyasına uyğunlaşdırmaq üçün [config/ci/toolchain.json](config/ci/toolchain.json) də pindən istifadə edin.
+Quraşdırma üçün öz asılılıq ağacı ilə yoxlamadan istifadə edin. CI-nın npm versiyasına uyğunlaşdırmaq üçün [config/ci/toolchain.json](../../../config/ci/toolchain.json) də pindən istifadə edin.
 
 `setup:dev` kilidlənmiş Bun icraedicisini hazırlayır, quraşdırılmış yerli iş vaxtlarını yoxlayır, `.env` sinxronizasiya edir və Husky qarmaqlarını quraşdırır. İnteqrasiya dəstini yerli olaraq işə salmazdan əvvəl icra olunan OpenCode faylını hazırlayın.
 
@@ -43,13 +43,13 @@ npm run test:integration
 
 İnkişaf üçün əsas dəyişənlər:
 
-| Dəyişən                | Defolt İnkişaf           | Təsvir                          |
-| ---------------------- | ------------------------ | ------------------------------- |
-| `PORT`                 | `20128`                  | Server portu                    |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Frontend üçün əsas URL          |
-| `JWT_SECRET`           | (başlanğıcda yaradılır)  | JWT imza sirri                  |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | İlk giriş parolu                |
-| `APP_LOG_LEVEL`        | `info`                   | Qeydin təfərrüatlılıq səviyyəsi |
+| Dəyişən                | Defolt İnkişaf           | Təsvir                                                                                                                              |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Server portu                                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Frontend üçün əsas URL                                                                                                              |
+| `JWT_SECRET`           | (başlanğıcda yaradılır)  | JWT imza sirri                                                                                                                      |
+| `INITIAL_PASSWORD`     | _(ayarlanmadı)_          | Könüllü ilk yükləmə parolu; onboarding sehrbazı üçün təyin olunmamış buraxın (loopback-dənkənar loglarda birdəfəlik yükləmə nişanı) |
+| `APP_LOG_LEVEL`        | `info`                   | Qeydin təfərrüatlılıq səviyyəsi                                                                                                     |
 
 ### İdarə Paneli Parametrləri
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -210,8 +210,11 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Əhatə qeydləri:
 
-- `npm run test:coverage` `c8` işə salmazdan əvvəl `coverage/` təmizləyir. O, əsas vahid test paketi üçün mənbə əhatəsini ölçür, `tests/**` istisna edir və `open-sse/**` ehtiva edir.
-- Çəkmə sorğuları əhatə dairəsini açıq saxlamalıdır** 60%+** statements/lines/functions/branches
+- `npm run test:coverage` `c8`-i işə salmazdan əvvəl `coverage/` təmizləyir. O, əsas vahid test paketi üçün mənbə əhatəsini ölçür, `tests/**` istisna edir və `open-sse/**` ehtiva edir.
+- Onun `--check-coverage` bayraqları 60% statements/lines/functions/branches. tətbiq edir Bu, [`AGENTS.md`](../../../AGENTS.md) -də Sərt Qayda 9-un mütləq mərtəbəsidir, çəkmə sorğusunu həll edən çubuq deyil.
+- Bloklama çubuğu əhatə dairəsidir: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) də `coverage.*` ölçüləri, CI tərəfindən qiymətləndirilib** Əhatə** yoxlayın. Cari dəyərləri sənəddən deyil, həmin fayldan oxuyun: buraxılış onları `npm run quality:ratchet -- --update` ilə sıxır. 60% mərtəbədən keçən qaçış hələ də cırcırdan çıxa bilər.
+- Tipik bir inkişaf maşınında monolit `npm run test:coverage` bitməyə bilər. Bütün komplekt onlarla gigabayt xam V8 əhatə dairəsini yazır və `c8` işin sonunda hamısını qatlayır. CI bu şəkildə işləmir. Hər bir vahid parçası öz əhatə dairəsini qatlayır və Əhatə işi parça nəticələrini bir hesabatda birləşdirir ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), bölmələr "Vahidin əhatə dairəsi: hər bir parça üçün birləşdirildi" və "Əhatə dairəsi `test-coverage` ilə işləyir ").
+- Çəkmə sorğusuna qərar verən nəticəni oxumaq üçün onu açın** Əhatə** yoxlayın. İşin xülasəsi əhatə hesabatını və ratchet nəticəsini, `coverage-report` artefaktı isə `coverage-summary.json` və `coverage-report.md` ehtiva edir. İş yalnız hər vahid parçası qaçıb keçdikdə işləyir. Qaralama çəkmə sorğusunda, çəkmə sorğusunda CI kod dəyişikliyi olmayan və ya qırmızı parçadan sonra təsnif edilir,** Əhatə** xülasə və ya artefakt olmadan atlanmış kimi göstərilir. Kodu dəyişdirən və bu deponun filialından açılan qaralama olmayan çəkmə sorğusunda**PR Əhatə Şərh** iş hesabatı şərh olaraq yerləşdirir. Əhatə dairəsi işləmədikdə, bu şərh əhatə artefaktının mövcud olmadığını bildirir.
 - Əgər PR `src/`, `open-sse/`, `electron/` və ya `bin/`-də istehsal kodunu dəyişirsə, o, eyni PR də avtomatlaşdırılmış testləri əlavə etməli və ya yeniləməlidir.
 - `npm run coverage:report` ən son əhatə dairəsindən ətraflı fayl-fayl hesabatını çap edir
 - `npm run test:coverage:legacy` tarixi müqayisə üçün köhnə metrikanı saxlayır
@@ -219,7 +222,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### Pull Sorğu Tələbləri
 
-PR açmazdan əvvəl, dəyişdirdiyiniz şeyə yönəlmiş döngəni işə salmaq üçün [Töhfə Qızıl Yolundan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) istifadə edin. Tam vahid dəsti (4 CI parça), Vitest, the** 60%+** əhatə qapısı və istehsalın qurulması CI-nin məsuliyyətidir — onları yerli olaraq idarə etmək PR yoxlamalarının sizə artıq verməyəcəyi heç bir siqnal əlavə etmir və daha kiçik maşınlarda o, hostu (#8084) doyura bilər:
+PR açmazdan əvvəl, dəyişdirdiyiniz şeyə yönəlmiş döngəni işə salmaq üçün [Töhfə Qızıl Yolundan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) istifadə edin. Tam bölmə dəsti ( CI ilə parçalanıb, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) baxın), Vitest, əhatə dairəsi və ratchet (yuxarıda "Əhatə dairəsi qeydləri"nə baxın) və istehsal quruluşu CI-nin məsuliyyətidir — onları yerli olaraq idarə etmək PR yoxlamalarının sizə artıq verməyəcəyi heç bir siqnal əlavə etmir və daha kiçik maşınlarda o, host (#8084) edə bilər:
 
 - Dəyişikliklərinizi əhatə edən test fayllarını işə salın: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` çalıştırın
@@ -420,7 +423,7 @@ Model təriflərini `open-sse/config/providerRegistry.ts` faylına əlavə edin.
 - [ ] Xəta cavabları `buildErrorBody()` / `sanitizeErrorMessage()` vasitəsilə yönləndirilir — cavab gövdələrində emal edilməmiş stack trace-lər yoxdur (bax: [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Shell komandaları (`exec` / `spawn`) icra vaxtı dəyərlərini sətir interpolasiyası ilə deyil, `env` vasitəsilə ötürür
 - [ ] Bütün girişlər Zod sxemləri ilə yoxlanılır
-- [ ] İstifadəçiyə təsir edən dəyişikliklər üçün `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` altında dəyişiklik jurnalının **fraqmenti** əlavə edilib (bax: [`changelog.d/README.md`](./changelog.d/README.md)) — `CHANGELOG.md` faylını birbaşa redaktə **etməyin**; fraqmentlər buraxılış zamanı birləşdirilir və PR-lər arasında heç vaxt ziddiyyət yaratmır
+- [ ] İstifadəçiyə təsir edən dəyişikliklər üçün `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` altında dəyişiklik jurnalının **fraqmenti** əlavə edilib (bax: [`changelog.d/README.md`](../../../changelog.d/README.md)) — `CHANGELOG.md` faylını birbaşa redaktə **etməyin**; fraqmentlər buraxılış zamanı birləşdirilir və PR-lər arasında heç vaxt ziddiyyət yaratmır
 - [ ] Sənədləşmə yenilənib (tətbiq olunduğu halda)
 - [ ] Yeni CodeQL / Secret-Scanning xəbərdarlıqları açılmayıb və ya hər biri müvafiq `docs/security/` sənədinə istinad edən texniki əsaslandırma ilə rədd edilib
 - [ ] Alt proseslər yaradan marşrutlar (`/api/mcp/`, `/api/cli-tools/runtime/`) `src/server/authz/routeGuard.ts` faylında `isLocalOnlyPath()` kimi təsnif edilib — bax: [Sərt Qayda #15](docs/security/ROUTE_GUARD_TIERS.md)

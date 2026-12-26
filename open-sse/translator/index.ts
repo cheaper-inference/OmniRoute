@@ -1,4 +1,5 @@
 import { FORMATS } from "./formats.ts";
+import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
 import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
@@ -25,6 +26,7 @@ import {
   isInternalReasoningPlaceholder,
   requiresReasoningContentPresence,
 } from "../utils/reasoningPlaceholder.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   coerceToolSchemas,
   injectEmptyReasoningContentForToolCalls,
@@ -67,6 +69,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
+import { defaultImageDetail } from "../handlers/chatCore/opencodeImageDetail.ts";
 
 bootstrapTranslatorRegistry();
 export { register } from "./registry.ts";
@@ -434,6 +437,8 @@ export function translateRequest(
     /** UA-detected GitHub Copilot client. Forwarded to translators via the
      *  transient `_copilotClient` credential flag (see openai-responses → openai). */
     copilotClient?: boolean;
+    /** OpenCode client: an image it sent without `detail` gets "high" (opencodeImageDetail.ts). */
+    opencodeClient?: boolean;
     /** Per-conversation key for the Antigravity upstream sessionId (prompt-cache scope). */
     antigravitySessionKey?: string | null;
   }
@@ -504,9 +509,19 @@ export function translateRequest(
   const readsNativeGeminiLevel =
     targetFormat === FORMATS.GEMINI ||
     (targetFormat === FORMATS.ANTIGRAVITY && sourceFormat !== FORMATS.CLAUDE);
-  result = applyThinkingBudget(result, null, readsNativeGeminiLevel ? normalizedModel : undefined);
+  result = applyThinkingBudget(
+    result,
+    null,
+    readsNativeGeminiLevel ? normalizedModel : undefined,
+    normalizedProvider,
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+  );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
+  const rule = result?._omnirouteReasoningRule;
+  const appliedRuleEffort = Boolean(
+    rule?.id && ["force", "default"].includes(rule?.effortMode) && rule?.targetEffort
+  );
   result = applyReasoningRuleDirective(result);
 
   // Normalize thinking config: remove if lastMessage is not user
@@ -733,6 +748,12 @@ export function translateRequest(
 
       // Step 2: openai -> target (if target is not openai)
       if (targetFormat !== FORMATS.OPENAI) {
+        // Every client format is Chat here and an omitted image detail is still visible; the
+        // Responses translator below fills it with "auto". Only `messages` is replaced, because
+        // step 1 can attach non-enumerable metadata to `result`.
+        if (options?.opencodeClient && Array.isArray(result.messages)) {
+          result.messages = defaultImageDetail({ messages: result.messages }, true).messages;
+        }
         const fromOpenAI = getRequestTranslator(FORMATS.OPENAI, targetFormat);
         if (fromOpenAI) {
           const hasNs = options?.signatureNamespace != null;
@@ -803,6 +824,12 @@ export function translateRequest(
     }
   }
 
+  // Rule application uses multiple carriers for existing translators. Remove
+  // effort-only foreign fields once conversion to Chat is complete.
+  if (targetFormat === FORMATS.OPENAI && appliedRuleEffort) {
+    result = stripRuleEffortFieldsForChat(result);
+  }
+
   // Always normalize to clean OpenAI format when target is OpenAI
   // This handles hybrid requests (e.g., OpenAI messages + Claude tools)
   if (targetFormat === FORMATS.OPENAI) {
@@ -818,6 +845,7 @@ export function translateRequest(
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
       preserveReasoningContent: isReasoner,
+      keepReasoningOnlyTurns: isReasoner && acceptsReasoningOnlyTurns(normalizedProvider),
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
       // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).

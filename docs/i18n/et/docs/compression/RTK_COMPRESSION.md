@@ -404,61 +404,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensiivsuse tasemed (v3.8.16+)
+## Intensiivsuse tasemed (v3.8.16 +)
 
-RTK toetab **3 intensiivsuse taset**, mis tasakaalustavad **tihendamise agressiivsuse** ja **turvalisuse** vahel. Tase seatakse mootori konfiguratsioonis `config.intensity` kaudu.
+RTK toetab** 3 intensiivsuse taset** et kompromiss vahel** kompressiooni agressiivsus** ja** ohutus** . Tase määratakse mootori konfiguratsioonis `config.intensity` kaudu.
 
-### Kolm taset
+### 3 taset
 
-| Tase                   | Kärpimise lävi           | Tokenite kokkuhoid | Risk       | Sobib kõige paremini                 |
-| ---------------------- | ------------------------ | ------------------ | ---------- | ------------------------------------ |
-| `minimal`              | 24 rida sektsiooni kohta | ~20-40%            | Väga madal | Kriitilise kontekstiga tootmine      |
-| `standard` (vaikimisi) | 24 rida sektsiooni kohta | ~50-70%            | Madal      | Igapäevased kodeerimisseansid        |
-| `aggressive`           | 16 rida sektsiooni kohta | ~70-90%            | Keskmine   | Pikad seansid, maksimaalne kokkuhoid |
+| Tase                   | Rea eelarve (`maxLinesPerResult` x) | Pea/saba hoitud | Token kokkuhoid | Risk       | Parim jaoks                          |
+| ---------------------- | ----------------------------------- | --------------- | --------------- | ---------- | ------------------------------------ |
+| `minimal`              | x1.5 (180 rida vaikimisi 120)       | 24 / 24         | ~20-40%         | Väga madal | Kriitilise kontekstiga tootmine      |
+| `standard` (vaikimisi) | x1 (120 rida)                       | 24 / 24         | ~50-70%         | Madal      | Igapäevased kodeerimisseansid        |
+| `aggressive`           | x0,5 (60 rida)                      | 16 / 16         | ~70-90%         | Keskmine   | Pikad seansid, maksimaalne kokkuhoid |
 
-### Kus kärpimine toimub
+Intensiivsus ainult skaleerib**line/char eelarve** . See ei ole ohutuslüliti: iga filtri aste töötab igal tasemel, nii et `minimal` langetab endiselt filtri `dropPatterns` vastega read ja rakendab endiselt oma `includePatterns`.
 
-Kärpimise lävi mõjutab faili `lineFilter.ts`:
+### Kus toimub kärpimine
+
+Eelarve arvutatakse `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), skaleeritakse `maxLinesPerResult` / `maxCharsPerResult` kõnekohas (`index.ts:369-374`) ja jõustatakse `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Failist open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Iga sektsiooni **head**- ja **tail**-osa säilitatakse; keskmine sisu eemaldatakse, kui kärpimine rakendub.
+Mõlemad** pea** ja** saba** iga osa on säilinud; keskmine sisu jäetakse välja, kui kärbitakse. Raskusjooned ja filtri `preserve.*Patterns` vastavad jooned jäävad nendest lõikudest väljapoole ning `[rtk:truncated N lines]` marker loetakse uuesti pärast tähemärgi läbimist, nii et tekstis olev arv vastab alati puuduvale.
 
-### Mis jääb alles ja mis eemaldatakse
+### Mis jääb vs. See, mis katkeb
 
-| Sisu                         | minimal       | standard      | aggressive    |
-| ---------------------------- | ------------- | ------------- | ------------- |
-| Vead / pinujäljed            | ✅ säilitatud | ✅ säilitatud | ✅ säilitatud |
-| Testide ebaõnnestumised      | ✅ säilitatud | ✅ säilitatud | ✅ säilitatud |
-| Ehitusvead                   | ✅ säilitatud | ✅ säilitatud | ✅ säilitatud |
-| Läbitud testid (detailsed)   | ✅ säilitatud | 🟡 koondatud  | 🟡 koondatud  |
-| Rutiinne väljund (infologid) | 🟡 koondatud  | 🟡 koondatud  | ❌ eemaldatud |
-| Edenemisribad                | 🟡 koondatud  | ❌ eemaldatud | ❌ eemaldatud |
-| Bänner / ASCII-graafika      | 🟡 koondatud  | ❌ eemaldatud | ❌ eemaldatud |
+| Sisu                          | minimaalne      | standard        | agressiivne     |
+| ----------------------------- | --------------- | --------------- | --------------- |
+| Vead / virna jäljed           | ✅ säilinud     | ✅ säilinud     | ✅ säilinud     |
+| Katse ebaõnnestumised         | ✅ säilinud     | ✅ säilinud     | ✅ säilinud     |
+| Ehitusvead                    | ✅ säilinud     | ✅ säilinud     | ✅ säilinud     |
+| Test läbib (sõnasõnaline)     | ✅ säilinud     | 🟡 kukkus kokku | 🟡 kukkus kokku |
+| Rutiinne väljund (teabelogid) | 🟡 kukkus kokku | 🟡 kukkus kokku | ❌ langes       |
+| Edenemisribad                 | 🟡 kukkus kokku | ❌ langes       | ❌ langes       |
+| Bänner / ASCII kunst          | 🟡 kukkus kokku | ❌ langes       | ❌ langes       |
+
+### Liini etappide garantiid
+
+- **Tulemusjooned jäävad ellu.** Väljumisolekurida (`exit code 0` / `exit code 1`), suurtähtedega olekumärk (nt need, mille skriptid prindivad läbimise kontrollimisel) ja konveieri enda `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` markerid on vabastatud `dropPatterns`, neid säilitab alati `includePatterns` ja neid ei ahendata kunagi `severityVocabulary.ts:isOutcomeLine`( `lineFilter.ts`). Täpsemad testipõhised read (testipõhine rida, mis lõpeb numbriga `ok`, või `PASS` rida, mis nimetab testfaili) on endiselt kukutatavad: selleks on jest/cargo kaasamise loendid.
+- **Filter saab ridu kustutada ainult siis, kui selle käsk on kinnitatud.** Filtri valik langeb samuti tagasi filtri enda `match.patterns` ja üks sisu tabamus on usaldusväärsuse `0.25`. Rea kustutamise etapid (`includePatterns` / `dropPatterns` / `collapsePatterns`) nõuavad seetõttu detektori usaldusväärsust `>= 0.5` või filtri enda `commands` mustrit, mis vastab tuvastatud käsule (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Nõrgemate tõendite korral lisab filter endiselt oma preserve/priority mustreid, see lihtsalt ei saa midagi kustutada.
+- **Mitme faili tulemused kõrvaldatakse faili kohta.** Tööriista tulemus, mis ühendab mitu faili (`--- path ---`, `=== path ===`, `<file path=...>`), jagatakse segmentideks ja igaüks säilitab oma päise ja osa oma sisust, millest igaühel on oma languste arv (`smartTruncate.ts:splitFileSegments`). Vähem kui kaks päist tähendab poolitamist, nii et ühe faili lugemist ei kujundata kunagi ümber.
+- **Mitte-shelli lugemist ei piirata ühe sisudetektori tabamuse korral.** Stiili `read`/`glob`/`grep` tööriistade puhul vajab klassifikatsioon kahte joondatud sisumustrit, enne kui rakendub üldine line/char ülempiir (`index.ts:isDocumentLikeRead`).
 
 ### Õige intensiivsuse valimine
 
 ```
-                  Kas konteksti kaotus on katastroofiline?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     JAH         EI       POLE KINDEL
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │    Kui kriitiline     Proovi esmalt `standard`-it
-      │  on läbilaskevõime?   (sobib 80% juhtudest)
-      │           │
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │   MADAL      KÕRGE
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -468,7 +478,7 @@ Iga sektsiooni **head**- ja **tail**-osa säilitatakse; keskmine sisu eemaldatak
 
 ### Intensiivsuse seadistamine
 
-**Kombo kohta** (kombo konfiguratsioonis):
+**Kombinatsiooni järgi** (kombokonfiguratsioonis):
 
 ```json
 {
@@ -481,11 +491,9 @@ Iga sektsiooni **head**- ja **tail**-osa säilitatakse; keskmine sisu eemaldatak
 }
 ```
 
-**Programmiliselt**:
+**Programmiliselt** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) on
-`CompressionEngine` ning sellel puudub `updateConfig` meetod. Uuenda mootori
-konfiguratsiooni selle asemel registri abifunktsiooni kaudu:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) on `CompressionEngine` ja sellel puudub `updateConfig` meetod. Selle asemel värskendage mootori konfiguratsiooni registriabi kaudu:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -495,7 +503,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Mõju kontrollimine
 
-Kasuta **Verify Gate**-i (vt allpool), et veenduda, et sinu filter on valitud intensiivsuse juures turvaline:
+Kasutage** Kontrollige väravat** (vt allpool) veendumaks, et teie filter on teie valitud intensiivsusega ohutu:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -508,63 +516,63 @@ if (!result.passed) {
 
 ---
 
-## Kohandatud filtrite arendamine (v3.8.16+)
+## Kohandatud filtri arendus (v3.8.16 +)
 
-Kataloog `engines/rtk/filters/` sisaldab **49+ sisseehitatud filtri JSON-faili**. Saate lisada oma filtreid, et tihendada selliste kohandatud tööriistade väljundit, mida vaikefiltrid ei kata.
+`engines/rtk/filters/` kataloog sisaldab** 49 + sisseehitatud filtri JSON faili** . Saate lisada oma, et tihendada väljundit kohandatud tööriistadest, mida vaikeseaded ei hõlma.
 
-### Filtri skeem (Zod)
+### Filtriskeem (Zod)
 
 ```ts
 {
-  "id": "string",                      // Kohustuslik. Filtri identifikaator (kebab-case, nt "python-traceback")
-  "label": "string",                   // Kohustuslik. Inimloetav filtri nimi
-  "description": "string",             // Valikuline (vaikimisi: ""). Filtri tegevuse lühikirjeldus
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Valikuline (0–100, vaikimisi: 50). Käivitamise järjekord (suurem = varem)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Sobitatavad käsunimed (nt "python", "pytest")
-    "patterns": ["string"],            // Väljundiga sobitatavad regulaaravaldised
-    "outputTypes": ["string"]          // Tuvastatud väljundiklassid (nt "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Valikuline (vaikimisi: false). Eemaldab ANSI-värvikoodid
-    "replace": [                       // Otsingu ja asendamise reeglid (vaikimisi: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Lõpetab töötlemise mustri sobivuse korral (vaikimisi: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Jäetakse vahele, kui see muster sobib
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Säilitatavad read (regulaaravaldised, vaikimisi: [])
-    "dropPatterns": ["string"],        // Eemaldatavad read (regulaaravaldised, vaikimisi: [])
-    "collapsePatterns": ["string"],    // Üheks esinemiskorraks koondatavad read (vaikimisi: [])
-    "deduplicate": boolean,            // Valikuline (vaikimisi: false). Eemaldab duplikaatread
-    "truncateLineAt": number,          // Valikuline (vaikimisi: 0). Kärbib read maksimaalse märgipikkuseni
-    "maxLines": number,                // Valikuline (vaikimisi: 0). Ridade koguarvu range ülempiir
-    "headLines": number,               // Valikuline (vaikimisi: 20). Säilitab sobitatud väljundi esimesed N rida
-    "tailLines": number,               // Valikuline (vaikimisi: 20). Säilitab sobitatud väljundi viimased N rida
-    "onEmpty": "string",               // Valikuline (vaikimisi: ""). Varuteade, kui kõik read filtreeritakse välja
-    "filterStderr": boolean            // Valikuline (vaikimisi: false). Filtreerib ka stderr-väljundit
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Mustrid, mis tuleb alati säilitada (vaikimisi: [])
-    "summaryPatterns": ["string"]      // Lõpliku kokkuvõtterea mustrid (vaikimisi: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Reasisesed testid kontrollimiseks (vaikimisi: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Kohustuslik. Testi nimi
-      "input": "sample output",        // Kohustuslik. Näidis-sisendtekst
-      "expected": "expected output",   // Kohustuslik. Oodatav tihendatud väljund
-      "command": "optional command"    // Valikuline. Käsu kontekst
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Näide: Pythoni tagasijälitusfilter
+### Näide: Pythoni jälitusfilter
 
 ```json
 {
@@ -609,72 +617,72 @@ Kataloog `engines/rtk/filters/` sisaldab **49+ sisseehitatud filtri JSON-faili**
 
 ### Kohandatud filtrite laadimine
 
-Paigutage fail tunnustatud asukohta:
+Asetage fail tunnustatud asukohta:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Kasutaja tasemel
-<project>/.rtk/filters/my-filter.json      # Projekti tasemel
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtrid laaditakse käivitamisel automaatselt funktsiooni `loadRtkFilters()` kaudu failis `open-sse/services/compression/engines/rtk/filterLoader.ts`. Laadija leiab filtrid järgmistest asukohtadest:
+Filtrid laaditakse käivitamisel automaatselt `loadRtkFilters()` kaudu `open-sse/services/compression/engines/rtk/filterLoader.ts`. Laadija avastab filtreid:
 
 - Sisseehitatud kataloog: `open-sse/services/compression/engines/rtk/filters/`
-- Kasutaja kataloog: `~/.omniroute/rtk/filters/`
+- Kasutajate kataloog: `~/.omniroute/rtk/filters/`
 - Projekti kataloog: `<project>/.rtk/filters/`
 
-Filtrite programmiliseks laadimiseks:
+Filtrite programmiliseks laadimiseks tehke järgmist.
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Valikud: customFiltersEnabled (laadib kasutaja/projekti filtrid, vaikimisi sisse lülitatud),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Valideerimine
 
-Filtreid valideeritakse laadimisel Zodi skeemi alusel. Vigase struktuuriga filtri laadimine nurjub ja viga kirjutatakse logisse:
+Filtrid kontrollitakse laadimisel Zod skeemi alusel. Halva struktuuriga filtril ei õnnestu laadida ja viga logida:
 
 ```
-RTK_FILTER_LOADER: filtri "my-filter" valideerimine nurjus:
-  - rules.replace.0.pattern: Vigane regulaaravaldis
-  - match.commands: ei tohi olla tühi
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Kõigi installitud filtrite valideerimiseks kutsuge välja `runRtkFilterTests()`, mis eksporditakse failist `open-sse/services/compression/engines/rtk/verify.ts`.
+Kõigi installitud filtrite kinnitamiseks helistage `runRtkFilterTests()`, mis eksporditakse `open-sse/services/compression/engines/rtk/verify.ts` st.
 
-### Head tavad
+### Parimad tavad
 
-1. **Lisa alati `tests[]`** — need tõendavad, et sinu filter töötab, ja hoiavad ära regressioonid
-2. **Kasuta varajaseks lõpetamiseks välja `matchOutput`** — kui üksainus rida annab kogu vajaliku info edasi, asenda sellega terve plokk
-3. **Eelista välja `keep` väljale `strip`** — konkreetsed „säilita alati“ reeglid on turvalisemad kui „eemalda alati“ reeglid
-4. **Testi kõigil kolmel intensiivsustasemel** — `minimal` ei tohiks midagi muuta, `aggressive` peaks siiski vead säilitama
-5. **Kasuta välja `unless`** — kaitse varajast lõpetamist tingimusega „ära käivita, kui X on olemas“
+1. **Kaasake alati `tests[]`** — nad tõestavad, et teie filter töötab ja hoiavad ära regressiooni
+2. **Kasutage `matchOutput` lühiste korral** — kui üks rida jutustab loo, asenda terve plokk
+3. **Eelista `keep` d `strip`** — selgesõnalised "alati säilitamise" reeglid on ohutumad kui "alati eemaldamise" reeglid
+4. **Testige kõigil kolmel intensiivsuse tasemel** — `minimal` ainult laiendab rea eelarvet, nii et liiga palju kustutav filter on seal võrdselt nähtav; `aggressive` peaks siiski vead säilitama
+5. **Kasutage `unless` välja** — valvuri lühised "ära käivita, kui X on olemas"
 
 ---
 
-## Toorväljundi taastamine ja kontrollvärav
+## Toorväljundi taastamine ja kontrolli värav
 
-Kui RTK tihendab väljundit agressiivselt, saate **taastada algteksti** silumiseks, auditeerimiseks või taasesitamiseks.
+Kui RTK tihendab väljundit agressiivselt, saate seda teha** taastada algtekst** silumiseks, auditeerimiseks või taasesitamiseks.
 
-### Kuidas toorväljundi taastamine toimib
+### Kuidas töötlemata väljundi taastamine töötab
 
 ```
-Algne väljund (10K sõnet)
+Original output (10K tokens)
         │
         ▼
-RTK tihendus (rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Tihendatud väljund (2K sõnet)  ──▶ LLM-ile
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Algne väljund (10K sõnet)      ──▶ salvestatakse andmebaasi
-                                                  (seotud request_id kaudu)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Toorväljundi salvestamise lubamine
+### Toorväljundsalvestuse lubamine
 
-**Päringupõhiselt** (kombineeritud konfiguratsioonis):
+**Päringu alusel** (kombokonfiguratsioonis):
 
 ```json
 {
@@ -683,82 +691,81 @@ RTK tihendus (rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB piirang
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Vaikimisi**: `rawOutput.enabled: false` (säästab salvestusruumi).
+**Vaikimisi** : `rawOutput.enabled: false` (säästab salvestusruumi).
 
-### Salvestusruumi kulu
+### Ladustamise maksumus
 
-| Päringu kohta               | 1MB piirang   | 10MB piirang   |
+| Päringu alusel              | 1 MB ülempiir | 10 MB ülempiir |
 | --------------------------- | ------------- | -------------- |
-| Keskmine tihendatud väljund | ~5KB          | ~5KB           |
-| Salvestatud toorväljund     | ~50-500KB     | ~500KB-5MB     |
-| 1000 päringut päevas        | 50-500MB/päev | 500MB-5GB/päev |
+| Keskmine tihendatud väljund | ~ 5KB         | ~ 5KB          |
+| Toorväljund salvestatud     | ~ 50-500KB    | ~ 500KB-5MB    |
+| 1000 requests/day           | 50-500MB/day  | 500MB-5GB/day  |
 
-> **Soovitus**: Lubage toorväljund ainult **silumisseanssideks** või **valikuliseks auditeerimiseks**, mitte pidevalt.
+> **Soovitus** : lubage ainult töötlemata väljund** silumiseansid** või** valimiga auditeerimine** , mitte alati sisse lülitatud.
 
-### Algse väljundi taastamine
+### Originaali taastamine
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId tihendusstatistikast
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
-  console.log("Algne väljund:", raw);
+  console.log("Original output:", raw);
 }
 ```
 
-`pointerId` tagastatakse pärast tihendamist massiivis `CompressionStats.rtkRawOutputPointers[]`.
-Funktsiooni signatuuri leiate failist `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` tagastatakse pärast tihendamist `CompressionStats.rtkRawOutputPointers[]`. Funktsiooni allkirja leiate jaotisest `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
 
-### Kontrollvärav
+### Kontrolli värav
 
-**RTK filtrite kontrollimine** (`open-sse/services/compression/engines/rtk/verify.ts`) valideerib kõiki filtreid nende `tests[]` suhtes ja tagab korrektse käitumise kõigil kolmel intensiivsustasemel.
+The**RTK filtri kontrollimine** (`open-sse/services/compression/engines/rtk/verify.ts`) kontrollib kõiki filtreid nende `tests[]` suhtes ja tagab, et käitumine on õige kõigil kolmel intensiivsuse tasemel.
 
-Kutsuge kontrollimise käivitamiseks välja **`runRtkFilterTests()`**:
+**Helista `runRtkFilterTests()`** kinnitamise käivitamiseks:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests();
-console.log(`Läbitud: ${result.outcomes.filter((o) => o.passed).length}`);
-console.log(`Nurjunud: ${result.outcomes.filter((o) => !o.passed).length}`);
+console.log(`Passed: ${result.outcomes.filter((o) => o.passed).length}`);
+console.log(`Failed: ${result.outcomes.filter((o) => !o.passed).length}`);
 if (!result.passed) {
-  console.error("Filtrite kontrollimine nurjus");
+  console.error("Filters failed verification");
   result.outcomes
     .filter((o) => !o.passed)
     .forEach((o) => {
       console.error(
-        `  - ${o.filterId} / ${o.testName}: oodati "${o.expected}", saadi "${o.actual}"`
+        `  - ${o.filterId} / ${o.testName}: expected "${o.expected}", got "${o.actual}"`
       );
     });
 }
 ```
 
-**Mida see valideerib**:
+**Mida see kinnitab** :
 
-1. Iga filter laaditakse ja läbib skeemi valideerimise
+1. Iga filter laadib ja läbib skeemi valideerimise
 2. Iga `tests[]` kirje annab oodatud väljundi
-3. Intensiivsus `minimal` ei muuda midagi (säilitab algse väljundi ja rakendab ainult struktuurifiltreid)
-4. Intensiivsus `aggressive` säilitab vead, nurjunud testid ja pinujäljed
-5. Tihendatud väljund pole kunagi algsest sisendist suurem
+3. `minimal` intensiivsus laiendab rea eelarvet (x1,5), kuid rakendab siiski iga filtri etappi
+4. `aggressive` intensiivsus säilitab vead, testi ebaõnnestumised ja virna jäljed
+5. Tihendatud väljund ei ole kunagi suurem kui algne sisend
 
-- Allikas: `open-sse/services/compression/engines/rtk/` (63 faili, ~70KB)
+- Allikas: `open-sse/services/compression/engines/rtk/` (mootori moodulid pluss `filters/`)
 
-- **Enne filtri muudatuse liitmist** — veenduge alati, et testid läbiksid edukalt
+- **Enne filtri ühendamist vahetage** — tagab alati testide läbimise
 - **Pärast RTK mootori uuendamist** — skeem võib olla muutunud
-- **Korrapäraselt seire käigus** — kaitseb testandmete triivi eest
-- **Uue tööriista- või käsupere lisamisel** — tõendab, et uus filter töötab
+- **Perioodiliselt seires** — kaitseb katseseadmetes triivimise eest
+- **Uue tool/command perekonna lisamisel** — tõestab, et uus filter töötab
 
 ---
 
 ## Vaata ka
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Tihendamise konveieri täielik ülevaade
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Mootorite register ja sisseehitatud mootorid
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Kohandatud mootorid, keelepaketid, virnastatud konveierid
-- Lähtekood: `open-sse/services/compression/engines/rtk/` (63 faili, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Täielik tihenduskonveieri ülevaade
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Mootoriregister ja sisseehitatud mootorid
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Kohandatud mootorid, keelepaketid, virnastatud torujuhtmed
+- Allikas: `open-sse/services/compression/engines/rtk/` (mootori moodulid pluss `filters/`)

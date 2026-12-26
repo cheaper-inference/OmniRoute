@@ -1,6 +1,6 @@
 import type { ResponsesStreamContext } from "./responsesSequence.ts";
 
-type Scope = "root" | "choices" | "choice" | "response" | "other";
+type Scope = "root" | "error" | "choices" | "choice" | "response" | "other";
 type Phase = "keyOrEnd" | "key" | "colon" | "valueOrEnd" | "value" | "commaOrEnd";
 type Frame = {
   kind: "object" | "array";
@@ -27,6 +27,7 @@ type ObserverState = {
   started: boolean;
   objectRoot: boolean;
   type: string | undefined;
+  rootError: boolean;
   finishedChoice: boolean;
   response: ResponsesStreamContext;
   sequenceNumber: number | undefined;
@@ -46,6 +47,8 @@ type ObserverState = {
 export type TerminalJsonResult = {
   valid: boolean;
   type: string | undefined;
+  /** The root object has an `error` object that is not empty. */
+  rootError: boolean;
   finishedChoice: boolean;
   responsesContext?: ResponsesStreamContext;
 };
@@ -74,6 +77,7 @@ function createState(observeResponses: boolean): ObserverState {
     started: false,
     objectRoot: false,
     type: undefined,
+    rootError: false,
     finishedChoice: false,
     response: {},
     sequenceNumber: undefined,
@@ -131,6 +135,9 @@ function childOfRoot(s: ObserverState, parent: Frame, char: string): Scope {
       s.type = undefined;
       s.capture = { kind: "type" };
       return "other";
+    case "error":
+      s.rootError = false;
+      return char === "{" ? "error" : "other";
     case "choices":
       s.finishedChoice = false;
       return char === "[" ? "choices" : "other";
@@ -171,6 +178,10 @@ function scopeForChild(s: ObserverState, parent: Frame, char: string): Scope {
   switch (parent.scope) {
     case "root":
       return childOfRoot(s, parent, char);
+    case "error":
+      // Its first field: an empty error object is not a failure, so the stream goes on.
+      s.rootError = true;
+      return "other";
     case "response":
       childOfResponse(s, parent);
       return "other";
@@ -424,6 +435,7 @@ function finishObserver(s: ObserverState): TerminalJsonResult {
   return {
     valid: s.valid && complete && s.started && s.objectRoot && s.stack.length === 0,
     type: s.type,
+    rootError: s.rootError,
     finishedChoice: s.finishedChoice,
     ...(s.observeResponses
       ? {
@@ -437,7 +449,7 @@ function finishObserver(s: ObserverState): TerminalJsonResult {
 }
 
 /** A bounded JSON syntax observer, not a deserializer. It retains only the
- * root type and choices[].finish_reason, never output snapshots/tool arguments.
+ * root type, whether the root has an error and choices[].finish_reason, never output snapshots/tool arguments.
  * Opt-in Responses metadata is also bounded and only usable after full validation.
  * Full grammar validation is necessary: a type inside broken JSON proves nothing.
  */

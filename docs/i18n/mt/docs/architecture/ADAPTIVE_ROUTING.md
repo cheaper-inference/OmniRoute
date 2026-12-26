@@ -251,13 +251,11 @@ Fajls: `open-sse/services/routing/otel.ts`
 
 ## 5. Spjegabbiltà
 
-- `GET /v1/explain/routing` jirritorna r-`RoutingEvent`s reċenti (id-deċiżjonijiet
-  reali, bl-aktar ġodda l-ewwel) u s-snapshot tal-kwalità għal kull fornitur/mudell.
-- L-awtentikazzjoni tirrifletti dik ta’ `/v1/combos` (ċavetta API Bearer jew sessjoni tad-dashboard; aċċess anonimu fuq
-  deployments lokali għal utent wieħed b’`REQUIRE_API_KEY=false`).
-- It-traċċi fil-livell tal-combo għal kull invokazzjoni jibqgħu disponibbli permezz tal-
-  `decisionTrace.ts` eżistenti (header `X-OmniRoute-Combo-Trace`).
-- Sikurezza: l-avvenimenti jġorru biss metadata tar-routing, u qatt prompts/bodies/kredenzjali.
+- `GET /v1/explain/routing` jirritorna l- `RoutingEvent` s riċenti (id-deċiżjonijiet reali, l-aktar ġodda l-ewwel) u l-istampa tal-kwalità per-provider/model.
+- Awth mirrors `/v1/combos` (Bearer API key jew sessjoni dashboard; anonima fuq skjeramenti lokali ta' utent wieħed `REQUIRE_API_KEY=false`).
+- Avveniment jappartjeni API key tat-talba taghha. Ċavetta ordinarja taqra biss l-avvenimenti tagħha stess. Ċavetta `manage` -scope u sessjoni tad-dashboard mingħajr ċavetta jaqraw l-avvenimenti kollha. Ċavetta mhux magħrufa jew revokata tikseb 401. `REQUIRE_API_KEY=false`, qari anonimu tikseb l-avvenimenti kollha, għalhekk dan l-ambitu jipproteġi l-avvenimenti biss meta ċwievet API huma meħtieġa.
+- Traċċi għal kull invokazzjoni fil-livell ta' kombinazzjoni jibqgħu disponibbli permezz taż- `decisionTrace.ts` eżistenti (header `X-OmniRoute-Combo-Trace`).
+- Sigurtà: l-avvenimenti jġorru biss metadata tar-routing, qatt prompts/bodies/credentials.
 
 ## 6. Integrazzjoni tal-pjan tal-evalwazzjoni (prontezza għal Future AGI)
 
@@ -316,11 +314,13 @@ kompletament anki meta l-evalwatur ikun assenti.
 
 ## 8. Referenza tal-konfigurazzjoni
 
-| Varjabbli                     | Valur predefinit | Effett                                                                                       |
-| ----------------------------- | ---------------- | -------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | mhux issettjat   | Meta jiġi ssettjat, jattiva l-esportatur tat-traċċi OTLP/HTTP (eż. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | mhux issettjat   | Alias alternattiv għall-endpoint OTLP.                                                       |
-| `OTEL_SERVICE_NAME`           | `omniroute`      | Attribut tar-riżorsa `service.name`.                                                         |
+| Varjabbli                           | Default     | Effett                                                                                                                                                          |
+| ----------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | mitfija     | Meta ssettjat, jippermetti lill-esportatur tat-traċċi OTLP/HTTP (eż. `http://collector:4318`). Redirects mhumiex segwiti.                                       |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | mitfija     | Alias ta' riżerva għall-endpoint OTLP.                                                                                                                          |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | mitfija     | Intestaturi għall-esportatur tat-traċċi, bħala pari `name=value` b'valuri kodifikati fil-mija.                                                                  |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | mitfija     | Fallback għall-headers tat-traċċi. Meta `OMNIROUTE_OTEL_ENDPOINT` tkun issettjata, mibgħuta biss jekk `OTEL_EXPORTER_OTLP_ENDPOINT` issemmi l-istess kollettur. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | attribut tar-riżorsi `service.name`.                                                                                                                            |
 
 ## 9. Testijiet
 

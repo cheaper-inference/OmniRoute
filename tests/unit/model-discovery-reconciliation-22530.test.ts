@@ -36,6 +36,7 @@ const providerUrl = "https://api.cheaperinference.com/v1/models";
 const PAGINATION_CAP = 20;
 const upstream = [
   { id: "fixture-chat", supported_endpoints: ["/v1/chat/completions"] },
+  { id: "fixture-image", supported_endpoints: ["POST /v1/images/generations"] },
   { id: "fixture-only-batch", supported_endpoints: ["/v4/ai/batch/start"] },
   { id: "fixture-unsupported", supported_endpoints: ["/fixture-unsupported"] },
   { id: "https://example.invalid/?secret=fixture", supported_endpoints: [] },
@@ -45,8 +46,8 @@ const upstream = [
 ];
 
 const expected = {
-  providerModelCount: 7,
-  discoveredModelCount: 1,
+  providerModelCount: 8,
+  discoveredModelCount: 2,
   excludedByPolicy: { "batch-api": 1, "unsupported-api-surface": 3 },
   unusableModelCount: 2,
 };
@@ -141,6 +142,10 @@ test("live discovery and model sync reconcile policy exclusions without exposing
   assert.equal(response.status, 200);
   assert.equal(body.source, "api");
   assert.deepEqual(body.discoveryReconciliation, expected);
+  assert.deepEqual(
+    body.models.find((row: { id: string }) => row.id === "fixture-image")?.supportedEndpoints,
+    ["images-generations"]
+  );
   assert.equal(
     body.models.some((row: { id: string }) => row.id === "fixture-only-batch"),
     false

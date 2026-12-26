@@ -2,6 +2,7 @@
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import type { UsageEvidence } from "@/lib/usage/usageEvidence";
+import { formatCachePercentage } from "@/shared/utils/formatting";
 import { formatUsageCounter } from "@/shared/utils/usageDisplay";
 type TokenLog = {
   tokens?: {
@@ -14,7 +15,22 @@ type TokenLog = {
   };
   usageEvidence?: UsageEvidence | null;
 };
-/** One evidence label per counter; wire placeholders never imply a cache miss. */
+/** Adds the share of input to a cache read, unless either count is unknown. */
+function withCacheReadPercentage({ tokens, usageEvidence }: TokenLog, sourced: string): string {
+  const input = tokens?.in ?? 0;
+  const cacheRead = tokens?.cacheRead ?? -1;
+  const sources = [usageEvidence?.input.source, usageEvidence?.cacheRead.source];
+  if (input <= 0 || cacheRead < 0 || sources.includes("unknown")) return sourced;
+  const percentage = formatCachePercentage(input, cacheRead);
+  if (usageEvidence?.cacheRead.source === "reported") {
+    // An estimated input total makes the share an estimate too.
+    const approx = usageEvidence.input.source === "reported" ? "" : "~";
+    return `${sourced} (${approx}${percentage}%)`;
+  }
+  // A zero that nobody reported may be a placeholder, not a cache miss.
+  return cacheRead > 0 ? `${sourced} · ${percentage}%` : sourced;
+}
+/** Counts not reported by the provider are labelled; wire placeholders never imply a cache miss. */
 export default function RequestLogTokens({ log }: { log: TokenLog }) {
   const t = useTranslations("common.usageEvidence");
   const cache = useTranslations("cache");
@@ -52,7 +68,8 @@ export default function RequestLogTokens({ log }: { log: TokenLog }) {
   return (
     <>
       {counters.map((counter, index) => {
-        const value = formatUsageCounter(counter.value, counter.evidence, t);
+        const sourced = formatUsageCounter(counter.value, counter.evidence, t);
+        const value = counter.short === "CR" ? withCacheReadPercentage(log, sourced) : sourced;
         return (
           <Fragment key={counter.short}>
             {index > 0 && (

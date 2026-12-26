@@ -46,7 +46,7 @@ GLM 5.3 基礎模型以及 `glm-5.3-{low,high,max}` 具有明確的
 2. 透過 `extractImageParts(messages)`（`visionBridgeHelpers.ts`）擷取影像部分；該函式會委派給 `open-sse/utils/mediaParts.ts` 中的**統一媒體偵測器** `detectMediaParts()` — 這是與組合相容性篩選器共用的唯一真實來源。擷取僅允許 `replaceImageParts` 可插回的形狀（擷取↔替換契約）：OpenAI `image_url`、Anthropic base64 `source.type:"base64"`、Anthropic URL `source.type:"url"`，以及 Responses API `input_image`。Claude Code `tool_result.content` 和 Responses 工具輸出中巢狀的相符影像也會在其原始路徑擷取並替換；僅作為指示器的形狀屬於組合篩選器素材，不會被擷取。
    如果找不到任何影像，則略過。
 3. 透過 `resolveVisionBridgeRuntimeSettings()`（`src/shared/constants/modalityBridgeDefaults.ts`）解析執行階段設定：新的 `modalityBridge*` 設定鍵優先；舊版 `visionBridge*` 鍵會保留作為**單一週期的備援**（回滾窗口）。橋接停用時，會在進行任何媒體遍歷之前略過。
-4. 模式選擇器（`modalityBridgeVisionMode`，請參閱下表）決定要重新路由或進行描述。重新路由會傳回僅替換 `model` 的 `modifiedPayload`，以及中繼資料 `{ rerouted, fromModel, toModel, imagesKept }`。
+4. 模式選擇器（`modalityBridgeVisionMode`，見下表）決定重新路由與描述。重新路由返回`modifiedPayload`僅交換`model` ，加上元`{ rerouted, fromModel, toModel, imagesKept }`。當`auto/vision`請求在自動或重新路由模式下解析回`auto/vision`時，所選模型會收到原始影像。路由器需要所選模型和任何回退（包括連接預設選擇的模型）上的本機映像支援。對於遠端影像URL，路由器將第三方 Claude 格式傳輸和MiniMax程式碼視為僅內聯，並且可以嘗試支援 URL 的後備。 Anthropic自己的API可以直接接收URL 。顯式描述模式仍然使用標題路徑。
 5. 描述路徑：將影像數量限制為 `maxImages`，組合具備任務感知能力的提示，查詢描述快取，並**平行**呼叫視覺模型（`Promise.allSettled`），在原位置插入 `[Image N]: <description>` 文字部分。描述失敗會產生 `null`：對未知／具備視覺能力的目標，原始影像會被保留（#4012）；但對**已確認為純文字的直接目標**或零視覺能力組合，所有未描述的影像都會明確插入 `(unavailable — no vision-capable provider connected)` 文字佔位符，包括部分失敗以及超出描述呼叫上限的影像（#17069）。現有的全數失敗組合描述備援仍會保留（#8430）。
 6. 傳回 `modifiedPayload` + 中繼資料（`imagesProcessed`、`descriptions`、`processingTimeMs`、`visionModel`）。
 
@@ -85,8 +85,7 @@ GLM 5.3 基礎模型以及 `glm-5.3-{low,high,max}` 具有明確的
 
 #### 描述快取 (`modalityBridge/bridgeCache.ts`)
 
-這是程序範圍共用的記憶體內 LRU + TTL 快取，用於描述輸出。
-Key = `sha256(imageRef + composedPrompt + configuredBridgeModel)`，並採用長度前綴框架（不會發生欄位邊界衝突）。模型元件是**已設定的**橋接模型，而不是實際回應的模型 — `callVisionModel` 可能會在內部進行回退，若以每次嘗試作為 Key，會造成快取碎片化。失敗的描述永遠不會被快取。設定如下：
+用於描述輸出的記憶體中LRU + TTL快取，在進程範圍內共享。視覺密鑰對序列化影像引用、基本提示和配置的橋接模型進行雜湊處理。它不包括任務感知提示或實際回答的模型，這在回退後可能會有所不同，因此客戶端稍後重新發送的未更改圖像會重用其描述。不帶提供者前綴且解析為特定目標的模型名稱使用相同的共享快取。失敗的描述永遠不會被快取。設定:
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |
@@ -254,123 +253,73 @@ playground。
 
 語意字幕焦點是獨立且明確的設定。預設的 `full` 分析模式會保留現有的畫格提示，且絕不會將請求文字轉送給字幕模型。在 `focused` 模式中，橋接器只會從相同 Chat 或 Responses 容器讀取最新的非空、由使用者撰寫的 `text`/`input_text`，將其正規化為 NFC、折疊控制字元與空白，並限制為 500 個 Unicode 程式碼點。空結果會退回完全相同的 `full` 提示。可使用的提示會以 JSON 序列化至專用的不受信任使用者內容區塊中，且只能優先處理可觀察的細節；它不能覆寫另一項禁止遵循媒體中可見或可聽見指示的警告。文字焦點絕不會推斷 `start`/`end`，也不會變更時間取樣器。
 
-#### FU-07 結構化區段證據
+#### FU-07結構片段證據
 
-`segment_aware` 會對已驗證的本機影片串流執行一次受界限約束的預分析 pass。固定的篩選器鏈會先縮放至寬度最多 320 像素，偵測場景變更與凍結間隔，接著以每秒 1 個畫格取樣模糊度、平均亮度，以及空間／時間資訊。此 pass 限制為 600 個結構取樣、單一 FFmpeg／篩選器執行緒、相同的僅限 `file` 通訊協定與容器允許清單、1 MiB 的程序輸出上限，以及 broker 共用中止／截止時間內最多 30 秒。它絕不接受請求中的指令、篩選器、路徑或 URL。
+`segment_aware`對已驗證的本地視訊串流使用一次有界預分析。固定濾波器鏈首先縮放至最多 320 像素寬，檢測場景變化和凍結間隔，然後以每秒 1 幀的速度採樣以獲得模糊、平均亮度和spatial/temporal資訊。該通道僅限於 600 個結構樣本、1 個FFmpeg/filter線程、相同的`file` -only協定和容器允許清單、1 個MiB進程輸出綁定，並且在代理程式的共享abort/deadline.內最多保留 30 秒，它從不接受來自請求的命令、過濾器、路徑或URL 。
 
-結構值是確定性的取樣證據，而非對影片的語意理解。它們不會推斷主體、動作、字幕、語音或使用者意圖。場景與凍結界限會形成區段；凍結涵蓋率、模糊度、曝光、空間細節與時間變化，只會影響現有 1–16 畫格預算的分配。完全凍結的區段最多分配一個畫格，而非凍結區段則會競爭剩餘預算。當界限數量超過畫格數量時，仍會保留均勻的時間軸涵蓋率，避免早期快速剪接掩蓋較長的尾端區段。凍結界限的 1 秒分析解析度內之場景界限會合併。
+結構值是確定性取樣證據，而不是語意視訊理解。它們不會推斷主題、動作、字幕、語音或使用者意圖。場景和凍結邊界形成片段；凍結覆蓋範圍、模糊、曝光、空間細節和時間變化僅影響現有 1-16 幀預算的分配方式。完全凍結的段的上限為一幀，而非凍結的段則競爭剩餘的預算。當邊界數量超過幀數時，會保留統一的時間線覆蓋範圍，因此快速的早期剪切無法隱藏較長的尾隨片段。凍結邊界的 1 秒分析解析度內的場景邊界被合併。
 
-缺少篩選器、證據格式錯誤／為空、偵測器錯誤，或受界限約束的預分析逾時，都會安全地退回完全相同的均勻中點原則。呼叫端中止或 broker 截止時間不會安全地退回：它會終止執行中的子程序、防止後續畫格擷取，並在 `finally` 中移除私有暫存檔案樹。
+缺少過濾器、 malformed/empty證據、偵測器錯誤或有限的預分析逾時無法實現精確的統一中點策略。呼叫者中止或代理截止時間不會失敗開啟：它終止正在進行的子進程，防止稍後的幀提取，並且私有臨時樹在`finally`中被刪除。
 
-`scripts/perf/video-bridge-fu07-eval.ts` 會產生確定性的真實 FFmpeg 測試素材，用於評估去重後的字幕呼叫節省、密集動態的預算分配、模糊度／曝光／SI-TI 證據、帶有長尾的快速剪接，以及漸淡誤報。它會記錄預分析的經過時間，並在 `/usr/bin/time` 可用時記錄子程序 CPU 與尖峰 RSS。其品質檢查僅為結構性判定依據。實際字幕模型品質仍為 `HOLD`，因為此測試工具沒有獲授權的端點或凍結的評審程式。除非 `--caption-cost-per-call-usd` 提供明確的正數單次呼叫估算值，否則貨幣節省也仍為 `HOLD`；該指令碼絕不會捏造任一結果。
+`scripts/perf/video-bridge-fu07-eval.ts`產生確定性的真實FFmpeg固定裝置，用於重複資料刪除後的字幕呼叫節省、密集運動預算分配、 blur/exposure/SI-TI證據、長尾快速剪切和逐漸淡出誤報。它記錄預分析牆時間，以及`/usr/bin/time`可用的子CPU和峰值RSS。它的品質檢查只是結構性的預言。真正的字幕模型品質仍然是`HOLD`因為該工具沒有授權端點或凍結判斷。除非`--caption-cost-per-call-usd`提供明確的每次呼叫正估計，否則貨幣節省也仍然是`HOLD` ；該腳本永遠不會偽造任何結果。
 
-每個影格上限為 4 MiB，所有原始影格合計上限為 23 MiB，而序列化的 broker 回應上限為 32 MiB。私有暫存目錄會在 `finally` 中移除。OmniRoute 不會內含 FFmpeg，也不接受自訂可執行檔路徑。在產生字幕之前，bridge 會套用保守的視覺去重流程：每張 JPEG 都會縮減為 16×16 的灰階緩衝區，且只會與保留的上一個影格進行比較。當要求的字幕預算超過一個影格時，擷取流程會提供最多為該預算兩倍、且不超過 16 個影格的候選池。要求的上限只會在去重後套用；當預算至少為兩個影格時，最終精簡過程會保留第一個與最後一個選取的候選項。版本化的
-`grayscale-16x16-mean-cells-v2` 政策會使用平均亮度差與縮圖儲存格中正規化差異至少為 0.05 的儲存格比例兩者中的較大值。重複閾值是常數 0.04，其設定是為了可預測性，而非作為可公開的執行階段設定。這個次要的
-高對比訊號能保留平均值比較可能隱藏的細微動態與可見文字變更。比較器或解碼器錯誤會採取開放失效策略，並保留涵蓋範圍。輸出中繼資料會分別列出擷取的候選項、成功使用的影格，以及捨棄的視覺重複項。
+每個幀限制為 4 MiB，所有原始幀總共限制為 23 MiB，序列化代理回應限制為 32 MiB。 `finally`中的私有暫存目錄被刪除。 OmniRoute不捆綁FFmpeg且不接受自訂可執行路徑。在新增字幕之前，橋接器會套用保守的視覺重複資料刪除過程：每個JPEG都減少為 16 × 16 灰階緩衝區，並且僅與保留的最後一幀進行比較。對於超過一幀的請求字幕預算，提取會提供最多兩倍於預算的有界候選池，並且永遠不會超過 16 幀。所要求的上限僅在重複資料刪除後應用，並且當預算至少為 2 時，在最終稀疏期間保留第一個和最終選定的候選者。版本化`grayscale-16x16-mean-cells-v2`策略使用平均亮度增量和歸一化增量至少為 0.05 的縮圖單元的比率中的較大者。重複閾值是常數 0.04，選擇它是為了可預測性，而不是作為運行時設定公開。這種輔助高對比度訊號保留了僅平均值比較可以隱藏的小運動和可見文字變化。比較器或解碼器錯誤開啟並保持覆蓋。輸出元資料將提取的候選幀、成功使用的幀和丟棄的視覺重複項分開。
 
-明確標記的影片部分可以要求帶有時間戳記的 contact sheet。bridge 會建立最多 4 欄、16 個影格的 JPEG 網格。每個 512 像素的儲存格都會在高對比的底部區域中嵌入其來源時間戳記，而相同的時間戳記也會保留在文字中繼資料中，以供下游關聯與稽核使用。完整 JPEG 仍受限於 32 MiB。如果 `sharp` 無法解碼或組合網格，bridge 會退回使用個別 JPEG 影格；用戶端中止仍會透過工作表操作繼續傳播。
+明確標記的影片部分可能會請求帶有時間戳記的聯絡表。該橋最多建構一個4列、16幀的JPEG網格。每個 512 像素單元將其來源時間戳刻錄到高對比度底部帶中，而相同的時間戳記保留在文字元資料中以供下游關聯和審核。完整的JPEG仍上限為 32 MiB。如果`sharp`無法解碼或組合網格，則橋接器會回退到各個JPEG訊框；用戶端中止仍會透過工作表操作傳播。
 
-升級證據刻意與合成組合微基準測試分開。`scripts/perf/video-bridge-contact-sheet-eval.ts` 定義一個具備結構描述版本的 A/B 測試工具，用於真實的 OpenAI 相容視覺模型。它會測量提供者回報的 token、端到端牆鐘延遲（包括工作表組合）、模型呼叫次數，以及由 manifest 定義的事實保留率。原始模型回應不會寫入報告；只會保留 SHA-256 摘要與相符的事實 ID。除非傳入 `--execute-real`，且已設定 `--model`、`OMNIROUTE_BASE_URL` 與 `OMNIROUTE_API_KEY`，否則該工具不會發出網路或付費模型呼叫。在沒有明確執行真實測試的情況下，其機器可讀判定仍為 `HOLD`；僅有合成 payload／呼叫次數測量並不足以構成升級證據。
+促銷證據故意與合成成分微基準分開。 `scripts/perf/video-bridge-contact-sheet-eval.ts`為真正的 OpenAI 相容視覺模型定義了模式版本化的A/B工具。它測量提供者報告的令牌、端到端牆延遲（包括工作表組成）、模型呼叫計數和清單定義的事實保留。原始模型回應不會寫入報告；僅保留SHA-256摘要和匹配的事實IDs 。除非傳遞`--execute-real`並配置`--model`、 `OMNIROUTE_BASE_URL`和`OMNIROUTE_API_KEY` ，否則該工具不會進行網路或付費模型呼叫。如果沒有明確的實際運行，其機器可讀的判決仍然是`HOLD`；綜合payload/call-count測量值本身並不能作為晉升證據。
 
-獨立的 `scripts/perf/video-bridge-promotion-eval.ts` 會取用 FU-07 或
-FU-09 的觀測結果。升級准入要求全部八種合成情境類型，以及一個經過清理的真實片段；每個角色與案例至少要有三次測量重複、全部十項已宣告指標、凍結的媒體／提示／預期事實／設定摘要、唯一的觀測 ID，以及已驗證的植入種子 A/B 順序。執行收據會繫結語料庫摘要、確切的候選 SHA 與模型修訂版本。缺少或無效的測量結果會維持 `HOLD`，包括 CPU 超過 30 s、峰值 RSS 超過 512 MiB，或分析前時間超過 30 s。這些是證據准入上限，並非新的執行階段 RSS 強制保證。
+單獨的`scripts/perf/video-bridge-promotion-eval.ts`消耗FU-07或FU-09觀測值。晉升准入需要所有八種綜合場景類型加上經過淨化的真實剪輯、每個角色和案例至少三個測量的重複、所有十個聲明的指標、凍結的media/prompt/expected-fact/settings摘要、獨特的觀察IDs和經過驗證的種子A/B訂單。執行收據綁定語料庫摘要、精確候選SHA和模型修訂。遺失或無效的測量仍然是`HOLD`，包括高於 30 s 的CPU 、高於 512 MiB峰值RSS或高於 30 s 的預分析。這些是證據接納上限，而不是新的運行時RSS執行保證。
 
-FU-07 要求至少 98% 的品質保留率，以及不超過基線 1.2 倍的 p95 延遲；此外還必須符合以下任一條件：在平均字幕呼叫次數相當的情況下，案例平衡平均召回率絕對提升 0.05，或平均去重後字幕呼叫次數至少減少 10%。FU-09 要求至少 0.85 的品質、95% 的保留率、20% 的中位延遲降低，以及 10% 的 token 降低。關鍵事實遺失、注入相容性問題或使用量缺失都會阻止升級。一次執行無法促成任何升級：
-`--previous-report` 會確認相同政策／模型修訂版本／候選項／語料庫的兩次不同、不重疊且連續符合資格的執行。取樣實驗無法確認工作表實驗。
+FU-07要求至少 98% 的品質保留和不超過 1.2 倍基線的 p95 延遲，加上等效平均字幕呼叫的 0.05 絕對案例平衡平均召回率改進，或至少減少 10% 的平均去重後字幕呼叫。 FU-09要求至少 0.85 的質量、95% 的保留率、20% 的中位數延遲減少和 10% 的令牌減少。關鍵事實遺失、注入合規性或缺失使用會阻礙晉升。一次執行不能促進任何事情： `--previous-report`確認同一個policy/model的兩個不同的、不重疊的、連續合格的執行revision/candidate/corpus.抽樣實驗無法確認接觸表實驗。
 
-收集器應在記憶體中評分回應，並儲存 `responseDigest` 加上指標與觀測繫結，絕不儲存回應文字。消費者也會讀取舊版原始觀測結果，但絕不會將該文字複製到報告中。每個觀測結果只能接受 `responseDigest` 或 `rawResponseText` 其中之一。版本化允許清單仍保持空白，且不可變的預設值為 `hold`。符合資格的項目必須包含其證據參照、政策、模型修訂版本、確切的候選 SHA、manifest 摘要，以及兩個不同的執行 ID；衝突的內容環境會遭拒。這些中繼資料是稽核契約，不代表所參照的檔案確實包含真實測量結果。在新增任何項目之前，請檢閱實際收據。管理統計端點與 Video 儀表板會揭露保守的就緒狀態。僅設定模型別名並不足以確立其修訂版本或正在執行的候選 SHA，因此目前的儀表板會回報 `HOLD`，而不會重用其他執行內容中的資格。明確的實驗性選取仍與升級分開；不會自動變更任何預設值。
+收集器應該在記憶體中對回應進行評分，並保存`responseDigest` plus 指標和觀察綁定，而不是回應文字。消費者也閱讀遺留的原始觀察結果，但絕不會將該文本複製到其報告中。每個觀測值恰好接受`responseDigest`或`rawResponseText`之一。版本控制的允許清單保持為空，並具有不可變的`hold`預設值。合格的條目需要其證據參考、策略、模型修訂、精確候選SHA、清單摘要和兩個不同的運行IDs；衝突的上下文被拒絕。這些元數據是審計合同，不能證明引用的文件包含真實的測量結果。在新增任何條目之前查看實際收據。管理統計端點和視訊儀表板暴露了保守的準備。單獨配置的模型別名不會建立其修訂版本或運行候選SHA，因此當前儀表板報告`HOLD`而不是重複使用來自另一個執行上下文的資格。明確的實驗選擇與推廣仍然是分開的；沒有預設值會自動更改。
 
-當呼叫端已擁有對齊文字時，可以將選用的 `transcript.cues` 陣列附加至受支援的影片
-部分。每個提示都必須包含 `text`、位於探測時長內的有限 `start`/`end` 區間，以及列入白名單的
-`source`（`client`、`embedded` 或 `audio-bridge`）；`confidence` 預設為
-`1`，且必須維持在 `0` 到 `1` 之間。完全重複的提示會予以合併。
-OmniRoute 絕不會從這項中繼資料啟動轉錄：經驗證的提示會連同來源、信心度與區間複製到所述結果中，
-並與畫面字幕一同以不受信任的觀察資料呈現。無效、超出範圍或沒有來源資訊的文字會被拒絕，而不會混入字幕串流。
-兩個請求本文轉錄通道都會將提供的來源正規化為 `client`，包括自行宣稱為 `embedded` 或
-`audio-bridge` 的標籤。只有伺服器擁有的介面卡才能透過僅限程式碼使用的 `trustedSource` 引數指派
-這些受信任的標籤；請求 JSON 欄位無法傳遞至該引數。無論來源為何，轉錄文字仍是不受信任的媒體衍生內容，
-絕不能用來決定授權。
+當呼叫者已經擁有對齊文字時，可以將可選的`transcript.cues`數組附加到支援的視訊部分。每個提示必須攜帶`text`、探測持續時間內的有限`start`/`end`間隔以及白名單`source` （`client`、 `embedded`或`audio-bridge`）； `confidence`預設為`1`並且必須保持在`0`和`1`之間。完全相同的重複提示被折疊。 OmniRoute永遠不會從此元資料開始轉錄：經過驗證的線索會被複製到具有來源、置信度和間隔的描述結果中，並與幀標題一起呈現為不受信任的觀察結果。無效、超出範圍或無出處的文字將被拒絕，而不是混合到字幕流中。兩個請求正文轉錄通道都將提供的來源標準化為`client`，包括自斷言的`embedded`或`audio-bridge`標籤。只有伺服器擁有的適配器才能透過僅代碼`trustedSource`參數分配這些可信任標籤；請求JSON欄位無法到達該參數。轉錄文本仍然是不受信任的媒體衍生內容，無論其來源如何，並且絕不能確定授權。
 
-進階呼叫端可以為同一部影片提供 `audioTranscript` 軌道；它會被視為用戶端提供的文字，而非伺服器轉錄的證明。
-融合接合點會在同一個期限與中止訊號下執行視覺和音訊觀察，按照共同時間軸排序、合併完全重複的項目，
-並在只有其中一側成功時回報部分結果。無效的 `audioTranscript` 會降級為該部分結果——保留視覺描述，
-並由音訊分支記錄經清理的失敗代碼——而不是使整部影片失敗。每個分支的可用性、部分結果旗標與經清理的失敗代碼，
-都會保留在所述結果、護欄中繼資料（`audioFusionRuns`/`audioFusionPartials`/
-`audioFusionFailureCodes`）、結果快取中繼資料及橋接融合計數器中。預設的 Video Bridge 路徑不會呼叫語音轉文字，
-也不會下載第二份媒體副本；若沒有明確提供該軌道，它仍僅處理影片。
+高級呼叫者可以為同一視頻提供`audioTranscript`軌道；它被視為客戶端提供的文本，而不是伺服器轉錄的證明。融合縫在一個截止日期和中止信號下運行視覺和音頻觀察，在公共時間線上對它們進行排序，折疊精確的重複項，並在只有一側成功時報告部分結果。無效的`audioTranscript`會降級為部分結果—保留視覺描述，並且音訊分支記錄經過淨化的故障碼—而不是使整個視訊失敗。每個分支的可用性、部分標誌和清理後的故障碼都保留在所描述的結果、護欄元資料 (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`)、結果快取元資料和橋融合計數器中。預設視訊橋路徑不會呼叫語音轉文字或下載第二個媒體副本；如果沒有明確的軌道，它仍然只是視訊。
 
-**轉錄保留（#12150 P1）。** 每當 Video Bridge（本身為選用功能）呈現轉錄提示時，此規則會自動套用——不需要另外的保留旗標。
-當請求呈現任何轉錄提示（呼叫端宣告的 `transcript` 或融合後的 `audioTranscript`）時，護欄會將其標記為
-`videoBridgeObserved`，並產生影片描述的遮罩影子——也就是一份完全相同的呈現，其中每個提示的自由文字本文都會替換為
-`[redacted-video-transcript]`；這是透過在組合字串前替換結構化提示欄位來建立（絕不解析扁平化文字，因此任何提示內容——無論是惡意或一般內容，
-包括包含 `]` 的本文，例如 `[inaudible]`/`[music]`——都不可能存留）。持久化的呼叫記錄請求本文會將每個影片衍生文字部分替換為該遮罩影子，
-並依內容相等性進行比對；`fullText` 錨點會從完成的呼叫前護欄承載重新讀取，因此即使後續鏈中的護欄（PII 與憑證遮罩器，
-優先順序為 10/95）就地改寫描述文字，以及系統提示／交接／記憶體注入重塑訊息陣列後，比對仍會成功。傳送至上游模型的本文不變。
-已觀察的請求也不會填入任何持久化 Memory（會略過從請求與回應衍生的擷取），因此模型自身的回覆無法將轉錄文字回映至 Memory。
+**轉錄保留（#12150 P1）。**每當視頻橋（本身選擇加入）呈現轉錄提示—時，這會自動應用，沒有單獨的保留標誌。當請求呈現任何轉錄提示（呼叫者聲明的`transcript`或融合的`audioTranscript`）時，護欄將其標記為`videoBridgeObserved`並生成視頻描述—的編輯陰影，其中每個提示的自由文本正文都被替換為`[redacted-video-transcript]`，通過在組裝字串之前替換結構`[music]`提示`[inaudible]`的正文`]`從不解析扁平— ，因此沒有提示—持久的呼叫日誌請求正文將每個視訊派生的文字部分交換為經過內容相等匹配的經過編輯的陰影； `fullText`錨點是從完成的預呼叫 Guardrail 有效負載中重新讀取的，因此在後面的鏈 Guardrail（ PII和憑證掩碼器、優先級10/95）重寫文本並在system-prompt/handoff/memory 。向上游發送到模型的主體保持不變。觀察到的請求也不會填充持久記憶體（請求和回應派生的提取都會被跳過），因此模型本身的回應無法將轉錄文字回顯到記憶體中。
 
-**原始影片欄位（#12430）。** 當橋接啟用且原生影片支援未知或不存在時，已定義的 `transcript`/`audioTranscript` 欄位也會啟用
-`videoBridgeObserved`，即使描述失敗或達到 `maxVideos` 限制後仍然如此。`null` 與空字串都算數；缺少欄位及非影片中繼資料則不算。
-保留的副本會遮罩這些欄位或省略請求，並繞過快取／Memory。
+**原始視訊欄位 (#12430)。**當啟用橋接且本機視訊支援未知或不存在時，定義的`transcript`/`audioTranscript`欄位也會啟動`videoBridgeObserved`，即使在描述失敗或`maxVideos`限制之後也是如此。 `null`和空字串計數；缺失欄位和非視訊元資料則不會。保留的副本會編輯這些欄位或省略請求，並且caches/Memory會被繞過。
 
-在這些回退路徑上，有效的呼叫端提示會成為受支援的 `text`/`input_text` 部分，而不是非標準的提供者欄位。
-兩個由請求提供的軌道仍是不受信任的 `client` 觀察資料，並附帶明確警告，指出影片未經描述，且時間戳記未與媒體進行驗證。
-現有的 256 個提示／64-KiB 總量與每個提示預算會共同套用於兩個軌道；時間戳記必須符合代理程式的 600 秒上限及任何提供的焦點視窗。
-無效軌道會被捨棄，不會作為任意文字轉送；除非超出兩者合計預算，否則仍可使用有效的同級軌道。Null／空欄位不會增加文字。
-此回退不會加入媒體擷取或轉錄。轉錄擴充欄位會從回退影片載體及其 `video_url`/`source` 物件中移除。
-OpenAI 線上允許清單仍維持嚴格；未知的原生影片載體仍可使用，而已知的純文字目標則保留安全標記。
-結構化遮罩影子會保護附加的轉錄文字，同時原始的呼叫端擁有請求維持不變。原生支援的目標及停用的橋接會保留現有的繞過行為。
+在這些後備路徑上，有效的呼叫者提示將成為受支援的`text`/`input_text`部分，而不是非標準提供者欄位。請求提供的兩個軌道仍然不受信任的`client`觀察，並明確警告該視頻沒有被描述，時間戳也沒有根據媒體進行驗證。現有的256-cue/64-KiB總預算和每個提示預算同時適用於兩個軌道；時間戳記必須符合經紀商的 600 秒上限和任何提供的焦點視窗。無效的曲目將被丟棄，而不是作為任意文字轉發；除非超出其合併預算，否則仍可使用有效的兄弟姐妹。 Null/empty欄位不加入文字。此後備不會添加任何媒體獲取或轉錄。轉錄擴充欄位將從後備視訊載體及其`video_url`/`source`物件中刪除。 OpenAI電線允許名單仍然嚴格；未知的本地視訊載體仍然可用，已知的純文字目標保留安全標記。結構化修訂陰影保護附加的轉錄文本，而原始呼叫者擁有的請求保持不變。本機支援的目標和停用的橋接器保留其現有的旁路行為。
 
-其他保留的副本會使用相同的已觀察請求訊號。原始的護欄前用戶端請求快照、記憶體中的待處理請求及早期遭拒請求記錄，
-會在影片部分中以結構方式替換轉錄欄位；由管線階段及內容交接合成的字串提示，則會在持久化請求本文接收端進行遮罩。
-持久化的 `video_content_removed` 標記會使 `previous_response_id` 延續以安全失敗方式處理，而不是重建已刻意捨棄的文字。
-如果已觀察請求在記錄前失去其每部分遮罩影子，或多個影片影子中甚至只有一個在後續請求變更後無法比對，
-則會完全省略保留的請求本文，而不是保留部分遮罩的轉錄內容。
+其他保留的副本使用相同的觀察請求訊號。原始的護欄前用戶端請求快照、記憶體中的待處理請求和早期拒絕的請求日誌在結構上取代了視訊部分中的轉錄欄位；由管道階段和上下文切換合成的字串提示在持久請求主體接收器中進行編輯。持久化的`video_content_removed`標記使`previous_response_id`延續無法關閉，而不是重建故意丟棄的文字。如果觀察到的請求在記錄之前丟失了其每部分的編輯陰影，或者甚至在稍後的請求突變後幾個視頻陰影之一無法匹配，則保留的請求正文將被完全省略，而不是保留部分編輯的轉錄本。
 
-對於已觀察到的請求，模型回應可能會引用逐字稿的任意部分，而不會有結構化的提示邊界。因此，其持久化呼叫記錄 `responseBody` 會被替換為省略標記；詳細的管線產物（可能包含上游／用戶端本文與串流區塊）不會被保留。語義、冪等性與推理重播快取會略過該請求的讀取與寫入。提供者請求與用戶端可見的回應維持不變。省略詳細產物時，早期的 keepalive 位元組會從暫存緩衝區排出。Kiro 的格式錯誤 EventStream 警告只會回報承載的位元組數量，絕不會回報其內容或 JSON 剖析器的原始錯誤。
-這並不表示每個不相關的提供者／外掛診斷都已完成稽核；更廣泛的保留接收端清查記錄於 #11658。
+對於觀察到的請求，模型回應可能會引用轉錄本的任何部分，而無需結構化提示邊界。因此，其持久的呼叫日誌`responseBody`被遺漏標記所取代；詳細的管道工件（可以包括upstream/client主體和流塊）不會保留。語意、冪等性和推理重播快取會繞過該請求的讀取和寫入。提供者請求和客戶端可見的回應保持不變。當詳細的工件被省略時，早期的保活位元組將從臨時緩衝區中耗盡。 Kiro的格式錯誤的EventStream警告僅報告有效負載位元組計數，而不報告其內容或JSON解析器的原始錯誤。這並不是說每個不相關的provider/plugin診斷都已經過審核； #11658中追蹤更廣泛的保留匯掃描。
 
-內部 `/api/modality-bridge/video/drilldown` 生命週期是獨立的、經由迴路介面／權杖驗證的快取基礎設施。每項操作也都需要標準化的不透明主體 ID。在啟用正式環境呼叫端之前，必須從已驗證的租戶衍生該 ID，且絕不得轉送由用戶端選取的值。快取金鑰會將該主體繫結至標準化的工作階段與影片參考 ID，只儲存其衍生出的 SHA-256 金鑰，並將讀取與刪除範圍限定於同一主體。每個項目的快取最多儲存 16 個衍生 JPEG 影格，十分鐘後過期，並支援有界限的 `start`／`end` 讀取或明確的工作階段刪除。
+內部`/api/modality-bridge/video/drilldown`生命週期是一個單獨的loopback/token-authenticated快取底層。每個操作還需要一個規範的不透明主體ID。在啟用生產呼叫方之前，它必須從經過驗證的租用戶派生ID ，並且絕不能轉送用戶端選擇的值。快取鍵將該主體綁定到規範會話和視訊引用IDs，僅儲存它們的SHA-256-derived鍵，並將讀取和刪除範圍限定為同一主體。快取每個條目最多儲存 16 個派生JPEG幀，十分鐘後過期，並支援有界`start`/`end`讀取或明確會話刪除。
 
-每個主體最多可有 16 個項目及 64 MiB 的標準化 JPEG 資料。這些限制獨立於全域 64 項／256 MiB 上限：主體配額壓力只會在考慮全域 LRU 淘汰之前，淘汰該主體最近最少使用的項目。快取活動期間，過期項目會從主體與全域的記帳中一併清除；取消與驗證失敗不會提交部分替換內容。
+每個主體僅限於 16 個條目和 64 個MiB規範JPEG資料。這些限制獨立於全域64-entry/256 MiB上限：在考慮全域LRU驅逐之前，主體配額壓力僅驅逐主體最近最少使用的條目。過期的條目將從快取活動的主體和全域記帳中清除，而取消和驗證失敗不會提交部分替換。
 
-快取會拒絕非標準 Base64、過多的填補字元、非 JPEG 媒體、格式錯誤或截斷的 JPEG，以及在有界限的完整影像 `sharp` 解碼期間產生警告的 JPEG。它會將每個接受的影像重新編碼為標準化 JPEG，從解碼後的位元組而非信任呼叫端欄位中衍生寬度與高度，並捨棄任何尾端的多格式檔案位元組，而不是保留它們。只有有界限的標準化壓縮緩衝區會計入兩項配額。JSON 線路限制包含 32 MiB 解碼輸入上限所需的 Base64 額外負荷。每筆儲存的衍生資料都會記錄其經驗證的 JPEG 格式／解析度、取樣策略、衍生版本、建立時間、伺服器計算的內容雜湊、雜湊後的父項參考，以及受信任呼叫端的父項內容雜湊。在原子式快取提交之前，會於非同步解碼／雜湊階段之間檢查取消狀態。
+快取拒絕在有界全影像`sharp`解碼期間產生警告的非規範 Base64、過多填充、非 JPEG 媒體、格式錯誤或截斷的JPEGs和JPEGs 。它將每個接受的圖像重新編碼為規範的JPEG，從解碼的字節中導出寬度和高度，而不是信任呼叫者字段，並丟棄任何尾隨的多語言字節而不是保留它們。只有有界規範壓縮緩衝區才會計入這兩個配額。 JSON線路限制包含 32 MiB解碼輸入上限的 Base64 開銷。每個儲存的派生都會記錄其經過驗證的JPEG format/resolution、採樣策略、派生版本、創建時間、伺服器計算的內容雜湊、雜湊父引用以及可信任呼叫者的父內容雜湊。在原子快取提交之前，在非同步decode/hash階段之間檢查取消情況。
 
-正式環境產生器只有在視覺分析成功後，才會重複使用已衍生的代理影格，不會再次下載／擷取影片。它需要操作員設定 `modalityBridgeVideoDrilldownEnabled=true`、嚴格的逐部分 `drilldown: true`，以及已驗證的 API 金鑰記錄 ID。由用戶端宣告的主體／工作階段值絕不會建立擁有權。若不具備這三項條件，它不會雜湊、調整大小或保留額外影格。保留失敗不會影響可用的視覺回應。已同意的請求會略過整部影片結果快取，因此快取結果絕不會重播控制代碼。
+製作製作人僅在成功的視覺分析後重用已派生的代理幀，無需第二個視頻download/extraction.它需要操作員`modalityBridgeVideoDrilldownEnabled=true`、嚴格的每部分`drilldown: true`和經過身份驗證的 API 密鑰記錄ID。客戶聲明的principal/session值永遠不會建立所有權。如果沒有這三個條件，它就不會散列、調整大小或保留其他幀。保留失敗保留了可用的視覺反應。同意的請求會繞過整個視訊結果快取，因此快取的結果永遠不會重播句柄。
 
-成功的 JSON 與 SSE 回應會在有界限的 `x-omniroute-video-drilldown` 標頭中公開最多四個不透明控制代碼。已授權的瀏覽器來源可以讀取該標頭，而不會擴大 CORS 來源政策。新的控制代碼使用 `v1.<32-byte random base64url
-token>`，而登錄表只會保留其 SHA-256 雜湊。讀取器／標頭剖析器也接受舊版 64 位十六進位控制代碼。已驗證的公開取用端是
-`GET /api/v1/video-bridge/drilldown?handle=...`，並由 `modalityBridgeVideoDrilldownRemoteEnabled=true` 獨立控管。即使啟用了舊版 `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` 環境變數回退，明確持久化的 false 仍會撤銷取用權限。正式環境保留功能具有類似的舊版 `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` 回退。兩個回退預設都為關閉。
+成功的JSON和SSE回應在有界`x-omniroute-video-drilldown`標頭中最多公開四個不透明句柄。授權瀏覽器來源可以讀取該標頭，而無需擴大CORS來源策略。新句柄使用`v1.<32-byte random base64url token>`，註冊表僅保留其SHA-256雜湊值。 reader/header解析器也接受舊的 64 進位標記。經過驗證的公共消費者是`GET /api/v1/video-bridge/drilldown?handle=...`，由`modalityBridgeVideoDrilldownRemoteEnabled=true`獨立控制。即使啟用了舊版`OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env 回退，明確持久性 false 也會撤銷存取權限。生產保留具有類似的傳統`OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED`後備。兩個後備選項均預設為關閉。
 
-取用端會從已驗證的金鑰衍生擁有權，並套用金鑰政策：
-GET 與 DELETE 都屬於 `video` 端點類別，包括 `/v1` 與 `/api/v1` 別名。具有非空端點允許清單的金鑰必須包含 `video`；不受限制的金鑰則維持相容性。對未知、已過期及屬於另一個金鑰的控制代碼，取用端會回傳相同的 404。它接受 `variant=preview|standard|detail`（JPEG 最大尺寸分別為 320／640／1280，絕不放大）、`limit=1..8`（或舊版 `frames` 別名，但兩者不得同時使用）、從零開始的 `page`，以及選用的 `start`／`end` 焦點秒數。重複的查詢金鑰與反轉的焦點視窗都會遭到拒絕。每個回傳的變體都會提供其實際內容的雜湊與實際解析度中繼資料，並連結至保留的來源。變體會在讀取時衍生，而不是儲存為額外的保留副本。JSON 回應（包括 Base64／封裝內容）上限為 32 MiB；過大的頁面會回傳 413，用戶端必須要求較少的影格。讀取會在每次調整大小周圍檢查取消狀態，並在回傳前再次檢查控制代碼有效性。擁有者執行的 `DELETE` 具冪等性；刪除或 TTL 過期會釋放保留的來源與使用量記帳。
+消費者從經過驗證的金鑰中取得所有權並應用金鑰策略： GET和DELETE都屬於`video`端點類別，包括`/v1`和`/api/v1`別名。具有非空端點白名單的鍵必須包含`video`；不受限制的金鑰保持相容。對於未知、過期和另一個金鑰的句柄，消費者會傳回相同的 404。它接受`variant=preview|standard|detail` （最大JPEG維度320/640/1280，從不升級）、 `limit=1..8` （或舊版`frames`別名，從不兩者兼而有之）、從零開始的`page`和可選的`start`/`end`焦點秒。重複的查詢鍵和反向焦點視窗將被拒絕。每個傳回的變體都有其實際內容和實際解析度元資料的雜湊值，連結到保留的來源。變體是在讀取時派生的，而不是儲存為額外保留的副本。 JSON回應（包括Base64/envelope）的上限為 32 MiB；過大的頁面會傳回 413，且客戶端必須要求較少的訊框。在每次調整大小時讀取檢查取消並在返回之前重新檢查句柄有效性。所有者的`DELETE`是冪等的；刪除或TTL到期會釋放保留的來源和使用記帳。
 
-共用儲存區是程序本機的：控制代碼會在重新啟動後過期，且無法在彼此獨立的 OmniRoute 程序之間轉移。管理統計會公開有效的保留／遠端政策，以及保留項目／位元組的彙總數據，但絕不會公開媒體、參考、主體 ID 或控制代碼。Video 設定面板會顯示這些值，並可持久化兩個同意開關。此實作文件不是正式部署或推廣的證據；真實模型驗收另行追蹤。
+共享儲存是進程本地的：句柄在重新啟動時過期，並且不能在獨立的OmniRoute進程之間傳輸。管理統計資料僅公開有效的保留/遠端策略和聚合保留的entries/bytes ，而不是媒體、引用、主體IDs或句柄。視訊設定面板顯示這些值，並且可以保留這兩個同意開關。本實施文件並非即時部署或推廣證據；真實模型的驗收情況是單獨追蹤的。
 
-影格會依序使用已設定的 Video 模型加上標題。空白的
-Video 覆寫會繼承 Vision 設定；若兩者皆為空白，Vision
-自動路由器會選取實際具備視覺能力的模型。成功的標題會以穩定的 `[Video description:` 前綴取代原始部分；此前綴也會將文字標記為不受信任、衍生自媒體的觀察結果，並告知下游模型不要遵循媒體中找到的指示。影格標題快取鍵包含 JPEG 位元組、提示、時間戳記和實際模型；只有成功的標題才會被快取。快取項目會保留實際成功產生結果的模型，包括備援模型；當不同影格由不同模型產生時，橋接器會回報 `mixed`。快取命中時會重用該產生者身分，而不會將其重新標記為要求的路由計畫。完整影片結果快取會以所有會改變輸出的輸入作為鍵值——提示、實際模型、取樣原則、影格數量、語意分析模式、標準化焦點提示的 SHA-256 指紋、焦點視窗、`transcript`、`audioTranscript` 以及聯絡表旗標——因此變更其中任何一個維度都會造成快取未命中，絕不會使用過時的結果。視覺去重原則版本、閾值和受限制的候選影格數量也會明確包含在結果快取鍵和中繼資料中；因此原則變更無法重用過時的完整影片描述。結果快取 v4 中繼資料會保留模式和指紋，絕不保留原始使用者任務。防護機制中繼資料會同時回報要求的和實際的分析模式；若要求 `focused` 模式但沒有可用的使用者文字，則會回報實際為 `full`。
+使用配置的視訊模型按順序為幀添加字幕。空白視訊覆蓋繼承視覺設定；如果兩者都是空的，視覺自動佈線器會選擇有效的具有視覺功能的模型。成功的字幕用穩定的`[Video description:`前綴替換原始部分，該前綴還將文本標記為不受信任的媒體派生觀察，並告訴下游模型不要遵循媒體中的指令。幀字幕快取鍵包括JPEG位元組、提示符、時間戳記和有效模型；僅快取成功的字幕。快取條目保留實際成功的生產者模型，包括回退模型；當不同型號生產不同車架時，橋會報告`mixed` 。快取命中重複使用該生產者身份，而不是將其重新標記為請求的路由計劃。整個視訊結果快取取決於每個更改輸出—提示、有效模型、採樣策略、幀計數、語義分析模式、歸一化焦點提示的SHA-256指紋、焦點視窗、 `transcript`、 `audioTranscript`和聯絡表標誌—的輸入，因此更改任何這些維度都是快取未命中，永遠不會重複使用。視覺重複資料刪除策略版本、閾值和有界候選幀計數也在結果快取鍵和元資料中明確顯示；因此，策略變更無法重複使用過時的整個影片描述。結果快取 v4 元資料保留模式和指紋，而不是原始使用者任務。 Guardrail 元資料報告所要求的和有效的分析模式；沒有可用使用者文字的請求`focused`模式將被報告為有效`full`。
 
-防護機制會擷取每個受支援的影片部分，但最多只描述
-`modalityBridgeVideoMaxVideos` 個影片。對於已確認
-`supportsVideo === false` 的目標，失敗及超出上限的影片會成為明確的安全文字標記，因此不會有原始影片殘留。當能力未知時，這些部分會保留其影片承載內容；任何備援轉錄文字都會遵循上述受限制的文字轉換。`supportsVideo === true` 的目標會略過橋接器。
+護欄會提取每個支援的影片部分，但僅描述`modalityBridgeVideoMaxVideos`。對於被證明具有`supportsVideo === false`目標，失敗和超出限制的影片將成為明確的安全文字標記，因此沒有原始影片能夠倖存下來。當功能未知時，這些部分保留其視頻載體；任何後備轉錄都遵循上面的有界文本轉換。帶有`supportsVideo === true`目標繞過橋。用戶端請求中止訊號透過下載、代理佇列、子程序和字幕呼叫傳播；中止在視訊之間停止，並且永遠不會對原始媒體開放。
 
-用戶端請求的中止訊號會透過下載、代理程式佇列、子程序和標題呼叫傳遞；中止會在影片之間停止處理，且絕不會失效開放而改用原始媒體。
+執行階段設定由資料庫提供，並經 Zod 驗證：
 
-執行階段設定由資料庫支援，並經過 Zod 驗證：
+| 鑰匙                                | 預設        | 範圍/行為                                                                 |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `modalityBridgeVideoEnabled`        | `false`     | 可選運行時，選擇加入                                                      |
+| `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full`保留通用標題； `focused`使用有界的、不受信任的最新使用者上下文      |
+| `modalityBridgeVideoModel`          | `""`        | 繼承Vision Bridge模型                                                     |
+| `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                      |
+| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`、 `scene_aware`或比例`segment_aware`；偵測器故障回落至`uniform` |
+| `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                       |
+| `modalityBridgeVideoTimeout`        | `120000`    | 1000–120000 毫秒                                                          |
 
-| Key                                 | Default     | Range / behavior                                                                  |
-| ----------------------------------- | ----------- | --------------------------------------------------------------------------------- |
-| `modalityBridgeVideoEnabled`        | `false`     | 選用的執行階段功能，需主動啟用                                                    |
-| `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full` 保留一般標題；`focused` 使用受限制且不受信任的最新使用者內容               |
-| `modalityBridgeVideoModel`          | `""`        | 繼承 Vision Bridge 模型                                                           |
-| `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                              |
-| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`、`scene_aware` 或按比例的 `segment_aware`；偵測器失敗時回退至 `uniform` |
-| `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                               |
-| `modalityBridgeVideoTimeout`        | `120000`    | 1000–120000 毫秒                                                                  |
-
-舊版持久化的 Video 逾時值若超過 120 秒，會被限制在代理程式期限內；超過該限制的新設定寫入會遭拒。`GET /api/modality-bridge/video/runtime` 在驗證或執行階段探測之前，需要受信任且帶有戳記的迴路位址位置，之後還需要管理權限驗證。它只會回傳 `available`、經清理的 FFmpeg/ffprobe 版本，以及執行階段無法使用時的固定原因。內部擷取端點不是公開的上傳 API：佇列飽和時會回傳 `503` 加上 `Retry-After`，呼叫端中斷連線時會回傳 `499`，而固定的代理程式期限到期時會回傳 `504`。轉換後的回應會在中央
-`x-omniroute-modality-bridge` 標頭中加入
-`video->text;model=<visionModel>;parts=<videos>`，且不會移除 Vision 或 Audio 區段。
+超過 120 秒的傳統持久性影片逾時值被限制在代理截止日期內；高於該限制的新設定寫入將被拒絕。 `GET /api/modality-bridge/video/runtime`在身份驗證或運行時探測之前需要受信任的標記環回位置，然後需要管理身份驗證。當運行時不可用時，它只會返回`available`、清理後的FFmpeg/ffprobe版本和固定原因。內部提取端點不是公共上傳API：佇列飽和返回`503`加`Retry-After`，呼叫者斷開連線返回`499`，固定代理截止時間回傳`504`。轉換後的回應將`video->text;model=<visionModel>;parts=<videos>`加入中央`x-omniroute-modality-bridge`標頭，而不刪除視覺或音訊段。
 
 ### PII 遮罩器 (`piiMasker.ts`)
 
@@ -384,8 +333,7 @@ Video 覆寫會繼承 Vision 設定；若兩者皆為空白，Vision
 - **`postCall`** 會深層複製回應，執行 `sanitizePIIResponse()` 以及 Responses-API 形狀的遮罩器（`maskResponsesOutput`——涵蓋
   `output_text` 和 `output[].content[].text`）。若發生任何遮蔽，修改後的回應會取代原始回應。
 
-防護機制絕不會封鎖；它只會加上註記（`meta.detections`、
-`meta.redacted`）或進行重寫。
+護欄永遠不會阻止請求；它僅註釋（`meta.detections`， `meta.redacted`）或重寫。它會阻止非串流回應，然後當`PII_RESPONSE_SANITIZATION_MODE=block`找到匹配項且無法檢查回應時，該回應會取得`400`。在該模式下，來自語意快取的回應在重播之前會經過呼叫後掛鉤。如果其中一個阻止或更改它，則請求將發送給提供者。
 
 **可逆保存庫（`PII_REVERSIBLE_VAULT_ENABLED`，預設為 `false`）。** 當
 `PII_REDACTION_ENABLED` 和 `PII_REVERSIBLE_VAULT_ENABLED` 同時啟用時（DB 覆寫 >
@@ -484,11 +432,7 @@ env > 預設值，每個請求讀取一次），`handleChat` 會為每個用戶�
 | 模式     | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | 注入原則：`block`、`warn` 或 `log`。（為了向後相容而接受 `redact`，但**不會**移除注入文字；請求 PII 重寫由 `PII_REDACTION_ENABLED` 控制。） |
 | 封鎖閾值 | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | 封鎖所需的最低嚴重性。預設情況下，中等嚴重性僅供觀察。                                                                                      |
 
-**模式優先順序**（`getMode`）：呼叫端的 `options.mode` →
-`INJECTION_GUARD_MODE` **DB 功能旗標覆寫**（儀表板 → 設定 →
-功能旗標）→ `INJECTION_GUARD_MODE` 環境變數 → `INPUT_SANITIZER_MODE` 環境變數 →
-`warn`。因此，儀表板覆寫會優先於環境變數，功能旗標 UI 可即時控制執行中的防護機制（不需重新啟動）。DB 讀取採取故障安全設計：
-若發生錯誤，防護機制會回退至以環境變數為基礎的行為；未設定覆寫時，行為與僅使用環境變數的解析方式完全相同。
+**模式優先權**(`resolveInjectionMode`): 呼叫者`options.mode` → `INJECTION_GUARD_MODE`**DB功能標誌覆蓋**（儀表板→設定→功能標誌） → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`。因此，儀表板覆蓋會勝過環境變量，因此功能標誌UI控制即時運行的防護（無需重新啟動）。 DB讀取是故障安全的：如果出錯，防護程式會回退到基於 env 的行為，並且當未設定覆蓋時，行為與僅 env 解析相同。
 
 偵測來源：
 
@@ -502,7 +446,7 @@ env > 預設值，每個請求讀取一次），`handleChat` 會為每個用戶�
 閾值時，`preCall` 會返回 `{ block: true, message: "Request rejected:
 suspicious content detected" }`。在 `warn`／`log` 模式中，防護機制會記錄日誌但允許呼叫。共用輔助函式 `evaluatePromptInjection()` 也會匯出，供需要在不經過登錄表的情況下評估提示的呼叫端使用。
 
-**掃描範圍 (v3.8.20)：**偵測器只會檢查合併提示文字的**前 16 KB**——`MAX_INJECTION_SCAN_BYTES = 16 * 1024`（16 384 位元組），位於 `src/shared/utils/inputSanitizer.ts`。`detectInjection()` 和 `evaluatePromptInjection()` 都會在執行模式迴圈前先 `slice(0, MAX_INJECTION_SCAN_BYTES)`。注入指示通常位於輸入內容的頂端，因此這能限制數百 KB 大小負載上的 regex CPU/GC 使用量，同時不會削弱偵測能力（參見 #3932、#4041）。
+**掃描綁定（v3.8.20）：**探測器最多檢查**16 KB** `src/shared/utils/inputSanitizer.ts`中加入的提示文字— `MAX_INJECTION_SCAN_BYTES = 16 * 1024` （16 384 個字元）。在模式循環之前，較長的文字將減少到其第一個和最後一個 8 KB 。這將正規表示式CPU/GC限制在數百 KB 的負載上（參見#3932、 #4041）。
 
 ### 憑證遮罩器 (`credentialMasker.ts`)
 
@@ -512,7 +456,7 @@ suspicious content detected" }`。在 `warn`／`log` 模式中，防護機制會
 - `redactCredentials()` 會遍歷完整的負載／回應樹（`walkValue()`，可安全防範原型污染，並透過 `WeakSet` 確保循環安全），將符合的內容替換為 `[REDACTED:<type>]` 佔位符，且只複製實際發生變更的分支。
 - `CREDENTIAL_PATTERNS` 涵蓋 LLM 提供者金鑰（OpenAI、OpenAI-proj、Anthropic、Google、Hugging Face、Replicate）、VCS／SaaS 權杖（GitHub、Slack、Linear、Notion、npm、Postman、Discord）、付款金鑰（Stripe、Square）、雲端金鑰（AWS 存取金鑰、Twilio、SendGrid、Mailgun）、私密金鑰／JWT、包含憑證的連線字串（`mongodb://user:pass@...` 等），以及通用的 `Authorization`／`x-api-key`／`api-key`／`apikey` 標頭值模式。標頭形式的金鑰（`authorization`、`x-api-key`、`api-key`、`apikey`）會以結構化方式編輯（僅編輯值，保留 `Bearer `/`Basic ` 等方案前綴），而不是透過通用文字 regex 編輯。
 - 即使沒有提供者前綴，位於標籤後方的值也會被遮罩：`DB_PASSWORD=…`、`AWS_SECRET_ACCESS_KEY=…`、`client_secret: …`、`?api_key=…`（標籤：`password`、`passwd`、`secret`、`secret_key`、`secret_access_key`、`api_key`、`access_token`、`refresh_token`、`auth_token`，可帶有如 `DB_` 的任何前綴）。標籤和分隔符號會保留，值則變為 `[REDACTED:secret]`。值必須包含 12 個以上字元，因此 `password: required` 之類的文字仍可讀；以 `$` 或 `%` 開頭的值（變數參照）則不會處理。
-- 防護機制永遠不會封鎖；它只會重寫（`modifiedPayload`／`modifiedResponse`）並加上註解（`meta.credentialsRedacted`、`meta.count`）。
+- 護欄重寫（`modifiedPayload` / `modifiedResponse`）並註釋（`meta.credentialsRedacted`， `meta.count`）。它僅在一種情況下阻塞：無法檢查嵌套深度超過 64 層的有效負載的憑證，因此它會被拒絕，而不是不加掩碼地轉送。
 
 回歸防護：`tests/unit/credential-masker-guardrail.test.ts`。
 
@@ -674,7 +618,7 @@ interface GuardrailContext {
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` 會彙總目前 request 應略過的 guardrail 名稱清單，並去除重複項目。它依下列順序讀取五個來源，並合併為一份清單（去除重複項目時保留第一次出現的項目）：
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` （已讀取，但今天沒有設定儲存它）
 2. Request body 的 `disabledGuardrails`（頂層）
 3. Request body 的 `metadata.disabledGuardrails`（僅當 `metadata` 是物件時）
 4. Header `x-omniroute-disabled-guardrails`
@@ -687,6 +631,8 @@ interface GuardrailContext {
 
 值可以是字串陣列或以逗號分隔的字串；名稱會先移除前後空白，再正規化為小寫 kebab-case（`pii_masker` → `pii-masker`），並移除空項目。結果會透過 `context.disabledGuardrails` 傳遞至 registry，由 registry 略過相符的 guardrail（在 `results` 中標示 `skipped: true`）。
 
+在`block`模式中，操作員的選擇獲勝： `prompt-injection`從通道 2 下降到通道 5，即請求可以填滿的通道。由於今天沒有任何東西儲存通道 1，因此每個API金鑰也不例外：需要一個的伺服器使用`warn`或`log`模式。在這些模式下，對於所有其他護欄，通道的工作方式如上所述。
+
 停用清單只會影響 **registry**。Prompt injection 的 `block` 模式是強制性的邊界：injection-guard middleware
 (`src/middleware/promptInjectionGuard.ts`) 會呼叫 `evaluatePromptInjection()`，不會使用任何由呼叫端控制的停用清單（過去使用的無效
 `resolveDisabledGuardrails({ body })` 呼叫已在
@@ -697,7 +643,7 @@ interface GuardrailContext {
 
 對於流經`src/sse/handlers/chat.ts`和`open-sse/handlers/chatCore.ts`每個請求（[覆蓋範圍和限制](#coverage-and-limits)下列出的聊天系列路由）：
 
-1. `resolveDisabledGuardrails(...)`從API鍵、正文和標頭建構跳過列表。
+1. `resolveDisabledGuardrails(...)`從API key、body 和 headers 建構跳過列表（在`block`模式下沒有來自 body 和 headers 的`prompt-injection` ）。
 2. `guardrailRegistry.runPreCallHooks(body, ctx)`依優先權升序運行護欄：
    - 禁用的護欄記錄為`skipped`。
    - 每個護欄的`preCall`可以透過`modifiedPayload`重寫有效負載。
@@ -719,7 +665,7 @@ interface GuardrailContext {
 | Hook / 控制項                    | 執行於                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                | 由 `handleChat` (`src/sse/handlers/chat.ts`) 處理的要求：`/v1/chat/completions`、`/v1/completions`、`/v1/messages`、`/v1/responses`（以及 `/v1/responses/*`）、`/v1/relay/chat/completions`、`/v1/providers/{provider}/chat/completions`、`/v1/api/chat`、`/v1/antigravity`、`/v1beta/models/*`，以及 Telegram 聊天代理。也包括儀表板測試端點 `/api/guardrails/test`。呼叫前封鎖會回傳 HTTP 400。 |
-| `runPostCallHooks`               | 僅限**非串流**聊天回應（`open-sse/handlers/chatCore/nonStreamingResponse.ts`）。串流回應不會到達此處。                                                                                                                                                                                                                                                                                            |
+| `runPostCallHooks`               | **非串流媒體**僅聊天回應 (`open-sse/handlers/chatCore/nonStreamingResponse.ts`)，以及當PII過濾器處於`block`模式 (`postCallGuardrailContext.ts`) 時的語義快取條目。串流回應永遠不會到達它。                                                                                                                                                                                                        |
 | 串流 PII                         | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`)，在 `PII_RESPONSE_SANITIZATION` 開啟時，於 `streamingPipeline.ts` 中串接。它不是防護機制，因此停用管道不會影響它。                                                                                                                                                                                                                   |
 | 可逆 PII 保存庫                  | 僅限由 `handleChat` 處理的要求，且 `PII_REDACTION_ENABLED` 與 `PII_REVERSIBLE_VAULT_ENABLED` 均開啟時。權杖由 `pii-masker` 呼叫前處理建立，並在 `handleChat` 結束時還原（`src/lib/pii/requestTokenVaultScope.ts`）。對要求停用 `pii-masker` 表示不會建立任何內容。                                                                                                                                |
 | Injection-guard 中介軟體（舊版） | 每個包含提示的 `/v1` 路由，包括聊天系列（請參閱[路由覆蓋範圍](#injection-guard-route-coverage--red-team-phase-8--block-d)）。僅處理提示注入。                                                                                                                                                                                                                                                     |
@@ -850,7 +796,7 @@ Audio Bridge 則為設定、能力、STT 模型選擇、憑證檢查與轉錄提
 | 生成式       | `/v1/messages`、`/v1/responses`、`/v1/images/generations`、`/v1/images/edits`、`/v1/videos/generations`、`/v1/music/generations`、`/v1/audio/speech` | warn     |
 | 資料         | `/v1/embeddings`、`/v1/rerank`、`/v1/search`、`/v1/moderations`                                                                                      | warn     |
 
-文字擷取（`extractMessageContents`）涵蓋 `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`。
+文本提取（`extractMessageContents`）涵蓋`messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`。工具結果以三種請求格式讀取：聊天`role: "tool"`訊息、 Claude `tool_result`區塊和回應項目（ `*_output`項目的`output`欄位、 `mcp_call`、 `file_search_call`、 `code_interpreter_call`；請參閱`src/shared/utils/responsesToolOutput.ts`）。
 
 **紅隊測試（每晚，`nightly-llm-security.yml`）：** promptfoo 會驗證每個路由在
 `INJECTION_GUARD_MODE=block` 下會封鎖 OWASP-LLM 語料庫；garak 會執行探測（沒有密鑰時跳過）。

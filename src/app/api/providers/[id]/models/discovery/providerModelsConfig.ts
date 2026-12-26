@@ -30,9 +30,9 @@ import { LLMTR_MODELS_URL } from "@omniroute/open-sse/config/providers/registry/
 import { filterAlibabaFreeEligibleModels } from "@omniroute/open-sse/services/alibabaFreeTierDiscovery.ts";
 import { shouldUseLiveAlibabaFreeModelDiscovery } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isDashscopeTextModelId } from "@omniroute/open-sse/services/dashscopeTextModels.ts";
-import { extractZaiToken } from "@omniroute/open-sse/services/zaiWebCredentials.ts";
+
 import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/opencodeHeaders.ts";
-import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
+import { getCodeBuddyCnUserAgent } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
 import { asRecord, toNonEmptyString } from "./helpers";
@@ -268,11 +268,53 @@ export function parseRegistryModelsResponse(
   return rows ?? [];
 }
 
+// Every surface the gateway advertises in `supported_endpoints`. Discovery used to
+// keep only the three chat spellings, so a model whose endpoints were embeddings /
+// images / rerank / audio was dropped before the import could classify it — the
+// "Import from /models" dialog then reported "all models already imported" while
+// the provider listed hundreds more. Chat selectability is still decided later by
+// filterChatSelectableModels / the endpoint policy, not here.
 const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
   "/v1/chat/completions",
+  "/v1/completions",
   "/v1/responses",
   "/v1/messages",
+  "/v1/embeddings",
+  "/v1/images/generations",
+  "/v1/images/edits",
+  "/v1/rerank",
+  "/v1/audio/speech",
+  "/v1/audio/transcriptions",
+  "/v1/audio/translations",
+  "/v1/videos/generations",
+  "/v1/moderations",
+  "/v1/decisions",
+  "/v1/realtime",
 ]);
+const CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES: Record<string, string> = {
+  "/v1/chat/completions": "chat",
+  "/v1/messages": "messages",
+  "/v1/responses": "responses",
+  "/v1/completions": "completions",
+  "/v1/embeddings": "embeddings",
+  "/v1/images/generations": "images-generations",
+  "/v1/images/edits": "images-generations",
+  "/v1/rerank": "rerank",
+  "/v1/audio/speech": "audio-speech",
+  "/v1/audio/transcriptions": "audio-transcriptions",
+  "/v1/audio/translations": "audio-transcriptions",
+  "/v1/videos": "videos",
+  "/v1/videos/generations": "videos",
+  "/v1/moderations": "moderations",
+  "/v1/decisions": "decisions",
+  "/v1/realtime": "realtime",
+};
+
+function cheaperInferenceEndpointToShortName(endpoint: string): string | null {
+  const path = endpoint.trim().replace(/^[A-Za-z]+\s+/, "");
+  return CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES[path] ?? null;
+}
+
 const cheaperInferenceModelsRowSchema = z.looseObject({
   supported_endpoints: z.array(z.unknown()).optional(),
 });
@@ -311,7 +353,27 @@ export function parseCheaperInferenceModels(
       );
       return [];
     }
-    return batchVariant ? [{ ...row, supportedInApi: true }] : [model];
+    // The gateway declares its surface in snake_case (`supported_endpoints`)
+    // and as full paths (e.g. "/v1/chat/completions"). Catalog filters and the
+    // VS Code chat selector compare against short names ("chat", "audio-speech",
+    // ...), so we map each path to its short name and drop unknown ones.
+    const declaredEndpoints = row.supported_endpoints
+      ? row.supported_endpoints.filter(
+          (endpoint): endpoint is string => typeof endpoint === "string"
+        )
+      : typeof (row as Record<string, unknown>).endpoint === "string"
+        ? [(row as Record<string, unknown>).endpoint as string]
+        : [];
+    const mappedEndpoints = Array.from(
+      new Set(
+        declaredEndpoints
+          .map(cheaperInferenceEndpointToShortName)
+          .filter((endpoint): endpoint is string => endpoint !== null)
+      )
+    );
+    const withEndpoints =
+      mappedEndpoints.length > 0 ? { ...row, supportedEndpoints: mappedEndpoints } : row;
+    return batchVariant ? [{ ...withEndpoints, supportedInApi: true }] : [withEndpoints];
   });
 }
 
@@ -1294,14 +1356,17 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   "codebuddy-cn": {
     url: "https://copilot.tencent.com/v3/config",
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CODEBUDDY_CN_USER_AGENT,
-      "X-Product": "SaaS",
-      "X-IDE-Type": "CLI",
-      "X-IDE-Name": "CLI",
-      "x-requested-with": "XMLHttpRequest",
-      "x-codebuddy-request": "1",
+    // A getter: the User-Agent follows the shared CodeBuddy CN version on every sync.
+    get headers() {
+      return {
+        "Content-Type": "application/json",
+        "User-Agent": getCodeBuddyCnUserAgent(),
+        "X-Product": "SaaS",
+        "X-IDE-Type": "CLI",
+        "X-IDE-Name": "CLI",
+        "x-requested-with": "XMLHttpRequest",
+        "x-codebuddy-request": "1",
+      };
     },
     authHeader: "Authorization",
     authPrefix: "Bearer ",

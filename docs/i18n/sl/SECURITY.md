@@ -31,12 +31,12 @@
 
 ## podporno okno LTS (v3.9.x)
 
-Po 3.8.59 je naslednja različica** 3.9.0** , ki odpre linijo dolgoročne podpore na veji `stable/v3` (glejte [`ROADMAP.md`](ROADMAP.md) → "3. faza — v3.9.0 LTS").
+Po 3.8.59 je naslednja različica** 3.9.0** , ki odpre linijo dolgoročne podpore na veji `stable/v3` (glejte [`ROADMAP.md`](../../../ROADMAP.md) → "3. faza — v3.9.0 LTS").
 
 - **Kaj `stable/v3` prejme:** popravki napak, varnostni popravki in posodobitve ponudnika. Nove funkcije gredo v kanal v4; linija LTS je na prvem mestu stabilnost. `npm install omniroute` ( `latest` dist-tag) ostane na v3 med celotnim ciklom v4.
-- **Trajanje okna:** `stable/v3` prejme** varnostni popravki in kritične regresije 12 mesecev po izrezu 3.9.0 ali do 90 dni po objavi v4.0.0 kot `latest` — kar je pozneje** . Dobljeni končni datum je zapisan v opombah k izdaji 3.9.0 in v [`ROADMAP.md`](ROADMAP.md), ko pride do rezanja.
+- **Trajanje okna:** `stable/v3` prejme** varnostni popravki in kritične regresije 12 mesecev po izrezu 3.9.0 ali do 90 dni po objavi v4.0.0 kot `latest` — kar je pozneje** . Dobljeni končni datum je zapisan v opombah k izdaji 3.9.0 in v [`ROADMAP.md`](../../../ROADMAP.md), ko pride do rezanja.
 - **Prijava ranljivosti v vrstici LTS :** isti kanal kot katera koli druga različica — zasebno [varnostno svetovanje GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nikoli javna težava. Povejte, katero različico ste preizkusili (na primer `3.9.2`); popravki pristanejo na `stable/v3` in so preneseni naprej v v4.
-- **Izhodišče varnosti na rezu LTS :** izmerjeno stanje optičnega bralnika, nadzor poti in dokazila o javnih poverilnicah so zabeleženi v [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Izhodišče varnosti na rezu LTS :** izmerjeno stanje optičnega bralnika, nadzor poti in dokazila o javnih poverilnicah so zabeleženi v [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Ta pravila uveljavljajo orodja in pregledovalci:
 
 Objavljeni artefakt npm `omniroute` vključuje gradnjo Next.js z nastavitvijo `output: "standalone"`, kar pomeni, da vsak obdelovalnik poti — vključno z dokumentiranimi privilegiranimi funkcijami (MITM, uvoz Zed, Cloud Sync, vgrajeni nadzornik storitev) — konča v minimiziranih kosih `.next/server/*.js`. Hevristični pregledovalniki dobavne verige te kose pogosto primerjajo z vzorci podpisov zlonamerne programske opreme.
 
-Konfiguracija pregledovalnika, ki jo uporabljamo, je v datoteki [`socket.yml`](socket.yml) v korenu repozitorija (oblika v2 aplikacije Socket.dev za GitHub — glejte <https://docs.socket.dev/docs/socket-yml>). Izrecno izključuje imenike, ki niso vključeni v izdajo (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` itd.), tako da pregledovalnik poroča samo o kodnih poteh, ki dejansko dosežejo uporabnike objavljene različice — sam pregled sproži aplikacija Socket za GitHub, ki prebere to datoteko, in ne potek dela v tem repozitoriju.
+Konfiguracija pregledovalnika, ki jo uporabljamo, je v datoteki [`socket.yml`](../../../socket.yml) v korenu repozitorija (oblika v2 aplikacije Socket.dev za GitHub — glejte <https://docs.socket.dev/docs/socket-yml>). Izrecno izključuje imenike, ki niso vključeni v izdajo (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` itd.), tako da pregledovalnik poroča samo o kodnih poteh, ki dejansko dosežejo uporabnike objavljene različice — sam pregled sproži aplikacija Socket za GitHub, ki prebere to datoteko, in ne potek dela v tem repozitoriju.
 
 Za vsako kategorijo ugotovitev vzdržujemo potrdilo vzdrževalca za posamezno ugotovitev:
 

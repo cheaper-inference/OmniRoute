@@ -9,6 +9,8 @@
 import { FEATURE_FLAG_DEFINITIONS } from "@/shared/constants/featureFlagDefinitions";
 import { getDbInstance } from "./core";
 import { finishModelCatalogWriteWithoutBackup } from "./models/modelCatalogWriteSignals";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { registerFeatureFlagOverrideFn } from "@/shared/utils/featureFlagOverrideBridge";
 
 const NAMESPACE = "feature_flags";
 
@@ -107,6 +109,7 @@ export function setFeatureFlagOverride(key: string, value: string): void {
     value
   );
   clearFeatureFlagOverrideCache(key);
+  bumpAvailabilityCacheVersion();
   if (CATALOG_RELEVANT_FEATURE_FLAGS.has(key)) {
     finishModelCatalogWriteWithoutBackup();
   }
@@ -120,6 +123,7 @@ export function removeFeatureFlagOverride(key: string): void {
   const db = getDbInstance();
   db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(NAMESPACE, key);
   clearFeatureFlagOverrideCache(key);
+  bumpAvailabilityCacheVersion();
   if (CATALOG_RELEVANT_FEATURE_FLAGS.has(key)) {
     finishModelCatalogWriteWithoutBackup();
   }
@@ -141,7 +145,10 @@ export function clearAllFeatureFlagOverrides(): void {
   );
   db.prepare("DELETE FROM key_value WHERE namespace = ?").run(NAMESPACE);
   clearFeatureFlagOverrideCache();
+  bumpAvailabilityCacheVersion();
   if (hadRelevantOverride) {
     finishModelCatalogWriteWithoutBackup();
   }
 }
+
+registerFeatureFlagOverrideFn((key) => getFeatureFlagOverride(key));

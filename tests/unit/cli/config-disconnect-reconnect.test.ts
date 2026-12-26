@@ -314,6 +314,11 @@ test("Codex: disconnect and reconnect restore the provider and keep sign-in toke
   assert.equal(backAgain.exitCode, 0);
   assert.equal(backAgain.result.changed, false);
   assert.deepEqual(networkCalls, []);
+
+  // config.toml can hold the gateway key: a file that reconnect creates is owner-only.
+  fs.rmSync(configPath);
+  assert.equal((await run("reconnect", "codex")).exitCode, 0);
+  if (process.platform !== "win32") assert.equal(fs.statSync(configPath).mode & 0o777, 0o600);
 });
 
 test("Codex desktop mode: disconnect removes only the provider entry and leaves auth.json alone", async () => {

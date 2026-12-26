@@ -1,3 +1,4 @@
+import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -12,6 +13,7 @@ import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./openc
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { buildErrorBody } from "../utils/error.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getCodexModelScope,
   getCodexRateLimitKey,
@@ -834,6 +836,34 @@ function normalizeCodexWsHeaders(headers: Record<string, string>): Record<string
   return result;
 }
 
+/** Same audio detection as the combo media admission (requestMediaRequirements). */
+function requestCarriesAudio(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const { messages, input, contents, attachments } = body as Record<string, unknown>;
+  return containsMediaKind([{ content: [messages, input, contents, attachments] }], "audio");
+}
+
+/**
+ * Requests the app-server adapter cannot honor. It forwards neither service tiers nor
+ * inline audio (only text and input_image parts), so refuse instead of silently
+ * ignoring an API-key override (especially a cost-controlling Standard mode) or
+ * dropping the audio from the turn (#23657 review).
+ */
+function codexAppServerRefusal(input: { credentials?: unknown; body?: unknown }) {
+  const message = getApiKeyCodexServiceTier(input.credentials)
+    ? "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
+    : requestCarriesAudio(input.body)
+      ? "Inline audio input requires the HTTP or Responses WebSocket transport; the app-server transport cannot forward it"
+      : null;
+  if (!message) return null;
+  return {
+    response: Response.json(buildErrorBody(400, message), { status: 400 }),
+    url: "",
+    headers: {},
+    transformedBody: input.body,
+  };
+}
+
 /**
  * Codex Executor - handles OpenAI Codex API (Responses API format)
  * Automatically injects default instructions if missing.
@@ -887,32 +917,8 @@ export class CodexExecutor extends BaseExecutor {
       };
     }
 
-    if (isCodexAppServerRequired(nextInput.credentials)) {
-      // The app-server adapter does not forward service tiers. Never silently
-      // ignore an API-key override (especially a cost-controlling Standard mode).
-      if (getApiKeyCodexServiceTier(nextInput.credentials)) {
-        return {
-          response: Response.json(
-            buildErrorBody(
-              400,
-              "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
-            ),
-            { status: 400 }
-          ),
-          url: "",
-          headers: {},
-          transformedBody: nextInput.body,
-        };
-      }
-      if (!this.appServer) {
-        this.appServer = new CodexAppServerExecutor({
-          websocketFn: getCodexAppServerWebsocketTransport(),
-        });
-      }
-      return this.appServer.execute(nextInput);
-    }
-
-    if (persistentIntent.active) {
+    const appServerRequired = isCodexAppServerRequired(nextInput.credentials);
+    if (persistentIntent.active && !appServerRequired) {
       const invariantFailure = validateSharedPersistentInvariants(persistentIntent);
       const failure = invariantFailure ?? {
         ok: false as const,
@@ -929,6 +935,39 @@ export class CodexExecutor extends BaseExecutor {
         headers: {},
         transformedBody: nextInput.body,
       };
+    }
+
+    if (isAstraRequest(nextInput.model)) {
+      const selected = nextInput.credentials.astraCatalog;
+      if (selected?.status === "available" && selected.revalidate)
+        selected.status = await selected.revalidate(nextInput.credentials.connectionId);
+      const reason = validateAstraRequest(
+        nextInput,
+        appServerRequired,
+        getApiKeyCodexServiceTier(nextInput.credentials),
+        getCodexRequestDefaults(nextInput.credentials.providerSpecificData).reasoningEffort,
+        scopeCodexServiceTierDefault(
+          getCodexRequestDefaults(nextInput.credentials.providerSpecificData).serviceTier,
+          nextInput.model
+        )
+      );
+      if (reason)
+        return {
+          response: Response.json(buildErrorBody(400, reason), { status: 400 }),
+          url: "",
+          headers: {},
+          transformedBody: null,
+        };
+    }
+    if (appServerRequired) {
+      const refusal = codexAppServerRefusal(nextInput);
+      if (refusal) return refusal;
+      if (!this.appServer) {
+        this.appServer = new CodexAppServerExecutor({
+          websocketFn: getCodexAppServerWebsocketTransport(),
+        });
+      }
+      return this.appServer.execute(nextInput);
     }
 
     try {
@@ -1040,7 +1079,8 @@ export class CodexExecutor extends BaseExecutor {
       nextInput.credentials
     )) as Record<string, unknown>;
     applyCodexCacheSessionHeader(headers, transformedBody, nextInput.credentials);
-    transformedBody.model = getCodexUpstreamModel(transformedBody.model || nextInput.model);
+    // transformRequest has resolved the catalog ID. Preserve literal suffixed IDs.
+    transformedBody.model ||= getCodexUpstreamModel(nextInput.model);
     delete transformedBody.stream;
     delete transformedBody.stream_options;
 
@@ -1551,8 +1591,9 @@ export class CodexExecutor extends BaseExecutor {
 
     // Store: regular Codex Responses rejects store=true with
     // "Store must be set to false", while /responses/compact rejects the
-    // store field entirely. Default regular requests to false unless the
-    // provider explicitly opts in (e.g. API-key accounts that support persistence).
+    // store field entirely. Native Codex OAuth accounts always get
+    // store=false; the opt-in is only meaningful for API-key Codex accounts
+    // that support persistence.
     // Ref: sub2api openai_codex_transform.go line 75-80
     const explicitStoreSetting =
       credentials?.providerSpecificData &&
@@ -1560,12 +1601,16 @@ export class CodexExecutor extends BaseExecutor {
       !Array.isArray(credentials.providerSpecificData)
         ? credentials.providerSpecificData.openaiStoreEnabled
         : undefined;
+    const oauthCodexCredentials = Boolean(credentials?.accessToken);
+    const canUseStoreOptIn = Boolean(credentials?.apiKey) && !oauthCodexCredentials;
     if (isCompactRequest) {
       delete body.store;
-    } else if (explicitStoreSetting === true) {
+    } else if (explicitStoreSetting === true && canUseStoreOptIn) {
       body.store = true;
     } else {
-      // backend rejects store=true ("Store must be set to false"), so default to false.
+      // The native Codex backend rejects store=true ("Store must be set to
+      // false"); an OAuth connection can carry a persisted opt-in from an
+      // imported or previously-edited profile, so ignore it here.
       body.store = false;
     }
 

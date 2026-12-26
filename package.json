@@ -1,6 +1,6 @@
 {
   "name": "omniroute",
-  "version": "3.8.56",
+  "version": "3.8.57",
   "description": "OmniRoute by Cheaper Inference. Created by Diego Souza. Unified AI router, MIT, self-hosted, free.",
   "type": "module",
   "bin": {
@@ -37,6 +37,7 @@
     "scripts/build/sync-env.mjs",
     "scripts/build/uninstall.mjs",
     "scripts/dev/responses-ws-proxy.mjs",
+    "scripts/dev/responses-pii.mjs",
     "scripts/dev/peer-stamp.mjs",
     "scripts/dev/tls-options.mjs",
     "scripts/check/check-supported-node-runtime.ts",
@@ -464,7 +465,7 @@
   "optionalDependencies": {
     "@atjsh/llmlingua-2": "3.0.0",
     "@huggingface/transformers": "^4.3.2",
-    "better-sqlite3": "^13.2.0",
+    "better-sqlite3": "13.2.0",
     "js-tiktoken": "^1.0.20",
     "keytar": "^7.9.0",
     "onnxruntime-node": "1.30.0",
@@ -599,7 +600,14 @@
       "undici": "^7.30.2"
     },
     "node-gyp": {
-      "undici": "^6.28.0"
+      "undici": "^8.14.1",
+      "tar": "^8.1.9"
+    },
+    "@npmcli/run-script": {
+      "node-gyp": {
+        ".": "^13.2.0",
+        "tar": "^8.1.9"
+      }
     },
     "concurrently": {
       "shell-quote": "^1.9.0"

@@ -231,6 +231,12 @@ test("generated ConfigMap keys match the committed ConfigMap", () => {
   );
 });
 
+// The dashboard sign-in for MiniMax Code stores its credential only in this directory.
+test("generated ConfigMap keeps the MiniMax Code sign-in on the data volume", () => {
+  const generated = ofKind(docsFor(defaultSpec("local")), "ConfigMap");
+  assert.equal(generated.data?.MINIMAX_CODE_PROFILE_DIR, "/app/data/minimax");
+});
+
 // The default image is the Cheaper Inference Docker Hub repository; the Helm chart and the
 // static base manifest point at the same name, so the three ways to deploy agree.
 // diegosouzapw/omniroute still receives every release (legacy name, same digests).

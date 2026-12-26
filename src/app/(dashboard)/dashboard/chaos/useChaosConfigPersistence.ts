@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslations } from "next-intl";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { chaosText, type ChaosTranslator } from "./chaosI18n";
 import type { ChaosPageConfig, ChaosPageMessage } from "./chaosPageTypes";
 
@@ -58,7 +59,7 @@ export function useChaosConfigPersistence(
         const err = await res.json().catch(() => ({ error: null }));
         setMessage({
           type: "error",
-          text: err.error || chaosText(t, "resetFailed", "Reset failed"),
+          text: extractApiErrorMessage(err, chaosText(t, "resetFailed", "Reset failed")),
         });
       }
     } catch {
