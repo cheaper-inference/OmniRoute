@@ -36,6 +36,8 @@ export const SINGLE_IMAGE_FANOUT_FORMATS: ReadonlySet<string> = new Set([
   "cloudflare-ai-image",
   // One WaveSpeedAI prediction per call: the catalog models take no image-count input.
   "wavespeed-image",
+  // One ImagineArt generation per call: the models take no image-count input.
+  "imagineart-image",
 ]);
 
 // OpenAI documents `n` as 1-10 for the images API. Larger requests are clamped, not rejected.
@@ -61,9 +63,12 @@ function offsetSeed(seed: unknown, index: number): unknown {
 
 /**
  * Run `count` single-image calls (each with `n: 1`, seed offset by call index) through a
- * bounded pool. All-or-nothing: the first failure is returned as-is and no further calls are
- * started, because OpenAI-compatible clients read `data.length < n` as success and would
- * silently lose images.
+ * bounded pool. All-or-nothing: no further calls are started after a failure, because
+ * OpenAI-compatible clients read `data.length < n` as success and would silently lose
+ * images. The first failure is returned as-is when every started call was definitively
+ * rejected, so credential fallback may try another account; if a sibling succeeded or
+ * may have been accepted, the failure is marked `submissionState: "ambiguous"` instead,
+ * so the batch is never replayed.
  */
 export async function fanOutSingleImageCalls({
   body,
@@ -88,6 +93,7 @@ export async function fanOutSingleImageCalls({
 
   const results: ImageResult[] = new Array(count);
   let failure: ImageResult | null = null;
+  let ambiguousFailure = false;
   let next = 0;
 
   const worker = async () => {
@@ -97,6 +103,7 @@ export async function fanOutSingleImageCalls({
       if (taskBody.seed === undefined) delete taskBody.seed;
       const result = await generateOne(taskBody);
       if (!result?.success) {
+        if (result?.submissionState === "ambiguous") ambiguousFailure = true;
         failure ??= result;
         return;
       }
@@ -106,9 +113,21 @@ export async function fanOutSingleImageCalls({
 
   await Promise.all(Array.from({ length: Math.min(count, concurrency) }, worker));
 
-  if (failure) return failure;
+  const anySucceeded = results.some((result) => result?.success);
+  if (failure) {
+    // A sibling that succeeded (or may have been accepted) must not be replayed
+    // by credential fallback when another call in the batch failed.
+    return anySucceeded || ambiguousFailure
+      ? { ...failure, submissionState: "ambiguous" }
+      : failure;
+  }
   if (signal?.aborted) {
-    return { success: false, status: 499, error: "Image generation aborted by client" };
+    return {
+      success: false,
+      status: 499,
+      error: "Image generation aborted by client",
+      ...(anySucceeded ? { submissionState: "ambiguous" } : {}),
+    };
   }
 
   return {

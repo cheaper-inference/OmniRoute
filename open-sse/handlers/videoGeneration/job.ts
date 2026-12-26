@@ -34,6 +34,14 @@ import {
   pickWavespeedModelInput,
   readWavespeedFailure,
 } from "../mediaGeneration/wavespeed.ts";
+import {
+  IMAGINEART_BASE_URL,
+  IMAGINEART_STATUS_PATH,
+  IMAGINEART_VIDEO_SUBMIT_PATH,
+  buildImagineArtVideoInput,
+  isRetryableImagineArtPollStatus,
+  readImagineArtFailure,
+} from "../mediaGeneration/imagineart.ts";
 
 interface LogLike {
   info?: (tag: string, msg: string, meta?: unknown) => void;
@@ -389,6 +397,36 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 600,
     pollIntervalMs: 1000,
   },
+  // ImagineArt generation API (https://api.imagine.art/v1). POST /v1/video/generate
+  // takes { model, input } and answers 202 { status: "success", data: { id, status } };
+  // GET /v1/generations/{id}/status moves data.status to completed | failed, with the
+  // clip URLs in data.videos or the reason in data.message. Errors use an envelope
+  // ({ status: "error", code, message }), hence readFailure.
+  "imagineart-video-job": {
+    id: "imagineart-video-job",
+    displayName: "ImagineArt",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: IMAGINEART_BASE_URL,
+    submit: {
+      method: "POST",
+      path: IMAGINEART_VIDEO_SUBMIT_PATH,
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        input: buildImagineArtVideoInput({ prompt, duration, extras }),
+      }),
+    },
+    taskIdPath: "data.id",
+    poll: { pathTemplate: IMAGINEART_STATUS_PATH },
+    statusPath: "data.status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "data.videos",
+    readFailure: readImagineArtFailure,
+    isRetryablePollStatus: isRetryableImagineArtPollStatus,
+    maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
   // FlexAI (https://docs.flex.ai/inference-api/guides/video): POST /v1/videos/generations
   // answers 202 with { id }; GET /v1/videos/generations/{id} moves through processing →
   // completed | failed, and the completed response carries the clip inline as
@@ -594,6 +632,7 @@ async function runVideoJobGeneration({
     body: JSON.stringify(bodyForPreset),
     log,
     signal,
+    bodyDeadline: preset.id === "imagineart-video-job",
   });
   if (signal?.aborted) return abortedVideoResult();
   if (submitResult.ok === false) {
@@ -639,6 +678,7 @@ async function runVideoJobGeneration({
     Math.max(1, Math.floor(windowCeilingMs / pollInterval))
   );
 
+  const pollDeadline = Date.now() + windowCeilingMs;
   const isRetryable = preset.isRetryablePollStatus ?? isRetryablePollStatus;
   let consecutiveRetries = 0;
   let nextDelay = pollInterval;
@@ -652,6 +692,7 @@ async function runVideoJobGeneration({
       headers: buildJobHeaders(preset, credentials),
       log,
       signal,
+      bodyDeadline: preset.id === "imagineart-video-job",
     });
     if (signal?.aborted) return abortedVideoResult();
     if (pollResult.ok === false) {
@@ -663,6 +704,15 @@ async function runVideoJobGeneration({
           consecutiveRetries,
           pollResult.retryAfterMs
         );
+        if (preset.id === "imagineart-video-job" && pollResult.retryAfterMs) {
+          // ImagineArt may ask for a wait past the shared 30s cap; honor it
+          // for this preset only. The deadline check below bounds the wait
+          // by the time left in the poll window.
+          nextDelay = Math.max(nextDelay, pollResult.retryAfterMs);
+        }
+        if (Date.now() + nextDelay > pollDeadline) {
+          return { success: false, status: pollResult.status, error: pollResult.error };
+        }
         attempt -= 1; // transient waits do not consume the poll budget
         continue;
       }
@@ -928,6 +978,7 @@ async function fetchJson(
     log,
     raw,
     signal,
+    bodyDeadline,
   }: {
     method: string;
     headers: Record<string, string>;
@@ -936,16 +987,32 @@ async function fetchJson(
     /** Return the response body as a Buffer instead of parsing JSON. */
     raw?: boolean;
     signal?: AbortSignal | null;
+    /**
+     * Keep a deadline signal alive through the body read. Only the
+     * ImagineArt submit/status reads opt in: fetchWithTimeout clears its
+     * own timer once headers arrive, so a stalled body would otherwise
+     * wait forever while the caller stays connected. The other presets
+     * keep their previous behavior, so a large finished-video download
+     * or inline clip is not cut off by the configured timeout.
+     */
+    bodyDeadline?: boolean;
   }
 ): Promise<FetchJsonResult> {
   try {
+    const deadlineSignal = bodyDeadline ? AbortSignal.timeout(getConfiguredTimeout()) : null;
     const response = await fetchWithTimeout(url, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       timeoutMs: getConfiguredTimeout(),
       // A per-call derived signal: fetchWithTimeout never removes its abort listener.
-      ...(signal ? { signal: AbortSignal.any([signal]) } : {}),
+      ...(signal && deadlineSignal
+        ? { signal: AbortSignal.any([signal, deadlineSignal]) }
+        : signal
+          ? { signal }
+          : deadlineSignal
+            ? { signal: deadlineSignal }
+            : {}),
     });
     return await readFetchJsonResponse(response, url, log, raw);
   } catch (err: unknown) {

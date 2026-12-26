@@ -426,6 +426,8 @@ async function dispatchProviderValidation({
       validateImageProviderApiKey({ provider: "black-forest-labs", apiKey, providerSpecificData }),
     wavespeed: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "wavespeed", apiKey, providerSpecificData }),
+    imagineart: ({ apiKey, providerSpecificData }: any) =>
+      validateImageProviderApiKey({ provider: "imagineart", apiKey, providerSpecificData }),
     recraft: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "recraft", apiKey, providerSpecificData }),
     topaz: ({ apiKey, providerSpecificData }: any) =>

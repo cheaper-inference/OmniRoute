@@ -1,0 +1,1 @@
+- **feat(providers):** add ImagineArt (`imagineart`) as an API-key media provider for image generation (`/v1/images/generations`, default `imagineart/imagineart-2.0`) and video generation (`/v1/videos/generations`, default `imagineart/happy-wan`). The gateway submits one generation, polls its status and returns the output URLs — thanks @sx4im
