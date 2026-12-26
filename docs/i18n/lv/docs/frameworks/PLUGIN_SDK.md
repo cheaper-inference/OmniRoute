@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Āķa rezultāts ir plāksteris ar fiksētu tvērumu. `stream` vienmēr saglabā vērtību, ar kādu pieprasījums tika pieņemts, tāpēc āķis nevar pārslēgt zvanu no straumēšanas uz nestraumēšanu. Āķis, kas maina `model` tiek vēlreiz pārbaudīts pret API atslēgas modeļa noteikumiem: tiek lietots modelis, ko var izmantot atslēga, un modelis, ko atslēga nedrīkst izmantot, bloķē pieprasījumu ar apzīmējumu 403 `plugin_block` (to ieraksta žurnāla līnija `plugin_body_patch_denied` ). Pieprasījums bez API atslēgas vai atslēgas bez modeļa kārtulas nav ierobežots. Ziņojumus un izlases laukus joprojām var mainīt.
+
 ### `addMetadata(metadata): PluginResult`
 
 Pievienojiet metadatus pieprasījuma kontekstam.
@@ -166,12 +168,12 @@ Ieslēdzot karogu, tiek pārtraukti spraudņi, kas nolasa failus ārpus sava dir
 
 ## Konfigurācijas shēma
 
-Definējiet konfigurējamos iestatījumus laukā `configSchema`:
+Definējiet konfigurējamus iestatījumus programmā `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Ārējās API atslēga" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Definējiet konfigurējamos iestatījumus laukā `configSchema`:
 }
 ```
 
-Lauku tipi: `string`, `number`, `boolean`, `select`
+Lauku veidi: `string`, `number`, `boolean`, `select`
 
-Lauku opcijas: `default`, `min`, `max`, `enum`, `description`
+Lauka opcijas: `default`, `min`, `max`, `enum`, `description`
 
-Konfigurācijas vērtības tiek saglabātas datubāzē un ir pieejamas informācijas paneļa konfigurācijas lapā.
+Konfigurācijas vērtības tiek saglabātas datu bāzē, un tām var piekļūt, izmantojot informācijas paneļa konfigurācijas lapu.
+
+Diskā instalēts spraudnis saņem savu konfigurāciju kā `ctx.config` katrā āķī: `configSchema` noklusējuma vērtības tiek ignorētas ar saglabātajām vērtībām, kas tiek nolasītas zvana laikā. `onResponse` sauc par `(ctx, response)` un `onError` kā `(ctx, error)`, ar `error` reducētu uz `{ name, message }`; abas vērtības ir pieejamas arī kā `ctx.response` un `ctx.error`.
+
+Tas, ko `onRequest` raksta uz `ctx.metadata`, atgriezts vai nē, ir redzams viena un tā paša klienta pieprasījuma `onResponse` un `onError`, tostarp kļūmjpārlēces mēģinājums, kas izlaiž `onRequest`. Straumes pabeigšanas notikumam nav metadatu: korelējiet to ar `requestId`.
 
 ## Iebūvētie notikumi
 

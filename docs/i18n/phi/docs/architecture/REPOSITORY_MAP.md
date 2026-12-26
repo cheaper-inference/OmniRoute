@@ -269,7 +269,7 @@ Mga nangungunang antas na module na dapat malaman:
 | `db/migrationRunner/` | runner ng migration                                                                                                                                 |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                            |
 | `db/repositories/`    | SQLite repository na mga pagpapatupad (combos, playground preset, routing config)                                                                   |
-| `db/<domain>.ts`      | Humigit-kumulang 175 na mga module ng domain (mga provider, combo, apiKeys, mga setting, paggamit, ...) palaging direktang ini-import — ang mga ito |
+| `db/<domain>.ts`      | Humigit-kumulang 213 na mga module ng domain (mga provider, combo, apiKeys, mga setting, paggamit, ...) palaging direktang ini-import — ang mga ito |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -488,10 +488,9 @@ Imbentaryo ng gate at mga patakaran: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/quality-baseline.json`          | Multi-metric na ratchet baseline (saklaw, mga babala, pagdoble, …)                                                                            |
 | `quality/*-baseline.json`                | Mga nakapirming baseline para sa mga indibidwal na gate (kumplikado, pagdoble, laki ng file, mga hiwa ng typecheck, pagtuklas ng pagsubok, …) |
 | `quality/*-allowlist.json`               | Mga gate allowlist (mga dependency, lisensya, AI attribution, nakalimutang kapatid na pagsubok, …)                                            |
-| `quality/eslint-suppressions.json`       | Inilapat ng `npm run lint` ang mga frozen na pagsugpo ESLint                                                                                  |
+| `quality/eslint-suppressions.json`       | Ang mga nakapirming ESLint suppression na inilapat ng `npm run lint`                                                                          |
 | `quality/gate-manifest.json`             | Ang gate manifest ay sinuri ni `scripts/quality/gate-manifest.mjs`                                                                            |
 | `quality/vitest-exclusions.json`         | Imbentaryo ng quarantine para sa `vitest.quarantine.config.ts`                                                                                |
-| `quality/skill-templates/`               | Ang mga template ng Canonical SKILL.md ay sinuri ng `scripts/quality/check-skill-contract.mjs`                                                |
 | `quality/release-acceptance.schema.json` | Schema ng ebidensiya sa pagtanggap ng paglabas — tingnan [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                         |
 | `release/`                               | Changelog reconciliations at ang wreq-js native manifest, imbentaryo ng lisensya at mga abiso                                                 |
 

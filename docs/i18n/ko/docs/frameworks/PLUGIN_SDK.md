@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+후크 결과는 고정된 범위의 패치입니다. `stream` 항상 요청이 승인된 값을 유지하므로 후크는 스트리밍과 비스트리밍 간에 호출을 전환할 수 없습니다. `model` 변경하는 후크는 API 키의 모델 규칙에 대해 다시 확인됩니다. 키가 사용할 수 있는 모델이 적용되고, 키가 사용할 수 없는 모델은 레이블이 지정된 403 `plugin_block` (로그 라인 `plugin_body_patch_denied` 이를 기록함)가 있는 요청을 차단합니다. API 키가 없는 요청이나 모델 규칙이 없는 키는 제한되지 않습니다. 메시지와 샘플링 필드는 계속 변경할 수 있습니다.
+
 ### `addMetadata(metadata): PluginResult`
 
 요청 컨텍스트에 메타데이터를 첨부합니다.
@@ -166,12 +168,12 @@ onRequest: (ctx) => {
 
 ## 구성 스키마
 
-`configSchema`에서 구성 가능한 설정을 정의합니다.
+`configSchema` 에서 구성 가능한 설정을 정의합니다.
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "외부 API 키" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ onRequest: (ctx) => {
 
 필드 옵션: `default`, `min`, `max`, `enum`, `description`
 
-구성 값은 데이터베이스에 저장되며 대시보드 구성 페이지를 통해 접근할 수 있습니다.
+구성 값은 데이터베이스에 유지되며 대시보드 구성 페이지를 통해 액세스할 수 있습니다.
+
+디스크에 설치된 플러그인은 모든 후크에서 자체 구성을 `ctx.config` 로 수신합니다. `configSchema` 기본값은 호출 시 읽은 저장된 값으로 재정의됩니다. `onResponse` 는 `(ctx, response)` 로, `onError` `(ctx, error)` 로 불리며, `error` `{ name, message }` 로 축소됩니다. 두 값 모두 `ctx.response` 및 `ctx.error` 로도 사용할 수 있습니다.
+
+반환 여부에 관계없이 `onRequest` `ctx.metadata` 에 쓰는 내용은 `onRequest` 건너뛰는 장애 조치 시도를 포함하여 동일한 클라이언트 요청의 `onResponse` 및 `onError` 에 표시됩니다. 스트림 완료 이벤트는 메타데이터를 전달하지 않습니다. `requestId` 로 상관시킵니다.
 
 ## 기본 제공 이벤트
 

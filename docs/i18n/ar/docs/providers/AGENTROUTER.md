@@ -96,24 +96,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## تفاصيل صورة الطلب السلكية
+## تفاصيل صورة الأسلاك
 
-كمرجع، يرسل جسر cc-compatible ما يلي مع كل طلب إلى المنبع
-(راجع `open-sse/services/claudeCodeCompatible.ts`):
+كمرجع، يرسل الجسر المتوافق مع cc ما يلي في كل طلب من المنبع (انظر `open-sse/services/claudeCodeCompatible.ts`):
 
-| الترويسة                                    | القيمة                                                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                             |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                       |
-| `anthropic-version`                         | `2023-06-01`                                                                                   |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                       |
-| مفتاح تبديل redact-thinking لكل اتصال       | يضيف `redact-thinking-2026-02-12` إلى خدمات المنبع التي تتطلب تحديدًا تدفقات تفكير منقّحة      |
-| مفتاح تبديل التفكير الملخّص لكل اتصال       | يضيف `display: "summarized"` إلى طلبات التفكير المتوافقة مع CC التي لم تعيّن وضع عرض بالفعل    |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                         |
-| `x-app`                                     | `cli`                                                                                          |
-| `X-Stainless-*`                             | ترويسات متنوعة من Stainless SDK (اللغة، وإصدار الحزمة، ونظام التشغيل، والمعمارية، وما إلى ذلك) |
+| رأس                                         | قيمة                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `Authorization`                             | `Bearer <api-key>`                                                                               |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                         |
+| `anthropic-version`                         | `2023-06-01`                                                                                     |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                         |
+| تبديل بيتا للتفكير المنقح لكل اتصال         | يضيف `redact-thinking-2026-02-12` للمنبعات التي تتطلب على وجه التحديد تدفقات التفكير المنقحة     |
+| تبديل التفكير الملخص لكل اتصال              | إضافة `display: "summarized"` إلى طلبات التفكير المتوافقة CC التي لم تقم بالفعل بتعيين وضع العرض |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                           |
+| `x-app`                                     | `cli`                                                                                            |
+| `X-Stainless-*`                             | رؤوس SDK المختلفة المصنوعة من الفولاذ المقاوم للصدأ (lang، إصدار الحزمة، OS، القوس، إلخ.)        |
 
-هذا ما يسمح للطلبات باجتياز WAF / القائمة البيضاء للعملاء لدى المنبع.
+هذا هو ما يسمح للطلبات بتمرير القائمة البيضاء WAF /client.
 
 ---
 

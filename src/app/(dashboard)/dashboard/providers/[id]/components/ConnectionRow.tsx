@@ -463,7 +463,7 @@ export default function ConnectionRow({
                   title={
                     chatGptRenewsAutomatically
                       ? t("chatgptTokenRenewsTitle", { minutes: tokenMinsLeft })
-                      : t("tokenExpiresSoonTitle", { minutes: tokenMinsLeft })
+                      : t("tokenExpiresInMinutesTitle", { minutes: tokenMinsLeft })
                   }
                 >
                   {`~${tokenMinsLeft}m`}

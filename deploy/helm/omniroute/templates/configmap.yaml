@@ -15,4 +15,11 @@ data:
   APP_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
   REQUIRE_API_KEY: {{ .Values.config.requireApiKey | quote }}
   SHUTDOWN_TIMEOUT_MS: {{ .Values.config.shutdownTimeoutMs | quote }}
+  # Writable locations for the read-only root filesystem. The Secret, extraEnvFrom and
+  # extraEnv all win over these.
+  npm_config_cache: "/tmp/npm-cache"
+  OMNIROUTE_SKILLS_OUTPUT_DIR: {{ printf "%s/agent-skills" (.Values.config.dataDir | trimSuffix "/") | quote }}
+  OMNIROUTE_PLUGINS_DIR: {{ printf "%s/plugins" (.Values.config.dataDir | trimSuffix "/") | quote }}
+  CLI_CONFIG_HOME: {{ printf "%s/cli-home" (.Values.config.dataDir | trimSuffix "/") | quote }}
+  MINIMAX_CODE_PROFILE_DIR: {{ printf "%s/minimax" (.Values.config.dataDir | trimSuffix "/") | quote }}
   NODE_OPTIONS: {{ printf "--max-old-space-size=%v" .Values.config.maxOldSpaceSizeMb | quote }}

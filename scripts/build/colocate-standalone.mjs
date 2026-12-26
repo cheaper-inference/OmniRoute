@@ -50,7 +50,8 @@ const CALL_LOG_ARTIFACT_WORKER = "src/lib/usage/callLogArtifactWorker.js";
 
 export const REQUIRED_STANDALONE_WORKERS = [
   "src/lib/db/healthCheckWorker.js",
-  "src/lib/db/conversationCountWorker.js",
+  "src/lib/db/readQueryWorker.js",
+  "src/lib/db/exportCopyWorker.js",
   "src/lib/db/cleanup/vacuumSnapshotWorker.js",
   CALL_LOG_ARTIFACT_WORKER,
   "src/lib/logExport/exportChild.js",

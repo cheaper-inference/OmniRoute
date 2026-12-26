@@ -4,9 +4,9 @@
 
 ---
 
-> Sẹ́ńbà Model Context Protocol pẹ̀lú irinṣẹ́ 110 fún ìdarí ipa-ọ̀nà, àpamọ́, ìfúnpọ̀, ìrántí, àwọn ọgbọ́n, aṣojú, àkójọpọ̀, Radar, àti àwọn iṣẹ́ orísun àyíká.
+> Sẹ́ńbà Model Context Protocol pẹ̀lú irinṣẹ́ 129 fún ìdarí ipa-ọ̀nà, àpamọ́, ìfúnpọ̀, ìrántí, àwọn ọgbọ́n, aṣojú, àkójọpọ̀, Radar, àti àwọn iṣẹ́ orísun àyíká.
 >
-> Orísun òtítọ́: `open-sse/mcp-server/server.ts` ṣe ìṣirò **àwọn irinṣẹ́ aláìlẹ́ẹ̀mejì 110** pẹ̀lú `countUniqueMcpTools()`: àwọn ìtumọ̀ àṣẹ 45 (tí ó ní àwọn irinṣẹ́ ìgbésí-ayé CCR mẹ́fà, ẹ̀ẹ̀mẹ́ta ti ọgbọ́n aṣojú, `omniroute_radar_catalog`, àti `omniroute_x_search`), pẹ̀lú ìrántí (3), àwọn ọgbọ́n (4), àwọn ọgbọ́n GitHub (3), àkójọpọ̀ (6), ṣíṣe bí eré (8), àwọn àfikún (8), Notion (6), Obsidian (22), àkójọ ọ̀rọ̀ abẹ́lé (3), àti àwọn irinṣẹ́ ìfúnpọ̀ méjì tí ó jẹ́ ti RTK nìkan.
+> Orisun otitọ: `open-sse/mcp-server/server.ts` ka awọn orukọ irinṣẹ ọtọtọ pẹlu `countUniqueMcpTools()`. O darapọ mọ awọn asọye canonical ni `schemas/tools.ts` pẹlu iranti, awọn ọgbọn, awọn ọgbọn aṣoju, awọn ọgbọn GitHub, adagun-odo, gamification, itanna, Notion, Obsidian, corpus agbegbe, funmorawon ati awọn modulu Rosebud. A ọpa telẹ ni siwaju ju ọkan module ka ni kete ti. Fun nọmba lọwọlọwọ, ṣiṣe `npm run facts -- --key=code.mcpTools` lati ibi isanwo orisun kan.
 
 ## Fifi sori ẹrọ
 
@@ -50,6 +50,8 @@ Olupin MCP ṣafihan awọn gbigbe mẹta, gbogbo wọn ṣe atilẹyin nipasẹ
 Gbigbe HTTP ti nṣiṣe lọwọ (`sse` tabi `streamable-http`) jẹ yiyan nipasẹ eto `mcpTransport`. Awọn gbigbe gbigbe tilekun awọn akoko ti o wa tẹlẹ lori irinna miiran.
 
 ### Wiwọle latọna jijin (iṣakoso-ofofo)
+
+[Ohun dukia Rosebud ati awọn irinṣẹ ere](../providers/ROSEBUD.md) nilo ijẹrisi iṣakoso ati olupe agbegbe tabi LAN. awọn ihamọ asopọ bọtini API tun lo.
 
 `/api/mcp/*` wa ninu ipele LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Oluso ipa ọna mọ loopback ati igbẹkẹle awọn ẹlẹgbẹ LAN ikọkọ. Awọn alabara miiran le de ọdọ awọn gbigbe nigba ti atunto `/api/mcp/` fori ti ṣiṣẹ ati pe wọn ṣafihan `Authorization: Bearer <api-key>` kan pẹlu `mcp:connect`, `manage` tabi `admin`. Apejọ dasibodu ti o jẹri tun le ni itẹlọrun fun fori yii.
 
@@ -238,9 +240,7 @@ Wo [AGENT-SKILLS.md](./AGENT-SKILLS.md) fún àkójọ kíkún àti bí àwọn 
 
 ## Àwọn Framework Tó Jẹmọ́ (v3.8.0)
 
-Àkójọ irinṣẹ́ MCP tó wà lókè (àwọn irinṣẹ́ aláìlẹ́ẹ̀ke 110, tí `countUniqueMcpTools()` ṣírò) ni a mọ̀ọ́mọ̀
-fi ààlà sí àwọn iṣẹ́ routing/cache/compression/memory/skills/proxy/context-source ní àkókò ìṣiṣẹ́. Àwọn
-framework méjì tó sún mọ́ ọn wà pẹ̀lú olupin MCP nínú v3.8.0, a sì ṣe àkọsílẹ̀ wọn lọ́tọ̀ọ̀tọ̀:
+Oja ohun elo MCP loke (ti a ka nipasẹ `countUniqueMcpTools()`) jẹ imomose dopin si awọn iṣẹ ṣiṣe akoko routing/cache/compression/memory/skills/proxy/context-source. Ọkọ oju-omi kekere meji ti o wa lẹgbẹẹ olupin MCP ni v3.8.0 ati pe o jẹ akọsilẹ lọtọ:
 
 ### Àwọn Aṣojú Cloud
 
@@ -434,7 +434,7 @@ Lori HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ni bayi ṣe ipinnu `api_k
 
 Ìkópọ̀ àpèjúwe máa ń dín metadata irinṣẹ́ kọ̀ọ̀kan kù; **ìdínkù iye àwọn irinṣẹ́** lọ síwájú sí i nípa dídín _iye_ àwọn irinṣẹ́ tí a kéde rárá kù. Kíkéde àwọn irinṣẹ́ díẹ̀ nínú manifest `tools/list` máa ń dín iye token fún ìbéèrè kọ̀ọ̀kan tí model oníbàárà ń ná lórí katalogi irinṣẹ́ kù (ìkópọ̀ “layer 5”). Ìmúṣẹ náà jẹ́ àsẹ̀ aláìní-state pátápátá nínú `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), tí a so mọ́ lúpù ìforúkọsílẹ̀ nínú `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**A gbọ́dọ̀ yàn án kí ó tó ṣiṣẹ́, ó sì wà ní pípa ní àkọ́kọ́.** Àsẹ̀ náà máa ń ṣiṣẹ́ nìkan nígbà tí ó kéré tán ọ̀kan lára àwọn environment variable méjì bá ti jẹ́ ṣíṣètò; tí a kò bá ṣètò èyíkéyìí, gbogbo irinṣẹ́ 110 ni a ó kéde láìsí ìyípadà.
+**A gbọ́dọ̀ yàn án kí ó tó ṣiṣẹ́, ó sì wà ní pípa ní àkọ́kọ́.** Àsẹ̀ náà máa ń ṣiṣẹ́ nìkan nígbà tí ó kéré tán ọ̀kan lára àwọn environment variable méjì bá ti jẹ́ ṣíṣètò; tí a kò bá ṣètò èyíkéyìí, gbogbo irinṣẹ́ 129 ni a ó kéde láìsí ìyípadà.
 
 | Variable         | Ìpo                                                                                                             |
 | :--------------- | :-------------------------------------------------------------------------------------------------------------- |

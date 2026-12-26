@@ -21,6 +21,28 @@ export const HIGH_LEVEL_ACTIONS = [
   "provider.credentials.bulk_imported",
   "provider.credentials.imported",
   "provider.validation.ssrf_blocked",
+  "provider.credentials.exported",
+
+  // API keys
+  "apiKey.create",
+  "apiKey.regenerate",
+  "apiKey.ban",
+  "apiKey.unban",
+  "apiKey.activate",
+  "apiKey.deactivate",
+  "apiKey.scopes.grant",
+  "apiKey.scopes.revoke",
+  "apiKey.scopes.update",
+  "apiKey.delete",
+
+  // combos (model sync only)
+  "combo.stale_model_ref.pruned",
+  "combo.stale_model_refs.flagged",
+
+  // webhooks
+  "webhook.create",
+  "webhook.update",
+  "webhook.delete",
 
   // auth
   "auth.login.success",

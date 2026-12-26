@@ -83,16 +83,31 @@ Tämä koskee myös päätepisteitä `/v1/messages` ja `/v1/responses`.
 | `Idempotency-Key`        | Pyyntö   | Kaksoiskappaleiden eston avain (5 sekunnin aikaikkuna)                                                                                                                                                                                                                                                                                                                               |
 | `X-Request-Id`           | Pyyntö   | Vaihtoehtoinen kaksoiskappaleiden eston avain                                                                                                                                                                                                                                                                                                                                        |
 | `x-omniroute-connection` | Pyyntö   | Kiinnitä yhden mallin pyyntö yhteen palveluntarjoajan yhteyteen (tiliin) sen tunnuksen perusteella — katso [Tilin kiinnittäminen pyyntökohtaisesti](#account-pinning-per-request)                                                                                                                                                                                                    |
+| `x-omniroute-priority`   | Pyytää   | Aseta arvoksi `background` (kirjainkoolla ei väliä) työlle, jota voidaan lykätä paikallisten resurssien paineessa. Pois jätetty otsikko tai mikä tahansa muu arvo käyttää interaktiivista prioriteettia.                                                                                                                                                                             |
 | `X-OmniRoute-Cache`      | Vastaus  | `HIT` tai `MISS` (ei-suoratoistossa)                                                                                                                                                                                                                                                                                                                                                 |
 | `X-OmniRoute-Idempotent` | Vastaus  | `true`, jos kaksoiskappaleiden esto on tehty                                                                                                                                                                                                                                                                                                                                         |
 | `X-OmniRoute-Progress`   | Vastaus  | `enabled`, jos edistymisen seuranta on käytössä                                                                                                                                                                                                                                                                                                                                      |
 | `X-OmniRoute-Session-Id` | Response | OmniRouten käyttämä voimassa oleva istuntotunnus                                                                                                                                                                                                                                                                                                                                     |
 | `X-OmniRoute-Request-Id` | Response | Pyynnön korrelaatiotunnus (kun tiedossa)                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Version`    | Response | OmniRouten koontiversio (aina mukana)                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Version`    | Vastaus  | OmniRoute -koontiversio, joka vastaa jokaiseen asiakkaan API pyyntöön, joka on valtuutettu kelvollisilla valtuustiedoilla tai joka on hyväksytty ilmentymässä, joka ei vaadi API -avainta. Pyyntö, joka hylätään ennen kuin se saapuu reitilleen, ei saa sitä. Eivät myöskään CORS -esitarkastukset, WebSocket -yhteydet tai virheet itse API -sillasta                              |
 | `X-OmniRoute-Cost-Saved` | Response | Välimuistin HIT-osuman ansiosta säästetty USD-määrä (vain välimuistiosumat)                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Decision`   | Response | Reititysjälki: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` on yhdistelmästrategia tai `single` yhdistelmään kuulumattomalle pyynnölle) — aina mukana valmistumisvastauksissa                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Vastaus  | Reititysjälki: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` on yhdistelmästrategia tai `single` ei-yhdistelmäpyynnölle). Lähetetään vastausten valmistuttua, ellei vastaus avaudu ennen alkupään vastauksia (katso alla oleva huomautus)                                                                                                                            |
+
+> **Kun `X-OmniRoute-Decision` puuttuu:** suoratoistopyyntö, johon ei ole vastausta 1 sekunnin kuluttua (15 s joillekin hitaammille palveluntarjoajille ja Claude koodille `/v1/messages`:ssä), saa `200` ja keepalive-kehyksensä ennen ylävirran vastauksia, joten reittiä kuvaavia otsikoita ei voida enää lähettää. Sama koskee ei-suoratoistopyyntöä, joka odottaa kauemmin kuin `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, joka on oletuksena pois päältä. `X-OmniRoute-Version` lähetetään molemmissa tapauksissa.
+
+> **Pyrkimysten uudelleenkartoitus:** kun OmniRoute alentaa `reasoning_effort` arvoa Claude -kohteessa (`max` tai `xhigh` arvoon `high` mallissa ilman sitä, `minimal` :stä `none`:iin, mikä tarkoittaa, ettei ajattele), vastaus kuljettaa `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Otsikko puuttuu, kun vaivaa pidetään pyydettynä.
 
 > Nginx-huomautus: jos käytät alaviivallisia otsakkeita (esimerkiksi `x_session_id`), ota käyttöön `underscores_in_headers on;`.
+
+Suuren resurssipaineen alaisena yhdyskäytävä luopuu taustapyynnöistä ja interaktiiviset pyynnöt noudattavat tavallisia pääsysääntöjä. Kriittisen paineen alaisena taustapyynnöt hylätään odottamatta kapasiteettia. Taustapainevasteet palauttavat HTTP `503`, kun `error.code` on `resource_pressure`, `error.reason` on `background_shed` ja `Retry-After` otsikko.
+
+#### Gemini Web Messages -suoratoistoyritykset
+
+Jos todennettu suoratoisto- `POST /v1/messages` -pyyntö reititetään suoraan Gemini Webiin, lähetä eksplisiittinen `Idempotency-Key` ja vakaa `x-claude-code-session-id`. Tavallinen Claude Code -istunto ID `metadata.user_id` :ssä toimii myös. Toista molemmat tunnisteet, sama pyynnön runko ja mikä tahansa pakkauskomento yrittääksesi uudelleen. Lähetä uusi avain tarkoitukselliseen uuteen käännökseen.
+
+OmniRoute puskuroi valmiin vastauksen ennen Anthropic tapahtumakehysten vapauttamista. Uudelleenyritys määritetyssä idempotenssiikkunassa voi toistaa samat kehykset, työkalun IDs ja pysäytyssyyn `X-OmniRoute-Idempotent: true` llä ilman toista mallisukupolvea. Muistissa oleva kuitti on rajattu todennettuun API -avaimeen, istuntoon, malliin ja pyyntöön, se kestää oletusarvoisesti viisi sekuntia (enintään yksi minuutti), ja siinä on 1 MiB raja vastausta kohden. Jokainen prosessi tallentaa välimuistiin jopa 64 viimeisintä vastausta. 8 MiB n kokonaisbudjetti kattaa myös nykyisten tarjoilijoiden aktiiviset varaukset ja kuitit ikkunan umpeutumisen jälkeen. Peruutettua tai puutteellista vastausta voidaan yrittää uudelleen. Kun kuittibudjetti on täynnä, vuoro kulkee edelleen ja virtaa normaalisti, mutta OmniRoute ei tallenna siitä kuittia, joten uudelleenyritys luo uuden vastauksen. Kokorajoituksen ylittävä vastaus sulkeutuu virheeseen ennen kuin työkalutuloste lähetetään. Kuljetus voi lähettää omat ylläpitopingit.
+
+Tämä toisto koskee kelvollisia suoria Gemini -verkkostreameja. Ei kirjaa, ei välimuistia, ei tallentaa, edistymisen seuranta ja herkän vastauksen peittopyynnöt ohittavat tämän toiston. Kutsuva asiakas päättää silti, mitkä työkalukutsut suorittaa.
 
 #### Tilin kiinnittäminen pyyntökohtaisesti
 
@@ -141,6 +156,8 @@ tiedoston `~/.claude/settings.json` `env`-lohkoon tai projektikohtaiseen
 
 Lähde: `src/sse/handlers/chat.ts` (otsakkeen luku), `src/sse/services/auth.ts` ja
 `src/sse/services/sessionAffinityPin.ts` (kiinnityksen vapautus ja joukosta puuttumisen tarkistus).
+
+> **Poistetut pyyntökentät:** kun ylävirran 400/422 hylkää pyyntökentät ja OmniRoute yrittää uudelleen ilman niitä, vastaus sisältää `X-OmniRoute-Dropped-Fields` hylätyillä kentillä, pilkuilla erotettuina ja lajiteltuina (esimerkiksi `seed, service_tier`; viestikohtaiset kentät ovat `messages.*.<name>`). Siinä luetellaan vain nimet, ei koskaan arvoja, ja se puuttuu, kun mitään ei pudonnut. Sekä suoratoisto- että muut vastaukset kantavat sen.
 
 > **Kustannustelemetrian otsakkeet:** suoratoistamattomat onnistuneet vastaukset sisältävät myös `X-OmniRoute-*`-kustannustelemetrian otsakkeet — `X-OmniRoute-Response-Cost` (USD, kiinteä 10 desimaalin tarkkuus; `0.0000000000` ilmaiselle tai hinnoittelemattomalle), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ja `X-OmniRoute-Fallback-Attempts` (vain kun arvo on > 0), sekä `X-OmniRoute-Request-Id` ja `X-OmniRoute-Version`. Nämä tuotetaan chat completion -pyynnöissä, osoitteessa `/v1/responses`, osoitteessa `/v1/messages` **sekä mediaosoitteissa** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ja `/v1/moderations` (aina kustannuksella `0`). Median kustannus lasketaan modaliteettikohtaisesti (kuvaa, sekuntia, merkkiä tai hakuyksikköä kohti), kun hinnoittelu on saatavilla; muussa tapauksessa arvo on `0` (toiminta sallitaan virhetilanteessa).
 
@@ -367,7 +384,7 @@ Tuettuihin palveluntarjoajiin kuuluvat OpenAI (GPT Image 2), xAI (Grok Image), T
 NVIDIA NIM, Cloudflare Workers AI), saavat `n` erillistä ylävirran kutsua, joista enintään 4 on käynnissä samanaikaisesti. Kiinteää `seed`-arvoa siirretään kutsun indeksin verran (`seed`, `seed + 1`, …), joten kuvat eroavat toisistaan mutta pysyvät toistettavina. `n`-arvon yläraja on 10. Koko pyyntö epäonnistuu, jos yksikin kutsu epäonnistuu. Hajautettavien formaattien luettelo on `SINGLE_IMAGE_FANOUT_FORMATS` tiedostossa
 `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-Codex GPT Image -mallit (`codex/gpt-image-*`) palauttavat vain PNG-kuvia: ylävirta vastaa tilalla `200` ja PNG-tavuilla, vaikka pyydettäisiin muotoa `jpeg` tai `webp`. Pyyntö, jossa on jokin muu `output_format` (`webp`, `jpeg`, ...), hylätään HTTP 400 -vastauksella sen sijaan, että se jätettäisiin huomiotta; jätä arvo pois tai lähetä `png`. `output_compression`-arvoa ei välitetä eteenpäin.
+Codex GPT Kuvamallit (`codex/gpt-image-*`) palauttavat vain PNG :n: ylävirta vastaa `200` PNG -tavuilla, vaikka `jpeg` tai `webp` pyydetään. Pyyntö jollakin muulla `output_format` llä (`webp`, `jpeg`, ...) hylätään HTTP 400:lla sen sijaan, että se jätettäisiin hiljaa huomiotta; jätä se pois tai lähetä `png`. `output_compression` ei välitetä eteenpäin. Kun ylävirtaan raportoidaan kuvatyökalun merkkien käyttö (`tool_usage.image_gen`), tulo- ja lähtötunnisteet tallennetaan puhelulokiin. Niitä ei lisätä kuvavastaukseen tai käyttölaskentaan.
 
 ZenMux käyttää uudelleen olemassa olevaa API-avaimeen perustuvaa yhteyttä ja hyväksyy etuliitteet `zenmux/` tai `zm/`:
 
@@ -413,13 +430,20 @@ Content-Type: application/json
 `mistral-ocr-latest`) ratkaistaan sille rekisteröidyn palveluntarjoajan perusteella, ja puuttuva `model` käyttää oletuksena
 Mistralia (`mistral-ocr-latest`). Rekisteröidyt palveluntarjoajat (`open-sse/config/ocrRegistry.ts`):
 
-| Palveluntarjoajan tunnus      | Mallin tunnus                                     | `model`-arvo                                                   | Huomautukset                                                                                                                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`                              | `mistral/mistral-ocr-latest` (tai pelkkä `mistral-ocr-latest`) | Synkroninen — vastaus palautetaan suoraan yhdestä ylemmän tason kutsusta.                                                                                                                                                                          |
-| `azure-document-intelligence` | `prebuilt-read`                                   | `azure-document-intelligence/prebuilt-read`                    | Asynkroninen ylemmän tason kutsu (`analyze` + kyselyt) — katso alla.                                                                                                                                                                               |
-| `vertex-deepseek-ocr`         | itse käyttöönotettu (ei sisäänrakennettua mallia) | `vertex-deepseek-ocr/<your-deployed-model-id>`                 | Synkroninen, oman Vertex AI Model Garden DeepSeek-OCR -päätepisteesi kautta (`openapi/chat/completions`-muoto); Google poisti hallinnoidun `deepseek-ocr-maas`-palvelun käytöstä 2026-10-21 (#20423), joten kyseinen tunnus palauttaa virheen 400. |
+| Palveluntarjoajan tunnus      | Mallin tunnus                                        | `model` arvo                                                   | Huomautuksia                                                                                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (tai paljas `mistral-ocr-latest`) | Synkroninen — vastaus palautetaan suoraan yhdestä ylävirran puhelusta.                                                                                                                                               |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                    | Asynkroninen ylävirtaan (`analyze` + poll) — katso alla.                                                                                                                                                             |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                             | Synkroninen. Hyväksyy vain `data:` URLs.                                                                                                                                                                             |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                         | Synkroninen tai lähetä + -kysely, kun ylävirtaan vastaa `202`. Hyväksyy vain `data:` URLs.                                                                                                                           |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                           | Asynkroninen ylävirtaan (lähetä + kysely). Hyväksyy vain `data:` URLs.                                                                                                                                               |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                              | Asynkroninen ylävirtaan (lähetä + kysely). Hyväksyy vain `data:` URLs.                                                                                                                                               |
+| `ocr-space`                   | `1`, `2`, `3` (OCR moottori)                         | `ocr-space/<engine>`                                           | Synkroninen. Hyväksyy `http(s)` ja `data:` URLs.                                                                                                                                                                     |
+| `vertex-deepseek-ocr`         | itsekäyttöinen (ei sisäänrakennettua mallia)         | `vertex-deepseek-ocr/<your-deployed-model-id>`                 | Synkroninen, oman Vertex AI Model Garden DeepSeek-OCR -päätepisteesi kautta (`openapi/chat/completions` muoto); Google poisti hallitun `deepseek-ocr-maas` käytöstä 21.10.2026 (#20423), joten tunnus palauttaa 400. |
 
-Kaikki kolme palveluntarjoajaa vastaavat samalla Mistral-muotoisella rungolla:
+Nutrient, Unstructured, LlamaParse, Datalab ja OCR.space käyttävät kukin API -avainyhteyttä. Palveluntarjoaja ei hyväksy asiakirjasyötettä, joka palauttaa 400 ennen puhelun alkua.
+
+Jokainen palveluntarjoaja vastaa samassa Mistral-muotoisessa rungossa (`usage_info` riippuu siitä, mitä alkupään raportit):
 
 ```json
 {
@@ -438,6 +462,10 @@ jatka kyselyä), jos kyselyn vastaus ei ole `ok` tai tila on `"failed"`, ja pala
 toiminto on edelleen käynnissä yritysbudjetin täytyttyä. Lopullinen Azure-vastaus
 normalisoidaan samaan Mistralin käyttämään `pages`/`markdown`-muotoon ennen sen palauttamista
 kutsujalle, joten asiakaskoodissa palveluntarjoajaa ei tarvitse käsitellä erikseen.
+
+### LlamaParse ja Datalab kyselyvirta
+
+LlamaParse ja Datalab käsittelevät myös asiakirjoja asynkronisesti, mutta palauttavat työn vastauksen rungossa otsikon sijaan. Käsittelijä kysyy LlamaParse 2 sekunnin välein enintään 30 yrityksen ajan ja Datalab joka sekunti jopa 300 yrityksen ajan. Epäonnistunut työ palauttaa `502` ja työ, joka on vielä käynnissä viimeisen yrityksen jälkeen, palauttaa `504`. Koska pollaus sisältää palveluntarjoajan avaimen, OmniRoute seuraa kyselyä ja tulosta URLs vain samassa alkuperässä, joka vastaanotti asiakirjan. Mikä tahansa muu alkuperä palauttaa `502`.
 
 ### Vertex AI DeepSeek OCR:n todennus ja päätepisteen ratkaiseminen
 
@@ -501,8 +529,7 @@ näyttävät tunnuskohtaisen hinnan.
   reitittämänsä mallin hinnan.
 - Kentät sisältävät vain perushinnat. Pitkän kontekstin tasot (numeerinen `long_context`-kenttä) ja palvelutasokertoimet
   (esimerkiksi Codexin nopea tai flex) eivät muuta `prompt`- tai `completion`-kenttiä.
-- Objekti on sama kaikilla todennustavoilla, mukaan lukien Anthropic-tyylinen pyyntö, jossa käytetään `x-api-key`- ja
-  `anthropic-version`-otsakkeita (vastaus säilyy muotoa `{ "object": "list", "data": [...] }`). Toteutus: `src/app/api/v1/models/catalogPricing.ts`.
+- Objekti on sama jokaiselle todennustyylille, mukaan lukien Anthropic-tyylinen pyyntö, jossa on `x-api-key` ja `anthropic-version` (vastaus pysyy `{ "object": "list", "data": [...] }`). Toteutus: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Mallitunnusten etuliitteet (`?prefix=`)
 
@@ -523,8 +550,7 @@ GET /v1/models?prefix=canonical    # vain täydellinen palveluntarjoajan tunnuks
 | `alias`     | `cc/claude-sonnet-4-6`                                   | Yksi tietue mallia kohden. Myös palveluntarjoajat, joilla ei ole erillistä aliasta, tuottavat tietueensa, joten mitään ei menetetä.                                                                                                      |
 | `canonical` | `claude/claude-sonnet-4-6`                               | Yksi tietue mallia kohden täydellisen palveluntarjoajan tunnuksen etuliitteen alla. Palveluntarjoajat, joilla ei ole erillistä aliasta (esim. `antigravity/…`, `agy/…`), tuottavat tässäkin yhden tunnuksensa, joten mitään ei menetetä. |
 
-`dual`-tilan peilin voi tunnistaa myös ilman kyselyparametria: siinä on `parent`-kenttä, joka viittaa ensisijaiseen
-tunnukseen.
+`dual` -mode -peili voidaan tunnistaa myös ilman kyselyparametria: siinä on `parent` -kenttä, joka osoittaa ensisijaiseen id:hen. Olemassa olevan mallin operaattorin määrittämät metatiedot (esimerkiksi sen näyttönimi tai tunnuksen rajat) koskevat molempia rivejä, kun molempia lomakkeita mainostetaan. Se ei muuta julkaistuja tunnuksia tai luettelon näkyvyyssääntöjä. Vastauksessa voidaan silti lisätä päällekkäisiä näyttönimiä rivien erottamiseksi toisistaan.
 
 Mallinvalitsimen näyttävien asiakkaiden tulisi pyytää `?prefix=alias` — näin toimii
 [OmniCopilot VS Code -laajennus](../guides/VSCODE-COPILOT.md).
@@ -590,11 +616,10 @@ ovat edelleen voimassa erikseen. Luetteloprefiksin oletustila on edelleen `dual`
 
 ### Thinking-ominaisuudettomat malliversiot
 
-Thinkingiä tukeville Claude-malleille `/v1/models` ilmoittaa myös **no-thinking**-version, jonka tunnus alkaa
-prefiksillä `claude-3-omniroute-no-thinking/`:
+Ajattelukykyisille Claude malleille `/v1/models` mainostaa myös a** ei ajattelemista** variantti, jonka id:n edessä on `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
 Kun tämä tunnus valitaan (esimerkiksi Claude Code -määrityksessä, joka liittää aina `thinking`-lohkon), se selvitetään
@@ -705,6 +730,9 @@ Ylemmän palvelun sopimukset: [äänitehosteet](https://elevenlabs.io/docs/api-r
 | POST      | `/v1/chat/completions`                    | OpenAI                                    |
 | POST      | `/v1/messages`                            | Anthropic                                 |
 | POST      | `/v1/responses`                           | OpenAI Responses                          |
+| GET       | `/v1/responses/{id}`                      | Taustavastauksen tila                     |
+| POST      | `/v1/responses/{id}/cancel`               | Peruuta taustavastaus                     |
+| POST      | `/v1/responses/{id}/steer`                | Ohjaa Codex -sovellus-palvelin vuoro      |
 | POST      | `/v1/embeddings`                          | OpenAI                                    |
 | POST      | `/v1/images/generations`                  | OpenAI Images                             |
 | POST      | `/v1/images/edits`                        | OpenAI Images (muokkaus/inpaint)          |
@@ -737,32 +765,42 @@ Kaikki POST-reitit noudattavat samaa rakennetta: `Bearer your-api-key` + Zodilla
 Asiakkaille, jotka eivät voi liittää `Authorization: Bearer ...` -otsaketta, OmniRoute hyväksyy API-avaimet URL-osoitteessa joko kyselymerkkijonon yhteensopivuuden kautta (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) tai alla dokumentoitujen omien `/api/v1/vscode/{token}/...`-päätepisteiden kautta.
 
 ```bash
-# Uudelleenjärjestys (pilvirekisterin palveluntarjoaja tai OpenAI-yhteensopiva palveluntarjoajasolmu muodossa "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina-luokittelu (Foundation API -tunnistetiedot)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina-segmentoija
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina-haku (s.jina.ai; palveluntarjoajien aliakset: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Moderointi
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — palauttaa audio/mpeg-sisällön (tai pyydetyn muodon)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS edellyttää kieltä ja ääntä: `language` käyttää oletuksena arvoa "en"; puuttuva
-# ääni tai OpenAI:n oletusäänen nimi (alloy, nova, …) muunnetaan arvoksi "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Kuvan muokkaus (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Videon/musiikin luonti (palveluntarjoajan etuliitteellä varustettu mallin tunniste)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
@@ -798,8 +836,7 @@ Päätösmallit vastaavat tyypitettyihin kysymyksiin kalibroiduilla todennäköi
 luomisen sijaan. Ne eivät koskaan ole chat-malleja, eikä näitä kahta siirtomuotoa koskaan käännetä
 toisikseen:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  OpenRouter-päätökset, Cloudflare Workers AI, paikallinen Ollama).
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter päätökset, Cloudflare Workers AI, paikallinen Ollama, Nace, Liquid AI, LunaRoute). Nace palvelee `nace/drex-max-v1.2` ja `nace/drex-max-finance`. Nestemäiset AI -päätösmallit käyttävät `liquid/` etuliitettä (esim. `liquid/d1.2`), ja LunaRoute palvelee `lunaroute/clef-flash` ja `lunaroute/djev` (`lr/` toimii myös). Jokainen käyttää oman yhteyden API -näppäintä.
 - `POST /v1/decisions` — natiivimuotoinen OpenAI Decisions `{ model, input, questions: [...] }`, jota palvelee
   `openai`-yhteys. Malli on `openai/gpt-6-luna` (myös pelkkä `gpt-6-luna` toimii).
   Vastaukset palautetaan kysymysten järjestyksessä muuttamattomina.
@@ -828,6 +865,29 @@ OmniRouteen. Kutsu kulkee saman suojatun siirtokanavan kautta kuin `decision`-au
 ei uudelleenohjauksia, 5 sekunnin aikakatkaisu ja 64 KiB:n vastausrajoitus (suurempi vastaus aiheuttaa 502-virheen).
 Pyyntörunkojen koko on rajoitettu 4 MiB:iin. Jokainen kutsu lähettää uuden `Idempotency-Key`-avaimen.
 Virheet sisältävät vain ylöspäin tulevan vastauksen tilan, eivät koskaan sen runkoa, URL-osoitetta, avainta tai kehotetta.
+
+### Tausta ja jatkuvat vastaukset
+
+Pysyvä tila antaa tuetun mallin pitää päättelyä yhden vastauspyynnön perusteella jopa 24 tuntia. Se on pois päältä, ellei pyyntö pyydä sitä, ja se voi lisätä käyttöä. Se toimii `openai` -yhteyksissä ja [Codex -sovelluspalvelinpalveluntarjoajassa](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+OpenAI -yhteydessä OmniRoute muuttaa `persistent_mode: true` `reasoning.experimental.persistent.deadline: "24h"` ksi ja lisää `clock` työkalun, kun se puuttuu. Voit myös lähettää `reasoning.experimental.persistent` itse. `"24h"` on ainoa hyväksytty määräaika. `reasoning.effort: "persistent"` toimii vain Codex -sovelluspalvelimella. Kiinteä `reasoning.effort`, `truncation` tai `conversation` samassa pyynnössä palauttaa 400, samoin kuin palveluntarjoaja, joka ei tue tilaa.
+
+Jos haluat seurata vastausta sen tunnuksella, luo se `background: true` ja ilman suoratoistoa. Codex -sovelluspalvelimella tämä vaatii myös pysyvän tilan. Suoratoistettuja vastauksia ei seurata, joten nämä reitit palauttavat niille numeron 404. Käytä OpenAI ssä yhteyttä oletusperusparametrin URL kanssa ja luettelomallia, joka tukee vastausta API: pyyntö, joka OmniRoute on lähetettävä Chat Completions -toiminnon kautta, menettää `background` ja päättyy alkuperäisessä kutsussa.
+
+- `GET /v1/responses/{id}` palauttaa nykyisen tilansa. Codex -sovellus-palvelinvuoron tulos on käytettävissä vain, kun sen aloittanut OmniRoute -prosessi säilyttää vuoronsa, jopa 24 tuntia sen päättymisen jälkeen; uudelleenkäynnistyksen jälkeen tila tulee takaisin tyhjällä lähdöllä. Jos pyyntöjen kirjaaminen on poistettu käytöstä API -näppäimelle, `output` on aina tyhjä.
+- `POST /v1/responses/{id}/cancel` peruuttaa sen.
+- `POST /v1/responses/{id}/steer` ja `{ "input": "..." }` lähettää uudet ohjeet käynnissä olevaan Codex -sovellus-palvelinvuoroon. OpenAI -liitännät palauttavat 400 (`persistent_steering_unsupported`).
+
+API -näppäin voi vain lukea, peruuttaa tai ohjata sen luomia vastauksia; mikä tahansa muu tunnus palauttaa 404. Puhelut menevät yhteyteen, joka loi vastauksen, eivätkä koskaan siirry toiselle tilille. OmniRoute tallentaa näiden vastausten reititysmetatiedot, ei kehotetta, tulostetta tai valtuustietoja.
 
 ### Omistetut tarjoajareitit
 
@@ -1004,6 +1064,8 @@ muu kenttä on asetettu. Lite-tilassa `additionalQueries`, `systemPrompt` ja kai
 lukuun ottamatta avaimia `text` ja `highlights` poistetaan ennen kutsua. Vanhentuneita kenttiä
 `subpages`, `subpageTarget`, `highlights.numSentences` ja `highlights.highlightsPerUrl` ei enää
 välitetä eteenpäin.
+
+Keenable lukee yhden valinnaisen kentän, `objective`, kentistä `provider_options.keenable` tai `provider_options["keenable-search"]`. Se leikataan ja pudotetaan, kun se on tyhjä tai yli 1 000 merkkiä pitkä. kun kenttä puuttuu, pyynnön runko ei muutu. Katso [Keenable Search API -dokumenteista](https://docs.keenable.ai/api-reference/search) kuinka se kirjoitetaan.
 
 Kustannusten laskenta käyttää tasaista rekisteriä `costPerQuery`, paitsi Exan kohdalla, joka noudattaa
 Exan omaa hinnoittelua: 0,007 $ kutsulta arvolla `auto` (ja vanhalla arvolla `fast`) tai 0,004 $
@@ -1495,7 +1557,7 @@ ja etusijaketjut tiedostossa `src/lib/modelCapabilityLimits.ts`.
 | `expiresAt`                                 | ISO 8601 -päivämäärä ja -aika tai `null`                                                   | `null` tyhjentää vanhenemisajan                                                                                                                                                                                                                                                       |
 | `modelAccessMode`                           | `all` \| `restricted`                                                                      | `allowedModels`-taulukon on oltava tyhjä, kun tila on `all`                                                                                                                                                                                                                           |
 | `allowedModels`, `blockedModels`            | merkkijonojen taulukko, enintään 1000                                                      |                                                                                                                                                                                                                                                                                       |
-| `allowedCombos`                             | merkkijonojen taulukko, enintään 500                                                       | Määrittää, mitä yhdistelmiä avain voi kutsua; suoriin malleihin sovelletaan asetuksia `modelAccessMode` / `allowedModels`                                                                                                                                                             |
+| `allowedCombos`                             | merkkijono, jopa 500                                                                       | Portit, jotka yhdistävät avain voi kutsua; suoria malleja ohjaa `modelAccessMode` / `allowedModels`. Chat-päätepisteiden ulkopuolella mallista yhdistelmään -kartoitus ei vapauta mallia `allowedModels` stä                                                                          |
 | `connectionAccessMode`                      | `all` \| `restricted`                                                                      | `allowedConnections`-taulukon on oltava epätyhjä, kun tila on `restricted`, ja tyhjä, kun tila on `all`                                                                                                                                                                               |
 | `allowedConnections`                        | UUID-tunnusten taulukko, enintään 100                                                      |                                                                                                                                                                                                                                                                                       |
 | `allowAutoCombos`                           | totuusarvo                                                                                 | `false` hylkää tätä avainta käyttävät `auto/*`-malleja koskevat pyynnöt; avaimet, joissa tätä ei ole koskaan asetettu, ovat sallittuja                                                                                                                                                |
@@ -1568,6 +1630,8 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/video/runtime` | GET        | Tiukka luotetun loopback-yhteyden tarkistus ennen hallintatodennusta/koetestiä; puhdistetut FFmpeg/ffprobe-ohjelmien saatavuus- ja versiotiedot (no-store)                                                                                                                                                                                                                                                              |
 | `/api/modality-bridge/video/extract` | POST       | Sisäinen todennettu luotetun loopback-yhteyden tavaravälityspalvelu; 50 MiB:n syöte, rajoitettu jono/32 MiB:n tuloste, `503` kapasiteetin täyttyessä, `499` yhteyden katketessa, `504` määräajan ylityksessä; ei julkinen lataus-API                                                                                                                                                                                    |
 
+Johdon terveyteen liittyvä vastaus sisältää `resourcePressure` :n vartijan vakavuuden ja syyn kera, viimeisimmät näytteitetyt muistisuhteet ja PSI `avg10` -arvot, jatkuvan näytemäärän ja tehokkaat kynnykset.
+
 ### Videokehysten tarkempi erittely
 
 `GET /api/v1/video-bridge/drilldown` lukee vuokraajakohtaisen läpinäkymättömän kahvan, joka palautetaan
@@ -1619,6 +1683,8 @@ lähettää paikallisen CLI:n tunnistetiedon. Sama koskee komentoja `DELETE /api
 karsiminen) ja `PATCH /api/db-backups` (säilytysasetukset: tallennetut arvot ohjaavat automaattista karsimista jokaisen
 varmuuskopion jälkeen). Luettelointi (`GET`) ja manuaalisen varmuuskopion luominen (`PUT`) käyttävät tavanomaista
 hallinnan todennusta.
+
+Palvelin valmistelee yhden tietokannan viennin kerrallaan. Kun kopiota valmistellaan `/api/db-backups/export` tai `/api/db-backups/exportAll`, pyyntö jommallekummalle saa `429` :n ja `Retry-After: 60` ja rungon `{ "error": "Another database export is already running" }`. Raja päättyy, kun tiedosto on valmis lähetettäväksi, ei silloin, kun lataus on valmis. `/api/settings/export-json` llä ei ole tällaista rajaa.
 
 Ainoa poikkeus ”kaikkiin tallennettuihin tunnistetietoihin” on järjestelmän omistaman API-avaimen
 salaisuus (`source = "system"`): kaksi tietokantalatausta korvaavat sen salaisuutta sisältämättömällä merkinnällä,
@@ -1711,7 +1777,7 @@ Nämä päätepisteet jäljittelevät Geminin API-muotoa asiakkaille, jotka odot
 | Endpoint                 | Menetelmä | Kuvaus                                                                 |
 | ------------------------ | --------- | ---------------------------------------------------------------------- |
 | `/api/init`              | GET       | Käynnistä taustalla toimivat synkronointipalvelut (hallinnan todennus) |
-| `/api/tags`              | GET       | Ollama-yhteensopivat mallitunnisteet (Ollama-asiakkaille)              |
+| `/api/tags`              | GET       | Vanha kiinteä Ollama -tunnisteiden luettelo; käytä `/v1/api/tags`      |
 | `/api/restart`           | POST      | Käynnistä palvelin hallitusti uudelleen                                |
 | `/api/shutdown`          | POST      | Sammuta palvelin hallitusti                                            |
 | `/api/system/env/repair` | POST      | Korjaa OAuth-palveluntarjoajan ympäristömuuttujat                      |
@@ -1863,12 +1929,19 @@ palautetaan vastaus `504`. API-avain lähetetään vain `x-goog-api-key`-otsakke
 Asiakkaille, jotka käyttävät Ollaman API-muotoa:
 
 ```bash
-# Chat-päätepiste (Ollama-muoto)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Mallien luettelo (Ollama-muoto)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
+
+`GET /api/tags` juurissa on perintöä. Se palauttaa kiinteän näyteluettelon (`open-sse/config/ollamaModels.ts`), ei malliluetteloa, ja se sijaitsee hallintareittitasossa, joten päättelyavain API ei valtuuta sitä. Ollama -asiakkaiden tulee käyttää `/v1/api/tags`.
+
+Aseta Ollama base URL arvoon `https://your-host.example/v1` ja lähetä `Authorization: Bearer YOUR_API_KEY` luetteloimaan mallit samasta luettelosta kuin `/v1/models`.
 
 Pyynnöt muunnetaan automaattisesti Ollaman ja sisäisten muotojen välillä.
 
@@ -1901,7 +1974,7 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 Huomautukset:
 
-- Tunnisteelliset aliakset käyttävät samoja käsittelijöitä kuin `/v1/*` ja `/api/tags`; vastausrakenteet pysyvät samoina.
+- Tokenoidut Ollama -tunnisteet alias ja `/v1/api/tags` käyttävät samaa malliluetteloa.
 - Suosi `Authorization: Bearer ...` -otsaketta aina, kun asiakas tukee mukautettuja otsakkeita.
 - URL-osoitteisiin perustuvat tunnisteet voivat näkyä käänteisen välityspalvelimen lokeissa, selaushistoriassa ja OmnRouteen ulkopuolisessa telemetriassa. Käsittele niitä yhteensopivuusvaihtoehtona, älä oletusarvoisena todennustapana.
 
@@ -1948,6 +2021,8 @@ Content-Type: application/json
 ```
 
 > **Skeemahuomautukset** (`setBudgetSchema`): `apiKeyId` on pakollinen; vähintään yhden kentistä `dailyLimitUsd`, `weeklyLimitUsd` tai `monthlyLimitUsd` on oltava suurempi kuin nolla. Valinnaiset kentät: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Vanhan muodon `{keyId, limit, period}` käyttö palauttaa virheen `400 Bad Request`.
+
+> Jokainen nollan yläpuolella oleva raja on voimassa oman ajanjaksonsa aikana (päivä, maanantaista alkava viikko, kalenterikuukausi; UTC, siirretty `resetTime`:llä). `resetInterval` valitsee ajanjakson, jota yhteenveto ja varoitusraportti koskevat. Päälle pätee edelleen yksi vanhempi sääntö: kun `resetInterval` on `weekly` tai `monthly` ja kyseisen jakson raja on nolla, `dailyLimitUsd` tarkistetaan myös koko jakson kulutukseen. Hylätyn pyynnön `Retry-After` on sen hylkäävän rajan nollaus; kun useat tekevät, uusin.
 
 ## Token-rajoitukset
 
@@ -2554,7 +2629,7 @@ Palveluntarjoajien varjoreititys / A–B-vertailu **ei ole itsenäinen REST-raja
 
 ## Suojaukset
 
-Tarkastele ajonaikaisia suojauksia (henkilötietojen tunnistus, prompt-injektioiden tunnistus ja näkökyvyn yhdistäminen). Suojaukset suoritetaan jokaisella pyynnöllä; pyyntökohtainen käytöstä poistaminen tapahtuu pyynnön otsakkeella `x-omniroute-disabled-guardrails` — pysyvää käyttöön ottamisen / käytöstä poistamisen rajapintaa ei ole.
+Tarkista ajonaikaiset suojakaiteet (PII -tunnistus, nopea ruiskutuksen tunnistus, näön siltaus). Suojakaiteet toimivat jokaisen pyynnöstä; puhelukohtainen opt-out tapahtuu `x-omniroute-disabled-guardrails` -pyynnön otsikon kautta (se ei sammuta `prompt-injection` `block` tilassa) — ei ole jatkuvaa enable/disable pintaa.
 
 | Method | Path                   | Description                                                                                  |
 | ------ | ---------------------- | -------------------------------------------------------------------------------------------- |

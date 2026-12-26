@@ -47,7 +47,6 @@ import {
   REGISTRY,
 } from "@omniroute/open-sse/config/providerRegistry";
 import { CODEX_NATIVE_UNPREFIXED_MODELS } from "@omniroute/open-sse/services/model";
-import { isModelSelectable } from "@omniroute/open-sse/services/modelLifecycle";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo";
 import { expandProviderWildcardsInCollection } from "@omniroute/open-sse/services/combo/providerWildcard";
 import {
@@ -182,7 +181,7 @@ import {
   isCcDiscoveryModelCatalogClient,
 } from "./catalogRequest";
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
-import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
+import { isCatalogModelServed, isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
@@ -720,6 +719,8 @@ async function prepareCatalogBuild(
   const providerSupportsModel = (providerKey: string, modelId: string) => {
     const providerId = aliasToProviderId[providerKey] || providerKey;
     const alias = providerIdToAlias[providerId] || providerKey;
+    // The chat, media and decision lists all ask here: a model leaves them on its shutdown date.
+    if (!isCatalogModelServed(providerId, modelId, getConnectionsForProvider)) return false;
     // noAuth providers have no connection rows — treat every model as eligible. (#2798)
     const isNoAuth = isNoAuthProviderKey(providerId, providerKey, alias);
     if (
@@ -1259,7 +1260,9 @@ async function prepareCatalogBuild(
       const models = syncedModelsByProvider[pid];
       return (
         Array.isArray(models) &&
-        models.some((model) => isUnifiedChatSourceModelSelectable(pid, model))
+        models.some((model) =>
+          isUnifiedChatSourceModelSelectable(pid, model, getConnectionsForProvider)
+        )
       );
     })
   );
@@ -1344,7 +1347,6 @@ async function prepareCatalogBuild(
           (!isRegisteredEffortVariant(providerModels, model.id) && !hasDeclaredEffortTiers))
       )
         continue;
-      if (!isModelSelectable(canonicalProviderId, model.id)) continue;
       if (!providerSupportsModel(canonicalProviderId, model.id)) continue;
       const aliasId = `${alias}/${model.id}`;
       if (isModelHiddenBulk(alias, model.id, canonicalProviderId)) continue;
@@ -1504,7 +1506,8 @@ async function prepareCatalogBuild(
           )
         : syncedModels) {
         await maybeYieldCatalogBuild();
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, sm)) continue;
+        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, sm, getConnectionsForProvider))
+          continue;
         if (!providerSupportsModel(canonicalProviderId, sm.id)) continue;
         if (canonicalProviderId === "codex" && isCodexDiscoveryModelExcluded(sm)) {
           continue;
@@ -2094,7 +2097,13 @@ async function prepareCatalogBuild(
           canonicalProviderId,
         });
         if (curatedProvider && isDiscoveryImportedCustomSource(model.source)) continue;
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: bareModelId }))
+        if (
+          !isUnifiedChatSourceModelSelectable(
+            canonicalProviderId,
+            { ...model, id: bareModelId },
+            getConnectionsForProvider
+          )
+        )
           continue;
         if (model.isHidden === true && !revealHidden) continue;
         if (
@@ -2358,6 +2367,8 @@ async function prepareCatalogBuild(
         canonicalProviderId,
       });
 
+      if (!isCatalogModelServed(canonicalProviderId, bareModelId, getConnectionsForProvider))
+        continue;
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||
         (bareModelId !== modelId &&

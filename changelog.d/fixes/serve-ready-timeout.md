@@ -1,1 +1,0 @@
-- **fix(cli):** Honor the explicit `serve --ready-timeout` value and report the same timeout in the startup diagnostic.

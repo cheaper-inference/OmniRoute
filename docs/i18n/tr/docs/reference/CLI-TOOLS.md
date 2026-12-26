@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Her biri `--remote <url> --api-key <key>` (uzak bir OmniRoute karşı yerel bir araç yapılandırma), `--dry-run` (yazmadan önizleme) ve `--port` kabul eder. Otomatik model bulma özelliğine sahip olmayan araçlar (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (ve etkileşimli olmayan çalışmalar için `--yes` ) alır. `setup-5dive` `$HOME` altına yazılmayan tek tariftir: filo ana bilgisayarına root'a ait bir kimlik doğrulama profili yazarak 5dive aracı filosunu yapılandırır, böylece `sudo` aracılığıyla yeniden çalıştırılır ve kendine ait bir uzaktan modu yoktur. Doğru env enjekte edilmiş ve hiçbir yapılandırma yazılmamış bir CLI başlatmak için genel `omniroute run <target>` başlatıcısını kullanın (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — hedefler ve takma adlar `bin/cli/cli-manifest.mjs` gelir); eski araç başına başlatıcılar `omniroute launch` (Claude Code) ve `omniroute launch-codex` (Codex) kullanılabilir durumda kalır. Gemini CLI yalnızca başlatma amaçlıdır: bir `omniroute run` hedefidir ancak `setup-*`/`configure` tarifi yoktur.
+Her biri `--remote <url> --api-key <key>` (uzak bir OmniRoute karşı yerel bir araç yapılandırma), `--dry-run` (yazmadan önizleme) ve `--port` kabul eder. Otomatik model bulma özelliğine sahip olmayan araçlar (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (ve etkileşimli olmayan çalışmalar için `--yes` ) alır. `setup-5dive` `$HOME` altına yazılmayan tek tariftir: filo ana bilgisayarına root'a ait bir kimlik doğrulama profili yazarak 5dive aracı filosunu yapılandırır, böylece `sudo` aracılığıyla yeniden çalıştırılır ve kendine ait bir uzaktan modu yoktur. Doğru env enjekte edilmiş ve hiçbir yapılandırma yazılmamış bir CLI başlatmak için genel `omniroute run <target>` başlatıcısını kullanın (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — hedefleri ve takma adlar `bin/cli/cli-manifest.mjs` gelir); eski araç başına başlatıcılar `omniroute launch` (Claude Code) ve `omniroute launch-codex` (Codex) kullanılabilir durumda kalır. Gemini CLI yalnızca başlatma amaçlıdır: bir `omniroute run` hedefidir ancak `setup-*`/`configure` tarifi yoktur.
 
-> **Tam referans:** ana tablo - her komutun ne yazdığı, her bayrak, yerel ve uzak ve hangi araçların `/v1` sonekini istediği - içinde yaşar** [CLI Entegrasyonları](../guides/CLI-INTEGRATIONS.md)** .
+> **Tam referans:** ana tablo — her komutun ne yazdığı, her bayrak, yerel ve uzak ve hangi araçların `/v1` sonekini istediği — içinde yaşadığı** [CLI Entegrasyonları](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Bunları bir konteynerin içinde çalıştırmak
 
-OmniRoute konteynerinin içinde yürütülen bir `setup-*` komutu, konteynerin kendi evine yazar; hiçbir CLI ana bilgisayarı bunu okumaz ve konteynerle birlikte kaybolur. OmniRoute bunu algılar ve `2` yazmak yerine talimatlarla çıkar. Desteklenen iki yol vardır: CLI ana bilgisayara ve `omniroute connect` konteynere yükleyin veya yapılandırma dizinlerini bağlayın ve `CLI_CONFIG_HOME` ( `host` profili oluşturma) ayarlayın. `omniroute configure` ve `omniroute config set` ek olarak her `setup-*` komutu, kabın kendi CLIs yapılandırırken `--allow-container-write` kabul eder; gerçekte kast ettiğiniz budur; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` aynısını sunucu için yapar. Bkz. [Docker Kılavuzu → Ana makine CLI araçlarını yapılandırma](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+OmniRoute konteynerinin içinde yürütülen bir `setup-*` komutu, konteynerin kendi evine yazar; hiçbir CLI ana bilgisayarı bunu okumaz ve konteynerle birlikte kaybolur. OmniRoute bunu algılar ve `2` yazmak yerine talimatlarla çıkar. — ilerletmenin iki desteklenen yolu vardır: CLI ana makineye ve `omniroute connect` konteynere yükleyin veya yapılandırma dizinlerini bağlayın ve `CLI_CONFIG_HOME` ( `host` profili oluşturma) ayarlayın. Her `setup-*` komutu, artı `omniroute configure` ve `omniroute config set`, kabın kendi CLIs yapılandırırken `--allow-container-write` kabul eder, gerçekte kastettiğin budur; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` aynısını sunucu için yapar. Bkz. [Docker Kılavuzu → Ana makine CLI araçlarını yapılandırma](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Kontrol paneli** uç noktayı uygula** (`POST /api/cli-tools/apply`) aynı korumayı uygular: bir kapsayıcıda, hedefi ana bilgisayardan bağlamaya bağlanmamış bir yazma yanıtları**`422`** `containerEphemeralTarget: true` ile güvenli hata metni ve — ana bilgisayar tarifine sahip araçlar için (claude, codex, opencode, cline, kilo, devam) — bunun yerine ana bilgisayarda çalıştırılacak bir `hostSetupCommand` (örneğin `omniroute setup-opencode`); hiçbir şey yazılmıyor. `dryRun: true` kapsayıcı modunda çalışmaya devam eder ve diske dokunmadan, düzenlenmiş bir önizleme + hedef yolu döndürür. Önizleme içeriği, kopyalanacak veya içe aktarılacak kimlik bilgisi taşıyan bir yapılandırma değildir. Ana bilgisayardaki orijinal tool/base URL/API key/model girişleriyle uygulayın veya belirtilen ana bilgisayar tarafı kurulum komutunu kullanın. Önizleme başlığı ve istek sözleşmesi için [CLI yapılandırma güvenliğine](../security/CLI-CONFIGURATION.md) bakın. Bu davranış kasıtlıdır ve `tests/unit/api/cli-tools/apply-container-guard.test.ts` tarafından regresyon korumalıdır - asla korumayı kaldırarak 422'yi "düzeltmeyin".
+Kontrol paneli** uç noktayı uygula** (`POST /api/cli-tools/apply`) aynı korumayı uygular: bir kapsayıcıda, hedefi ana bilgisayardan bağlamaya bağlanmamış bir yazma yanıtları**`422`** `containerEphemeralTarget: true` ile, ana bilgisayar tarifine sahip araçlar için güvenli hata metni ve — (claude, codex, opencode, cline, kilo, devam et) — a `hostSetupCommand` (örn. `omniroute setup-opencode`), bunun yerine ana bilgisayarda çalışacak; hiçbir şey yazılmıyor. `dryRun: true` konteyner modunda çalışmaya devam eder ve diske dokunmadan, düzenlenmiş bir önizleme + hedef yolunu döndürür. Önizleme içeriği, kopyalanacak veya içe aktarılacak kimlik bilgisi taşıyan bir yapılandırma değildir. Ana bilgisayardaki orijinal tool/base URL/API key/model girişleriyle uygulayın veya belirtilen ana bilgisayar tarafı kurulum komutunu kullanın. Önizleme başlığı ve istek sözleşmesi için [CLI yapılandırma güvenliğine](../security/CLI-CONFIGURATION.md) bakın. Bu davranış kasıtlıdır ve `tests/unit/api/cli-tools/apply-container-guard.test.ts` tarafından regresyon korumalıdır — asla korumayı kaldırarak 422'yi "düzeltmez".
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -443,6 +446,64 @@ EOF
 **Test:** `opencode`
 
 > Düşünme varyantlarını göndermek için `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` kullanın.
+
+---
+
+#### Ah Benim Pi'm (omp)
+
+[Oh My Pi,](https://github.com/can1357/oh-my-pi) `~/.omp/agent/models.yml` özel OpenAI uyumlu sağlayıcıları okuyan bir terminal kodlama aracısıdır. Otomatik tarif `omniroute setup-omp` (ayrıca `omniroute configure omp` olarak da erişilebilir; bu, ilk olarak rol başına model seçiciyi ekler). `~/.omp/agent/` altına iki dosya yazar:
+
+- `models.yml` — `api: openai-completions` içeren bir `providers.omniroute` bloğu, `baseUrl`, `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (ortam değişkeni NAME — anahtar değeri hiçbir zaman diske yerleştirilmez) ve yapılandırılmış bir keşif yapılandırması içerir, böylece katalog modelleri otomatik olarak görünür. Mevcut sağlayıcılar korunur, eski bir `models.json`, `models.yml` geçirilir (hiçbir zaman gizlenmez) ve ayrıştırılamayan bir `models.yml` üzerine yazılmak yerine reddedilir.
+- `config.yml` — isteğe bağlı `modelRoles` birleştirme. Yalnızca seçtiğiniz roller yazılır; seçilmemiş roller ve ilgisiz ayar tuşlarına dokunulmaz.
+
+**Düzenlemek** (birini seçin; [oh-my-pi'den](https://github.com/can1357/oh-my-pi) resmi yöntemler):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+On rol ve her birinin nasıl sabitleneceği (değerler isteğe bağlı `:thinking` sonekiyle birlikte `omniroute/<id>` ; `@alias` referansları kabul edilir ve YAML alıntılanır):
+
+| Rol       | Şununla sabitle:                         |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (veya `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` `--model` seçimini her role tek geçişte atar. `--dry-run` her iki dosyayı da yazmadan önizler; `models.yml` (ve roller birleştirildiğinde `config.yml` ) zaman damgalı bir yedeği, her üzerine yazmadan önce yazılır (`--no-backup` devre dışı kalır).
+
+**Doğrulamak:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Test:** `omp -p "reply with the single word OK"` (veya tek kullanımlık izole edilmiş bir OMP evine karşı yazma gerektirmeyen bir başlatma için `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ).
+
+**Sorun giderme:**
+
+- **Sessiz geri dönüş:** `models.yml` geçersizse, omp yerleşik sağlayıcılarını hatasız tutar — run `omp models omniroute`; boş bir liste OmniRoute sağlayıcısının yüklenmediği anlamına gelir. Onarmak için `omniroute setup-omp` yeniden çalıştırın.
+- `omniroute run omp` kalıcı hiçbir şey yazmaz: geçici olarak izole edilmiş bir OMP yuvası oluşturur (çıkışta kaldırılır) ve çakışan `OPENAI_*` / `ANTHROPIC_*` değişkenlerini alt ortamdan temizler.
+- **Omp'un gördüğü şey:** Discovery, OmniRoute `/v1/models` bire bir yansıtır, böylece `/model` seçici image/no-auth katalogları ve birleşik takma adlar da dahil olmak üzere sunucunun — sıraladığı her modeli listeler. Kataloglarında `max_output_tokens` içermeyen kombinasyonlar ve sağlayıcılar (örneğin `grok-cli`), omp'un maksimum çıkış ve düşünme katmanları için varsayılanlarını gösterir. Listeyi `omp models find <pattern>` ve pin rolleriyle açıkça daraltın; Sağlayıcı başına seçilmiş bir `models:` geçersiz kılma, elle bir tane eklerseniz yine de kabul edilir.
 
 ---
 
@@ -594,195 +655,176 @@ için**Kiro IDE** masaüstü uygulamasında, `/dashboard/cli-tools → Kiro` alt
 
 ## 10. Dahili OmniRoute CLI
 
-`omniroute` ikili dosyası; sunucu yaşam döngüsü, kurulum, tanılama ve sağlayıcı yönetimi için komutlar sunar. Giriş noktası: `bin/omniroute.mjs`.
+`omniroute` ikili dosyası, sunucu yaşam döngüsü, kurulum, tanılama ve sağlayıcı yönetimi için komutlar sağlar. Giriş noktası: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Sunucuyu başlatır (varsayılan port 20128)
-omniroute setup                        # Etkileşimli kurulum sihirbazı
-omniroute doctor                       # Yapılandırmayı, veritabanını, portları ve çalışma zamanını denetler
-omniroute providers list               # Yapılandırılmış sağlayıcı bağlantıları
-omniroute providers test-all           # Tüm etkin bağlantıları test eder
-omniroute reset-password               # Yönetici parolasını sıfırlar
-omniroute logs                         # İstek günlüklerini akış halinde gösterir
-omniroute health                       # Ayrıntılı sistem durumu (devre kesiciler, önbellek, bellek)
-omniroute --version                    # Sürümü yazdırır
-omniroute --help                       # Tüm komutları gösterir
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Kurulum ve Başlatma
 
 ```bash
-omniroute setup                        # Etkileşimli kurulum sihirbazı
-omniroute setup --non-interactive      # CI/otomasyon modu (ortam değişkenlerini ve bayrakları okur)
-omniroute setup --password '<value>'   # Yönetici parolasını doğrudan ayarlar
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Tek adımda bir sağlayıcı ekler ve test eder
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Etkileşimsiz kurulum için tanınan ortam değişkenleri:
+Etkileşimli olmayan kurulum için tanınan ortam değişkenleri:
 
-| Değişken            | Amaç                                                                                   |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Sağlayıcı API anahtarı (Commander `.env()` aracılığıyla `--api-key` ile bağlantılıdır) |
-| `DATA_DIR`          | OmniRoute veri dizinini geçersiz kılar                                                 |
+| Var                 | Amaç                                                                          |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Sağlayıcı API anahtarı (Commander `.env()` aracılığıyla `--api-key` bağlanır) |
+| `DATA_DIR`          | OmniRoute veri dizinini geçersiz kıl                                          |
 
-Diğer tüm etkileşimsiz girdiler ortam değişkenleri olarak değil, bayraklar olarak iletilir:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(yukarıdaki `omniroute setup` seçeneklerine bakın).
+Diğer tüm etkileşimli olmayan girişler, ortam değişkenleri olarak değil, bayraklar olarak iletilir: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (yukarıdaki `omniroute setup` seçeneklerine bakın).
 
-### Tanılama
+### Teşhis
 
 ```bash
-omniroute doctor                       # Yapılandırmayı, veritabanını, portları, çalışma zamanını, belleği ve çalışırlığı denetler
-omniroute doctor --json                # Makine tarafından okunabilir JSON
-omniroute doctor --no-liveness         # HTTP sistem durumu yoklamasını atlar
-omniroute doctor --host 0.0.0.0        # Çalışırlık ana makinesini geçersiz kılar
-omniroute doctor --liveness-url <url>  # Tam sistem durumu uç noktası URL'sini geçersiz kılar
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Doctor şu denetimleri çalıştırır: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` ve `Server liveness`. Herhangi bir denetim `fail` olursa sıfır olmayan bir kodla çıkar.
+Doktor şu kontrolleri gerçekleştirir: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` ve `Server liveness`. Herhangi bir kontrol `fail` ise sıfırdan farklı çıkar.
 
 ### Sağlayıcı Yönetimi
 
 ```bash
-omniroute providers available                       # OmniRoute sağlayıcı kataloğu
-omniroute providers available --search openai       # Kataloğu kimliğe/ada/takma ada/kategoriye göre filtreler
-omniroute providers available --category api-key    # Kategoriye göre filtreler (api-key, oauth, free, ...)
-omniroute providers available --json                # Makine tarafından okunabilir JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Yapılandırılmış sağlayıcı bağlantıları
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Yapılandırılmış tek bir bağlantıyı test eder
-omniroute providers test-all                        # Tüm etkin bağlantıları test eder
-omniroute providers validate                        # Yalnızca yerel yapısal doğrulama
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Mevcut OAuth akışı
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` öncelikle API'yi kullanır ve bu nedenle
-etkin yerel veya uzak bağlama karşı çalışır. Kimlik bilgisi girişi için
-`--credential-stdin` veya `--credential-env` kullanılmalıdır; `--dry-run --json`
-yalnızca sansürlenmiş varlık/biçim bilgilerini bildirir. `providers available`,
-OmniRoute kataloğunu okur; `providers list/test/test-all/validate` ise yerel SQLite
-davranışını korur ve sunucunun çalışmasını gerektirmez.
+`providers add/import/auth/edit/remove` API önceliklidir ve bu nedenle etkin yerel veya uzak bağlama karşı çalışır. Kimlik bilgisi girişi `--credential-stdin` veya `--credential-env` kullanmalıdır; `--dry-run --json` yalnızca düzeltilmiş raporları bildirir presence/shape. `providers available` OmniRoute kataloğunu okur; `providers list/test/test-all/validate` yerel SQLite davranışını korur ve sunucunun çalışmasını gerektirmez.
 
-Özel bir OpenAI uyumlu veya Anthropic uyumlu düğüm için kimlik bilgilerini
-`omniroute nodes add` tarafından döndürülen düğüm kimliğine
-`omniroute keys add "$NODE_ID" --stdin` komutunu kullanarak iliştirin.
-Bu işlem, çalışan bir sunucu ve etkin bağlam için yönetim kimlik doğrulaması gerektirir.
-CLI, düğümü doğrulayan ve uç nokta ayarlarını bağlantıya kopyalayan
-`POST /api/providers` isteğini kullanır. Eksik bir düğüm, yetkilendirme hatası veya
-kullanılamayan bir sunucu, yerel bir yedek kimlik bilgisi oluşturmadan hata döndürür.
+OpenAI uyumlu veya Antropik uyumlu özel bir düğüm için, kimlik bilgilerini `omniroute keys add "$NODE_ID" --stdin` kullanarak `omniroute nodes add` tarafından döndürülen ID düğümüne ekleyin. Bu, aktif bağlam için çalışan bir sunucu ve yönetim kimlik doğrulaması gerektirir. CLI, düğümü doğrulayan ve uç nokta ayarlarını bağlantıya kopyalayan `POST /api/providers` kullanır. Eksik bir düğüm, yetkilendirme hatası veya kullanılamayan bir sunucu, yerel bir geri dönüş kimlik bilgisi oluşturulmadan bir hata döndürür.
 
-`nodes add --base-url`, düğüm uç noktasını ayarlar; bu, `OMNIROUTE_BASE_URL`
-içindeki sunucu adresinden farklıdır. OpenAPI dosyaları için
-`omniroute openapi dump --format json --out ./openapi.json` komutunu kullanın; genel
-`--output`, hedef dosya adını değil CLI görüntüleme biçimini seçer.
+`nodes add --base-url` düğümün uç noktasını ayarlar; `OMNIROUTE_BASE_URL` sunucu adresinden farklıdır. OpenAPI dosyaları için `omniroute openapi dump --format json --out ./openapi.json` kullanın; global `--output` hedef dosya adını değil, CLI görüntü formatını seçer.
 
 ### Kurtarma ve Sıfırlama
 
 ```bash
-omniroute reset-password                # Yönetici parolasını sıfırlar (diğer adı: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Şifrelenmiş kimlik bilgilerini sıfırlamak için uyarı ve deneme çalıştırması gösterir
-omniroute reset-encrypted-columns --force  # SQLite içindeki şifrelenmiş kimlik bilgilerini gerçekten null olarak ayarlar
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
 ### Kimlik Bilgilerini Dışa Aktarma (⚠ dikkatli kullanın)
 
 ```bash
-omniroute auth export                                 # Uyarı ve onay geçidini gösterir — veritabanına erişmez
-omniroute auth export --force                          # TÜM bağlantıların ŞİFRESİ ÇÖZÜLMÜŞ kimlik bilgilerini JSON olarak stdout'a aktarır
-omniroute auth export --force --id <id>                 # Yalnızca eşleşen bağlantıyı dışa aktarır
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> satırları üretir
-omniroute auth export --force --out creds.json           # Bir dosyaya yazar (0600 izinleriyle oluşturulur)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **yalnızca yerel olarak** çalışır (doğrudan SQLite okuması yapar, HTTP rotası kullanmaz) ve kasıtlı olarak
-**düz metin** `apiKey`/`accessToken`/`refreshToken`/`idToken` değerlerini yazdırır veya dosyaya yazar — bu bir
-hata değil, özelliktir. `--force` olmadan veritabanından hiçbir şey okunmaz ve hiçbir şeyin şifresi çözülmez. Herhangi bir düz metin çıktılanmadan önce stderr'e
-her zaman bir uyarı bandı yazdırılır. `STORAGE_ENCRYPTION_KEY` değişkeninin
-ayarlanmış olması gerekir. Şifresi çözülemeyen bir alan (eski anahtar, bozuk şifreli metin), tüm dışa aktarma işlemini iptal etmek veya temel hatayı sızdırmak yerine
-`<field>DecryptFailed: true` olarak bildirilir.
+`auth export`** yalnızca yerel** (doğrudan SQLite okuma, HTTP yolu yok) ve kasıtlı olarak prints/writes** düz metin** `apiKey`/`accessToken`/`refreshToken`/`idToken` değerleri — özelliğidir, bir hata değil. `--force` olmadan veritabanından hiçbir şey okunmaz ve hiçbir şeyin şifresi çözülmez. Bir stderr uyarı başlığı her zaman herhangi bir düz metin yayınlanmadan önce yazdırılır. `STORAGE_ENCRYPTION_KEY` ayarlanmasını gerektirir. Şifresini çözemeyen bir alan (eski anahtar, bozuk şifreli metin), tüm dışa aktarmayı iptal etmek veya temel hatayı sızdırmak yerine `<field>DecryptFailed: true` olarak rapor edilir.
 
 ### Diğer alt komutlar
 
-Aksi belirtilmedikçe bunlar, çalışan bir OmniRoute sunucusunun bulunduğunu varsayar:
+Aksi belirtilmediği sürece bunlar, çalışan bir OmniRoute sunucusunu varsayar:
 
 ```bash
-omniroute status                       # Kapsamlı çalışma zamanı durumu
-omniroute logs                         # İstek günlüklerini akış halinde göster (--json, --search, --follow)
-omniroute config list                  # Yapılandırılmış CLI araçlarını görüntüle
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Kullanılabilir sağlayıcıları listele (providers list için takma ad)
-omniroute provider add                 # OmniRoute'u bir araçta sağlayıcı olarak kaydet
-omniroute keys add | list | remove     # API anahtarlarını yönet
-omniroute models [provider]            # Modelleri listele (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Yapılandırma + DB anlık görüntüsü oluştur
-omniroute restore                      # Önceki bir anlık görüntüden geri yükle
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Ayrıntılı sistem sağlığı (devre kesiciler, önbellek, bellek)
-omniroute quota                        # Sağlayıcı kota kullanımı
-omniroute cache                        # Önbellek durumu
-omniroute cache clear                  # Anlamsal + imza önbelleklerini temizle
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP sunucusu durumu / yeniden başlatma
-omniroute a2a status | card            # A2A sunucusu durumu / aracı kartı
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Tünelleri yönet (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Ortam değişkenlerini incele / ayarla (geçici)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Sağlayıcı bağlantısı hızlı testi
-omniroute update                       # Güncellemeleri denetle
-omniroute completion                   # Kabuk tamamlama betiği oluştur
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### Ortak bayraklar
 
-| Bayrak              | Açıklama                                                          |
-| ------------------- | ----------------------------------------------------------------- |
-| `--no-open`         | Başlatma sırasında tarayıcıyı otomatik olarak açma                |
-| `--port <n>`        | API portunu geçersiz kıl (varsayılan 20128)                       |
-| `--mcp`             | stdio üzerinden MCP sunucusu olarak çalıştır (IDE'ler için)       |
-| `--non-interactive` | CI modu (istem yoktur; ortam değişkenlerinden/bayraklardan okur)  |
-| `--json`            | Makine tarafından okunabilir JSON çıktısı (doctor, providers vb.) |
-| `--help`, `-h`      | Komuta özgü yardımı göster                                        |
-| `--version`, `-v`   | Yüklü sürümü yazdır                                               |
+| Bayrak              | Tanım                                                                |
+| ------------------- | -------------------------------------------------------------------- |
+| `--no-open`         | Tarayıcıyı başlangıçta otomatik olarak açmayın                       |
+| `--port <n>`        | API bağlantı noktasını geçersiz kıl (varsayılan 20128)               |
+| `--mcp`             | Stdio üzerinden MCP sunucusu olarak çalıştırın ( IDEs için)          |
+| `--non-interactive` | CI modu (istem yok; env/flags okur)                                  |
+| `--json`            | Makine tarafından okunabilen JSON çıktısı (doktor, sağlayıcılar vb.) |
+| `--help`, `-h`      | Komuta özel yardımı göster                                           |
+| `--version`, `-v`   | Kurulu sürümü yazdır                                                 |
 
 ---
 
 ## Kullanılabilir API Uç Noktaları
 
-| Uç Nokta                   | Açıklama                           | Kullanım Amacı                  |
+| Uç nokta                   | Tanım                              | Kullanım Amacı                  |
 | -------------------------- | ---------------------------------- | ------------------------------- |
 | `/v1/chat/completions`     | Standart sohbet (tüm sağlayıcılar) | Tüm modern araçlar              |
-| `/v1/responses`            | Responses API (OpenAI biçimi)      | Codex, ajan tabanlı iş akışları |
+| `/v1/responses`            | Yanıtlar API (OpenAI biçimi)       | Codex, temsilci iş akışları     |
 | `/v1/completions`          | Eski metin tamamlamaları           | `prompt:` kullanan eski araçlar |
-| `/v1/embeddings`           | Metin gömmeleri                    | RAG, arama                      |
-| `/v1/images/generations`   | Görüntü oluşturma                  | GPT-Image, Flux vb.             |
+| `/v1/embeddings`           | Metin yerleştirmeleri              | RAG, ara                        |
+| `/v1/images/generations`   | Görüntü oluşturma                  | GPT-Resim, Akı vb.              |
 | `/v1/audio/speech`         | Metinden konuşmaya                 | ElevenLabs, OpenAI TTS          |
-| `/v1/audio/transcriptions` | Konuşmadan metne                   | Deepgram, AssemblyAI            |
+| `/v1/audio/transcriptions` | Konuşmayı metne dönüştürme         | Deepgram, AssemblyAI            |
 
-Belirteç içeren bir OmniRoute URL'siyle kullanıma hazır örnekler:
+Tokenleştirilmiş OmniRoute URL ile yapıştırmaya hazır örnekler:
 
 ```txt
-Belirteç örneği: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Standart OpenAI taban adresi: http://localhost:20128/v1
-VS Code modelleri: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code sohbeti: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code yanıtları: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama etiketleri: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama sohbeti: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

@@ -205,9 +205,9 @@ export const comboRuntimeConfigSchema = z
     // falls back to the global `settings.stickyRoundRobinLimit` so the existing
     // knob still controls the default. 0 clamps to 1 (no batching) upstream.
     stickyRoundRobinLimit: z.coerce.number().int().min(0).max(1000).optional(),
-    // #6168: opt-out for per-conversation session stickiness. When true, round-robin
-    // and random/weighted/priority combos rotate freely instead of pinning a whole
-    // conversation to one connection by the first-message hash. Per-combo `config`
+    // #6168: opt-out for per-conversation session stickiness. When true, a combo does
+    // not pin a conversation to the account that served it (keyed by the request's session
+    // identity, or the first message when there is none). Per-combo `config`
     // wins over the global `settings.disableSessionStickiness` fallback. Default false
     // preserves the #3825 prompt-cache/504 fix.
     disableSessionStickiness: z.boolean().optional(),
@@ -234,6 +234,9 @@ export const comboRuntimeConfigSchema = z
     resumeStreamFromCheckpoint: z.boolean().optional(),
     // Keep (not drop) targets whose known output ceiling is below max_tokens.
     outputLimitAdvisory: z.boolean().optional(),
+    // #23630: on a reasoning request, try targets with a larger known output ceiling before
+    // one whose ceiling equals max_tokens. Per combo only: updateComboDefaultsSchema refuses it.
+    demoteZeroOutputHeadroom: z.boolean().optional(),
     reasoningTransportFallback: z.enum(["skip", "drop"]).optional(),
     compressionMode: compressionModeSchema.optional(),
     comboCooldownWaitEnabled: z.boolean().optional(),
@@ -559,6 +562,20 @@ export const createComboSchema = z
     validateQuotaOnlyComboRefs(value, ctx);
   });
 
+/** Refuse a per-combo option where it would be stored without any effect. */
+function rejectZeroOutputHeadroomDefault(
+  config: { demoteZeroOutputHeadroom?: boolean } | undefined,
+  path: string[],
+  ctx: z.RefinementCtx
+) {
+  if (config?.demoteZeroOutputHeadroom === undefined) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "demoteZeroOutputHeadroom is only supported in a combo's own config",
+    path: [...path, "demoteZeroOutputHeadroom"],
+  });
+}
+
 export const updateComboDefaultsSchema = z
   .object({
     comboDefaults: comboRuntimeConfigSchema.optional(),
@@ -580,6 +597,7 @@ export const updateComboDefaultsSchema = z
         path: ["comboDefaults", "compositeTiers"],
       });
     }
+    rejectZeroOutputHeadroomDefault(value.comboDefaults, ["comboDefaults"], ctx);
 
     for (const [providerId, config] of Object.entries(value.providerOverrides || {})) {
       if (config?.compositeTiers) {
@@ -589,6 +607,7 @@ export const updateComboDefaultsSchema = z
           path: ["providerOverrides", providerId, "compositeTiers"],
         });
       }
+      rejectZeroOutputHeadroomDefault(config, ["providerOverrides", providerId], ctx);
     }
   });
 

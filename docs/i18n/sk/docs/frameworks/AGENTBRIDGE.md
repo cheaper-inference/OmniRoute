@@ -20,7 +20,7 @@ Keď agent IDE (napr. GitHub Copilot, Cursor, Claude Code) uskutoční volanie A
 
 To znamená, že môžete:
 
-- **Presmerujte akéhokoľvek agenta k akémukoľvek poskytovateľovi** : Copilot hovorí s OpenAI? Presmerujte ho na Anthropic Claude, Gemini alebo ktoréhokoľvek z 540 poskytovateľov OmniRoute.
+- **Presmerujte akéhokoľvek agenta k akémukoľvek poskytovateľovi** : Copilot hovorí OpenAI? Presmerujte ho na Anthropic Claude, Gemini alebo ktoréhokoľvek z 541 poskytovateľov OmniRoute.
 - **Použiť modelové mapovania** : `gemini-3-flash` → `claude-sonnet-4.7` transparentne na úrovni obsluhy.
 - **Sledujte všetku návštevnosť agentov** : každá zachytená žiadosť je zverejnená [dopravnému inšpektorovi](./TRAFFIC_INSPECTOR.md).
 - **Použiť odolnosť OmniRoute** : kombinované smerovanie, ističe, núdzové riešenia a sledovanie nákladov fungujú aj pre prevádzku agentov IDE.
@@ -185,22 +185,22 @@ zdieľaný zoznam zakázaných hlavičiek pre jednotlivé skoky a rámcovanie (v
 
 ## §3 Nastavenie
 
-### 3.1 Spustenie/zastavenie servera MITM
+### 3.1 Start/stop server MITM
 
-Použite kartu AgentBridge Server na adrese `/dashboard/tools/agent-bridge`:
+Použite serverovú kartu AgentBridge na `/dashboard/tools/agent-bridge`:
 
-| Akcia                        | Popis                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spustiť server               | Spustí `src/mitm/server.cjs` na porte 443. Pri modeli koreňovej CA pri prvom spustení vytvorí `ca.crt` a označí aktívny certifikát za dôveryhodný, ak je k dispozícii heslo sudo                                                                                                                                                                                                                                                    |
-| Zastaviť server              | Korektne ukončí podradený proces                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Reštartovať server           | Zastaví a spustí server (načíta zmeny cieľov a vygenerovaný certifikát)                                                                                                                                                                                                                                                                                                                                                             |
-| Dôverovať certifikátu        | Nainštaluje aktívny certifikát do úložiska dôveryhodných certifikátov operačného systému: `DATA_DIR/mitm/ca.crt` pri modeli koreňovej CA, `DATA_DIR/mitm/server.crt` pri staršej inštalácii s koncovým certifikátom                                                                                                                                                                                                                 |
-| Stiahnuť certifikát          | Stiahne aktívny certifikát na manuálnu inštaláciu (`omniroute-mitm-ca.crt` = `ca.crt` alebo `omniroute-mitm.crt` = `server.crt` pri staršej inštalácii s koncovým certifikátom)                                                                                                                                                                                                                                                     |
-| Znovu vygenerovať certifikát | Nikdy nemení model certifikátu. Staršia inštalácia s koncovým certifikátom: vytvorí nový `server.crt`/`server.key` (aby ho server začal poskytovať, reštartujte ho). Model koreňovej CA: obmení `ca.crt`/`ca.key`; operácia je odmietnutá, kým je server spustený. Starej dôveryhodnej CA sa najskôr odoberie dôveryhodnosť (vyžaduje heslo sudo), inak sa obmena zruší. Klienti musia následne opäť označiť novú CA za dôveryhodnú |
+| Akcia              | Popis                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Spustite server    | Vytvorí `src/mitm/server.cjs` na porte 443. V rámci modelu root-CA vytvorí `ca.crt` pri prvom spustení a dôveruje aktívnemu certifikátu, keď je dostupné sudo heslo                                                                                                                                                                                                |
+| Zastaviť server    | Elegantne vypne podriadený proces                                                                                                                                                                                                                                                                                                                                  |
+| Reštartujte server | Zastaviť + štart (prevezme zmeny cieľa a vygenerovaný certifikát)                                                                                                                                                                                                                                                                                                  |
+| Trust Cert         | Nainštaluje aktívny certifikát do dôveryhodného obchodu OS : `DATA_DIR/mitm/ca.crt` pod modelom root-CA, `DATA_DIR/mitm/server.crt` na starú inštaláciu listu                                                                                                                                                                                                      |
+| Stiahnite si Cert  | Stiahne aktívny certifikát na manuálnu inštaláciu (`omniroute-mitm-ca.crt` = `ca.crt`, alebo `omniroute-mitm.crt` = `server.crt` v staršej inštalácii s listom)                                                                                                                                                                                                    |
+| Obnoviť Cert       | Nikdy nemeňte model certifikátu. Inštalácia staršieho listu: vytvorí nový `server.crt`/`server.key` (reštartuje server, aby ho mohol podávať). Root-CA model: rotuje `ca.crt`/`ca.key`, odmietnuté, kým beží server; starý dôveryhodný CA je najskôr nedôveryhodný (potrebuje sudo heslo), alebo sa rotácia preruší. Klienti musia potom znova dôverovať novému CA |
 
-### 3.2 Nastavenie dôveryhodnosti certifikátu
+### 3.2 Dôverujte certifikátu
 
-Predtým, ako IDE prijmú pripojenie MITM, musí operačný systém považovať certifikát CA AgentBridge za dôveryhodný.
+Certifikátu AgentBridge CA musí OS dôverovať, kým IDEs prijme pripojenie MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ Predtým, ako IDE prijmú pripojenie MITM, musí operačný systém považovať 
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Kľúčenka):**
+**macOS (kľúčenka):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,113 +221,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Prípadne použite tlačidlo „Dôverovať certifikátu“ na ovládacom paneli (spustí príslušný príkaz pre váš operačný systém a v prípade potreby zobrazí výzvu na zadanie hesla sudo).
+Alebo použite tlačidlo "Trust Cert" na ovládacom paneli (spustí príslušný príkaz pre váš OS, v prípade potreby s príkazovým riadkom sudo).
 
-#### IDE založené na Electrone ignorujú úložisko dôveryhodných certifikátov operačného systému (`NODE_EXTRA_CA_CERTS`)
+#### Elektrónový IDEs ignoruje OS trust store (`NODE_EXTRA_CA_CERTS`)
 
-Niektoré IDE — najmä **Antigravity IDE** a ďalšie aplikácie odvodené od Electronu / VS Code — obsahujú
-vlastné runtime prostredie Node.js, ktoré pri odchádzajúcich požiadavkách `fetch`/HTTPS **nepoužíva úložisko
-dôveryhodných certifikátov operačného systému**. Nastavenie dôveryhodnosti CA na úrovni operačného systému/NSS
-postačuje pre natívny **backend** IDE (napríklad jazykový server v Go, ktorý používa balík CA operačného
-systému), no **frontend Electronu** bude pri TLS naďalej zlyhávať — prejaví sa to tak, že aplikácia používateľa
-_odhlási_ alebo zobrazí _„chybu pripojenia“_, hoci protokol MITM uvádza, že bootstrap volania backendu
-vracajú stav `200`. Vyžadujú sa dva kroky a oba sú dôležité:
+Niektoré IDEs — najmä**Antigravity IDE** a ďalšie aplikácie Electron / VS odvodené z kódu — spájajú svoje vlastné Node.js runtime, ktoré** nekonzultuje s obchodom OS trust store** pre odchádzajúce `fetch`/HTTPS. Dôverovať CA na úrovni OS/NSS stačí pre natívneho IDE** backend** (napr. server jazyka Go, ktorý používa balík OS CA. O serveri Antigravity 2.25.0 na macOS sa uvádzalo, že odmietol CA dôveryhodné pre operačný systém, pozri Známe obmedzenia v §5), ale**Electron frontend** stále zlyhá TLS — sa objaví, keď je aplikácia _odhlásená_ alebo zobrazuje _"chybu pripojenia"_, aj keď protokol MITM ukazuje, že volania bootstrapu backendu vracajú `200`. Vyžadujú sa dva kroky a oba sú dôležité:
 
-1. Explicitne nastavte runtime prostrediu cestu k CA:
+1. Explicitne nasmerujte runtime na CA :
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Spustite IDE z daného shellu.** Spustenie pomocou ikony na pracovnej ploche / Docku / ponuky Štart
-   **nezdedí** exportované premenné shellu a súbory `~/.config/environment.d/*.conf` sa použijú až po
-   novom grafickom prihlásení. Najskôr IDE úplne ukončite — zámok jednej inštancie Electronu znamená,
-   že druhé spustenie iba aktivuje existujúci proces a nové prostredie sa ignoruje.
+2. **Spustite IDE z tohto shellu.** Spustenie z ikony na ploche / Dock / ponuky Štart áno** nie** zdediť exporty shellu a `~/.config/environment.d/*.conf` sa použije až po novom grafickom prihlásení. Úplne ukončite IDE first — Electron's singleton lock znamená, že druhé spustenie len zameria existujúci proces a nové prostredie sa ignoruje.
 
-Vyššie uvedené nastavenie dôveryhodnosti na úrovni operačného systému + NSS je naďalej potrebné (sieťový
-zásobník Chromia používaný niektorými tokmi overovania číta používateľské úložisko NSS a má vlastné statické
-pripnutia pre `*.googleapis.com`, ktoré lokálne dôveryhodná CA prepíše). `NODE_EXTRA_CA_CERTS` navyše pokrýva
-cestu Node `fetch`.
+Vyššie uvedený krok OS-trust + NSS zostáva nevyhnutný (zásobník siete Chromium používaný niektorými autorizačnými tokmi číta úložisko NSS pre používateľa a má svoje vlastné statické piny pre `*.googleapis.com`, ktoré lokálne dôveryhodné CA prepíše). `NODE_EXTRA_CA_CERTS` pokrýva cestu `fetch` uzla nad ním.
 
-### 3.3 Smerovanie DNS
+### 3,3 DNS smerovanie
 
-Pre každého agenta, ktorého chcete zachytávať, sa jeho hostitelia API musia prekladať na `127.0.0.1`. AgentBridge automaticky spravuje záznamy v `/etc/hosts`, keď v Sprievodcovi nastavením zapnete alebo vypnete DNS pre agenta.
+Pre každého agenta, ktorého chcete zachytiť, sa jeho hostiteľ(i) API musí vyriešiť na `127.0.0.1`. AgentBridge spravuje položky `/etc/hosts` automaticky, keď prepnete DNS pre agenta v Sprievodcovi nastavením.
 
-Príklady záznamov v `/etc/hosts` pre GitHub Copilot:
+Príklady položiek `/etc/hosts` pre GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Mapovanie modelov
+### 3.4 Mapovanie modelu
 
-Pomocou tabuľky mapovania modelov na karte každého agenta definujte mapovania zdroj → cieľ:
+Pomocou tabuľky mapovania modelov na každej karte agenta definujte mapovanie zdroja → :
 
-| Zdrojový model (natívny pre agenta) | Cieľový model (OmniRoute) |
-| ----------------------------------- | ------------------------- |
-| `gpt-4o`                            | `claude-sonnet-4.7`       |
-| `*` (zástupný znak)                 | `claude-haiku-4.7`        |
+| Zdrojový model (natívny agent) | Cieľový model (OmniRoute) |
+| ------------------------------ | ------------------------- |
+| `gpt-4o`                       | `claude-sonnet-4.7`       |
+| `*` (zástupný znak)            | `claude-haiku-4.7`        |
 
-Zástupný znak `*` mapuje akýkoľvek nerozpoznaný model na zadaný cieľ. Mapovania sú uložené v tabuľke `agent_bridge_mappings`.
+Zástupný znak `*` mapuje akýkoľvek nerozpoznaný model na zadaný cieľ. Pretrvával v tabuľke `agent_bridge_mappings`.
 
-> **Tip — zistite skutočné ID modelov agenta.** IDE môže odosielať názvy modelov, ktoré sa líšia od
-> označení v jeho používateľskom rozhraní a menia sa medzi hlavnými verziami. Napríklad **Antigravity 2**
-> odosiela `gemini-3.1-pro-low`, `gemini-pro-agent` a `gemini-3.1-flash-lite` — nie
-> `gemini-2.5-pro` uvádzaný v staršej dokumentácii. Odošlite jednu konverzáciu bez zodpovedajúceho mapovania:
-> MITM zaznamená presnú prichádzajúcu hodnotu `model:` a požiadavku prepustí ďalej. Namapujte túto doslovnú
-> hodnotu a ďalšia požiadavka bude zachytená a smerovaná do vášho cieľa.
+> **Tip — objavte skutočný model agenta IDs.** IDE môže odosielať názvy modelov, ktoré sa líšia od jeho označení UI a ktoré sa medzi hlavnými verziami menia. Napríklad**Antigravity 2** posiela `gemini-3.1-pro-low`, `gemini-pro-agent` a `gemini-3.1-flash-lite` cez drôt — nie `gemini-2.5-pro` zobrazené v starších dokumentoch. Pošlite jeden rozhovor bez zodpovedajúceho mapovania: MITM zaznamená presne prichádzajúce `model:` a odošle požiadavku. Zmapujte túto doslovnú hodnotu, potom bude ďalšia požiadavka zachytená a nasmerovaná do vášho cieľa.
 
 ### 3.5 Upozornenie na riziká
 
-AgentBridge zachytáva prihlasovacie údaje (tokeny OAuth, kľúče API), ktoré IDE používa na overenie voči nadradeným poskytovateľom. Pred zaznamenaním do protokolu sú **maskované** (pozrite si §2.7), ale sú viditeľné pre vrstvu MITM služby OmniRoute. Pri prvej aktivácii každého agenta sa zobrazí modálne okno s upozornením na riziká, ktoré možno zavrieť.
+AgentBridge zachytáva poverenia (tokeny OAuth, kľúče API ), ktoré IDE používa na autentifikáciu u poskytovateľov upstream. Toto sú** maskované pred prihlásením** (pozri §2.7), ale sú viditeľné pre vrstvu MITM OmniRoute. Prvá aktivácia každého agenta zobrazí modálny oznam o zamietnutí rizika.
 
 ### 3.6 Údržba a diagnostika
 
-Ovládací panel obsahuje kartu **Údržba a diagnostika** (`AgentBridgeMaintenanceCard`, v `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), ktorá sprístupňuje prevádzkové trasy MITM, ktoré predtým nemali používateľské rozhranie. Jej podnadpis: _„Vykonajte samočinný test kanála zachytávania, odstráňte zvyšný stav systému a preneste svoje nastavenie medzi počítačmi.“_ Klientske pomocné funkcie karty sa nachádzajú v `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Prístrojová doska odhaľuje a** Údržba a diagnostika** karta (`AgentBridgeMaintenanceCard`, v `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), ktorá zobrazuje operačné trasy MITM, ktoré predtým nemali žiadne UI. Jeho podtitul: _"Samotestujte kanál zachytávania, zrušte zostávajúci stav systému a presuňte nastavenie medzi počítačmi."_ Pomocníci kartových klientov žijú v `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Tlačidlo                    | Trasa                                  | Čo vykonáva                                                                                                                                                                                                                                     |
-| --------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnostikovať**          | `GET /api/tools/agent-bridge/diagnose` | Spustí samočinný test kanála zachytávania a zobrazí správu pre každú kontrolu (✓/✗ + návrh nápravy).                                                                                                                                            |
-| **Opraviť**                 | `POST /api/tools/agent-bridge/repair`  | Odstráni osirelý systémový stav MITM (záznamy podvrhnutia DNS, koreňovú CA, systémový proxy server), ktorý zostal po zlyhaní alebo SIGKILL. Operácia je idempotentná — ak je stav čistý, oznámi „Nie je čo opraviť“.                            |
-| **Odstrániť CA**            | `DELETE /api/tools/agent-bridge/cert`  | Zruší dôveru a odstráni koreňovú CA MITM z úložiska dôveryhodných certifikátov operačného systému (explicitne a idempotentne). Zobrazuje sa iba vtedy, keď je CA momentálne dôveryhodná; vyžaduje potvrdenie „Odstrániť CA?“ priamo v rozhraní. |
-| **Exportovať konfiguráciu** | `GET /api/tools/agent-bridge/config`   | Stiahne prenosnú konfiguráciu vo formáte JSON (pozrite si §3.7).                                                                                                                                                                                |
-| **Importovať konfiguráciu** | `POST /api/tools/agent-bridge/config`  | Nahrá predtým exportovanú konfiguráciu vo formáte JSON (pozrite si §3.7).                                                                                                                                                                       |
+| Tlačidlo                    | Trasa                                  | Čo to robí                                                                                                                                                                                          |
+| --------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnostikujte**          | `GET /api/tools/agent-bridge/diagnose` | Spustí samočinný test zachytávacieho potrubia a zobrazí správu o každej kontrole (✓/✗ + tip na nápravu).                                                                                            |
+| **Oprava**                  | `POST /api/tools/agent-bridge/repair`  | Zruší osamotený stav systému MITM (DNS spoof položky, root CA, systémový proxy), ktorý zostal po zlyhaní alebo SIGKILL. Idempotent — hlási "Nie je čo opraviť", keď je stav čistý.                  |
+| **Odstrániť CA**            | `DELETE /api/tools/agent-bridge/cert`  | Zruší dôveru a odstráni koreň MITM CA z dôveryhodného úložiska OS (explicitné, idempotentné). Zobrazuje sa iba vtedy, keď je CA momentálne dôveryhodný; vyžaduje inline "Odstrániť CA?" potvrdenie. |
+| **Exportovať konfiguráciu** | `GET /api/tools/agent-bridge/config`   | Stiahne prenosnú konfiguráciu JSON (pozri § 3.7).                                                                                                                                                   |
+| **Importovať konfiguráciu** | `POST /api/tools/agent-bridge/config`  | Nahrá predtým exportovanú konfiguráciu JSON (pozri § 3.7).                                                                                                                                          |
 
-Každá karta agenta má tiež vlastné tlačidlo **Obnoviť predvolené nastavenia** (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — obnovenie jedným kliknutím pre konkrétneho agenta, ktoré zruší podvrhnutie iba jeho
-hostiteľov, vymaže jeho uložené mapovania modelov a obnoví jeho stav `dns_enabled`/`setup_completed`,
-aby IDE po úplnom reštartovaní opäť komunikovalo so skutočnou nadradenou službou. **Neovplyvní**
-zdieľaný server MITM ani koreňovú CA (ostatní agenti od nich môžu byť stále závislí) — tie zostanú dostupné
-prostredníctvom karty servera a akcie **Odstrániť CA** uvedenej vyššie. V systéme Windows sa tiež podľa možností spustí
-`ipconfig /flushdns`, pretože klient DNS systému Windows ukladá záznamy súboru hosts do vyrovnávacej pamäte a bez toho
-neuplatní práve odstránené podvrhnutie.
+Každá karta agenta má tiež svoju vlastnú** Obnoviť predvolené** tlačidlo (`POST /api/tools/agent-bridge/agents/{id}/reset`) — jedno kliknutie pre každého agenta, ktoré zruší spoof iba hostiteľov daného agenta, vymaže jeho uložené modelové mapovania a resetuje jeho stav `dns_enabled`/`setup_completed`, takže IDE po úplnom reštartovaní znova hovorí so skutočným upstreamom. áno** nie** dotknite sa zdieľaného servera MITM alebo root CA (ostatní agenti môžu od nich stále závisieť) — tí zostávajú dostupní prostredníctvom karty servera a** Odstráňte CA** vyššie uvedená akcia. Na Windows tiež beží `ipconfig /flushdns`, pretože klient Windows DNS ukladá položky súborov hostiteľov do vyrovnávacej pamäte a inak nezahodí práve odstránený spoof.
 
-**Diagnostické kontroly** (`summarizeDiagnostics()` v `src/mitm/inspector/diagnostics.ts`). Trasa spustí sondu s vedľajšími účinkami pre každú kontrolu a odovzdá booleovské hodnoty čistému sumarizátoru; vráti sa jediný verdikt `healthy` spolu s návrhom pre každé zlyhanie:
+**Diagnostické kontroly** (`summarizeDiagnostics()` v `src/mitm/inspector/diagnostics.ts`). Trasa spúšťa efektívnu sondu pre každú z nich a zavádza boolovské hodnoty do čistého sumarizátora; vráti sa jeden verdikt `healthy` plus nápoveda pre prípad zlyhania:
 
-| Názov kontroly     | Čo overuje                                                   | Návrh pri zlyhaní                                                                                                                                                  |
-| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `server-running`   | Proces servera MITM je aktívny                               | „Server MITM nie je spustený. Spustite ho na karte AgentBridge.“                                                                                                   |
-| `server-reachable` | Server MITM prijíma pripojenia na svojom porte (sonda TCP)   | „Server MITM neprijíma pripojenia na svojom porte. Skontrolujte, či je port voľný a či máte oprávnenie na jeho naviazanie.“                                        |
-| `cert-exists`      | Certifikát MITM bol vygenerovaný na disku                    | „Zatiaľ nebol vygenerovaný žiadny certifikát MITM. Vygenerujte ho na karte AgentBridge.“                                                                           |
-| `cert-trusted`     | Koreňová CA MITM je v úložisku dôveryhodných certifikátov OS | „Koreňová CA MITM nie je dôveryhodná pre úložisko OS, takže zachytávanie TLS zlyhá. Nastavte certifikát ako dôveryhodný na karte AgentBridge.“                     |
-| `dns-configured`   | Cieľové názvy hostiteľov sú podvrhnuté v `/etc/hosts`        | „Cieľové názvy hostiteľov nie sú podvrhnuté v /etc/hosts, takže prevádzka sa nikdy nedostane k proxy serveru. Povoľte DNS pre agentov, ktorých chcete zachytávať.“ |
+| Skontrolujte meno  | Čo overuje                                                  | Tip na zlyhanie                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Proces servera MITM je aktívny                              | "Server MITM nebeží. Spustite ho z karty AgentBridge."                                                                                            |
+| `server-reachable` | Server MITM prijíma pripojenia na svojom porte (probe TCP ) | "Server MITM neprijíma pripojenia na svojom porte. Skontrolujte, či je port voľný a či máte privilégiá na jeho prepojenie."                       |
+| `cert-exists`      | Certifikát MITM bol vygenerovaný na disku                   | "Zatiaľ nebol vygenerovaný žiadny certifikát MITM. Vygenerujte ho na karte AgentBridge."                                                          |
+| `cert-trusted`     | Koreň MITM CA sa nachádza v dôveryhodnom obchode OS         | "Koreň MITM CA nie je dôveryhodný úložiskom OS, takže zachytenie TLS zlyhá. Dôverujte certifikátu z karty AgentBridge."                           |
+| `dns-configured`   | Cieľové názvy hostiteľov sú sfalšované v `/etc/hosts`       | "Cieľové názvy hostiteľov nie sú sfalšované v /etc/hosts, takže prenos nikdy nedosiahne proxy. Povoľte DNS pre agentov, ktorých chcete zachytiť." |
 
-**Banner osirelého stavu:** keď stránka zistí stav, ktorý zostal po zlyhaní (podvrhnutie DNS / CA / systémový proxy server), karta zobrazí jantárový banner — _„Predchádzajúca relácia zanechala systémový stav (podvrhnutie DNS, CA alebo systémový proxy server). Spustite opravu, aby ste ho odstránili.“_ — a zvýrazní tlačidlo **Opraviť**. `Repair` je ekvivalent príznaku `--cleanup` nástroja ProxyBridge na aplikačnej vrstve (deleguje na `repairMitm()` v `src/mitm/manager.ts`).
+**Banner v osirotenom stave:** keď stránka zistí stav, ktorý zostal po zlyhaní (DNS spoof / CA / proxy systému), na karte sa zobrazí oranžový banner — _"Predchádzajúca relácia zanechala stav systému za sebou (DNS spoof, CA alebo server proxy). Vyčistite ho spustením opravy."_ — a zvýrazní** Oprava** tlačidlo. `Repair` je analóg na aplikačnej vrstve príznaku ProxyBridge `--cleanup` (deleguje na `repairMitm()` v `src/mitm/manager.ts`).
 
-> Koreňová CA pre MITM zostáva nainštalovaná aj po zastavení/spustení, aby sa predišlo opakovaným
-> výzvam `sudo` (rovnaké správanie ako pri mitmproxy/Charles), takže jej odstránenie je explicitná
-> akcia **Odstrániť CA**, a nie niečo, čo sa vykoná automaticky pri zastavení.
+> Koreňový CA MITM je nainštalovaný cez stop/start, aby sa predišlo opakovaným výzvam sudo (rovnaké správanie ako mitmproxy/Charles), takže jeho odstránenie je explicitné** Odstrániť CA** namiesto niečoho, čo sa deje automaticky pri zastavení.
 
-### 3.7 Import/export prenosnej konfigurácie
+### 3.7 Prenosná konfigurácia import/export
 
-AgentBridge dokáže serializovať stav **nastaviteľný operátorom** do verzovaného bloku JSON, aby bolo možné nastavenie replikovať medzi počítačmi. Serializátor je `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) a validuje ho `AgentBridgeConfigSchema`.
+AgentBridge môže serializovať** laditeľné operátorom** stav do blobu JSON s verziou, aby bolo možné nastavenie replikovať naprieč počítačmi. Serializátor je `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), overený `AgentBridgeConfigSchema`.
 
-Export obsahuje presne tri časti (vstavané predvolené hodnoty sa zámerne **NEEXPORTUJÚ**, takže ich import nikdy neduplikuje ani s nimi nekoliduje):
+Export obsahuje presne tri kusy (vstavané predvolené hodnoty sú zámerne**NOT** exportované, takže import ich nikdy neduplikuje ani s nimi nebude bojovať):
 
-| Pole             | Zdroj                                                                | Poznámky                                                                     |
-| ---------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `bypassPatterns` | používateľom definované vzory obídenia (`agent_bridge_bypass`)       | predvolené vzory pre banky/štátnu správu/okta sú vylúčené                    |
-| `customHosts`    | vlastné hostitele Traffic Inspector (`inspector_custom_hosts`)       | každý: `{ host, kind: "llm"\|"app"\|"custom", label? }`                      |
-| `agentMappings`  | mapovania modelov pre jednotlivých agentov (`agent_bridge_mappings`) | `{ [agentId]: [{ source, target }] }` pre každého agenta, ktorý má mapovania |
+| Pole             | Zdroj                                                           | Poznámky                                                                     |
+| ---------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `bypassPatterns` | užívateľom definované vzory premostenia (`agent_bridge_bypass`) | predvolené vzory bank/gov/okta sú vylúčené                                   |
+| `customHosts`    | Vlastní hostitelia Traffic Inspector (`inspector_custom_hosts`) | každý: `{ host, kind: "llm"\|"app"\|"custom", label? }`                      |
+| `agentMappings`  | mapovania modelu podľa agenta (`agent_bridge_mappings`)         | `{ [agentId]: [{ source, target }] }` pre každého agenta, ktorý má mapovania |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -335,19 +309,17 @@ Export obsahuje presne tri časti (vstavané predvolené hodnoty sa zámerne **N
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Správanie pri importe** (`POST /api/tools/agent-bridge/config`): vzory obídenia a mapovania pre jednotlivých agentov sa **úplne nahradia**; vlastné hostitele sa pridávajú **idempotentne** (`INSERT OR IGNORE`). Odpoveď uvádza, koľko položiek každého typu bolo použitých:
+**Správanie importu** (`POST /api/tools/agent-bridge/config`): vzory premostenia a mapovania podľa agentov** nahradiť veľkoobchod** ; pridávajú sa vlastní hostitelia** idempotentne** (`INSERT OR IGNORE`). Odpoveď uvádza, koľko z nich bolo použitých:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Čo sa v konfigurácii **NENACHÁDZA**: stav spustenia servera, cesty k certifikátom, stav DNS jednotlivých agentov, cesta k nadradenej CA a nastavenia TPROXY — ide o stav hostiteľa/behového prostredia, nie o prenosné preferencie.
+čo je**NOT** v konfigurácii: stav spustenia servera, cesty certifikátu, stav DNS pre agenta, cesta CA upstream a nastavenia TPROXY — ide o stav host/runtime, nie prenosné preferencie.
 
 ---
 
@@ -388,96 +360,91 @@ Detekcia používa cesty špecifické pre operačný systém a kontroly binárny
 
 ## §5 Zabezpečenie
 
-### Použité pevné pravidlá
+### Platili tvrdé pravidlá
 
-| Pravidlo                               | Použitie                                                                                             |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`         | Všetky chyby obslužných rutín sa pred odpoveďou alebo zápisom do vyrovnávacej pamäte sanitizujú      |
-| **#13** Odovzdávanie prostredia shellu | Úpravy `/etc/hosts` používajú možnosť `env` — bez reťazcovej interpolácie ciest                      |
-| **#15 + #17** `isLocalOnlyPath()`      | `/api/tools/agent-bridge/` je LOCAL_ONLY + SPAWN_CAPABLE — loopback sa vynucuje pred autentifikáciou |
+| Pravidlo                          | Aplikácia                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Všetky chyby obsluhy sú dezinfikované pred zadaním odpovede alebo vyrovnávacej pamäte       |
+| **#13** Shell env-passing         | `/etc/hosts` úpravy použite možnosť `env` — žiadna reťazcová interpolácia ciest             |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` je LOCAL_ONLY + SPAWN_CAPABLE — spätná slučka vynútená pred auth |
 
-### Zoznam výnimiek pre citlivých hostiteľov
+### Obídenie zoznamu pre citlivých hostiteľov
 
-Zoznam výnimiek zabezpečuje, že finančné inštitúcie, poskytovatelia OAuth/SSO a ďalší citliví hostitelia sa **nikdy nedešifrujú**. Ich prenos TLS prechádza cez transparentný tunel TCP — OmniRoute nikdy neuvidí nezašifrovaný obsah.
+Zoznam obchvatov zabezpečuje, že finančné inštitúcie, poskytovatelia OAuth/SSO a iní citliví hostitelia sú** nikdy nedešifrované** . Ich prevádzka TLS prechádza ako transparentný tunel TCP — OmniRoute nikdy nevidí čistý text.
 
-Predvolené vzory výnimiek zahŕňajú:
+Medzi predvolené vzory bypassu patria:
 
-- `*.bank.*`, `*.gov.*` (finančné/verejná správa)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identita)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (systémové služby Apple)
 
-Vzory výnimiek pridané používateľom sa ukladajú do tabuľky `agent_bridge_bypass` a majú prednosť pred všetkým ostatným.
+Používateľom pridané vzory premostenia sú uložené v tabuľke `agent_bridge_bypass` a majú prednosť pred všetkým.
 
-### Maskovanie tajných údajov
+### Tajné maskovanie
 
-Používa sa `maskSecrets()` zo súboru `src/mitm/maskSecrets.ts`:
+`maskSecrets()` z `src/mitm/maskSecrets.ts` sa použije:
 
-- Na každé telo požiadavky pred `TrafficBuffer.push()`
-- Na každú hlavičku pred zaznamenaním alebo vysielaním
+- Na každú žiadosť telo pred `TrafficBuffer.push()`
+- Na každej hlavičke pred prihlásením alebo vysielaním
 
-Vzory: tokeny s predponou `sk-`/`ak-`/`pk-`, tokeny `Bearer` a všeobecné tokeny s dĺžkou ≥40 znakov.
+Vzory: tokeny predpony `sk-`/`ak-`/`pk-`, tokeny `Bearer` a všeobecné tokeny ≥ 40 znakov.
 
-### Certifikát upstream CA
+### Upstream CA cert
 
-Keď je nastavená premenná `AGENTBRIDGE_UPSTREAM_CA_CERT`, súbor sa načíta pri spustení. Ak cesta existuje, ale súbor nemožno prečítať, AgentBridge zaznamená zrozumiteľnú chybu a odmietne sa spustiť (zabráni sa tým tichým zlyhaniam TLS v podnikových prostrediach).
+Keď je nastavené `AGENTBRIDGE_UPSTREAM_CA_CERT`, súbor sa načíta pri spustení. Ak cesta existuje, ale súbor je nečitateľný, AgentBridge zaprotokoluje jasnú chybu a odmietne spustiť (zabraňuje tichým zlyhaniam TLS v podnikových prostrediach).
 
 ### Známe obmedzenia
 
-- **Port 443 vyžaduje oprávnenie**: V systéme Linux potrebuje AgentBridge na binárnom súbore Node nastavenie `setcap 'cap_net_bind_service=+ep'` alebo musí byť spustený cez `authbind`. Sprievodca nastavením zobrazuje pokyny špecifické pre operačný systém.
-- **Vyžaduje sa reštart IDE**: Po presmerovaní DNS sa musí IDE reštartovať, aby sa nové prekladanie názvov hostiteľov prejavilo.
-- **Pevne uložené tokeny OAuth**: Niektorí agenti (Kiro, Antigravity) ukladajú obnovovacie tokeny OAuth lokálne. Pre AgentBridge sú transparentné — v každej požiadavke vidí token Bearer, ktorý sa pred zaznamenaním zamaskuje.
-- **Klientske aplikácie Electron potrebujú `NODE_EXTRA_CA_CERTS`**: IDE, ktorých klientska časť beží v pribalenom prostredí Node/Electron, ignorujú úložisko dôveryhodných certifikátov operačného systému/NSS a musia sa spustiť zo shellu s nastavenou premennou `NODE_EXTRA_CA_CERTS` (pozrite si §3.2). Príznak pri jej absencii: backend IDE sa autentifikuje (MITM zobrazuje odpovede `200`), ale používateľské rozhranie zostáva odhlásené.
-- **Viaceré inštalácie rovnakého IDE sú nezávislé**: systémová inštalácia (napr. `/usr/share/antigravity/antigravity`) a používateľská lokálna inštalácia „Full“ (napr. `~/AntigravityIDE_Full/antigravity-ide`) sú samostatné procesy s vlastnými runtime prostrediami — každá z nich sa musí znova spustiť s vloženou CA. Pred opätovným spustením identifikujte podľa cesty k binárnemu súboru, ktorá inštalácia je spustená.
-- **Identitu určuje systémová výzva agenta, nie smerovaný model**: keď premapujete model agenta na iného poskytovateľa, odpoveď stále uvádza natívnu identitu agenta (napr. Antigravity odpovie „Používam Gemini“), pretože IDE ju vkladá do systémovej výzvy. Skutočný backend overte v `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), nie otázkou modelu, kým je.
+- **Port 443 vyžaduje privilégium** : Na Linux potrebuje AgentBridge `setcap 'cap_net_bind_service=+ep'` na binárnom uzle alebo spustiť cez `authbind`. Sprievodca nastavením zobrazí pokyny špecifické pre operačný systém.
+- **Vyžaduje sa reštart IDE** : Po presmerovaní DNS je potrebné reštartovať IDE, aby sa nové rozlíšenie hostiteľa prejavilo.
+- **Pevne zakódované tokeny OAuth** : Niektorí agenti (Kiro, Antigravity) ukladajú obnovovacie tokeny OAuth lokálne. Tieto sú transparentné pre AgentBridge — vidí token Nositeľa v každej požiadavke, ktorý je pred prihlásením maskovaný.
+- **Electron frontendy potrebujú `NODE_EXTRA_CA_CERTS`** : IDEs, ktorého frontend beží na pripojenom runtime Node/Electron ignoruje úložisko dôveryhodnosti OS/NSS a musí byť spustený z prostredia shell s nastaveným `NODE_EXTRA_CA_CERTS` (pozri § 3.2). Symptóm, keď chýba: backend IDE sa overí (MITM zobrazí `200` s), ale UI zostane odhlásený.
+- **Antigravity 2.25.0 na macOS: jazykový server neakceptuje most CA** : v správe o Antigravity 2.25.0 (#18016) zlyhá Go `language_server` s `x509: certificate signed by unknown authority` zatiaľ čo `security verify-cert` a `curl` akceptujú premosťovací certifikát na tom istom počítači. Binárny obsahuje vložený koreňový zoznam Google a nemá žiadny príznak pre vlastné korene. Jeho reťazce pomenujú pole `ca_cert_path`, ale nenašlo sa nič, čo by ho nastavilo. Nie je známy žiadny podporovaný spôsob, ako zabezpečiť, aby táto zostava akceptovala most CA, takže ho AgentBridge nemôže zachytiť. Ostatné verzie Antigravity a iné platformy neboli skontrolované.
+- **Viaceré inštalácie rovnakého IDE sú nezávislé** : inštalácia systému (napr. `/usr/share/antigravity/antigravity`) a lokálna „úplná“ inštalácia používateľa (napr. `~/AntigravityIDE_Full/antigravity-ide`) sú samostatné procesy s vlastnými runtimemi — každý musí byť znovu spustený s vloženým CA. Pred opätovným spustením identifikujte, ktorý z nich je spustený, podľa jeho binárnej cesty.
+- **Identitu nastavuje systémová výzva agenta, nie smerovaný model** : keď premapujete model agenta na iného poskytovateľa, odpoveď si stále nárokuje natívnu identitu agenta (napr. Antigravity odpovedá "Som poháňaný Gemini"), pretože IDE to vloží do systémovej výzvy. Potvrďte skutočný backend v `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), nie tým, že sa opýtate modelu, kto to je.
 
 ---
 
 ## §6 Riešenie problémov
 
-### Konflikt na porte 443
+### Konflikt portu 443
 
 Ak na porte 443 už počúva iný proces (webový server, VPN atď.):
 
 ```bash
-lsof -i :443          # vyhľadanie procesu
-sudo fuser -k 443/tcp  # vynútené ukončenie (používajte opatrne)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Prípadne v nastaveniach AgentBridge nakonfigurujte neprivilegovaný port a nastavte pravidlá presmerovania `iptables` / `pf`.
+Prípadne nakonfigurujte neprivilegovaný port v nastaveniach AgentBridge a nastavte pravidlá presmerovania `iptables` / `pf`.
 
 ### Certifikát nie je dôveryhodný
 
-Ak IDE po spustení AgentBridge zobrazuje chyby TLS:
+Ak IDE po spustení AgentBridge zobrazuje chyby TLS :
 
 1. Overte, či bol certifikát nainštalovaný: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) alebo `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Niektoré aplikácie používajú vlastné úložisko dôveryhodných certifikátov (Firefox, Chrome v systéme Linux). Znova spustite „Trust Cert“ a skontrolujte úložisko certifikátov špecifické pre NSS/Firefox.
-3. Po pridaní certifikátu medzi dôveryhodné reštartujte IDE — prebiehajúce relácie TLS používajú predchádzajúci stav dôveryhodnosti.
+2. Niektoré aplikácie majú svoj vlastný dôveryhodný obchod (Firefox, Chrome na Linux). Znova spustite "Trust Cert" a skontrolujte obchod s certifikátmi NSS/Firefox-specific.
+3. Reštartujte IDE po dôvere TLS — letu používajú starý stav dôveryhodnosti.
 
-### IDE je odhlásené / „chyba pripojenia“ napriek dôveryhodnej CA
+### IDE sa odhlásil / „chyba pripojenia“ napriek dôveryhodnému CA
 
-Príznak: po presmerovaní DNS a pridaní CA medzi dôveryhodné sa IDE založené na Electron (napr. Antigravity)
-otvorí **odhlásené** alebo zobrazí chybu overenia či pripojenia, hoci protokol MITM ukazuje, že
-úvodné volania (`loadCodeAssist`, `fetchAvailableModels`, …) vracajú stav `200`.
+Symptóm: po presmerovaní DNS a dôvere v CA sa otvorí IDE na báze elektrónov (napr. Antigravity)** odhlásený** alebo zobrazuje chybu authentication/connection, no protokol MITM zobrazuje volania bootstrapu (`loadCodeAssist`, `fetchAvailableModels`, ...) vracajúce `200`.
 
-Príčina: **runtime Node/Electron dodávaný spolu s IDE ignoruje systémové úložisko dôveryhodných certifikátov**. Natívny
-backend (jazykový server v Go) dôveruje systémovej CA a úspešne sa overí, no frontend Electron
-nie — používateľské rozhranie preto predpokladá, že je offline.
+Príčina: IDE's** pribalené Node/Electron runtime ignoruje OS trust store** . Natívny backend (jazykový server Go) dôveruje OS CA a autentifikuje sa, ale Electron frontend nie je — takže UI verí, že je offline.
 
-Riešenie (oba kroky): exportujte `NODE_EXTRA_CA_CERTS=<ca.crt>` **a znova spustite IDE z daného
-shellu**, nie pomocou ikony na pracovnej ploche. Najprv IDE úplne ukončite — zámok jedinej inštancie Electron spôsobí,
-že druhé spustenie iba aktivuje existujúci proces a nové prostredie sa ignoruje. Pozrite si §3.2.
-Toto zodpovedá otvorenému hláseniu v nadradenom projekte, podľa ktorého samostatný agent funguje cez MITM, ale variant
-IDE pri rovnakom nastavení zlyhá.
+Ak denník jazykového servera (`~/Library/Logs/Antigravity/language_server.log` na macOS) zobrazuje `x509: certificate signed by unknown authority`, samotný backend odmietne CA a oprava uvedená nižšie neplatí. Pozri Známe obmedzenia v §5.
 
-### DNS sa nepropagovalo
+Oprava (oba kroky): export `NODE_EXTRA_CA_CERTS=<ca.crt>`** a znova spustite IDE z tohto shellu** , nie z ikony na ploche. Úplne ukončite IDE first — Electron's singleton lock znamená, že druhé spustenie len zameria existujúci proces a nové prostredie sa ignoruje. Pozri § 3.2. Toto odzrkadľuje otvorenú upstream zostavu, kde samostatný agent pracuje cez MITM, ale variant IDE zlyhá pri rovnakom nastavení.
 
-Skontrolujte, či bol súbor `/etc/hosts` aktualizovaný:
+### DNS sa nerozmnožuje
+
+Skontrolujte, či bol `/etc/hosts` aktualizovaný:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Vyprázdnite vyrovnávaciu pamäť DNS:
+Vyprázdniť vyrovnávaciu pamäť DNS :
 
 ```bash
 # macOS
@@ -488,20 +455,20 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE nebolo rozpoznané
+### IDE nebolo zistené
 
-Automatická detekcia používa bežné cesty inštalácie. Ak detekcia zlyhá, ale IDE je nainštalované:
+Automatická detekcia používa bežné inštalačné cesty. Ak detekcia zlyhá, ale IDE je nainštalovaný:
 
-- Skontrolujte, či sa binárny súbor IDE nenachádza v neštandardnom umiestnení
-- Sprievodca nastavením bude naďalej fungovať — zlyhanie detekcie znamená iba to, že odznak nezobrazí cestu inštalácie
+- Skontrolujte, či sa binárny súbor IDE nenachádza na neštandardnom mieste
+- Sprievodca nastavením stále funguje zlyhanie detekcie — len znamená, že odznak nezobrazí cestu inštalácie
 
-### Chyby obslužného programu (načítanie z nadradeného servera zlyhá)
+### Chyby obslužného programu (načítanie proti prúdu zlyhá)
 
-Ak AgentBridge zachytáva požiadavky, ale všetky zlyhajú:
+Ak AgentBridge zachytí, ale všetky požiadavky zlyhajú:
 
 1. Overte, či je na `/dashboard/providers` pripojený aspoň jeden poskytovateľ
-2. Skontrolujte protokoly servera OmniRoute: `APP_LOG_LEVEL=debug` v `.env`
-3. Overte, či `OMNIROUTE_BASE_URL` odkazuje na správny koncový bod smerovača (predvolené: `http://127.0.0.1:20128`)
+2. Skontrolujte denníky servera OmniRoute : `APP_LOG_LEVEL=debug` v `.env`
+3. Overte, že `OMNIROUTE_BASE_URL` ukazuje na správny koncový bod smerovača (predvolené: `http://127.0.0.1:20128`)
 
 ---
 

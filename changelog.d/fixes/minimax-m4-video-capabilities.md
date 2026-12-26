@@ -1,1 +1,0 @@
-- **fix(providers):** MiniMax M4 on OpenCode Go and Command Code advertises image/video input, and OpenAI-format translation keeps the `video_url` part instead of silently stripping it

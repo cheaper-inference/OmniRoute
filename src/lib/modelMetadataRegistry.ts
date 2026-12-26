@@ -608,16 +608,13 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
       : {}),
     // #8016: never invent chat tool/reasoning defaults onto specialty surfaces.
     // Only copy boolean true when authoritative metadata says so; specialty rows
-    // default to false instead of optimistic chat heuristics.
+    // default to false instead of optimistic chat heuristics. `toolCalling` and `reasoning`
+    // fall back to those heuristics, so a specialty row reads the nullable source fields.
     tool_calling: specialtySurface
-      ? metadata.capabilities.supportsTools === true || metadata.capabilities.toolCalling === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsTools === true
       : metadata.capabilities.toolCalling,
     reasoning: specialtySurface
-      ? metadata.capabilities.supportsThinking === true || metadata.capabilities.reasoning === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsThinking === true
       : metadata.capabilities.reasoning,
     // #6241: surface thinking support + the canonical effort tiers so the frontend can
     // render the effort/thinking toggles. `thinking` is kept for back-compat; `supportsThinking`
@@ -675,6 +672,13 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
 
   if (!Array.isArray(entry.output_modalities) && metadata.modalities.output.length > 0) {
     nextEntry.output_modalities = metadata.modalities.output;
+  }
+
+  // An effort variant of a synced-only model (`gpt-reserve-high`) resolves no metadata of its
+  // own. Its inherited vision flag still says what it accepts.
+  if (!specialtySurface && (nextEntry.capabilities as JsonRecord).vision === true) {
+    nextEntry.input_modalities ??= ["text", "image"];
+    nextEntry.output_modalities ??= ["text"];
   }
 
   if (

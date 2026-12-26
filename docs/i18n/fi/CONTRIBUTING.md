@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Käytä asennuksessa kassaa, jossa on oma riippuvuuspuu. Yhdistä CI npm-versio käyttämällä nastaa [config/ci/toolchain.json](config/ci/toolchain.json) :ssä.
+Käytä asennuksessa kassaa, jossa on oma riippuvuuspuu. Yhdistä CI npm-versio käyttämällä nastaa [config/ci/toolchain.json](../../../config/ci/toolchain.json) :ssä.
 
 `setup:dev` valmistelee lukitun Bun suoritettavan tiedoston, tarkistaa asennetut alkuperäiset ajonajat, synkronoi `.env` ja asentaa Husky-koukut. Valmistele OpenCode suoritettava tiedosto ennen kuin suoritat integrointiohjelmiston paikallisesti.
 
@@ -43,13 +43,13 @@ Suorita `npm run env:sync` luodaksesi `.env` mallista tai lisää puuttuvia merk
 
 Keskeiset muuttujat kehitystä varten:
 
-| Muuttuva               | Kehityksen oletusarvo               | Kuvaus                          |
-| ---------------------- | ----------------------------------- | ------------------------------- |
-| `PORT`                 | `20128`                             | Palvelimen portti               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`            | Base URL käyttöliittymälle      |
-| `JWT_SECRET`           | (syntynyt käynnistyksen yhteydessä) | JWT allekirjoituksen salaisuus  |
-| `INITIAL_PASSWORD`     | `CHANGEME`                          | Ensimmäinen kirjautumissalasana |
-| `APP_LOG_LEVEL`        | `info`                              | Lokin sanallisuustaso           |
+| Muuttuva               | Kehityksen oletusarvo               | Kuvaus                                                                                                                                                       |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                             | Palvelimen portti                                                                                                                                            |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`            | Base URL käyttöliittymälle                                                                                                                                   |
+| `JWT_SECRET`           | (syntynyt käynnistyksen yhteydessä) | JWT allekirjoituksen salaisuus                                                                                                                               |
+| `INITIAL_PASSWORD`     | _(unset)_                           | Valinnainen ensimmäisen käynnistyksen salasana; jätä määrittämättä ohjattuun käyttöönottotoimintoon (kertakäyttöinen bootstrap-tunnus lokeissa off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                              | Lokin sanallisuustaso                                                                                                                                        |
 
 ### Kojelaudan asetukset
 
@@ -103,7 +103,7 @@ npm run build
 
 `npm run build:release` lisäksi puhdistaa ensin molemmat hakemistot ja kirjoittaa `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) käyttöönoton eheyden vartijaksi.
 
-`npm run build:contributor` käyttää vain backend-koontiprofiilia. Se poistaa väliaikaisesti kojelaudan UI -tiedostot rakentamisen aikana, säilyttää API -reitinkäsittelijät ja palauttaa alkuperäiset tiedostot rakentamisen jälkeen. Käytä `npm run build` komentoa muutoksiin, jotka vaikuttavat kojelautaan UI tai täyden julkaisun vahvistukseen; avustajaprofiili ei korvaa julkaisuversiota.
+`npm run build:contributor` käyttää vain backend-koontiprofiilia. Se sulkee väliaikaisesti kojelaudan UI -tiedostot rakentamisen aikana, säilyttää API -reitinkäsittelijät ja palauttaa alkuperäiset tiedostot rakentamisen jälkeen. Käytä `npm run build` komentoa muutoksiin, jotka vaikuttavat kojelautaan UI tai täyden julkaisun vahvistukseen; avustajaprofiili ei korvaa julkaisuversiota.
 
 > **VPS deploy huomautus:** etäkuvahakemisto `/usr/lib/node_modules/omniroute/app/` on muuttumaton. Käyttöönottotaidot rsynkronoivat `dist/` n sisällön siihen. Vain repossa olevan koontiversion lähtöpolku siirrettiin (`app/` → `dist/`).
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Kattavuushuomautukset:
 
 - `npm run test:coverage` tyhjentää `coverage/` ennen `c8` suorittamista. Se mittaa pääyksikön testisarjan lähteiden kattavuutta, ei sisällä `tests/**` ja sisältää `open-sse/**`.
-- Vetopyyntöjen tulee pitää peittoportti paikallaan** 60%+** statements/lines/functions/branches
+- Sen `--check-coverage` -liput valvovat 60 % statements/lines/functions/branches. Se on [`AGENTS.md`](../../../AGENTS.md) :n kovan säännön 9 absoluuttinen pohja, ei vetopyyntöä ratkaiseva palkki.
+- Estopalkki on peittoräikkä: `coverage.*` mittarit [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) :ssä CI perusteella arvioituna** Kattavuus** tarkista. Lue nykyiset arvot kyseisestä tiedostosta, älä doc:sta: julkaisu kiristää niitä komennolla `npm run quality:ratchet -- --update`. Ajo, joka ohittaa 60 % lattian, voi silti epäonnistua räikkässä.
+- Tyypillisessä kehityskoneessa monoliittinen `npm run test:coverage` ei ehkä valmistu. Koko sarja kirjoittaa kymmeniä gigatavuja raakaa V8-peittoa, ja `c8` taittaa sen kaiken ajon lopussa. CI ei suorita sitä tällä tavalla. Jokainen yksikön sirpale taittaa oman peittoalueensa, ja Coverage-työ yhdistää sirpaleen tulokset yhdeksi raportiksi ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), osiot "Yksikkökattavuus: yhdistetty per sirpale" ja "Kattavuusräikkä toimii `test-coverage` ssä ").
+- Jos haluat lukea vetopyynnön ratkaisevan tuloksen, avaa se** Kattavuus** tarkista. Työyhteenveto sisältää kattavuusraportin ja räikkätuloksen, ja `coverage-report` -artefaktissa on `coverage-summary.json` ja `coverage-report.md`. Työ suoritetaan vain, kun jokainen yksikön sirpale on kulunut ja läpäissyt. Luonnosvetopyynnössä, vetopyynnössä CI luokittelee koodimuutoksia sisältämättömäksi tai punaisen sirpaleen jälkeen,** Kattavuus** näytetään ohitettuina ilman yhteenvetoa tai artefakteja. Ei-luonnoksen vetopyynnössä, joka muuttaa koodia ja avattiin tämän arkiston haarasta,**PR Coverage Comment** työpaikka julkaisee raportin kommentina. Kun kattavuus ei toiminut, kommentissa sanotaan, että kattavuusartefakti ei ollut saatavilla.
 - Jos PR muuttaa tuotantokoodia `src/` ssä, `open-sse/`, `electron/` ssä tai `bin/`, sen on lisättävä tai päivitettävä automaattiset testit samassa PR ssä.
 - `npm run coverage:report` tulostaa yksityiskohtaisen tiedostokohtaisen raportin viimeisimmästä kattavuusajosta
 - `npm run test:coverage:legacy` säilyttää vanhemman mittarin historiallista vertailua varten
@@ -219,7 +222,7 @@ Kattavuushuomautukset:
 
 ### Pull Request Requirements
 
-Ennen kuin avaat PR, käytä [Contribution Golden Path -polkua](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) tarkennetun silmukan suorittamiseen muuttamasi suhteen. Täysi yksikköpaketti (4 CI shards), Vitest,** 60%+** peittoportti, ja tuotantokoonti ovat CI vastuulla. — niiden suorittaminen paikallisesti ei lisää signaalia, jota PR -tarkistukset eivät jo anna, ja pienemmissä koneissa se voi kyllästää isännän (#8084):
+Ennen kuin avaat PR, käytä [Contribution Golden Path -polkua](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) tarkennetun silmukan suorittamiseen muuttamasi suhteen. Täysi yksikköpaketti (jaettu CI ssä, katso [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, peittolattia ja räikkä (katso yllä "Kattavuushuomautukset") ja tuotantoversio ovat CI vastuulla. — niiden suorittaminen paikallisesti ei lisää signaalia, jota PR -tarkistukset eivät jo anna, ja pienemmissä koneissa se voi kyllästää #8084:
 
 - Suorita muutoksesi kattavat testitiedostot: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Juokse `npm run lint`
@@ -419,7 +422,7 @@ Kirjoita hakemistoon `tests/unit/` yksikkötestit, jotka kattavat vähintään s
 - [ ] Virhevastaukset käsitellään `buildErrorBody()`- / `sanitizeErrorMessage()`-funktioiden kautta — vastausten sisältö ei sisällä käsittelemättömiä pinojälkiä (katso [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Komentotulkin komennot (`exec` / `spawn`) välittävät ajonaikaiset arvot `env`-muuttujan kautta, eivät merkkijonointerpolaatiolla
 - [ ] Kaikki syötteet validoitu Zod-skeemoilla
-- [ ] Käyttäjille näkyvistä muutoksista lisätty muutoslokin **katkelma** hakemistoon `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (katso [`changelog.d/README.md`](./changelog.d/README.md)) — älä muokkaa `CHANGELOG.md`-tiedostoa suoraan; katkelmat yhdistetään julkaisuhetkellä, eivätkä ne koskaan aiheuta ristiriitoja PR:ien välillä
+- [ ] Käyttäjille näkyvistä muutoksista lisätty muutoslokin **katkelma** hakemistoon `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (katso [`changelog.d/README.md`](../../../changelog.d/README.md)) — älä muokkaa `CHANGELOG.md`-tiedostoa suoraan; katkelmat yhdistetään julkaisuhetkellä, eivätkä ne koskaan aiheuta ristiriitoja PR:ien välillä
 - [ ] Dokumentaatio päivitetty (tarvittaessa)
 - [ ] Uusia CodeQL- tai Secret-Scanning-hälytyksiä ei ole avattu, tai jokainen niistä on kuitattu teknisellä perustelulla, jossa viitataan asianmukaiseen `docs/security/`-dokumenttiin
 - [ ] Aliprosesseja käynnistävät reitit (`/api/mcp/`, `/api/cli-tools/runtime/`) luokiteltu `isLocalOnlyPath()`-funktion avulla tiedostossa `src/server/authz/routeGuard.ts` — katso [ehdoton sääntö #15](docs/security/ROUTE_GUARD_TIERS.md)

@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Paikalliset, luodut tai yksityiset polut (kaikki ohitetut, ei koskaan sitoutuneet, ei kuvattu tarkemmin):
+Paikalliset, luodut tai yksityiset polut (kaikki gitifioidut, ei koskaan sitoutuneet, ei kuvattu tarkemmin):
 
 ```
 node_modules/            # npm dependencies
@@ -269,7 +269,7 @@ Huipputason moduulit, jotka kannattaa tietää:
 | `db/migrationRunner/` | Muuttoliikkeen juoksija                                                                                                        |
 | `db/adapters/`        | SQLite -ohjainsovittimet (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite arkiston toteutukset (kombot, leikkikentän esiasetukset, reititysasetukset)                                             |
-| `db/<domain>.ts`      | Noin 175 verkkotunnusmoduulia (palveluntarjoajat, yhdistelmät, apiKeys, asetukset, käyttö jne.) — tuo ne aina suoraan          |
+| `db/<domain>.ts`      | Noin 213 verkkotunnusmoduulia (palveluntarjoajat, yhdistelmät, apiKeys, asetukset, käyttö jne.) — tuo ne aina suoraan          |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Porttien varasto ja käytännöt: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` n käyttämät jäädytetyt ESLint vaimennus                                                                             |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` on tarkistanut portin luettelon                                                                |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karanteeniinventaari                                                                                 |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` on tarkistanut kanoniset SKILL.md -mallit                                               |
 | `quality/release-acceptance.schema.json` | Vapautus-hyväksymistodistuskaavio — katso [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                             |
 | `release/`                               | Muutoslokien täsmäytykset ja wreq-js-natiiviluettelo, lisenssiluettelo ja ilmoitukset                                              |
 

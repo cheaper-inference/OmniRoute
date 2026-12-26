@@ -51,7 +51,7 @@ Ligesom listerne ovenfor ændrer det kun annoncen:
 
 ## Lean katalog (`leanCatalog`)
 
-En tredje opt-in boolean, `false` som standard, for klienter, der kvæler på en lang `/v1/models` liste fuld af syntetiske varianter (#9418, #13562). Ét skifte gælder kun for den offentlige notering:
+En opt-in boolean, `false` som standard, for klienter, der kvæler på en lang `/v1/models` liste fuld af syntetiske varianter (#9418, #13562). Ét skifte gælder kun for den offentlige notering:
 
 - `hideAutoCombos` — de indbyggede `auto/*` kombinationer annonceres ikke;
 - `hideNoThinkVariants` — `no-think/*` -spejlene er ikke annonceret;
@@ -60,4 +60,12 @@ En tredje opt-in boolean, `false` som standard, for klienter, der kvæler på en
 
 Dine egne kombinationer bliver på listen. Slå det ind** Indstillinger → Routing → Modeller API liste** , eller med `PATCH /api/settings {"leanCatalog": true}`.
 
-Ligesom de andre lister på denne side ændrer den kun reklame: hvert skjult id dirigerer stadig, når det sendes eksplicit, og dashboardkataloget (`GET /api/models/catalog`) er ikke indsnævret.
+Ligesom de andre lister på denne side ændrer den kun reklame: hvert skjult id dirigeres stadig, når det sendes eksplicit, og dashboardkataloget (`GET /api/models/catalog`) er ikke indsnævret.
+
+## Udbyder i modelnavne (`catalogProviderInName`)
+
+En opt-in boolean, `false` som standard, for klienter, der kun viser en models `name` og derfor ikke kan se, hvilken udbyder en række ruter til (#20369, #4516). Når det er `true`, slutter hver udbyderrækkes `name` i den offentlige liste med ` · <Provider>`, for eksempel `Claude Haiku 5.5 · OpenRouter`. Denne etiket kræver, at `MODEL_CATALOG_INCLUDE_NAMES` flaget er aktiveret, hvilket er dets standard. Når dette flag er deaktiveret, fjerner listen `name` fra hver række, så suffikset vises ikke, selv når `catalogProviderInName` er sandt.
+
+Slå det ind** Indstillinger → Routing → Modeller API liste** , eller med `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Indstillingen ændrer visningsnavne, mens model IDs, routing og katalogfiltre bevares. Det kan aktiveres uafhængigt af `leanCatalog`.

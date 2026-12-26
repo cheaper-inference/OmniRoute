@@ -184,3 +184,255 @@ test("a delayed recovery refresh cannot overwrite a replacement owner", async ()
     "synthetic-new"
   );
 });
+
+for (const verdict of [
+  { status: 401, detail: "Invalid token", recordsFailure: true },
+  { status: 403, detail: "Invalid API key", recordsFailure: true },
+  { status: 403, detail: "Unsupported model", recordsFailure: false },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, replaceOwner: true },
+  {
+    status: 403,
+    detail: "Endpoint not enabled",
+    hint: "Invalid API key",
+    code: "invalid_api_key",
+    recordsFailure: false,
+  },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, isolatedProbe: true },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, replaceDuringRead: true },
+  { status: 401, detail: "Invalid token", recordsFailure: false, loseLeaseAfterRead: true },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, oversizedBody: true },
+  { status: 429, detail: "", recordsFailure: false, modelRateLimit: true },
+]) {
+  test(`Codex stream retry attributes ${verdict.status} ${verdict.detail || "with Retry-After"}${verdict.loseLeaseAfterRead ? " only with a current post-read lease" : verdict.replaceOwner ? " only to its original owner" : verdict.replaceDuringRead ? " after checking the owner again" : verdict.isolatedProbe ? " without updating a probe" : verdict.oversizedBody ? " without trusting an oversized error body" : ""}`, async () => {
+    const connection = await seed();
+    const { getAllKeyHealth, removeConnectionHealth } =
+      await import("../../open-sse/services/apiKeyRotator.ts");
+    const { recordKeyHealthStatus } = await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+    let sends = 0;
+    let cancelled = 0;
+    let retryBodyRead = false;
+    let rejectedLeases = 0;
+    let retryCleanupCalls = 0;
+    const deps = dependencies(connection, async () => {
+      if (++sends === 1) {
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new Error("terminated"));
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } }
+        );
+      }
+      if (verdict.replaceOwner) await replace(connection.id);
+      const error = JSON.stringify({
+        error: { message: verdict.detail, code: verdict.code },
+        hint: verdict.hint,
+      });
+      if (verdict.loseLeaseAfterRead) {
+        const retryBody = new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              controller.enqueue(encoder.encode(error));
+              controller.close();
+              retryBodyRead = true;
+            },
+          },
+          { highWaterMark: 0 }
+        );
+        const cancel = retryBody.cancel.bind(retryBody);
+        retryBody.cancel = (reason?: unknown) => {
+          retryCleanupCalls++;
+          return cancel(reason);
+        };
+        return new Response(retryBody, { status: verdict.status });
+      }
+      const body = verdict.modelRateLimit
+        ? new ReadableStream({ cancel: () => void cancelled++ })
+        : verdict.replaceDuringRead
+          ? new ReadableStream(
+              {
+                async pull(controller) {
+                  await replace(connection.id);
+                  controller.enqueue(encoder.encode(error));
+                  controller.close();
+                },
+              },
+              { highWaterMark: 0 }
+            )
+          : verdict.oversizedBody
+            ? error + " ".repeat(64 * 1024)
+            : error;
+      return new Response(body, {
+        status: verdict.status,
+        headers: { "retry-after": "600" },
+      });
+    });
+    if (verdict.loseLeaseAfterRead) {
+      deps.assertManagedLeaseFence = () => {
+        if (!retryBodyRead) return;
+        rejectedLeases++;
+        throw new Error("lease lost after retry body read");
+      };
+    }
+    deps.recordKeyHealthStatus = (status, creds, transport, detail, retryAfterMs) =>
+      recordKeyHealthStatus(status, creds, null, transport, detail, retryAfterMs);
+    try {
+      const request = async () => (await executeProviderRequest(deps, "gpt-5.5")).response.text();
+      const { runAsProbe } = await import("../../src/shared/utils/probeOrigin.ts");
+      const output = verdict.isolatedProbe
+        ? await runAsProbe(request, { isolateFailures: true })
+        : await request();
+      assert.equal(output, "", "preserves the existing unrecovered stream");
+      assert.equal(sends, 2, "the existing recovery path still sends exactly one retry");
+      const health = getAllKeyHealth()[`${connection.id}:primary`];
+      assert.equal(health?.failures ?? 0, Number(verdict.recordsFailure));
+      const stored = await providers.getProviderConnectionById(connection.id);
+      const keyHealth = (
+        stored?.providerSpecificData as
+          | {
+              apiKeyHealth?: { primary?: { failures?: number } };
+            }
+          | undefined
+      )?.apiKeyHealth;
+      assert.equal(keyHealth?.primary?.failures ?? 0, Number(verdict.recordsFailure));
+      if (verdict.loseLeaseAfterRead) {
+        assert.equal(rejectedLeases, 1, "the post-read lease assertion rejected the verdict");
+        // A drained stream does not invoke its underlying source's cancel hook.
+        assert.equal(retryCleanupCalls, 1, "the error path still calls body.cancel once");
+      }
+      if (verdict.modelRateLimit) {
+        assert.equal(cancelled, 1, "the retry error body is discarded without waiting for bytes");
+        assert.equal(health?.cooldownUntil ?? null, null, "a model-scoped 429 cannot cool a key");
+      }
+    } finally {
+      removeConnectionHealth(connection.id);
+    }
+  });
+}
+
+for (const status of [401, 403]) {
+  test(
+    `a stalled Codex retry ${status} body times out without writing a credential verdict`,
+    {
+      // Hang guard only: it also covers creating the database. The body cap is asserted below.
+      timeout: 30_000,
+    },
+    async () => {
+      const connection = await seed();
+      const { getAllKeyHealth, removeConnectionHealth } =
+        await import("../../open-sse/services/apiKeyRotator.ts");
+      const { recordKeyHealthStatus } =
+        await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+      let sends = 0;
+      let readStartedAt: number | undefined;
+      const cancellations: unknown[] = [];
+      const recordedStatuses: number[] = [];
+      const deps = dependencies(connection, async () => {
+        if (++sends === 1) {
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new Error("terminated"));
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } }
+          );
+        }
+        const stalled = new ReadableStream(
+          {
+            pull() {
+              readStartedAt ??= performance.now();
+            },
+            cancel(reason) {
+              cancellations.push(reason);
+            },
+          },
+          { highWaterMark: 0 }
+        );
+        return new Response(stalled, { status });
+      });
+      deps.recordKeyHealthStatus = (code, creds, transport, detail, retryAfterMs) => {
+        recordedStatuses.push(code);
+        recordKeyHealthStatus(code, creds, null, transport, detail, retryAfterMs);
+      };
+
+      try {
+        const result = await executeProviderRequest(deps, "gpt-5.5");
+        assert.equal(await result.response.text(), "", "keeps the existing unrecovered stream");
+        assert.equal(sends, 2, "the stalled body does not cause a third send");
+        assert.notEqual(
+          readStartedAt,
+          undefined,
+          "classification attempted to read the stalled body"
+        );
+        assert.ok(
+          performance.now() - readStartedAt! < 3_000,
+          "the one-second body cap bounds completion"
+        );
+        assert.equal(cancellations.length, 1);
+        assert.ok(cancellations[0] instanceof DOMException);
+        assert.equal(
+          cancellations[0].name,
+          "TimeoutError",
+          "the classifier timeout cancelled the body"
+        );
+        assert.deepEqual(recordedStatuses, [200], "only the original response reached key health");
+        assert.equal(getAllKeyHealth()[`${connection.id}:primary`]?.failures ?? 0, 0);
+        const stored = await providers.getProviderConnectionById(connection.id);
+        assert.ok(stored);
+        assert.equal(stored.providerSpecificData?.apiKeyHealth, undefined, "no persisted verdict");
+      } finally {
+        removeConnectionHealth(connection.id);
+      }
+    }
+  );
+}
+
+test("a Codex stream retry attributes an error body like the first attempt does", async () => {
+  const connection = await seed();
+  const { getAllKeyHealth, removeConnectionHealth } =
+    await import("../../open-sse/services/apiKeyRotator.ts");
+  const { recordKeyHealthStatus } = await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+  const recordedFailures = async (status: number, body: string, onRetry: boolean) => {
+    let sends = 0;
+    const deps = dependencies(connection, async () => {
+      if (++sends > 1 || !onRetry) return new Response(body, { status });
+      const cut = new ReadableStream({
+        start(controller) {
+          controller.error(new Error("terminated"));
+        },
+      });
+      return new Response(cut, { headers: { "content-type": "text/event-stream" } });
+    });
+    deps.recordKeyHealthStatus = (code, creds, transport, detail, retryAfterMs) =>
+      recordKeyHealthStatus(code, creds, null, transport, detail, retryAfterMs);
+    try {
+      await (await executeProviderRequest(deps, "gpt-5.5")).response.text();
+      assert.equal(sends, onRetry ? 2 : 1);
+      return getAllKeyHealth()[`${connection.id}:primary`]?.failures ?? 0;
+    } finally {
+      removeConnectionHealth(connection.id);
+    }
+  };
+
+  const cases = [
+    // The model refusal sits outside the message, so the whole body has to decide it.
+    { status: 403, error: { message: "Access denied", code: "model_not_supported" }, failures: 0 },
+    { status: 401, error: { message: "No access", code: "model_not_found" }, failures: 0 },
+    { status: 403, error: { message: "Forbidden", type: "unsupported_model" }, failures: 0 },
+    { status: 401, error: { message: "Invalid token", code: "invalid_token" }, failures: 1 },
+    { status: 403, error: { message: "Access denied", code: "access_denied" }, failures: 1 },
+  ];
+  const attributed = [];
+  for (const { status, error } of cases) {
+    const body = JSON.stringify({ error });
+    const firstAttempt = await recordedFailures(status, body, false);
+    const retry = await recordedFailures(status, body, true);
+    attributed.push({ status, error, firstAttempt, retry });
+  }
+  assert.deepEqual(
+    attributed,
+    cases.map(({ failures, ...sent }) => ({ ...sent, firstAttempt: failures, retry: failures }))
+  );
+});

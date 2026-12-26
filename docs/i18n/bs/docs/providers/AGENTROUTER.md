@@ -122,24 +122,23 @@ provider.
 
 ---
 
-## Detalji wire slike
+## Detalji slike žice
 
-Za referencu, cc-kompatibilni most šalje sljedeće na svaki upstream
-zahtjev (vidi `open-sse/services/claudeCodeCompatible.ts`):
+Za referencu, cc-kompatibilan most šalje sljedeće na svaki uzvodni zahtjev (pogledajte `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                      | Value                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                                          |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                                    |
-| `anthropic-version`                         | `2023-06-01`                                                                                                |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                    |
-| Per-connection redact-thinking beta toggle  | Dodaje `redact-thinking-2026-02-12` za upstreame koji specifično zahtijevaju redactovane thinking streamove |
-| Per-connection summarized thinking toggle   | Dodaje `display: "summarized"` u CC Compatible thinking zahtjeve koji već nisu postavili display mode       |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                      |
-| `x-app`                                     | `cli`                                                                                                       |
-| `X-Stainless-*`                             | Različiti Stainless SDK zaglavlja (lang, package version, OS, arch, itd.)                                   |
+| Header                                         | Vrijednost                                                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                | `Bearer <api-key>`                                                                                              |
+| `User-Agent`                                   | `claude-cli/2.1.347 (external, sdk-cli)`                                                                        |
+| `anthropic-version`                            | `2023-06-01`                                                                                                    |
+| `anthropic-beta`                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                        |
+| Po-vezi redigovanje-razmišljanje beta prekidač | Dodaje `redact-thinking-2026-02-12` za uzvodne tokove koji posebno zahtijevaju redigovane tokove razmišljanja   |
+| Prebacivanje sažetog razmišljanja po vezi      | Dodaje `display: "summarized"` u CC Kompatibilne zahtjeve za razmišljanje koji već nisu postavili način prikaza |
+| `anthropic-dangerous-direct-browser-access`    | `true`                                                                                                          |
+| `x-app`                                        | `cli`                                                                                                           |
+| `X-Stainless-*`                                | Različita SDK zaglavlja od nerđajućeg čelika (lang, verzija paketa, OS, arch, itd.)                             |
 
-Ovo omogućava zahtjevima da prođu upstream WAF / klijent whitelist.
+To je ono što omogućava zahtjevima da prođu uzvodnu WAF /bijelu listu klijenta.
 
 ---
 

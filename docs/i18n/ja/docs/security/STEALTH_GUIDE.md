@@ -122,9 +122,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 「実際のClaudeコード」トラフィックのみを受け入れるサードパーティのAnthropicリレーの場合:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - デフォルトでは`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - CC互換のアップストリームが特に編集された思考ストリームを必要とする場合、接続ごとの「編集思考ベータを有効にする」トグルにより`redact-thinking-2026-02-12`が追加されます。
 - 接続ごとの「要約された思考表示を有効にする」トグルは、 `providerSpecificData.requestDefaults.summarizeThinking`を保存し、 `display: "summarized"` CCに追加します まだ表示モードが設定されていない互換性のある思考リクエスト
@@ -197,6 +197,30 @@ Please submit an appeal to continue using this product.
 - `src/lib/oauth/providers/antigravity.ts` —資格情報の配管
 - 元のインシデント レポート: ディスカッション[#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
+### `cli`プロファイル用のオプションの Go TLSサイドカー
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED`機能フラグ (デフォルトは`false`) は、小さな Go ヘルパーを通じて`antigravity`および`agy`プロバイダーの`cli`クライアント プロファイルのアウトバウンドHTTPリクエストを送信します。そのため、 TLSハンドシェイクとHTTP/1.1フレーミングは、 Antigravity CLI自体の場合と同様に、Go の標準ライブラリから取得されます。他のクライアント プロファイルやプロバイダーはこれを使用しません。これはオプトイントランスポートとして#21477で出荷され (サポートレビュー: #22565)、上記のアカウントリスクに関する注意事項は変更されません。
+
+**サポートされている環境**
+
+- ヘルパーは、ビルド ホストのプラットフォームが x64 または arm64 上のLinux、 macOS 、またはWindowsである場合、Go 1.22 以降で`open-sse/native/antigravity-go-tls/`からビルドされた別個のバイナリです。 `npm run build` 、 `go` PATH上にあるときにそれをビルドし、スタンドアロン バンドルにコピーします。 Go を使用しない場合、ビルドは`Antigravity Go TLS sidecar skipped`記録して続行されます。ソース チェックアウトでは、 `npm run build:native:antigravity-go-tls`それを適切な場所に構築します。
+- 起動時に、 OmniRouteアプリ ルート`next.config.mjs`に設定されたプロジェクト ルート、またはスタンドアロン ビルドの`server.js`のディレクトリ) で`open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows上の`antigravity-go-tls.exe` ) を検索します。
+- ビルドステージには Go ツールチェーンがないため、リポジトリ`Dockerfile`からビルドされたイメージにはヘルパーが含まれません。そこではフラグは何の効果もありません。
+
+**既知の制限事項**
+
+- ヘルパーはサーバーの起動時にのみ開始されるため、フラグをオンにするには再起動が必要です。
+- バイナリが見つからない場合、5 秒以内に準備完了と報告されない場合、または後で終了する場合、リクエストは標準の`fetch`パスを使用します。 OmniRoute 、サーバーが再起動するまでヘルパーを再起動しません。
+- A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or `FormData`, or when it needs a custom dispatcher or DNS pinning.
+- リクエストがヘルパーに到達しなかった場合、またはアップストリームに何も送信されなかったことを示すエラーがヘルパーから報告された場合、リクエストは標準の`fetch`パスにフォールバックします。つまり、接続が拒否された、ホストが見つからない、拒否されたTLS証明書、使用できないプロキシ設定、または読み取れないリクエストのメタデータです。呼び出し元がキャンセルしたリクエスト、アウトバウンド ガードによって宛先がブロックされた場合、およびリクエストで許可されていないリダイレクトは代わりに失敗します。タイムアウトを含むその他のエラーの後は、 `GET`、 `HEAD` 、および`OPTIONS`リクエストのみが再試行されます。チャット`POST`などの他のリクエストは 2 回送信されずに失敗します。
+- ヘルパーは、 OSが割り当てたポートで`127.0.0.1`のみをリッスンし、起動時にOmniRoute渡すトークンを運ぶリクエストのみを受け入れます。
+
+タッチポイント:
+
+- `open-sse/utils/antigravityGoFetch.ts` —どのリクエストがヘルパーを使用するか、およびフォールバック ルール
+- `open-sse/utils/antigravityGoTlsStartup.ts` —バイナリ ルックアップと起動
+- `scripts/build/build-antigravity-go-tls.mjs` —オプションのビルド
+
 ---
 
 ## CLI フィンガープリントレジストリ — `open-sse/config/cliFingerprints.ts`
@@ -268,14 +292,16 @@ interface CliFingerprint {
 
 | 変数                | デフォルト                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(未設定; 以下の注を参照)_                    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 動的検索を介して`open-sse/executors/base.ts::buildHeaders()`によって消費されます。**プロバイダーが新しいCLIバージョンをリリースするときにこれらをバンプします**—古いUA文字列は、古いクライアントとして拒否され始めます。
+
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`、 machineIdアカウント識別子のハッシュ) で ID を構築し、ピンよりも新しいKiro IDEバージョンに名前を付ける場合にのみ、 `open-sse/executors/kiro.ts`で`KIRO_USER_AGENT`を適用します。 Kiroバージョンフロアのバンプに従うには、代わりに`KIRO_IDE_VERSION`を設定します。
 
 ## CLI 互換モードの切り替え（`.env.example` セクション 13）
 

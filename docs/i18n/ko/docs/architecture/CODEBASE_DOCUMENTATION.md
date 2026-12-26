@@ -295,7 +295,7 @@ v1/
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `services/`       | 임베디드 서비스 프레임워크: `ServiceSupervisor.ts` (작업 잠금, 링 버퍼, 상태 검사기를 포함한 범용 자식 프로세스 감독자), `bootstrap.ts` (프로세스 수준 등록 및 자동 시작), `registry.ts` (도구 → 감독자 매핑), `apiKey.ts` (AES-256-GCM 키 저장소), `modelSync.ts` (주기적 모델 동기화), `ringBuffer.ts` (5 MB 순환 로그 버퍼), `healthCheck.ts` (HTTP 상태 프로브), `types.ts`, `embedWsProxy.ts` (WebSocket 프록시), `installers/{ninerouter,cliproxy}.ts`. `docs/frameworks/EMBEDDED-SERVICES.md` 참조                                                                                                                                                      |
 | `agentSkills/`    | 에이전트 스킬 카탈로그 + 생성기: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` 작성), `openapiParser.ts` (OpenAPI 사양에서 REST 엔드포인트 추출), `cliRegistryParser.ts` (bin/cli-registry에서 CLI 하위 명령 추출), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). REST 라우트(`/api/agent-skills/*`), MCP 도구(`omniroute_agent_skills_*`), A2A 스킬 `list-capabilities`에서 사용됩니다. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) 참조. |
-| `skills/`         | 스킬 프레임워크: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `skills/`         | 스킬 프레임워크: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `spend/`          | `batchWriter.ts` (쓰기 지연 버퍼)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `system/`         | 시스템 수준 헬퍼                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -411,38 +411,26 @@ server/
 └── cors/origins.ts        CORS 오리진 허용 목록
 ```
 
-### 3.5 `src/shared/` — 안전하게 공유 가능
+### 3.5 `src/shared/` — 안전한 공유
 
-집중된 하위 디렉터리로 분할합니다.
+집중된 하위 디렉터리로 분할:
 
-- `constants/` — `providers.ts` (Zod로 검증되는 프로바이더 카탈로그), `models.ts`,
-  `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
-  `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (거부 목록), `mcpScopes.ts`,
-  `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
-  `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
-  `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (약 80개의 Zod 스키마), `compressionConfigSchemas.ts`,
-  `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — npm에 배포되는 공개 API 계약.
-- `types/` — 공유 TS 타입.
+- `constants/` — `providers.ts` (Zod 검증 공급자 카탈로그), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (거부 목록), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
+- `validation/` — `schemas.ts` (~ 80 Zod 스키마), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
+- `contracts/` — 공개 API 계약이 npm으로 배송되었습니다.
+- `types/` — 는 TS 유형을 공유했습니다.
 - `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
   `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`,
-  `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
+  `cors.ts`, `featureFlags.ts`,
+  `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`,
+  `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
   `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
   `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts`, 그리고 `services/`, `network/`, `middleware/`, `schemas/`,
-  `hooks/`, `components/` 아래의 대시보드 훅/컴포넌트.
-- `components/` — 대시보드 컴포넌트 API (`index.tsx` 배럴: `Button`, `Input`,
-  `Select`, `Modal`, `Card`, `DataTable`, …). 기본 요소는 벤더 제공 키트
-  (`packages/ui-kit`)를 기반으로 하는 어댑터이며, 컴포넌트 하위 경로를 통해
-  가져옵니다(예: `@omniroute/ui-kit/button`). 따라서 화면은 기존 import를
-  유지하면서 마크업은 키트의 것을 사용합니다. 셸은
-  `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx`
-  (키트의 `SidebarProvider`/`SidebarInset`)이며, `Sidebar.tsx` 및 `Header.tsx`와
-  함께 구성됩니다. 아이콘은 `Icon.tsx` 및 `constants/iconMap.ts`를 통해
-  사용합니다. `docs/architecture/DESIGN_SYSTEM.md`를 참조하세요.
+  `a11yAudit.ts`, plus dashboard hooks/components under `services/`, `network/`,
+  `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` — 대시보드 구성 요소 API (`index.tsx` 배럴: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). 기본 요소는 공급업체 키트(`packages/ui-kit`, `@omniroute/ui-kit/button` 과 같은 구성 요소 하위 경로로 가져옴)에 대한 어댑터이므로 마크업이 키트의 것인 동안 화면은 가져오기를 유지합니다. 쉘은 `Sidebar.tsx` 및 `Header.tsx` 가 있는 `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (키트 `SidebarProvider`/`SidebarInset`)입니다. 아이콘은 `Icon.tsx` 및 `constants/iconMap.ts` 거칩니다. `docs/architecture/DESIGN_SYSTEM.md` 참조하세요.
+
+---
 
 ## 4. `open-sse/` — 스트리밍 엔진 작업 공간
 
@@ -461,7 +449,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -488,9 +476,11 @@ open-sse/
 
 170개의 최상위 실행기 모듈(`*.ts` 빼기 `base.ts`, `index.ts` 및 테스트 — `npm run check:docs-counts` 측정 개수). 모든 실행기 클래스는 직접적으로 또는 `DefaultExecutor` 나 다른 실행기를 통해 `BaseExecutor` (`base.ts`)를 확장합니다. 나머지 모듈은 공급자별 도우미(도구 스키마, fetch/TTS 어댑터, 쿼크 처리기)입니다. 실행자에는 다음이 포함됩니다.
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, `claudeIdentity.ts` ( 공유 신원 도우미 ) 및 `index.ts` (레지스트리).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, 플러스 `claudeIdentity.ts` ( 공유 신원 도우미 ) 및 `index.ts` (레지스트리).
 
-> 참고: 여기에 나열되지 않은 공급자는 일반 OpenAI 호환 실행기를 사용하여 `default.ts` 에서 제공됩니다. 전체 공급자 카탈로그(540개 공급자)는 `src/shared/constants/providers.ts` 에 있습니다.
+> 참고: 여기에 나열되지 않은 공급자는 일반 서비스를 사용하여 `default.ts` 에서 서비스를 제공합니다.
+> OpenAI 호환 실행기. 전체 공급자 카탈로그(541개 공급자)는 다음 위치에 있습니다.
+> `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -528,9 +518,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110개의 독특한 도구** `server.ts` 로 연결됩니다( `schemas/tools.ts` + 메모리, 기술, GitHub 기술, 풀, 게임화, 플러그인, Notion, Obsidian, local-corpus 및 `countUniqueMcpTools` 로 계산되는 압축 모듈 — 통합의 45개 표준).
+- **도구** `server.ts` 로 연결됨: `schemas/tools.ts` 의 표준 세트와 메모리, 기술, 에이전트 기술, GitHub 기술, 풀, 게임화, 플러그인, Notion, Obsidian, 로컬 말뭉치, 압축 및 로즈버드 모듈. `countUniqueMcpTools` 각 도구 이름을 한 번 계산합니다.
 - **3개의 운송수단** : stdio, HTTP 스트리밍 가능, SSE.
-- **스코프 33개** `src/shared/constants/mcpScopes.ts` 의 런타임 — 기본 목록에 적용되며 전체 세트는 각 도구 모듈에서 선언된 범위의 통합입니다.
+- **범위** 런타임 시 적용: 기본 목록은 `src/shared/constants/mcpScopes.ts` 에 있고 전체 세트는 각 도구 모듈에서 선언된 범위의 통합입니다.
 - 감사 테이블: `mcp_tool_audit` ( `audit.ts` 로 채워짐)
 - 파일: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts` 및 `__tests__/` 아래의 테스트.
 - 전체 도구 카탈로그는 [MCP-SERVER.md](../frameworks/MCP-SERVER.md) 참조하세요.

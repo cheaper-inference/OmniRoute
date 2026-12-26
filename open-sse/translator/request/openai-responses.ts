@@ -49,6 +49,19 @@ import {
 // importers (tests). Host imports it back for registration below.
 export { openaiToOpenAIResponsesRequest } from "./openai-responses/toResponses.ts";
 
+// Codex sends the initial task to a new thread as an output without a matching call.
+// A regular create_thread result (e.g. a thread ID) must still use normal tool pairing.
+function isThreadHandoff(item: JsonRecord, name: string, output: string): boolean {
+  if (toString(item.call_id).trim() || !output?.trim()) return false;
+  if (name === "send_message_to_thread") return true;
+  return (
+    name === "create_thread" &&
+    (item.namespace === "codex_app" || item.namespace === "codex_tui") &&
+    output.trimStart().startsWith("<codex_delegation>") &&
+    output.trimEnd().endsWith("</codex_delegation>")
+  );
+}
+
 /**
  * #8459: Convert a tool output content-part array to a safe string for Chat Completions
  * tool content. Responses API tool outputs can contain `input_image` parts which have no
@@ -203,6 +216,28 @@ function selectDroppedToolOutputImages(inputItems: unknown[]): Set<unknown> {
     );
   }
   return dropped;
+}
+
+/** A short log token: letters, digits and `_.:-` only, at most 64 characters. */
+function toLogToken(value: unknown, fallback: string): string {
+  const token = toString(value)
+    .trim()
+    .replace(/[^A-Za-z0-9_.:-]/g, "_")
+    .slice(0, 64);
+  return token || fallback;
+}
+
+/**
+ * #23329: a tool output with no call_id can never be paired, and the orphan filter (#2893)
+ * drops it. Report the drops once per request, with the count, so a silently missing
+ * handoff or scheduled input is observable instead of a plain 200. Only the short
+ * `source/name/namespace` tokens of the first few items are logged, never the output.
+ */
+function warnDroppedEmptyIdToolOutputs(dropped: string[]): void {
+  if (dropped.length === 0) return;
+  console.warn(
+    `TOOL_OUTPUT_DROPPED reason=empty_call_id count=${dropped.length} items=${dropped.slice(0, 5).join(",")}`
+  );
 }
 
 function appendReasoningContent(current: unknown, next: string): string {
@@ -396,6 +431,15 @@ export function openaiResponsesToOpenAIRequest(
   const messages: JsonRecord[] = [];
   result.messages = messages;
 
+  // #23329: empty-call_id tool outputs that the orphan filter (#2893) will drop, kept as
+  // `source/name/namespace` log tokens and reported once, after that filter.
+  const droppedEmptyIdToolOutputs: string[] = [];
+  const noteDroppedEmptyIdToolOutput = (source: string, item: JsonRecord): void => {
+    droppedEmptyIdToolOutputs.push(
+      `${source}/${toLogToken(item.name, "unknown")}/${toLogToken(item.namespace, "none")}`
+    );
+  };
+
   // Convert instructions to system message
   if (typeof root.instructions === "string" && root.instructions.length > 0) {
     messages.push({ role: "system", content: root.instructions });
@@ -461,6 +505,7 @@ export function openaiResponsesToOpenAIRequest(
 
       if (toString(item.role) === "tool") {
         const toolCallId = claimToolCallId(item.tool_call_id);
+        if (!toolCallId.trim()) noteDroppedEmptyIdToolOutput("tool_message", item);
         messages.push({
           role: "tool",
           tool_call_id: toolCallId,
@@ -530,10 +575,11 @@ export function openaiResponsesToOpenAIRequest(
           currentAssistantMsg.content = content;
         } else if (content != null) {
           const existingContent = currentAssistantMsg.content;
-          currentAssistantMsg.content = [
-            ...(Array.isArray(existingContent) ? existingContent : [existingContent]),
-            ...(Array.isArray(content) ? content : [content]),
-          ];
+          // A string joins as a text part: later steps drop a bare string. An empty one adds nothing.
+          currentAssistantMsg.content = [existingContent, content]
+            .flat()
+            .filter((part) => part !== "")
+            .map((part) => (typeof part === "string" ? { type: "text", text: part } : part));
         }
         if (pendingReasoningContent) {
           currentAssistantMsg.reasoning_content = appendReasoningContent(
@@ -615,18 +661,9 @@ export function openaiResponsesToOpenAIRequest(
       // Add tool result immediately
       const outputText = toolOutputContentToString(item.output);
       const itemName = toString(item.name).trim();
-      // Check the raw call_id before claimToolCallId: an empty id claims the oldest pending
-      // call, which would turn the handoff into that call's output. A missing output gives
-      // undefined here (JSON.stringify(undefined)), hence the fallback.
-      if (
-        !toString(item.call_id).trim() &&
-        itemName === "send_message_to_thread" &&
-        (outputText ?? "").trim()
-      ) {
-        // #23329: Codex Desktop Dot records cross-thread handoffs as a standalone
-        // `function_call_output` named `send_message_to_thread` with no `call_id` and no
-        // matching `function_call`. Preserve this recognized handoff as labelled user context
-        // instead of dropping it under the #2893 empty-id tool-output guard.
+      // #23329: handle standalone handoffs before claimToolCallId can assign them
+      // to an unrelated pending call or the empty-id guard can discard them.
+      if (isThreadHandoff(item, itemName, outputText)) {
         messages.push({
           role: "user",
           content: `[Cross-thread handoff (${itemName})]\n${outputText}`,
@@ -637,7 +674,39 @@ export function openaiResponsesToOpenAIRequest(
         }
         continue;
       }
+      const itemNamespace = toString(item.namespace).trim();
+      const isScheduledInput =
+        !toString(item.call_id).trim() &&
+        itemNamespace === "agent" &&
+        itemName === "automation_run";
+      // #23329: a null output is no input at all, but it serializes to the text "null". Drop
+      // it here, before claimToolCallId, so it never becomes the output of a pending call.
+      if (isScheduledInput && item.output === null) {
+        noteDroppedEmptyIdToolOutput("function_call_output", item);
+        continue;
+      }
+      if (isScheduledInput && (outputText ?? "").trim()) {
+        // #23329: Codex scheduled-task runs record their input as a standalone
+        // `function_call_output` in the `agent` namespace named `automation_run`, also
+        // with no `call_id` and no matching `function_call`. Preserve it as labelled
+        // user context like the Dot handoff above, instead of dropping it as an
+        // unpaired empty-id output.
+        messages.push({
+          role: "user",
+          content: `[Scheduled input (${itemName})]\n${outputText}`,
+        });
+        const scheduledImages = toolOutputImagesToChatParts(
+          item.output,
+          droppedToolImages,
+          itemName
+        );
+        if (scheduledImages.length > 0) {
+          messages.push({ role: "user", content: scheduledImages });
+        }
+        continue;
+      }
       const toolCallId = claimToolCallId(item.call_id);
+      if (!toolCallId.trim()) noteDroppedEmptyIdToolOutput("function_call_output", item);
       messages.push({
         role: "tool",
         tool_call_id: toolCallId,
@@ -720,6 +789,7 @@ export function openaiResponsesToOpenAIRequest(
         // Not JSON — keep the raw output as the tool content.
       }
       const toolCallId = claimToolCallId(item.call_id);
+      if (!toolCallId.trim()) noteDroppedEmptyIdToolOutput("custom_tool_call_output", item);
       messages.push({
         role: "tool",
         tool_call_id: toolCallId,
@@ -1004,6 +1074,7 @@ export function openaiResponsesToOpenAIRequest(
       { role: "user", content: `[Unpaired tool result ${toolCallId}]\n${toString(rec.content)}` },
     ];
   });
+  warnDroppedEmptyIdToolOutputs(droppedEmptyIdToolOutputs);
 
   // Upstream providers reject messages:[] (see the empty-input placeholder above). Skipped
   // replay items or dropped tool results can still leave nothing: keep the same placeholder.

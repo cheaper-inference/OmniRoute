@@ -269,7 +269,7 @@ Modules op het hoogste niveau die de moeite waard zijn om te weten:
 | `db/migrationRunner/` | Migratie loper                                                                                                                          |
 | `db/adapters/`        | SQLite stuurprogramma-adapters (better-sqlite3, knooppunt:sqlite, bun:sqlite, sql.js)                                                   |
 | `db/repositories/`    | SQLite repository-implementaties (combo's, voorinstellingen voor speeltuinen, routeringsconfiguratie)                                   |
-| `db/<domain>.ts`      | Ongeveer 175 domeinmodules (providers, combo's, apiKeys, instellingen, gebruik, …) — importeert deze altijd rechtstreeks                |
+| `db/<domain>.ts`      | Ongeveer 213 domeinmodules (providers, combo's, apiKeys, instellingen, gebruik, …) — importeert deze altijd rechtstreeks                |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Poortinventaris en beleid: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Bevroren ESLint onderdrukkingen toegepast door `npm run lint`                                                                   |
 | `quality/gate-manifest.json`             | Poortmanifest gecontroleerd door `scripts/quality/gate-manifest.mjs`                                                            |
 | `quality/vitest-exclusions.json`         | Quarantaine-inventaris voor `vitest.quarantine.config.ts`                                                                       |
-| `quality/skill-templates/`               | Canonieke SKILL.md sjablonen gecontroleerd door `scripts/quality/check-skill-contract.mjs`                                      |
 | `quality/release-acceptance.schema.json` | Bewijsschema vrijgave-acceptatie — zie [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                             |
 | `release/`                               | Changelog-afstemmingen en het wreq-js native manifest, licentie-inventaris en mededelingen                                      |
 

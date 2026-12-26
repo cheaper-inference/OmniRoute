@@ -33,18 +33,17 @@ const ACCESS_TOKEN_RE = /accessToken[\\"]+:\s*[\\"]+ecto1:([A-Za-z0-9_-]+)[\\"]+
 const META_TOKEN_CACHE = new Map<string, { token: string; expiresAt: number }>();
 const META_TOKEN_TTL_MS = 4 * 60 * 1000;
 
+export const MUSE_SPARK_MISSING_CHROMIUM_ERROR =
+  "Muse Spark Web requires the Playwright Chromium browser, which is not installed. " +
+  "Run `npx playwright install chromium` on the host (or rebuild the Docker image with browsers).";
+
 function freshTokenFailure(err: unknown): AccessTokenResult {
   const message = err instanceof Error ? err.message : String(err);
   // A host with no Playwright Chromium cannot refresh the token at all; reporting it as a
   // generic fetch failure made it look transient while every request kept using a stale
   // static token (#22524). Name the install step so the operator can fix the host.
   if (isMissingBrowserExecutable(message)) {
-    return {
-      ok: false,
-      error:
-        "Muse Spark Web requires the Playwright Chromium browser, which is not installed. " +
-        "Run `npx playwright install chromium` on the host (or rebuild the Docker image with browsers).",
-    };
+    return { ok: false, error: MUSE_SPARK_MISSING_CHROMIUM_ERROR };
   }
   return {
     ok: false,

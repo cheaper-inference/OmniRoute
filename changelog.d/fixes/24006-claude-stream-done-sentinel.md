@@ -1,0 +1,1 @@
+- **fix(sse):** Claude streams that end with a bare `data: [DONE]` after `message_stop`, as reported for GitHub Copilot Claude models, no longer fail with 502 `Invalid Claude SSE frame` (#24005) ([#24006](https://github.com/cheaper-inference/OmniRoute/pull/24006)) — thanks @elvysmarcos

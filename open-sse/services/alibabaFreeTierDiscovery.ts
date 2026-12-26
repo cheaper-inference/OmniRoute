@@ -23,7 +23,7 @@ import {
   isAlibabaModelStudioProvider,
   mergeAlibabaFreeDrainedModels,
   type AlibabaBillingMode,
-} from "./alibabaFreeTier.ts";
+} from "./alibabaFreeTierCore.ts";
 import {
   getAlibabaBuiltinFreeTierTextCapableModels,
   getAlibabaBuiltinNoFreeTierTextModels,

@@ -901,7 +901,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024"],
   },
 
-  // Arena (formerly LMArena) Direct-chat Image category (static scrape 2026-07-09).
+  // Arena (formerly LMArena) Direct-chat Image category (static scrape 2026-12-22).
   // Not listed in the chat registry — image catalog only. Generation path still
   // uses cookie session auth via the lmarena provider connection (stable wire id).
   lmarena: {

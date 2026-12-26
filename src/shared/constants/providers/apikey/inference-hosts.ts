@@ -355,11 +355,13 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     id: "wandb",
     serviceKinds: ["llm"],
     alias: "wandb",
-    name: "Weights & Biases Inference",
+    name: "CoreWeave Serverless Inference",
     icon: "monitoring",
     color: "#FFBE0B",
-    textIcon: "WB",
-    website: "https://wandb.ai",
+    textIcon: "CW",
+    website: "https://docs.coreweave.com/products/inference/serverless",
+    apiHint:
+      "Use a CoreWeave Forge API key. Enable Auto-fetch upstream models to load the current catalog.",
   },
   "inference-net": {
     id: "inference-net",

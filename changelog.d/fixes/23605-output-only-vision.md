@@ -1,1 +1,0 @@
-- **fix(providers):** Catalog sync no longer marks a model as accepting images just because it generates images or video ([#23605](https://github.com/cheaper-inference/OmniRoute/pull/23605)) — thanks @JennyMa11

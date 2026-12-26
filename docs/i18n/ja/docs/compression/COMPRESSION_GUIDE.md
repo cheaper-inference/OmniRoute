@@ -385,6 +385,12 @@ Cache-aware compression は**常に有効**であり、設定は必要ありま�
 
 OpenRouter がキャッシュプロバイダーとして扱われるのは `anthropic/*` モデルの場合のみです。Claude Code のリクエストでは `cache_control` ブレークポイント（最大 4 個）が維持され、ガードによってプレフィックスが保護されます。一方、それ以外のすべての OpenRouter ファミリー（`openai/`、`google/`、`qwen/` など）は、引き続きストリップされ、ガードされません。
 
+#### プレフィックスの安定性 (ローリング ブレークポイント)
+
+プロバイダーは、キャッシュされたプレフィックスを、ブレークポイントが置かれている場所—ではなくコンテンツによって照合しますが、どのプレフィックスがキャッシュされるかはブレークポイントによって決定されます。**まったく**。クライアントがターンごとにブレークポイントを移動すると (Claudeコードは最後から 2 番目のメッセージをマークします)、マークされたブロック上で異なる動作をする変換により、マーカーが進むにつれて初期のメッセージが変化する本文が生成されます。その後、プロバイダーは、まだ—一致する最後のブレークポイントまでのみ一致し、通常はシステム プロンプト—と一致し、それ以降のすべてを再請求します。
+
+したがって、圧縮は継続する必要があります。**コンテンツの純粋な機能**: `cache_control`はそのまま引き継がれるメタデータであり、ブロックをスキップする理由にはなりません。このルールはメッセージごとのエンジンをバインドします。 `session-dedup` (このセッションですでに送信されたコンテンツ)、 `read-lifecycle` (後のread/write同じパスに触れた後のみ)、およびプログレッシブ エージング (ターン距離) はメッセージ単独の関数ではないため、これらの ID は決定論的なメモ ホワイトリスト (`open-sse/services/compression/resultMemo.ts:59`) の外にあります。この理由により、 `open-sse/services/compression/engines/rtk/index.ts`マーク付き`tool_result`マークなしのものとまったく同じように圧縮します (回帰: `tests/unit/compression/rtk-cache-control-preserve.test.ts`)。また、ライブ ゾーン (`liveZone.ts`) は、凍結されたバイト安定プレフィックスを再利用し、現在のリクエストのマーカーのみをオーバーレイすることによって、同じルールを 1 レベル上に適用します。
+
 ### Progressive Aging
 
 長い会話では多くのメッセージターンが蓄積されますが、古いターンほど関連性が低くなります。
@@ -505,16 +511,18 @@ Caveman出力モードは**オプトイン**です。圧縮をオンにした状
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) はカタログに照らして選択を解決します（不明な ID やロケールが一致しないスタイルはエラーにせず破棄されます。スタイルが 1 つも解決されない選択では本文は変更されず、`no_styles` としてスキップされます）。選択された命令をカタログ順に連結し、境界句を **1 回だけ** 追加します（`less-code` または `ponytail` が選択されている場合は、安全句 `SAFETY_BOUNDARIES` またはその翻訳も追加されます）。さらに、ブロックの先頭に単一の冪等性マーカー（`[OmniRoute Output Styles]`）を付けるため、再適用しても何も起こりません。解決された言語（以下の言語選択を参照）に翻訳がある場合は、英語ではなくローカライズされた命令が挿入されます。
 
-空でない `messages` 配列を持つ本文では、コンテンツのバイパスより先に冪等性チェックが実行されます。`[OmniRoute Output Styles]` マーカーがトップレベルの `system` フィールド（文字列またはコンテンツブロック配列）にすでに存在する場合、または文字列コンテンツを持つ system メッセージに存在する場合、本文は `already_applied` として変更されず、キーワードチェックも実行されません。それ以外の場合、コンテンツバイパス（`open-sse/services/compression/outputMode.ts` の `shouldBypassCavemanOutputMode()`）は、ロールに関係なく最後の 3 件のメッセージのテキストをチェックし、そのテキストがセキュリティ、不可逆な操作、明確化に関するキーワード、または順序に依存する次のシーケンスのいずれかに一致すると、そのターン全体でスタイルをスキップします。順序に依存するシーケンスとは、`first`、`then`、`after that`、`before`、`rollback`、`backup` の後 240 文字以内に `delete`、`drop`、`migrate`、`deploy`、`release` のいずれかが続くものです。バイパスは **Auto-Clarity Bypass** トグル（デフォルトでオンの `cavemanOutputMode.autoClarity`）がオンの間に実行されます。トグルをオフにすると、キーワードチェックはスキップされます。
+冪等性チェックは、コンテンツをバイパスする前に実行されます。 `[OmniRoute Output Styles]`マーカーが最上位の`system`フィールド、文字列コンテンツを含むシステム メッセージ、または対応する要求形式の応答`instructions`フィールドにすでに表示されている場合、本文は`already_applied`として変更されません。の**自動明瞭度バイパス**トグル (`cavemanOutputMode.autoClarity`、デフォルトでオン) は、セキュリティ、不可逆的なアクション、明確化、または順序依存のキーワードについてユーザーのテキストをチェックします。アシスタントの応答、ツール出力をスキップし、ユーザー テキスト内の`<system-reminder>`セグメントを利用します。元のリマインダー テキストは引き続きモデルに届きます。デフォルトでは、最新の人間のテキストが毎ターン決定します。 `cavemanOutputMode.cacheStableDecision`オン (デフォルトではオフ、 `PUT /api/settings/compression`を通じて設定) の場合、ターゲットがプロンプト キャッシュをサポートするリクエスト、またはキャッシュ マーカーを運ぶリクエストにより、最初の人間のプロンプトが会話の選択肢を設定できるようになります。その後のテキスト プロンプトでは、同じシステム プレフィックスとスタイルの既存の安全境界が維持されます。 Auto-Clarity をオフにすると、キーワード チェックがスキップされます。メディアを運ぶリクエストは、マルチモーダルな基盤を維持するためにスタイル インジェクションをスキップします。
 
-バイパスによってターンが通過すると、（同じファイルにある）`placeSystemInstruction()` は新しい `messages[0]` を作成せず、次のうち最初に見つかった場所にブロックを配置します。
+バイパスによってメッセージのあるターンが通過できる場合、 `placeSystemInstruction()`最初に一致した場所を使用します。
 
 1. 先頭にある文字列コンテンツの system メッセージ：そのテキストの後にブロックを追加します。
 2. トップレベルの `system` フィールド：文字列のテキストの後にブロックを追加するか、コンテンツブロック配列に新しいテキストブロックとして追加します。
 3. それより後にある、文字列コンテンツを持つ最初の system メッセージ：そのテキストの後にブロックを追加します。
-4. 上記のいずれもない場合：`messages` の末尾に新しい system メッセージを作成し、その中にブロックを入れます。
+4. `cacheStableDecision`が有効になっている、システム プロンプトなしのキャッシュ可能なClaudeメッセージ リクエスト: 新しいトップレベルの`system`フィールドにより、プレフィックス内のブロックが保持されます。
+5. `cacheStableDecision`が有効になっている、システム プロンプトなしのキャッシュ可能なチャット完了リクエスト: 先頭のシステム メッセージによってブロックが同じ位置に維持されます。
+6. それ以外の場合は、末尾のシステム メッセージを追加します。 Claude翻訳は、ルートのシステム ターン ポリシーに従ってこれを処理します。
 
-`messages` 配列がない本文（または空の配列を持つ本文）では、コンテンツバイパスは実行されず、トップレベルの `system` フィールドも参照されません。文字列の `instructions` フィールドのテキストの後にブロックが追加されます。ただし、そのフィールドに `[OmniRoute Output Styles]` マーカーがすでに含まれている場合、本文は `already_applied` として変更されません。本文に文字列の `instructions` フィールドがなく、`input`（文字列または配列）がある場合、ブロックが `instructions` になり、そのフィールドが保持していた文字列以外の値は置き換えられます。文字列の `instructions` フィールドも、文字列または配列の `input` もない本文は変更されず、`no_messages` としてスキップされます。
+応答本文の場合、Auto-Clarity は`input`文字列をチェックするか、人間のユーザーが`input`配列を返します。ブロックは`instructions`文字列に追加されるか、本体に`input`が含まれ、 `instructions`文字列がない場合は`instructions`になります。文字列`instructions`フィールドも文字列または配列`input`も持たない本体は変更されず、 `no_messages`としてスキップされます。
 
 #### 有効化する方法
 
@@ -532,7 +540,7 @@ Caveman出力モードは**オプトイン**です。圧縮をオンにした状
 
 後方互換性のため、`outputStyles` が空の間は、従来の `cavemanOutputMode.enabled` 設定によって、`cavemanOutputMode.intensity` に設定された値で `terse-prose` が選択されます。ブロックはその後、`[OmniRoute Output Styles]` マーカーで始まります。従来の `applyCavemanOutputMode()` インジェクターでは、`[OmniRoute Caveman Output Mode]` が書き込まれていました。マーカーより下のテキストは、en、pt-BR、es、de、fr、it、ru、id、vi では従来の挿入内容と一致します。ja と zh では境界句の前に追加のスペースが 1 つ入ります。`terse-prose` は pt-BR、es、de、fr、it、ru、zh、ja、id、vi に翻訳されるため、解決された言語が `hu` のリクエストでは、従来のインジェクターがハンガリー語のテキストを使用していた場合でも、英語のテキストが使用されます。
 
-出力スタイルの言語選択（`outputStyles/apply.ts` の `resolveOutputStyleLanguage()`）：`languageConfig.enabled` がオンの場合、`autoDetect` はリクエストの `messages` 配列内でテキストを持つ最新の user メッセージ（文字列コンテンツ、またはコンテンツパーツの `text`）をサンプルとして使用し、Caveman エンジンの検出器（`detectCompressionLanguage()`）で処理します。検出器は、漢字を含み、かなを含まないテキストに対して `zh` を返します。それ以外の場合は、`it`、`pt-BR`、`es`、`de`、`fr`、`ru`、`ja`、`hu`、`id` のうちヒントの一致数が最も多い言語を返し、一致がなければ `en` を返します。分類できないテキストは英語になり、`defaultLanguage` には決してなりません。また、スタイルには `vi` のテキストが用意されていますが、`vi` が検出されることはありません。Responses API の本文ではターンが `input` に保持されますが、これはサンプル対象にならないため、`defaultLanguage` が使用され、その後英語になります。`messages` 内の user メッセージにテキストがない場合、または `autoDetect` がオフの場合は、`defaultLanguage` が適用され、その後英語になります。`languageConfig.enabled` がオフの場合、言語は英語です。ただし、リクエストに圧縮コンボが適用される場合（リクエストの routing combo に割り当てられたコンボ、または組み込みの stacked pipeline のために `chatCore` がフォールバックするデフォルトの圧縮コンボ）は例外です。コンボを適用すると、そのリクエストでは `languageConfig.enabled` がオンになり、コンボの言語パックから `defaultLanguage` が設定されます（保存された値がコンボのパックのいずれかであればその値、そうでなければコンボの最初のパック。デフォルトは `en`）。一方、保存されている `autoDetect`（デフォルトでオン）は引き続き適用されます。Caveman の入力エンジンはルールパックの言語を異なる方法で選択します。テキストパートごとに選択し、自動検出がオフの場合は `enabledPacks` によって制限されます。
+出力スタイルの言語選択 ( `outputStyles/apply.ts`の`resolveOutputStyleLanguage()` ): `languageConfig.enabled`がオンの場合、 `autoDetect` `messages`または応答`input`から人間のユーザー テキストをサンプリングし、Caveman エンジンの言語検出器 (`detectCompressionLanguage()`) を実行します。最新のテキストを含むユーザー プロンプト、または`cavemanOutputMode.cacheStableDecision`がオンの場合はキャッシュ可能なリクエストの最初のプロンプトを読み取ります。検出器は、漢文字を含みカナを含まないテキストに対して`zh`を返します。それ以外の場合は、 `it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu` 、 `id`のうち最も多くのヒントが一致するものを返し、分類できない—テキストに一致しない場合は`en`が英語になり、 `defaultLanguage`取得されず、スタイルが`vi`テキストを出荷しても`vi`は検出されません。リクエストに人間のユーザー テキストが含まれていない場合、または`autoDetect`がオフの場合、 `defaultLanguage`適用され、次に英語が適用されます。 `languageConfig.enabled`オフにすると、圧縮コンボがリクエストに適用されない限り、言語は英語—になります (リクエストのルーティング コンボに割り当てられたコンボ、または組み込みスタック パイプラインの場合はデフォルトの圧縮コンボchatCoreフォールバックします)。コンボを適用すると、そのリクエストに対して`languageConfig.enabled`がオンになり、コンボの言語パックから`defaultLanguage`が設定されます (コンボのパックの 1 つである場合は保存された値、そうでない場合はコンボの最初の言語パック)。 Pack (デフォルトは`en`) ですが、保存された`autoDetect` (デフォルトでオン) は引き続き適用されます。 Caveman 入力エンジンは、ルールパック言語をテキスト部分ごとに異なる方法で—選択し、自動検出がオフの場合は`enabledPacks`でゲートされます。
 
 スタイル × 言語マトリックスは
 `tests/unit/compression/output-styles-i18n-matrix.test.ts` によって固定されています。カタログ内のすべてのスタイルには、テストの `BASELINE_LANGUAGES` にエントリが必要です。ロケールによる制限のないスタイルは、`KNOWN_ENGLISH_ONLY` に記載されていない限り pt-BR 翻訳を提供する必要があります（ロケール制限付きの `terse-cjk` はこのルールの対象外です）。`KNOWN_ENGLISH_ONLY` には翻訳がまったくないスタイルだけを含めることができ、翻訳が1つでもあるスタイルを記載するとテストに失敗します。また、`BASELINE_LANGUAGES` エントリに記載された言語を失ったスタイルもテストに失敗します。スタイルを追加するには、[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) を参照してください。

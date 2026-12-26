@@ -155,46 +155,35 @@ izslēgts + Kimi provaiders ieslēgts parāda tikai Kimi modeļus.
 
 ---
 
-## Darba sākšanas bloks informācijas panelī
+## Ieslēgšanās bloks informācijas panelī
 
-Claude rīka kartīte (**Dashboard → CLI Code**) attēlo precīzu šīs instances `settings.json` fragmentu
-blakus atklāšanas aizstājvārda informācijas pogai kopā ar kopēšanas pogu:
+Claude instrumentu karte (** Informācijas paneļa → CLI kods** ) atveido precīzu `settings.json` fragmentu šim gadījumam blakus atklāšanas aizstājvārda informācijas pogai ar kopēšanas pogu:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<jūsu OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<jūsu OmniRoute API atslēga>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Bāzes URL ir kartītes noteiktā adrese (ieskaitot jūsu ievadītu pielāgotu vērtību), kas jau ir
-normalizēta — bez `/v1` sufiksa un bez beigu slīpsvītras. **Atslēga nekad netiek attēlota**: blokā ir
-vietturis, tāpēc ekrānuzņēmums vai ielīmēts fragments nevar to nopludināt. Aizstājiet vietturi ar savu atslēgu.
+Pamats URL ir tas, ko atrisina karte (tostarp jūsu ievadītā pielāgotā ignorēšana), jau normalizēts — bez `/v1` sufiksa, bez slīpsvītras.** Atslēga nekad netiek atveidota** : bloks nodrošina vietturi, tāpēc ekrānuzņēmums vai ielīmēts fragments nevar noplūst. Ielīmējiet atslēgu virs tā.
 
-Pievienojiet `CLAUDE_CODE_AUTO_COMPACT_WINDOW` tajā pašā `env` blokā jebkuram modelim, kura faktiskais
-konteksta logs nav 200K — Claude Code pieņem 200K katram neatpazītam id, tāpēc pretējā gadījumā
-automātiskā saspiešana tiek aktivizēta nepareizā brīdī (skatiet brīdinājumu iepriekšējā sadaļā).
-Fragmenta veidotājs pieņem arī šo vērtību, tāpēc izsaucējs, kurš zina mērķa modeļa loga lielumu,
-var to norādīt tieši.
+Pievienojiet `CLAUDE_CODE_AUTO_COMPACT_WINDOW` zem tā paša `env` bloka jebkuram modelim, kura reālais konteksta logs nav 200 K — Claude Kods pieņem 200 K katram neatpazīstamam ID, tāpēc automātiskā blīvēšana pretējā gadījumā tiek aktivizēta nepareizā vietā (skatiet brīdinājumu iepriekšējā sadaļā). Lai bloks to uzrakstītu jūsu vietā, aizpildiet** Automātiski sablīvēts logs (tokens, pēc izvēles)** ar veselu skaitli virs 0; pēc tam kopētajā fragmentā ir iekļauts mainīgais. Lauks sākas tukšs, un tajā ir tikai cipari; 0 ir atzīmēts ar karodziņu un atstāts ārpus fragmenta.
 
-Avots: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (tīrs
-veidotājs, pārbaudīts ar vienībtestiem), ko attēlo `ClaudeGatewayOnboardingBlock`.
+Avots: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (tīrs veidotājs, vienībā pārbaudīts), renderējis `ClaudeGatewayOnboardingBlock`.
 
-### Viena konta piesaiste (neobligāti)
+### Piespraust vienu kontu (neobligāti)
 
-Lai visus Claude Code pieprasījumus nosūtītu caur vienu konkrētu pakalpojumu sniedzēja kontu, pievienojiet
-`x-omniroute-connection` galveni, izmantojot `ANTHROPIC_CUSTOM_HEADERS` tajā pašā `env` blokā:
+Lai nosūtītu katru Claude koda pieprasījumu, izmantojot vienu konkrētu pakalpojumu sniedzēja kontu, pievienojiet `x-omniroute-connection` galveni caur `ANTHROPIC_CUSTOM_HEADERS` tajā pašā `env` blokā:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Nokopējiet id no `xxxxxxxx…` emblēmas pakalpojumu sniedzēja lapas savienojuma rindā. Piesaiste
-attiecas tikai uz viena modeļa id (`provider/model`), nevis uz kombinācijām. Precīzu
-atkāpšanās darbību skatiet sadaļā [Konta piesaiste katram pieprasījumam](../reference/API_REFERENCE.md#account-pinning-per-request).
+Kopējiet ID no `xxxxxxxx…` mikroshēmas pakalpojumu sniedzēja lapas savienojuma rindā. Spraudīte attiecas tikai uz viena modeļa ID (`provider/model`), nevis uz kombinācijām. Precīzu atkāpšanās darbību skatiet [sadaļā Konta piespraušana katram pieprasījumam](../reference/API_REFERENCE.md#account-pinning-per-request).
 
 ---
 
@@ -287,19 +276,25 @@ papildu karodziņi nav nepieciešami. Atsevišķā izsaukumā to var pārrakstī
 
 ## Problēmu novēršana
 
+### Anthropic noraidīja atlikto instrumentu definīcijas
+
+Sarunas `tool_addition` vidū, kurā ir pilna rīka definīcija, ir nepieciešama Anthropic `inline-tools-2026-09-15` beta versija. When OmniRoute sends that block to the official Anthropic Messages endpoint, it keeps the required beta on the final request even when an operator configures other beta tokens. Tas attiecas arī uz saderīgiem savienojumiem, kas tieši norāda uz Anthropic oficiālo galapunktu. A reference to a tool already declared in the request can instead keep the client-negotiated `mid-conversation-tool-changes-2026-07-01` beta, which OmniRoute forwards only to the official Anthropic Messages endpoint.
+
+For third-party Anthropic-compatible endpoints, OmniRoute forwards supported client-negotiated betas except `mid-conversation-tool-changes-2026-07-01`, and does not infer inline-tools support from the request. Skatiet [Anthropic sarunas vidus rīka izmaiņu rokasgrāmatu,](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) lai uzzinātu par pieejamību un atbalstītajiem formātiem.
+
 **Claude kods ignorē vārteju** — apstiprina, `ANTHROPIC_BASE_URL` ir** nav `/v1`** un restartējiet `claude` (env tiek nolasīts vienreiz startēšanas laikā). `omniroute launch` to nokārto jūsu vietā.
 
 **`/model` picker ir tukšs / trūkst vārtejas modeļu** — ir nepieciešams Claude kods v2.1.219 + un `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. atlasītājā parādās tikai `claude*` / `anthropic*` modelis IDs ; piespiediet jebkuru citu modeli ar `ANTHROPIC_MODEL=<id>` (tā dara profili).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kods vienmēr tiek nosūtīts** bez prefiksa** modelis IDs (piemēram, `claude-opus-4-8`), tāpēc, kad ir savienoti gan Claude Code (`cc/…`), gan Claude (`claude/…`) nodrošinātāji, tukšais id atbilst diviem maršrutiem, un OmniRoute atsakās uzminēt. Labojiet to jebkurā veidā: piespraudiet id ar prefiksu ar `ANTHROPIC_MODEL=cc/claude-opus-4-8` vai iespējojiet** Dodiet priekšroku Claude kodam Claude modeļiem bez prefiksa** — slēdzi Claude nodrošinātāja lapā vai `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (noklusējums izslēgts; skatiet [Vide](../reference/ENVIRONMENT.md) ) — kas maršrutē tukšo `claude-*` IDs uz Claude kodu. Vienmēr uzvar skaidri norādīti pakalpojumu sniedzēja prefiksi.
+**`400 Ambiguous model 'claude-…'`** — Claude Kods vienmēr tiek nosūtīts** bez prefiksa** model IDs (eg `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and Claude (`claude/…`) providers are connected the bare id matches two routes and OmniRoute refuses to guess. Labojiet to jebkurā veidā: piespraudiet id ar prefiksu ar `ANTHROPIC_MODEL=cc/claude-opus-4-8` vai ieslēdziet**Claude koda noklusējums** — slēdzi Claude koda nodrošinātāja lapā vai `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (noklusējums izslēgts; skatiet [Vide](../reference/ENVIRONMENT.md) ) — kas maršrutē tukšo `claude-*` IDs uz Claude kodu. Vienmēr uzvar skaidri norādīti pakalpojumu sniedzēja prefiksi. With neither connected, a hyphenated id such as `claude-sonnet-4-6` also matches the dotted form other providers list (`claude-sonnet-4.6`): one active provider serving it gets the request. When several do, Anthropic gets it if it is one of them, and otherwise the provider you connected first gets it, with the others as failover targets ( [how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Savienojumi, kas izveidoti tajā pašā milisekundē, saglabā kataloga secību.
 
-**"automātiskais režīms … šī sesija nav piemērota" (maksājums par klasifikatora pieprasījumiem)** — automātiskajā režīmā Claude kods pieprasa serverim pārskatīt darbības tā modeļa pieprasījumos ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Tam ir nepieciešama `anthropic-beta` vērtība `dangerous-tool-use-2026-09-03` un `safeguards` korpusa lauks, lai sasniegtu Anthropic kā pāri, un `safeguard_results` plus augšpuses rīku lietošanas IDs lai atgrieztos nemainītā veidā. OmniRoute to dara, ja pieprasījums tiek maršrutēts uz vietējo `claude` nodrošinātāju vai `anthropic-compatible-*` mezglu, straumēts vai ne (regresijas aizsargs: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Citi mērķi nevar atgriezt pārskatīšanu, tāpēc Claude Code atgriežas pie saviem klasifikatora pieprasījumiem un parāda paziņojumu:
+**"auto mode … this session isn't eligible" (classifier requests billed)** — in auto mode Claude Code asks the server to review actions inside its own model requests ([Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing)). That needs the `anthropic-beta` value `dangerous-tool-use-2026-09-03` and the `safeguards` body field to reach Anthropic as a pair, and `safeguard_results` plus the upstream tool-use IDs to come back unchanged. OmniRoute does this when the request is routed to the native `claude` provider or to an `anthropic-compatible-*` node, streamed or not (regression guard: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Other targets cannot return the review, so Claude Code falls back to its own classifier requests and shows the notice:
 
 - modelis uz pakalpojumu sniedzēja, kas nav antropisks, vai kombinācija, kas tiek izmantota vienā;
 - ar Kloda kodu saderīgs releja mezgls (`anthropic-compatible-cc-*`), kas atjauno pieprasījuma pamattekstu un nenes `safeguards`;
 - vecāka OmniRoute, kas ir vecāka par atļauto beta versiju, vai Claude koda versija, kas ir zemāka par Anthropic lapā norādīto vārtejas sesijām.
 
-Palaidiet `/status` programmā Claude Code: the** Automātiskā režīma serveris** rinda skan `Enabled` kamēr servera pārskatīšana ir aktīva. To, vai šie pieprasījumi tiek iekasēti, izlemj Anthropic, nevis OmniRoute.
+Palaidiet `/status` programmā Claude Code: the** Automātiskā režīma serveris** row reads `Enabled` while the server's review is active. To, vai šie pieprasījumi tiek iekasēti, izlemj Anthropic, nevis OmniRoute.
 
 **Autentifikācijas kļūdas** — profilam nav marķiera. Izmantojiet `omniroute launch --profile` (injicē to) vai eksportējiet `ANTHROPIC_AUTH_TOKEN`.
 

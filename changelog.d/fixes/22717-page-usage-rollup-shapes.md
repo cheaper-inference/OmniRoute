@@ -1,1 +1,0 @@
-- **fix(usage):** Read retained usage token shapes in bounded pages with native SQLite, so a single large day no longer holds every group in the JavaScript heap.

@@ -75,6 +75,53 @@ function claudeReply(body: Body, first: boolean, query: string): Response {
   });
 }
 
+/** The same Messages reply as SSE, the only form the Enterprise proxy sends. */
+async function claudeStreamReply(body: Body, first: boolean, query: string): Promise<Response> {
+  const { content, stop_reason, stop_sequence, usage, ...message } = (await claudeReply(
+    body,
+    first,
+    query
+  ).json()) as Body & { content: Body[]; usage: { input_tokens: number; output_tokens: number } };
+  const events: Body[] = [
+    {
+      type: "message_start",
+      message: {
+        ...message,
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: usage.input_tokens, output_tokens: 0 },
+      },
+    },
+    ...content.flatMap((block, index): Body[] => [
+      {
+        type: "content_block_start",
+        index,
+        content_block: block.type === "text" ? { ...block, text: "" } : { ...block, input: {} },
+      },
+      {
+        type: "content_block_delta",
+        index,
+        delta:
+          block.type === "text"
+            ? { type: "text_delta", text: block.text }
+            : { type: "input_json_delta", partial_json: JSON.stringify(block.input) },
+      },
+      { type: "content_block_stop", index },
+    ]),
+    {
+      type: "message_delta",
+      delta: { stop_reason, stop_sequence },
+      usage: { output_tokens: usage.output_tokens },
+    },
+    { type: "message_stop" },
+  ];
+  return new Response(
+    events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),
+    { headers: { "content-type": "text/event-stream" } }
+  );
+}
+
 function openAiReply(body: Body, first: boolean, query: string): Response {
   return Response.json({
     id: "chatcmpl-github-search-test",
@@ -108,18 +155,59 @@ function openAiReply(body: Body, first: boolean, query: string): Response {
 
 type Target = {
   label: string;
+  provider: string;
   model: string;
-  reply: (body: Body, first: boolean, query: string) => Response;
+  /** The stream flag the executor receives: the Enterprise proxy only answers as a stream. */
+  upstreamStream: boolean;
+  reply: (body: Body, first: boolean, query: string) => Response | Promise<Response>;
 };
 
-const targets = [
-  { label: "Claude target", model: "claude-sonnet-5", reply: claudeReply },
-  { label: "OpenAI target", model: "kimi-k3", reply: openAiReply },
+const targets: Target[] = [
+  {
+    label: "Claude target",
+    provider: "github",
+    model: "claude-sonnet-5",
+    upstreamStream: false,
+    reply: claudeReply,
+  },
+  {
+    label: "OpenAI target",
+    provider: "github",
+    model: "kimi-k3",
+    upstreamStream: false,
+    reply: openAiReply,
+  },
+  {
+    label: "Enterprise, Claude target",
+    provider: "ghe-copilot",
+    model: "claude-sonnet-5",
+    upstreamStream: true,
+    reply: claudeStreamReply,
+  },
 ];
+
+type ClientEndpoint = "/v1/messages" | "/v1/responses";
+type ClientRequest = { endpoint?: ClientEndpoint; stream?: boolean; extra?: Body };
+
+const prompt = "Search who created Python, then answer with a source.";
+const clientBodies: Record<ClientEndpoint, Body> = {
+  "/v1/messages": {
+    max_tokens: 1024,
+    messages: [{ role: "user", content: prompt }],
+    tools: [{ type: "web_search_20250305", name: "web_search" }],
+  },
+  "/v1/responses": { input: prompt, tools: [{ type: "web_search" }] },
+};
 
 // The option is read per request, so each case sets it and restores it only after the client
 // stream has been read in full.
-async function runSearch(t: TestContext, target: Target, query: string, toolLoop: boolean) {
+async function runSearch(
+  t: TestContext,
+  target: Target,
+  query: string,
+  toolLoop: boolean,
+  { endpoint = "/v1/messages", stream = true, extra = {} }: ClientRequest = {}
+) {
   const previous = process.env.SERVER_OWNED_TOOL_LOOP_ENABLED;
   process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = String(toolLoop);
   try {
@@ -144,10 +232,10 @@ async function runSearch(t: TestContext, target: Target, query: string, toolLoop
     t.mock.method(
       GithubExecutor.prototype,
       "execute",
-      async ({ body, stream }: { body: Body; stream: boolean }) => {
-        streams.push(stream);
+      async ({ body, stream: upstreamStream }: { body: Body; stream: boolean }) => {
+        streams.push(upstreamStream);
         calls.push(structuredClone(body));
-        const response = target.reply(body, calls.length === 1, query);
+        const response = await target.reply(body, calls.length === 1, query);
         return {
           response,
           url: "https://copilot.example.test",
@@ -157,23 +245,20 @@ async function runSearch(t: TestContext, target: Target, query: string, toolLoop
       }
     );
     const body = {
-      model: `gh/${target.model}`,
-      max_tokens: 1024,
-      stream: true,
-      messages: [
-        { role: "user", content: "Search who created Python, then answer with a source." },
-      ],
-      tools: [{ type: "web_search_20250305", name: "web_search" }],
+      model: `${target.provider}/${target.model}`,
+      stream,
+      ...clientBodies[endpoint],
+      ...extra,
     };
     const result = await handleChatCore({
       body: structuredClone(body),
-      modelInfo: { provider: "github", model: target.model },
+      modelInfo: { provider: target.provider, model: target.model },
       credentials: { accessToken: "test-token", providerSpecificData: {} },
       log,
       clientRawRequest: {
-        endpoint: "/v1/messages",
+        endpoint,
         body: structuredClone(body),
-        headers: new Headers({ accept: "text/event-stream" }),
+        headers: new Headers({ accept: stream ? "text/event-stream" : "application/json" }),
       },
       userAgent: "unit-test",
     });
@@ -189,12 +274,13 @@ async function runSearch(t: TestContext, target: Target, query: string, toolLoop
 for (const [target, query] of [
   [targets[0], "who created Python"],
   [targets[1], "who designed Python"],
+  [targets[2], "who started Python"],
 ] as const) {
   test(`GitHub Copilot ${target.label}: Claude streaming search runs non-streaming and returns a final Messages stream (#20121)`, async (t) => {
     const { result, sse, calls, streams, searches } = await runSearch(t, target, query, true);
     assert.deepEqual(
       streams,
-      [false, false],
+      [target.upstreamStream, target.upstreamStream],
       "the search must run before the client stream is replayed"
     );
     assert.equal(result.success, true);
@@ -212,15 +298,17 @@ for (const [target, query] of [
 for (const [target, query] of [
   [targets[0], "who invented Python"],
   [targets[1], "who wrote Python"],
+  [targets[2], "who authored Python"],
 ] as const) {
   test(`GitHub Copilot ${target.label}: with the tool loop off, Claude streaming search still runs and streams the search results (#20121)`, async (t) => {
     const { result, sse, streams, searches } = await runSearch(t, target, query, false);
     assert.ok(streams.length > 0, "the provider must be called");
     assert.ok(
-      streams.every((stream) => !stream),
+      streams.every((stream) => stream === target.upstreamStream),
       "the search must run before the client stream is replayed"
     );
     assert.equal(result.success, true);
+    assert.doesNotMatch(sse, /omniroute_web_search/, "the client never declared this tool");
     assert.equal(searches(), 1);
     assert.equal(result.response.headers.get("content-type"), "text/event-stream");
     assert.match(sse, /event: message_start/);
@@ -228,6 +316,38 @@ for (const [target, query] of [
     assert.match(sse, new RegExp(query));
     assert.match(sse, /"type":"web_search_tool_result"[^\n]*"url":"https:\/\/www\.python\.org\/"/);
     assert.match(sse, /event: message_stop/);
-    assert.doesNotMatch(sse, /omniroute_web_search/);
+  });
+}
+
+// The fallback runs non-streaming, so its answer is stored as JSON. A repeat that asks for a
+// stream must not be served that JSON; a repeat that asks for JSON still is. A Responses answer
+// that carries the search call is never stored, so that client is covered with a model that
+// answers without searching.
+const answersDirectly: Target = {
+  ...targets[1],
+  label: "OpenAI target answering without a search",
+  reply: (body, _first, query) => openAiReply(body, false, query),
+};
+for (const [target, endpoint, query, firstEvent] of [
+  [targets[0], "/v1/messages", "who released Python", "message_start"],
+  [targets[2], "/v1/messages", "who published Python", "message_start"],
+  [answersDirectly, "/v1/responses", "who maintained Python", "response.created"],
+] as const) {
+  test(`GitHub Copilot ${target.label}: a repeated ${endpoint} streaming search at temperature 0 still gets a stream`, async (t) => {
+    const extra = { temperature: 0, metadata: { user_id: query } };
+    const send = (stream: boolean) =>
+      runSearch(t, target, query, true, { endpoint, stream, extra });
+
+    for (const attempt of ["first", "repeated"]) {
+      const { result, sse } = await send(true);
+      assert.equal(result.response.headers.get("content-type"), "text/event-stream", attempt);
+      assert.match(sse, new RegExp(`event: ${firstEvent}`), attempt);
+      assert.match(sse, /Guido van Rossum/, attempt);
+    }
+
+    const json = await send(false);
+    assert.equal(json.result.response.headers.get("x-omniroute-cache"), "HIT");
+    assert.equal(json.result.response.headers.get("content-type"), "application/json");
+    assert.equal(json.calls.length, 0, "the stored answer is served without an upstream call");
   });
 }

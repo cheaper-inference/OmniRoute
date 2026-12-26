@@ -144,8 +144,10 @@ test("#12024 Docker browser find pattern matches both chrome-linux and chrome-li
   const matcher = new RegExp(
     `^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`
   );
-  // playwright:v1.65.2-resolute ships Chrome for Testing, which extracts to chrome-linux64/.
+  // playwright:v1.66.1-resolute ships Chrome for Testing, which extracts to chrome-linux64/.
   assert.match("/ms-playwright/chromium-1234/chrome-linux64/chrome", matcher);
+  // Its linux/arm64 image extracts the same build to chrome-linux-arm64/.
+  assert.match("/ms-playwright/chromium-1234/chrome-linux-arm64/chrome", matcher);
   // Older images keep the legacy chrome-linux/ directory.
   assert.match("/ms-playwright/chromium-1234/chrome-linux/chrome", matcher);
   // The separate headless-shell build ships a different binary name and must not be picked up.

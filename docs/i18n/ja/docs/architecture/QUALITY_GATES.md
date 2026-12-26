@@ -99,23 +99,17 @@ CLI は checkout/event SHA の不一致を拒否します。ワークフロー�
 内部処理ではありません。ブランチルールで両方のチェック名を有効化することは、別個の管理上の変更です。
 これらのジョブを追加しただけでは、ブランチは保護されません。
 
-### マージキュー
+### キューをマージする
 
-> **2026-11-19: Mergify のマージキューは廃止**（所有者の判断）。`.mergify.yml` は
-> もはやキューを定義せず、プルリクエストをマージまたは書き換える Mergify コマンドを拒否します。
-> リリース PR は、omni-queue がライブモードで実行されるまでは、リポジトリのルールセット
-> 「アクティブなリリースでグリーンゲートを必須化」（`Gate / CI` + `Gate / Quality`）の下で手動でマージし、
-> その後は omni-queue によってマージされます（[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)）。以下で説明する
-> Mergify ドラフトのワークフロー処理は引き続き `ci.yml` と `quality.yml` にありますが、Mergify ドラフトが
-> 新たに開かれることはもうありません。
+> **2026-11-19: Mergify マージ キューが廃止されました**(オーナーの判断)。 `.mergify.yml`いいえ
+> キューを定義し、プル リクエストをマージまたは書き換える Mergify コマンドを拒否します。
+> リリースPRsは、リポジトリ ルールセット「アクティブなサーバーにはグリーン ゲートが必要」に基づいて手動でマージされます。
+> release" (`Gate / CI` + `Gate / Quality`) オムニキューがライブ モードで実行され、
+> その後はオムニキュー ( [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) )。以下で説明する Mergify ドラフトのワークフロー処理は`ci.yml`および`quality.yml`にまだありますが、Mergeify ドラフトは開かれなくなります。
 
-`queue` ラベルは PR を Mergify キュー（`.mergify.yml`）に送ります。Mergify は
-`mergify/merge-queue/` ブランチ上にドラフト PR を開き、そこで CI が完全な選択処理を実行し、
-`Gate / CI`、`Gate / Quality`、および `Merge integrity (changelog + generated skills)` が成功すると
-元の PR がマージされます。
+`queue`ラベルは、 PR Mergify キュー (`.mergify.yml`) に送信します。 Mergify は`mergify/merge-queue/`ブランチ上でドラフトPRを開き、 CIそこで完全な選択を実行し、 `Gate / CI`、 `Gate / Quality` 、 `Merge integrity (changelog + generated skills)`が通過すると元のPRがマージされます。
 
-デキュー後、プッシュしても PR が常に再キューされるとは限りません。PR に
-`@mergifyio queue` とコメントしてください。
+デキュー後、プッシュによってPR再キューされるとは限りません。 `@mergifyio queue`にコメントしてください。
 
 ### PR のタイトル・本文の編集とターゲット変更
 
@@ -236,7 +230,7 @@ CI の信頼できる唯一の情報源は `.github/workflows/ci.yml` です。
 | `check:fetch-targets`             | クライアント側の `src/` にあるすべての `fetch("/api/...")` が実在する `route.ts` に解決される                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | はい                                    |
 | `check:deps`                      | リポジトリ内のすべての `package.json` に含まれる、`npm install` 可能なすべての依存関係が `dependency-allowlist.json` に登録されている。新しいピン留めされていないパッケージやスロップスクワッティングされたパッケージにはフラグが付けられる                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | はい                                    |
 | `audit:deps`                      | 5つすべての独立したロックファイル（ルート、Electron、OpenCode plugins v1/v2、provider）に対する npm audit。High および Critical のアドバイザリは、これらのルートの `package.json` または `package-lock.json` を変更するプルリクエスト、およびすべての非 PR 実行（nightly Release-Green は base-red を開く）をブロックする。それ以外のプルリクエストには警告が表示される。`config/quality/dependency-audit-exceptions.json` にあるレビュー済みで有効期限付きの例外（`check:vuln-ratchet` と共有）により、開発専用パッケージの、記載された Critical 未満のアドバイザリを対象にできる。以下の「依存関係アドバイザリの例外」を参照。監査が存在しない場合や失敗した場合は INCOMPLETE となり、ブロックされる。スコープごとのロックハッシュとレポートは保持される。                                                                                                                                                                                                                                                       | はい                                    |
-| `check:lockfile`                  | `package-lock.json` の整合性 — https レジストリ、integrity ハッシュ、ホストの上書きなし                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | はい                                    |
+| `check:lockfile`                  | 追跡されるすべての`package-lock.json` (ルート、 ElectronおよびOpenCodeパッケージ) の整合性— https レジストリ、整合性ハッシュ、ホスト オーバーライドなし                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | はい                                    |
 | `check:licenses`                  | 本番依存関係に対する SPDX ライセンス許可リスト                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | はい                                    |
 | `check:tracked-artifacts`         | ビルド成果物 / コミット済みの `node_modules` シンボリックリンクなし（husky の pre-commit でも実行。pre-push は意図的に軽量 — #6716）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | はい                                    |
 | `check:ai-attribution`            | PR のコミット、タイトル、本文に AI/bot の `Co-Authored-By` トレーラーまたは AI 生成フッターがないこと — ハードルール #16（PR→`release/**` 用の `quality.yml` 高速ゲートループ内 — イベントペイロードを読み取り、PR 以外では no-op — および PR→`main` 用の `ci.yml` lint にある PR 専用ステップ。また husky の `commit-msg` フックでも実行。人間の共同作成者は許可。#14436）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -328,12 +322,7 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighte
   使用した封印済みの生データマニフェスト（`pack-manifest.json`、バイト単位で同一）が含まれる。
   成功したシャードは他に何もアップロードしない。失敗したシャードは、生ファイルを
   `failed-unit-coverage-<attempt>-<shard>` として引き続きアップロードする。
-- `test-coverage` は `select-v8-coverage.mjs <receipt> 16 partial` を使用して各シャードの
-  プロデューサーを選択する（シャードの最新の試行で成功し、パッケージ化、マージ、アップロードの
-  各ステップが完了しているもの。これは各シャードが生アーティファクトに従ったルールであり、
-  独自のレシートポリシー `v8-shard-partial-provenance-v1` に基づく）。その後、これら 16 個の
-  部分集計をアーティファクト ID でダウンロードし、まとめ（`prepare-v8-coverage.mjs combine`）、
-  上記のしきい値とカバレッジ ratchet を適用して c8 レポートを生成する。
+- `test-coverage` 、 `select-v8-coverage.mjs <receipt> 16 partial`で各シャードのプロデューサーを選択し (シャードの最新の試行は成功し、パッケージ化、マージ、アップロードの手順が完了しました。生のアーティファクトが独自の受信ポリシー`v8-shard-partial-provenance-v1`に従って従ったルール)、それらの 16 個の部分ファイルをアーティファクト ID 別にダウンロードし、それらをフォールド (`prepare-v8-coverage.mjs combine`) し、上記のしきい値とカバレッジ ラチェットを使用して c8 レポートをレンダリングします。
 
 失敗時は閉鎖側に倒れます。部分ファイルが欠落している、別の試行・実行・候補のものである、変更されている（packed または raw のハッシュが異なる）、部分ファイルの名前を持つ raw アーティファクトである、レシートが選択したものではない、他の部分ファイルとは異なるチェックアウトルートでマージされている、または保持している sealed manifest 以外の raw 入力、バイト列、候補ソースを示している場合、`combine` は c8 の実行前にジョブを停止します。`prepare` と `merge-shard` は raw アーティファクトの名前を持つ部分ファイルを拒否し、想定されるすべてのシャードは instrumented coverage を持ち込む必要があります。sealed manifest との照合は宣言的なものです。部分ファイルとそれが保持する manifest が一致することは証明しますが、その部分ファイルがそれらの raw ファイルから折りたたまれたことまでは証明しません。そのため、以前に偽造された raw アーティファクトが通過したのと同じように、一致する manifest とともに再度 seal された偽造部分ファイルも通過します。`tests/unit/build/v8-shard-partials.test.mjs` と
 `tests/unit/build/v8-partial-selection.test.mjs` は拒否動作を固定し、
@@ -367,21 +356,21 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighte
 `main` または `release/**` への承認済み PR で、ドキュメントまたはコードに変更がある場合に実行されます。失敗するとマージをブロックします。  
 `quality.yml` の `docs-gates` ジョブも、これらの変更に対して `check:docs-all` を実行します。
 
-| Script                         | 検証内容                                                                                                                                                                  | ブロッキング                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `check:docs-all`               | 以下の 6 つのサブゲートを順番に実行するメタゲート                                                                                                                         | はい                              |
-| ↳ `check:docs-sync`            | CHANGELOG と OpenAPI のバージョン整合性、PR でルートの `llm.txt` が編集された場合の厳密なミラー、およびリリースモードでの完全なミラーチェック                             | はい                              |
-| ↳ `check:docs-counts`          | 本文中の各種カウント (プロバイダー数、マイグレーション数など)。2 つのモードがある: 機能 PR では `pr`、それ以外では `release` — 詳細は以下の「派生値」を参照               | はい                              |
-| ↳ `check:env-doc-sync`         | `.env.example` にあるすべての環境変数がドキュメントの表に記載され、その逆も成り立つこと                                                                                   | はい                              |
-| ↳ `check:deprecated-versions`  | OmniRoute に明示的に帰属するバージョン (3.6.x 以前) を検出する。日付は無視する                                                                                            | `--strict` 使用時のみ             |
-| ↳ `check:doc-links`            | ドキュメント内の内部 Markdown リンクが実在するファイルに解決されること (`[text]`/`(path)` 形式)                                                                           | はい                              |
-| ↳ `check:fabricated-docs`      | ドキュメントで参照されているルート、環境変数、CLI コマンド、フック名、ファイルパスがコードベースに存在すること。`--strict` によるハードゲート。フラグなしではソフト失敗。 | CI では `--strict` 経由で「はい」 |
-| `check:cli-i18n`               | CLI の `t()` キーが `bin/cli/locales/en.json` に存在すること (両モード)。`en.json` に対する pt-BR / zh-CN / zh-TW の整合性はリリースモードのみ                            | はい                              |
-| `check:openapi-coverage`       | OpenAPI 仕様が、実在するルートの ratchet 済み下限以上をカバーしていること                                                                                                 | はい                              |
-| `check:openapi-security-tiers` | `openapi.yaml` のセキュリティ層アノテーションが `routeGuard.ts` の分類と整合していること                                                                                  | **助言**                          |
-| `check:openapi-routes`         | `openapi.yaml` のすべてのパスが実在する `route.ts` に解決されること (幻覚防止)                                                                                            | はい                              |
-| `check:docs-symbols`           | `docs/**/*.md` 内のすべての `/api/...` 参照が実在する `route.ts` に解決されること (幻覚防止)                                                                              | はい                              |
-| `i18n translation drift`       | `docs/i18n/**` のミラーと `.i18n-state.json` の差分 — PR では助言 (ミラーは翻訳ウェーブによって更新される)、push および nightly では厳密に検証                            | PR では **助言**                  |
+| スクリプト                     | 検証します                                                                                                                                                                  | ブロッキング               |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `check:docs-all`               | 以下の6つのサブゲートを順番に実行するメタゲート                                                                                                                             | はい                       |
+| ↳ `check:docs-sync`            | CHANGELOGとOpenAPIバージョンの一貫性、 PRルートを編集するときの厳密な`llm.txt`ミラー、およびリリース モードでの完全なミラー チェック                                        | はい                       |
+| ↳ `check:docs-counts`          | 散文でのカウント (プロバイダー数、移行数など)。 2 つのモード: 機能の`pr` PRs、その他の場所の`release` —下記の「導出値」を参照                                               | はい                       |
+| ↳ `check:env-doc-sync`         | `.env.example`のすべての環境変数はドキュメント テーブルに文書化され、その逆も同様です。                                                                                     | はい                       |
+| ↳ `check:deprecated-versions`  | 明示的にOmniRouteに起因するバージョン (3.6.x 以前) にフラグを立てます。日付は無視します。                                                                                   | `--strict`のみ             |
+| ↳ `check:doc-links`            | ドキュメント内の内部マークダウン リンクは実際のファイル (`[text]`/`(path)`形式) に解決されます。                                                                            | はい                       |
+| ↳ `check:fabricated-docs`      | ドキュメントで引用されているルート、環境変数、 CLIコマンド、フック名、ファイル パスはコードベースに存在します。 `--strict`経由のハード ゲート。フラグなしのソフトフェイル。 | はい ( CIの`--strict`経由) |
+| `check:cli-i18n`               | CLI `t()`キーは`bin/cli/locales/en.json`に存在します (両方のモード)。リリースモードのみでの`en.json`との pt-BR / zh-CN / zh-TW パリティ                                     | はい                       |
+| `check:openapi-coverage`       | OpenAPI仕様は実際のルートの少なくともラチェットフロアをカバーします                                                                                                         | はい                       |
+| `check:openapi-security-tiers` | `openapi.yaml`のセキュリティ層のアノテーションは`routeGuard.ts`分類と一致しています                                                                                         | **ブロッキング（一方向）** |
+| `check:openapi-routes`         | `openapi.yaml`のすべてのパスは実際の`route.ts` (幻覚防止) に解決されます。                                                                                                  | はい                       |
+| `check:docs-symbols`           | `docs/**/*.md`内のすべての`/api/...`参照は実際の`route.ts` (幻覚防止) に解決されます。                                                                                      | はい                       |
+| `i18n translation drift`       | `docs/i18n/**`ミラーと`.i18n-state.json` PRsに関する—アドバイザリー (ミラーは変換 Wave によって更新されます)、プッシュと夜間に厳密                                          | **アドバイザリー**PRsで    |
 
 #### 翻訳ミラーは派生ファイルです (PR モードとリリースモード)
 
@@ -762,14 +751,7 @@ docs/env の契約、i18n の同等性、ユニットテスト）は変更され
 ベース時点のサイズのうち大きい方を超えて増加した場合にのみファイルを失敗させる。ベース時点ですでにドリフトしていた
 ファイルによって、無関係なPRが赤になることはない。
 
-`check:boundary:ratchet` は単一の数値にも同じルールを適用します
-（`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`）：PR イベントでは、
-`quality.yml` の fast-gates と `ci.yml` の lint ジョブの両方が PR のベース SHA を渡し、
-ベースコミットは `git archive` のエクスポートから測定されます。PR が失敗するのは、
-その `open-sse → src` エッジ数が `metrics.boundaryOpenSseToSrc` とベース上のカウントの
-大きい方を超えた場合だけです。上限を超えるベースのドリフトは報告されます
-（`base drift herdado`）が、問題のない PR を失敗させることはありません。push → main
-では絶対上限が維持され、解決できないベース SHA は警告とともにその上限にフォールバックします。
+`check:boundary:ratchet` applies the same rule to its single number (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): on PR events both `quality.yml` fast-gates and the `ci.yml` lint job pass the PR base SHA, the base commit is measured from a `git archive` export, and the PR fails only when its `open-sse → src` edge count exceeds the larger of `metrics.boundaryOpenSseToSrc` and the count on the base. 天井を超えるベースドリフトは報告されますが (`base drift herdado`)、無実のPRをレッドすることはありません。プッシュ→ main は絶対上限を維持し、解決できないベースSHA警告とともに上限にフォールバックします。 相対的な失敗の場合、ゲートは判定前にベースに存在しない最大 10 個のインポート エッジを`[boundary] new edge: <from> → <to>`としてリストし、省略されたインポート エッジの数を報告します。 GitHubアクションでは、リストされた各エッジは、パスが 200 文字の表示制限内に収まり、レガシー`##[`ワークフロー コマンド マーカーが含まれていない場合、インポート ファイルにリンクされるエラー注釈も生成します。
 
 オムニキューの候補（`omni-queue/**` への push。[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) を参照）
 はプルリクエストと同じ扱いになります。両方のワークフローが候補のベース

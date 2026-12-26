@@ -30,7 +30,7 @@ function installedFixture(t: { after: (fn: () => void) => void }) {
     symlinkSync(join(root, name), join(packageRoot, name), "junction");
   }
   symlinkSync(join(root, "bin", "cli"), join(packageRoot, "bin", "cli"), "junction");
-  for (const name of ["nodeRuntimeSupport.mjs", "aliasResolver.mjs"]) {
+  for (const name of ["nodeRuntimeSupport.mjs", "aliasResolver.mjs", "os-user-info-fallback.mjs"]) {
     copyFileSync(join(root, "bin", name), join(packageRoot, "bin", name));
   }
   writeFileSync(join(packageRoot, ".env.example"), "PORT=20128\nNODE_ENV=production\n");
@@ -62,7 +62,7 @@ function runHelp(layout: ReturnType<typeof installedFixture>) {
   assert.equal(result.error, undefined, result.error?.message);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Usage: omniroute/);
-  assert.ok(result.stdout.includes(join(layout.packageRoot, ".env")));
+  assert.ok(result.stderr.includes(join(layout.packageRoot, ".env")));
   return result.stderr;
 }
 

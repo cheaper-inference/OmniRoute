@@ -112,7 +112,7 @@ export function registerTokens(program) {
     .action(() => {
       printInfo("Access-token scopes (admin ⊃ write ⊃ read):");
       process.stdout.write("  read   list/inspect only (models, status, logs, usage)\n");
-      process.stdout.write("  write  read + configure/apply (setup-codex, keys add, config set)\n");
+      process.stdout.write("  write  read + configure/apply (setup-codex, config set, combos)\n");
       process.stdout.write("  admin  write + manage (tokens, providers add, services, policy)\n");
     });
 }

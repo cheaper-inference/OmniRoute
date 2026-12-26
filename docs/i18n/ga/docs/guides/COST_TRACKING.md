@@ -207,40 +207,41 @@ Teastaíonn údarás bainistíochta (loopback/JWT, via `requireManagementAuth`) 
 
 ## CLI
 
-Cuireann CLI OmniRoute orduithe costais, úsáide agus praghsála ar fáil (cláraithe in
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+Nochtann OmniRoute's CLI costais, úsáid, agus orduithe praghsála (cláraithe i [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Tuairisc chostais arna comhiomlánú ó `/api/usage/analytics`.
+Tuarascáil costais comhiomlánaithe ó `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # na 30 lá deiridh, grúpáilte de réir soláthraí
-omniroute cost --period 7d              # na 7 lá deiridh
-omniroute cost --group-by model         # grúpáil de réir provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Colúin: grúpa, iarratais, comharthaí isteach/amach, costas (USD), agus % den iomlán. Priontáiltear líne leis an mór-iomlán
-ag an deireadh (cuirtear faoi chois í le `--quiet` nó `--output json`).
+Colúin: grúpa, iarratais, comharthaí in/out, costas (USD), agus % den iomlán. Clóitear líne mhór iomlán ag an deireadh (faoi chois le `--quiet` nó `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # achoimre costais de réir soláthraí
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Buiséid
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Rith `omniroute usage agy` ar an meaisín ina síníonn tú isteach Antigravity CLI. Cuireann sé [an tuarascáil cuóta dúchais](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ar aghaidh ó `agy usage`. Tugann an dá `--json` agus `--output json` an freagra dúchais JSON ar ais. Baineann an tuairisc leis an gcuntas atá sínithe isteach sa CLI áitiúil sin . Le haghaidh iarmhéideanna creidmheasa ceannaithe, oscail an [painéal dúchais `/credits`](https://antigravity.google/docs/cli/commands/credits/). Is rogha an diúltaithe é úsáid chreidmheasa. Cumasaigh [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) sna socruithe Antigravity CLI do chuntas pearsanta incháilithe chun creidmheasanna a chaitheamh tar éis do chuóta plean a bheith imithe i léig.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> Léann `pricing defaults show` `GET /api/pricing/defaults`. Chun praghsanna samhlacha aonair
-> a chur in eagar ina ionad sin, úsáid leathanach **Praghsáil** an deais nó `PATCH /api/pricing`.
+> léann `pricing defaults show` `GET /api/pricing/defaults`. Chun praghsanna samhlacha aonair a chur in eagar ina ionad sin, bain úsáid as an** Praghsáil** leathanach deais nó `PATCH /api/pricing`.
 
 ---
 

@@ -129,7 +129,9 @@ test("preserves undeclared, disabled, quoted and unrelated DSML as visible text"
   ];
   for (const [content, options] of scenarios) {
     const output = await throughComboMember([...content], options);
-    assert.deepEqual(output, { text: content, calls: [], finish: [options?.finish ?? "stop"] });
+    // A stream cut with no finish now ends in one error frame instead of a faked `stop`.
+    const finish = options?.finish === null ? [] : [options?.finish ?? "stop"];
+    assert.deepEqual(output, { text: content, calls: [], finish });
   }
 });
 

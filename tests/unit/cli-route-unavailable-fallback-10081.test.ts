@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 // #10081 — CLI commands swallowed a non-2xx into a benign-looking outcome:
 //   * `keys add` aborted on any 4xx, so a missing route (404) stranded the user
@@ -30,17 +31,19 @@ test("isRouteUnavailableStatus separates 'route missing' from real client errors
 });
 
 test("keys add falls through to the local DB only for route-unavailable statuses", async () => {
-  const source = await import("node:fs").then((fs) =>
-    fs.readFileSync(new URL("../../bin/cli/commands/keys.mjs", import.meta.url), "utf8")
-  );
-
-  // The guard must exclude route-unavailable statuses, otherwise the
-  // openOmniRouteDb() fallback below it is unreachable while the server is up.
-  assert.match(
-    source,
-    /res\.status >= 400 && res\.status < 500 && !isRouteUnavailableStatus\(res\.status\)/,
-    "keys add should not abort on a missing route"
-  );
+  const { dataDir, fakeServer, omniroute } = await import("./_helpers/cliSandbox.ts");
+  const server = await fakeServer();
+  process.env.PORT = String(server.port);
+  try {
+    for (const status of [404, 405, 501, 400, 401, 403, 409, 422, 429, 500, 503]) {
+      server.answer = (path) => (path === "/api/health" ? 200 : status);
+      const { code, err } = await omniroute("keys", "add", "openai", "sk-test");
+      assert.equal(code, isRouteUnavailableStatus(status) ? 0 : 1, `HTTP ${status}: ${err}`);
+    }
+  } finally {
+    await server.close();
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });
 
 test("providers test-all skips connections it cannot probe instead of failing them", async () => {

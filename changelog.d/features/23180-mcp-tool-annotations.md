@@ -1,0 +1,1 @@
+- **feat(mcp):** Core MCP tools now publish tool annotations in `tools/list` (`readOnlyHint`, plus `openWorldHint`/`destructiveHint` where the handler supports them), so MCP clients stop asking for confirmation before read-only lookups such as `omniroute_web_search` ([#23180](https://github.com/cheaper-inference/OmniRoute/pull/23180)) — thanks @gaurav0107
