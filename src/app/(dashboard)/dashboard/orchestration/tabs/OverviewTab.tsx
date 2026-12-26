@@ -7,20 +7,13 @@ import type { ComboEventInput } from "@/app/(dashboard)/dashboard/combos/live/co
 import Button from "@/shared/components/Button";
 import { overviewProjection } from "../model/overviewProjection";
 import {
+  ORCH_STATE_KEY,
   orchStateColor,
   type OrchNode,
   type OrchSnapshot,
   type OrchState,
 } from "../model/orchestrationTypes";
 
-const STATE_KEY: Record<OrchState, string> = {
-  queued: "stateQueued",
-  running: "stateRunning",
-  waiting_approval: "stateWaitingApproval",
-  succeeded: "stateSucceeded",
-  failed: "stateFailed",
-  cancelled: "stateCancelled",
-};
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 function formatElapsed(ms: number): string {
@@ -61,7 +54,7 @@ function Card({
       {node.sublabel && <div className="text-3xs text-text-muted truncate">{node.sublabel}</div>}
       <div className="flex items-center justify-between mt-1.5">
         <span className="text-3xs" style={{ color }}>
-          {node.state && t(STATE_KEY[node.state])}
+          {node.state && t(ORCH_STATE_KEY[node.state])}
           {node.startedAt &&
             !node.endedAt &&
             ` · ${formatElapsed(now - Date.parse(node.startedAt))}`}
@@ -131,7 +124,7 @@ export function OverviewTab({
                   {counts[s]}
                 </span>{" "}
                 <span className="block text-3xs font-normal text-text-muted">
-                  {t(STATE_KEY[s])}
+                  {t(ORCH_STATE_KEY[s])}
                 </span>
               </>
             }
@@ -144,7 +137,7 @@ export function OverviewTab({
             <div className="ci-eyebrow" data-size="3xs" data-weight="medium">
               {col === "done"
                 ? `${t("stateSucceeded")} / ${t("stateFailed")} / ${t("stateCancelled")}`
-                : t(STATE_KEY[col])}
+                : t(ORCH_STATE_KEY[col])}
             </div>
             {visible(columns[col]).map((n) => (
               <Card

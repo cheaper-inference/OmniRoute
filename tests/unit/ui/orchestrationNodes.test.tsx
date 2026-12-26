@@ -147,6 +147,19 @@ describe("orchestration nodes", () => {
     overflow.cleanup();
   });
 
+  it("orders overflow badges by state and hides zero counts", () => {
+    const data = {
+      id: "o",
+      kind: "overflow",
+      label: "+5 more",
+      counts: { failed: 2, queued: 0, running: 3 },
+    };
+    const { c, cleanup } = render(<OverflowNode data={data as never} />);
+    const badges = c.querySelectorAll('[data-slot="badge"]');
+    expect(Array.from(badges, (badge) => badge.textContent)).toEqual(["3", "2"]);
+    cleanup();
+  });
+
   it("SourceNode with sourceIssue=error shows the warning marker", () => {
     const data = {
       id: "source:a2a",
