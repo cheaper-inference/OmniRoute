@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Checkbox, CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { Card, Collapsible, Toggle } from "@/shared/components";
@@ -11,6 +11,7 @@ import {
   getClaudeFastModeSupportedModels,
   isClaudeFastModeEnabled,
 } from "@/lib/providers/claudeFastMode";
+import { useInitialSettings } from "./useInitialSettings";
 
 const SUPPORTED_MODEL_CHOICES = [...CLAUDE_FAST_MODE_DEFAULT_MODELS];
 
@@ -20,28 +21,14 @@ export default function ClaudeFastModeTab() {
   const [selectedModels, setSelectedModels] = useState<string[]>([
     ...CLAUDE_FAST_MODE_DEFAULT_MODELS,
   ]);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"" | "saved" | "error">("");
   const t = useTranslations("settings");
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (cancelled) return;
-        setEnabled(isClaudeFastModeEnabled(data));
-        setSelectedModels(getClaudeFastModeSupportedModels(data));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const loading = useInitialSettings((data) => {
+    setEnabled(isClaudeFastModeEnabled(data));
+    setSelectedModels(getClaudeFastModeSupportedModels(data));
+  });
 
   const modelsCount = selectedModels.length;
 
