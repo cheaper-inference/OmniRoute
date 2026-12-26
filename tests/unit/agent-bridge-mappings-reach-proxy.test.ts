@@ -271,19 +271,32 @@ test("a compressed Codex request gets its mapping, or goes on as it came", async
   assert.deepEqual(seenBody, compressed);
 });
 
+// A few kilobytes of zstd can expand to hundreds of megabytes, enough to stop the proxy.
+test("a request that expands beyond the limit goes on as it came", async () => {
+  const url = "/backend-api/codex/responses";
+  const body = { ...responses, instructions: " ".repeat(16 * 1024 * 1024) };
+  const compressed = zlib.zstdCompressSync(JSON.stringify(body));
+  setMappings("codex", [{ source: "*", target: "mapped/codex" }]);
+  await send("chatgpt.com", url, compressed);
+  assert.deepEqual(seen, { server: "provider", url, model: SOURCE });
+  assert.deepEqual(seenBody, compressed);
+  setMappings("codex", []);
+});
+
 // Codex tries a WebSocket first. The proxy carries none, and 426 makes Codex use HTTP at once.
 test("a WebSocket request to a mapped path is refused with 426", async () => {
   const headers = { host: "chatgpt.com", connection: "Upgrade", upgrade: "websocket" };
-  const status = await new Promise((resolve, reject) => {
+  const [status, upgrade] = await new Promise<unknown[]>((resolve, reject) => {
     https
       .get(
         `https://127.0.0.1:${proxyPort}/backend-api/codex/responses`,
         { headers, rejectUnauthorized: false },
-        (res) => resolve(res.resume().statusCode)
+        (res) => resolve([res.resume().statusCode, res.headers.upgrade])
       )
       .on("error", reject);
   });
   assert.equal(status, 426);
+  assert.ok(upgrade);
 });
 
 test("a model named like an object method has no mapping of its own", async () => {
@@ -362,7 +375,8 @@ test("one mapping in the Claude Code card is enough to leave the Kiro card out",
 });
 
 // The setup wizard saves the models it detects without a target.
-for (const [state, card] of Object.entries({ empty: {}, "without a target": { [SOURCE]: "" } })) {
+const NO_TARGET = { empty: {}, "without a target": { [SOURCE]: "" }, blank: { [SOURCE]: "\t" } };
+for (const [state, card] of Object.entries(NO_TARGET)) {
   test(`Claude Code keeps the Kiro mapping while its own card is ${state}`, async () => {
     await saveCard("claude-code", card);
     await askClaude(CLAUDE_CODE);
@@ -370,6 +384,14 @@ for (const [state, card] of Object.entries({ empty: {}, "without a target": { [S
     assert.equal(seenAgent, "claude-code");
   });
 }
+
+test("a reasoning effort alone does not leave the Kiro card out", async () => {
+  await saveCard("claude-code", {});
+  await setMitmAliasAll("claude-code", { [SOURCE]: { reasoningEffort: "high" } });
+  await askClaude(CLAUDE_CODE);
+  assert.deepEqual(seen, mappedTo("mapped/kiro"));
+  await saveCard("claude-code", {});
+});
 
 test("a removed mapping stops applying", async () => {
   await saveCard("kiro", {});

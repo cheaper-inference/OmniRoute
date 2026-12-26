@@ -116,7 +116,8 @@ function resolveMappedOverride(model, agentId, deps) {
   const copy = new Map(Object.entries(readAliasMappings(config, deps)));
   // The Kiro card used to be the only one that worked for Claude Code. It still applies while the
   // Claude Code card has no mapping at all.
-  if (agentId === "claude-code" && !saved.size && !copy.size) {
+  const hasTarget = saved.size || [...copy.values()].some((alias) => alias.model);
+  if (agentId === "claude-code" && !hasTarget) {
     return resolveMappedOverride(model, "kiro", deps);
   }
   const target = saved.get(model) || saved.get("*");
@@ -128,10 +129,9 @@ function resolveMappedOverride(model, agentId, deps) {
 function savedMappings(agentId, getSqliteDb) {
   try {
     const rows = getSqliteDb()
-      ?.prepare(
-        "SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ? AND trim(target_model) <> ''"
-      )
-      .all(agentId);
+      ?.prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
+      .all(agentId)
+      .filter((row) => row.target_model.trim());
     return new Map(rows?.map((row) => [row.source_model, row.target_model]));
   } catch {
     // A database from before migration 080 has no such table.
