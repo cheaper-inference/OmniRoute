@@ -227,9 +227,9 @@ test("the complexity ratchet stays on the release rail (G0's written validation 
   );
 });
 
-test("the TS7 shadow and zero-new-diagnostics ratchet use one pinned compiler and core scope", () => {
+test("the advisory TS7 shadow and blocking PR comparison share the core scope", () => {
   const block = jobBlock(quality, "fast-gates");
-  assert.match(block, /typescript@7\.0\.2/, "TS7 diagnostics must use the reviewed compiler");
+  assert.match(block, /typescript@7\.0\.2/, "the existing advisory job stays pinned");
   // The ratchet is folded into the non-fail-fast aggregation step (#8542 — a
   // separate blocking step would let an earlier red gate mask it), so its base
   // ref arrives via that step's PR_BASE_SHA env binding.
@@ -247,6 +247,12 @@ test("the TS7 shadow and zero-new-diagnostics ratchet use one pinned compiler an
     block.includes("tsconfig.typecheck-core.json"),
     "the advisory shadow must use the same core scope as the blocking ratchet"
   );
+  const ratchet = fs.readFileSync(
+    path.join(repoRoot, "scripts/check/check-ts7-diagnostics-ratchet.mjs"),
+    "utf-8"
+  );
+  assert.match(ratchet, /"node_modules", "typescript-7"/);
+  assert.match(ratchet, /DEFAULT_TSCONFIG = "tsconfig\.typecheck-core\.json"/);
 });
 
 test("the fast-gates job stays pinned to hosted runners", () => {

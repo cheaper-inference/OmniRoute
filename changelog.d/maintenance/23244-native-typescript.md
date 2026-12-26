@@ -1,0 +1,1 @@
+- **TypeScript 7.1.2** now runs the core, strict core, raw build and MITM checks and compares PR diagnostics. Tools using the legacy compiler API keep TypeScript 6. ([#23244](https://github.com/cheaper-inference/OmniRoute/pull/23244)) — thanks @backryun

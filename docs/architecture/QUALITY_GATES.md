@@ -261,6 +261,18 @@ Runs for code changes in admitted PRs to `main` or `release/**`. Blocks merge on
 | `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-file allowlist does not include any dashboard TSX, and `next build` never type-checks it either (`next.config.mjs` sets `ignoreBuildErrors: true`), so orphaned-identifier regressions there (#6625/#6909) were invisible to CI. Diffs against a frozen per-file/per-TS-code count baseline (`config/quality/dashboard-typecheck-baseline.json`, same stale-enforcement pattern as `check:known-symbols`) — only NEW errors beyond the baselined count fail the gate; ratchet down with `--update` when a pre-existing error is fixed.                                                                                                                                                                                                                                                                            | Yes                                      |
 | `check:build-typecheck`           | Whole-app production type check over `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), the surface `typecheck:core`'s 27-file allowlist and the dashboard gate do not cover. Diffs against `config/quality/build-typecheck-baseline.json`; a new or raised per-(file, code) count fails, a lower count asks you to ratchet. `--update` refuses while the run contains a new or raised pair unless `--force-regressions` is passed, and refuses a newly silenced file unless `--force-nocheck` is passed, so widening the baseline to get green and granting a permanent silence are two separate deliberate acts. A bare `--force` is rejected. Also scans the build scope for `@ts-nocheck` against `config/quality/ts-nocheck-baseline.json`, because a file using it reports no diagnostics at all and would otherwise be invisible to every gate. | Yes                                      |
 
+#### Compiler selection
+
+The core, strict core and raw build scripts run TypeScript 7.1.2 through the
+`typescript-7` npm alias. The MITM packaging check uses the same CLI. The PR
+diagnostic comparison runs the candidate's compiler against both checkouts,
+even when the base predates the alias.
+
+The root `typescript` dependency stays on 6.x for tools that call the JavaScript
+compiler API, including the config reader in [ratchet.mjs](../../scripts/check/ratchet.mjs).
+Both packages expose a `tsc` executable. Use the project scripts to select the
+intended compiler.
+
 #### Two typecheck programs answer differently
 
 `typecheck:core` and `check:build-typecheck` compile different programs under different
