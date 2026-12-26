@@ -23,6 +23,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  volcenginePlanConnectSchema,
+  volcenginePlanCodeSchema,
+  volcenginePlanIdentitySchema,
+} from "../../src/shared/validation/schemas/volcenginePlan.ts";
 
 process.env.NODE_ENV = "test";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-volc-connect-"));
@@ -38,6 +43,17 @@ const identityRoute =
 test.after(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("all connect schemas accept a positive integer timeout and reject fractional values", () => {
+  for (const [schema, body] of [
+    [volcenginePlanConnectSchema, {}],
+    [volcenginePlanCodeSchema, { code: "123" }],
+    [volcenginePlanIdentitySchema, { index: 0 }],
+  ] as const) {
+    assert.deepEqual(schema.parse({ ...body, timeout: 1 }), { ...body, timeout: 1 });
+    assert.equal(schema.safeParse({ ...body, timeout: 1.5 }).success, false);
+  }
 });
 
 function post(body: unknown): Request {
