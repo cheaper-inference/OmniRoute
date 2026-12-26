@@ -77,18 +77,18 @@ function untypedVerdict(
   payload: JsonPayload,
   done: boolean
 ): ClaudeFrameVerdict {
-  if (name === "error" || carriesError(payload)) {
-    const control = lines.filter((line) => !EVENT_LINE_RE.test(line.trim()));
-    return {
-      kind: "pass",
-      lines: [...control, "event: error"],
-      payload: { ...payload, type: "error" },
-    };
-  }
+  // The type and one standard `event:` line, so the client reads the frame as it was judged.
+  const typed = (type: string, fields: JsonPayload) => ({
+    lines: [...lines.filter((line) => !EVENT_LINE_RE.test(line.trim())), `event: ${type}`],
+    payload: { ...fields, type },
+  });
+  if (name === "error" || carriesError(payload))
+    return { kind: "pass", ...typed("error", payload) };
   if (carriesForeignContent(payload)) return INVALID;
-  if (name === "ping") return { kind: "pass", lines, payload: { type: "ping" } };
-  if (name === "message_stop") return { kind: "stop", lines, payload: { ...payload, type: name } };
-  if (TURN_EVENTS.has(name)) return { kind: "pass", lines, payload: { ...payload, type: name } };
+  if (name === "ping") return { kind: "pass", ...typed(name, {}) };
+  if (TURN_EVENTS.has(name)) {
+    return { kind: name === "message_stop" ? "stop" : "pass", ...typed(name, payload) };
+  }
   if (done) return hasLooseLine(lines) ? INVALID : IGNORE;
   // Usage or cost that a gateway adds.
   return { kind: "pass", lines, payload };

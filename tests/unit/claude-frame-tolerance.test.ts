@@ -149,6 +149,7 @@ const TOLERATED: Record<string, string> = {
     complete + 'data: {"usage":{"input_tokens":10,"output_tokens":2}}\n\n',
   "an unknown event without a type": complete + 'event: cost\ndata: {"cost":0.01}\n\n',
   "events typed only by their name": untyped(complete),
+  "message_stop named by an uppercase Event line": body + "Event: message_stop\ndata: {}\n\n",
   "message_stop with an empty object": body + "event: message_stop\ndata: {}\n\n",
   "pings and text before the turn": "event: ping\ndata: {}\n\ndata: keep-alive\n\n" + complete,
   "a keepalive block with text": midStream("event: keepalive\ndata: waiting\n\n"),
