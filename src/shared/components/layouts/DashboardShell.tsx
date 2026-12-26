@@ -15,6 +15,7 @@ import {
   prefetchDashboardCsrfToken,
 } from "@/shared/utils/dashboardCsrf";
 import { installBasePathFetch } from "@/shared/utils/basePathFetch";
+import { trackDashboardActivity } from "@/shared/utils/dashboardActivity";
 import { useTranslations } from "next-intl";
 
 const isE2EMode = process.env.NEXT_PUBLIC_OMNIROUTE_E2E_MODE === "1";
@@ -59,6 +60,8 @@ export default function DashboardShell({
       uninstallBasePathFetch();
     };
   }, []);
+
+  useEffect(() => trackDashboardActivity(), []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

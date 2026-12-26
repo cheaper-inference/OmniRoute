@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Telepítési módszerek
 
 ### npm (ajánlott)

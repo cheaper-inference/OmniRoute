@@ -121,6 +121,8 @@ Taispeánann bratach na gné `RADAR_ENABLED` na scáileáin Radar de réir réam
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Is rogha isteach AR LEITH é sioncronú sonraí — an gealltanas príobháideachais
 
 Stóráiltear an rogha isteach sioncronaithe in `radar_settings.opt_in` (`src/lib/db/radar.ts`,

@@ -72,7 +72,7 @@ OmniRoute, düzinelerce AI sağlayıcısının ücretsiz katmanlarını, ücretl
 <div align="center">
   <b>🌐 67 dilde</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="İngilizce (en)" title="İngilizce (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="İngilizce (en)" title="İngilizce (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portekizce — Brezilya (pt-BR)" title="Portekizce — Brezilya (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portekizce (pt)" title="Portekizce (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="İspanyolca (es)" title="İspanyolca (es)"></a>
@@ -868,8 +868,8 @@ Sağlayıcı sınırları ve uygunluk koşulları değişebilir; bir kotaya güv
 | npm indirmeleri, son 30 gün          |   249,000+ | `omniroute`, toplama tarihinden önceki 30 gün                                                           |
 | Docker çekmeleri, her iki imaj       | 2,688,000+ | `diegosouzapw/omniroute` ve `cheaperinference/omniroute`, Şubat 2026'dan beri                           |
 | Tüm GitHub sürüm varlığı indirmeleri |   775,000+ | Yükleyiciler ile güncelleme manifestoları, kaynak arşivleri, SBOM'ler ve isteğe bağlı paketler          |
-| Discord üyeleri                      |      2,572 | Projenin Discord sunucusunun üyeleri                                                                    |
-| Telegram üyeleri                     |      2,410 | Projenin Telegram grubunun üyeleri                                                                      |
+| Discord üyeleri                      |      2,578 | Projenin Discord sunucusunun üyeleri                                                                    |
+| Telegram üyeleri                     |      2,414 | Projenin Telegram grubunun üyeleri                                                                      |
 | WhatsApp takipçileri                 |        379 | Projenin WhatsApp kanalının takipçileri                                                                 |
 | İlk yayımdan bu yana npm indirmeleri | 1.450.000+ | `omniroute`, 14 Şubat – 15 Kasım 2026                                                                   |
 | Docker çekmeleri, geçmiş imaj        |  2.167.893 | `diegosouzapw/omniroute`, Şubat – 29 Kasım 2026                                                         |
@@ -1426,12 +1426,12 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
 
 | <img width="2000" height="0" alt=""> Platform |  Videolar | Bilinen görüntülenme |
 | --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,528 |           17,527,377 |
-| Instagram                                     |       675 |           18,210,203 |
-| TikTok                                        |       825 |           13,668,846 |
-| **Toplam**                                    | **4,028** |       **49,406,426** |
+| YouTube                                       |     2,547 |           17,527,377 |
+| Instagram                                     |       680 |           18,210,203 |
+| TikTok                                        |       838 |           13,668,846 |
+| **Toplam**                                    | **4,065** |       **49,406,426** |
 
-2026-12-23 tarihli anlık görüntü: **4,028 benzersiz video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 bilinen görüntülenme**, **2,481 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
+2026-12-23 tarihli anlık görüntü: **4,065 benzersiz video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 bilinen görüntülenme**, **2,505 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
 
 ### Bir video hazırladıysanız
 
@@ -1482,7 +1482,7 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
   <tr><td nowrap><b>Çalışma zamanı</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2’den itibaren; 24.x–26.x arası). Bun 1.4.5 yalnızca birkaç derleme betiğini ve en iyi çaba uyumluluk yolunu çalıştırmak için sabitlenmiştir; desteklenen bir çalışma zamanı değildir</td></tr>
   <tr><td nowrap><b>Dil</b></td><td>Uygulama ve akış motoru için TypeScript 6 (<code>src/</code> ve <code>open-sse/</code>); <code>bin/</code> içindeki <code>omniroute</code> CLI’ı ES modülü JavaScript’tir</td></tr>
   <tr><td nowrap><b>Çatı</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ve projeye dahil edilmiş Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Veritabanı</b></td><td>better-sqlite3 aracılığıyla WAL günlükleme kullanan SQLite; sürücü geri dönüş zinciriyle birlikte — <code>src/lib/db/</code> içinde 178 modül, 281 geçiş</td></tr>
+  <tr><td nowrap><b>Veritabanı</b></td><td>better-sqlite3 aracılığıyla WAL günlükleme kullanan SQLite; sürücü geri dönüş zinciriyle birlikte — <code>src/lib/db/</code> içinde 213 modül, 281 geçiş</td></tr>
   <tr><td nowrap><b>Bellek</b></td><td>SQLite FTS5 tam metin araması + tür tabanlı azalmaya sahip int8 nicelemeli vektör gömmeleri; isteğe bağlı Qdrant</td></tr>
   <tr><td nowrap><b>Şemalar</b></td><td>Zod 4 — API sözleşmeleri ve MCP araçlarının girdi/çıktı doğrulaması</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 araç) + A2A v0.3 (JSON-RPC 2.0 + SSE) ve A2A v1.0 istemci uyumluluğu</td></tr>
@@ -2416,7 +2416,7 @@ MIT Lisansı - ayrıntılar için [LICENSE](../../../LICENSE) dosyasına bakın.
 
 **[⬆ Başa dön](#omniroute--the-free-ai-gateway)** · Açık kaynak yapay zekâ topluluğu için ❤️ ile geliştirildi.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Topluluk soru ve yanıtları için GitHub Discussions etkinleştirildi -->

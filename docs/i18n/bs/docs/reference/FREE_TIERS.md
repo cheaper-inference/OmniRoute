@@ -42,6 +42,8 @@ Ove brojke opisuju zasebne račune trećih strana i uslove podobnosti u cijelom 
 
 Najveći** dokumentovano** doprinose stvarnoj brojci danas: `groq` 24M (4 kapice po modelu), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` više ne računa: njegovi navedeni besplatni modeli su povučeni iz kataloga. ni `longcat` se više ne računa: njegova LongCat-2.0 ponuda je označena kao prekinuta.
 
+<a id="correction-november-2026"></a>
+
 ## Ispravka, novembar 2026
 
 Do ovog izdanja, ova stranica i README rekli su 1,62 milijarde besplatnih tokena mjesečno. To je bilo pogrešno. Četiri pula su nosila 93% toga, a sva četiri su se promijenila kod provajdera dok je naš katalog ostao isti. Prava brojka danas je ~ 135M besplatnih tokena mjesečno. Tabela stavlja ono što se promijenilo kod svakog provajdera pored onoga što smo pogriješili.
@@ -80,6 +82,8 @@ Red se računa u slobodne brojke kada sve ovo vrijedi:
 - **Označeno besplatnom ponudom** (140 + danas): svaki provajder čiji unos u registru nosi `hasFree`, uključujući pretraživače, glasovne i medijske provajdere, probne verzije i kredite za registraciju.
 
 Svaki broj je katalogiziran, a ne testiran po pozivu: kaže ono što katalog navodi, a ne da svaka ruta odgovara upravo sada.
+
+<a id="how-we-count"></a>
 
 ## Kako računamo
 

@@ -318,6 +318,8 @@ Comportamiento de la memoria en Docker:
 - Node utiliza el último valor `--max-old-space-size` repetido, por lo que configurar `OMNIROUTE_MEMORY_MB` controla el límite efectivo de montón Docker.
 - Debido a que la imagen siempre lo establece, el respaldo calibrado por RAM del propio iniciador nunca se aplica bajo Docker. Auméntelo explícitamente para la carga de trabajo (tabla a continuación). `2048` todavía es demasiado pequeño para el agente de codificación `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM para agentes de codificación
 
 El valor predeterminado de 1 GiB Docker es un piso dashboard/light-chat, no un tamaño de producción. Los cuerpos `POST /v1/responses` largos (cientos de mensajes, decenas de herramientas) retienen múltiples gráficos en memoria durante la compresión. Dos solicitudes superpuestas de token ~ 3 MiB / ~ 750k han abortado V8 en un** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) y también alcanzó un cgroup OOM de 16 GiB. Ver [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Los paneles del túnel de punto final (Cloudflare, Tailscale, ngrok) se pueden m
 Las mismas imágenes se publican en tres repositorios, con los mismos resúmenes por arquitectura: `cheaperinference/omniroute` (Docker Hub, la organización Cheaper Inference, desde 3.8.53 en adelante), `ghcr.io/cheaper-inference/omniroute` y el `diegosouzapw/omniroute` heredado, que mantiene su historial de extracción y aún recibe cada lanzamiento. Las implementaciones `diegosouzapw/omniroute` existentes se siguen actualizando; cambiar el nombre de la imagen es opcional. El canal de prelanzamiento `:next` / `:next-web` que aparece a continuación se publica únicamente en `diegosouzapw/omniroute` y GHCR.
 
 Manifiesto multiplataforma: `linux/amd64` + `linux/arm64` nativo (Apple Silicon, AWS Graviton, Raspberry Pi). Docker selecciona automáticamente la arquitectura coincidente; pase `--platform linux/amd64` si necesita forzar la emulación AMD64 en los hosts ARM.
+
+<a id="release-channels"></a>
 
 ### Canales de lanzamiento
 

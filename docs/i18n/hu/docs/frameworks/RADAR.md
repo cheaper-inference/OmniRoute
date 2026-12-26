@@ -96,6 +96,8 @@ A `RADAR_ENABLED` funkciójelző alapértelmezés szerint megjeleníti a Radar k
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Az adatszinkronizálás KÜLÖN engedélyezést igényel — adatvédelmi ígéretünk
 
 A szinkronizálás engedélyezése a `radar_settings.opt_in` mezőben van tárolva (`src/lib/db/radar.ts`,

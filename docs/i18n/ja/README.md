@@ -72,7 +72,7 @@ OmniRoute は、数十の AI プロバイダーの無料ティアを、単一の
 <div align="center">
   <b>🌐 67言語対応</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="英語 (en)" title="英語 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="英語 (en)" title="英語 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ポルトガル語 — ブラジル (pt-BR)" title="ポルトガル語 — ブラジル (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ポルトガル語 (pt)" title="ポルトガル語 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="スペイン語 (es)" title="スペイン語 (es)"></a>
@@ -870,8 +870,8 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
 | npm ダウンロード数（過去30日間）           |   249,000+ | `omniroute`、収集日の前30日間                                                                 |
 | Dockerプル（両方のイメージ）               | 2,688,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`、2026年2月以降                      |
 | GitHub リリースアセットの総ダウンロード数  |   775,000+ | インストーラー、更新マニフェスト、ソースアーカイブ、SBOM、オプションパック                    |
-| Discordメンバー                            |      2,572 | プロジェクトのDiscordサーバーのメンバー                                                       |
-| Telegramメンバー                           |      2,410 | プロジェクトのTelegramグループのメンバー                                                      |
+| Discordメンバー                            |      2,578 | プロジェクトのDiscordサーバーのメンバー                                                       |
+| Telegramメンバー                           |      2,414 | プロジェクトのTelegramグループのメンバー                                                      |
 | WhatsAppフォロワー                         |        379 | プロジェクトのWhatsAppチャンネルのフォロワー                                                  |
 | npm ダウンロード数（初回公開以降）         | 1,450,000+ | `omniroute`、2026年2月14日～11月15日                                                          |
 | Docker pull 数（過去のイメージ）           |  2,167,893 | `diegosouzapw/omniroute`、2026年2月～11月29日                                                 |
@@ -1425,12 +1425,12 @@ Linux/systemd Quadlet のセットアップ。
 
 | <img width="2000" height="0" alt=""> プラットフォーム |    動画数 | 確認済み再生数 |
 | ----------------------------------------------------- | --------: | -------------: |
-| YouTube                                               |     2,528 |     17,527,377 |
-| Instagram                                             |       675 |     18,210,203 |
-| TikTok                                                |       825 |     13,668,846 |
-| **合計**                                              | **4,028** | **49,406,426** |
+| YouTube                                               |     2,547 |     17,527,377 |
+| Instagram                                             |       680 |     18,210,203 |
+| TikTok                                                |       838 |     13,668,846 |
+| **合計**                                              | **4,065** | **49,406,426** |
 
-2026-12-23 時点のスナップショット: **4,028 本のユニークな動画**（YouTube 2,528 · TikTok 825 · Instagram 675）、**49,406,426 件の確認済み再生数**、**2,481 のチャンネルとプロフィール**。重複は正規 URL に基づいて統合し、最も多い再生数を保持しています。再生数がまだ確認されていない動画は集計されていません。収集時刻はプラットフォームによって異なります。
+2026-12-23 時点のスナップショット: **4,065 本のユニークな動画**（YouTube 2,547 · TikTok 838 · Instagram 680）、**49,406,426 件の確認済み再生数**、**2,505 のチャンネルとプロフィール**。重複は正規 URL に基づいて統合し、最も多い再生数を保持しています。再生数がまだ確認されていない動画は集計されていません。収集時刻はプラットフォームによって異なります。
 
 ### 動画を作成した場合
 
@@ -1481,7 +1481,7 @@ Linux/systemd Quadlet のセットアップ。
   <tr><td nowrap><b>ランタイム</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x は 22.22.2 以降、24.x から 26.x まで）。Bun 1.4.5 は一部のビルドスクリプトの実行と、ベストエフォートの互換性パス専用に固定されており、サポート対象のランタイムではありません</td></tr>
   <tr><td nowrap><b>言語</b></td><td>アプリとストリーミングエンジン（<code>src/</code> および <code>open-sse/</code>）には TypeScript 6、<code>bin/</code> の <code>omniroute</code> CLI には ES モジュール JavaScript を使用</td></tr>
   <tr><td nowrap><b>フレームワーク</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4、およびベンダー提供の Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>データベース</b></td><td>better-sqlite3 による WAL ジャーナリングを使用した SQLite、ドライバーのフォールバックチェーン — <code>src/lib/db/</code> 内に 178 モジュール、281 マイグレーション</td></tr>
+  <tr><td nowrap><b>データベース</b></td><td>better-sqlite3 による WAL ジャーナリングを使用した SQLite、ドライバーのフォールバックチェーン — <code>src/lib/db/</code> 内に 213 モジュール、281 マイグレーション</td></tr>
   <tr><td nowrap><b>メモリ</b></td><td>SQLite FTS5 の全文検索 + 型付き減衰に対応した int8 量子化ベクトル埋め込み。Qdrant はオプション</td></tr>
   <tr><td nowrap><b>スキーマ</b></td><td>Zod 4 — API コントラクトおよび MCP ツールの入出力検証</td></tr>
   <tr><td nowrap><b>プロトコル</b></td><td>MCP（stdio / SSE / Streamable HTTP、129 ツール）+ A2A v0.3（JSON-RPC 2.0 + SSE）。A2A v1.0 クライアント互換性にも対応</td></tr>
@@ -2415,7 +2415,7 @@ MIT License - 詳細は [LICENSE](../../../LICENSE) を参照してください�
 
 **[⬆ トップに戻る](#omniroute--the-free-ai-gateway)** · オープンソース AI コミュニティのために ❤️ を込めて開発されています。
 
-<sub>作成者：<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT ライセンス · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>作成者：<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ライセンス · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- コミュニティの Q&A のために GitHub Discussions が有効になっています -->

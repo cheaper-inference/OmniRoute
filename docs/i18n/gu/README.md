@@ -72,7 +72,7 @@ OmniRoute ડઝનેક AI પ્રદાતાઓના મફત tiers ન�
 <div align="center">
   <b>🌐 67 ભાષાઓમાં</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="અંગ્રેજી (en)" title="અંગ્રેજી (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="અંગ્રેજી (en)" title="અંગ્રેજી (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="પોર્ટુગીઝ — બ્રાઝિલ (pt-BR)" title="પોર્ટુગીઝ — બ્રાઝિલ (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="પોર્ટુગીઝ (pt)" title="પોર્ટુગીઝ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="સ્પેનિશ (es)" title="સ્પેનિશ (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai અને Zoo Code કૅટલોગ અથવા CLI મેનિફ�
 | npm ડાઉનલોડ્સ, છેલ્લા 30 દિવસ       |   249,000+ | `omniroute`, સંગ્રહ તારીખ પહેલાંના 30 દિવસ                                                        |
 | Docker પુલ્સ, બંને ઇમેજ               | 2,688,000+ | `diegosouzapw/omniroute` અને `cheaperinference/omniroute`, ફેબ્રુઆરી 2026થી                       |
 | તમામ GitHub રિલીઝ એસેટ ડાઉનલોડ્સ   |   775,000+ | ઇન્સ્ટોલર્સ ઉપરાંત અપડેટ મેનિફેસ્ટ્સ, સ્રોત આર્કાઇવ્સ, SBOMs અને વૈકલ્પિક પૅક્સ                                |
-| Discord સભ્યો                     |      2,572 | પ્રોજેક્ટના Discord સર્વરના સભ્યો                                                                  |
-| Telegram સભ્યો                    |      2,410 | પ્રોજેક્ટના Telegram જૂથના સભ્યો                                                                   |
+| Discord સભ્યો                     |      2,578 | પ્રોજેક્ટના Discord સર્વરના સભ્યો                                                                  |
+| Telegram સભ્યો                    |      2,414 | પ્રોજેક્ટના Telegram જૂથના સભ્યો                                                                   |
 | WhatsApp અનુયાયીઓ                 |        379 | પ્રોજેક્ટની WhatsApp ચેનલના અનુયાયીઓ                                                               |
 | પ્રથમ પ્રકાશનથી npm ડાઉનલોડ્સ       | 1,450,000+ | `omniroute`, 14 ફેબ્રુઆરી – 15 નવેમ્બર 2026                                                        |
 | Docker પુલ્સ, ઐતિહાસિક ઇમેજ         |  2,167,893 | `diegosouzapw/omniroute`, ફેબ્રુઆરી – 29 નવેમ્બર 2026                                              |
@@ -1425,12 +1425,12 @@ Linux/systemd Quadlet સેટઅપ.
 
 | <img width="2000" height="0" alt=""> પ્લેટફોર્મ |    વિડિઓઝ |     જાણીતા વ્યૂઝ |
 | -------------------------------------------- | --------: | -------------: |
-| YouTube                                      |     2,528 |     17,527,377 |
-| Instagram                                    |       675 |     18,210,203 |
-| TikTok                                       |       825 |     13,668,846 |
-| **કુલ**                                       | **4,028** | **49,406,426** |
+| YouTube                                      |     2,547 |     17,527,377 |
+| Instagram                                    |       680 |     18,210,203 |
+| TikTok                                       |       838 |     13,668,846 |
+| **કુલ**                                       | **4,065** | **49,406,426** |
 
-2026-12-23નો સ્નૅપશૉટ: **4,028 અનન્ય વિડિઓઝ** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 જાણીતા વ્યૂઝ**, **2,481 ચૅનલ્સ અને પ્રોફાઇલ્સ**. કેનોનિકલ URL દ્વારા ડુપ્લિકેટ્સને મર્જ કરવામાં આવે છે અને સૌથી વધુ ગણતરી જાળવવામાં આવે છે; હજી સુધી વ્યૂ કાઉન્ટ ન ધરાવતા વિડિઓઝની ગણતરી કરવામાં આવતી નથી. સંગ્રહનો સમય પ્લેટફોર્મ પ્રમાણે અલગ હોય છે.
+2026-12-23નો સ્નૅપશૉટ: **4,065 અનન્ય વિડિઓઝ** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 જાણીતા વ્યૂઝ**, **2,505 ચૅનલ્સ અને પ્રોફાઇલ્સ**. કેનોનિકલ URL દ્વારા ડુપ્લિકેટ્સને મર્જ કરવામાં આવે છે અને સૌથી વધુ ગણતરી જાળવવામાં આવે છે; હજી સુધી વ્યૂ કાઉન્ટ ન ધરાવતા વિડિઓઝની ગણતરી કરવામાં આવતી નથી. સંગ્રહનો સમય પ્લેટફોર્મ પ્રમાણે અલગ હોય છે.
 
 ### જો તમે વિડિઓ બનાવ્યો હોય
 
@@ -1481,7 +1481,7 @@ Linux/systemd Quadlet સેટઅપ.
   <tr><td nowrap><b>રનટાઇમ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2થી અને 24.xથી 26.x સુધી). Bun 1.4.5ને માત્ર કેટલીક બિલ્ડ સ્ક્રિપ્ટ ચલાવવા અને શ્રેષ્ઠ-પ્રયાસ સુસંગતતા માર્ગ માટે પિન કરવામાં આવ્યું છે; તે સપોર્ટેડ રનટાઇમ નથી</td></tr>
   <tr><td nowrap><b>ભાષા</b></td><td>ઍપ અને સ્ટ્રીમિંગ એન્જિન (<code>src/</code> અને <code>open-sse/</code>) માટે TypeScript 6; <code>omniroute</code> CLI <code>bin/</code>માં ES-module JavaScript છે</td></tr>
   <tr><td nowrap><b>ફ્રેમવર્ક</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) સાથે</td></tr>
-  <tr><td nowrap><b>ડેટાબેઝ</b></td><td>better-sqlite3 મારફતે WAL જર્નલિંગ સાથે SQLite, ડ્રાઇવર ફૉલબૅક ચેઇન સાથે — <code>src/lib/db/</code>માં 178 મોડ્યુલો, 281 માઇગ્રેશન્સ</td></tr>
+  <tr><td nowrap><b>ડેટાબેઝ</b></td><td>better-sqlite3 મારફતે WAL જર્નલિંગ સાથે SQLite, ડ્રાઇવર ફૉલબૅક ચેઇન સાથે — <code>src/lib/db/</code>માં 213 મોડ્યુલો, 281 માઇગ્રેશન્સ</td></tr>
   <tr><td nowrap><b>મેમરી</b></td><td>SQLite FTS5 full-text search + typed decay સાથે int8-quantized vector embeddings; વૈકલ્પિક Qdrant</td></tr>
   <tr><td nowrap><b>સ્કીમા</b></td><td>Zod 4 — API contracts અને MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>પ્રોટોકોલ્સ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility સાથે</td></tr>
@@ -2415,7 +2415,7 @@ MIT લાઇસન્સ - વિગતો માટે [LICENSE](../../../LICE
 
 **[⬆ ટોચ પર પાછા જાઓ](#omniroute--the-free-ai-gateway)** · ઓપન-સોર્સ AI સમુદાય માટે ❤️ સાથે બનાવેલ.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> દ્વારા બનાવાયેલ · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT લાઇસન્સ · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> દ્વારા બનાવાયેલ · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT લાઇસન્સ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- સમુદાયના પ્રશ્નો અને જવાબો માટે GitHub Discussions સક્ષમ કરેલ છે -->

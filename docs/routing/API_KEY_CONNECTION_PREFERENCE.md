@@ -9,12 +9,14 @@ OmniRoute can route different projects to different **primary accounts** while p
 
 Each API key may define `preferredConnections`, an ordered list of provider connection IDs. The first currently eligible connection is selected. If it is unavailable because of quota exhaustion, cooldown, terminal account state, model restrictions, an explicit request exclusion, or another health gate, OmniRoute tries the next preferred connection. After the primary becomes eligible again, new requests prefer it again.
 
+A conversation that a combo has already pinned to an account outranks this list for that conversation: the account that served it is tried first, and the entry it displaces stays in the pool as failover. The pin is a preference, not a restriction.
+
 `preferredConnections` is deliberately separate from `allowedConnections`:
 
 - `allowedConnections` is an access-control allowlist.
 - `preferredConnections` is routing order only and never grants access.
 - an empty preference list preserves the existing global connection strategy and priority behavior.
-- forced connection routing and an already-active exclusive lease remain authoritative.
+- forced connection routing, a combo target that names one account, and an already-active exclusive lease remain authoritative.
 
 ## Example
 

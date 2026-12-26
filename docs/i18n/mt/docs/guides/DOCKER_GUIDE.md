@@ -318,6 +318,8 @@ Imġieba tal-memorja Docker:
 - Node juża l-aħħar valur `--max-old-space-size` ripetut, għalhekk l-issettjar `OMNIROUTE_MEMORY_MB` jikkontrolla l-limitu effettiv tal-borġ Docker.
 - Minħabba li l-immaġini dejjem tissettjaha, il-backup kalibrat bir-RAM tal-lanċjar stess qatt ma japplika taħt Docker. Għolliha b'mod espliċitu għall-ammont ta' xogħol (tabella hawn taħt). `2048` għadu żgħir wisq għall-coding-agent `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM għall-coding agents
 
 Id-default 1 GiB Docker huwa art dashboard/light-chat, mhux daqs tal-produzzjoni. Korpi `POST /v1/responses` twal (mijiet ta 'messaġġi, għexieren ta' għodod) iżommu graffs multipli fil-memorja waqt il-kompressjoni. Żewġ talbiet ~ 3 MiB / ~ 750k-token li jikkoinċidu abortjaw V8 fi żmien** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) u tolqot ukoll 16 GiB cgroup OOM. Ara [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Il-pannelli tat-tunnels tal-endpoints (Cloudflare, Tailscale, ngrok) jistgħu ji
 L-istess immaġini huma ppubblikati fi tliet repożitorji, bl-istess diġesti għal kull arkitettura: `cheaperinference/omniroute` (Docker Hub, l-organizzazzjoni tal-Inferenza Cheaper, minn 3.8.53 'il quddiem), `ghcr.io/cheaper-inference/omniroute` u l-legacy `diegosouzapw/omniroute`, li żżomm l-istorja tal-ġibda tagħha u għadha tirċievi kull rilaxx. L-iskjeramenti eżistenti `diegosouzapw/omniroute` jibqgħu jaġġornaw; il-bidla tal-isem tal-immaġni hija fakultattiva. Il-kanal ta' qabel ir-rilaxx `:next` / `:next-web` hawn taħt huwa ppubblikat għal `diegosouzapw/omniroute` u GHCR biss.
 
 Manifest multi-pjattaforma: `linux/amd64` + `linux/arm64` indiġeni (Apple Silicon, AWS Graviton, Raspberry Pi). Docker jagħżel l-arkitettura li tqabbel awtomatikament; jgħaddi `--platform linux/amd64` jekk għandek bżonn sfurza l-emulazzjoni AMD64 fuq hosts ARM.
+
+<a id="release-channels"></a>
 
 ### Rilaxx Kanali
 

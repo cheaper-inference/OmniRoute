@@ -269,7 +269,7 @@ Aukščiausio lygio moduliai, kuriuos verta žinoti:
 | `db/migrationRunner/` | Migracijos bėgikas                                                                                                         |
 | `db/adapters/`        | SQLite tvarkyklės adapteriai (better-sqlite3, mazgas:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | SQLite saugyklos diegimas (kombinacijos, žaidimų aikštelės išankstiniai nustatymai, maršruto parinkimo konfigūracija)      |
-| `db/<domain>.ts`      | Apie 175 domeno moduliai (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai  |
+| `db/<domain>.ts`      | Apie 213 domeno moduliai (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

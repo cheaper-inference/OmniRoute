@@ -632,6 +632,8 @@ Para desconectar um cliente do OmniRoute, siga [Reverter configuração do clien
 
 O roteamento ignora alvos confirmados e ainda pode selecionar outra conexão ou destino combinado. Se nenhum alvo permanecer elegível devido à ausência confirmada, o chat direto retornará `404 model_not_found`. A expiração nunca fornece um `Retry-After` voltado para o cliente. A visibilidade do catálogo e os resfriamentos comuns são gerenciados separadamente.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Referência rápida do agente — do estado de tempo de execução
 
 > Movido literalmente de `AGENTS.md` → "Resilience Runtime State" (PR #12743) para que o guia do agente permaneça abaixo do orçamento de contexto de 40k. É a visão condensada voltada para o agente das seções acima; as seções numeradas permanecem como referência completa.

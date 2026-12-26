@@ -840,6 +840,8 @@ OmniRoute thất bại nhanh chóng và không có dự phòng tự động phí
 
 Định tuyến bỏ qua các mục tiêu đã xác nhận và vẫn có thể chọn mục tiêu kết nối hoặc kết hợp khác. Nếu không có mục tiêu nào đủ điều kiện vì đã xác nhận vắng mặt, trò chuyện trực tiếp sẽ trả về `404 model_not_found`. Hết hạn không bao giờ cung cấp `Retry-After` cho khách hàng. Khả năng hiển thị danh mục và thời gian hồi chiêu thông thường được quản lý riêng.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Tham khảo nhanh về trạng thái thời gian chạy của đại lý —
 
 > Đã chuyển nguyên văn từ `AGENTS.md` → "Trạng thái thời gian chạy khả năng phục hồi" (PR #12743) để hướng dẫn đại lý vẫn ở trong ngân sách ngữ cảnh 40k. Đó là cái nhìn cô đọng, hướng về tác nhân của các phần trên; các phần được đánh số vẫn là tài liệu tham khảo đầy đủ.

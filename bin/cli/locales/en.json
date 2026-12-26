@@ -16,9 +16,28 @@
     "positiveIntegerRequired": "Limit must be a positive integer.",
     "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
   },
+  "localOnly": {
+    "refused": "omniroute {command} works only on this machine, but the target is {server}. Nothing was changed.",
+    "useThere": "  For that server, run: omniroute {alternative}",
+    "runOnThatMachine": "  For that server, run it on that machine.",
+    "runHere": "  For this machine, use: --base-url {url}",
+    "actsHere": "omniroute {command} acts on this machine, not on {server}.",
+    "needsValue": "--base-url and --context need a value. Nothing was changed."
+  },
   "setup": {
     "title": "OmniRoute Setup",
+    "database": "Database: {path}",
+    "askPassword": "Set an admin password now?",
     "passwordPrompt": "Admin password",
+    "confirmPassword": "Confirm password",
+    "passwordMismatch": "Passwords do not match.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "passwordSkipped": "Password setup skipped. Dashboard login remains disabled.",
+    "askProvider": "Add your first provider now?",
+    "chooseProvider": "Choose a provider:",
+    "provider": "Provider",
+    "providerApiKey": "{name} API key",
+    "providerApiKeyRequired": "Provider API key is required. Pass --api-key or OMNIROUTE_API_KEY.",
     "providerPrompt": "Default provider (leave blank to skip)",
     "done": "Setup complete",
     "passwordSet": "Admin password configured",
@@ -27,8 +46,10 @@
     "testPassed": "Provider test passed",
     "testFailed": "Provider test failed: {error}",
     "loginEnabled": "Login: enabled (password updated)",
+    "loginUnchanged": "Login: enabled",
     "loginDisabled": "Login: disabled",
     "providerInfo": "Provider: {info}",
+    "providerSkipped": "Provider: skipped",
     "opencode": "Install and configure the bundled @omniroute/opencode-plugin for OpenCode"
   },
   "doctor": {
@@ -295,7 +316,6 @@
     "confirmRestore": "Overwrite current data with backup from {ts}?",
     "createDescription": "Create a backup of OmniRoute data",
     "nameOpt": "Custom backup name",
-    "cloudOpt": "Upload backup to cloud storage",
     "encryptOpt": "Encrypt backup with AES-256-GCM",
     "keyFileOpt": "Path to file containing encryption passphrase",
     "excludeOpt": "Exclude file matching pattern (repeatable)",
@@ -303,8 +323,7 @@
     "passphrasePrompt": "Encryption passphrase: ",
     "noPassphrase": "Passphrase is required for encrypted backup.",
     "restoreDecryptFailed": "Backup {name} could not be decrypted (wrong passphrase or damaged file); nothing was changed.",
-    "cloudFailed": "Warning: cloud upload failed. Local backup was saved.",
-    "cloudUploaded": "Cloud backup uploaded: {url}",
+    "cloudRefused": "--cloud does not work and is now refused. Nothing was done. Without it, the backup is kept on this machine.",
     "auto": {
       "title": "Backup Schedule",
       "enableDescription": "Enable scheduled automatic backups",
@@ -354,9 +373,18 @@
     "saved": "Results saved to {path}",
     "compareTitle": "Model Comparison",
     "compareMinTwo": "At least two models required for --compare (comma-separated)",
-    "noProviders": "No providers configured. Add one with: omniroute keys add"
+    "noProviders": "No providers configured. Add one with: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Check for or apply OmniRoute updates",
+    "title": "OmniRoute Update",
+    "current": "Current version: {version}",
+    "latest": "Latest version:  {version}",
+    "currentUnknown": "Could not determine current version",
+    "latestUnknown": "Could not check latest version. Is npm available?",
+    "applyHint": "Run `omniroute update --apply` to install automatically.",
+    "confirm": "Proceed with update to {latest}?",
+    "backupFailed": "Failed to create backup. Aborting update.",
     "checking": "Checking for updates...",
     "upToDate": "Already up to date ({version}).",
     "available": "Update available: {current} → {latest}",

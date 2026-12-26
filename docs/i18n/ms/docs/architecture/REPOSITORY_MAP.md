@@ -269,7 +269,7 @@ Modul peringkat atas yang patut diketahui:
 | `db/migrationRunner/` | Pelari migrasi                                                                                                                |
 | `db/adapters/`        | penyesuai pemacu SQLite (better-sqlite3, nod:sqlite, bun:sqlite, sql.js)                                                      |
 | `db/repositories/`    | pelaksanaan repositori SQLite (kombo, pratetap taman permainan, konfigurasi penghalaan)                                       |
-| `db/<domain>.ts`      | Kira-kira 175 modul domain (penyedia, kombo, apiKeys, tetapan, penggunaan, …) — sentiasa mengimportnya secara langsung        |
+| `db/<domain>.ts`      | Kira-kira 213 modul domain (penyedia, kombo, apiKeys, tetapan, penggunaan, …) — sentiasa mengimportnya secara langsung        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -180,8 +180,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "open-sse/services/alibabaFreeTierQuotaFetcher.ts": 1,
     // Family cooldown persist looks the row up to write PSD, not dispatch. #20481 adds
     // clearAntigravityFamilyCooldown, which reads the row to drop one saved family deadline
-    // after a passing quota probe: a PSD state write as well, no dispatch.
-    "open-sse/services/antigravityFamilyCooldown.ts": 2,
+    // after a passing quota probe: a PSD state write as well, no dispatch. Both lookups
+    // moved here from antigravityFamilyCooldown.ts when the PSD helpers were split out
+    // (#23927); class C, same as before the move.
+    "open-sse/services/antigravityFamilyPsd.ts": 2,
     // The quota fetcher re-reads the connection row before writing back a rotated
     // token (the same shape as the family-cooldown persist above). It never picks a
     // connection for dispatch: the caller names the connection it already holds.
@@ -336,8 +338,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the pre-write snapshot. State lookup only; it does not select or dispatch (class C).
     // The response-freshness check now uses a synchronous, single-row lookup by
     // dispatched ID. No getProviderConnectionById call, selection, or dispatch.
-    "src/lib/db/providers.ts": 5,
-    "src/lib/db/readCache.ts": 2,
+    // T10: cached-reader loader registrations in providers.ts add two
+    // inventoried call sites (getProviderConnections/getProviderConnectionById
+    // wrappers); readCache's own sites moved behind registered loaders.
+    "src/lib/db/providers.ts": 7,
     // #16472: guarded session-affinity eviction resolves the failed connection's shared
     // account identity before a compare-and-delete on the optional Redis store. Read-only
     // identity lookup; it never selects a connection or dispatches (class C).

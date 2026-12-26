@@ -215,6 +215,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Bu sənədləşdirmənin əsasını təşkil edən ilkin anlaşılmazlıq üçün [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) və [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) məsələlərinə baxın.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## İş prinsipi (Yadda saxlanılan Auto-Combo-lar)
 
 Auto-Combo Engine **16 elan edilmiş amildən** istifadə edərək provayder/model namizədlərini dinamik şəkildə qiymətləndirir (`open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` daxilində müəyyən edilir). Standart
@@ -601,6 +603,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Avtomatik marşrutlaşdırıcı strategiyaları
 
