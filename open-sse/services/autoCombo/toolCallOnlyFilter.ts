@@ -9,7 +9,11 @@ const OPENROUTER_TOOL_CALL_ONLY_MODELS = new Set([
   "scaledown/toolcall-fast",
   "scaledown/toolcall-fast:free",
 ]);
+// Kilo Code lists the same model. Its docs do not describe it; the model's maker does:
+// https://docs.scaledown.ai/api-reference/toolcall
+const KILOCODE_TOOL_CALL_ONLY_MODELS = new Set(["scaledown/toolcall:free"]);
 
 export function isKnownToolCallOnlyModel(providerId: string, modelId: string): boolean {
+  if (providerId === "kilocode") return KILOCODE_TOOL_CALL_ONLY_MODELS.has(modelId);
   return providerId === "openrouter" && OPENROUTER_TOOL_CALL_ONLY_MODELS.has(modelId);
 }

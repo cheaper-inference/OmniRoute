@@ -162,6 +162,42 @@ test("known tool-call-only models stay out of automatic routes but remain explic
   }
 });
 
+test("the Kilo Code tool-call-only model stays out of automatic routes but can be asked for by name", async () => {
+  const conn = await providersDb.createProviderConnection({
+    provider: "kilocode",
+    authType: "apikey",
+    name: "Kilo Code tool-call fixture",
+    apiKey: "fixture-kilocode-key",
+  });
+  const connectionId = (conn as { id?: string }).id;
+  assert.ok(connectionId);
+  const toolOnly = "scaledown/toolcall:free";
+  const chat = "z-ai/glm-5.3:free";
+  await modelsDb.replaceSyncedAvailableModelsForConnection(
+    "kilocode",
+    connectionId,
+    [toolOnly, chat].map((id) => ({ id, name: id, source: "imported" as const }))
+  );
+
+  for (const model of ["auto", "auto/best-free"]) {
+    const state = await autoRouting.resolveAutoRoutingState(model);
+    const route = await autoRouting.createVirtualAutoCombo(state, null);
+    assert.ok(route && !(route instanceof Response));
+    const ids = route.models.map((target: { model: string }) => target.model);
+    assert.ok(ids.includes(`kilocode/${chat}`), `${model}: ${ids.join(", ")}`);
+    assert.ok(!ids.includes(`kilocode/${toolOnly}`), `${model}: ${toolOnly}`);
+  }
+
+  for (const scope of [null, [connectionId]]) {
+    const expanded = await expandAutoComboCandidatePool([], { config: {} }, scope);
+    assert.ok(!expanded.some((target) => target.modelStr === `kilocode/${toolOnly}`));
+  }
+
+  const direct = await getModelInfo(`kilocode/${toolOnly}`);
+  assert.equal(direct.provider, "kilocode");
+  assert.equal(direct.model, toolOnly);
+});
+
 test("empty automatic pools cannot reintroduce a tool-call-only model through catalog expansion", async () => {
   const conn = await providersDb.createProviderConnection({
     provider: "openrouter",
