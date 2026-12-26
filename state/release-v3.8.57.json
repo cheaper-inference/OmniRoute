@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b78",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b78-0097aaba1368",
+    "candidateSha": "0097aaba136878fa2e50ea8a44d9a58b9b8ec541",
+    "baseSha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
+    "treeSha": "d258b91e8fe59eeafdb08dc0a944f8e526efe6fe",
+    "prs": [
+      {
+        "n": 24252,
+        "head": "b975c33841aef20ca820bc66e69f3722bd2a644d",
+        "title": "ci: give up a stuck git fetch below 1 MB/s for 120s",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T23:34:45Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T23:35:49.753Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 77,
-    "ciRuns": 79,
+    "batchSeq": 78,
+    "ciRuns": 80,
     "landedPrs": 211,
     "landedBatches": 67,
     "redBatches": 12,
@@ -88,32 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T23:51:52.748Z",
-      "type": "checks-green",
-      "batchId": "b27",
-      "prs": [
-        24076,
-        24077,
-        24082,
-        23678,
-        23916,
-        24046,
-        24047,
-        23940,
-        24037,
-        24050,
-        24042
-      ],
-      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
-      "detail": "green after re-running Gate / CI, Package Artifact (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Package Artifact"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51866819514"
-    },
     {
       "at": "2026-12-25T23:52:34.980Z",
       "type": "land-blessed",
@@ -3140,8 +3134,24 @@
       ],
       "sha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52025523368"
+    },
+    {
+      "at": "2026-12-26T23:35:52.034Z",
+      "type": "batch-started",
+      "batchId": "b78",
+      "prs": [
+        24252
+      ],
+      "sha": "0097aaba136878fa2e50ea8a44d9a58b9b8ec541",
+      "detail": "1 PR(s) on 829c52276182; window 11",
+      "labeledAt": {
+        "24252": "2026-12-26T23:34:45Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52025691633"
     }
   ],
-  "updatedAt": "2026-12-26T23:34:10.381Z",
+  "updatedAt": "2026-12-26T23:35:53.633Z",
   "batchWindow": 11
 }
