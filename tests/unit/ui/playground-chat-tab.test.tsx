@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as projectLinks from "@/shared/constants/projectLinks";
+
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
 // next-intl: no local mock — falls through to the real-EN-text default mock in
@@ -209,6 +211,22 @@ describe("ChatTab", () => {
   it("shows empty state message when no messages", () => {
     const el = renderChatTab();
     expect(el.textContent).toContain("Start a conversation");
+  });
+
+  it("links to the reporting destination without including the conversation", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(buildSseResponse("Private model response"));
+    const el = renderChatTab();
+    await sendMessage(el, "Private user prompt");
+    expect(el.textContent).toContain("Private model response");
+
+    const link = Array.from(el.querySelectorAll("a")).find(
+      (anchor) => anchor.textContent?.trim() === "Report AI content"
+    );
+    expect(link).toBeDefined();
+    expect(link?.getAttribute("href")).toBe(projectLinks.OMNIROUTE_AI_CONTENT_REPORT_URL);
+    expect(link?.search).toBe("");
+    expect(link?.target).toBe("_blank");
+    expect(link?.rel).toBe("noopener noreferrer");
   });
 
   it("warns when no model is configured", () => {
