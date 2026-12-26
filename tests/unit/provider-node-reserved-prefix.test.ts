@@ -309,7 +309,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
-  assert.equal(RESERVED_PREFIX_COUNT, 605);
+  // Atlara reserves its id "atlara" and alias "atl" (605 → 607).
+  assert.equal(RESERVED_PREFIX_COUNT, 607);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
@@ -329,6 +330,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -347,6 +350,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("aigrow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
