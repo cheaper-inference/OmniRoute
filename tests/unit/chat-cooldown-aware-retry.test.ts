@@ -29,6 +29,7 @@ const { getProviderConnectionById, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { getCooldownAwareRetryDecision } =
   await import("../../src/sse/services/cooldownAwareRetry.ts");
+const { lockModel } = await import("../../open-sse/services/accountFallback.ts");
 const { logger: rootLogger } = await import("../../src/shared/utils/logger.ts");
 const { __setTlsFetchOverrideForTesting } =
   await import("../../open-sse/services/claudeTlsClient.ts");
@@ -321,6 +322,46 @@ test("handleChat recovers from a real 429 once the connection cooldown expires",
   assert.equal(fetchCalls, 4);
   assert.ok(elapsedMs >= 1900, `expected retry wait after 429, got ${elapsedMs}ms`);
   assert.equal(body.choices[0].message.content, "recovered after live 429");
+});
+
+test("handleChat does not spend its retry in the millisecond a model lock ends", async (t) => {
+  const connection = await seedConnection("gemini", { apiKey: "gemini-model-lock-boundary" });
+  await settingsDb.updateSettings({ requestRetry: 1, maxRetryIntervalSec: 3 });
+  let fetchCalls = 0;
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    return Response.json({
+      candidates: [{ content: { parts: [{ text: "recovered" }] }, finishReason: "STOP" }],
+    });
+  };
+
+  const lockedAt = Date.now();
+  let clock = lockedAt;
+  t.mock.method(Date, "now", () => clock);
+  lockModel("gemini", connection.id, "gemini-2.5-pro", "rate_limit", 200);
+  // The restarted request reads the clock at the exact instant the wait asked for.
+  setCooldownWaitObserver({
+    calls: 0,
+    start() {
+      clock += this.waitMs;
+    },
+    complete() {},
+  });
+  t.after(() => setCooldownWaitObserver(null));
+
+  const response = await handleChat(
+    buildRequest({
+      body: {
+        model: "gemini/gemini-2.5-pro",
+        stream: false,
+        messages: [{ role: "user", content: "retry when the model lock ends" }],
+      },
+    })
+  );
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(fetchCalls, 1);
+  assert.equal(clock - lockedAt, 201, "the retry runs right after the lock, not later");
 });
 
 test("handleChat does not wait when the cooldown exceeds maxRetryIntervalSec", async () => {
