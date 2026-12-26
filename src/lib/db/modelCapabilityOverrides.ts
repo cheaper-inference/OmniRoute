@@ -171,17 +171,37 @@ export function getModelCapabilityOverride(
   }
 
   try {
-    const row = getDbInstance()
-      .prepare(
-        "SELECT provider, model_id, override_key, override_value, refreshed_at " +
-          "FROM model_capability_overrides WHERE provider = ? AND model_id = ? AND override_key = ?"
-      )
-      .get(target.provider, target.modelId, key) as OverrideRow | undefined;
-    const override = row ? toOverride(row) : null;
-    return override && typeof override.value === "number" ? override.value : null;
+    return readNumericOverride(target, key);
   } catch {
     return null;
   }
+}
+
+/** Unlike the catalog lookup, propagate read failures to the admission gate. */
+export function readModelCapabilityOverride(
+  provider: string | null | undefined,
+  modelId: string | null | undefined,
+  key: NumericModelCapabilityOverrideKey
+): number | null {
+  const target = parseModelOverrideTarget(`${provider || ""}/${modelId || ""}`);
+  if (!target) throw new Error("Missing model capability target");
+  return readNumericOverride(target, key);
+}
+
+function readNumericOverride(
+  target: { provider: string; modelId: string },
+  key: NumericModelCapabilityOverrideKey
+): number | null {
+  const row = getDbInstance()
+    .prepare(
+      "SELECT provider, model_id, override_key, override_value, refreshed_at " +
+        "FROM model_capability_overrides WHERE provider = ? AND model_id = ? AND override_key = ?"
+    )
+    .get(target.provider, target.modelId, key) as OverrideRow | undefined;
+  if (!row) return null;
+  const override = toOverride(row);
+  if (typeof override?.value !== "number") throw new Error("Invalid numeric model override");
+  return override.value;
 }
 
 export function getReasoningEffortsOverride(

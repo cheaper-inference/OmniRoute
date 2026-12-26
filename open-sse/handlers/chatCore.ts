@@ -79,10 +79,11 @@ import {
 
 import {
   isCodexOriginatedHeaders,
+  isVerifiedNativeCodexRequest,
   isClaudeCodeOriginatedHeaders,
 } from "../config/codexIdentity.ts";
 import { trackRequestDevice } from "./chatCore/deviceTracking.ts";
-import { getCombosCached } from "./chatCore/comboContextCache.ts";
+import { getCombosCached, getContextCombo } from "./chatCore/comboContextCache.ts";
 import { resolveConnectionUpstreamOverrides } from "./chatCore/connectionUpstreamOverrides.ts";
 import {
   buildRegisteredProviderRequest,
@@ -189,6 +190,7 @@ import {
   supportsMaxTokens,
   getResolvedModelCapabilities,
   getExplicitModelOutputCap,
+  getOperatorContextLimits,
   getModelContextLimit,
   resolveInputTokenCapForGate,
 } from "@/lib/modelCapabilities.ts";
@@ -396,6 +398,7 @@ import {
   compactCachedContext,
   estimateTokens,
   resolveTokenLimit,
+  hasContextLengthEnvOverride,
   getComboTargetTokenLimit,
   resolveComboContextLimit,
   type TokenLimitResolution,
@@ -903,6 +906,12 @@ async function handleChatCoreInner({
     copilotCompatibleReasoning,
     clientResponseFormat,
   } = resolveChatCoreRequestFormat({ clientRawRequest, body, provider, userAgent });
+  // Match the original turn shape before translation. These fields are supplied
+  // by the client and do not authenticate it or authorize a policy change.
+  const nativeCodexTurn =
+    provider === "codex" &&
+    nativeCodexPassthrough &&
+    isVerifiedNativeCodexRequest(body, clientRawRequest?.headers);
   // ── Phase 9.2: Idempotency check ──
   // Resolve the idempotency key once here and reuse it at the Phase 9.2 save site below,
   // rather than re-deriving it. (#3821-review LEDGER-6)
@@ -1719,18 +1728,52 @@ async function handleChatCoreInner({
     dotHooshContextWindow !== null
       ? { limit: dotHooshContextWindow, specific: true }
       : resolveTokenLimit(provider, effectiveModel);
+  // The operator opts in for the whole native route. Gateway compaction wins
+  // if both flags are on, since it needs the ordinary model budget.
+  const transparentContext =
+    nativeCodexTurn &&
+    skipNativeCodexReactiveCompaction &&
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    isFeatureFlagEnabled("NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED");
   let contextLimit = ownTokenLimit.limit;
-  // False for an unsourced contextLimit: a passthrough placeholder for a model without data
-  // (resolveTokenLimit().placeholder), or the step 5 generic default (specific: false) for an
-  // unregistered provider and a model with no known family. The upstream may serve a much larger
-  // window, so enforcing this number could wrongly reject or compact the request. An explicit
-  // max_input_tokens cap (effectiveInputCap) and a combo's own context_length stay enforced.
   let contextLimitEnforced = ownTokenLimit.specific;
+  let operatorInputCap: number | null = null;
+  if (transparentContext) {
+    try {
+      const limits = getOperatorContextLimits({ provider, model: effectiveModel });
+      operatorInputCap = limits.maxInputTokens;
+      // Combo limits also apply to turns without compressible messages.
+      let comboWindow: number | null = null;
+      if (isCombo && !isVirtualAutoCombo) {
+        const combo = comboName ? await getContextCombo(comboName) : null;
+        if (!combo) throw new Error("Missing combo context policy");
+        comboWindow = toPositiveInteger(combo.context_length);
+        if (combo.context_length != null && comboWindow === null) {
+          throw new Error("Invalid combo context limit");
+        }
+      }
+      const operatorWindow = Math.min(
+        hasContextLengthEnvOverride(provider) ? ownTokenLimit.limit : Infinity,
+        limits.contextWindow ?? Infinity,
+        comboWindow ?? Infinity
+      );
+      contextLimitEnforced = Number.isFinite(operatorWindow);
+      if (contextLimitEnforced) contextLimit = operatorWindow;
+    } catch {
+      finalizePendingRow();
+      return createErrorResult(
+        HTTP_STATUS.SERVICE_UNAVAILABLE,
+        "Unable to load context limits. Retry later."
+      );
+    }
+  }
   const contextWindowChecksDisabled = areContextWindowChecksDisabled();
   const effectiveInputCap = contextWindowChecksDisabled
     ? null
     : toPositiveInteger(
-        resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })
+        transparentContext
+          ? operatorInputCap
+          : resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })
       );
   const getEffectiveCompactionCeiling = (limit: number) => {
     const windowCeiling = contextLimitEnforced ? limit : Number.POSITIVE_INFINITY;
@@ -2075,7 +2118,7 @@ async function handleChatCoreInner({
       // The limit is the one the request is forwarded with: the field the target reads, chosen
       // as normalizeUpstreamRequestParams does below (same supportsMaxTokens answer).
       const adaptiveModelContextLimit =
-        provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
+        provider && effectiveModel && contextLimitEnforced ? contextLimit : null;
       const requestMaxTokens = forwardedOutputLimit(compressionInputBody, {
         targetFormat,
         modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
@@ -2379,15 +2422,11 @@ async function handleChatCoreInner({
           : "Prompt Compression engines disabled; reactive context compaction is ALSO disabled — large histories will NOT be trimmed before reaching the upstream provider"
       );
     }
-    if (isCombo && comboName && !isVirtualAutoCombo) {
+    if (isCombo && comboName && !isVirtualAutoCombo && !transparentContext) {
       log?.info?.("CONTEXT", `Attempting to resolve combo limits for comboName=${comboName}`);
       try {
-        const { getComboByName } = await import("@/lib/db/combos");
         const { resolveComboTargets } = await import("../services/combo.ts");
-        let comboConfig = await getComboByName(comboName);
-        if (!comboConfig && comboName.startsWith("combo/")) {
-          comboConfig = await getComboByName(comboName.substring(6));
-        }
+        const comboConfig = await getContextCombo(comboName);
         let comboTargetLimits: number[] = [];
         if (comboConfig) {
           const allCombosData = await getCombosCached();
@@ -2558,7 +2597,7 @@ async function handleChatCoreInner({
     targetFormat
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
-  let finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
+  let finalEstimatedInputTokens = transparentContext ? finalInputBreakdown.total : estimateCalibratedFinalInputTokens(
     body,
     provider,
     effectiveModel,
@@ -2737,7 +2776,9 @@ async function handleChatCoreInner({
 
   // #14931 pairing: learn actual / RAW estimate. The calibrated value is raw x the learned
   // factor; pairing it would make the factor converge to sqrt(ratio).
-  const calibrationEstimatedInputTokens = finalInputBreakdown.total;
+  // Transparent turns neither use nor train the shared calibration bucket.
+  // Both streaming and non-streaming completions use this same observation.
+  const calibrationEstimatedInputTokens = transparentContext ? null : finalInputBreakdown.total;
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
