@@ -662,9 +662,9 @@ for (const combo of [false, true]) {
         `http://127.0.0.1:${port}`,
         () => {
           if (env === "NO_PROXY") {
-            assert.deepEqual(
-              resolveProxyForRequest("https://apihub.agnes-ai.com/v1/images/generations"),
-              { source: "context", proxyUrl: `http://127.0.0.1:${port}` }
+            assert.throws(
+              () => resolveProxyForRequest("https://apihub.agnes-ai.com/v1/images/generations"),
+              /required proxy.*NO_PROXY/i
             );
           } else {
             assert.throws(
@@ -680,9 +680,14 @@ for (const combo of [false, true]) {
         { noFastFail: true, requireAssignedProxy: true }
       );
       const response = await POST(request);
-      assert.equal(response.status, 200);
       assert.equal(fetch.mock.callCount(), 1);
-      assert.deepEqual(routes, [{ source: "context", proxyUrl: `http://127.0.0.1:${port}` }]);
+      if (env === "NO_PROXY") {
+        assert.ok(!response.ok, "conflicting required proxy and NO_PROXY must refuse the edit");
+        assert.deepEqual(routes, [], "neither direct nor assigned upstream is contacted");
+      } else {
+        assert.equal(response.status, 200);
+        assert.deepEqual(routes, [{ source: "context", proxyUrl: `http://127.0.0.1:${port}` }]);
+      }
     });
   }
 }
@@ -1245,9 +1250,9 @@ for (const provider of ["codex", "openai"] as const) {
 }
 
 for (const provider of ["codex", "openai"] as const) {
-  for (const unavailable of [false, true]) {
-    test(`${provider} edit inside Agnes combo respects another covering combo proxy (unavailable=${unavailable})`, async (t) => {
-      const name = `cross-combo-${provider}-${unavailable}`;
+  for (const mode of ["active", "unavailable", "excluded"] as const) {
+    test(`${provider} edit inside Agnes combo respects another covering combo proxy (${mode})`, async (t) => {
+      const name = `cross-combo-${provider}-${mode}`;
       const primaryModel =
         provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
       const primary = await createProviderConnection({
@@ -1288,7 +1293,15 @@ for (const provider of ["codex", "openai"] as const) {
       t.after(async () => {
         await deleteProxyById(proxy.id, { force: true });
       });
-      if (unavailable) await updateProxy(proxy.id, { status: "inactive" });
+      if (mode === "unavailable") await updateProxy(proxy.id, { status: "inactive" });
+      if (mode === "excluded") {
+        const previous = process.env.NO_PROXY;
+        process.env.NO_PROXY = provider === "codex" ? "chatgpt.com" : "api.openai.com";
+        t.after(() => {
+          if (previous === undefined) delete process.env.NO_PROXY;
+          else process.env.NO_PROXY = previous;
+        });
+      }
       const caller = await createApiKey(name, "test-machine", [], {
         allowedConnections: [primary.id, agnes.id],
       });
@@ -1309,8 +1322,13 @@ for (const provider of ["codex", "openai"] as const) {
         provider === "codex"
           ? "https://chatgpt.com/backend-api/codex/images/edits"
           : "https://api.openai.com/v1/images/edits";
+      if (mode === "excluded") {
+        assert.ok(!response.ok, "conflicting proxy policies must refuse this edit");
+        assert.deepEqual(calls, []);
+        return;
+      }
       assert.equal(response.status, 200);
-      if (unavailable) {
+      if (mode === "unavailable") {
         assert.deepEqual(
           calls.map((c) => c.url),
           ["https://apihub.agnes-ai.com/v1/images/generations"]

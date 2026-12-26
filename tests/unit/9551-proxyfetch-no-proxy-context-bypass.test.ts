@@ -4,6 +4,7 @@ import {
   runWithDirectFetchContext,
   runWithProxyContext,
   resolveProxyForRequest,
+  proxyFetch,
 } from "../../open-sse/utils/proxyFetch.ts";
 
 async function withEnv(
@@ -73,3 +74,26 @@ test("direct fetch context overrides an inherited proxy context", async () => {
     })
   );
 });
+
+for (const [target, exclusion] of [
+  ["https://api.openai.com/v1/images/edits", "api.openai.com"],
+  ["https://chatgpt.com/backend-api/codex/images/edits", ".chatgpt.com"],
+  ["https://apihub.agnes-ai.com/v1/images/generations", "*"],
+] as const) {
+  test(`required edit egress refuses NO_PROXY conflict before transport: ${target}`, async (t) => {
+    await withEnv({ NO_PROXY: exclusion, no_proxy: undefined }, async () => {
+      const transport = t.mock.fn(async () => new Response("must not send"));
+      await assert.rejects(
+        () =>
+          runWithProxyContext(
+            { type: "http", host: "127.0.0.1", port: 7897 },
+            () =>
+              proxyFetch(target, { method: "POST", body: "synthetic" }, { undiciFetch: transport }),
+            { noFastFail: true, requireAssignedProxy: true }
+          ),
+        /required proxy.*NO_PROXY/i
+      );
+      assert.equal(transport.mock.callCount(), 0);
+    });
+  });
+}

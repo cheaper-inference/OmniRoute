@@ -76,6 +76,19 @@ const originalFetchWithDispatcher = originalFetch as FetchWithDispatcher;
 const proxyContext = patchState.proxyContext;
 const tlsFingerprintContext = patchState.tlsFingerprintContext;
 
+/** Required egress must never silently override a direct-only policy. */
+function resolveRequiredProxyRoute(
+  targetUrl: string,
+  localTarget: boolean | null,
+  contextProxy: unknown
+) {
+  if (localTarget) throw new Error("Required proxy cannot route local targets");
+  if (noProxyMatch(targetUrl)) throw new Error("Required proxy conflicts with NO_PROXY");
+  const proxyUrl = proxyConfigToUrl(contextProxy);
+  if (!proxyUrl) throw new Error("Required proxy context unavailable");
+  return { source: "context", proxyUrl };
+}
+
 export function resolveProxyForRequest(targetUrl) {
   let target;
   try {
@@ -87,10 +100,7 @@ export function resolveProxyForRequest(targetUrl) {
   const contextProxy = proxyContext.getStore();
   const localTarget = target && isDirectBypassHost(target.hostname);
   if (requiredProxyContext.getStore()) {
-    if (localTarget) throw new Error("Required proxy cannot route local targets");
-    const proxyUrl = proxyConfigToUrl(contextProxy);
-    if (!proxyUrl) throw new Error("Required proxy context unavailable");
-    return { source: "context", proxyUrl };
+    return resolveRequiredProxyRoute(targetUrl, localTarget, contextProxy);
   }
   // Legacy contexts bypass proxy for local/LAN and operator-listed provider-node hosts.
   if (localTarget) {
