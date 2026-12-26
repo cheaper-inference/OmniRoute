@@ -3,36 +3,83 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b35",
+    "batchId": "b36",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b35-08e537d86545",
-    "candidateSha": "08e537d86545b8d104744725933f252159aafaaf",
+    "candidateRef": "omni-queue/release-v3.8.57/b36-8420ff4fa6d1",
+    "candidateSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
     "baseSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
-    "treeSha": "19db3bfb5682a4f93b40439e657a55ca2516845d",
+    "treeSha": "392d2703253c0b72ff076fc4ce516983f1cfa821",
     "prs": [
       {
-        "n": 24123,
-        "head": "25171d14d71c8c0d4dfd939f7e8f4f1d28bd6762",
-        "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
+        "n": 24101,
+        "head": "c9dfe06874eb1adaa68f7a50288f4318e18df0fc",
+        "title": "fix(ci): stop Vitest workers from looking up client versions online",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T22:58:57Z"
+        "labeledAt": "2026-12-25T23:00:48Z"
+      },
+      {
+        "n": 24139,
+        "head": "c6d9a6614c6fab5ef66f92705aca013ce904c7f8",
+        "title": "fix(api): align the key check of the editor chat routes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:14:20Z"
+      },
+      {
+        "n": 24009,
+        "head": "639815697d957387a0b1d0c8158fd585ced67d40",
+        "title": "fix(cli): show the webhooks in the output of webhooks list, get, add and update",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T23:30:04Z"
+      },
+      {
+        "n": 23740,
+        "head": "fa81f70e50216b1faa1bbabe0c5fbc6836fd3383",
+        "title": "feat(dashboard): persistent log visibility filters",
+        "author": "b3nw",
+        "labeledAt": "2026-12-25T23:30:15Z"
+      },
+      {
+        "n": 24155,
+        "head": "bd1c23a53ea82a1a9c64f17d4c915be002b327c8",
+        "title": "fix(antigravity): keep saved model mappings when its models sync",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:39:32Z"
+      },
+      {
+        "n": 24113,
+        "head": "9fc2d91aa896ed389f5e6c19383dce6b9f318b3c",
+        "title": "fix(dashboard): show the server message when the CLIProxyAPI import is refused",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:43:44Z"
+      },
+      {
+        "n": 24114,
+        "head": "f42295c962072ecbebc824bb4c15d6dd46f08b31",
+        "title": "fix(dashboard): correct the notice about exported prompts and responses",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:43:55Z"
+      },
+      {
+        "n": 24134,
+        "head": "d26f578b469c88107f7f2b7d2e8d4cfdc27eca6e",
+        "title": "fix(dashboard): show the refusal reason on eight screens instead of crashing",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:44:05Z"
+      },
+      {
+        "n": 24110,
+        "head": "e7e1997728db21ae4960ed0e4ec6889d1aab513a",
+        "title": "fix(usage): price six OpenAI models at the published rates",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:47:55Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-26T01:07:54.222Z",
+    "startedAt": "2026-12-26T01:59:23.976Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b29",
       "segments": [
-        [
-          {
-            "n": 24123,
-            "head": "25171d14d71c8c0d4dfd939f7e8f4f1d28bd6762",
-            "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T22:58:57Z"
-          }
-        ],
         [
           {
             "n": 24101,
@@ -99,27 +146,23 @@
           }
         ]
       ],
-      "culprits": [],
+      "culprits": [
+        {
+          "n": 24123,
+          "head": "25171d14d71c8c0d4dfd939f7e8f4f1d28bd6762",
+          "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:58:57Z"
+        }
+      ],
       "landed": [
         23927,
         24100
       ],
-      "steps": 4,
+      "steps": 5,
       "hang": false,
       "rootRedChecks": [
         "Unit Tests (8/16)"
-      ]
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b35-08e537d86545",
-      "requestedAt": "2026-12-26T01:36:27.290Z",
-      "afterMs": 1798248964000,
-      "runIds": [
-        51875315999
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (7/16)"
       ]
     }
   },
@@ -199,13 +242,13 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 35,
-    "ciRuns": 35,
+    "batchSeq": 36,
+    "ciRuns": 36,
     "landedPrs": 101,
     "landedBatches": 29,
     "redBatches": 4,
     "bisections": 1,
-    "culprits": 0
+    "culprits": 1
   },
   "history": [
     {
@@ -2345,8 +2388,78 @@
       "sha": "08e537d86545b8d104744725933f252159aafaaf",
       "detail": "re-running the failed jobs of b35 once (Gate / CI, Unit Tests (7/16)) before dequeuing #24123",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51878404795"
+    },
+    {
+      "at": "2026-12-26T01:58:48.971Z",
+      "type": "checks-red",
+      "batchId": "b35",
+      "prs": [
+        24123
+      ],
+      "sha": "08e537d86545b8d104744725933f252159aafaaf",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51880757985"
+    },
+    {
+      "at": "2026-12-26T01:58:51.138Z",
+      "type": "culprit-found",
+      "batchId": "b35",
+      "prs": [
+        24123
+      ],
+      "sha": "08e537d86545b8d104744725933f252159aafaaf",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51880757985"
+    },
+    {
+      "at": "2026-12-26T01:59:28.847Z",
+      "type": "batch-started",
+      "batchId": "b36",
+      "prs": [
+        24101,
+        24139,
+        24009,
+        23740,
+        24155,
+        24113,
+        24114,
+        24134,
+        24110
+      ],
+      "sha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
+      "detail": "bisect of b29: 9 PR(s) on ac5bdb9f46dc",
+      "labeledAt": {
+        "23740": "2026-12-25T23:30:15Z",
+        "24009": "2026-12-25T23:30:04Z",
+        "24101": "2026-12-25T23:00:48Z",
+        "24110": "2026-12-25T23:47:55Z",
+        "24113": "2026-12-25T23:43:44Z",
+        "24114": "2026-12-25T23:43:55Z",
+        "24134": "2026-12-25T23:44:05Z",
+        "24139": "2026-12-25T23:14:20Z",
+        "24155": "2026-12-25T23:39:32Z"
+      },
+      "kind": "segment",
+      "root": "b29",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51880757985"
     }
   ],
-  "updatedAt": "2026-12-26T01:36:32.246Z",
+  "updatedAt": "2026-12-26T01:59:41.403Z",
   "batchWindow": 11
 }
