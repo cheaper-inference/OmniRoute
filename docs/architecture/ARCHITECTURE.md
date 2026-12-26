@@ -136,9 +136,10 @@ Main pages under `src/app/(dashboard)/dashboard/`:
 - `/dashboard/cache` — read-through and reasoning cache statistics, eviction controls
 - `/dashboard/playground` — interactive chat playground against any configured combo/model
 - `/dashboard/changelog` — in-app changelog viewer (renders `CHANGELOG.md`)
-- `/dashboard/system` — runtime diagnostics, version info, environment validation surface
+- `/dashboard/runtime` — live circuit breakers, cooldowns, model lockouts, sessions and quota alerts
+- `/dashboard/system/proxy` — upstream proxy settings for outbound provider connections
 - `/dashboard/onboarding` — first-run setup wizard for new installations
-- `/dashboard/media` — image/video/music playground
+- `/dashboard/media-providers` — providers grouped by media kind, such as image, video, music and speech
 - `/dashboard/search-tools` — search provider testing and history
 - `/dashboard/health` — uptime, circuit breakers, rate limits, quota-monitored sessions
 - `/dashboard/logs` — request/proxy/audit/console logs
