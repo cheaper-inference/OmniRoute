@@ -269,6 +269,19 @@ function buildGitHubAiCreditsQuota(
   };
 }
 
+function explicitCopilotPlan(combined: string): string | null {
+  if (combined.includes("PRO+") || combined.includes("PRO_PLUS") || combined.includes("PROPLUS")) {
+    return "Copilot Pro+";
+  }
+  if (combined.includes("ENTERPRISE")) return "Copilot Enterprise";
+  if (combined.includes("BUSINESS")) return "Copilot Business";
+  if (combined.includes("STUDENT")) return "Copilot Student";
+  if (combined.includes("FREE")) return "Copilot Free";
+  if (combined.includes("PRO")) return "Copilot Pro";
+
+  return null;
+}
+
 export function inferGitHubPlanName(data: JsonRecord, premiumQuota: UsageQuota | null): string {
   const rawPlan = getFieldValue(data, "copilot_plan", "copilotPlan");
   const rawSku = getFieldValue(data, "access_type_sku", "accessTypeSku");
@@ -281,14 +294,8 @@ export function inferGitHubPlanName(data: JsonRecord, premiumQuota: UsageQuota |
     toNumber(getFieldValue(monthlyQuotas, "premium_interactions", "premiumInteractions"), 0);
   const chatTotal = toNumber(getFieldValue(monthlyQuotas, "chat", "chat"), 0);
 
-  if (combined.includes("PRO+") || combined.includes("PRO_PLUS") || combined.includes("PROPLUS")) {
-    return "Copilot Pro+";
-  }
-  if (combined.includes("ENTERPRISE")) return "Copilot Enterprise";
-  if (combined.includes("BUSINESS")) return "Copilot Business";
-  if (combined.includes("STUDENT")) return "Copilot Student";
-  if (combined.includes("FREE")) return "Copilot Free";
-  if (combined.includes("PRO")) return "Copilot Pro";
+  const explicitPlan = explicitCopilotPlan(combined);
+  if (explicitPlan) return explicitPlan;
 
   if (premiumTotal >= 1400) return "Copilot Pro+";
   if (premiumTotal >= 900) return "Copilot Enterprise";
@@ -298,13 +305,7 @@ export function inferGitHubPlanName(data: JsonRecord, premiumQuota: UsageQuota |
   }
   if (premiumTotal > 0 || chatTotal === 50) return "Copilot Free";
 
-  if (skuText) {
-    const label = toDisplayLabel(skuText);
-    return label ? `Copilot ${label}` : "GitHub Copilot";
-  }
-  if (planText) {
-    const label = toDisplayLabel(planText);
-    return label ? `Copilot ${label}` : "GitHub Copilot";
-  }
-  return "GitHub Copilot";
+  const rawLabel = skuText || planText;
+  const label = rawLabel ? toDisplayLabel(rawLabel) : "";
+  return label ? `Copilot ${label}` : "GitHub Copilot";
 }
