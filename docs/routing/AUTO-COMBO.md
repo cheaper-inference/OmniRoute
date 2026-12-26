@@ -800,7 +800,7 @@ The candidate builder reuses decoded synced and custom catalog rows only when th
 
 5% of requests (configurable) are routed to random providers for exploration. Disabled in incident mode.
 
-A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It changes model when another candidate's score is at least 0.1 higher, or when its account is paused, out of quota or outside the API key's list. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
+A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It changes model when another candidate's score is at least 0.1 higher, or when its account is paused, out of quota or outside the API key's list. A model with no measured latency is scored with an assumed one; when either side of that comparison is assumed, the other model counts as no faster than the one in use. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
 
 ## API
 

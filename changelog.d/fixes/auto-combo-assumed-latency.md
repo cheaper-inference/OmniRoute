@@ -1,0 +1,1 @@
+- **fix(combo):** in an `auto` combo, a model that has no measured response time no longer takes over a conversation in progress because of the time assumed for it. In a combo with no measurements yet, such as a new one, the first conversation could change models more than once when answers took a few seconds or longer.

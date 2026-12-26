@@ -230,6 +230,8 @@ export type AutoProviderCandidate = ProviderCandidate & {
   stepId: string;
   executionKey: string;
   modelStr: string;
+  /** True when `p95LatencyMs` is a guess: this model has no measured latency yet. */
+  latencyAssumed?: boolean;
   /**
    * When true, this candidate's auto-combo score is multiplied by
    * QUOTA_SOFT_DEPRIORITIZE_FACTOR (B17 soft-policy penalty).
