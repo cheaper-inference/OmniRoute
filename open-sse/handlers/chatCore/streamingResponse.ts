@@ -120,6 +120,8 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
+import { isLocalExecutionFailureError } from "../../services/combo/comboPredicates.ts";
 import {
   markBlocked as markAccountSemaphoreBlocked,
   PIPELINE_ACCOUNT_BLOCK_MS,
@@ -706,6 +708,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         getRetryAfterMs(error)
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+      if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
       return {
         response: {
           ...result,
@@ -736,6 +739,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       upstreamErrorType
     );
     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+    if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
     return {
       // A response that already arrived makes a later failure mid-response, not a
       // pre-response drop (#23766).
