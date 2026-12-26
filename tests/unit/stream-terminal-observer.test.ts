@@ -39,6 +39,23 @@ for (const value of [
     assert.equal(watcher.note(""), value.type === "response.completed");
   });
 
+test("a root error object ends the stream for an Antigravity client only", () => {
+  const error = { code: 429, message: "slow down", status: "RESOURCE_EXHAUSTED" };
+  const ends = (format: string, value: unknown) =>
+    createClientTerminalWatcher(format).note(frame(value));
+  assert.equal(ends("antigravity", { error }), true);
+  for (const value of [
+    { response: { error } },
+    { error: {} },
+    { error: null },
+    { error: "text" },
+    { response: {} },
+  ])
+    assert.equal(ends("antigravity", value), false, JSON.stringify(value));
+  for (const format of ["gemini", "claude", "openai", "openai-responses"])
+    assert.equal(ends(format, { error }), false, format);
+});
+
 for (const suffix of [",}", " trailing}", ',"broken":00}', ',"broken":[1,]}']) {
   test(`a valid terminal-looking prefix cannot bypass invalid JSON tail / ${suffix}`, () => {
     const watcher = createClientTerminalWatcher("openai-responses");

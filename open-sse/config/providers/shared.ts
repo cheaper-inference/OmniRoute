@@ -855,7 +855,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "deepseek-ai/DeepSeek-R1",
     "Qwen/Qwen2.5-72B-Instruct",
   ]),
-  hetzner: buildModels(["Qwen/Qwen3.6-35B-A3B-FP8"]),
   cerebrium: buildModels(["meta-llama/Meta-Llama-3.1-8B-Instruct"]),
   grokified: buildModels(["grok-4.6", "grok-4.3", "grok-build-0.1"]),
   nanogpt: buildModels(["chatgpt-4o-latest", "claude-3.5-sonnet", "gpt-4o-mini"]),

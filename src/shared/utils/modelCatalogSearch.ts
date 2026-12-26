@@ -1,9 +1,12 @@
+import { normalizeForSearch } from "./turkishText";
+
 export type ModelCatalogSource = "system" | "custom" | "imported" | "fallback" | "alias" | "auto";
 
 type ModelCatalogTarget = {
   modelId?: string | null;
   modelName?: string | null;
   alias?: string | null;
+  provider?: string | null;
   source?: string | null;
 };
 
@@ -74,22 +77,45 @@ function collapseSeparators(value: string): string {
   return value.replace(/[ .-]+/g, " ");
 }
 
+type ModelSearchField = string | null | undefined;
+
+/**
+ * Compiles a model search query. The returned function is true when every word of the query
+ * appears somewhere in the given fields, in any order: "flash deepseek" finds
+ * "DeepSeek V4.1 Flash". Case, accents and Turkish letters fold as in `matchesSearch`; an
+ * empty query matches everything.
+ */
+export function createModelSearch(
+  query: string | null | undefined
+): (fields: readonly ModelSearchField[]) => boolean {
+  const words = normalizeForSearch(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return () => true;
+
+  const terms = words
+    .map((exact) => ({ exact, loose: collapseSeparators(exact) }))
+    .filter((term) => term.loose.trim());
+  // A query made only of separators ("-", ".") looks for those characters as typed.
+  if (terms.length === 0) {
+    return (fields) => {
+      const text = normalizeForSearch(fields.filter(Boolean).join("\n"));
+      return words.every((word) => text.includes(word));
+    };
+  }
+
+  return (fields) => {
+    // The line break keeps a word from matching across the end of one field and the next.
+    const text = normalizeForSearch(fields.filter(Boolean).join("\n"));
+    const looseText = collapseSeparators(text);
+    return terms.every((term) => text.includes(term.exact) || looseText.includes(term.loose));
+  };
+}
+
 export function matchesModelCatalogQuery(query: string, target: ModelCatalogTarget): boolean {
-  const normalizedQuery = normalizeText(query);
-  if (!normalizedQuery) return true;
-
-  const haystacks = [
-    normalizeText(target.modelId),
-    normalizeText(target.modelName),
-    normalizeText(target.alias),
+  return createModelSearch(query)([
+    target.modelId,
+    target.modelName,
+    target.alias,
+    target.provider,
     getModelCatalogSourceSearchText(target.source),
-  ].filter(Boolean);
-
-  if (haystacks.some((value) => value.includes(normalizedQuery))) return true;
-
-  // A query made only of separators ("-", ".") keeps the exact-substring behavior above.
-  const separatorQuery = collapseSeparators(normalizedQuery);
-  if (!separatorQuery.trim()) return false;
-
-  return haystacks.some((value) => collapseSeparators(value).includes(separatorQuery));
+  ]);
 }

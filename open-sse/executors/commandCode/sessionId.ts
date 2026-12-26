@@ -69,7 +69,8 @@ function isClientSessionValue(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > MAX_CLIENT_SESSION_LENGTH) return false;
-  return !/[\u0000-\u001f\u007f]/.test(trimmed);
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  return !/^(?:null|undefined)$/i.test(trimmed);
 }
 
 /** Client-supplied native `CommandCode-Session-Id` header, any casing. */
@@ -89,111 +90,106 @@ function explicitClientSession(
 ): string | undefined {
   const input = body && typeof body === "object" ? (body as JsonRecord) : undefined;
   const cacheKey = input?.prompt_cache_key;
-  if (typeof cacheKey === "string" && cacheKey.length <= MAX_CLIENT_SESSION_LENGTH) {
-    const trimmed = cacheKey.trim();
-    if (trimmed) return trimmed;
-  }
+  if (isClientSessionValue(cacheKey)) return cacheKey.trim();
   const native = nativeSessionHeader(clientHeaders);
   if (native) return native;
-  return resolveOpencodeSessionIdentity(clientHeaders, body);
-}
-
-/** System text + first user turn of the CLI params; null when both are empty. */
-function conversationPrefix(params: CommandCodeSessionInput["params"]): string | null {
-  const system = typeof params.system === "string" ? params.system : "";
-  const messages = Array.isArray(params.messages) ? params.messages : [];
-  const firstUser = messages.find(
-    (message): message is JsonRecord =>
-      !!message && typeof message === "object" && (message as JsonRecord).role === "user"
-  );
-  const firstUserContent = firstUser ? JSON.stringify(firstUser.content ?? "") : "";
-  if (!system && !firstUserContent) return null;
-  return `${system}\0${firstUserContent}`;
-}
-
-function extractMessageText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .filter(
-      (part): part is JsonRecord =>
-        !!part &&
-        typeof part === "object" &&
-        !Array.isArray(part) &&
-        ((part as JsonRecord).type === "text" || (part as JsonRecord).type === "input_text") &&
-        typeof (part as JsonRecord).text === "string"
-    )
-    .map((part) => part.text as string)
-    .join("\n");
+  const resolved = resolveOpencodeSessionIdentity(clientHeaders, body);
+  return isClientSessionValue(resolved) ? resolved.trim() : undefined;
 }
 
 function isJsonRecord(value: unknown): value is JsonRecord {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Text of the `system` / `developer` entries of a message or input-item array. */
-function systemTextParts(entries: unknown[]): string[] {
-  const parts: string[] = [];
-  for (const entry of entries) {
-    if (!isJsonRecord(entry)) continue;
-    if (entry.role !== "system" && entry.role !== "developer") continue;
-    const text = extractMessageText(entry.content);
-    if (text) parts.push(text);
-  }
-  return parts;
+function isTextPart(part: unknown): part is JsonRecord & { text: string } {
+  if (!isJsonRecord(part) || typeof part.text !== "string") return false;
+  return part.type === "text" || part.type === "input_text" || part.type === "output_text";
+}
+
+/** Text of a string or `text` / `input_text` / `output_text` content parts; "" otherwise. */
+function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter(isTextPart)
+    .map((part) => part.text)
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * Content as it counts for the id. Text-only content is its plain text, because clients may send
+ * the same opening as a string on one turn and as blocks on another. Other content keeps its parts
+ * without `cache_control`, a marker Claude-format clients move to the newest turns.
+ */
+function identityContent(content: unknown): unknown {
+  if (!Array.isArray(content)) return content;
+  if (content.length === 0) return "";
+  if (content.every(isTextPart)) return contentText(content);
+  return content.map((part) => {
+    if (!isJsonRecord(part) || !("cache_control" in part)) return part;
+    const { cache_control: _marker, ...rest } = part;
+    return rest;
+  });
+}
+
+/** System text + first user turn of the CLI/provider params; null when both are empty. */
+function conversationPrefix(params: CommandCodeSessionInput["params"]): string | null {
+  const system = contentText(params.system);
+  const messages = Array.isArray(params.messages) ? params.messages : [];
+  const firstUser = messages.find(
+    (message): message is JsonRecord =>
+      !!message && typeof message === "object" && (message as JsonRecord).role === "user"
+  );
+  const firstUserContent = firstUser
+    ? JSON.stringify(identityContent(firstUser.content) ?? "")
+    : "";
+  if (!system && !firstUserContent) return null;
+  return `${system}\0${firstUserContent}`;
 }
 
 function withSystem(
   system: string,
-  messages: unknown[]
-): { system?: unknown; messages: unknown[] } {
+  messages: JsonRecord[]
+): { system?: string; messages: JsonRecord[] } {
   return system ? { system, messages } : { messages };
-}
-
-/** Chat / Claude Messages body: `messages` array plus an optional top-level `system`. */
-function messagesProviderParams(
-  input: JsonRecord,
-  messages: unknown[]
-): { system?: unknown; messages: unknown[] } {
-  const parts = systemTextParts(messages);
-  const systemText = extractMessageText(input.system);
-  if (systemText) parts.push(systemText);
-  return withSystem(parts.join("\n\n"), messages);
-}
-
-/** Responses body: `instructions`, `system`/`developer` input items and `input`. */
-function responsesProviderParams(input: JsonRecord): {
-  system?: unknown;
-  messages: unknown[];
-} {
-  const parts: string[] = [];
-  if (typeof input.instructions === "string" && input.instructions) {
-    parts.push(input.instructions);
-  }
-  if (typeof input.input === "string") {
-    return withSystem(parts.join("\n\n"), [{ role: "user", content: input.input }]);
-  }
-  if (!Array.isArray(input.input)) return withSystem(parts.join("\n\n"), []);
-  const items = input.input.filter(isJsonRecord);
-  parts.push(...systemTextParts(items));
-  return withSystem(
-    parts.join("\n\n"),
-    items.map((item) => ({ role: item.role, content: item.content }))
-  );
 }
 
 /**
  * Normalize a provider-path request body (Chat, Messages, or Responses) into
  * the `{ system, messages }` shape consumed by `commandCodeSessionId()`.
+ *
+ * Only system/developer text before the first user turn is folded into `system`: a system note
+ * added later must not change the id of a conversation already under way.
  */
 export function providerConversationParams(body: unknown): {
-  system?: unknown;
-  messages: unknown[];
+  system?: string;
+  messages: JsonRecord[];
 } {
   if (!isJsonRecord(body)) return { messages: [] };
-  if (Array.isArray(body.messages)) return messagesProviderParams(body, body.messages);
-  if (body.input !== undefined) return responsesProviderParams(body);
-  return { messages: [] };
+  const rawMessages = Array.isArray(body.messages) ? body.messages : null;
+  const turns: unknown[] =
+    rawMessages ??
+    (typeof body.input === "string"
+      ? [{ role: "user", content: body.input }]
+      : Array.isArray(body.input)
+        ? body.input
+        : []);
+  const messages = turns.filter(isJsonRecord).map((turn) => ({
+    role: turn.role,
+    content: identityContent(turn.content),
+  }));
+  const firstUser = messages.findIndex((turn) => turn.role === "user");
+  const leading = firstUser === -1 ? messages : messages.slice(0, firstUser);
+  const leadingSystem = leading
+    .filter((turn) => turn.role === "system" || turn.role === "developer")
+    .map((turn) => contentText(turn.content));
+  // Keep each body shape's previous system order so plain-text openings keep their derived id.
+  const systemParts = rawMessages
+    ? [...leadingSystem, contentText(body.system)]
+    : [contentText(body.instructions), ...leadingSystem];
+  const system = systemParts.filter(Boolean).join("\n\n");
+  return withSystem(system, messages);
 }
 
 /**

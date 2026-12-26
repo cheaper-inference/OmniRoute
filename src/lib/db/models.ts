@@ -14,6 +14,7 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 
 import { getDbInstance } from "./core";
+import { getQuotaProviderSync } from "@/lib/quota/quotaComboBridge";
 import { withCodexConnectionWrite, StaleCodexOperationError } from "./codexConnectionFences";
 import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
@@ -118,7 +119,11 @@ export {
 function notifyQuotaCombosForProvider(providerId: string): void {
   void (async () => {
     try {
-      const { syncQuotaCombosForProvider } = await import("./quotaPools");
+      let syncQuotaCombosForProvider = getQuotaProviderSync();
+      if (!syncQuotaCombosForProvider) {
+        const loaded = await import("./quotaPools");
+        syncQuotaCombosForProvider = loaded.syncQuotaCombosForProvider;
+      }
       await syncQuotaCombosForProvider(providerId);
     } catch {
       // Non-fatal: quota combo sync errors should not break model operations

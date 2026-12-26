@@ -19,12 +19,9 @@ import http from "node:http";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { ensureSecureDir, writeSecureFile } from "../utils/secureFileWrite.ts";
+import { isAdobeUserAccessToken, looksLikeAdobeJwt } from "./adobeFireflyCredentials.ts";
 import {
   decodeAdobeJwtPayload,
-  isAdobeUserAccessToken,
-  looksLikeAdobeJwt,
-} from "./adobeFireflyClient.ts";
-import {
   isAdobeFireflyApiUrl,
   isAdobeLoginCookieDomain,
   matchAdobeForterTimestamp,

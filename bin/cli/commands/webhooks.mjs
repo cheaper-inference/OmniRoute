@@ -11,11 +11,8 @@ function truncate(v, len = 40) {
 
 function fmtTs(v) {
   if (!v) return "-";
-  try {
-    return new Date(v).toLocaleString();
-  } catch {
-    return String(v);
-  }
+  // SQLite stores UTC as "YYYY-MM-DD HH:MM:SS", without a zone.
+  return new Date(`${v.replace(" ", "T")}Z`).toLocaleString();
 }
 
 function maskSecret(v) {
@@ -24,7 +21,7 @@ function maskSecret(v) {
 }
 
 const webhookSchema = [
-  { key: "id", header: "ID", width: 22 },
+  { key: "id", header: "ID" },
   { key: "url", header: "URL", width: 40, formatter: truncate },
   {
     key: "events",
@@ -33,8 +30,8 @@ const webhookSchema = [
   },
   { key: "enabled", header: "Enabled", formatter: (v) => (v ? "✓" : "✗") },
   { key: "secret", header: "Secret", formatter: maskSecret },
-  { key: "lastDelivery", header: "Last Delivery", formatter: fmtTs },
-  { key: "lastStatus", header: "Last Status", width: 10 },
+  { key: "last_triggered_at", header: "Last Delivery", formatter: fmtTs },
+  { key: "last_status", header: "Last Status", width: 10 },
 ];
 
 function parseHeader(kv) {
@@ -58,7 +55,7 @@ export async function runWebhooksList(opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, cmd.optsWithGlobals(), webhookSchema);
+  emit(data.webhooks, cmd.optsWithGlobals(), webhookSchema);
 }
 
 export async function runWebhooksGet(id, opts, cmd) {
@@ -67,7 +64,7 @@ export async function runWebhooksGet(id, opts, cmd) {
     process.stderr.write(`Not found: ${id}\n`);
     process.exit(1);
   }
-  emit(await res.json(), cmd.optsWithGlobals(), webhookSchema);
+  emit((await res.json()).webhook, cmd.optsWithGlobals(), webhookSchema);
 }
 
 export async function runWebhooksAdd(opts, cmd) {
@@ -83,7 +80,7 @@ export async function runWebhooksAdd(opts, cmd) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
-  emit(await res.json(), cmd.optsWithGlobals(), webhookSchema);
+  emit((await res.json()).webhook, cmd.optsWithGlobals(), webhookSchema);
 }
 
 export async function runWebhooksUpdate(id, opts, cmd) {
@@ -98,7 +95,7 @@ export async function runWebhooksUpdate(id, opts, cmd) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
-  emit(await res.json(), cmd.optsWithGlobals(), webhookSchema);
+  emit((await res.json()).webhook, cmd.optsWithGlobals(), webhookSchema);
 }
 
 export async function runWebhooksRemove(id, opts, cmd) {

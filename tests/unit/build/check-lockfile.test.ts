@@ -243,9 +243,10 @@ test("buildLockfileLintArgs: omits --allowed-hosts when array is empty", () => {
 test("buildLockfileLintArgs: full config produces expected canonical args", () => {
   const cfg = getLockfileLintConfig();
   const args = buildLockfileLintArgs(cfg);
-  // Must include all four enforcement flags
+  // Must include every enforcement flag
   assert.ok(args.includes("--validate-https"), "must enforce HTTPS");
   assert.ok(args.includes("--validate-integrity-strict"), "must enforce integrity");
+  assert.ok(args.includes("--validate-package-names"), "must match each URL to its package");
   assert.ok(args.includes("--allowed-hosts"), "must restrict hosts");
   assert.ok(args.includes("npm"), "npm must be an allowed host");
 });
@@ -306,6 +307,18 @@ for (const [name, entry, reason] of [
     assert.match(output, /semver@7\.7\.4/);
   });
 }
+
+test("policy: a package that resolves to the address of another package is refused", (t) => {
+  const { status, output } = lintPackages(t, {
+    "node_modules/semver": {
+      ...SEMVER,
+      resolved: "https://registry.npmjs.org/other-package/-/other-package-7.7.4.tgz",
+      integrity: COMPLETE_HASH,
+    },
+  });
+  assert.equal(status, 1, output);
+  assert.match(output, /expected: semver\s+actual: other-package/);
+});
 
 test("policy: complete hashes, workspace links and bundled packages are accepted", (t) => {
   const { status, output } = lintPackages(t, {

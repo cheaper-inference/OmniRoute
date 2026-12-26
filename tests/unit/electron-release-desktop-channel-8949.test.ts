@@ -110,6 +110,22 @@ test("a release with no binaries fails a job instead of passing unnoticed", () =
   assert.match(verifyBlock, /exit 1/, "a missing platform must fail the job, not just warn");
 });
 
+test("the tag push leaves the npm publish to the release event", () => {
+  // The release event starts npm-publish.yml, the only workflow npm trusts for these packages.
+  // The tag push called it a second time: that run got a 404 from npm and ended red on
+  // v3.8.55 and v3.8.56.
+  const workflow = readWorkflow();
+  assert.match(
+    extractJobBlock(workflow, "publish-npm"),
+    /^ {4}if: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.publish_npm \}\}$/m
+  );
+  assert.match(
+    workflow,
+    /^ {6}publish_npm:\n(?: {8}.*\n)*? {8}default: false\n/m,
+    "a manual run attaches the desktop assets only, unless the npm leg is asked for"
+  );
+});
+
 test("the asset check is a separate job, so it cannot block the npm channel", () => {
   const wf = readWorkflow();
 
