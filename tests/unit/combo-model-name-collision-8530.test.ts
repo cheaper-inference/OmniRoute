@@ -150,6 +150,11 @@ test("scanCombosForModelCollisions: reports existing combos that shadow a real m
   assert.equal(results.length, 1);
   assert.equal(results[0].comboName, REAL_MODEL_ID);
   assert.equal(results[0].modelId, REAL_MODEL_ID);
+  assert.deepEqual(collision.buildComboNameCollisionWarning(REAL_MODEL_ID), {
+    code: "COMBO_NAME_SHADOWS_MODEL",
+    modelId: REAL_MODEL_ID,
+    providerId: results[0].providerId,
+  });
 });
 
 test("findCollidingModel: returns null for a name with no real-model-id collision", () => {
