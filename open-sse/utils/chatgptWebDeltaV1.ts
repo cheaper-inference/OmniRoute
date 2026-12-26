@@ -13,15 +13,24 @@ export interface ChatGptWebDeltaV1IngestResult {
   done: boolean;
 }
 
-type DeltaOperation = "add" | "append" | "patch" | "replace";
+type DeltaOperation = "add" | "append" | "patch" | "remove" | "replace" | "truncate";
 
 interface DeltaV1Payload {
+  /** Cursor: which of the interleaved documents this delta changes. */
+  c?: unknown;
   p?: unknown;
   o?: unknown;
   v?: unknown;
 }
 
-const DELTA_OPERATIONS: ReadonlySet<string> = new Set(["add", "append", "patch", "replace"]);
+const DELTA_OPERATIONS: ReadonlySet<string> = new Set([
+  "add",
+  "append",
+  "patch",
+  "remove",
+  "replace",
+  "truncate",
+]);
 const UNSAFE_POINTER_SEGMENTS: ReadonlySet<string> = new Set([
   "__proto__",
   "constructor",
@@ -161,15 +170,45 @@ function requireOperation(value: unknown): DeltaOperation {
   return value as DeltaOperation;
 }
 
+function truncateValue(current: unknown, length: unknown): unknown {
+  if (typeof length !== "number" || !Number.isSafeInteger(length) || length < 0) {
+    throw new Error(`Invalid ChatGPT Web truncate length: ${String(length)}`);
+  }
+  if (typeof current === "string" || Array.isArray(current)) return current.slice(0, length);
+  throw new Error(`Cannot truncate a ChatGPT Web delta value (${typeof current})`);
+}
+
+/** The new value of an existing target for the operations that rewrite it in place. */
+function rewriteValue(operation: DeltaOperation, current: unknown, value: unknown): unknown {
+  if (operation === "append") return appendValue(current, value);
+  if (operation === "truncate") return truncateValue(current, value);
+  return cloneValue(value);
+}
+
 /** Stateful decoder for the compact `delta_encoding: v1` document stream. */
 export class ChatGptWebDeltaV1Decoder {
-  private document: unknown = null;
+  private readonly documents = new Map<number, unknown>();
+  private cursor = 0;
   private lastPath: string | null = null;
   private lastOperation: DeltaOperation | null = null;
   private streamDone = false;
 
+  private get document(): unknown {
+    return this.documents.get(this.cursor) ?? null;
+  }
+
+  private set document(value: unknown) {
+    this.documents.set(this.cursor, value);
+  }
+
+  /** The document the latest delta changed. */
   snapshot(): unknown {
     return cloneValue(this.document);
+  }
+
+  /** Every document of the stream, in the order it was opened. */
+  snapshots(): unknown[] {
+    return [...this.documents.values()].map((document) => cloneValue(document));
   }
 
   ingest(encodedItem: string): ChatGptWebDeltaV1IngestResult {
@@ -181,7 +220,8 @@ export class ChatGptWebDeltaV1Decoder {
         if (event.json !== "v1") {
           throw new Error(`Unsupported ChatGPT Web delta encoding: ${String(event.json)}`);
         }
-        this.document = null;
+        this.documents.clear();
+        this.cursor = 0;
         this.lastPath = null;
         this.lastOperation = null;
         this.streamDone = false;
@@ -205,6 +245,7 @@ export class ChatGptWebDeltaV1Decoder {
     if (typeof path !== "string" || operation === null) {
       throw new Error("ChatGPT Web delta requires a current or inherited path and operation");
     }
+    if (typeof delta.c === "number") this.cursor = delta.c;
     this.lastPath = path;
     this.lastOperation = operation;
     this.applyAt(path, operation, delta.v);
@@ -247,6 +288,7 @@ export class ChatGptWebDeltaV1Decoder {
       this.document = appendValue(this.document, value);
       return;
     }
+    if (operation !== "patch") throw new Error(`Unsupported delta operation at root: ${operation}`);
     if (!Array.isArray(value)) throw new Error("ChatGPT Web patch value must be an array");
     for (const entry of value) {
       if (!isRecord(entry) || typeof entry.p !== "string") {
@@ -268,7 +310,8 @@ export class ChatGptWebDeltaV1Decoder {
       return;
     }
     const index = arrayIndex(key, target.length, false);
-    target[index] = operation === "append" ? appendValue(target[index], value) : cloneValue(value);
+    if (operation === "remove") target.splice(index, 1);
+    else target[index] = rewriteValue(operation, target[index], value);
   }
 
   private applyToObject(
@@ -281,6 +324,7 @@ export class ChatGptWebDeltaV1Decoder {
     if (operation !== "add" && !Object.hasOwn(target, key)) {
       throw new Error(`ChatGPT Web delta target does not exist: ${key}`);
     }
-    target[key] = operation === "append" ? appendValue(target[key], value) : cloneValue(value);
+    if (operation === "remove") delete target[key];
+    else target[key] = rewriteValue(operation, target[key], value);
   }
 }
