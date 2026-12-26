@@ -5,14 +5,10 @@
 // a React child": the error page replaces the section and the reason is lost. Each case makes a
 // mistake a person can make on the screen, or lets the session end. The request goes to the real
 // route handler, or to the real guard, and the real answer goes back to the real screen.
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { NextIntlClientProvider, useTranslations } from "next-intl";
-import { NextRequest } from "next/server";
-import { afterAll, afterEach, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useTranslations } from "next-intl";
+import { expect, it, vi } from "vitest";
 import ChaosConfigPage from "@/app/(dashboard)/dashboard/chaos/ChaosConfigPageClient";
 import HermesAgentToolCard from "@/app/(dashboard)/dashboard/cli-code/components/HermesAgentToolCard";
 import CompressionCombosPage from "@/app/(dashboard)/dashboard/context/combos/CompressionCombosPageClient";
@@ -43,10 +39,22 @@ import TestBenchAccordion from "@/app/(dashboard)/dashboard/translator/component
 import CodexConnectClient from "@/app/connect/codex/[token]/CodexConnectClient";
 import TelegramMiniApp from "@/app/miniapp/page";
 import StatusPage from "@/app/status/page";
-import en from "@/i18n/messages/en.json";
 import KiroAuthModal from "@/shared/components/KiroAuthModal";
-import { createManagementSessionHeaders } from "../../helpers/managementSession";
 import { settleConnectionFollowUpsAfterEachTest } from "../../helpers/connectionFollowUps.vitest.ts";
+import {
+  dataDir,
+  expectReason,
+  fill,
+  type Handler,
+  mount,
+  pickTab,
+  press,
+  pressOnceShown,
+  serve,
+  serverStopping,
+  sessionEnded,
+  throughTunnel,
+} from "../../helpers/refusedRequests";
 
 vi.setConfig({ testTimeout: 60_000 });
 const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
@@ -69,14 +77,6 @@ vi.mock("@/app/(dashboard)/dashboard/context/combos/CompressionHub", blank);
 // Runs the models. The route refuses before it gets here, and loading it takes most of the time.
 vi.mock("@/lib/chaos/chaosExecutor", () => ({ executeChaosRun: vi.fn() }));
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-structured-errors-"));
-process.env.DATA_DIR = dataDir;
-process.env.INITIAL_PASSWORD = "the-current-password";
-// jsdom brings its own Uint8Array, and jose refuses the session key unless it is Node's.
-globalThis.Uint8Array = new TextEncoder().encode("").constructor as typeof Uint8Array;
-
-const core = await import("@/lib/db/core");
-const { runAuthzPipeline } = await import("@/server/authz/pipeline");
 const providers = await import("@/app/api/providers/route");
 const requireLogin = await import("@/app/api/settings/require-login/route");
 const settings = await import("@/app/api/settings/route");
@@ -92,84 +92,8 @@ const oauthAction = await import("@/app/api/oauth/[provider]/[action]/route");
 const accountImport = await import("@/app/api/oauth/[provider]/import-export/route");
 const { createCombo } = await import("@/lib/db/combos");
 const { QUOTA_MODEL_PREFIX } = await import("@/lib/quota/quotaModelNaming");
-core.getDbInstance();
 
-type Handler = (request: NextRequest) => Promise<Response>;
-
-/** Answers `method url` with the real handler and the screen's other requests with `rest`. */
-function serve(method: string, url: string, handler: Handler, rest: unknown = {}): void {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async (input, init) => {
-      if (String(input) !== url || (init?.method ?? "GET") !== method) return Response.json(rest);
-      const headers = await createManagementSessionHeaders(init?.headers);
-      return handler(
-        new NextRequest(`http://localhost:20128${url}`, { method, headers, body: init?.body })
-      );
-    })
-  );
-}
-
-/** The guard's answer once the session ended: the browser drops the cookie and stops sending it. */
-const sessionEnded: Handler = (request) => {
-  request.cookies.delete("auth_token");
-  return runAuthzPipeline(request, { enforce: true });
-};
-
-/** The guard's answer while the server stops, whatever the request is. */
-const serverStopping: Handler = async (request) => {
-  globalThis.__omnirouteShutdown = { init: true, shuttingDown: true, activeRequests: 0 };
-  try {
-    return await runAuthzPipeline(request, { enforce: true });
-  } finally {
-    globalThis.__omnirouteShutdown = undefined;
-  }
-};
-
-/** Stands in for error.tsx, which replaces the whole section when a render throws. */
-class Section extends React.Component<{ children: React.ReactNode }, { crash: string }> {
-  state = { crash: "" };
-
-  static getDerivedStateFromError(error: Error) {
-    return { crash: error.message };
-  }
-
-  render() {
-    return this.state.crash ? <p>Section replaced: {this.state.crash}</p> : this.props.children;
-  }
-}
-
-const mount = (page: React.ReactNode) =>
-  render(
-    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-      <Section>{page}</Section>
-    </NextIntlClientProvider>
-  );
-const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const pickTab = (name: string) => {
-  const tab = screen.getByRole("tab", { name });
-  fireEvent.mouseDown(tab);
-  fireEvent.click(tab);
-};
-
-/** The person reads the route's reason. A crash fails right away, with React's own message. */
-async function expectReason(reason: RegExp): Promise<void> {
-  const either = new RegExp(`^Section replaced|${reason.source}`);
-  const shown = await screen.findByText(either, undefined, { timeout: 30_000 });
-  expect(shown.textContent).toMatch(reason);
-}
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 settleConnectionFollowUpsAfterEachTest();
-
-afterAll(() => {
-  core.resetDbInstance();
-  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-});
 
 /** Opens the wizard at its password step and sets that password. */
 async function setFirstPassword(password: string): Promise<void> {
@@ -312,8 +236,6 @@ const openObsidian = () => {
   mount(<ObsidianSourceCard />);
   press(/Obsidian/);
 };
-const pressOnceShown = async (name: string) =>
-  fireEvent.click(await screen.findByRole("button", { name }));
 
 async function pressOnHermes(name: string): Promise<void> {
   mount(<HermesAgentToolCard isExpanded activeProviders={[{ models: ["openai/gpt-x"] }]} />);
@@ -672,12 +594,6 @@ it("a compression combo says that its name is too long", async () => {
 
   await expectReason(/name: .*120 characters/);
 });
-
-/** The guard's answer to a dashboard opened through a tunnel. The session is still valid. */
-const throughTunnel: Handler = ({ headers, method, nextUrl }) => {
-  const url = `https://omniroute.example.com${nextUrl.pathname}${nextUrl.search}`;
-  return runAuthzPipeline(new NextRequest(url, { headers, method }), { enforce: true });
-};
 
 it("the Kiro import says that finding the token needs localhost access", async () => {
   serve("GET", "/api/oauth/kiro/auto-import?targetProvider=kiro", throughTunnel);
