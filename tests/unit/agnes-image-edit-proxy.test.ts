@@ -1445,3 +1445,88 @@ for (const provider of ["codex", "openai"] as const) {
     });
   }
 }
+
+for (const combo of [false, true]) {
+  const route = combo ? "combo" : "direct";
+
+  test(`Agnes ${route} delivers completed edits despite recovery write failure`, async (t) => {
+    const name = `agnes-recovery-write-failure-${route}`;
+    const { connection, request } = await scopedAgnesCaller(name, combo ? name : AGNES_MODEL);
+    await updateProviderConnection(connection.id, {
+      lastError: "previous transient failure",
+      lastErrorAt: "2020-01-01T00:00:00.000Z",
+    });
+    const db = getDbInstance();
+    const trigger = `test_recovery_failure_${route}`;
+    db.exec(`CREATE TRIGGER ${trigger} BEFORE UPDATE OF last_error ON provider_connections
+      WHEN OLD.id = '${connection.id}' AND OLD.last_error IS NOT NULL AND NEW.last_error IS NULL
+      BEGIN SELECT RAISE(ABORT, 'synthetic recovery write failure'); END;`);
+    t.after(() => db.exec(`DROP TRIGGER IF EXISTS ${trigger}`));
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({ created: 123, data: [{ b64_json: "completed-edit" }] })
+    );
+    const response = await POST(request);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).data[0].b64_json, "completed-edit");
+    assert.equal(fetch.mock.callCount(), 1);
+  });
+
+  for (const concurrent of [false, true]) {
+    test(`Agnes ${route} recovery ${concurrent ? "preserves newer errors" : "clears the observed error"}`, async (t) => {
+      const name = `agnes-recovery-state-${route}-${concurrent}`;
+      const { connection, request } = await scopedAgnesCaller(name, combo ? name : AGNES_MODEL);
+      await updateProviderConnection(connection.id, {
+        lastError: "previous transient failure",
+        lastErrorAt: "2020-01-01T00:00:00.000Z",
+      });
+      const db = getDbInstance();
+      t.mock.method(globalThis, "fetch", async () => {
+        if (concurrent) {
+          db.prepare(
+            "UPDATE provider_connections SET last_error = ?, last_error_at = ?, rate_limited_until = ? WHERE id = ?"
+          ).run(
+            "newer failure",
+            "2026-01-01T00:00:00.000Z",
+            "2099-01-01T00:00:00.000Z",
+            connection.id
+          );
+        }
+        return Response.json({ created: 123, data: [{ b64_json: "completed-edit" }] });
+      });
+      const response = await POST(request);
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).data[0].b64_json, "completed-edit");
+      const current = db
+        .prepare(
+          "SELECT last_error, last_error_at, rate_limited_until FROM provider_connections WHERE id = ?"
+        )
+        .get(connection.id) as Record<string, unknown>;
+      assert.equal(current.last_error, concurrent ? "newer failure" : null);
+      assert.equal(current.rate_limited_until, concurrent ? "2099-01-01T00:00:00.000Z" : null);
+    });
+  }
+
+  test(`Agnes ${route} preserves both identical reference slots`, async (t) => {
+    const name = `agnes-repeated-reference-${route}`;
+    const model = combo ? name : AGNES_MODEL;
+    const { request } = await scopedAgnesCaller(name, model);
+    const duplicateRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: JSON.stringify({ model, prompt: PRIVATE_PROMPT, images: [REF, REF] }),
+    });
+    let refs: unknown;
+    const fetch = t.mock.method(
+      globalThis,
+      "fetch",
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        refs = JSON.parse(String(init?.body)).extra_body.image;
+        return Response.json({ created: 123, data: [{ b64_json: "completed-edit" }] });
+      }
+    );
+    const response = await POST(duplicateRequest);
+    assert.equal(response.status, 200);
+    assert.deepEqual(refs, [REF, REF]);
+    assert.equal(fetch.mock.callCount(), 1);
+  });
+}

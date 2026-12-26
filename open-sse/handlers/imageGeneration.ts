@@ -1478,7 +1478,7 @@ function normalizeOpenAIJpegAlias(provider: string, body: Record<string, unknown
   return { ...body, output_format: "jpeg" };
 }
 
-function buildAgnesImageRequestBody(model, body) {
+function buildAgnesImageRequestBody(model, body, logPath: string) {
   const upstreamBody: Record<string, unknown> = {
     model,
     prompt: body.prompt,
@@ -1497,7 +1497,11 @@ function buildAgnesImageRequestBody(model, body) {
       ? body.extra_body
       : {};
   const extraBody: Record<string, unknown> = { ...explicitExtraBody };
-  const { imageUrls } = extractImageInputs(body);
+  // The edit route supplies its validated reference slots; generation still deduplicates aliases.
+  const imageUrls =
+    logPath === "/v1/images/edits" && Array.isArray(body.image_urls)
+      ? body.image_urls
+      : extractImageInputs(body).imageUrls;
   if (imageUrls.length > 0) extraBody.image = imageUrls;
   if (body.response_format !== undefined) extraBody.response_format = body.response_format;
   if (Object.keys(extraBody).length > 0) upstreamBody.extra_body = extraBody;
@@ -1534,7 +1538,7 @@ async function handleOpenAIImageGeneration({
   // Build upstream request (OpenAI-compatible format)
   const upstreamBody: Record<string, unknown> =
     providerConfig.format === "agnes-image"
-      ? buildAgnesImageRequestBody(model, body)
+      ? buildAgnesImageRequestBody(model, body, logPath)
       : { model, prompt: body.prompt };
 
   if (providerConfig.format === "xai-image") {

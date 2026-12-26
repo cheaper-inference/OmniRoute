@@ -102,7 +102,7 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
     credentials: unknown;
   }) => Promise<ImageComboDispatchResult>;
   /** Invoked once on the winning target's credentials (e.g. clear recovered state). */
-  onSuccess?: (credentials: unknown) => Promise<void>;
+  onSuccess?: (credentials: unknown, target: T) => Promise<void>;
   /** Default error text when a dispatch failure carries no string error. */
   failureLabel?: string;
   /**
@@ -215,7 +215,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     const result = await opts.dispatch({ target, provider, model: model ?? "", credentials });
 
     if (result.success) {
-      if (opts.onSuccess) await opts.onSuccess(credentials);
+      if (opts.onSuccess) await opts.onSuccess(credentials, target);
       return {
         outcome: "success",
         provider,

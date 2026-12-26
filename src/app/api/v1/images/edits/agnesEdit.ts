@@ -4,6 +4,7 @@ import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import type { ImageComboDispatchResult } from "@omniroute/open-sse/services/imageCombo.ts";
 import * as log from "@/sse/utils/logger";
+import { clearRecoveredProviderState } from "@/sse/services/auth";
 import type {
   parseImageModel,
   getImageProvider,
@@ -111,4 +112,36 @@ export async function dispatchAgnesEdit(
     editImage,
     { apiKeyId, strictComboId: comboId, errorLabel: "Agnes image edit" }
   );
+}
+
+/** A completed edit is authoritative; health bookkeeping must not discard it or clear newer errors. */
+export async function recoverAgnesEditState(credentials: unknown): Promise<void> {
+  const state = credentials as {
+    testStatus?: string | null;
+    lastErrorAt?: string | null;
+    rateLimitedUntil?: string | null;
+    lastError?: string | null;
+    errorCode?: string | number | null;
+    lastErrorType?: string | null;
+    lastErrorSource?: string | null;
+  } | null;
+  if (!state || state.lastErrorAt === undefined) return;
+  const hasError =
+    (state.testStatus && state.testStatus !== "active") ||
+    state.lastError ||
+    state.rateLimitedUntil ||
+    state.errorCode ||
+    state.lastErrorType ||
+    state.lastErrorSource;
+  if (!hasError) return;
+
+  try {
+    await clearRecoveredProviderState(credentials, {
+      testStatus: state.testStatus ?? null,
+      lastErrorAt: state.lastErrorAt,
+      rateLimitedUntil: state.rateLimitedUntil ?? null,
+    });
+  } catch {
+    log.warn("IMAGE_EDIT", "Agnes image completed but connection recovery failed");
+  }
 }

@@ -89,6 +89,7 @@ import {
   agnesEditValidationError,
   dispatchAgnesEdit,
   isAgnesEditTarget,
+  recoverAgnesEditState,
   type AgnesEditInput,
 } from "./agnesEdit.ts";
 import {
@@ -418,7 +419,7 @@ async function runDirectAgnesEdit(
       )
   );
   if (result.success) {
-    await clearRecoveredProviderState(preflight.credentials);
+    await recoverAgnesEditState(preflight.credentials);
     return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
   }
   return jsonResponse(
@@ -917,8 +918,10 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
             openAIMask
           )
       ),
-    onSuccess: async (credentials) => {
-      await clearRecoveredProviderState(credentials as never);
+    onSuccess: async (credentials, target) => {
+      if (isAgnesEditTarget(target.parsed, target.providerConfig))
+        await recoverAgnesEditState(credentials);
+      else await clearRecoveredProviderState(credentials as never);
     },
     failureLabel: "Image edit failed",
   });
