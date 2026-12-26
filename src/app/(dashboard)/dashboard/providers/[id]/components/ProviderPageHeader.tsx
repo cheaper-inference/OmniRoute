@@ -12,13 +12,14 @@ import { flowColorAlpha } from "@/shared/components/flow/edgeStyles";
 import { ReferralDisclosure } from "@/shared/components/referral/ReferralDisclosure";
 import { getHeaderIconProviderId, providerText } from "../providerPageHelpers";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
-import type { ProviderNotice } from "@/lib/providers/catalog";
+import { resolveProviderApiKeyUrl, type ProviderNotice } from "@/lib/providers/catalog";
 import { isKimiPartnerProviderId } from "../../featuredProviders";
 
 interface ProviderInfo {
   id: string;
   name: string;
   website?: string;
+  apiKeyUrl?: string;
   color?: string;
   apiType?: string;
   /** Optional operator-supplied remote icon URL (#2166) for compatible provider nodes. */
@@ -59,9 +60,9 @@ export default function ProviderPageHeader({
       )
     : undefined;
 
-  // Resolve the API-key registration link: prefer apiKeyUrl, fall back to
-  // signupUrl, hide when neither is set (#9270).
-  const noticeUrl = providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl;
+  // Resolve the API-key registration link: prefer notice.apiKeyUrl, fall back to
+  // top-level apiKeyUrl or notice.signupUrl, hide when none is set (#9270).
+  const noticeUrl = resolveProviderApiKeyUrl(providerInfo);
   const apiKeyLink = noticeUrl ? (
     <a
       href={noticeUrl}

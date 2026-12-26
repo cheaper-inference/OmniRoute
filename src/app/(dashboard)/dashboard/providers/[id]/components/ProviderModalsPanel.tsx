@@ -38,12 +38,15 @@ import { type ConnectionDeleteConfirmState } from "../hooks/useConnectionDeleteC
 import { type ImportProgress } from "../hooks/useModelImportHandlers";
 import { providerText, type ProviderMessageTranslator } from "../providerPageHelpers";
 import { resolveProviderOAuthBackendId } from "../../providerPageUtils";
+import { resolveProviderApiKeyUrl, type ProviderNotice } from "@/lib/providers/catalog";
 
 interface ProviderInfo {
   name: string;
   oauthProviderId?: string;
   riskNoticeVariant?: RiskNoticeVariant;
   website?: string;
+  apiKeyUrl?: string;
+  notice?: ProviderNotice;
   [key: string]: unknown;
 }
 
@@ -340,6 +343,7 @@ export default function ProviderModalsPanel({
           provider={providerId}
           providerName={providerInfo.name}
           providerWebsite={providerInfo.website}
+          providerApiKeyUrl={resolveProviderApiKeyUrl(providerInfo)}
           initialBaseUrl={siliconFlowInitialBaseUrl}
           existingConnectionNames={existingConnectionNames}
           isCompatible={isCompatible}

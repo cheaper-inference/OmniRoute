@@ -17,6 +17,12 @@ const ProviderReferralLinkSchema = z.strictObject({
   termsUrl: z.url({ protocol: /^https$/ }),
 });
 
+const ProviderNoticeSchema = z.strictObject({
+  apiKeyUrl: z.string().url().optional(),
+  signupUrl: z.string().url().optional(),
+  text: z.string().min(1).optional(),
+});
+
 export type ProviderReferralLink = z.infer<typeof ProviderReferralLinkSchema>;
 
 export const ProviderSchema = z.object({
@@ -27,6 +33,8 @@ export const ProviderSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color (#RRGGBB)"),
   textIcon: z.string().optional(),
   website: z.string().url().optional(),
+  apiKeyUrl: z.string().url().optional(),
+  notice: ProviderNoticeSchema.optional(),
   referral: ProviderReferralLinkSchema.optional(),
   passthroughModels: z.boolean().optional(),
   subscriptionRisk: z.boolean().optional(),
