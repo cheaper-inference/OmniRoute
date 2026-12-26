@@ -3,50 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b34",
+    "batchId": "b35",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b34-ac5bdb9f46dc",
-    "candidateSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
-    "baseSha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
-    "treeSha": "f5b76715b8477cd9444d8e2a8e15e90d0668e93b",
+    "candidateRef": "omni-queue/release-v3.8.57/b35-08e537d86545",
+    "candidateSha": "08e537d86545b8d104744725933f252159aafaaf",
+    "baseSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
+    "treeSha": "19db3bfb5682a4f93b40439e657a55ca2516845d",
     "prs": [
       {
-        "n": 23927,
-        "head": "636ebf9c0a2090ba85cd9ff4a9ad42b207dffc05",
-        "title": "refactor: fallow cleanup (cycles, dead code, dupes, security, CLI) + hono 4.13.28 bump",
-        "author": "BillyOutlast",
-        "labeledAt": "2026-12-25T22:57:49Z"
-      },
-      {
-        "n": 24100,
-        "head": "031930b85801abdebbaeb3cb5d4c8f71bc493b1c",
-        "title": "fix(inspector): make imported Agent Bridge mappings reach the MITM proxy",
+        "n": 24123,
+        "head": "25171d14d71c8c0d4dfd939f7e8f4f1d28bd6762",
+        "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:00:39Z"
+        "labeledAt": "2026-12-25T22:58:57Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T00:39:28.384Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T01:07:54.222Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b29",
       "segments": [
-        [
-          {
-            "n": 23927,
-            "head": "636ebf9c0a2090ba85cd9ff4a9ad42b207dffc05",
-            "title": "refactor: fallow cleanup (cycles, dead code, dupes, security, CLI) + hono 4.13.28 bump",
-            "author": "BillyOutlast",
-            "labeledAt": "2026-12-25T22:57:49Z"
-          },
-          {
-            "n": 24100,
-            "head": "031930b85801abdebbaeb3cb5d4c8f71bc493b1c",
-            "title": "fix(inspector): make imported Agent Bridge mappings reach the MITM proxy",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:00:39Z"
-          }
-        ],
         [
           {
             "n": 24123,
@@ -123,16 +100,25 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
+      "landed": [
+        23927,
+        24100
+      ],
+      "steps": 4,
       "hang": false,
       "rootRedChecks": [
         "Unit Tests (8/16)"
       ]
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
+      "ref": "omni-queue/release-v3.8.57/b34-ac5bdb9f46dc",
+      "status": "green",
+      "startedAt": "2026-12-26T00:39:28.384Z",
+      "signatures": []
+    },
     {
       "baseSha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
       "ref": "omni-queue/release-v3.8.57/b28-39ddbdf0870a",
@@ -195,23 +181,16 @@
       "status": "green",
       "startedAt": "2026-12-25T00:29:27.890Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e24846c2526439d8403e8655215561f50d6232c6",
-      "ref": "omni-queue/release-v3.8.57/b19-e24846c25264",
-      "status": "green",
-      "startedAt": "2026-12-25T00:19:52.945Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 34,
-    "ciRuns": 34,
-    "landedPrs": 99,
-    "landedBatches": 28,
+    "batchSeq": 35,
+    "ciRuns": 35,
+    "landedPrs": 101,
+    "landedBatches": 29,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 0
@@ -2282,12 +2261,47 @@
       ],
       "sha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
+    },
+    {
+      "at": "2026-12-26T01:07:24.287Z",
+      "type": "land-blessed",
+      "batchId": "b34",
+      "prs": [
+        23927,
+        24100
+      ],
+      "sha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
+    },
+    {
+      "at": "2026-12-26T01:07:27.413Z",
+      "type": "landed",
+      "batchId": "b34",
+      "prs": [
+        23927,
+        24100
+      ],
+      "sha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
+    },
+    {
+      "at": "2026-12-26T01:07:57.459Z",
+      "type": "batch-started",
+      "batchId": "b35",
+      "prs": [
+        24123
+      ],
+      "sha": "08e537d86545b8d104744725933f252159aafaaf",
+      "detail": "bisect of b29: 1 PR(s) on ac5bdb9f46dc",
+      "labeledAt": {
+        "24123": "2026-12-25T22:58:57Z"
+      },
+      "kind": "segment",
+      "root": "b29",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
     }
   ],
-  "updatedAt": "2026-12-26T01:07:21.923Z",
-  "batchWindow": 11,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T01:07:21.922Z"
-  }
+  "updatedAt": "2026-12-26T01:08:05.077Z",
+  "batchWindow": 11
 }
