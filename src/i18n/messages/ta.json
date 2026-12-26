@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} பாத்திரம்(கள்) புதுப்பிக்கப்படும்",
     "ompNoModels": "தேர்வு செய்ய செயலில் உள்ள OmniRoute மாதிரிகள் இல்லை. முதலில் வழங்குநரை இணைக்கவும்.",
     "ompNotInstalled": "ஓ மை பை கட்டமைப்பு {path} இல் காணப்படவில்லை.",
-    "ompSaveDescription": "ஓம்னிரூட் வழங்குநரை ~/ க்கு எழுதுகிறது.omp/agent/models.yml மற்றும் ~/ இல் OmniRoute-க்கு சொந்தமான modelRoles மதிப்புகள் மட்டுமே.omp/agent/config.yml (நேரமுத்திரையிடப்பட்ட காப்புப்பிரதிகள் வைக்கப்படுகின்றன; பாகுபடுத்த முடியாத கோப்பு ஒருபோதும் மேலெழுதப்படாது). மற்ற வழங்குநர்களை சுட்டிக்காட்டும் பாத்திரங்கள் தீண்டப்படாமல் விடப்படுகின்றன. ஒரு திட்டப்பணியின் சொந்த .omp/config.yml இன்னும் அந்த திட்டத்திற்குள் இவற்றை மேலெழுதுகிறது.",
+    "ompSaveDescription": "omniroute வழங்குநரை ~/.omp/agent/models.yml இல் எழுதுகிறது, ~/.omp/agent/config.yml இல் OmniRoute-க்கு சொந்தமான modelRoles மதிப்புகளை மட்டுமே எழுதுகிறது (நேரமுத்திரையிடப்பட்ட காப்புப்பிரதிகள் வைக்கப்படுகின்றன; பாகுபடுத்த முடியாத கோப்பு ஒருபோதும் மேலெழுதப்படாது). மற்ற வழங்குநர்களைச் சுட்டிக்காட்டும் பாத்திரங்கள் தீண்டப்படாமல் விடப்படுகின்றன. ஒரு திட்டப்பணியின் சொந்த .omp/config.yml அந்தத் திட்டத்திற்குள் இவற்றை இன்னும் மேலெழுதுகிறது.",
     "title": "CLI கருவிகள்",
     "classifierCompatTitle": "தானியங்கு-அனுமதி வகைப்படுத்தி இணக்கத்தன்மை",
     "classifierCompatDescription": "ஃபால்பேக் வழிகள் மூடப்பட்டு தோல்வியடையாமல் இருக்க, Claude Code-இன் <code>--permission-mode auto</code> பாதுகாப்பு வகைப்படுத்தியை ஒரு செயற்கை அனுமதி பதிலுடன் ஷார்ட்-சர்க்யூட் செய்யவும். இயல்பாக முடக்கப்பட்டுள்ளது.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck பல-முகவர் ஒருங்கிணைப்பாளர்",
       "5dive": "5dive — சுய-ஹோஸ்ட் செய்யப்பட்ட குறியீட்டு முகவர்களின் கூட்டம்; ஒரு auth சுயவிவரம் அனைத்தையும் OmniRoute-க்கு திருப்புகிறது",
       "whycodes": "OpenAI-இணக்கமான base URL கொண்ட WhyCodes தன்னாட்சி CLI முகவர்",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp குறியீட்டு முகவர் — தனிப்பயன் வழங்குநர் ~/ வழியாக.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp குறியீட்டு முகவர் — ~/.vibe/config.toml வழியாக தனிப்பயன் வழங்குநர்",
       "zed": "Zed குறியீட்டு எடிட்டர் — OpenAI-இணக்கமான வழங்குநர் மூலம் உள்ளமைந்த முகவர்"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode-ஐ நிறுவவும்",
-            "desc": "npm வழியாக நிறுவவும்: npm -g @opencode/cli@latest ஐ நிறுவவும்"
+            "desc": "npm வழியாக நிறுவவும்: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API விசை"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ஓ மை பை நிறுவவும்",
-            "desc": "கர்ல் வழியாக நிறுவவும்: curl -fsSL https://omp.sh/install | sh (அல்லது பன் வழியாக: bun நிறுவு -g @oh-my-pi/pi-coding-agent)"
+            "desc": "கர்ல் வழியாக நிறுவவும்: curl -fsSL https://omp.sh/install | sh (அல்லது பன் வழியாக: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API விசை"
           },
           "3": {
             "title": "OmniRoute கட்டமைக்கவும்",
-            "desc": "இயக்கவும்: omniroute setup-omp — ஆனது omniroute வழங்குநரை ~/ இல் எழுதுகிறது.omp/agent/models.yml மற்றும் மாதிரி பாத்திரங்களை ~/ இல்.omp/agent/config.yml."
+            "desc": "இயக்கவும்: omniroute setup-omp — omniroute வழங்குநரை ~/.omp/agent/models.yml இலும், மாதிரி பாத்திரங்களை ~/.omp/agent/config.yml இலும் எழுதுகிறது."
           },
           "4": {
             "title": "மாதிரியைத் தேர்ந்தெடுக்கவும்"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "ஓ மை பை ~/ இலிருந்து தனிப்பயன் OpenAI-இணக்கமான வழங்குநர்களைப் படிக்கிறது.omp/agent/models.yml. OmniRoute ஆனது தன்னியக்க-கண்டுபிடிப்பு — மாதிரிகளுடன் ஒரு வழங்குநராக தன்னை இணைத்துக் கொள்கிறது, omp இன் /மாடல் மெனுவில் தானாகவே தோன்றும்.",
+          "0": "Oh My Pi, ~/.omp/agent/models.yml இலிருந்து தனிப்பயன் OpenAI-இணக்கமான வழங்குநர்களைப் படிக்கிறது. OmniRoute தானியங்கு கண்டுபிடிப்புடன் ஒரு வழங்குநராகத் தன்னைச் சேர்த்துக்கொள்கிறது — மாதிரிகள் omp இன் /model மெனுவில் தானாகவே தோன்றும்.",
           "1": "கட்டமைப்பு பாதைகள்: ~/.omp/agent/models.yml (வழங்குபவர்கள்) மற்றும் ~/.omp/agent/config.yml (மாதிரி பாத்திரங்கள்).",
           "2": "omp's /model picker கண்ணாடிகள் OmniRoute's /v1/models one-to-one (combos மற்றும் image/free-tier பட்டியல்கள் சேர்க்கப்பட்டுள்ளது). அதை `omp models find PATTERN` கொண்டு சுருக்கவும் அல்லது `omniroute setup-omp --role ROLE=MODEL_ID` உடன் ரோல்களை பின் செய்யவும்."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "க்ரஷ் நிறுவவும்",
-            "desc": "brew install charmbracelet/tap/crush, அல்லது npm நிறுவ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, அல்லது npm install -g @charmland/crush"
           },
           "2": {
             "title": "API விசை",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "வழங்குநரை எழுதுங்கள்",
-            "desc": "omniroute setup-crushஐ இயக்கவும். இது ~/ இல் omniroute என்ற openai-compat வழங்குநரைச் சேர்க்கிறது.config/crush/crush.json மற்றும் மீதமுள்ள கோப்பை வைத்திருக்கிறது. பின்னர் நசுக்க ஆரம்பித்து ஒரு OmniRoute மாதிரியைத் தேர்ந்தெடுக்கவும்."
+            "desc": "omniroute setup-crush ஐ இயக்கவும். இது ~/.config/crush/crush.json இல் omniroute என்ற openai-compat வழங்குநரைச் சேர்த்து, கோப்பின் மீதிப் பகுதியை அப்படியே வைத்திருக்கிறது. பின்னர் crush ஐத் தொடங்கி ஒரு OmniRoute மாதிரியைத் தேர்ந்தெடுக்கவும்."
           }
         },
         "notes": {
@@ -8019,7 +8019,7 @@
       "codex": "தற்போதுள்ள OAuth செயல்முறையுடன் OpenAI Codex-ஐ இணைக்கவும்.",
       "qwen": "தற்போதுள்ள OAuth செயல்முறையுடன் Qwen Code-ஐ இணைக்கவும்.",
       "github-models": "github.com/settings/tokens இல் 'models: read' வரம்புடன் ஒரு GitHub PAT ஐ உருவாக்கவும்",
-      "mistral-vibe": "உலாவி PKCE உள்நுழைவு வழியாக Mistral Vibe CLI இணைக்கவும், உங்கள் உள்ளூர் ~/ ஐ இறக்குமதி செய்யவும்.vibe/.env விசை, அல்லது Vibe API விசையை ஒட்டவும்.",
+      "mistral-vibe": "உலாவி PKCE உள்நுழைவு வழியாக Mistral Vibe CLI ஐ இணைக்கவும், உங்கள் உள்ளூர் ~/.vibe/.env விசையை இறக்குமதி செய்யவும், அல்லது Vibe API விசையை ஒட்டவும்.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} வழங்குநரின் சொந்த மாதிரி ஐடிகளை ஏற்றுக்கொள்கிறது. /மாடல்களில் இருந்து இறக்குமதி செய்யவும் அல்லது ரூட்டிங் செய்ய தனிப்பயன் ஐடிகளைச் சேர்க்கவும்.",
@@ -12740,7 +12740,7 @@
     "privacySection7Title": "7. உங்கள் உரிமைகள்",
     "privacySection7TextStart": "எல்லாத் தரவும் உள்ளூரிலேயே சேமிக்கப்படுவதால், உங்களுக்கு முழுக் கட்டுப்பாடு உள்ளது. எந்த நேரத்திலும் பின்வரும் கோப்பகத்தை அகற்றுவதன் மூலம் உங்கள் தரவை நீக்கலாம்:",
     "privacySection7TextEnd": "அல்லது டாஷ்போர்டில் உள்ள தரவுத்தளக் காப்புப்பிரதி மற்றும் மீட்டெடுப்பு அம்சங்களைப் பயன்படுத்தலாம்.",
-    "privacyRadarStarForget": "ரேடாரை முடக்குவது அல்லது <code>omniroute ரேடார் நட்சத்திரம் --forget</code> இயக்குவது உங்கள் கணினியிலிருந்து பயனர்பெயர், பாஸ் மற்றும் GitHub அங்கீகாரத்தை நீக்குகிறது. GitHub இல் உள்ள அங்கீகாரத்தையும் திரும்பப் பெற, உங்கள் GitHub அமைப்புகளில் பயன்பாடுகளின் கீழ் அதை அகற்றவும்.",
+    "privacyRadarStarForget": "ரேடாரை முடக்குவது அல்லது <code>omniroute radar star --forget</code> இயக்குவது உங்கள் கணினியிலிருந்து பயனர்பெயர், பாஸ் மற்றும் GitHub அங்கீகாரத்தை நீக்குகிறது. GitHub இல் உள்ள அங்கீகாரத்தையும் திரும்பப் பெற, உங்கள் GitHub அமைப்புகளில் பயன்பாடுகளின் கீழ் அதை அகற்றவும்.",
     "termsSection1Title": "1. கண்ணோட்டம்",
     "termsSection1Text": "OmniRoute என்பது உங்கள் கணினியிலேயே முழுமையாக இயங்கும், உள்ளூர்-முதன்மை AI API ப்ராக்ஸி ரூட்டர் ஆகும். இது சுமைச் சமநிலைப்படுத்தல், செயலிழப்பு மாற்று மற்றும் பயன்பாட்டுக் கண்காணிப்பு ஆகியவற்றுடன் கோரிக்கைகளைப் பல AI வழங்குநர்களுக்கு வழிமாற்றுகிறது.",
     "termsSection2Title": "2. பயனர் பொறுப்புகள்",
@@ -14509,7 +14509,7 @@
     "onboardingTabClaudeCode": "கிளாட் குறியீடு",
     "onboardingTabShell": "ஷெல்",
     "onboardingTabDesktop": "கிளாட் டெஸ்க்டாப்",
-    "onboardingSettingsHelp": "இந்த env தொகுதியை ~/ இல் சேர்க்கவும்.claude/settings.json, பின்னர் கிளாட் குறியீட்டை மறுதொடக்கம் செய்யவும்.",
+    "onboardingSettingsHelp": "இந்த env தொகுதியை ~/.claude/settings.json இல் சேர்க்கவும், பின்னர் Claude Code ஐ மறுதொடக்கம் செய்யவும்.",
     "onboardingSettingsBlockLabel": "கிளாட் குறியீடு அமைப்புகள்",
     "onboardingShellHelp": "பாஷ் அல்லது zsh க்கு. கிளாட் குறியீட்டைத் தொடங்குவதற்கு முன் இந்த வரிகளை இயக்கவும் அல்லது அவற்றை ஒரு கோப்பில் சேமித்து மூலத்துடன் ஏற்றவும்.",
     "onboardingProfilePublic": "பொது முகவரி",

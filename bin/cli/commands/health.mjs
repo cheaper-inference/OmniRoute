@@ -5,7 +5,7 @@ export function registerHealth(program) {
   const health = program
     .command("health")
     .description(t("health.description"))
-    .option("-v, --verbose", "Show extended info (memory, breakers)")
+    .option("--verbose", "Show extended info (memory, breakers)")
     .option("--json", "Output as JSON")
     .option("--alerts-only", "Show only components with alerts")
     .action(async (opts, cmd) => {

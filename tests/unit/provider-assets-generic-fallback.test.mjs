@@ -378,9 +378,11 @@ test("provider bundle retires exactly the 77 unresolved assets and keeps the gen
   // inf-code: logomark built from the official Token Infinity InfCode vector
   // logo, with a provenance record (unresolved status, non-blocking) ships
   // in the bundle (#18820) — 151 → 152.
+  // bharatcode: contributor-supplied official site icon with a provenance record
+  // (unresolved status, non-blocking) ships in the bundle (#24225) — 152 → 153.
   // CrofAI, Galadriel, Lambda AI and the Gitlawb GMI Cloud route are retired and their
-  // icons leave the bundle — 152 → 148.
-  assert.equal(distributedAssets.length, 148, "all 148 non-target assets must remain");
+  // icons leave the bundle — 153 → 149.
+  assert.equal(distributedAssets.length, 149, "all 149 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 

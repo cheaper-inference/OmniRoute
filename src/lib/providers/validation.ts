@@ -44,6 +44,7 @@ import {
 import { toValidationErrorResult, validationRead } from "./validation/transport";
 import { isCustomJsonProviderData, validateCustomJsonConnection } from "./validation/customJson";
 import { validateOpencodeProvider } from "./validation/opencode";
+import { canUseProviderValidator, keyCheckTarget } from "./validation/savedAddress";
 import { validateCloudflareAiProvider } from "./validation/cloudflareAi";
 import {
   validateDeepSeekWebProvider,
@@ -598,7 +599,7 @@ async function dispatchProviderValidation({
     ),
   };
 
-  if (SPECIALTY_VALIDATORS[provider]) {
+  if (SPECIALTY_VALIDATORS[provider] && canUseProviderValidator(provider, providerSpecificData)) {
     try {
       return await SPECIALTY_VALIDATORS[provider]({
         apiKey,
@@ -665,7 +666,7 @@ async function dispatchProviderValidation({
     if (OPENAI_LIKE_FORMATS.has(entry.format)) {
       const result = await validateOpenAILikeProvider({
         apiKey,
-        baseUrl,
+        ...keyCheckTarget(provider, providerSpecificData, baseUrl),
         headers: {
           ...entry.headers,
           ...(entry.extraHeaders || {}),
@@ -675,7 +676,6 @@ async function dispatchProviderValidation({
         },
         providerSpecificData,
         modelId,
-        modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,
         isLocal,
       });
       // A Vibe plan key passes the Studio probe and then spends api_budget, so

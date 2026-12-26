@@ -116,6 +116,7 @@ import {
   getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
+import type { ClaudeQuotaScopeDecision } from "@/domain/quotaCacheClaudeScope";
 import {
   resolveQuotaLimitPolicy,
   evaluateQuotaLimitPolicy,
@@ -3262,6 +3263,8 @@ export async function markAccountUnavailable(
     upstreamErrorBody?: unknown;
     /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
     callerHeaders?: Record<string, string> | null;
+    /** A Claude refusal that a spent account window confirms: pauses the login until its reset. */
+    spentClaudeAccount?: ClaudeQuotaScopeDecision | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3809,14 +3812,16 @@ export async function markAccountUnavailable(
     // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
     // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
-    const claudeQuotaScope = readClaudeScope({
-      connectionId,
-      provider,
-      status,
-      errorText,
-      model,
-      headers: options.quotaScopeHeaders ?? options.headers,
-    });
+    const claudeQuotaScope =
+      options.spentClaudeAccount ??
+      readClaudeScope({
+        connectionId,
+        provider,
+        status,
+        errorText,
+        model,
+        headers: options.quotaScopeHeaders ?? options.headers,
+      });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
     // #18296: headroom-scoped decisions carry no cached reset, so they use the 429's own hint
     // under the operator's maxCooldownMs instead of an uncapped "upstream reset".
@@ -4053,6 +4058,7 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
+      !options.spentClaudeAccount &&
       (hasPerModelFailureScope(
         provider,
         model,

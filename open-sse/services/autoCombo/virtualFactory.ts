@@ -1267,6 +1267,7 @@ function whyEmpty(
                   resolveFreeAccessState: readQuota,
                 })
             : null,
+        planCutoffPercent: prepared.subscriptionLadder?.exitCutoffPercent,
         connectionsById: facts.connectionsById,
         settings: facts.settings,
         excludedConnectionIds,

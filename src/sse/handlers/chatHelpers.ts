@@ -69,8 +69,10 @@ import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import {
   createVirtualAutoCombo,
   emptyAutoRouteResponse,
+  explainForKey,
   resolveAutoRoutingState,
   unknownAutoComboResponse,
+  type RouteKey,
 } from "./autoRouting";
 import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
 import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
@@ -165,7 +167,8 @@ export async function resolveModelOrError(
   body: any,
   endpointPath: string = "",
   requestHeaders: Record<string, unknown> | null | undefined = null,
-  resolveAutoAlias?: ((suffix: string) => Promise<VirtualAutoCombo | Response | null>) | null
+  resolveAutoAlias?: ((suffix: string) => Promise<VirtualAutoCombo | Response | null>) | null,
+  key?: RouteKey | null
 ) {
   const isReservedModel = isReservedComboName(modelStr);
   if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
@@ -177,13 +180,13 @@ export async function resolveModelOrError(
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
-    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
+    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders, key?.id);
     if (claudeCodeCombo) {
       return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
     }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
-    const combo = await createVirtualAutoCombo(state, null);
+    const combo = await createVirtualAutoCombo(state, null, key);
     if (combo instanceof Response) return { error: combo };
     if (combo?.models?.length)
       return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
@@ -286,7 +289,10 @@ export async function resolveModelOrError(
       }));
 
     try {
-      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared);
+      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared, {
+        route: `auto/${suffix}`,
+        apiKeyId: key?.id,
+      });
       const poolSize = virtualCombo.candidatePool?.length || 0;
       log.info(
         "AUTO",
@@ -296,7 +302,9 @@ export async function resolveModelOrError(
       // the category/tier filter (e.g. auto/coding:pro, auto/reasoning) matches
       // zero connected candidates. An empty virtual combo has no targets to
       // dispatch to, so downstream combo routing stalls on an empty set.
-      if (poolSize === 0) return { error: emptyAutoRouteResponse(modelStr, virtualCombo) };
+      if (poolSize === 0) {
+        return { error: emptyAutoRouteResponse(modelStr, await explainForKey(virtualCombo, key)) };
+      }
       return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     } catch (err) {
       log.warn("CHAT", `Failed to create built-in auto combo "${modelStr}"`, { err });
@@ -308,14 +316,17 @@ export async function resolveModelOrError(
         const virtualCombo = await createBuiltinAutoCombo(
           candidate,
           candidate.replace(/^auto\/?/, ""),
-          loadPrepared
+          loadPrepared,
+          { route: candidate, apiKeyId: key?.id }
         );
         log.info(
           "AUTO",
           `"auto/${suffix}" → built-in virtual combo "${candidate}" (fuzzy, ${virtualCombo.candidatePool?.length || 0} candidates)`
         );
         if (isEmptyClosedRoute(virtualCombo)) {
-          return { error: emptyAutoRouteResponse(modelStr, virtualCombo) };
+          return {
+            error: emptyAutoRouteResponse(modelStr, await explainForKey(virtualCombo, key)),
+          };
         }
         return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
       } catch {
@@ -1079,7 +1090,14 @@ export function handleNoCredentials(
       `[${provider}] ${count} connection(s) exist but are excluded by ` +
       `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
     log.warn("AUTH", message);
-    return errorResponse(HTTP_STATUS.FORBIDDEN, message);
+    // The refusal is decided here, before any upstream call — tagging the body
+    // with this public code lets the combo executor classify it request-scoped
+    // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES, the quota_share_blocked #17132
+    // channel). A bare 403 feeds the global model lockout (403 is in
+    // modelLockoutSettings.errorCodes), so one request from a
+    // connection-restricted key parks the (provider, connection, model) lane
+    // for every OTHER key until the cooldown expires.
+    return errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" });
   }
   if (!excludeConnectionId) {
     // Ported from upstream decolua/9router#336 (Ibrahim Ryan): surface as 404
