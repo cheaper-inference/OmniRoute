@@ -54,8 +54,9 @@ const data = await res.json();
 
 Options:
 
-- `baseUrl` — override base URL (default: `OMNIROUTE_BASE_URL` env or `localhost:20128`)
-- `apiKey` — override API key (default: `OMNIROUTE_API_KEY`)
+- `baseUrl`, `context` — another server than the one the user chose (the order is in
+  `docs/guides/REMOTE-MODE.md`)
+- `apiKey` — another key than the one of that server (default: what `resolveCredential()` returns)
 - `method`, `body`, `headers` — standard fetch options
 - `timeout` — per-attempt ms (default: `30000`)
 - `retry` — `false` to disable (default: enabled)

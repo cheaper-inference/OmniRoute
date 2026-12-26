@@ -1,7 +1,7 @@
 import { createReadStream, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { createInterface } from "node:readline";
-import { apiFetch, getBaseUrl } from "../api.mjs";
+import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 import { parsePositiveInt } from "../utils/positiveInteger.mjs";
@@ -29,10 +29,28 @@ async function confirm(q) {
   });
 }
 
-function authHeaders(opts) {
-  const h = { accept: "application/json" };
-  if (opts.apiKey) h["Authorization"] = `Bearer ${opts.apiKey}`;
-  return h;
+// /v1/files takes an API key, not the access token of a context.
+const WITH_API_KEY = { inferenceOnly: true };
+
+/** Uploads a file and returns what the server created. Ends the process when it refuses. */
+export async function uploadFile(filePath, purpose, opts = {}) {
+  const stat = statSync(filePath);
+  if (stat.size > 100 * 1024 * 1024) {
+    process.stderr.write(
+      `Warning: file is ${fmtBytes(stat.size)} (${stat.size > 500e6 ? "very " : ""}large)\n`
+    );
+  }
+  const form = new FormData();
+  form.append("purpose", purpose);
+  form.append("file", new Blob([readFileSync(filePath)]), basename(filePath));
+
+  const transfer = { method: "POST", body: form, retry: false, timeout: 0 };
+  const res = await apiFetch("/v1/files", { ...opts, ...transfer });
+  if (!res.ok) {
+    process.stderr.write(`Upload failed: ${res.status}\n`);
+    process.exit(1);
+  }
+  return res.json();
 }
 
 const fileSchema = [
@@ -80,37 +98,18 @@ export function registerFiles(program) {
     .description(t("files.upload.description"))
     .requiredOption("--purpose <p>", t("files.upload.purpose"))
     .action(async (filePath, opts, cmd) => {
-      const stat = statSync(filePath);
-      if (stat.size > 100 * 1024 * 1024) {
-        process.stderr.write(
-          `Warning: file is ${fmtBytes(stat.size)} (${stat.size > 500e6 ? "very " : ""}large)\n`
-        );
-      }
-      const globalOpts = cmd.optsWithGlobals();
-      const form = new FormData();
-      form.append("purpose", opts.purpose);
-      form.append("file", new Blob([readFileSync(filePath)]), basename(filePath));
-
-      const res = await fetch(`${getBaseUrl(globalOpts)}/v1/files`, {
-        method: "POST",
-        headers: authHeaders(globalOpts),
-        body: form,
-      });
-      if (!res.ok) {
-        process.stderr.write(`Upload failed: ${res.status}\n`);
-        process.exit(1);
-      }
-      emit(await res.json(), globalOpts);
+      emit(await uploadFile(filePath, opts.purpose, WITH_API_KEY), cmd.optsWithGlobals());
     });
 
   files
     .command("content <fileId>")
     .description(t("files.content.description"))
     .option("--out <path>", t("files.content.out"))
-    .action(async (id, opts, cmd) => {
-      const globalOpts = cmd.optsWithGlobals();
-      const res = await fetch(`${getBaseUrl(globalOpts)}/v1/files/${id}/content`, {
-        headers: authHeaders(globalOpts),
+    .action(async (id, opts) => {
+      const res = await apiFetch(`/v1/files/${id}/content`, {
+        ...WITH_API_KEY,
+        retry: false,
+        timeout: 0,
       });
       if (!res.ok) {
         process.stderr.write(`HTTP ${res.status}\n`);

@@ -115,14 +115,15 @@ A token with insufficient scope gets `403` with a clear message.
 
 These commands work on the database, the files or the processes of the machine they run on:
 
-| Command                                                                                                                                                  | For the remote server, use                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` does reach it for a compatible node) |
-| `keys list`, `providers list`                                                                                                                            | `providers status`                                                          |
-| `keys remove`                                                                                                                                            | `providers remove <connection>`                                             |
-| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                            |
-| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                 |
-| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | the same command, on that machine                                           |
+| Command                                                                                                                                                            | For the remote server, use                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` does reach it for a compatible node) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                          |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                             |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                            |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                 |
+| `status`                                                                                                                                                           | `health`                                                                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | the same command, on that machine                                           |
 
 When you name a remote server with `--context` or `--base-url`, they stop, change nothing and
 print the command to use instead. When it only comes from the active context or from the
@@ -435,6 +436,26 @@ omniroute tokens list              #   (runs against the VPS)
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
+
+**Choose the server of one command** without switching. `--context` names a saved server,
+`--base-url` takes any address, and `--api-key` is the key to send. They work before and
+after the command:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- The order is: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, the
+  active context. `launch`, `launch-codex`, `fcc-claude` and the `setup-*` commands do not read
+  `OMNIROUTE_BASE_URL`. In a command that also has `--port`, `--base-url` and `--context` win over it.
+- The credential of a context goes only to the server of that context.
+- An empty value and a context that is not saved are errors, and no request is sent.
+- A command that sends a change to another server, or asks you to confirm one, first prints the
+  address on stderr: `Server: https://staging.example.com:20128`. `--quiet` hides it.
+- A few commands use one of these names for something else. After `nodes add`, `--base-url` is
+  the address of the node; after `cost`, `--api-key` shows only the key with that name or id.
+  Before the command, both still choose the server and the key.
 
 **Add a context manually** (instead of `connect`), inspect, or rename:
 

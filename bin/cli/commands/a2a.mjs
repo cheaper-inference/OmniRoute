@@ -207,15 +207,11 @@ export function registerA2a(program) {
   tasks
     .command("stream <id>")
     .description(t("a2a.tasks.stream.description"))
-    .action(async (id, opts, cmd) => {
-      const globalOpts = cmd.optsWithGlobals();
-      const baseUrl = globalOpts.baseUrl ?? "http://localhost:20128";
-      const apiKey = globalOpts.apiKey ?? "";
-      const res = await fetch(`${baseUrl}/api/a2a/tasks/${id}?stream=true`, {
-        headers: {
-          Accept: "text/event-stream",
-          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-        },
+    .action(async (id) => {
+      const res = await apiFetch(`/api/a2a/tasks/${id}?stream=true`, {
+        headers: { accept: "text/event-stream" },
+        retry: false,
+        timeout: 0,
       });
       if (!res.ok) {
         process.stderr.write(`HTTP ${res.status}\n`);

@@ -1,3 +1,4 @@
+import { announceServer, getBaseUrl, resolveCredential } from "../api.mjs";
 import { printHeading, printInfo, printSuccess, printError, printWarning } from "../io.mjs";
 import { t } from "../i18n.mjs";
 import path from "node:path";
@@ -95,7 +96,7 @@ async function runConfigSetCommand(toolId, opts = {}) {
     return 1;
   }
 
-  const baseUrl = opts.baseUrl || "http://localhost:20128/v1";
+  const baseUrl = opts.baseUrl;
   const apiKey = opts.apiKey;
   const model = opts.model;
 
@@ -119,6 +120,7 @@ async function runConfigSetCommand(toolId, opts = {}) {
   });
   if (guard !== 0) return guard;
 
+  announceServer(baseUrl);
   const nonInteractive = opts.nonInteractive || opts.yes;
 
   if (!nonInteractive) {
@@ -173,7 +175,7 @@ async function runConfigValidateCommand(toolId, opts = {}) {
     return 1;
   }
 
-  const baseUrl = opts.baseUrl || "http://localhost:20128/v1";
+  const baseUrl = opts.baseUrl;
   const apiKey = opts.apiKey || "test-key";
   const model = opts.model;
 
@@ -292,6 +294,12 @@ export async function runConfigLangListCommand(opts = {}) {
   return 0;
 }
 
+/** The server a tool will ask, and the key it will send there. */
+async function toolConnection(globalOpts) {
+  const apiKey = await resolveCredential({ ...globalOpts, inferenceOnly: true });
+  return { baseUrl: getBaseUrl(globalOpts), apiKey };
+}
+
 export function registerConfig(program) {
   const config = program.command("config").description("Show or update CLI tool configuration");
 
@@ -329,8 +337,7 @@ export function registerConfig(program) {
       const globalOpts = cmd.parent.optsWithGlobals();
       const exitCode = await runConfigSetCommand(tool, {
         ...opts,
-        apiKey: opts.apiKey || globalOpts.apiKey || process.env.OMNIROUTE_API_KEY,
-        baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
+        ...(await toolConnection(globalOpts)),
         output: globalOpts.output,
       });
       if (exitCode !== 0) process.exit(exitCode);
@@ -345,8 +352,7 @@ export function registerConfig(program) {
       const globalOpts = cmd.parent.optsWithGlobals();
       const exitCode = await runConfigValidateCommand(tool, {
         ...opts,
-        apiKey: opts.apiKey || globalOpts.apiKey || process.env.OMNIROUTE_API_KEY,
-        baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
+        ...(await toolConnection(globalOpts)),
         output: globalOpts.output,
       });
       if (exitCode !== 0) process.exit(exitCode);
@@ -388,8 +394,7 @@ export function registerConfig(program) {
       const globalOpts = cmd.parent.optsWithGlobals();
       const exitCode = await runConfigSetCommand("opencode", {
         ...opts,
-        apiKey: opts.apiKey || globalOpts.apiKey || process.env.OMNIROUTE_API_KEY,
-        baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
+        ...(await toolConnection(globalOpts)),
         output: globalOpts.output,
       });
       if (exitCode !== 0) process.exit(exitCode);

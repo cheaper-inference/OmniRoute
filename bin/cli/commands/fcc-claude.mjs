@@ -232,17 +232,17 @@ export async function runTestCommand(opts = {}) {
 // ─── Dual-upstream version tracking (ported from the PoC) ────────────────────
 
 /**
- * Fetch the latest version from both upstreams and cache it (1h TTL).
+ * Fetch the latest version from both upstreams and cache it (1h TTL, for the same server).
  * Returns a { omniRoute, fcc } structure.
  */
-export async function fetchUpstreamVersions() {
+export async function fetchUpstreamVersions(baseUrl = "http://localhost:20128") {
   const now = Date.now();
   const cachePath = getVersionCachePath();
   let cache = {};
   try {
     const raw = readFileSync(cachePath, "utf8");
     cache = JSON.parse(raw);
-    if (cache._fetchedAt && now - cache._fetchedAt < 60 * 60 * 1000) {
+    if (cache.baseUrl === baseUrl && now - cache._fetchedAt < 60 * 60 * 1000) {
       return cache;
     }
   } catch {
@@ -252,7 +252,7 @@ export async function fetchUpstreamVersions() {
   // Upstream 1: local/remote OmniRoute version
   let omniVersion = null;
   try {
-    const res = await fetch("http://localhost:20128/api/monitoring/health", {
+    const res = await fetch(`${baseUrl}/api/monitoring/health`, {
       signal: AbortSignal.timeout(3000),
     });
     if (res.ok) {
@@ -291,6 +291,7 @@ export async function fetchUpstreamVersions() {
 
   cache = {
     _fetchedAt: now,
+    baseUrl,
     omniRoute: { running: omniVersion, source: "health-api" },
     fcc: { latestRelease: fccVersion, source: "github-api" },
   };
@@ -306,8 +307,8 @@ export async function fetchUpstreamVersions() {
   return cache;
 }
 
-export async function runVersionStatusCommand() {
-  const cache = await fetchUpstreamVersions();
+export async function runVersionStatusCommand(baseUrl) {
+  const cache = await fetchUpstreamVersions(baseUrl);
   console.log("\n=== OmniRoute × FCC dual-upstream version status ===\n");
   console.log(`OmniRoute running: ${cache.omniRoute.running || "unreachable"}`);
   console.log(`FCC latest: ${cache.fcc.latestRelease || "unreachable"}`);
@@ -327,7 +328,7 @@ export async function runVersionStatusCommand() {
 export async function runFccClaude(opts = {}, claudeArgs = []) {
   // --check-updates and --test are special modes that don't spawn claude.
   if (opts.checkUpdates) {
-    await runVersionStatusCommand();
+    await runVersionStatusCommand(resolveLaunchTarget(opts).baseUrl);
     return 0;
   }
 
