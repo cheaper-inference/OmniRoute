@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-25T23:00:39Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-26T00:39:28.384Z",
     "attempts": 0,
     "bisect": {
@@ -129,7 +129,8 @@
       "rootRedChecks": [
         "Unit Tests (8/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -2270,8 +2271,23 @@
       "kind": "segment",
       "root": "b29",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51872029484"
+    },
+    {
+      "at": "2026-12-26T01:06:59.267Z",
+      "type": "checks-green",
+      "batchId": "b34",
+      "prs": [
+        23927,
+        24100
+      ],
+      "sha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
     }
   ],
-  "updatedAt": "2026-12-26T00:40:15.076Z",
-  "batchWindow": 11
+  "updatedAt": "2026-12-26T01:07:21.923Z",
+  "batchWindow": 11,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-26T01:07:21.922Z"
+  }
 }
