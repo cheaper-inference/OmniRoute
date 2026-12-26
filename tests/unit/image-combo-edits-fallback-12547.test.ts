@@ -1112,3 +1112,72 @@ test("SYNTX poll quota after accepted image job is not pre-submission quota evid
   assert.equal(submissions, 1);
   assert.equal(polls, 5);
 });
+
+for (const mode of ["proven-conflict", "untyped-error", "body-error"] as const) {
+  test(`Agnes edit NO_PROXY conflict: ${mode}`, async (t) => {
+    const conflict = mode === "proven-conflict";
+    const primary = await providersDb.createProviderConnection({
+      provider: "agnes",
+      authType: "apikey",
+      name: "agnes-proxy-conflict",
+      apiKey: "fixture-agnes",
+      isActive: true,
+      testStatus: "active",
+    });
+    const backup = await seedOpenRouterConnection();
+    const { createProxyAndAssign } = await import("../../src/lib/db/proxies.ts");
+    const { proxyFetch } = await import("../../open-sse/utils/proxyFetch.ts");
+    const { createServer } = await import("node:net");
+    const listener = createServer((socket) => socket.end());
+    await new Promise<void>((resolve) => listener.listen(0, "127.0.0.1", resolve));
+    const address = listener.address();
+    assert.ok(address && typeof address === "object");
+    t.after(() => new Promise<void>((resolve) => listener.close(() => resolve())));
+    await createProxyAndAssign(
+      { name: "fixture", type: "http", host: "127.0.0.1", port: address.port },
+      { scope: "account", scopeId: primary.id }
+    );
+    const previous = process.env.NO_PROXY;
+    process.env.NO_PROXY = conflict ? "apihub.agnes-ai.com" : "";
+    t.after(() => {
+      if (previous === undefined) delete process.env.NO_PROXY;
+      else process.env.NO_PROXY = previous;
+    });
+    const comboName = "agnes-required-proxy-conflict";
+    await combosDb.createCombo({
+      name: comboName,
+      strategy: "priority",
+      models: [
+        { model: AGNES_MODEL, connectionId: primary.id },
+        { model: "openrouter/google/gemini-3.1-flash-image-preview", connectionId: backup.id },
+      ],
+    });
+    const transport = t.mock.fn(async () => new Response("must not dispatch"));
+    const calls: string[] = [];
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("apihub.agnes-ai.com")) {
+        if (mode === "untyped-error") throw new Error("Required proxy conflicts with NO_PROXY");
+        if (mode === "body-error") {
+          const { RequiredProxyNoProxyConflictError } =
+            await import("../../open-sse/utils/proxyFetchTransportSupport.ts");
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new RequiredProxyNoProxyConflictError());
+              },
+            })
+          );
+        }
+        return proxyFetch(input, init, { undiciFetch: transport, nativeFetch: transport });
+      }
+      assert.match(url, /openrouter\.ai\//);
+      return Response.json({ created: 123, data: [{ b64_json: "backup-image" }] });
+    };
+    const response = await imageEditRoute.POST(editRequest(comboName));
+    assert.equal(response.status, conflict ? 200 : 502, await response.text());
+    assert.equal(transport.mock.callCount(), 0);
+    assert.equal(calls.length, conflict ? 2 : 1);
+  });
+}

@@ -10,6 +10,13 @@ import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
  * canResendAfterTransportError). Set by the executor for custom OpenAI-compatible nodes.
  */
 export const PROXY_FETCH_NO_REPLAY = Symbol.for("omniroute.proxyFetch.noReplay");
+
+/** A required egress policy conflicts with NO_PROXY before the initial transport is entered. */
+export class RequiredProxyNoProxyConflictError extends Error {
+  constructor() {
+    super("Required proxy conflicts with NO_PROXY");
+  }
+}
 export type FetchWithDispatcherOptions = RequestInit & {
   dispatcher?: unknown;
   connectGuard?: ConnectGuardMode;

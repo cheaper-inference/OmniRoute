@@ -17,6 +17,7 @@ import {
 import {
   activeTlsClient,
   isTlsFingerprintEnabled,
+  RequiredProxyNoProxyConflictError,
   RELAY_POOL_AGENT_OPTIONS,
   type FetchWithDispatcher,
   type FetchWithDispatcherOptions,
@@ -83,7 +84,7 @@ function resolveRequiredProxyRoute(
   contextProxy: unknown
 ) {
   if (localTarget) throw new Error("Required proxy cannot route local targets");
-  if (noProxyMatch(targetUrl)) throw new Error("Required proxy conflicts with NO_PROXY");
+  if (noProxyMatch(targetUrl)) throw new RequiredProxyNoProxyConflictError();
   const proxyUrl = proxyConfigToUrl(contextProxy);
   if (!proxyUrl) throw new Error("Required proxy context unavailable");
   return { source: "context", proxyUrl };

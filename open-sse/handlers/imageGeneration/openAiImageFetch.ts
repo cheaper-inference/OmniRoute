@@ -1,4 +1,7 @@
-import { PROXY_FETCH_NO_REPLAY } from "../../utils/proxyFetchTransportSupport.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  RequiredProxyNoProxyConflictError,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { normalizeImageOutput } from "./outputFormat.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { parseUpstreamError, sanitizeErrorMessage } from "../../utils/error.ts";
@@ -151,6 +154,7 @@ export async function fetchImageEndpoint(
     }, timeoutMs);
   }
   const fetchSignal = controller?.signal ?? signal ?? undefined;
+  let receivedHeaders = false;
 
   try {
     const response = await fetch(url, {
@@ -160,10 +164,27 @@ export async function fetchImageEndpoint(
       ...(options.noReplay ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
       ...(fetchSignal ? { signal: fetchSignal } : {}),
     });
+    receivedHeaders = true;
     const result = await readImageResponse(response, provider, log, options.requestedOutputFormat);
     return signal?.aborted ? cancelledImageResult(provider, log) : result;
   } catch (error: unknown) {
     if (signal?.aborted) return cancelledImageResult(provider, log);
+    // Only the native Agnes edit opts into this no-replay path. A typed initial-route
+    // refusal proves no upload/submission started; response-body errors never do.
+    if (
+      provider === "agnes" &&
+      options.noReplay &&
+      !receivedHeaders &&
+      !timedOut &&
+      error instanceof RequiredProxyNoProxyConflictError
+    ) {
+      return {
+        success: false,
+        status: HTTP_STATUS.SERVICE_UNAVAILABLE,
+        error: error.message,
+        submissionState: "not-submitted",
+      };
+    }
     return imageFetchFailure(error, { url, provider, log, timedOut, timeoutMs });
   } finally {
     if (timeoutId !== undefined) globalThis.clearTimeout(timeoutId);
