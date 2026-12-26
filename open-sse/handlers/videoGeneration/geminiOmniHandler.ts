@@ -1,7 +1,6 @@
 /**
  * Official Gemini API Interactions video generation (`POST /v1beta/interactions`).
- * Supports `gemini-omni-1.2-flash`, `gemini-omni-1.1-flash`, and `gemini-omni-flash-preview`
- * for T2V, I2V, multi-reference (up to 6 labeled images), video input, multi-turn edits
+ * Supports `gemini-omni-1.2-flash` for T2V, I2V, multi-reference (up to 6 labeled images), video input, multi-turn edits
  * (`previous_interaction_id`), and first/last-frame interpolation using `x-goog-api-key`.
  */
 

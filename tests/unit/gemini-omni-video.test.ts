@@ -11,9 +11,10 @@ const FAKE_MP4 = Buffer.from([
   0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00,
 ]);
 
-test("VIDEO_PROVIDERS exposes gemini-omni models", () => {
+test("VIDEO_PROVIDERS exposes the Gemini Omni model that Google still serves", () => {
   assert.equal(VIDEO_PROVIDERS.gemini.format, "gemini-omni");
-  assert.ok(VIDEO_PROVIDERS.gemini.models.some((m) => m.id === "gemini-omni-1.2-flash"));
+  const ids = VIDEO_PROVIDERS.gemini.models.map((m) => m.id);
+  assert.deepEqual(ids, ["gemini-omni-1.2-flash"]);
 });
 
 test("handleGeminiOmniVideoGeneration submits interactions I2V, polls, and returns interaction_id", async () => {

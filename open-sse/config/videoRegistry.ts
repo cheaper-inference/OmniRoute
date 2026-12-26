@@ -562,11 +562,7 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     authType: "apikey",
     authHeader: "x-goog-api-key",
     format: "gemini-omni",
-    models: [
-      { id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" },
-      { id: "gemini-omni-1.1-flash", name: "Gemini Omni 1.1 Flash" },
-      { id: "gemini-omni-flash-preview", name: "Gemini Omni Flash Preview" },
-    ],
+    models: [{ id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" }],
   },
   // Last on purpose, as in the image registry: renderhour/<model> addresses these.
   renderhour: RENDERHOUR_VIDEO_PROVIDER,
