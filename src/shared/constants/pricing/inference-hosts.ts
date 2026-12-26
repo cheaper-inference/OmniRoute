@@ -337,6 +337,45 @@ export const DEFAULT_PRICING_INFERENCE = {
     // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
+  sparkray: {
+    // SparkRay USD/1M token rates, verified 2026-12-26 at https://sparkray.ai/api/agent
+    // and https://sparkray.ai/models.
+    "anthropic/claude-sonnet-5.6/chat": {
+      input: 1.6,
+      output: 8,
+      cached: 0.08,
+      cache_creation: 2,
+    },
+    "anthropic/claude-opus-5.6/chat": {
+      input: 3.2,
+      output: 16,
+      cached: 0.16,
+      cache_creation: 4,
+    },
+    "anthropic/claude-haiku-5.5/chat": {
+      input: 0.1,
+      output: 0.5,
+      cached: 0.01,
+      cache_creation: 0.125,
+    },
+    "openai/gpt-6.3-astra/chat": {
+      input: 6.8,
+      output: 34,
+      cached: 0.34,
+      cache_creation: 8.5,
+    },
+    "openai/gpt-6.2-sol/chat": {
+      input: 0.935,
+      output: 4.675,
+      cached: 0.04675,
+      cache_creation: 1.16875,
+    },
+    "google/gemini-4-neon/chat": { input: 2.1, output: 10.5, cached: 0.105 },
+    "deepseek/v4-pro/chat": { input: 0.9504, output: 2.8512, cached: 0.03168 },
+    "deepseek/v4.1-flash/chat": { input: 0.091, output: 0.364, cached: 0.0026 },
+    "zai/glm-5.4/chat": { input: 1.559712, output: 4.901952, cached: 0.289696 },
+    "xai/grok-4.7/chat": { input: 1.1, output: 3.3, cached: 0.275 },
+  },
 
   synthetic: {
     "hf:openai/gpt-oss-120b": {

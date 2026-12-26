@@ -800,6 +800,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
   },
+  sparkray: {
+    id: "sparkray",
+    serviceKinds: ["llm"],
+    alias: "sparkray",
+    name: "SparkRay",
+    icon: "router",
+    color: "#FF5C1A",
+    textIcon: "SR",
+    passthroughModels: true,
+    website: "https://sparkray.ai",
+    apiHint:
+      "Create an API key at https://sparkray.ai/console/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.sparkray.ai/v1 (pay-as-you-go USD; docs: https://sparkray.ai/docs/openai-compatible).",
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
