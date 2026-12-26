@@ -128,7 +128,7 @@ describe("Quality › New suite (KEA-9388, KEA-9389)", () => {
     const model = field(dialog, /^Model \(optional\)/);
     const hint = document.getElementById(model.getAttribute("aria-describedby") ?? "");
     expect(hint?.textContent).toBe(
-      'Used when a run targets "Suite defaults". If empty, the case runs on gpt-4o.'
+      'Used when a run targets "Suite defaults". If empty, the case runs on gpt-5.4-mini.'
     );
   });
 
