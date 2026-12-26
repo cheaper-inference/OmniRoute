@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { RadarFeedSchema } from "../../src/lib/radar/feedSchema.ts";
+import { RadarFeedSchema, type RadarFeed } from "../../src/lib/radar/feedSchema.ts";
 
 const fixture = JSON.parse(
   readFileSync(new URL("../fixtures/radar-feed-canonical.json", import.meta.url), "utf8")
@@ -11,7 +11,7 @@ const fixture = JSON.parse(
 test("canonical fixture carries D25 localized setup and accepts localized quirks", () => {
   const localized = structuredClone(fixture) as {
     models: Array<{ setup: { steps: unknown[] } | null }>;
-    quirks: Array<{ title: unknown; body: unknown }>;
+    quirks: RadarFeed["quirks"];
   };
   localized.quirks = [
     {
@@ -22,7 +22,11 @@ test("canonical fixture carries D25 localized setup and accepts localized quirks
       targets: [{ provider: "groq", modelGlob: null }],
     },
   ];
-  const parsed = RadarFeedSchema.parse(localized);
+  const parsed: RadarFeed = RadarFeedSchema.parse(localized);
+  const target = parsed.quirks[0]!.targets[0]!;
+  assert.ok(parsed.providers.some((provider) => provider.id === target.provider));
+  const model = parsed.models.find((entry) => entry.provider === target.provider);
+  assert.deepEqual(model?.budget, { kind: "per_model", tokensPerMonth: 1_000_000 });
   assert.deepEqual(parsed.models[0]!.setup!.steps[0], {
     en: "Create a free account in the Groq console",
     pt: "Crie uma conta gratuita no console da Groq",

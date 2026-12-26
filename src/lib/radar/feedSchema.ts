@@ -331,10 +331,6 @@ export const RadarFeedSchema = RawRadarFeedSchema.transform((feed) => {
 // ---------------------------------------------------------------------------
 
 export type RadarFeed = z.infer<typeof RadarFeedSchema>;
-export type RadarModel = z.infer<typeof ModelV2Schema>;
-export type RadarProvider = z.infer<typeof ProviderSchema>;
-export type RadarQuirk = z.infer<typeof QuirkSchema>;
-export type RadarBudget = z.infer<typeof BudgetSchema>;
 export type RadarReferral = z.infer<typeof RadarReferralSchema>;
 export type RadarFeedRowSum = z.infer<typeof RowSumSchema>;
 export type RadarFeedPriceReference = z.infer<typeof PriceReferenceSchema>;
