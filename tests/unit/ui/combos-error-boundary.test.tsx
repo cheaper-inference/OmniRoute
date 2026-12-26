@@ -13,7 +13,7 @@ function makeContainer(): HTMLElement {
   return container;
 }
 
-describe("CombosError boundary", () => {
+describe("dashboard error boundaries", () => {
   beforeEach(() => {
     (
       globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -65,4 +65,30 @@ describe("CombosError boundary", () => {
 
     expect(reset).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["combos", "settings"])(
+    "keeps the digest and retry action for %s without exposing the message",
+    async (page) => {
+      const { default: Boundary } =
+        page === "combos"
+          ? await import("../../../src/app/(dashboard)/dashboard/combos/error")
+          : await import("../../../src/app/(dashboard)/dashboard/settings/error");
+      const container = document.createElement("div");
+      const root = createRoot(container);
+      const reset = vi.fn();
+      const error = Object.assign(new Error("internal details"), { digest: "abc123" });
+      try {
+        await act(async () => root.render(<Boundary error={error} reset={reset} />));
+        const alert = container.querySelector('[role="alert"]');
+        expect(alert?.getAttribute("aria-live")).toBe("assertive");
+        expect(alert?.textContent).toContain(`Failed to load ${page}`);
+        expect(alert?.textContent).toContain("Error ID: abc123");
+        expect(alert?.textContent).not.toContain(error.message);
+        await act(async () => alert?.querySelector("button")?.click());
+        expect(reset).toHaveBeenCalledTimes(1);
+      } finally {
+        act(() => root.unmount());
+      }
+    }
+  );
 });
