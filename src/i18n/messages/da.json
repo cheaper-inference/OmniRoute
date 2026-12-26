@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE med MITM",
-      "claude": "Antropisk Claude Code CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "xAI Grok Build TUI-kodningsagent med understøttelse af brugerdefineret udbyder",
       "droid": "Factory Droid AI-assistent",
-      "openclaw": "Åbn Claw AI Assistant",
+      "openclaw": "Open Claw AI-assistent",
       "openclaude": "OpenClaude CLI-kodningsagent med understøttelse af OpenAI-kompatibel udbyder",
       "cline": "Cline AI-kodningsassistent til CLI",
-      "kilo": "Kilokode AI Assistant CLI",
+      "kilo": "Kilo Code AI-assistent CLI",
       "qwen": "Qwen Code CLI",
       "cursor": "Cursor AI Code Editor",
-      "continue": "Fortsæt AI Assistant",
+      "continue": "Continue AI-assistent",
       "opencode": "OpenCode AI-kodningsagent (terminal)",
       "kiro": "Amazon Kiro — AI-drevet IDE",
       "windsurf": "Windsurf AI Code Editor",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Installer OpenCode",
-            "desc": "Installer via npm: npm installer -g @opencode/cli@nyeste"
+            "desc": "Installer via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API-nøgle"
@@ -5240,7 +5240,7 @@
     "failedEnable": "Skyen kunne ikke aktiveres",
     "cloudRequestTimeout": "Timeout for skyanmodning",
     "cloudRequestFailed": "Cloud-anmodning mislykkedes",
-    "cloudWorkerUnreachable": "Kunne ikke nå cloud worker. Sørg for, at skytjenesten kører (npm kør dev i /cloud).",
+    "cloudWorkerUnreachable": "Kunne ikke nå cloud worker. Sørg for, at skytjenesten kører (npm run dev i /cloud).",
     "connectionFailed": "Forbindelsen mislykkedes",
     "syncFailed": "Kunne ikke synkronisere skydata",
     "cloudflaredTitle": "Cloudflare Quick Tunnel",
@@ -12543,7 +12543,7 @@
     "clientClaudeBullet1Suffix": "(antityngdekraft) præfiks.",
     "clientWindsurfTitle": "Windsurf",
     "clientWindsurfBullet1": "Brug OmniRoute som en OpenAI-kompatibel basis-URL, og behold eksplicitte udbyderpræfikser til deterministisk routing.",
-    "clientWindsurfBullet2": "Ret modeller til `/v1/chat/afslutninger` for generel trafik og bevar `/v1/responses` for flows i Codex-stil.",
+    "clientWindsurfBullet2": "Ret modeller til `/v1/chat/completions` for generel trafik og bevar `/v1/responses` for flows i Codex-stil.",
     "clientWindsurfBullet3": "Brug Dashboard -> CLI Tools til en færdiglavet Windsurf-konfigurationsvejledning.",
     "clientClineTitle": "Cline",
     "clientClineBullet1": "Cline fungerer bedst med eksplicitte udbyder/modelpræfikser, så routeren aldrig behøver at gætte backend.",
@@ -13187,7 +13187,7 @@
     "step1OpenUrl": "Trin 1: Åbn denne URL i din browser",
     "copy": "Kopiér",
     "step2PasteCallback": "Trin 2: Indsæt tilbagekalds-URL eller autorisationskode her",
-    "step2Hint": "Efter godkendelse skal du indsætte den fulde tilbagekalds-URL. For Claude Code og Cline kan du også indsætte autentificeringskoden direkte, f.eks. <code>kode#stat</code>.",
+    "step2Hint": "Efter godkendelse skal du indsætte den fulde tilbagekalds-URL. For Claude Code og Cline kan du også indsætte autentificeringskoden direkte, f.eks. <code>code#state</code>.",
     "connect": "Forbind",
     "cancel": "Annuller",
     "success": "Forbindelsen lykkedes!",

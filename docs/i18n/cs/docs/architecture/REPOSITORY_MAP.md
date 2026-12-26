@@ -265,7 +265,7 @@ Moduly nejvyšší úrovně, které stojí za to znát:
 | Cesta                 | Účel                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                          |
-| `db/migrations/`      | Číslované, idempotentní migrace `.sql` (236 souborů v době psaní; číslování strážců `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Číslované, idempotentní migrace `.sql` (281 souborů v době psaní; číslování strážců `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Migrační běžec                                                                                                        |
 | `db/adapters/`        | adaptéry ovladačů SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                            |
 | `db/repositories/`    | implementace úložiště SQLite (komba, přednastavení hřiště, konfigurace směrování)                                     |

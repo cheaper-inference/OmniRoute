@@ -3734,24 +3734,24 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE с MITM",
-      "claude": "Антропный код Клода CLI",
-      "codex": "Интерфейс командной строки Кодекса OpenAI",
+      "claude": "Anthropic Claude Code CLI",
+      "codex": "OpenAI Codex CLI",
       "grok-build": "TUI-агент для кодинга xAI Grok Build с поддержкой кастомных провайдеров",
-      "droid": "Искусственный интеллект заводского дроида",
-      "openclaw": "Открытый ИИ-помощник когтя",
+      "droid": "ИИ-помощник Factory Droid",
+      "openclaw": "ИИ-помощник Open Claw",
       "openclaude": "CLI агента для кодинга OpenClaude с поддержкой OpenAI-совместимого провайдера",
       "cline": "Cline - CLI помощника по коду с ИИ",
       "kilo": "Интерфейс командной строки Kilo Code AI Assistant",
       "qwen": "Qwen Code CLI",
-      "cursor": "Редактор кода курсора AI",
-      "continue": "Продолжить AI-помощник",
+      "cursor": "Редактор кода Cursor AI",
+      "continue": "ИИ-помощник Continue",
       "opencode": "OpenCode - агент кодирования с ИИ в терминале",
       "kiro": "Amazon Kiro - IDE с ИИ",
       "windsurf": "Редактор кода Windsurf с ИИ",
       "copilot": "Ассистент GitHub Copilot с ИИ",
       "amp": "CLI-помощник по программированию Sourcegraph Amp",
       "hermes": "Помощник по терминалу Hermes AI",
-      "hermes-agent": "Агент Hermes (от Nousresearch) - Продвинутый терминальный ИИ с поддержкой нескольких моделей (делегирование, зрение, сжатие и т.д.)",
+      "hermes-agent": "Hermes Agent (от Nousresearch) - Продвинутый терминальный ИИ с поддержкой нескольких моделей (делегирование, зрение, сжатие и т.д.)",
       "custom": "Универсальный генератор конфигурации CLI или SDK, совместимый с OpenAI.",
       "aider": "CLI для парного программирования Aider AI с OpenAI-совместимым базовым URL",
       "forge": "CLI-агент для кодинга ForgeCode с кастомным провайдером",
@@ -3864,7 +3864,7 @@
         "steps": {
           "1": {
             "title": "Установить О, мой Пи",
-            "desc": "Установите через Curl: Curl -fsSL https://omp.sh/install | sh (или через Bun: Bun install -g @oh-my-pi/pi-coding-agent)"
+            "desc": "Установите через Curl: curl -fsSL https://omp.sh/install | sh (или через Bun: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API Ключ"
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Установить раздавить",
-            "desc": "Brew install charmbracelet/tap/crush или npm install -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush или npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Ключ",
@@ -8020,7 +8020,7 @@
       "codex": "Подключите OpenAI Codex с помощью существующего процесса OAuth.",
       "qwen": "Подключите Qwen Code с помощью существующего процесса OAuth.",
       "github-models": "Создайте GitHub PAT с областью доступа 'models: read' на github.com/settings/tokens",
-      "mistral-vibe": "Подключите Mistral Vibe CLI через браузер, войдите в PKCE, импортируйте локальный ~/. ключ vibe/.env или вставьте ключ API Vibe.",
+      "mistral-vibe": "Подключите Mistral Vibe CLI через вход по PKCE в браузере, импортируйте локальный ключ из ~/.vibe/.env или вставьте ключ Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} принимает собственные идентификаторы моделей поставщика. Импортируйте из /models или добавляйте собственные идентификаторы для маршрутизации.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Ваши права",
     "privacySection7TextStart": "Поскольку все данные хранятся локально, у вас есть полный контроль. Вы можете удалить свои данные в любое время, удалив",
     "privacySection7TextEnd": "каталог или с помощью функций резервного копирования и восстановления базы данных на панели управления.",
-    "privacyRadarStarForget": "Выключение Radar или запуск <code>всенаправленный радар Star --forget</code> удаляет имя пользователя, пароль и авторизацию GitHub с вашего компьютера. Чтобы отозвать авторизацию и на GitHub, удалите ее в настройках GitHub в разделе «Приложения».",
+    "privacyRadarStarForget": "Выключение Radar или запуск <code>omniroute radar star --forget</code> удаляет имя пользователя, пароль и авторизацию GitHub с вашего компьютера. Чтобы отозвать авторизацию и на GitHub, удалите ее в настройках GitHub в разделе «Приложения».",
     "termsSection1Title": "1. Обзор",
     "termsSection1Text": "OmniRoute — это локальный прокси-маршрутизатор AI API, который полностью работает на вашем компьютере. Он направляет запросы нескольким поставщикам искусственного интеллекта с балансировкой нагрузки, аварийным переключением и отслеживанием использования.",
     "termsSection2Title": "2. Обязанности пользователя",

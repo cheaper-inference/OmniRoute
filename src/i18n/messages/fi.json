@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE ja MITM",
-      "claude": "Antrooppinen Claude Code CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "xAI Grok Build TUI -koodausagentti mukautetun palveluntarjoajan tuella",
-      "droid": "Tehdas Droid AI Assistant",
-      "openclaw": "Avaa Claw AI Assistant",
+      "droid": "Factory Droid -tekoälyavustaja",
+      "openclaw": "Open Claw -tekoälyavustaja",
       "openclaude": "OpenClaude-koodausagentin CLI OpenAI-yhteensopivan palveluntarjoajan tuella",
       "cline": "Cline-tekoälykoodausavustajan CLI",
       "kilo": "Kilo Code -tekoälyavustajan CLI",
       "qwen": "Qwen Code CLI",
       "cursor": "Cursor AI Code Editor",
-      "continue": "Jatka AI Assistantia",
+      "continue": "Continue-tekoälyavustaja",
       "opencode": "OpenCode-tekoälykoodausagentti (pääte)",
       "kiro": "Amazon Kiro — tekoälypohjainen IDE",
       "windsurf": "Windsurf AI Code Editor",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck -moniagenttiorkestraattori",
       "5dive": "5dive — itse isännöity koodausagenttien laivue; yksi auth-profiili ohjaa ne kaikki OmniRouteen",
       "whycodes": "Autonominen WhyCodes-CLI-agentti OpenAI-yhteensopivalla perus-URL:lla",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp koodausagentti — mukautettu palveluntarjoaja ~/:n kautta.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp -koodausagentti — mukautettu palveluntarjoaja tiedoston ~/.vibe/config.toml kautta",
       "zed": "Zed-koodieditori — sisäänrakennettu agentti OpenAI-yhteensopivan palveluntarjoajan kautta"
     },
     "guides": {
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi lukee räätälöityjä OpenAI-yhteensopivia palveluntarjoajia ~/:sta.omp/agent/models.yml. OmniRoute lisää itsensä palveluntarjoajaksi automaattisen haun avulla. — -mallit näkyvät automaattisesti ompin /malli-valikossa.",
+          "0": "Oh My Pi lukee mukautetut OpenAI-yhteensopivat palveluntarjoajat tiedostosta ~/.omp/agent/models.yml. OmniRoute lisää itsensä palveluntarjoajaksi automaattisella haulla — mallit näkyvät automaattisesti ompin /model-valikossa.",
           "1": "Määrityspolut: ~/.omp/agent/models.yml (palveluntarjoajat) ja ~/.omp/agent/config.yml (malliroolit).",
           "2": "ompin /mallivalitsin peilaa OmniRoute:n /v1/modelsin yksitellen (sisältää yhdistelmät ja image/free-tier -luettelot). Rajaa sitä `omp models find PATTERN` llä tai kiinnitä roolit `omniroute setup-omp --role ROLE=MODEL_ID` llä."
         }
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Sinun oikeutesi",
     "privacySection7TextStart": "Koska kaikki tiedot tallennetaan paikallisesti, sinulla on täysi hallinta. Voit poistaa tietosi milloin tahansa poistamalla",
     "privacySection7TextEnd": "hakemistosta tai käyttämällä tietokannan varmuuskopiointi- ja palautustoimintoja kojelaudassa.",
-    "privacyRadarStarForget": "Tutkan sammuttaminen tai <code>omniroute tutkatähti --forget</code> käynnistäminen poistaa käyttäjänimen, passin ja GitHub -valtuutuksen koneeltasi. Jos haluat peruuttaa myös GitHub :n valtuutuksen, poista se GitHub asetuksista Sovellukset-kohdassa.",
+    "privacyRadarStarForget": "Tutkan sammuttaminen tai <code>omniroute radar star --forget</code> käynnistäminen poistaa käyttäjänimen, passin ja GitHub -valtuutuksen koneeltasi. Jos haluat peruuttaa myös GitHub :n valtuutuksen, poista se GitHub asetuksista Sovellukset-kohdassa.",
     "termsSection1Title": "1. Yleiskatsaus",
     "termsSection1Text": "OmniRoute on paikallinen ensimmäinen AI API -välityspalvelin, joka toimii kokonaan koneessasi. Se reitittää pyynnöt useille tekoälypalveluntarjoajille kuormituksen tasapainottamisen, vikasietoisuuden ja käytön seurannan avulla.",
     "termsSection2Title": "2. Käyttäjän velvollisuudet",

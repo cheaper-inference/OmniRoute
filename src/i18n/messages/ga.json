@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Léann Oh My Pi soláthraithe saincheaptha OpenAI-comhoiriúnach ó ~/. Cuireann omp/agent/models.yml. OmniRoute é féin leis mar sholáthraí le samhlacha auto-fionnachtain — le feiceáil go huathoibríoch sa roghchlár omp's /model.",
+          "0": "Léann Oh My Pi soláthraithe saincheaptha OpenAI-comhoiriúnach ó ~/.omp/agent/models.yml. Cuireann OmniRoute é féin leis mar sholáthraí le huath-fhionnachtain — feictear na samhlacha go huathoibríoch sa roghchlár /model de chuid omp.",
           "1": "Cosáin cumraíochta: ~/.omp/agent/models.yml (soláthraithe) agus ~/.omp/agent/config.yml (róil mhúnla).",
           "2": "scátháin omp's / roghnóir samhlacha OmniRoute's /v1/ samhlacha duine-le-duine (catalóga combos agus image/free-tier san áireamh). Caolaigh é le `omp models find PATTERN` nó bioráin róil le `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Scríobh an soláthraí",
-            "desc": "Rith omniroute thus-crush. Cuireann sé soláthraí openai-compat ainmnithe omniroute go ~/.config/crush/crush.json agus coinníonn sé an chuid eile den chomhad. Ansin tosú crush agus roghnaigh samhail OmniRoute."
+            "desc": "Rith omniroute setup-crush. Cuireann sé soláthraí openai-compat ainmnithe omniroute go ~/.config/crush/crush.json agus coinníonn sé an chuid eile den chomhad. Ansin tosú crush agus roghnaigh samhail OmniRoute."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "Ceangail OpenAI Codex leis an sreabhadh OAuth atá ann cheana.",
       "qwen": "Ceangail Qwen Code leis an sreabhadh OAuth atá ann cheana.",
       "github-models": "Cruthaigh PAT GitHub le scóip 'models: read' ag github.com/settings/tokens",
-      "mistral-vibe": "Ceangail Mistral Vibe CLI trí logáil isteach brabhsálaí PKCE, allmhairiú do ~/ áitiúil.vibe/.env eochair, nó greamaigh eochair Vibe API.",
+      "mistral-vibe": "Ceangail Mistral Vibe CLI trí logáil isteach PKCE sa bhrabhsálaí, iompórtáil d'eochair áitiúil ó ~/.vibe/.env, nó greamaigh eochair Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Glacann {provider} le haitheantais samhlacha atá dúchasach don soláthraí. Iompórtáil ó /models nó cuir aitheantais shaincheaptha leis le haghaidh ródaithe.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Do Chearta",
     "privacySection7TextStart": "Ós rud é go stóráiltear na sonraí uile go háitiúil, tá smacht iomlán agat orthu. Is féidir leat do shonraí a scriosadh am ar bith tríd an",
     "privacySection7TextEnd": "chomhadlann a bhaint nó trí ghnéithe cúltaca agus athchóirithe an bhunachair sonraí sa deais a úsáid.",
-    "privacyRadarStarForget": "Má mhúchtar Radar, nó má ritheann <code>réalta radar omniway --forget</code>, scriostar an t-ainm úsáideora, an pas agus an t-údarú GitHub ó do ríomhaire. Chun an t-údarú ar GitHub a chúlghairm freisin, bain é i do shocruithe GitHub faoi Feidhmchláir.",
+    "privacyRadarStarForget": "Má mhúchtar Radar, nó má ritheann <code>omniroute radar star --forget</code>, scriostar an t-ainm úsáideora, an pas agus an t-údarú GitHub ó do ríomhaire. Chun an t-údarú ar GitHub a chúlghairm freisin, bain é i do shocruithe GitHub faoi Feidhmchláir.",
     "termsSection1Title": "1. Forbhreathnú",
     "termsSection1Text": "Is ródaire seachfhreastalaí API AI é OmniRoute atá áitiúil ar dtús agus a oibríonn go hiomlán ar do mheaisín. Ródálann sé iarratais chuig iliomad soláthraithe AI agus cuireann sé cothromú lóid, aistriú teipe agus rianú úsáide ar fáil.",
     "termsSection2Title": "2. Freagrachtaí Úsáideoirí",

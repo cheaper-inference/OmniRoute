@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} როლ(ები) განახლდება",
     "ompNoModels": "აქტიური OmniRoute მოდელები არ არის ასარჩევად. ჯერ დაუკავშირდით პროვაიდერს.",
     "ompNotInstalled": "Oh My Pi კონფიგურაცია ვერ მოიძებნა {path} ზე.",
-    "ompSaveDescription": "წერს omniroute პროვაიდერი ~/.omp/agent/models.yml და მხოლოდ OmniRoute-ის საკუთრებაში არსებული modelRoles მნიშვნელობები ~/-ში.omp/agent/config.yml (დროის შტამპით სარეზერვო ასლები ინახება; გაუანალიზებელი ფაილი არასოდეს გადაიწერება). როლები, რომლებიც მიუთითებს სხვა პროვაიდერებზე, ხელუხლებელი რჩება. პროექტის საკუთარი .omp/config.yml მაინც აჭარბებს მათ ამ პროექტის შიგნით.",
+    "ompSaveDescription": "წერს omniroute პროვაიდერს ~/.omp/agent/models.yml ფაილში, ხოლო ~/.omp/agent/config.yml ფაილში — მხოლოდ OmniRoute-ის კუთვნილ modelRoles მნიშვნელობებს (დროის შტამპიანი სარეზერვო ასლები ინახება; ფაილი, რომლის გარჩევაც ვერ ხერხდება, არასოდეს გადაიწერება). სხვა პროვაიდერებზე მიმთითებელი როლები ხელუხლებელი რჩება. პროექტის საკუთარი .omp/config.yml ამ პროექტის შიგნით მაინც გადაფარავს მათ.",
     "title": "CLI ინსტრუმენტები",
     "classifierCompatTitle": "ავტომატური ნებართვის კლასიფიკატორთან თავსებადობა",
     "classifierCompatDescription": "Claude Code-ის <code>--permission-mode auto</code> უსაფრთხოების კლასიფიკატორს სინთეზური დაშვების პასუხით გვერდი აუარეთ, რათა სარეზერვო მარშრუტები ნაგულისხმევი უარყოფის გამო არ ჩავარდეს. ნაგულისხმევად გამორთულია.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck მრავალაგენტიანი ორკესტრატორი",
       "5dive": "5dive — კოდირების აგენტების თვითჰოსტირებადი ფლოტი; ავთენტიფიკაციის ერთი პროფილი ყველა მათგანს OmniRoute-თან აკავშირებს",
       "whycodes": "WhyCodes ავტონომიური CLI აგენტი OpenAI-თან თავსებადი საბაზისო URL-ით",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp კოდირების აგენტი — საბაჟო პროვაიდერი ~/-ით.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp კოდირების აგენტი — ინდივიდუალური პროვაიდერი ~/.vibe/config.toml ფაილით",
       "zed": "Zed კოდის რედაქტორი — ჩაშენებული აგენტი OpenAI-თან თავსებადი პროვაიდერის მეშვეობით"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode-ის დაყენება",
-            "desc": "დააინსტალირეთ npm-ით: npm დააინსტალირეთ -g @opencode/cli@latest"
+            "desc": "დააინსტალირეთ npm-ით: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API გასაღები"
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute კონფიგურაცია",
-            "desc": "გაშვება: omniroute setup-omp — წერს omniroute პროვაიდერს ~/-ში.omp/agent/models.yml და მოდელის როლები ~/.omp/agent/config.yml."
+            "desc": "გაუშვით: omniroute setup-omp — წერს omniroute პროვაიდერს ~/.omp/agent/models.yml ფაილში და მოდელის როლებს ~/.omp/agent/config.yml ფაილში."
           },
           "4": {
             "title": "აირჩიეთ მოდელი"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi კითხულობს პერსონალურად OpenAI-თან თავსებად პროვაიდერებს ~/-დან.omp/agent/models.yml. OmniRoute ამატებს თავს, როგორც პროვაიდერს ავტომატური აღმოჩენით. — მოდელები ავტომატურად გამოჩნდება omp-ის /model მენიუში.",
+          "0": "Oh My Pi OpenAI-თან თავსებად მორგებულ პროვაიდერებს კითხულობს ~/.omp/agent/models.yml ფაილიდან. OmniRoute თავს ამატებს პროვაიდერად ავტომატური აღმოჩენით — მოდელები ავტომატურად ჩნდება omp-ის /model მენიუში.",
           "1": "კონფიგურაციის ბილიკები: ~/.omp/agent/models.yml (პროვაიდერები) და ~/.omp/agent/config.yml (მოდელის როლები).",
           "2": "omp-ის /მოდელის ამომრჩევი ასახავს OmniRoute ს /v1/მოდელებს ერთი-ერთზე (კომბოები და image/free-tier კატალოგები შედის). შეავიწროვეთ იგი `omp models find PATTERN` ით ან ჩაამაგრეთ როლები `omniroute setup-omp --role ROLE=MODEL_ID` ით."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "დააინსტალირეთ Crush",
-            "desc": "brew install charmbracelet/tap/crush, ან npm დააინსტალირე -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ან npm install -g @charmland/crush"
           },
           "2": {
             "title": "API გასაღები",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "დაწერეთ პროვაიდერს",
-            "desc": "გაუშვით omniroute setup-crush. ის ამატებს openai-compat პროვაიდერს სახელად omniroute ~/-ში.config/crush/crush.json და ინახავს ფაილის დანარჩენ ნაწილს. შემდეგ დაიწყეთ Crush და შეარჩიეთ OmniRoute მოდელი."
+            "desc": "გაუშვით omniroute setup-crush. ის ~/.config/crush/crush.json ფაილში ამატებს openai-compat პროვაიდერს სახელად omniroute და ინარჩუნებს ფაილის დანარჩენ ნაწილს. შემდეგ გაუშვით crush და აირჩიეთ OmniRoute მოდელი."
           }
         },
         "notes": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. თქვენი უფლებები",
     "privacySection7TextStart": "ვინაიდან ყველა მონაცემი ლოკალურად ინახება, თქვენ მასზე სრული კონტროლი გაქვთ. მონაცემების წაშლა ნებისმიერ დროს შეგიძლიათ",
     "privacySection7TextEnd": "დირექტორიის წაშლით ან მართვის პანელში მონაცემთა ბაზის სარეზერვო ასლის შექმნისა და აღდგენის ფუნქციების გამოყენებით.",
-    "privacyRadarStarForget": "რადარის გამორთვა ან <code>omniroute სარადარო ვარსკვლავი --forget</code> გაშვება წაშლის მომხმარებლის სახელს, საშვს და GitHub ავტორიზაციას თქვენი კომპიუტერიდან. ასევე GitHub ზე ავტორიზაციის გასაუქმებლად, წაშალეთ იგი თქვენს GitHub პარამეტრებში, აპლიკაციებში.",
+    "privacyRadarStarForget": "რადარის გამორთვა ან <code>omniroute radar star --forget</code> გაშვება წაშლის მომხმარებლის სახელს, საშვს და GitHub ავტორიზაციას თქვენი კომპიუტერიდან. ასევე GitHub ზე ავტორიზაციის გასაუქმებლად, წაშალეთ იგი თქვენს GitHub პარამეტრებში, აპლიკაციებში.",
     "termsSection1Title": "1. მიმოხილვა",
     "termsSection1Text": "OmniRoute არის ლოკალურ მუშაობაზე ორიენტირებული AI API პროქსი-როუტერი, რომელიც სრულად თქვენს მოწყობილობაზე მუშაობს. ის დატვირთვის დაბალანსების, შეფერხებისას გადართვისა და გამოყენების აღრიცხვის ფუნქციებით მოთხოვნებს სხვადასხვა AI პროვაიდერთან მარშრუტიზაციას უწევს.",
     "termsSection2Title": "2. მომხმარებლის პასუხისმგებლობები",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "კლოდ კოდი",
     "onboardingTabShell": "ჭურვი",
     "onboardingTabDesktop": "კლოდ დესკტოპი",
-    "onboardingSettingsHelp": "დაამატეთ ეს env ბლოკი ~/-ში.claude/settings.json, შემდეგ გადატვირთეთ Claude Code.",
+    "onboardingSettingsHelp": "დაამატეთ ეს env ბლოკი ~/.claude/settings.json ფაილში, შემდეგ გადატვირთეთ Claude Code.",
     "onboardingSettingsBlockLabel": "კლოდ კოდის პარამეტრები",
     "onboardingShellHelp": "ბაშისთვის ან ზშსთვის. გაუშვით ეს ხაზები, სანამ დაიწყებთ Claude Code-ს, ან შეინახეთ ისინი ფაილში და ჩატვირთეთ იგი წყაროსთან ერთად.",
     "onboardingProfilePublic": "საჯარო მისამართი",

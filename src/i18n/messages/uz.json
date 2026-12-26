@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} rol(lar)i yangilanadi",
     "ompNoModels": "Tanlash uchun faol OmniRoute modellari yo'q. Avval provayderni ulang.",
     "ompNotInstalled": "Oh My Pi konfiguratsiyasi {path} da topilmadi.",
-    "ompSaveDescription": "Omniroute provayderini ~/ ga yozadi.omp/agent/models.yml va faqat ~/ da OmniRoute-ga tegishli modelRoles qiymatlari.omp/agent/config.yml (vaqt tamg'asi bo'lgan zaxira nusxalari saqlanadi; tahlil qilib bo'lmaydigan fayl hech qachon qayta yozilmaydi). Boshqa provayderlarga ishora qiluvchi rollar daxlsiz qoldiriladi. Loyihaning o'z .omp/config.yml hali ham ushbu loyiha ichida ularni bekor qiladi.",
+    "ompSaveDescription": "omniroute provayderini ~/.omp/agent/models.yml ga yozadi, ~/.omp/agent/config.yml ga esa faqat OmniRoute-ga tegishli modelRoles qiymatlarini yozadi (vaqt tamg'asi qo'yilgan zaxira nusxalari saqlanadi; tahlil qilib bo'lmaydigan fayl hech qachon qayta yozilmaydi). Boshqa provayderlarga ishora qiluvchi rollarga tegilmaydi. Loyihaning o'z .omp/config.yml fayli o'sha loyiha ichida baribir ularni bekor qiladi.",
     "title": "CLI vositalari",
     "classifierCompatTitle": "Avtomatik ruxsat klassifikatori bilan moslik",
     "classifierCompatDescription": "Zaxira yoʻnalishlar yopiq holatda ishlamay qolmasligi uchun sintetik ruxsat berish javobi orqali Claude Code’ning <code>--permission-mode auto</code> xavfsizlik klassifikatorini chetlab oʻting. Standart holatda oʻchiq.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck ko‘p agentli orkestratori",
       "5dive": "5dive — o‘z serverida joylashtiriladigan dasturlash agentlari floti; bitta autentifikatsiya profili ularning barchasini OmniRoute’ga yo‘naltiradi",
       "whycodes": "OpenAI bilan mos base URL'ga ega WhyCodes avtonom CLI agenti",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kodlash agenti — ~/ orqali maxsus provayder.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kodlash agenti — ~/.vibe/config.toml orqali maxsus provayder",
       "zed": "Zed kod muharriri — OpenAI bilan mos provayder orqali o'rnatilgan agent"
     },
     "guides": {
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute ni sozlang",
-            "desc": "Run: omniroute setup-omp — omniroute provayderini ~/ ga yozadi.omp/agent/models.yml va model rollarini ~/ ga kiriting.omp/agent/config.yml."
+            "desc": "Ishga tushiring: omniroute setup-omp — omniroute provayderini ~/.omp/agent/models.yml ga, model rollarini esa ~/.omp/agent/config.yml ga yozadi."
           },
           "4": {
             "title": "Modelni tanlang"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ~/ dan maxsus OpenAI-ga mos provayderlarni o'qiydi.omp/agent/models.yml. OmniRoute o'zini avtomatik kashfiyot bilan provayder sifatida qo'shadi — modellari omp /model menyusida avtomatik ravishda paydo bo'ladi.",
+          "0": "Oh My Pi maxsus OpenAI-ga mos provayderlarni ~/.omp/agent/models.yml dan o'qiydi. OmniRoute o'zini avtomatik aniqlash imkoniyatiga ega provayder sifatida qo'shadi — modellar omp /model menyusida avtomatik ravishda paydo bo'ladi.",
           "1": "Konfiguratsiya yo'llari: ~/.omp/agent/models.yml (provayderlar) va ~/.omp/agent/config.yml (namunali rollar).",
           "2": "omp's /model picker OmniRoute ning /v1/modellarini birma-bir aks ettiradi (kombolar va image/free-tier kataloglari kiritilgan). Uni `omp models find PATTERN` yoki `omniroute setup-omp --role ROLE=MODEL_ID` bilan pin rollari bilan toraytiring."
         }
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Provayderni yozing",
-            "desc": "Omniroute setup-crush-ni ishga tushiring. ~/ ga omniroute nomli openai-kompat provayderni qo'shadi.config/crush/crush.json va faylning qolgan qismini saqlaydi. Keyin maydalashni boshlang va OmniRoute modelini tanlang."
+            "desc": "omniroute setup-crush ni ishga tushiring. U ~/.config/crush/crush.json ga omniroute nomli openai-compat provayderini qo'shadi va faylning qolgan qismini saqlaydi. Keyin crush ni ishga tushiring va OmniRoute modelini tanlang."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "OpenAI Codexʼni mavjud OAuth jarayoni orqali ulang.",
       "qwen": "Qwen Codeʼni mavjud OAuth jarayoni orqali ulang.",
       "github-models": "github.com/settings/tokens manzilida 'models: read' vakolat doirasiga ega GitHub PAT yarating",
-      "mistral-vibe": "Mistral Vibe CLI PKCE kirish brauzeri orqali ulang, mahalliy ~/ ni import qiling.vibe/.env tugmachasini bosing yoki Vibe API tugmachasini joylashtiring.",
+      "mistral-vibe": "Mistral Vibe CLI ni brauzerdagi PKCE kirishi orqali ulang, mahalliy ~/.vibe/.env kalitingizni import qiling yoki Vibe API kalitini joylashtiring.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} provayderga xos model IDʼlarini qabul qiladi. /models orqali import qiling yoki marshrutlash uchun maxsus IDʼlarni qoʻshing.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Huquqlaringiz",
     "privacySection7TextStart": "Barcha ma’lumotlar lokal ravishda saqlangani sababli, ularni to‘liq nazorat qilasiz. Ma’lumotlaringizni istalgan vaqtda",
     "privacySection7TextEnd": "katalogini o‘chirish yoki boshqaruv panelidagi ma’lumotlar bazasini zaxiralash va tiklash funksiyalaridan foydalanish orqali o‘chirishingiz mumkin.",
-    "privacyRadarStarForget": "Radarni o'chirish yoki <code>omniroute radar yulduzi --forget</code> ishga tushirish foydalanuvchi nomini, o'tish va GitHub avtorizatsiyasini kompyuteringizdan o'chiradi. GitHub da avtorizatsiyani bekor qilish uchun uni Ilovalar ostidagi GitHub sozlamalarida olib tashlang.",
+    "privacyRadarStarForget": "Radarni o'chirish yoki <code>omniroute radar star --forget</code> ishga tushirish foydalanuvchi nomini, o'tish va GitHub avtorizatsiyasini kompyuteringizdan o'chiradi. GitHub da avtorizatsiyani bekor qilish uchun uni Ilovalar ostidagi GitHub sozlamalarida olib tashlang.",
     "termsSection1Title": "1. Umumiy ma’lumot",
     "termsSection1Text": "OmniRoute — kompyuteringizda to‘liq ishlaydigan, avvalo lokal ishlashga mo‘ljallangan AI API proksi-routeridir. U yuklamani muvozanatlash, nosozlik holatida boshqa provayderga o‘tish va foydalanishni kuzatish imkoniyatlari bilan so‘rovlarni bir nechta AI provayderlariga yo‘naltiradi.",
     "termsSection2Title": "2. Foydalanuvchining majburiyatlari",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "Klod kodi",
     "onboardingTabShell": "Shell",
     "onboardingTabDesktop": "Klod ish stoli",
-    "onboardingSettingsHelp": "Ushbu env blokini ~/ ga qo'shing.claude/settings.json, keyin Klod kodini qayta ishga tushiring.",
+    "onboardingSettingsHelp": "Ushbu env blokini ~/.claude/settings.json ga qo'shing, keyin Claude Code ni qayta ishga tushiring.",
     "onboardingSettingsBlockLabel": "Klod kodi sozlamalari",
     "onboardingShellHelp": "Bash yoki zsh uchun. Klod kodini ishga tushirishdan oldin ushbu qatorlarni ishga tushiring yoki ularni faylga saqlang va uni manba bilan yuklang.",
     "onboardingProfilePublic": "Umumiy manzil",

@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE cu MITM",
-      "claude": "Codul antropic Claude CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "Agent de programare TUI xAI Grok Build cu suport pentru furnizori personalizați",
       "droid": "Asistentul AI Factory Droid",
-      "openclaw": "Deschideți Asistentul Claw AI",
+      "openclaw": "Asistentul AI Open Claw",
       "openclaude": "CLI pentru agentul de programare OpenClaude cu suport pentru furnizori compatibili OpenAI",
       "cline": "CLI Cline AI Coding Assistant",
       "kilo": "CLI-ul asistentului AI Kilo Code",
       "qwen": "Qwen Code CLI",
       "cursor": "Cursor AI Code Editor",
-      "continue": "Continuați Asistentul AI",
+      "continue": "Asistentul AI Continue",
       "opencode": "Agentul AI de programare OpenCode (Terminal)",
       "kiro": "Amazon Kiro — IDE bazat pe AI",
       "windsurf": "Windsurf AI Code Editor",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Scrieți furnizorul",
-            "desc": "Rulați setup-crush omniroute. Adaugă un furnizor openai-compat numit omniroute la ~/.config/crush/crush.json și păstrează restul fișierului. Apoi începeți cush și alegeți un model OmniRoute."
+            "desc": "Rulați omniroute setup-crush. Adaugă un furnizor openai-compat numit omniroute la ~/.config/crush/crush.json și păstrează restul fișierului. Apoi începeți cush și alegeți un model OmniRoute."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "Conectați OpenAI Codex cu fluxul OAuth existent.",
       "qwen": "Conectați Qwen Code cu fluxul OAuth existent.",
       "github-models": "Creați un GitHub PAT cu scope-ul 'models: read' la github.com/settings/tokens",
-      "mistral-vibe": "Conectați Mistral Vibe CLI prin conectarea la browser PKCE, importați ~/ local. cheie vibe/.env sau inserați o cheie Vibe API.",
+      "mistral-vibe": "Conectați Mistral Vibe CLI prin autentificarea PKCE în browser, importați cheia locală din ~/.vibe/.env sau inserați o cheie Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} acceptă ID-uri de model native ale furnizorului. Importați din /modele sau adăugați ID-uri personalizate pentru rutare.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Drepturile tale",
     "privacySection7TextStart": "Deoarece toate datele sunt stocate local, aveți control deplin. Vă puteți șterge datele oricând prin eliminarea",
     "privacySection7TextEnd": "director sau folosind funcțiile de backup și restaurare a bazei de date din tabloul de bord.",
-    "privacyRadarStarForget": "Oprirea radarului sau rularea <code>steaua radar omniroute --forget</code>, șterge numele de utilizator, permisul și autorizația GitHub de pe computer. Pentru a revoca și autorizarea pe GitHub, eliminați-o din setările GitHub din Aplicații.",
+    "privacyRadarStarForget": "Oprirea radarului sau rularea <code>omniroute radar star --forget</code>, șterge numele de utilizator, permisul și autorizația GitHub de pe computer. Pentru a revoca și autorizarea pe GitHub, eliminați-o din setările GitHub din Aplicații.",
     "termsSection1Title": "1. Prezentare generală",
     "termsSection1Text": "OmniRoute este un router proxy API AI care funcționează în întregime pe mașina dumneavoastră. Acesta direcționează cererile către mai mulți furnizori de AI cu echilibrare a sarcinii, failover și urmărire a utilizării.",
     "termsSection2Title": "2. Responsabilitățile utilizatorului",
@@ -13187,7 +13187,7 @@
     "step1OpenUrl": "Pasul 1: deschideți această adresă URL în browser",
     "copy": "Copiere",
     "step2PasteCallback": "Pasul 2: inserați aici adresa URL de apel invers sau codul de autorizare",
-    "step2Hint": "După autorizare, inserați adresa URL completă de apel invers. Pentru Claude Code și Cline, puteți, de asemenea, să lipiți direct codul de autentificare, de ex. <code>cod#state</code>.",
+    "step2Hint": "După autorizare, inserați adresa URL completă de apel invers. Pentru Claude Code și Cline, puteți, de asemenea, să lipiți direct codul de autentificare, de ex. <code>code#state</code>.",
     "connect": "Conectați-vă",
     "cancel": "Anulează",
     "success": "Conexiune reușită!",

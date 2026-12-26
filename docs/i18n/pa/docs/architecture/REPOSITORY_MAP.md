@@ -265,7 +265,7 @@ API ਰੂਟ `Route → CORS → Zod validation → optional auth → policy �
 | ਮਾਰਗ                  | ਮਕਸਦ                                                                                          |
 | --------------------- | --------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` ਸਿੰਗਲਟਨ (WAL ਜਰਨਲਿੰਗ)                                                         |
-| `db/migrations/`      | ਸੰਖਿਆਬੱਧ, ਅਯੋਗ `.sql` ਮਾਈਗ੍ਰੇਸ਼ਨ (ਲਿਖਣ ਦੇ ਸਮੇਂ 236 ਫਾਈਲਾਂ; `check-migration-numbering.mjs` ਗਾਰਡਸ ਨੰਬਰਿੰਗ) |
+| `db/migrations/`      | ਸੰਖਿਆਬੱਧ, ਅਯੋਗ `.sql` ਮਾਈਗ੍ਰੇਸ਼ਨ (ਲਿਖਣ ਦੇ ਸਮੇਂ 281 ਫਾਈਲਾਂ; `check-migration-numbering.mjs` ਗਾਰਡਸ ਨੰਬਰਿੰਗ) |
 | `db/migrationRunner/` | ਮਾਈਗ੍ਰੇਸ਼ਨ ਦੌੜਾਕ                                                                                  |
 | `db/adapters/`        | SQLite ਡਰਾਈਵਰ ਅਡਾਪਟਰ (better-sqlite3, ਨੋਡ: sqlite, bun: sqlite, sql.js)                        |
 | `db/repositories/`    | SQLite ਰਿਪੋਜ਼ਟਰੀ ਲਾਗੂਕਰਨ (ਕੰਬੋਜ਼, ਖੇਡ ਦੇ ਮੈਦਾਨ ਪ੍ਰੀਸੈੱਟ, ਰੂਟਿੰਗ ਸੰਰਚਨਾ)                                      |

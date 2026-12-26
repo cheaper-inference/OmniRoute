@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE med MITM",
-      "claude": "Antropisk Claude Code CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "xAI Grok Build TUI-kodingsagent med støtte for tilpasset leverandør",
       "droid": "Factory Droid KI-assistent",
-      "openclaw": "Åpne Claw AI Assistant",
+      "openclaw": "Open Claw KI-assistent",
       "openclaude": "OpenClaude CLI-kodingsagent med støtte for OpenAI-kompatibel leverandør",
       "cline": "Cline AI-kodingsassistent CLI",
-      "kilo": "Kilokode AI Assistant CLI",
+      "kilo": "Kilo Code KI-assistent CLI",
       "qwen": "Qwen Code CLI",
       "cursor": "Cursor AI Code Editor",
-      "continue": "Fortsett AI Assistant",
+      "continue": "Continue KI-assistent",
       "opencode": "OpenCode KI-kodeagent (terminal)",
       "kiro": "Amazon Kiro – KI-drevet IDE",
       "windsurf": "Windsurf AI Code Editor",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Installer OpenCode",
-            "desc": "Installer via npm: npm installer -g @opencode/cli@nyeste"
+            "desc": "Installer via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API-nøkkel"
@@ -5240,7 +5240,7 @@
     "failedEnable": "Kunne ikke aktivere skyen",
     "cloudRequestTimeout": "Tidsavbrudd for skyforespørsel",
     "cloudRequestFailed": "Skyforespørsel mislyktes",
-    "cloudWorkerUnreachable": "Kunne ikke nå skyarbeideren. Sørg for at skytjenesten kjører (npm kjør dev in /cloud).",
+    "cloudWorkerUnreachable": "Kunne ikke nå skyarbeideren. Sørg for at skytjenesten kjører (npm run dev in /cloud).",
     "connectionFailed": "Tilkobling mislyktes",
     "syncFailed": "Kunne ikke synkronisere skydata",
     "cloudflaredTitle": "Cloudflare Quick Tunnel",
@@ -13187,7 +13187,7 @@
     "step1OpenUrl": "Trinn 1: Åpne denne URL-en i nettleseren din",
     "copy": "Kopier",
     "step2PasteCallback": "Trinn 2: Lim inn tilbakeringings-URL eller autorisasjonskode her",
-    "step2Hint": "Etter autorisasjon limer du inn hele tilbakeringings-URLen. For Claude Code og Cline kan du også lime inn autentiseringskoden direkte, f.eks. <code>kode#state</code>.",
+    "step2Hint": "Etter autorisasjon limer du inn hele tilbakeringings-URLen. For Claude Code og Cline kan du også lime inn autentiseringskoden direkte, f.eks. <code>code#state</code>.",
     "connect": "Koble til",
     "cancel": "Avbryt",
     "success": "Tilkoblingen var vellykket!",

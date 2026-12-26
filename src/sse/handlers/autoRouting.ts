@@ -145,7 +145,10 @@ async function applyAutoPrefix(
   }
 }
 
-export async function resolveAutoRoutingState(model: string): Promise<AutoRoutingState> {
+export async function resolveAutoRoutingState(
+  model: string,
+  { ignoreSwitch = false } = {}
+): Promise<AutoRoutingState> {
   const isAutoRouting = isReservedComboName(model);
   if (isAutoRouting) model = model.toLowerCase();
   const classified = classifyAutoModel(model);
@@ -157,7 +160,7 @@ export async function resolveAutoRoutingState(model: string): Promise<AutoRoutin
   const settings: Record<string, unknown> = classified.recognizedBuiltInAuto
     ? await getCachedSettings().catch(() => ({}))
     : {};
-  if (settings?.autoRoutingEnabled === false) {
+  if (settings?.autoRoutingEnabled === false && !ignoreSwitch) {
     return {
       model,
       ...classified,
@@ -210,14 +213,14 @@ export function emptyAutoRouteResponse(
 }
 
 /** The API key that asks for a route: what it excludes, and the accounts it can use. */
-type RouteKey = {
+export type RouteKey = {
   id?: string;
   allowedConnections?: string[] | null;
   allowedQuotas?: string[] | null;
 };
 
 /** Leaves the accounts the key cannot use, by the rules of dispatch, out of the explanation. */
-async function explainForKey(
+export async function explainForKey(
   route: VirtualAutoCombo,
   key?: RouteKey | null
 ): Promise<VirtualAutoCombo> {
@@ -304,9 +307,16 @@ async function buildAutoRoute(
   return isBack ? rebuild() : route;
 }
 
-/** False only when `model` is a built-in `auto` route that this server would refuse. */
-export async function canServeAutoRoute(model: string, key?: RouteKey | null): Promise<boolean> {
-  const state = await resolveAutoRoutingState(model);
+/**
+ * False only when `model` is a built-in `auto` route that this server would refuse. An alias of the
+ * route is also served while auto routing is switched off: `ignoreSwitch` asks for that case.
+ */
+export async function canServeAutoRoute(
+  model: string,
+  key?: RouteKey | null,
+  options?: { ignoreSwitch: boolean }
+): Promise<boolean> {
+  const state = await resolveAutoRoutingState(model, options);
   if (state.response) return false;
   if (!state.isAutoRouting || !state.recognizedBuiltInAuto) return true;
   try {
