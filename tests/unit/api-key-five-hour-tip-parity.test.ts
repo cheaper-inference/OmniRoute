@@ -319,8 +319,16 @@ test("GET /api/keys/[id]/usage-limits echoes the 5h limit next to daily and week
 
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.key.fiveHourUsageLimitUsd, 2);
-  assert.equal(body.key.dailyUsageLimitUsd, 4);
+  assert.deepEqual(body.key, {
+    id: created.id,
+    name: "Five Hour Parity",
+    usageLimitEnabled: true,
+    dailyUsageLimitUsd: 4,
+    weeklyUsageLimitUsd: null,
+    fiveHourUsageLimitUsd: 2,
+  });
+  assert.equal(body.status.dailyLimitUsd, body.key.dailyUsageLimitUsd);
+  assert.equal(body.status.weeklyLimitUsd, body.key.weeklyUsageLimitUsd);
   assert.equal(body.status.fiveHourLimitUsd, 2);
 });
 
