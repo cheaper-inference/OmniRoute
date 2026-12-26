@@ -7,25 +7,12 @@
 import {
   NODEHELIX_CHAT_URL,
   NODEHELIX_VALIDATION_MODEL,
+  resolveNodeHelixChatUrl,
 } from "@omniroute/open-sse/config/providers/registry/nodehelix/index.ts";
 import { validateDirectChatProvider } from "./directChatProbe";
 import { buildBearerHeaders } from "./headers";
-import { normalizeBaseUrl } from "./urlHelpers";
 
-/**
- * Shape a NodeHelix base URL override into its `/api/v1/chat/completions` route.
- * Accepts the root origin (`https://nodehelix.io`), `/api`, `/api/v1`, `/api/v1/models`,
- * or a full `/chat/completions` URL.
- */
-export function resolveNodeHelixChatUrl(baseUrl: string): string {
-  const normalized = normalizeBaseUrl(baseUrl);
-  if (!normalized) return NODEHELIX_CHAT_URL;
-  if (normalized.endsWith("/chat/completions")) return normalized;
-  const withoutModels = normalized.replace(/\/models$/, "");
-  if (withoutModels.endsWith("/v1")) return `${withoutModels}/chat/completions`;
-  if (withoutModels.endsWith("/api")) return `${withoutModels}/v1/chat/completions`;
-  return `${withoutModels}/api/v1/chat/completions`;
-}
+export { resolveNodeHelixChatUrl };
 
 export function validateNodeHelixProvider({
   apiKey,
