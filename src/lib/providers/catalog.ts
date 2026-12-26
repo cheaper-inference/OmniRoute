@@ -46,6 +46,8 @@ export interface ProviderCatalogMetadata {
   icon?: string;
   textIcon?: string;
   website?: string;
+  /** Optional direct link to the provider's API key creation/management page. */
+  apiKeyUrl?: string;
   referral?: ProviderReferralLink;
   authHint?: string;
   apiHint?: string;
@@ -262,4 +264,17 @@ export function resolveProviderCatalogEntry(
   }
 
   return resolveStaticProviderCatalogEntry(providerId);
+}
+
+/**
+ * Resolve a safe HTTP(S) URL for obtaining an API key from a provider catalog entry.
+ * Precedence: `notice.apiKeyUrl` -> top-level `apiKeyUrl` -> `notice.signupUrl`.
+ */
+export function resolveProviderApiKeyUrl(
+  info?: { apiKeyUrl?: string | null; notice?: ProviderNotice | null } | null
+): string | undefined {
+  const raw = info?.notice?.apiKeyUrl || info?.apiKeyUrl || info?.notice?.signupUrl;
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
 }

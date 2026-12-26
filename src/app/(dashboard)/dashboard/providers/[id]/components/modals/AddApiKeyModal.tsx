@@ -82,6 +82,7 @@ export interface AddApiKeyModalProps {
   provider?: string;
   providerName?: string;
   providerWebsite?: string;
+  providerApiKeyUrl?: string;
   initialBaseUrl?: string;
   // #15006 — pass live connection NAMES (not a count): after a delete the count
   // no longer matches the highest suffix, so a count-derived default collides
@@ -111,6 +112,7 @@ export default function AddApiKeyModal({
   provider,
   providerName,
   providerWebsite,
+  providerApiKeyUrl,
   initialBaseUrl,
   existingConnectionNames = [],
   isCompatible,
@@ -151,6 +153,12 @@ export default function AddApiKeyModal({
   const webProviderHostLink = webSessionCredential
     ? resolveWebProviderHost(provider, defaultBaseUrl)
     : null;
+  const resolvedApiKeyUrl =
+    !webSessionCredential &&
+    typeof providerApiKeyUrl === "string" &&
+    /^https?:\/\//i.test(providerApiKeyUrl.trim())
+      ? providerApiKeyUrl.trim()
+      : null;
   const providerDisplayName = providerName || provider || "";
   const apiKeyOptional =
     providerAllowsOptionalApiKey(provider) || Boolean(isNoAuthWebSessionCredential);
@@ -598,6 +606,19 @@ export default function AddApiKeyModal({
               host: webProviderHostLink.host,
             })}
           </a>
+        )}
+        {resolvedApiKeyUrl && (
+          <div className="flex justify-end">
+            <a
+              href={resolvedApiKeyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary underline underline-offset-2 transition-colors hover:text-text-main"
+            >
+              <Icon name="open_in_new" size={14} />
+              {t("getApiKey")}
+            </a>
+          </div>
         )}
         {bulkSupported && (
           <SegmentedControl

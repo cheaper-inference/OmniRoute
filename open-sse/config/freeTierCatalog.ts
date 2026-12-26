@@ -132,6 +132,7 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   // https://www.aigocode.com/en/terms-of-service (2026-12-07): resale, aggregation, and proxying require authorization.
   aigocode: "avoid",
   bf16: "ok",
+  xindu: "ok",
 };
 
 export interface FreeTierTotals {

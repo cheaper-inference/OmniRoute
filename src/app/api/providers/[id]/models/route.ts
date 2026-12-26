@@ -165,6 +165,10 @@ import {
   normalizeAzureModelsResponse,
 } from "./discovery/normalizers";
 import { isNamedOpenAIStyleProvider } from "./discovery/providerSets";
+import {
+  buildOpenAiStyleModelsCandidates,
+  inspectOpenAiStyleModelsPayload,
+} from "./discovery/openAiStyleDiscovery";
 import { INFOMANIAK_HTTPS_REQUIRED_MESSAGE, isHttpsBaseUrl } from "@/shared/constants/infomaniak";
 import { buildStaleEncryptionKeyResponse } from "./staleEncryptionGuard";
 import {
@@ -1042,27 +1046,6 @@ export async function GET(
         );
       }
 
-      let base = baseUrl.replace(/\/$/, "");
-      if (base.endsWith("/chat/completions")) {
-        base = base.slice(0, -17);
-      } else if (base.endsWith("/completions")) {
-        base = base.slice(0, -12);
-      }
-
-      // Strip trailing /v1 unconditionally so the next step re-adds it exactly once.
-      // Without this, baseUrls that embed /v1 (e.g. "https://api.airforce/v1/chat/completions")
-      // become "…/v1" after stripping "/chat/completions", and then appending "/v1/models"
-      // produces "…/v1/v1/models" — a 308 redirect that blocked model fetch (#5899).
-      // Guard against a literal "scheme://v1" authority so we never strip the host itself.
-      if (base.endsWith("/v1") && !base.endsWith("://v1")) {
-        base = base.slice(0, -3);
-      }
-
-      // T39: Try multiple endpoint formats
-      const endpoints = byteplusBaseUrl
-        ? [`${byteplusBaseUrl}/models`]
-        : [`${base}/v1/models`, `${base}/models`, `${baseUrl.replace(/\/$/, "")}/models`];
-
       // #8347: opt-in `client_version` query param on the model-LIST request only (never on
       // any inference URL, and never on this path by default) — see discoveryClientVersion.ts.
       const discoveryClientVersionOptions = getDiscoveryClientVersionOptions(
@@ -1072,10 +1055,16 @@ export async function GET(
       const modelsPath = isOpenAICompatibleProvider(provider)
         ? getConfiguredModelsPath(connection.providerSpecificData)
         : null;
-      const modelsEndpoints = modelsPath
-        ? [`${baseUrl.replace(/\/+$/, "")}${modelsPath}`]
-        : endpoints;
-      const uniqueEndpoints = [...new Set(modelsEndpoints)].map((endpoint) =>
+      const modelsEndpoints = buildOpenAiStyleModelsCandidates({
+        baseUrl,
+        byteplusBaseUrl,
+        modelsPath,
+        registryModelsUrl:
+          !customBaseUrl && !byteplusBaseUrl && typeof registryEntry?.modelsUrl === "string"
+            ? registryEntry.modelsUrl
+            : null,
+      });
+      const uniqueEndpoints = modelsEndpoints.map((endpoint) =>
         buildProviderModelsUrl(endpoint, discoveryClientVersionOptions)
       );
       let models = null;
@@ -1099,12 +1088,21 @@ export async function GET(
           });
 
           if (response.ok) {
-            const data = await response.json();
-            models = isNamedOpenAIStyleProvider(provider)
-              ? normalizeOpenAiLikeModelsResponse(data, provider)
-              : data.data || data.models || [];
-            if (provider === "ollama-local")
-              models = await enrichOllamaModels(models, baseUrl, proxy, token);
+            const inspected = inspectOpenAiStyleModelsPayload(await response.json(), {
+              isNamedProvider: isNamedOpenAIStyleProvider(provider),
+              provider,
+            });
+            if (inspected.kind === "invalid") {
+              if (inspected.authStatus) {
+                lastErrorStatus = inspected.authStatus;
+                throw new Error("auth_failed");
+              }
+              continue;
+            }
+            models =
+              provider === "ollama-local"
+                ? await enrichOllamaModels(inspected.models, baseUrl, proxy, token)
+                : inspected.models;
             break; // Success!
           }
 
