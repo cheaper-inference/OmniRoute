@@ -104,6 +104,22 @@ test("emit table prints a value with control characters on one line, and keeps f
   assert.equal(out.split("\n")[1], "| one two [2J 2J | a b    | \x1b[32mok\x1b[0m     |");
 });
 
+test("emit csv of an empty list prints the header of its columns", async () => {
+  const { emit } = await import("../../bin/cli/output.mjs");
+  const schema = [
+    { key: "id", header: "Node" },
+    { key: "name", header: "Name" },
+  ];
+  assert.equal(
+    captureStdout(() => emit([], { output: "csv" }, schema)),
+    "Node,Name\n"
+  );
+  assert.equal(
+    captureStdout(() => emit([], { output: "csv" })),
+    "\n"
+  );
+});
+
 test("emit csv leaves out colors and control characters, and quotes line breaks", async () => {
   const { emit } = await import("../../bin/cli/output.mjs");
   const schema = [

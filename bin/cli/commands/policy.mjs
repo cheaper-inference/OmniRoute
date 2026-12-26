@@ -153,7 +153,7 @@ export async function runPolicyExport(file, opts, cmd) {
   }
   const data = await res.json();
   writeFileSync(file, JSON.stringify(data, null, 2));
-  process.stdout.write(`Exported ${data.items?.length ?? 0} policies to ${file}\n`);
+  process.stdout.write(`Exported ${data.lockedIdentifiers.length} locked identifiers to ${file}\n`);
 }
 
 export async function runPolicyImport(file, opts, cmd) {

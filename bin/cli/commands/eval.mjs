@@ -20,10 +20,10 @@ function fmtTs(v) {
 }
 
 const suiteSchema = [
-  { key: "id", header: "Suite ID", width: 22 },
+  { key: "id", header: "Suite ID" },
   { key: "name", header: "Name", width: 30 },
-  { key: "samples", header: "Samples" },
-  { key: "rubric", header: "Rubric", width: 16 },
+  { key: "caseCount", header: "Cases" },
+  { key: "source", header: "Source" },
   { key: "updatedAt", header: "Updated", formatter: fmtTs },
 ];
 
@@ -91,13 +91,13 @@ function renderScorecard(data) {
 }
 
 export async function runEvalSuitesList(opts, cmd) {
-  const res = await apiFetch("/api/evals/suites");
+  const res = await apiFetch("/api/evals");
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, cmd.optsWithGlobals(), suiteSchema);
+  emit(data.suites, cmd.optsWithGlobals(), suiteSchema);
 }
 
 export async function runEvalSuitesGet(id, opts, cmd) {
