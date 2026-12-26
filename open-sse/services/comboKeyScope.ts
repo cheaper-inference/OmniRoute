@@ -12,6 +12,7 @@
 import { errorResponse, unavailableResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { allowlistPermitsSyntheticNoAuth } from "@omniroute/open-sse/services/autoCombo/resilienceCandidateFilter.ts";
+import { markLocalModelPolicyResponse } from "@omniroute/open-sse/services/resolvedModelAccess.ts";
 
 type KeyScopeBlockedCredentials = { blockedByKeyPolicy: true; blockedCount?: number };
 
@@ -33,14 +34,15 @@ export function isKeyScopeBlockedCredentials(value: unknown): value is KeyScopeB
 export function keyScopeBlockedResponse(provider: string, credentials: unknown): Response {
   const count =
     (isKeyScopeBlockedCredentials(credentials) && Number(credentials.blockedCount)) || 1;
-  // Same tagging as chat's handleNoCredentials — the public code lets combo
-  // executors classify the refusal request-scoped instead of feeding the
-  // global model lockout.
-  return errorResponse(
-    HTTP_STATUS.FORBIDDEN,
-    `[${provider}] ${count} connection(s) exist but are excluded by this API key's ` +
-      `connection allowlist / quota scope — add them to the key in the dashboard, or use a key without that scope`,
-    { code: "blocked_by_key_policy" }
+  // Same tagging as chat's handleNoCredentials: the code is for the caller, and the
+  // local marker is what keeps combo executors from feeding the global model lockout.
+  return markLocalModelPolicyResponse(
+    errorResponse(
+      HTTP_STATUS.FORBIDDEN,
+      `[${provider}] ${count} connection(s) exist but are excluded by this API key's ` +
+        `connection allowlist / quota scope — add them to the key in the dashboard, or use a key without that scope`,
+      { code: "blocked_by_key_policy" }
+    )
   );
 }
 

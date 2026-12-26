@@ -15,10 +15,10 @@ import path from "node:path";
 //
 // The fix tags both refusal builders (chat's handleNoCredentials and the media
 // executors' keyScopeBlockedResponse) with the public error code
-// `blocked_by_key_policy` and adds that code to
-// REQUEST_SCOPED_UPSTREAM_ERROR_CODES, the same classification channel the
-// quota_share_blocked (#17132) and revoked_credential_failover_blocked
-// (#18019) local refusals already use. Request-scoped = no model lockout, no
+// `blocked_by_key_policy` for the caller, and with the local key-policy marker
+// (resolvedModelAccess.ts) for the combo executor. The marker, not the code,
+// makes the refusal request-scoped: a provider can send the code too, see
+// key-scope-refusal-local-marker.test.ts. Request-scoped = no model lockout, no
 // provider cooldown, no provider breaker — the refusal belongs to the caller
 // key, not to the upstream lane: combo lane state is global by design, and a
 // per-key restriction is admission policy, not resilience evidence.

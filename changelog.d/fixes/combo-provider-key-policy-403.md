@@ -1,0 +1,1 @@
+- **fix(combo):** with Model Lockout on, a combo skips the lockout only when OmniRoute itself refuses a key by its connection limits. A provider's 403 with the same `blocked_by_key_policy` code, for example from another OmniRoute used as a provider, now locks the model like any other 403

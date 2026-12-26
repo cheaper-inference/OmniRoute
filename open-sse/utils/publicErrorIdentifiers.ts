@@ -50,8 +50,8 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "blackbox_subscription_required",
   // The key-scope-emptied pool refusal (handleNoCredentials /
   // keyScopeBlockedResponse) — carries the caller-guidance message plus this
-  // structured code so combo executors can classify it request-scoped
-  // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES).
+  // structured code. Combo executors do not trust the code: they read the
+  // local marker on the Response (resolvedModelAccess.ts).
   "blocked_by_key_policy",
   "body_exceeds_budget",
   "browser_stream_inconsistent",

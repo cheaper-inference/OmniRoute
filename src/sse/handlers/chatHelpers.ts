@@ -95,6 +95,7 @@ import { resolveUseUpstream429BreakerHints } from "../../shared/utils/providerHi
 import { resolveProviderId } from "../../shared/constants/providers";
 import { classifyProviderProbeResult } from "./providerProbeClassification";
 import { markProviderProbeResponse } from "../../shared/utils/providerProbeResult";
+import { markLocalModelPolicyResponse } from "../../shared/utils/resolvedModelAccess";
 import {
   isAutoRequestResolvedCapabilitiesEnabled,
   isFeatureFlagEnabled,
@@ -1079,14 +1080,15 @@ export function handleNoCredentials(
       `[${provider}] ${count} connection(s) exist but are excluded by ` +
       `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
     log.warn("AUTH", message);
-    // The refusal is decided here, before any upstream call — tagging the body
-    // with this public code lets the combo executor classify it request-scoped
-    // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES, the quota_share_blocked #17132
-    // channel). A bare 403 feeds the global model lockout (403 is in
-    // modelLockoutSettings.errorCodes), so one request from a
-    // connection-restricted key parks the (provider, connection, model) lane
-    // for every OTHER key until the cooldown expires.
-    return errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" });
+    // The refusal is decided here, before any upstream call. The code is for the
+    // caller; the local marker is what the combo executor trusts, because a
+    // provider can send the same code. An unmarked 403 feeds the global model
+    // lockout (403 is in modelLockoutSettings.errorCodes), so one request from a
+    // connection-restricted key would park the (provider, connection, model)
+    // lane for every OTHER key until the cooldown expires.
+    return markLocalModelPolicyResponse(
+      errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" })
+    );
   }
   if (!excludeConnectionId) {
     // Ported from upstream decolua/9router#336 (Ibrahim Ryan): surface as 404
