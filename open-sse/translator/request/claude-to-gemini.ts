@@ -23,7 +23,14 @@ import {
   resolveGeminiThoughtSignature,
 } from "../../services/geminiThoughtSignatureStore.ts";
 import { capMaxOutputTokens, capThinkingBudget } from "../../../src/lib/modelCapabilities.ts";
-import { getModelSpec } from "../../../src/shared/constants/modelSpecs.ts";
+import {
+  getModelSpec,
+  modelRejectsForcedToolChoice,
+} from "../../../src/shared/constants/modelSpecs.ts";
+import {
+  isAntigravityEffortTierSelectionEnabled,
+  resolveAntigravityModelId,
+} from "../../config/antigravityModelAliases.ts";
 import {
   gemini38ThinkingConfig,
   isGeminiThinkingLevelModel,
@@ -39,7 +46,14 @@ import {
   sanitizeFunctionResponseData,
   jsonModeBlockedByFunctionTools,
   type GeminiContent,
+  type GeminiGenerationConfig,
 } from "./openai-to-gemini/helpers.ts";
+import {
+  getAntigravityClaudeOutputTokens,
+  isAntigravitySignatureBypassAllowed,
+  isAntigravityThinkingGemini,
+  wrapInCloudCodeEnvelope,
+} from "./openai-to-gemini/cloudCodeEnvelope.ts";
 
 /**
  * A Claude `image` block whose source is an HTTPS URL (`{ type: "url", url }`), the shape
@@ -195,17 +209,32 @@ function createToolUseOccurrenceQueue() {
   };
 }
 
+export type ClaudeToGeminiOptions = {
+  stripNamespace?: boolean;
+  signaturelessToolCallMode?: "native" | "context";
+  supportsSignatureBypass?: boolean;
+  isCloudCode?: boolean;
+};
+
 /**
  * Direct Claude → Gemini request translator.
  * Converts Claude Messages API body directly to Gemini format,
  * skipping the OpenAI hub intermediate step.
  */
-export function claudeToGeminiRequest(model, body, stream, credentials = null) {
+export function claudeToGeminiRequest(
+  model,
+  body,
+  stream,
+  credentials = null,
+  options: ClaudeToGeminiOptions = {}
+) {
   const toolNameMap = new Map<string, string>();
   const sanitizeToolName = (name: string) =>
     sanitizeGeminiToolName(name, {
+      ...(options.stripNamespace ? { stripNamespace: true } : {}),
       toolNameMap,
     });
+  const supportsSignatureBypass = options.supportsSignatureBypass === true;
   // Vertex AI rejects the `id` field inside function_call / function_response parts
   // (#3440). The public Gemini API keeps it for Gemini 3+ signature matching, so this
   // is scoped to the routed vertex provider only (threaded via credentials._provider).
@@ -224,7 +253,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
   const result: {
     model: string;
     contents: GeminiContent[];
-    generationConfig: Record<string, unknown>;
+    generationConfig: GeminiGenerationConfig;
     safetySettings: unknown;
     systemInstruction?: { role: string; parts: Array<{ text: string }> };
     tools?: Array<{
@@ -334,6 +363,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       // ahead of any text that follows it, as on the Claude -> OpenAI -> Gemini path.
       const toolResultImageParts = [];
       let afterLastToolResult = -1;
+      let hasPrecedingSignedFunctionCall = false;
 
       if (Array.isArray(msg.content)) {
         for (const block of msg.content) {
@@ -359,9 +389,19 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
               }
               // Signature-less historical tool_use → omit native functionCall
               // (context mode). Matching tool_result becomes context text below.
-              if (!signatureForToolCall) {
+              if (!signatureForToolCall && !supportsSignatureBypass) {
                 break;
               }
+              if (signatureForToolCall) {
+                hasPrecedingSignedFunctionCall = true;
+              }
+              const signatureBypassEnabled =
+                supportsSignatureBypass &&
+                !hasPrecedingSignedFunctionCall &&
+                process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS !== "0";
+              const finalSignature =
+                signatureForToolCall ||
+                (signatureBypassEnabled ? "skip_thought_signature_validator" : undefined);
 
               // #11510: each functionCall part carries its OWN resolved
               // thoughtSignature — a parallel (multi tool_use) turn can have a
@@ -371,7 +411,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
               // message kept its signature; this dropped valid signatures for
               // every subsequent parallel tool call in the same turn.
               parts.push({
-                ...(signatureForToolCall ? { thoughtSignature: signatureForToolCall } : {}),
+                ...(finalSignature ? { thoughtSignature: finalSignature } : {}),
                 functionCall: {
                   ...(stripFunctionCallId ? {} : { id: block.id }),
                   name: sanitizeToolName(block.name),
@@ -439,7 +479,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
               // Signature-less history: represent as context text so Gemini 3+
               // does not reject a native functionResponse without a matching
               // signed functionCall (#8979 / #3688).
-              if (!hasSignedToolUse) {
+              if (!hasSignedToolUse && !supportsSignatureBypass) {
                 parts.push({
                   text: buildHistoricalToolResultContext(name, content, block.is_error === true),
                 });
@@ -704,10 +744,73 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     result.contents = stripTrailingGeminiModelTurns(result.contents);
   }
 
+  if (options.isCloudCode && !("safetySettings" in body)) {
+    delete result.safetySettings;
+  }
+
   return result;
 }
 
-// Register direct path only for plain Gemini API.
-// Antigravity requires Cloud Code envelope wrapping,
-// so they must use the existing hub path (Claude -> OpenAI -> target).
+/**
+ * Direct 1-hop Claude → Antigravity (Cloud Code envelope) request translator.
+ * Mirrors `openaiToAntigravityRequest` parity for thinking/output caps,
+ * signatureless tool-call policy, systemInstruction relocation, and
+ * `ANTIGRAVITY_EFFORT_TIER_SELECTION`.
+ */
+export function claudeToAntigravityRequest(model, body, stream, credentials = null) {
+  const isClaude = model.toLowerCase().includes("claude");
+  const isThinkingGemini = isAntigravityThinkingGemini(model, isGeminiThinkingLevelModel(model));
+  const allowSignatureBypass = isAntigravitySignatureBypassAllowed();
+  const cloudCodeRequest = claudeToGeminiRequest(model, body, stream, credentials, {
+    stripNamespace: true,
+    signaturelessToolCallMode: isThinkingGemini ? "context" : "native",
+    supportsSignatureBypass: isThinkingGemini ? allowSignatureBypass : true,
+    isCloudCode: true,
+  });
+
+  const resolvedModel = resolveAntigravityModelId(model);
+  if (isClaude) {
+    const catalogCap = capMaxOutputTokens({ provider: "antigravity", model: resolvedModel });
+    cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(
+      body,
+      catalogCap
+    );
+  } else {
+    const antigravityCap = capMaxOutputTokens(
+      { provider: "antigravity", model: resolvedModel },
+      body.max_tokens as number | undefined
+    );
+    if (antigravityCap !== null) {
+      cloudCodeRequest.generationConfig.maxOutputTokens = antigravityCap;
+    }
+  }
+
+  const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials, {
+    rejectsForcedToolChoice: modelRejectsForcedToolChoice(model),
+  });
+
+  // Requests without an explicit limit use the native upstream default.
+  if (body.max_tokens == null && envelope.request?.generationConfig) {
+    delete envelope.request.generationConfig.maxOutputTokens;
+  }
+
+  // Claude models on Antigravity use their own native thinking — Gemini's thinkingConfig
+  // is not understood by the Cloud Code Claude endpoint and must be stripped.
+  if (isClaude && envelope.request?.generationConfig) {
+    delete envelope.request.generationConfig.thinkingConfig;
+  }
+
+  // Opt-in tier selector parity with openaiToAntigravityRequest.
+  if (isAntigravityEffortTierSelectionEnabled()) {
+    const effort =
+      (body.output_config as { effort?: unknown } | undefined)?.effort ?? body.reasoning_effort;
+    if (effort !== undefined) {
+      (envelope as Record<string, unknown>).reasoning_effort = effort;
+    }
+  }
+
+  return envelope;
+}
+
 register(FORMATS.CLAUDE, FORMATS.GEMINI, claudeToGeminiRequest, null);
+register(FORMATS.CLAUDE, FORMATS.ANTIGRAVITY, claudeToAntigravityRequest, null);
