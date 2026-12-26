@@ -44,6 +44,39 @@ export function getProviderRegionConfig(provider?: string) {
   };
 }
 
+interface RegionChoice<T extends string> {
+  description: string;
+  icon: string;
+  label: string;
+  value: T;
+}
+
+function RegionButtons<T extends string>({
+  choices,
+  onSelect,
+}: {
+  choices: RegionChoice<T>[];
+  onSelect: (value: T) => void;
+}) {
+  return choices.map((choice) => (
+    <Button
+      key={choice.value}
+      variant="outline"
+      data-region={choice.value}
+      onClick={() => onSelect(choice.value)}
+      className="h-auto w-full justify-start whitespace-normal p-4 text-left"
+    >
+      <div className="flex items-start gap-3">
+        <Icon name={choice.icon} className="mt-0.5 text-primary" />
+        <div className="min-w-0 flex-1">
+          <h3 className="mb-1">{choice.label}</h3>
+          <p className="text-sm text-text-muted">{choice.description}</p>
+        </div>
+      </div>
+    </Button>
+  ));
+}
+
 export function AlibabaProviderRegionChoices({
   provider,
   onSelect,
@@ -53,12 +86,7 @@ export function AlibabaProviderRegionChoices({
 }) {
   const t = useTranslations("providers");
   const globalRegionLabel = provider === "bailian-coding-plan" ? "Singapore" : "Global";
-  const choices: Array<{
-    description: string;
-    icon: string;
-    label: string;
-    value: AlibabaProviderRegion;
-  }> = [
+  const choices: RegionChoice<AlibabaProviderRegion>[] = [
     {
       value: "china-beijing",
       label: "Beijing",
@@ -79,23 +107,7 @@ export function AlibabaProviderRegionChoices({
         {providerText(t, "alibabaRegionPrompt", "Which region are you using?")}
       </p>
 
-      {choices.map((choice) => (
-        <Button
-          key={choice.value}
-          variant="outline"
-          data-region={choice.value}
-          onClick={() => onSelect(choice.value)}
-          className="h-auto w-full justify-start whitespace-normal p-4 text-left"
-        >
-          <div className="flex items-start gap-3">
-            <Icon name={choice.icon} className="mt-0.5 text-primary" />
-            <div className="min-w-0 flex-1">
-              <h3 className="mb-1">{choice.label}</h3>
-              <p className="text-sm text-text-muted">{choice.description}</p>
-            </div>
-          </div>
-        </Button>
-      ))}
+      <RegionButtons choices={choices} onSelect={onSelect} />
     </div>
   );
 }
@@ -106,12 +118,7 @@ export function XiaomiTokenPlanRegionChoices({
   onSelect: (value: XiaomiTokenPlanRegion) => void;
 }) {
   const t = useTranslations("providers");
-  const choices: Array<{
-    description: string;
-    icon: string;
-    label: string;
-    value: XiaomiTokenPlanRegion;
-  }> = [
+  const choices: RegionChoice<XiaomiTokenPlanRegion>[] = [
     {
       value: "sgp",
       label: "Singapore",
@@ -138,23 +145,7 @@ export function XiaomiTokenPlanRegionChoices({
         {providerText(t, "xiaomiRegionPrompt", "Which Token Plan cluster issued your API key?")}
       </p>
 
-      {choices.map((choice) => (
-        <Button
-          key={choice.value}
-          variant="outline"
-          data-region={choice.value}
-          onClick={() => onSelect(choice.value)}
-          className="h-auto w-full justify-start whitespace-normal p-4 text-left"
-        >
-          <div className="flex items-start gap-3">
-            <Icon name={choice.icon} className="mt-0.5 text-primary" />
-            <div className="min-w-0 flex-1">
-              <h3 className="mb-1">{choice.label}</h3>
-              <p className="text-sm text-text-muted">{choice.description}</p>
-            </div>
-          </div>
-        </Button>
-      ))}
+      <RegionButtons choices={choices} onSelect={onSelect} />
     </div>
   );
 }
