@@ -2,6 +2,8 @@
  * Provider catalog data — extracted from providers.ts (god-file decomposition).
  * Re-exported by the providers.ts barrel.
  */
+import type { FreeGate } from "@omniroute/open-sse/config/freeModelCatalog.ts";
+
 export type AudioFreeQuotaUnit = "characters" | "credits" | "minutes" | "hours" | "usd";
 
 export interface AudioFreeQuota {
@@ -9,6 +11,7 @@ export interface AudioFreeQuota {
   unit: AudioFreeQuotaUnit;
   period: "month" | "once";
   checkedAt: string;
+  gates?: FreeGate[];
 }
 
 export const AUDIO_ONLY_PROVIDERS = {
@@ -221,5 +224,225 @@ export const AUDIO_ONLY_PROVIDERS = {
       checkedAt: "2026-12-07",
     } satisfies AudioFreeQuota,
     freeNote: "$100 signup credit, no card required. Batch (async) mode only.",
+  },
+
+  speechify: {
+    id: "speechify",
+    serviceKinds: [],
+    alias: "speechify",
+    name: "Speechify",
+    icon: "record_voice_over",
+    color: "#2F43FA",
+    textIcon: "SY",
+    website: "https://speechify.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 500_000,
+      unit: "characters",
+      period: "month",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "500,000 characters per month, or 333,000 on simba-3.5, no card required. The terms require telling listeners that the audio is AI-generated.",
+  },
+
+  speechflow: {
+    id: "speechflow",
+    serviceKinds: [],
+    alias: "speechflow",
+    name: "SpeechFlow",
+    icon: "mic",
+    color: "#2563EB",
+    textIcon: "SF",
+    website: "https://speechflow.io",
+    hasFree: true,
+    freeQuota: {
+      amount: 30,
+      unit: "minutes",
+      period: "month",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "30 API minutes per month, no card required. The terms allow the audio you send to be used to train models.",
+    authHint: "keyId and keySecret from SpeechFlow, joined as keyId:keySecret.",
+  },
+
+  lemonfox: {
+    id: "lemonfox",
+    serviceKinds: [],
+    alias: "lemonfox",
+    name: "Lemonfox.ai",
+    icon: "graphic_eq",
+    color: "#EAB308",
+    textIcon: "LF",
+    website: "https://www.lemonfox.ai",
+    hasFree: true,
+    freeNote: "Only the first month is free.",
+  },
+
+  "unreal-speech": {
+    id: "unreal-speech",
+    serviceKinds: [],
+    alias: "unreal-speech",
+    name: "Unreal Speech",
+    icon: "record_voice_over",
+    color: "#7C3AED",
+    textIcon: "US",
+    website: "https://unrealspeech.com",
+    hasFree: true,
+    freeQuota: {
+      amount: 250_000,
+      unit: "characters",
+      period: "month",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "250,000 characters per month, and published audio must link to unrealspeech.com. The terms restrict use inside third-party applications.",
+  },
+
+  rime: {
+    id: "rime",
+    serviceKinds: [],
+    alias: "rime",
+    name: "Rime",
+    icon: "spatial_audio",
+    color: "#0EA5E9",
+    textIcon: "RI",
+    website: "https://rime.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 50,
+      unit: "usd",
+      period: "month",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "$50 per month, no card required. On the free plan your data can be used to train models, so do not send other people's personal data.",
+  },
+
+  typecast: {
+    id: "typecast",
+    serviceKinds: [],
+    alias: "typecast",
+    name: "Typecast",
+    icon: "record_voice_over",
+    color: "#F43F5E",
+    textIcon: "TC",
+    website: "https://typecast.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 15_000,
+      unit: "credits",
+      period: "month",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "15,000 credits per month, no card required. Free audio is for non-commercial use and needs attribution.",
+  },
+
+  "camb-ai": {
+    id: "camb-ai",
+    serviceKinds: [],
+    alias: "camb-ai",
+    name: "CAMB.AI",
+    icon: "record_voice_over",
+    color: "#F97316",
+    textIcon: "CB",
+    website: "https://www.camb.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 20_000,
+      unit: "credits",
+      period: "once",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "20,000 credits once, with up to 500 characters per generation. The terms allow only your own use, and your content may train the model.",
+  },
+
+  "smallest-ai": {
+    id: "smallest-ai",
+    serviceKinds: [],
+    alias: "smallest-ai",
+    name: "Smallest AI",
+    icon: "graphic_eq",
+    color: "#14B8A6",
+    textIcon: "SA",
+    website: "https://smallest.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 1,
+      unit: "usd",
+      period: "once",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "$1 in credits once. The terms restrict commercial use and access through tools that are not from Smallest AI.",
+  },
+
+  voicegain: {
+    id: "voicegain",
+    serviceKinds: [],
+    alias: "voicegain",
+    name: "Voicegain",
+    icon: "mic",
+    color: "#1D4ED8",
+    textIcon: "VG",
+    website: "https://www.voicegain.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 50,
+      unit: "usd",
+      period: "once",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote: "$50 signup credit, no card required.",
+    authHint:
+      "JWT created in the Voicegain console (console.voicegain.ai). Creating a new one cancels the previous one.",
+  },
+
+  "google-cloud-tts": {
+    id: "google-cloud-tts",
+    serviceKinds: [],
+    alias: "google-cloud-tts",
+    name: "Google Cloud Text-to-Speech",
+    icon: "record_voice_over",
+    color: "#4285F4",
+    textIcon: "GT",
+    website: "https://cloud.google.com/text-to-speech",
+    hasFree: true,
+    freeQuota: {
+      amount: 1_000_000,
+      unit: "characters",
+      period: "month",
+      checkedAt: "2026-12-25",
+      gates: ["card"],
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "1 million characters per month for each of Chirp 3 HD, Neural2 and Studio, and 4 million for WaveNet and Standard together. Billing must be enabled, and use above that is charged automatically.",
+    authHint:
+      "The whole JSON key file of a Google Cloud service account. Billing must be enabled in the project.",
+  },
+
+  "google-cloud-speech": {
+    id: "google-cloud-speech",
+    serviceKinds: [],
+    alias: "google-cloud-speech",
+    name: "Google Cloud Speech-to-Text",
+    icon: "mic",
+    color: "#34A853",
+    textIcon: "GS",
+    website: "https://cloud.google.com/speech-to-text",
+    hasFree: true,
+    freeQuota: {
+      amount: 60,
+      unit: "minutes",
+      period: "month",
+      checkedAt: "2026-12-25",
+      gates: ["card"],
+    } satisfies AudioFreeQuota,
+    freeNote: "60 minutes per month. Billing must be enabled, and use above that is charged.",
+    authHint:
+      "The whole JSON key file of a Google Cloud service account. Billing must be enabled in the project.",
   },
 };

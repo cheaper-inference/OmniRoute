@@ -453,6 +453,48 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo" },
     ],
   },
+  speechflow: {
+    id: "speechflow",
+    baseUrl: "https://api.speechflow.io/asr/file/v1/create",
+    authType: "apikey",
+    // The key is stored as keyId:keySecret and goes out as two headers.
+    authHeader: "speechflow",
+    format: "speechflow-stt",
+    async: true,
+    // It does not detect the language, so an automatic pick could transcribe the wrong one.
+    autoSelect: false,
+    models: [{ id: "speechflow-asr", name: "SpeechFlow ASR" }],
+  },
+  lemonfox: {
+    id: "lemonfox",
+    baseUrl: "https://api.lemonfox.ai/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "lemonfox-stt",
+    models: [{ id: "whisper-large-v3", name: "Whisper large-v3" }],
+  },
+  voicegain: {
+    id: "voicegain",
+    baseUrl: "https://api.voicegain.ai/v1/asr/transcribe",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "voicegain-stt",
+    // Takes up to 60 seconds of audio, so it has to be chosen on purpose.
+    autoSelect: false,
+    models: [{ id: "VoiceGain-omega", name: "VoiceGain Omega" }],
+  },
+  "google-cloud-speech": {
+    id: "google-cloud-speech",
+    baseUrl: "https://speech.googleapis.com/v1/speech:recognize",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "google-cloud-stt",
+    // What it takes, not what it returns: v1 does not read MP3.
+    supportedFormats: ["wav", "flac", "ogg", "opus", "webm", "amr", "awb"],
+    // Takes about one minute of audio and does not detect the language.
+    autoSelect: false,
+    models: [{ id: "cloud-speech-to-text-v1", name: "Cloud Speech-to-Text v1" }],
+  },
 };
 
 /**
@@ -1008,6 +1050,103 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "venice-tts-1", name: "venice-tts-1" },
       { id: "voxtral-mini-tts-3", name: "voxtral-mini-tts-3" },
     ],
+  },
+  speechify: {
+    id: "speechify",
+    baseUrl: "https://api.speechify.ai/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "speechify-tts",
+    supportedFormats: ["mp3", "wav", "ogg", "aac", "pcm"],
+    defaultVoice: "harper_32",
+    models: [
+      { id: "simba-3.0", name: "Simba 3.0" },
+      { id: "simba-3.5", name: "Simba 3.5" },
+      { id: "simba-3.2", name: "Simba 3.2 (English)" },
+    ],
+  },
+  lemonfox: {
+    id: "lemonfox",
+    baseUrl: "https://api.lemonfox.ai/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "lemonfox-tts",
+    supportedFormats: ["mp3", "opus", "aac", "flac", "pcm", "ogg", "wav"],
+    defaultVoice: "heart",
+    models: [{ id: "lemonfox-tts", name: "Lemonfox TTS" }],
+  },
+  "unreal-speech": {
+    id: "unreal-speech",
+    baseUrl: "https://api.v8.unrealspeech.com/stream",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "unreal-speech-tts",
+    supportedFormats: ["mp3", "pcm", "mulaw"],
+    defaultVoice: "Sierra",
+    models: [{ id: "unreal-speech-v8", name: "Unreal Speech V8" }],
+  },
+  rime: {
+    id: "rime",
+    // Each model has its own host; this is Coda's.
+    baseUrl: "https://coda.api.rime.ai/",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "rime-tts",
+    supportedFormats: ["mp3", "wav", "opus", "ogg", "webm", "pcm", "mulaw"],
+    defaultVoice: "astra",
+    models: [
+      { id: "coda", name: "Coda" },
+      { id: "mist-v3", name: "Mist v3" },
+    ],
+  },
+  typecast: {
+    id: "typecast",
+    baseUrl: "https://api.typecast.ai/v1/text-to-speech",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    format: "typecast-tts",
+    supportedFormats: ["mp3", "wav"],
+    defaultVoice: "tc_60e5426de8b95f1d3000d7b5",
+    models: [
+      { id: "ssfm-v31", name: "SSFM v3.1" },
+      { id: "ssfm-v30", name: "SSFM v3.0" },
+      { id: "ssfm-v21", name: "SSFM v2.1" },
+    ],
+  },
+  "camb-ai": {
+    id: "camb-ai",
+    baseUrl: "https://client.camb.ai/apis/tts-stream",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    format: "camb-ai-tts",
+    supportedFormats: ["mp3", "wav", "flac", "aac", "pcm"],
+    defaultVoice: "147320",
+    models: [
+      { id: "mars-x-instruct", name: "MARS X Instruct" },
+      { id: "mars-8.1-flash", name: "MARS 8.1 Flash" },
+      { id: "mars-8.1-pro", name: "MARS 8.1 Pro" },
+    ],
+  },
+  "smallest-ai": {
+    id: "smallest-ai",
+    baseUrl: "https://api.smallest.ai/waves/v1/tts",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "smallest-ai-tts",
+    supportedFormats: ["mp3", "wav", "pcm", "ulaw", "alaw"],
+    defaultVoice: "meher",
+    models: [{ id: "lightning_v3.1_pro", name: "Lightning V3.1 Pro" }],
+  },
+  "google-cloud-tts": {
+    id: "google-cloud-tts",
+    baseUrl: "https://texttospeech.googleapis.com/v1/text:synthesize",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "google-cloud-tts",
+    supportedFormats: ["mp3", "opus", "wav", "pcm"],
+    // The voice picks the model, and WaveNet has the largest free quota.
+    defaultVoice: "en-US-Wavenet-D",
+    models: [{ id: "cloud-text-to-speech", name: "Cloud Text-to-Speech" }],
   },
 };
 

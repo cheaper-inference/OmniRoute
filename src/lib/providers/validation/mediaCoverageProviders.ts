@@ -11,7 +11,8 @@ interface MediaValidationInput {
   providerSpecificData?: Record<string, unknown>;
 }
 
-async function validateMediaRead(
+/** Checks a key with a read that submits no work. */
+export async function validateMediaRead(
   url: string,
   headers: Record<string, string>,
   providerSpecificData: MediaValidationInput["providerSpecificData"]

@@ -1,0 +1,90 @@
+import {
+  AudioAdapterError,
+  audioAdapter,
+  bareLanguage,
+  callProvider,
+  textField,
+  transcriptResponse,
+  type TranscriptionRequest,
+} from "../utils/audioAdapter.ts";
+import { buildMultipartBody } from "../utils/audioMultipart.ts";
+import { upstreamErrorResponse } from "../utils/audioResponse.ts";
+
+const LANGUAGES = "en, fr, de, id, it, ja, ko, zh, pt, ru, es, zht, tr, vi".split(", ");
+const POLL_INTERVAL_MS = 2_000;
+const MAX_WAIT_MS = 120_000;
+
+const CREATED = 10000;
+const READY = 11000;
+const WAITING = 11001;
+// Codes the caller can act on. Any other one is a failure of the service.
+const STATUS_BY_CODE = new Map([
+  [1000, 401], // invalid key
+  [1001, 400], // invalid parameters
+  [11402, 400], // audio format
+  [11403, 400], // audio size
+  [11404, 400], // audio duration
+  [11405, 400], // audio information
+  [11406, 400], // transcoding
+]);
+
+interface SpeechflowReply {
+  code: number;
+  msg?: string;
+  taskId?: string;
+  result?: string;
+}
+
+/** Auth headers for a key stored as `keyId:keySecret`. */
+export function speechflowHeaders(token: string): Record<string, string> {
+  const [, keyId, keySecret] = /^([^:]+):(.+)$/.exec(token) ?? [];
+  if (!keyId) throw new AudioAdapterError(401, "The SpeechFlow key must be keyId:keySecret");
+  return { keyId, keySecret };
+}
+
+function languageField(value: unknown): string {
+  const isTraditionalChinese = /^zh-(?:hant|tw|hk)/i.test(textField(value) ?? "");
+  const language = isTraditionalChinese ? "zht" : (bareLanguage(value) ?? "en");
+  if (!LANGUAGES.includes(language)) {
+    throw new AudioAdapterError(400, `speechflow language must be one of: ${LANGUAGES.join(", ")}`);
+  }
+  return language;
+}
+
+function speechflowError({ code, msg }: SpeechflowReply): AudioAdapterError {
+  return new AudioAdapterError(
+    STATUS_BY_CODE.get(code) ?? 502,
+    `SpeechFlow error ${code}: ${msg || "transcription failed"}`
+  );
+}
+
+/** SpeechFlow transcription: create a task, then ask for its plain text until it is ready. */
+export const handleSpeechflowTranscription = audioAdapter(async (request: TranscriptionRequest) => {
+  const { providerConfig, token, file, formData } = request;
+  const headers = speechflowHeaders(token);
+  const lang = languageField(formData.get("language"));
+
+  const { body, contentType } = await buildMultipartBody(file, { lang });
+  const created = await callProvider(request, {
+    url: `${providerConfig.baseUrl}?${new URLSearchParams({ lang })}`,
+    headers: { ...headers, "Content-Type": contentType },
+    body,
+  });
+  if (!created.ok) return upstreamErrorResponse(created, await created.text());
+  const task: SpeechflowReply = await created.json();
+  if (task.code !== CREATED) throw speechflowError(task);
+
+  // resultType 4 is plain text.
+  const query = new URLSearchParams({ taskId: task.taskId, resultType: "4" });
+  const url = `${new URL("query", providerConfig.baseUrl)}?${query}`;
+  const start = Date.now();
+  while (Date.now() - start < MAX_WAIT_MS) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    const res = await callProvider(request, { url, method: "GET", headers });
+    if (!res.ok) continue;
+    const reply: SpeechflowReply = await res.json();
+    if (reply.code === READY) return transcriptResponse(reply.result);
+    if (reply.code !== WAITING) throw speechflowError(reply);
+  }
+  throw new AudioAdapterError(504, "speechflow transcription timed out after 120s");
+});
