@@ -6,6 +6,7 @@
 // malicioso entre no repo. Verifica:
 //   --validate-https       → toda URL "resolved" deve usar HTTPS (bloqueia http://)
 //   --validate-integrity-strict → todo pacote do registry deve ter hash sha512 completo
+//   --validate-package-names → a URL "resolved" tem de ser do próprio pacote
 //   --allowed-hosts npm    → apenas registry.npmjs.org é host permitido
 //   npm ls --workspaces    → entradas do lockfile satisfazem cada workspace
 //
@@ -43,6 +44,7 @@ export const LOCKFILES = AUDIT_SCOPES.map((scope) => path.posix.join(scope, "pac
  *   type: string,
  *   validateHttps: boolean,
  *   validateIntegrity: boolean,
+ *   validatePackageNames: boolean,
  *   allowedHosts: string[],
  * }}
  */
@@ -52,6 +54,7 @@ export function getLockfileLintConfig(lockfile = "package-lock.json") {
     type: "npm",
     validateHttps: true,
     validateIntegrity: true,
+    validatePackageNames: true,
     // Only the official npm registry is permitted.
     // registry.npmjs.org resolves to the "npm" shorthand in lockfile-lint.
     // If the project ever adopts a scoped/private registry, add its hostname here
@@ -71,6 +74,7 @@ export function buildLockfileLintArgs(cfg) {
   const args = ["--path", cfg.lockfilePath, "--type", cfg.type];
   if (cfg.validateHttps) args.push("--validate-https");
   if (cfg.validateIntegrity) args.push("--validate-integrity-strict");
+  if (cfg.validatePackageNames) args.push("--validate-package-names");
   if (cfg.allowedHosts.length) {
     args.push("--allowed-hosts", ...cfg.allowedHosts);
   }
@@ -193,6 +197,8 @@ function main() {
       "\n  Possible causes:\n" +
         "  • A package was resolved from a non-HTTPS URL (http:// poisoning attempt)\n" +
         "  • A package is missing its integrity hash (tampered or legacy entry)\n" +
+        "  • A package resolves to the address of another package. An intentional npm: alias\n" +
+        "    needs --allowed-package-name-aliases in buildLockfileLintArgs()\n" +
         "  • A package was resolved from a host other than registry.npmjs.org\n" +
         "    If a scoped/private registry is intentionally used, add its hostname\n" +
         "    to getLockfileLintConfig().allowedHosts in scripts/check/check-lockfile.mjs"

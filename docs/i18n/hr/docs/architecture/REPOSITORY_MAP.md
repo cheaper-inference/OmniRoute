@@ -265,11 +265,11 @@ Moduli najviše razine koje vrijedi znati:
 | Put                   | Svrha                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL vođenje dnevnika)                                                                           |
-| `db/migrations/`      | Numerirane, idempotentne `.sql` migracije (236 datoteka u vrijeme pisanja; `check-migration-numbering.mjs` čuva numeriranje) |
+| `db/migrations/`      | Numerirane, idempotentne `.sql` migracije (281 datoteka u vrijeme pisanja; `check-migration-numbering.mjs` čuva numeriranje) |
 | `db/migrationRunner/` | Migracijski trkač                                                                                                            |
 | `db/adapters/`        | SQLite driver adapteri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | implementacije SQLite repozitorija (kombinacije, unaprijed postavljene postavke igrališta, konfiguracija usmjeravanja)       |
-| `db/<domain>.ts`      | Oko 175 modula domene (pružatelji, kombinacije, apiKeys, postavke, korištenje, …) — ih uvijek uvozi izravno                  |
+| `db/<domain>.ts`      | Oko 213 modula domene (pružatelji, kombinacije, apiKeys, postavke, korištenje, …) — ih uvijek uvozi izravno                  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

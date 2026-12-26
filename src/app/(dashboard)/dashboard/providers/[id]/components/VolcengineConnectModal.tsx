@@ -5,6 +5,7 @@ import { Button, Input, Modal } from "@/shared/components";
 import { Spinner } from "@/shared/components/Loading";
 import { providerText, type ProviderMessageTranslator } from "../providerPageHelpers";
 import { extractErrorMessage } from "@/shared/utils/upstreamError";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 /**
  * VolcengineConnectModal — phone/SMS-code login for the Volcano Engine console.
@@ -316,7 +317,7 @@ export default function VolcengineConnectModal({
             void onConnected();
           }
         } else {
-          throw new Error(data?.error || "Failed to select identity");
+          throw new Error(extractApiErrorMessage(data, "Failed to select identity"));
         }
       } catch (error) {
         notify.error(error instanceof Error ? error.message : "Failed to select identity");

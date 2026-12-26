@@ -33,7 +33,7 @@ OmniRoute ایک مقامی AI روٹنگ گیٹ وے اور ڈیش بورڈ ہ�
 - سخت OpenAI SDK مطابقت کے لیے جواب کی صفائی
 - کراس فراہم کنندہ مطابقت کے لیے کرداروں کی معمول پر لانا (developer→system، system→user)
 - ساخت یافتہ آؤٹ پٹ کی تبدیلی (json_schema → Gemini responseSchema)
-- فراہم کنندگان، کلیدوں، عرفیات، کومبو، ترتیبات، اور قیمتوں کے لیے مقامی مستقل ذخیرہ (122 DB ماڈیولز)
+- فراہم کنندگان، کلیدوں، عرفیات، کومبو، ترتیبات، اور قیمتوں کے لیے مقامی مستقل ذخیرہ (213 DB ماڈیولز)
 - استعمال/لاگت کی ٹریکنگ اور درخواستوں کی لاگنگ
 - متعدد ڈیوائسز/حالت کی ہم وقت سازی کے لیے اختیاری کلاؤڈ سنک
 - API رسائی کنٹرول کے لیے IP اجازت فہرست/بلاک فہرست
@@ -918,7 +918,7 @@ flowchart LR
 | Codex               | openai-responses | OAuth                       | ✅ لازمی         | ❌           | ✅          | ✅ شرح کی حدود     |
 | ChatGPT Web (Codex) | openai-responses | براؤزر سیشن                 | ✅ لازمی         | ❌           | ❌          | ❌                 |
 | GitHub Copilot      | openai           | OAuth + Copilot ٹوکن        | ✅               | ✅           | ✅          | ✅ کوٹا اسنیپ شاٹس |
-| Cursor              | cursor           | حسبِ ضرورت چیک سم           | ✅               | ✅           | ❌          | ❌                 |
+| Cursor              | cursor           | حسبِ ضرورت چیک سم            | ✅               | ✅           | ❌          | ❌                 |
 | Kiro                | kiro             | AWS SSO OIDC                | ✅ (EventStream) | ❌           | ✅          | ✅ استعمال کی حدود |
 | Qoder               | openai           | OAuth / PAT                 | ✅               | ✅           | ✅          | ⚠️ فی درخواست      |
 | Kilo Code           | openai           | OAuth                       | ✅               | ✅           | ✅          | ❌                 |
@@ -953,7 +953,7 @@ flowchart LR
 | KIE                 | openai           | API کلید                    | ✅               | ✅           | ❌          | ❌                 |
 | Devin Desktop       | openai           | درآمد کردہ API کلید         | ✅ (Connect→SSE) | ✅           | ❌          | ⚠️ فی درخواست      |
 | GitLab Duo          | openai           | OAuth (GitLab)              | ✅               | ✅           | ✅          | ❌                 |
-| Devin CLI           | openai           | مقامی CLI لاگ اِن           | ✅               | ✅           | ❌          | ✅ ٹاسک API        |
+| Devin CLI           | openai           | مقامی CLI لاگ اِن            | ✅               | ✅           | ❌          | ✅ ٹاسک API        |
 | Codex Cloud         | openai-responses | OAuth                       | ✅               | ❌           | ✅          | ✅ شرح کی حدود     |
 | Jules               | openai           | OAuth                       | ✅               | ✅           | ✅          | ✅ ٹاسک API        |
 | AgentRouter         | openai           | API کلید                    | ✅               | ✅           | ❌          | ❌                 |
@@ -966,7 +966,7 @@ flowchart LR
 | Petals              | openai           | کوئی نہیں                   | ✅               | ✅           | ❌          | ❌                 |
 | Qoder               | openai           | OAuth / PAT                 | ✅               | ✅           | ✅          | ⚠️ فی درخواست      |
 | OpenCode (Go/Zen)   | openai           | OAuth                       | ✅               | ✅           | ✅          | ❌                 |
-| CLIProxyAPI         | openai           | حسبِ ضرورت                  | ✅               | ✅           | ❌          | ❌                 |
+| CLIProxyAPI         | openai           | حسبِ ضرورت                   | ✅               | ✅           | ❌          | ❌                 |
 
 ## فارمیٹ ترجمے کی کوریج
 

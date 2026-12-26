@@ -2472,6 +2472,45 @@
     "modelStatusError": "Грешка",
     "comboHealth": "Стање комбинација",
     "comboHealthDescription": "Квота на нивоу комбинација, дистрибуција коришћења и метрике перформанси",
+    "cacheHealth": "Здравље кеша",
+    "cacheHealthTitle": "Брзо здравље кеша",
+    "cacheHealthIntro": "Топла петља уписује префикс једном, а затим плаћа само делта. Када неколико позива носи већину уписивања, префикс се поново гради — обично зато што је клијент поново написао своју историју или мења два облика захтева.",
+    "cacheHealthLoadError": "Није могуће учитати резиме промпт-кеша.",
+    "cacheHealthEmpty": "Нема позива са обрачуном кеша у овом прозору.",
+    "cacheHealthVerdict": {
+      "healthy": "здраво",
+      "degraded": "деградиран",
+      "thrash": "тхрасх",
+      "no-data": "нема података"
+    },
+    "cacheHealthRatio": "Пишите / читајте",
+    "cacheHealthRatioHint": "испод 0,20 је топла петља",
+    "cacheHealthRead": "Читани токени",
+    "cacheHealthWrite": "Написани токени",
+    "cacheHealthCalls": "Позиви",
+    "cacheHealthTruncated": "само најновијих 5000",
+    "cacheHealthWarmCold": "{warm} топло · {cold} хладно",
+    "cacheHealthWriteTiers": "Пријављени нивои уписивања у кеш",
+    "cacheHealthWrite5m": "5м токена за уписивање у кеш меморију",
+    "cacheHealthWrite1h": "1х токени за уписивање у кеш",
+    "cacheHealthWriteUnknown": "Токени непознатог нивоа",
+    "cacheHealthWriteEstimate": "Процена писања еквивалентна АПИ-ју (познати нивои)",
+    "cacheHealthPriceUnknown": "Није доступно",
+    "cacheHealthWriteEstimateHint": "Процена цене само за пријављене нивое цена; не готовинска потрошња или квота за претплату. Непознати нивои се никада не изводе из захтева TTL. Цене се бележе када се позив евидентира.",
+    "cacheHealthWriteUnpriced": "Нецењени токени за писање",
+    "cacheHealthWriteUnreported": "Позиви без укупног уписа",
+    "cacheHealthWriteInvalid": "Неважећи или конфликтни позиви нивоа",
+    "cacheHealthConcentration": "Где су сконцентрисани записи",
+    "cacheHealthThreshold": "оутлиер изнад",
+    "cacheHealthTokens": "токенс",
+    "cacheHealthOfCalls": "од позива носе",
+    "cacheHealthOfWrites": "свих писаних лексема",
+    "cacheHealthCallsLower": "позива",
+    "cacheHealthByModel": "По моделу (прво најгори однос)",
+    "cacheHealthModel": "Модел",
+    "cacheHealthReadColumn": "Читај",
+    "cacheHealthWriteColumn": "Написано",
+    "cacheHealthHeavy": "Тешка",
     "compressionAnalyticsTitle": "Аналитика компресије",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "Анализа токена контекста",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck orkestrator za više agenata",
       "5dive": "5dive — samostalno hostovana flota agenata za kodiranje; jedan profil za autentifikaciju ih sve usmerava na OmniRoute",
       "whycodes": "WhyCodes аутономни CLI агент са основним URL-ом компатибилним са OpenAI",
-      "mistral-vibe": "Mistral Вибе CLI & вибе-ацп агент за кодирање — прилагођени провајдер преко ~/.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp агент за кодирање — прилагођени провајдер преко ~/.vibe/config.toml",
       "zed": "Zed уређивач кода — уграђени агент преко OpenAI-компатибилног провајдера"
     },
     "guides": {
@@ -3741,7 +3780,7 @@
         "steps": {
           "1": {
             "title": "Cline CLI 3.к: подесите провајдера са сопственом командом",
-            "desc": "Cline CLI 3.к држи свог провајдера у data/settings/providers.json (под ~/.цлине подразумевано). Приликом покретања увози старије globalState.json и secrets.json само за провајдере које providers.json још нема, тако да горња подешавања можда неће променити провајдера који користи. Да бисте поставили провајдера у Cline ов сопствени фајл, покрените ову команду једном. Подесите OMNIROUTE_API_KEY на свој OmniRoute API кључ и замените MODEL_ID ИД-ом модела из OmniRoute."
+            "desc": "Cline CLI 3.x држи свог провајдера у data/settings/providers.json (подразумевано под ~/.cline). Приликом покретања увози старије globalState.json и secrets.json само за провајдере које providers.json још нема, тако да горња подешавања можда неће променити провајдера који користи. Да бисте поставили провајдера у сопственом фајлу програма Cline, покрените ову команду једном. Подесите OMNIROUTE_API_KEY на свој OmniRoute API кључ и замените MODEL_ID ИД-ом модела из OmniRoute."
           }
         }
       },
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Инсталирај OpenCode",
-            "desc": "Инсталирајте преко нпм-а: нпм инсталл -g @opencode/cli@ најновије"
+            "desc": "Инсталирајте преко нпм-а: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API кључ"
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "Инсталирајте Ох Ми Пи",
-            "desc": "Инсталирајте преко цурл: цурл -fsSL https://omp.sh/install | (или преко бун: бун инсталл -g @oh-my-pi/pi-coding-agent)"
+            "desc": "Инсталирајте преко цурл: curl -fsSL https://omp.sh/install | sh (или преко бун: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API Кеи"
           },
           "3": {
             "title": "Конфигуришите OmniRoute",
-            "desc": "Покрени: омнироуте сетуп-омп — уписује омнироуте провајдера у ~/.omp/agent/models.yml и улоге модела у ~/.omp/agent/config.yml."
+            "desc": "Покрени: omniroute setup-omp — уписује омнироуте провајдера у ~/.omp/agent/models.yml и улоге модела у ~/.omp/agent/config.yml."
           },
           "4": {
             "title": "Изаберите Модел"
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Инсталирајте Црусх",
-            "desc": "брев инсталл charmbracelet/tap/crush или нпм инсталл -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush или npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Кеи",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "Напишите провајдера",
-            "desc": "Покрените омнироуте сетуп-црусх. Додаје опенаи-цомпат провајдера по имену омнироуте у ~/.config/crush/crush.json и задржава остатак датотеке. Затим почните да рушите и изаберите OmniRoute модел."
+            "desc": "Покрените omniroute setup-crush. Додаје опенаи-цомпат провајдера по имену омнироуте у ~/.config/crush/crush.json и задржава остатак датотеке. Затим почните да рушите и изаберите OmniRoute модел."
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "Укљ.",
     "emailVisibilityStateOff": "Искљ.",
     "reorderHandle": "Превуците за промену редоследа",
+    "reorderAll": "Поново наручите све",
+    "finishReorder": "Преуређивање је завршено",
+    "reorderAllDescription": "Промена редоследа свих {count} комбинација. Ручице за повлачење су омогућене.",
+    "paginationSummary": "Приказ {start}-{end} од {total, plural, one {# цомбо} other {# цомбос}}",
+    "paginationLabel": "Комбиноване странице",
+    "previousPage": "Претходна комбинована страница",
+    "nextPage": "Следећа комбинована страница",
+    "paginationPage": "Страница {page} од {totalPages}",
     "failedReorder": "Промена редоследа модела није успела",
     "builderFlowTitle": "Ток креирања комбинације",
     "builderStage": {
@@ -7100,7 +7147,7 @@
     "mistralVibeAcpBinaryLabel": "ACP Бинари Оверриде",
     "mistralVibeAcpBinaryPlaceholder": "вибе-ацп (аутоматски откривен)",
     "mistralVibeHomeLabel": "VIBE_HOME Оверриде",
-    "mistralVibeHomePlaceholder": "~/.вибе",
+    "mistralVibeHomePlaceholder": "~/.vibe",
     "mistralVibeCallSourceLabel": "Печат метадата.цалл_соурце = вибе_цоде (опт-ин)",
     "mistralVibeCallSourceHint": "Примењује се само у HTTP режиму када је MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED укључен и вхоами пријављује план_типе = цхат.",
     "mistralVibeCallSourceFlagOffNotice": "Глобална заставица функције MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED је тренутно онемогућена на овој OmniRoute инстанци, тако да ће HTTP цалл_соурце означавање остати искључено.",
@@ -7131,7 +7178,7 @@
     "agyImportLocalIntro": "Открива активну Google Cloud Code / Antigravity CLI пријаву са:",
     "agyImportLocalSourceEnv": "Датотека токена названа променљивом окружења AGY_TOKEN_FILE",
     "agyImportLocalSourceKeyring": "Linux Secret Service / привезак за кључеве (service=gemini, user=antigravity)",
-    "agyImportLocalSourceCli": "Локални профили CLI токена (~/.гемини/антигравити-цли/)",
+    "agyImportLocalSourceCli": "Локални профили CLI токена (~/.gemini/antigravity-cli/)",
     "agyImportLocalNote": "Није потребна пријава на претраживач, искачући прозор или ручна копија OAuth кода. Токен остаје у OmniRoute чак и ако се одјавите из CLI.",
     "agyImportLocalOverwrite": "Замените / освежите постојећу везу ако је већ увезена",
     "agyImportLocalSubmit": "Увоз из локалне Antigravity",
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "Одлуке",
     "supportedEndpointEmbeddings": "Уграђивања",
     "supportedEndpointImages": "Слике",
+    "supportedEndpointMusic": "Музика",
     "supportedEndpointsLabel": "Подржане крајње тачке",
     "endpointCapabilitiesEdit": "Уреди крајње тачке модела",
     "endpointCapabilitiesReset": "Врати на откривено",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "Укључено",
     "tokenExpiredBadge": "Ознака истеклог токена",
     "tokenExpiredTitle": "Токен је истекао",
-    "tokenExpiresSoonTitle": "Токен ускоро истиче",
+    "tokenExpiresInMinutesTitle": "Токен истиче у {minutes, plural, one {# минуте} other {# минуте}}.",
     "tokenShort": "Кратак токен",
     "totalKeysRotating": "{count, plural, one {1 кључ се ротира} other {# кључева се ротира}}",
     "unhideModel": "Поново прикажи модел",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "Омогући синхронизацију са models.dev",
     "modelsDevEnabledDesc": "Преузми цене, могућности и спецификације модела из базе података отвореног кода models.dev",
     "modelsDevInterval": "Интервал синхронизације",
+    "modelsDevSyncResult": "Синхронизовани {models, number} уноси цена, {capabilities, number} могућности",
+    "modelsDevNetworkError": "Мрежна грешка",
     "syncNow": "Синхронизуј сада",
     "syncing": "Синхронизација у току...",
     "lastSync": "Последња синхронизација",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "Кадрова по видеу",
     "modalityBridgeVideoMaxVideos": "Највише видео-записа по захтеву",
     "modelRoutingDescriptionPlaceholder": "Усмери Opus моделе на комбинацију најнапреднијих модела",
-    "cliproxyapiFallbackCodes": "Cliproxyapi кодови за резервни прелаз",
-    "cliproxyapiFallbackDescription": "Cliproxyapi опис резервног прелаза",
     "cliproxyapiHealthLabel": "Cliproxyapi ознака стања",
-    "cliproxyapiImportFailed": "Увоз у Cliproxyapi није успео",
-    "cliproxyapiImportResult": "Резултат увоза у Cliproxyapi",
-    "cliproxyapiInvalidUrl": "Неважећи Cliproxyapi URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi обавештење о животном циклусу (после)",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi обавештење о животном циклусу (пре)",
-    "cliproxyapiLifecycleNoticeLink": "Веза до Cliproxyapi обавештења о животном циклусу",
+    "cliproxyapiImportSummary": "Увезено: {imported}. Прескочено: {skipped}. Скениране датотеке: {scanned}.",
     "cliproxyapiPortLabel": "Cliproxyapi ознака порта",
-    "cliproxyapiStatusLabel": "Cliproxyapi ознака статуса",
+    "cliproxyapiServicesNotice": "Инсталирајте, покрените и зауставите CLIProxyAPI са <link>Ембеддед Сервицес</link> странице.",
     "cliproxyapiVersionLabel": "Cliproxyapi ознака верзије",
     "collection": "Колекција",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "Учитавање...",
     "showMoreQuotas": "Прикажи још {count}",
     "showLessQuotas": "Прикажи мање",
+    "antigravityModelsAvailable": "Доступни модели: {count}",
     "hideQuotaRow": "Сакриј овај ред квоте",
     "showQuotaRow": "Прикажи овај ред квоте",
     "hiddenQuotaRowsLabel": "Скривено:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. Ваша права",
     "privacySection7TextStart": "Пошто се сви подаци чувају локално, имате потпуну контролу. Своје податке можете обрисати у било ком тренутку уклањањем",
     "privacySection7TextEnd": "директоријума или коришћењем функција за резервну копију и враћање базе података у контролној табли.",
-    "privacyRadarStarForget": "Искључивање радара или покретање <code>омнироуте радар звезда --forget</code> брише корисничко име, пропусницу и GitHub ауторизацију са ваше машине. Да бисте опозвали и овлашћење за GitHub, уклоните га у подешавањима GitHub у оквиру Апликације.",
+    "privacyRadarStarForget": "Искључивање радара или покретање <code>omniroute radar star --forget</code> брише корисничко име, пропусницу и GitHub ауторизацију са ваше машине. Да бисте опозвали и овлашћење за GitHub, уклоните га у подешавањима GitHub у оквиру Апликације.",
     "termsSection1Title": "1. Преглед",
     "termsSection1Text": "OmniRoute је локално оријентисан AI API прокси рутер који ради искључиво на вашем рачунару. Он усмерава захтеве ка више AI провајдера уз балансирање оптерећења, пребацивање у случају отказа и праћење потрошње.",
     "termsSection2Title": "2. Одговорности корисника",

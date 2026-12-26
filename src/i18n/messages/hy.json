@@ -2472,6 +2472,45 @@
     "modelStatusError": "Սխալ",
     "comboHealth": "Համակցության վիճակ",
     "comboHealthDescription": "Համակցության մակարդակի քվոտա, օգտագործման բաշխում և արդյունավետության չափանիշներ",
+    "cacheHealth": "Քեշ Առողջություն",
+    "cacheHealthTitle": "Հուշել քեշի առողջությունը",
+    "cacheHealthIntro": "Ջերմ օղակը մեկ անգամ գրում է նախածանցը, իսկ հետո միայն վճարում է դելտան: Երբ մի քանի զանգեր կրում են գրությունների մեծ մասը, նախածանցը վերակառուցվում է — սովորաբար այն պատճառով, որ հաճախորդը վերագրել է իր պատմությունը կամ փոխարինում է երկու հարցումների ձևերի միջև:",
+    "cacheHealthLoadError": "Չհաջողվեց բեռնել հուշագրի քեշի ամփոփագիրը:",
+    "cacheHealthEmpty": "Այս պատուհանում քեշի հաշվառմամբ զանգեր չկան:",
+    "cacheHealthVerdict": {
+      "healthy": "առողջ",
+      "degraded": "դեգրադացված",
+      "thrash": "թրաշ",
+      "no-data": "ոչ մի տվյալ"
+    },
+    "cacheHealthRatio": "Գրել / կարդալ",
+    "cacheHealthRatioHint": "0.20-ից ցածր ջերմ հանգույց է",
+    "cacheHealthRead": "Կարդացված նշաններ",
+    "cacheHealthWrite": "Գրված նշաններ",
+    "cacheHealthCalls": "Զանգեր",
+    "cacheHealthTruncated": "նորագույնը միայն 5000",
+    "cacheHealthWarmCold": "{warm} տաք · {cold} սառը",
+    "cacheHealthWriteTiers": "Հաղորդվել է քեշ-գրելու մակարդակներ",
+    "cacheHealthWrite5m": "5 մ քեշ-գրելու նշաններ",
+    "cacheHealthWrite1h": "1ժ քեշ-գրելու նշաններ",
+    "cacheHealthWriteUnknown": "Անհայտ մակարդակի նշաններ",
+    "cacheHealthWriteEstimate": "API-ին համարժեք գրելու գնահատում (հայտնի մակարդակներ)",
+    "cacheHealthPriceUnknown": "Հասանելի չէ",
+    "cacheHealthWriteEstimateHint": "Գների գնահատում միայն հաղորդված, գներով մակարդակների համար. ոչ կանխիկ ծախսեր կամ բաժանորդագրության քվոտա: Անհայտ մակարդակները երբեք չեն ենթադրվում TTL հարցումից: Գները հաշվարկվում են, երբ զանգը գրանցվում է:",
+    "cacheHealthWriteUnpriced": "Անգին գրելու նշաններ",
+    "cacheHealthWriteUnreported": "Զանգեր առանց գրելու տոտալ",
+    "cacheHealthWriteInvalid": "Անվավեր կամ հակասական մակարդակի զանգեր",
+    "cacheHealthConcentration": "Որտեղ են կենտրոնացած գրությունները",
+    "cacheHealthThreshold": "արտաքուստ վերևում",
+    "cacheHealthTokens": "նշաններ",
+    "cacheHealthOfCalls": "իրականացվող զանգերից",
+    "cacheHealthOfWrites": "բոլոր գրված նշաններից",
+    "cacheHealthCallsLower": "զանգեր",
+    "cacheHealthByModel": "Ըստ մոդելի (նախ ամենավատ հարաբերակցությունը)",
+    "cacheHealthModel": "Մոդել",
+    "cacheHealthReadColumn": "Կարդացեք",
+    "cacheHealthWriteColumn": "Գրավոր",
+    "cacheHealthHeavy": "Ծանր",
     "compressionAnalyticsTitle": "Սեղմման վերլուծություն",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "Համատեքստային նշանի բաշխում",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} դեր(ներ)ը կթարմացվի",
     "ompNoModels": "Ընտրելու համար ակտիվ OmniRoute մոդելներ չկան: Նախ միացրեք մատակարարին:",
     "ompNotInstalled": "Oh My Pi-ի կազմաձևը չի գտնվել {path} ում:",
-    "ompSaveDescription": "Գրում է omniroute մատակարարին ~/:omp/agent/models.yml և միայն OmniRoute-ին պատկանող modelRoles արժեքները ~/-ում:omp/agent/config.yml (ժամանակի դրոշմված կրկնօրինակները պահվում են, անվերլուծելի ֆայլը երբեք չի վերագրվում): Դերերը, որոնք ուղղված են այլ մատակարարների, մնում են անձեռնմխելի: Նախագծի սեփական .omp/config.yml դեռ գերակայում է այդ նախագծի ներսում:",
+    "ompSaveDescription": "Գրում է omniroute մատակարարը ~/.omp/agent/models.yml ֆայլում, իսկ ~/.omp/agent/config.yml ֆայլում՝ միայն OmniRoute-ին պատկանող modelRoles արժեքները (ժամանակի դրոշմով կրկնօրինակները պահվում են, անվերլուծելի ֆայլը երբեք չի վերագրվում): Այլ մատակարարների ուղղված դերերը մնում են անձեռնմխելի: Նախագծի սեփական .omp/config.yml ֆայլը այդ նախագծի ներսում դեռ գերակայում է դրանց:",
     "title": "CLI գործիքներ",
     "classifierCompatTitle": "Ավտոմատ թույլտվության դասակարգչի համատեղելիություն",
     "classifierCompatDescription": "Շրջանցեք Claude Code-ի <code>--permission-mode auto</code> անվտանգության դասակարգիչը՝ օգտագործելով թույլտվությունը հաստատող արհեստական պատասխան, որպեսզի պահուստային երթուղիները չարգելափակվեն։ Լռելյայն անջատված է։",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck բազմագործակալային համակարգող",
       "5dive": "5dive — ինքնուրույն հոսթավորվող կոդավորման գործակալների խումբ․ նույնականացման մեկ պրոֆիլը բոլորին ուղղորդում է դեպի OmniRoute",
       "whycodes": "WhyCodes ինքնավար CLI գործակալ՝ OpenAI-համատեղելի հիմնական URL-ով",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp կոդավորման գործակալ — մաքսային մատակարար ~/-ի միջոցով:vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp կոդավորման գործակալ — հատուկ մատակարար ~/.vibe/config.toml ֆայլի միջոցով",
       "zed": "Zed կոդի խմբագիր — ներկառուցված գործակալ OpenAI-համատեղելի մատակարարի միջոցով"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Տեղադրել OpenCode-ը",
-            "desc": "Տեղադրեք npm-ի միջոցով. npm տեղադրեք -g @opencode/cli@latest"
+            "desc": "Տեղադրեք npm-ի միջոցով. npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API բանալի"
@@ -3832,7 +3871,7 @@
           },
           "3": {
             "title": "Կարգավորել OmniRoute",
-            "desc": "Գործարկել. omniroute setup-omp — գրում է omniroute մատակարարին ~/:omp/agent/models.yml և մոդելի դերերը ~/.omp/agent/config.yml."
+            "desc": "Գործարկեք՝ omniroute setup-omp — omniroute մատակարարը գրում է ~/.omp/agent/models.yml ֆայլում, իսկ մոդելի դերերը՝ ~/.omp/agent/config.yml ֆայլում:"
           },
           "4": {
             "title": "Ընտրեք մոդել"
@@ -3846,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi-ն կարդում է սովորական OpenAI-ի հետ համատեղելի մատակարարներ ~/-ից:omp/agent/models.yml. OmniRoute ինքն իրեն ավելացնում է որպես ավտոմատ հայտնաբերման մատակարար — մոդելները ինքնաբերաբար հայտնվում են omp-ի /model ընտրացանկում:",
-          "1": "Կազմաձևման ուղիներ՝ ~/:omp/agent/models.yml (մատակարարներ) և ~/:omp/agent/config.yml (մոդելի դերեր):",
+          "0": "Oh My Pi-ն OpenAI-ի հետ համատեղելի հատուկ մատակարարները կարդում է ~/.omp/agent/models.yml ֆայլից: OmniRoute-ն ինքն իրեն ավելացնում է որպես ավտոմատ հայտնաբերմամբ մատակարար — մոդելները ինքնաբերաբար հայտնվում են omp-ի /model ընտրացանկում:",
+          "1": "Կազմաձևման ուղիներ՝ ~/.omp/agent/models.yml (մատակարարներ) և ~/.omp/agent/config.yml (մոդելի դերեր):",
           "2": "omp's /model picker-ը արտացոլում է OmniRoute ի /v1/մոդելները մեկ առ մեկ (ներառված են կոմբոները և image/free-tier կատալոգները): Նեղացրեք այն `omp models find PATTERN` ով կամ ամրացրեք դերերը `omniroute setup-omp --role ROLE=MODEL_ID` ով:"
         }
       },
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "Գրեք մատակարարին",
-            "desc": "Գործարկել omniroute setup-crush-ը: Այն ~/-ին ավելացնում է omniroute անունով openai-compat մատակարար:config/crush/crush.json և պահպանում է ֆայլի մնացած մասը: Այնուհետև սկսեք ջախջախել և ընտրել OmniRoute մոդելը:"
+            "desc": "Գործարկեք omniroute setup-crush: Այն ~/.config/crush/crush.json ֆայլում ավելացնում է omniroute անունով openai-compat մատակարար և պահպանում է ֆայլի մնացած մասը: Այնուհետև գործարկեք crush-ը և ընտրեք OmniRoute մոդել:"
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "Միացված",
     "emailVisibilityStateOff": "Անջատված",
     "reorderHandle": "Քաշեք՝ հերթականությունը փոխելու համար",
+    "reorderAll": "Վերադասավորեք բոլորը",
+    "finishReorder": "Կատարված է վերադասավորում",
+    "reorderAllDescription": "Բոլոր {count} կոմբինացիաների վերադասավորում: Քաշեք բռնակները միացված են:",
+    "paginationSummary": "Ցուցադրվում է {start}-{end} of {total, plural, one {# կոմբինատ} other {# կոմբինացիաներ}}",
+    "paginationLabel": "Համակցված էջեր",
+    "previousPage": "Նախորդ համակցված էջը",
+    "nextPage": "Հաջորդ համակցված էջը",
+    "paginationPage": "Էջ {page} {totalPages}",
     "failedReorder": "Չհաջողվեց փոխել մոդելների հերթականությունը",
     "builderFlowTitle": "Կոմբոյի կառուցման հոսք",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "Որոշումներ",
     "supportedEndpointEmbeddings": "Վեկտորային ներկայացումներ",
     "supportedEndpointImages": "Պատկերներ",
+    "supportedEndpointMusic": "Երաժշտություն",
     "supportedEndpointsLabel": "Աջակցվող վերջնակետեր",
     "endpointCapabilitiesEdit": "Խմբագրել մոդելի վերջնակետերը",
     "endpointCapabilitiesReset": "Վերակայել հայտնաբերվածին",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "Միացված",
     "tokenExpiredBadge": "Ժամկետանց թոքենի նշան",
     "tokenExpiredTitle": "Ժամկետանց թոքենի վերնագիր",
-    "tokenExpiresSoonTitle": "Շուտով ժամկետը լրացող թոքենի վերնագիր",
+    "tokenExpiresInMinutesTitle": "Նշանն ավարտվում է {minutes, plural, one {# րոպե} other {# րոպե}} ում:",
     "tokenShort": "Թոքենի կարճ տարբերակ",
     "totalKeysRotating": "{count, plural, one {1 բանալի է հերթափոխվում} other {# բանալի է հերթափոխվում}}",
     "unhideModel": "Ցուցադրել մոդելը",
@@ -7972,7 +8020,7 @@
       "codex": "Միացրեք OpenAI Codex-ը առկա OAuth հոսքով։",
       "qwen": "Միացրեք Qwen Code-ը առկա OAuth հոսքով։",
       "github-models": "Ստեղծեք GitHub PAT՝ 'models: read' տիրույթով, github.com/settings/tokens հասցեում",
-      "mistral-vibe": "Միացրեք Mistral Vibe CLI զննարկիչի PKCE մուտքի միջոցով, ներմուծեք ձեր տեղական ~/-ը:vibe/.env ստեղնը կամ տեղադրեք Vibe API ստեղնը:",
+      "mistral-vibe": "Միացրեք Mistral Vibe CLI-ն դիտարկիչի PKCE մուտքի միջոցով, ներմուծեք ձեր տեղական ~/.vibe/.env բանալին կամ տեղադրեք Vibe API բանալի:",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider}-ն ընդունում է մատակարարին բնորոշ մոդելների ID-ներ։ Ներմուծեք /models-ից կամ երթուղավորման համար ավելացրեք հատուկ ID-ներ։",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "Միացնել models.dev-ի համաժամացումը",
     "modelsDevEnabledDesc": "Ստանալ մոդելների գները, հնարավորություններն ու բնութագրերը բաց կոդով models.dev տվյալների բազայից",
     "modelsDevInterval": "Համաժամացման հաճախականություն",
+    "modelsDevSyncResult": "Համաժամեցված {models, number} գնագոյացման գրառումներ, {capabilities, number} հնարավորություններ",
+    "modelsDevNetworkError": "Ցանցի սխալ",
     "syncNow": "Համաժամացնել հիմա",
     "syncing": "Համաժամացվում է...",
     "lastSync": "Վերջին համաժամացում",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "Կադրերի քանակը մեկ տեսանյութում",
     "modalityBridgeVideoMaxVideos": "Մեկ հարցման համար տեսանյութերի առավելագույն քանակը",
     "modelRoutingDescriptionPlaceholder": "Opus մոդելներն ուղղորդել դեպի առաջատար համակցություն",
-    "cliproxyapiFallbackCodes": "Cliproxyapi-ի պահուստային անցման կոդեր",
-    "cliproxyapiFallbackDescription": "Cliproxyapi-ի պահուստային անցման նկարագրություն",
     "cliproxyapiHealthLabel": "Cliproxyapi-ի վիճակի պիտակ",
-    "cliproxyapiImportFailed": "Cliproxyapi-ի ներմուծումը ձախողվեց",
-    "cliproxyapiImportResult": "Cliproxyapi-ի ներմուծման արդյունք",
-    "cliproxyapiInvalidUrl": "Cliproxyapi-ի անվավեր URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi-ի կենսափուլի ծանուցումից հետո",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi-ի կենսափուլի ծանուցումից առաջ",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi-ի կենսափուլի ծանուցման հղում",
+    "cliproxyapiImportSummary": "Ներմուծված՝ {imported}. Բաց թողնված՝ {skipped}. Սկանավորված ֆայլեր՝ {scanned}:",
     "cliproxyapiPortLabel": "Cliproxyapi-ի պորտի պիտակ",
-    "cliproxyapiStatusLabel": "Cliproxyapi-ի կարգավիճակի պիտակ",
+    "cliproxyapiServicesNotice": "Տեղադրեք, սկսեք և դադարեցրեք CLIProxyAPI <link>Ներկառուցված ծառայություններ</link> էջից:",
     "cliproxyapiVersionLabel": "Cliproxyapi-ի տարբերակի պիտակ",
     "collection": "Հավաքածու",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "Բեռնվում է...",
     "showMoreQuotas": "Ցուցադրել ևս {count}",
     "showLessQuotas": "Ցուցադրել ավելի քիչ",
+    "antigravityModelsAvailable": "Առկա մոդելներ՝ {count}",
     "hideQuotaRow": "Թաքցնել քվոտայի այս տողը",
     "showQuotaRow": "Ցուցադրել քվոտայի այս տողը",
     "hiddenQuotaRowsLabel": "Թաքնված՝",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. Ձեր իրավունքները",
     "privacySection7TextStart": "Քանի որ բոլոր տվյալները պահվում են տեղային եղանակով, դուք լիարժեք վերահսկողություն ունեք։ Դուք ցանկացած պահի կարող եք ջնջել ձեր տվյալները՝ հեռացնելով",
     "privacySection7TextEnd": "պանակը կամ օգտագործելով կառավարման վահանակում տվյալների բազայի պահուստավորման և վերականգնման գործառույթները։",
-    "privacyRadarStarForget": "Radar-ն անջատելը կամ <code>omniroute ռադիոտեղորոշիչ աստղ --forget</code> գործարկելը ջնջում է օգտվողի անունը, անցագիրը և GitHub թույլտվությունը ձեր սարքից: GitHub ի թույլտվությունը նույնպես չեղարկելու համար հեռացրեք այն ձեր GitHub կարգավորումներում՝ «Ծրագրեր» բաժնում:",
+    "privacyRadarStarForget": "Radar-ն անջատելը կամ <code>omniroute radar star --forget</code> գործարկելը ջնջում է օգտվողի անունը, անցագիրը և GitHub թույլտվությունը ձեր սարքից: GitHub ի թույլտվությունը նույնպես չեղարկելու համար հեռացրեք այն ձեր GitHub կարգավորումներում՝ «Ծրագրեր» բաժնում:",
     "termsSection1Title": "1. Ընդհանուր նկարագրություն",
     "termsSection1Text": "OmniRoute-ը տեղային առաջնահերթությամբ AI API պրոքսի երթուղիչ է, որն ամբողջությամբ աշխատում է ձեր համակարգչում։ Այն հարցումներն ուղղորդում է բազմաթիվ AI մատակարարների՝ ապահովելով բեռնվածության հավասարակշռում, խափանման դեպքում փոխարկում և օգտագործման հետևում։",
     "termsSection2Title": "2. Օգտատիրոջ պարտականությունները",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "Կլոդ Կոդ",
     "onboardingTabShell": "Շելլ",
     "onboardingTabDesktop": "Claude Desktop",
-    "onboardingSettingsHelp": "Ավելացնել այս env բլոկը ~/-ին:claude/settings.json, ապա վերագործարկեք Claude Code-ը:",
+    "onboardingSettingsHelp": "Ավելացրեք այս env բլոկը ~/.claude/settings.json ֆայլում, ապա վերագործարկեք Claude Code-ը:",
     "onboardingSettingsBlockLabel": "Կլոդ կոդի կարգավորումներ",
     "onboardingShellHelp": "Բաշի կամ զշի համար։ Գործարկեք այս տողերը նախքան Claude Code-ը սկսելը, կամ պահեք դրանք ֆայլում և բեռնեք այն աղբյուրով:",
     "onboardingProfilePublic": "Հանրային հասցե",

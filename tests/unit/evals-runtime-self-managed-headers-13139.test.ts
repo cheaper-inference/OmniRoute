@@ -94,5 +94,5 @@ test("a non-object case input does not leak into the request body", async () => 
 
   assert.equal(body.stream, false);
   assert.equal(body.max_tokens, 512);
-  assert.equal(body.model, "gpt-4o");
+  assert.equal(body.model, "gpt-5.4-mini");
 });

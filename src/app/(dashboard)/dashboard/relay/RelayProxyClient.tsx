@@ -11,6 +11,7 @@ import Input from "@/shared/components/Input";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useDisplayBaseUrl } from "@/shared/hooks";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface RelayToken {
   id: string;
@@ -77,7 +78,10 @@ export default function RelayProxyClient() {
         addNotification({ type: "success", message: t("created") });
         void fetchTokens();
       } else {
-        addNotification({ type: "error", message: data.error || t("createFailed") });
+        addNotification({
+          type: "error",
+          message: extractApiErrorMessage(data, t("createFailed")),
+        });
       }
     } catch {
       addNotification({ type: "error", message: t("createFailed") });

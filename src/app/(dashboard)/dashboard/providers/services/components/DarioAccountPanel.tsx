@@ -28,6 +28,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Card, Input, ItemList, Item } from "@/shared/components";
 import Tooltip from "@/shared/components/Tooltip";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface DarioAccount {
   alias: string;
@@ -77,7 +78,7 @@ async function fetchDarioAccounts(): Promise<{ accounts: DarioAccount[] } | { er
       error?: string;
     } | null;
     if (!res.ok) {
-      throw new Error(json?.error || `HTTP ${res.status}`);
+      throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
     }
     return { accounts: Array.isArray(json?.accounts) ? json!.accounts : [] };
   } catch (err) {
@@ -172,7 +173,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok || !json?.imported) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       setNotice(t("noticeImported", { alias: json.alias }));
       await refreshAccounts();
@@ -200,7 +201,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok || !json?.authorize_url || !json?.alias) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       setPending({
         alias: json.alias,
@@ -232,7 +233,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       setNotice(t("noticeAdded", { alias: json?.alias ?? pending.alias }));
       setPending(null);
@@ -262,7 +263,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       await refreshAccounts();
     } catch (err) {

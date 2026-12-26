@@ -18,15 +18,26 @@ import {
   removeConnectionHealth,
   removeConnectionIndex,
 } from "@omniroute/open-sse/services/apiKeyRotator.ts";
-import { invalidateDbCache, invalidateConnectionSpeedCache } from "../readCache";
+import { invalidateConnectionSpeedCache } from "../cacheInvalidation";
+import { getNativeCodexPinRevoker } from "@omniroute/open-sse/services/combo/nativeCodexPinBridge.ts";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { invalidateReasoningRoutingRuleCache } from "../reasoningRoutingRules";
-import { bumpProxyConfigGeneration } from "../settings";
+import { bumpProxyConfigGeneration } from "../settings/proxyResolutionState";
 import { deleteSyncedAvailableModelsForProvider } from "../models/syncedAvailableModelPersistence";
 import {
   deleteDiscoveryStatesForConnections,
   deleteDiscoveryStatesForProvider,
 } from "../discoveryState";
 import { toRecord } from "./columns";
+
+async function revokeNativeCodexPins(connectionId: string): Promise<void> {
+  let revoke = getNativeCodexPinRevoker();
+  if (!revoke) {
+    const loaded = await import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts");
+    revoke = loaded.revokeNativeCodexTurnPinsForConnection;
+  }
+  revoke(connectionId);
+}
 
 interface StatementLike<TRow = unknown> {
   all: (...params: unknown[]) => TRow[];
@@ -125,9 +136,7 @@ export async function deleteProviderConnection(id: string) {
     _cleanupDeletedComboConnectionRefs(id),
     _cleanupDeletedLKGPConnectionRefs(id),
   ]);
-  void import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts")
-    .then((module) => module.revokeNativeCodexTurnPinsForConnection(id))
-    .catch(() => {});
+  void revokeNativeCodexPins(id).catch(() => {});
 
   removeConnectionHealth(id);
   removeConnectionIndex(id);
@@ -192,9 +201,7 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
   for (const id of ids) {
     removeConnectionHealth(id);
     removeConnectionIndex(id);
-    void import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts")
-      .then((module) => module.revokeNativeCodexTurnPinsForConnection(id))
-      .catch(() => {});
+    void revokeNativeCodexPins(id).catch(() => {});
   }
 
   backupDbFile("pre-write");
@@ -235,9 +242,7 @@ export async function deleteProviderConnectionsByProvider(providerId: string) {
   for (const connectionId of connectionIds) {
     removeConnectionHealth(connectionId);
     removeConnectionIndex(connectionId);
-    void import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts")
-      .then((module) => module.revokeNativeCodexTurnPinsForConnection(connectionId))
-      .catch(() => {});
+    void revokeNativeCodexPins(connectionId).catch(() => {});
   }
   backupDbFile("pre-write");
   invalidateDbCache("connections");

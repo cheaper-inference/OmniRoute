@@ -316,7 +316,7 @@ Basis data SQLite tunggal (`getDbInstance()` di `core.ts`, penjurnalan WAL ).** 
 
 Modul domain (masing-masing memiliki satu tabel atau lebih): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` menyimpan 168 file `.sql` berversi (idempoten, transaksional) dan dieksekusi oleh `migrationRunner.ts` saat boot.
+`migrations/` menyimpan 281 file `.sql` berversi (idempoten, transaksional) dan dieksekusi oleh `migrationRunner.ts` saat boot.
 
 Tabel yang dibuat selama migrasi (total 123):
 

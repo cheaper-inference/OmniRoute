@@ -591,6 +591,8 @@ Norėdami atjungti klientą nuo OmniRoute, vadovaukitės [Grąžinti kliento kon
 
 Maršrutas praleidžia patvirtintus tikslus ir vis tiek gali pasirinkti kitą ryšį arba kombinuotą tikslą. Jei joks tikslas nėra tinkamas dėl patvirtinto nebuvimo, tiesioginis pokalbis grąžina `404 model_not_found`. Pasibaigus galiojimo laikui, niekada neteikiamas į klientą nukreiptas `Retry-After`. Katalogo matomumas ir įprasti atvėsimai valdomi atskirai.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Vykdymo laiko būsenos — agento greita nuoroda
 
 > Pažodžiui perkelta iš `AGENTS.md` → „Atsparumo vykdymo būsena“ (PR #12743), todėl agento vadovas neviršija 40 000 kontekstinio biudžeto. Tai sutrumpintas, į agentą nukreiptas aukščiau pateiktų skyrių vaizdas; sunumeruoti skyriai lieka visa nuoroda.

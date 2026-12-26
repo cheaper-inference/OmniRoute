@@ -1,0 +1,1 @@
+- **docs:** the guides, `llm.txt` and the dashboard copilot no longer quote old counts of database modules and migrations, and the derived refresh now keeps the ones left in the architecture docs and their translations up to date ([#24214](https://github.com/cheaper-inference/OmniRoute/pull/24214))

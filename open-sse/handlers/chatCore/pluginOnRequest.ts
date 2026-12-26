@@ -48,7 +48,11 @@ export async function runPluginOnRequestHook(args: {
   log?: LoggerLike;
 }): Promise<PluginOnRequestGate> {
   try {
-    const { runOnRequest } = await import("@/lib/plugins/hooks");
+    // Load the manager through hooks (which registers the plugin boot loader
+    // runOnRequest awaits) instead of importing src/lib/plugins/manager from
+    // open-sse, which the boundary ratchet forbids.
+    const { ensurePluginManagerRegistered, runOnRequest } = await import("@/lib/plugins/hooks");
+    await ensurePluginManagerRegistered();
     const pluginCtx = {
       requestId: args.requestId,
       body: args.body,

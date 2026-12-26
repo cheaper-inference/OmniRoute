@@ -18,10 +18,13 @@ export const BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
  * viewer's browser: they spend the per-IP GitHub API budget the server's own refresh needs
  * and surface as "403 rate limit exceeded" in the console. A browser has no use for the
  * result — the versions only shape headers on upstream requests, which the server sends.
+ *
+ * Vitest workers may not either: the pool can terminate a thread while a compressed answer is
+ * being read, and Node then aborts the whole run with "close before init".
  */
 export function canStartBackgroundRefresh(): boolean {
   if (typeof window !== "undefined") return false;
-  return typeof process !== "undefined";
+  return typeof process !== "undefined" && !process.env.VITEST;
 }
 
 export type ClientVersionLookup = "claude-code" | "copilot-cli" | "codex-cli";

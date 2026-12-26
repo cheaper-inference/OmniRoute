@@ -579,6 +579,8 @@ Egy kliens OmniRoute kapcsolatának leválasztásához kövesse [az Ügyfélkonf
 
 Az útválasztás átugorja a megerősített célokat, és továbbra is választhat másik kapcsolatot vagy kombinált célpontot. Ha a megerősített távollét miatt egyetlen cél sem marad jogosult, a közvetlen csevegés `404 model_not_found` értéket adja vissza. A lejárat soha nem ad ügyféloldali `Retry-After`. A katalógus láthatóságát és a szokásos lehűléseket külön kezeljük.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Futásidejű állapot — ügynök gyorsreferencia
 
 > Szó szerint átkerült `AGENTS.md` → „Resilience Runtime State” (PR #12743) állományból, így az ügynöki útmutató a 40 000 kontextusköltségvetés alatt marad. Ez a fenti szakaszok összesített, ügynökre néző képe; a számozott szakaszok továbbra is a teljes referencia.

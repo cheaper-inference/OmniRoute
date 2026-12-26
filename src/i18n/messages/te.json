@@ -2472,6 +2472,45 @@
     "modelStatusError": "లోపం",
     "comboHealth": "కాంబో ఆరోగ్యం",
     "comboHealthDescription": "కాంబో-స్థాయి కోటా, వినియోగ పంపిణీ మరియు పనితీరు కొలమానాలు",
+    "cacheHealth": "కాష్ ఆరోగ్యం",
+    "cacheHealthTitle": "ప్రాంప్ట్ కాష్ ఆరోగ్యం",
+    "cacheHealthIntro": "వెచ్చని లూప్ ఉపసర్గను ఒకసారి వ్రాసి, డెల్టాను మాత్రమే చెల్లిస్తుంది. కొన్ని కాల్లు చాలా వరకు వ్రాతలను కలిగి ఉన్నప్పుడు, క్లయింట్ దాని చరిత్రను తిరిగి వ్రాసినందున లేదా రెండు అభ్యర్థన ఆకృతుల మధ్య ప్రత్యామ్నాయంగా ఉన్నందున సాధారణంగా — ఉపసర్గ పునర్నిర్మించబడుతుంది.",
+    "cacheHealthLoadError": "ప్రాంప్ట్-కాష్ సారాంశాన్ని లోడ్ చేయడం సాధ్యపడలేదు.",
+    "cacheHealthEmpty": "ఈ విండోలో కాష్ అకౌంటింగ్తో కాల్లు లేవు.",
+    "cacheHealthVerdict": {
+      "healthy": "ఆరోగ్యకరమైన",
+      "degraded": "దిగజారింది",
+      "thrash": "కొట్టు",
+      "no-data": "డేటా లేదు"
+    },
+    "cacheHealthRatio": "వ్రాయండి / చదవండి",
+    "cacheHealthRatioHint": "0.20 క్రింద ఒక వెచ్చని లూప్",
+    "cacheHealthRead": "టోకెన్లు చదవబడ్డాయి",
+    "cacheHealthWrite": "టోకెన్లు వ్రాయబడ్డాయి",
+    "cacheHealthCalls": "కాల్స్",
+    "cacheHealthTruncated": "సరికొత్త 5000 మాత్రమే",
+    "cacheHealthWarmCold": "{warm} వెచ్చని · {cold} చల్లని",
+    "cacheHealthWriteTiers": "నివేదించబడిన కాష్-రైట్ టైర్లు",
+    "cacheHealthWrite5m": "5మీ కాష్-వ్రైట్ టోకెన్లు",
+    "cacheHealthWrite1h": "1h కాష్-వ్రైట్ టోకెన్లు",
+    "cacheHealthWriteUnknown": "తెలియని-స్థాయి టోకెన్లు",
+    "cacheHealthWriteEstimate": "API-సమానమైన వ్రాత అంచనా (తెలిసిన శ్రేణులు)",
+    "cacheHealthPriceUnknown": "అందుబాటులో లేదు",
+    "cacheHealthWriteEstimateHint": "నివేదించబడిన ధరల శ్రేణులకు మాత్రమే ధర అంచనా; నగదు ఖర్చు లేదా చందా కోటా కాదు. TTL అభ్యర్థన నుండి తెలియని శ్రేణులు ఎప్పుడూ ఊహించబడవు. కాల్ లాగ్ చేయబడినప్పుడు ధరలు క్యాప్చర్ చేయబడతాయి.",
+    "cacheHealthWriteUnpriced": "ధర లేని వ్రాసే టోకెన్లు",
+    "cacheHealthWriteUnreported": "మొత్తం వ్రాయకుండా కాల్లు",
+    "cacheHealthWriteInvalid": "చెల్లని లేదా విరుద్ధమైన టైర్ కాల్లు",
+    "cacheHealthConcentration": "వ్రాతలు ఎక్కడ కేంద్రీకృతమై ఉన్నాయి",
+    "cacheHealthThreshold": "పైన బయటిది",
+    "cacheHealthTokens": "టోకెన్లు",
+    "cacheHealthOfCalls": "కాల్స్ క్యారీ",
+    "cacheHealthOfWrites": "అన్ని వ్రాసిన టోకెన్లలో",
+    "cacheHealthCallsLower": "కాల్స్",
+    "cacheHealthByModel": "మోడల్ ద్వారా (చెత్త నిష్పత్తి మొదట)",
+    "cacheHealthModel": "మోడల్",
+    "cacheHealthReadColumn": "చదవండి",
+    "cacheHealthWriteColumn": "వ్రాశారు",
+    "cacheHealthHeavy": "భారీ",
     "compressionAnalyticsTitle": "Compression",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "సందర్భం టోకెన్ విచ్ఛిన్నం",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} పాత్ర(లు) నవీకరించబడతాయి",
     "ompNoModels": "ఎంచుకోవడానికి క్రియాశీల OmniRoute మోడల్లు లేవు. ముందుగా ప్రొవైడర్ని కనెక్ట్ చేయండి.",
     "ompNotInstalled": "ఓహ్ మై పై కాన్ఫిగర్ {path} వద్ద కనుగొనబడలేదు.",
-    "ompSaveDescription": "ఓమ్నిరౌట్ ప్రొవైడర్ను ~/కి వ్రాస్తుంది.omp/agent/models.yml మరియు ~/లో OmniRoute యాజమాన్యంలోని modelRoles విలువలు మాత్రమే.omp/agent/config.yml (టైమ్స్టాంప్ చేయబడిన బ్యాకప్లు ఉంచబడతాయి; అన్పార్సబుల్ ఫైల్ ఎప్పుడూ ఓవర్రైట్ చేయబడదు). ఇతర ప్రొవైడర్లను సూచించే పాత్రలు తాకబడవు. ప్రాజెక్ట్ యొక్క స్వంత .omp/config.yml ఇప్పటికీ ఆ ప్రాజెక్ట్లో వీటిని భర్తీ చేస్తుంది.",
+    "ompSaveDescription": "omniroute ప్రొవైడర్‌ను ~/.omp/agent/models.yml లో, ~/.omp/agent/config.yml లో OmniRoute యాజమాన్యంలోని modelRoles విలువలను మాత్రమే వ్రాస్తుంది (టైమ్‌స్టాంప్ చేసిన బ్యాకప్‌లు ఉంచబడతాయి; పార్స్ చేయలేని ఫైల్ ఎప్పుడూ ఓవర్‌రైట్ చేయబడదు). ఇతర ప్రొవైడర్లను సూచించే పాత్రలను మార్చదు. ప్రాజెక్ట్ యొక్క స్వంత .omp/config.yml ఆ ప్రాజెక్ట్‌లో ఇప్పటికీ వీటిని ఓవర్‌రైడ్ చేస్తుంది.",
     "title": "CLI సాధనాలు",
     "classifierCompatTitle": "ఆటో-పర్మిషన్ క్లాసిఫైయర్ అనుకూలత",
     "classifierCompatDescription": "ఫాల్‌బ్యాక్ రూట్‌లు ఫెయిల్ క్లోజ్ కాకుండా ఉండేందుకు సింథటిక్ అలౌ రెస్పాన్స్‌తో Claude Code యొక్క <code>--permission-mode auto</code> సెక్యూరిటీ క్లాసిఫైయర్‌ను షార్ట్-సర్క్యూట్ చేయండి. డిఫాల్ట్‌గా ఆఫ్ చేయబడి ఉంటుంది.",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck మల్టీ-ఏజెంట్ ఆర్కెస్ట్రేటర్",
       "5dive": "5dive — స్వీయ-హోస్టెడ్ కోడింగ్ ఏజెంట్ల సముదాయం; ఒక auth ప్రొఫైల్ అన్నింటినీ OmniRoute వైపు మళ్లిస్తుంది",
       "whycodes": "OpenAI-అనుకూల base URL తో WhyCodes అటానమస్ CLI ఏజెంట్",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp కోడింగ్ ఏజెంట్ — కస్టమ్ ప్రొవైడర్ ~/ ద్వారా.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp కోడింగ్ ఏజెంట్ — ~/.vibe/config.toml ద్వారా కస్టమ్ ప్రొవైడర్",
       "zed": "Zed కోడ్ ఎడిటర్ — OpenAI-అనుకూల ప్రొవైడర్ ద్వారా అంతర్నిర్మిత ఏజెంట్"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCodeను ఇన్స్టాల్ చేయండి",
-            "desc": "npm ద్వారా ఇన్స్టాల్ చేయండి: npm ఇన్స్టాల్ -g @opencode/cli@latest"
+            "desc": "npm ద్వారా ఇన్స్టాల్ చేయండి: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API కీ"
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ఓహ్ మై పైని ఇన్స్టాల్ చేయండి",
-            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: కర్ల్ -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: బన్ ఇన్స్టాల్ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: curl -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API కీ"
           },
           "3": {
             "title": "OmniRoute ని కాన్ఫిగర్ చేయండి",
-            "desc": "అమలు చేయండి: omniroute setup-omp — ఓమ్నిరౌట్ ప్రొవైడర్ను ~/కి వ్రాస్తుంది. ~/ లోకిomp/agent/models.yml మరియు మోడల్ పాత్రలు.omp/agent/config.yml."
+            "desc": "అమలు చేయండి: omniroute setup-omp — omniroute ప్రొవైడర్‌ను ~/.omp/agent/models.yml లోకి, మోడల్ పాత్రలను ~/.omp/agent/config.yml లోకి వ్రాస్తుంది."
           },
           "4": {
             "title": "మోడల్ని ఎంచుకోండి"
@@ -3846,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "ఓహ్ మై పై ~/ నుండి అనుకూల OpenAI-అనుకూల ప్రొవైడర్లను చదువుతుంది.omp/agent/models.yml. OmniRoute ఆటో-డిస్కవరీ — మోడల్లతో ప్రొవైడర్గా జోడించబడుతుంది, omp యొక్క / మోడల్ మెనులో స్వయంచాలకంగా కనిపిస్తుంది.",
+          "0": "Oh My Pi అనుకూల OpenAI-అనుకూల ప్రొవైడర్లను ~/.omp/agent/models.yml నుండి చదువుతుంది. OmniRoute ఆటో-డిస్కవరీతో తనను తాను ప్రొవైడర్‌గా జోడించుకుంటుంది — మోడల్‌లు omp యొక్క /model మెనులో స్వయంచాలకంగా కనిపిస్తాయి.",
           "1": "కాన్ఫిగర్ మార్గాలు: ~/.omp/agent/models.yml (ప్రొవైడర్లు) మరియు ~/.omp/agent/config.yml (నమూనా పాత్రలు).",
           "2": "omp's /model picker మిర్రర్స్ OmniRoute's /v1/models one-to-one (combos మరియు image/free-tier కేటలాగ్లు చేర్చబడ్డాయి). దీన్ని `omp models find PATTERN` తో కుదించండి లేదా `omniroute setup-omp --role ROLE=MODEL_ID` తో పాత్రలను పిన్ చేయండి."
         }
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "క్రష్ను ఇన్స్టాల్ చేయండి",
-            "desc": "బ్రూ ఇన్స్టాల్ charmbracelet/tap/crush, లేదా npm ఇన్స్టాల్ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, లేదా npm install -g @charmland/crush"
           },
           "2": {
             "title": "API కీ",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "ప్రొవైడర్ను వ్రాయండి",
-            "desc": "omniroute సెటప్-క్రష్ని అమలు చేయండి. ఇది ~/కి omniroute అనే openai-compat ప్రొవైడర్ని జోడిస్తుంది.config/crush/crush.json మరియు మిగిలిన ఫైల్ను ఉంచుతుంది. ఆపై క్రష్ ప్రారంభించి, OmniRoute మోడల్ని ఎంచుకోండి."
+            "desc": "omniroute setup-crush ను అమలు చేయండి. ఇది ~/.config/crush/crush.json కి omniroute అనే openai-compat ప్రొవైడర్‌ను జోడిస్తుంది మరియు మిగిలిన ఫైల్‌ను అలాగే ఉంచుతుంది. ఆపై crush ను ప్రారంభించి, OmniRoute మోడల్‌ను ఎంచుకోండి."
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "ఆన్",
     "emailVisibilityStateOff": "ఆఫ్",
     "reorderHandle": "క్రమాన్ని మార్చడానికి డ్రాగ్ చేయండి",
+    "reorderAll": "అన్నింటినీ క్రమాన్ని మార్చండి",
+    "finishReorder": "క్రమాన్ని మార్చడం పూర్తయింది",
+    "reorderAllDescription": "అన్ని {count} కాంబోలను క్రమాన్ని మార్చడం. డ్రాగ్ హ్యాండిల్స్ ప్రారంభించబడ్డాయి.",
+    "paginationSummary": "{start} చూపుతోంది - {total, plural, one {# కాంబో} other {# కాంబోలు}} యొక్క {end}",
+    "paginationLabel": "కాంబో పేజీలు",
+    "previousPage": "మునుపటి కాంబో పేజీ",
+    "nextPage": "తదుపరి కాంబో పేజీ",
+    "paginationPage": "{totalPages} యొక్క పేజీ {page}",
     "failedReorder": "మోడళ్ల క్రమాన్ని మార్చడం విఫలమైంది",
     "builderFlowTitle": "కాంబో బిల్డర్ ఫ్లో",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "నిర్ణయాలు",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
+    "supportedEndpointMusic": "సంగీతం",
     "supportedEndpointsLabel": "Supported Endpoints Label",
     "endpointCapabilitiesEdit": "మోడల్ ఎండ్పాయింట్లను సవరించండి",
     "endpointCapabilitiesReset": "కనుగొన్న వాటికి రీసెట్ చేయండి",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "Toggle On Short",
     "tokenExpiredBadge": "టోకెన్ గడువు ముగిసిందని తెలిపే బ్యాడ్జ్",
     "tokenExpiredTitle": "టోకెన్ గడువు ముగిసింది",
-    "tokenExpiresSoonTitle": "టోకెన్ గడువు త్వరలో ముగుస్తుంది",
+    "tokenExpiresInMinutesTitle": "టోకెన్ గడువు {minutes, plural, one {# నిమిషం} other {# నిమిషాలు}} లో ముగుస్తుంది.",
     "tokenShort": "సంక్షిప్త టోకెన్",
     "totalKeysRotating": "{count, plural, one {1 కీ రొటేట్ అవుతోంది} other {# కీలు రొటేట్ అవుతున్నాయి}}",
     "unhideModel": "మోడల్ను మళ్లీ చూపించు",
@@ -7972,7 +8020,7 @@
       "codex": "ప్రస్తుత OAuth flowతో OpenAI Codexని కనెక్ట్ చేయండి.",
       "qwen": "ప్రస్తుత OAuth flowతో Qwen Codeని కనెక్ట్ చేయండి.",
       "github-models": "github.com/settings/tokens వద్ద 'models: read' స్కోప్‌తో GitHub PATని సృష్టించండి",
-      "mistral-vibe": "బ్రౌజర్ PKCE సైన్-ఇన్ ద్వారా Mistral Vibe CLI కనెక్ట్ చేయండి, మీ స్థానిక ~/ని దిగుమతి చేయండి.vibe/.env కీ, లేదా Vibe API కీని అతికించండి.",
+      "mistral-vibe": "బ్రౌజర్ PKCE సైన్-ఇన్ ద్వారా Mistral Vibe CLI ను కనెక్ట్ చేయండి, మీ స్థానిక ~/.vibe/.env కీని దిగుమతి చేయండి, లేదా Vibe API కీని అతికించండి.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ప్రొవైడర్-స్థానిక మోడల్ IDలను అంగీకరిస్తుంది. /మోడల్స్ నుండి దిగుమతి చేయండి లేదా రూటింగ్ కోసం అనుకూల IDలను జోడించండి.",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev సమకాలీకరణను ప్రారంభించండి",
     "modelsDevEnabledDesc": "ఓపెన్-సోర్స్ models.dev డేటాబేస్ నుండి మోడల్ ధరలు, సామర్థ్యాలు మరియు స్పెసిఫికేషన్లను పొందండి",
     "modelsDevInterval": "సమకాలీకరణ విరామం",
+    "modelsDevSyncResult": "సమకాలీకరించబడిన {models, number} ధర నమోదులు, {capabilities, number} సామర్థ్యాలు",
+    "modelsDevNetworkError": "నెట్వర్క్ లోపం",
     "syncNow": "ఇప్పుడే సమకాలీకరించండి",
     "syncing": "సమకాలీకరిస్తోంది...",
     "lastSync": "చివరి సమకాలీకరణ",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ఒక్కో వీడియోకు ఫ్రేమ్‌లు",
     "modalityBridgeVideoMaxVideos": "ఒక్కో అభ్యర్థనకు గరిష్ట వీడియోలు",
     "modelRoutingDescriptionPlaceholder": "ఫ్రంట్‌యిర్ కాంబోకు రూట్ ఒపస్ మోడల్స్",
-    "cliproxyapiFallbackCodes": "క్లిప్రాక్సీAPI ఫాల్బాక్ కోడ్స్",
-    "cliproxyapiFallbackDescription": "క్లిప్రాక్సీAPI ఫాల్బ్యాక్ వివరణ",
     "cliproxyapiHealthLabel": "క్లిప్రాక్సీAPI ఆరోగ్య లేబుల్",
-    "cliproxyapiImportFailed": "Cliproxyapi దిగుమతి విఫలమైంది",
-    "cliproxyapiImportResult": "క్లిప్రాక్సీAPI దిగుమతి ఫలితం",
-    "cliproxyapiInvalidUrl": "Cliproxyapi చెల్లని URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi జీవనచక్రం నోటీసు తర్వాత",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi జీవితచక్రం నోటీసు ముందు",
-    "cliproxyapiLifecycleNoticeLink": "క్లిప్రాక్సీAPI జీవితచక్రం నోటీసు లింక్",
+    "cliproxyapiImportSummary": "దిగుమతి చేయబడింది: {imported}. దాటవేయబడింది: {skipped}. ఫైళ్లు స్కాన్ చేయబడ్డాయి: {scanned}.",
     "cliproxyapiPortLabel": "క్లిప్రాక్సీఏపీ పోర్ట్ లేబుల్",
-    "cliproxyapiStatusLabel": "క్లిప్రాక్సీAPI స్థితి లేబుల్",
+    "cliproxyapiServicesNotice": "<link>పొందుపరిచిన సేవలు</link> పేజీ నుండి CLIProxyAPI ఇన్స్టాల్ చేయండి, ప్రారంభించండి మరియు ఆపండి.",
     "cliproxyapiVersionLabel": "క్లిప్రాక్సీఏపీ వెర్షన్ లేబుల్",
     "collection": "సేకరణ",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "లోడ్ అవుతోంది...",
     "showMoreQuotas": "ఇంకా {count} చూపించు",
     "showLessQuotas": "తక్కువ చూపించు",
+    "antigravityModelsAvailable": "అందుబాటులో ఉన్న నమూనాలు: {count}",
     "hideQuotaRow": "ఈ కోటా అడ్డు వరుసను దాచు",
     "showQuotaRow": "ఈ కోటా అడ్డు వరుసను చూపించు",
     "hiddenQuotaRowsLabel": "దాచబడింది:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. మీ హక్కులు",
     "privacySection7TextStart": "డేటా అంతా స్థానికంగా నిల్వ చేయబడుతుంది కాబట్టి, దానిపై మీకు పూర్తి నియంత్రణ ఉంటుంది. మీరు ఏ సమయంలోనైనా",
     "privacySection7TextEnd": "డైరెక్టరీని తొలగించడం ద్వారా లేదా డ్యాష్బోర్డ్లోని డేటాబేస్ బ్యాకప్ మరియు పునరుద్ధరణ ఫీచర్లను ఉపయోగించడం ద్వారా మీ డేటాను తొలగించవచ్చు.",
-    "privacyRadarStarForget": "రాడార్ ఆఫ్ చేయడం లేదా <code>omniroute రాడార్ స్టార్ --forget</code> అమలు చేయడం వలన మీ మెషీన్ నుండి వినియోగదారు పేరు, పాస్ మరియు GitHub అధికారాన్ని తొలగిస్తుంది. GitHub పై అధికారాన్ని ఉపసంహరించుకోవడానికి, అప్లికేషన్ల క్రింద మీ GitHub సెట్టింగ్లలో దాన్ని తీసివేయండి.",
+    "privacyRadarStarForget": "రాడార్ ఆఫ్ చేయడం లేదా <code>omniroute radar star --forget</code> అమలు చేయడం వలన మీ మెషీన్ నుండి వినియోగదారు పేరు, పాస్ మరియు GitHub అధికారాన్ని తొలగిస్తుంది. GitHub పై అధికారాన్ని ఉపసంహరించుకోవడానికి, అప్లికేషన్ల క్రింద మీ GitHub సెట్టింగ్లలో దాన్ని తీసివేయండి.",
     "termsSection1Title": "1. అవలోకనం",
     "termsSection1Text": "OmniRoute అనేది పూర్తిగా మీ మెషీన్లో పనిచేసే లోకల్-ఫస్ట్ AI API ప్రాక్సీ రౌటర్. ఇది లోడ్ బ్యాలెన్సింగ్, ఫెయిల్ఓవర్ మరియు వినియోగ ట్రాకింగ్తో రిక్వెస్ట్లను అనేక AI ప్రొవైడర్లకు రూట్ చేస్తుంది.",
     "termsSection2Title": "2. వినియోగదారు బాధ్యతలు",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "క్లాడ్ కోడ్",
     "onboardingTabShell": "షెల్",
     "onboardingTabDesktop": "క్లాడ్ డెస్క్టాప్",
-    "onboardingSettingsHelp": "ఈ env బ్లాక్ని ~/కి జోడించండి.claude/settings.json, ఆపై క్లాడ్ కోడ్ని పునఃప్రారంభించండి.",
+    "onboardingSettingsHelp": "ఈ env బ్లాక్‌ను ~/.claude/settings.json కి జోడించండి, ఆపై Claude Code ను పునఃప్రారంభించండి.",
     "onboardingSettingsBlockLabel": "క్లాడ్ కోడ్ సెట్టింగ్లు",
     "onboardingShellHelp": "బాష్ లేదా zsh కోసం. మీరు క్లాడ్ కోడ్ను ప్రారంభించే ముందు ఈ పంక్తులను అమలు చేయండి లేదా వాటిని ఫైల్లో సేవ్ చేసి, మూలంతో లోడ్ చేయండి.",
     "onboardingProfilePublic": "పబ్లిక్ చిరునామా",

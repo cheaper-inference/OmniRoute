@@ -32,7 +32,7 @@ export async function GET(
     {
       ...catalog.body,
       data: expandVscodeRawModels(catalog.body.data).map((model) =>
-        enrichModelForVscode(model, authorizedRequest, { preserveNativeId: true })
+        enrichModelForVscode(model, request, { preserveNativeId: true })
       ),
     },
     {

@@ -13,6 +13,7 @@ import {
   Select,
   SegmentedControl,
 } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { fieldNumber, fieldText } from "./numberFieldText";
 
 type Message = { type: "success" | "error"; text: string };
@@ -803,7 +804,9 @@ export default function CacheSettingsTab() {
                   ) : (
                     <div>
                       <span className="font-semibold">{t("semanticCacheConnectionFailed")} </span>
-                      <span>{testResult.error || t("semanticCacheUnknownError")}</span>
+                      <span>
+                        {extractApiErrorMessage(testResult, t("semanticCacheUnknownError"))}
+                      </span>
                     </div>
                   )}
                 </div>

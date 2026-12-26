@@ -14,6 +14,7 @@ import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import IconChip from "@/shared/components/IconChip";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { cn } from "@/shared/utils/cn";
 import { useDisplayBaseUrl } from "@/shared/hooks";
 import VscodeTokenAliasCard from "./VscodeTokenAliasCard";
@@ -297,7 +298,7 @@ export default function ApiEndpointsTab() {
       if (res.ok) setTryResult(await res.json());
       else {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || t("requestFailed", { status: res.status }));
+        throw new Error(extractApiErrorMessage(err, t("requestFailed", { status: res.status })));
       }
     } catch (err: any) {
       setTryResult({

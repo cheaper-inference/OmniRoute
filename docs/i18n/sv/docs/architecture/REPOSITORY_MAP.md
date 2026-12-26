@@ -265,11 +265,11 @@ Moduler på toppnivå värda att veta:
 | Väg                   | Ändamål                                                                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
-| `db/migrations/`      | Numrerade, idempotenta `.sql` -migreringar (236 filer i skrivande stund; `check-migration-numbering.mjs` guards numrering)   |
+| `db/migrations/`      | Numrerade, idempotenta `.sql` -migreringar (281 filer i skrivande stund; `check-migration-numbering.mjs` guards numrering)   |
 | `db/migrationRunner/` | Migrationslöpare                                                                                                             |
 | `db/adapters/`        | SQLite drivrutinsadaptrar (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                  |
 | `db/repositories/`    | SQLite -förvarsimplementeringar (kombinationer, förinställningar för lekplats, routingkonfiguration)                         |
-| `db/<domain>.ts`      | Cirka 175 domänmoduler (leverantörer, kombinationer, apiKeys, inställningar, användning, …) — importerar alltid dessa direkt |
+| `db/<domain>.ts`      | Cirka 213 domänmoduler (leverantörer, kombinationer, apiKeys, inställningar, användning, …) — importerar alltid dessa direkt |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

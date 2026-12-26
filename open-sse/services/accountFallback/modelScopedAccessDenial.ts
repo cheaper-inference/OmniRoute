@@ -3,8 +3,11 @@
  * the denial to the requested model across providers. Explicit credential
  * failures take precedence. Kilo also uses `PAID_MODEL_AUTH_REQUIRED` for paid
  * models unavailable to the account, leaving its free models accessible.
+ * Kimi Coding names the model, or its context size, that the plan does not include.
+ * Hetzner answers 401 to a model the token cannot use, with a text of its own.
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
+import { kimiRefusalScope } from "../kimiRefusal.ts";
 import { getM365FailureScope } from "../m365ErrorPolicy.ts";
 
 const MODEL_ACCESS_DENIAL_MESSAGE =
@@ -15,6 +18,13 @@ const INVALID_CREDENTIAL_MESSAGE =
 
 /** Kilo's refusal of a paid model for a caller without an entitled account. */
 export const KILO_PAID_MODEL_AUTH_REQUIRED = "PAID_MODEL_AUTH_REQUIRED";
+
+/**
+ * Hetzner's text for a missing, unknown or not allowed model. A bad token gets only "unauthorized".
+ * https://docs.hetzner.com/ai/inference-api/troubleshooting/error-codes/ says the wording can change:
+ * a text that does not match stays a credential failure.
+ */
+const HETZNER_MODEL_DENIAL_MESSAGE = /\binference error: unauthorized - unauthorized\b/i;
 
 type StructuredUpstreamError = { code?: unknown; type?: unknown; message?: unknown } | null;
 
@@ -30,7 +40,20 @@ export function isModelScopedAccessDenial(
   if (getM365FailureScope(provider, status, errorText, structuredError) === "model") return true;
   if (isKiloPaidModelAuthRequired(provider, status, errorText, structuredError, upstreamErrorBody))
     return true;
+  const kimiScope = kimiRefusalScope(provider, status, errorText);
+  if (kimiScope === "model" || kimiScope === "context") return true;
+  if (isHetznerModelDenial(provider, status, errorText)) return true;
   return isInvalidModelAccessDenial(status, errorText, structuredError);
+}
+
+export function isHetznerModelDenial(
+  provider: string | null | undefined,
+  status: number,
+  errorText: unknown
+): boolean {
+  if (status !== 401 || typeof errorText !== "string") return false;
+  if (!provider || resolveProviderId(provider) !== "hetzner") return false;
+  return HETZNER_MODEL_DENIAL_MESSAGE.test(errorText);
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

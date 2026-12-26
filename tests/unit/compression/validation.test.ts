@@ -109,6 +109,23 @@ describe("compression preservation and validation", () => {
     assert.match(output, /\$10/);
   });
 
+  it("scans inline math through escaped dollars within the single-line limit", () => {
+    const inlineErrors = (text: string) =>
+      validateCompression(text, "omitted").errors.filter((error) =>
+        error.startsWith("inline math")
+      );
+
+    assert.deepEqual(inlineErrors("$a\\$b$ and $c$"), [
+      "inline math changed or missing: $a\\$b$",
+      "inline math changed or missing: $c$",
+    ]);
+    assert.equal(inlineErrors("$" + "x".repeat(159) + "$").length, 1);
+    assert.deepEqual(inlineErrors("$" + "x".repeat(160) + "$"), []);
+    assert.deepEqual(inlineErrors("$x\ny$"), []);
+    assert.deepEqual(inlineErrors("$x $"), []);
+    assert.deepEqual(inlineErrors("$$x$$"), []);
+  });
+
   it("reports validation failure when protected content is lost", () => {
     const original = "Use `exact_token` and https://example.com/the/path.";
     const validation = validateCompression(original, "Use token.");

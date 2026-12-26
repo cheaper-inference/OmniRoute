@@ -265,11 +265,11 @@ Các mô-đun cấp cao nhất đáng biết:
 | Con đường             | Mục đích                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton ( ghi nhật ký WAL )                                                                              |
-| `db/migrations/`      | Di chuyển `.sql` được đánh số, bình thường (236 tệp tại thời điểm viết bài; đánh số bảo vệ `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Di chuyển `.sql` được đánh số, bình thường (281 tệp tại thời điểm viết bài; đánh số bảo vệ `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Người chạy di chuyển                                                                                                         |
 | `db/adapters/`        | bộ điều hợp trình điều khiển SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | triển khai kho lưu trữ SQLite (combo, cài đặt trước sân chơi, cấu hình định tuyến)                                           |
-| `db/<domain>.ts`      | Khoảng 175 mô-đun miền (nhà cung cấp, tổ hợp, apiKeys, cài đặt, cách sử dụng, …) — luôn nhập trực tiếp các mô-đun này        |
+| `db/<domain>.ts`      | Khoảng 213 mô-đun miền (nhà cung cấp, tổ hợp, apiKeys, cài đặt, cách sử dụng, …) — luôn nhập trực tiếp các mô-đun này        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

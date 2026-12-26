@@ -693,7 +693,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         await loadCloudSettings();
       } else {
         // Sync failed — provide a helpful error message
-        let errorMessage = data.error || t("failedEnable");
+        let errorMessage = extractApiErrorMessage(data, t("failedEnable"));
         if (status === 502 || status === 408) {
           errorMessage = t("cloudWorkerUnreachable");
         }
@@ -729,7 +729,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         dispatchCloudChange();
         await loadCloudSettings();
       } else {
-        setCloudStatus({ type: "error", message: data.error || t("failedDisable") });
+        setCloudStatus({
+          type: "error",
+          message: extractApiErrorMessage(data, t("failedDisable")),
+        });
       }
     } catch (error) {
       console.log("Error disabling cloud:", error);
@@ -800,7 +803,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
 
       if (!res.ok) {
         throw new Error(
-          data?.error || translateOrFallback("ngrokRequestFailed", "Failed to update ngrok tunnel")
+          extractApiErrorMessage(
+            data,
+            translateOrFallback("ngrokRequestFailed", "Failed to update ngrok tunnel")
+          )
         );
       }
 
@@ -874,8 +880,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       });
       if (!res.ok) {
         throw new Error(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+          )
         );
       }
 
@@ -901,8 +909,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         }));
         if (!res.ok) {
           throw new Error(
-            data?.error ||
+            extractApiErrorMessage(
+              data,
               translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+            )
           );
         }
       }
@@ -925,8 +935,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
           });
           if (!next.res.ok) {
             throw new Error(
-              next.data?.error ||
+              extractApiErrorMessage(
+                next.data,
                 translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+              )
             );
           }
           if (next.data?.success) {
@@ -999,8 +1011,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
 
       if (!res.ok) {
         throw new Error(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             translateOrFallback("tailscaleDisableFailed", "Failed to disable Tailscale Funnel")
+          )
         );
       }
 

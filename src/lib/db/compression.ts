@@ -5,7 +5,7 @@ import type {
 import { backupDbFile } from "./backup";
 import { getDefaultCompressionCombo } from "./compressionCombos";
 import { getDbInstance } from "./core";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 import { compressionRepositories } from "./repositories/compressionRepositories";
 import {
   ENGINE_IDS,

@@ -2472,6 +2472,45 @@
     "modelStatusError": "ত্রুটি",
     "comboHealth": "কম্বোর স্থিতি",
     "comboHealthDescription": "কম্বো-স্তরের কোটা, ব্যবহারের বণ্টন এবং পারফরম্যান্স মেট্রিক্স",
+    "cacheHealth": "ক্যাশে স্বাস্থ্য",
+    "cacheHealthTitle": "প্রম্পট ক্যাশে স্বাস্থ্য",
+    "cacheHealthIntro": "একটি উষ্ণ লুপ একবার উপসর্গ লেখে এবং তারপর শুধুমাত্র ডেল্টা প্রদান করে। যখন কয়েকটি কল বেশিরভাগ লেখা বহন করে, তখন উপসর্গটি — পুনঃনির্মাণ করা হচ্ছে সাধারণত কারণ ক্লায়েন্ট তার ইতিহাস পুনরায় লেখে বা দুটি অনুরোধ আকারের মধ্যে বিকল্প করে।",
+    "cacheHealthLoadError": "প্রম্পট-ক্যাশে সারাংশ লোড করা যায়নি।",
+    "cacheHealthEmpty": "এই উইন্ডোতে ক্যাশে অ্যাকাউন্টিং সহ কোন কল নেই।",
+    "cacheHealthVerdict": {
+      "healthy": "সুস্থ",
+      "degraded": "অধঃপতন",
+      "thrash": "মারধর",
+      "no-data": "কোন তথ্য নেই"
+    },
+    "cacheHealthRatio": "লিখুন/পড়ুন",
+    "cacheHealthRatioHint": "0.20 এর নিচে একটি উষ্ণ লুপ",
+    "cacheHealthRead": "টোকেন পড়া",
+    "cacheHealthWrite": "টোকেন লেখা",
+    "cacheHealthCalls": "কল",
+    "cacheHealthTruncated": "শুধুমাত্র নতুন 5000",
+    "cacheHealthWarmCold": "{warm} উষ্ণ · {cold} ঠান্ডা",
+    "cacheHealthWriteTiers": "রিপোর্ট করা ক্যাশে-রাইট স্তর",
+    "cacheHealthWrite5m": "5m ক্যাশে লিখুন টোকেন",
+    "cacheHealthWrite1h": "1 ঘন্টা ক্যাশে লিখুন টোকেন",
+    "cacheHealthWriteUnknown": "অজানা-স্তরের টোকেন",
+    "cacheHealthWriteEstimate": "API-সমতুল্য লেখার অনুমান (পরিচিত স্তর)",
+    "cacheHealthPriceUnknown": "পাওয়া যায় না",
+    "cacheHealthWriteEstimateHint": "রিপোর্ট করা, শুধুমাত্র মূল্য স্তরের জন্য মূল্য অনুমান; নগদ খরচ বা সাবস্ক্রিপশন কোটা নয়। অজানা স্তরগুলি কখনই অনুরোধ TTL থেকে অনুমান করা হয় না। কল লগ করা হলে দাম ক্যাপচার করা হয়.",
+    "cacheHealthWriteUnpriced": "অমূল্য লেখা টোকেন",
+    "cacheHealthWriteUnreported": "মোট লেখা ছাড়া কল",
+    "cacheHealthWriteInvalid": "অবৈধ বা বিরোধপূর্ণ স্তর কল",
+    "cacheHealthConcentration": "যেখানে লেখাগুলো কেন্দ্রীভূত হয়",
+    "cacheHealthThreshold": "উপরের বাইরের",
+    "cacheHealthTokens": "টোকেন",
+    "cacheHealthOfCalls": "কল বহন",
+    "cacheHealthOfWrites": "সমস্ত লিখিত টোকেন",
+    "cacheHealthCallsLower": "কল",
+    "cacheHealthByModel": "মডেল অনুসারে (প্রথমে সবচেয়ে খারাপ অনুপাত)",
+    "cacheHealthModel": "মডেল",
+    "cacheHealthReadColumn": "পড়ুন",
+    "cacheHealthWriteColumn": "লিখিত",
+    "cacheHealthHeavy": "ভারী",
     "compressionAnalyticsTitle": "Compression",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "প্রসঙ্গ টোকেন ব্রেকডাউন",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ভূমিকা(গুলি) আপডেট করা হবে",
     "ompNoModels": "বেছে নেওয়ার জন্য কোন সক্রিয় OmniRoute মডেল নেই। প্রথমে একটি প্রদানকারীকে সংযুক্ত করুন।",
     "ompNotInstalled": "ওহ মাই পাই কনফিগারেশন {path} এ পাওয়া যায়নি।",
-    "ompSaveDescription": "~/ তে omniroute প্রদানকারীকে লেখে।omp/agent/models.yml এবং শুধুমাত্র OmniRoute-এর মালিকানাধীন modelRoles মান ~/তে।omp/agent/config.yml (টাইমস্ট্যাম্পযুক্ত ব্যাকআপগুলি রাখা হয়; একটি অপার্সনযোগ্য ফাইল কখনই ওভাররাইট করা হয় না)। অন্যান্য প্রদানকারীদের দিকে নির্দেশ করে এমন ভূমিকা অস্পৃশ্য রাখা হয়েছে। একটি প্রকল্পের নিজস্ব .omp/config.yml এখনও সেই প্রকল্পের ভিতরে এগুলিকে ওভাররাইড করে।",
+    "ompSaveDescription": "omniroute প্রদানকারীকে ~/.omp/agent/models.yml ফাইলে লেখে এবং ~/.omp/agent/config.yml ফাইলে শুধুমাত্র OmniRoute-এর মালিকানাধীন modelRoles মানগুলো লেখে (টাইমস্ট্যাম্পযুক্ত ব্যাকআপ রাখা হয়; পার্স করা যায় না এমন ফাইল কখনই ওভাররাইট করা হয় না)। অন্যান্য প্রদানকারীকে নির্দেশ করে এমন ভূমিকাগুলো অপরিবর্তিত থাকে। কোনো প্রকল্পের নিজস্ব .omp/config.yml সেই প্রকল্পের ভিতরে এখনও এগুলিকে ওভাররাইড করে।",
     "title": "CLI টুলসমূহ",
     "classifierCompatTitle": "অটো-পারমিশন ক্লাসিফায়ার সামঞ্জস্যতা",
     "classifierCompatDescription": "একটি সিন্থেটিক allow রেসপন্স দিয়ে Claude Code-এর <code>--permission-mode auto</code> সিকিউরিটি ক্লাসিফায়ারকে শর্ট-সার্কিট করুন যাতে ফলব্যাক রুটগুলি ফেইল ক্লোজড না হয়। ডিফল্টভাবে বন্ধ।",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck মাল্টি-এজেন্ট অর্কেস্ট্রেটর",
       "5dive": "5dive — নিজে হোস্ট করা কোডিং এজেন্টের বহর; একটি auth প্রোফাইল সবগুলোকে OmniRoute-এ নির্দেশ করে",
       "whycodes": "OpenAI-সামঞ্জস্যপূর্ণ base URL সহ WhyCodes স্বায়ত্তশাসিত CLI এজেন্ট",
-      "mistral-vibe": "Mistral Vibe CLI এবং vibe-acp কোডিং এজেন্ট — কাস্টম প্রদানকারী ~ এর মাধ্যমে।vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI এবং vibe-acp কোডিং এজেন্ট — ~/.vibe/config.toml এর মাধ্যমে কাস্টম প্রদানকারী",
       "zed": "Zed কোড এডিটর — OpenAI-সামঞ্জস্যপূর্ণ প্রোভাইডারের মাধ্যমে বিল্ট-ইন এজেন্ট"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ইনস্টল করুন",
-            "desc": "npm এর মাধ্যমে ইনস্টল করুন: npm -g @opencode/cli@latest ইনস্টল করুন"
+            "desc": "npm এর মাধ্যমে ইনস্টল করুন: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API কী"
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ওহ মাই পাই ইনস্টল করুন",
-            "desc": "কার্ল এর মাধ্যমে ইনস্টল করুন: curl -fsSL https://omp.sh/install | sh (বা বানের মাধ্যমে: বান ইনস্টল -g @oh-my-pi/pi-coding-agent)"
+            "desc": "কার্ল এর মাধ্যমে ইনস্টল করুন: curl -fsSL https://omp.sh/install | sh (বা বানের মাধ্যমে: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API কী"
           },
           "3": {
             "title": "OmniRoute কনফিগার করুন",
-            "desc": "চালান: omniroute সেটআপ-omp — omniroute প্রদানকারীকে ~/-এ লেখে।omp/agent/models.yml এবং মডেল ভূমিকা ~/.omp/agent/config.yml."
+            "desc": "চালান: omniroute setup-omp — omniroute প্রদানকারীকে ~/.omp/agent/models.yml ফাইলে এবং মডেল ভূমিকাগুলো ~/.omp/agent/config.yml ফাইলে লেখে।"
           },
           "4": {
             "title": "মডেল নির্বাচন করুন"
@@ -3846,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "ওহ মাই পাই ~/ থেকে কাস্টম OpenAI-সামঞ্জস্যপূর্ণ প্রদানকারী পড়ে।omp/agent/models.yml. OmniRoute স্বয়ংক্রিয়-আবিষ্কার সহ একটি প্রদানকারী হিসাবে নিজেকে যুক্ত করে — মডেলগুলি omp এর /মডেল মেনুতে স্বয়ংক্রিয়ভাবে উপস্থিত হয়।",
-          "1": "কনফিগার পাথ: ~/.omp/agent/models.yml (প্রোভাইডার) এবং ~/।omp/agent/config.yml (মডেল ভূমিকা)।",
+          "0": "Oh My Pi ~/.omp/agent/models.yml থেকে কাস্টম OpenAI-সামঞ্জস্যপূর্ণ প্রদানকারী পড়ে। OmniRoute স্বয়ংক্রিয়-আবিষ্কার সহ একটি প্রদানকারী হিসাবে নিজেকে যুক্ত করে — মডেলগুলি omp-এর /model মেনুতে স্বয়ংক্রিয়ভাবে উপস্থিত হয়।",
+          "1": "কনফিগার পাথ: ~/.omp/agent/models.yml (প্রোভাইডার) এবং ~/.omp/agent/config.yml (মডেল ভূমিকা)।",
           "2": "omp-এর /মডেল পিকার OmniRoute's /v1/মডেল এক থেকে এক (কম্বো এবং image/free-tier ক্যাটালগ অন্তর্ভুক্ত) মিরর করে। এটিকে `omp models find PATTERN` দিয়ে সংকীর্ণ করুন বা `omniroute setup-omp --role ROLE=MODEL_ID` দিয়ে পিন রোল করুন।"
         }
       },
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "প্রদানকারী লিখুন",
-            "desc": "omniroute সেটআপ-ক্রাশ চালান. এটি ~/-এ omniroute নামে একটি openai-compat প্রদানকারী যোগ করে।config/crush/crush.json এবং বাকি ফাইল রাখে। তারপর ক্রাশ শুরু করুন এবং একটি OmniRoute মডেল বাছাই করুন।"
+            "desc": "omniroute setup-crush চালান। এটি ~/.config/crush/crush.json-এ omniroute নামে একটি openai-compat প্রদানকারী যোগ করে এবং ফাইলের বাকি অংশ রেখে দেয়। তারপর crush চালু করুন এবং একটি OmniRoute মডেল বাছাই করুন।"
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "চালু",
     "emailVisibilityStateOff": "বন্ধ",
     "reorderHandle": "ক্রম পরিবর্তন করতে টেনে আনুন",
+    "reorderAll": "সব পুনঃক্রম",
+    "finishReorder": "পুনর্বিন্যাস করা হয়েছে",
+    "reorderAllDescription": "সমস্ত {count} কম্বো পুনরায় সাজানো। ড্র্যাগ হ্যান্ডেলগুলি সক্ষম করা হয়েছে৷",
+    "paginationSummary": "{start} দেখানো হচ্ছে - {total, plural, one {# কম্বো} other {# কম্বোস}} এর {end}",
+    "paginationLabel": "কম্বো পেজ",
+    "previousPage": "আগের কম্বো পৃষ্ঠা",
+    "nextPage": "পরবর্তী কম্বো পৃষ্ঠা",
+    "paginationPage": "{totalPages} এর পাতা {page}",
     "failedReorder": "মডেলগুলোর ক্রম পরিবর্তন করা যায়নি",
     "builderFlowTitle": "কম্বো বিল্ডার প্রবাহ",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "সিদ্ধান্ত",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
+    "supportedEndpointMusic": "সঙ্গীত",
     "supportedEndpointsLabel": "Supported Endpoints Label",
     "endpointCapabilitiesEdit": "মডেল এন্ডপয়েন্ট সম্পাদনা করুন",
     "endpointCapabilitiesReset": "আবিষ্কৃত মানে রিসেট করুন",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "Toggle On Short",
     "tokenExpiredBadge": "টোকেনের মেয়াদ শেষ হওয়ার ব্যাজ",
     "tokenExpiredTitle": "টোকেনের মেয়াদ শেষ হওয়ার শিরোনাম",
-    "tokenExpiresSoonTitle": "টোকেনের মেয়াদ শিগগিরই শেষ হওয়ার শিরোনাম",
+    "tokenExpiresInMinutesTitle": "টোকেনের মেয়াদ {minutes, plural, one {# মিনিট} other {# মিনিট}} তে শেষ হয়ে যায়।",
     "tokenShort": "টোকেন",
     "totalKeysRotating": "{count, plural, one {1টি কী পর্যায়ক্রমে ব্যবহৃত হচ্ছে} other {#টি কী পর্যায়ক্রমে ব্যবহৃত হচ্ছে}}",
     "unhideModel": "মডেলটি আবার দেখান",
@@ -7972,7 +8020,7 @@
       "codex": "বিদ্যমান OAuth ফ্লো-এর সাথে OpenAI Codex সংযুক্ত করুন।",
       "qwen": "বিদ্যমান OAuth ফ্লো-এর সাথে Qwen Code সংযুক্ত করুন।",
       "github-models": "github.com/settings/tokens-এ 'models: read' স্কোপ সহ একটি GitHub PAT তৈরি করুন",
-      "mistral-vibe": "ব্রাউজার PKCE সাইন-ইন এর মাধ্যমে Mistral Vibe CLI সংযুক্ত করুন, আপনার স্থানীয় ~/ আমদানি করুন।vibe/.env কী, অথবা একটি Vibe API কী পেস্ট করুন।",
+      "mistral-vibe": "ব্রাউজার PKCE সাইন-ইন এর মাধ্যমে Mistral Vibe CLI সংযুক্ত করুন, আপনার স্থানীয় ~/.vibe/.env কী আমদানি করুন, অথবা একটি Vibe API কী পেস্ট করুন।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} প্রদানকারী-নেটিভ মডেল আইডি গ্রহণ করে। /মডেল থেকে আমদানি করুন বা রাউটিং এর জন্য কাস্টম আইডি যোগ করুন।",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev সিঙ্ক সক্রিয় করুন",
     "modelsDevEnabledDesc": "ওপেন-সোর্স models.dev ডেটাবেস থেকে মডেলের মূল্য, সক্ষমতা ও স্পেসিফিকেশন সংগ্রহ করুন",
     "modelsDevInterval": "সিঙ্কের ব্যবধান",
+    "modelsDevSyncResult": "সিঙ্ক করা {models, number} মূল্যের এন্ট্রি, {capabilities, number} ক্ষমতা",
+    "modelsDevNetworkError": "নেটওয়ার্ক ত্রুটি",
     "syncNow": "এখনই সিঙ্ক করুন",
     "syncing": "সিঙ্ক হচ্ছে...",
     "lastSync": "সর্বশেষ সিঙ্ক",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "প্রতি ভিডিওতে ফ্রেম",
     "modalityBridgeVideoMaxVideos": "প্রতি অনুরোধে সর্বাধিক ভিডিও",
     "modelRoutingDescriptionPlaceholder": "ফ্রন্টিয়ার কম্বোর জন্য রুট অপাস মডেলগুলি",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ফ্যালব্যাক কোডস",
-    "cliproxyapiFallbackDescription": "ক্লিপ্রক্সি এপিআই ফ্যালব্যাক বর্ণনা",
     "cliproxyapiHealthLabel": "ক্লিপ্রক্সি এপিআই স্বাস্থ্য লেবেল",
-    "cliproxyapiImportFailed": "Cliproxyapi আমদানি ব্যর্থ হয়েছে",
-    "cliproxyapiImportResult": "Cliproxyapi আমদানি ফলাফল",
-    "cliproxyapiInvalidUrl": "Cliproxyapi অবৈধ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi লাইফসাইকেল নোটিশ পরে",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi লাইফসাইকেল নোটিশ আগে",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi লাইফসাইকেল নোটিশ লিঙ্ক",
+    "cliproxyapiImportSummary": "আমদানি করা: {imported}। এড়িয়ে যাওয়া: {skipped}। ফাইল স্ক্যান করা হয়েছে: {scanned}।",
     "cliproxyapiPortLabel": "ক্লিপ্রক্সি এপিআই পোর্ট লেবেল",
-    "cliproxyapiStatusLabel": "ক্লিপ্রক্সি এপিআই স্ট্যাটাস লেবেল",
+    "cliproxyapiServicesNotice": "<link>এমবেডেড পরিষেবা</link> পৃষ্ঠা থেকে CLIProxyAPI ইনস্টল করুন, শুরু করুন এবং বন্ধ করুন।",
     "cliproxyapiVersionLabel": "ক্লিপ্রক্সি এপিআই সংস্করণ লেবেল",
     "collection": "সংগ্রহ",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "লোড হচ্ছে...",
     "showMoreQuotas": "আরও {count}টি দেখান",
     "showLessQuotas": "কম দেখান",
+    "antigravityModelsAvailable": "মডেল উপলব্ধ: {count}",
     "hideQuotaRow": "এই কোটা সারিটি লুকান",
     "showQuotaRow": "এই কোটা সারিটি দেখান",
     "hiddenQuotaRowsLabel": "লুকানো:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "৭. আপনার অধিকার",
     "privacySection7TextStart": "যেহেতু সব ডেটা স্থানীয়ভাবে সংরক্ষণ করা হয়, তাই এর ওপর আপনার পূর্ণ নিয়ন্ত্রণ রয়েছে। আপনি যেকোনো সময়",
     "privacySection7TextEnd": "ডিরেক্টরিটি অপসারণ করে অথবা ড্যাশবোর্ডের ডেটাবেস ব্যাকআপ ও পুনরুদ্ধার ফিচার ব্যবহার করে আপনার ডেটা মুছতে পারেন।",
-    "privacyRadarStarForget": "রাডার বন্ধ করা, বা <code>omniroute রাডার তারকা --forget</code> চালানো, আপনার মেশিন থেকে ব্যবহারকারীর নাম, পাস এবং GitHub অনুমোদন মুছে ফেলে। এছাড়াও GitHub এর অনুমোদন প্রত্যাহার করতে, অ্যাপ্লিকেশনের অধীনে আপনার GitHub সেটিংসে এটি সরান।",
+    "privacyRadarStarForget": "রাডার বন্ধ করা, বা <code>omniroute radar star --forget</code> চালানো, আপনার মেশিন থেকে ব্যবহারকারীর নাম, পাস এবং GitHub অনুমোদন মুছে ফেলে। এছাড়াও GitHub এর অনুমোদন প্রত্যাহার করতে, অ্যাপ্লিকেশনের অধীনে আপনার GitHub সেটিংসে এটি সরান।",
     "termsSection1Title": "১. সারসংক্ষেপ",
     "termsSection1Text": "OmniRoute হলো স্থানীয়ভাবে পরিচালিত একটি AI API প্রক্সি রাউটার, যা সম্পূর্ণভাবে আপনার মেশিনে কাজ করে। এটি লোড ব্যালান্সিং, ফেইলওভার এবং ব্যবহার ট্র্যাকিংসহ একাধিক AI প্রোভাইডারের কাছে অনুরোধ রাউট করে।",
     "termsSection2Title": "২. ব্যবহারকারীর দায়িত্ব",
@@ -13202,7 +13246,7 @@
     "tabPasteRefreshToken": "টোকেন রিফ্রেশ করুন",
     "antigravityRefreshTokenDescription": "Antigravity জন্য আপনার Google OAuth রিফ্রেশ টোকেন পেস্ট করুন। OmniRoute সংরক্ষণ করার আগে এটি যাচাই করে এবং বিনিময় করে।",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "আপনার Mistral Vibe API কী পেস্ট করুন (console.mistral.ai → কোড → Vibe CLI, অথবা MISTRAL_API_KEY /. ~ এ vibe/.env)। OmniRoute সংরক্ষণ করার আগে Mistral এর whoami এন্ডপয়েন্টের বিরুদ্ধে এটি যাচাই করে।",
+    "mistralVibePasteDescription": "আপনার Mistral Vibe API কী পেস্ট করুন (console.mistral.ai → কোড → Vibe CLI থেকে, অথবা ~/.vibe/.env-এর MISTRAL_API_KEY)। OmniRoute সংরক্ষণ করার আগে Mistral-এর whoami এন্ডপয়েন্টের মাধ্যমে এটি যাচাই করে।",
     "mistralVibeTokenPlaceholder": "পেস্ট MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "ক্লদ কোড",
     "onboardingTabShell": "শেল",
     "onboardingTabDesktop": "ক্লদ ডেস্কটপ",
-    "onboardingSettingsHelp": "এই env ব্লকটি ~/ এ যোগ করুন।claude/settings.json, তারপর ক্লড কোড পুনরায় চালু করুন।",
+    "onboardingSettingsHelp": "~/.claude/settings.json-এ এই env ব্লকটি যোগ করুন, তারপর Claude Code পুনরায় চালু করুন।",
     "onboardingSettingsBlockLabel": "ক্লড কোড সেটিংস",
     "onboardingShellHelp": "bash বা zsh এর জন্য। আপনি Claude Code শুরু করার আগে এই লাইনগুলি চালান, অথবা সেগুলিকে একটি ফাইলে সংরক্ষণ করুন এবং উত্স সহ লোড করুন৷",
     "onboardingProfilePublic": "পাবলিক ঠিকানা",

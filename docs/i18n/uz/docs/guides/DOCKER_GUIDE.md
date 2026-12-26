@@ -320,6 +320,8 @@ Docker-da xotira harakati:
 - Tugun oxirgi takrorlangan `--max-old-space-size` qiymatidan foydalanadi, shuning uchun `OMNIROUTE_MEMORY_MB` o'rnatilishi samarali Docker yig'ish chegarasini boshqaradi.
 - Tasvir har doim uni o'rnatganligi sababli, ishga tushirgichning o'z RAM-kalibrlangan zaxirasi hech qachon Docker ostida qo'llanilmaydi. Ish yuki uchun uni aniq ko'taring (quyidagi jadval). `2048` kodlash agenti `/v1/responses` uchun hali juda kichik.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Kodlash agentlari uchun ish vaqti RAM
 
 1 GiB Docker standarti ishlab chiqarish hajmi emas, balki dashboard/light-chat qavatdir. Uzoq `POST /v1/responses` jismlar (yuzlab xabarlar, o'nlab vositalar) siqish vaqtida bir nechta xotiradagi grafiklarni saqlaydi. Ikkita bir-biriga o'xshash ~ 3 MiB / ~ 750k token so'rovlari V8ni bir vaqtning o'zida bekor qildi.** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) va shuningdek, 16 GiB cgroup OOM urdi. [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) ga qarang.
@@ -469,6 +471,8 @@ Endpoint tunnel panellarini (Cloudflare, Tailscale, ngrok) faol tunnel holatini 
 Xuddi shu tasvirlar uchta repozitoriyda, bir xil arxitektura dayjestlari bilan chop etiladi: `cheaperinference/omniroute` (Docker Hub, Arzon xulosalar tashkiloti, 3.8.53 dan boshlab), `ghcr.io/cheaper-inference/omniroute` va eskirgan `diegosouzapw/omniroute` oʻzining tortishish tarixini saqlaydi va hali ham har bir nashrni oladi. Mavjud `diegosouzapw/omniroute` joylashtirishlari yangilanib turadi; tasvir nomini almashtirish ixtiyoriy. Quyidagi `:next` / `:next-web` pre-reliz kanali faqat `diegosouzapw/omniroute` va GHCR uchun nashr etiladi.
 
 Ko'p platformali manifest: `linux/amd64` + `linux/arm64` mahalliy (Apple Silicon, AWS Graviton, Raspberry Pi). Docker mos keladigan arxitekturani avtomatik ravishda tanlaydi; ARM xostlarida AMD64 emulyatsiyasini majburlash kerak bo'lsa, `--platform linux/amd64` dan o'ting.
+
+<a id="release-channels"></a>
 
 ### Kanallarni chiqarish
 

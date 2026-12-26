@@ -12,6 +12,7 @@ import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import IconChip from "@/shared/components/IconChip";
 import { cn } from "@/shared/utils/cn";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 export default function NotionSourceCard() {
   const t = useTranslations("endpoint");
@@ -83,7 +84,10 @@ export default function NotionSourceCard() {
       } else {
         setMessage({
           type: "error",
-          text: data.error ?? translateOrFallback("notionConnectFailed", "Failed to connect"),
+          text: extractApiErrorMessage(
+            data,
+            translateOrFallback("notionConnectFailed", "Failed to connect")
+          ),
         });
         setConnected(false);
       }
@@ -113,7 +117,10 @@ export default function NotionSourceCard() {
       } else {
         setMessage({
           type: "error",
-          text: data.error ?? translateOrFallback("notionDisconnectFailed", "Failed to disconnect"),
+          text: extractApiErrorMessage(
+            data,
+            translateOrFallback("notionDisconnectFailed", "Failed to disconnect")
+          ),
         });
       }
     } catch (err) {

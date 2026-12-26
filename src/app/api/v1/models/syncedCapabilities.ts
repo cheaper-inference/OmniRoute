@@ -53,6 +53,18 @@ function isExemptKimiK3BaseModel(sm: SyncedCapabilityFlags, ownedBy: string): bo
   );
 }
 
+function narrowExplicitEfforts(
+  explicit: readonly string[],
+  learned: ReadonlySet<string> | null,
+  synced: readonly string[] | null
+): string[] | undefined {
+  const observed = learned ? [...learned] : synced;
+  const narrowed = observed
+    ? explicit.filter((effort) => observed.includes(effort))
+    : [...explicit];
+  return narrowed.length > 0 ? narrowed : undefined;
+}
+
 function effectiveEffortTiers(sm: SyncedCapabilityFlags, ownedBy: string): string[] | undefined {
   // Preserve the dedicated Kimi/GLM suffix policies.
   if (isSkippedEffortProvider(ownedBy) && !isExemptKimiK3BaseModel(sm, ownedBy)) return undefined;
@@ -67,11 +79,7 @@ function effectiveEffortTiers(sm: SyncedCapabilityFlags, ownedBy: string): strin
       : null;
   const explicit = sm.id ? getRegistryModelThinkingEfforts(ownedBy, sm.id) : undefined;
   if (explicit) {
-    const observed = learned ? [...learned] : synced;
-    const narrowed = observed
-      ? explicit.filter((effort) => observed.includes(effort))
-      : [...explicit];
-    return narrowed.length > 0 ? narrowed : undefined;
+    return narrowExplicitEfforts(explicit, learned, synced);
   }
   if (learned) return [...learned];
   if (synced) return synced;

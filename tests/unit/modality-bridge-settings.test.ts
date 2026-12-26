@@ -43,7 +43,7 @@ test("wrong-typed stored values are skipped in favor of the next candidate/defau
   });
   assert.equal(s.enabled, true); // falls through to VISION_BRIDGE_DEFAULTS.enabled
   assert.equal(s.timeoutMs, 30000);
-  assert.equal(s.model, "openai/gpt-4o-mini");
+  assert.equal(s.model, "openai/gpt-6-luna");
 
   // A wrong-typed NEW key must still fall through to a well-typed LEGACY key.
   const fallback = resolveVisionBridgeRuntimeSettings({

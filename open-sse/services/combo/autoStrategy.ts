@@ -109,11 +109,82 @@ export const STATUS_SOFT_DEPRIORITIZE_FACTOR = Number(
 export const UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR = 0.5;
 
 // G2: Module-level registry of active combo execution candidates.
-// Maps executionKey → Map<stepId, candidate mutable ref>.
-// Populated by buildAutoCandidates registrations; cleaned up after each execution.
+// Populated by buildAutoCandidates registrations and aged out per execution (see below).
 // This allows chatCore.ts to mark a candidate's quotaSoftPenalty flag so that
 // subsequent scoring iterations (auto-combo fallback) deprioritize it.
-const _activeExecutionCandidates = new Map<string, Map<string, { quotaSoftPenalty?: boolean }>>();
+type CandidateRef = { quotaSoftPenalty?: boolean };
+type StepSets = Map<string, Set<CandidateRef>>;
+
+/**
+ * Execution key → one bucket per in-flight combo execution, keyed by an invocation token.
+ *
+ * The same combo step run by two requests produces identical execution keys, so a single slot
+ * per (key, step) let one request overwrite the other. Each request owns its bucket and removes
+ * exactly that bucket when it finishes, so:
+ * - a live request's candidates stay reachable until it is done, whatever order requests finish in;
+ * - dispatch owns its token before resolution and releases it in finally, even if resolution throws;
+ * - unowned registrations have a timer-based orphan fallback. A running dispatch never expires.
+ */
+const _activeExecutionCandidates = new Map<string, Map<number, StepSets>>();
+const _unownedCandidateTokens = new Map<
+  number,
+  { createdAt: number; timer: ReturnType<typeof setTimeout> }
+>();
+const EXECUTION_CANDIDATES_TTL_MS = 10 * 60 * 1000;
+let _nextCandidateToken = 1;
+
+/** A fresh invocation token. Dispatch owns its token until its finally runs. */
+export function nextExecutionCandidateToken(owned = false): number {
+  const token = _nextCandidateToken++;
+  if (!owned) {
+    const timer = setTimeout(
+      () => removeExecutionCandidateToken(token),
+      EXECUTION_CANDIDATES_TTL_MS
+    );
+    timer.unref();
+    _unownedCandidateTokens.set(token, { createdAt: Date.now(), timer });
+  }
+  return token;
+}
+
+function removeExecutionCandidateToken(token: number): void {
+  const unowned = _unownedCandidateTokens.get(token);
+  if (unowned) clearTimeout(unowned.timer);
+  _unownedCandidateTokens.delete(token);
+  for (const [key, buckets] of _activeExecutionCandidates) {
+    buckets.delete(token);
+    if (buckets.size === 0) _activeExecutionCandidates.delete(key);
+  }
+}
+
+function expireExecutionCandidates(nowMs: number = Date.now()): void {
+  for (const [token, { createdAt }] of _unownedCandidateTokens) {
+    if (nowMs - createdAt > EXECUTION_CANDIDATES_TTL_MS) removeExecutionCandidateToken(token);
+  }
+}
+
+/** Test-only: expire buckets as if `nowMs` were the current time. */
+export function __expireExecutionCandidatesForTests(nowMs: number): void {
+  expireExecutionCandidates(nowMs);
+}
+
+/** Test-only: drop every registration. */
+export function __clearExecutionCandidatesForTests(): void {
+  _activeExecutionCandidates.clear();
+  for (const { timer } of _unownedCandidateTokens.values()) clearTimeout(timer);
+  _unownedCandidateTokens.clear();
+}
+
+/** Test-only: how many candidate references the registry retains right now. */
+export function __executionCandidateRefsForTests(): number {
+  let total = 0;
+  for (const buckets of _activeExecutionCandidates.values()) {
+    for (const byStep of buckets.values()) {
+      for (const refs of byStep.values()) total += refs.size;
+    }
+  }
+  return total;
+}
 
 /**
  * Mark a specific candidate (by comboExecutionKey + stepId) with soft quota penalty.
@@ -123,7 +194,7 @@ const _activeExecutionCandidates = new Map<string, Map<string, { quotaSoftPenalt
  *
  * Guards:
  * - null executionKey or stepId → no-op (non-combo or context not available).
- * - unknown executionKey → no-op (candidate not yet registered or already cleaned up).
+ * - unknown executionKey → no-op (candidate not yet registered or already expired).
  * - Idempotent: calling twice with the same (key, stepId, true) is safe.
  */
 export function setCandidateQuotaSoftPenalty(
@@ -132,44 +203,59 @@ export function setCandidateQuotaSoftPenalty(
   penalty: boolean
 ): void {
   if (!comboExecutionKey || !comboStepId) return;
-  const byStep = _activeExecutionCandidates.get(comboExecutionKey);
-  if (!byStep) return;
-  const candidate = byStep.get(comboStepId);
-  if (candidate) {
-    candidate.quotaSoftPenalty = penalty;
+  const buckets = _activeExecutionCandidates.get(comboExecutionKey);
+  if (!buckets) return;
+  // Every in-flight request on this step gets the same penalty: they are the same combo step.
+  for (const byStep of buckets.values()) {
+    for (const candidate of byStep.get(comboStepId) ?? []) {
+      candidate.quotaSoftPenalty = penalty;
+    }
   }
 }
 
 /**
- * Register candidates for a combo execution so setCandidateQuotaSoftPenalty can
- * locate them by (executionKey, stepId).
- * Each candidate object is stored by reference — mutations via setCandidateQuotaSoftPenalty
- * propagate back to the original candidate array used by scoreAutoTargets.
- * @internal — not exported; only called within combo.ts by buildAutoCandidates callers.
+ * Register this execution's candidates so setCandidateQuotaSoftPenalty can locate them by
+ * (executionKey, stepId). Each candidate object is stored by reference — mutations propagate
+ * back to the array scoreAutoTargets reads.
+ * @internal — only called within resolveAutoStrategy with the token that owns the buckets.
  */
 export function _registerExecutionCandidates(
-  candidates: Array<{ executionKey: string; stepId: string; quotaSoftPenalty?: boolean }>
+  candidates: Array<{ executionKey: string; stepId: string; quotaSoftPenalty?: boolean }>,
+  token: number
 ): void {
+  expireExecutionCandidates();
   for (const candidate of candidates) {
     if (!candidate.executionKey) continue;
-    let byStep = _activeExecutionCandidates.get(candidate.executionKey);
+    let buckets = _activeExecutionCandidates.get(candidate.executionKey);
+    if (!buckets) {
+      buckets = new Map();
+      _activeExecutionCandidates.set(candidate.executionKey, buckets);
+    }
+    let byStep = buckets.get(token);
     if (!byStep) {
       byStep = new Map();
-      _activeExecutionCandidates.set(candidate.executionKey, byStep);
+      buckets.set(token, byStep);
     }
-    byStep.set(candidate.stepId, candidate);
+    let refs = byStep.get(candidate.stepId);
+    if (!refs) {
+      refs = new Set();
+      byStep.set(candidate.stepId, refs);
+    }
+    refs.add(candidate);
   }
 }
 
 /**
- * Unregister all candidates for a given execution key once the execution completes.
- * Prevents unbounded memory growth.
- * @internal — not exported; called after each handleComboChat iteration.
+ * Release this execution's buckets. Only the owning token is removed, so another request that is
+ * still running the same combo step keeps its candidates.
+ * @internal — called after each handleComboChat iteration.
  */
-export function _unregisterExecutionCandidates(executionKeys: string[]): void {
-  for (const key of executionKeys) {
-    _activeExecutionCandidates.delete(key);
+export function _unregisterExecutionCandidates(tokens: Array<number | undefined>): void {
+  for (const token of tokens) {
+    if (typeof token !== "number") continue;
+    removeExecutionCandidateToken(token);
   }
+  expireExecutionCandidates();
 }
 
 function toTextContent(content: unknown): string {

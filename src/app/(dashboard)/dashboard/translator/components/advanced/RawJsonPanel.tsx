@@ -5,6 +5,7 @@ import IconButton from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Notice from "@/shared/components/Notice";
 import { Spinner } from "@/shared/components/Loading";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { cn } from "@/shared/utils/cn";
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
@@ -183,9 +184,7 @@ export default function RawJsonPanel({
         const step1Data: { success: boolean; result?: Record<string, unknown>; error?: string } =
           await step1.json();
         if (!step1Data.success) {
-          setOutputContent(JSON.stringify({ error: step1Data.error }, null, 2));
-          setTranslating(false);
-          return;
+          throw new Error(extractApiErrorMessage(step1Data, "Translation failed"));
         }
         intermediate = step1Data.result ?? {};
         setIntermediateContent(JSON.stringify(intermediate, null, 2));
@@ -209,7 +208,7 @@ export default function RawJsonPanel({
         setTranslationPath(hasIntermediate ? "hub-and-spoke" : "direct");
       } else {
         // Display a sanitized error — never expose raw stack traces (#12).
-        const sanitized = sanitizeError(data.error);
+        const sanitized = sanitizeError(extractApiErrorMessage(data, "Translation failed"));
         setOutputContent(JSON.stringify({ error: sanitized }, null, 2));
         setErrorMessage(sanitized);
       }

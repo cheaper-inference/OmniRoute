@@ -218,6 +218,8 @@ Dua perangkap umum:
 
 Lihat [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) dan [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) untuk kekeliruan asal yang didokumenkan di sini.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Cara Ia Berfungsi (Auto-Combo Disimpan)
 
 Enjin Auto-Combo menilai calon penyedia/model secara dinamik menggunakan **16 faktor yang diisytiharkan** (ditakrifkan dalam `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Pemberat lalai berjumlah
@@ -603,6 +605,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Strategi penghala automatik
 

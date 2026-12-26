@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Ara [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) u [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) ghat-tahwida oriğinali dan id-dokumenti.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Kif Taħdem (Auto-Combos persistenti)
 
 L-Auto-Combo Engine dinamikament punteġġi kandidati provider/model -użu** 16-il fattur iddikjarat** (definit fi `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Il-piżijiet default jammontaw għal `1.0`; piżijiet tad-dwana huma renormalizzati minn `normalizeScoringWeights()`. Tliet fatturi għandhom piż żero awtomatikament: `cacheAffinity`, `resetWindowAffinity` u `reliability`. Il-pakketti tal-modi jagħtu `reliability` piż ta' `0.03`, jew `0.04` `reliability-first`; `quality` iġorr `0.03` b'mod awtomatiku u `quality-first`, u `0.02` fil-pakketti l-oħra. `cacheAffinity` wkoll gates deduplication fil-pront-cache barra l-punteġġ peżat.
@@ -521,6 +523,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Strateġiji tar-router awtomatiku
 

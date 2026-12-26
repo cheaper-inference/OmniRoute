@@ -42,6 +42,8 @@ Awọn isiro wọnyi ṣapejuwe awọn akọọlẹ ẹnikẹta lọtọ ati aw�
 
 Ti o tobi julọ** ni akọsilẹ** olùkópa si awọn ti gidi olusin loni: `groq` 24M (4 fun-awoṣe fila), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` ko ni iṣiro mọ: awọn awoṣe ọfẹ ti a ṣe akojọ rẹ ti fẹyìntì lati inu katalogi naa. `longcat` ko si ohun to ka boya: awọn oniwe LongCat-2.0 ìfilọ ti wa ni samisi ti dawọ.
 
+<a id="correction-november-2026"></a>
+
 ## Atunse, Oṣu kọkanla ọdun 2026
 
 Titi di igbasilẹ yii, oju-iwe yii ati README sọ awọn ami-ami ọfẹ 1.62 bilionu ni oṣu kan. Iyẹn jẹ aṣiṣe. Awọn adagun omi mẹrin ti gbe 93% rẹ, ati pe gbogbo mẹrin ti yipada ni olupese lakoko ti katalogi wa duro kanna. Nọmba gidi loni jẹ awọn ami ọfẹ ~ 135M ni oṣu kan. Awọn tabili fi ohun ti yipada ni kọọkan olupese tókàn si ohun ti a ni ti ko tọ si.
@@ -80,6 +82,8 @@ Kini kika gbogbo eniyan tumọ si:
 - **Aami pẹlu a free ìfilọ** (140 + loni): gbogbo olupese ti titẹsi iforukọsilẹ gbe `hasFree`, pẹlu wiwa, ohun ati awọn olupese media, awọn idanwo ati awọn kirẹditi iforukọsilẹ.
 
 Gbogbo kika ti wa ni katalogi, ko ṣe idanwo fun ipe kan: o sọ kini awọn atokọ katalogi, kii ṣe pe ipa ọna kọọkan dahun ni bayi.
+
+<a id="how-we-count"></a>
 
 ## Bawo ni a ṣe kà
 

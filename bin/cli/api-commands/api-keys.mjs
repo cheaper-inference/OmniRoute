@@ -1,5 +1,5 @@
 // AUTO-GENERATED from docs/openapi.yaml. Do not edit.
-import { apiFetch } from "../api.mjs";
+import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { readFileSync } from "node:fs";
 
@@ -10,36 +10,121 @@ export function register_api_keys(parent) {
     .description("List API keys")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/keys";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
   tag
     .command("post-api-keys")
     .description("Create API key")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/keys";
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "POST",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag
+    .command("get-api-key-templates")
+    .description("List reusable key policy templates")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/key-templates";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("post-api-key-templates")
+    .description("Save a policy or an existing key as a template")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/key-templates";
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag
+    .command("get-api-key-templates-id-")
+    .description("Read a template and its reference issues")
+    .requiredOption("--id <id>", "")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/key-templates/{id}";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("patch-api-key-templates-id-")
+    .description("Edit a template with an optimistic revision check")
+    .requiredOption("--id <id>", "")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/key-templates/{id}";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
+    });
+  tag
+    .command("delete-api-key-templates-id-")
+    .description("Delete a template without changing existing keys")
+    .requiredOption("--id <id>", "")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/key-templates/{id}";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
+    });
+  tag
+    .command("get-api-keys-id-template-policy")
+    .description("Preview a key policy without revealing its credential")
+    .requiredOption("--id <id>", "")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/keys/{id}/template-policy";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("post-api-keys-import")
+    .description("Import a caller-supplied API key without replacing existing keys")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/keys/import";
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag
+    .command("get-api-keys-id-")
+    .description("Get API key")
+    .requiredOption("--id <id>", "")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/keys/{id}";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag
+    .command("patch-api-keys-id-")
+    .description("Update API key")
+    .requiredOption("--id <id>", "")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/keys/{id}";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
   tag
     .command("delete-api-keys-id-")
@@ -47,14 +132,33 @@ export function register_api_keys(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/keys/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
-      const res = await apiFetch(url, {
-        method: "DELETE",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
+    });
+  tag
+    .command("post-api-keys-id-access")
+    .description("Add or remove allowed models and combos on an API key atomically")
+    .requiredOption("--id <id>", "")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/keys/{id}/access";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag
+    .command("get-api-keys-id-devices")
+    .description("List devices for an API key")
+    .requiredOption("--id <id>", "")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
+      let url = "/api/keys/{id}/devices";
+      url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
 }

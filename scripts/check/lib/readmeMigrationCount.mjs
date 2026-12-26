@@ -25,19 +25,23 @@ function visibleDigitRuns(raw) {
   return runs;
 }
 
+// The order of the row's two counts.
+const MODULES = 0;
+const MIGRATIONS = 1;
+
 /**
- * Locates the migration count of a translated README's database row.
+ * Locates one count (`MODULES` or `MIGRATIONS`) of a translated README's database row.
  *
  * All README translations retain this table's stable product names and em dash. The prose
  * after it has exactly two counts: domain modules, then migrations. Wording and numeral
  * placement within each phrase vary across languages.
  *
  * Returns `{ error, claims }`: `error` is the release-mode failure detail when the row is not
- * where it must be (the claim is required in every mirror), else `claims` holds the one
- * migration claim with the span of its digits (`start === -1` when the visible digits could not
- * be mapped back to the raw HTML, which makes the claim unrewritable but still comparable).
+ * where it must be (the claim is required in every mirror), else `claims` holds the one claim
+ * with the span of its digits (`start === -1` when the visible digits could not be mapped back
+ * to the raw HTML, which makes the claim unrewritable but still comparable).
  */
-export function locateReadmeMigrationClaim(content) {
+function locateDatabaseRowCount(content, position) {
   const rows = [...content.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)].filter(([row]) =>
     row.includes("better-sqlite3")
   );
@@ -51,13 +55,14 @@ export function locateReadmeMigrationClaim(content) {
   if (counts.length !== 2) {
     return { error: "expected module and migration counts in database row", claims: [] };
   }
-  const value = Number(counts[1]);
-  let span = { start: -1, end: -1, raw: counts[1] };
+  const value = Number(counts[position]);
+  let span = { start: -1, end: -1, raw: counts[position] };
   if (dash) {
     const tailStart = row.index + dash.index + 1; // "—" is one UTF-16 unit
     const runs = visibleDigitRuns(tail);
-    if (runs.length === 2 && Number(normalizeDigits(runs[1].text)) === value) {
-      span = { start: tailStart + runs[1].start, end: tailStart + runs[1].end, raw: runs[1].text };
+    const run = runs[position];
+    if (runs.length === 2 && Number(normalizeDigits(run.text)) === value) {
+      span = { start: tailStart + run.start, end: tailStart + run.end, raw: run.text };
     }
   }
   return {
@@ -66,52 +71,71 @@ export function locateReadmeMigrationClaim(content) {
   };
 }
 
-function validateReadmeMigrationCount(content, expected) {
-  const located = locateReadmeMigrationClaim(content);
-  if (located.error) return { ok: false, detail: located.error };
-  const found = located.claims[0].value;
+/** The plan that rewrites one located count in the mirror's own digits. */
+function planDatabaseRowCount({ error, claims }, actual, noun) {
+  if (error) return { edits: [], manual: [error] };
+  const claim = claims[0];
+  if (claim.value === actual) return { edits: [], manual: [] };
+  if (claim.start < 0) {
+    return {
+      edits: [],
+      manual: [`${noun} count ${claim.value} could not be located in the raw row`],
+    };
+  }
   return {
-    ok: found === expected,
-    detail: `translated database row: ${found} migrations; SQL files: ${expected}`,
+    edits: [{ start: claim.start, end: claim.end, to: inDigitsOf(claim.text, String(actual)) }],
+    manual: [],
   };
 }
 
-export function buildReadmeMigrationChecks(root, actual) {
+/** The checks over the translated database row: its migration count, then its module count. */
+export function buildReadmeDatabaseRowChecks(root, { migrations, dbModules }) {
   const config = JSON.parse(fs.readFileSync(path.join(root, "config/i18n.json"), "utf8"));
+  const files = config.locales
+    .filter(({ code }) => code !== "en")
+    .map(({ code }) => `docs/i18n/${code}/README.md`);
+  const rowCheck = ({ position, actual, noun, counted, ...check }) => ({
+    ...check,
+    actual,
+    strict: true,
+    // Derived: the count comes from the tree. PR mode diffs the row against the base; the
+    // release refresh rewrites it in the mirror's own digits.
+    scope: "derived",
+    files,
+    validate: (content) => {
+      const { error, claims } = locateDatabaseRowCount(content, position);
+      if (error) return { ok: false, detail: error };
+      const found = claims[0].value;
+      return {
+        ok: found === actual,
+        detail: `translated database row: ${found} ${noun}s; ${counted}: ${actual}`,
+      };
+    },
+    extract: (content) => locateDatabaseRowCount(content, position).claims,
+    plan: (content) =>
+      planDatabaseRowCount(locateDatabaseRowCount(content, position), actual, noun),
+  });
   return [
-    {
+    rowCheck({
       label: "DB migrations count (README mirrors)",
       claimId: "database-migrations",
-      actual,
       docKey: "migrations",
-      strict: true,
-      // Derived: the count comes from src/lib/db/migrations. PR mode diffs the row against the
-      // base; the release refresh rewrites it in the mirror's own digits.
-      scope: "derived",
       requireClaim: true,
-      files: config.locales
-        .filter(({ code }) => code !== "en")
-        .map(({ code }) => `docs/i18n/${code}/README.md`),
-      validate: (content) => validateReadmeMigrationCount(content, actual),
-      extract: (content) => locateReadmeMigrationClaim(content).claims,
-      plan: (content) => {
-        const located = locateReadmeMigrationClaim(content);
-        if (located.error) return { edits: [], manual: [located.error] };
-        const claim = located.claims[0];
-        if (claim.value === actual) return { edits: [], manual: [] };
-        if (claim.start < 0) {
-          return {
-            edits: [],
-            manual: [`migration count ${claim.value} could not be located in the raw row`],
-          };
-        }
-        return {
-          edits: [
-            { start: claim.start, end: claim.end, to: inDigitsOf(claim.text, String(actual)) },
-          ],
-          manual: [],
-        };
-      },
-    },
+      position: MIGRATIONS,
+      actual: migrations,
+      noun: "migration",
+      counted: "SQL files",
+    }),
+    rowCheck({
+      label: "DB modules count (README mirrors)",
+      claimId: "database-modules",
+      docKey: "db modules",
+      // the same row: the migrations check already reports a missing one
+      requireClaim: false,
+      position: MODULES,
+      actual: dbModules,
+      noun: "module",
+      counted: "src/lib/db files",
+    }),
   ];
 }

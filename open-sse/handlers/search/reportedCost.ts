@@ -21,7 +21,12 @@
  * request URL is under the operator-configured base (`providerSpecificData.baseUrl`
  * or the registry `baseUrl`). A caller-supplied `provider_options.baseUrl`
  * (GHSA-3f8g-pfh9-j687) never matches, so a caller can't set its own price.
- * Without the opt-in nothing here runs and billing stays `costPerQuery`.
+ * Without the opt-in this contract is not read and billing stays `costPerQuery`.
+ *
+ * Exception: a provider whose own answer format carries the cost of the call
+ * (DataForSEO). Its normalizer passes the value on as `reportedCostUsd`, which needs
+ * no opt-in but counts only when the registry fixes the address (`fixedBaseUrl`), so
+ * a caller can't point the search elsewhere to set its own price.
  *
  * A malformed report is ignored with a warning and the call falls back to
  * `costPerQuery`; it never silently zeroes the cost.
@@ -170,19 +175,35 @@ function contentsCost(
   return total;
 }
 
+/** Usage from the cost a fixed-address provider put in its own answer; null when unusable. */
+function readAnswerCost(
+  config: SearchProviderConfig,
+  reportedCostUsd: unknown
+): SearchUsage | null {
+  if (!config.fixedBaseUrl) return null;
+  const cost = reportedUsageSchema.shape.search_cost_usd.safeParse(reportedCostUsd);
+  if (!cost.success) return null;
+  return { queries_used: 1, search_cost_usd: cost.data, cost_source: "provider_reported" };
+}
+
 /**
- * Usage for a successful call: the trusted report when valid, else the registry
- * price (`staticCostUsd`, defaulting to `costPerQuery`).
+ * Usage for a successful call: the trusted report when valid, then the cost in a
+ * fixed-address provider's own answer (`reportedCostUsd`), else the registry price
+ * (`staticCostUsd`, defaulting to `costPerQuery`).
  */
 export function resolveSearchUsage(
   config: SearchProviderConfig,
   body: unknown,
   trusted: boolean,
   log?: WarnLog | null,
-  staticCostUsd: number = config.costPerQuery
+  staticCostUsd: number = config.costPerQuery,
+  reportedCostUsd?: unknown
 ): SearchUsage {
   const reported = trusted ? readReportedUsage(body, config.id, log) : null;
-  return reported ?? { queries_used: 1, search_cost_usd: staticCostUsd };
+  return (
+    reported ??
+    readAnswerCost(config, reportedCostUsd) ?? { queries_used: 1, search_cost_usd: staticCostUsd }
+  );
 }
 
 const recordedRequestIds = new Set<string>();

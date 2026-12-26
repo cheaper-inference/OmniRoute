@@ -29,6 +29,8 @@ Ako otkrijete sigurnosnu ranjivost u OmniRoute, odgovorno je prijavite:
 | 3.7.x   | ✅ Sigurnosna                                     |
 | < 3.7.0 | ❌ Nije podržana                                  |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS prozor podrške (v3.9.x)
 
 Nakon 3.8.59 sljedeća je verzija** 3.9.0** , koji otvara liniju dugoročne podrške na grani `stable/v3` (pogledajte [`ROADMAP.md`](../../../ROADMAP.md) → "Faza 3 — v3.9.0 LTS").
