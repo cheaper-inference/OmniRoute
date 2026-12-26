@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b70",
+    "batchId": "b71",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b70-25862ffc44ae",
-    "candidateSha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
-    "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-    "treeSha": "ad28356d4e58dd49af83b15efe7799931129c1eb",
+    "candidateRef": "omni-queue/release-v3.8.57/b71-fac64691973d",
+    "candidateSha": "fac64691973db51d391e667753942a66537161a3",
+    "baseSha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
+    "treeSha": "8d23b2dfbd8ee262411170d80aa98d2091637358",
     "prs": [
+      {
+        "n": 24242,
+        "head": "b170b478ec202007bbcf92c8495199f13581e64c",
+        "title": "chore(check): translate the dead-code and CodeQL gates into English",
+        "author": "drdixit",
+        "labeledAt": "2026-12-26T20:31:39Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T20:35:38.938Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "8445a09aef6eb94525c2ed7e56d070495967e971",
+    "chainPrs": [
       {
         "n": 24239,
         "head": "d150db1baffe8944b6d4a00d403fe9e3e3064e1c",
@@ -17,14 +31,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-26T20:06:36Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T20:28:43.412Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
+      "ref": "omni-queue/release-v3.8.57/b70-25862ffc44ae",
+      "status": "green",
+      "startedAt": "2026-12-26T20:28:43.412Z",
+      "signatures": []
+    },
     {
       "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
       "ref": "omni-queue/release-v3.8.57/b67-8445a09aef6e",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-26T14:58:11.056Z",
       "signatures": []
-    },
-    {
-      "baseSha": "59a0761df526b1a85e04c099fd363b0bc628e7a9",
-      "ref": "omni-queue/release-v3.8.57/b56-59a0761df526",
-      "status": "green",
-      "startedAt": "2026-12-26T13:34:31.076Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,48 +111,13 @@
   "counters": {
     "batchSeq": 71,
     "ciRuns": 73,
-    "landedPrs": 203,
-    "landedBatches": 59,
+    "landedPrs": 204,
+    "landedBatches": 60,
     "redBatches": 12,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T00:58:48.814Z",
-      "type": "landed",
-      "batchId": "b20",
-      "prs": [
-        24026,
-        24027
-      ],
-      "sha": "b517f8318fc78404356ced092592c570c908c1fb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51697774000"
-    },
-    {
-      "at": "2026-12-25T01:22:00.304Z",
-      "type": "batch-started",
-      "batchId": "b21",
-      "prs": [
-        24058,
-        24060,
-        24061,
-        24062,
-        24063
-      ],
-      "sha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
-      "detail": "5 PR(s) on b517f8318fc7; window 9",
-      "labeledAt": {
-        "24058": "2026-12-25T01:12:20Z",
-        "24060": "2026-12-25T01:12:32Z",
-        "24061": "2026-12-25T01:12:49Z",
-        "24062": "2026-12-25T01:13:09Z",
-        "24063": "2026-12-25T01:13:25Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51700964920"
-    },
     {
       "at": "2026-12-25T01:51:55.484Z",
       "type": "checks-green",
@@ -3355,43 +3329,30 @@
       ],
       "sha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52007315082"
-    }
-  ],
-  "updatedAt": "2026-12-26T20:55:27.547Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T20:35:04.098Z",
-  "stack": [
+    },
     {
-      "batchId": "b71",
-      "candidateRef": "omni-queue/release-v3.8.57/b71-fac64691973d",
-      "candidateSha": "fac64691973db51d391e667753942a66537161a3",
-      "baseSha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
-      "compareSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-      "treeSha": "8d23b2dfbd8ee262411170d80aa98d2091637358",
+      "at": "2026-12-26T20:55:29.803Z",
+      "type": "land-blessed",
+      "batchId": "b70",
       "prs": [
-        {
-          "n": 24242,
-          "head": "b170b478ec202007bbcf92c8495199f13581e64c",
-          "title": "chore(check): translate the dead-code and CodeQL gates into English",
-          "author": "drdixit",
-          "labeledAt": "2026-12-26T20:31:39Z"
-        }
+        24239
       ],
-      "chainPrs": [
-        {
-          "n": 24239,
-          "head": "d150db1baffe8944b6d4a00d403fe9e3e3064e1c",
-          "title": "fix(cli): keep custom models in bounded Codex Desktop catalogs",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-26T20:06:36Z"
-        }
+      "sha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52007315082"
+    },
+    {
+      "at": "2026-12-26T20:55:33.017Z",
+      "type": "landed",
+      "batchId": "b70",
+      "prs": [
+        24239
       ],
-      "startedAt": "2026-12-26T20:35:38.938Z",
-      "status": "testing"
+      "sha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52007315082"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T20:55:27.547Z"
-  }
+  "updatedAt": "2026-12-26T20:55:42.939Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-26T20:55:38.717Z"
 }
