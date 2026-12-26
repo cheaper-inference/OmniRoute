@@ -10,11 +10,19 @@ import {
 } from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
+import {
+  findToolCallSchema,
+  findToolCallSchemaFor,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
+} from "../helpers/toolCallShim.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycle.ts";
 import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
 import { fallbackToolCallId } from "../helpers/toolCallHelper.ts";
 import { finalizeResponsesTerminalStatus } from "../helpers/responsesTerminalStatus.ts";
+import { isAbortFinishReason } from "../../utils/finishReason.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { shouldParseTextualReasoningTags } from "../../handlers/responseSanitizer.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 import { resolveResponsesCacheUsageDetails } from "../../utils/resolveResponsesCacheUsageDetails.ts";
@@ -47,7 +55,14 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
-import { firstReportedCounter } from "../../utils/reportedCounter.ts";
+import {
+  extractTextualToolCalls,
+  planTextualToolCalls,
+  takeHeldTextualToolCallText,
+} from "./openai-responses/textualToolCalls.ts";
+import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
+import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
+import { positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
   synthesizeCompletedToolItem,
@@ -57,12 +72,13 @@ import {
 } from "./openai-responses/synthesizeCompletedToolCalls.ts";
 import {
   bindResponsesTextItem,
-  buildTextSnapshotChunk,
   closeResponsesTextSnapshots,
   recordResponsesTextDelta,
   reconcileResponsesTextDone,
   synthesizeTextItemSnapshot,
   recoverTextSnapshotsByOutputIndex,
+  takeReleasedText,
+  textChunkResult,
 } from "./openai-responses/synthesizeTextSnapshots.ts";
 // normalizeUpstreamFailure is re-exported for external importers (tests).
 export { normalizeUpstreamFailure } from "./openai-responses/pureHelpers.ts";
@@ -208,6 +224,10 @@ function fixDoubleEscapedTabs(json: string, tabState: DoubleEscapedTabState): st
   return result;
 }
 
+// The model a Responses event names: the upstream's, else the request's. Clients validate that
+// response.created/in_progress carry a string `model`. state.model itself stays upstream-only.
+const responseModel = (state): string | undefined => state.model || state.requestModel || undefined;
+
 /**
  * Translate OpenAI chunk to Responses API events
  * @returns {Array} Array of events with { event, data } structure
@@ -253,7 +273,11 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         output_tokens_details: {
           reasoning_tokens: reasoningTokens,
         },
-        total_tokens: u.total_tokens ?? input_tokens + output_tokens,
+        // A zero or negative upstream total cannot be right when the counts add up to more.
+        total_tokens:
+          typeof u.total_tokens === "number" && u.total_tokens > 0
+            ? u.total_tokens
+            : input_tokens + output_tokens,
       };
       if (ownsSharedUsage) state.usage = state.responsesUsage;
     }
@@ -283,7 +307,8 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
     // the trailing usage-only chunk (choices: [], usage: {...}) is what real
     // stream_options.include_usage=true upstreams send after finish_reason (see the
     // "READ THIS" block in stream.ts); state.responsesUsage was already captured above.
-    if (state.awaitingTrailingUsage && !state.completedSent) {
+    // A chunk with no usable usage (a zero placeholder) keeps waiting for the real one.
+    if (state.awaitingTrailingUsage && state.responsesUsage && !state.completedSent) {
       const { events, emit } = createEventEmitter(state);
       sendCompleted(state, emit);
       return events;
@@ -325,7 +350,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       error: null,
       output: [],
     };
-    if (state.model) createdResponse.model = state.model;
+    if (responseModel(state)) createdResponse.model = responseModel(state);
     emit("response.created", {
       type: "response.created",
       response: createdResponse,
@@ -340,7 +365,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       error: null,
       output: [],
     };
-    if (state.model) inProgressResponse.model = state.model;
+    if (responseModel(state)) inProgressResponse.model = responseModel(state);
     emit("response.in_progress", {
       type: "response.in_progress",
       response: inProgressResponse,
@@ -394,11 +419,21 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         }
       }
 
+      // #23658: textual tool-call markup becomes function_call items at finish, not text.
+      // Without declared tools, or with tool_choice "none", nothing can be promoted, so the
+      // text passes through unchanged and an inline example keeps its place and its markup.
+      if (content && mayPromoteTextualToolCalls(state)) {
+        content = extractTextualToolCalls(state, content);
+      }
       if (content) {
         const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
         emitTextContent(state, emit, msgIdx, content);
       }
     }
+  }
+
+  if (typeof delta.refusal === "string" && delta.refusal) {
+    emitRefusalDelta(state, emit, idx, delta.refusal);
   }
 
   // Handle tool_calls
@@ -419,7 +454,13 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
   // Handle finish_reason
   if (choice.finish_reason) {
-    state.finishReason = choice.finish_reason; // read by sendCompleted() → finalizeResponsesTerminalStatus
+    const normalEnd = choice.finish_reason === "stop" || choice.finish_reason === "tool_calls";
+    const textualCalls = flushTextualToolCalls(state, emit, idx, normalEnd);
+    // A turn that ends in textual tool calls is a tool-call turn, as on the Claude lanes.
+    const finishReason =
+      textualCalls && choice.finish_reason === "stop" ? "tool_calls" : choice.finish_reason;
+    state.finishReason = finishReason; // read by sendCompleted() → finalizeResponsesTerminalStatus
+    failAbortedTurn(state, choice.finish_reason);
     for (const i in state.msgItemAdded) closeMessage(state, emit, i);
     closeReasoning(state, emit);
     for (const i in state.funcNames) closeToolCall(state, emit, i);
@@ -589,7 +630,35 @@ function aliasedMessageIndex(state, requestedIdx) {
   return state.msgIndexAlias?.[requestedIdx] ?? requestedIdx;
 }
 
-function emitTextContent(state, emit, idx, content) {
+// A message part holds the model's text or its refusal (Responses spec: output_text | refusal).
+// shortcut: one message item holds text or a refusal, not both; Chat upstreams never send both.
+function messagePart(refusal: boolean, text: string) {
+  return refusal
+    ? { type: "refusal", refusal: text }
+    : { type: "output_text", annotations: [], logprobs: [], text };
+}
+
+// Chat `delta.refusal` is the answer (a safety or structured-output refusal): send it as a refusal part.
+function emitRefusalDelta(state, emit, idx, refusal: string) {
+  if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
+  emitTextContent(state, emit, state.reasoningId ? state.reasoningIndex + 1 : idx, refusal, true);
+}
+
+// An aborted turn (Gemini FINISH_REASON_UNSPECIFIED, OTHER, ...) is not a completed one (9router#2462):
+// fail the response, the way an early EOF does, instead of ending it as `response.completed`.
+// Off by default (#22154): RESPONSES_FAIL_ON_ABORT_FINISH turns it on.
+function failAbortedTurn(state, finishReason: unknown) {
+  if (state.upstreamError || !isAbortFinishReason(finishReason)) return;
+  if (!isRegisteredFeatureFlagEnabled("RESPONSES_FAIL_ON_ABORT_FINISH")) return;
+  state.upstreamError = {
+    status: 502,
+    type: "server_error",
+    code: "upstream_aborted",
+    message: `Upstream ended the turn early (finish_reason: ${finishReason})`,
+  };
+}
+
+function emitTextContent(state, emit, idx, content, refusal = false) {
   idx = resolveMessageIndex(state, idx);
   if (!state.msgItemAdded[idx]) {
     state.msgItemAdded[idx] = true;
@@ -604,23 +673,25 @@ function emitTextContent(state, emit, idx, content) {
 
   if (!state.msgContentAdded[idx]) {
     state.msgContentAdded[idx] = true;
+    if (refusal) (state.msgRefusal ??= {})[idx] = true;
 
     emit("response.content_part.added", {
       type: "response.content_part.added",
       item_id: `msg_${state.responseId}_${idx}`,
       output_index: idx,
       content_index: 0,
-      part: { type: "output_text", annotations: [], logprobs: [], text: "" },
+      part: messagePart(refusal, ""),
     });
   }
 
-  emit("response.output_text.delta", {
-    type: "response.output_text.delta",
+  const deltaType = refusal ? "response.refusal.delta" : "response.output_text.delta";
+  emit(deltaType, {
+    type: deltaType,
     item_id: `msg_${state.responseId}_${idx}`,
     output_index: idx,
     content_index: 0,
     delta: content,
-    logprobs: [],
+    ...(refusal ? {} : { logprobs: [] }),
   });
 
   if (!state.msgTextBuf[idx]) state.msgTextBuf[idx] = "";
@@ -634,13 +705,14 @@ function closeMessage(state, emit, idx) {
     const normalizedIndex = normalizeOutputIndex(idx);
     const msgId = `msg_${state.responseId}_${normalizedIndex}`;
 
-    emit("response.output_text.done", {
-      type: "response.output_text.done",
+    const refusal = state.msgRefusal?.[idx] === true;
+    const doneType = refusal ? "response.refusal.done" : "response.output_text.done";
+    emit(doneType, {
+      type: doneType,
       item_id: msgId,
       output_index: normalizedIndex,
       content_index: 0,
-      text: fullText,
-      logprobs: [],
+      ...(refusal ? { refusal: fullText } : { text: fullText, logprobs: [] }),
     });
 
     emit("response.content_part.done", {
@@ -648,13 +720,13 @@ function closeMessage(state, emit, idx) {
       item_id: msgId,
       output_index: normalizedIndex,
       content_index: 0,
-      part: { type: "output_text", annotations: [], logprobs: [], text: fullText },
+      part: messagePart(refusal, fullText),
     });
 
     const msgItem = {
       id: msgId,
       type: "message",
-      content: [{ type: "output_text", annotations: [], logprobs: [], text: fullText }],
+      content: [messagePart(refusal, fullText)],
       role: "assistant",
       status: "completed",
     };
@@ -719,6 +791,42 @@ function canonicalizeEmittedToolName(state, name) {
   return result.name;
 }
 
+// A shimmed call buffers its arguments and emits them once, already repaired, when it
+// closes; its raw deltas are withheld so the client never sees the malformed text.
+function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
+  if (!delta) return;
+  const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
+  const toolSchema = selection
+    ? findToolCallSchemaFor(selection, state.toolSchemas)
+    : findToolCallSchema(name, state.toolSchemas);
+  if (hasToolCallSchemaRepair(toolSchema)) return;
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[tcIdx]}`,
+    output_index: outputIndex,
+    delta,
+  });
+}
+
+// A shimmed call buffered its arguments; repair them and release the single delta the
+// client never received, so the delta stream and the completed item carry the same text.
+function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
+  if (selection.custom) return rawArgs;
+  const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
+  // The Responses path applies the schema repair only: registered Claude Code shims
+  // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+  if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+  const args = repairToolCallJson(rawArgs, toolSchema);
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[idx]}`,
+    output_index: announcedToolOutputIndex(state, idx),
+    delta: args,
+  });
+  return args;
+}
+
 function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   if (state.funcItemAdded[idx] || !state.funcCallIds[idx]) return;
   // Publish the canonical spelling (#16645) without overwriting the raw
@@ -741,12 +849,7 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
   if (bufferedArgs && !selection.custom) {
-    emit("response.function_call_arguments.delta", {
-      type: "response.function_call_arguments.delta",
-      item_id: `fc_${callId}`,
-      output_index: outputIndex,
-      delta: bufferedArgs,
-    });
+    appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
 
@@ -806,6 +909,70 @@ function toolArgsText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+/**
+ * Whether any textual tool call of this turn could become a function_call: the request
+ * declared tools and its tool_choice is not "none".
+ *
+ * @param state - The Responses translator stream state.
+ * @returns False when every textual call must stay text.
+ */
+function mayPromoteTextualToolCalls(state): boolean {
+  if (!getDeclaredToolNames(state)) return false;
+  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
+  return !choice || choice.size > 0;
+}
+
+/**
+ * Whether a tool name from textual markup may become a function_call: it is one of the
+ * request's tools (after the same identity mapping and canonicalization emitted names get),
+ * and the request's tool_choice permits it ("none" permits nothing, a forced function only
+ * that function, `allowed_tools` only the listed names). Without declared tools nothing is.
+ *
+ * @param state - The Responses translator stream state.
+ * @param name - The tool name written in the markup.
+ * @returns True when the name may become a function_call.
+ */
+function isDeclaredTextualToolName(state, name: string): boolean {
+  const declared = getDeclaredToolNames(state);
+  const canonical = canonicalizeDeclaredToolName(name, declared).name;
+  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
+  if (choice && !choice.has(name) && !choice.has(canonical)) return false;
+  // The request's own tools[] is the current turn's tool list (an allowed_tools choice from
+  // a Responses client is already narrowed into it); the identity ledger also carries tools
+  // that are not offered this turn, so it cannot admit a name on its own.
+  const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
+  if (requestTools && !requestTools.has(name) && !requestTools.has(canonical)) return false;
+  if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
+  if (!declared) return false;
+  return declared.has(canonical);
+}
+
+/**
+ * End-of-turn half of #23658: deliver the text that stays text (markup held for a
+ * possibly-cut tag, and calls that are not promoted), then emit the promoted textual tool
+ * calls through the same path as structured tool_calls deltas.
+ *
+ * @param state - The Responses translator stream state.
+ * @param emit - The event emitter for this chunk.
+ * @param idx - The Chat choice index of the turn.
+ * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
+ * @returns True when at least one textual tool call was emitted.
+ */
+function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
+  const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
+  const plan = planTextualToolCalls(state, completed, (name) =>
+    isDeclaredTextualToolName(state, name)
+  );
+  const text = plan.releaseText + takeHeldTextualToolCallText(state);
+  if (text) emitTextContent(state, emit, msgIdx, text);
+  const calls = plan.promote;
+  if (calls.length === 0) return false;
+  if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
+  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx));
+  for (const tc of calls) emitToolCall(state, emit, tc);
+  return true;
+}
+
 function emitToolCall(state, emit, tc) {
   const tcIdx = tc.index ?? 0;
   const lifecycle = translatorToolCallLifecycle(state);
@@ -862,12 +1029,7 @@ function emitToolCall(state, emit, tc) {
     state.funcArgsBuf[tcIdx] = nextArgs;
 
     if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
-      emit("response.function_call_arguments.delta", {
-        type: "response.function_call_arguments.delta",
-        item_id: `fc_${refCallId}`,
-        output_index: outputIndex,
-        delta: emittedDelta,
-      });
+      appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
     }
   }
 }
@@ -880,6 +1042,19 @@ function finalToolCallArgs(state, idx): string {
   return state.funcArgsBuf[idx] || "{}";
 }
 
+// Mirror the completed call into the shared state.toolCalls map (populated by the other
+// response translators) so stream.ts's completion-log summary reports finish_reason
+// "tool_calls" and message.tool_calls instead of "stop" with no tool calls.
+function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, args) {
+  if (!(state.toolCalls instanceof Map)) return;
+  state.toolCalls.set(index, {
+    id: callId,
+    index,
+    type: isCustomTool ? "custom_tool_call" : "function",
+    function: { name: funcItem.name, arguments: args },
+  });
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
@@ -887,10 +1062,11 @@ function closeToolCall(state, emit, idx) {
   const callId = state.funcCallIds[idx];
   if (callId && !state.funcItemDone[idx]) {
     const normalizedIndex = announcedToolOutputIndex(state, idx);
-    const args = finalToolCallArgs(state, idx);
+    const rawArgs = finalToolCallArgs(state, idx);
     emitToolCallAdded(state, emit, idx, normalizedIndex, true);
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
+    const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
     let funcItem;
     if (isCustomTool) {
@@ -961,17 +1137,7 @@ function closeToolCall(state, emit, idx) {
     }
 
     recordCompletedItem(state, normalizedIndex, funcItem);
-    // Mirror into the shared state.toolCalls map (populated by the other response
-    // translators) so stream.ts's completion-log summary reports finish_reason
-    // "tool_calls" and message.tool_calls instead of "stop" with no tool calls.
-    if (state.toolCalls instanceof Map) {
-      state.toolCalls.set(normalizedIndex, {
-        id: callId,
-        index: normalizedIndex,
-        type: isCustomTool ? "custom_tool_call" : "function",
-        function: { name: funcItem.name, arguments: args },
-      });
-    }
+    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;
@@ -1007,8 +1173,8 @@ function sendCompleted(state, emit) {
     };
 
     // #3697: same model echo as response.created/in_progress above.
-    if (state.model) {
-      response.model = state.model;
+    if (responseModel(state)) {
+      response.model = responseModel(state);
     }
 
     if (state.responsesUsage) {
@@ -1017,6 +1183,10 @@ function sendCompleted(state, emit) {
     }
 
     const eventType = finalizeResponsesTerminalStatus(response, state.finishReason, !!upstreamErr);
+    // Carry the synthesized terminal error into stream completion accounting.
+    if (eventType === "response.failed" && !upstreamErr) {
+      state.upstreamError = normalizeUpstreamFailure({ response });
+    }
     emit(eventType, { type: eventType, response });
   }
 }
@@ -1037,6 +1207,8 @@ function flushEvents(state) {
     };
   }
 
+  // An early EOF never promotes a textual call: it reaches the client as text.
+  flushTextualToolCalls(state, emit, 0, false);
   for (const i in state.msgItemAdded) closeMessage(state, emit, i);
   closeReasoning(state, emit);
   for (const i in state.funcNames) closeToolCall(state, emit, i);
@@ -1045,12 +1217,9 @@ function flushEvents(state) {
   return events;
 }
 
-// #5786 — remember that a reasoning delta was streamed for a given reasoning item, so
-// the terminal `response.output_item.done` snapshot for that item is NOT re-emitted
-// (which would duplicate the reasoning channel). Keyed by item_id when present, with a
-// global fallback for streams whose deltas carry no item_id.
-function markResponsesReasoningDeltaEmitted(state, itemId, outputIndex?) {
-  state.reasoningDeltaEmitted = true;
+// #5786 — track emitted reasoning so later snapshots do not repeat it.
+function markResponsesReasoningIdentity(state, itemId: string, outputIndex: unknown) {
+  learnAnonymousRunOwnerIdentity(state, itemId, outputIndex);
   // GitHub Copilot rotates the encrypted reasoning item id between events, so the
   // id alone cannot pair a delta with its output_item.done. Record output_index too.
   if (typeof outputIndex === "number") {
@@ -1059,12 +1228,93 @@ function markResponsesReasoningDeltaEmitted(state, itemId, outputIndex?) {
     }
     state.reasoningOutputIndexesWithDelta.add(outputIndex);
   }
-  const id = itemId != null ? String(itemId) : "";
-  if (!id) return;
+  if (!itemId) return;
   if (!(state.reasoningItemsWithDelta instanceof Set)) {
     state.reasoningItemsWithDelta = new Set();
   }
-  state.reasoningItemsWithDelta.add(id);
+  state.reasoningItemsWithDelta.add(itemId);
+}
+
+function recordResponsesReasoningDelta(state, data, text: string) {
+  const itemId = data.item_id != null ? String(data.item_id) : "";
+  if (itemId || typeof data.output_index === "number") {
+    closeAnonymousReasoningRun(state, { itemId, outputIndex: data.output_index });
+    markResponsesReasoningIdentity(state, itemId, data.output_index);
+  } else if (chargeRetained(state, text.length, { optional: true })) {
+    state.anonymousReasoningDelta = (state.anonymousReasoningDelta ?? "") + text;
+  } else {
+    // The delta still reaches the client; only its tracking copy is dropped.
+    state.anonymousReasoningUntracked = true;
+  }
+}
+
+interface ReasoningIdentity {
+  itemId: string;
+  outputIndex: unknown;
+}
+
+interface AnonymousReasoningRuns {
+  texts: string[];
+  // The named delta that closed each run, if any: only that item can start with the run.
+  owners: (ReasoningIdentity | null)[];
+  next: number;
+  offset: number;
+}
+
+function closeAnonymousReasoningRun(state, owner: ReasoningIdentity | null = null) {
+  const text: string | undefined = state.anonymousReasoningDelta;
+  if (!text) return;
+  const runs: AnonymousReasoningRuns = (state.anonymousReasoningRuns ??= {
+    texts: [],
+    owners: [],
+    next: 0,
+    offset: 0,
+  });
+  runs.texts.push(text);
+  runs.owners.push(owner);
+  state.anonymousReasoningDelta = undefined;
+}
+
+// The delta that closed a run may carry only an ID or only an index. When a later event pairs
+// that half with the other one, record it on the owner so a snapshot that rotates the ID, or
+// omits it, still finds the run its item started.
+function learnAnonymousRunOwnerIdentity(state, itemId: string, outputIndex: unknown) {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  if (!runs || !itemId || typeof outputIndex !== "number") return;
+  for (const owner of runs.owners) {
+    if (owner?.itemId === itemId && typeof owner.outputIndex !== "number") {
+      owner.outputIndex = outputIndex;
+    } else if (owner && !owner.itemId && owner.outputIndex === outputIndex) {
+      owner.itemId = itemId;
+    }
+  }
+}
+
+// True when the pending run ended at a named delta of this item, so it may be the item's prefix.
+function anonymousRunStartedItem(state, itemId: string, outputIndex: unknown): boolean {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  const owner = runs?.owners[runs.next];
+  if (!owner) return false;
+  if (itemId && owner.itemId === itemId) return true;
+  return typeof outputIndex === "number" && owner.outputIndex === outputIndex;
+}
+
+function consumeAnonymousReasoningRun(state, text: string): boolean {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  if (!runs) return false;
+  const run = runs.texts[runs.next];
+  if (run.startsWith(text, runs.offset)) {
+    // A single run can contain several items when upstream omits their boundaries.
+    runs.offset += text.length;
+    if (runs.offset < run.length) return true;
+  } else if (!text.startsWith(run.slice(runs.offset))) {
+    return false;
+  }
+  runs.texts[runs.next] = "";
+  runs.next++;
+  runs.offset = 0;
+  if (runs.next === runs.texts.length) state.anonymousReasoningRuns = undefined;
+  return true;
 }
 
 // #9500 — streaming separator helper. When summary_index increments mid-stream
@@ -1080,16 +1330,8 @@ function buildResponsesReasoningSummaryDelta(state, data, reasoningDelta) {
     state.reasoningSummaryIndex = new Map();
   }
   const lastIndex = itemId ? state.reasoningSummaryIndex.get(itemId) : undefined;
-  const alreadyEmittedForItem = itemId
-    ? state.reasoningItemsWithDelta instanceof Set && state.reasoningItemsWithDelta.has(itemId)
-    : Boolean(state.reasoningDeltaEmitted);
   let deltaText = reasoningDelta;
-  if (
-    summaryIndex !== null &&
-    lastIndex !== undefined &&
-    summaryIndex > lastIndex &&
-    alreadyEmittedForItem
-  ) {
+  if (summaryIndex !== null && lastIndex !== undefined && summaryIndex > lastIndex) {
     deltaText = `\n\n${reasoningDelta}`;
   }
   if (itemId && (lastIndex === undefined || summaryIndex > lastIndex)) {
@@ -1121,12 +1363,120 @@ function buildResponsesReasoningDeltaChunk(state, text) {
   };
 }
 
+// A Responses custom tool call (Codex apply_patch) holds raw text in `input`. Chat has no such call, so
+// it goes out as a function call with the arguments {"input": <raw text>}, the shape the request side
+// already uses to replay it. Any other item stays as it is.
+function asFunctionCallItem(item) {
+  if (item?.type !== "custom_tool_call") return item;
+  const input = typeof item.input === "string" ? item.input : "";
+  return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
+}
+
+function consumeAnonymousReasoningSnapshot(state, text: string): boolean {
+  const snapshots: Map<string, number> | undefined = state.anonymousReasoningSnapshots;
+  const count = snapshots?.get(text) ?? 0;
+  if (count === 0) return false;
+  if (count === 1) snapshots.delete(text);
+  else snapshots.set(text, count - 1);
+  return true;
+}
+
+function recordAnonymousReasoningSnapshot(state, text: string) {
+  // Each unidentified item-done event is its own item. Match one occurrence at
+  // completion so identical text can still belong to two different items.
+  const snapshots: Map<string, number> = (state.anonymousReasoningSnapshots ??= new Map());
+  const count = snapshots.get(text) ?? 0;
+  if (count > 0 || chargeRetained(state, text.length, { optional: true })) {
+    snapshots.set(text, count + 1);
+  } else {
+    state.anonymousReasoningUntracked = true;
+  }
+}
+
+function synthesizeResponsesReasoningSnapshot(
+  state,
+  item: unknown,
+  outputIndex: unknown,
+  { replayableReasoning, fromCompleted }: { replayableReasoning?: string; fromCompleted?: boolean }
+) {
+  if (!item || typeof item !== "object" || !("type" in item) || item.type !== "reasoning") {
+    return null;
+  }
+
+  const itemId = "id" in item && item.id != null ? String(item.id) : "";
+  const emittedIds = state.reasoningItemsWithDelta;
+  const emittedIndexes = state.reasoningOutputIndexesWithDelta;
+  if (
+    (itemId && emittedIds?.has(itemId)) ||
+    (typeof outputIndex === "number" && emittedIndexes?.has(outputIndex))
+  ) {
+    return reconcileStreamedReasoningItem(state, item, itemId, outputIndex, replayableReasoning);
+  }
+
+  const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
+  return recoverUnseenReasoningSnapshot(state, itemId, outputIndex, text, fromCompleted);
+}
+
+// The item already streamed under a known identity.
+function reconcileStreamedReasoningItem(
+  state,
+  item: unknown,
+  itemId: string,
+  outputIndex: unknown,
+  replayableReasoning?: string
+) {
+  // Learn the other identity now in case a later snapshot rotates or omits one.
+  markResponsesReasoningIdentity(state, itemId, outputIndex);
+  // An anonymous run that ended at this item's first named delta may be its prefix; claim
+  // it so another item does not. A run that started after that belongs to a later item.
+  const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
+  if (text && anonymousRunStartedItem(state, itemId, outputIndex)) {
+    consumeAnonymousReasoningRun(state, text);
+  }
+  return null;
+}
+
+// Untracked anonymous text cannot be matched, so an anonymous snapshot, or any terminal
+// snapshot, may repeat text the client already has.
+function mayRepeatUntrackedReasoning(state, identified: boolean, fromCompleted?: boolean) {
+  return state.anonymousReasoningUntracked === true && (fromCompleted || !identified);
+}
+
+function recoverUnseenReasoningSnapshot(
+  state,
+  itemId: string,
+  outputIndex: unknown,
+  text: string,
+  fromCompleted?: boolean
+) {
+  if (!text || isInternalReasoningPlaceholder(text)) return null;
+  if (fromCompleted && consumeAnonymousReasoningSnapshot(state, text)) {
+    markResponsesReasoningIdentity(state, itemId, outputIndex);
+    return null;
+  }
+
+  // Without an ID or index, only claim an item whose text matches the streamed
+  // prefix. Consume it once without suppressing other items in the same turn.
+  const alreadyStreamed = consumeAnonymousReasoningRun(state, text);
+  const identified = Boolean(itemId) || typeof outputIndex === "number";
+  if (identified) markResponsesReasoningIdentity(state, itemId, outputIndex);
+  if (mayRepeatUntrackedReasoning(state, identified, fromCompleted)) return null;
+  if (!identified) recordAnonymousReasoningSnapshot(state, text);
+  return alreadyStreamed ? null : buildResponsesReasoningDeltaChunk(state, text);
+}
+
 /**
  * Translate OpenAI Responses API chunk to OpenAI Chat Completions format
  * This is for when Codex returns data and we need to send it to an OpenAI-compatible client
  */
 export function openaiResponsesToOpenAIResponse(chunk, state) {
-  return withAssistantRoleOnFirstDelta(state, openaiResponsesToOpenAIResponseStream(chunk, state));
+  const result = openaiResponsesToOpenAIResponseStream(chunk, state);
+  // Text held behind an earlier open item comes out first when the stream ends or fails.
+  const released = takeReleasedText(state);
+  const merged = released.length
+    ? [...released, ...(Array.isArray(result) ? result : result ? [result] : [])]
+    : result;
+  return withAssistantRoleOnFirstDelta(state, merged);
 }
 
 function openaiResponsesToOpenAIResponseStream(chunk, state) {
@@ -1188,7 +1538,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   if (rawEventType === "response.done" && state.finishReasonSent) return null;
   const eventType = resolveResponsesDoneEventType(rawEventType, data);
 
-  if (!state.model) {
+  if (!state.model || state.modelIsFallback) {
     const upstreamModel =
       (data?.response && typeof data.response === "object" && data.response.model) ||
       data?.model ||
@@ -1198,6 +1548,11 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
 
     if (typeof upstreamModel === "string" && upstreamModel.trim().length > 0) {
       state.model = upstreamModel.trim();
+      state.modelIsFallback = false;
+    } else if (!state.model) {
+      // No event has named a model yet: label the chunks with the request model, until one does.
+      state.model = state.requestModel || "unknown";
+      state.modelIsFallback = true;
     }
   }
 
@@ -1230,30 +1585,40 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   if (eventType === "response.output_text.delta" || eventType === "response.refusal.delta") {
     const delta = data.delta;
     if (typeof delta !== "string" || !delta) return null;
-    recordResponsesTextDelta(state, data, delta);
-    return buildTextSnapshotChunk(
-      state,
-      delta,
-      eventType === "response.refusal.delta" ? "refusal" : "content"
+    return textChunkResult(
+      recordResponsesTextDelta(
+        state,
+        data,
+        delta,
+        eventType === "response.refusal.delta" ? "refusal" : "content"
+      )
     );
   }
 
   if (eventType === "response.output_text.done" || eventType === "response.refusal.done") {
     const refusal = eventType === "response.refusal.done";
-    const suffix = reconcileResponsesTextDone(state, data, refusal ? data.refusal : data.text);
-    return suffix ? buildTextSnapshotChunk(state, suffix, refusal ? "refusal" : "content") : null;
+    return textChunkResult(
+      reconcileResponsesTextDone(
+        state,
+        data,
+        refusal ? data.refusal : data.text,
+        refusal ? "refusal" : "content"
+      )
+    );
   }
   if (eventType === "response.output_item.added" && data.item?.type === "message") {
     bindResponsesTextItem(state, data.item, data.output_index);
     return null;
   }
   if (eventType === "response.output_item.done" && data.item?.type === "message") {
-    const recovered = synthesizeTextItemSnapshot(state, data.item, data.output_index);
-    return recovered.length ? recovered : null;
+    return textChunkResult(synthesizeTextItemSnapshot(state, data.item, data.output_index));
   }
 
   // Function call started
-  if (eventType === "response.output_item.added" && data.item?.type === "function_call") {
+  if (
+    eventType === "response.output_item.added" &&
+    (data.item?.type === "function_call" || data.item?.type === "custom_tool_call")
+  ) {
     const item = data.item;
     const callId = item.call_id || fallbackToolCallId();
     // Kept for computeFinishReason (synthesizeCompletedToolCalls.ts) compatibility.
@@ -1361,6 +1726,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   }
 
   if (eventType === "response.output_item.done" && data.item?.type === "reasoning") {
+    closeAnonymousReasoningRun(state);
     const replayableReasoning = extractReplayableResponsesReasoningText(data.item);
     if (replayableReasoning) {
       const accumulated =
@@ -1369,16 +1735,24 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         ? `${accumulated}\n\n${replayableReasoning}`
         : replayableReasoning;
     }
+    return synthesizeResponsesReasoningSnapshot(state, data.item, data.output_index, {
+      replayableReasoning,
+    });
   }
 
   // Function call done — emit args chunk from item.arguments when no deltas were received,
   // then advance the tool-call index. This handles Codex Responses API payloads that
   // carry the complete arguments only in output_item.done (no preceding delta events).
-  if (eventType === "response.output_item.done" && data.item?.type === "function_call") {
-    const item = data.item;
+  if (
+    eventType === "response.output_item.done" &&
+    (data.item?.type === "function_call" || data.item?.type === "custom_tool_call")
+  ) {
+    const item = asFunctionCallItem(data.item);
     const map = state.toolCallByCallId instanceof Map ? state.toolCallByCallId : null;
     let callId = item.call_id;
     if (!callId && item.id) callId = state.toolCallItemToCallId?.get(item.id);
+    // A repeated done for a call that already closed is a replay, not a second call.
+    if (callId && !map?.has(callId) && state.toolCallIdsSeen?.has(callId)) return null;
     if (!callId) callId = state.currentToolCallId || fallbackToolCallId();
     const trackedEntry = callId ? map?.get(callId) : undefined;
     // Some upstreams (e.g. Codex) send the complete payload only in output_item.done,
@@ -1569,12 +1943,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     if (responseUsage && typeof responseUsage === "object") {
       const inputTokens = responseUsage.input_tokens || responseUsage.prompt_tokens || 0;
       const outputTokens = responseUsage.output_tokens || responseUsage.completion_tokens || 0;
-      const cacheReadTokens =
-        responseUsage.cache_read_input_tokens ||
-        responseUsage.input_tokens_details?.cached_tokens ||
-        responseUsage.prompt_tokens_details?.cached_tokens ||
-        0;
-      const reportedCacheRead = firstReportedCounter(
+      const cacheReadTokens = readCacheReadCounter(
+        responseUsage,
         responseUsage.cache_read_input_tokens,
         responseUsage.input_tokens_details?.cached_tokens,
         responseUsage.prompt_tokens_details?.cached_tokens
@@ -1593,7 +1963,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       const promptTokens =
         inputTokens +
         (anthropicKeys
-          ? cacheReadTokens + (sourceWriteInPrompt === true ? 0 : (cacheCreationTokens ?? 0))
+          ? (cacheReadTokens ?? 0) + (sourceWriteInPrompt === true ? 0 : (cacheCreationTokens ?? 0))
           : 0);
 
       state.usage = {
@@ -1609,13 +1979,14 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         }),
         prompt_tokens: promptTokens,
         completion_tokens: outputTokens,
-        total_tokens: promptTokens + outputTokens,
+        total_tokens:
+          positiveReportedTotal(responseUsage.total_tokens) ?? promptTokens + outputTokens,
       };
 
       // Add prompt_tokens_details if cache tokens exist
-      if (reportedCacheRead !== undefined || cacheReadTokens > 0 || cacheCreationTokens !== null) {
+      if (cacheReadTokens !== null || cacheCreationTokens !== null) {
         state.usage.prompt_tokens_details = { ...cacheCreationFields(state.usage) };
-        if (cacheReadTokens > 0 || reportedCacheRead !== undefined) {
+        if (cacheReadTokens !== null) {
           state.usage.prompt_tokens_details.cached_tokens = cacheReadTokens;
         }
         if (cacheCreationTokens !== null) {
@@ -1635,21 +2006,33 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
 
     // Bind text identities across the whole snapshot, then emit unseen content in
     // output order. Tools do not finalize individually: one terminal follows all items.
-    const output: unknown[] = Array.isArray(data.response?.output) ? data.response.output : [];
+    const output: unknown[] = (
+      Array.isArray(data.response?.output) ? data.response.output : []
+    ).map(asFunctionCallItem);
     const textByIndex = recoverTextSnapshotsByOutputIndex(state, output);
     closeResponsesTextSnapshots(state);
     if (state.finishReasonSent) return null;
     // A call without output_item.done is still open: send its arguments before the terminal,
-    // and report a cut (not tool_calls) when the turn ended on a limit.
+    // and report a cut (not tool_calls) when the turn ended on a limit. Drain open calls first so
+    // downstream translators retain required arguments before reserving space for optional
+    // reasoning from the same snapshot.
     const cutByLimit =
       state.incompleteReason === "max_output_tokens" || state.incompleteReason === "content_filter";
     state.toolCallCut =
       cutByLimit && state.toolCallByCallId instanceof Map && state.toolCallByCallId.size > 0;
     const openCallArgs = drainOpenToolCallArgs(state, output);
-    const recovered = output.flatMap((item, index) => [
-      ...(textByIndex.get(index) ?? []),
-      ...synthesizeCompletedToolItem(state, item),
-    ]);
+    closeAnonymousReasoningRun(state);
+    const recovered = output.flatMap((item, index) => {
+      const reasoning =
+        eventType === "response.completed" && isTerminalReasoningRecoveryEnabled()
+          ? synthesizeResponsesReasoningSnapshot(state, item, index, { fromCompleted: true })
+          : null;
+      return [
+        ...(reasoning ? [reasoning] : []),
+        ...(textByIndex.get(index) ?? []),
+        ...synthesizeCompletedToolItem(state, item),
+      ];
+    });
     const finalChunk = buildFinalChunk(state);
     const before = [...openCallArgs, ...recovered];
     return before.length ? [...before, finalChunk] : finalChunk;
@@ -1668,8 +2051,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     eventType === "response.reasoning_text.delta"
   ) {
     const reasoningDelta = data.delta || "";
-    if (!reasoningDelta) return null;
-    markResponsesReasoningDeltaEmitted(state, data.item_id, data.output_index);
+    if (!reasoningDelta || isInternalReasoningPlaceholder(reasoningDelta)) return null;
+    recordResponsesReasoningDelta(state, data, reasoningDelta);
     return {
       id: state.chatId,
       object: "chat.completion.chunk",
@@ -1691,43 +2074,10 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   // `delta.reasoning.summary` object is swallowed by most stream mergers.
   if (eventType === "response.reasoning_summary_text.delta") {
     const reasoningDelta = data.delta || "";
-    if (!reasoningDelta) return null;
-    markResponsesReasoningDeltaEmitted(state, data.item_id, data.output_index);
+    if (!reasoningDelta || isInternalReasoningPlaceholder(reasoningDelta)) return null;
     const deltaText = buildResponsesReasoningSummaryDelta(state, data, reasoningDelta);
+    recordResponsesReasoningDelta(state, data, deltaText);
     return buildResponsesReasoningDeltaChunk(state, deltaText);
-  }
-
-  // Some providers expose completed reasoning only on `response.output_item.done`.
-  // Synthesize one Chat reasoning delta only when no delta was already emitted.
-  if (eventType === "response.output_item.done" && data.item?.type === "reasoning") {
-    const item = data.item;
-    const itemId = item.id != null ? String(item.id) : "";
-    const emittedForItem =
-      state.reasoningItemsWithDelta instanceof Set &&
-      itemId &&
-      state.reasoningItemsWithDelta.has(itemId);
-    // Deltas were streamed but carried no item_id: fall back to the global flag and
-    // suppress synthesis to avoid duplicating that same reasoning text.
-    const emittedWithoutItemId =
-      state.reasoningDeltaEmitted &&
-      !(state.reasoningItemsWithDelta instanceof Set && state.reasoningItemsWithDelta.size > 0);
-    // Same reasoning item under a rotated id (GitHub Copilot): match by output_index.
-    const emittedForOutputIndex =
-      typeof data.output_index === "number" &&
-      state.reasoningOutputIndexesWithDelta instanceof Set &&
-      state.reasoningOutputIndexesWithDelta.has(data.output_index);
-    if (emittedForItem || emittedWithoutItemId || emittedForOutputIndex) return null;
-
-    const replayableReasoning = extractReplayableResponsesReasoningText(item);
-    if (replayableReasoning) {
-      return buildResponsesReasoningDeltaChunk(state, replayableReasoning);
-    }
-
-    // #7176/#7243: only synthesize from real upstream plaintext — never mutate
-    // `item` and never fabricate placeholder text for encrypted-only reasoning.
-    const summaryText = getVisibleResponsesReasoningSummaryText(item);
-    if (!summaryText) return null;
-    return buildResponsesReasoningDeltaChunk(state, summaryText);
   }
 
   // Ignore other events

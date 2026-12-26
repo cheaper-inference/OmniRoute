@@ -83,6 +83,8 @@ test("legacy digest projection is unchanged without trusted context", async () =
         tools: null,
         tool_choice: null,
         max_tokens: null,
+        max_completion_tokens: null,
+        max_output_tokens: null,
         response_format: null,
         top_p: null,
         frequency_penalty: null,

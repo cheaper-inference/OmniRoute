@@ -42,6 +42,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { realpathSync } from "node:fs";
 
 import {
   installedCliArgs,
@@ -50,7 +51,7 @@ import {
   planGlobalInstall,
   readSmokeOption,
   runSmokeNpm,
-  sqliteBootFailure,
+  createStartupEvidence,
   stopChild,
   resolvePrebuiltTarballOption,
   verifyPrebuiltTarball,
@@ -215,7 +216,9 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label, requi
   });
 
   const tail = [];
+  const nativeEvidence = createStartupEvidence("better-sqlite3");
   const keepTail = (chunk) => {
+    nativeEvidence.push(chunk);
     tail.push(String(chunk));
     while (tail.length > 80) tail.shift();
   };
@@ -261,7 +264,7 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label, requi
           );
         }
         if (requireNative) {
-          const failure = sqliteBootFailure(tail.join(""), "better-sqlite3");
+          const failure = nativeEvidence.failure();
           if (failure) failures.push(`${label}: ${failure}`);
         }
         result = { ok: failures.length === 0, version: reportedVersion, failures, tail };
@@ -616,10 +619,7 @@ async function main() {
 
 // Only run the (expensive) gate when invoked directly — importing this module for the pure
 // helper above must not pack, install or boot anything.
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)
-) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main().then(
     (code) => process.exit(code),
     (err) => {

@@ -15,6 +15,8 @@ import Input from "@/shared/components/Input";
 import { Spinner } from "@/shared/components/Loading";
 import { cn } from "@/shared/utils/cn";
 import { useDisplayBaseUrl } from "@/shared/hooks";
+import { DEFAULT_PLACEHOLDER_PASSWORD } from "@/shared/constants/insecureDefaultPasswords";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { FreeProviderOnboardingCard } from "./steps/FreeProviderOnboardingCard";
 import { TierTour } from "./steps/TierTour";
 
@@ -24,7 +26,7 @@ const STEP_ICONS = ["waving_hand", "layers", "lock", "dns", "play_circle", "chec
 const COMMON_PROVIDERS = [
   { id: "openai", name: "OpenAI", color: "#10A37F" },
   { id: "anthropic", name: "Anthropic", color: "#D97757" },
-  { id: "google", name: "Google AI", color: "#4285F4" },
+  { id: "gemini", name: "Google AI", color: "#4285F4" },
   { id: "openrouter", name: "OpenRouter", color: "#6B21A8" },
   { id: "groq", name: "Groq", color: "#F55036" },
   { id: "mistral", name: "Mistral", color: "#FF7000" },
@@ -55,6 +57,9 @@ export default function OnboardingWizard() {
   // #19211: a password set on an earlier, unfinished run of the wizard. The step then only
   // confirms it; replacing it needs the current password, which Settings asks for.
   const [passwordAlreadySet, setPasswordAlreadySet] = useState(false);
+  // The password in force is the well-known default password (CHANGEME): the step asks for
+  // a real one instead of confirming it, proving the current password with the placeholder.
+  const [passwordIsDefault, setPasswordIsDefault] = useState(false);
 
   // #14296: fresh Docker/NAT-forwarded installs (peer isn't 127.0.0.1) hit a
   // 401 on the bootstrap writes below until the operator supplies the
@@ -99,7 +104,8 @@ export default function OnboardingWizard() {
           // One-way: a password set earlier in this run must not be "unset" by a later read.
           // A failed server read answers hasPassword:true as a fail-safe; that is not a password.
           if (loginSettings?.hasPassword === true && loginSettings?.settingsUnavailable !== true) {
-            setPasswordAlreadySet(true);
+            if (loginSettings?.passwordIsDefault === true) setPasswordIsDefault(true);
+            else setPasswordAlreadySet(true);
           }
         }
       } catch {
@@ -177,12 +183,18 @@ export default function OnboardingWizard() {
       const res = await fetch("/api/settings/require-login", {
         method: "POST",
         headers: bootstrapHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ requireLogin: true, password }),
+        body: JSON.stringify({
+          requireLogin: true,
+          password,
+          // Replacing the placeholder from a dashboard session still has to prove the current
+          // password; the server verifies it against the stored hash like any other change.
+          ...(passwordIsDefault ? { currentPassword: DEFAULT_PLACEHOLDER_PASSWORD } : {}),
+        }),
       });
       if (!res.ok) {
         if (handleBootstrapAuthFailure(res)) return;
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.error || t("failedSetPassword"));
+        setErrorMessage(extractApiErrorMessage(data, t("failedSetPassword")));
         return;
       }
       // The password exists from here on: going Back must not offer to set it again (#19211).
@@ -194,7 +206,7 @@ export default function OnboardingWizard() {
       });
       if (!loginRes.ok) {
         const data = await loginRes.json().catch(() => ({}));
-        setErrorMessage(data.error || t("connectionError"));
+        setErrorMessage(extractApiErrorMessage(data, t("connectionError")));
         return;
       }
       handleNext();
@@ -211,7 +223,7 @@ export default function OnboardingWizard() {
       const defaultUrls = {
         openai: "https://api.openai.com",
         anthropic: "https://api.anthropic.com",
-        google: "https://generativelanguage.googleapis.com",
+        gemini: "https://generativelanguage.googleapis.com",
         openrouter: "https://openrouter.ai/api",
         groq: "https://api.groq.com/openai",
         mistral: "https://api.mistral.ai",
@@ -229,7 +241,7 @@ export default function OnboardingWizard() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.error || t("failedAddProvider"));
+        setErrorMessage(extractApiErrorMessage(data, t("failedAddProvider")));
         return;
       }
       handleNext();
@@ -252,13 +264,15 @@ export default function OnboardingWizard() {
         return;
       }
       const testRes = await fetch(`/api/providers/${conn.id}/test`, { method: "POST" });
-      if (testRes.ok) {
+      const result = await testRes.json().catch(() => ({}));
+      // The test answers 200 whenever it ran: a rejected key comes back as valid:false, and a
+      // probe that could not check the key as skipped:true. Only a verified key is a success.
+      if (testRes.ok && result.valid === true) {
         setTestStatus("success");
         setTestMessage(t("connectionSuccessful"));
       } else {
-        const err = await testRes.json().catch(() => ({}));
         setTestStatus("error");
-        setTestMessage(err.error || t("testFailed"));
+        setTestMessage(extractApiErrorMessage(result, t("testFailed")));
       }
     } catch {
       setTestStatus("error");
@@ -451,6 +465,14 @@ export default function OnboardingWizard() {
             {currentStep.id === "security" && !passwordAlreadySet && (
               <div className="space-y-4">
                 <p className="text-sm text-text-muted text-center">{t("securityDesc")}</p>
+                {passwordIsDefault && (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-center text-sm text-warning"
+                  >
+                    {t("passwordIsDefaultNotice")}
+                  </p>
+                )}
                 <Checkbox
                   label={t("skipPassword")}
                   checked={skipSecurity}

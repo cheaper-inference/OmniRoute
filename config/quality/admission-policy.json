@@ -211,6 +211,24 @@
             "workflow"
           ]
         },
+        "install-scripts-policy": {
+          "when": "code",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
         "test-unit": {
           "when": "code",
           "disposition": "required",
@@ -367,6 +385,9 @@
     },
     "quality": {
       "checkName": "Gate / Quality",
+      "independentAdvisories": {
+        "tia-shadow": "Test impact analysis in shadow (C4): pull requests only, the subset under a step-level continue-on-error. The unit suite's verdict is ci.yml test-unit."
+      },
       "jobs": {
         "changes": {
           "when": "always",
@@ -406,24 +427,6 @@
         },
         "fast-gates": {
           "when": "code",
-          "disposition": "required",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "base-check-unit": {
-          "when": "omni-queue-base-check",
           "disposition": "required",
           "domains": [
             "build",

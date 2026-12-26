@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import {
   getSettings,
   getSettingsRevision,
@@ -8,9 +10,12 @@ import {
 } from "@/lib/db/settings";
 import { countRemotePasskeys } from "@/lib/db/passkeys";
 import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import { OIDC_SESSION_CLAIM, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
+import { isEncryptionEnabled } from "@/lib/db/encryption";
 import {
   DASHBOARD_SESSION_STATE_SETTINGS_KEYS,
   SECURITY_IMPACTING_SETTINGS_KEYS,
@@ -42,8 +47,10 @@ import { deriveSettingsAuditActor, emitSettingsFailureAudit } from "@/lib/api/se
 import { isAuthRequired } from "@/shared/utils/apiAuth";
 import {
   DASHBOARD_SESSION_COOKIE,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
+  dashboardSessionMaxAgeSeconds,
   getDashboardJwtSecret,
   mintDashboardSessionToken,
   verifyDashboardSessionToken,
@@ -199,6 +206,7 @@ export async function GET(request: Request) {
     const {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
+      [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
       ...safeSettings
     } = settings;
@@ -222,6 +230,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
         settingsRevision,
         hasPassword: hasManagementPasswordConfigured(settings),
         runtimePorts,
@@ -263,22 +272,30 @@ function readCookie(request: Request, name: string): string | null {
 
 type OidcPolicyError = { code: string; message: string };
 
-/**
- * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
- * admission claim policy must be well-formed, and at least one admission rule (an allowed
- * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
- */
-async function validateOidcPolicyPatch(
-  body: Record<string, unknown>
-): Promise<OidcPolicyError | null> {
-  if (
-    body.oidcEnabled === undefined &&
-    body.oidcAllowedSubjects === undefined &&
-    body.oidcAdmissionClaim === undefined
-  ) {
-    return null;
-  }
-  const current = await getSettings();
+function validateOidcRevalidationLockout(
+  body: Record<string, unknown>,
+  current: Record<string, unknown>
+): OidcPolicyError | null {
+  const merged = { ...current, ...body };
+  if (oidcRevalidationIntervalMs(merged) === 0 || !isOidcPasswordLoginDisabled(merged)) return null;
+  // Turning revalidation on (or enabling OIDC with revalidation already on) while password sign-in
+  // is disabled can lock every operator out: existing OIDC sessions end at once, and a provider
+  // that returns no refresh token stops the next sign-in. Passkeys cannot bypass the IdP.
+  const turnsOnRevalidation =
+    (oidcRevalidationIntervalMs(body) > 0 && oidcRevalidationIntervalMs(current) === 0) ||
+    (current.oidcEnabled !== true && body.oidcEnabled === true);
+  if (!turnsOnRevalidation) return null;
+  return {
+    code: "OIDC_REVALIDATION_REQUIRES_PASSWORD_LOGIN",
+    message:
+      "OIDC session revalidation needs password sign-in as a fallback; enable password sign-in before turning it on",
+  };
+}
+
+function validateOidcAdmissionPolicy(
+  body: Record<string, unknown>,
+  current: Record<string, unknown>
+): OidcPolicyError | null {
   const enabled = (body.oidcEnabled as boolean | undefined) ?? current.oidcEnabled === true;
   if (!enabled) return null;
   const subjects = Array.isArray(body.oidcAllowedSubjects)
@@ -300,6 +317,32 @@ async function validateOidcPolicyPatch(
     };
   }
   return null;
+}
+
+/**
+ * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
+ * admission claim policy must be well-formed, and at least one admission rule (an allowed
+ * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
+ */
+async function validateOidcPolicyPatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const revalidationEnabled = oidcRevalidationIntervalMs(body) > 0;
+  if (revalidationEnabled && !isEncryptionEnabled()) {
+    return {
+      code: "OIDC_REVALIDATION_ENCRYPTION_REQUIRED",
+      message: "OIDC session revalidation stores refresh tokens and needs STORAGE_ENCRYPTION_KEY",
+    };
+  }
+  const touchesOidcPolicy =
+    body.oidcEnabled !== undefined ||
+    body.oidcAllowedSubjects !== undefined ||
+    body.oidcAdmissionClaim !== undefined;
+  if (!revalidationEnabled && !touchesOidcPolicy) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const lockoutError = validateOidcRevalidationLockout(body, current);
+  if (lockoutError) return lockoutError;
+  return touchesOidcPolicy ? validateOidcAdmissionPolicy(body, current) : null;
 }
 
 /** The key-group ids an Entra SSO config points at (mapping targets + the default group). */
@@ -365,6 +408,72 @@ async function validateEntraSsoPatch(
       message:
         "Configure at least one entraGroupMappings entry or an entraDefaultKeyGroupId " +
         "when entraSsoEnabled is true, otherwise every SSO user is denied",
+    };
+  }
+  return null;
+}
+
+/**
+ * Same fail-closed contract as validateEntraSsoPatch, for the generic OIDC
+ * inference block: issuer+audience required, every referenced key group must
+ * exist and be active (a typo'd id would otherwise leave users in zero
+ * groups, which downstream reads as "no restrictions"), and at least one
+ * role mapping (or an explicit default group) is required.
+ */
+async function validateOidcInferencePatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const inferenceKeys = [
+    "oidcInferenceEnabled",
+    "oidcInferenceIssuer",
+    "oidcInferenceAudience",
+    "oidcInferenceAllowedAzp",
+    "oidcInferenceRoleMappings",
+    "oidcInferenceDefaultKeyGroupId",
+  ];
+  if (!inferenceKeys.some((key) => key in body)) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const pick = (key: string): unknown => (key in body ? body[key] : current[key]);
+  // Keep unrelated PATCHes and explicit disablement available, but validate
+  // every partial update that leaves inference auth enabled.
+  if (pick("oidcInferenceEnabled") !== true) return null;
+
+  const issuer = stripTrailingSlashes(String(pick("oidcInferenceIssuer") ?? "").trim());
+  const audience = String(pick("oidcInferenceAudience") ?? "").trim();
+  if (!issuer.startsWith("https://") || !audience) {
+    return {
+      code: "OIDC_INFERENCE_INCOMPLETE",
+      message:
+        "oidcInferenceIssuer (https URL) and oidcInferenceAudience are required " +
+        "when oidcInferenceEnabled is true",
+    };
+  }
+
+  const mappings = pick("oidcInferenceRoleMappings");
+  const defaultKeyGroupId = String(pick("oidcInferenceDefaultKeyGroupId") ?? "").trim();
+  const referenced = collectEntraKeyGroupIds(mappings, defaultKeyGroupId);
+  if (referenced.length > 0) {
+    const { filterExistingActiveKeyGroupIds } = await import("@/lib/db/apiKeyGroups");
+    const live = new Set(filterExistingActiveKeyGroupIds(referenced));
+    const unknown = [...new Set(referenced)].filter((id) => !live.has(id));
+    if (unknown.length > 0) {
+      return {
+        code: "OIDC_INFERENCE_UNKNOWN_KEY_GROUP",
+        message:
+          "oidcInferenceRoleMappings/oidcInferenceDefaultKeyGroupId reference key groups " +
+          `that do not exist or are inactive: ${unknown.join(", ")}`,
+      };
+    }
+  }
+
+  const hasMapping = Array.isArray(mappings) && mappings.length > 0;
+  if (!hasMapping && !defaultKeyGroupId) {
+    return {
+      code: "OIDC_INFERENCE_NO_ROLE_POLICY",
+      message:
+        "Configure at least one oidcInferenceRoleMappings entry or an " +
+        "oidcInferenceDefaultKeyGroupId when oidcInferenceEnabled is true, " +
+        "otherwise every SSO user is denied",
     };
   }
   return null;
@@ -452,6 +561,12 @@ export async function PATCH(request: Request) {
     if (entraPolicyError) {
       emitSettingsFailureAudit(request, actor, entraPolicyError.code, attemptedKeys);
       return NextResponse.json({ error: entraPolicyError }, { status: 400 });
+    }
+
+    const oidcInferenceError = await validateOidcInferencePatch(body);
+    if (oidcInferenceError) {
+      emitSettingsFailureAudit(request, actor, oidcInferenceError.code, attemptedKeys);
+      return NextResponse.json({ error: oidcInferenceError }, { status: 400 });
     }
 
     // VALIDATED body so we never trip on stray unknown keys. If any security
@@ -685,6 +800,7 @@ export async function PATCH(request: Request) {
     const {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
+      [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
       // A JSON import can store an unknown setting named `ignoredKeys`. Only this request's
       // dropped keys may fill the response field.
@@ -695,6 +811,7 @@ export async function PATCH(request: Request) {
     const response = NextResponse.json(
       {
         ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
         settingsRevision,
         ...(ignoredKeys.length > 0 ? { ignoredKeys } : {}),
       },
@@ -702,22 +819,32 @@ export async function PATCH(request: Request) {
     );
     // The browser that changed the password keeps its own session: swap its cookie for one issued
     // after the cutoff instead of signing the operator out of the page they are on.
+    // An OIDC session under revalidation is the exception: the change deleted its refresh token, so
+    // a new cookie could not be checked and this browser signs in through the provider again.
     const secret = getDashboardJwtSecret();
-    if (callerSession && secret) {
+    const oidc = callerSession?.[OIDC_SESSION_CLAIM];
+    const needsProviderSignIn = oidc === true && oidcRevalidationIntervalMs(settings) > 0;
+    if (callerSession && secret && !needsProviderSignIn) {
       const forwardedProto = (request.headers.get("x-forwarded-proto") || "")
         .split(",")[0]
         .trim()
         .toLowerCase();
-      response.cookies.set(DASHBOARD_SESSION_COOKIE, await mintDashboardSessionToken(secret), {
-        httpOnly: true,
-        secure:
-          process.env.AUTH_COOKIE_SECURE === "true" ||
-          forwardedProto === "https" ||
-          new URL(request.url).protocol === "https:",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 30,
-      });
+      response.cookies.set(
+        DASHBOARD_SESSION_COOKIE,
+        await mintDashboardSessionToken(secret, { oidc }),
+        {
+          httpOnly: true,
+          secure:
+            process.env.AUTH_COOKIE_SECURE === "true" ||
+            forwardedProto === "https" ||
+            new URL(request.url).protocol === "https:",
+          sameSite: "lax",
+          path: "/",
+          // Same lifetime as the minted JWT: 30 d unless
+          // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+          maxAge: dashboardSessionMaxAgeSeconds(),
+        }
+      );
     }
     return response;
   } catch (error) {

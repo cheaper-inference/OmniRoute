@@ -1,0 +1,1 @@
+- **fix(usage):** the quota refresh that follows an Antigravity request now waits the documented 5 seconds when `PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS` is not set. Before, it ran at once, without giving Google time to count the request, and that answer is reused for up to a minute. ([#24148](https://github.com/cheaper-inference/OmniRoute/pull/24148))

@@ -6,8 +6,9 @@ import { loopGateArrays } from "../../scripts/quality/release-green-static-profi
 
 // The workflow audit (check:workflows) runs once per commit, in ci.yml quality-extended (C7):
 // quality.yml's fast-gates loop ran the same audit on the same commit and is no longer a site.
-// fast-gates keeps one scanner install, gitleaks only, for the impacted unit tests (the gitleaks
-// cases of tests/unit/build/check-secrets.test.ts skip without the binary): before that step.
+// quality.yml keeps one scanner install, gitleaks only, for the impacted unit tests (the gitleaks
+// cases of tests/unit/build/check-secrets.test.ts skip without the binary): before that step, in
+// the job that runs them (tia-shadow, since the subset left fast-gates).
 test("quality.yml runs no scanner audit; its one install is gitleaks, for the impacted tests", () => {
   const source = readFileSync(
     new URL("../../.github/workflows/quality.yml", import.meta.url),
@@ -23,11 +24,16 @@ test("quality.yml runs no scanner audit; its one install is gitleaks, for the im
   const downloads = [...source.matchAll(/gh release download (.*)/g)].map((m) => m[1]);
   assert.equal(downloads.length, 1, "one scanner download in quality.yml");
   assert.match(downloads[0], /--repo gitleaks\/gitleaks /);
-  const install = steps.findIndex((step) => /gitleaks\/gitleaks/.test(step.run ?? ""));
-  const tia = steps.findIndex((step) => step.name === "Impacted unit tests (TIA subset; blocking)");
+  assert.ok(
+    !steps.some((step) => /gitleaks\/gitleaks/.test(step.run ?? "")),
+    "fast-gates no longer runs the impacted unit tests, so it installs no scanner"
+  );
+  const shadow = load(source).jobs["tia-shadow"].steps;
+  const install = shadow.findIndex((step) => /gitleaks\/gitleaks/.test(step.run ?? ""));
+  const tia = shadow.findIndex((step) => step.name === "Impacted unit tests (TIA subset; shadow)");
   assert.ok(install >= 0 && tia > install, "gitleaks is on PATH before the impacted unit tests");
-  assert.match(steps[install].run, /^GITLEAKS_VERSION=v\d+\.\d+\.\d+$/m);
-  assert.match(steps[install].run, /"\$GITHUB_PATH"/);
+  assert.match(shadow[install].run, /^GITLEAKS_VERSION=v\d+\.\d+\.\d+$/m);
+  assert.match(shadow[install].run, /"\$GITHUB_PATH"/);
 });
 
 for (const [file, job] of [["ci.yml", "quality-extended"]]) {

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Rezultatul unui cârlig este un plasture cu un domeniu fix. `stream` păstrează întotdeauna valoarea cu care a fost admisă cererea, astfel încât un hook nu poate comuta un apel între streaming și non-stream. Un cârlig care modifică `model` este verificat din nou în raport cu regulile modelului cheii API : se aplică un model pe care cheia îl poate folosi, iar un model pe care cheia nu îl poate utiliza blochează cererea cu eticheta 403 `plugin_block` (linia de jurnal `plugin_body_patch_denied` o înregistrează). O solicitare fără cheie API sau o cheie fără regulă model nu este restricționată. Mesajele și câmpurile de eșantionare pot fi încă modificate.
+
 ### `addMetadata(metadata): PluginResult`
 
 Atașați metadate la contextul solicitării.
@@ -143,16 +145,26 @@ Sau ca valori booleene simple (prioritate implicită 100):
 
 ## Sistem de permisiuni
 
-Pluginurile sunt** nu cu nisip** . Fiecare plugin activ rulează ca un proces copil Node.js separat, obișnuit (`loadPlugin()` în `src/lib/plugins/loader.ts`) sub același utilizator de sistem de operare ca OmniRoute, fără context VM și fără steaguri de permisiune Node.js. Codul de plugin poate folosi `node:fs`, `node:child_process`, `fetch` și orice alt Node.js API: poate citi și scrie orice fișier pe care utilizatorul OmniRoute îl poate (inclusiv directorul de date), rula programe și poate ajunge în rețea.
+În mod implicit, pluginurile sunt** nu cu nisip** . Fiecare plugin activ rulează ca un proces copil Node.js separat, obișnuit (`loadPlugin()` în `src/lib/plugins/loader.ts`) sub același utilizator de sistem de operare ca OmniRoute, fără context VM și fără steaguri de permisiune Node.js. Codul de plugin poate folosi `node:fs`, `node:child_process`, `fetch` și orice alt Node.js API: poate citi și scrie orice fișier pe care utilizatorul OmniRoute îl poate (inclusiv directorul de date), rula programe și poate ajunge în rețea.
 
-`requires.permissions` al manifestului acceptă `network`, `file-read`, `file-write`, `env` și `exec`, dar astăzi doar `env` are efect în timpul execuției:
+`requires.permissions` din manifest acceptă `network`, `file-read`, `file-write`, `env` și `exec`. Cu setările implicite, numai `env` are efect în timpul execuției.
 
-| Permisiune                                   | Efect astăzi                                                                                                                                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Procesul de plugin primește, de asemenea, `PORT`, `HOSTNAME`, `TZ` și `TMPDIR`. Fără el, primește doar `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` și `PLUGIN_NAME` (plus `SystemRoot` și `windir` pe Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Nici unul. Sunt doar declarații: nimic nu este blocat atunci când lipsesc.                                                                                                                                                               |
+### Model de permisiune de înscriere (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Instalarea unui plugin este ca și instalarea oricărui alt program pe gazdă. Instalați numai pluginuri în a căror sursă aveți încredere.
+Steagul caracteristicii `PLUGIN_PERMISSION_MODEL_ENABLED` (categoria `security`,** dezactivat implicit** ) pornește fiecare proces de plugin cu [modelul de permisiune Node.js](https://nodejs.org/api/permissions.html) (`--permission`, acceptat de fiecare linie Node.js acceptată: 22,22 +, 24 și 26). Steagurile sunt construite din manifest prin `buildPermissionModelArgs()` în `src/lib/plugins/permissionModel.ts`. Steagul este citit atunci când un plugin este activat, deci se aplică pluginurilor activate după modificare; dezactivați și activați un plugin care rulează pentru a-l aplica.
+
+Directorul de date plugin este `plugin-data/<plugin-name>` lângă rădăcina pluginului (`~/.omniroute/plugin-data/<plugin-name>` implicit, `getPluginDataDir()`). Cu steag-ul activat, calea acestuia este transmisă pluginului ca `PLUGIN_DATA_DIR`.
+
+| Permisiune   | Semnal dezactivat (implicit)                                                                                                                                                                                                             | Steagul aprins                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (nici unul)  | Privilegii complete ale utilizatorului OmniRoute.                                                                                                                                                                                        | Fișierul se citește numai în directorul pluginului. Nicio scriere de fișiere, niciun proces copil, niciun fir de lucru, fără suplimente native, fără WASI.                                                                                                       |
+| `env`        | Procesul de plugin primește, de asemenea, `PORT`, `HOSTNAME`, `TZ` și `TMPDIR`. Fără el, primește doar `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` și `PLUGIN_NAME` (plus `SystemRoot` și `windir` pe Windows). | La fel ca și cu steagul oprit.                                                                                                                                                                                                                                   |
+| `file-read`  | Niciuna (numai declarație).                                                                                                                                                                                                              | Directorul de date plugin devine și el lizibil (este creat dacă lipsește).                                                                                                                                                                                       |
+| `file-write` | Niciuna (numai declarație).                                                                                                                                                                                                              | Directorul de date plugin devine lizibil și scris (`--allow-fs-write`). Nimic altceva nu poate fi scris.                                                                                                                                                         |
+| `exec`       | Niciuna (numai declarație).                                                                                                                                                                                                              | Procesele copil sunt permise (`--allow-child-process`). Node.js transmite steaguri de permisiune proceselor Node.js copil prin `NODE_OPTIONS`, dar orice alt program rulează fără restricții, astfel încât `exec` ridică efectiv limitele sistemului de fișiere. |
+| `network`    | Niciuna (numai declarație).                                                                                                                                                                                                              | Nici unul. Modelul de permisiuni Node.js nu restricționează accesul la rețea de ieșire, așa că `network` rămâne o declarație și nu este niciodată aplicat.                                                                                                       |
+
+Activarea steagului întrerupe pluginurile care citesc fișiere în afara propriului director (de exemplu, un modul rezolvat dintr-un `node_modules` părinte), scriu oriunde în afara directorului lor de date sau generează procese fără a declara `exec`. Chiar și cu steag pe plugin-ul păstrează accesul la rețea și rulează ca utilizator OmniRoute, așa că instalați numai pluginuri în a căror sursă aveți încredere.
 
 ## Schema de configurare
 
@@ -161,7 +173,7 @@ Definiți setările configurabile în `configSchema`:
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Cheie API externă" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -171,9 +183,13 @@ Definiți setările configurabile în `configSchema`:
 
 Tipuri de câmpuri: `string`, `number`, `boolean`, `select`
 
-Opțiuni pentru câmpuri: `default`, `min`, `max`, `enum`, `description`
+Opțiuni de câmp: `default`, `min`, `max`, `enum`, `description`
 
-Valorile de configurare sunt stocate în baza de date și sunt accesibile prin pagina de configurare a panoului de control.
+Valorile de configurare sunt păstrate în baza de date și sunt accesibile prin pagina de configurare a tabloului de bord.
+
+Un plugin instalat pe disc primește propria configurație ca `ctx.config` pe fiecare cârlig: valorile implicite `configSchema` sunt suprascrise de valorile salvate, citite la momentul apelului. `onResponse` se numește `(ctx, response)` și `onError` ca `(ctx, error)`, cu `error` redus la `{ name, message }`; ambele valori sunt disponibile și ca `ctx.response` și `ctx.error`.
+
+Ceea ce scrie `onRequest` în `ctx.metadata`, returnat sau nu, este vizibil pentru `onResponse` și `onError` din aceeași cerere client, inclusiv o încercare de failover care omite `onRequest`. Evenimentul de finalizare a fluxului nu conține metadate: corelați-l cu `requestId`.
 
 ## Evenimente încorporate
 

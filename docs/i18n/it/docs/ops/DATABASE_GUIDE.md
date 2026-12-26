@@ -307,9 +307,9 @@ Utilizzare liberamente le clausole `IF NOT EXISTS`, `IF EXISTS` e `OR IGNORE` / 
 1. **Creare il file con il generatore** : `npm run db:new-migration -- <description>` (ad esempio `npm run db:new-migration -- add combo priority`). Scrive `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` con l'ora UTC corrente e un'intestazione di commento, avanza di un secondo se viene preso il timestamp e non sovrascrive mai un file. Non scegliere un numero a mano.
 2. **Usa DDL sicuro** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Compila i dati con attenzione** : usa `UPDATE ... WHERE ...` per gestire le righe esistenti
-4. **Controlla l'ordine e la denominazione** : `npm run test:migrations:fresh` (tutte le migrazioni su un database vuoto) e `npm run check:migration-numbering`
+4. **Controlla l'ordine e la denominazione** : `npm run test:migrations:fresh` (tutte le migrazioni su un database vuoto) e `npm run check:migration-numbering`. Il husky hook pre-commit esegue `check:migration-numbering` da solo quando il commit mette in scena un file sotto `src/lib/db/migrations/`, quindi un nome selezionato manualmente o formato in modo errato (ad esempio `242_x.sql`) fallisce il commit localmente con lo stesso messaggio CI stampato. L'hook controlla solo nomi, duplicati e le serie `001`–`241` congelate; il confronto con la base PR (migrazioni rimosse, rinominate o fuori ordine) viene ancora eseguito in CI
 5. **Prova su una copia** : non eseguire mai migrazioni non testate in produzione
-6. **Anche una tabella creata dal codice necessita di una migrazione** : se un modulo crea anche la tabella pigramente (`CREATE TABLE IF NOT EXISTS`, mantenuta come percorso di auto-riparazione), una migrazione deve crearla con lo stesso DDL. In caso contrario, un'installazione pulita e un'installazione aggiornata finiscono con schemi diversi, a seconda se il percorso del codice è stato eseguito. `tests/unit/db/lazy-table-migration-guard.test.ts` esegue la scansione `src/` e `open-sse/` e fallisce su un `CREATE` pigro senza migrazione (#20557). Esempio: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
+6. **Anche una tabella creata dal codice necessita di una migrazione** : se un modulo crea anche la tabella pigramente (`CREATE TABLE IF NOT EXISTS`, mantenuta come percorso di auto-riparazione), una migrazione deve crearla con lo stesso DDL. Altrimenti un'installazione pulita e un'installazione aggiornata finiscono con schemi diversi, a seconda se il percorso del codice è stato eseguito. `tests/unit/db/lazy-table-migration-guard.test.ts` esegue la scansione `src/` e `open-sse/` e fallisce su un `CREATE` pigro senza migrazione (#20557). Esempio: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
 Esempio:
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Crittografia dei dati inattivi
+## Crittografia a riposo
 
-I campi sensibili (chiavi API, token OAuth, stringhe di connessione) vengono crittografati quando sono inattivi utilizzando **AES-256-GCM**.
+I campi sensibili (chiavi API, token OAuth, stringhe di connessione) vengono crittografati a riposo utilizzando**AES-256-GCM** .
 
 ### Come funziona
 
 ```ts
-// src/lib/db/encryption.ts (semplificato)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Dove viene utilizzata
+### Dove viene utilizzato
 
-- `provider_connections.api_key` — crittografato a livello applicativo
-- `provider_connections.access_token`, `refresh_token`, `id_token` — crittografati a livello applicativo
-- Voci `key_value` con `namespace = "secrets"` — crittografate a livello applicativo
-- `proxy_registry.auth` — crittografato a livello applicativo (se presente)
+- `provider_connections.api_key` — crittografato a livello di applicazione
+- `provider_connections.access_token`, `refresh_token`, `id_token` — crittografati a livello di applicazione
+- voci `key_value` con `namespace = "secrets"` — crittografate a livello di applicazione
+- `proxy_registry.password` — crittografato a livello di applicazione
+- `webhooks.secret` — crittografato a livello di applicazione (la chiave con cui viene creata la firma del webhook)
+
+Le password proxy e i segreti del webhook vengono crittografati quando vengono salvati con `STORAGE_ENCRYPTION_KEY` set. Le righe salvate prima che la chiave fosse impostata non vengono riscritte all'avvio: rimangono in chiaro finché non vengono modificate e salvate nuovamente, e continuano a funzionare nel frattempo. Per crittografare una vecchia riga, apri il proxy o il webhook nella dashboard e salvala di nuovo.
 
 ### Chiave di crittografia
 
-La chiave di crittografia deriva da una **passphrase** (impostata tramite la variabile di ambiente `STORAGE_ENCRYPTION_KEY`) e da un **salt** (memorizzato nel DB). Entrambi sono necessari per decrittografare i dati.
+La chiave di crittografia deriva da a** passphrase** (impostato tramite `STORAGE_ENCRYPTION_KEY` env var) e a** sale** (memorizzato nel DB). Entrambi sono necessari per decrittografare i dati.
 
 ```bash
-# Genera una passphrase sicura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Imposta in .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Importante**: la perdita della chiave di crittografia comporta la perdita dell'accesso a tutti i dati crittografati. **Esegui il backup della chiave separatamente dal database**.
+> **Critico** : Perdere la chiave di crittografia significa perdere l'accesso a tutti i dati crittografati.** Eseguire il backup della chiave separatamente dal database** .
 
-### Dati NON crittografati
+### Cos'è NOT crittografato
 
-Per motivi di prestazioni, i seguenti dati vengono memorizzati in testo non crittografato:
+Per motivi di prestazioni, quanto segue viene memorizzato in testo non crittografato:
 
-- Nomi visualizzati dei provider
-- Definizioni dei modelli (già pubbliche)
-- Regole di instradamento
-- Registri di utilizzo (nessun dato personale identificabile)
+- Nomi visualizzati dei fornitori
+- Definizioni del modello (già pubbliche)
+- Regole di percorso
+- Record di utilizzo (no PII)
 
 ---
 

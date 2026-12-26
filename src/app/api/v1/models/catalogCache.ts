@@ -117,6 +117,8 @@ export type CatalogCacheOptions = {
   exposeCombosOnly?: boolean;
   /** Lean catalog (`settings.leanCatalog`): auto/no-think/effort ids and dual prefixes dropped. */
   leanCatalog?: boolean;
+  /** Provider label appended to provider rows' names (`settings.catalogProviderInName`). */
+  providerInName?: boolean;
   /** Management-only build that keeps operator-hidden models (`/api/models/catalog`). */
   revealHidden?: boolean;
   /**
@@ -160,11 +162,26 @@ export const CATALOG_CACHE_TTL_MS_DEFAULT = 60_000;
 /** Cold-path wait bound for a coalesced catalog rebuild (#12627). Override with CATALOG_BUILD_TIMEOUT_MS. */
 export const CATALOG_BUILD_TIMEOUT_MS_DEFAULT = 8_000;
 
-function catalogBuildTimeoutMs(): number {
+/**
+ * The bound when there is no last-good list to serve. A full build can take longer than the
+ * short bound on a slow host, and a 503 would leave the client with no models at all.
+ */
+const CATALOG_COLD_BUILD_TIMEOUT_MS_DEFAULT = 25_000;
+
+function catalogBuildTimeoutMs(defaultMs = CATALOG_BUILD_TIMEOUT_MS_DEFAULT): number {
   const raw = process.env.CATALOG_BUILD_TIMEOUT_MS;
-  if (!raw) return CATALOG_BUILD_TIMEOUT_MS_DEFAULT;
+  if (!raw) return defaultMs;
   const n = Number.parseInt(raw, 10);
-  return Number.isFinite(n) && n > 0 ? n : CATALOG_BUILD_TIMEOUT_MS_DEFAULT;
+  return Number.isFinite(n) && n > 0 ? n : defaultMs;
+}
+
+/** How long one request waits for the build of `cacheKey`. */
+function catalogBuildWaitMs(cacheKey: string): number {
+  return catalogBuildTimeoutMs(
+    catalogLastGood.get(cacheKey)
+      ? CATALOG_BUILD_TIMEOUT_MS_DEFAULT
+      : CATALOG_COLD_BUILD_TIMEOUT_MS_DEFAULT
+  );
 }
 
 // Bound both maps independently: cursor/auth/filter combinations can create many keys.
@@ -318,7 +335,8 @@ function catalogOptionSuffix(catalogSettings?: CatalogCacheOptions): string {
   const reveal = catalogSettings?.revealHidden ? "|reveal" : "";
   const combosOnly = catalogSettings?.exposeCombosOnly ? "|combosOnly" : "";
   const lean = catalogSettings?.leanCatalog ? "|lean" : "";
-  return `${reveal}${combosOnly}${lean}`;
+  const providerInName = catalogSettings?.providerInName ? "|providerInName" : "";
+  return `${reveal}${combosOnly}${lean}${providerInName}`;
 }
 
 /** The credential dimension plus the launch view suffix ("" without a launch session). */
@@ -347,7 +365,7 @@ function catalogAuthDimension(apiKey: string, launchCredential?: string): string
 // combos/pricing write; when it moves on, every memoized entry here was built from
 // state that no longer holds, so drop them all rather than keying by version (which
 // would leak one Map entry per version forever instead of ever pruning old ones).
-function getModelCatalogCacheVersion(): string {
+export function getModelCatalogCacheVersion(): string {
   return `${getDatabaseCatalogVersion()}:${getCopilotRejectionCatalogVersion()}`;
 }
 let lastSeenCatalogCacheVersion = getModelCatalogCacheVersion();
@@ -487,9 +505,10 @@ async function awaitCatalogInFlight(
   corsHeaders: Record<string, string>,
   diagnosticHeaders: Record<string, string>
 ): Promise<Response> {
+  const boundMs = catalogBuildWaitMs(cacheKey);
   let payload: CachedCatalog;
   try {
-    payload = await withTimeout(inflight.promise, catalogBuildTimeoutMs(), "catalog_build_timeout");
+    payload = await withTimeout(inflight.promise, boundMs, "catalog_build_timeout");
   } catch (err) {
     if (!(err instanceof CatalogBuildTimeoutError)) {
       if (catalogInFlight.get(cacheKey)?.promise === inflight.promise) {
@@ -507,7 +526,6 @@ async function awaitCatalogInFlight(
         lastGood.status
       );
     }
-    const boundMs = catalogBuildTimeoutMs();
     const shared = catalogInFlight.get(cacheKey);
     if (shared && shared.promise === inflight.promise) {
       const now = Date.now();
@@ -522,7 +540,7 @@ async function awaitCatalogInFlight(
       }
       shared.lastKeptAt = now;
     }
-    const retryAfterSec = Math.max(1, Math.ceil((2 * boundMs) / 1000));
+    const retryAfterSec = Math.max(1, Math.ceil((2 * catalogBuildTimeoutMs()) / 1000));
     const body = JSON.stringify(
       buildErrorBody(503, "catalog_build_timeout", undefined, {
         type: "service_unavailable",
@@ -605,7 +623,7 @@ export async function resolveCachedCatalogResponse(
   // Only join an in-flight build from the CURRENT generation. A build bound to an
   // older (pre-write) generation reflects stale state, so a new request starts a
   // fresh build instead of joining it.
-  const boundMs = catalogBuildTimeoutMs();
+  const boundMs = catalogBuildWaitMs(cacheKey);
   const existing = inflight;
   const joinable =
     !!existing &&

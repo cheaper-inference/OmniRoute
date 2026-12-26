@@ -4,9 +4,9 @@
 
 ---
 
-> **مصدر الحقيقة:** مساحة عمل `electron/`** آخر تحديث:** 2026-06-28 — v3.8.40
+> **مصدر الحقيقة:** مساحة عمل `electron/`
 
-تشحن OmniRoute تطبيق سطح مكتب متعدد الأنظمة الأساسية (Windows / macOS / Linux) مبني عليه**Electron 41** +** منشئ الإلكترون 26.10** . يُنشئ تطبيق سطح المكتب خادم Next.js المستقل كعملية فرعية، ويشير إلى `BrowserWindow` ، ويضيف علبة النظام، والمُحدِّث التلقائي، وجسر IPC ، وأداة تمهيد سرية بدون تكوين.
+تشحن OmniRoute تطبيق سطح مكتب متعدد الأنظمة الأساسية (Windows / macOS / Linux) مبني عليه**Electron 45** +** منشئ الإلكترون 26.18** . يُنتج تطبيق سطح المكتب خادم Next.js المستقل كعملية فرعية، ويشير إلى `BrowserWindow` ، ويضيف علبة النظام، والمُحدِّث التلقائي، وجسر IPC ، وأداة تمهيد سرية بدون تكوين.
 
 ## بنيان
 
@@ -35,11 +35,11 @@
 
 | طَرد               | إصدار                                                                      |
 | ------------------ | -------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                  |
-| `electron-builder` | `^26.15.3`                                                                 |
-| `electron-updater` | `^6.8.9`                                                                   |
-| `better-sqlite3`   | الجذر `^13.0.2` (الإنشاءات المسبقة لـ Node-API — ولا إعادة بناء Electron ) |
-| نسخة التطبيق       | `3.8.0`                                                                    |
+| `electron`         | `^45.8.2`                                                                  |
+| `electron-builder` | `^26.18.0`                                                                 |
+| `electron-updater` | `^6.8.11`                                                                  |
+| `better-sqlite3`   | الجذر `^13.0.3` (الإنشاءات المسبقة لـ Node-API — ولا إعادة بناء Electron ) |
+| نسخة التطبيق       | `3.8.56`                                                                   |
 | معرف التطبيق       | `online.omniroute.desktop`                                                 |
 | اسم المنتج         | `OmniRoute`                                                                |
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - ينتظر `before-quit` ما يصل إلى 5 ثوانٍ حتى يصل إلى SIGTERM (نقطة تفتيش WAL ) ثم يرسل SIGKILL.
 - يتوقف مبدل المنافذ الموجود في الدرج (`20128`، `3000`، `8080`) عن العمل ويعيد تشغيل الخادم، ثم يعيد تحميل BrowserWindow.
 
+### المنفذ المجاني التالي (الاشتراك)
+
+افتراضيًا، يطلب الخادم المضمن منفذ `20128` ويتوقف عند هذا الحد. باستخدام `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (علامة الميزة المطلوبة لإعادة التشغيل، إيقاف التشغيل الافتراضي)، يجعل `20128` المشغول التطبيق يحاول `20129` إلى `20133`، واحدًا تلو الآخر، ويستخدم أول ما يمكنه ربطه.
+
+- **حيث يتم قراءة العلم.** العملية الرئيسية Electron هي CommonJS وتقوم بتشغيل الخادم قبل وجود أي قاعدة بيانات أو لوحة معلومات، لذلك تقرأ العلامة من بيئتها: بيئة العملية، `<DATA_DIR>/.env`، أو `<DATA_DIR>/server.env`. لا تتم قراءة تجاوز لوحة المعلومات للعلامة بواسطة العملية الرئيسية؛ اضبط متغير البيئة وأعد تشغيل التطبيق. لا يحتوي التطبيق المعبأ على تبعية zod، لذلك يتم التحقق من صحة قيمة العلامة وأحداث IPC يدويًا في `electron/lib/localServerStartup.js` (النوع الصارم، ونطاق المنفذ، والرمز المحدود، والرمز المميز المطابق).
+- **يتم احتساب الارتباط المؤكد فقط.** يقوم غلاف الخادم (`server-ws.mjs`) بإبلاغ `listening` أو خطأ الاستماع إلى Shell عبر قناة IPC خاصة، مع وضع علامة عليها برمز مميز لكل محاولة يمررها Shell عبر البيئة (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). ينتقل الصدفة إلى المنفذ التالي فقط بعد الإبلاغ عن `EADDRINUSE` بواسطة الطفل النشط وخروج ذلك الطفل. برنامج آخر يجيب على `200` على `20128` لا يسمح أبدًا بأي شيء: النافذة URL و صينية و `port-changed` و `server-status` و `get-app-info` و `PORT`/`OMNIROUTE_PORT` الخاص بالخادم كلها تتبع المنفذ الذي أكده الطفل النشط (واجتاز فحص الصحة الخاص به).
+- **نِطَاق.** الوضع الرسومي المحلي مع المنفذ الافتراضي فقط. يحافظ `PORT` أو `OMNIROUTE_PORT` الصريح و `API_PORT`/`DASHBOARD_PORT` المقسم والخادم البعيد ووضع dev والوضع بدون رأس على بدء التشغيل بمنفذ واحد. تتم إعادة التشغيل ويستمر مبدل منفذ الدرج في استخدام المنفذ المؤكد ولا يبحث مرة أخرى مطلقًا. لا يوجد احتياطي منفذ عشوائي.
+- **عندما يكون كل منفذ مشغولاً** (أو يفشل الربط لسبب آخر مثل `EACCES`) يعرض التطبيق مربع خطأ ويخرج بدلاً من فتح النافذة.
+- **الحزم القديمة.** لا يمكن للحزمة التي لا يُبلغ `server-ws.mjs` عن ربطها (الإصدارات الأقدم أو `server.js` العارية ) تأكيد المنفذ، لذلك يظل البحث متوقفًا ويكون بدء التشغيل هو الإصدار القديم.
+
 ## صفر التكوين السري Bootstrap
 
 عند الإطلاق الأول، تقوم العملية الرئيسية تلقائيًا بإنشاء الأسرار المفقودة والحفاظ عليها:
@@ -198,10 +208,10 @@ spawn(process.execPath, [serverScript], {
 
 ## التحديث التلقائي
 
-يستخدم `electron-updater` مع موفر GitHub (`diegosouzapw/OmniRoute`).
+يستخدم `electron-updater` مع موفر GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- تمت إعادة توجيه الأحداث إلى العارض عبر `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (مع `percent`), `downloaded`, `error`
+- الأحداث المُعاد توجيهها إلى العارض عبر `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (مع `percent`), `downloaded`, `error`
 - `installUpdate()` يقتل الخادم ثم يستدعي `autoUpdater.quitAndInstall()`
 - تم التخطي في وضع التطوير (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ spawn(process.execPath, [serverScript], {
 1. `npm run build` → Next.js مستقل في `.next/standalone`.
 2. يعيد `prepare-electron-standalone.mjs` → مراحله إلى `.next/electron-standalone` ويعيد كتابة المسارات المطلقة داخل `server.js` + `required-server-files.json` بحيث تكون الحزمة قابلة للنقل.
 3. حزم `electron-builder` `main.js` و `preload.js` و `node_modules` و `extraResources: { ../.next/electron-standalone → app }`.
+
+### التثبيت مع تعطيل البرامج النصية لدورة الحياة
+
+تشغيل `npm ci --ignore-scripts` في `electron/`. لا يحتوي ملف قفل سطح المكتب على خطافات تثبيت معتمدة. يستخدم سير عمل الإصدار نفس التثبيت الجذري الخالي من البرامج النصية للإصدار المستقل المشترك والاحتياطي لكل عداء، ثم يقوم بترطيب اختيارات النظام الأساسي قبل التعبئة.
+
+يتطلب `prepare:bundle` حزمة `better-sqlite3` المرحلية والإنشاء المسبق لـ Node-API للمضيف. بالنسبة للتغليف المشترك، قم بتعيين `ELECTRON_TARGET_PLATFORM` و `ELECTRON_TARGET_ARCHS` لمطابقة أهداف المثبت. يستخدم إصدار Linux `linux` و `x64,arm64` للتحقق من كل من عمليات الإنشاء المسبقة لـ glibc.
 
 ### بناء الأهداف
 
@@ -220,6 +236,44 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + Arm64)            |
 
 إعدادات NSIS : `oneClick: false`، تتيح للمستخدم اختيار دليل التثبيت، وإنشاء اختصارات لسطح المكتب وقائمة ابدأ.
+
+### طبعة متجر Microsoft
+
+قم ببناء x64 MSIX على Windows. بعد حجز التطبيق في مركز الشركاء، انسخ اسم هوية الحزمة والاسم المميز للناشر واسم العرض للناشر من تفاصيل هوية التطبيق. بعد تثبيت تبعيات الجذر و Electron ، قم بتشغيل هذه الأوامر من جذر الريبو في PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+يقوم إنشاء المتجر بمراحل الحزمة المستقلة ويكتب `.msix` إلى `.build/electron-store/`. يقوم المتجر بتوقيع الحزمة المقدمة عندما لا يتم توفير شهادة التوقيع. قم بإعادة إنشاء صور البلاط بعد تغيير أيقونة التطبيق باستخدام `node scripts/build/generate-appx-tiles.mjs`.
+
+تعمل حزم المتجر على تمكين هذا الإصدار تلقائيًا. لممارسة قيود المتجر في إصدار عادي لسطح المكتب، قم بتعيين `OMNIROUTE_STORE_EDITION=1` أو `true` في بيئة العملية الرئيسية Electron قبل الإطلاق. تقوم العملية الرئيسية بتعيين الإصدار للخادم المضمن الخاص به. استخدم `.env` أو `server.env` لهذه العلامة فقط عند تشغيل الخادم من تلقاء نفسه.
+
+يقوم إصدار Store بتعطيل التشغيل التلقائي لسطح المكتب، وعناصر التحكم MITM واعتراض حركة المرور، ونفق Cloudflared المُدار (التنزيل والتشغيل الثنائي)، ومثبت Tailscale. يظل ngrok وعميل Tailscale المثبت بالفعل متاحين. فهو يحظر كافة الطلبات المقدمة إلى معالجات الخدمة المضمنة ضمن `/api/services`، ويتخطى التشغيل التلقائي للخدمة المضمنة، ويضع علامة على أن النماذج المخزنة الخاصة بهم غير متاحة. كما أنه يمنع الطفرات ضمن `/api/local` (مشغلات الخدمة المحلية) و `/api/vnc-session` و `/api/system/version`.
+
+يحظر إصدار Store تثبيتات سوق المكونات الإضافية عبر `POST /api/plugins/marketplace/install` ويحظر البحث عن تحديث CLIProxyAPI في `/api/version-manager/check-update` لكل أسلوب HTTP يتم التعامل معه بواسطة سياسة الإدارة، بما في ذلك `GET`. تظل المكونات الإضافية المثبتة والمكونات الإضافية من المجلدات المحلية متاحة. تظل قراءات الحالة المحلية لـ cloudflared و AgentBridge متاحة. ترفض المهارات المضمنة `eval_code` و `execute_command` الطلبات قبل بدء تشغيل حاوية وضع الحماية.
+
+عندما يتم تعطيل عنصر التحكم، تعرض لوحة المعلومات الرسالة "غير متوفر في إصدار Microsoft Store". بدلاً من ترك الإجراء يفشل. يظهر الإشعار على بطاقة Antigravity MITM وإجراءات تثبيت Cloudflare ونفق Tailscale وAgent Bridge وTraffic Inspector وصفحات الخدمات المضمنة ووضع الحماية للمهارات.
+
+يقدم متجر Microsoft تحديثات التطبيق. تتخطى لوحة المعلومات عمليات البحث عن الإصدارات وتخفي شعار التحديث ورابط التنزيل الخاص بها. [سياسات متجر Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+تخفي لوحة المعلومات أيضًا بطاقات الشركاء الموجودة على الصفحة الرئيسية (Kimi و Cheaper Inference و OmniCopilot) والإعداد المسبق لـ Kimi Coding في صفحة المجموعات.
+
+في إصدار المتجر، تتطلب عمليات البحث التلقائي عن الإصدارات لـ Claude Code و GitHub Copilot CLI و Codex CLI اتصالاً نشطًا بالموفر المقابل. يتم تحديث إحصائيات موفر OpenRouter عند الطلب، وتتخطى عملية إحماء كتالوج نموذج بدء التشغيل التحديث المباشر AI Horde. تستخدم محددات لغة لوحة المعلومات والوثائق العلامات المعبأة، ويقوم اكتشاف البادئة العامة npm بتعطيل إشعار التحديث الخاص بـ npm.
+
+#### بناء .msix
+
+بمجرد أن يكون سير العمل على الفرع الافتراضي للمستودع، افتحه** الإجراءات → Build Microsoft Store MSIX → تشغيل سير العمل** . انسخ القيم من تطبيقك** إدارة المنتج → هوية المنتج** الصفحة في مركز الشركاء.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+بعد نجاح التشغيل، قم بتنزيل `omniroute-store-msix` من** التحف** . يحتوي على x64 `.msix` غير الموقع ويتم الاحتفاظ به لمدة ثلاثة أيام.
 
 ## بناء معبأ لاختبار الدخان
 
@@ -273,7 +327,7 @@ npm run electron:build:win
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-يتم نشر الإصدارات في GitHub Releases (`diegosouzapw/OmniRoute`)، وهو المكان الذي يتحقق فيه `electron-updater` أيضًا من الإصدارات الجديدة.
+يتم نشر الإصدارات في GitHub Releases (`cheaper-inference/OmniRoute`)، وهو المكان الذي يتحقق فيه `electron-updater` أيضًا من الإصدارات الجديدة.
 
 ## استكشاف الأخطاء وإصلاحها
 

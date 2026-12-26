@@ -206,40 +206,41 @@ OmniRoute ટોકનની સંખ્યાને મોડેલના ક�
 
 ## CLI
 
-OmniRouteનું CLI ખર્ચ, વપરાશ અને કિંમત નિર્ધારણના આદેશો ઉપલબ્ધ કરાવે છે (જે
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)માં નોંધાયેલા છે).
+OmniRoute s CLI ખર્ચ, વપરાશ અને કિંમત આદેશો ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) માં નોંધાયેલ) ને ઉજાગર કરે છે.
 
 ### `omniroute cost`
 
-`/api/usage/analytics`માંથી એકત્રિત કરાયેલ ખર્ચ અહેવાલ.
+`/api/usage/analytics` માંથી એકીકૃત ખર્ચ અહેવાલ.
 
 ```bash
-omniroute cost                          # છેલ્લા 30d, provider પ્રમાણે જૂથીકૃત
-omniroute cost --period 7d              # છેલ્લા 7 દિવસ
-omniroute cost --group-by model         # provider | model | combo | api-key | day પ્રમાણે જૂથીકૃત કરો
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-કૉલમ: જૂથ, વિનંતીઓ, ઇનપુટ/આઉટપુટ ટોકન, ખર્ચ (USD) અને કુલના %. અંતે એકંદર કુલની પંક્તિ
-છાપવામાં આવે છે (`--quiet` અથવા `--output json` વડે તેને દબાવી શકાય છે).
+કૉલમ: જૂથ, વિનંતીઓ, ટોકન્સ in/out, કિંમત (USD), અને કુલનો %. એક ગ્રાન્ડ ટોટલ લાઇન અંતમાં છાપવામાં આવે છે ( `--quiet` અથવા `--output json` સાથે દબાવવામાં આવે છે).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # provider-દીઠ ખર્ચનો સારાંશ
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# બજેટ
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+મશીન પર `omniroute usage agy` ચલાવો જ્યાં તમે Antigravity CLI માં સાઇન ઇન કરો છો. તે `agy usage` તરફથી [મૂળ ક્વોટા રિપોર્ટ](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ફોરવર્ડ કરે છે. `--json` અને `--output json` બંને મૂળ JSON પ્રતિભાવ આપે છે. રિપોર્ટ તે સ્થાનિક CLI માં સાઇન ઇન કરેલ એકાઉન્ટનો છે. ખરીદેલ ક્રેડિટ બેલેન્સ માટે, મૂળ [`/credits` પેનલ](https://antigravity.google/docs/cli/commands/credits/) ખોલો. ક્રેડિટનો ઉપયોગ ઑપ્ટ-ઇન છે. તમારો પ્લાન ક્વોટા સમાપ્ત થઈ જાય પછી ક્રેડિટ ખર્ચવા માટે પાત્ર વ્યક્તિગત એકાઉન્ટ માટે Antigravity CLI સેટિંગ્સમાં [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) સક્ષમ કરો.
 
 ### `omniroute pricing`
 
@@ -252,8 +253,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`, `GET /api/pricing/defaults`માંથી માહિતી વાંચે છે. તેના બદલે વ્યક્તિગત modelની
-> કિંમતો સંપાદિત કરવા માટે, **Pricing** dashboard પેજ અથવા `PATCH /api/pricing`નો ઉપયોગ કરો.
+> `pricing defaults show` `GET /api/pricing/defaults` વાંચે છે. તેના બદલે વ્યક્તિગત મૉડલના ભાવમાં ફેરફાર કરવા માટે, આનો ઉપયોગ કરો** કિંમત નિર્ધારણ** ડેશબોર્ડ પૃષ્ઠ અથવા `PATCH /api/pricing`.
 
 ---
 

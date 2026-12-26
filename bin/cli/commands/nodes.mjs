@@ -99,14 +99,10 @@ function resolveNodeEndpoint(opts, cmd) {
 }
 
 const nodeSchema = [
-  { key: "id", header: "Node ID", width: 22 },
-  { key: "provider", header: "Provider", width: 16 },
+  { key: "id", header: "Node ID" },
+  { key: "type", header: "Type" },
   { key: "name", header: "Name", width: 24 },
   { key: "baseUrl", header: "Base URL", width: 38 },
-  { key: "region", header: "Region", width: 14 },
-  { key: "weight", header: "Weight" },
-  { key: "enabled", header: "Enabled", formatter: (v) => (v ? "✓" : "✗") },
-  { key: "lastLatencyMs", header: "Latency", formatter: (v) => (v ? `${v}ms` : "-") },
 ];
 
 export function registerNodes(program) {
@@ -129,7 +125,7 @@ export function registerNodes(program) {
         process.exit(1);
       }
       const data = await res.json();
-      emit(data.items ?? data, cmd.optsWithGlobals(), nodeSchema);
+      emit(data.items ?? data, cmd.optsWithGlobals(), nodeSchema, data.nodes);
     });
 
   nodes.command("get <nodeId>").action(async (id, opts, cmd) => {
@@ -158,7 +154,9 @@ export function registerNodes(program) {
     .action(async (opts, cmd) => {
       const { endpoint, apiFetchOpts } = resolveNodeEndpoint(opts, cmd);
       if (!endpoint) {
-        process.stderr.write(`error: required option '--endpoint <url>' or '--base-url <url>' not specified\n`);
+        process.stderr.write(
+          `error: required option '--endpoint <url>' or '--base-url <url>' not specified\n`
+        );
         process.exit(1);
       }
       const body = {
@@ -233,7 +231,9 @@ export function registerNodes(program) {
     .action(async (opts, cmd) => {
       const { endpoint, apiFetchOpts } = resolveNodeEndpoint(opts, cmd);
       if (!endpoint) {
-        process.stderr.write(`error: required option '--endpoint <url>' or '--base-url <url>' not specified\n`);
+        process.stderr.write(
+          `error: required option '--endpoint <url>' or '--base-url <url>' not specified\n`
+        );
         process.exit(1);
       }
       const res = await apiFetch("/api/provider-nodes/validate", {

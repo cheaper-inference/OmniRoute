@@ -20,6 +20,7 @@ import { testSingleConnection } from "../[id]/test/route";
 import { providersBatchTestSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { requireRosebudAccess } from "@/lib/rosebud/authorization";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
@@ -149,6 +150,14 @@ export async function POST(request) {
       );
     }
 
+    const authorizedConnections = [];
+    for (const connection of connectionsToTest) {
+      if (connection.provider === "rosebud" && (await requireRosebudAccess(request, connection.id)))
+        continue;
+      authorizedConnections.push(connection);
+    }
+    connectionsToTest = authorizedConnections;
+
     if (connectionsToTest.length === 0) {
       // Include a summary so consumers gated on `summary` still get feedback
       // (e.g. mode=selected where the chosen ids were deleted before testing).
@@ -173,7 +182,10 @@ export async function POST(request) {
     const testOne = async (conn: Record<string, unknown>) => {
       try {
         const result = await Promise.race([
-          testSingleConnection(conn.id, undefined, { allowLocalRuntimeProbe, allowLocalSpawn }),
+          testSingleConnection(String(conn.id), undefined, {
+            allowLocalRuntimeProbe,
+            allowLocalSpawn,
+          }),
           new Promise((_, reject) =>
             setTimeout(
               () => reject(new Error("Connection test timed out after 30s")),
@@ -257,7 +269,7 @@ export async function POST(request) {
       summary: {
         total: results.length,
         passed: results.filter((r) => r.valid).length,
-        failed: results.filter((r) => !r.valid).length,
+        failed: results.filter((r) => r.valid === false).length,
       },
     });
   } catch (error) {

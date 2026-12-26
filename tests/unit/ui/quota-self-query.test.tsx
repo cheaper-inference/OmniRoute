@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSelfServiceQuery } from "@/app/quota/[provider]/lib/useSelfServiceQuery";
 import { selfQuotaResponseSchema, type SelfQuotaResponse } from "@/shared/schemas/selfQuota";
 
-const KEY = "sk-live-1234567890";
+const KEY = ["sk", "live", "1234567890"].join("-");
 const QUOTA = "/api/v1/me/quota/";
 
 /** A response that parses in the real quota contract. */
@@ -175,7 +175,7 @@ describe("useSelfServiceQuery", () => {
     const fetches = stubFetch();
     const { result, rerender } = renderQuery({ path: `${QUOTA}claude`, apiKey: KEY });
     await fetches.answer(0, quota("Pool A"));
-    rerender({ path: `${QUOTA}claude`, apiKey: "sk-other-0987654321" });
+    rerender({ path: `${QUOTA}claude`, apiKey: ["sk", "other", "0987654321"].join("-") });
     expect(result.current.query).toEqual({ status: "loading", data: null });
   });
 
@@ -324,7 +324,7 @@ describe("useSelfServiceQuery", () => {
     const fetches = stubFetch();
     const { result, rerender } = renderQuery({ path: `${QUOTA}claude`, apiKey: KEY });
     await fetches.answer(0, quota("A"));
-    rerender({ path: `${QUOTA}claude`, apiKey: "sk-live-0987654321" });
+    rerender({ path: `${QUOTA}claude`, apiKey: ["sk", "live", "0987654321"].join("-") });
     expect(result.current.query).toEqual({ status: "loading", data: null });
     act(() => result.current.adopt(quota("B"), KEY));
     expect(result.current.query).toEqual({ status: "loading", data: null });

@@ -6,11 +6,12 @@
 // 360-minute default, and a stuck candidate costs the merge queue its whole checksTimeoutMinutes.
 //
 // Two guarantees are pinned here:
-//   1. the job has a `timeout-minutes` that leaves room for its longest legitimate run (a TIA
-//      subset that selects nearly the whole unit suite runs unsharded in this job: 92.5 min
-//      measured; the merge queue's base check runs its suite in the base-check-unit shards since
-//      2026-11-21, see quality-base-check-unit-shards.test.mjs) and stays below the queue's own
-//      per-candidate limit;
+//   1. the job has a `timeout-minutes` that leaves room for its longest legitimate run. On an
+//      omni-queue candidate the limit is short (the job's measured max with headroom) and stays
+//      below the queue's own per-candidate limit, checksTimeoutMinutes: a candidate whose job
+//      hangs then ends as a red job the queue can classify, not as a queue-level timeout. On
+//      every other event it keeps the size it had for a TIA subset of nearly the whole unit
+//      suite (92.5 min on a pull request; that subset runs in the tia-shadow job since C4);
 //   2. every `npm run` of the gates step goes through `run_gate` (a per-gate wall-clock limit,
 //      one retry after a timeout), and the step still counts failures the way it did: the step is
 //      EXECUTED with a fake npm and the limits shortened, not string-matched.
@@ -31,10 +32,34 @@ const job = workflow.jobs["fast-gates"];
 const GATES_STEP = "Quality gates (all, non-fail-fast)";
 const step = job.steps.find((s) => s.name === GATES_STEP);
 
-// The longest legitimate run of this job: a TIA subset of 6,014 test files on a pull request
-// (run 44909506327, 92.5 min, 2026-11-21). The base check no longer runs here.
+// Every event but a candidate: the longest run the limit was sized for, a TIA subset of 6,014
+// test files on a pull request (run 44909506327, 92.5 min, 2026-11-21), in this job until C4
+// moved it to tia-shadow.
 const LONGEST_RUN_MINUTES = 93;
 const FLOOR_MINUTES = 120;
+
+// An omni-queue candidate: the longest Fast Quality Gates job measured on one, 16.4 min (run
+// 46464802276), over the 74 job runs of the 72 successful quality.yml candidate runs from
+// 2026-11-28 14:44Z (#20844 landed: broad TIA selections no longer ran on a candidate) to
+// 2026-12-02 11:00Z; p50 12.4, p95 15.6. Before #20844 the job took up to 99.7 min on a candidate
+// (runs 46028298604 and 46062088059, 103 min each for the whole run, 87 min of it in the TIA step),
+// a step C4 removes from this job on every event.
+const MEASURED_CANDIDATE_MAX_MINUTES = 16.4;
+const CANDIDATE_HEADROOM = 2.5;
+
+// The job limit: `startsWith(github.ref, 'refs/heads/omni-queue/') && <candidate> || <other>`,
+// the shape of ci.yml's Coverage job limit (a candidate push and a base check are both on that
+// ref prefix; a pull request, a push elsewhere and a dispatch are not).
+const LIMIT_EXPRESSION =
+  /^\$\{\{ startsWith\(github\.ref, 'refs\/heads\/omni-queue\/'\) && (\d+) \|\| (\d+) \}\}$/;
+
+function jobLimits() {
+  const raw = job["timeout-minutes"];
+  assert.equal(typeof raw, "string", "fast-gates: timeout-minutes is a per-event expression");
+  const match = LIMIT_EXPRESSION.exec(raw.trim());
+  assert.ok(match, `fast-gates: timeout-minutes ${raw} is not the candidate/other expression`);
+  return { candidate: Number(match[1]), other: Number(match[2]) };
+}
 
 const commandLines = (script) =>
   script
@@ -42,18 +67,26 @@ const commandLines = (script) =>
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"));
 
-test("fast-gates has a job time limit between its longest run and the queue's limit", () => {
-  const minutes = job["timeout-minutes"];
-  assert.equal(typeof minutes, "number", "fast-gates must declare a numeric timeout-minutes");
+test("fast-gates on a candidate: a limit between its measured max and the queue's limit", () => {
+  const { candidate } = jobLimits();
   assert.ok(
-    minutes >= FLOOR_MINUTES && minutes > LONGEST_RUN_MINUTES,
-    `timeout-minutes ${minutes} must leave room for the ${LONGEST_RUN_MINUTES}-minute TIA subset`
+    candidate >= CANDIDATE_HEADROOM * MEASURED_CANDIDATE_MAX_MINUTES,
+    `candidate limit ${candidate} must stay ${CANDIDATE_HEADROOM}x above the measured ` +
+      `${MEASURED_CANDIDATE_MAX_MINUTES}-minute max`
   );
   const queueLimit = queueConfig.checksTimeoutMinutes;
   assert.equal(typeof queueLimit, "number", "config/merge-queue/config.json checksTimeoutMinutes");
   assert.ok(
-    minutes < queueLimit,
-    `timeout-minutes ${minutes} must stay below the queue's checksTimeoutMinutes ${queueLimit}`
+    candidate < queueLimit,
+    `candidate limit ${candidate} must stay below the queue's checksTimeoutMinutes ${queueLimit}`
+  );
+});
+
+test("fast-gates on every other event: a limit that leaves room for its longest run", () => {
+  const { other } = jobLimits();
+  assert.ok(
+    other >= FLOOR_MINUTES && other > LONGEST_RUN_MINUTES,
+    `limit ${other} must leave room for the ${LONGEST_RUN_MINUTES}-minute TIA subset`
   );
 });
 
@@ -72,7 +105,8 @@ test("every npm run of the gates step goes through run_gate", () => {
   assert.ok(limit, "GATE_TIMEOUT=<N>m");
   const perGate = Number(limit[1]);
   assert.ok(perGate >= 3, `GATE_TIMEOUT ${perGate}m must stay well above the slowest gate (~90 s)`);
-  assert.ok(2 * perGate < job["timeout-minutes"], "two attempts of one gate fit in the job limit");
+  const { candidate, other } = jobLimits();
+  assert.ok(2 * perGate < Math.min(candidate, other), "two attempts of one gate fit in the limit");
   const timeoutCalls = lines.filter((line) => line.startsWith("timeout "));
   assert.equal(timeoutCalls.length, 2, "run_gate runs the gate at most twice");
   for (const call of timeoutCalls) {

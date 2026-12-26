@@ -62,16 +62,11 @@ designado em um evento online ou presencial.
 
 ## Aplicação
 
-Casos de comportamento abusivo, assediador ou de outra forma inaceitável podem ser
-denunciados aos líderes da comunidade responsáveis pela aplicação por meio da abertura de um
-aviso de segurança privado em
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-ou enviando um e-mail ao mantenedor em diegosouza.pw@outlook.com.
-Para incidentes sensíveis relacionados à segurança, consulte [`SECURITY.md`](SECURITY.md).
-Todas as denúncias serão analisadas e investigadas de maneira rápida e justa.
+Instâncias de comportamento abusivo, de assédio ou de outra forma inaceitável podem ser denunciadas aos líderes comunitários responsáveis pela aplicação da lei, abrindo um aviso de segurança privada em
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+ou enviando um e-mail para o mantenedor em diegosouza.pw@outlook.com. Para incidentes sensíveis à segurança, consulte [`SECURITY.md`](SECURITY.md). Todas as reclamações serão analisadas e investigadas de forma rápida e justa.
 
-Todos os líderes da comunidade têm a obrigação de respeitar a privacidade e a segurança da
-pessoa que denunciar qualquer incidente.
+Todos os líderes comunitários são obrigados a respeitar a privacidade e a segurança do relator de qualquer incidente.
 
 ## Diretrizes de Aplicação
 

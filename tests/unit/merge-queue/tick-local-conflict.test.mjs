@@ -279,21 +279,25 @@ test("localConflictCheck: a head that moved between the read and the fetch is no
 
 test("config: localConflictCheck is an optional boolean that needs landing.mode merge-ff", () => {
   const raw = JSON.parse(readFileSync("config/merge-queue/config.json", "utf8"));
-  assert.equal(raw.localConflictCheck, false, "shipped off: today's behavior");
+  assert.equal(raw.localConflictCheck, true, "shipped on (owner decision of 2026-11-30)");
   assert.equal(validateConfig({ ...raw, localConflictCheck: true }).ok, true);
   assert.deepEqual(validateConfig({ ...raw, localConflictCheck: "yes" }).errors, [
     "localConflictCheck: expected boolean",
   ]);
-  const squash = { ...raw, landing: { ...raw.landing, mode: "squash-api" } };
+  const squash = {
+    ...raw,
+    landing: { ...raw.landing, mode: "squash-api" },
+    parallel: { ...raw.parallel, elimination: false },
+  };
   assert.ok(
     validateConfig({ ...squash, localConflictCheck: true }).errors.includes(
       'localConflictCheck: needs landing.mode "merge-ff"'
     )
   );
-  assert.equal(
-    validateConfig({ ...squash, localConflictCheck: false }).ok,
-    validateConfig(squash).ok
-  );
+  // Off and left out are the same rule: a squash-api landing is valid with either.
+  const { localConflictCheck: _shipped, ...squashWithoutKey } = squash;
+  assert.equal(validateConfig({ ...squash, localConflictCheck: false }).ok, true);
+  assert.equal(validateConfig(squashWithoutKey).ok, true);
 });
 
 test("state.conflictChecked: validated as PR number → {head, tip, result, waited?}", () => {

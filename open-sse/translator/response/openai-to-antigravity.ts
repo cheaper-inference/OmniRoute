@@ -3,6 +3,7 @@ import { FORMATS } from "../formats.ts";
 import { buildGeminiUsageMetadata } from "./geminiUsageMetadata.ts";
 import { resolveToolCallIndex } from "./openai-to-gemini-sse.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
+import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 
 type AntigravityCandidate = {
   content: {
@@ -40,9 +41,11 @@ export function openaiToAntigravityResponse(chunk, state) {
 
   const parts = [];
 
-  // Thinking/reasoning → thought part
-  if (delta.reasoning_content) {
-    parts.push({ thought: true, text: delta.reasoning_content });
+  // Thinking/reasoning → thought part. OpenRouter and Groq name the field `reasoning`;
+  // reasoning_content wins, and a value that is not a string is not a thought.
+  const reasoningText = getReadableReasoningValue(delta);
+  if (reasoningText) {
+    parts.push({ thought: true, text: reasoningText });
   }
 
   // Text content

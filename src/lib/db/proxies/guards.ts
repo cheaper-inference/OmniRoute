@@ -1,4 +1,6 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { getDbInstance } from "../core";
+import { comboCoversProvider } from "./comboScope";
 
 export const PROXY_ALIVE_PREDICATE =
   "(p.status IS NULL OR LOWER(p.status) NOT IN ('inactive','error','disabled','dead','down'))";
@@ -26,6 +28,23 @@ export function isGlobalProxyEnabled(db: ReturnType<typeof getDbInstance>): bool
   }
 }
 
+/** Whether an unavailable proxy is assigned to a combo that uses `provider`. */
+function hasUnavailableComboProxy(
+  db: ReturnType<typeof getDbInstance>,
+  provider: string | null
+): boolean {
+  if (!provider) return false;
+  const combos = db
+    .prepare(
+      `SELECT DISTINCT c.data FROM proxy_assignments a
+         JOIN proxy_registry p ON p.id = a.proxy_id
+         JOIN combos c ON c.id = a.scope_id
+        WHERE a.scope = 'combo' AND NOT ${PROXY_ALIVE_PREDICATE}`
+    )
+    .all() as Array<{ data?: unknown }>;
+  return combos.some((combo) => comboCoversProvider(combo.data, provider));
+}
+
 /**
  * #6246 fail-closed guard for a connection with an assigned dead proxy pool.
  * Explicitly disabling proxying globally or for the connection allows direct egress.
@@ -43,7 +62,7 @@ export function hasBlockingProxyAssignment(
       .prepare("SELECT provider, proxy_enabled FROM provider_connections WHERE id = ?")
       .get(connectionId) as { provider?: string | null; proxy_enabled?: number } | undefined;
     if (conn && conn.proxy_enabled === 0) return false;
-    const provider = conn?.provider ?? providerId ?? null;
+    const provider = canonicalKimiProvider(conn?.provider ?? providerId ?? "") || null;
     // #13469: include combo scope — a fully dead combo-scoped pool must not
     // fall through to direct egress.
     const dead = db
@@ -57,7 +76,9 @@ export function hasBlockingProxyAssignment(
            LIMIT 1`
       )
       .get(connectionId, provider, comboName ?? null);
-    return !!dead;
+    // The proxy of a combo carries every request of a stored connection whose provider that combo
+    // uses, inside the combo or not (resolveProxyForConnection). The dashboard assigns it by id.
+    return !!dead || (!!conn && hasUnavailableComboProxy(db, provider));
   } catch {
     return false;
   }
@@ -68,6 +89,7 @@ export function hasBlockingProxyAssignment(
  * when a provider/global proxy assignment exists but all assigned proxies are known dead.
  */
 export function hasBlockingProxyAssignmentForProvider(providerId: string): boolean {
+  providerId = canonicalKimiProvider(providerId);
   try {
     const db = getDbInstance();
     if (!isGlobalProxyEnabled(db)) return false;

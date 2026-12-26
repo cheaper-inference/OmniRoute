@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Struttura di un plugin
+## Anatomia del plugin
 
-Un plugin è un pacchetto npm denominato `omniroute-cmd-<name>` (oppure `@scope/omniroute-cmd-<name>`).
+Un plugin è un pacchetto npm denominato `omniroute-cmd-<name>` (o `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # deve contenere "type": "module" e "main": "index.mjs"
-├── index.mjs        # esporta register(program, ctx) + meta opzionale
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Il mio plugin per OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ L'oggetto `ctx` passato a `register(program, ctx)`:
 | `ctx.baseUrl`                | `string`         | URL di base risolto                                       |
 | `ctx.apiKey`                 | `string \| null` | Chiave API, se fornita                                    |
 
-## Individuazione
+## Scoperta
 
-I plugin vengono individuati nelle seguenti posizioni:
+I plugin vengono scoperti da:
 
-1. `~/.omniroute/plugins/<name>/` — installazioni locali dell'utente
-2. Variabile d'ambiente `OMNIROUTE_PLUGIN_PATH` — directory personalizzata
+1. `~/.omniroute/plugins/node_modules/<name>/` — dove `omniroute plugin install` inserisce i pacchetti (an npm `--prefix`, non `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — directory dei plugin copiate a mano
+3. `OMNIROUTE_PLUGIN_PATH` env var — directory personalizzata
 
-Entrambe sono **esclusive della CLI**. Il runtime dei plugin lato server (i plugin del marketplace/`plugin.json`
-eseguiti all'interno del proxy) dispone di un proprio scanner con una propria impostazione di sostituzione,
-`OMNIROUTE_PLUGINS_DIR` — consulta
-[PLUGIN_MARKETPLACE.md → Directory dei plugin](./PLUGIN_MARKETPLACE.md#plugin-directory).
-L'impostazione di una non influisce sull'altra.
+Vengono seguite le directory con collegamento simbolico (ciò che npm crea per `plugin install ./dir`).
 
-Gli errori di caricamento vengono intercettati e visualizzati come avvisi: un plugin non funzionante non causa mai l'arresto anomalo della CLI.
+Entrambi lo sono** Solo CLI** . Il runtime del plugin lato server (i plugin marketplace/`plugin.json` che vengono eseguiti all'interno del proxy) ha il proprio scanner con il proprio override, `OMNIROUTE_PLUGINS_DIR` — vedi [PLUGIN_MARKETPLACE.md → Directory dei plugin](./PLUGIN_MARKETPLACE.md#plugin-directory). L'impostazione di uno non influisce sull'altro.
+
+Gli errori di caricamento vengono rilevati e stampati come avvisi — un plugin non funzionante non blocca mai CLI.
 
 ## Sicurezza
 

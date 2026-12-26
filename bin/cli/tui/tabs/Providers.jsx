@@ -3,12 +3,12 @@ import { Box, Text } from "ink";
 import { HeaderSwr } from "../../tui-components/HeaderSwr.jsx";
 import { DataTable } from "../../tui-components/DataTable.jsx";
 import { StatusBadge } from "../../tui-components/StatusBadge.jsx";
+import { getProviderHealth } from "../../../../src/shared/utils/providerConnectionStatus.ts";
 
 const SCHEMA = [
   { key: "name", header: "Provider", width: 16 },
   { key: "status", header: "Status", width: 12, formatter: (v) => v },
   { key: "accounts", header: "Accounts", width: 10 },
-  { key: "models", header: "Models", width: 8 },
 ];
 
 export default function Providers({ baseUrl, apiKey }) {
@@ -25,14 +25,15 @@ export default function Providers({ baseUrl, apiKey }) {
         fetcher={fetcher}
         interval={10000}
         render={(data) => {
-          const rows = Array.isArray(data) ? data : (data?.providers ?? []);
+          // One entry per account; the table has one row per provider.
+          const connections = Array.isArray(data) ? data : (data?.connections ?? []);
+          const byProvider = Map.groupBy(connections, (c) => c.provider);
           return (
             <DataTable
-              rows={rows.map((p) => ({
-                name: p.name ?? p.id,
-                status: p.status ?? "unknown",
-                accounts: p.accountCount ?? 0,
-                models: p.modelCount ?? 0,
+              rows={[...byProvider].map(([name, accounts]) => ({
+                name,
+                status: getProviderHealth(accounts),
+                accounts: accounts.length,
               }))}
               schema={SCHEMA}
               selectable

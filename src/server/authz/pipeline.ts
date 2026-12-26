@@ -8,7 +8,11 @@ import {
   mintDashboardSessionToken,
   DASHBOARD_SESSION_COOKIE,
   getDashboardJwtSecret,
+  dashboardSessionMaxAgeSeconds,
+  DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS,
 } from "@/shared/utils/dashboardSessionToken";
+import { DASHBOARD_ACTIVITY_COOKIE, OIDC_SESSION_CLAIM } from "@/shared/utils/oidcSession";
+import { revalidateOidcSessionIfDue } from "@/lib/auth/oidcSessionRevalidation";
 import { generateRequestId } from "../../shared/utils/requestId";
 import {
   buildAnthropicErrorBody,
@@ -173,13 +177,24 @@ async function refreshDashboardSessionIfNeeded(
     }
     const exp = typeof payload.exp === "number" ? payload.exp : null;
     if (!exp) return;
+    // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session: an absolute cap, so no sliding refresh.
+    if (dashboardSessionMaxAgeSeconds() < DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS) return;
 
     const now = Math.floor(Date.now() / 1000);
     const refreshWindowSeconds = 7 * 24 * 60 * 60;
     if (exp - now >= refreshWindowSeconds) return;
 
+    // Refresh the same session, not a new independently revocable login. Keep iat
+    // so a concurrent password-change cutoff still rejects every refreshed copy.
+    // Legacy cookies acquire an identity through a fresh sign-in, not silent renewal.
+    if (typeof payload.jti !== "string" || !payload.jti || typeof payload.iat !== "number") return;
     // Carry the passkey binding over: deleting the passkey must still end a refreshed session.
-    const freshToken = await mintDashboardSessionToken(secret, { passkeyId: payload.passkeyId });
+    const freshToken = await mintDashboardSessionToken(secret, {
+      jti: payload.jti,
+      iat: payload.iat,
+      passkeyId: payload.passkeyId,
+      oidc: payload[OIDC_SESSION_CLAIM],
+    });
 
     response.cookies.set(DASHBOARD_SESSION_COOKIE, freshToken, {
       httpOnly: true,
@@ -187,8 +202,8 @@ async function refreshDashboardSessionIfNeeded(
       sameSite: "lax",
       path: "/",
     });
-  } catch (error) {
-    console.error("[Authz] JWT auto-refresh failed:", error);
+  } catch {
+    console.warn("[Authz] Dashboard session renewal unavailable; retry or sign in again");
   }
 }
 
@@ -470,6 +485,18 @@ export async function runAuthzPipeline(
     }
   }
 
+  // Ask the identity provider before the policy judges the session cookie. Only a page load or a
+  // request made while someone uses the dashboard counts: a refresh may extend the provider's
+  // session, so polling from an idle tab must not trigger one.
+  const dashboardPageRequest =
+    isDashboardPath(guardedPathname) && !isLocalOnlyPath(guardedPathname, method);
+  if (
+    dashboardPageRequest ||
+    (classification.routeClass !== "PUBLIC" && getCookieValue(request, DASHBOARD_ACTIVITY_COOKIE))
+  ) {
+    await revalidateOidcSessionIfDue(getCookieValue(request, DASHBOARD_SESSION_COOKIE));
+  }
+
   const policy = POLICIES[classification.routeClass];
   const context = { request, classification, requestId };
   const outcome = await policy.evaluate(context);
@@ -544,7 +571,7 @@ export async function runAuthzPipeline(
 
   // The dashboard prefix also contains LOCAL_ONLY embedded-service proxy handlers
   // that never render the layout. Keep the layout verdict out of those requests.
-  if (isDashboardPath(guardedPathname) && !isLocalOnlyPath(guardedPathname, method)) {
+  if (dashboardPageRequest) {
     // Match the LOCAL_ONLY policy while the original request's trusted stamps are available.
     const isLocal = isLoopbackRequest(context) || isPrivateLanRequest(context);
     requestHeaders.set(AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS, isLocal ? "local" : "remote");

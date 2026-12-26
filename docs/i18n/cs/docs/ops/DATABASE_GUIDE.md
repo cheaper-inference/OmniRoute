@@ -307,7 +307,7 @@ Volně používejte klauzule `IF NOT EXISTS`, `IF EXISTS` a `OR IGNORE` / `OR RE
 1. **Vytvořte soubor pomocí generátoru** : `npm run db:new-migration -- <description>` (například `npm run db:new-migration -- add combo priority`). Zapíše `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` s aktuálním časem UTC a záhlavím komentáře, posune se o jednu sekundu vpřed, pokud je toto časové razítko přijato, a nikdy nepřepíše soubor. Nevybírejte číslo ručně.
 2. **Použijte bezpečné DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Pečlivě doplňte data** : použijte `UPDATE ... WHERE ...` ke zpracování existujících řádků
-4. **Zkontrolujte pořadí a pojmenování** : `npm run test:migrations:fresh` (všechny migrace na prázdnou databázi) a `npm run check:migration-numbering`
+4. **Zkontrolujte pořadí a pojmenování** : `npm run test:migrations:fresh` (všechny migrace na prázdnou databázi) a `npm run check:migration-numbering`. Husky pre-commit hook spustí `check:migration-numbering` sám o sobě, když odevzdání připraví soubor pod `src/lib/db/migrations/`, takže ručně vybraný nebo špatně vytvořený název (například `242_x.sql`) selže při odevzdání lokálně se stejnou zprávou vytištěnou CI. Hák kontroluje pouze jména, duplikáty a zmrazené série `001`–`241` ; porovnání se základnou PR (odstraněné, přejmenované nebo migrace mimo pořadí) stále běží v CI
 5. **Test na kopii** : nikdy nespouštějte netestované migrace na produkci
 6. **Tabulka vytvořená z kódu také potřebuje migraci** : pokud modul také vytvoří tabulku líně (`CREATE TABLE IF NOT EXISTS`, vedená jako cesta k samoopravování), migrace ji musí vytvořit se stejným DDL. V opačném případě čistá instalace a upgradovaná instalace skončí s různými schématy v závislosti na tom, zda tato cesta kódu běžela. `tests/unit/db/lazy-table-migration-guard.test.ts` skenuje `src/` a `open-sse/` a selže na líném `CREATE` bez migrace (#20557). Příklad: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Šifrování uložených dat
+## Šifrování v klidu
 
-Citlivá pole (API klíče, tokeny OAuth, připojovací řetězce) jsou při uložení šifrována pomocí algoritmu **AES-256-GCM**.
+Citlivá pole (klíče API, tokeny OAuth, připojovací řetězce) jsou v klidu šifrována pomocí**AES-256-GCM** .
 
 ### Jak to funguje
 
 ```ts
-// src/lib/db/encryption.ts (zjednodušeno)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Kde se používá
 
-- `provider_connections.api_key` — šifrováno na úrovni aplikace
-- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrováno na úrovni aplikace
-- Položky `key_value` s `namespace = "secrets"` — šifrováno na úrovni aplikace
-- `proxy_registry.auth` — šifrováno na úrovni aplikace (pokud je přítomno)
+- `provider_connections.api_key` — zašifrované na úrovni aplikace
+- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrované na úrovni aplikace
+- Záznamy `key_value` s kódováním `namespace = "secrets"` — na úrovni aplikace
+- `proxy_registry.password` — zašifrované na úrovni aplikace
+- `webhooks.secret` — zašifrované na úrovni aplikace (klíč, pomocí kterého je podpis webhooku vytvořen)
+
+Hesla proxy a tajemství webhooku jsou při ukládání pomocí sady `STORAGE_ENCRYPTION_KEY` šifrována. Řádky uložené před nastavením klíče se při spuštění nepřepisují: zůstávají jako prostý text, dokud nejsou znovu upraveny a uloženy, a mezitím fungují. Chcete-li zašifrovat starý řádek, otevřete proxy nebo webhook na řídicím panelu a znovu jej uložte.
 
 ### Šifrovací klíč
 
-Šifrovací klíč je odvozen z **přístupové fráze** (nastavené prostřednictvím proměnné prostředí `STORAGE_ENCRYPTION_KEY`) a **soli** (uložené v databázi). K dešifrování dat jsou vyžadovány oba údaje.
+Šifrovací klíč je odvozen od a** přístupová fráze** (nastaveno přes `STORAGE_ENCRYPTION_KEY` env var) a a** sůl** (uloženo v DB). Oba jsou vyžadovány k dešifrování dat.
 
 ```bash
-# Vygenerování bezpečné přístupové fráze
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Nastavení v .env
-STORAGE_ENCRYPTION_KEY=<váš-klíč>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Důležité**: Ztráta šifrovacího klíče znamená ztrátu přístupu ke všem šifrovaným datům. **Zálohujte klíč odděleně od databáze**.
+> **Kritické** : Ztráta šifrovacího klíče znamená ztrátu přístupu ke všem šifrovaným datům.** Zálohujte klíč odděleně od databáze** .
 
-### Co NENÍ šifrováno
+### Co je NOT Encrypted
 
-Z výkonnostních důvodů jsou následující údaje ukládány jako prostý text:
+Z důvodů výkonu jsou následující uloženy v prostém textu:
 
-- Zobrazované názvy poskytovatelů
-- Definice modelů (již jsou veřejné)
+- Zobrazovaná jména poskytovatelů
+- Definice modelů (již veřejné)
 - Pravidla směrování
-- Záznamy o využití (bez PII)
+- Záznamy o použití (bez PII)
 
 ---
 

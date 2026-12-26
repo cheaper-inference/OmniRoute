@@ -819,7 +819,7 @@ test("selectBatch: at most batch.maxSize, the oldest first", () => {
 });
 
 test("selectBatch: waits for maxWaitMinutes while the batch is not full", () => {
-  const young = [candidate(1, 3), candidate(2, 1)];
+  const young = [candidate(1, config.batch.maxWaitMinutes - 1), candidate(2, 1)];
   const waiting = selectBatch(young, makeCtx());
   assert.equal(waiting.waiting, true);
   assert.deepEqual(waiting.batch, []);
@@ -1486,10 +1486,10 @@ test("a lane label applied by a non-approver is ignored", () => {
 test("selectLane: hotfix first, batch of one, no wait", () => {
   // plenty of time left before batch.maxWaitMinutes: selectBatch would wait, a lane never does
   const young = 1;
-  const plain = candidate(1, young + 3);
-  const repairOld = laneCandidate(2, young + 2, [LANES.baseRepairLabel]);
+  const plain = candidate(1, young + 0.3);
+  const repairOld = laneCandidate(2, young + 0.2, [LANES.baseRepairLabel]);
   const hotfixNew = laneCandidate(3, young, [LANES.hotfixLabel]);
-  const hotfixOld = laneCandidate(4, young + 1, [LANES.hotfixLabel]);
+  const hotfixOld = laneCandidate(4, young + 0.1, [LANES.hotfixLabel]);
   const list = [plain, repairOld, hotfixNew, hotfixOld];
   assert.equal(selectBatch(list, makeCtx()).waiting, true, "the FIFO would wait");
   const picked = selectLane(list, makeCtx());
@@ -1500,7 +1500,7 @@ test("selectLane: hotfix first, batch of one, no wait", () => {
       head: hotfixOld.pr.headSha,
       title: "PR 4",
       author: "user4",
-      labeledAt: iso(young + 1),
+      labeledAt: iso(young + 0.1),
     },
   ]);
   // without a hotfix, the oldest base-repair PR goes before the FIFO

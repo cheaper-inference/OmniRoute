@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Nsonaazụ nko bụ patch nwere oke a kapịrị ọnụ. `stream` na-edobe uru anabatara arịrịọ a, yabụ nko enweghị ike ịgbanwee oku n'etiti nkwanye na enweghị nkwanye. A na-enyocha nko na-agbanwe `model` ọzọ megidere iwu nlereanya nke igodo API : a na-etinye ihe nlereanya igodo nwere ike iji mee ihe, na ụdị igodo nwere ike ọ gaghị eji egbochi arịrịọ ahụ nke ejiri akara 403 `plugin_block` (akara log `plugin_body_patch_denied` dekọọ ya). Arịrịọ na-enweghị igodo API, ma ọ bụ igodo na-enweghị iwu nlereanya, anaghị amachibido. Ozi na mpaghara nlele ka nwere ike ịgbanwe.
+
 ### `addMetadata(metadata): PluginResult`
 
 Tinye metadata na mpaghara arịrịọ.
@@ -143,20 +145,30 @@ Ma ọ bụ dịka boolean ndị dị mfe (ibu ụzọ ndabara 100):
 
 ## Sistemụ ikike
 
-Ngwa mgbakwunye bụ** ọ bụghị sandboxed** . Ngwa mgbakwunye ọ bụla na-arụ ọrụ na-agba ọsọ dị ka usoro Node.js nkịtị dị iche (`loadPlugin()` na `src/lib/plugins/loader.ts`) n'okpuru otu onye ọrụ sistemụ dị ka OmniRoute, na-enweghị ọnọdụ VM yana enweghị ọkọlọtọ ikike Node.js. Koodu ngwa mgbakwunye nwere ike iji `node:fs`, `node:child_process`, `fetch` na Node.js API ọ bụla: ọ nwere ike ịgụ ma dee faịlụ ọ bụla onye ọrụ OmniRoute nwere ike (gụnyere ndekọ data), mee mmemme wee rute netwọkụ.
+Site ndabara plugins bụ** ọ bụghị sandboxed** . Ngwa mgbakwunye ọ bụla na-arụ ọrụ na-agba ọsọ dị ka usoro Node.js nkịtị dị iche (`loadPlugin()` na `src/lib/plugins/loader.ts`) n'okpuru otu onye ọrụ sistemụ dị ka OmniRoute, na-enweghị ọnọdụ VM yana enweghị ọkọlọtọ ikike Node.js. Koodu ngwa mgbakwunye nwere ike iji `node:fs`, `node:child_process`, `fetch` na Node.js API ọ bụla: ọ nwere ike ịgụ ma dee faịlụ ọ bụla onye ọrụ OmniRoute nwere ike (gụnyere ndekọ data), mee mmemme wee rute netwọkụ.
 
-Ihe ngosi `requires.permissions` na-anabata `network`, `file-read`, `file-write`, `env` na `exec`, mana taa naanị `env` nwere mmetụta na oge ọsọ:
+Ihe ngosi `requires.permissions` na-anabata `network`, `file-read`, `file-write`, `env` na `exec`. Site na ntọala ndabara naanị `env` na-enwe mmetụta n'oge ọsọ.
 
-| Ikike                                        | Mmetụta taa                                                                                                                                                                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Usoro ngwa mgbakwunye na-enwetakwa `PORT`, `HOSTNAME`, `TZ` na `TMPDIR`. Na-enweghị ya, ọ na-enweta naanị `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` na `PLUGIN_NAME` (gbakwunyere `SystemRoot` na `windir` na Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Ọ dịghị. Ha bụ naanị nkwupụta: ọ dịghị ihe na-egbochi mgbe ha na-efu.                                                                                                                                                                              |
+### Ụdị ikike ịbata (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Ịwụnye ngwa mgbakwunye dị ka ịwụnye mmemme ọ bụla na onye ọbịa. Wụnye naanị plugins ndị ị tụkwasịrị obi isi mmalite ha.
+Ọkọlọtọ njirimara `PLUGIN_PERMISSION_MODEL_ENABLED` (ụdị `security`,** gbanyụọ na ndabara** ) na-amalite usoro ngwa mgbakwunye ọ bụla site na [ụdị ikike Node.js](https://nodejs.org/api/permissions.html) (`--permission`, nke akara Node.js ọ bụla kwadoro: 22.22 +, 24 na 26). Ewubere ọkọlọtọ site na ngosipụta site na `buildPermissionModelArgs()` na `src/lib/plugins/permissionModel.ts`. A na-agụ ọkọlọtọ mgbe a na-arụ ọrụ ngwa mgbakwunye, ya mere ọ na-emetụta plugins na-arụ ọrụ mgbe mgbanwe ahụ gasịrị; gbanyụọ ma rụọ ọrụ ngwa mgbakwunye na-agba ọsọ ka itinye ya n'ọrụ.
 
-## Schema Nhazi
+Ndekọ data ngwa mgbakwunye bụ `plugin-data/<plugin-name>` na-esote mgbọrọgwụ ngwa mgbakwunye (`~/.omniroute/plugin-data/<plugin-name>` na ndabara, `getPluginDataDir()`). Na ọkọlọtọ na, a na-agafe ụzọ ya na ngwa mgbakwunye dị ka `PLUGIN_DATA_DIR`.
 
-Kọwaa ntọala ndị enwere ike ịhazi n'ime `configSchema`:
+| Ikike        | Gbanyụọ ọkọlọtọ (nke mbụ)                                                                                                                                                                                                                          | Tinye ọkọlọtọ                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (o nweghị)   | Ihe ùgwù zuru oke nke onye ọrụ OmniRoute.                                                                                                                                                                                                          | A na-agụ faịlụ naanị n'ime ndekọ ihe mgbakwunye. Enweghị faịlụ na-ede, enweghị usoro ụmụaka, enweghị eriri ndị ọrụ, enweghị addons obodo, enweghị WASI.                                                                            |
+| `env`        | Usoro ngwa mgbakwunye na-enwetakwa `PORT`, `HOSTNAME`, `TZ` na `TMPDIR`. Na-enweghị ya, ọ na-enweta naanị `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` na `PLUGIN_NAME` (gbakwunyere `SystemRoot` na `windir` na Windows). | Otu dị ka agbanyụrụ ọkọlọtọ.                                                                                                                                                                                                       |
+| `file-read`  | Ọ nweghị (nanị nkwupụta).                                                                                                                                                                                                                          | Akwụkwọ ndekọ data ngwa mgbakwunye na-aghọkwa ihe a na-agụ (a na-emepụta ya ma ọ bụrụ na ọ na-efu).                                                                                                                                |
+| `file-write` | Ọ nweghị (nanị nkwupụta).                                                                                                                                                                                                                          | Akwụkwọ ndekọ data ngwa mgbakwunye na-aghọ nke a na-agụ ma dee ya (`--allow-fs-write`). Ọ dịghị ihe ọzọ a na-ede.                                                                                                                  |
+| `exec`       | Ọ nweghị (nanị nkwupụta).                                                                                                                                                                                                                          | A na-anabata usoro ụmụaka (`--allow-child-process`). Node.js na-enyefe ọkọlọtọ ikike na usoro Node.js nwa site na `NODE_OPTIONS`, mana mmemme ọ bụla na-aga n'enweghị ihe mgbochi, yabụ `exec` na-ebuli oke sistemụ faịlụ nke ọma. |
+| `network`    | Ọ nweghị (nanị nkwupụta).                                                                                                                                                                                                                          | Ọ dịghị. Ụdị ikike Node.js anaghị egbochi ohere netwọkụ na-apụ apụ, yabụ `network` na-anọ nkwuputa na anaghị etinye ya n'ọrụ.                                                                                                      |
+
+Na-atụgharị ọkọlọtọ na nkwụsịtụ plugins na-agụ faịlụ na-abụghị akwụkwọ ndekọ aha nke ha (dịka ọmụmaatụ modul kpebiri site na nne na nna `node_modules`), dee ebe ọ bụla ma akwụkwọ ndekọ data ha, ma ọ bụ usoro spawn na-enweghị ikwupụta `exec`. Ọbụlagodi na ọkọlọtọ na ngwa mgbakwunye ahụ na-edobe ohere netwọkụ ma na-agba ọsọ dị ka onye ọrụ OmniRoute, yabụ wụnye naanị plugins nke ị tụkwasịrị obi.
+
+## Hazie Schema
+
+Kọwaa ntọala nhazi na `configSchema`:
 
 ```json
 {
@@ -169,11 +181,15 @@ Kọwaa ntọala ndị enwere ike ịhazi n'ime `configSchema`:
 }
 ```
 
-Ụdị field: `string`, `number`, `boolean`, `select`
+Ụdị mpaghara: `string`, `number`, `boolean`, `select`
 
-Nhọrọ field: `default`, `min`, `max`, `enum`, `description`
+Nhọrọ ubi: `default`, `min`, `max`, `enum`, `description`
 
-A na-echekwa uru config n'ime database, a pụkwara ịnweta ha site na ibe config nke dashboard.
+A na-echekwa ụkpụrụ nhazi na nchekwa data wee nweta ya site na ibe nhazi dashboard.
+
+Ngwa mgbakwunye diski arụnyere na-enweta nhazi nke ya dị ka `ctx.config` na nko ọ bụla: ndabara `configSchema` nke ụkpụrụ echekwara kpuchiri, gụọ n'oge oku. a na-akpọ `onResponse` dị ka `(ctx, response)` na `onError` dị ka `(ctx, error)`, na `error` belatara na `{ name, message }`; ụkpụrụ abụọ a dịkwa ka `ctx.response` na `ctx.error`.
+
+Ihe `onRequest` na-ede na `ctx.metadata`, laghachi azụ ma ọ bụ na ọ bụghị, na-ahụ `onResponse` na `onError` nke otu arịrịọ ndị ahịa, gụnyere mgbalị ọdịda nke na-awụ `onRequest`. Ihe omume mmecha iyi anaghị eburu metadata: mekọrịta ya site na `requestId`.
 
 ## Events Ndị E Wuru N'ime Ya
 

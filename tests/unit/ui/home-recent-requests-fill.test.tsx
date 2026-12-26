@@ -95,12 +95,13 @@ describe("HomeRecentRequests table", () => {
     expect(container.querySelector("thead")!.className).not.toMatch(/sticky/);
   });
 
-  it("marks the tokens, cache hit rate, and time columns as numeric", async () => {
+  it("marks the tokens, cache hit rate, output rate, and time columns as numeric", async () => {
     await render();
     const heads = Array.from(container.querySelectorAll("thead th"));
     expect(heads.map((th) => th.classList.contains("ci-table__head--numeric"))).toEqual([
       false,
       false,
+      true,
       true,
       true,
       true,
@@ -112,8 +113,46 @@ describe("HomeRecentRequests table", () => {
       true,
       true,
       true,
+      true,
     ]);
     expect(container.querySelector(".text-right")).toBeNull();
+  });
+
+  it("shows measured output rates and leaves historical and single-read rows empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json([
+          {
+            id: "measured",
+            model: "measured",
+            status: 200,
+            generationMs: 2000,
+            tokens: { out: 301 },
+          },
+          {
+            id: "legacy",
+            model: "legacy",
+            status: 200,
+            duration: 5000,
+            ttft: 500,
+            tokens: { out: 301 },
+          },
+          { id: "burst", model: "burst", status: 200, generationMs: 0, tokens: { out: 301 } },
+        ])
+      )
+    );
+    await render();
+    const headers = Array.from(container.querySelectorAll("thead th"));
+    const rateColumn = headers.findIndex(
+      (header) => header.textContent === messages.home.recentRequestsOutputRate
+    );
+    expect(rateColumn).toBeGreaterThan(0);
+    const rates = Array.from(
+      container.querySelectorAll("tbody tr"),
+      (row) => row.children[rateColumn]?.textContent
+    );
+    expect(rates).toEqual(["150", "—", "—"]);
   });
 
   it("shows cache reads and the share of total input for each request", async () => {
@@ -143,6 +182,7 @@ describe("HomeRecentRequests table", () => {
       "Model",
       "In / Cache / Out",
       "Cache %",
+      "tok/s",
       "When",
     ]);
     expect(container.querySelector('[title="Cache read tokens"]')?.textContent).toBe("400↺");

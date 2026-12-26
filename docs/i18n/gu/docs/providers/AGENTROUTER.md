@@ -78,12 +78,12 @@ docker run -d --name omniroute \
 2. **Add Claude Code Compatible** પસંદ કરો (ઉપરનો ફ્લૅગ સેટ થયેલો હોય ત્યારે જ દેખાય છે).
 3. ફીલ્ડ્સ ભરો:
 
-| ફીલ્ડ     | મૂલ્ય                                                      |
-| --------- | ---------------------------------------------------------- |
-| નામ       | `AgentRouter` (અથવા કોઈપણ લેબલ)                            |
-| પ્રીફિક્સ | `agentrouter` (લૉગ્સ અને ડૅશબોર્ડમાં દર્શાવાતું સરળ ઉપનામ) |
-| બેઝ URL   | `https://agentrouter.org`                                  |
-| ચેટ પાથ   | `/v1/messages?beta=true` (ડિફૉલ્ટ — જેમ છે તેમ રહેવા દો)   |
+| ફીલ્ડ    | મૂલ્ય                                                 |
+| ------- | --------------------------------------------------- |
+| નામ     | `AgentRouter` (અથવા કોઈપણ લેબલ)                      |
+| પ્રીફિક્સ | `agentrouter` (લૉગ્સ અને ડૅશબોર્ડમાં દર્શાવાતું સરળ ઉપનામ)  |
+| બેઝ URL  | `https://agentrouter.org`                           |
+| ચેટ પાથ  | `/v1/messages?beta=true` (ડિફૉલ્ટ — જેમ છે તેમ રહેવા દો) |
 
 > કેનોનિકલ મોડલ ઓળખકર્તા હજી પણ સંપૂર્ણ પ્રોવાઇડર નોડ IDનો ઉપયોગ કરે છે
 > (`anthropic-compatible-cc-{uuid}/{model}`). **પ્રીફિક્સ** માત્ર ડિસ્પ્લે
@@ -117,24 +117,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## વાયર ઇમેજની વિગતો
+## વાયર છબી વિગતો
 
-સંદર્ભ માટે, cc-compatible બ્રિજ દરેક અપસ્ટ્રીમ રિક્વેસ્ટમાં નીચેની માહિતી મોકલે છે
-(`open-sse/services/claudeCodeCompatible.ts` જુઓ):
+સંદર્ભ માટે, સીસી-સુસંગત પુલ દરેક અપસ્ટ્રીમ વિનંતી પર નીચે આપેલ મોકલે છે (જુઓ `open-sse/services/claudeCodeCompatible.ts`):
 
-| હેડર                                        | મૂલ્ય                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                                          |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                                    |
-| `anthropic-version`                         | `2023-06-01`                                                                                                |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                    |
-| પ્રતિ-કનેક્શન redact-thinking બીટા ટૉગલ     | ખાસ કરીને રિડેક્ટેડ થિંકિંગ સ્ટ્રીમ જરૂરી હોય તેવા અપસ્ટ્રીમ માટે `redact-thinking-2026-02-12` ઉમેરે છે     |
-| પ્રતિ-કનેક્શન summarized thinking ટૉગલ      | જે CC Compatible થિંકિંગ રિક્વેસ્ટમાં પહેલેથી ડિસ્પ્લે મોડ સેટ ન હોય તેમાં `display: "summarized"` ઉમેરે છે |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                      |
-| `x-app`                                     | `cli`                                                                                                       |
-| `X-Stainless-*`                             | વિવિધ Stainless SDK હેડર (ભાષા, પૅકેજ વર્ઝન, OS, આર્કિટેક્ચર વગેરે)                                         |
+| હેડર                                         | મૂલ્ય                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                      |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                |
+| `anthropic-version`                         | `2023-06-01`                                                                                            |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                |
+| પ્રતિ-કનેક્શન રીડેક્ટ-થિંકિંગ બીટા ટૉગલ            | અપસ્ટ્રીમ માટે `redact-thinking-2026-02-12` ઉમેરે છે જેને ખાસ કરીને રિડેક્ટેડ થિંકિંગ સ્ટ્રીમ્સની જરૂર હોય છે              |
+| પ્રતિ-કનેક્શન સારાંશ વિચારી ટૉગલ                | Adds `display: "summarized"` to CC Compatible thinking requests that did not already set a display mode |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                  |
+| `x-app`                                     | `cli`                                                                                                   |
+| `X-Stainless-*`                             | વિવિધ સ્ટેનલેસ SDK હેડરો (લેંગ, પેકેજ સંસ્કરણ, OS, કમાન, વગેરે)                                                     |
 
-આના કારણે રિક્વેસ્ટ અપસ્ટ્રીમ WAF / ક્લાયન્ટ વ્હાઇટલિસ્ટમાંથી પસાર થઈ શકે છે.
+આ તે છે જે વિનંતીઓને અપસ્ટ્રીમ WAF / ક્લાયન્ટ વ્હાઇટલિસ્ટ પસાર કરવાની મંજૂરી આપે છે.
 
 ---
 

@@ -128,22 +128,10 @@ pedig a bérlőnkénti továbbítási költséget. A #9654 1. feltételét („e
 nem okoz 503-as hibát egy másiknál”) az 1. rendszer feltétel nélkül, a 2. rendszer pedig az
 önkéntes engedélyezést követően érvényesíti.
 
-## 4. Hosszú `/v1/responses` egyetlen folyamatban (egészséges tartalék)
+## 4. Egyfolyamatos hosszú `/v1/responses` (egészséges fejtér)
 
-A [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) hozzáadta a
-`tryAcquireHealthyHeadroom` funkciót, így egy második, szerkezetileg erőforrás-igényes kérés is
-befogadható, ha a heap kihasználtsága az `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`
-értéke alatt van. Az `admitChatRequest` által használt BYTE
-útvonal (legalább `OMNIROUTE_CHAT_LARGE_BODY_BYTES` méretű törzsek,
-alapértelmezés szerint 256 KiB, beleértve a `POST /v1/responses` kéréseket) **ugyanezt** a kivételt használja.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) hozzáadta `tryAcquireHealthyHeadroom` így egy második szerkezetileg nehéz kérés is elfogadásra kerül, ha a kupac `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` alatt van. A `admitChatRequest` által használt BYTE út (testek ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, alapértelmezett 256 KiB, beleértve `POST /v1/responses`) a** azonos** menekülés.
 
-Ez a támogatott **egyfolyamatos** megoldás kettőnél több egyidejű, hosszú
-SSE `/v1/responses` kéréshez: az elsődleges és az egészséges tartalék kapacitást csak addig növeld, ameddig azt a heap
-és a teljes folyamatra vonatkozó, folyamatban lévő bájtkeret (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) lehetővé teszi. Több tíz hosszú SSE-kliens (40–50) kiszolgálása
-memóriakeret kérdése, nem pedig egy merev, „legfeljebb 2” termékkorlát. Terhelt heap esetén a rendszer továbbra is
-megismételhető `503` hibával utasítja el a kéréseket, hogy a #7849 ne térjen vissza.
+Ez a támogatott** egyfolyamatos** kettőnél több egyidejű hosszú SSE `/v1/responses` receptje: csak addig emelje az elsődleges + egészséges mozgásterét, ameddig a kupac és az egész folyamatra kiterjedő beszállási bájt költségvetés (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) lehetővé teszi. A több tíz hosszú SSE kliens (40-50) ez a memória-költségvetés kérdése, nem pedig egy kemény „max 2” termékkorlát. A nyomás alatt lévő kupac továbbra is lemerül az újrapróbálható `503` vel, így #7849 nem tér vissza.
 
-A heapek számának **megtöbbszörözéséhez** futtass N független `DATA_DIR`-t (#11024). Soha ne használj
-`replicas > 1` beállítást egyetlen SQLite-fájlon (#10350). Ez a szakasz nem
-a DATA_DIR-alapú horizontális skálázási megoldás újbóli megnyitása.
+To** halmokat szaporítani** , futtasson N független `DATA_DIR` s (#11024). Soha ne `replicas > 1` egy SQLite fájlon (#10350). Ez a rész nem a DATA_DIR kibővítési recept újbóli megnyitása.

@@ -4,23 +4,20 @@
 
 ---
 
-> **Fonte autorevole:** `src/lib/agentSkills/` (catalogo, generatore, parser) + directory `skills/` (file SKILL.md)
-> **Ultimo aggiornamento:** 2026-08-02 — v3.8.50
+> **Fonte di verità:** `src/lib/agentSkills/` (catalogo, generatore, parser) + directory `skills/` (file SKILL.md)
 
-Le Agent Skills sono file SKILL.md strutturati che insegnano agli agenti esterni, ai client MCP e agli orchestratori A2A come utilizzare l'API REST e la CLI di OmniRoute. A differenza delle [Omni Skills](./SKILLS.md) (che sono definizioni di strumenti LLM eseguite all'interno di OmniRoute), le Agent Skills costituiscono un _catalogo di documentazione_: markdown statico che può essere inserito direttamente nel contesto dell'agente.
+Gli Agent Skills sono file SKILL.md strutturati che insegnano ad agenti esterni, client MCP e orchestratori A2A come utilizzare l'API REST e la CLI di OmniRoute. A differenza degli [Omni Skills](./SKILLS.md) (definizioni di strumenti LLM eseguite all'interno di OmniRoute), gli Agent Skills sono un _catalogo di documentazione_ — markdown statico che può essere fornito direttamente al contesto dell'agente.
 
 ---
 
 ## Panoramica
 
-Il catalogo contiene **45 Agent Skills** (23 per l'API REST + 21 per la CLI + 1 flusso di lavoro di configurazione). Ogni skill dispone di:
+Il catalogo contiene **45 competenze degli agenti** (23 API REST + 21 CLI + 1 flusso di lavoro di configurazione). Ogni competenza include:
 
 - Un **ID canonico** (`omni-auth`, `cli-serve`, ecc.)
-- Un file **SKILL.md** in `skills/{id}/SKILL.md` con frontmatter YAML (`name`, `description`) + un corpo markdown dettagliato
-- **Endpoint REST** (skill API) o **sottocomandi CLI** (skill CLI) derivati dalla specifica OpenAPI e dal registro CLI
-- Un **URL raw di GitHub** per il recupero in tempo reale: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
-
----
+- Un file **SKILL.md** in `skills/{id}/SKILL.md` con frontmatter YAML (`name`, `description`) + corpo markdown dettagliato
+- **Endpoint REST** (competenze API) o **sottocomandi CLI** (competenze CLI) derivati dalla specifica OpenAPI e dal registro CLI
+- Un **URL raw di GitHub** per il recupero in tempo reale: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ## Architettura
 
@@ -144,70 +141,70 @@ Consultare [A2A-SERVER.md](./A2A-SERVER.md) per i dettagli del protocollo.
 
 ---
 
-## Catalogo — 45 ID di skill
+## Catalogo — 45 Abilità IDs
 
-### Skill API (23)
+### Abilità API (23)
 
-| ID                     | Area            | Punto di ingresso                             |
-| :--------------------- | :-------------- | :-------------------------------------------- |
-| `omni-auth`            | auth            | Gestione dell'autenticazione + sessione       |
-| `omni-providers`       | providers       | Gestione delle connessioni ai provider        |
-| `omni-models`          | models          | Catalogo e funzionalità dei modelli           |
-| `omni-combos-routing`  | combos-routing  | Strategie di instradamento combinato          |
-| `omni-api-keys`        | api-keys        | Gestione delle chiavi API                     |
-| `omni-usage-logs`      | usage-logs      | Log di utilizzo e costi                       |
-| `omni-budget`          | budget          | Limiti di budget                              |
-| `omni-settings`        | settings        | Impostazioni globali                          |
-| `omni-proxies`         | proxies         | Gestione del pool di proxy                    |
-| `omni-cache`           | cache           | Cache semantica + dei prompt                  |
-| `omni-compression`     | compression     | Motori di compressione del contesto           |
-| `omni-context-rtk`     | context-rtk     | Compressione RTK                              |
-| `omni-resilience`      | resilience      | Circuit breaker + periodi di attesa           |
-| `omni-cli-tools`       | cli-tools       | Proxy REST per strumenti CLI                  |
-| `omni-tunnels`         | tunnels         | Gestione dei tunnel                           |
-| `omni-sync-cloud`      | sync-cloud      | Sincronizzazione cloud                        |
-| `omni-db-backups`      | db-backups      | Backup del database                           |
-| `omni-webhooks`        | webhooks        | Dispatcher degli eventi webhook               |
-| `omni-mcp`             | mcp             | Server MCP (110 strumenti, 3 trasporti)       |
-| `omni-agents-a2a`      | agents-a2a      | Protocollo degli agenti A2A                   |
-| `omni-version-manager` | version-manager | Gestione delle versioni e degli aggiornamenti |
-| `omni-inference`       | inference       | Inferenza diretta / completamenti             |
+| ID                     | Zona                   | Punto di ingresso                             |
+| :--------------------- | :--------------------- | :-------------------------------------------- |
+| `omni-auth`            | aut                    | Gestione della sessione di autenticazione +   |
+| `omni-providers`       | fornitori              | Gestione della connessione del fornitore      |
+| `omni-models`          | modelli                | Catalogo dei modelli e funzionalità           |
+| `omni-combos-routing`  | routing combinato      | Strategie di routing combinato                |
+| `omni-api-keys`        | chiavi API             | API gestione delle chiavi                     |
+| `omni-usage-logs`      | log di utilizzo        | Registri di utilizzo e costi                  |
+| `omni-budget`          | bilancio               | Guardie del bilancio                          |
+| `omni-settings`        | impostazioni           | Impostazioni globali                          |
+| `omni-proxies`         | proxy                  | Gestione del pool di proxy                    |
+| `omni-cache`           | cache                  | Cache semantica dei prompt +                  |
+| `omni-compression`     | compressione           | Motori di compressione del contesto           |
+| `omni-context-rtk`     | contesto-rtk           | compressione RTK                              |
+| `omni-resilience`      | resilienza             | Interruttori automatici + cooldown            |
+| `omni-cli-tools`       | strumenti cli          | strumenti CLI proxy REST                      |
+| `omni-tunnels`         | tunnel                 | Gestione delle gallerie                       |
+| `omni-sync-cloud`      | sincronizzazione-cloud | Sincronizzazione nel cloud                    |
+| `omni-db-backups`      | backup db              | Backup del database                           |
+| `omni-webhooks`        | webhook                | Dispatcher eventi webhook                     |
+| `omni-mcp`             | mcp                    | server MCP (110 strumenti, 3 trasporti)       |
+| `omni-agents-a2a`      | agents-a2a             | protocollo dell'agente A2A                    |
+| `omni-version-manager` | gestore della versione | Gestione delle versioni e degli aggiornamenti |
+| `omni-inference`       | inferenza              | Inferenza diretta/completamenti               |
 
-### Skill CLI (21)
+### Abilità CLI (21)
 
-| ID                    | Area               | Comando CLI principale  |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Zona                      | CLI Radice comando      |
+| :-------------------- | :------------------------ | :---------------------- |
+| `cli-serve`           | cli-serve                 | `omniroute serve`       |
+| `cli-health`          | cli-salute                | `omniroute health`      |
+| `cli-providers`       | fornitori di cli          | `omniroute providers`   |
+| `cli-keys`            | tasti CLI                 | `omniroute keys`        |
+| `cli-models`          | modelli cli               | `omniroute models`      |
+| `cli-chat`            | cli-chat                  | `omniroute chat`        |
+| `cli-routing`         | cli-routing               | `omniroute combo`       |
+| `cli-resilience`      | resilienza climatica      | `omniroute resilience`  |
+| `cli-compression`     | compressione cli          | `omniroute compression` |
+| `cli-contexts`        | contesti cli              | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-costo-utilizzo        | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                   | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                   | `omniroute a2a`         |
+| `cli-tunnel`          | tunnel cli                | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync           | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit          | `omniroute policy`      |
+| `cli-batches`         | cli-batch                 | `omniroute batches`     |
+| `cli-eval`            | cli-val                   | `omniroute eval`        |
+| `cli-plugins-skills`  | competenze dei plugin cli | `omniroute plugin`      |
+| `cli-setup`           | cli-setup                 | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup                 | `omniroute skills`      |
 
 ### Flusso di lavoro di configurazione (1)
 
-| ID                 | Area             | Punto di ingresso                     |
-| :----------------- | :--------------- | :------------------------------------ |
-| `config-codex-cli` | config-codex-cli | Flusso di configurazione di Codex CLI |
+| ID                 | Zona             | Punto di ingresso                            |
+| :----------------- | :--------------- | :------------------------------------------- |
+| `config-codex-cli` | config-codex-cli | Flusso di lavoro di configurazione Codex CLI |
 
 ---
 
-## Come gli agenti esterni utilizzano le skill
+## Come gli agenti esterni utilizzano le competenze
 
 ### 1. Individuazione tramite REST
 
@@ -223,9 +220,7 @@ curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-provider
 
 ```typescript
 // In un client MCP Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
 // result.skills → array di AgentSkill con rawUrl per ciascuna
 ```
 
@@ -240,17 +235,15 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table è una tabella markdown con tutti i 45 ID delle skill e le colonne rawUrl
+# table è una tabella markdown con tutti i 45 ID delle competenze + colonne rawUrl
 ```
 
-### 4. Recupero diretto dei dati grezzi da GitHub (nessun server richiesto)
+### 4. Recupero diretto del contenuto raw da GitHub (non è richiesto alcun server)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
-
----
 
 ## Generatore
 
@@ -290,7 +283,7 @@ La risposta del generatore è un `GeneratorReport`:
 
 ---
 
-## API di copertura
+## Copertura API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

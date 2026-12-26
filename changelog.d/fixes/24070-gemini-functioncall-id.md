@@ -1,0 +1,1 @@
+- **fix(gemini):** tool loops through `/v1beta` keep the function call and its thought signature in the next turn. Function call parts now carry an `id` and a `thoughtSignature` that names the call. Before this, the tool result reached a Gemini model as plain text. ([#24070](https://github.com/cheaper-inference/OmniRoute/pull/24070))

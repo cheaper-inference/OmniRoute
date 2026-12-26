@@ -22,6 +22,7 @@ const ORIGINAL_ENV = {
   DATA_DIR: process.env.DATA_DIR,
   TMPDIR: process.env.TMPDIR,
   OMNIROUTE_BASE_URL: process.env.OMNIROUTE_BASE_URL,
+  PORT: process.env.PORT,
 };
 // Built from parts so no credential-shaped literal sits in the file.
 const PASS = ["correct", "horse", "battery", "staple"].join(" ");
@@ -33,6 +34,7 @@ async function withEnv(fn: (dataDir: string, scratch: string) => Promise<void>) 
   process.env.DATA_DIR = dataDir;
   process.env.TMPDIR = scratch; // restore's temp dir lands here, so the test can look for leftovers
   process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:9"; // nothing listens: the server is down
+  process.env.PORT = "9";
   const { log, error } = console;
   console.log = () => {};
   console.error = () => {};

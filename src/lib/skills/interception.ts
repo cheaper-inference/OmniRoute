@@ -141,6 +141,7 @@ export async function interceptToolCalls(
                   sessionId: context.sessionId,
                   provider: context.provider,
                   model: context.model,
+                  requestApiKeyId: context.requestApiKeyId,
                 }
               );
 
@@ -330,7 +331,7 @@ export function buildWebSearchCallItem(
     type: "web_search_call",
     status: "completed",
     action: {
-      type: "web_search",
+      type: "search",
       query: typeof record.query === "string" ? record.query : "",
       sources,
     },
@@ -601,6 +602,7 @@ export async function executeServerOwned(
           sessionId: context.sessionId,
           provider: context.provider,
           model: context.model,
+          requestApiKeyId: context.requestApiKeyId,
         });
       }
       if (isCustomSkill) {

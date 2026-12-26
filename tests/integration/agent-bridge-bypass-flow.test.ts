@@ -2,7 +2,7 @@
  * Integration tests: AgentBridge bypass patterns flow
  *
  * Covers:
- *   - POST  /api/tools/agent-bridge/bypass  → stores user patterns
+ *   - PUT / POST /api/tools/agent-bridge/bypass → stores user patterns
  *   - GET   /api/tools/agent-bridge/bypass  → shows default + user patterns
  *   - DELETE /api/tools/agent-bridge/bypass?pattern=X  → removes a pattern
  */
@@ -57,6 +57,24 @@ test("POST /bypass: stores user patterns", async () => {
   assert.ok(Array.isArray(body.patterns));
   const userPatterns = body.patterns.filter((p) => p.source === "user");
   assert.equal(userPatterns.length, 2);
+});
+
+test("PUT /bypass: stores user patterns (the dashboard and the CLI use PUT)", async () => {
+  const res = await bypassRoute.PUT(
+    new Request("http://localhost/api/tools/agent-bridge/bypass", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ patterns: ["*.mycompany.com"] }),
+    })
+  );
+  assert.equal(res.status, 200);
+  const { patterns } = (await res.json()) as {
+    patterns: Array<{ pattern: string; source: string }>;
+  };
+  assert.deepEqual(
+    patterns.filter((p) => p.source === "user").map((p) => p.pattern),
+    ["*.mycompany.com"]
+  );
 });
 
 test("POST /bypass: invalid body returns 400", async () => {

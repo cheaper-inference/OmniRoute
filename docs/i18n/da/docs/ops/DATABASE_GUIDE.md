@@ -228,7 +228,7 @@ Omdøbning er kun sikkert for en fil, der ikke er flettet endnu, hvilket er tilf
 
 Ved pull request og merge-queue-kørsler sammenligner `npm run check:migration-numbering` `src/lib/db/migrations/` på disken med den samme mappe på basisgrenen. Basen er i denne rækkefølge: `--base-latest-tag`, `--base <ref>`, `MIGRATION_BASE_REF` -variablen, eller, når `GITHUB_EVENT_NAME` er `pull_request`, `pull_request_target` eller `merge_group`, den første forælder af flette-commit, `merge_group.base_sha` for begivenhedens nyttelast eller `git merge-base HEAD origin/$GITHUB_BASE_REF`. I en pull-anmodning eller en merge-queue-kørsel uden nogen løselig base fejler porten. Uden for CI uden `--base` udskriver den `comparação com a base: pulada (sem --base)` og springer disse regler over.
 
-`--base-latest-tag` sammenligner med den nyeste udgivelses-tag (`vX.Y.Z` i semver-rækkefølge; tags med suffikser såsom nightlies tæller ikke), der er i historien om `HEAD`, med de samme regler som `--base`. Release-Green (`scripts/quality/validate-release-green.mjs`) kører porten på denne måde, fordi push og planlagte kørsler ikke har nogen pull-anmodningsbase, og en merge kan lande uden en ny CI kørsel. Uden et frigivelsesmærke i historien svigter porten; kør `git fetch --tags` (i CI bringer `actions/checkout` med `fetch-depth: 0` tags).
+`--base-latest-tag` sammenligner med den nyeste udgivelses-tag (`vX.Y.Z` i semver-rækkefølge; tags med suffikser såsom nightlies tæller ikke), der er i historien om `HEAD`, med de samme regler som `--base`. Release-Green (`scripts/quality/validate-release-green.mjs`) kører porten på denne måde, fordi push og planlagte kørsler ikke har nogen pull-anmodningsbase, og en merge kan lande uden en ny CI kørsel. Uden frigivelsesmærke i historien svigter porten; kør `git fetch --tags` (i CI bringer `actions/checkout` med `fetch-depth: 0` tags).
 
 | Ændre på pull-anmodningen                                                                                               | Resultat                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -304,10 +304,10 @@ Brug `IF NOT EXISTS`, `IF EXISTS` og `OR IGNORE` / `OR REPLACE` klausuler rigeli
 
 ### Tilføjelse af en ny migrering
 
-1. **Opret filen med generatoren** : `npm run db:new-migration -- <description>` (for eksempel `npm run db:new-migration -- add combo priority`). Den skriver `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` med den aktuelle UTC tid og en kommentarhoved, bevæger sig et sekund frem, hvis tidsstemplet tages, og overskriver aldrig en fil. Vælg ikke et nummer i hånden.
+1. **Opret filen med generatoren** : `npm run db:new-migration -- <description>` (for eksempel `npm run db:new-migration -- add combo priority`). Den skriver `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` med den aktuelle UTC tid og en kommentaroverskrift, bevæger sig et sekund frem, hvis tidsstemplet tages, og overskriver aldrig en fil. Vælg ikke et nummer i hånden.
 2. **Brug sikker DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Tilbagefyld data omhyggeligt** : brug `UPDATE ... WHERE ...` til at håndtere eksisterende rækker
-4. **Tjek rækkefølge og navngivning** : `npm run test:migrations:fresh` (alle migreringer på en tom database) og `npm run check:migration-numbering`
+4. **Tjek rækkefølge og navngivning** : `npm run test:migrations:fresh` (alle migreringer på en tom database) og `npm run check:migration-numbering`. Husky pre-commit hook kører `check:migration-numbering` på egen hånd, når commit iscenesætter en fil under `src/lib/db/migrations/`, så et håndplukket eller dårligt dannet navn (for eksempel `242_x.sql`) mislykkes commit lokalt med den samme besked CI udskrives. Krogen kontrollerer kun navne, dubletter og den frosne `001`–`241` serie; sammenligningen med PR basen (fjernet, omdøbt eller ude af drift) kører stadig i CI
 5. **Test på en kopi** : Kør aldrig utestede migreringer på produktion
 6. **En tabel oprettet ud fra kode skal også migreres** : hvis et modul også opretter tabellen dovent (`CREATE TABLE IF NOT EXISTS`, holdt som en selvhelbredende sti), skal en migrering oprette den med den samme DDL. Ellers ender en ren installation og en opgraderet installation med forskellige skemaer, afhængigt af om kodestien kørte. `tests/unit/db/lazy-table-migration-guard.test.ts` scanner `src/` og `open-sse/` og fejler på en doven `CREATE` uden migrering (#20557). Eksempel: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Kryptering af lagrede data
+## Kryptering i hvile
 
-Følsomme felter (API-nøgler, OAuth-tokens og forbindelsesstrenge) krypteres ved lagring med **AES-256-GCM**.
+Følsomme felter (API nøgler, OAuth tokens, forbindelsesstrenge) krypteres i hvile ved hjælp af**AES-256-GCM** .
 
-### Sådan fungerer det
+### Hvordan det virker
 
 ```ts
-// src/lib/db/encryption.ts (forenklet)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -344,31 +344,34 @@ return { encrypted, iv, authTag };
 
 - `provider_connections.api_key` — krypteret på applikationsniveau
 - `provider_connections.access_token`, `refresh_token`, `id_token` — krypteret på applikationsniveau
-- `key_value`-poster med `namespace = "secrets"` — krypteret på applikationsniveau
-- `proxy_registry.auth` — krypteret på applikationsniveau (hvis til stede)
+- `key_value` -poster med `namespace = "secrets"` — krypteret på applikationsniveau
+- `proxy_registry.password` — krypteret på applikationsniveau
+- `webhooks.secret` — krypteret på applikationsniveau (nøglen webhook-signaturen er lavet med)
+
+Proxy-adgangskoder og webhook-hemmeligheder krypteres, når de gemmes med `STORAGE_ENCRYPTION_KEY` sæt. Rækker, der er gemt før nøglen blev sat, omskrives ikke ved opstart: de forbliver almindelig tekst, indtil de redigeres og gemmes igen, og de fortsætter med at arbejde i mellemtiden. For at kryptere en gammel række skal du åbne proxyen eller webhook i dashboardet og gemme den igen.
 
 ### Krypteringsnøgle
 
-Krypteringsnøglen afledes af en **adgangssætning** (angivet via miljøvariablen `STORAGE_ENCRYPTION_KEY`) og et **salt** (gemt i databasen). Begge er nødvendige for at dekryptere data.
+Krypteringsnøglen er afledt af en** adgangssætning** (indstillet via `STORAGE_ENCRYPTION_KEY` env var) og en** salt** (gemt i DB). Begge er nødvendige for at dekryptere data.
 
 ```bash
-# Generér en sikker adgangssætning
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Angiv den i .env
-STORAGE_ENCRYPTION_KEY=<din-nøgle>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritisk**: Hvis krypteringsnøglen mistes, mister du adgangen til alle krypterede data. **Sikkerhedskopiér nøglen separat fra databasen**.
+> **Kritisk** : At miste krypteringsnøglen betyder at miste adgangen til alle krypterede data.** Sikkerhedskopier nøglen separat fra databasen** .
 
-### Hvad der IKKE krypteres
+### Hvad er NOT -krypteret
 
-Af hensyn til ydeevnen gemmes følgende i klartekst:
+Af præstationsmæssige årsager gemmes følgende i klartekst:
 
-- Udbyderes visningsnavne
+- Udbyderens visningsnavne
 - Modeldefinitioner (allerede offentlige)
-- Routingregler
-- Brugsregistreringer (ingen personhenførbare oplysninger)
+- Ruteregler
+- Brugsregistreringer (ingen PII)
 
 ---
 

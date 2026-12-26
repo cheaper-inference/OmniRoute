@@ -199,6 +199,13 @@
       "command": "node --import tsx/esm scripts/check/check-generated-artifacts.mjs"
     },
     {
+      "id": "check:feature-flags-index",
+      "job": "lint",
+      "args": ["run", "check:feature-flags-index"],
+      "kind": "hard",
+      "command": "node scripts/dev/gen-feature-flags.mjs --check"
+    },
+    {
       "id": "check:lockfile",
       "job": "lint",
       "args": ["run", "check:lockfile"],

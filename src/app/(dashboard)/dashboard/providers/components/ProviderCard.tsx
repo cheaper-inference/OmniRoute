@@ -250,7 +250,7 @@ function WarningBadge({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") activate(e);
       }}
-      className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <Badge variant="warning" size="sm" icon="warning">
         {t("warningCount", { count })}
@@ -500,7 +500,7 @@ const ProviderCard = forwardRef<ProviderCardHandle, ProviderCardProps>(function 
       <Link
         ref={linkElementRef}
         href={`/dashboard/providers/${providerId}`}
-        className="group flex-1 flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60"
+        className="group flex-1 flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         onClick={handleCardClick}
       >
         <Card

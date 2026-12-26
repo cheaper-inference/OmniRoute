@@ -1,1 +1,0 @@
-- **fix(kiro):** a single-call `tool_call` envelope from Kiro is accepted instead of rejected. (thanks @tk4500)

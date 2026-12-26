@@ -4,71 +4,10 @@
 
 ---
 
-# AGENTS.md
+@AGENTS.md
 
-**Sva pravila projekta nalaze se u [`AGENTS.md`](AGENTS.md)** — jedini izvor istine za svakog AI
-asistenta (arhitektura, konvencije, testiranje, kvalitativni uvjeti, git tijek rada, 23 Tvrda pravila,
-PII saznanja). Pročitajte ga u cijelosti; nemojte ovdje ponovo dodavati pravila projekta. Sve u nastavku odnosi se ISKLJUČIVO
-na Claude Code — operativna poboljšanja pravila već definiranih u `AGENTS.md`.
+Pravila koja dijele svi suradnici nalaze se u [AGENTS.md](../../../AGENTS.md). Gornji uvoz ih učitava.
 
-## Izolacija worktreea — specifičnosti za Claude Code
+## Subagenti i git
 
-Cjeloviti obvezni protokol za worktree (potvrda osnovne grane, kanonska putanja
-`.claude/worktrees/`, `cp -al` node_modules, pravila za uklanjanje) nalazi se u
-[`docs/ops/WORKTREE_ISOLATION.md`](docs/ops/WORKTREE_ISOLATION.md) (sažeto u `AGENTS.md` →
-Git tijek rada → "Izolacija worktreea"). Točke specifične za Claude Code:
-
-- Potvrdite osnovnu granu s operatorom putem `AskUserQuestion` (Strogo pravilo br. 19), osim
-  ako vam već nije rekao.
-- Dajte prednost izvornom alatu `EnterWorktree` — on već stvara worktreeove unutar
-  `.claude/worktrees/` (kanonska putanja). Stvorite worktree dokumentiranom naredbom `git
-worktree add`, a zatim pozovite `EnterWorktree` s njegovim argumentom `path`.
-
-## Sigurnost između sesija — specifičnosti Claude Code-a
-
-Tvrda pravila #19/#21/#22 (u `AGENTS.md`) upravljaju paralelnim sesijama. Operativni podsjetnici za ovaj
-sustav:
-
-- **Doslovno repliciraite zabranu `git stash` u upit svakog podagenta koji dotiče git**
-  (Agent alat / Skripte tijeka rada) — podagenti ne nasljeđuju ovu datoteku, a zabilježeno
-  ponavljanje incidenta s pohranom dolazilo je kroz podagenta.
-- Prije spajanja ili guranja u bilo koji PR koji niste stvorili _ove sesije_, pokrenite `git worktree list`
-  i provjerite `gh pr view <N> --json state,headRefOid` (Tvrdo pravilo #22b).
-- Završite svaku sesiju s glavnim odjavom na grani na kojoj je počela.
-
-## Supermoći / artefakti planiranja — nadogradnja putanja
-
-Konvencija `_tasks/` definirana je u `AGENTS.md` → "Artefakti planiranja i istraživanja". Vještine supermoći
-dolaze s zadanim postavkama koje pokazuju na `docs/…` — te zadane postavke su ovdje **nadograđene**.
-Kada vještina supermoći najavi putanju poput "spremljeno u `docs/superpowers/plans/…`",
-prepišite je u ekvivalent `_tasks/…` prije pisanja:
-
-| Artefakt (vještina)                      | Zadano (NE koristiti)     | Umjesto toga spremi ovdje                                      |
-| ---------------------------------------- | ------------------------- | -------------------------------------------------------------- |
-| Planovi (`writing-plans`)                | `docs/superpowers/plans/` | `_tasks/superpowers/plans/YYYY-MM-DD-<feature>.md`             |
-| Specifikacije / dizajn (`brainstorming`) | `docs/superpowers/specs/` | `_tasks/superpowers/specs/YYYY-MM-DD-<topic>-design.md`        |
-| Istraživanje (`deep-research`, ad-hoc)   | `docs/research/`          | `_tasks/research/…`                                            |
-| Predaje (`/handoff`)                     | —                         | `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<verzija>_sess-<id>/` |
-
-Pohranite te artefakte unutar repozitorija `_tasks/` (`git -C _tasks …`), nikada u glavnom repozitoriju.
-
-## Privremene datoteke — koristite `_artifacts/`, ne `/tmp`
-
-Ovaj projekt nadograđuje zadani privremeni radni prostor sustava (`/tmp/claude-*/…`). Privremene/radne
-datoteke — izvozi, generirani zipovi, jednokratni međuizlazi, sve što biste inače stavili u `/tmp` —
-pišite u `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`.
-
-- `_artifacts/` je korijen `_*` putanje: već je u gitignore (`AGENTS.md` → "Korijen `_*` putanja"), živi
-  samo na disku, nikada se ne prati.
-- Razlog: čuvanje privremenog izlaza unutar projekta (nasuprot `/tmp`) operatoru olakšava pronalaženje i brisanje svega privremenog na jednom mjestu, umjesto pretraživanja po prolaznim
-  direktorijima `/tmp` specifičnim za sesiju koji nestaju ili se nakupljaju bez praćenja.
-- **Nemojte** ovo miješati s `_tasks/` (Tvrdo pravilo #23, vlastiti privatni git repozitorij za trajne
-  planove/specifikacije/istraživanja/predaje) — `_artifacts/` je samo za jednokratne radne datoteke, ništa
-  ovdje ne treba preživjeti niti biti verzijonirano.
-
-## Baza zelena prije otvaranja PR-ova
-
-Prije odvajanja grane ili otvaranja PR-a, pokrenite provjeru baze-zelene (`AGENTS.md` → Git tijek rada →
-"Provjera baze-zelene"; projektne vještine na nju se pozivaju kao `.agents/skills/_shared/base-green.md`). PR
-otvoren dok je vrh baze crven mora u tijelu sadržavati `⚠️ base-red inherited: #<issue>`. Za
-ispuštanje nakupljenog crvenog stanja (vrh baze + crveni PR-ovi), koristite vještinu `/sweep-reds`.
+Kada date Git posao subagentu, uključite u njegove upute zabranu `git stash` od tvrdog pravila #22a.

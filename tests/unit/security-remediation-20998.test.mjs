@@ -278,7 +278,7 @@ test("Dockerfile.bun never re-enables the keyless default in any stage", () => {
 
 test("the npm/CLI local-first REQUIRE_API_KEY default stays false (#13679 constraint)", () => {
   assert.match(
-    read("src/shared/constants/featureFlagDefinitions.ts"),
+    read("src/shared/constants/featureFlags/REQUIRE_API_KEY.ts"),
     /key:\s*"REQUIRE_API_KEY"[\s\S]{0,200}?defaultValue:\s*"false"/,
     "#20998 changes the shipped container posture only — the local-dev default " +
       "must not move (tests/unit/issue-13679-container-posture-require-api-key.test.ts)"

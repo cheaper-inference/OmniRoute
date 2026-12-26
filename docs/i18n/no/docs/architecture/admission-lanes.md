@@ -122,21 +122,10 @@ Banene på byte-nivå begrenser den minnekrevende banen for parsing/komprimering
 begrenser ekspederingskostnaden per leietaker. Kriterium 1 i #9654 («én økts trafikkøkning fører ikke til 503
 for en annen») håndheves ubetinget av system 1 og av system 2 når eksplisitt aktivering er slått på.
 
-## 4. Langvarig `/v1/responses` i én prosess (ledig kapasitet ved sunn tilstand)
+## 4. En-prosess lang `/v1/responses` (sunn takhøyde)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) la til
-`tryAcquireHealthyHeadroom`, slik at en andre strukturelt tung forespørsel slippes inn
-når heapen er under `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE-banen
-som brukes av `admitChatRequest` (forespørselskropper ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-standardverdi 256 KiB, inkludert `POST /v1/responses`), bruker den **samme** unntaksmekanismen.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) la til `tryAcquireHealthyHeadroom` slik at en andre strukturelt tung forespørsel innrømmes når heapen er under `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE banen brukt av `admitChatRequest` (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standard 256 KiB, inkludert `POST /v1/responses`) bruker** samme** flykte.
 
-Dette er den støttede oppskriften med **én prosess** for mer enn to samtidige, langvarige
-SSE-tilkoblinger til `/v1/responses`: Øk primærkapasiteten + ledig kapasitet ved sunn tilstand bare så langt som heapen
-og det prosessomfattende budsjettet for byte under behandling (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) tillater. Flere titalls langvarige SSE-klienter (40–50) er et spørsmål om
-dette minnebudsjettet, ikke en hard produktgrense på «maks. 2». En belastet heap avviser fortsatt
-med en `503` som kan forsøkes på nytt, slik at #7849 ikke kommer tilbake.
+Dette er den støttede** én prosess** oppskrift for mer enn to samtidige lange SSE `/v1/responses`: Øk primær + sunn-headroom bare så langt som haugen og prosessomfattende inflight-byte-budsjett (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) tillater. Titalls lange SSE klienter (40–50) er det minnebudsjettspørsmålet, ikke en hard "maks 2" produktgrense. En presset haug faller fortsatt med `503` som kan prøves på nytt, slik at #7849 ikke kommer tilbake.
 
-For å **multiplisere antall heaper**, kjør N uavhengige `DATA_DIR`-er (#11024). Bruk aldri
-`replicas > 1` mot én SQLite-fil (#10350). Denne delen gjenåpner ikke
-oppskriften for utskalering med DATA_DIR.
+Til** multiplisere hauger** , kjør N uavhengige `DATA_DIR` s (#11024). Aldri `replicas > 1` på én SQLite -fil (#10350). Denne delen er ikke en gjenåpning av DATA_DIR -skaleringsoppskriften.

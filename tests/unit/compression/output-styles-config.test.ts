@@ -21,6 +21,18 @@ test("schema rejects an invalid level", () => {
   );
 });
 
+test("schema accepts cavemanOutputMode.cacheStableDecision as a boolean only", () => {
+  const parsed = compressionSettingsUpdateSchema.parse({
+    cavemanOutputMode: { cacheStableDecision: true },
+  });
+  assert.equal(parsed.cavemanOutputMode?.cacheStableDecision, true);
+  assert.throws(() =>
+    compressionSettingsUpdateSchema.parse({
+      cavemanOutputMode: { cacheStableDecision: "yes" },
+    })
+  );
+});
+
 test("CompressionConfig type carries outputStyles", () => {
   const cfg: Pick<CompressionConfig, "outputStyles"> = {
     outputStyles: [{ id: "terse-prose", level: "full" }],

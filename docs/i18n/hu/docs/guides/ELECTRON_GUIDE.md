@@ -4,9 +4,9 @@
 
 ---
 
-> **Az igazság forrása:** `electron/` munkaterület** Utolsó frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `electron/` munkaterület
 
-OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 41** +** elektronépítő 26.10** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
+OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 45** +** elektronépítő 26.18** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
 
 ## Építészet
 
@@ -31,15 +31,15 @@ OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) sz�
 
 ## Verziók
 
-`electron/package.json` ból megerősítve:
+Megerősítve `electron/package.json` tól:
 
 | Csomag                 | Változat                                                          |
 | ---------------------- | ----------------------------------------------------------------- |
-| `electron`             | `^43.4.1`                                                         |
-| `electron-builder`     | `^26.15.3`                                                        |
-| `electron-updater`     | `^6.8.9`                                                          |
-| `better-sqlite3`       | root `^13.0.2` (Node-API előre építi — nincs Electron újraépítés) |
-| Az alkalmazás verziója | `3.8.0`                                                           |
+| `electron`             | `^45.8.2`                                                         |
+| `electron-builder`     | `^26.18.0`                                                        |
+| `electron-updater`     | `^6.8.11`                                                         |
+| `better-sqlite3`       | root `^13.0.3` (Node-API előre építi — nincs Electron újraépítés) |
+| Az alkalmazás verziója | `3.8.56`                                                          |
 | Alkalmazásazonosító    | `online.omniroute.desktop`                                        |
 | Termék neve            | `OmniRoute`                                                       |
 
@@ -149,6 +149,16 @@ Fénypontok:
 - `before-quit` legfeljebb 5 másodpercet vár a kecses SIGTERM -re (WAL checkpoint), majd elküldi SIGKILL.
 - A tálcán lévő portváltó (`20128`, `3000`, `8080`) leállítja és újraindítja a szervert, majd újratölti a BrowserWindow.
 
+### Következő szabad port (feliratkozás)
+
+Alapértelmezés szerint a beágyazott szerver kéri `20128` portot, és ott megáll. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (újraindításhoz szükséges funkciójelző, alapértelmezés szerint kikapcsolt) esetén a foglalt `20128` arra készteti az alkalmazást, hogy egyenként próbálja meg `20129` `20133` parancsot, és használja az elsőt, amelyet össze tud kötni.
+
+- **Ahol a zászlót olvassák.** A Electron főfolyamat CommonJS, és az adatbázis vagy irányítópult létezése előtt elindítja a kiszolgálót, így kiolvassa a jelzőt a környezetéből: a folyamatkörnyezetből, `<DATA_DIR>/.env` vagy `<DATA_DIR>/server.env`. A jelző műszerfali felülírását a fő folyamat nem olvassa be; állítsa be a környezeti változót, és indítsa újra az alkalmazást. A csomagolt alkalmazásnak nincs zod-függősége, így a zászló értékét és a IPC eseményeket kézzel érvényesítik `electron/lib/localServerStartup.js` ben (szigorú típus, porttartomány, korlátos kód, megfelelő token).
+- **Csak a megerősített kötés számít.** A szerverburkoló (`server-ws.mjs`) `listening` vagy a hallgatási hibát jelenti a shellnek egy privát IPC csatornán keresztül, amely egy kísérletenkénti tokennel van címkézve, amelyet a shell áthalad a környezetben (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). A shell csak az aktív gyermek által jelentett `EADDRINUSE` és a gyermek kilépése után mozog a következő portra. Egy másik program, amely `20128` re válaszol `200` -n, soha nem engedélyez semmit: az ablak URL, tálca, `port-changed`, `server-status`, `get-app-info` és a szerver `PORT`/`OMNIROUTE_PORT` -je mind azt a portot követik, amelyet az aktív gyermek megerősített (és átment az állapotellenőrzésen).
+- **Hatály.** Helyi grafikus mód csak az alapértelmezett porttal. Egy explicit `PORT` vagy `OMNIROUTE_PORT`, egy felosztott `API_PORT`/`DASHBOARD_PORT`, egy távoli kiszolgáló, a fejlesztői mód és a fej nélküli mód fenntartja az egyportos indítást. Az újraindul, és a tálcaportváltó továbbra is a megerősített portot használja, és soha többé nem keres. Nincs véletlen-port tartalék.
+- **Amikor minden kikötő foglalt** (vagy a kötés más okból, például `EACCES` miatt meghiúsul) az alkalmazás egy hibadobozt jelenít meg, és ablak megnyitása helyett kilép.
+- **Örökségi kötegek.** Az a köteg, amelynek `server-ws.mjs` nem jelenti a kötést (régebbi buildek vagy csupasz `server.js`), nem tudja megerősíteni a portot, így a keresés kikapcsolva marad, és az indítás az örökölt.
+
 ## Zero-config Secret Bootstrap
 
 Az első indításkor a fő folyamat automatikusan generálódik, és a hiányzó titkok továbbra is megmaradnak:
@@ -198,7 +208,7 @@ Beállítás `session.defaultSession.webRequest.onHeadersReceived` keresztül. F
 
 ## Automatikus frissítés
 
-`electron-updater` használja a GitHub szolgáltatóval (`diegosouzapw/OmniRoute`).
+`electron-updater` használja a GitHub szolgáltatóval (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC keresztül a megjelenítőhöz továbbított események: `checking`, `available`, `not-available`, `downloading` ( `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Beállítás `session.defaultSession.webRequest.onHeadersReceived` keresztül. F
 2. `prepare-electron-standalone.mjs` → átlép `.next/electron-standalone` -be, és átírja az abszolút útvonalakat `server.js` + `required-server-files.json` belül, így a köteg áthelyezhető.
 3. `electron-builder` csomagok `main.js`, `preload.js`, `node_modules` és `extraResources: { ../.next/electron-standalone → app }`.
 
+### Telepítse letiltott életciklus-szkriptekkel
+
+Futtassa `npm ci --ignore-scripts` `electron/`. Az asztali zárolási fájl nem rendelkezik jóváhagyott telepítési horgokkal. A kiadási munkafolyamat ugyanazt a szkript nélküli gyökértelepítést használja a megosztott önálló és a futónkénti tartalékhoz, majd a csomagolás előtt hidratálja a platform opcionális elemeit.
+
+`prepare:bundle` a szakaszos `better-sqlite3` csomagot és a Node-API előépítést igényli a gazdagéphez. A keresztcsomagoláshoz állítsa be `ELECTRON_TARGET_PLATFORM` és `ELECTRON_TARGET_ARCHS` a telepítői céloknak megfelelően. A Linux kiadás `linux` és `x64,arm64` használja mindkét glibc-előépítés ellenőrzésére.
+
 ### Építsen célokat
 
 | OS      | Célok                                     |
@@ -220,6 +236,44 @@ Beállítás `session.defaultSession.webRequest.onHeadersReceived` keresztül. F
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS beállítások: `oneClick: false`, lehetővé teszi a felhasználó számára a telepítési könyvtár kiválasztását, létrehozza az Asztal és a Start menü parancsikonjait.
+
+### Microsoft Store kiadás
+
+Építsd meg az x64 MSIX t Windows. Miután lefoglalta az alkalmazást a Partnerközpontban, másolja ki a csomagazonosító nevét, a kiadó megkülönböztető nevét és a megjelenítő megjelenített nevét az alkalmazás azonosító adataiból. A root és Electron függőség telepítése után futtassa ezeket a parancsokat a PowerShell repo gyökérkönyvtárából.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+A Store build szakaszba hozza az önálló csomagot, és a `.msix` `.build/electron-store/`-re írja. Az Áruház aláírja a beküldött csomagot, ha nem adtak át aláíró tanúsítványt. Az alkalmazás ikonjának `node scripts/build/generate-appx-tiles.mjs` vel történő módosítása után generálja újra a mozaikképeket.
+
+Az áruházi csomagok automatikusan engedélyezik ezt a kiadást. A Store korlátozások gyakorlásához egy normál asztali buildben állítsa be `OMNIROUTE_STORE_EDITION=1` vagy `true` értéket a Electron főfolyamat-környezetben az indítás előtt. A fő folyamat beállítja a beágyazott szerver kiadását. Csak akkor használja `.env` vagy `server.env` ehhez a jelzőhöz, ha a szervert önállóan futtatja.
+
+A Store-kiadás letiltja az asztali automatikus indítást, MITM és a forgalomelfogó vezérlőket, a felügyelt cloudflared alagutat (bináris letöltés és indítás), valamint a Tailscale telepítőt. ngrok és a már telepített Tailscale kliens elérhető marad. Blokkolja `/api/services` alatti beágyazott szolgáltatáskezelőkhöz intézett összes kérést, kihagyja a beágyazott szolgáltatás automatikus indítását, és elérhetetlennek jelöli a tárolt modelleket. `/api/local` (helyi szolgáltatásindítók), `/api/vnc-session` és `/api/system/version` alatti mutációkat is blokkolja.
+
+A Store-kiadás blokkolja a beépülő modulok piacterén történő telepítését `POST /api/plugins/marketplace/install` keresztül, és blokkolja a CLIProxyAPI frissítések keresését `/api/version-manager/check-update` nél a kezelési szabályzat által kezelt minden HTTP metódusnál, beleértve `GET` is. A telepített bővítmények és a helyi mappákból származó bővítmények továbbra is elérhetők. A cloudflared és AgentBridge helyi állapotleolvasása továbbra is elérhető. A beépített `eval_code` és `execute_command` képességek elutasítják a kéréseket a sandbox tároló elindítása előtt.
+
+Ha egy vezérlő le van tiltva, az irányítópulton a „Nem érhető el a Microsoft Store kiadásban” üzenet jelenik meg. ahelyett, hogy hagyná kudarcot a cselekvés. Az értesítés megjelenik a Antigravity MITM kártyán, a Cloudflare tunnel és Tailscale telepítési műveletekben, az Agent Bridge, a Traffic Inspector és a beágyazott szolgáltatások oldalain, valamint a készségek homokozóján.
+
+A Microsoft Store alkalmazásfrissítéseket szállít. Az irányítópult kihagyja a kiadáskereséseket, és elrejti a frissítési szalaghirdetést és a letöltési hivatkozást. [Microsoft üzletszabályzat](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+A műszerfal elrejti a kezdőlapon található partnerkártyákat (Kimi, Cheaper Inference és OmniCopilot), valamint a Combos oldalon a Kimi kódolási beállítást is.
+
+A Store kiadásban Claude Code, GitHub Copilot CLI és Codex CLI automatikus verziókereséséhez aktív kapcsolat szükséges a megfelelő szolgáltatóhoz. OpenRouter szolgáltató statisztikái igény szerint frissülnek, az induló modell-katalógus bemelegítése pedig kihagyja az élő AI Horde frissítést. Az irányítópult és a dokumentációs nyelvválasztók csomagolt jelzőket használnak, az npm globális előtag észlelése pedig letiltja az npm frissítési értesítőjét.
+
+#### Az .msix felépítése
+
+Miután a munkafolyamat a lerakat alapértelmezett ágán van, nyissa meg** Műveletek → Build Microsoft Tárolás MSIX → Munkafolyamat futtatása** . Másolja ki az értékeket az alkalmazásból** Termékmenedzsment → Termékazonosító** oldalon a Partnerközpontban.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Miután a futás sikeres volt, töltse le `omniroute-store-msix` innen** Műtárgyak** . Az előjel nélküli x64 `.msix` tartalmazza, és három napig megőrzi.
 
 ## Füstvizsgálati csomagolt összeállítás
 
@@ -273,7 +327,7 @@ Leletek landolnak `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-A kiadásokat GitHub Releases (`diegosouzapw/OmniRoute`) közzéteszi, ahol `electron-updater` is keresi az új verziókat.
+A kiadásokat GitHub Releases (`cheaper-inference/OmniRoute`) közzéteszi, ahol `electron-updater` is keresi az új verziókat.
 
 ## Hibaelhárítás
 

@@ -50,30 +50,25 @@ komputer riba anda                       OmniRoute jauh (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kata laluan pengurusan untuk http://192.168.0.15:20128: ********
-# ✔ Disambungkan ke http://192.168.0.15:20128 — konteks '192.168.0.15' (skop: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Aliran kata laluan mengeluarkan token **admin** secara lalai (anda memegang kata
-laluan, jadi anda sudah mempunyai kawalan penuh). Hadkan skop dengan `--scope`:
+Aliran kata laluan memerlukan satu** admin** token secara lalai (anda memegang kata laluan, jadi anda sudah mempunyai kawalan penuh). Downskop dengan `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Pilihan: `--port <p>` (apabila hos tidak mempunyai port), `--name <ctx>` (nama konteks),
-`--scope read|write|admin`. URL penuh digunakan tanpa perubahan:
-`omniroute connect https://omni.example.com`.
+Pilihan: `--port <p>` (apabila hos tiada), `--name <ctx>` (nama konteks), `--scope read|write|admin`. URL penuh dihormati apa adanya: `omniroute connect https://omni.example.com`.
 
-Apabila pelayan mendayakan pengesahan dua faktor papan pemuka (Tetapan →
-Keselamatan), kata laluan sahaja akan ditolak: CLI kemudiannya meminta kod daripada
-aplikasi pengesah (atau kod pemulihan). Berikan kod tersebut terlebih dahulu dengan
-`--totp <code>` untuk penggunaan tanpa interaksi.
+Apabila pelayan telah mendayakan pengesahan dua faktor papan pemuka (Tetapan → Security), kata laluan sahaja ditolak: CLI kemudian meminta kod daripada apl pengesah (atau kod pemulihan). Hantarkannya ke hadapan dengan `--totp <code>` untuk kegunaan bukan interaktif.
 
-### Dengan token yang dijana terlebih dahulu
+Aliran kata laluan mengikut dasar log masuk papan pemuka. Apabila OIDC ialah satu-satunya laluan log masuk, atau log masuk kunci laluan sahaja dihidupkan, `omniroute connect` ditolak dengan `403` dengan cara yang sama log masuk kata laluan papan pemuka; dalam mod kunci laluan sahaja ia masih berfungsi daripada hos itu sendiri. Sebaliknya, gunakan token pra-jana (bahagian seterusnya).
 
-Jana token berskop dalam papan pemuka (atau dengan `omniroute tokens create`) dan
-tampalkannya — kata laluan tidak diperlukan:
+### Dengan token yang telah dijana sebelumnya
+
+Hasilkan token berskop dalam papan pemuka (atau dengan `omniroute tokens create`) dan tampalkannya — tanpa kata laluan diperlukan:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
@@ -199,55 +194,36 @@ khusus penyedia yang perlu diterowongkan.
 
 ---
 
-## Menyambungkan Codex / Grok pada pemasangan jauh (penyedia gelung balik tetap)
+## Menyambung Codex / Grok pada pemasangan jauh (penyedia gelung balik tetap)
 
-Codex, xAI (`xai-oauth`) dan Grok CLI (`grok-cli`) mendaftarkan `redirect_uri`
-gelung balik yang **tetap** dengan aplikasi OAuth huluan mereka. OmniRoute tidak
-boleh mengubahnya — penyedia sentiasa menghantar pelayar kembali ke alamat yang
-dikod keraskan yang sama:
+Codex, xAI (`xai-oauth`) dan Grok CLI (`grok-cli`) daftar a** tetap** loopback `redirect_uri` dengan apl OAuth huluan mereka. OmniRoute tidak boleh mengubahnya — pembekal sentiasa menghantar penyemak imbas kembali ke alamat berkod keras yang sama:
 
-| Penyedia    | Panggil balik tetap yang menjadi destinasi ubah hala penyedia |
-| ----------- | ------------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                         |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                             |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                             |
+| Pembekal    | Membetulkan panggilan balik yang dihalakan oleh pembekal |
+| ----------- | -------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                    |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
 
-`localhost` di situ bermaksud **mesin yang menjalankan pelayar**, manakala pelayan
-panggil balik PKCE OmniRoute mendengar pada gelung balik **pelayan**. Buka papan
-pemuka pada alamat LAN seperti `http://192.168.0.15:20128` dan kedua-duanya tidak
-akan bertemu: kod kebenaran dihantar ke `localhost:1455` komputer riba anda
-sendiri, tempat tiada apa-apa yang mendengar, lalu penyedia menggagalkan proses
-log masuk tanpa memaparkan ralat.
+`localhost` ada maksudnya** mesin yang menjalankan penyemak imbas** , sementara pelayan panggil balik PKCE OmniRoute mendengar pada** pelayan** gelung balik. Buka papan pemuka pada alamat LAN seperti `http://192.168.0.15:20128` dan kedua-duanya tidak pernah bertemu: kod kebenaran dihantar ke `localhost:1455` komputer riba anda sendiri, di mana tiada apa-apa yang mendengar dan pembekal gagal log masuk tanpa menimbulkan ralat.
 
-Papan pemuka mengesan perkara ini sebelum membuka tetingkap timbul dan memaparkan
-perintah terowong dan bukannya membiarkan proses log masuk gagal secara senyap
-(#8046).
+Papan pemuka mengesan ini sebelum membuka pop timbul dan menunjukkan arahan terowong dan bukannya membiarkan log masuk gagal secara senyap (#8046).
 
-### Penyelesaian — majukan **kedua-dua** port
+### Betulkan — ke hadapan** kedua-duanya** pelabuhan
 
 ```bash
-# Pada mesin yang menjalankan PELAYAR:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# kemudian layari http://localhost:20128 dan sambungkan Codex dari situ
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Dua pemajuan diperlukan dan memajukan hanya satu masih akan gagal:
+Dua ke hadapan diperlukan, dan penghantaran hanya satu masih gagal:
 
-- **`20128`** (port papan pemuka) menjadikan asal sebagai localhost sebenar,
-  yang membolehkan OmniRoute memulakan pelayan panggil balik PKCE — asal LAN
-  tidak sekali-kali mencapai cabang tersebut.
-- **`1455`** (port panggil balik tetap penyedia) ialah tempat pelayar dihantar
-  kembali; port tersebut perlu diterowongkan ke gelung balik pelayan.
+- **`20128`** (port papan pemuka) menjadikan asal benar-localhost, yang menjadikan OmniRoute memulakan pelayan panggil balik PKCE sama sekali — asal LAN tidak pernah sampai ke cawangan itu.
+- **`1455`** (port panggilan balik tetap pembekal) ialah tempat penyemak imbas dihantar semula; ia perlu terowong melalui gelung balik pelayan.
 
-Gantikan `1455` dengan `56121`/`56122` apabila menyambungkan xAI atau Grok CLI,
-dan `20128` dengan port papan pemuka sebenar anda. Pastikan terowong kekal terbuka
-sehingga sambungan dipaparkan sebagai aktif.
+Tukar `1455` untuk `56121`/`56122` apabila menyambungkan xAI atau Grok CLI, dan `20128` untuk port papan pemuka sebenar anda. Pastikan terowong terbuka sehingga sambungan ditunjukkan sebagai aktif.
 
-> **Tiada akses SSH?** Codex dan Grok CLI juga menerima token yang ditampal —
-> tab **Tampal Kunci API** / **Import auth.json** pada dialog sambungan. Laluan
-> tersebut tidak mempunyai panggil balik gelung balik, jadi ia berfungsi dari
-> mana-mana asal. Codex juga menerima token akses biasa atau gumpalan sesi
-> `~/.codex/auth.json`.
+> **Tiada akses SSH ?** Codex dan Grok CLI juga menerima token yang ditampal — the** Tampal Kekunci API** /** Import auth.json** tab pada dialog sambung. Laluan itu tidak mempunyai panggilan balik gelung balik, jadi ia berfungsi dari mana-mana asal. Codex juga menerima token akses kosong atau gumpalan sesi `~/.codex/auth.json`. Token akses peribadi Codex legap (`at-...`) masuk ke dalam** Token akses** tab. Akaun disemak sebelum token disimpan. Token mempunyai jangka hayat yang terhad dan harus diputar, walaupun apabila pengeluar tidak menawarkan tamat tempoh. Memadam sambungan tempatan tidak membatalkan token huluan. Batalkannya di https://chatgpt.com/admin/access-tokens. Ini ialah keserasian dengan bukti kelayakan rasmi untuk penempatan peribadi yang dipercayai, bukan pengesahan. Halaman token akses khusus pada masa ini menerangkan ruang kerja Perniagaan dan Perusahaan; dokumen pengesahan Codex generik masih menerangkan Perusahaan.
 
 ---
 

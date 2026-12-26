@@ -1,3 +1,4 @@
+import { configuredQueuedAccountCap, hasAccountQueue } from "../../services/accountQueuePolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import {
   buildAccountSemaphoreKey,
@@ -43,14 +44,46 @@ export function resolveAccountSemaphoreAccountKey(
 
 export function resolveAccountSemaphoreMaxConcurrency(
   credentials: Record<string, unknown> | null | undefined,
-  rateLimitProtectionEnabled = true
+  rateLimitProtectionEnabled = true,
+  provider?: string
 ): number | null {
   const rateLimitOverride = toFiniteNumberOrNull(credentials?.rateLimitMaxConcurrent);
-  if (toFiniteNumberOrNull(credentials?.maxConcurrent) === -1) return -1;
+  const storedCap = toFiniteNumberOrNull(credentials?.maxConcurrent);
+  const queued = hasAccountQueue(provider);
+  const accountCap = queued ? configuredQueuedAccountCap(String(provider), storedCap) : storedCap;
+  if (accountCap === -1) return -1;
   if (rateLimitProtectionEnabled && rateLimitOverride !== null && rateLimitOverride > 0) {
-    return rateLimitOverride;
+    return queued && accountCap !== null && accountCap > 0
+      ? Math.min(accountCap, rateLimitOverride)
+      : rateLimitOverride;
   }
-  return toFiniteNumberOrNull(credentials?.maxConcurrent);
+  return accountCap;
+}
+
+/** Keep opt-in unlimited accounts counted in the existing gate, not a second semaphore. */
+export function resolveTrackedAccountSemaphoreMaxConcurrency(
+  credentials: Record<string, unknown> | null | undefined,
+  rateLimitProtectionEnabled = true
+): number | null {
+  const hard = resolveAccountSemaphoreMaxConcurrency(credentials, rateLimitProtectionEnabled);
+  if (hard != null && hard > 0) return hard;
+  const fresh = credentials?.newSessionMaxConcurrent;
+  return typeof fresh === "number" && Number.isInteger(fresh) && fresh > 0 && fresh <= 10_000
+    ? Number.MAX_SAFE_INTEGER
+    : hard;
+}
+
+/**
+ * Apply fresh-session tracking after the configured, adaptive or provider-default cap is
+ * resolved: a real cap always wins, and only an uncapped account falls back to tracking.
+ */
+export function resolveCappedTrackedAccountConcurrency(
+  cap: number | null | undefined,
+  credentials: Record<string, unknown> | null | undefined,
+  rateLimitProtectionEnabled = true
+): number | null {
+  if (typeof cap === "number" && cap > 0) return cap;
+  return resolveTrackedAccountSemaphoreMaxConcurrency(credentials, rateLimitProtectionEnabled);
 }
 
 /**

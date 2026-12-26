@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { isTabVisible, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import Button from "./Button";
 import Icon from "./Icon";
@@ -31,22 +31,25 @@ const STATUS_CONFIG = {
 
 export default function CloudSyncStatus({ collapsed = false }) {
   const t = useTranslations("cloudSyncStatus");
+  const locale = useLocale();
   const [status, setStatus] = useState("disabled");
   const [lastSync, setLastSync] = useState(null);
   const mountedRef = useRef(true);
   const router = useRouter();
 
-  const poll = useCallback(async () => {
+  const poll = useCallback(async (signal?: AbortSignal) => {
     if (!isTabVisible()) return;
+    // A reply that lands after unmount, or after the poller gave up on it, is dropped.
+    const stale = () => !mountedRef.current || Boolean(signal?.aborted);
     try {
-      const res = await fetch("/api/sync/cloud");
-      if (!mountedRef.current) return;
+      const res = await fetch("/api/sync/cloud", { signal });
+      if (stale()) return;
       if (!res.ok) {
         setStatus("disconnected");
         return;
       }
       const data = await res.json();
-      if (!mountedRef.current) return;
+      if (stale()) return;
 
       if (!data.enabled) setStatus("disabled");
       else if (data.syncing) setStatus("syncing");
@@ -55,7 +58,7 @@ export default function CloudSyncStatus({ collapsed = false }) {
         if (data.lastSync) setLastSync(new Date(data.lastSync));
       } else setStatus("disconnected");
     } catch {
-      if (mountedRef.current) setStatus("disconnected");
+      if (!stale()) setStatus("disconnected");
     }
   }, []);
 
@@ -94,7 +97,7 @@ export default function CloudSyncStatus({ collapsed = false }) {
         lastSync
           ? t("lastSync", {
               status: status === "connected" ? t("connected") : t("disconnected"),
-              time: lastSync.toLocaleTimeString(),
+              time: lastSync.toLocaleTimeString(locale),
             })
           : label
       }

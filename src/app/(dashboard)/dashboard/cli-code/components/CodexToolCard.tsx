@@ -11,7 +11,7 @@ import CliStatusBadge from "./CliStatusBadge";
 import { useTranslations } from "next-intl";
 
 import ProviderIcon from "@/shared/components/ProviderIcon";
-import { normalizeCodexBaseUrl, type CodexWireApi } from "@/shared/utils/codexBaseUrl";
+import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
 import { isApplyDisabled, isResetDisabled } from "./codexButtonState";
 import { CODEX_DEFAULT_MODELS } from "./codexToolOptions";
 import { cn } from "@/shared/utils/cn";
@@ -100,9 +100,10 @@ export default function CodexToolCard({
   lastConfiguredAt,
 }) {
   const t = useTranslations("cliTools");
+  const tc = useTranslations("common");
   const [codexStatus, setCodexStatus] = useState(null);
   const [checkingCodex, setCheckingCodex] = useState(false);
-  const [applying, setApplying] = useState(false);
+  const [applying, setApplying] = useState<"cli" | "desktop" | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
@@ -111,7 +112,6 @@ export default function CodexToolCard({
   const [contextWindow, setContextWindow] = useState<number | null>(null);
   const [modelMappings, setModelMappings] = useState<Record<string, string>>({});
   const [reasoningEffort, setReasoningEffort] = useState("xhigh");
-  const [wireApi, setWireApi] = useState<CodexWireApi>("responses");
   // Opt-in: the catalog file is ~60 KB per model (MBs with a large catalog) in ~/.codex.
   const [writeModelCatalog, setWriteModelCatalog] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -175,19 +175,12 @@ export default function CodexToolCard({
   // instead so no setState happens synchronously inside an effect body).
   const syncFormFromStatus = useCallback((status) => {
     setContextWindow(status?.contextWindow ?? null);
-    if (status && !status.config) {
-      setWireApi("responses");
-    }
-
     if (status?.config) {
       const modelMatch = status.config.match(/^model\s*=\s*"([^"]+)"/im);
       if (modelMatch) setSelectedModel(modelMatch[1]);
 
       const effortMatch = status.config.match(/^model_reasoning_effort\s*=\s*"([^"]+)"/im);
       if (effortMatch) setReasoningEffort(effortMatch[1]);
-
-      const wireMatch = status.config.match(/^wire_api\s*=\s*"([^"]+)"/im);
-      setWireApi(wireMatch?.[1] === "chat" ? "chat" : "responses");
 
       setModelMappings(readModelMappings(status.config));
     }
@@ -233,12 +226,12 @@ export default function CodexToolCard({
   // Use batch status as fallback when card hasn't been expanded yet
   const effectiveConfigStatus = configStatus || batchStatus?.configStatus || null;
 
-  const getEffectiveBaseUrl = () => normalizeCodexBaseUrl(customBaseUrl || baseUrl, wireApi);
+  const getEffectiveBaseUrl = () => normalizeCodexBaseUrl(customBaseUrl || baseUrl, "responses");
 
-  const getDisplayUrl = () => normalizeCodexBaseUrl(customBaseUrl || baseUrl, wireApi);
+  const getDisplayUrl = () => normalizeCodexBaseUrl(customBaseUrl || baseUrl, "responses");
 
-  const handleApplySettings = async () => {
-    setApplying(true);
+  const handleApplySettings = async (mode: "cli" | "desktop") => {
+    setApplying(mode);
     setMessage(null);
     try {
       // Use sk_omniroute for localhost if no key, otherwise use selected key
@@ -249,25 +242,29 @@ export default function CodexToolCard({
             ? "sk_omniroute"
             : effectiveApiKey;
 
-      // Send both apiKey (as fallback) and keyId to look up the unmasked string natively
+      // The Desktop provider reads its own environment variable and sets its model in Codex.
+      const settings =
+        mode === "desktop"
+          ? { mode, baseUrl: normalizeCodexBaseUrl(customBaseUrl || baseUrl, "responses") }
+          : {
+              baseUrl: getEffectiveBaseUrl(),
+              apiKey: keyToUse,
+              keyId: effectiveApiKey,
+              model: selectedModel || CODEX_DEFAULT_MODELS[0],
+              reasoningEffort,
+              modelMappings,
+              modelCatalog: writeModelCatalog,
+              contextWindow,
+            };
       const res = await fetch("/api/cli-tools/codex-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: keyToUse,
-          keyId: effectiveApiKey,
-          model: selectedModel || CODEX_DEFAULT_MODELS[0],
-          reasoningEffort,
-          wireApi,
-          modelMappings,
-          modelCatalog: writeModelCatalog,
-          contextWindow,
-        }),
+        body: JSON.stringify(settings),
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage(codexConfigNotice(t, data, t("settingsApplied")));
+        const message = t(mode === "desktop" ? "codexDesktopRegistered" : "settingsApplied");
+        setMessage(codexConfigNotice(t, data, message));
         checkCodexStatus();
       } else {
         setMessage({
@@ -280,7 +277,7 @@ export default function CodexToolCard({
     } catch (error) {
       setMessage({ type: "error", text: error.message });
     } finally {
-      setApplying(false);
+      setApplying(null);
     }
   };
 
@@ -466,23 +463,15 @@ model = "${selectedModel || CODEX_DEFAULT_MODELS[0]}"`;
       configContent += `\nmodel_reasoning_effort = "${reasoningEffort}"`;
     }
 
-    if (wireApi === "responses") {
-      configContent += `
+    configContent += `
 model_provider = "omniroute"
 
 [model_providers.omniroute]
 name = "OmniRoute"
 base_url = "${getEffectiveBaseUrl()}"
 wire_api = "responses"
-env_key = "OPENAI_API_KEY"
+experimental_bearer_token = "${keyToUse}"
 `;
-    } else {
-      configContent += `
-
-# Utilize the built-in OpenAI provider pointed to OmniRoute
-openai_base_url = "${getEffectiveBaseUrl()}"
-`;
-    }
 
     if (Object.keys(modelMappings).length > 0) {
       configContent += "\n[notice.model_migrations]\n";
@@ -599,8 +588,9 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                     </p>
                     <div className="pt-2 border-t border-border">
                       <p className="text-text-muted text-xs">
-                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/auth.json</InlineCode>{" "}
-                        {t("codexAuthNoteMiddle")} <InlineCode>OPENAI_API_KEY</InlineCode>.{" "}
+                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/config.toml</InlineCode>{" "}
+                        {t("codexAuthNoteMiddle")}{" "}
+                        <InlineCode>experimental_bearer_token</InlineCode>.{" "}
                         {t("codexAuthNoteSuffix")}
                       </p>
                     </div>
@@ -645,18 +635,19 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                     className="min-w-0 w-auto flex-1"
                     size="xs"
                   />
-                  {customBaseUrl && getDisplayUrl() !== normalizeCodexBaseUrl(baseUrl, wireApi) && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      tone="muted"
-                      onClick={() => setCustomBaseUrl("")}
-                      title={t("resetToDefault")}
-                      aria-label={t("resetToDefault")}
-                    >
-                      <Icon name="restart_alt" size={14} />
-                    </Button>
-                  )}
+                  {customBaseUrl &&
+                    getDisplayUrl() !== normalizeCodexBaseUrl(baseUrl, "responses") && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        tone="muted"
+                        onClick={() => setCustomBaseUrl("")}
+                        title={t("resetToDefault")}
+                        aria-label={t("resetToDefault")}
+                      >
+                        <Icon name="restart_alt" size={14} />
+                      </Button>
+                    )}
                 </div>
 
                 {/* API Key */}
@@ -746,13 +737,13 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                 {/* Reasoning Effort */}
                 <div className="flex items-center gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("reasoningEffort")}
+                    {tc("reasoningEffort")}
                   </span>
                   <Icon name="arrow_forward" size={14} className="text-text-muted" />
                   <Select
                     value={reasoningEffort}
                     onChange={(e) => setReasoningEffort(e.target.value)}
-                    aria-label={t("reasoningEffort")}
+                    aria-label={tc("reasoningEffort")}
                     className="min-w-0 w-auto flex-1"
                     nativeSize="xs"
                   >
@@ -763,24 +754,6 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                     <option value="xhigh">{t("effortExtraHigh")}</option>
                     <option value="max">{t("effortMax")}</option>
                     <option value="ultra">{t("effortUltra")}</option>
-                  </Select>
-                </div>
-
-                {/* Wire API */}
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("wireApi")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  <Select
-                    value={wireApi}
-                    onChange={(e) => setWireApi(e.target.value === "chat" ? "chat" : "responses")}
-                    aria-label={t("wireApi")}
-                    className="min-w-0 w-auto flex-1"
-                    nativeSize="xs"
-                  >
-                    <option value="chat">{t("wireApiChatCompletions")}</option>
-                    <option value="responses">{t("wireApiResponses")}</option>
                   </Select>
                 </div>
 
@@ -875,14 +848,17 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={handleApplySettings}
-                  disabled={isApplyDisabled({
-                    selectedModel,
-                    selectedApiKey: effectiveApiKey,
-                    cloudEnabled,
-                    apiKeys,
-                  })}
-                  loading={applying}
+                  onClick={() => handleApplySettings("cli")}
+                  disabled={
+                    applying === "desktop" ||
+                    isApplyDisabled({
+                      selectedModel,
+                      selectedApiKey: effectiveApiKey,
+                      cloudEnabled,
+                      apiKeys,
+                    })
+                  }
+                  loading={applying === "cli"}
                 >
                   <Icon name="save" size={14} className="mr-1" />
                   {t("apply")}
@@ -925,6 +901,19 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   {t("backups")}
                   {backups.length > 0 && ` (${backups.length})`}
                 </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleApplySettings("desktop")}
+                  disabled={applying === "cli" || restoring}
+                  loading={applying === "desktop"}
+                >
+                  {t("codexDesktopRegister")}
+                </Button>
+                <p className="text-xs text-text-muted">{t("codexDesktopHint")}</p>
               </div>
 
               {/* Profiles Section */}

@@ -29,7 +29,6 @@ test("Claude Fable 5.1 is registered only on verified launch surfaces", () => {
   for (const [providerId, modelId] of [
     ["anthropic", MODEL_ID],
     ["claude", MODEL_ID],
-    ["claude-web", MODEL_ID],
     ["bedrock", BEDROCK_MODEL_ID],
     ["vertex", MODEL_ID],
     ["vertex-partner", MODEL_ID],
@@ -52,6 +51,12 @@ test("Claude Fable 5.1 is registered only on verified launch surfaces", () => {
     const ids = new Set(getModelsByProviderId(providerId).map((entry) => entry.id));
     assert.equal(ids.has(MODEL_ID), false, `${providerId} availability is not verified`);
   }
+  // contract changed: claude-web lists only what a free claude.ai account can pick.
+  assert.equal(
+    getModelsByProviderId("claude-web").some((entry) => entry.id === MODEL_ID),
+    false,
+    "claude-web lists free-plan models"
+  );
 
   const cursorModels = new Map(
     getModelsByProviderId("cursor").map((entry) => [entry.id, entry] as const)

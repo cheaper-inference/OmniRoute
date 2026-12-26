@@ -4,21 +4,20 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/agentSkills/` (katalógus, generátor, elemzők) + `skills/` könyvtár (SKILL.md fájlok)
-> **Utolsó frissítés:** 2026-08-02 — v3.8.50
+> **Az igazság forrása:** `src/lib/agentSkills/` (katalógus, generátor, elemző) + `skills/` könyvtár (SKILL.md fájlok)
 
-Az Agent Skills strukturált SKILL.md fájlok, amelyek megtanítják a külső ügynököknek, MCP-klienseknek és A2A-orkesztrátoroknak, hogyan használják az OmniRoute REST API-ját és CLI-jét. Az [Omni Skills](./SKILLS.md) funkciótól eltérően (amely az OmniRoute-on belül végrehajtott LLM-eszközdefiníciókat tartalmazza) az Agent Skills egy _dokumentációs katalógus_ — statikus markdown-tartalom, amely közvetlenül beilleszthető az ügynök kontextusába.
+Az Agent Skills strukturált SKILL.md fájlok, amelyek megtanítják a külső ügynököket, MCP klienseket és A2A hangszerelőket OmniRouteREST API és CLI használatára. [Az Omni Skills-](./SKILLS.md) től eltérően (amelyek OmniRoute belül végrehajtott LLM eszközdefiníciók), az ügynökkészségek egy _dokumentációs katalógus_ — statikus leértékelés, amely közvetlenül az ügynök környezetébe betáplálható.
 
 ---
 
 ## Áttekintés
 
-A katalógus **45 Agent Skillt** tartalmaz (23 REST API + 21 CLI + 1 konfigurációs munkafolyamat). Minden skill a következőkkel rendelkezik:
+A katalógus tartalmazza** 45 Ügynöki készségek** (23 REST API + 21 CLI + 1 konfigurációs munkafolyamat). Mindegyik készség rendelkezik:
 
-- Egy **kanonikus azonosító** (`omni-auth`, `cli-serve` stb.)
-- Egy **SKILL.md** fájl a `skills/{id}/SKILL.md` helyen, YAML frontmatterrel (`name`, `description`) és részletes markdown-törzzsel
-- Az OpenAPI-specifikációból és a CLI-nyilvántartásból származtatott **REST-végpontok** (API-skillek) vagy **CLI-alparancsok** (CLI-skillek)
-- Egy **nyers GitHub-URL** az élő lekéréshez: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonikus ID** (`omni-auth`, `cli-serve` stb.)
+- A**SKILL.md** fájl `skills/{id}/SKILL.md` ben YAML frontmatter (`name`, `description`) + rich markdown szöveggel
+- **REST végpontok** (API készségek) ill**CLI alparancsok** (CLI skill ) a OpenAPI spec és CLI nyilvántartásból származik
+- A**GitHub nyers URL** élő letöltéshez: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,60 +143,60 @@ A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
 
 ---
 
-## Katalógus — 45 készségazonosító
+## Katalógus — 45 Skill IDs
 
-### API-készségek (23)
+### API készségek (23)
 
-| Azonosító              | Terület         | Belépési pont                           |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Hitelesítés és munkamenet-kezelés       |
-| `omni-providers`       | providers       | Szolgáltatói kapcsolatok kezelése       |
-| `omni-models`          | models          | Modellkatalógus és képességek           |
-| `omni-combos-routing`  | combos-routing  | Kombinált útválasztási stratégiák       |
-| `omni-api-keys`        | api-keys        | API-kulcsok kezelése                    |
-| `omni-usage-logs`      | usage-logs      | Használati és költségnaplók             |
-| `omni-budget`          | budget          | Költségvetési korlátok                  |
-| `omni-settings`        | settings        | Globális beállítások                    |
-| `omni-proxies`         | proxies         | Proxykészlet kezelése                   |
-| `omni-cache`           | cache           | Szemantikai és prompt-gyorsítótár       |
-| `omni-compression`     | compression     | Kontextustömörítő motorok               |
-| `omni-context-rtk`     | context-rtk     | RTK-tömörítés                           |
-| `omni-resilience`      | resilience      | Megszakítók és várakozási idők          |
-| `omni-cli-tools`       | cli-tools       | CLI-eszközök REST-proxyja               |
-| `omni-tunnels`         | tunnels         | Alagutak kezelése                       |
-| `omni-sync-cloud`      | sync-cloud      | Felhőszinkronizálás                     |
-| `omni-db-backups`      | db-backups      | Adatbázis-biztonsági mentések           |
-| `omni-webhooks`        | webhooks        | Webhook-események elosztója             |
-| `omni-mcp`             | mcp             | MCP-kiszolgáló (110 eszköz, 3 átvitel)  |
-| `omni-agents-a2a`      | agents-a2a      | A2A-ügynökprotokoll                     |
-| `omni-version-manager` | version-manager | Verzió- és frissítéskezelés             |
-| `omni-inference`       | inference       | Közvetlen következtetés / kiegészítések |
+| ID                     | Terület           | Belépési pont                            |
+| :--------------------- | :---------------- | :--------------------------------------- |
+| `omni-auth`            | auth              | Auth + munkamenet-kezelés                |
+| `omni-providers`       | szolgáltatók      | Szolgáltatói kapcsolatkezelés            |
+| `omni-models`          | modellek          | Modellkatalógus és képességek            |
+| `omni-combos-routing`  | combos-routing    | Kombinált útválasztási stratégiák        |
+| `omni-api-keys`        | api-kulcsok       | API kulcskezelés                         |
+| `omni-usage-logs`      | használati naplók | Használati és költségnaplók              |
+| `omni-budget`          | költségvetés      | Költségvetési őrök                       |
+| `omni-settings`        | beállításokat     | Globális beállítások                     |
+| `omni-proxies`         | proxyk            | Proxy pool kezelése                      |
+| `omni-cache`           | gyorsítótár       | Szemantikus + prompt gyorsítótár         |
+| `omni-compression`     | tömörítés         | Kontextus-kompressziós motorok           |
+| `omni-context-rtk`     | kontextus-rtk     | RTK tömörítés                            |
+| `omni-resilience`      | rugalmasság       | Megszakítók + cooldowns                  |
+| `omni-cli-tools`       | kli-szerszámok    | CLI tools REST proxy                     |
+| `omni-tunnels`         | alagutak          | Alagútkezelés                            |
+| `omni-sync-cloud`      | szinkronfelhő     | Felhő szinkronizálás                     |
+| `omni-db-backups`      | db-backups        | Adatbázis biztonsági mentések            |
+| `omni-webhooks`        | webhookok         | Webhook esemény diszpécsere              |
+| `omni-mcp`             | mcp               | MCP szerver (110 szerszám, 3 transzport) |
+| `omni-agents-a2a`      | agents-a2a        | A2A ügynöki protokoll                    |
+| `omni-version-manager` | verziókezelő      | Verzió- és frissítéskezelés              |
+| `omni-inference`       | következtetés     | Közvetlen következtetés / befejezések    |
 
-### CLI-készségek (21)
+### CLI készségek (21)
 
-| Azonosító             | Terület            | CLI-parancs gyökere     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Terület               | CLI Command Root        |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-serve             | `omniroute serve`       |
+| `cli-health`          | kli-egészség          | `omniroute health`      |
+| `cli-providers`       | klipszolgáltatók      | `omniroute providers`   |
+| `cli-keys`            | gombokat              | `omniroute keys`        |
+| `cli-models`          | kli-modellek          | `omniroute models`      |
+| `cli-chat`            | klip-csevegés         | `omniroute chat`        |
+| `cli-routing`         | cli-routing           | `omniroute combo`       |
+| `cli-resilience`      | kli-resiliencia       | `omniroute resilience`  |
+| `cli-compression`     | kli-kompresszió       | `omniroute compression` |
+| `cli-contexts`        | kli-kontextusok       | `omniroute contexts`    |
+| `cli-cost-usage`      | kli-költség-használat | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-alagút            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit      | `omniroute policy`      |
+| `cli-batches`         | klip-kötegek          | `omniroute batches`     |
+| `cli-eval`            | kli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills    | `omniroute plugin`      |
+| `cli-setup`           | klip-beállítás        | `omniroute setup`       |
+| `cli-skill-collector` | klip-beállítás        | `omniroute skills`      |
 
 ### Konfigurációs munkafolyamat (1)
 
@@ -207,29 +206,27 @@ A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
 
 ---
 
-## Hogyan használják a külső ügynökök a készségeket
+## Hogyan használnak fel készségeket a külső ügynökök
 
-### 1. Felderítés REST-en keresztül
+### 1. Felfedezés REST segítségével
 
 ```bash
-# A teljes katalógus lekérése
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# A SKILL.md lekérése kontextusinjektáláshoz
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Felderítés MCP-n keresztül
+### 2. Felfedezés MCP segítségével
 
 ```typescript
-// Egy Claude Desktop / Cursor MCP-kliensben:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill-elemek tömbje, mindegyikhez tartozó rawUrl mezővel
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Felderítés A2A-n keresztül
+### 3. Felfedezés A2A segítségével
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# A table egy markdown-tábla mind a 45 készségazonosítóval és a rawUrl oszlopokkal
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Közvetlen nyers GitHub-lekérés (nincs szükség szerverre)
+### 4. Közvetlen GitHub nyers lekérés (nincs szükség szerverre)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ A generátor válasza egy `GeneratorReport`:
 
 ---
 
-## Lefedettségi API
+## Lefedettség API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

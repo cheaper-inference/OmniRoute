@@ -12,6 +12,8 @@ import {
   type DisplayAccount,
 } from "./availabilityDisplay";
 import { useHealthText } from "./useHealthText";
+import { translateUsageOrFallback } from "./i18nFallback";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 
 function tooltipMessage(
   account: DisplayAccount,
@@ -68,7 +70,11 @@ function TooltipStatus({ account }: { account: DisplayAccount }) {
 }
 
 function TooltipReasons({ account }: { account: DisplayAccount }) {
-  const { reason } = useHealthText();
+  const { t, reason } = useHealthText();
+  const optOut = getQuotaCheckOptOutState(account.connection.providerSpecificData);
+  const hasFilteringBypass = account.reasons.some(
+    (r) => r.type === "quotaBypass" && r.bypass === "filteringDisabled"
+  );
   return (
     <>
       {account.reasons
@@ -82,6 +88,21 @@ function TooltipReasons({ account }: { account: DisplayAccount }) {
             {reason(r, account)}
           </p>
         ))}
+      {optOut.hasAnyOptOut && !hasFilteringBypass && (
+        <p data-quota-optout-tooltip className="mt-0.5 text-warning">
+          {optOut.quotaPreflightDisabled
+            ? translateUsageOrFallback(
+                t,
+                "healthQuotaCutoffsDisabled",
+                "Quota cutoffs are disabled for this account (quotaPreflightEnabled: false)."
+              )
+            : translateUsageOrFallback(
+                t,
+                "healthLimitPolicyDisabled",
+                "Local quota limit policy is disabled for this account (limitPolicy.enabled: false)."
+              )}
+        </p>
+      )}
     </>
   );
 }
@@ -118,21 +139,31 @@ function TooltipCells({ account }: { account: DisplayAccount }) {
           <div className="flex flex-wrap justify-between gap-2">
             <span>{windowLabel(cell)}</span>
             <span>
-              {format.number(cell.percent / 100, { style: "percent", maximumFractionDigits: 1 })}
-              {cell.resetAt
-                ? ` · ${t("resetsIn")} ${recovery(cell.resetAt)}`
-                : ` · ${t("healthRecoveryUnknown")}`}
+              {cell.awaitingSync
+                ? t("healthAwaitingSync")
+                : cell.quotaUnknown
+                  ? t("tierUnknown")
+                  : format.number(cell.percent / 100, {
+                      style: "percent",
+                      maximumFractionDigits: 1,
+                    })}
+              {!cell.awaitingSync &&
+                (cell.resetAt
+                  ? ` · ${t("resetsIn")} ${recovery(cell.resetAt)}`
+                  : ` · ${t("healthRecoveryUnknown")}`)}
             </span>
           </div>
           {/* Remaining quota: any visible fill is the success tone (an empty bar draws nothing). */}
-          <Progress
-            semantics="meter"
-            className="mt-1"
-            aria-label={windowLabel(cell)}
-            value={cell.percent}
-            tone="success"
-            animate={false}
-          />
+          {!cell.awaitingSync && !cell.quotaUnknown && (
+            <Progress
+              semantics="meter"
+              className="mt-1"
+              aria-label={windowLabel(cell)}
+              value={cell.percent}
+              tone="success"
+              animate={false}
+            />
+          )}
         </div>
       ))}
     </div>

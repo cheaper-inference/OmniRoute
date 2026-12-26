@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Структура додатка
+## Анатомија додатака
 
-Додатак је npm пакет под називом `omniroute-cmd-<name>` (или `@scope/omniroute-cmd-<name>`).
+Додатак је нпм пакет под називом `omniroute-cmd-<name>` (или `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # мора да садржи "type": "module" и "main": "index.mjs"
-├── index.mjs        # извози register(program, ctx) и опциони meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Мој додатак за OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Разрешени основни URL                                           |
 | `ctx.apiKey`                 | `string \| null` | API кључ, ако је наведен                                        |
 
-## Откривање
+## Дисцовери
 
-Додаци се откривају из:
+Додаци се откривају са:
 
-1. `~/.omniroute/plugins/<name>/` — локалне корисничке инсталације
-2. `OMNIROUTE_PLUGIN_PATH` env променљива — прилагођени директоријум
+1. `~/.omniroute/plugins/node_modules/<name>/` — где `omniroute plugin install` ставља пакете (нпм `--prefix`, не `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ручно копирани директоријуми додатака
+3. `OMNIROUTE_PLUGIN_PATH` енв вар — прилагођени директоријум
 
-Оба су намењена **искључиво CLI-ју**. Окружење за извршавање додатака на страни сервера (marketplace/`plugin.json`
-додаци који се извршавају унутар проксија) има сопствени скенер са сопственим подешавањем за замену,
-`OMNIROUTE_PLUGINS_DIR` — погледајте
-[PLUGIN_MARKETPLACE.md → Директоријум додатака](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Подешавање једног не утиче на друго.
+Симболични директоријуми (оно што нпм креира за `plugin install ./dir`) се прате.
 
-Грешке при учитавању се хватају и приказују као упозорења — неисправан додатак никада не доводи до пада CLI-ја.
+Обојица су** Само за ЦЛИ** . Извршно време додатка на страни сервера (маркетплаце/`plugin.json` додаци који се покрећу унутар проксија) има сопствени скенер са сопственим заменом, `OMNIROUTE_PLUGINS_DIR` — види [PLUGIN_MARKETPLACE.мд → директоријум додатака](./PLUGIN_MARKETPLACE.md#plugin-directory). Подешавање једног не утиче на друго.
+
+Грешке при учитавању се хватају и штампају као упозорења — покварени додатак никада не руши CLI.
 
 ## Безбедност
 

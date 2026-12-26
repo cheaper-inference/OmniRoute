@@ -4,12 +4,9 @@
 
 ---
 
-> **Poslední aktualizace:** 2026-08-28 — v3.8.51
-> Zjednodušený proces vydávání, který k automatizaci využívá dovednosti Claude Code.
+> Zjednodušený tok uvolňování, který využívá dovednosti Claude Code pro automatizaci.
 >
-> **Udržujte frontu/větev mezi vydáními v zeleném stavu:** viz [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (rodina `/green-prs` + `npm run check:release-green` + `/babysit` + noční běh). Pravidelné
-> spouštění — a zejména **před** tímto kontrolním seznamem — zajistí, že PR vydání začne v zeleném stavu.
+> **Mezi vydáními udržujte queue/branch zelenou:** viz [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` rodina + `npm run check:release-green` + `/babysit` + nightly). Spuštění tohoto pravidelně — a zvláště** před** tento kontrolní seznam — způsobí, že spuštění PR bude zelené.
 
 ## Stručně
 
@@ -41,6 +38,8 @@ npm run test:e2e           # volitelné, ale doporučené
 
 **Jednorázové nastavení (vlastník):** npmjs.com → balíček `omniroute` → Nastavení → _Trusted Publisher_ → GitHub: vlastník `diegosouzapw`, repo `OmniRoute`, pracovní postup `npm-publish.yml` (prostředí: žádné). Dokud to nebude existovat, automatický krok selže s `ENEEDAUTH`: re-dispatch s `publish_mode=staged` (níže) nebo `direct`.
 
+Odešlete `npm-publish.yml` na kandidáta ref pomocí `dry_run=true`, abyste ověřili jeho tarball a nainstalovali matici bez publikování. Souhrn běhu zaznamenává SHA-256.
+
 ### Postupné publikování (na vyžádání — `publish_mode=staged`)
 
 Pracovní postup npm-publish již nepublikuje přímo: zavede zabalený tarball (`check:pack-boot`) a poté spustí `npm stage publish` — přičemž přesné bajty jsou zaparkovány v registru,** nelze nainstalovat** dokud majitel neschválí. Lidská brána 2FA se přesunula k důkazu AFTER, ne před ním.
@@ -58,9 +57,21 @@ Pracovní postup npm-publish již nepublikuje přímo: zavede zabalený tarball 
 
 **Příručka rozbitého artefaktu (beze změny):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` jako výchozí reflex (minuty, reverzibilní); `npm unpublish` pouze uvnitř okna 72h/no-dependents a nikdy jako první tah. Docker: nikdy nepřepisujte značku verze — rollback je přesměrování `latest` na poslední dobrý výtah.
 
-**Docker Hub `latest` (vyžadováno při každém stabilním publikování SemVer ):** pracovní postup `docker-publish` musí označit** obě** `X.Y.Z` a pokud `should-promote-latest.sh` souhlasí, jedná se o nejvyšší stabilní SemVer, `:latest` s** stejný digest** . Po úloze: Hub `latest` digest se rovná novému SemVer digest a `last_updated` se přesunul. Nenechávejte `:latest` na starším sestavení, dokud poznámky k vydání hovoří o opravách, které existují pouze na Gitu. Rychlé skládání použijte `:latest`; GitOps by měl nadále připínat `X.Y.Z`. Viz [kanály vydání Docker](../guides/DOCKER_GUIDE.md#release-channels) a #10317.
+**Docker Hub `latest` (vyžadováno při každém stabilním publikování SemVer ):** pracovní postup `docker-publish` musí označit** obě** `X.Y.Z` a když `should-promote-latest.sh` souhlasí, jedná se o nejvyšší stabilní SemVer, `:latest` s** stejný digest** . Po úloze: Hub `latest` digest se rovná novému SemVer digest a `last_updated` se přesunul. Nenechávejte `:latest` na starším sestavení, dokud poznámky k vydání hovoří o opravách, které existují pouze na Gitu. Rychlé spouštění použijte `:latest`; GitOps by měl nadále připínat `X.Y.Z`. Viz [kanály vydání Docker](../guides/DOCKER_GUIDE.md#release-channels) a #10317.
 
-**Úložiště organizace Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemůže přesouvat úložiště mezi jmennými prostory, takže `diegosouzapw/omniroute` uchovává svou historii stahování a každé vydání a úloha `mirror-org-dockerhub` `docker-publish` zkopíruje každou vydanou verzi (a `:latest` při povýšení) ze `ghcr.io/cheaper-inference/omniroute` do úložiště organizace. Potřebuje tajemství `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zůstane úloha zelená s varováním „Docker Hub org mirror skipped“ a ostatní registry publikují normálně. Chcete-li tam později publikovat vydanou verzi, spusťte** Akce → Zrcadlení obrazu Docker do Docker Hub org → Spusťte pracovní postup** s `version=X.Y.Z` (a `promote_latest` pro nejvyšší stabilní verzi): zkopíruje stávající obrazy, bez přestavby.
+**Úložiště organizace Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemůže přesouvat úložiště mezi jmennými prostory, takže `diegosouzapw/omniroute` uchovává svou historii stahování a každé vydání a úloha `mirror-org-dockerhub` `docker-publish` zkopíruje každou vydanou verzi (a `:latest` při povýšení) ze `ghcr.io/cheaper-inference/omniroute` do úložiště organizace. Potřebuje tajemství `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zůstane úloha zelená s varováním „Docker Hub org mirror skipped“ a ostatní registry se normálně publikují. Chcete-li tam později publikovat vydanou verzi, spusťte** Akce → Zrcadlení obrazu Docker do Docker Hub org → Spusťte pracovní postup** s `version=X.Y.Z` (a `promote_latest` pro nejvyšší stabilní verzi): zkopíruje stávající obrazy, bez přestavby. Přehled Docker centra tohoto úložiště je nastaven ručně: API, které jej upravuje, odmítá přístupové tokeny organizace. Vložte obsah `deploy/dockerhub/README.md`, stejného souboru, který pracovní postup publikování odešle do `diegosouzapw/omniroute`.
+
+Stejný pracovní postup také zkopíruje každé vydání do staršího balíčku GHCR `ghcr.io/diegosouzapw/omniroute` až do 30. 6. 2027, takže instalace, které jsou k němu stále připojené, se neustále aktualizují; jeho index nese popis "přesunuto do `ghcr.io/cheaper-inference/omniroute`". Potřebuje tajemství `GHCR_LEGACY_TOKEN` (klasický osobní přístupový token `diegosouzapw` s `write:packages`); bez něj tato úloha přeskakuje s varováním „Přeskočení zrcadla staršího GHCR “.
+
+### Obrázek kandidáta na zmrazené vydání
+
+`docker-publish` přeskočí push do release větve, jakmile přestane být výchozí větví. Před značkováním spusťte ručně** obrázek kandidáta Docker** s `ref` nastaveným na větev zmrazeného vydání nebo úplné potvrzení SHA. Pracovní postup vytvoří obraz, otestuje přihlášení a přístupové klíče kouřem a ve výchozím nastavení zachová obraz jako artefakt po dobu 3 dnů, aniž by jej publikoval.
+
+### Obrázek DigitalOcean Marketplace
+
+Jakmile pracovní postup dosáhne výchozí větve, [pracovní postup obrázků DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) může následovat úspěšně** Publikovat na Docker Hub** spustit pro stabilní značku. Proměnná úložiště `DO_MARKETPLACE_AUTO` se ve výchozím nastavení odešle ručně, pouze pokud není nastavena nebo `off`. Použijte `build` pro snímek a HTTPS kouřový test nebo `submit` také pro odeslání testovaného snímku ke kontrole. Automaticky spouští přeskakování verzí s existujícím snímkem.
+
+Ručně odešlete s uvolněnou verzí k opětovnému sestavení. Výchozí sestavení `submit=false` a kouřové testy; `submit=true` také předkládá. Oba spouštěče vyžadují odpovídající výtahy pro značku uvolnění a `cheaperinference/omniroute:latest`. Pověření a ověření zápisu naleznete [v obrazové sadě](../../deploy/digitalocean/README.md).
 
 ## Zrychlený režim pro opravy (štítek `hotfix`)
 
@@ -92,7 +103,7 @@ automaticky, bez jakéhokoli štítku.
 - [ ] Všechny otevřené položky Linear/issue pro tuto verzi jsou uzavřeny nebo posunuty k dalšímu milníku
 - [ ] CI zelená na větvi `release/vX.Y.0`
 - [ ] V kódu nejsou žádné značky `TODO(release)` : `grep -r "TODO(release)" src/ open-sse/`
-- [ ] základní obrázek Docker aktuální (aktuálně `node:24.15.0-trixie-slim`)
+- [ ] Základní obrázek Docker `runtime-os` aktuální (aktuálně `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Verze a seznam změn
 
@@ -117,7 +128,7 @@ automaticky, bez jakéhokoli štítku.
 
 ### Testování
 
-- [ ] `npm run test:unit` — projít
+- [ ] `npm run test:unit` — pass
 - [ ] `npm run test:vitest` — pass (MCP server, autoCombo, cache)
 - [ ] `npm run test:coverage` — brána 60/60/60/60 splněna (statements/lines/functions/branches)
 - [ ] `npm run test:integration` — pass (pokud se změní, dotkněte se DB / handlerů)
@@ -151,7 +162,7 @@ Přerušení změn: přidejte zápatí `BREAKING CHANGE:` nebo `!` za rozsah (na
 ### Dokumentace
 
 - [ ] průkazy `npm run check:docs-sync` (automatické spuštění před potvrzením)
-- [ ] `npm run check:docs-all` passy (deštník: docs-sync + docs-counts + env-doc-sync + zastaralé-verze + doc-links)
+- [ ] `npm run check:docs-all` projde. Jeho poradní `check:deprecated-versions` označuje verze výslovně přiřazené k OmniRoute (3.6.xa starší) a ignoruje data.
 - [ ] `npm run check:env-doc-sync` ukončí 0 kód — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env smlouva je nedotčena
 - [ ] `npm run check:doc-links` končí 0 — po restrukturalizaci žádné nefunkční interní markdown reference
 - [ ] `docs/architecture/ARCHITECTURE.md` recenzován na storage/runtime drift
@@ -211,7 +222,7 @@ Pokud se `electron/` změnil:
 | `.build/` | Sestavení meziproduktů — `next build` výstup (`distDir`)  | Ne (ignorováno) |
 | `dist/`   | Odesílatelný balíček npm — sestavený `assembleStandalone` | Ne (ignorováno) |
 
-> **Poznámka provozovatele:** vzdálený adresář obrazu VPS zůstává `/usr/lib/node_modules/omniroute/app/`. Pouze** in-repo** sestavení výstupu přesunuto (`app/` → `dist/`). Dovednosti nasazení rsync `dist/` obsah do vzdáleného `app/` dir — žádné změny VPS cesty.
+> **Poznámka provozovatele:** vzdálený adresář obrazu VPS zůstává `/usr/lib/node_modules/omniroute/app/`. Pouze** in-repo** výstup sestavení se přesunul (`app/` → `dist/`). Dovednosti nasazení rsync `dist/` obsah do vzdáleného `app/` dir — žádné změny VPS cesty.
 
 **Postup jedné sestavení:**
 
@@ -276,7 +287,7 @@ Nasaďte dovednosti pomocí lehkého toku rsync — no `npm pack`, no `npm i -g`
 Radarové oznámení je úmyslně spácháno pomocí `active: false`. Aktivace je samostatnou změnou po prokázání každé položky níže:
 
 - [ ] Všechny naskládané radarové PRs jsou sloučeny a uvolňovací hrot CI je zelený
-- [ ] Nasazujte a kouřte OSS radarové trasy se `RADAR_ENABLED` ve výchozím nastavení stále vypnutým
+- [ ] Nasaďte a potvrďte, že obrazovky radaru jsou ve výchozím nastavení viditelné a synchronizace zdroje zůstane nečinná, dokud se nepřihlásíte
 - [ ] Kouřte `GET /planos`, `/termos`, `/privacidade` a `/reembolso` na pojmenovaném hostiteli radaru
 - [ ] Provozovatel záznamu identity/contact/address a vlastníkem schválené právní přezkoumání v soukromé službě
 - [ ] Cvičení Stripe Checkout a podepsaný webhook pouze v testovacím režimu
@@ -399,7 +410,7 @@ Vyvíjecí bump odevzdání je vytvořeno pomocí git plumbing (nedotkne se žá
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 

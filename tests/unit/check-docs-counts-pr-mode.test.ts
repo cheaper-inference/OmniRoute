@@ -22,7 +22,7 @@ type Check = {
   scope: "derived" | "invariant" | "release-only";
   files: string[];
   requireClaim?: boolean;
-  validate?: (content: string) => Verdict;
+  validate?: (content: string, file?: string) => Verdict;
   extract?: (content: string) => Claim[];
 };
 type Violation = { file: string; label: string; kind: string; detail: string };
@@ -82,6 +82,7 @@ const FACTS = {
   providers: 393,
   providerReferenceTotal: 393,
   migrations: 239,
+  dbModules: 213,
   locales: 66,
   routingStrategies: 21,
   scoringFactors: 16,
@@ -158,12 +159,16 @@ const mirrorRow = (count: string) =>
 test("every check declares its scope, and every derived check has a locator", () => {
   const expected: Record<string, Check["scope"]> = {
     "DB migrations count (README mirrors)": "derived",
+    "DB modules count (README mirrors)": "derived",
     // Reach figures (docs/reference/reach-facts.json). These fixture facts carry no snapshot, so
     // the checks judge the shape of the two README blocks only, in both modes.
     "README reach Collected on (distributionCollectedOn)": "invariant",
     "README reach npmDownloads30d": "invariant",
     "README reach dockerPulls": "invariant",
     "README reach releaseDownloads": "invariant",
+    "README reach discordMembers": "invariant",
+    "README reach telegramMembers": "invariant",
+    "README reach whatsappFollowers": "invariant",
     "README reach youtubeVideos": "invariant",
     "README reach youtubeViews": "invariant",
     "README reach instagramVideos": "invariant",
@@ -188,6 +193,7 @@ test("every check declares its scope, and every derived check has a locator", ()
     "No free-token figure (package.json, llm.txt)": "invariant",
     "Row-sum figure required (headline block files)": "invariant",
     "DB migrations count": "derived",
+    "DB modules count": "derived",
     "Package version (docs prose)": "derived",
     "Coverage floor (docs vs blocking ratchet)": "derived",
     "i18n locales count": "release-only",
@@ -298,6 +304,82 @@ test("pr: editing a managed number fails — even when the new value is the live
   }
 });
 
+test("the README's module count is managed next to its migration count", () => {
+  const row = (modules: number, migrations: number) =>
+    `<tr><td><b>Database</b></td><td>SQLite — ${modules} modules in <code>src/lib/db/</code>, ${migrations} migrations</td></tr>\n`;
+  // other "N modules" prose is not this claim
+  const other = "The router is split in 12 modules.\n";
+  const plan = gate.planDerivedRewrites({
+    facts: FACTS,
+    readFile: mem({ "README.md": PAIR + other + row(178, 230) }),
+  });
+  const readme = plan.files.find((f) => f.path === "README.md");
+  assert.equal(readme?.after, PAIR + other + row(213, 239));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ "README.md": row(178, 239) }),
+    readHead: mem({ "README.md": row(213, 239) }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [["README.md", "DB modules count", "edited-value"]]
+  );
+});
+
+test("the repository map's module count is managed too", () => {
+  const map = "docs/architecture/REPOSITORY_MAP.md";
+  const row = (modules: number) => `About ${modules} domain modules (providers, combos, …)\n`;
+  const plan = gate.planDerivedRewrites({ facts: FACTS, readFile: mem({ [map]: row(175) }) });
+  assert.equal(plan.files.find((f) => f.path === map)?.after, row(213));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ [map]: row(175) }),
+    readHead: mem({ [map]: row(213) }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [[map, "DB modules count", "edited-value"]]
+  );
+});
+
+test("a README mirror's module count is managed too, in the mirror's own digits", () => {
+  const fa = "docs/i18n/fa/README.md";
+  const row = (modules: string) => mirrorRow("۲۳۹").replace("137", modules);
+  const plan = gate.planDerivedRewrites({ facts: FACTS, readFile: mem({ [fa]: row("۱۷۸") }) });
+  assert.equal(plan.files.find((f) => f.path === fa)?.after, row("۲۱۳"));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ [fa]: row("۱۷۸") }),
+    readHead: mem({ [fa]: row("۲۱۳") }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [[fa, "DB modules count (README mirrors)", "edited-value"]]
+  );
+});
+
+test("facts without a module count leave every module claim unjudged", () => {
+  const files = { "README.md": "—", "docs/i18n/fa/README.md": mirrorRow("۲۳۹") };
+  files["README.md"] = "SQLite — 178 modules in <code>src/lib/db/</code>, 239 migrations\n";
+  const { dbModules: _absent, ...older } = FACTS;
+  const checks = gate
+    .buildChecks({ facts: older as typeof FACTS })
+    .filter((c) => c.label.startsWith("DB modules count"));
+  assert.equal(checks.length, 2);
+  for (const c of checks) {
+    const file = c.label.endsWith("(README mirrors)") ? "docs/i18n/fa/README.md" : "README.md";
+    assert.equal(c.validate?.(files[file]).ok, true, c.label);
+  }
+  const plan = gate.planDerivedRewrites({ facts: older as typeof FACTS, readFile: mem(files) });
+  assert.equal(
+    plan.files.find((f) => f.changes.some((ch) => ch.label.startsWith("DB modules count"))),
+    undefined
+  );
+});
+
 test("pr: reusing a value the base already states is not an edit", () => {
   const { violations } = gate.evaluatePrDiff({
     checks: derived,
@@ -346,6 +428,19 @@ test("pr: removing a required claim fails (the refresh would lose its marker)", 
     assert.equal(removed.length, 1, `${file}: ${JSON.stringify(violations)}`);
     assert.equal(removed[0].label, label);
   }
+});
+
+test("pr: the README can omit the gated figure and keep the audit date after a break", () => {
+  const headline = "~116M free tokens a month";
+  const note = "<sub>Catalog last audited on 2026-11-23.</sub>";
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({
+      "README.md": `${headline}, +~6M behind regional identity verification.\n> ${note}\n`,
+    }),
+    readHead: mem({ "README.md": `${headline}.\n> <br/> ${note}\n` }),
+  });
+  assert.deepEqual(violations, []);
 });
 
 test("pr: a deleted file and an unchanged file are not judged", () => {
@@ -580,7 +675,7 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
       const content = overlay(file);
       if (content == null && c.validate) continue;
       const ok = c.validate
-        ? c.validate(content as string).ok
+        ? c.validate(content as string, file).ok
         : (content ?? "").includes(String(c.actual));
       if (ok) continue;
       strictLeft++;
@@ -597,7 +692,7 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
   assert.deepEqual(gate.planDerivedRewrites({ facts: shifted, readFile: overlay }).files, []);
 });
 
-test("planDerivedRewrites keeps a mirror's own digits, refreshes the headline and reports gated drift", () => {
+test("planDerivedRewrites keeps a mirror's own digits and refreshes the headline and the gated figure", () => {
   const persian = mirrorRow("۲۳۹");
   const plan = gate.planDerivedRewrites({
     facts: { ...FACTS, migrations: 240 },
@@ -622,17 +717,18 @@ test("planDerivedRewrites keeps a mirror's own digits, refreshes the headline an
       ?.validate?.(fa.after).ok,
     true
   );
-  assert.ok(
-    plan.manual.some(
+  // The gated figure is printed the way the formatter prints it, so the plan refreshes it with
+  // the headline instead of leaving a manual item. FACTS carries 6M behind the regional check.
+  assert.deepEqual(
+    plan.manual.filter(
       (m) =>
-        m.path === "docs/reference/FREE_TIERS.md" &&
-        m.label === "Free-tier headline (live catalog)" &&
-        /stale gated figure/.test(m.detail)
-    )
+        m.path === "docs/reference/FREE_TIERS.md" && m.label === "Free-tier headline (live catalog)"
+    ),
+    []
   );
   assert.equal(
     plan.files.find((f) => f.path === "docs/reference/FREE_TIERS.md")?.after,
-    "About ~1.4B free tokens a month, +~7M behind regional identity verification.\n"
+    "About ~1.4B free tokens a month, +~6M behind regional identity verification.\n"
   );
 });
 

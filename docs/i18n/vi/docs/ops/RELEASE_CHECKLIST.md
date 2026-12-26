@@ -4,12 +4,9 @@
 
 ---
 
-> **Cập nhật lần cuối:** 2026-08-28 — v3.8.51
-> Quy trình phát hành được tinh gọn, tận dụng các kỹ năng Claude Code để tự động hóa.
+> Luồng phát hành được sắp xếp hợp lý nhằm tận dụng các kỹ năng của Mã Claude để tự động hóa.
 >
-> **Giữ cho hàng đợi/nhánh luôn xanh giữa các lần phát hành:** xem [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (nhóm `/green-prs` + `npm run check:release-green` + `/babysit` + chạy hằng đêm). Việc chạy
-> quy trình này định kỳ — và đặc biệt là **trước** danh sách kiểm tra này — giúp PR phát hành có trạng thái xanh ngay từ đầu.
+> **Giữ queue/branch xanh giữa các lần phát hành:** xem [RELEASE_GREEN.md](./RELEASE_GREEN.md) ( gia đình `/green-prs` + `npm run check:release-green` + `/babysit` + hàng đêm). Chạy — định kỳ này và đặc biệt** trước** danh sách kiểm tra — này làm cho bản phát hành PR bắt đầu có màu xanh lục.
 
 ## Tóm tắt
 
@@ -41,6 +38,8 @@ npm run test:e2e           # không bắt buộc nhưng được khuyến nghị
 
 **Thiết lập một lần (chủ sở hữu):** npmjs.com gói → `omniroute` → Cài đặt → _Nhà xuất bản đáng tin cậy_ → GitHub: chủ sở hữu `diegosouzapw`, repo `OmniRoute`, quy trình làm việc `npm-publish.yml` (môi trường: không có). Cho đến khi điều đó tồn tại, bước tự động không thành công với `ENEEDAUTH`: gửi lại với `publish_mode=staged` (bên dưới) hoặc `direct`.
 
+Gửi `npm-publish.yml` trên giới thiệu ứng viên bằng `dry_run=true` để xác thực tarball của nó và ma trận cài đặt mà không xuất bản. Bản tóm tắt lần chạy ghi lại SHA-256.
+
 ### Xuất bản theo giai đoạn (theo yêu cầu — `publish_mode=staged`)
 
 Quy trình công việc npm-publish không còn xuất bản trực tiếp nữa: nó khởi động tarball đã đóng gói (`check:pack-boot`) rồi chạy `npm stage publish` — các byte chính xác được đặt trên sổ đăng ký,** không thể cài đặt được** cho đến khi được chủ sở hữu chấp thuận. Cổng 2FA của con người đã chuyển sang AFTER bằng chứng chứ không phải trước đó.
@@ -60,7 +59,19 @@ Quy trình công việc npm-publish không còn xuất bản trực tiếp nữa
 
 **Docker Hub `latest` (bắt buộc trên mỗi lần xuất bản SemVer ổn định):** quy trình làm việc `docker-publish` phải gắn thẻ** cả hai** `X.Y.Z` và khi `should-promote-latest.sh` đồng ý thì đây là SemVer ổn định cao nhất, `:latest` với** cùng một thông báo** . Sau công việc: Thông báo Hub `latest` bằng thông báo SemVer mới và `last_updated` đã được di chuyển. Đừng để `:latest` trên bản dựng cũ hơn trong khi ghi chú phát hành nói về các bản sửa lỗi chỉ tồn tại trên git. Soạn khởi động nhanh sử dụng `:latest`; GitOps nên tiếp tục ghim `X.Y.Z`. Xem [các kênh phát hành Docker](../guides/DOCKER_GUIDE.md#release-channels) và #10317.
 
-**Kho lưu trữ tổ chức Docker Hub (`cheaperinference/omniroute`):** Docker Hub không thể di chuyển kho lưu trữ giữa các không gian tên, vì vậy `diegosouzapw/omniroute` giữ lịch sử kéo và mọi bản phát hành, đồng thời công việc `mirror-org-dockerhub` của `docker-publish` sao chép từng phiên bản đã phát hành (và `:latest` khi được quảng bá) từ `ghcr.io/cheaper-inference/omniroute` sang kho lưu trữ của tổ chức. Nó cần những bí mật `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; không có chúng, công việc vẫn xanh với cảnh báo "Docker Hub org mirror bị bỏ qua" và các cơ quan đăng ký khác xuất bản bình thường. Để xuất bản phiên bản đã phát hành sau đó, hãy chạy** Hành động → Phản chiếu hình ảnh Docker tới Docker Hub org → Quy trình chạy** với `version=X.Y.Z` (và `promote_latest` cho phiên bản ổn định cao nhất): nó sao chép các hình ảnh hiện có, không xây dựng lại.
+**Kho lưu trữ tổ chức Docker Hub (`cheaperinference/omniroute`):** Docker Hub không thể di chuyển kho lưu trữ giữa các không gian tên, vì vậy `diegosouzapw/omniroute` giữ lịch sử kéo và mọi bản phát hành, đồng thời công việc `mirror-org-dockerhub` của `docker-publish` sao chép từng phiên bản đã phát hành (và `:latest` khi được quảng bá) từ `ghcr.io/cheaper-inference/omniroute` sang kho lưu trữ của tổ chức. Nó cần những bí mật `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; không có chúng, công việc vẫn xanh với cảnh báo "Docker Hub org mirror bị bỏ qua" và các cơ quan đăng ký khác xuất bản bình thường. Để xuất bản phiên bản đã phát hành sau đó, hãy chạy** Hành động → Phản chiếu hình ảnh Docker tới Docker Hub org → Run quy trình làm việc** với `version=X.Y.Z` (và `promote_latest` cho phiên bản ổn định cao nhất): nó sao chép các hình ảnh hiện có, không xây dựng lại. Tổng quan về Docker Hub của kho lưu trữ đó được thiết lập bằng tay: API chỉnh sửa nó sẽ từ chối Mã thông báo truy cập của tổ chức. Dán nội dung của `deploy/dockerhub/README.md`, cùng một tệp mà quy trình xuất bản gửi tới `diegosouzapw/omniroute`.
+
+Quy trình làm việc tương tự cũng sao chép mọi bản phát hành vào gói GHCR cũ `ghcr.io/diegosouzapw/omniroute` cho đến ngày 30 tháng 6 năm 2027, do đó, các lượt cài đặt vẫn được ghim vào gói đó sẽ tiếp tục cập nhật; chỉ mục của nó mang mô tả "đã chuyển đến `ghcr.io/cheaper-inference/omniroute`". Nó cần bí mật `GHCR_LEGACY_TOKEN` (mã thông báo truy cập cá nhân cổ điển của `diegosouzapw` với `write:packages`); không có nó thì công việc đó sẽ bị bỏ qua với cảnh báo "Đã bỏ qua gương GHCR kế thừa".
+
+### Hình ảnh ứng cử viên cho đợt phát hành đông lạnh
+
+`docker-publish` bỏ qua việc đẩy tới nhánh phát hành khi nó không còn là nhánh mặc định. Trước khi gắn thẻ, hãy chạy thủ công** hình ảnh ứng cử viên Docker** với `ref` được đặt thành nhánh phát hành cố định hoặc cam kết đầy đủ SHA. Quy trình làm việc xây dựng hình ảnh, kiểm tra thông tin đăng nhập và mật mã, đồng thời theo mặc định, giữ hình ảnh dưới dạng tạo phẩm chạy trong 3 ngày mà không xuất bản nó.
+
+### hình ảnh thị trường DigitalOcean
+
+Khi quy trình làm việc đến nhánh mặc định, [quy trình làm việc hình ảnh DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) có thể tiếp tục thành công** Xuất bản lên Docker Hub** chạy cho một thẻ ổn định. Biến kho lưu trữ `DO_MARKETPLACE_AUTO` mặc định chỉ được gửi thủ công khi không được đặt hoặc `off`. Sử dụng `build` để chụp nhanh và kiểm tra khói HTTPS hoặc `submit` để gửi ảnh chụp nhanh đã kiểm tra để xem xét. Tự động chạy bỏ qua các phiên bản có ảnh chụp nhanh hiện có.
+
+Gửi thủ công với phiên bản phát hành để xây dựng lại. Bản dựng `submit=false` mặc định và thử nghiệm khói; `submit=true` cũng gửi. Cả hai trình kích hoạt đều yêu cầu thông báo tóm tắt phù hợp cho thẻ phát hành và `cheaperinference/omniroute:latest`. Xem [bộ hình ảnh](../../deploy/digitalocean/README.md) để biết thông tin xác thực và xác minh danh sách.
 
 ## Luồng Nhanh Hotfix (nhãn `hotfix`)
 
@@ -92,7 +103,7 @@ mà không cần bất kỳ nhãn nào.
 - [ ] Tất cả các mục Linear/issue đang mở cho phiên bản này đều bị đóng hoặc đẩy sang cột mốc tiếp theo
 - [ ] CI xanh trên nhánh `release/vX.Y.0`
 - [ ] Không có điểm đánh dấu `TODO(release)` trong mã: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] hình ảnh cơ sở Docker được cập nhật (hiện tại `node:24.15.0-trixie-slim`)
+- [ ] hình ảnh cơ sở Docker `runtime-os` được cập nhật (hiện tại `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Phiên bản & Nhật ký thay đổi
 
@@ -151,7 +162,7 @@ Những thay đổi mang tính đột phá: thêm chân trang `BREAKING CHANGE:`
 ### Tài liệu
 
 - [ ] thẻ `npm run check:docs-sync` (tự động chạy bằng cách xác nhận trước)
-- [ ] thẻ `npm run check:docs-all` (ô: docs-sync + docs-counts + env-doc-sync + phiên bản không dùng nữa + doc-links)
+- [ ] `npm run check:docs-all` vượt qua. Các phiên bản cờ `check:deprecated-versions` tư vấn của nó được gán rõ ràng cho OmniRoute (3.6.x trở về trước) và bỏ qua ngày tháng.
 - [ ] `npm run check:env-doc-sync` thoát 0 mã — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` hợp đồng env còn nguyên vẹn
 - [ ] `npm run check:doc-links` thoát 0 — không có tham chiếu đánh dấu nội bộ bị hỏng sau khi tái cấu trúc
 - [ ] `docs/architecture/ARCHITECTURE.md` được xem xét cho storage/runtime trôi dạt
@@ -223,14 +234,14 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Do NOT chạy `npm run build`, theo sau là một `npm run build:cli` riêng để triển khai — hãy sử dụng `npm run build:release` để xây dựng lại + trọng điểm trong một lệnh.
+Do NOT chạy `npm run build` theo sau là một `npm run build:cli` riêng để triển khai — hãy sử dụng `npm run build:release` để xây dựng lại + trọng điểm trong một lệnh.
 
 ### Xác thực hiện vật
 
 - [ ] `npm run build:release` thành công và `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` hoặc cặn cục bộ khác
+- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` hoặc dư lượng cục bộ khác
 - [ ] `dist/server.js` tồn tại sau khi xây dựng
-- [ ] Khói thời gian chạy đóng gói cục bộ tùy chọn: `npm run dev:candidate -- validate` sau khi `npm run dev:candidate -- build` khởi động tarball được đóng gói trên một `DATA_DIR` bị cô lập và kiểm tra `/api/health` + `/v1/models` (xem [Con đường vàng đóng góp](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Khói thời gian chạy đóng gói cục bộ tùy chọn: `npm run dev:candidate -- validate` sau `npm run dev:candidate -- build` khởi động tarball được đóng gói trên `DATA_DIR` bị cô lập và kiểm tra `/api/health` + `/v1/models` (xem [Con đường vàng đóng góp](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Gắn thẻ và phát hành
 
@@ -276,7 +287,7 @@ Triển khai các kỹ năng sử dụng luồng rsync nhẹ — no `npm pack`, 
 Thông báo Radar được thực hiện có chủ ý với `active: false`. Kích hoạt là một thay đổi riêng biệt sau khi mỗi mục dưới đây được chứng minh:
 
 - [ ] Tất cả Radar PRs xếp chồng lên nhau được hợp nhất và CI ở đầu phát hành có màu xanh lục
-- [ ] Triển khai và hút các tuyến Radar OSS với `RADAR_ENABLED` vẫn tắt theo mặc định
+- [ ] Triển khai và xác nhận rằng màn hình Radar hiển thị theo mặc định và đồng bộ hóa nguồn cấp dữ liệu không hoạt động cho đến khi chọn tham gia
 - [ ] Khói `GET /planos`, `/termos`, `/privacidade` và `/reembolso` trên máy chủ Radar được đặt tên
 - [ ] Ghi lại nhà điều hành identity/contact/address và đánh giá pháp lý được chủ sở hữu phê duyệt trong dịch vụ tư nhân
 - [ ] Thực hiện Stripe Checkout và webhook đã ký chỉ ở chế độ thử nghiệm
@@ -366,7 +377,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` không thực hiện gì: nó đọc git và `gh` và in toàn bộ chuỗi các điều kiện tiên quyết — (nguồn giải quyết, kho lưu trữ nguồn có lịch sử đầy đủ — một bản sao nông không thể đẩy `stable/v3`, bên nhận từ chối gói ở cha mẹ được ghép đầu tiên, vì vậy hãy cắt từ một bản sao đầy đủ hoặc `git fetch --unshallow origin` trước đó. Thẻ — trước đó tồn tại, `package.json` là phiên bản đích, vấn đề `release-freeze` đang mở, không có vấn đề `Release branch not green` mở nào trên nhánh phát hành hiện có — một nhánh không tồn tại báo cáo `?` không xác định, không bao giờ hàng đợi — màu xanh lá cây đưa ra bản phát hành PRs (G11: `config/merge-queue/config.json` hợp lệ, `bases` của nó quản lý nhánh phát hành, `mode` `live`, nhãn của nó tồn tại), bộ quy tắc `release/*` vẫn chặn việc xóa và ép buộc, và `stable/v3` và `develop` chưa tồn tại), hai bước nhánh mà trình kích hoạt quy trình làm việc không hoạt động và các điều kiện `if:` trở thành đúng (và được kiểm soát bởi một biến kho lưu trữ hoặc được ghim vào kho lưu trữ chuẩn), các thẻ phân phối dự kiến (`latest` → 3.9.0, `next` và `nightly` trống) và khôi phục. Thoát `0` = `RESULT: READY`, `1` = điều kiện tiên quyết chặn không thành công (`✗`), lỗi sử dụng `2` =. `--advisory <id,...>` hạ cấp kiểm tra xuống cảnh báo (`!`) mà không ẩn nó.
+`scripts/release/dry-run-lts-cut.mjs` không thực hiện gì: nó đọc git và `gh` và in toàn bộ chuỗi các điều kiện tiên quyết — (nguồn giải quyết, kho lưu trữ nguồn có lịch sử đầy đủ — một bản sao nông không thể đẩy `stable/v3`, bên nhận từ chối gói ở cha mẹ được ghép đầu tiên, vì vậy hãy cắt từ một bản sao đầy đủ hoặc `git fetch --unshallow origin` trước đó. Thẻ — trước đó tồn tại, `package.json` là phiên bản đích, vấn đề `release-freeze` đang mở, không có vấn đề `Release branch not green` mở nào trên nhánh phát hành hiện tại — một nhánh không tồn tại báo cáo `?` không xác định, không bao giờ hàng đợi — màu xanh lá cây đưa ra bản phát hành PRs (G11: `config/merge-queue/config.json` hợp lệ, `bases` của nó quản lý nhánh phát hành, `mode` `live`, nhãn của nó tồn tại), bộ quy tắc `release/*` vẫn chặn việc xóa và ép buộc, và `stable/v3` và `develop` chưa tồn tại), hai bước nhánh mà trình kích hoạt quy trình làm việc không hoạt động và các điều kiện `if:` trở thành đúng (và được kiểm soát bởi một biến kho lưu trữ hoặc được ghim vào kho lưu trữ chuẩn), các thẻ phân phối dự kiến (`latest` → 3.9.0, `next` và `nightly` trống) và khôi phục. Thoát `0` = `RESULT: READY`, `1` = điều kiện tiên quyết chặn không thành công (`✗`), lỗi sử dụng `2` =. `--advisory <id,...>` hạ cấp kiểm tra xuống cảnh báo (`!`) mà không ẩn nó.
 
 Chạy thử phần cắt thực trong khi bản đóng băng của bản phát hành 3.9.0 vẫn mở — các nhánh được tạo sau thẻ và trước khi Giai đoạn 12c gỡ bỏ phần đóng băng.
 
@@ -399,11 +410,11 @@ Cam kết phát triển được xây dựng bằng hệ thống ống nước g
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Quá trình chạy thực hiện `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, đóng gói tarball, chạy `npm run check:pack-boot` (bí mật giả, thư mục dữ liệu phù du), đóng gói lại và thất bại trừ khi bản tóm tắt giống hệt nhau, sau đó ghi lại `artifact-identity.json` (đầu SHA, SHA cơ sở, hàm băm lockfile, nền tảng, Arch, nút ABI, bộ đóng gói, chính sách xây dựng — `scripts/release/artifact-identity.mjs`) và chứng thực tarball trong một công việc riêng biệt. Quảng bá bản xem trước có nghĩa là cài đặt tarball đó: không bao giờ xây dựng lại từ nguồn.
+Quá trình chạy thực hiện `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, đóng gói tarball, chạy `npm run check:pack-boot` (bí mật giả, thư mục dữ liệu phù du), đóng gói lại và thất bại trừ khi thông báo giống hệt nhau, sau đó ghi lại `artifact-identity.json` (đầu SHA, SHA cơ sở, hàm băm lockfile, nền tảng, Arch, nút ABI, bộ đóng gói, chính sách xây dựng — `scripts/release/artifact-identity.mjs`) và chứng thực tarball trong một công việc riêng biệt. Quảng bá bản xem trước có nghĩa là cài đặt tarball đó: không bao giờ xây dựng lại từ nguồn.
 
 ### Phần cắt (3.9.0, sau GO)
 

@@ -35,7 +35,8 @@ test("T30: bare model IDs require an explicit provider scope", () => {
   assert.equal(getNextFamilyFallback("claude-opus-5", new Set(["claude-opus-5"])), null);
   assert.equal(
     getNextFamilyFallback("claude-opus-5", new Set(["claude-opus-5"]), "anthropic"),
-    "claude-opus-4.8"
+    // contract changed: the anthropic registry uses the API's dashed ids.
+    "claude-opus-4-8"
   );
 });
 

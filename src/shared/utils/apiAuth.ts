@@ -10,11 +10,14 @@
 import { getOrCreateBootstrapToken, peekBootstrapToken } from "@/lib/auth/bootstrapToken";
 import { getCachedSettings } from "@/lib/db/readCache";
 import {
+  AUTHZ_HEADER_AUTH_KIND,
+  AUTHZ_HEADER_AUTH_LABEL,
   AUTHZ_HEADER_PEER_LOCALITY,
   BOOTSTRAP_TOKEN_HEADER,
   PEER_IP_HEADER,
   VIA_PROXY_HEADER,
 } from "@/server/authz/headers";
+import { LOCAL_CLI_SUBJECT } from "@/server/authz/peerContext";
 import { classifyStampedPeerLocality } from "@/server/authz/peerStamp";
 import { classifyHostLocality } from "@/server/authz/routeGuard";
 import { isPublicApiRoute } from "@/shared/constants/publicApiRoutes";
@@ -435,9 +438,22 @@ export async function verifyAuth(request: any): Promise<string | null> {
 }
 
 /**
+ * Whether the authz pipeline let this request through as the local `omniroute` CLI.
+ * The pipeline drops the machine token once it has checked it, and a client's own
+ * copy of these headers with it, so the stamp is all a route handler can go by.
+ */
+function isStampedLocalCli(request: Request): boolean {
+  return (
+    request.headers?.get(AUTHZ_HEADER_AUTH_KIND) === LOCAL_CLI_SUBJECT.kind &&
+    request.headers?.get(AUTHZ_HEADER_AUTH_LABEL) === LOCAL_CLI_SUBJECT.label
+  );
+}
+
+/**
  * Check if a request is authenticated — boolean convenience wrapper for route handlers.
  *
  * Uses `cookies()` from next/headers (App Router compatible) and Bearer API key.
+ * Management routes also accept the local CLI, as `requireManagementAuth` does.
  * Returns true if authenticated, false otherwise.
  *
  * Unlike `verifyAuth`, this does NOT check `isAuthRequired()` — callers that
@@ -456,7 +472,7 @@ export async function isAuthenticated(request: Request): Promise<boolean> {
   const isManagement = isManagementApiRequest(request);
   const apiKey = getRequestApiKey(request, { allowUrl: !isManagement });
   if (isManagement) {
-    return validateBearerApiKeyForManagement(apiKey);
+    return isStampedLocalCli(request) || validateBearerApiKeyForManagement(apiKey);
   }
 
   return validateBearerApiKey(apiKey);
