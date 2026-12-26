@@ -10,6 +10,7 @@ import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { enforceApiKeyPolicyWithScope } from "./keyScopedRoute";
+import { proxyResponseHeaders } from "./audioProxyHeaders";
 import {
   priceMediaRequest,
   recordMediaRequest,
@@ -50,15 +51,6 @@ export function elevenLabsOptionsResponse(): Response {
 
 export function isSafeElevenLabsVoiceId(value: string): boolean {
   return /^[A-Za-z0-9_-]+$/.test(value);
-}
-
-function proxyResponseHeaders(upstream: Response): Headers {
-  const headers = new Headers(CORS_HEADERS);
-  for (const name of ALLOWED_RESPONSE_HEADERS) {
-    const value = upstream.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  return headers;
 }
 
 type ElevenLabsProxyOptions = {
@@ -243,7 +235,7 @@ export async function proxyElevenLabsRequest(
     return new Response(body, {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: proxyResponseHeaders(upstream),
+      headers: proxyResponseHeaders(upstream, ALLOWED_RESPONSE_HEADERS),
     });
   } catch (error) {
     return new Response(
