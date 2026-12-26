@@ -1,6 +1,6 @@
 // Docker Hub keeps the pull histories separate across namespaces. Legacy releases use
 // docker-publish.yml and the organization gets the same releases via docker-org-mirror.yml.
-export const DOCKER_PULLS_REPOSITORIES = ["diegosouzapw/omniroute", "cheaperinference/omniroute"];
+const DOCKER_PULLS_REPOSITORIES = ["diegosouzapw/omniroute", "cheaperinference/omniroute"];
 export const DOCKER_PULLS_BADGE_PATH = "docs/badges/docker-pulls.json";
 
 const PULL_COUNT_UNITS = [
