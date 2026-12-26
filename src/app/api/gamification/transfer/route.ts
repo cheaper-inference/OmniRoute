@@ -3,6 +3,7 @@ import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { transferTokens, getBalance, getHistory } from "@/lib/gamification/sharing";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { z } from "zod";
+import { parseGamificationBody } from "@/app/api/gamification/parseGamificationBody";
 
 export async function OPTIONS() {
   return handleCorsOptions();
@@ -31,16 +32,6 @@ export async function POST(request: NextRequest) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON body" },
-      { status: 400, headers: CORS_HEADERS }
-    );
-  }
-
   const schema = z.object({
     fromApiKeyId: z.string().min(1),
     toApiKeyId: z.string().min(1),
@@ -48,13 +39,8 @@ export async function POST(request: NextRequest) {
     reason: z.string().optional(),
   });
 
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid request", details: parsed.error.issues },
-      { status: 400, headers: CORS_HEADERS }
-    );
-  }
+  const parsed = await parseGamificationBody(request, schema);
+  if (parsed instanceof NextResponse) return parsed;
 
   const result = await transferTokens(
     parsed.data.fromApiKeyId,
