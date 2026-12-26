@@ -4595,7 +4595,7 @@ export async function clearAccountError(
 
   if (!hasError) return; // Skip if already clean
 
-  await updateProviderConnection(connectionId, {
+  const cleared = {
     testStatus: "active",
     lastError: null,
     lastErrorAt: null,
@@ -4604,7 +4604,8 @@ export async function clearAccountError(
     errorCode: null,
     rateLimitedUntil: null,
     backoffLevel: 0,
-  });
+  };
+  await updateProviderConnection(connectionId, cleared, { keepRefusal: true });
   log.info("AUTH", `Account ${connectionId.slice(0, 8)} error cleared`);
 }
 
