@@ -757,7 +757,10 @@ export function responseCarriesToolCalls(response: unknown): boolean {
   });
   const fromBlocks = list(r.content).some((block) => block.type === "tool_use");
   const fromOutput = list(r.output).some(
-    (item) => item.type === "function_call" || item.type === "custom_tool_call"
+    (item) =>
+      item.type === "function_call" ||
+      item.type === "custom_tool_call" ||
+      item.type === "tool_search_call"
   );
   const fromCandidates = list(r.candidates).some((candidate) =>
     list(asRecord(candidate.content).parts).some((part) => !!part.functionCall)

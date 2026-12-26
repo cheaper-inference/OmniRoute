@@ -9,6 +9,10 @@ import {
 } from "../translator/helpers/toolCallShim.ts";
 import { mergeCacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { ToolCallLifecycle } from "../translator/response/openai-responses/toolCallLifecycle.ts";
+import {
+  buildResponsesToolCallItem,
+  tryParseToolSearchArgumentsObject,
+} from "../translator/response/responsesToolItem.ts";
 import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
 import { shouldParseTextualReasoningTags } from "../handlers/responseSanitizer.ts";
 import { getReadableReasoningValue } from "../utils/reasoningFields.ts";
@@ -282,7 +286,7 @@ export function createResponsesLogger(model, logsDir = null) {
  * Create TransformStream that converts Chat Completions SSE to Responses API SSE
  * @param {Object} logger - Optional logger instance
  * @param {number} keepaliveIntervalMs - Keepalive interval in milliseconds
- * @param {{ customToolNames?: Iterable<string> }} options - Original Responses tool metadata
+ * @param {{ customToolNames?: Iterable<string>; toolSearchToolNames?: Iterable<string> }} options - Original Responses tool metadata
  * @returns {TransformStream}
  */
 export function createResponsesApiTransformStream(
@@ -290,6 +294,7 @@ export function createResponsesApiTransformStream(
   keepaliveIntervalMs = 3000,
   options: {
     customToolNames?: Iterable<string>;
+    toolSearchToolNames?: Iterable<string>;
     toolSchemas?: ReadonlyMap<string, unknown> | null;
     requestToolIdentityMap?: ReadonlyMap<string, unknown> | null;
   } = {}
@@ -576,17 +581,15 @@ export function createResponsesApiTransformStream(
     emit(controller, "response.output_item.added", {
       type: "response.output_item.added",
       output_index: state.funcOutputIndex[idx],
-      item: {
-        id: `fc_${state.funcCallIds[idx]}`,
-        type: selection.custom ? "custom_tool_call" : "function_call",
-        ...(selection.custom ? { input: "" } : { arguments: "" }),
-        call_id: state.funcCallIds[idx],
-        name: selection.name,
-        ...(selection.namespace ? { namespace: selection.namespace } : {}),
-        status: "in_progress",
-      },
+      item: buildResponsesToolCallItem({
+        callId: state.funcCallIds[idx],
+        toolName: selection.name,
+        custom: selection.custom,
+        toolSearch: selection.toolSearch,
+        namespace: selection.namespace,
+      }),
     });
-    if (state.funcArgsBuf[idx] && !selection.custom) {
+    if (state.funcArgsBuf[idx] && !selection.custom && !selection.toolSearch) {
       const bufferedSchema = findToolCallSchemaFor(selection, options.toolSchemas);
       if (!hasToolCallSchemaRepair(bufferedSchema)) {
         emit(controller, "response.function_call_arguments.delta", {
@@ -609,13 +612,83 @@ export function createResponsesApiTransformStream(
     if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
     const args = repairToolCallJson(rawArgs, toolSchema);
     state.funcArgsBuf[idx] = args;
-    emit(controller, "response.function_call_arguments.delta", {
-      type: "response.function_call_arguments.delta",
-      item_id: `fc_${state.funcCallIds[idx]}`,
-      output_index: state.funcOutputIndex[idx],
-      delta: args,
-    });
+    if (!selection.toolSearch) {
+      emit(controller, "response.function_call_arguments.delta", {
+        type: "response.function_call_arguments.delta",
+        item_id: `fc_${state.funcCallIds[idx]}`,
+        output_index: state.funcOutputIndex[idx],
+        delta: args,
+      });
+    }
     return args;
+  };
+
+  const buildCompletedToolItem = (controller, callId, normalizedIndex, selection, args) => {
+    if (selection.toolSearch) {
+      const parsed = tryParseToolSearchArgumentsObject(args);
+      if (!parsed.ok) {
+        state.upstreamError = {
+          code: "invalid_tool_search_arguments",
+          message: `Invalid tool_search arguments JSON: ${parsed.error}`,
+        };
+        return null;
+      }
+      return {
+        id: `tsc_${callId}`,
+        type: "tool_search_call",
+        call_id: callId,
+        execution: "client",
+        arguments: parsed.arguments,
+        status: "completed",
+      };
+    }
+
+    if (selection.custom) {
+      let rawInput = args;
+      try {
+        const parsed = JSON.parse(args);
+        if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
+      } catch {
+        // A non-JSON argument is already the raw custom-tool input.
+      }
+      emit(controller, "response.custom_tool_call_input.delta", {
+        type: "response.custom_tool_call_input.delta",
+        item_id: `fc_${callId}`,
+        output_index: normalizedIndex,
+        delta: rawInput,
+      });
+      emit(controller, "response.custom_tool_call_input.done", {
+        type: "response.custom_tool_call_input.done",
+        item_id: `fc_${callId}`,
+        output_index: normalizedIndex,
+        input: rawInput,
+      });
+      return {
+        id: `fc_${callId}`,
+        type: "custom_tool_call",
+        input: rawInput,
+        call_id: callId,
+        name: selection.name,
+        ...(selection.namespace ? { namespace: selection.namespace } : {}),
+        status: "completed",
+      };
+    }
+
+    emit(controller, "response.function_call_arguments.done", {
+      type: "response.function_call_arguments.done",
+      item_id: `fc_${callId}`,
+      output_index: normalizedIndex,
+      arguments: args,
+    });
+    return {
+      id: `fc_${callId}`,
+      type: "function_call",
+      arguments: args,
+      call_id: callId,
+      name: selection.name,
+      ...(selection.namespace ? { namespace: selection.namespace } : {}),
+      status: "completed",
+    };
   };
 
   const closeToolCall = (controller, idx, recordAsCompleted = true) => {
@@ -625,12 +698,11 @@ export function createResponsesApiTransformStream(
       let args = state.funcArgsBuf[idx] || "{}";
       emitToolCallAdded(controller, idx, true);
       const selection = lifecycle.get(idx)!;
-      const isCustomTool = selection.custom;
 
       // Fix #1674 & #1852: drop empty placeholders only where the declared tool schema allows it.
       // The helper keeps a required empty string or array, and removes nothing without a schema.
       // Custom-tool input is intentionally allowed to be an empty string.
-      if (!isCustomTool) {
+      if (!selection.custom && !selection.toolSearch) {
         const cleaned = stripEmptyOptionalToolArgs(
           args,
           selection.name,
@@ -644,53 +716,11 @@ export function createResponsesApiTransformStream(
 
       args = emitShimmedArguments(controller, idx, args, selection);
 
-      let funcItem;
-      if (isCustomTool) {
-        let rawInput = args;
-        try {
-          const parsed = JSON.parse(args);
-          if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
-        } catch {
-          // A non-JSON argument is already the raw custom-tool input.
-        }
-
-        emit(controller, "response.custom_tool_call_input.delta", {
-          type: "response.custom_tool_call_input.delta",
-          item_id: `fc_${callId}`,
-          output_index: normalizedIndex,
-          delta: rawInput,
-        });
-        emit(controller, "response.custom_tool_call_input.done", {
-          type: "response.custom_tool_call_input.done",
-          item_id: `fc_${callId}`,
-          output_index: normalizedIndex,
-          input: rawInput,
-        });
-        funcItem = {
-          id: `fc_${callId}`,
-          type: "custom_tool_call",
-          input: rawInput,
-          call_id: callId,
-          name: selection.name,
-          ...(selection.namespace ? { namespace: selection.namespace } : {}),
-          status: "completed",
-        };
-      } else {
-        emit(controller, "response.function_call_arguments.done", {
-          type: "response.function_call_arguments.done",
-          item_id: `fc_${callId}`,
-          output_index: normalizedIndex,
-          arguments: args,
-        });
-        funcItem = {
-          id: `fc_${callId}`,
-          type: "function_call",
-          arguments: args,
-          call_id: callId,
-          name: selection.name,
-          ...(selection.namespace ? { namespace: selection.namespace } : {}),
-          status: "completed",
-        };
+      const funcItem = buildCompletedToolItem(controller, callId, normalizedIndex, selection, args);
+      if (!funcItem) {
+        state.funcItemDone[idx] = true;
+        state.funcArgsDone[idx] = true;
+        return;
       }
 
       // Preserve the published identity when adding the collaboration plaintext marker.
@@ -1118,7 +1148,8 @@ export function createResponsesApiTransformStream(
                   refCallId &&
                   emittedDelta &&
                   state.funcItemAdded[tcIdx] &&
-                  lifecycle.get(tcIdx)?.custom !== true
+                  lifecycle.get(tcIdx)?.custom !== true &&
+                  lifecycle.get(tcIdx)?.toolSearch !== true
                 ) {
                   const tcSelection = lifecycle.get(tcIdx);
                   const emittedName = tcSelection?.name || state.funcNames[tcIdx] || "";

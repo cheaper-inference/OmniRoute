@@ -6,7 +6,10 @@ import { CORS_HEADERS } from "../utils/cors.ts";
 
 import { handleChatCore } from "./chatCore.ts";
 import { convertResponsesApiFormat } from "../translator/helpers/responsesApiHelper.ts";
-import { collectResponsesCustomToolNames } from "../translator/request/openai-responses/additionalTools.ts";
+import {
+  collectResponsesCustomToolNames,
+  collectResponsesToolSearchToolNames,
+} from "../translator/request/openai-responses/additionalTools.ts";
 import { createResponsesApiTransformStream } from "../transformer/responsesTransformer.ts";
 import { createSseHeartbeatTransform, HEARTBEAT_SHAPES } from "../utils/sseHeartbeat.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
@@ -39,6 +42,7 @@ export async function handleResponsesCore({
 }) {
   const inputItems = Array.isArray(body?.input) ? body.input : [];
   const customToolNames = collectResponsesCustomToolNames(body?.tools, inputItems);
+  const toolSearchToolNames = collectResponsesToolSearchToolNames(body?.tools, inputItems);
 
   // Convert Responses API format to Chat Completions format
   const convertedBody = convertResponsesApiFormat(
@@ -99,6 +103,7 @@ export async function handleResponsesCore({
   // Transform SSE stream to Responses API format (no logging in worker)
   const transformStream = createResponsesApiTransformStream(null, undefined, {
     customToolNames,
+    toolSearchToolNames,
     requestToolIdentityMap,
     toolSchemas,
   });

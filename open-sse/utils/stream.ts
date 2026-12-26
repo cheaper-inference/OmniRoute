@@ -96,6 +96,7 @@ import {
   collectClientToolChoiceToolNames,
   collectDeclaredToolNames,
 } from "../translator/response/openai-responses/declaredToolName.ts";
+import { resolveStreamToolSearchToolNames } from "../translator/request/openai-responses/additionalTools.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -229,6 +230,7 @@ type StreamOptions = {
    */
   dropResponsesCommentary?: boolean;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   /**
    * Byte budget for the transform's readable and writable queues.
    *
@@ -296,6 +298,7 @@ type TranslateState = ReturnType<typeof initState> & {
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace: string; name: string }> | null;
   upstreamError?: {
     status: number;
@@ -1035,6 +1038,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     onFailure = null,
     dropResponsesCommentary,
     customToolNames = new Set<string>(),
+    toolSearchToolNames,
     requestToolIdentityMap = null,
     streamBufferBytes = DEFAULT_STREAM_BUFFER_BYTES,
     pendingRequestId = null,
@@ -1211,6 +1215,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
+          toolSearchToolNames: resolveStreamToolSearchToolNames(body, toolSearchToolNames),
           requestToolIdentityMap,
         }
       : null;
@@ -4523,28 +4528,14 @@ export function createSSETransformStreamWithLogger(
   requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
   clientTools: unknown = null,
   streamBufferBytes: number = DEFAULT_STREAM_BUFFER_BYTES,
-  pendingRequestId: StreamPendingRequestIdentity | null = null
+  pendingRequestId: StreamPendingRequestIdentity | null = null,
+  toolSearchToolNames?: ReadonlySet<string>
 ) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
-    targetFormat,
-    sourceFormat,
-    provider,
-    reqLogger,
-    toolNameMap,
-    model,
-    connectionId,
-    apiKeyInfo,
-    body,
-    onComplete,
-    onFailure,
-    copilotCompatibleReasoning,
-    suppressThinkClose,
-    requestedThinking,
-    customToolNames,
-    requestToolIdentityMap,
-    streamBufferBytes,
-    clientTools,
+    targetFormat, sourceFormat, provider, reqLogger, toolNameMap, model, connectionId, apiKeyInfo,
+    body, onComplete, onFailure, copilotCompatibleReasoning, suppressThinkClose, requestedThinking,
+    customToolNames, toolSearchToolNames, requestToolIdentityMap, streamBufferBytes, clientTools,
     pendingRequestId,
   });
 }

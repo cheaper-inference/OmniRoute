@@ -12,6 +12,7 @@
 const RESPONSES_TOOL_ITEM_TYPES = new Set([
   "function_call",
   "custom_tool_call",
+  "tool_search_call",
   "local_shell_call",
   "mcp_call",
   "computer_call",

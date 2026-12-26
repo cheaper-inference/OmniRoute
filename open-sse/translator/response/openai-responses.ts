@@ -45,7 +45,10 @@ import {
   resolveResponsesDoneEventType,
 } from "./openai-responses/pureHelpers.ts";
 import { createEventEmitter } from "./openai-responses/eventEmitter.ts";
-import { buildResponsesToolCallItem } from "./responsesToolItem.ts";
+import {
+  buildResponsesToolCallItem,
+  tryParseToolSearchArgumentsObject,
+} from "./responsesToolItem.ts";
 import { resolveRequestToolIdentity } from "./openai-responses/requestToolIdentity.ts";
 import {
   canonicalizeDeclaredToolName,
@@ -796,6 +799,7 @@ function canonicalizeEmittedToolName(state, name) {
 function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
   if (!delta) return;
   const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  if (selection?.toolSearch) return;
   const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
   const toolSchema = selection
     ? findToolCallSchemaFor(selection, state.toolSchemas)
@@ -818,12 +822,14 @@ function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string 
   // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
   if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
   const args = repairToolCallJson(rawArgs, toolSchema);
-  emit("response.function_call_arguments.delta", {
-    type: "response.function_call_arguments.delta",
-    item_id: `fc_${state.funcCallIds[idx]}`,
-    output_index: announcedToolOutputIndex(state, idx),
-    delta: args,
-  });
+  if (!selection.toolSearch) {
+    emit("response.function_call_arguments.delta", {
+      type: "response.function_call_arguments.delta",
+      item_id: `fc_${state.funcCallIds[idx]}`,
+      output_index: announcedToolOutputIndex(state, idx),
+      delta: args,
+    });
+  }
   return args;
 }
 
@@ -843,12 +849,13 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
       callId,
       toolName: selection.name,
       custom: selection.custom,
+      toolSearch: selection.toolSearch,
       namespace: selection.namespace,
     }),
   });
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
-  if (bufferedArgs && !selection.custom) {
+  if (bufferedArgs && !selection.custom && !selection.toolSearch) {
     appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
@@ -1011,7 +1018,9 @@ function emitToolCall(state, emit, tc) {
     state.funcNames[tcIdx] = lifecycle.appendName(tcIdx, state.funcNames[tcIdx], funcName);
   if (!state.funcCallIds[tcIdx] && newCallId) state.funcCallIds[tcIdx] = newCallId;
   emitToolCallAdded(state, emit, tcIdx, outputIndex);
-  const isCustomTool = lifecycle.get(tcIdx)?.custom === true;
+  const selection = lifecycle.get(tcIdx);
+  const isCustomTool = selection?.custom === true;
+  const isToolSearch = selection?.toolSearch === true;
 
   if (!state.funcArgsBuf[tcIdx]) state.funcArgsBuf[tcIdx] = "";
 
@@ -1028,7 +1037,7 @@ function emitToolCall(state, emit, tc) {
     const emittedDelta = newArgumentTail(sanitized, nextArgs.length - existingArgs.length);
     state.funcArgsBuf[tcIdx] = nextArgs;
 
-    if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
+    if (refCallId && emittedDelta && !isCustomTool && !isToolSearch && state.funcItemAdded[tcIdx]) {
       appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
     }
   }
@@ -1055,6 +1064,36 @@ function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, arg
   });
 }
 
+function closeToolSearchCall(state, emit, idx, normalizedIndex, callId, args): boolean {
+  const parsed = tryParseToolSearchArgumentsObject(args);
+  if (!parsed.ok) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "invalid_tool_search_arguments",
+      message: `Invalid tool_search arguments JSON: ${parsed.error}`,
+    };
+    state.funcItemDone[idx] = true;
+    state.funcArgsDone[idx] = true;
+    return false;
+  }
+  const funcItem = {
+    id: `tsc_${callId}`,
+    type: "tool_search_call",
+    call_id: callId,
+    execution: "client",
+    arguments: parsed.arguments,
+    status: "completed",
+  };
+  emit("response.output_item.done", {
+    type: "response.output_item.done",
+    output_index: normalizedIndex,
+    item: funcItem,
+  });
+  recordCompletedItem(state, normalizedIndex, funcItem);
+  return true;
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
@@ -1067,6 +1106,15 @@ function closeToolCall(state, emit, idx) {
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
     const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
+
+    if (selection.toolSearch) {
+      if (closeToolSearchCall(state, emit, idx, normalizedIndex, callId, args)) {
+        recordToolCallSummary(state, normalizedIndex, callId, false, { name: selection.name }, args);
+        state.funcItemDone[idx] = true;
+        state.funcArgsDone[idx] = true;
+      }
+      return;
+    }
 
     let funcItem;
     if (isCustomTool) {
@@ -1137,7 +1185,14 @@ function closeToolCall(state, emit, idx) {
     }
 
     recordCompletedItem(state, normalizedIndex, funcItem);
-    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
+    recordToolCallSummary(
+      state,
+      normalizedIndex,
+      callId,
+      isCustomTool,
+      funcItem.name ? funcItem : { name: selection.name },
+      args
+    );
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;
