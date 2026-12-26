@@ -94,6 +94,7 @@ const KNOWN_SVGS = new Set([
   "baidu",
   "bailian",
   "baseten",
+  "bharatcode",
   "bluesminds",
   "bytez",
   "cerebras",

@@ -1,0 +1,1 @@
+- Adds BharatCode provider logo (public/providers/bharatcode.svg) and registers it in the provider-asset provenance manifest (status: unresolved, non-blocking per schema v1).
