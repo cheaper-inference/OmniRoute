@@ -3,23 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b62",
+    "batchId": "b63",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b62-2a71ad61aeb8",
-    "candidateSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
-    "baseSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
-    "treeSha": "c3c9f7217763c7998ee9cc84c1005801e556f3e0",
+    "candidateRef": "omni-queue/release-v3.8.57/b63-94eca05842f7",
+    "candidateSha": "94eca05842f715724cdcb1c5606f62ec05448970",
+    "baseSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
+    "treeSha": "b818622f2b226a9bea2b9268930e38c9bd58423d",
     "prs": [
       {
-        "n": 24181,
-        "head": "64d60860479f36e5232cd5d954ad43b7ebbcddeb",
-        "title": "docs: drop stale MCP tool and scope counts",
+        "n": 24232,
+        "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
+        "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T16:59:15Z"
+        "labeledAt": "2026-12-26T17:36:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T17:20:49.037Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T17:37:25.501Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "f0c105c333fd63d816244042bc8586bc52de52c3",
@@ -72,11 +72,24 @@
         "title": "fix(onboarding): save the custom address typed in the first-run setup",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T16:54:54Z"
+      },
+      {
+        "n": 24181,
+        "head": "64d60860479f36e5232cd5d954ad43b7ebbcddeb",
+        "title": "docs: drop stale MCP tool and scope counts",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T16:59:15Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
+      "ref": "omni-queue/release-v3.8.57/b62-2a71ad61aeb8",
+      "status": "green",
+      "startedAt": "2026-12-26T17:20:49.037Z",
+      "signatures": []
+    },
     {
       "baseSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
       "ref": "omni-queue/release-v3.8.57/b61-e4c07c2a7bb9",
@@ -139,62 +152,21 @@
       "status": "green",
       "startedAt": "2026-12-26T12:25:15.194Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
-      "ref": "omni-queue/release-v3.8.57/b52-6d9bd9f45a39",
-      "status": "green",
-      "startedAt": "2026-12-26T11:59:35.732Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 63,
-    "ciRuns": 63,
-    "landedPrs": 195,
-    "landedBatches": 55,
+    "batchSeq": 64,
+    "ciRuns": 64,
+    "landedPrs": 196,
+    "landedBatches": 56,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T20:41:07.444Z",
-      "type": "checks-green",
-      "batchId": "b13",
-      "prs": [
-        24007,
-        24011
-      ],
-      "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
-    },
-    {
-      "at": "2026-12-24T20:41:24.916Z",
-      "type": "land-blessed",
-      "batchId": "b13",
-      "prs": [
-        24007,
-        24011
-      ],
-      "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
-    },
-    {
-      "at": "2026-12-24T20:41:27.859Z",
-      "type": "landed",
-      "batchId": "b13",
-      "prs": [
-        24007,
-        24011
-      ],
-      "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
-    },
     {
       "at": "2026-12-24T20:50:15.829Z",
       "type": "checks-green",
@@ -3428,26 +3400,63 @@
       ],
       "sha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51985061319"
+    },
+    {
+      "at": "2026-12-26T17:49:24.749Z",
+      "type": "land-blessed",
+      "batchId": "b62",
+      "prs": [
+        24181
+      ],
+      "sha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51985061319"
+    },
+    {
+      "at": "2026-12-26T17:49:27.892Z",
+      "type": "landed",
+      "batchId": "b62",
+      "prs": [
+        24181
+      ],
+      "sha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51985061319"
+    },
+    {
+      "at": "2026-12-26T17:50:19.612Z",
+      "type": "batch-started",
+      "batchId": "b64",
+      "prs": [
+        24215
+      ],
+      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+      "detail": "1 PR(s) on 94eca05842f7; window 12; stacked on b63, compared with f0c105c333fd",
+      "labeledAt": {
+        "24215": "2026-12-26T17:39:50Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51985061319"
     }
   ],
-  "updatedAt": "2026-12-26T17:49:22.589Z",
+  "updatedAt": "2026-12-26T17:50:20.888Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T17:36:50.647Z",
+  "lastFullReadAt": "2026-12-26T17:49:33.442Z",
   "stack": [
     {
-      "batchId": "b63",
-      "candidateRef": "omni-queue/release-v3.8.57/b63-94eca05842f7",
-      "candidateSha": "94eca05842f715724cdcb1c5606f62ec05448970",
-      "baseSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
+      "batchId": "b64",
+      "candidateRef": "omni-queue/release-v3.8.57/b64-e004fe5326f5",
+      "candidateSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+      "baseSha": "94eca05842f715724cdcb1c5606f62ec05448970",
       "compareSha": "f0c105c333fd63d816244042bc8586bc52de52c3",
-      "treeSha": "b818622f2b226a9bea2b9268930e38c9bd58423d",
+      "treeSha": "bb4d9af075343621c7660737ce32c1ef93690c02",
       "prs": [
         {
-          "n": 24232,
-          "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
-          "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
+          "n": 24215,
+          "head": "81666626cf22efb5a87c19007400e0a74e23187b",
+          "title": "fix(auto-combo): follow the rules of an API key in every auto route",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T17:36:07Z"
+          "labeledAt": "2026-12-26T17:39:50Z"
         }
       ],
       "chainPrs": [
@@ -3506,14 +3515,17 @@
           "title": "docs: drop stale MCP tool and scope counts",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-26T16:59:15Z"
+        },
+        {
+          "n": 24232,
+          "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
+          "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T17:36:07Z"
         }
       ],
-      "startedAt": "2026-12-26T17:37:25.501Z",
+      "startedAt": "2026-12-26T17:50:15.059Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T17:49:22.589Z"
-  }
+  ]
 }
