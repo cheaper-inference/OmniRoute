@@ -112,6 +112,22 @@ test("GET /api/jobs/unknown/runs -> 404", async () => {
   assert.equal(res.status, 404);
 });
 
+for (const [action, route] of [
+  ["enable", enableRoute],
+  ["disable", disableRoute],
+] as const) {
+  test(`POST /api/jobs/unknown/${action} returns 404 without updating the registry`, async (t) => {
+    const update = t.mock.method(getJobRegistry(), "setEnabled", () => {});
+    const res = await route.POST(
+      new Request(`http://localhost/api/jobs/unknown/${action}`, { method: "POST" }),
+      { params: params("unknown") }
+    );
+    assert.equal(res.status, 404);
+    assert.equal((await res.json()).error.message, "Job not found");
+    assert.equal(update.mock.callCount(), 0);
+  });
+}
+
 test("POST /api/jobs/:id/enable -> 200 + enabled:true", async () => {
   const reg = getJobRegistry();
   reg.register({
