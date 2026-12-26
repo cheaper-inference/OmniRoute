@@ -276,6 +276,14 @@ const endedSessions: EndedSession[] = [
     },
   ],
   [
+    // The account is fine, so the card must not ask for its login.
+    "a refreshed quota",
+    "GET",
+    "/api/usage/account-1",
+    quota,
+    () => pressOnQuotaCard("Refresh now"),
+  ],
+  [
     "the cost of an account",
     "GET",
     "/api/usage/provider-window-costs?provider=codex&connectionId=account-1",

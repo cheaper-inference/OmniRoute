@@ -172,6 +172,8 @@ async function requestQuota(connectionId: string) {
   const errorData = await response.json().catch(() => ({}));
   const errorMsg = extractApiErrorMessage(errorData, response.statusText);
   if (response.status === 404) return { notFound: true };
+  // The guard refuses with an object: the dashboard session ended, and the account is fine.
+  if (response.status === 401 && typeof errorData?.error === "object") return { error: errorMsg };
   if (response.status === 401) {
     const error = /re-?authenticat|sign in|log in/i.test(errorMsg)
       ? errorMsg
