@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import dns from "node:dns";
 import test from "node:test";
 
 import "../_setup/isolateDataDir.ts";
@@ -6,6 +7,7 @@ import { getDefaultModel, getProviderModels } from "../../open-sse/config/provid
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import { parseModel } from "../../open-sse/services/model.ts";
+import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { isValidModel } from "../../src/shared/constants/models.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
@@ -82,4 +84,23 @@ test("DropRouter preserves an upstream authentication error and its response bod
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), error);
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("DropRouter checks keys against the free status endpoint, never the public model list", async (t) => {
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (...[url, init]: Parameters<typeof fetch>) => {
+    calls.push(String(url));
+    const valid = new Headers(init?.headers).get("authorization") === `Bearer ${API_KEY}`;
+    return valid
+      ? Response.json({ status: "ready" })
+      : Response.json({ error: { message: "Check your API key." } }, { status: 401 });
+  });
+
+  const good = await validateProviderApiKey({ provider: "droprouter", apiKey: API_KEY });
+  assert.equal(good.valid, true);
+  const bad = await validateProviderApiKey({ provider: "droprouter", apiKey: "wrong-key" });
+  assert.equal(bad.valid, false);
+  assert.equal(bad.error, "Invalid API key");
+  assert.deepEqual(calls, [`${API_URL}/key/status`, `${API_URL}/key/status`]);
 });
