@@ -85,6 +85,7 @@ import {
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
 import { createBareSseErrorBuffer } from "./bareSseError.ts";
+import { createBareErrorGuard } from "./bareErrorGuard.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
@@ -2056,6 +2057,12 @@ export function createSSEStream(options: StreamOptions = {}) {
     hasPending: (): boolean => pendingBareFailure !== null,
     isOpen: (): boolean => passthroughBareError.isOpen(),
   };
+  const bareErrorGuard = createBareErrorGuard(
+    passthroughBareError,
+    passthroughBareLines,
+    deferBareUpstreamFailure,
+    (payload) => observeProviderPayload(payload)
+  );
 
   // Translators (or the passthrough tool-call log) refused to keep more text for this stream.
   const abortRetainedBudget = (controller: TransformStreamDefaultController<Uint8Array>) =>
@@ -2279,20 +2286,8 @@ export function createSSEStream(options: StreamOptions = {}) {
                 if ((providerPayload as { done?: unknown }).done === true) {
                   continue;
                 }
-                // Clears the held failure when the gateway carried on with more content (or
-                // the frame's own finish chunk followed its loose lines): the bare lines
-                // were noise.
-                passthroughBareLines.acceptPayload(providerPayload);
-                // A terminal payload that did not clear the pending bare error is dropped
-                // instead of publishing a success terminal before the error frame that
-                // flush() emits.
-                if (
-                  pendingBareFailure &&
-                  isTerminalStreamPayload(providerPayload) &&
-                  !projectStreamFailureEvent(providerPayload)
-                ) {
-                  continue;
-                }
+                // Content clears a held bare error; an uncleared terminal is dropped (#23768).
+                if (bareErrorGuard.screen(providerPayload)) continue;
               }
             }
 
@@ -3188,6 +3183,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           // Translate mode
+          bareErrorGuard.observeTranslateLine(trimmed);
           if (clovaEventNames?.consume(trimmed)) continue;
           if (!trimmed) continue;
 
@@ -3228,6 +3224,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             reasoningObserver.note(parsed, Date.now());
 
           if (shouldDropResponsesCommentary && dropCommentary(parsed as JsonRecord)) continue;
+          if (bareErrorGuard.screenTranslated(parsed)) continue;
           observeProviderPayload(parsed);
           if (markUpstreamDone(parsed, state)) {
             // [DONE] ends the upstream: no usage chunk can follow, so release the finish the
@@ -4017,6 +4014,8 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (
             drainTranslateFlushTail(normalizedTailLines, controller, {
               targetFormat,
+              observeLine: bareErrorGuard.observeTranslateLine,
+              dropPayload: bareErrorGuard.screenTranslated,
               consumeLine: (line) => clovaEventNames?.consume(line) ?? false,
               tagPayload: (line, parsed) => clovaEventNames?.tag(line, parsed),
               openaiFormat: FORMATS.OPENAI,
@@ -4092,6 +4091,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           )
             return;
           if (buffer.trim()) {
+            bareErrorGuard.observeTranslateLine(buffer.trim());
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
@@ -4100,7 +4100,8 @@ export function createSSEStream(options: StreamOptions = {}) {
               !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
-              !(shouldDropResponsesCommentary && dropCommentary(parsed))
+              !(shouldDropResponsesCommentary && dropCommentary(parsed)) &&
+              !bareErrorGuard.screenTranslated(parsed)
             ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
@@ -4213,6 +4214,8 @@ export function createSSEStream(options: StreamOptions = {}) {
             });
             return;
           }
+          // #23797 — an unconfirmed bare error fails the stream (no translator flush first).
+          if (pendingBareFailure) return abortBareUpstreamFailure(controller, pendingBareFailure);
 
           // #9268: reject a translate-mode stream that forwarded no valuable chunk
           // (all-empty `choices: []`) instead of completing with an empty 200.
