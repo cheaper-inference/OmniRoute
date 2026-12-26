@@ -1,1 +1,0 @@
-- **fix(combo):** in an `auto` combo, exploration and the rotation between close scores apply only to new conversations. A conversation in progress stays on its model while its account can still serve it, and moves only when another model scores clearly higher.
