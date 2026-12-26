@@ -27,6 +27,17 @@ export function getExampleTemplates(t: TranslatorMessage) {
   const schemaCoercionDescription = t("templatePayloads.schemaCoercion.toolDescription");
   const schemaCoercionFieldDescription = t("templatePayloads.schemaCoercion.cityDescription");
 
+  function weatherParameters() {
+    return {
+      type: "object",
+      properties: {
+        location: { type: "string", description: cityNameDescription },
+        unit: { type: "string", enum: ["celsius", "fahrenheit"] },
+      },
+      required: ["location"],
+    };
+  }
+
   return [
     {
       id: "simple-chat",
@@ -85,14 +96,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
               function: {
                 name: "get_weather",
                 description: toolDescription,
-                parameters: {
-                  type: "object",
-                  properties: {
-                    location: { type: "string", description: cityNameDescription },
-                    unit: { type: "string", enum: ["celsius", "fahrenheit"] },
-                  },
-                  required: ["location"],
-                },
+                parameters: weatherParameters(),
               },
             },
           ],
@@ -106,14 +110,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
             {
               name: "get_weather",
               description: toolDescription,
-              input_schema: {
-                type: "object",
-                properties: {
-                  location: { type: "string", description: cityNameDescription },
-                  unit: { type: "string", enum: ["celsius", "fahrenheit"] },
-                },
-                required: ["location"],
-              },
+              input_schema: weatherParameters(),
             },
           ],
           stream: true,
@@ -132,14 +129,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
                 {
                   name: "get_weather",
                   description: toolDescription,
-                  parameters: {
-                    type: "object",
-                    properties: {
-                      location: { type: "string", description: cityNameDescription },
-                      unit: { type: "string", enum: ["celsius", "fahrenheit"] },
-                    },
-                    required: ["location"],
-                  },
+                  parameters: weatherParameters(),
                 },
               ],
             },
