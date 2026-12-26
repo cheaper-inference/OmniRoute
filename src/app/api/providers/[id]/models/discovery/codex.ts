@@ -12,7 +12,13 @@ import {
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
+import {
+  CODEX_LIVE_ENDPOINT,
+  resolveCodexLiveModel,
+  isCodexLiveModel,
+} from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import type { SyncedAvailableModel } from "@/lib/db/models";
 import { declaredInputModalities } from "@/lib/providerModels/inputModalities";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
@@ -41,8 +47,9 @@ export type CodexDiscoveryModel = CodexModelMetadata & {
   id: string;
   name: string;
   owned_by: "codex";
-  apiFormat: "responses";
-  supportedEndpoints: ["responses"];
+  apiFormat: "responses" | typeof CODEX_LIVE_ENDPOINT;
+  supportedEndpoints: ["responses"] | [typeof CODEX_LIVE_ENDPOINT];
+  endpointCapabilitySource?: SyncedAvailableModel["endpointCapabilitySource"];
   inputTokenLimit?: number;
   outputTokenLimit?: number;
   description?: string;
@@ -180,8 +187,11 @@ function buildCodexDiscoveryModel(
   record: JsonRecord,
   source: CodexDiscoverySource = "live"
 ): CodexDiscoveryModel | null {
-  const id = getCodexModelId(record);
-  if (!id) return null;
+  const upstreamId = getCodexModelId(record);
+  if (!upstreamId) return null;
+  const codexLive = resolveCodexLiveModel("codex", upstreamId);
+  if (codexLive && source !== "live") return null;
+  const id = codexLive?.model ?? upstreamId;
 
   const metadata = getCodexModelMetadata(record);
   if (metadata.supportedInApi === false && !isAstraSlug(id)) return null;
@@ -192,8 +202,13 @@ function buildCodexDiscoveryModel(
     id,
     name: getCodexModelName(record, id),
     owned_by: "codex",
-    apiFormat: "responses",
-    supportedEndpoints: ["responses"],
+    ...(codexLive
+      ? {
+          apiFormat: CODEX_LIVE_ENDPOINT,
+          supportedEndpoints: [CODEX_LIVE_ENDPOINT],
+          endpointCapabilitySource: "inferred",
+        }
+      : { apiFormat: "responses", supportedEndpoints: ["responses"] }),
     ...readAstraMetadata(id, { ...record, discoverySource: source }),
     ...(source === "github" || isAstraSlug(id) ? { discoverySource: source } : {}),
     ...metadata,
@@ -429,7 +444,9 @@ export function buildCodexLocalFallbackCatalog(
   includeCandidates = false
 ): { models: CodexDiscoveryModel[]; candidateModels?: CodexDiscoveryModel[] } {
   const fallback = applyCodexDiscoveryFilters(
-    localCatalogModels.map(localCatalogModelToCodexDiscoveryModel)
+    localCatalogModels
+      .filter((model) => !isCodexLiveModel("codex", model.id))
+      .map(localCatalogModelToCodexDiscoveryModel)
   );
   const models = fallback.filter((model) => !isAstraSlug(model.id));
   if (!includeCandidates) return { models };

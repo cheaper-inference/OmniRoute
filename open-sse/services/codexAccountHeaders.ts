@@ -36,6 +36,19 @@ export function codexAccountId(providerSpecificData: unknown): string | null {
   );
 }
 
+/** The native Codex Live transport binds a subscription OAuth account. */
+export function hasCodexLiveOAuthIdentity(
+  connection:
+    { provider?: unknown; authType?: unknown; providerSpecificData?: unknown } | null | undefined
+): boolean {
+  return (
+    connection?.provider === "codex" &&
+    connection.authType === "oauth" &&
+    !isCodexPatCredentials(connection) &&
+    codexAccountId(connection.providerSpecificData) !== null
+  );
+}
+
 export function codexAccountIsFedramp(providerSpecificData: unknown): boolean {
   const data = asRecord(providerSpecificData);
   const value = data?.chatgptAccountIsFedramp;

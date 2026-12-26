@@ -31,6 +31,7 @@ Each deployment serves its own copy of the spec at `/openapi.yaml`, generated fr
 - [Batches API](#batches-api)
 - [Search API](#search-api)
 - [WebSocket Streaming](#websocket-streaming)
+- [Codex Live over WebRTC](#codex-live-over-webrtc)
 - [Quotas & Issues Reporting](#quotas--issues-reporting)
 - [Semantic Cache](#semantic-cache)
 - [CLIProxyAPI Management Compatibility](#cliproxyapi-management-compatibility)
@@ -1285,6 +1286,152 @@ The CLI upgrades `base_url + /responses` to a WebSocket and OmniRoute tunnels it
 to the selected codex OAuth connection. Validated end-to-end against the local
 server: ChatGPT returns `codex.rate_limits` + `response.created` and streams the
 completion.
+
+---
+
+## Codex Live over WebRTC
+
+To start a voice conversation with a connected Codex subscription, use
+`POST /v1/realtime/calls?model=cx/gpt-live-1.2-codex`. For Live 1.1, use
+`cx/gpt-live-1.1-codex`. Both versions also accept the `codex/` prefix.
+The catalog lists each eligible version once under its canonical `codex/` ID.
+Live models require WebRTC signaling and are excluded from text chat.
+
+The client authenticates to
+OmniRoute with a Bearer key. OmniRoute selects an eligible Codex OAuth account and uses
+its ChatGPT login for call setup. The account must have access to Codex Live.
+The catalog ID identifies the requested model. Call setup does not verify which model revision serves the audio.
+
+1. Create a WebRTC peer connection with one bidirectional audio track. Omit the
+   WebRTC data channel. Create an SDP offer, set it as the local description and
+   wait for ICE gathering to finish.
+2. Send the resulting offer as `application/sdp` through your application backend. Keep the
+   OmniRoute key on that backend. For a backend with an offer saved in `offer.sdp`:
+
+   ```bash
+   curl --fail-with-body --silent --show-error \
+     -H "Authorization: Bearer ${OMNIROUTE_API_KEY}" \
+     -H 'Content-Type: application/sdp' \
+     --data-binary @offer.sdp \
+     'http://127.0.0.1:20128/v1/realtime/calls?model=cx/gpt-live-1.2-codex' \
+     -o answer.sdp
+   ```
+
+3. On success, pass the returned SDP to the original peer as its remote `answer`.
+   Use its remote audio track to play the response. Close the peer connection on hang-up.
+
+The alternate route is `/api/v1/realtime/calls`. Signaling passes through OmniRoute.
+Audio flows between the client and the provider over the negotiated WebRTC connection.
+OmniRoute cannot inspect that audio or enforce limits on individual turns. Keys with
+policies that require ongoing enforcement are ineligible for direct-media calls. This
+integration uses the voice protocol of the Codex client and depends on its availability
+for the selected account. The provider can deny calls based on account entitlement.
+The server keeps the provider sideband and OAuth credentials private. Closing
+the WebRTC peer ends the client media connection.
+
+To check the media path with synthetic speech, set `OMNIROUTE_API_KEY` for the
+backend process and run the included Playwright Chromium smoke test:
+
+```bash
+node scripts/test/codex-live-webrtc-smoke.mjs \
+  --base-url http://127.0.0.1:20128 --model cx/gpt-live-1.2-codex --speech short-spoken-phrase.wav
+```
+
+Both smoke scripts default to Live 1.1 when `--model` is omitted.
+This checks for outgoing audio packets and a decoded incoming signal after the
+spoken clip. The result measures audio transport, not transcription accuracy.
+
+### Agent call control
+
+To let your backend handle delegated work, send the same audio-only offer to
+the same POST endpoint as `multipart/form-data` with exactly two text fields.
+`sdp` contains the offer as text (up to 64 KiB). `session` contains JSON such as
+`{"mode":"agent","instructions":"Delegate private lookups to the controller."}`.
+Set `instructions` to a string of up to 8 KiB in UTF-8. The multipart body is
+limited to 80 KiB. The optional `voice` field accepts `cove`, `ember`, `spruce`
+or `juniper`.
+OmniRoute sends the instructions and any selected voice in the initial Codex
+call setup. Omit `voice` to use the provider's default.
+
+The optional `initial_items` field seeds the conversation before the first
+turn, for example with a fixed reply language or earlier chat history. It takes
+up to 128 messages with up to 32 KiB of text in total. Each message is
+`{"type":"message","role":"developer"|"user"|"assistant","content":[{"type":"input_text","text":"…"}]}`.
+Assistant messages use `output_text` instead of `input_text`. The provider
+also limits these items to about 8,192 tokens in total. For example:
+
+```json
+{
+  "mode": "agent",
+  "instructions": "Answer briefly.",
+  "initial_items": [
+    {
+      "type": "message",
+      "role": "developer",
+      "content": [{ "type": "input_text", "text": "Always answer in Brazilian Portuguese." }]
+    },
+    {
+      "type": "message",
+      "role": "user",
+      "content": [{ "type": "input_text", "text": "My order number is 4821." }]
+    },
+    {
+      "type": "message",
+      "role": "assistant",
+      "content": [{ "type": "output_text", "text": "Noted." }]
+    }
+  ]
+}
+```
+
+Instructions and startup items cannot change after the call starts. To add
+information later, send `session.context.append` over the controller socket.
+
+1. Read the `200` response as `application/sdp` and apply it to the original
+   peer immediately. Keep its outgoing audio track muted while ICE connects.
+   The provider may require the peer to establish media before it accepts the
+   server's sideband connection.
+2. Read the opaque call path from the agent response's `Location` header.
+   On the same API host, append `/control` and connect over WebSocket (`wss`
+   for HTTPS). Keep the deployment's base path if the API is mounted at one.
+   Send the same API key used on the POST in a single
+   `Authorization: Bearer <key>` header. Use a backend WebSocket client that
+   sends the header directly and omits the `Origin` header, URL query string
+   and WebSocket subprotocol. The call handle and controller are tied to the
+   server process that negotiated the call. A deployment with multiple server
+   processes must route the upgrade to that same process.
+3. Use `controller.registered` to confirm that the WebSocket owns the control
+   slot. Wait for `agent.ready` before unmuting the outgoing audio track or
+   sending context or results. Mute again on `provider.unavailable` or if the
+   controller socket disconnects. Resume on the next `agent.ready`.
+
+The controller exchanges JSON text messages. OmniRoute accepts one connected
+controller and keeps one outstanding delegation per call.
+
+| From      | Message                                                      | Meaning                                                                                                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OmniRoute | `{"type":"controller.registered"}`                           | The backend owns the control slot.                                                                                                                                                                                                                               |
+| OmniRoute | `{"type":"provider.ready"}`                                  | The provider sideband is attached.                                                                                                                                                                                                                               |
+| OmniRoute | `{"type":"provider.unavailable"}`                            | The provider sideband disconnected and may reconnect.                                                                                                                                                                                                            |
+| OmniRoute | `{"type":"agent.ready"}`                                     | The controller and provider sideband are both ready.                                                                                                                                                                                                             |
+| OmniRoute | `{"type":"delegation.created","request_id":"…","task":"…"}`  | Process the task and keep the case-sensitive request ID for the result.                                                                                                                                                                                          |
+| Backend   | `{"type":"delegation.result","request_id":"…","text":"…"}`   | Supply speakable result text for the outstanding delegation.                                                                                                                                                                                                     |
+| OmniRoute | `{"type":"delegation.ack","request_id":"…"}`                 | OmniRoute completed the WebSocket writes for the result. Verify playback on the audio client when needed.                                                                                                                                                        |
+| Backend   | `{"type":"session.context.append","text":"…","channel":"…"}` | Append context to the call. The optional `channel` is `speakable` (default), which the model may speak at once, or `commentary`, which it keeps silently and uses when asked. Use `instructions` and `initial_items` in the multipart offer for startup context. |
+| Backend   | `{"type":"session.close"}`                                   | End the controller session and request provider hang-up when the sideband is available. Always close the WebRTC peer on hang-up.                                                                                                                                 |
+| OmniRoute | `{"type":"error","code":"…"}`                                | A control error. Terminal errors are followed by a WebSocket close.                                                                                                                                                                                              |
+
+Each task, result and context update is limited to 16 KiB in UTF-8. A call has
+up to two minutes to resolve an outstanding delegation. If the controller
+disconnects, reconnect with the same handle and key within 30 seconds. OmniRoute
+replays an outstanding delegation after the replacement controller is ready.
+Use `request_id` to deduplicate work in the backend. If the result was already
+sent, retry with the same ID and exact text. OmniRoute acknowledges an identical
+retry without resending the result to the provider. Changed text for an
+accepted ID returns `delegation_result_conflict`. Session context appends are
+independent updates, so only send them once. If the provider connection fails
+during a native write, OmniRoute closes the control session with
+`provider_failed` because the provider may already have received part of the text.
 
 ---
 
