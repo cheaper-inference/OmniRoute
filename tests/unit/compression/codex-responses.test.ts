@@ -73,6 +73,29 @@ describe("Responses tool-output compression", () => {
     );
   });
 
+  it("merges overlapping log context and counts omitted lines after the line cap", () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `verbose progress for task number ${i}`);
+    lines[20] = "Error: first";
+    lines[22] = "Error: second";
+    const { body } = run(
+      [
+        { type: "function_call", call_id: "log", name: "run_shell", arguments: "{}" },
+        { type: "function_call_output", call_id: "log", output: lines.join("\r\n") },
+      ],
+      { maxLines: 15 }
+    );
+    const output = (body.input as Array<Record<string, unknown>>)[1].output;
+    assert.equal(
+      output,
+      [
+        ...lines.slice(0, 8),
+        "[compressed log output: omitted 10 lines]",
+        ...lines.slice(18, 25),
+        "[compressed log output: omitted 35 lines]",
+      ].join("\n")
+    );
+  });
+
   it("keeps lossy shell/log, diff, and search rewrites fail-open", () => {
     const log = [
       "npm test",
