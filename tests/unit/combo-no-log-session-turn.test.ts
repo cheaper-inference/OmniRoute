@@ -14,6 +14,7 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 const featureFlagsDb = await import("../../src/lib/db/featureFlags.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+const { readComboNoLogFlag } = await import("../../open-sse/handlers/chatCore/comboNoLog.ts");
 
 const CAPTURE_FLAG = "AGENT_SESSION_MESSAGES_ENABLED";
 const originalFetch = globalThis.fetch;
@@ -81,6 +82,8 @@ async function storedTurnCount(run: {
   const headers = new Headers({ "x-claude-code-session-id": `session ${run.prompt}` });
   if (run.noLogHeader) headers.set("x-omniroute-no-log", "true");
   globalThis.fetch = async () => upstreamReply(run.stream);
+  const combo = await combosDb.getComboByName(run.comboName);
+  assert.ok(combo);
 
   const result = await handleChatCore({
     body: body(),
@@ -92,6 +95,7 @@ async function storedTurnCount(run: {
     userAgent: "claude-cli/2.1.0 (external, cli)",
     isCombo: true,
     comboName: run.comboName,
+    comboNoLog: readComboNoLogFlag(combo),
     comboStrategy: "priority",
   });
   assert.equal(result.success, true);

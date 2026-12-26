@@ -83,7 +83,6 @@ import {
 } from "../config/codexIdentity.ts";
 import { trackRequestDevice } from "./chatCore/deviceTracking.ts";
 import { getCombosCached } from "./chatCore/comboContextCache.ts";
-import { resolveComboNoLogForRequest } from "./chatCore/comboNoLog.ts";
 import { resolveConnectionUpstreamOverrides } from "./chatCore/connectionUpstreamOverrides.ts";
 import {
   buildRegisteredProviderRequest,
@@ -684,6 +683,8 @@ async function handleChatCoreInner({
   isCombo = false,
   // Virtual routes have no persisted combo settings, even if a legacy row shares the name.
   isVirtualAutoCombo = false,
+  // The serving combo's Logging opt-out, read by the caller off the combo it routed with.
+  comboNoLog = false,
   routingComboId = null,
   sessionAffinityKey = null,
   comboStepId = null,
@@ -846,14 +847,7 @@ async function handleChatCoreInner({
   // A body marked as upstream-only (e.g. a combo-forwarded reasoning draft) is
   // always treated as no-log. Resolved before agent-context extraction so a
   // combo-only no-log request also drops prompt-derived project/branch fields
-  // from usage attribution. The combo lookup only runs for combo requests,
-  // so a plain model call pays no extra cache/DB work here.
-  const comboNoLog = await resolveComboNoLogForRequest({
-    comboName,
-    comboId: routingComboId,
-    getCombos: getCombosCached,
-    log,
-  });
+  // from usage attribution.
   // What the client or the operator asked for. An upstream-only draft is left out: its session
   // turn holds the client's own prompt and the reply it received, never the draft.
   const contentNoLog =

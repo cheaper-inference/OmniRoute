@@ -53,7 +53,7 @@ export default function ComboLoggingToggle({ activeEndpoint, config, setConfig, 
         text={getI18nOrFallback(
           t,
           "advancedHelp.comboLogging",
-          "When off, chat requests routed through this combo (chat completions, Responses and Messages) store only call-log metadata: timestamp, model, provider, status, duration, token counts and errors. Request and response message content is never saved. Other capabilities (embeddings, images, audio and similar) are not covered. This adds a combo-level opt-out; it does not change existing API-key or request-header controls."
+          "When off, chat requests routed through this combo (chat completions, Responses and Messages) keep only metadata in the call log: timestamp, model, provider, status, duration, token counts and errors. Request and response message content is not kept there. Requests refused before they reach the combo, the response cache, memory and other features may still store content. A combo used inside this one follows this setting, except an auto/... target. Continuing from the call log with previous_response_id needs this on. Other capabilities (embeddings, images, audio and similar) are not covered. This adds a combo-level opt-out; it does not change existing API-key or request-header controls."
         )}
       />
     </div>
