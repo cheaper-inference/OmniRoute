@@ -632,6 +632,8 @@ Per disconnettere un client da OmniRoute, seguire [Ripristina configurazione cli
 
 Il routing salta le destinazioni confermate e può comunque selezionare un'altra connessione o destinazione combinata. Se nessun target rimane idoneo a causa dell'assenza confermata, la chat diretta restituisce `404 model_not_found`. La scadenza non fornisce mai un `Retry-After` rivolto al cliente. La visibilità del catalogo e i tempi di recupero ordinari sono gestiti separatamente.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Riferimento rapido dell'agente — dello stato di runtime
 
 > Spostato testualmente da `AGENTS.md` → "Resilience Runtime State" (PR #12743) in modo che la guida dell'agente rimanga sotto il budget del contesto di 40k. È la vista condensata, rivolta all'agente, delle sezioni precedenti; le sezioni numerate rimangono il riferimento completo.

@@ -87,10 +87,10 @@ function endpointLabel(endpoint: ModelSupportedEndpoint, t: (key: string) => str
     embeddings: t("supportedEndpointEmbeddings"),
     rerank: providerText(t, "rerankEndpoint", "Rerank"),
     images: t("supportedEndpointImages"),
-    videos: "Video",
+    videos: t("video"),
     "audio-speech": t("audioSpeech"),
     "audio-transcriptions": t("audioTranscriptions"),
-    music: "Music",
+    music: t("supportedEndpointMusic"),
     decisions: t("supportedEndpointDecisions"),
   };
   return labels[endpoint] || endpoint;
@@ -505,7 +505,7 @@ export default function CustomModelsSection({
           <div className="min-w-0 lg:w-48">
             <Select
               id="custom-api-format"
-              label="API Format"
+              label={t("apiFormatLabel")}
               value={newApiFormat}
               onChange={(e) => {
                 const endpoints = endpointsForApiFormatChange(newApiFormat, e.target.value);
@@ -721,7 +721,7 @@ export default function CustomModelsSection({
                     {(model.supportedEndpoints?.includes("videos") ||
                       model.supportedEndpoints?.includes("video")) && (
                       <CapabilityBadge icon="movie" className="bg-error/15 text-error">
-                        Video
+                        {t("video")}
                       </CapabilityBadge>
                     )}
                     {model.supportedEndpoints?.includes("audio-speech") && (

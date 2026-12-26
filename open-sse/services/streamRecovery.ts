@@ -320,7 +320,8 @@ export interface OpenAiSseScan {
    *  separately so a clean stop with reasoning-only output can still be recognized as
    *  "nothing usable was delivered" instead of "a normal empty turn". */
   reasoningText: string;
-  /** True if any `choices[].delta.tool_calls` appeared — NEVER continue those. */
+  /** True if any `choices[].delta.tool_calls` or legacy `choices[].delta.function_call`
+   *  appeared — NEVER continue those. */
   sawToolCall: boolean;
   /**
    * True only when `tool_calls` appeared in this scan AND its own
@@ -487,6 +488,14 @@ function scanChatChoice(choice: unknown, fold: SseScanFold): void {
     if (typeof reasoning === "string") fold.reasoningText += reasoning;
     const toolCalls = (delta as { tool_calls?: unknown }).tool_calls;
     if (Array.isArray(toolCalls) && toolCalls.length > 0) fold.sawToolCall = true;
+    // Legacy (pre-`tool_calls`) function calling streams the call under
+    // `choices[].delta.function_call`. `streamLengthContinuation` already treats it as a
+    // tool signal, so a continuation or re-send must never mistake it for plain text:
+    // appending answer text after the call would corrupt the turn and drop the call the
+    // client already received (#23614). A non-null shell (`function_call: {}`) counts too,
+    // matching that rule.
+    const functionCall = (delta as { function_call?: unknown }).function_call;
+    if (functionCall !== undefined && functionCall !== null) fold.sawToolCall = true;
   }
   scanChatFinishReason((choice as { finish_reason?: unknown })?.finish_reason, fold);
 }

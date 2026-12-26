@@ -319,6 +319,8 @@ Dockerでのメモリの動作:
 - ノードは最後に繰り返された`--max-old-space-size`値を使用するため、 `OMNIROUTE_MEMORY_MB`を設定すると、有効なDockerヒープ制限が制御されます。
 - イメージによって常に設定されるため、ランチャー自身の RAM 調整されたフォールバックはDockerでは決して適用されません。ワークロードに対して明示的に値を上げます (以下の表)。 `2048`はコーディング エージェント`/v1/responses`にはまだ小さすぎます。
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### コーディングエージェント用のランタイムRAM
 
 1 GiB Dockerデフォルトは、実稼働サイズではなく、 dashboard/light-chatフロアです。長い`POST /v1/responses`本体 (数百のメッセージ、数十のツール) は、圧縮中に複数のメモリ内グラフを保持します。 2 つの重複する~ 3 MiB / ~ 750k トークン要求により、V8 が一度に中止されました。** GiB** old-space (`FATAL ERROR: Reached heap limit`) と 16 GiB cgroup OOMもヒットしました。 [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849)参照してください。
@@ -468,6 +470,8 @@ Docker デプロイメント向けのダッシュボードでは、`Dashboard �
 The same images are published to three repositories, with the same per-architecture digests: `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organization, from 3.8.53 on), `ghcr.io/cheaper-inference/omniroute` and the legacy `diegosouzapw/omniroute`, which keeps its pull history and still receives every release. Existing `diegosouzapw/omniroute` deployments keep updating; switching the image name is optional. The `:next` / `:next-web` pre-release channel below is published to `diegosouzapw/omniroute` and GHCR only.
 
 マルチプラットフォーム マニフェスト: `linux/amd64` + `linux/arm64`ネイティブ (Apple Silicon、 AWS Graviton、Raspberry Pi)。 Docker一致するアーキテクチャを自動的に選択します。 ARMホスト上でAMD64エミュレーションを強制する必要がある場合は、 `--platform linux/amd64`を渡します。
+
+<a id="release-channels"></a>
 
 ### リリースチャンネル
 

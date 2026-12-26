@@ -100,6 +100,8 @@ Huendesha query/URL sawa hadi** Watoa huduma 4 sambamba** (D22):
 
 ## Katalogi ya Mtoa huduma
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Tafuta na Ulete
 
 The**DeepSeek Tafuta** kadi iko chini** Watoa Huduma za Utafutaji** kwa `/dashboard/providers`, ikiwa na uwezo wa Kutafuta na Kuleta. Inatumia zana za DeepSeek zinazojitegemea APIs, bila kutegemea muundo wa gumzo wa DeepSeek. Ongeza kitufe cha DeepSeek API kwenye `deepseek-search`, au ruhusu utafutaji na njia za kuleta zitumie tena muunganisho amilifu wa gumzo `deepseek`. Vizuizi vya muunganisho wa ufunguo wa API bado vinatumika kwa njia mbadala hiyo.

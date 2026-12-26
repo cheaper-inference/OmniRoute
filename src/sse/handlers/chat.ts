@@ -1,5 +1,5 @@
 import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
-import { z } from "zod";
+import { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
@@ -158,7 +158,7 @@ import {
   settleAgentGuardCombo,
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
-import { recordGateRejection, recordQuotaParkedSkip } from "./quotaParkedSkipUsage";
+import { recordGateRejection, recordNoCredentialsRejection } from "./quotaParkedSkipUsage";
 import { getCombos } from "@/lib/db/combos";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
@@ -251,7 +251,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
-import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
+import { noteFailedAnswer } from "./chat/failedAnswer.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
@@ -461,6 +461,7 @@ type ComboAvailabilityTarget = {
   expandedConnection?: boolean;
   pinnedSessionAdmission?: boolean;
   stickyConnection?: boolean;
+  stickyPreferredConnectionId?: string | null;
   allowedConnectionIds?: string[] | null;
   executionKey?: string | null;
   providerId?: string | null;
@@ -502,6 +503,7 @@ function logBreakerStateChange(name: string, from: string, to: string): void {
 }
 
 export { shouldTripProviderBreakerForResult } from "./chatPredicates";
+export { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 
 async function handleChatImplementation(...args: Parameters<typeof handleAdmittedChat>) {
   const [request, , , , , signal = request?.signal ?? null] = args;
@@ -509,25 +511,6 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   if (peerRejection) return peerRejection;
 
   return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
-}
-
-const chatPromptSchema = z
-  .union([z.string(), z.array(z.string())])
-  .transform((prompt) => (Array.isArray(prompt) ? prompt.join("\n") : prompt))
-  .pipe(z.string().min(1));
-
-export function normalizeChatPrompt(
-  body: Record<string, unknown>
-): Record<string, unknown> | Response {
-  if (!("prompt" in body) || "messages" in body || "input" in body) return body;
-
-  const { prompt, ...rest } = body;
-  const parsed = chatPromptSchema.safeParse(prompt);
-  if (!parsed.success) {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "prompt: Expected a non-empty string");
-  }
-
-  return { ...rest, messages: [{ role: "user", content: parsed.data }] };
 }
 
 async function handleAdmittedChat(
@@ -1414,7 +1397,12 @@ async function handleAdmittedChat(
           ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(
             await museAdmissionTarget(
-              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, settings, body),
+              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, {
+                settings,
+                body,
+                sessionKey: sessionAffinityKey,
+                callerScope: apiKeyInfo?.id ?? null,
+              }),
               provider
             )
           ),
@@ -1877,8 +1865,9 @@ async function handleSingleModelChat(
     comboPinnedSessionAdmission?: boolean;
     notePinnedSessionAdmissionBlocked?: () => void;
     trackComboDispatch?: (sink: { upstreamDispatchedAt?: number | null }) => void;
-    /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+    /** The combo's session stickiness bound this conversation to an account (forced or preferred). */
     comboStickyConnection?: boolean;
+    stickyPreferredConnectionId?: string | null;
     allowedConnectionIds?: string[] | null;
     emptyTurnConnectionId?: string | null;
     comboStepId?: string | null;
@@ -2228,7 +2217,7 @@ async function handleSingleModelChat(
   // No restart is needed for newly dispatched chat requests.
   const preferredFailoverSettings =
     resolveResilienceSettings(cachedRuntimeSettings).preferredAccountFailover;
-  const retrySettings = disableCooldownAwareRetry(
+  let retrySettings = disableCooldownAwareRetry(
     baseRetrySettings,
     provider === "claude-web" ||
       isCombo ||
@@ -2345,6 +2334,7 @@ async function handleSingleModelChat(
     expandedConnection: runtimeOptions.comboExpandedConnection,
     pinnedSessionAdmission: runtimeOptions.comboPinnedSessionAdmission,
     stickyConnection: runtimeOptions.comboStickyConnection,
+    stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
   requestAttemptLoop: while (true) {
@@ -2602,9 +2592,9 @@ async function handleSingleModelChat(
           runtimeOptions?.correlationId ?? null,
           requestRetryLastErrorCode
         );
-        // #14360: log the synthesized quota-parking refusal (never for combo targets).
-        const skip = { credentials, lastError, lastStatus, provider, model };
-        await recordQuotaParkedSkip(skip, rejectionScope);
+        // #14360, #24129: log synthesized pre-dispatch refusals (never for combo targets).
+        const skip = { credentials, lastError, lastStatus, provider, model, response: noCredsRes };
+        await recordNoCredentialsRejection(skip, rejectionScope, excludedConnectionIds.size > 0);
         const lastFailedConnectionId =
           excludedConnectionIds.size > 0
             ? Array.from(excludedConnectionIds)[excludedConnectionIds.size - 1]
@@ -2918,8 +2908,8 @@ async function handleSingleModelChat(
         ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
       markCustomNodeResponsePolicies(provider, result, credentials?.providerSpecificData);
       if (!result.success) releaseOAuthSession();
-      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
-      if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
+      if (!result.success)
+        retrySettings = noteFailedAnswer(retrySettings, result, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -3386,7 +3376,7 @@ async function handleSingleModelChat(
         appliedProxy: appliedProxySink.proxy,
         quotaText: String(result.rawMessage ?? result.error ?? ""),
         attempt: egressRetries,
-        aborted: requestSignal?.aborted === true || singleUpstreamAttempt,
+        aborted: requestSignal?.aborted === true || singleUpstreamAttempt || retrySettings.refused,
         triedKeys: egressTriedKeys,
         resolveNext: () =>
           safeResolveProxy(credentials.connectionId, apiKeyInfo?.id, provider, comboName),

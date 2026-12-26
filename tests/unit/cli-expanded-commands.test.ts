@@ -111,7 +111,6 @@ test("backup auto enable — nenhuma opção é sombreada pelo parent backup", a
         "enable",
         "--cron",
         "0 4 * * *",
-        "--cloud",
         "--encrypt",
         "--key-file",
         keyFile,
@@ -122,7 +121,7 @@ test("backup auto enable — nenhuma opção é sombreada pelo parent backup", a
     );
     const schedule = JSON.parse(readFileSync(join(dataDir, "backup-schedule.json"), "utf8"));
     assert.equal(schedule.cron, "0 4 * * *");
-    assert.equal(schedule.cloud, true, "--cloud não deve ser sombreado pelo parent backup");
+    assert.equal(schedule.cloud, undefined, "a agenda nova não guarda --cloud");
     assert.equal(schedule.encrypt, true, "--encrypt não deve ser sombreado pelo parent backup");
     assert.equal(schedule.retention, 7, "--retention não deve ser sombreado pelo parent backup");
   } finally {

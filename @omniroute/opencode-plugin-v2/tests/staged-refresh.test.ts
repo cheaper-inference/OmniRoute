@@ -304,99 +304,86 @@ describe("plugin-v2 staged refresh: optional sources never gate the publish", ()
     }
   });
 
-  it("keeps names/pricing on the third transform when enrichment stays down", async (t) => {
-    const requested: string[] = [];
-    // The old all-empty guard is gone by design (it also blocked genuine
-    // removals); the per-source failure signal replaces it. A persistent 503
-    // on the overlay must keep last-known names on EVERY later transform,
-    // not just the second one — this is the regression pin for the throw
-    // instead of soft-fail change.
-    const restoreDisk = await isolateDisk();
-    const origFetch = globalThis.fetch;
-    let enrichCalls = 0;
-    let comboCalls = 0;
-    let modelCalls = 0;
-    // Each optional tier is released only after its setup returned, so its upgrade always
-    // reaches the host as a reload. That reload is what the test waits for.
-    const firstTier = deferred();
-    const secondTier = deferred();
-    globalThis.fetch = (async (url: unknown) => {
-      const href = String(url);
-      requested.push(new URL(href).pathname);
-      const ok = (body: unknown) => ({
-        ok: true,
-        status: 200,
-        statusText: "OK",
-        json: async () => body,
-      });
-      if (href.includes("/api/combos")) {
-        comboCalls += 1;
-        if (comboCalls === 1) return ok({ combos: [] });
-        // A new combo makes the second upgrade visible while its enrichment fails.
-        await secondTier.promise;
-        return ok({ combos: [{ id: "c1", name: "late-combo", models: ["m1"] }] });
-      }
-      if (href.includes("/api/pricing/models")) {
-        enrichCalls += 1;
-        if (enrichCalls > 1) {
-          return { ok: false, status: 503, statusText: "Unavailable", json: async () => ({}) };
+  it(
+    "keeps names/pricing on the third transform when enrichment stays down",
+    { timeout: 10_000 },
+    async (t) => {
+      // The old all-empty guard is gone by design (it also blocked genuine
+      // removals); the per-source failure signal replaces it. A persistent 503
+      // on the overlay must keep last-known names on EVERY later transform,
+      // not just the second one — this is the regression pin for the throw
+      // instead of soft-fail change.
+      const restoreDisk = await isolateDisk();
+      const origFetch = globalThis.fetch;
+      const requested: string[] = [];
+      const enrichment = deferred();
+      const outage = deferred();
+      let enrichmentDown = false;
+      const initialFetch = stubFetch({ enrichmentReady: enrichment.promise });
+      globalThis.fetch = async (url, options) => {
+        const { pathname } = new URL(String(url));
+        requested.push(pathname);
+        if (enrichmentDown && pathname === "/api/pricing/models") {
+          await outage.promise;
+          return new Response(null, { status: 503, statusText: "Unavailable" });
         }
-        await firstTier.promise;
-        return ok({
-          omni: {
-            id: "omni",
-            alias: "omni",
-            name: "Omni",
-            models: [{ id: "m1", name: "Model One" }],
-          },
-        });
-      }
-      if (href.includes("/api/pricing")) return ok({});
-      if (href.includes("/api/free-tier/summary")) return ok({});
-      modelCalls += 1;
-      return ok({ data: [{ id: "m1", capabilities: { tool_calling: true } }] });
-    }) as unknown as typeof fetch;
-    const reloads: { count: number; onReload?: () => void } = { count: 0 };
-    const { added, ctx } = setupCtx("staged-enrich-down", reloads);
-    const ttlMs = 1;
-    (ctx["options"] as Record<string, unknown>)["modelCacheTtlMs"] = ttlMs;
-    let now = Date.now();
-    t.mock.method(Date, "now", () => now);
-    const stops: Array<() => void> = [];
-    try {
-      await withSilentConsole(async () => {
-        for (const tier of [firstTier, secondTier]) {
-          const upgraded = deferred();
-          reloads.onReload = upgraded.resolve;
-          stops.push(await stagedPlugin.setup(ctx));
-          tier.resolve();
-          // The host is notified after the upgrade has been stored for the next setup.
-          await upgraded.promise;
+        // A combo that arrives with the outage gives the second refresh something to publish.
+        if (enrichmentDown && pathname === "/api/combos") {
+          return Response.json({
+            combos: [{ id: "c1", name: "c1", models: [{ kind: "model", model: "m1" }] }],
+          });
+        }
+        return initialFetch(url, options);
+      };
+      // The next setup reads the snapshot from disk, and the host is told to reload only after
+      // that write. A fixed delay instead of this signal lost the names on a slow disk.
+      let stored = deferred();
+      const { added, ctx } = setupCtx("staged-enrich-down", {
+        count: 0,
+        onReload: () => stored.resolve(),
+      });
+      const ttlMs = 1;
+      (ctx["options"] as Record<string, unknown>)["modelCacheTtlMs"] = ttlMs;
+      let now = Date.now();
+      t.mock.method(Date, "now", () => now);
+      let stop: (() => void) | undefined;
+      try {
+        await withSilentConsole(async () => {
+          stop = await stagedPlugin.setup(ctx);
+          enrichment.resolve();
+          await stored.promise;
+
+          enrichmentDown = true;
+          stored = deferred();
           now += ttlMs + 1;
-        }
-        assert.equal(enrichCalls, 2, "the second transform must have retried enrichment");
-        added.length = 0;
-        stops.push(await stagedPlugin.setup(ctx));
-        assert.equal(modelCalls, 3, "the third transform must have refreshed the catalog");
-        const m1 = [...publishedOf(added).values()].find((m) => m["id"] === "m1");
-        assert.equal(
-          m1?.["name"],
-          "Omni - Model One",
-          `a persistently failing overlay must not wipe names, got ${JSON.stringify(m1?.["name"])}`
-        );
-        assert.ok(
-          !requested.some((p) => p === "/api/combos/auto"),
-          `retired route must never be requested, got ${JSON.stringify(requested)}`
-        );
-      });
-    } finally {
-      for (const stop of stops) stop();
-      firstTier.resolve();
-      secondTier.resolve();
-      globalThis.fetch = origFetch;
-      restoreDisk();
+          stop = await stagedPlugin.setup(ctx);
+          outage.resolve();
+          await stored.promise;
+
+          now += ttlMs + 1;
+          added.length = 0;
+          stop = await stagedPlugin.setup(ctx);
+          const m1 = [...publishedOf(added).values()].find((m) => m["id"] === "m1");
+          assert.equal(
+            m1?.["name"],
+            "Omni - Model One",
+            `a persistently failing overlay must not wipe names, got ${JSON.stringify(m1?.["name"])}`
+          );
+          assert.equal(requested.filter((p) => p === "/api/pricing/models").length, 3);
+          assert.ok(
+            !requested.includes("/api/combos/auto"),
+            `retired route must never be requested, got ${JSON.stringify(requested)}`
+          );
+        });
+      } finally {
+        stop?.();
+        enrichment.resolve();
+        outage.resolve();
+        globalThis.fetch = origFetch;
+        restoreDisk();
+      }
     }
-  });
+  );
 
   it("serves last-known without refetching inside the unreachable window", async () => {
     // A gateway that answers nothing at all gets a short breather instead of

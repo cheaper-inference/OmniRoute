@@ -2007,7 +2007,7 @@ Without FFmpeg the request fails with 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Response:**
@@ -2015,18 +2015,23 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Example model ids:** `openai/whisper-1` (requires an OpenAI key),
-`openrouter/deepgram/nova-3` (requires an OpenRouter key),
-`deepgram/nova-3` (requires a native Deepgram key). A bare
-`deepgram/nova-3` request does **not** use OpenRouter.
+**Example model ids:** `openai/gpt-transcribe`, `deepgram/nova-3`,
+`openrouter/deepgram/nova-3`. The prefix picks the provider. When that provider
+has no key, the request goes to the first connected provider that lists the same
+model and that your API key does not block, so `deepgram/nova-3` goes through
+OpenRouter if only OpenRouter has a key. Audio for a custom provider stays with that
+provider.
 
 **Supported formats:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** use the `json` format with `gpt-transcribe`.
+It takes repeated `languages[]` and `keywords[]` form fields; a single `language` is forwarded as
+`languages[]`. For timestamps, `verbose_json`, `srt` or `vtt`, use `whisper-1`, which OpenAI
+shuts down on 2027-02-26 together with `/v1/audio/translations`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** file-mode transcription over the Gemini Live
 WebSocket (requires a Gemini API key). The upload is converted to 16 kHz mono PCM with `ffmpeg`

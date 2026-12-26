@@ -56,7 +56,7 @@ import {
   isCommonChatGptWebRetirementError,
 } from "@/shared/constants/chatgptWebRetirement";
 import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
-import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaRecoveryEnqueue";
 import {
   getBifrostRoutingConfig,
   resolveRelayRoutingBackend,
@@ -71,6 +71,12 @@ import { dispatchToBifrost } from "@/shared/services/bifrost/bifrostClient";
 import { gateBifrostFastPath } from "@/shared/services/bifrost/bifrostFastPathGate";
 
 import { buildInjectionBlockedBody } from "@/lib/guardrails/injectionBlockedResponse";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 
 let initPromise = null;
 
@@ -131,7 +137,21 @@ export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export async function POST(request) {
+export function POST(request) {
+  // Combo-test loopback requests carry the self-hop token + X-Internal-Test mark.
+  // trustedInternalTestMark verifies both against this process's secret.
+  // Skip when an ALS tag is already set (e.g. model-test calls this handler in-process
+  // with combo-health-check headers) so the outer tag is not overwritten.
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      handleChatCompletionPost(request)
+    );
+  }
+  return handleChatCompletionPost(request);
+}
+
+async function handleChatCompletionPost(request) {
   await ensureInitialized();
 
   // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but

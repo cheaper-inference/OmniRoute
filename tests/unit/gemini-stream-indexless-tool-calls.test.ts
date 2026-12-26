@@ -65,8 +65,14 @@ const EXPECTED = [
   { name: "write", args: { q: "b" } },
 ];
 
+// The Gemini translator also names the call id on each part.
+const EXPECTED_GEMINI = [
+  { ...EXPECTED[0], id: "call_a" },
+  { ...EXPECTED[1], id: "call_b" },
+];
+
 test("Gemini SSE: parallel tool calls without an index stay separate", () => {
-  assert.deepEqual(geminiCalls(PARALLEL_WITHOUT_INDEX), EXPECTED);
+  assert.deepEqual(geminiCalls(PARALLEL_WITHOUT_INDEX), EXPECTED_GEMINI);
 });
 
 test("Antigravity: parallel tool calls without an index stay separate", () => {
@@ -78,7 +84,7 @@ test("an id repeated on every index-less chunk is still one call", () => {
     toolChunk([{ id: "call_a", name: "read", arguments: '{"p":' }]),
     toolChunk([{ id: "call_a", arguments: '"a"}' }], "tool_calls"),
   ];
-  assert.deepEqual(geminiCalls(chunks), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(geminiCalls(chunks), [{ name: "read", args: { p: "a" }, id: "call_a" }]);
   assert.deepEqual(antigravityCalls(chunks), [{ name: "read", args: { p: "a" } }]);
 });
 
@@ -87,7 +93,7 @@ test("an id that arrives after the first index-less fragment joins the same call
     toolChunk([{ name: "read", arguments: '{"p":' }]),
     toolChunk([{ id: "call_a", arguments: '"a"}' }], "tool_calls"),
   ];
-  assert.deepEqual(geminiCalls(chunks), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(geminiCalls(chunks), [{ name: "read", args: { p: "a" }, id: "call_a" }]);
   assert.deepEqual(antigravityCalls(chunks), [{ name: "read", args: { p: "a" } }]);
 });
 
@@ -100,6 +106,6 @@ test("explicit indexes are used as sent", () => {
     toolChunk([{ index: 0, arguments: '"a"}' }]),
     toolChunk([{ index: 1, arguments: '"b"}' }], "tool_calls"),
   ];
-  assert.deepEqual(geminiCalls(chunks), EXPECTED);
+  assert.deepEqual(geminiCalls(chunks), EXPECTED_GEMINI);
   assert.deepEqual(antigravityCalls(chunks), EXPECTED);
 });
