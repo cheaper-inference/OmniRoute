@@ -11,8 +11,8 @@
 // here, not derived, because no catalog holds the plan. Everything the rail draws lives in
 // LTS_RAIL_COPY: it is both the drawn text and what the outlining step shapes
 // (scripts/docs/readme-outline.mjs). Version strings stay real text on the mono subset; the rest
-// is Switzer drawn as outlines.
-import { writeFileSync } from "node:fs";
+// is Inter drawn as outlines.
+import { realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { outlineSvg } from "./readme-outline.mjs";
 import { svgOpen, esc, afterKicker } from "./readme-diagram-theme.mjs";
@@ -41,7 +41,7 @@ const NODES = [
 export const LTS_RAIL_COPY = {
   kicker: ["THE ROAD TO v3.9.0 LTS"],
   bands: ["PREPARE", "VALIDATE", "LTS"],
-  bandSubs: ["structural work", "fixes, docs, translations and provider updates only"],
+  bandSubs: ["structural work", "fixes first, improvements still land"],
   versions: NODES.map((n) => n.v),
   focus: NODES.flatMap((n) => [n.l1, n.l2]),
   footer: [
@@ -85,7 +85,7 @@ export async function renderReadmeLtsRail() {
       viewBox: `0 0 ${W} ${H}`,
       title:
         "OmniRoute release rail: v3.8.50 to v3.8.54 prepare, v3.8.55 to v3.8.59 validate, then v3.9.0 LTS.",
-      desc: "A horizontal rail. The prepare window (v3.8.50 to v3.8.54) is a solid line, the validation window (v3.8.55 to v3.8.59, fixes, docs, translations and provider updates only) is a dashed line, and it ends at a pulsing v3.9.0 LTS node. A dot travels slowly along the rail from left to right. There is no v3.8.60.",
+      desc: "A horizontal rail. The prepare window (v3.8.50 to v3.8.54) is a solid line, the validation window (v3.8.55 to v3.8.59, fixes first, improvements still land) is a dashed line, and it ends at a pulsing v3.9.0 LTS node. A dot travels slowly along the rail from left to right. There is no v3.8.60.",
       extraCss: EXTRA_CSS,
     }) +
       `  <defs>\n    <path id="lr-rail" d="M ${RAIL_START} ${RAIL_Y} L ${RAIL_END} ${RAIL_Y}"/>\n  </defs>\n` +
@@ -118,7 +118,7 @@ export async function renderReadmeLtsRail() {
   );
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const i = process.argv.indexOf("--out");
   if (i >= 0 && !process.argv[i + 1]) throw new Error("--out requires a path");
   const out = i >= 0 ? process.argv[i + 1] : "docs/diagrams/readme-lts-rail.svg";

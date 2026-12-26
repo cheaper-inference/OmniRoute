@@ -4,9 +4,9 @@
 
 ---
 
-> **Foinse na fírinne:** `electron/` spás oibre** Nuashonraithe is déanaí:** 2026-06-28 — v3.8.40
+> **Foinse na fírinne:** `electron/` spás oibre
 
-OmniRoute ships a cross-platform desktop app (Windows / macOS / Linux) built on **Electron 41** + **electron-builder 26.10**. The desktop app spawns the Next.js standalone server as a child process, points a `BrowserWindow` at it, and adds a system tray, auto-updater, IPC bridge, and zero-config secret bootstrap.
+cuireann OmniRoute feidhmchlár deisce tras-ardán ar fáil (Windows / macOS / Linux) tógtha ar**Electron** +** leictreon-thógálaí 26.18** . Scaipeann an aip deisce an freastalaí Next.js standalone mar phróiseas linbh, cuireann sé `BrowserWindow` in iúl air, agus cuireann sé tráidire córais, auto-updater, droichead IPC, agus bootstrap rúnda nialas-config leis.
 
 ## Ailtireacht
 
@@ -35,11 +35,11 @@ Deimhnithe ó `electron/package.json`:
 
 | Pacáiste            | Leagan                                                      |
 | ------------------- | ----------------------------------------------------------- |
-| `electron`          | `^43.4.1`                                                   |
-| `electron-builder`  | `^26.15.3`                                                  |
-| `electron-updater`  | `^6.8.9`                                                    |
-| `better-sqlite3`    | root `^13.0.2` (réamhthógann Nód-API — no Electron rebuild) |
-| Leagan app          | `3.8.0`                                                     |
+| `electron`          | `^45.8.2`                                                   |
+| `electron-builder`  | `^26.18.0`                                                  |
+| `electron-updater`  | `^6.8.11`                                                   |
+| `better-sqlite3`    | root `^13.0.3` (réamhthógann Nód-API — no Electron rebuild) |
+| Leagan app          | `3.8.56`                                                    |
 | Aitheantas na haipe | `online.omniroute.desktop`                                  |
 | Ainm an táirge      | `OmniRoute`                                                 |
 
@@ -149,6 +149,16 @@ Buaicphointí:
 - fanann `before-quit` suas le 5 s le haghaidh SIGTERM galánta (seicphointe WAL ) ansin cuireann SIGKILL.
 - Stopann lascóir calafoirt sa tráidire (`20128`, `3000`, `8080`) agus atosaíonn sé an freastalaí, ansin athlódálann sé an BrowserWindow.
 
+### An chéad chalafort eile saor in aisce (rogha an diúltaithe)
+
+De réir réamhshocraithe iarrann an freastalaí leabaithe port `20128` agus stopann sé ann. Le `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (bratach gné atosú-riachtanach, réamhshocraithe as), déanann `20128` gnóthach an app iarracht `20129` a `20133`, ceann ag an am, agus úsáid a bhaint as an chéad cheann is féidir é a cheangal.
+
+- **An áit a léitear an bhratach.** Is é CommonJS príomhphróiseas Electron agus cuireann sé tús leis an bhfreastalaí sula mbíonn aon bhunachar sonraí nó deais ann, mar sin léann sé an bhratach óna timpeallacht: timpeallacht an phróisis, `<DATA_DIR>/.env`, nó `<DATA_DIR>/server.env`. Ní léann an príomhphróiseas sáruithe ar phainéal na brataí; socraigh an athróg timpeallachta agus atosaigh an app. Níl aon spleáchas ar zod ag an aip pacáistithe, mar sin déantar an luach bratach agus na himeachtaí IPC a bhailíochtú de láimh i `electron/lib/localServerStartup.js` (cineál dian, raon calafoirt, cód teorann, comhartha meaitseála).
+- **Ní áirítear ach ceangal deimhnithe.** Tuairiscíonn an fillteán freastalaí (`server-ws.mjs`) `listening` nó an earráid éiste leis an mblaosc thar chainéal IPC príobháideach, clibáilte le comhartha in aghaidh an iarracht a théann an bhlaosc tríd an timpeallacht (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Ní bhogann an bhlaosc go dtí an chéad phort eile ach amháin tar éis `EADDRINUSE` a thuairiscigh an leanbh gníomhach agus imeacht an linbh sin. Ní údaraíonn clár eile a fhreagraíonn `200` ar `20128` rud ar bith riamh: leanann an fhuinneog URL, tráidire, `port-changed`, `server-status`, `get-app-info` agus `PORT`/`OMNIROUTE_PORT` an fhreastalaí an calafort a dheimhnigh an leanbh gníomhach (agus a sheiceáil sláinte ar aghaidh).
+- **Raon feidhme.** Mód áitiúil grafach leis an bport réamhshocraithe amháin. Coinníonn `PORT` nó `OMNIROUTE_PORT` sainráite , scoilt `API_PORT`/`DASHBOARD_PORT`, cianfhreastalaí, modh dev agus modh gan cheann an tosaithe aon-phoirt. Atosaíonn sé agus coinníonn lascóir an phoirt tráidire ag baint úsáide as an gcalafort deimhnithe agus ná déan cuardach arís. Níl aon aisíocaíocht randamach-port ann.
+- **Nuair a bhíonn gach port gnóthach** (nó teipeann ar an gceangal ar chúis eile mar `EACCES`) taispeánann an aip bosca earráide agus scoireann sé seachas fuinneog a oscailt.
+- **Bundles oidhreachta.** Ní féidir le beart nach dtuairiscíonn a `server-ws.mjs` a cheangal (tógálacha níos sine, nó `server.js` lom) port a dhearbhú, mar sin fanann an cuardach as agus is é an tosaithe an ceann oidhreachta.
+
 ## Bootstrap Rúnda nialais-config
 
 Ar an gcéad seoladh, gineann an príomhphróiseas go huathoibríoch agus leanann sé de rún in easnamh:
@@ -198,10 +208,10 @@ Socraigh trí `session.defaultSession.webRequest.onHeadersReceived`. Treoracha s
 
 ## Nuashonrú uathoibríoch
 
-Úsáideann sé `electron-updater` leis an soláthraí GitHub (`diegosouzapw/OmniRoute`).
+Úsáideann sé `electron-updater` leis an soláthraí GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Imeachtaí curtha ar aghaidh chuig rindreálaí trí `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (le `percent`), `downloaded`, `error`
+- Imeachtaí curtha ar aghaidh chuig rindreálaí trí `update-status` IPC: `checking`, `available`, `not-available`, `downloading` ( le `percent`), `downloaded`, `error`
 - Maraíonn `installUpdate()` an freastalaí ansin glaonna `autoUpdater.quitAndInstall()`
 - Léimeadh i mód dev (`!app.isPackaged`)
 
@@ -211,6 +221,12 @@ Socraigh trí `session.defaultSession.webRequest.onHeadersReceived`. Treoracha s
 2. déanann `prepare-electron-standalone.mjs` → athchéimniú isteach i `.next/electron-standalone` agus athscríobhann sé cosáin iomlána taobh istigh `server.js` + `required-server-files.json` ionas gur féidir an beart a athlonnú.
 3. pacáistí `electron-builder` `main.js`, `preload.js`, `node_modules`, agus `extraResources: { ../.next/electron-standalone → app }`.
 
+### Suiteáil le scripteanna saolré díchumasaithe
+
+Rith `npm ci --ignore-scripts` i `electron/`. Níl aon crúcaí suiteála ceadaithe ag an gcomhad glas deisce. Úsáideann an sreabhadh oibre scaoileadh an suiteáil fréimhe céanna saor ó script le haghaidh an neamhspleách roinnte agus an t-aischur in aghaidh an rádala, ansin hiodráitíonn roghanna ardáin roimh phacáistiú.
+
+Éilíonn `prepare:bundle` an pacáiste céimnithe `better-sqlite3` agus an réamhthógáil Node-API don óstach. Le haghaidh tras-phacáistithe, socraigh `ELECTRON_TARGET_PLATFORM` agus `ELECTRON_TARGET_ARCHS` chun na spriocanna suiteálaithe a mheaitseáil. Úsáideann an scaoileadh Linux `linux` agus `x64,arm64` chun an dá réamhthógáil glibc a sheiceáil.
+
 ### Tóg spriocanna
 
 | OS      | Spriocanna                                    |
@@ -219,7 +235,45 @@ Socraigh trí `session.defaultSession.webRequest.onHeadersReceived`. Treoracha s
 | macOS   | DMG (Intel + arm64, tarraing go Feidhmchláir) |
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
-socruithe NSIS : `oneClick: false`, ligeann don úsáideoir an t-eolaire suiteála a roghnú, cruthaíonn sé aicearraí Deisce agus Roghchláir Tosaigh.
+socruithe NSIS : `oneClick: false`, ligeann sé don úsáideoir an t-eolaire suiteála a roghnú, cruthaíonn sé aicearraí Deisce agus Roghchláir Tosaigh.
+
+### eagrán Microsoft store
+
+Tóg an x64 MSIX ar Windows. Tar éis an aip a chur in áirithe in Ionad Comhpháirtithe, cóipeáil ainm aitheantais an phacáiste, ainm idirdhealaithe an fhoilsitheora, agus ainm taispeána an fhoilsitheora ó shonraí aitheantais an aip. Agus na spleáchais fhréamh agus Electron suiteáilte, reáchtáil na horduithe seo ón bhfréamh repo i PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Céimníonn tógáil Store an beart aonair agus scríobhann sé an `.msix` go `.build/electron-store/`. Síníonn an Store an pacáiste a cuireadh isteach nuair nár soláthraíodh aon deimhniú sínithe. Athghin na híomhánna tíl tar éis íocón na haipe a athrú le `node scripts/build/generate-appx-tiles.mjs`.
+
+Cumasaíonn pacáistí stórais an t-eagrán seo go huathoibríoch. Chun srianta Store a fheidhmiú i dtógáil deisce rialta, socraigh `OMNIROUTE_STORE_EDITION=1` nó `true` i dtimpeallacht phríomhphróisis Electron roimh é a sheoladh. Socraíonn an príomhphróiseas an t-eagrán dá fhreastalaí leabaithe. Úsáid `.env` nó `server.env` don bhratach seo agus an freastalaí á rith leis féin amháin.
+
+Díchumasaíonn an t-eagrán Store autostart deisce, rialuithe MITM agus idircheapadh tráchta, an tollán scamallflared bainistithe (íoslódáil agus seoladh dénártha), agus an suiteálaí Tailscale. Fanann ngrok agus cliant Tailscale atá suiteáilte cheana féin ar fáil. Blocann sé gach iarratas chuig láimhseálaithe seirbhíse leabaithe faoi `/api/services`, scipeann sé tús le seirbhís leabaithe, agus marcálann sé nach bhfuil a gcuid samhlacha stóráilte ar fáil. Blocann sé sócháin freisin faoi `/api/local` (lainseálaithe seirbhíse áitiúla), `/api/vnc-session`, agus `/api/system/version`.
+
+Insealbhaíonn an breiseán bloc eagrán Store margadh áit via `POST /api/plugins/marketplace/install` agus blocálann an cuardach nuashonraithe CLIProxyAPI ag `/api/version-manager/check-update` do gach modh HTTP a láimhseálann an polasaí bainistíochta, lena n-áirítear `GET`. Tá forlíontáin suiteáilte agus forlíontáin ó fhillteáin áitiúla fós ar fáil. Léann stádas áitiúil do cloudflared agus AgentBridge fós ar fáil. Diúltaíonn na scileanna ionsuite `eval_code` agus `execute_command` iarratais sula dtosaíonn siad ar choimeádán bosca gainimh.
+
+I gcás ina bhfuil rialtán díchumasaithe, taispeánann an painéal "Níl ar fáil san eagrán Microsoft Store." in ionad ligean don ghníomh teip. Tá an fógra le feiceáil ar an gcárta Antigravity MITM, an tollán Cloudflare agus gníomhartha suiteála Tailscale, an Droichead Gníomhaire, an Cigire Tráchta agus na leathanaigh seirbhísí leabaithe, agus an bosca gainimh scileanna.
+
+Seachadann an Microsoft Store nuashonruithe app. Scipeann an painéal cuardaigh ar scaoileadh agus folaíonn sé a bhratach nuashonraithe agus an nasc íoslódála. [Polasaithe Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Folaíonn an painéal na cártaí comhpháirtíochta freisin ar an leathanach baile (Kimi, Tátal níos saoire agus OmniCopilot) agus an réamhshocrú Códaithe Kimi ar an leathanach Combos.
+
+San eagrán Store, teastaíonn nasc gníomhach don soláthraí comhfhreagrach le haghaidh cuardaigh leagan uathoibríoch do Claude Code, GitHub Copilot CLI, agus Codex CLI Athnuachan staitisticí an tsoláthraí OpenRouter ar éileamh, agus scipeann warmup samhail-chatalóg tosaithe an AI Horde athnuachan beo. Úsáideann na roghnóirí teanga deais agus doiciméadúcháin bratacha pacáistithe, agus díchumasaíonn braite réimír domhanda npm fógra nuashonraithe npm.
+
+#### Ag tógáil an .msix
+
+Nuair a bheidh an sreabhadh oibre ar bhrainse réamhshocraithe an stór, oscail** Gníomhartha → Tógáil Microsoft Store MSIX → Rith sreabhadh oibre** . Cóipeáil na luachanna ó d'aipeanna** Bainistíocht táirge → Aitheantas táirge** leathanach san Ionad Comhpháirtithe.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Nuair a éiríonn leis an rith, íoslódáil `omniroute-store-msix` ó** Déantáin** . Tá an x64 `.msix` gan síniú ann agus coinnítear é ar feadh trí lá.
 
 ## Tógáil Pacáilte Tástáil Smoke
 
@@ -240,7 +294,7 @@ Sáraíonn Env: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON
 
 ## Síniú Cóid
 
-dhéanann `electron/package.json`** nach bhfuil** dintiúir síniú sreinge go díreach. Cuir ar aghaidh iad trí env vars go `electron-builder`:
+déanann `electron/package.json`** nach bhfuil** dintiúir síniú sreinge go díreach. Cuir ar aghaidh iad trí env vars go `electron-builder`:
 
 ### macOS
 
@@ -273,7 +327,7 @@ Artifacts i dtír i `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Foilsítear eisiúintí chuig GitHub Releases (`diegosouzapw/OmniRoute`), agus is é sin freisin an áit a seiceálann `electron-updater` le haghaidh leaganacha nua.
+Foilsítear eisiúintí chuig GitHub Releases (`cheaper-inference/OmniRoute`), agus is é sin freisin an áit a seiceálann `electron-updater` le haghaidh leaganacha nua.
 
 ## Fabhtcheartú
 

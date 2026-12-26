@@ -1,7 +1,13 @@
 import type { ProviderCredentials } from "./base.ts";
 import { CodeBuddyBaseExecutor } from "./codebuddy/shared.ts";
+import { withConversationHeaders } from "./codebuddy-intl.ts";
 import { requiresReasoningReplay } from "../services/reasoningCache.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
+import {
+  CODEBUDDY_CN_USER_AGENT,
+  getCodeBuddyCnUserAgent,
+} from "../config/providerHeaderProfiles.ts";
+import { setUserAgentHeader } from "./base/headers.ts";
 
 /** Default-off feature flag (#13632) that turns the <thought> inlining on. */
 export const CODEBUDDY_CN_INLINE_REASONING_FLAG = "CODEBUDDY_CN_INLINE_REASONING";
@@ -101,7 +107,28 @@ function injectAssistantReasoning(model: string, messages: unknown): unknown {
  */
 export class CodeBuddyCnExecutor extends CodeBuddyBaseExecutor {
   constructor(providerId: string = "codebuddy-cn") {
-    super(providerId);
+    super("codebuddy-cn", providerId);
+  }
+
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    health?: unknown,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    // The registry header is a static pin. Swap it for the shared getter value so chat shows the
+    // same version as OAuth and usage; a UA that differs from the pin (the env override or the
+    // API-key profile) is not ours to replace.
+    if (headers["User-Agent"] === CODEBUDDY_CN_USER_AGENT) {
+      setUserAgentHeader(headers, getCodeBuddyCnUserAgent());
+    }
+    return withConversationHeaders(headers, body, {
+      clientHeaders,
+      connectionId: credentials.connectionId,
+    });
   }
 
   transformRequest(

@@ -5,15 +5,14 @@
 ---
 
 > **Източник на истината:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Последна актуализация:** 2026-06-28 — v3.8.40
 
-OmniRoute може да направи своя локален сървър (`http://localhost:20128`) достъпен от публичния интернет чрез три тунелни бекенда. Това е полезно за:
+OmniRoute може да изложи своя локален сървър (`http://localhost:20128`) на обществения интернет чрез три тунелни бекенда. Това е полезно за:
 
-- OAuth обратни извиквания от доставчици на облачни услуги (Antigravity, Gemini, Cursor), които изискват публично достъпен URL адрес за пренасочване.
-- Споделяне на вашата локална инстанция с колеги без разгръщане на виртуална машина.
-- Тестване от мобилни устройства, отдалечени местоположения или различни мрежи.
+- OAuth обратни извиквания от облачни доставчици (Antigravity, Gemini, Cursor), които се нуждаят от публично достъпно пренасочване URL.
+- Споделяне на вашето локално копие със съотборници без внедряване на VM.
+- Мобилно, дистанционно или междумрежово тестване.
 
-И трите бекенда се управляват в рамките на процеса — OmniRoute стартира/спира съответния изпълним файл или SDK от таблото за управление или REST API. Не е необходимо конфигуриране на обратен прокси или systemd.
+И трите бекенда се управляват в процеса — OmniRoute starts/stops основния двоичен файл или SDK от таблото за управление или REST API. Не се изисква настройка на обратен прокси или systemd.
 
 ## Кратък преглед на бекендите
 
@@ -133,51 +132,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` използва **`@ngrok/ngrok` SDK** (в рамките на процеса, без CLI
-подпроцес). Нативният модул се импортира отложено при първото стартиране, така че платформи
-без предварително компилирани двоични файлове да не причиняват срив на приложението при зареждане.
+`src/lib/ngrokTunnel.ts` използва**`@ngrok/ngrok` SDK** (в процес, без CLI подпроцес). Родният модул се импортира лениво при първото стартиране, така че платформи без предварително изградени двоични файлове да не прекъсват приложението при зареждане.
 
-### Предварителни изисквания
+### Предпоставки
 
 1. Регистрирайте се в <https://ngrok.com>.
-2. Копирайте своя токен за удостоверяване от таблото за управление на ngrok.
-3. Предоставете го по един от следните начини:
+2. Копирайте вашия authtoken от таблото за управление ngrok.
+3. Предоставете го или чрез:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, или
-   - Табло за управление: **Настройки → Тунели → ngrok**, или
-   - Тяло на REST заявка (за еднократна употреба): `{"action":"enable","authToken":"<token>"}`.
+   - Табло за управление:** Настройки → Тунели → ngrok** , или
+   - REST тяло (еднократно): `{"action":"enable","authToken":"<token>"}`, приема се само от тази машина или нейната локална мрежа (loopback или частен LAN, никога чрез обратен прокси). Отдалечено табло за управление позволява тунела със `NGROK_AUTHTOKEN` на сървъра.
 
-Ако не е конфигуриран нито един от тях, състоянието връща `phase: "needs_auth"`.
+Ако нито едно от тях не е конфигурирано, състоянието връща `phase: "needs_auth"`.
 
 ### Активиране / деактивиране чрез REST
 
 ```bash
-# Активиране (използва NGROK_AUTHTOKEN от средата)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Активиране с директно зададен токен
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Състояние
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Деактивиране
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Отговорът включва зададения `publicUrl` (напр.
-`https://abcd-1234.ngrok-free.app`). Персонализираните домейни, регионите и правилата на политиките
-трябва да бъдат конфигурирани в таблото за управление на ngrok — самият OmniRoute само препраща
-локалния целеви URL към SDK.
+Отговорът включва присвоения `publicUrl` (напр. `https://abcd-1234.ngrok-free.app`). Персонализираните домейни, региони и правила за политика трябва да бъдат конфигурирани в ngrok таблото за управление — OmniRoute само препраща локалната цел URL към SDK.
 
 ## 3. Tailscale Funnel
 
@@ -237,24 +231,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ---------------------------------------- |
 | `TAILSCALE_BIN` | Заменя пътя до двоичния файл `tailscale` |
 
-## Обобщение на крайните точки
+## Резюме на крайната точка
 
-| Крайна точка                          | Метод  | Тяло                                | Удостоверяване |
-| ------------------------------------- | ------ | ----------------------------------- | -------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management     |
+| Крайна точка                          | Метод  | Тяло                                | авт        |
+| ------------------------------------- | ------ | ----------------------------------- | ---------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | управление |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | управление |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | управление |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | управление |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | управление |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | управление |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | управление |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | управление |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | управление |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | управление |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | управление |
 
-Няма централна крайна точка `/api/settings/tunnels` — всяка бекенд система е
-независима.
+Няма централна `/api/settings/tunnels` крайна точка — всеки бекенд е независим.
+
+ngrok `POST` приема `authToken` в тялото само от loopback или частния LAN; отдалечен повикващ получава `403` и активира тунела с `NGROK_AUTHTOKEN` на сървъра.
 
 ## Съображения за OAuth обратните извиквания
 
@@ -294,35 +289,27 @@ Tunnels URL адресът се променя след всеки рестар�
 
 ## Отстраняване на неизправности
 
-### „Двоичният файл cloudflared не е намерен“
+### "cloudflared двоичен файл не е намерен"
 
-OmniRoute се опитва да го инсталира автоматично при първото използване. Ако инсталирането е блокирано
-(ограничена мрежа, липса на достъп до GitHub), изтеглете `cloudflared` ръчно от
+OmniRoute се опитва да се инсталира автоматично при първо използване. Ако инсталацията е блокирана (ограничена мрежа, няма достъп до GitHub ), изтеглете `cloudflared` ръчно от
 <https://github.com/cloudflare/cloudflared/releases> и задайте
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### „ngrok: изисква се authtoken“
+### "ngrok: изисква се удостоверителен токен"
 
-`phase: "needs_auth"` означава, че не е намерен authtoken. Задайте `NGROK_AUTHTOKEN` в
-`.env`, конфигурирайте го чрез таблото за управление или подайте `authToken` в тялото на POST
-заявката за активиране.
+`phase: "needs_auth"` означава, че не е намерен authtoken. Задайте `NGROK_AUTHTOKEN` в `.env`, конфигурирайте го чрез таблото за управление или, от тази машина или нейната локална мрежа, подайте `authToken` в тялото на enable POST.
 
-### „tailscale: funnel не е активиран“
+### "tailscale: фунията не е активирана"
 
-Когато отговорът при активиране съдържа `funnelNotEnabled: true`, Funnel е деактивиран
-за вашата tailnet мрежа. Отворете върнатия `enableUrl` (или страницата на функцията в администраторската конзола)
-и включете Funnel.
+Когато отговорът за разрешаване включва `funnelNotEnabled: true`, фунията е деактивирана за вашата мрежа. Отворете върнатия `enableUrl` (или страницата с функции на администраторската конзола) и включете Funnel.
 
-### Промените в URL адреса на тунела нарушават OAuth
+### Тунелните URL промени прекъсват OAuth
 
-Използвайте ngrok със запазен домейн или Tailscale Funnel (и двата са стабилни за съответния възел).
-Cloudflare Quick Tunnels са временни по замисъл и не се препоръчват за
-дълготрайни OAuth обратни извиквания.
+Използвайте ngrok със запазен домейн или Tailscale фуния (и двете стабилни за възел). Cloudflare бързите тунели са ефимерни по дизайн и не се препоръчват за дълготрайни OAuth обратни извиквания.
 
-### Отказан достъп в Linux/macOS за Tailscale
+### Отказано е разрешение на Linux/macOS за Tailscale
 
-`tailscaled` изисква root права. Подайте `sudoPassword` към съответната POST крайна точка
-или стартирайте демона сами (`sudo systemctl start tailscaled`).
+`tailscaled` се нуждае от root. Осигурете `sudoPassword` на съответната POST крайна точка или стартирайте демона сами (`sudo systemctl start tailscaled`).
 
 ## Вижте също
 

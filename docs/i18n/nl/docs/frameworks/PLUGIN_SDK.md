@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Een hook-resultaat is een patch met een vaste reikwijdte. `stream` behoudt altijd de waarde waarmee het verzoek is toegelaten, dus een hook kan een oproep niet schakelen tussen streaming en niet-streaming. Een hook die `model` verandert, wordt opnieuw gecontroleerd aan de hand van de modelregels van de API sleutel: een model dat de sleutel mag gebruiken, wordt toegepast, en een model dat de sleutel niet mag gebruiken, blokkeert het verzoek met het label 403 `plugin_block` (de logregel `plugin_body_patch_denied` registreert dit). Een verzoek zonder API sleutel, of een sleutel zonder modelregel, is niet beperkt. Berichten en voorbeeldvelden kunnen nog steeds worden gewijzigd.
+
 ### `addMetadata(metadata): PluginResult`
 
 Voeg metagegevens toe aan de verzoekcontext.
@@ -143,16 +145,26 @@ Of als eenvoudige booleaanse waarden (standaardprioriteit 100):
 
 ## Toestemmingssysteem
 
-Plug-ins zijn** niet in de sandbox** . Elke actieve plug-in wordt uitgevoerd als een afzonderlijk, gewoon Node.js onderliggend proces (`loadPlugin()` in `src/lib/plugins/loader.ts`) onder dezelfde besturingssysteemgebruiker als OmniRoute, zonder VM context en zonder Node.js -machtigingsvlaggen. Plug-incode kan `node:fs`, `node:child_process`, `fetch` en elke andere Node.js API gebruiken: het kan elk bestand lezen en schrijven dat de OmniRoute gebruiker kan (inclusief de gegevensmap), programma's uitvoeren en het netwerk bereiken.
+Standaard zijn plug-ins dat** niet in de sandbox** . Elke actieve plug-in wordt uitgevoerd als een afzonderlijk, gewoon Node.js onderliggend proces (`loadPlugin()` in `src/lib/plugins/loader.ts`) onder dezelfde besturingssysteemgebruiker als OmniRoute, zonder VM context en zonder Node.js -machtigingsvlaggen. Plug-incode kan `node:fs`, `node:child_process`, `fetch` en elke andere Node.js API gebruiken: het kan elk bestand lezen en schrijven dat de OmniRoute gebruiker kan (inclusief de gegevensmap), programma's uitvoeren en het netwerk bereiken.
 
-De `requires.permissions` van het manifest accepteert `network`, `file-read`, `file-write`, `env` en `exec`, maar vandaag heeft alleen `env` effect tijdens runtime:
+De `requires.permissions` van het manifest accepteert `network`, `file-read`, `file-write`, `env` en `exec`. Met de standaardinstellingen heeft alleen `env` effect tijdens runtime.
 
-| Toestemming                                  | Effect vandaag                                                                                                                                                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Het plug-inproces ontvangt ook `PORT`, `HOSTNAME`, `TZ` en `TMPDIR`. Zonder dit ontvangt het alleen `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` en `PLUGIN_NAME` (plus `SystemRoot` en `windir` op Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Geen. Het zijn slechts aangiften: niets wordt geblokkeerd als ze ontbreken.                                                                                                                                                           |
+### Opt-in toestemmingsmodel (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Het installeren van een plug-in is hetzelfde als het installeren van elk ander programma op de host. Installeer alleen plug-ins waarvan u de bron vertrouwt.
+De `PLUGIN_PERMISSION_MODEL_ENABLED` -functievlag (categorie `security`,** standaard uitgeschakeld** ) start elk plug-inproces met het [Node.js machtigingsmodel](https://nodejs.org/api/permissions.html) (`--permission`, geaccepteerd door elke ondersteunde Node.js regel: 22.22 +, 24 en 26). De vlaggen zijn opgebouwd uit het manifest door `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. De vlag wordt gelezen wanneer een plug-in wordt geactiveerd en is dus van toepassing op plug-ins die na de wijziging zijn geactiveerd; deactiveer en activeer een actieve plug-in om deze toe te passen.
+
+De gegevensmap van de plug-in is `plugin-data/<plugin-name>` naast de root van de plug-in (standaard `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Als de vlag is ingeschakeld, wordt het pad als `PLUGIN_DATA_DIR` aan de plug-in doorgegeven.
+
+| Toestemming  | Vlag uit (standaard)                                                                                                                                                                                                                  | Vlag aan                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| (geen)       | Volledige rechten van de OmniRoute gebruiker.                                                                                                                                                                                         | Bestand leest alleen binnen de plug-inmap. Geen bestandsschrijfbewerkingen, geen onderliggende processen, geen werkthreads, geen native add-ons, geen WASI.                                                                                                                                |
+| `env`        | Het plug-inproces ontvangt ook `PORT`, `HOSTNAME`, `TZ` en `TMPDIR`. Zonder dit ontvangt het alleen `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` en `PLUGIN_NAME` (plus `SystemRoot` en `windir` op Windows). | Hetzelfde als met de vlag uit.                                                                                                                                                                                                                                                             |
+| `file-read`  | Geen (alleen aangifte).                                                                                                                                                                                                               | De gegevensmap van de plug-in wordt ook leesbaar (deze wordt aangemaakt als deze ontbreekt).                                                                                                                                                                                               |
+| `file-write` | Geen (alleen aangifte).                                                                                                                                                                                                               | De gegevensmap van de plug-in wordt leesbaar en beschrijfbaar (`--allow-fs-write`). Niets anders is beschrijfbaar.                                                                                                                                                                         |
+| `exec`       | Geen (alleen aangifte).                                                                                                                                                                                                               | Onderliggende processen zijn toegestaan (`--allow-child-process`). Node.js geeft de toestemmingsvlaggen door aan onderliggende Node.js processen via `NODE_OPTIONS`, maar elk ander programma draait zonder beperkingen, dus `exec` heft effectief de limieten van het bestandssysteem op. |
+| `network`    | Geen (alleen aangifte).                                                                                                                                                                                                               | Geen. Het Node.js -machtigingsmodel beperkt de uitgaande netwerktoegang niet, dus `network` blijft een verklaring en wordt nooit afgedwongen.                                                                                                                                              |
+
+Als u de vlag aanzet, worden plug-ins verbroken die bestanden buiten hun eigen map lezen (bijvoorbeeld een module die is opgelost vanuit een bovenliggende `node_modules`), ergens anders schrijven dan hun gegevensmap, of processen voortbrengen zonder `exec` te declareren. Zelfs met de vlag op de plug-in blijft de netwerktoegang behouden en wordt deze uitgevoerd als de OmniRoute gebruiker, dus installeer alleen plug-ins waarvan u de bron vertrouwt.
 
 ## Configuratieschema
 
@@ -161,7 +173,7 @@ Definieer configureerbare instellingen in `configSchema`:
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Externe API-sleutel" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -173,7 +185,11 @@ Veldtypen: `string`, `number`, `boolean`, `select`
 
 Veldopties: `default`, `min`, `max`, `enum`, `description`
 
-Configuratiewaarden worden opgeslagen in de database en zijn toegankelijk via de configuratiepagina van het dashboard.
+Configuratiewaarden worden bewaard in de database en zijn toegankelijk via de dashboardconfiguratiepagina.
+
+Een op schijf geïnstalleerde plug-in ontvangt zijn eigen configuratie als `ctx.config` op elke hook: de standaardwaarden `configSchema` worden overschreven door de opgeslagen waarden, die tijdens de oproep worden gelezen. `onResponse` wordt `(ctx, response)` genoemd en `onError` als `(ctx, error)`, waarbij `error` wordt gereduceerd tot `{ name, message }`; beide waarden zijn ook beschikbaar als `ctx.response` en `ctx.error`.
+
+Wat `onRequest` naar `ctx.metadata` schrijft, geretourneerd of niet, is zichtbaar voor `onResponse` en `onError` van hetzelfde clientverzoek, inclusief een failover-poging die `onRequest` overslaat. De stroomvoltooiingsgebeurtenis bevat geen metagegevens: correleer deze met `requestId`.
 
 ## Ingebouwde gebeurtenissen
 

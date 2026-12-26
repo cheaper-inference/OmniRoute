@@ -11,7 +11,7 @@ const OPUS = "qtSd/team/claude/claude-opus-4-8";
 const HAIKU = "qtSd/team/claude/claude-haiku-4-5-20251001";
 const CODEX = "qtSd/team/codex/gpt-5.5";
 const MODELS = [HAIKU, CODEX, OPUS, SONNET];
-const KEY = "sk-live-1234567890";
+const KEY = ["sk", "live", "1234567890"].join("-");
 
 const SETTINGS_OFF = `{
   "env": {

@@ -4,12 +4,10 @@
 
 ---
 
-> **Kemas kini terakhir:** 2026-08-28 — v3.8.51
-> Aliran keluaran diperkemas yang memanfaatkan kemahiran Claude Code untuk automasi.
+> Aliran keluaran tersusun yang memanfaatkan kemahiran Claude Code untuk automasi.
 >
-> **Pastikan baris gilir/cabang kekal hijau antara keluaran:** lihat [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (keluarga `/green-prs` + `npm run check:release-green` + `/babysit` + tugasan setiap malam). Menjalankan
-> ini secara berkala — dan terutamanya **sebelum** senarai semak ini — memastikan PR keluaran bermula dalam keadaan hijau.
+> **Pastikan queue/branch hijau antara keluaran:** lihat [RELEASE_GREEN.md](./RELEASE_GREEN.md)
+> (keluarga `/green-prs` + `npm run check:release-green` + `/babysit` + nightly). Menjalankannya secara berkala — dan khususnya **sebelum senarai semak ini** — memastikan PR keluaran bermula dalam keadaan hijau.
 
 ## Ringkasan
 
@@ -41,6 +39,8 @@ npm run test:e2e           # pilihan tetapi disyorkan
 
 **Persediaan sekali (pemilik):** npmjs.com → pakej `omniroute` → Tetapan → _Trusted Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (persekitaran: tiada). Sehingga itu wujud, langkah automatik gagal dengan `ENEEDAUTH`: hantar semula dengan `publish_mode=staged` (di bawah) atau `direct`.
 
+Hantar `npm-publish.yml` pada rujukan calon dengan `dry_run=true` untuk mengesahkan tarballnya dan memasang matriks tanpa penerbitan. Ringkasan larian merekodkan SHA-256.
+
 ### Penerbitan berperingkat (atas permintaan — `publish_mode=staged`)
 
 Aliran kerja npm-publish tidak lagi menerbitkan secara langsung: ia but tarball yang dibungkus (`check:pack-boot`) dan kemudian menjalankan `npm stage publish` — bait tepat diletakkan pada registry,** tidak boleh dipasang** sehingga pemiliknya meluluskan. Gerbang 2FA manusia bergerak ke AFTER bukti, bukan sebelum itu.
@@ -60,7 +60,19 @@ Aliran kerja npm-publish tidak lagi menerbitkan secara langsung: ia but tarball 
 
 **Docker Hub `latest` (diperlukan pada setiap terbitan SemVer yang stabil):** aliran kerja `docker-publish` mesti menandakan** kedua-duanya** `X.Y.Z` dan, apabila `should-promote-latest.sh` bersetuju ini adalah SemVer stabil tertinggi, `:latest` dengan** penghadaman yang sama** . Selepas kerja: Hub `latest` digest sama dengan SemVer digest baharu dan `last_updated` digest. Jangan tinggalkan `:latest` pada binaan yang lebih lama manakala nota keluaran bercakap tentang pembetulan yang hanya wujud pada git. Karang permulaan pantas menggunakan `:latest`; GitOps harus terus menyemat `X.Y.Z`. Lihat [saluran keluaran Docker](../guides/DOCKER_GUIDE.md#release-channels) dan #10317.
 
-**repositori organisasi Docker Hub (`cheaperinference/omniroute`):** Docker Hub tidak boleh mengalihkan repositori antara ruang nama, jadi `diegosouzapw/omniroute` menyimpan sejarah tarikannya dan setiap keluaran, dan tugas `mirror-org-dockerhub` `docker-publish` menyalin setiap versi yang dikeluarkan (dan `:latest` apabila dinaikkan pangkat) dari `ghcr.io/cheaper-inference/omniroute` ke repositori organisasi. Ia memerlukan rahsia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; tanpa mereka kerja itu kekal hijau dengan amaran "Docker Hub org mirror skipped" dan pendaftaran lain diterbitkan secara normal. Untuk menerbitkan versi yang dikeluarkan di sana kemudian, jalankan** Tindakan → Cerminkan imej Docker ke Docker Hub org → Jalankan aliran kerja** dengan `version=X.Y.Z` (dan `promote_latest` untuk versi stabil tertinggi): ia menyalin imej sedia ada, tiada binaan semula.
+**repositori organisasi Docker Hub (`cheaperinference/omniroute`):** Docker Hub tidak boleh mengalihkan repositori antara ruang nama, jadi `diegosouzapw/omniroute` menyimpan sejarah tarikannya dan setiap keluaran, dan tugas `mirror-org-dockerhub` `docker-publish` menyalin setiap versi yang dikeluarkan (dan `:latest` apabila dinaikkan pangkat) dari `ghcr.io/cheaper-inference/omniroute` ke repositori organisasi. Ia memerlukan rahsia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; tanpa mereka kerja itu kekal hijau dengan amaran "Docker Hub org mirror skipped" dan pendaftaran lain diterbitkan secara normal. Untuk menerbitkan versi yang dikeluarkan di sana kemudian, jalankan** Tindakan → Cerminkan imej Docker ke Docker Hub org → Jalankan aliran kerja** dengan `version=X.Y.Z` (dan `promote_latest` untuk versi stabil tertinggi): ia menyalin imej sedia ada, tiada binaan semula. Gambaran keseluruhan Docker Hub repositori itu ditetapkan dengan tangan: API yang mengeditnya menolak Token Akses Organisasi. Tampalkan kandungan `deploy/dockerhub/README.md`, fail yang sama yang dihantar aliran kerja penerbitan ke `diegosouzapw/omniroute`.
+
+Aliran kerja yang sama juga menyalin setiap keluaran ke pakej GHCR lama `ghcr.io/diegosouzapw/omniroute` sehingga 2027-06-30, jadi pemasangan yang masih disematkan padanya terus dikemas kini; indeksnya membawa perihalan "dipindahkan ke `ghcr.io/cheaper-inference/omniroute`". Ia memerlukan rahsia `GHCR_LEGACY_TOKEN` (token akses peribadi klasik `diegosouzapw` dengan `write:packages`); tanpa itu kerja melangkau dengan amaran "Cermin GHCR warisan dilangkau".
+
+### Imej calon untuk keluaran beku
+
+`docker-publish` melangkau menolak ke cawangan keluaran apabila ia berhenti menjadi cawangan lalai. Sebelum mengetag, jalankan secara manual** imej calon Docker** dengan `ref` ditetapkan ke cawangan pelepasan beku atau komit penuh SHA. Aliran kerja membina imej, log masuk ujian asap dan kekunci laluan, dan secara lalai mengekalkan imej sebagai artifak berjalan 3 hari tanpa menerbitkannya.
+
+### imej Pasaran DigitalOcean
+
+Setelah aliran kerja mencapai cawangan lalai, [aliran kerja imej Pasaran DigitalOcean](../../.github/workflows/digitalocean-marketplace.yml) boleh mengikuti kejayaan** Terbitkan ke Docker Hub** jalankan untuk tag yang stabil. Pembolehubah repositori `DO_MARKETPLACE_AUTO` lalai kepada penghantaran manual hanya apabila tidak ditetapkan atau `off`. Gunakan `build` untuk syot kilat dan ujian asap HTTPS atau `submit` untuk turut menghantar syot kilat yang diuji untuk semakan. Larian automatik melangkau versi dengan syot kilat sedia ada.
+
+Hantar secara manual dengan versi keluaran untuk membina semula. Binaan `submit=false` lalai dan ujian asap; `submit=true` pun serahkan. Kedua-dua pencetus memerlukan ringkasan yang sepadan untuk teg keluaran dan `cheaperinference/omniroute:latest`. Lihat [kit imej](../../deploy/digitalocean/README.md) untuk bukti kelayakan dan pengesahan penyenaraian.
 
 ## Laluan Pantas Hotfix (label `hotfix`)
 
@@ -92,7 +104,7 @@ secara automatik, tanpa sebarang label.
 - [ ] Semua item Linear/issue terbuka untuk versi ini ditutup atau ditolak ke pencapaian seterusnya
 - [ ] CI hijau di cawangan `release/vX.Y.0`
 - [ ] Tiada penanda `TODO(release)` dalam kod: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] imej asas Docker terkini (kini `node:24.15.0-trixie-slim`)
+- [ ] imej asas Docker `runtime-os` terkini (kini `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versi & Changelog
 
@@ -151,7 +163,7 @@ Perubahan pecah: tambah pengaki `BREAKING CHANGE:` atau `!` selepas skop (cth `f
 ### Dokumentasi
 
 - [ ] `npm run check:docs-sync` pas (dijalankan secara automatik oleh pra-komit)
-- [ ] `npm run check:docs-all` pas (payung: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] `npm run check:docs-all` berlalu. `check:deprecated-versions` penasihatnya membenderakan versi secara jelas dikaitkan dengan OmniRoute (3.6.x dan lebih awal) dan mengabaikan tarikh.
 - [ ] `npm run check:env-doc-sync` keluar 0 kod — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env kontrak masih utuh
 - [ ] `npm run check:doc-links` keluar 0 — tiada rujukan penurunan harga dalaman yang rosak selepas penstrukturan semula
 - [ ] `docs/architecture/ARCHITECTURE.md` menyemak untuk storage/runtime drift
@@ -276,7 +288,7 @@ Gunakan kemahiran menggunakan aliran rsync ringan — no `npm pack`, no `npm i -
 Pengumuman Radar sengaja dilakukan dengan `active: false`. Pengaktifan adalah perubahan berasingan selepas setiap item di bawah terbukti:
 
 - [ ] Semua PRs Radar bertindan digabungkan dan CI hujung pelepas berwarna hijau
-- [ ] Gunakan dan wasap laluan Radar OSS dengan `RADAR_ENABLED` masih dimatikan secara lalai
+- [ ] Gunakan dan sahkan bahawa skrin Radar boleh dilihat secara lalai dan penyegerakan suapan kekal melahu sehingga ikut serta
 - [ ] Asap `GET /planos`, `/termos`, `/privacidade` dan `/reembolso` pada hos Radar yang dinamakan
 - [ ] Rekod pengendali identity/contact/address dan semakan undang-undang yang diluluskan pemilik dalam perkhidmatan persendirian
 - [ ] Latihan Stripe Checkout dan webhook yang ditandatangani dalam mod ujian sahaja
@@ -355,109 +367,110 @@ Sebelum menerbitkan sebarang keluaran v3.8.x, sahkan perkara tambahan berikut:
 
 ---
 
-## Pemotongan LTS 3.9.0 (diraptai dalam 3.8.58)
+## Potongan LTS 3.9.0 (dilatih semula dalam 3.8.58)
 
-Selepas v3.8.59, versi seterusnya ialah 3.9.0 dan tipnya menjadi dua cabang berjangka panjang:
-`stable/v3` (barisan LTS v3, npm `latest`) dan `develop` (v4, dinaikkan kepada 4.0.0, npm
-`nightly`). Model cabang/saluran, port ke hadapan dan label terdapat dalam
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); pelannya terdapat dalam [ROADMAP](../../ROADMAP.md) (Fasa 3). Pemotongan dilaksanakan sekali;
-3.8.58 meraptainya dari awal hingga akhir pada fork, manakala 3.8.59 ditutup dengan
+Selepas v3.8.59, versi seterusnya ialah 3.9.0, dan hujungnya menjadi dua cabang jangka panjang:
+`stable/v3` (barisan LTS v3, npm `latest`) dan `develop` (v4, dinaik taraf kepada 4.0.0, npm
+`nightly`). Model cabang/saluran, forward-port dan label terdapat dalam
+[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); pelannya terdapat dalam [ROADMAP](../../ROADMAP.md) (Fasa 3). Potongan ini dijalankan sekali;
+3.8.58 melatih semula keseluruhan proses pada fork, dan 3.8.59 ditutup dengan
 [senarai semak GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Percubaan kering (baca sahaja, selamat pada bila-bila masa)
+### Dry-run (baca sahaja, selamat pada bila-bila masa)
 
 ```bash
-npm run release:dry-run-lts-cut                       # pemotongan sebenar: 3.9.0 daripada HEAD, tag sebelumnya v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # tetapkan commit sumber
+npm run release:dry-run-lts-cut                       # potongan sebenar: 3.9.0 daripada HEAD, tag sebelumnya v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin commit sumber
 ```
 
 `scripts/release/dry-run-lts-cut.mjs` tidak melaksanakan apa-apa: ia membaca git dan `gh` serta mencetak
-keseluruhan urutan — prasyarat (sumber dapat diselesaikan, repositori sumber mempunyai sejarah penuh —
-klon cetek tidak boleh menolak `stable/v3`, pihak penerima menolak pek pada induk tercantum yang pertama,
-jadi lakukan pemotongan daripada klon penuh atau jalankan `git fetch --unshallow origin` terlebih dahulu — tag
-sebelumnya wujud, `package.json` ialah versi sasaran, isu `release-freeze` dibuka, tiada isu
+keseluruhan urutan — prasyarat (sumber berjaya diselesaikan, repositori sumber mempunyai sejarah penuh —
+klon cetek tidak boleh menolak ke `stable/v3`, pihak penerima menolak pack pada induk graft pertama,
+jadi lakukan potongan daripada klon penuh atau jalankan `git fetch --unshallow origin` terlebih dahulu — tag sebelumnya
+wujud, `package.json` ialah versi sasaran, isu `release-freeze` terbuka, tiada isu
 `Release branch not green` yang terbuka
-pada cabang keluaran sedia ada — cabang yang tidak wujud melaporkan `?` tidak diketahui, tidak sekali-kali
-hijau — omni-queue menggabungkan permintaan tarik ke dalam cawangan keluaran (G11: `config/merge-queue/config.json` sah, `bases` mengurus cawangan keluaran, `mode` `live`, labelnya wujud), set peraturan `release/*` masih menyekat pemadaman dan tolakan paksa, serta
-`stable/v3` dan `develop` belum wujud), dua langkah cabang, pencetus aliran kerja dorman
-dan syarat `if:` yang menjadi benar (serta yang kekal disekat oleh pemboleh ubah repositori atau
-ditetapkan kepada repositori kanonik), dist-tag yang dijangkakan (`latest` → 3.9.0, `next` dan
-`nightly` kosong) dan pengunduran. Kod keluar `0` = `RESULT: READY`, `1` = prasyarat penyekat
-gagal (`✗`), `2` = ralat penggunaan. `--advisory <id,...>` menurunkan taraf semakan kepada amaran (`!`)
+pada cabang keluaran yang sedia ada — cabang yang tidak wujud melaporkan `?` tidak diketahui, tidak pernah
+hijau — omni-queue mendaratkan PR keluaran (G11: `config/merge-queue/config.json` sah, `bases`-nya mengurus cabang keluaran,
+`mode` ialah `live`, labelnya wujud), ruleset `release/*` masih menghalang pemadaman dan
+force-push, dan `stable/v3` serta `develop` belum wujud), dua langkah cabang,
+pencetus dormant-workflow dan syarat `if:` yang menjadi benar (serta yang kekal disekat
+oleh pemboleh ubah repositori atau dipin kepada repositori kanonik), dist-tag yang dijangka (`latest` → 3.9.0,
+`next` dan `nightly` kosong) serta rollback. Keluar dengan `0` = `RESULT: READY`, `1` = prasyarat penyekat
+gagal (`✗`), `2` = ralat penggunaan. `--advisory <id,...>` menurunkan tahap pemeriksaan kepada amaran (`!`)
 tanpa menyembunyikannya.
 
-Jalankan percubaan kering bagi pemotongan sebenar sementara pembekuan keluaran 3.9.0 masih dibuka — cabang
+Jalankan dry-run potongan sebenar ketika pembekuan keluaran 3.9.0 masih terbuka — cabang-cabang tersebut
 dicipta selepas tag dan sebelum Fasa 12c menarik balik pembekuan.
 
-### Raptai 3.8.58 (fork sahaja)
+### Latihan semula 3.8.58 (fork sahaja)
 
 ```bash
-# 1. Percubaan kering pada tip semasa dengan parameter raptai
+# 1. Dry-run pada hujung semasa dengan parameter latihan semula
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Laksanakan terhadap remote FORK (origin, atau mana-mana remote yang URL-nya ialah repositori
-#    kanonik, akan ditolak; setiap langkah meminta pengesahan pada terminal)
+# 2. Laksanakan terhadap remote FORK (origin, atau mana-mana remote yang URL-nya ialah
+#    repositori kanonik, ditolak; setiap langkah meminta pengesahan dalam terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Jalankan aliran kerja dorman dalam fork (workflow_dispatch apabila percubaan kering
-#    melaporkan penetapan repositori kanonik), kemudian undur semula
+# 3. Uji workflow dorman dalam fork (workflow_dispatch apabila dry-run
+#    melaporkan pin repositori kanonik), kemudian lakukan rollback
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Commit peningkatan develop dibina dengan paip dalaman git (tiada pepohon kerja disentuh) dan menaikkan
+Commit naik taraf develop dibina dengan plumbing git (tiada working tree disentuh) dan menaik taraf
 lima fail yang sama seperti commit pembukaan kitaran: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` dan `docs/openapi.yaml`. Bahagian CHANGELOG `[4.0.0]`
-dan cerminan i18n-nya dibuka pada `develop` selepas itu, sebelum PR pertamanya. Skrip tidak pernah
-mengubah dist-tag npm — raptai perubahan tersebut pada pakej sementara.
+`electron/package.json`, `package-lock.json` dan `docs/openapi.yaml`. Seksyen CHANGELOG
+`[4.0.0]` dan cermin i18n-nya dibuka pada `develop` selepas itu, sebelum PR pertamanya.
+Skrip ini tidak pernah mengubah dist-tag npm — latih semula perkara tersebut pada pakej scratch.
 
 ### Artifak pratonton PR (bina sekali, promosikan bait yang sama)
 
 `.github/workflows/preview-artifact.yml` membina satu tarball pengeluaran daripada kepala PR dan
-mengesahkan binaan tepat tersebut (bahagian (a) #8084). PR daripada repositori yang sama sahaja; tiada apa-apa diterbitkan.
+mengesahkan binaan tepat tersebut (hirisan #8084 (a)). PR repositori yang sama sahaja; tiada apa-apa diterbitkan.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # atau tambahkan label `preview-artifact`
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # pemasangan pratonton
 ```
 
-Proses tersebut menjalankan `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, membungkus
+Run tersebut menjalankan `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, membungkus
 tarball, menjalankan `npm run check:pack-boot` (rahsia palsu, direktori data sementara), membungkus semula dan
-gagal melainkan cernanya sepadan, kemudian merekodkan `artifact-identity.json` (SHA kepala, SHA asas,
-hash fail kunci, platform, seni bina, ABI node, pembundel, dasar binaan —
-`scripts/release/artifact-identity.mjs`) serta mengesahkan tarball dalam tugas berasingan. Mempromosikan
-pratonton bermaksud memasang tarball tersebut: jangan sekali-kali membina semula daripada sumber.
+gagal melainkan digest adalah sama, kemudian merekodkan `artifact-identity.json` (SHA kepala, SHA asas,
+hash lockfile, platform, seni bina, ABI node, bundler, dasar binaan —
+`scripts/release/artifact-identity.mjs`) serta mengesahkan tarball dalam job berasingan. Mempromosikan pratonton bermaksud
+memasang tarball tersebut: jangan sekali-kali bina semula daripada sumber.
 
-### Pemotongan (3.9.0, selepas GO)
+### Potongan (3.9.0, selepas GO)
 
 1. GO direkodkan dalam [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` mencetak `RESULT: READY`.
-3. Cipta cabang pada `origin` secara manual menggunakan perintah yang dicetak oleh percubaan kering —
+3. Cipta cabang pada `origin` secara manual menggunakan arahan yang dicetak oleh dry-run —
    skrip enggan menolak ke `origin`. Untuk menggunakan semula commit develop yang telah disemak, jalankan
-   raptai `--execute` pada tip 3.9.0 terhadap fork anda terlebih dahulu; ia mencetak kedua-dua SHA dan
+   latihan semula `--execute` pada hujung 3.9.0 terhadap fork anda terlebih dahulu; ia mencetak kedua-dua SHA, dan
    commit yang sama boleh ditolak:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Lindungi `stable/v3` dan `develop` (set peraturan + baris gilir penggabungan) sebelum PR pertama diterima.
-5. Aliran kerja dorman diaktifkan berdasarkan kewujudan cabang: `forward-port.yml` (tolakan ke
+4. Lindungi `stable/v3` dan `develop` (set peraturan + baris gilir gabungan) sebelum PR pertama dibuat.
+5. Aliran kerja yang tidak aktif diaktifkan berdasarkan kewujudan cawangan: `forward-port.yml` (push ke
    `stable/v3`), `validate-stable-pr.yml` (PR ke `stable/v3`) dan `nightly-v4-build.yml`
-   (membina `develop`). Sebelum pelancaran, tetapkan rahsia repositori `secrets.FORWARD_PORT_TOKEN` (supaya CI berjalan pada
-   PR port ke hadapan); penerbitan setiap malam kekal dimatikan sehingga pemilik menetapkan pemboleh ubah repositori
-   `vars.NIGHTLY_PUBLISH` kepada `true` dan npm Trusted Publishing menerima
-   `nightly-v4-build.yml`. Penentuan saluran dilakukan oleh `scripts/release/dist-tag.mjs`, penentu yang sama
-   digunakan oleh `npm-publish.yml`.
+   (binaan `develop`). Sebelum pelancaran, tetapkan rahsia repositori `secrets.FORWARD_PORT_TOKEN` (supaya CI berjalan pada
+   PR forward-port); penerbitan nightly kekal tidak aktif sehingga pemilik menetapkan
+   pemboleh ubah repositori `vars.NIGHTLY_PUBLISH` kepada `true` dan npm Trusted Publishing menerima
+   `nightly-v4-build.yml`. Penyelesaian saluran ialah `scripts/release/dist-tag.mjs`, penyelesai yang sama yang digunakan oleh
+   `npm-publish.yml`.
 6. Sahkan saluran: `npm view omniroute dist-tags --json` menunjukkan `latest` = 3.9.0 dan tiada
    `next` / `nightly` sehingga v4 diterbitkan.
-7. Undur semula, jika perlu: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
+7. Buat undur kembali jika perlu: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
    dan `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---

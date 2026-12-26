@@ -146,8 +146,14 @@ test("LEDGER-4: minimax-m3 vision metadata matches each provider", () => {
   assert.ok(entries.length >= 6, `expected several minimax-m3 entries, got ${entries.length}`);
   const promptql = entries.find((entry) => entry.provider === "promptql");
   assert.notEqual(promptql?.supportsVision, true, "PromptQL MiniMax M3 is text-only");
+  const cloudgpu = entries.find((entry) => entry.provider === "cloudgpu");
+  assert.equal(cloudgpu?.supportsVision, false, "CloudGPU MiniMax M3 is text-only");
+  // The Arena Direct chat executor sends text only (no attachments), #23269.
+  const lmarena = entries.find((entry) => entry.provider === "lmarena");
+  assert.notEqual(lmarena?.supportsVision, true, "Arena chat sends MiniMax M3 text only");
+  const textOnlyProviders = new Set(["promptql", "cloudgpu", "lmarena"]);
   const unflagged = entries
-    .filter((entry) => entry.provider !== "promptql" && entry.supportsVision !== true)
+    .filter((entry) => !textOnlyProviders.has(entry.provider) && entry.supportsVision !== true)
     .map((entry) => `${entry.provider}/${entry.id}`);
   assert.deepEqual(
     unflagged,

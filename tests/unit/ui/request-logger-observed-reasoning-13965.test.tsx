@@ -19,6 +19,7 @@ vi.mock("next-intl", () => {
     reasoning: "Reasoning: {value}",
     reasoningObserved: "{value} · {chars} chars observed",
     notAvailable: "N/A",
+    outputRateValue: "{value} tokens/sec",
   };
   const interpolate = (template: string, params: Record<string, string> = {}) =>
     template.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`));
@@ -139,4 +140,20 @@ describe("formatReasoningStat", () => {
     expect(formatReasoningStat({ reasoning: 12, reasoningChars: 1_000 }, t)).toBe("12");
     expect(formatReasoningStat({ reasoning: undefined, reasoningChars: 0 }, t)).toBe("N/A");
   });
+});
+
+it("shows the generation window, output rate and longest gap for measured streams", async () => {
+  await renderDetail({
+    ...baseLog,
+    duration: 5000,
+    generationMs: 2000,
+    maxOutputGapMs: 1400,
+    tokens: { ...baseLog.tokens, out: 301 },
+  });
+  const grid = container.querySelector('[data-testid="request-log-metadata-grid"]');
+  expect(grid?.textContent).toContain("generationWindow2.0s");
+  expect(grid?.textContent).toContain("maxOutputGap1.4s");
+  expect(grid?.textContent).toContain("outputRate150");
+  await renderDetail(baseLog);
+  expect(grid?.textContent).not.toContain("maxOutputGap");
 });

@@ -6,15 +6,24 @@
 
 Ta strona wyjaśnia lokalne zachowanie pliku `.env` w projekcie oraz sposób obsługi plików środowiskowych i sekretów podczas rozwijania OmniRoute.
 
-## Zachowanie `.env` podczas postinstall
+## Konfiguracja kasy
 
-Projekt może generować lokalny plik `.env` podczas `npm install` / `postinstall` dla wygody programistów. Ten plik jest przeznaczony wyłącznie do lokalnego programowania i testowania i nigdy nie może zostać zatwierdzony w systemie kontroli wersji.
+Uruchom te polecenia w kasie z własnym drzewem zależności.
 
-Najważniejsze informacje:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Plik `.gitignore` repozytorium już ignoruje pliki `.env*` (zobacz wpis w `.gitignore`). Nie usuwaj ani nie zmieniaj tej reguły, chyba że celowo zamierzasz zatwierdzić konkretny plik przykładowy i masz udokumentowany proces postępowania z nim.
-- Jeśli prawdziwy sekret zostanie przypadkowo zatwierdzony w repozytorium, natychmiast zmień/unieważnij dane uwierzytelniające i usuń je z historii repozytorium (na przykład za pomocą `git filter-repo` lub równoważnej procedury naprawczej). Jeśli potrzebujesz pomocy, skontaktuj się z osobą odpowiedzialną za bezpieczeństwo lub wyznaczoną osobą kontaktową.
-- W środowiskach CI i produkcyjnych używaj sekretów CI lub menedżera sekretów (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault itp.) zamiast zapisywać sekrety w plikach zatwierdzanych w repozytorium.
+Skrypt instalacyjny przygotowuje profil `root-dev`, weryfikuje zainstalowane zależności, synchronizuje `.env` z `.env.example` i instaluje Husky. Uruchom ponownie `npm run env:sync` po pobraniu zmian do szablonu. Istniejące wartości zostają zachowane.
+
+CI instaluje się z `npm ci --ignore-scripts` i używa [sprawdzonych zasad](../config/quality/npm-install-scripts.json) dla zadań wymagających Bun lub OpenCode. Uruchamia natywne kontrole środowiska wykonawczego i synchronizuje `.env` zarówno dla świeżych instalacji, jak i przywróconych pamięci podręcznych zależności. Aby zobaczyć, który hak wybiera profil, uruchom `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Kluczowe punkty:
+
+- `.gitignore` repozytorium już ignoruje pliki `.env*` (zobacz wpis `.gitignore` ). Nie usuwaj ani nie zmieniaj tej reguły, chyba że celowo zamierzasz zatwierdzić konkretny przykładowy plik i masz udokumentowany proces.
+- Jeśli prawdziwy sekret zostanie przypadkowo przekazany do repozytorium, natychmiast rotate/revoke dane uwierzytelniające i usuń je z historii repozytorium (na przykład przy użyciu `git filter-repo` lub równoważnego przepływu pracy). Jeśli potrzebujesz pomocy, skontaktuj się z właścicielem security/contact.
+- W przypadku CI i produkcji użyj wpisów tajnych CI lub menedżera wpisów tajnych (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault itp.) zamiast przekazywać klucze tajne do plików.
 
 ## Zalecany lokalny przepływ pracy
 

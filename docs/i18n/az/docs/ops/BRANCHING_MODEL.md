@@ -42,23 +42,30 @@ flowchart LR
 `main` gündəlik inteqrasiya budağı deyil. `main` üçün açılmış PR-ların adətən
 birləşdirilməzdən əvvəl başqa hədəfə yönəldilməsi tələb olunur.
 
-## Dondurmanı buraxın (paralel dövrlər)
+## Buraxılışın dondurulması (paralel dövrlər)
 
-Buraxılış uyğunlaşdırılarkən, `release-freeze` etiketli marker məsələsi açılır. Bu** inkişafı dayandırmır** :
+Buraxılış uzlaşdırıldıqda `release-freeze` etiketi ilə işarələnmiş marker məsələsi
+açılır. Bu, **inkişafı dayandırmır**:
 
-- Dondurulmuş `release/vX.Y.Z` həmin gəminin buraxılış kapitanına məxsusdur.
-- Növbəti dövrənin `release/vX+1` dondurulmuş ucundan kəsilir ki, ianəçilər eniş işlərini davam etdirsinlər.
-- Hələ də dondurulmuş filialı hədəf alan açıq PRs olmalıdır** yenidən hədəflənmişdir** aktiv (ən yüksək) `release/v*` filialına.
+- Dondurulmuş `release/vX.Y.Z` həmin buraxılışın kapitanına məxsusdur.
+- Növbəti dövrün `release/vX+1` qolu dondurulmuş son vəziyyətdən yaradılır ki, töhfə verənlər işlərini birləşdirməyə davam edə bilsinlər.
+- Hələ də dondurulmuş qolu hədəfləyən açıq PR-ların hədəfi aktiv (ən yüksək) `release/v*` qoluna **dəyişdirilməlidir**.
 
-İstədiyiniz filialın birləşdirilə biləcəyini fərz etməzdən əvvəl açıq donma olub olmadığını yoxlayın:
+İstədiyiniz qolun birləşdirilə biləcəyini düşünməzdən əvvəl açıq dondurmanın olub-olmadığını yoxlayın:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
-Birləşmə mexanikası (sahibi `queue` etiketi → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md) -də sənədləşdirilmişdir.
+Birləşdirmə mexanizmləri (sahibin `queue` etiketi → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md)
+faylında sənədləşdirilib.
 
-> **11-19-2026: Birləşdirmə növbəsi ləğv edildi** (sahibinin qərarı). `.mergify.yml` artıq növbə təyin etmir və çəkmə sorğusunu birləşdirən və ya yenidən yazan Birləşdirmə əmrlərini rədd edir. Buraxılış PRs "Aktiv buraxılışda yaşıl qapılar tələb olun" (`Gate / CI` + `Gate / Quality`) repozitoriya qaydaları altında əl ilə birləşdirilir, omni-növbə canlı rejimdə və ondan sonra omni-növbə vasitəsilə ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). `queue` etiketi artıq heç nəyi birləşdirmir.
+> **2026-11-19: Mergify birləşdirmə növbəsi ləğv edilib** (sahibin qərarı ilə). `.mergify.yml` artıq növbə
+> təyin etmir və pull request-i birləşdirən və ya yenidən yazan Mergify əmrlərini rədd edir.
+> Buraxılış PR-ları omni-queue canlı rejimdə işləyənədək repozitoriya qaydalar dəsti
+> "Require green gates on the active release" (`Gate / CI` + `Gate / Quality`) əsasında əl ilə,
+> bundan sonra isə omni-queue vasitəsilə birləşdirilir ([OMNI_QUEUE.md](./OMNI_QUEUE.md)). `queue`
+> etiketi artıq heç nəyi birləşdirmir.
 
 ## Nə üçün həm budaq, həm də teq var?
 

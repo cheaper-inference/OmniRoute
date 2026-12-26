@@ -231,15 +231,13 @@ Tiedostot: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) on asetettava; muutoin nielua ei
   rekisteröidä eikä mitään OTel-koodia suoriteta.
 
-## 5. Selitettävyys
+## 5. Selittävyys
 
-- `GET /v1/explain/routing` palauttaa viimeisimmät `RoutingEvent`-tapahtumat (todelliset
-  päätökset, uusimmat ensin) sekä palveluntarjoaja-/mallikohtaisen laatutilannekuvan.
-- Todennus vastaa `/v1/combos`-päätepistettä (Bearer-API-avain tai hallintapaneelin istunto; anonyymi käyttö
-  yhden käyttäjän paikallisissa käyttöönotoissa, joissa `REQUIRE_API_KEY=false`).
-- Yhdistelmätason kutsukohtaiset jäljitykset ovat edelleen saatavilla olemassa olevan
-  `decisionTrace.ts`-toteutuksen kautta (otsake `X-OmniRoute-Combo-Trace`).
-- Turvallisuus: tapahtumat sisältävät vain reitityksen metatietoja, eivät koskaan kehotteita/runkoja/tunnistetietoja.
+- `GET /v1/explain/routing` palauttaa viimeaikaiset `RoutingEvent` s (todelliset päätökset, uusin ensin) ja per-provider/model laadun tilannekuvan.
+- Todennus peilaa `/v1/combos` (Kantaja API -avain tai kojelautaistunto; nimetön yhden käyttäjän paikallisissa käyttöönotuksissa `REQUIRE_API_KEY=false` kanssa).
+- Tapahtuma kuuluu sen pyynnön API avaimeen. Tavallinen avain lukee vain omat tapahtumansa. `manage` -scope -avain ja kojelautaistunto ilman avainta lukevat kaikki tapahtumat. Tuntematon tai peruutettu avain saa arvon 401. Kun `REQUIRE_API_KEY=false`, anonyymi luku saa kaikki tapahtumat, joten tämä laajuus suojaa tapahtumia vain, kun API avaimia tarvitaan.
+- Yhdistelmätason kutsukohtaiset jäljet ovat käytettävissä nykyisen `decisionTrace.ts` kautta (otsikko `X-OmniRoute-Combo-Trace`).
+- Turvallisuus: tapahtumat sisältävät vain reititysmetatietoja, ei koskaan prompts/bodies/credentials.
 
 ## 6. Arviointitason integrointi (valmius Future AGI:ta varten)
 
@@ -296,13 +294,15 @@ täysin ilman arvioijaa.
     - Rustin `RoutingEvent`-rakenne — datataso on toteutettu TypeScriptillä; TS-tyyppi
       on mukautettu vastine.
 
-## 8. Konfiguraation viite
+## 8. Konfiguraatioviite
 
-| Muuttuja                      | Oletusarvo  | Vaikutus                                                                               |
-| ----------------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | ei asetettu | Kun asetettu, ottaa OTLP/HTTP-jälkien viejän käyttöön (esim. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | ei asetettu | OTLP-päätepisteen varanimike.                                                          |
-| `OTEL_SERVICE_NAME`           | `omniroute` | `service.name`-resurssiattribuutti.                                                    |
+| Muuttuva                            | Oletus      | Vaikutus                                                                                                                                           |
+| ----------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | pois päältä | Kun asetettu, ottaa käyttöön OTLP/HTTP traces -vientitoiminnon (esim. `http://collector:4318`). Uudelleenohjauksia ei seurata.                     |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | pois päältä | Varaalias OTLP -päätepisteelle.                                                                                                                    |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | pois päältä | Jäljitysviejän otsikot `name=value` -pareina prosenttikoodattujen arvojen kanssa.                                                                  |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | pois päältä | Varmuuskopio jälkiotsikoille. Kun `OMNIROUTE_OTEL_ENDPOINT` on asetettu, lähetetään vain, jos `OTEL_EXPORTER_OTLP_ENDPOINT` nimeää saman kerääjän. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` resurssimäärite.                                                                                                                    |
 
 ## 9. Testit
 

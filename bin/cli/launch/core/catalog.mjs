@@ -1,7 +1,7 @@
 // bin/cli/launch/core/catalog.mjs: GET /v1/models through the session token, normalized to
 // ViewCatalogRow.
 
-import { LaunchError } from "../contract.mjs";
+import { compareStringsByCodeUnit, LaunchError } from "../contract.mjs";
 import { httpError } from "./errors.mjs";
 
 /**
@@ -209,7 +209,7 @@ function providerPrefixes(body) {
     add(provider?.id);
     arrayField(provider, "prefixes")?.forEach(add);
   }
-  return [...prefixes].sort();
+  return [...prefixes].sort(compareStringsByCodeUnit);
 }
 
 /**

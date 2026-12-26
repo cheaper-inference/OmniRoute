@@ -4,11 +4,9 @@
 
 ---
 
-> **Durum:** Kabul Edildi · **Bağlam:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Sözleşme:** `domain/routing/routerBackends.ts`
-> (tür güvenli kayıt defteri — kod [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ile ekleniyor)
+> **Durum:** Kabul edildi ·** Bağlam:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Sözleşme:** `domain/routing/routerBackends.ts` (yazılan kayıt defteri — kodu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ile birlikte gelir)
 
-Bu ADR, katkıda bulunanların mimari açıdan farklı iki kavramı birbirine karıştırmasını önlemek amacıyla `ts` (yerel), `bifrost`, `cliproxy`, `9router` ve VibeProxy uyumlu motorların birbiriyle nasıl ilişkili olduğunu kesinleştirir. Router-backend-registry çalışmasıyla sunulan tür güvenli kayıt defterini bu model için tek doğruluk kaynağı olarak belgeler.
+Bu ADR, `ts` (yerel), `bifrost`, `cliproxy`, `9router` ve VibeProxy uyumlu motorların birbirleriyle nasıl ilişkili olduğunu belirler, böylece katkıda bulunanlar mimari açıdan farklı iki şeyi birleştirmeyi bırakır. Bu model için tek doğruluk kaynağı olarak yönlendirici-arka uç-kayıt çalışması tarafından sunulan yazılan kayıt defterini belgelemektedir.
 
 ## Temel ayrım — birbirinden bağımsız iki eksen
 
@@ -26,22 +24,21 @@ Bir motorun rolü, kayıt defterinin `RouterBackendDefinition` yapısında birli
 
 Kaçınılması gereken hata: "gömülü hizmet" ile "yönlendirme arka ucunu" tek bir liste olarak değerlendirmektir. Bunlar aynı değildir. `supervised` bir motor (9router/cliproxy), alternatif bir aktarıcı istek gönderme arka ucu değil, **yerel işlem hattı tarafından kullanılan bir sağlayıcı bağlantısıdır**. `bifrost` ise bunun tersidir — (tarihsel olarak) yalnızca `external` olan bir aktarıcı istek gönderme arka ucudur.
 
-## Kayıt defteri — tek doğruluk kaynağı
+## Kayıt defteri — tek gerçek kaynak
 
-`domain/routing/routerBackends.ts` sözleşmesi (kod [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ile ekleniyor), her motoru yaşam döngüsü, yetenekleri, hizmet kimliği, varsayılan bağlantı noktası, sağlık yapılandırması ve telemetri desteğiyle birlikte bir kez tanımlar. Tüketiciler, her yardımcı işlemi ayrı ayrı özel durum olarak ele almak yerine motorları `getRouterBackend(id)`, `listRouterBackends()` ve `listRouterBackendsByCapability(cap)` aracılığıyla arar.
+`domain/routing/routerBackends.ts` sözleşmesi (kod [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ile gelir), yaşam döngüsü, yetenekleri, hizmet kimliği, varsayılan bağlantı noktası, sistem durumu yapılandırması ve telemetri desteğiyle her motoru bir kez bildirir. Tüketiciler, her sepet için özel kaplama yapmak yerine motorları `getRouterBackend(id)`, `listRouterBackends()` ve `listRouterBackendsByCapability(cap)` aracılığıyla arıyorlar.
 
-| Arka uç     | Yaşam döngüsü | Hizmet (eksen A) | Aktarıcı arka ucu (eksen B) | Sağlık        | Varsayılan bağlantı noktası |
-| ----------- | ------------- | ---------------- | --------------------------- | ------------- | --------------------------- |
-| `ts`        | `in-process`  | —                | `ts` (yerel)                | —             | —                           |
-| `bifrost`   | `external`¹   | —¹               | `bifrost` / `auto`          | `/health`     | —                           |
-| `cliproxy`  | `supervised`  | `cliproxy`       | — (sağlayıcı)               | `/v1/models`  | 8317                        |
-| `9router`   | `supervised`  | `9router`        | — (sağlayıcı)               | `/api/health` | 20130                       |
-| `vibeproxy` | `external`    | —                | — (sağlayıcı adaptörü)      | `/v1/models`  | —                           |
+| Arka uç     | Yaşam döngüsü | Servis (A ekseni) | Röle arka ucu (eksen B) | Sağlık        | Varsayılan bağlantı noktası |
+| ----------- | ------------- | ----------------- | ----------------------- | ------------- | --------------------------- |
+| `ts`        | `in-process`  | —                 | `ts` (yerli)            | —             | —                           |
+| `bifrost`   | `external`¹   | —¹                | `bifrost` / `auto`      | `/health`     | —                           |
+| `cliproxy`  | `supervised`  | `cliproxy`        | — (sağlayıcı)           | `/v1/models`  | 8317                        |
+| `9router`   | `supervised`  | `9router`         | — (sağlayıcı)           | `/api/health` | 20130                       |
+| `vibeproxy` | `external`    | —                 | — (sağlayıcı adaptörü)  | `/v1/models`  | —                           |
 
-¹ Bifrost'un (`/api/services/bifrost/` üzerinden kurulabilen/başlatılabilen) `supervised` bir gömülü hizmete yükseltilmesi [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) kapsamında takip edilmektedir; bu değişiklik birleştirilene kadar Bifrost yalnızca `external` olarak kullanılabilir (yalnızca `BIFROST_BASE_URL` üzerinden erişilebilir).
+¹ Bifrost'un `supervised` yerleşik hizmetine ( `/api/services/bifrost/` installable/startable ) tanıtımı [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) izlenir; Birleşene kadar Bifrost `external` -only (yalnızca `BIFROST_BASE_URL` yoluyla ulaşılabilir).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`), çağrı yapanların kimlik başına dalları sabit kodlamak yerine motorları gerçekten yapabildikleri işlemlere göre filtrelemesine olanak tanır.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`), arayanların kimlik başına dalları sabit kodlamak yerine bir motorun gerçekte ne yapabileceğine göre filtreleme yapmasına olanak tanır.
 
 ## Eksen A — gömülü hizmetler (denetlenen süreç tarafı)
 
@@ -88,28 +85,18 @@ geri döngü / özel LAN dışındaki tüm çağıranları **kimlik doğrulamada
 (Kesin Kurallar 15 ve 17). Bu rotalara genel bir tünel üzerinden erişildiğinde tasarım
 gereği `403` döndürülür.
 
-## Eksen B — aktarma yönlendirme arka ucu (dağıtım tarafı)
+## Eksen B — röle yönlendirme arka ucu (dağıtım tarafı)
 
-Yalnızca `/api/v1/relay/chat/completions` aktarma proxy yolu bir dağıtım arka ucu
-seçer; ana `/api/v1/chat/completions` yüzeyi hiçbir zaman `routingBackend.ts`
-dosyasına başvurmaz.
+Yalnızca geçiş proxy yolu `/api/v1/relay/chat/completions` bir gönderme arka ucunu seçer; ana `/api/v1/chat/completions` yüzeyi hiçbir zaman `routingBackend.ts` danışmaz.
 
-- **Seçim** (`resolveRelayRoutingBackend`): tek bir genel ortam değişkeni anahtarı —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ayarlanmamışsa, Bifrost yapılandırılmış+etkin olduğunda `auto`, aksi takdirde `ts`.
+- **Seçim** (`resolveRelayRoutingBackend`): tek bir küresel env geçişi — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ayarlanmadığında, Bifrost yapılandırıldığında `auto` + etkinleştirilir, aksi takdirde `ts`.
 - **Davranış:**
-  - `bifrost` (zorunlu): Bifrost hatası → kesin `502`, geri dönüş yok.
-  - `auto`: Bifrost'u dener; hata/bekleme süresi durumunda sessizce yerel uygulamaya geçer.
-  - `ts` / geri dönüş sonrası: yerel `open-sse` çevirici/yürütücü işlem hattı.
-- **Bekleme süresi:** `bifrostCooldown.ts` içinde `baseUrl` başına hata bekleme süresi.
+  - `bifrost` (zorunlu): Bifrost arızası → hard `502`, geri dönüş yok.
+  - `auto`: Bifrost'u deneyin, failure/cooldown sessizce native'e geçin.
+  - `ts` / geri dönüş sonrası: yerel `open-sse` translator/executor ardışık düzeni.
+- **Sakin ol:** `bifrostCooldown.ts` per-`baseUrl` hatası bekleme süresi.
 
-Seçim bugün **aktarma düzeyinde ya hep ya hiç şeklindedir** — `release/v3.8.43`
-sürümünde sağlayıcı veya istek başına motor değişimi yoktur. İstek başına geçit,
-yardımcı süreç manifesti çalışması kapsamında eklenmektedir
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`);
-bu sayede `auto`, yalnızca manifest açısından uygun sağlayıcıları Bifrost üzerinden
-yönlendirebilir.
+Seçim:** bugün bayrak yarışı seviyesinde ya hep ya hiç** — `release/v3.8.43` sağlayıcı başına veya istek başına motor değişimi yoktur. İstek başına kapı, `auto` yalnızca bildirime uygun sağlayıcıları Bifrost aracılığıyla yönlendirmesine olanak tanıyan sepet bildirim çalışması ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) tarafından ekleniyor.
 
 ## Dashboard entegrasyonu
 

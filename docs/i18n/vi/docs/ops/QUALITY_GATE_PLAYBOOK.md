@@ -98,71 +98,69 @@ một số mẫu đã được ngành đặt tên rõ ràng — đây là tín h
 
 ---
 
-## Phần 3 — Danh mục đầy đủ các điểm kiểm tra chất lượng (có thể áp dụng linh hoạt)
+## Phần 3 — Danh mục đầy đủ các điểm kiểm tra chất lượng (di động)
 
-12 danh mục dưới đây tạo thành "hệ thống chất lượng" ở dạng có thể tái sử dụng. Mỗi danh mục liệt kê
-**mục tiêu** (những gì cần bảo vệ), **các công cụ chúng tôi sử dụng** và **giải pháp tương đương không phụ thuộc vào công cụ**
-để triển khai lại trên bất kỳ stack nào.
+12 loại dưới đây là “hệ thống chất lượng” ở dạng có thể tái sử dụng. Mỗi danh sách liệt kê** khách quan** (những gì cần bảo vệ),** công cụ chúng tôi sử dụng** và** tương đương với công cụ bất khả tri** để sao chép trên bất kỳ ngăn xếp nào.
 
-### 1. Phong cách & định dạng (tất định, nhanh)
+### 1. Kiểu dáng & định dạng (quyết định, nhanh chóng)
 
-- **OmniRoute:** Prettier + ESLint qua lint-staged (pre-commit), 2 khoảng trắng/dấu ngoặc kép/100 cột.
-- **Tổng quát:** một trình định dạng có khả năng tự động sửa lỗi + một linter, chạy trong pre-commit trên các tệp đã được staged.
+- **OmniRoute:** Prettier + ESLint thông qua lint-staged (xác nhận trước), 2-spaces/double-quotes/100col.
+- **Chung:** một bộ định dạng có thể tự động sửa chữa + một kẻ nói dối, chạy ở chế độ xác nhận trước trên các tệp được phân loại.
 
-### 2. Kiểu dữ liệu
+### 2. Các loại
 
-- **OmniRoute:** `typecheck:core` (bắt buộc) + `typecheck:noimplicit:core` (khuyến nghị) + ngưỡng tăng tiến `type-coverage` 92.17% + ngân sách any cho từng tệp.
-- **Tổng quát:** kiểm tra kiểu nghiêm ngặt trong CI + chỉ số độ bao phủ kiểu theo ngưỡng tăng tiến + ngân sách `any`/cơ chế thoát cho từng tệp.
+- **OmniRoute:** `typecheck:core` (chặn) + `typecheck:noimplicit:core` (tư vấn) + `type-coverage` ratchet 92,17% + mỗi tệp bất kỳ ngân sách nào.
+- **Chung:** kiểm tra lỗi nghiêm ngặt trong CI + số liệu phạm vi loại được tăng cường + trên mỗi tệp `any`/escape-hatch ngân sách.
 
-### 3. Kiểm thử (cường độ)
+### 3. Kiểm tra (cường độ)
 
-- **OmniRoute:** 2 trình chạy không chồng lặp (Node native + vitest), 8 shard, độ bao phủ toàn cục 60/60/60/60 + ngưỡng tăng tiến ~76% + **8 ngưỡng tối thiểu theo mô-đun cho các mô-đun trọng yếu** + kiểm thử dựa trên thuộc tính hằng đêm + **kiểm thử đột biến** hằng đêm.
-- **Tổng quát:** một hoặc nhiều trình chạy kiểm thử + ngưỡng bao phủ **tuyệt đối** (chống mức 0) + **ngưỡng tăng tiến** độ bao phủ (chống suy giảm) + **ngưỡng tối thiểu theo mô-đun cho mã có rủi ro cao** (chống định luật Goodhart) + kiểm thử dựa trên thuộc tính cho logic thuần túy + **kiểm thử đột biến** hằng đêm làm thước đo thực sự cho chất lượng kiểm thử.
+- **OmniRoute:** 2 đường chạy không chồng chéo (Node gốc + vitest), 16 phân đoạn đơn vị, phạm vi phủ sóng toàn cầu 60/60/60/60 + ratchet ~ 76% +** 8 tầng cho mỗi mô-đun cho các mô-đun quan trọng** + kiểm tra tài sản hàng đêm +** thử nghiệm đột biến** hàng đêm.
+- **Chung:** người chạy thử +** tuyệt đối** vùng phủ sóng sàn (chống 0) vùng phủ sóng +** bánh cóc** (chống hồi quy) +** tầng trên mỗi mô-đun cho mã có rủi ro cao** (anti-Goodhart) + dựa trên thuộc tính cho logic thuần túy +** thử nghiệm đột biến** hàng đêm như là thước đo thực sự của chất lượng kiểm tra.
 
-### 4. Chính sách kiểm thử (chống lách luật)
+### 4. Chính sách kiểm tra (chống chơi game)
 
-- **OmniRoute:** `pr-test-policy` (mã production bắt buộc phải có kiểm thử), `check-test-masking` (chặn các assert bị làm yếu), `pr-evidence` (tuyên bố thành công phải kèm khối bằng chứng), `test-discovery` (mọi kiểm thử đều được một trình chạy thu thập).
-- **Tổng quát:** cổng kiểm soát "mã mới ⇒ kiểm thử mới" + trình phát hiện assert bị xóa hoặc mệnh đề hiển nhiên + yêu cầu bằng chứng (TDD hoặc kiểm thử còn hiệu lực) + bảo đảm không có kiểm thử nào bị bỏ sót ngoài các glob.
+- **OmniRoute:** `pr-test-policy` (mã sản phẩm yêu cầu kiểm tra), `check-test-masking` (xác nhận suy yếu khối), `pr-evidence` (yêu cầu thành công yêu cầu khối bằng chứng), `test-discovery` (mọi kiểm tra được thu thập bởi người chạy).
+- **Chung:** "mã mới ⇒ thử nghiệm mới" cổng + assert-removed/tautology máy dò + yêu cầu bằng chứng (TDD hoặc thử nghiệm sống) + đảm bảo rằng không có thử nghiệm nào mồ côi bên ngoài toàn cầu.
 
-### 5. Độ phức tạp & tình trạng mã nguồn (các ngưỡng tăng tiến)
+### 5. Độ phức tạp và tình trạng mã (bánh cóc)
 
-- **OmniRoute:** cảnh báo ESLint (3769↓), mã trùng lặp jscpd (5.72%↓), độ phức tạp cyclomatic+max-lines (1800↓), độ phức tạp nhận thức sonarjs (753↓), mã chết/export không được sử dụng knip (339↓), kích thước tệp theo từng tệp (đóng băng, chỉ được giảm), phụ thuộc vòng (Tarjan tùy chỉnh, bắt buộc).
-- **Tổng quát:** áp dụng ngưỡng tăng tiến cho mọi chỉ số sức khỏe mã nguồn (cảnh báo, trùng lặp, độ phức tạp cyclomatic **và** nhận thức, mã chết, kích thước tệp, chu trình import). Định hướng luôn là "không được suy giảm".
+- **OmniRoute:** Cảnh báo ESLint (3769 ↓), sao chép jscpd (5,72%↓), độ phức tạp dòng tối đa + chu kỳ (1800 ↓), sonarjs độ phức tạp nhận thức (753 ↓), dead-code/unused-exports knip (339 ↓), kích thước tệp trên mỗi tệp (bị đóng băng, chỉ thu nhỏ), độ sâu vòng tròn (Tarjan tùy chỉnh, chặn).
+- **Chung:** điều chỉnh mọi chỉ số sức khỏe (cảnh báo, trùng lặp, chu kỳ** Và** độ phức tạp về nhận thức, mã chết, kích thước tệp, chu kỳ nhập). Phương hướng luôn “không lùi bước”.
 
-### 6. Bảo mật tĩnh (SAST + bí mật)
+### 6. Bảo mật tĩnh (bí mật SAST + )
 
-- **OmniRoute:** CodeQL (ngưỡng tăng tiến cảnh báo = 0), gitleaks (`[extend] useDefault=true` — cực kỳ quan trọng!), SonarQube, các quy tắc bảo mật tùy chỉnh (public-creds, error-helper, route-guard-membership, route-validation).
-- **Tổng quát:** SAST (CodeQL/Sonar/semgrep) với ngưỡng tăng tiến cảnh báo + trình quét bí mật sử dụng **bộ quy tắc mặc định được kế thừa** (cấu hình tùy chỉnh ghi đè cấu hình mặc định = điểm mù) + các cổng bảo mật Hard Rule đặc thù cho dự án.
+- **OmniRoute:** CodeQL (cảnh báo bánh cóc = 0), gitleaks (`[extend] useDefault=true` — quan trọng!), SonarQube, quy tắc bảo mật tùy chỉnh (tín dụng công khai, trình trợ giúp lỗi, tư cách thành viên bảo vệ tuyến đường, xác thực tuyến đường).
+- **Chung:** SAST (CodeQL/Sonar/semgrep) với máy quét bí mật ratchet + với** bộ quy tắc mặc định được kế thừa** (cấu hình tùy chỉnh ghi đè mù = mặc định) Cổng bảo mật Quy tắc cứng dành riêng cho dự án +.
 
-### 7. Chuỗi cung ứng (phần phụ thuộc)
+### 7. Chuỗi cung ứng (phụ thuộc)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (danh sách cho phép SPDX), lockfile-lint (HTTPS+sha512+registry), `check-deps` chống slopsquatting (danh sách cho phép + tuổi ≥72 giờ).
-- **Tổng quát:** SCA đa nguồn + danh sách giấy phép được phép + kiểm tra tính toàn vẹn của lockfile + danh sách phần phụ thuộc được phép kèm kiểm tra tuổi/typosquatting + bot cập nhật theo nhóm.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), trình kiểm tra giấy phép (SPDX danh sách cho phép), lockfile-lint (HTTPS+ sha512 + đăng ký), `check-deps` chống trượt (danh sách cho phép + tuổi ≥ 72h).
+- **Chung:** danh sách cho phép giấy phép SCA + đa nguồn + lockfile kiểm tra tính toàn vẹn của danh sách cho phép phụ thuộc + với bot cập nhật được nhóm age/typosquatting kiểm tra +.
 
-### 8. Chuỗi cung ứng (build & phát hành)
+### 8. Chuỗi cung ứng (xây dựng và phát hành)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), nguồn gốc SLSA (`--provenance`), OpenSSF Scorecard (hằng tuần), gia cố workflow (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Tổng quát:** tạo SBOM khi phát hành + nguồn gốc được ký (SLSA L2+) + Scorecard chạy theo lịch + gia cố mọi workflow (token có đặc quyền tối thiểu, không lưu thông tin xác thực khi checkout trong workflow không đẩy mã, ghim action bằng SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), xuất xứ SLSA (`--provenance`), OpenSSF Scorecard (hàng tuần), tăng cường quy trình làm việc (zizmor: artipacked → `persist-credentials:false`, nhiễm độc bộ đệm, cấp phép mã thông báo).
+- **Chung:** tạo SBOM khi xuất bản + đã ký xuất xứ (SLSA L2 +) + Thẻ điểm được lên lịch + củng cố tất cả các quy trình làm việc (mã thông báo đặc quyền tối thiểu, không có thông tin xác thực lâu dài khi thanh toán không có người đẩy, các hành động được ghim bởi SHA).
 
 ### 9. Hợp đồng & API
 
-- **OmniRoute:** oasdiff (thay đổi gây phá vỡ OpenAPI), schemathesis (fuzz hợp đồng hằng đêm), openapi-coverage (% route được lập tài liệu, ngưỡng tăng tiến 38.3%), openapi-security-tiers (đặc tả so với route-guard).
-- **Tổng quát:** so sánh hợp đồng để phát hiện thay đổi gây phá vỡ (oasdiff/buf) + fuzz dựa trên thuộc tính theo đặc tả (schemathesis) + độ bao phủ tài liệu theo ngưỡng tăng tiến + tính nhất quán giữa đặc tả↔mã nguồn.
+- **OmniRoute:** oasdiff (thay đổi đột phá OpenAPI), sơ đồ (hợp đồng lông tơ hàng đêm), phạm vi bảo hiểm openapi (% tuyến được ghi lại, bánh cóc 38,3%), openapi-security-tiers (thông số kỹ thuật so với tuyến bảo vệ).
+- **Chung:** sự thay đổi đột phá của hợp đồng khác biệt (oasdiff/buf) + dựa trên thuộc tính fuzz chống lại thông số kỹ thuật (sơ đồ) + bảo hiểm tài liệu có đối xứng + spec ↔ tính nhất quán của mã.
 
-### 10. Tài liệu & i18n (chống lỗi thời)
+### 10. Docs & i18n (chống thối)
 
-- **OmniRoute:** docs-sync (các phiên bản được phản chiếu), docs-counts-sync (số liệu trong tài liệu so với mã nguồn), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ngưỡng tăng tiến 80.1%).
-- **Tổng quát:** đồng bộ phiên bản/số liệu/biến môi trường giữa tài liệu và mã nguồn (dùng cổng kiểm soát, không chỉ dựa vào niềm tin) + xác thực liên kết nội bộ + độ bao phủ i18n theo ngưỡng tăng tiến.
+- **OmniRoute:** docs-sync (phiên bản được nhân đôi), docs-counts-sync (số trong tài liệu so với mã), env-doc-sync, doc-links, Fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Chung:** đồng bộ hóa versions/counts/env-vars giữa tài liệu và mã (cổng, không tin cậy) + xác thực các liên kết nội bộ + tăng cường phạm vi bảo hiểm của i18n.
 
-### 11. Chống ảo giác / tính nhất quán (danh mục hiếm gặp)
+### 11. Chống ảo giác / nhất quán (loại hiếm)
 
-- **OmniRoute:** known-symbols (điều phối bằng chuỗi ⇒ ký hiệu còn tồn tại), provider-consistency, fetch-targets (lệnh fetch từ client ⇒ route thực sự tồn tại), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Tổng quát:** với mọi "nguồn chân lý bị trùng lặp" (registry, điều phối bằng chuỗi, tham chiếu xuyên tầng), cần có một cổng kiểm soát chứng minh hai phía khớp nhau. Phát hiện tình trạng mục ruỗng mà kiểm tra kiểu/kiểm thử không phát hiện được.
+- **OmniRoute:** các ký hiệu đã biết (ký hiệu sống ⇒ gửi chuỗi), tính nhất quán của nhà cung cấp, mục tiêu tìm nạp (tuyến đường thực tìm nạp máy khách ⇒ ), ký hiệu tài liệu, quy tắc db (Quy tắc cứng #2/#5), đánh số di chuyển.
+- **Chung:** đối với mọi "nguồn sự thật trùng lặp" (đăng ký, gửi chuỗi, tham chiếu nhiều lớp), một cổng chứng minh cả hai bên đều khớp nhau. Bắt được cái thối mà typecheck/test không có.
 
-### 12. Khả năng phục hồi & miền nghiệp vụ (đặc thù sản phẩm)
+### 12. Khả năng phục hồi & miền (dành riêng cho sản phẩm)
 
-- **OmniRoute:** chaos (tiêm lỗi), heap-growth (rò rỉ), k6 (kiểm thử kéo dài), promptfoo+garak (red-team LLM theo OWASP LLM Top 10), 3 định luật về khả năng phục hồi (circuit-breaker/cooldown/lockout).
-- **Tổng quát:** xác định các chế độ lỗi trong miền nghiệp vụ **của bạn** và thiết lập một cổng kiểm soát cho từng chế độ (ngay cả khi chỉ chạy hằng đêm). Với ứng dụng AI: red-team chống injection. Với hệ thống phân tán: chaos + kiểm thử rò rỉ + kiểm thử kéo dài.
+- **OmniRoute:** hỗn loạn (lỗi tiêm), tăng trưởng đống (rò rỉ), k6 (ngâm), nhắcfoo + garak (LLM red-team OWASP LLM Top 10), 3 luật phục hồi (circuit-breaker/cooldown/lockout).
+- **Chung:** xác định các chế độ thất bại của** của bạn** tên miền và có một cổng (ngay cả khi hàng đêm) cho mỗi tên miền. Đối với ứng dụng AI : tiêm đội đỏ. Đối với hệ thống phân tán: hỗn loạn + rò rỉ + ngâm.
 
 ---
 

@@ -1,10 +1,19 @@
 import {
+  isAstraSlug,
+  ASTRA_CODEX_MAX_CONTEXT,
+  GPT_6_3_ASTRA_EFFORTS,
+  ASTRA_CODEX_DEFAULT_CONTEXT,
+} from "@omniroute/open-sse/config/gpt62Models.ts";
+import { readAstraMetadata, type CodexModelMetadata } from "@/shared/services/codexModelMetadata";
+import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexClientVersion,
   getCodexDefaultHeaders,
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
+import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { declaredInputModalities } from "@/lib/providerModels/inputModalities";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import {
@@ -28,7 +37,7 @@ export const CODEX_GITHUB_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 
 type JsonRecord = Record<string, unknown>;
 
-export type CodexDiscoveryModel = {
+export type CodexDiscoveryModel = CodexModelMetadata & {
   id: string;
   name: string;
   owned_by: "codex";
@@ -41,6 +50,7 @@ export type CodexDiscoveryModel = {
   defaultThinkingEffort?: string;
   supportsThinking?: boolean;
   supportsVision?: boolean;
+  supportsAudio?: boolean;
   visibility?: string;
   supportedInApi?: boolean;
   minimalClientVersion?: string;
@@ -174,7 +184,7 @@ function buildCodexDiscoveryModel(
   if (!id) return null;
 
   const metadata = getCodexModelMetadata(record);
-  if (metadata.supportedInApi === false) return null;
+  if (metadata.supportedInApi === false && !isAstraSlug(id)) return null;
 
   const topProvider = asRecord(record.top_provider);
   const limits = asRecord(record.limits);
@@ -184,7 +194,8 @@ function buildCodexDiscoveryModel(
     owned_by: "codex",
     apiFormat: "responses",
     supportedEndpoints: ["responses"],
-    ...(source === "github" ? { discoverySource: source } : {}),
+    ...readAstraMetadata(id, { ...record, discoverySource: source }),
+    ...(source === "github" || isAstraSlug(id) ? { discoverySource: source } : {}),
     ...metadata,
     ...readCodexReasoningMetadata(record),
   };
@@ -222,6 +233,11 @@ function buildCodexDiscoveryModel(
   if (description) model.description = description;
   if (recordSupportsThinking(record)) model.supportsThinking = true;
   if (recordSupportsVision(record)) model.supportsVision = true;
+  // The live Codex catalog describes inline content, not PDF/file acceptance.
+  if (source === "live") {
+    const inputs = declaredInputModalities({ input_modalities: record.input_modalities });
+    if (inputs?.includes("audio")) model.supportsAudio = true;
+  }
 
   return model;
 }
@@ -355,7 +371,9 @@ function mergeLiveAndLocalCodexModel(
 ): CodexDiscoveryModel {
   const merged: CodexDiscoveryModel = { ...localModel, ...liveModel };
   const inputTokenLimit = mergeCapacityLimitConservatively(
-    localModel.inputTokenLimit,
+    isAstraSlug(liveModel.id) && liveModel.maxContextWindow
+      ? ASTRA_CODEX_MAX_CONTEXT
+      : localModel.inputTokenLimit,
     liveModel.inputTokenLimit
   );
   const outputTokenLimit = mergeCapacityLimitConservatively(
@@ -407,9 +425,26 @@ export function mergeCodexLiveModelsWithLocalCatalog(
 
 /** Static entries are only a fallback when no remote or cached inventory exists. */
 export function buildCodexLocalFallbackCatalog(
-  localCatalogModels: CodexLocalCatalogModel[]
-): CodexDiscoveryModel[] {
-  return applyCodexDiscoveryFilters(localCatalogModels.map(localCatalogModelToCodexDiscoveryModel));
+  localCatalogModels: CodexLocalCatalogModel[],
+  includeCandidates = false
+): { models: CodexDiscoveryModel[]; candidateModels?: CodexDiscoveryModel[] } {
+  const fallback = applyCodexDiscoveryFilters(
+    localCatalogModels.map(localCatalogModelToCodexDiscoveryModel)
+  );
+  const models = fallback.filter((model) => !isAstraSlug(model.id));
+  if (!includeCandidates) return { models };
+  const candidateModels = fallback
+    .filter((model) => isAstraSlug(model.id))
+    .map((model): CodexDiscoveryModel => ({
+      ...model,
+      discoveryStatus: "candidate",
+      compatibilityReason: "account-unverified",
+      contextWindow: ASTRA_CODEX_DEFAULT_CONTEXT,
+      maxContextWindow: ASTRA_CODEX_MAX_CONTEXT,
+      supportedThinkingEfforts: [...GPT_6_3_ASTRA_EFFORTS],
+      defaultThinkingEffort: "low",
+    }));
+  return { models, candidateModels };
 }
 
 /** Return true to KEEP the model. */
@@ -451,12 +486,21 @@ export function reconcileCodexDiscoveryCatalog(
       mode,
       implementedClientVersion,
     });
-    if (compatibility.status === "active") {
-      activeRemoteModels.push({ ...remoteModel, discoveryStatus: "active" });
-    } else if (compatibility.status === "candidate") {
+    if (isAstraSlug(remoteModel.id) && remoteModel.discoverySource !== "live") {
       candidateModels.push({
         ...remoteModel,
         discoveryStatus: "candidate",
+        compatibilityReason: "account-unverified",
+      });
+    } else if (compatibility.status === "active") {
+      activeRemoteModels.push({ ...remoteModel, discoveryStatus: "active" });
+    } else if (
+      compatibility.status === "candidate" ||
+      (isAstraSlug(remoteModel.id) && compatibility.status === "incompatible")
+    ) {
+      candidateModels.push({
+        ...remoteModel,
+        discoveryStatus: compatibility.status,
         compatibilityReason: compatibility.reason,
       });
     }
@@ -522,6 +566,8 @@ export function enrichCodexModelsFromGithubCatalog(
 ): CodexDiscoveryModel[] {
   const byId = new Map(githubCatalogModels.map((model) => [model.id, model]));
   const enriched = models.map((model) => {
+    // Public release metadata cannot establish this account's effort, version or speed limits.
+    if (isAstraSlug(model.id)) return model;
     const githubModel = byId.get(model.id);
     return githubModel ? { ...githubModel, ...model } : model;
   });
@@ -561,6 +607,7 @@ export async function fetchCodexDiscoveryModels({
       originator: CODEX_CLI_RS_ORIGINATOR,
     };
     if (workspaceId) headers["chatgpt-account-id"] = workspaceId;
+    applyCodexAccountHeaders(headers, providerSpecificData);
 
     const response = await fetchImpl(buildCodexModelsUrl(), {
       method: "GET",

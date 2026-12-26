@@ -64,7 +64,7 @@ test("family fallback skips a sibling locked by a real Anthropic404 under its da
     error: { type: "not_found_error", message: "model: claude-opus-4-8" },
   });
 
-  assert.equal(next(), "anthropic/claude-opus-4.8", "unlocked sibling control");
+  assert.equal(next(), "anthropic/claude-opus-4-8", "unlocked sibling control");
   await auth.markAccountUnavailable(
     otherConnection.id,
     404,
@@ -73,7 +73,7 @@ test("family fallback skips a sibling locked by a real Anthropic404 under its da
     "claude-opus-4-8"
   );
   assert.equal(locks.isModelLocked("anthropic", otherConnection.id, "claude-opus-4-8"), true);
-  assert.equal(next(), "anthropic/claude-opus-4.8", "another account's lock must not apply");
+  assert.equal(next(), "anthropic/claude-opus-4-8", "another account's lock must not apply");
 
   await auth.markAccountUnavailable(connection.id, 404, errorBody, "anthropic", "claude-opus-4-8");
   assert.equal(
@@ -86,7 +86,7 @@ test("family fallback skips a sibling locked by a real Anthropic404 under its da
   assert.ok(!stored.rateLimitedUntil, "a model404 must not cool the whole account");
   assert.equal(
     next(),
-    "anthropic/claude-opus-4.7",
+    "anthropic/claude-opus-4-7",
     "the locked wire alias must be excluded from family dispatch"
   );
 });

@@ -130,7 +130,7 @@ function observe({
     // the repository's declared bucket — is what these tests exercise.
     writeFileSync(
       join(dir, ".github/workflows/quality.yml"),
-      "jobs:\n  fast:\n    steps:\n      - run: |\n          gates=(\n            workflows\n          )\n          ratchet_gates=(\n            workflows\n          )\n"
+      "jobs:\n  fast:\n    steps:\n      - run: |\n          gates=(\n            workflows\n          )\n          new_code_gates=(\n            workflows\n          )\n"
     );
     writeFileSync(
       join(dir, "config/quality/release-green-static-profile.json"),

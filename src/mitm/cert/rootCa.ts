@@ -59,14 +59,14 @@ export async function loadOrCreateMitmCa(
   const ca = await generateMitmCa();
 
   if (!fs.existsSync(certDir)) {
-    fs.mkdirSync(certDir, { recursive: true });
+    fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
   }
 
-  fs.writeFileSync(keyPath, ca.key);
+  // Owner-only read/write from creation — the CA private key must never be group/world-
+  // readable (it can sign a trusted leaf for any host), not even before the chmod below.
+  // Both are no-ops on Windows, which does not honor POSIX mode bits.
+  fs.writeFileSync(keyPath, ca.key, { mode: 0o600 });
   fs.writeFileSync(certPath, ca.cert);
-  // Owner-only read/write — the CA private key must never be group/world-
-  // readable (it can sign a trusted leaf for any host). No-op on Windows,
-  // which does not honor POSIX chmod bits.
   fs.chmodSync(keyPath, 0o600);
 
   return { key: ca.key, cert: ca.cert, keyPath, certPath };
@@ -90,7 +90,7 @@ export async function rotateMitmCa(certDir: string = resolveMitmCertDir()): Prom
   const { keyPath, certPath } = caPaths(certDir);
   const ca = await generateMitmCa();
 
-  fs.mkdirSync(certDir, { recursive: true });
+  fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
   const suffix = `.rotate-${process.pid}-${Date.now()}`;
   const tmpKey = `${keyPath}${suffix}`;
   const tmpCert = `${certPath}${suffix}`;

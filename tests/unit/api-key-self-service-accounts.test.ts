@@ -84,6 +84,7 @@ function makeDeps(overrides: Record<string, unknown> = {}) {
       monthlyExceeded: false,
       windowResetAtIso: "2026-05-27T15:31:00.000Z",
     }),
+    listBudgetRuleLimits: () => [],
     listApiKeyUsageSlices: () => [],
     calculateCostDetailed: async () => ({ costUsd: 0, priced: true }),
     getPricingTable: async () => ({}),
@@ -443,10 +444,14 @@ test("quota percentages follow usedPercentage, then used/total, then remainingPe
 });
 
 test("providers without quota support are reported as not_supported without fetching", async () => {
+  const fetchQuotas = test.mock.fn(async () => {
+    throw new Error("unexpected quota fetch");
+  });
   const deps = makeDeps({
     getProviderConnections: async () => [
-      { id: "conn-groq", provider: "groq", isActive: true, name: "Groq" },
+      { id: "conn-cerebras", provider: "cerebras", isActive: true, name: "Cerebras" },
     ],
+    fetchAndPersistProviderLimits: fetchQuotas,
   });
 
   const { entries } = await quotasFor(quotaMetadata(), deps);
@@ -454,6 +459,31 @@ test("providers without quota support are reported as not_supported without fetc
   assert.equal(entries[0].available, false);
   assert.equal(entries[0].reason, "not_supported");
   assert.equal(entries[0].fetchedAt, null);
+  assert.equal(fetchQuotas.mock.callCount(), 0);
+});
+
+test("Groq account quotas refresh and expose normalized rate limits", async () => {
+  const fetchQuotas = test.mock.fn(async (_connectionId: string, _source: string) => ({
+    usage: { quotas: { requests: QUOTAS.session } },
+    cache: { fetchedAt: new Date(NOW).toISOString() },
+  }));
+  const deps = makeDeps({
+    getProviderConnections: async () => [
+      { id: "conn-groq", provider: "groq", isActive: true, name: "Groq" },
+    ],
+    fetchAndPersistProviderLimits: fetchQuotas,
+  });
+
+  const { entries } = await quotasFor(quotaMetadata(), deps);
+
+  assert.deepEqual(
+    fetchQuotas.mock.calls.map((call) => call.arguments),
+    [["conn-groq", "scheduled"]]
+  );
+  assert.equal(entries[0].fetchedAt, new Date(NOW).toISOString());
+  assert.deepEqual(entries[0].quotas, {
+    requests: { usedPercentage: 20, remainingPercentage: 80, resetAt: QUOTAS.session.resetAt },
+  });
 });
 
 test("availableProviders groups reachable active connections with counts and quota support", async () => {
@@ -461,16 +491,20 @@ test("availableProviders groups reachable active connections with counts and quo
     getProviderConnectionById: async () => null,
     getProviderConnections: async () => [
       ...ACTIVE,
+      { id: "conn-cerebras", provider: "cerebras", isActive: true },
       { id: "conn-claude-2", provider: "claude", isActive: true },
       { id: "conn-groq", provider: "groq", isActive: true },
+      { id: "conn-vercel", provider: "vercel-ai-gateway", isActive: true },
     ],
   });
 
   assert.deepEqual(providers, [
+    { provider: "cerebras", connectionCount: 1, quotaSupported: false },
     { provider: "claude", connectionCount: 2, quotaSupported: true },
     { provider: "codex", connectionCount: 1, quotaSupported: true },
     { provider: "cursor", connectionCount: 1, quotaSupported: true },
-    { provider: "groq", connectionCount: 1, quotaSupported: false },
+    { provider: "groq", connectionCount: 1, quotaSupported: true },
+    { provider: "vercel-ai-gateway", connectionCount: 1, quotaSupported: true },
   ]);
 
   const restricted = await listApiKeyReachableProviders(["conn-codex", "conn-broken"], {

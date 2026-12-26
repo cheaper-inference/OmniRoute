@@ -4,7 +4,7 @@
  * `opencodeFreeTierContract.ts`; with the flag off the contract keeps its own minimal
  * placeholder schemas and nothing here is used.
  *
- * The `read` and `shell` entries are the OpenCode CLI v2.0.26 tool declarations, verbatim,
+ * The `read` and `shell` entries are the OpenCode CLI v2.5.1 tool declarations, verbatim,
  * so an injected placeholder declares exactly what the v2 client declares.
  */
 const V2_TOOL_DEFINITIONS: Readonly<

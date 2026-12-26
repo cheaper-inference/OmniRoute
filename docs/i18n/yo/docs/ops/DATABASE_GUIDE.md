@@ -228,7 +228,7 @@ Fun lorukọ mii jẹ ailewu nikan fun faili ti ko dapọ sibẹsibẹ, eyiti o 
 
 Lori ibeere fifa ati awọn ṣiṣe isinyi, `npm run check:migration-numbering` ṣe afiwe `src/lib/db/migrations/` lori disiki pẹlu itọsọna kanna lori ẹka ipilẹ. Ipilẹ jẹ, ni aṣẹ yii: `--base-latest-tag`, `--base <ref>`, oniyipada `MIGRATION_BASE_REF`, tabi, nigbati `GITHUB_EVENT_NAME` jẹ `pull_request`, `pull_request_target` tabi `merge_group`, obi akọkọ ti idapọpọ, `merge_group.base_sha` ti isanwo iṣẹlẹ, tabi `git merge-base HEAD origin/$GITHUB_BASE_REF`. Ni a fa ìbéèrè tabi dapọ-ti isinyi run pẹlu ko si resolvable mimọ ẹnu-bode kuna. Ni ita CI laisi `--base` o tẹ `comparação com a base: pulada (sem --base)` o si fo awọn ofin wọnyi.
 
-`--base-latest-tag` ṣe afiwe pẹlu aami itusilẹ tuntun (`vX.Y.Z` ni aṣẹ semver; awọn ami isunmọ gẹgẹbi awọn irọlẹ alẹ ko ka) ti o wa ninu itan-akọọlẹ `HEAD`, pẹlu awọn ofin kanna bi `--base`. Tu-Green (`scripts/quality/validate-release-green.mjs`) gba ẹnu-bode ni ọna yii, nitori titari ati awọn ṣiṣe eto ko ni ipilẹ ibeere fa ati pe idapọ le de laisi ṣiṣiṣẹ CI tuntun. Laisi aami itusilẹ ninu itan-akọọlẹ ẹnu-bode naa kuna; ṣiṣe `git fetch --tags` (ni CI, `actions/checkout` pẹlu `fetch-depth: 0` mu awọn afi).
+`--base-latest-tag` ṣe afiwe pẹlu aami itusilẹ tuntun (`vX.Y.Z` ni aṣẹ semver; awọn ami isunmọ gẹgẹbi awọn irọlẹ alẹ ko ka) ti o wa ninu itan-akọọlẹ `HEAD`, pẹlu awọn ofin kanna bi `--base`. Tu-Green (`scripts/quality/validate-release-green.mjs`) gba ẹnu-bode ni ọna yii, nitori titari ati awọn ṣiṣe eto ko ni ipilẹ ibeere fa ati idapọ le de laisi ṣiṣiṣẹ CI tuntun. Laisi aami itusilẹ ninu itan-akọọlẹ ẹnu-bode naa kuna; ṣiṣe `git fetch --tags` (ni CI, `actions/checkout` pẹlu `fetch-depth: 0` mu awọn afi).
 
 | Yi pada lori fa ìbéèrè                                                                                   | Abajade                                                                                                                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -307,9 +307,9 @@ Lo `IF NOT EXISTS`, `IF EXISTS`, ati awọn gbolohun ọrọ `OR IGNORE` / `OR R
 1. **Ṣẹda faili pẹlu monomono** : `npm run db:new-migration -- <description>` (fun apẹẹrẹ `npm run db:new-migration -- add combo priority`). O kọ `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` pẹlu akoko UTC lọwọlọwọ ati akọsori asọye, gbe siwaju ni iṣẹju-aaya kan ti akoko yẹn ba gba, ati pe ko tun atunkọ faili rara. Ma ṣe mu nọmba pẹlu ọwọ.
 2. **DDL ailewu** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Pada data fara** : lo `UPDATE ... WHERE ...` lati mu awọn ori ila ti o wa tẹlẹ
-4. **Ṣayẹwo ibere ati lorukọ** : `npm run test:migrations:fresh` (gbogbo awọn ijira lori aaye data ti o ṣofo) ati `npm run check:migration-numbering`
+4. **Ṣayẹwo ibere ati lorukọ** : `npm run test:migrations:fresh` (gbogbo awọn ijira lori aaye data ti o ṣofo) ati `npm run check:migration-numbering`. Awọn husky pre-commit kio nṣiṣẹ `check:migration-numbering` lori ara rẹ nigbati awọn ipele awọn ipele faili kan labẹ `src/lib/db/migrations/`, ki a ọwọ-mu tabi koṣe orukọ akoso (fun apẹẹrẹ `242_x.sql`) kuna awọn ifaramo ni agbegbe pẹlu kanna ifiranṣẹ CI tẹ jade. Awọn kio sọwedowo awọn orukọ, pidánpidán ati awọn tutunini `001`–`241` jara nikan; lafiwe pẹlu ipilẹ PR (yiyọ, tunrukọ tabi awọn iṣikiri ti ko ni aṣẹ) ṣi nṣiṣẹ ni CI
 5. **Idanwo lori ẹda kan** : ko ṣiṣe awọn iṣiwa ti ko ni idanwo lori iṣelọpọ
-6. **Tabili ti a ṣẹda lati koodu nilo ijira paapaa** : ti o ba ti module tun ṣẹda tabili lazily (`CREATE TABLE IF NOT EXISTS`, pa bi a ara-iwosan ona), a ijira gbọdọ ṣẹda ti o pẹlu kanna DDL. Bibẹẹkọ fifi sori ẹrọ ti o mọ ati fifi sori ẹrọ igbesoke pari pẹlu awọn eto oriṣiriṣi, da lori boya ọna koodu yẹn ṣiṣẹ. `tests/unit/db/lazy-table-migration-guard.test.ts` ṣayẹwo `src/` ati `open-sse/` o kuna lori `CREATE` ọlẹ laisi ijira (#20557). Apeere: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
+6. **Tabili ti a ṣẹda lati koodu nilo ijira paapaa** : ti module ba tun ṣẹda tabili ni ọlẹ (`CREATE TABLE IF NOT EXISTS`, ti a tọju bi ọna imularada ti ara ẹni), ijira gbọdọ ṣẹda pẹlu DDL kanna. Bibẹẹkọ fifi sori ẹrọ ti o mọ ati fifi sori ẹrọ igbesoke pari pẹlu awọn eto oriṣiriṣi, da lori boya ọna koodu yẹn ṣiṣẹ. `tests/unit/db/lazy-table-migration-guard.test.ts` ṣe ayẹwo `src/` ati `open-sse/` o kuna lori `CREATE` ọlẹ laisi ijira (#20557). Apeere: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
 Apeere:
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Ìfipamọ́ Pẹ̀lú Ìparọ́rọ́
+## Ìsekóòdù ni Isinmi
 
-Àwọn field tó ṣe pàtàkì (API keys, OAuth tokens, connection strings) ni a ń parọ́ nígbà tí a bá fi wọ́n pamọ́ ní lílo **AES-256-GCM**.
+Awọn aaye ifarabalẹ (awọn bọtini API, awọn ami ami OAuth, awọn okun asopọ) jẹ fifipamọ ni isinmi ni lilo**AES-256-GCM** .
 
-### Bí Ó Ṣe Ń Ṣiṣẹ́
+### Bawo ni O Nṣiṣẹ
 
 ```ts
-// src/lib/db/encryption.ts (ní ṣókí)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Ibi Tí A Ti Ń Lò Ó
+### Ibi Ti O Lo
 
-- `provider_connections.api_key` — a parọ́ rẹ̀ ní ìpele application
-- `provider_connections.access_token`, `refresh_token`, `id_token` — a parọ́ wọn ní ìpele application
-- Àwọn àkọsílẹ̀ `key_value` tí `namespace = "secrets"` — a parọ́ wọn ní ìpele application
-- `proxy_registry.auth` — a parọ́ rẹ̀ ní ìpele application (tí ó bá wà)
+- `provider_connections.api_key` — ti paroko ni ipele ohun elo
+- `provider_connections.access_token`, `refresh_token`, `id_token` — ti paroko ni ipele ohun elo
+- awọn titẹ sii `key_value` pẹlu `namespace = "secrets"` — ti paroko ni ipele ohun elo
+- `proxy_registry.password` — ti paroko ni ipele ohun elo
+- `webhooks.secret` — ti paroko ni ipele ohun elo (bọtini ti ibuwọlu webhook jẹ pẹlu)
 
-### Kọ́kọ́rọ́ Ìparọ́rọ́
+Awọn ọrọ igbaniwọle aṣoju ati awọn aṣiri webhook jẹ fifipamọ nigba ti wọn wa ni fipamọ pẹlu eto `STORAGE_ENCRYPTION_KEY`. Awọn ori ila ti o fipamọ ṣaaju ki o to ṣeto bọtini ko ni tunkọ ni ibẹrẹ: wọn duro ni itara titi ti wọn yoo fi ṣatunkọ ati fipamọ lẹẹkansii, ati pe wọn tẹsiwaju lati ṣiṣẹ lakoko. Lati encrypt kana atijọ kan, ṣii aṣoju tabi webhook ninu dasibodu ki o si fi pamọ lẹẹkansi.
 
-A ń ṣe àgbékalẹ̀ kọ́kọ́rọ́ ìparọ́rọ́ láti inú **passphrase** kan (tí a ṣètò nípasẹ̀ env var `STORAGE_ENCRYPTION_KEY`) àti **salt** kan (tí a fi pamọ́ sínú DB). A nílò àwọn méjèèjì láti tú ìparọ́rọ́ dátà.
+### Bọtini ìsekóòdù
+
+Bọtini fifi ẹnọ kọ nkan jẹ lati inu a** gbolohun ọrọ** (ṣeto nipasẹ `STORAGE_ENCRYPTION_KEY` env var) ati a** iyọ** (ti a fipamọ sinu DB). Mejeeji ni a nilo lati ge data.
 
 ```bash
-# Ṣe àgbéjáde passphrase tó ní ààbò
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Ṣètò rẹ̀ nínú .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Ó ṣe pàtàkì gan-an**: Pípàdánù kọ́kọ́rọ́ ìparọ́rọ́ túmọ̀ sí pípàdánù àǹfààní láti ráyè sí gbogbo dátà tí a parọ́. **Ṣe àfẹ́yìntì kọ́kọ́rọ́ náà ní ọ̀tọ̀ sí database**.
+> **Lominu ni** : Pipadanu bọtini fifi ẹnọ kọ nkan tumọ si sisọnu wiwọle si gbogbo data fifi ẹnọ kọ nkan.** Ṣe afẹyinti bọtini lọtọ lati ibi ipamọ data** .
 
-### Ohun Tí A KÒ Parọ́
+### Kini NOT ti paroko
 
-Nítorí ìṣiṣẹ́ kíákíá, àwọn wọ̀nyí ni a ń fi pamọ́ gẹ́gẹ́ bí plaintext:
+Fun awọn idi iṣẹ ṣiṣe, atẹle naa ti wa ni ipamọ sinu ọrọ-ọrọ:
 
-- Àwọn orúkọ àfihàn provider
-- Àwọn àlàyé model (tí ó ti wà fún gbogbo ènìyàn tẹ́lẹ̀)
-- Àwọn òfin routing
-- Àwọn àkọsílẹ̀ lílò (kò ní PII)
+- Awọn orukọ ifihan olupese
+- Awọn itumọ awoṣe (tẹlẹ ti gbogbo eniyan)
+- Awọn ofin ipa ọna
+- Awọn igbasilẹ lilo (ko si PII)
 
 ---
 

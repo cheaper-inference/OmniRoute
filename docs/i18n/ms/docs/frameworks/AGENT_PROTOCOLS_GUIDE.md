@@ -5,9 +5,8 @@
 ---
 
 > **Sumber:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40
 
-OmniRoute menyediakan tiga antara muka berkaitan ejen yang berbeza. Ketiga-tiganya kelihatan serupa pada pandangan pertama tetapi menyelesaikan masalah yang berbeza. Gunakan halaman ini untuk memilih antara muka yang sesuai.
+OmniRoute mendedahkan tiga permukaan berkaitan ejen berbeza. Mereka kelihatan serupa pada pandangan pertama tetapi menyelesaikan masalah yang berbeza. Gunakan halaman ini untuk memilih yang betul.
 
 ## Ringkasan
 

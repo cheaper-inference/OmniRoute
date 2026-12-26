@@ -145,6 +145,67 @@ RTK 在两个相互独立的层级合并重复行：
 分组处理“结构相同但存在细微差异”的项。这两个标志均属于持久化在 `key_value` 表中的 `rtkConfig` JSON
 的一部分（请参阅上面的“配置”），因此设置在重启后仍会保留。
 
+## 结构渲染器（选择加入）
+
+工具结果可以通过其格式进行总结，而不是通过过滤器进行切割。默认情况下此功能处于关闭状态，并且需要以下所有功能：功能标志`OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` （请参阅[功能标志](../reference/FEATURE_FLAGS.md)）、 `rtkConfig.enableRenderers: true`、 `rtkConfig.applyToToolResults: true`以及压缩策略允许RTK的请求（ `safe`请求从不运行RTK，因此它永远不会到达此路径）。关闭其中任何一个后，输出的字节与传统管道相同。每个请求在压缩入口点读取一次该标志，并与请求一起传送到记忆密钥和压缩工作器；无法从`stepConfig`设置。
+
+第一种格式是统一的`git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`)。它保留每个文件头、重要元数据（创建、删除、重命名、复制和模式更改的文件）、每个大块头和每个更改的行，添加根据整个输入计算的每个文件的`# +N -M`计数，并删除 blob id 和未更改的上下文。 Dispatch 位于`engines/rtk/renderers/structural.ts`中：
+
+- 它在任何过滤器、重复数据删除或截断之前在原始输出上运行。接受的摘要直接进入代币会计和原始输出保留。
+- 如果有的话，格式来自相关的 shell 命令 (`git diff` / `git show`)，否则来自第一行的 diff 签名。非 shell 工具、辅助文本和代码块永远不会路由到这里，但有一个例外：本机`Grep`工具（请参阅下面的“搜索匹配项”），按工具名称选择；在响应正文中，只有符合条件的`local_shell_call_output`才是。与以前一样，标记为`is_error: true`或携带`cache_control` Anthropic `tool_result`块将原封不动地返回。
+- 返回无法忠实总结的已识别差异**不变**：组合（合并）差异、冲突标记、二进制部分（`Binary files … differ`、 `GIT binary patch`）、声明行数不匹配的块、字差异输出（`--word-diff`、 `--color-words`或没有更改行的块）、截断的部分或尾随文本。当摘要超过`maxLinesPerResult` / `maxCharsPerResult` （在`effectiveMaxLines`的强度缩放之后，其永远不会低于一行，因此`0`的`maxLinesPerResult`在这里是一行预算，与传统路径上完全相同）或在令牌中不小于时，同样适用。
+- 分析上限：一行输入超过 512 个KiB、8,192 行或 16 KiB （UTF-8字节）会跳过解析器并使用旧版RTK；记录规则`rtk:structural:over-budget` ，以便可以测量发生率。
+- 与命令匹配的项目或全局过滤器、任何显式启用的过滤器或显式禁用的匹配过滤器都会保留旧路径。 `rtkConfig.renderers`允许列表与格式名称（`git-diff`、 `shell-grep`、 `git-status`、 `docker-logs`、 `json-output`、 `aws`、测试输出的运行程序名称以及下面的列表格式）进行匹配。
+
+### 文件清单
+
+`engines/rtk/renderers/fileListing.ts`总结目录和文件列表。每个名字和路径都被保留；仅删除不携带路径信息的列。将名称列入白名单。
+
+| 来源（`rtkConfig.renderers`名称）       | 认可者                                                                                                                                                                | 概括                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                    | 与包含`l`的短选项簇相关的命令                                                                                                                                         | `total`行，然后每个条目`mode size name` （符号链接保留`name -> target`）。链接计数和日期被删除；每行上相同的owner/group都会成为一个`owner:group`行，否则它会保留在每个条目中。          |
+| `find` (`shell-find`)                   | 相关命令                                                                                                                                                              | 按目录分组的路径为`dir/ (N)`加上 N 个缩进名称（按首次出现的顺序）。条目少于 3 个的目录保留其完整路径。                                                                                  |
+| `tree` (`shell-tree`)                   | 相关命令，或（无命令）根行、第 2 行上的连接器以及计数匹配的页脚                                                                                                       | 每层两个空格而不是绘制字符（Unicode、 ASCII和不间断空格布局）， `/`在有子目录之后，页脚逐字保留。                                                                                       |
+| 本机`Glob`和目录列表 (`native-listing`) | 工具名称`glob`、 `glob_file_search`、 `ls`、 `list`、 `list_dir`、 `list_directory`、 `listfiles`、 `list_files`、 `find_files`、 `file_search`或`dir` （任意大小写） | 每行一个路径，可选择位于计数必须匹配的`Found N files`标头后面。与`find`一样分组，但当目录更改时，路径运行结束，因为 Glob 结果的顺序是有意义的。 `tool_result` /工具消息信封从未被触及。 |
+
+返回列表**不变**当任何行未分类时：诊断（`find: …: Permission denied`、 `ls: cannot open …`）、截断注释、搜索匹配（`path:12:text`）、错误的`Found N`或树页脚计数、混合CRLF/LF结尾（单独的CR可能是名称的一部分）或更改布局的选项（`ls -i`/`-R`/`--full-time`、 `find -exec` /`-printf`/`-print0`/`-ls`、 `tree -f`/`-F`/`-s`/`-J`）。 CRLF列表是用LF读取和总结的。没有`-l`的`ls` 、除`head`/`tail`/`sort`/`uniq`/`cat`之外的任何内容的管道以及没有相关命令的`find`或`ls`结果保留在旧路径上。如果没有保存令牌，或者超出RTK行和字符限制，则也会保留原始内容。
+
+### 搜索匹配项（`rg`、 `grep`、 `ag`、本机`Grep`）
+
+`renderSearchMatches` （`renderers/searchMatches.ts`，格式`shell-grep`）总结内容模式搜索输出，其中每一行都是`path:line:text` （`rg -n`， `grep -rn`）。每个文件，按照首次看到的顺序，它保留路径、匹配总数、前五个匹配逐字记录（包括行号）和`(+N omitted)`计数；一行`N matches in M files`标题打开摘要。该命令是从相关的 shell 调用（`rg`、 `grep`、 `ag`）中识别的，并且输出也必须像匹配列表一样打开，否则将运行旧路径。对于`rg`和`grep`该命令还必须要求提供行号（`-n`、 `--line-number`、 `--vimgrep`；最后一个`-n` / `-N` / `--no-line-number`获胜）：如果没有它们，数字前缀就是文件内容，而不是位置，因此输出返回不变。
+
+本机`Grep`工具按其工具名称（不区分大小写）通过`structural.ts`中的`NATIVE_TOOL_ROUTES`进行路由，因为RTK从不在非 shell 工具上运行 shell 过滤器。内容模式输出以同样的方式总结；可选的`Found N matches`标头和`[Showing results with pagination = …]`页脚被逐字保留，因此信封得以保留。 `files_with_matches`、 count 和“无匹配项”输出不会像匹配列表一样打开并保留在旧路径上。
+
+渲染器验证整个列表并拒绝不适合的第一行：上下文行（`path-12-text`）或`--`分隔符、 `Binary file … matches`通知、 I/O错误（例如`rg: … No such file or directory`、空行、非数字行字段或带有不明确冒号的路径（ Windows驱动器路径）。因此，以有效行开始并以未知行结束的列表会完整返回，而不会返回部分计数。
+
+### Git 状态（`git status --porcelain`、 `--short`）
+
+`renderGitStatus` （`renderers/gitStatus.ts`，格式`git-status`）仅接受文本 v1 形状：可选的`## branch`行，然后是`XY path`条目。它逐字保留分支行并将条目分为`staged`、 `unstaged`、 `unmerged`、 `untracked`和`ignored`，每个条目都有其总数。在两个轴 (`MM`) 上更改的文件出现在两个轴下方，并带有每个轴的字母；重命名和复制保留双方（`R old.ts -> new.ts`）。完整列出已暂存、未暂存和未合并的条目；未跟踪和忽略的文件按目录分组，包含总数及其前三个名称。引用的路径（带有空格或特殊字节的名称）按书面形式列出，从不重新分组。
+
+该命令必须要求这种格式（`--porcelain`、 `--porcelain=v1`、 `-s`、 `--short`）；人类可读的`git status`保留在遗留路径上。 `-z`输出（NUL分隔）、瓷器 v2、颜色代码、未知状态字母、无双方的重命名、第一行后的`##`行或任何杂散行均完整返回： `-z`和 v2 单独从命令中识别，因此它们永远不会到达截断过滤器。
+
+### 测试运行器输出（Vitest、 Jest 、 pytest ）
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) 总结了已证明通过的测试运行。格式由相关命令命名（`vitest`、 `jest`、 `pytest`，也位于`npx`、 `pnpm exec`、 `yarn`、 `python -m`和`uv run`后面）；像`npm test`这样的包脚本仅在输出本身识别运行器时进行路由。没有命令就无法猜测。 `rtkConfig.renderers`白名单名称为`test-vitest`、 `test-jest`和`test-pytest`，接受的摘要标记为`rtk-render:test-summary`。
+
+- **保留：**跑步者自己的总成绩（Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items`和最后的`N passed, M skipped in Xs`行），在一行注释后面注明省略的进度行数。通过每个文件、每个测试和进度点行都会被删除。
+- **分类严格。**读取输出时删除了ANSI代码（摘要中不包含任何内容），并且每个非空行都必须是跑步者为通过跑步打印的行。跑步者的计数必须彼此一致（声明的总数等于结果）并与进度线一致（pytest 点和`PASSED`行与最终计数相对应， Vitest和 Jest 每个文件行与文件和套件计数一致），并且必须提供最终摘要。接受`failed: 0` / `0 failed` ；任何大于零的失败或错误计数都不是。 `renderTestGreen` (`hasFailureSignal`) 的故障防护会在保留的线路上运行。
+- **其他任何内容都会完整返回**，不交给遗留过滤器：失败、快照差异或堆栈跟踪、控制台或`stdout |`块、pytest 警告、覆盖率表、丢失或截断的摘要、详细的 Jest 标题、xdist 或监视模式输出、终端重画代码（光标移动、擦除行）、混合运行程序格式或不相加的计数。
+- 上面分析上限的输入仍然使用旧版RTK （上限记录`rtk:structural:over-budget`的测试命令）。
+
+**Repeated logs** （`docker logs`、 `docker compose logs`； `engines/rtk/renderers/repeatedLogs.ts`，格式名称`docker-logs`）。格式仅来自相关命令。渲染器将一系列字节相同、连续且常规的`>= 3`行（级别`TRACE`、 `DEBUG`、 `INFO`、 `NOTICE`，带有可选的 compose 前缀和时间戳）折叠到第一行加上`[N repetições omitidas]`，其中`N`是删除的行数。它使用旧版重复数据删除器使用的相同帮助器 (`identicalRunLength`) 来计算运行，其输出未更改。其他所有内容都按顺序逐字复制：诊断级别（`WARN`、 `ERROR`、 `FATAL`等）（即使重复）、例行行，从共享严重性词汇中提到故障词或携带结果（`started`、 `finished`、 `listening`等）、连续行（堆栈帧、有效负载、空行）以及拥有连续行的例行记录。由任何其他线分隔的两个突发将单独计数。已包含形状类似于省略标记的线条的输入是不明确的，并且会原封不动地返回，任何没有运行折叠的文本也是如此。
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) 压缩一份缩进的JSON文档。它使用`JSON.parse`验证整个文本，然后通过线性字符串感知扫描仅删除标记（空格、制表符、 CR、 LF）之间的空格，因此输出不是重新序列化：键顺序、重复键、数字词素（`9007199254740993`、 `1.50`、 `1E+400`）和字符串转义符在输入时逐字节输出，并且保留字符串内的空格。
+
+- 路由：相关命令必须是`jq`、 `cat <file>.json`或`aws`没有`--output`标志或`--output json` （任何其他`--output`保留在旧路径上）。文本必须以`{`或`[`开头。没有命令的呼叫永远不会路由到JSON。 `rtkConfig.renderers`允许列表与`jq`/`cat`的`json-output`和`aws`的`aws`匹配，与旧检测器使用的名称相同。
+- 返回已经紧凑的JSON或没有要删除的空格的文档**不变**。没有采样或遗漏模式。
+- 不完全是一个有效文档的文本（截断的、尾随逗号、多个串联文档、尾随单词）将原样返回。
+- 与任何其他格式一样，不适合`maxCharsPerResult`压缩文档将原样返回。
+- 超过分析上限（512 KiB、8,192 行、一行 16 KiB ）的输入将转到旧版RTK而不调用解析器 (`rtk:structural:over-budget`)。
+- 启用结构路径后，路由到JSON调用将不再到达旧版`structured-table`渲染器： JSON对象数组会与每一行和每一列进行压缩，或保持完整，而不是剪切到表中。表渲染器未更改，仍然服务于所有其他情况（标记关闭、超出预算输入、不同的命令）。
+
 ## 代码注释移除（`stripCodeComments` / `preserveDocstrings`）
 
 启用 `rtkConfig.applyToCodeBlocks` 后，RTK 还可以从围栏代码块中移除注释：
@@ -300,15 +361,15 @@ DATA_DIR/rtk/raw-output/
 AWS 访问密钥，以及赋值形式的 `token=...`、`secret=...`、`password=...` 值。分析数据
 仅存储指针 ID、大小和哈希元数据。
 
-## 验证门禁
+## 验证门
 
-聚焦的验证门禁运行内置的内联过滤器测试，无需调用外部命令：
+集中验证门运行内置的内联过滤器测试，而无需使用外部命令：
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-verify.test.ts
 ```
 
-更广泛的 RTK 门禁为：
+更广泛的RTK门是：
 
 ```bash
 node --import tsx/esm --test \
@@ -317,7 +378,7 @@ node --import tsx/esm --test \
   tests/unit/compression/context-compression-api.test.ts
 ```
 
-在发布前运行完整的压缩门禁：
+释放前运行宽压缩门：
 
 ```bash
 node --import tsx/esm --test \
@@ -338,61 +399,71 @@ node --import tsx/esm --test \
 
 ---
 
-## 强度级别 (v3.8.16+)
+## 强度级别 (v3.8.16 +)
 
-RTK 支持 **3 个强度级别**，用于在**压缩激进程度**与**安全性**之间进行权衡。该级别通过引擎配置中的 `config.intensity` 设置。
+RTK支持**3 个强度级别**之间的权衡**压缩攻击性**和**安全**。级别通过引擎配置中的`config.intensity`设置。
 
-### 3 个级别
+### 3个级别
 
-| 级别               | 截断阈值       | Token 节省率 | 风险 | 最佳适用场景           |
-| ------------------ | -------------- | ------------ | ---- | ---------------------- |
-| `minimal`          | 每个区段 24 行 | ~20-40%      | 极低 | 含关键上下文的生产环境 |
-| `standard`（默认） | 每个区段 24 行 | ~50-70%      | 低   | 日常编码会话           |
-| `aggressive`       | 每个区段 16 行 | ~70-90%      | 中   | 长时间会话，最大化节省 |
+| 等级                | 线路预算 (`maxLinesPerResult` x) | 保留头/尾 | 代币节省 | 风险   | 最适合                   |
+| ------------------- | -------------------------------- | --------- | -------- | ------ | ------------------------ |
+| `minimal`           | x1.5（默认 120 行 180 行）       | 24 / 24   | ~20-40%  | 很低   | 具有关键背景的生产       |
+| `standard` （默认） | x1（120 行）                     | 24 / 24   | ~50-70%  | 低的   | 每日编码课程             |
+| `aggressive`        | x0.5（60 行）                    | 16 / 16   | ~70-90%  | 中等的 | 长时间会话，最大程度节省 |
 
-### 截断发生的位置
+强度仅缩放**line/char预算**。它不是一个安全开关：每个过滤器阶段都在每个级别运行，因此`minimal`仍然会删除过滤器的`dropPatterns`匹配行，并仍然应用其`includePatterns`。
 
-截断阈值作用于 `lineFilter.ts`：
+### 截断发生的地方
+
+预算在`open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) 中计算，在调用站点 (`index.ts:369-374`) 上缩放到`maxLinesPerResult` / `maxCharsPerResult` ，并由`smartTruncate()` (`engines/rtk/smartTruncate.ts`) 强制执行：
 
 ```ts
-// 来自 open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-每个区段的**头部**和**尾部**都会被保留；当触发截断时，中间内容会被丢弃。
+两者都**头**和**尾巴**每个部分的内容都被保留；当截断开始时，中间内容将被删除。严重性行和与过滤器的`preserve.*Patterns`匹配的行保留在这些切片之外，并且`[rtk:truncated N lines]`标记在字符传递后重新计数，因此文本中的数字始终与缺少的数字匹配。
 
-### 保留内容与裁剪内容
+### 哪些内容保留，哪些内容被删除
 
-| 内容                 | minimal | standard | aggressive |
-| -------------------- | ------- | -------- | ---------- |
-| 错误 / 堆栈跟踪      | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 测试失败             | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 构建错误             | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 测试通过（详细输出） | ✅ 保留 | 🟡 折叠  | 🟡 折叠    |
-| 常规输出（信息日志） | 🟡 折叠 | 🟡 折叠  | ❌ 丢弃    |
-| 进度条               | 🟡 折叠 | ❌ 丢弃  | ❌ 丢弃    |
-| 横幅 / ASCII 艺术字  | 🟡 折叠 | ❌ 丢弃  | ❌ 丢弃    |
+| 内容                 | 最小的   | 标准     | 挑衅的   |
+| -------------------- | -------- | -------- | -------- |
+| 错误/堆栈跟踪        | 保留✅   | 保留✅   | 保留✅   |
+| 测试失败             | 保留✅   | 保留✅   | 保留✅   |
+| 构建错误             | 保留✅   | 保留✅   | 保留✅   |
+| 测试通过（详细）     | 保留✅   | 🟡崩溃了 | 🟡崩溃了 |
+| 例程输出（信息日志） | 🟡崩溃了 | 🟡崩溃了 | ❌掉落   |
+| 进度条               | 🟡崩溃了 | ❌掉落   | ❌掉落   |
+| 横幅 / ASCII艺术     | 🟡崩溃了 | ❌掉落   | ❌掉落   |
 
-### 选择合适的强度
+### 生产线阶段的保证
+
+- **结果线仍然存在。**退出状态行 (`exit code 0` / `exit code 1`)、大写状态标记（例如通过检查时打印的脚本）以及管道自己的`[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]`标记不受`dropPatterns`约束，始终由`includePatterns`保留，并且从不折叠（`severityVocabulary.ts:isOutcomeLine`，从`lineFilter.ts`调用）。详细的每个测试行（以`ok`结尾的每个测试行，或命名测试文件的`PASS`行）仍然是可删除的：这就是jest/cargo包含列表的用途。
+- **过滤器仅在其命令被确认时才能删除行。**过滤器选择也回落到过滤器自己的`match.patterns`，并且内容命中之一是置信度`0.25`。因此，行删除阶段（`includePatterns` / `dropPatterns` / `collapsePatterns`）需要检测器置信度`>= 0.5`或过滤器自己的`commands`模式与检测到的命令（`index.ts:258`， `filterLoader.ts:filterMatchesCommand`）相匹配。在较弱的证据上，过滤器仍然贡献其preserve/priority模式，它只是无法删除任何内容。
+- **每个文件都会忽略多文件结果。**连接多个文件（`--- path ---`、 `=== path ===`、 `<file path=...>`）的工具结果被分成多个段，每个段都保留自己的标头以及自己内容的切片，每个段都有自己的掉落计数（`smartTruncate.ts:splitFileSegments`）。少于两个标头意味着不会分割，因此单个文件读取永远不会被重新调整。
+- **非 shell 读取不限制一次内容检测器命中。**对于`read`/`glob`/`grep`风格的工具，在应用通用line/char上限 (`index.ts:isDocumentLikeRead`) 之前，分类需要两个对齐的内容模式。
+
+### 选择正确的强度
 
 ```
-                  丢失上下文是否会造成灾难性后果？
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-      是          否          不确定
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │       吞吐量是否       先尝试 `standard`
-      │       至关重要？      （适用于 80% 的
-      │           │           情况）
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │      低        高
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -402,7 +473,7 @@ config.intensity === "aggressive" ? 16 : 24,
 
 ### 配置强度
 
-**按 combo 设置**（在 combo 配置中）：
+**每个组合**（在组合配置中）：
 
 ```json
 {
@@ -415,10 +486,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**以编程方式**：
+**以编程方式**:
 
-`rtkEngine`（`@omniroute/open-sse/services/compression/engines/rtk`）是一个
-`CompressionEngine`，没有 `updateConfig` 方法。请改用注册表辅助函数来更新引擎配置：
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) 是一个`CompressionEngine`并且没有`updateConfig`方法。通过注册表助手更新引擎的配置：
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -428,7 +498,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### 验证效果
 
-使用**验证门禁（Verify Gate）**（见下文）确认过滤器在你选择的强度下是安全的：
+使用**验证门**（见下文）以确认您的过滤器在您选择的强度下是安全的：
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -441,57 +511,57 @@ if (!result.passed) {
 
 ---
 
-## 自定义过滤器开发 (v3.8.16+)
+## 自定义过滤器开发 (v3.8.16 +)
 
-`engines/rtk/filters/` 目录包含 **49+ 个内置过滤器 JSON 文件**。你可以添加自己的过滤器，以压缩默认过滤器未覆盖的自定义工具输出。
+`engines/rtk/filters/`目录包含**49个+内置过滤器JSON文件**。您可以添加自己的压缩工具来压缩默认工具未涵盖的自定义工具的输出。
 
-### 过滤器模式 (Zod)
+### 过滤器架构 (Zod)
 
 ```ts
 {
-  "id": "string",                      // 必填。过滤器标识符（kebab-case，例如 "python-traceback"）
-  "label": "string",                   // 必填。人类可读的过滤器名称
-  "description": "string",             // 可选（默认值："String"）。过滤器功能的简短描述
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // 可选（0-100，默认值：50）。执行顺序（数值越高越先执行）
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // 要匹配的命令名称（例如 "python"、"pytest"）
-    "patterns": ["string"],            // 用于匹配输出的正则表达式模式
-    "outputTypes": ["string"]          // 检测到的输出类别（例如 "test-failure"）
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // 可选（默认值：false）。移除 ANSI 颜色代码
-    "replace": [                       // 查找和替换规则（默认值：[]）
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // 模式匹配时短路处理（默认值：[]）
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // 如果此模式匹配，则跳过
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // 要保留的行（正则表达式模式，默认值：[]）
-    "dropPatterns": ["string"],        // 要删除的行（正则表达式模式，默认值：[]）
-    "collapsePatterns": ["string"],    // 要折叠为单次出现的行（默认值：[]）
-    "deduplicate": boolean,            // 可选（默认值：false）。删除重复行
-    "truncateLineAt": number,          // 可选（默认值：0）。将行截断到最大字符数
-    "maxLines": number,                // 可选（默认值：0）。总行数硬性上限
-    "headLines": number,               // 可选（默认值：20）。保留匹配输出的前 N 行
-    "tailLines": number,               // 可选（默认值：20）。保留匹配输出的后 N 行
-    "onEmpty": "string",               // 可选（默认值："String"）。所有行都被过滤时的后备消息
-    "filterStderr": boolean            // 可选（默认值：false）。同时过滤 stderr 输出
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // 必须始终保留的模式（默认值：[]）
-    "summaryPatterns": ["string"]      // 最终摘要行的模式（默认值：[]）
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // 用于验证的内联测试（默认值：[]）
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // 必填。测试名称
-      "input": "sample output",        // 必填。示例输入文本
-      "expected": "expected output",   // 必填。预期的压缩输出
-      "command": "optional command"    // 可选。命令上下文
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
@@ -542,32 +612,32 @@ if (!result.passed) {
 
 ### 加载自定义过滤器
 
-将文件放置在可识别的位置：
+将文件放在可识别的位置：
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # 用户级
-<project>/.rtk/filters/my-filter.json      # 项目级
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-过滤器会在启动时通过 `open-sse/services/compression/engines/rtk/filterLoader.ts` 中的 `loadRtkFilters()` 自动加载。加载器会从以下位置发现过滤器：
+过滤器在启动时通过`open-sse/services/compression/engines/rtk/filterLoader.ts`中的`loadRtkFilters()`自动加载。加载器从以下位置发现过滤器：
 
-- 内置目录：`open-sse/services/compression/engines/rtk/filters/`
-- 用户目录：`~/.omniroute/rtk/filters/`
-- 项目目录：`<project>/.rtk/filters/`
+- 内置目录： `open-sse/services/compression/engines/rtk/filters/`
+- 用户目录： `~/.omniroute/rtk/filters/`
+- 项目目录： `<project>/.rtk/filters/`
 
-要以编程方式加载过滤器：
+以编程方式加载过滤器：
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// 选项：customFiltersEnabled（加载用户/项目过滤器，默认启用）、
-// trustProjectFilters、refresh。
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### 验证
 
-过滤器在加载时会根据 Zod 模式进行验证。结构错误的过滤器将加载失败，并记录错误：
+过滤器在加载时根据Zod模式进行验证。结构不良的过滤器将无法加载并记录错误：
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -575,39 +645,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-要验证所有已安装的过滤器，请调用从 `open-sse/services/compression/engines/rtk/verify.ts` 导出的 `runRtkFilterTests()`。
+要验证所有已安装的过滤器，请调用从`open-sse/services/compression/engines/rtk/verify.ts`导出的`runRtkFilterTests()` 。
 
 ### 最佳实践
 
-1. **始终包含 `tests[]`** — 它们可以证明过滤器有效，并防止回归
-2. **使用 `matchOutput` 进行短路处理** — 如果单行就能说明情况，则替换整个代码块
-3. **优先使用 `keep` 而不是 `strip`** — 明确的“始终保留”规则比“始终删除”更安全
-4. **在所有 3 个强度级别进行测试** — `minimal` 应不执行任何操作，`aggressive` 仍应保留错误
-5. **使用 `unless` 字段** — 使用“如果存在 X，则不触发”来保护短路逻辑
+1. **始终包含`tests[]`** —他们证明你的过滤器有效并防止回归
+2. **使用`matchOutput`进行短路**—如果单行讲述故事，则替换整个块
+3. **更喜欢`keep`而不是`strip`** —明确的“始终保留”规则比“始终删除”更安全
+4. **在所有 3 个强度级别进行测试**— `minimal`只会扩大线路预算，因此删除太多内容的过滤器在那里同样可见； `aggressive`应该仍然保留错误
+5. **使用`unless`字段**—保护短路“如果 X 存在则不触发”
 
 ---
 
-## 原始输出恢复与验证门禁
+## 原始输出恢复和验证门
 
-当 RTK 大幅压缩输出时，你可以**恢复原始文本**，用于调试、审计或重放。
+当RTK积极压缩输出时，您可以**恢复原始文本**用于调试、审核或重放。
 
 ### 原始输出恢复的工作原理
 
 ```
-原始输出（10K 个 token）
+Original output (10K tokens)
         │
         ▼
-RTK 压缩（rawOutput.enabled=true）
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ 压缩后的输出（2K 个 token）  ──▶ 发送至 LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ 原始输出（10K 个 token）     ──▶ 存储在数据库中
-                                                  （通过 request_id 关联）
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
 ### 启用原始输出存储
 
-**按请求启用**（在组合配置中）：
+**按请求**（在组合配置中）：
 
 ```json
 {
@@ -616,43 +686,42 @@ RTK 压缩（rawOutput.enabled=true）
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 上限为 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**默认值**：`rawOutput.enabled: false`（可节省存储空间）。
+**默认**： `rawOutput.enabled: false` （节省存储空间）。
 
-### 存储成本
+### 仓储成本
 
-| 每个请求           | 上限 1MB    | 上限 10MB    |
-| ------------------ | ----------- | ------------ |
-| 平均压缩输出       | ~5KB        | ~5KB         |
-| 存储的原始输出     | ~50-500KB   | ~500KB-5MB   |
-| 每天 1000 个请求时 | 50-500MB/天 | 500MB-5GB/天 |
+| 按请求                 | 1MB上限      | 10MB上限      |
+| ---------------------- | ------------ | ------------- |
+| 平均压缩输出           | ~            | ~             |
+| 存储原始输出           | ~ 50-500KB   | ~ 500KB-5MB   |
+| 拥有 1000 requests/day | 50-500MB/day | 500MB-5GB/day |
 
-> **建议**：仅在**调试会话**或**抽样审计**期间启用原始输出，不要始终开启。
+> **推荐**：仅启用原始输出**调试会话**或者**抽样审计**，并非始终在线。
 
-### 恢复原始输出
+### 恢复原件
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId 来自压缩统计信息
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-压缩后，`pointerId` 会在 `CompressionStats.rtkRawOutputPointers[]` 中返回。
-有关函数签名，请参阅 `open-sse/services/compression/engines/rtk/rawOutput.ts:102`。
+`pointerId`在压缩后以`CompressionStats.rtkRawOutputPointers[]`返回。有关函数签名，请参阅`open-sse/services/compression/engines/rtk/rawOutput.ts:102` 。
 
-### 验证门禁
+### 验证门
 
-**RTK 过滤器验证**（`open-sse/services/compression/engines/rtk/verify.ts`）会根据各过滤器的 `tests[]` 对其进行验证，并确保在全部 3 个强度级别下行为均正确。
+这**RTK过滤器验证**(`open-sse/services/compression/engines/rtk/verify.ts`) 根据其`tests[]`验证所有滤波器，并确保所有 3 个强度级别的行为都是正确的。
 
-**调用 `runRtkFilterTests()`** 以运行验证：
+**致电`runRtkFilterTests()`**运行验证：
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -672,26 +741,26 @@ if (!result.passed) {
 }
 ```
 
-**验证内容**：
+**它验证了什么**:
 
-1. 每个过滤器都能加载并通过模式验证
-2. 每个 `tests[]` 条目都能生成预期输出
-3. `minimal` 强度不执行任何操作（保留原始内容，仅应用结构过滤器）
-4. `aggressive` 强度会保留错误、测试失败信息和堆栈跟踪
-5. 压缩后的输出绝不会大于原始输入
+1. 每个过滤器都会加载并通过架构验证
+2. 每个`tests[]`条目都会产生预期的输出
+3. `minimal`强度扩大了线路预算 (x1.5)，但仍然适用于每个滤波器级
+4. `aggressive`强度保留错误、测试失败和堆栈跟踪
+5. 压缩输出永远不会大于原始输入
 
-- 源代码：`open-sse/services/compression/engines/rtk/`（63 个文件，约 70KB）
+- 来源： `open-sse/services/compression/engines/rtk/` （引擎模块加上`filters/`）
 
-- **合并过滤器更改之前** — 始终确保测试通过
-- **升级 RTK 引擎之后** — 模式可能已发生变化
-- **在监控中定期执行** — 防止测试固件发生偏移
-- **添加新的工具/命令系列时** — 证明新过滤器能够正常工作
+- **合并过滤器更改之前**—始终确保测试通过
+- **升级RTK引擎后**—架构可能已更改
+- **定期监测**—防止测试夹具漂移
+- **添加新的tool/command家族时**—证明新过滤器有效
 
 ---
 
-## 另请参阅
+## 参见
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — 完整的压缩管线概述
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — 引擎注册表和内置引擎
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — 自定义引擎、语言包和堆叠管线
-- 源代码：`open-sse/services/compression/engines/rtk/`（63 个文件，约 70KB）
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) —完整压缩管道概述
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) —引擎注册表和内置引擎
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) —自定义引擎、语言包、堆叠管道
+- 来源： `open-sse/services/compression/engines/rtk/` （引擎模块加上`filters/`）

@@ -1,4 +1,9 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { NUTRIENT_TRANSFORMATION } from "./ocrTransformations/nutrient.ts";
+import { UNSTRUCTURED_TRANSFORMATION } from "./ocrTransformations/unstructured.ts";
+import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
+import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
+import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
 
 /**
  * OCR Provider Registry
@@ -42,6 +47,12 @@ export interface OcrTransformation {
   parseResponse(raw: unknown): OcrResponseShape;
   /** Async providers (Azure DI): return the poll URL from the first response, else null. */
   pollUrl?(res: Response): string | null;
+  pollUrlFromBody?(body: unknown, requestUrl: string): string | null;
+  pollState?(body: unknown): "succeeded" | "failed" | "running";
+  resultUrl?(pollBody: unknown, pollUrl: string): string | null;
+  documentInputs?: ReadonlyArray<"url" | "data-url">;
+  pollMaxAttempts?: number;
+  pollIntervalMs?: number;
 }
 
 export const MISTRAL_PASSTHROUGH: OcrTransformation = {
@@ -214,6 +225,69 @@ export const OCR_PROVIDERS: Record<string, OcrProvider> = {
     authHeader: "bearer",
     models: [],
     transformation: VERTEX_DEEPSEEK_TRANSFORMATION,
+  },
+  nutrient: {
+    id: "nutrient",
+    baseUrl: "https://api.nutrient.io/extraction/parse",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "text", name: "Text" },
+      { id: "structure", name: "Structure" },
+      { id: "understand", name: "Understand" },
+      { id: "agentic", name: "Agentic" },
+      { id: "auto", name: "Auto" },
+    ],
+    transformation: NUTRIENT_TRANSFORMATION,
+  },
+  unstructured: {
+    id: "unstructured",
+    baseUrl: "https://transform.unstructured.io/api/v2/parse",
+    authType: "apikey",
+    authHeader: "unstructured-api-key",
+    models: [
+      { id: "balanced", name: "Balanced" },
+      { id: "best", name: "Best" },
+    ],
+    transformation: UNSTRUCTURED_TRANSFORMATION,
+  },
+  llamaparse: {
+    id: "llamaparse",
+    baseUrl: "https://api.cloud.llamaindex.ai/api/v2/parse/upload",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "fast", name: "Fast" },
+      { id: "cost_effective", name: "Cost Effective" },
+      { id: "agentic", name: "Agentic" },
+      { id: "agentic_plus", name: "Agentic Plus" },
+    ],
+    transformation: LLAMAPARSE_TRANSFORMATION,
+  },
+  datalab: {
+    id: "datalab",
+    baseUrl: "https://www.datalab.to/api/v1/convert",
+    authType: "apikey",
+    authHeader: "X-API-Key",
+    models: [
+      { id: "lite", name: "Lite" },
+      { id: "fast", name: "Fast" },
+      { id: "balanced", name: "Balanced" },
+      { id: "accurate", name: "Accurate" },
+    ],
+    transformation: DATALAB_TRANSFORMATION,
+  },
+  "ocr-space": {
+    id: "ocr-space",
+    baseUrl: "https://api.ocr.space/parse/image",
+    authType: "apikey",
+    authHeader: "apikey",
+    models: [
+      { id: "1", name: "OCR Engine 1" },
+      { id: "2", name: "OCR Engine 2" },
+      { id: "3", name: "OCR Engine 3" },
+    ],
+    transformation: OCR_SPACE_TRANSFORMATION,
   },
 };
 

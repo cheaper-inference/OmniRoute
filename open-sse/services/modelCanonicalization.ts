@@ -54,6 +54,11 @@ const PROVIDER_MODEL_ALIASES: ProviderModelAliasMap = {
     "claude-haiku-4.5": "claude-haiku-4-5",
   },
   kiro: {
+    // Kiro's own id. Without this entry the global cross-proxy alias rewrites it to
+    // claude-opus-4-5-20251101, which no Kiro catalog lists ("not available in the
+    // active live catalog").
+    "claude-opus-4.5": "claude-opus-4.5",
+    "claude-opus-4-5": "claude-opus-4.5",
     "claude-opus-4-7": "claude-opus-4.7",
     "claude-opus-4-6": "claude-opus-4.6",
     "claude-sonnet-4-6": "claude-sonnet-4.6",
@@ -79,6 +84,21 @@ export function resolveProviderModelAlias(
   if (typeof providerId !== "string") return modelId;
   const aliases = PROVIDER_MODEL_ALIASES[providerId];
   return aliases?.[modelId] || modelId;
+}
+
+/** Legacy aliases that resolve to one canonical model id under a provider. */
+export function getProviderModelAliasesForCanonicalId(
+  providerOrAlias: string | null | undefined,
+  canonicalModelId: string | null | undefined
+): string[] {
+  if (!canonicalModelId || typeof canonicalModelId !== "string") return [];
+  const providerId = resolveProviderAlias(providerOrAlias);
+  if (typeof providerId !== "string") return [];
+  const aliases = PROVIDER_MODEL_ALIASES[providerId];
+  if (!aliases) return [];
+  return Object.entries(aliases)
+    .filter(([, canonical]) => canonical === canonicalModelId)
+    .map(([alias]) => alias);
 }
 
 export function resolveCanonicalProviderModel(

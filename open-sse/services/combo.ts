@@ -36,7 +36,7 @@ import {
 } from "./comboConfig.ts";
 import { getModelTimeoutMs } from "../config/providerModels.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
-import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
+import { projectComboChatOptions } from "./combo/endpointCapabilities.ts";
 
 import { getHiddenModelsByProvider } from "@/models";
 import { getHiddenChatModels } from "../../src/lib/hiddenChatModels";
@@ -55,7 +55,7 @@ import { projectAccountTier, type ProviderCandidate } from "./autoCombo/scoring.
 
 import { getSessionConnection } from "./sessionManager.ts";
 import { getOAuthSessionAvailability } from "./oauthSessionOccupancy.ts";
-import { clearStickyBinding, peekStickyConnectionId } from "./combo/sessionStickiness.ts";
+import { releaseStickyPinOnFailure } from "./combo/sessionStickiness.ts";
 
 import { lookupPositiveCap } from "./combo/concurrencyCaps.ts";
 import { acquireQuotaShareConcurrencySlot } from "./combo/quotaShareConcurrency.ts";
@@ -148,6 +148,7 @@ import {
   setCandidateQuotaSoftPenalty,
   _registerExecutionCandidates,
   _unregisterExecutionCandidates,
+  nextExecutionCandidateToken,
   scoreAutoTargets,
   expandAutoComboCandidatePool,
   deriveSpeedTelemetry,
@@ -160,6 +161,7 @@ import {
 } from "./combo/quotaScoring.ts";
 import { fetchResetAwareQuotaWithCache, preScreenTargets } from "./combo/quotaStrategies.ts";
 import { buildAutoQuotaThresholds } from "./combo/quotaExhaustionCutoff.ts";
+import { withQuotaExhaustionClassification } from "./combo/quotaExhaustion.ts";
 import { expandTargetsByFingerprints } from "./combo/fingerprintExpansion.ts";
 import {
   expandTargetsWithinConnectionScope,
@@ -167,6 +169,7 @@ import {
   normalizeAutoConnectionScope,
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
+import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
 import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
@@ -223,25 +226,9 @@ export {
 // The lock check is `until > now`; waking exactly at `until` can still read locked.
 const PINNED_LOCK_WAIT_SLACK_MS = 50;
 
-/**
- * #6692: release a session-stickiness pin the moment its bound connection is
- * the one that just failed. applySessionStickiness() only re-checks health on
- * the NEXT turn (lazily) — without this, a terminal/quality-rejected
- * connection stays pinned until that lazy recheck fires, and a masked
- * daily-cap 200-body rejection never trips the lazy recheck's DB-backed
- * testStatus gate at all (the connection row itself isn't marked unhealthy).
- * Exported for the two failure branches in handleComboChat + handleRoundRobinCombo.
- * peekStickyConnectionId guards against clearing an unrelated pin when the
- * failing target isn't actually the currently sticky-bound connection.
- */
-export function releaseStickyPinOnFailure(
-  messageHash: string | null | undefined,
-  failedConnectionId: string | null | undefined
-): void {
-  if (!messageHash || !failedConnectionId) return;
-  if (peekStickyConnectionId(messageHash) !== failedConnectionId) return;
-  clearStickyBinding(messageHash);
-}
+// releaseStickyPinOnFailure lives in ./combo/sessionStickiness.ts (with the
+// sticky store it guards). Re-exported here so existing importers keep working.
+export { releaseStickyPinOnFailure } from "./combo/sessionStickiness.ts";
 
 // #11911 #919: non-blocking stale-pin clear whose failures log with combo context.
 export { clearStaleLKGP };
@@ -393,7 +380,8 @@ export async function buildAutoCandidates(
   sessionId: string | null | undefined = null,
   resetWindowConfig: ResetWindowConfig = resolveAutoResetWindowConfig(null),
   resilienceSettings: ResilienceSettings | null = null,
-  apiKeyAllowedConnections: string[] | null = null
+  apiKeyAllowedConnections: string[] | null = null,
+  occupancySessionKey?: string | null
 ): Promise<AutoProviderCandidate[]> {
   const hiddenModelsMap = getHiddenModelsByProvider();
   const metrics = getComboMetrics(comboName);
@@ -563,7 +551,9 @@ export async function buildAutoCandidates(
       const connection = target.connectionId ? connectionById.get(target.connectionId) : undefined;
       const authType = typeof connection?.authType === "string" ? connection.authType : null;
       const sessionAvailability =
-        authType === "oauth" ? getOAuthSessionAvailability(target.connectionId, sessionId) : 1;
+        authType === "oauth"
+          ? getOAuthSessionAvailability(target.connectionId, occupancySessionKey ?? sessionId)
+          : 1;
       // Gate the terminal-status cutoff behind the same opt-in as the quota-percent
       // cutoff (#4483): when quota cutoff is disabled, a connection in a terminal
       // testStatus must still fall through to normal connection-cooldown / model-lockout
@@ -805,27 +795,19 @@ function resolveRegistryDeclaredTimeoutMs(provider: string, modelStr: string): n
     : undefined;
 }
 
-/** Narrow a combo to its targets for the requested endpoint, or reject when none remain. */
-function projectComboChatOptions(
-  options: HandleComboChatOptions
-): HandleComboChatOptions | Response {
-  const endpoint = options.endpointCapability ?? "chat";
-  const projected = projectComboForEndpoint(options.combo, options.allCombos, endpoint);
-  if (options.combo.models.length > 0 && projected.combo.models.length === 0) {
-    return errorResponse(400, `Combo has no compatible targets for ${endpoint}`);
-  }
-  return { ...options, combo: projected.combo, allCombos: projected.allCombos };
-}
-
 /**
  * #10681 egress: every combo response carries the opaque trace id in an
  * `X-OmniRoute-Combo-Trace` header so a post-incident lookup of the ordered
  * per-target decisions is possible; the finalized summary is also emitted as
  * one metadata-only log line for durability across restarts.
  */
-export async function handleComboChat(requested: HandleComboChatOptions): Promise<Response> {
-  const options = projectComboChatOptions(requested);
-  if (options instanceof Response) return options;
+export async function handleComboChat(
+  requested: HandleComboChatOptions,
+  scheduleTime = Date.now()
+): Promise<Response> {
+  const projected = projectComboChatOptions(requested, scheduleTime);
+  if (projected instanceof Response) return projected;
+  const { options, hasScheduleExclusions } = projected;
   const comboInvocationId = (options.combo as { traceInvocationId?: unknown } | null | undefined)
     ?.traceInvocationId;
   const traceInvocationId =
@@ -837,26 +819,50 @@ export async function handleComboChat(requested: HandleComboChatOptions): Promis
   // stops as terminal for this invocation. Off, the combo runs exactly as before.
   // Custom JSON API nodes: a marked business response is final, never replayed elsewhere.
   const inner = (opts: HandleComboChatOptions) =>
-    runComboWithNoReplayLatch(opts, handleComboChatInner);
-  const response = isProviderSafetyStopsEnabled()
-    ? await runComboWithSafetyLatch(
-        { ...options, invocationId: traceInvocationId },
-        traceInvocationId,
-        inner
-      )
-    : await inner({ ...options, invocationId: traceInvocationId });
+    runComboWithNoReplayLatch(opts, (latchedOptions) =>
+      handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+    );
+  let response: Response;
+  try {
+    response = isProviderSafetyStopsEnabled()
+      ? await runComboWithSafetyLatch(
+          { ...options, invocationId: traceInvocationId },
+          traceInvocationId,
+          inner
+        )
+      : await inner({ ...options, invocationId: traceInvocationId });
+  } catch (error) {
+    // A combo that throws would otherwise leave its trace unfinished: terminal null reads as
+    // "still running". Record it as a server error and keep the error moving to the caller.
+    try {
+      logComboTrace(options, traceInvocationId, 500);
+    } catch {
+      // Bookkeeping must never replace the error that is already on its way out.
+    }
+    throw error;
+  }
   response.headers.set("X-OmniRoute-Combo-Trace", traceInvocationId);
+  logComboTrace(options, traceInvocationId, response.status);
+  return response;
+}
+
+function logComboTrace(options: HandleComboChatOptions, traceInvocationId: string, status: number) {
   const trace = getComboTrace(traceInvocationId);
   // A failed set can still retry; only the final response determines terminal status.
   finishComboTrace(traceInvocationId, {
-    status: response.status,
+    status,
     errorClass: trace?.terminal?.errorClass,
   });
   options.log.info(
     "COMBO",
     `combo trace ${traceInvocationId} terminal=${JSON.stringify(trace?.terminal ?? null)} decisions=${trace?.decisions.length ?? 0}`
   );
-  return response;
+}
+
+/** Database prices for family-recovery budgets, injected into combo/familyRecoveryBudget.ts. */
+async function getSettingsPricing(provider: string, model: string) {
+  const { getPricingForModel } = await import("@/lib/db/settings");
+  return getPricingForModel(provider, model);
 }
 
 async function handleComboChatInner({
@@ -876,11 +882,14 @@ async function handleComboChatInner({
   perTargetAdmission = null,
   deferContextOverflowWhenCompressible = false,
   compressionExclusions,
+  disableFallbackCompression = false,
   sourceFormat = null,
   endpointPath = null,
   requestHeaders = null,
   invocationId,
   endpointCapability = "chat",
+  scheduleTime = Date.now(),
+  hasScheduleExclusions = false,
 }: HandleComboChatOptions): Promise<Response> {
   hiddenModelsByProvider ??= await getHiddenChatModels();
   const handleSingleModel = withComboServiceTier(dispatchSingleModel, combo);
@@ -902,7 +911,10 @@ async function handleComboChatInner({
   body = comboCtx.body;
   const autoConfig = strategy === "auto" ? parseAutoConfig(combo, []) : null;
   const hasAccountPreferences = Object.keys(autoConfig?.accountPreferences ?? {}).length > 0;
-  const config = accountPreferenceAttemptConfig(setupConfig, hasAccountPreferences);
+  const config = accountPreferenceAttemptConfig(
+    disableFallbackCompression ? { ...setupConfig, fallbackCompressionMode: "off" } : setupConfig,
+    hasAccountPreferences
+  );
 
   // #10681: opaque per-invocation decision trace (safe routing metadata only).
   const traceInvocationId = invocationId ?? createInvocationId();
@@ -950,6 +962,7 @@ async function handleComboChatInner({
       log,
       hiddenModelsByProvider,
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
+      enforceComboMembership: hasScheduleExclusions,
       signal,
     });
     if (pinnedDispatch) return pinnedDispatch;
@@ -979,7 +992,11 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    runCombo: (nestedOptions) => handleComboChat({ ...nestedOptions, endpointCapability }),
+    runCombo: (nestedOptions) =>
+      handleComboChat(
+        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        scheduleTime
+      ),
   });
   if (fusionDispatch) return fusionDispatch;
 
@@ -1055,7 +1072,11 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    runCombo: (nestedOptions) => handleComboChat({ ...nestedOptions, endpointCapability }),
+    runCombo: (nestedOptions) =>
+      handleComboChat(
+        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        scheduleTime
+      ),
   });
   if (runtimeUnitDispatch) return runtimeUnitDispatch;
 
@@ -1087,6 +1108,7 @@ async function handleComboChatInner({
     const roundRobinResponse = await handleRoundRobinCombo({
       body,
       combo,
+      invocationId: traceInvocationId,
       handleSingleModel: handleSingleModelWithTimeout,
       isModelAvailable,
       log,
@@ -1104,6 +1126,7 @@ async function handleComboChatInner({
       relayOptions,
       perTargetAdmission,
       heldAttempt,
+      scheduleTime,
     });
     return resolveHeldTruncatedResponse(heldAttempt, roundRobinResponse);
   }
@@ -1115,337 +1138,354 @@ async function handleComboChatInner({
   const maxSetRetries = activeNativeTurnPin ? 0 : (config.maxSetRetries ?? 0);
   const setRetryDelayMs = resolveDelayMs(config.setRetryDelayMs, 2000);
 
-  const targetResolution = await resolveComboTargetPipeline({
-    body,
-    combo,
-    strategy,
-    config,
-    settings,
-    allCombos,
-    relayOptions,
-    signal,
-    nativeTurnPin: activeNativeTurnPin,
-    deferContextOverflowWhenCompressible,
-    sourceFormat,
-    apiKeyAllowedConnections,
-    log,
-    resilienceSettings,
-    isModelAvailable,
-    handleSingleModelWithTimeout,
-    buildAutoCandidates,
-    hiddenModelsByProvider,
-    traceInvocationId,
-  });
-  if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
-  const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =
-    targetResolution;
-  const _sticky = targetResolution.sticky;
-  let orderedTargets = targetResolution.orderedTargets;
-  const quotaCutoffResetWindowConfig = resolveResetWindowConfig(config as Record<string, unknown>);
-
-  let pinnedLockWaitMs = 0;
-  if (activeNativeTurnPin) {
-    const activeConnections = (await getCachedProviderPoolConnections({
-      provider: resolveProviderId(activeNativeTurnPin.provider),
-      isActive: true,
-    })) as Array<Record<string, unknown>>;
-    const activeConnectionIds = activeConnections
-      .map((connection) => String(connection.id))
-      .filter((id) => !apiKeyAllowedConnections?.length || apiKeyAllowedConnections.includes(id));
-    const pinnedTargets = applyNativeCodexTurnPin(
-      orderedTargets,
-      activeNativeTurnPin,
-      activeConnectionIds
+  // Own the registration before resolution can create any candidate references.
+  const _candidateToken = strategy === "auto" ? nextExecutionCandidateToken(true) : undefined;
+  try {
+    const targetResolution = await resolveComboTargetPipeline({
+      candidateToken: _candidateToken,
+      body,
+      combo,
+      strategy,
+      config,
+      settings,
+      allCombos,
+      relayOptions,
+      signal,
+      nativeTurnPin: activeNativeTurnPin,
+      deferContextOverflowWhenCompressible,
+      sourceFormat,
+      apiKeyAllowedConnections,
+      log,
+      resilienceSettings,
+      isModelAvailable,
+      handleSingleModelWithTimeout,
+      buildAutoCandidates,
+      hiddenModelsByProvider,
+      traceInvocationId,
+    });
+    if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
+    const {
+      stickyWeightedLimit,
+      getWeightedStepKeyForTarget,
+      preScreenMap,
+      compatRejectedTargets,
+    } = targetResolution;
+    const _sticky = targetResolution.sticky;
+    let orderedTargets = targetResolution.orderedTargets;
+    const quotaCutoffResetWindowConfig = resolveResetWindowConfig(
+      config as Record<string, unknown>
     );
-    if (pinnedTargets.length === 0) {
-      // Pinned model no longer exists in the combo — release pin and fall through
-      // to full combo routing so the turn can continue with a healthy model.
-      releaseNativeCodexTurnPin(body as Record<string, unknown>, combo.name);
-      log.warn(
-        "COMBO",
-        `Native Codex turn pin released: pinned model ${activeNativeTurnPin.modelStr} no longer in combo; falling back to full combo routing`
-      );
-    } else {
-      const resumePin = activeNativeTurnPin; // narrowed non-null here; the closure loses it
-      const evaluateAutoResume = () =>
-        canAutoResumeNativeCodexTurn({
-          body: body as Record<string, unknown>,
-          comboName: combo.name,
-          activePin: resumePin,
-          allTargets: orderedTargets,
-          resilienceSettings,
-          quotaCutoffResetWindowConfig,
-          isModelAvailable,
-          log,
-        });
-      const pinCheck = await resolvePinnedTurnUnusable(
-        {
-          pinnedTargets,
-          resilienceSettings,
-          quotaCutoffResetWindowConfig,
-          comboName: combo.name,
-          body: body as Record<string, unknown>,
-          log,
-          isModelAvailable,
-        },
-        evaluateAutoResume
-      );
-      if (pinCheck.unusable) {
-        const autoResumeEligibility = pinCheck.decision ?? (await evaluateAutoResume());
 
-        if (autoResumeEligibility.eligible === true) {
-          const selectedAlternate = autoResumeEligibility.selectedTarget;
-          log.info(
-            "COMBO",
-            `Native Codex auto-resume eligible: previous provider/model=${activeNativeTurnPin.provider}/${activeNativeTurnPin.modelStr}, previous logical turn generation=${autoResumeEligibility.previousPin.generation ?? 0}, reason=model_scoped_unavailable`
-          );
-          log.info(
-            "COMBO",
-            `Native Codex auto-resume started: previous provider/model=${activeNativeTurnPin.provider}/${activeNativeTurnPin.modelStr}, target provider/model=${selectedAlternate.provider}/${selectedAlternate.modelStr}, target generation=${autoResumeEligibility.nextGeneration}`
-          );
-          const alternateTargets = orderedTargets.filter(
-            (t) =>
-              t.modelStr === selectedAlternate.modelStr && t.provider === selectedAlternate.provider
-          );
-          orderedTargets = alternateTargets;
-          activeNativeTurnPin = null;
-          isAutoResuming = true;
-        } else if (NATIVE_CODEX_AUTO_RESUME_UNSAFE_REASONS.has(autoResumeEligibility.reason)) {
-          const retryResponse = createPinnedModelRetryResponse(pinnedTargets);
-          if (retryResponse) {
-            targetResolution.quotaShareRelease?.();
-            log.warn("COMBO", "Pinned model temporarily unavailable; preserving turn for retry");
-            return retryResponse;
-          }
-          // These specific rejection reasons mean the turn carries state (pending
-          // tool calls, opaque provider-specific continuation state) or has
-          // already exhausted its resume budget, so handing it to an untested
-          // alternate model via natural combo routing (#13564's plain fallback)
-          // would be unsafe or would violate #13180's "at most one auto-resume
-          // per logical turn" bound. Terminate instead of falling through.
-          targetResolution.quotaShareRelease?.();
-          log.warn(
-            "COMBO",
-            `Native Codex turn cannot continue: pinned model ${activeNativeTurnPin.modelStr} is unavailable (model-scoped); auto-resume rejected (${autoResumeEligibility.reason}); model lock: ${describePinnedTargetsLock(pinnedTargets)}; preserving turn pin and terminating turn`
-          );
-          return createPinnedModelUnavailableResponse();
-        } else {
-          // Every other rejection reason (e.g. the request body does not carry
-          // the Responses-API `input`/`messages` shape #13180's eligibility
-          // check needs) means auto-resume simply cannot be evaluated — it says
-          // nothing about the request being unsafe. Fall back to the plain
-          // release-and-route-naturally behavior (#13564) so non-native-turn or
-          // legacy-shaped Codex requests keep working exactly as before #13180.
-          releaseNativeCodexTurnPin(body as Record<string, unknown>, combo.name);
-          log.warn(
-            "COMBO",
-            `Native Codex turn pin released: pinned model ${activeNativeTurnPin.modelStr} model-scoped unavailable; auto-resume not eligible (${autoResumeEligibility.reason}); falling back to full combo routing`
-          );
-        }
-      } else {
-        orderedTargets = pinnedTargets;
-        log.info(
+    let pinnedLockWaitMs = 0;
+    if (activeNativeTurnPin) {
+      const activeConnections = (await getCachedProviderPoolConnections({
+        provider: resolveProviderId(activeNativeTurnPin.provider),
+        isActive: true,
+      })) as Array<Record<string, unknown>>;
+      const activeConnectionIds = activeConnections
+        .map((connection) => String(connection.id))
+        .filter((id) => !apiKeyAllowedConnections?.length || apiKeyAllowedConnections.includes(id));
+      const pinnedTargets = applyNativeCodexTurnPin(
+        orderedTargets,
+        activeNativeTurnPin,
+        activeConnectionIds
+      );
+      if (pinnedTargets.length === 0) {
+        // Pinned model no longer exists in the combo — release pin and fall through
+        // to full combo routing so the turn can continue with a healthy model.
+        releaseNativeCodexTurnPin(body as Record<string, unknown>, combo.name);
+        log.warn(
           "COMBO",
-          `Native Codex turn pinned to ${activeNativeTurnPin.modelStr} on connection ${activeNativeTurnPin.connectionId.slice(0, 8)}`
+          `Native Codex turn pin released: pinned model ${activeNativeTurnPin.modelStr} no longer in combo; falling back to full combo routing`
         );
-        pinnedLockWaitMs = resolvePinnedTargetsLockWaitMs(pinnedTargets, resilienceSettings);
-        if (pinnedLockWaitMs > 0) {
+      } else {
+        const resumePin = activeNativeTurnPin; // narrowed non-null here; the closure loses it
+        const evaluateAutoResume = () =>
+          canAutoResumeNativeCodexTurn({
+            body: body as Record<string, unknown>,
+            comboName: combo.name,
+            activePin: resumePin,
+            allTargets: orderedTargets,
+            resilienceSettings,
+            quotaCutoffResetWindowConfig,
+            isModelAvailable,
+            log,
+          });
+        const pinCheck = await resolvePinnedTurnUnusable(
+          {
+            pinnedTargets,
+            resilienceSettings,
+            quotaCutoffResetWindowConfig,
+            comboName: combo.name,
+            body: body as Record<string, unknown>,
+            log,
+            isModelAvailable,
+          },
+          evaluateAutoResume
+        );
+        if (pinCheck.unusable) {
+          const autoResumeEligibility = pinCheck.decision ?? (await evaluateAutoResume());
+
+          if (autoResumeEligibility.eligible === true) {
+            const selectedAlternate = autoResumeEligibility.selectedTarget;
+            log.info(
+              "COMBO",
+              `Native Codex auto-resume eligible: previous provider/model=${activeNativeTurnPin.provider}/${activeNativeTurnPin.modelStr}, previous logical turn generation=${autoResumeEligibility.previousPin.generation ?? 0}, reason=model_scoped_unavailable`
+            );
+            log.info(
+              "COMBO",
+              `Native Codex auto-resume started: previous provider/model=${activeNativeTurnPin.provider}/${activeNativeTurnPin.modelStr}, target provider/model=${selectedAlternate.provider}/${selectedAlternate.modelStr}, target generation=${autoResumeEligibility.nextGeneration}`
+            );
+            const alternateTargets = orderedTargets.filter(
+              (t) =>
+                t.modelStr === selectedAlternate.modelStr &&
+                t.provider === selectedAlternate.provider
+            );
+            orderedTargets = alternateTargets;
+            activeNativeTurnPin = null;
+            isAutoResuming = true;
+          } else if (NATIVE_CODEX_AUTO_RESUME_UNSAFE_REASONS.has(autoResumeEligibility.reason)) {
+            const retryResponse = createPinnedModelRetryResponse(pinnedTargets);
+            if (retryResponse) {
+              targetResolution.quotaShareRelease?.();
+              log.warn("COMBO", "Pinned model temporarily unavailable; preserving turn for retry");
+              return retryResponse;
+            }
+            // These specific rejection reasons mean the turn carries state (pending
+            // tool calls, opaque provider-specific continuation state) or has
+            // already exhausted its resume budget, so handing it to an untested
+            // alternate model via natural combo routing (#13564's plain fallback)
+            // would be unsafe or would violate #13180's "at most one auto-resume
+            // per logical turn" bound. Terminate instead of falling through.
+            targetResolution.quotaShareRelease?.();
+            log.warn(
+              "COMBO",
+              `Native Codex turn cannot continue: pinned model ${activeNativeTurnPin.modelStr} is unavailable (model-scoped); auto-resume rejected (${autoResumeEligibility.reason}); model lock: ${describePinnedTargetsLock(pinnedTargets)}; preserving turn pin and terminating turn`
+            );
+            return createPinnedModelUnavailableResponse();
+          } else {
+            // Every other rejection reason (e.g. the request body does not carry
+            // the Responses-API `input`/`messages` shape #13180's eligibility
+            // check needs) means auto-resume simply cannot be evaluated — it says
+            // nothing about the request being unsafe. Fall back to the plain
+            // release-and-route-naturally behavior (#13564) so non-native-turn or
+            // legacy-shaped Codex requests keep working exactly as before #13180.
+            releaseNativeCodexTurnPin(body as Record<string, unknown>, combo.name);
+            log.warn(
+              "COMBO",
+              `Native Codex turn pin released: pinned model ${activeNativeTurnPin.modelStr} model-scoped unavailable; auto-resume not eligible (${autoResumeEligibility.reason}); falling back to full combo routing`
+            );
+          }
+        } else {
+          orderedTargets = pinnedTargets;
           log.info(
             "COMBO",
-            `Native Codex turn pin: ${activeNativeTurnPin.modelStr} has a short transient lockout — waiting ${Math.ceil(pinnedLockWaitMs / 1000)}s before dispatch instead of terminating the turn`
+            `Native Codex turn pinned to ${activeNativeTurnPin.modelStr} on connection ${activeNativeTurnPin.connectionId.slice(0, 8)}`
           );
-          const completed = await waitForCooldownAwareRetry(
-            pinnedLockWaitMs + PINNED_LOCK_WAIT_SLACK_MS,
-            signal
-          );
-          if (!completed) {
-            targetResolution.quotaShareRelease?.();
-            return errorResponse(499, "Request aborted");
+          pinnedLockWaitMs = resolvePinnedTargetsLockWaitMs(pinnedTargets, resilienceSettings);
+          if (pinnedLockWaitMs > 0) {
+            log.info(
+              "COMBO",
+              `Native Codex turn pin: ${activeNativeTurnPin.modelStr} has a short transient lockout — waiting ${Math.ceil(pinnedLockWaitMs / 1000)}s before dispatch instead of terminating the turn`
+            );
+            const completed = await waitForCooldownAwareRetry(
+              pinnedLockWaitMs + PINNED_LOCK_WAIT_SLACK_MS,
+              signal
+            );
+            if (!completed) {
+              targetResolution.quotaShareRelease?.();
+              return errorResponse(499, "Request aborted");
+            }
           }
         }
       }
     }
-  }
 
-  // #5923 (Finding #4) — reset-window config for the shared per-target quota-
-  // exhaustion cutoff below. The "auto" strategy already applies its own cutoff
-  // via buildAutoCandidates/routableCandidates, so this only affects the other
-  // 16 strategies (priority, weighted, etc.) that funnel through executeTarget.
-  // (provider/model ids only) so a terminal combo failure can report the attempt
-  // sequence alongside pool size + exhaustion reasons. Accumulates across set retries.
-  const comboAttemptOrder: Array<{ provider: string; model: string }> = [];
+    // #5923 (Finding #4) — reset-window config for the shared per-target quota-
+    // exhaustion cutoff below. The "auto" strategy already applies its own cutoff
+    // via buildAutoCandidates/routableCandidates, so this only affects the other
+    // 16 strategies (priority, weighted, etc.) that funnel through executeTarget.
+    // (provider/model ids only) so a terminal combo failure can report the attempt
+    // sequence alongside pool size + exhaustion reasons. Accumulates across set retries.
+    const comboAttemptOrder: Array<{ provider: string; model: string }> = [];
 
-  if (orderedTargets.length === 0) {
-    // Surface a recovery hint + auto-clear the session pin after enough consecutive
-    // no-target failures (silent-stop fix). Threshold of 3 prevents a one-off account
-    // wipe from destroying the prompt-cache pin benefit on the next request.
-    recordComboFailure(effectiveSessionId, combo.name);
-    // #11371: same early-exit release as the pinned-turn path above.
-    targetResolution.quotaShareRelease?.();
-    return errorResponseWithComboDiagnostics(
-      404,
-      "Combo has no executable targets",
-      {
-        poolSize: 0,
-        attempted: 0,
-        excluded: [],
-        attemptOrder: [],
-        terminalReason: "no_executable_targets",
-        recovery: buildRecoveryHint("no_executable_targets"),
-      },
-      { code: "model_not_found", type: "invalid_request_error" }
-    );
-  }
+    if (orderedTargets.length === 0) {
+      // Surface a recovery hint + auto-clear the session pin after enough consecutive
+      // no-target failures (silent-stop fix). Threshold of 3 prevents a one-off account
+      // wipe from destroying the prompt-cache pin benefit on the next request.
+      recordComboFailure(effectiveSessionId, combo.name);
+      // #11371: same early-exit release as the pinned-turn path above.
+      targetResolution.quotaShareRelease?.();
+      // #23108: same client-visible 404; a protected parent reads it as quota exhaustion
+      // only when spent quota emptied the pool.
+      return withQuotaExhaustionClassification(
+        errorResponseWithComboDiagnostics(
+          404,
+          "This model has no executable targets",
+          {
+            poolSize: 0,
+            attempted: 0,
+            excluded: [],
+            attemptOrder: [],
+            terminalReason: "no_executable_targets",
+            recovery: buildRecoveryHint("no_executable_targets"),
+          },
+          { code: "model_not_found", type: "invalid_request_error" }
+        ),
+        targetResolution.emptyPoolQuotaExhausted
+      );
+    }
 
-  if (!hasAccountPreferences)
-    scheduleShadowRouting(
-      combo,
-      config,
-      body,
-      resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider),
-      handleSingleModel,
-      isModelAvailable,
+    if (!hasAccountPreferences)
+      scheduleShadowRouting(
+        combo,
+        config,
+        body,
+        resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider, scheduleTime),
+        handleSingleModel,
+        isModelAvailable,
+        strategy,
+        log
+      );
+
+    const comboCooldownWaitEnabled = isComboCooldownWaitEligible(
       strategy,
-      log
+      resilienceSettings.comboCooldownWait,
+      config
     );
+    const comboCooldownAttempt = { current: pinnedLockWaitMs > 0 ? 1 : 0 };
+    const comboCooldownBudgetLeftMs = {
+      current: Math.max(
+        0,
+        resilienceSettings.comboCooldownWait.budgetMs -
+          (pinnedLockWaitMs > 0 ? pinnedLockWaitMs + PINNED_LOCK_WAIT_SLACK_MS : 0)
+      ),
+    };
+    const comboTimeoutMs = config.comboTimeoutMs || 0;
+    const comboStartTime = Date.now();
 
-  // G2: Collect execution keys registered by _registerExecutionCandidates above (auto strategy).
-  // We snapshot them now so cleanup can happen after the attempt loop finishes.
-  const _registeredExecutionKeys = orderedTargets.map((t) => t.executionKey).filter(Boolean);
-
-  const comboCooldownWaitEnabled = isComboCooldownWaitEligible(
-    strategy,
-    resilienceSettings.comboCooldownWait,
-    config
-  );
-  const comboCooldownAttempt = { current: pinnedLockWaitMs > 0 ? 1 : 0 };
-  const comboCooldownBudgetLeftMs = {
-    current: Math.max(
-      0,
-      resilienceSettings.comboCooldownWait.budgetMs -
-        (pinnedLockWaitMs > 0 ? pinnedLockWaitMs + PINNED_LOCK_WAIT_SLACK_MS : 0)
-    ),
-  };
-  const comboTimeoutMs = config.comboTimeoutMs || 0;
-  const comboStartTime = Date.now();
-
-  const state: AttemptLoopState = {
-    orderedTargets,
-    fallbackCount: 0,
-    deadlineFailures: 0,
-    recordedAttempts: 0,
-    comboErrors: [],
-    lastError: null,
-    lastStatus: null,
-    earliestRetryAfter: null,
-    comboExpired: false,
-    exhaustedProviders: new Set(),
-    exhaustedConnections: new Set(),
-    transientRateLimitedProviders: new Set(),
-    abortControllers: new Map(),
-    dispatchedTargets: new Set(),
-    targetFailureTrust: new Map(),
-    comboAttemptOrder,
-    skippedForCircuitOpen: false,
-    earliestCircuitOpenRetryMs: 0,
-    globalAttempts: 0,
-    observedFailure: false,
-    allObservedFailuresQuota: true,
-    requestScopedFailureSeen: false,
-    observeFailure(quotaExhausted, targetExecutionKey) {
-      this.observedFailure = true;
-      this.allObservedFailuresQuota &&= quotaExhausted;
-      if (!targetExecutionKey) return;
-      const trust = this.targetFailureTrust.get(targetExecutionKey) ?? {
-        observedFailure: false,
-        allObservedFailuresQuota: true,
-      };
-      trust.observedFailure = true;
-      trust.allObservedFailuresQuota &&= quotaExhausted;
-      this.targetFailureTrust.set(targetExecutionKey, trust);
-    },
-  };
-
-  const deps: AttemptLoopDeps = {
-    strategy,
-    combo,
-    config: config as AttemptLoopDeps["config"],
-    log,
-    settings: settings ?? null,
-    resilienceSettings,
-    sticky: _sticky,
-    effectiveSessionId,
-    preScreenMap,
-    quotaCutoffResetWindowConfig,
-    maxRetries,
-    traceInvocationId,
-    clientRequestedStream,
-    handleSingleModelWithTimeout,
-    requestHeaders,
-    isModelAvailable,
-    perTargetAdmission,
-    signal,
-    body: body as Record<string, unknown>,
-    startTime: comboStartTime,
-    releaseStickyPinOnFailure,
-    clearStaleLKGP,
-    clientManagedResponsesContext,
-    nativeCodexAutoResume: isAutoResuming,
-    reasoningTokenBufferEnabled,
-    stickyWeightedLimit,
-    getWeightedStepKeyForTarget,
-    universalHandoffConfig,
-    sourceFormat,
-    relayOptions,
-    relayConfig,
-  };
-
-  const extra = {
-    maxSetRetries,
-    setRetryDelayMs,
-    comboTimeoutMs,
-    comboStartTime,
-    comboCooldownWaitEnabled,
-    comboCooldownAttempt,
-    comboCooldownBudgetLeftMs,
-    evaluateGates: evaluateExecuteTargetGates,
-    executeAttempt: executeTargetAttempt,
-    compatRejectedTargets,
-  };
-
-  // FASE 2.1: acquire the per-connection concurrency slot for the selected
-  // quota-share target once, around the whole dispatch (including any
-  // cooldown-aware re-dispatch), so concurrent requests to one subscription
-  // account are serialized through the connection's max_concurrent ceiling. The
-  // cap is read fresh from the selected connection; a null cap (no limit) or a
-  // saturated queue is a no-op (fail-open). Released in the finally below.
-  let quotaShareConcurrencyRelease: (() => void) | null = null;
-  const qsConnectionId = orderedTargets[0]?.connectionId;
-  const qsLimitEnabled = resilienceSettings.quotaShareConcurrencyLimit.enabled;
-  if (getStrategyTraits(strategy).quotaShareConcurrencySlot && qsLimitEnabled && qsConnectionId) {
-    const qsCap = await lookupPositiveCap(qsConnectionId);
-    quotaShareConcurrencyRelease = await acquireQuotaShareConcurrencySlot(
-      orderedTargets[0],
-      qsCap,
-      {
-        queueTimeoutMs: config.queueTimeoutMs ?? 30000,
-        maxQueueSize: resolveComboQueueDepth(config),
+    const state: AttemptLoopState = {
+      orderedTargets,
+      fallbackCount: 0,
+      deadlineFailures: 0,
+      recordedAttempts: 0,
+      comboErrors: [],
+      lastError: null,
+      lastStatus: null,
+      earliestRetryAfter: null,
+      comboExpired: false,
+      exhaustedProviders: new Set(),
+      exhaustedConnections: new Set(),
+      transientRateLimitedProviders: new Set(),
+      abortControllers: new Map(),
+      dispatchedTargets: new Set(),
+      targetFailureTrust: new Map(),
+      comboAttemptOrder,
+      skippedForCircuitOpen: false,
+      earliestCircuitOpenRetryMs: 0,
+      globalAttempts: 0,
+      observedFailure: false,
+      allObservedFailuresQuota: true,
+      requestScopedFailureSeen: false,
+      observeFailure(quotaExhausted, targetExecutionKey) {
+        this.observedFailure = true;
+        this.allObservedFailuresQuota &&= quotaExhausted;
+        if (!targetExecutionKey) return;
+        const trust = this.targetFailureTrust.get(targetExecutionKey) ?? {
+          observedFailure: false,
+          allObservedFailuresQuota: true,
+        };
+        trust.observedFailure = true;
+        trust.allObservedFailuresQuota &&= quotaExhausted;
+        this.targetFailureTrust.set(targetExecutionKey, trust);
       },
-      log
-    );
-  }
+    };
 
-  try {
-    return resolveHeldTruncatedResponse(
-      state,
-      await dispatchWithCooldownRetry({ state, deps, extra })
-    );
+    const deps: AttemptLoopDeps = {
+      strategy,
+      combo,
+      config: config as AttemptLoopDeps["config"],
+      log,
+      settings: settings ?? null,
+      resilienceSettings,
+      sticky: _sticky,
+      effectiveSessionId,
+      preScreenMap,
+      quotaCutoffResetWindowConfig,
+      maxRetries,
+      traceInvocationId,
+      clientRequestedStream,
+      handleSingleModelWithTimeout,
+      requestHeaders,
+      isModelAvailable,
+      perTargetAdmission,
+      signal,
+      body: body as Record<string, unknown>,
+      startTime: comboStartTime,
+      releaseStickyPinOnFailure,
+      clearStaleLKGP,
+      clientManagedResponsesContext,
+      nativeCodexAutoResume: isAutoResuming,
+      reasoningTokenBufferEnabled,
+      stickyWeightedLimit,
+      getWeightedStepKeyForTarget,
+      universalHandoffConfig,
+      sourceFormat,
+      relayOptions,
+      relayConfig,
+    };
+
+    const extra = {
+      maxSetRetries,
+      setRetryDelayMs,
+      comboTimeoutMs,
+      comboStartTime,
+      comboCooldownWaitEnabled,
+      comboCooldownAttempt,
+      comboCooldownBudgetLeftMs,
+      evaluateGates: evaluateExecuteTargetGates,
+      executeAttempt: executeTargetAttempt,
+      compatRejectedTargets,
+    };
+
+    // FASE 2.1: acquire the per-connection concurrency slot for the selected
+    // quota-share target once, around the whole dispatch (including any
+    // cooldown-aware re-dispatch), so concurrent requests to one subscription
+    // account are serialized through the connection's max_concurrent ceiling. The
+    // cap is read fresh from the selected connection; a null cap (no limit) or a
+    // saturated queue is a no-op (fail-open). Released in the finally below.
+    let quotaShareConcurrencyRelease: (() => void) | null = null;
+    const qsConnectionId = orderedTargets[0]?.connectionId;
+    const qsLimitEnabled = resilienceSettings.quotaShareConcurrencyLimit.enabled;
+    if (getStrategyTraits(strategy).quotaShareConcurrencySlot && qsLimitEnabled && qsConnectionId) {
+      const qsCap = await lookupPositiveCap(qsConnectionId);
+      quotaShareConcurrencyRelease = await acquireQuotaShareConcurrencySlot(
+        orderedTargets[0],
+        qsCap,
+        {
+          queueTimeoutMs: config.queueTimeoutMs ?? 30000,
+          maxQueueSize: resolveComboQueueDepth(config),
+        },
+        log
+      );
+    }
+
+    try {
+      return resolveHeldTruncatedResponse(
+        state,
+        await withComboFamilyBudget(
+          targetResolution.familyRecoveryBudget,
+          () => dispatchWithCooldownRetry({ state, deps, extra }),
+          getSettingsPricing
+        )
+      );
+    } finally {
+      quotaShareConcurrencyRelease?.();
+      // #11371: release the in-flight slot quota-share ordering reserved for its
+      // winner — the counter must not leak monotonically upward across requests.
+      targetResolution.quotaShareRelease?.();
+    }
   } finally {
-    quotaShareConcurrencyRelease?.();
-    // #11371: release the in-flight slot quota-share ordering reserved for its
-    // winner — the counter must not leak monotonically upward across requests.
-    targetResolution.quotaShareRelease?.();
-    // G2: Clean up candidate registry to prevent unbounded memory growth.
-    _unregisterExecutionCandidates(_registeredExecutionKeys);
+    _unregisterExecutionCandidates([_candidateToken]);
   }
 }

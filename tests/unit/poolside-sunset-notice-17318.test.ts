@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { APIKEY_PROVIDERS_INFERENCE } from "../../src/shared/constants/providers/apikey/inference-hosts.ts";
-import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
+import { FREE_MODEL_BUDGETS, RETIRED_FREE_ROWS } from "../../open-sse/config/freeModelCatalog.ts";
+import { getRegistryEntry } from "../../open-sse/config/providerRegistry.ts";
 
 test("#17318 direct Poolside setup warns about the announced shutdown date", () => {
   const provider = APIKEY_PROVIDERS_INFERENCE.poolside;
@@ -11,10 +12,23 @@ test("#17318 direct Poolside setup warns about the announced shutdown date", () 
 });
 
 test("#17318 a first-party shutdown does not retire independent gateway listings", () => {
-  const entries = FREE_MODEL_BUDGETS.filter((entry) => entry.modelId.startsWith("poolside/"));
-  assert.ok(entries.length > 0);
+  const model = "poolside/laguna-m.1:free";
+  assert.ok(getRegistryEntry("cline")?.models.some(({ id }) => id === model));
+
+  // Kilo's own catalog dropped these IDs on 2026-12-02.
+  const entries = FREE_MODEL_BUDGETS.filter(
+    (entry) => entry.provider === "kilo-gateway" && entry.modelId.startsWith("poolside/")
+  );
+  assert.deepEqual(entries.map(({ modelId }) => modelId).sort(), [
+    model,
+    "poolside/laguna-xs-2.1:free",
+  ]);
   for (const entry of entries) {
-    assert.equal(entry.provider, "kilo-gateway");
-    assert.notEqual(entry.freeType, "discontinued");
+    assert.equal(entry.freeType, "discontinued");
+    const retirement = RETIRED_FREE_ROWS.find(
+      (row) => row.provider === entry.provider && row.modelId === entry.modelId
+    );
+    assert.equal(retirement?.reason, "id-retired");
+    assert.match(retirement.evidence, /https:\/\/api\.kilo\.ai\/api\/gateway\/models/);
   }
 });

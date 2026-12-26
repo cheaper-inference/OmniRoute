@@ -4,18 +4,17 @@
 
 ---
 
-> **事实来源：** `src/lib/evals/`、`src/lib/db/evals.ts`、`src/app/api/evals/`
-> **最后更新：** 2026-06-28 — v3.8.40
+> **事实来源：** `src/lib/evals/`, , , `src/lib/db/evals.ts`, , , , , , `src/app/api/evals/`
 
-OmniRoute 提供了一个通用评估框架，可用于对路由配置、单个提供者/模型或内置的“黄金集”套件进行基准测试。可使用它来验证路由变更、验证新的提供者，并在将版本部署到生产流量之前设置发布门禁。
+OmniRoute提供了一个通用评估框架，您可以使用它来对路由配置、单个providers/models或捆绑的“黄金集”套件进行基准测试。使用它来验证路由更改、验证新的提供程序并在将其推广到生产流量之前控制版本。
 
-该框架由以下部分组成：
+该框架的实现方式为：
 
-- 纯运行器（`src/lib/evals/evalRunner.ts`）：注册内存中的内置套件，根据预期标准评估输出，并汇总评分卡。
-- 持久化层（`src/lib/db/evals.ts`）：将自定义（用户定义的）套件和历史运行记录存储在 SQLite 中。
-- 编排层（`src/lib/evals/runtime.ts`）：通过向 `POST /v1/chat/completions` 发送真实请求来执行每个用例、捕获延迟和输出，并持久化运行记录。
-- `/api/evals/*` 下的 REST 端点（仅限管理身份验证）。
-- 位于 `Dashboard → Usage → Evals` 的仪表板界面（`EvalsTab.tsx`）。
+- 一个纯粹的运行程序（`src/lib/evals/evalRunner.ts`），用于注册内存中的内置套件，根据预期标准评估输出，并聚合记分卡。
+- 用于SQLite中的自定义（用户定义）套件和历史运行的持久层（`src/lib/db/evals.ts`）。
+- 编排层 (`src/lib/evals/runtime.ts`)，通过向`POST /v1/chat/completions`分派实际调用来执行每个案例，捕获延迟和输出，并保持运行。
+- `/api/evals/*`下的REST端点（仅限管理验证）。
+- `Dashboard → Usage → Evals` (`EvalsTab.tsx`) 处的仪表板表面。
 
 ## 概念
 

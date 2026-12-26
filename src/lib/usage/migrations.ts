@@ -12,10 +12,11 @@ import fs from "fs";
 import path from "path";
 import { ZipFile } from "yazl";
 import { getDbInstance, isCloud, isBuildPhase, DATA_DIR } from "../db/core";
+import { invalidateConnectionSpeedCache } from "../db/readCache";
 import { getLegacyDotDataDir, isSamePath } from "../dataPaths";
 import { getAppLogFilePath } from "../logEnv";
 import { protectPayloadForLog } from "../logPayloads";
-import { sanitizePII } from "../piiSanitizer";
+import { PII_STORED, sanitizePII } from "../piiSanitizer";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { writeCallArtifact, getCallLogsDir, type CallLogArtifact } from "./callLogArtifacts";
 import {
@@ -57,7 +58,7 @@ function buildLegacyRequestSummary(requestType: unknown, requestBody: unknown) {
   const record = requestBody as Record<string, unknown>;
   const summary: Record<string, unknown> = {};
   if (typeof record.query === "string" && record.query.trim().length > 0) {
-    summary.query = sanitizePII(record.query).text;
+    summary.query = sanitizePII(record.query, false, PII_STORED).text;
   }
 
   const filters = Object.fromEntries(
@@ -386,6 +387,7 @@ export function migrateUsageJsonToSqlite() {
           }
         });
         tx();
+        invalidateConnectionSpeedCache();
         console.log(`[usageDb] ✓ Migrated ${history.length} usage entries`);
       }
 

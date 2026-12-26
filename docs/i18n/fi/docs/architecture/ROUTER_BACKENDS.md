@@ -4,15 +4,9 @@
 
 ---
 
-> **Tila:** Hyväksytty · **Konteksti:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Sopimus:** `domain/routing/routerBackends.ts`
-> (tyypitetty rekisteri — koodi toimitetaan muutoksen [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) mukana)
+> **Status:** Hyväksytty ·** Konteksti:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Sopimus:** `domain/routing/routerBackends.ts` (kirjoitettu rekisterin — -koodi laskeutuu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Tämä ADR määrittää täsmällisesti, miten `ts` (natiivi), `bifrost`, `cliproxy`, `9router` ja
-VibeProxy-yhteensopivat moottorit liittyvät toisiinsa, jotta kehittäjät eivät enää
-sekoita kahta arkkitehtuurisesti erillistä asiaa keskenään. Se määrittää
-reitityksen taustajärjestelmärekisteriä koskevassa työssä käyttöön otetun tyypitetyn
-rekisterin tämän mallin ainoaksi totuuden lähteeksi.
+Tämä ADR osoittaa, miten `ts` (natiivi), `bifrost`, `cliproxy`, `9router` ja VibeProxy-yhteensopivat moottorit liittyvät toisiinsa, joten kirjoittajat lakkaavat sekoittamasta kahta arkkitehtonisesti erilaista asiaa. Se dokumentoi reititin-backend-rekisterin tuoman kirjoitetun rekisterin yhtenä totuuden lähteenä kyseiselle mallille.
 
 ## Keskeinen ero — kaksi toisistaan riippumatonta akselia
 
@@ -36,101 +30,60 @@ putken käyttämä palveluntarjoajayhteys**, ei vaihtoehtoinen välityksen reiti
 `bifrost` on päinvastainen tapaus — välityksen reititystaustajärjestelmä, joka oli (historiallisesti)
 vain `external`.
 
-## Rekisteri — ainoa totuuden lähde
+## Rekisteri — yksi totuuden lähde
 
-`domain/routing/routerBackends.ts`-sopimus (koodi toimitetaan muutoksen
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) mukana) määrittelee jokaisen moottorin kerran sekä sen
-elinkaaren, ominaisuudet, palveluidentiteetin, oletusportin, kuntotarkistusmääritykset ja
-telemetriatuen. Käyttäjät hakevat moottoreita funktioilla `getRouterBackend(id)`,
-`listRouterBackends()` ja `listRouterBackendsByCapability(cap)` sen sijaan, että
-jokainen rinnakkaispalvelu käsiteltäisiin erikoistapauksena.
+`domain/routing/routerBackends.ts` -sopimus (koodi laskeutuu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) ilmoittaa jokaisen moottorin kerran ja sen elinkaaren, ominaisuudet, palveluiden identiteetin, oletusportin, kuntokonfiguraation ja telemetrian tuen. Kuluttajat etsivät moottoreita `getRouterBackend(id)`, `listRouterBackends()` ja `listRouterBackendsByCapability(cap)` kautta kunkin sivuvaunun erikoiskotelon sijaan.
 
-| Taustajärjestelmä | Elinkaari    | Palvelu (akseli A) | Välityksen taustajärjestelmä (akseli B) | Kuntotarkistus | Oletusportti |
-| ----------------- | ------------ | ------------------ | --------------------------------------- | -------------- | ------------ |
-| `ts`              | `in-process` | —                  | `ts` (natiivi)                          | —              | —            |
-| `bifrost`         | `external`¹  | —¹                 | `bifrost` / `auto`                      | `/health`      | —            |
-| `cliproxy`        | `supervised` | `cliproxy`         | — (palveluntarjoaja)                    | `/v1/models`   | 8317         |
-| `9router`         | `supervised` | `9router`          | — (palveluntarjoaja)                    | `/api/health`  | 20130        |
-| `vibeproxy`       | `external`   | —                  | — (palveluntarjoajasovitin)             | `/v1/models`   | —            |
+| Backend     | Elinkaari    | Palvelu (akseli A) | Rele backend (akseli B) | Terveys       | Oletusportti |
+| ----------- | ------------ | ------------------ | ----------------------- | ------------- | ------------ |
+| `ts`        | `in-process` | —                  | `ts` (syntyperäinen)    | —             | —            |
+| `bifrost`   | `external`¹  | —¹                 | `bifrost` / `auto`      | `/health`     | —            |
+| `cliproxy`  | `supervised` | `cliproxy`         | — (palveluntarjoaja)    | `/v1/models`  | 8317         |
+| `9router`   | `supervised` | `9router`          | — (palveluntarjoaja)    | `/api/health` | 20130        |
+| `vibeproxy` | `external`   | —                  | — (toimittajan sovitin) | `/v1/models`  | —            |
 
-¹ Bifrostin muuttamista `supervised`-tyyppiseksi upotetuksi palveluksi (asennettavissa ja käynnistettävissä
-polusta `/api/services/bifrost/`) seurataan muutoksessa
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817). Siihen asti, kunnes se yhdistetään,
-Bifrost on vain `external` (saavutettavissa ainoastaan muuttujan `BIFROST_BASE_URL` kautta).
+¹ Bifrostin ylennystä `supervised` sulautetuksi palveluksi (installable/startable alkaen `/api/services/bifrost/`) seurataan [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ssä; kunnes se sulautuu, Bifrost on `external` -only (saatavissa vain `BIFROST_BASE_URL` kautta).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) antaa kutsujien
-suodattaa moottoreita niiden todellisten ominaisuuksien perusteella sen sijaan, että
-jokaiselle tunnisteelle kovakoodattaisiin erillisiä haaroja.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) anna soittajien suodattaa sen mukaan, mitä moottori voi todellisuudessa tehdä sen sijaan, että koodaa id-haaroja.
 
-## Akseli A — upotetut palvelut (valvotun prosessin puoli)
+## Axis A — sulautetut palvelut (valvottu prosessipuoli)
 
-- **Valvottujen prosessien rekisteri:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (tällä hetkellä: `9router`, `cliproxy`).
-- **Elinkaaren hallinta:** `src/lib/services/ServiceSupervisor.ts` — `start()` käynnistää
-  lapsiprosessin, odottaa `waitForHealthy()`-tarkistuksen onnistumista ja ohjaa stdout-/stderr-tulosteet rengaspuskuriin;
-  `stop()` käyttää SIGTERM→SIGKILL-menettelyä; kaikki operaatiot sarjallistetaan lukon avulla.
-- **Tilojen unioni** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error` sekä tästä
-  riippumaton `HealthState = healthy | unhealthy | unknown`.
-- **Miksi erillinen prosessi (eikä prosessin sisäinen SDK)?** Prosessieristys mahdollistaa
-  kunkin sivuprosessin asennuksen, käynnistyksen, pysäytyksen, terveystarkistusten ja lokien
-  itsenäisen hallinnan sekä takaisinkytkentäosoitteeseen perustuvan käynnistyssuojauksen.
-  Prosessin sisäisen sovittimen mallintaminen on tulevaa työtä — se ilmaistaisiin
-  `native-hot-path`-ominaisuuslipulla.
+- **Valvottujen prosessien rekisteri:** `src/lib/services/bootstrap.ts` `SERVICES[]` (tänään: `9router`, `cliproxy`).
+- **Elinkaari omistaja:** `src/lib/services/ServiceSupervisor.ts` — `start()` synnyttää lapsen, portit `waitForHealthy()`, napauttaa stdout/stderr :n rengaspuskuriin; `stop()` SIGTERM→SIGKILL; kaikki sarjoitetaan lukon alla.
+- **Valtioliitto** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error` plus ortogonaalinen `HealthState = healthy | unhealthy | unknown`.
+- **Miksi erillinen prosessi (ei in-proc SDK)?** Prosessin eristäminen tekee install/start/stop/health/logs itsenäisesti ohjattavan sivuvaunua kohden ja mahdollistaa takaisinkytkentäsuojan käytön. In-proc-sovittimen mallintaminen on tulevaa työtä. — `native-hot-path` -ominaisuuslippu on siellä, missä se ilmaistaan.
 
-### Elinkaarireittien sopimus (`/api/services/<tool>/…`)
+### Elinkaarireittisopimus (`/api/services/<tool>/…`)
 
-Tilakoodit ovat **tarkoituksella tila-, verbi- ja polkukohtaisia** — tämä on sopimus,
-ei epäjohdonmukaisuus:
+Tilakoodit ovat**state/verb/path-specific suunnittelun mukaan** — tämä on sopimus, ei epäjohdonmukaisuus:
 
-| Kutsu                              | Ehto                                                                     | Tila                                 |
-| ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
-| `POST .../start`                   | palvelu on `not_installed`                                               | **409** (ennakkoehto)                |
-| `POST .../stop`                    | jo pysäytetty                                                            | **200** (idempotentti ei-operaatio)  |
-| `GET .../status`                   | OK                                                                       | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`                   | prosessin käynnistys epäonnistuu                                         | **503** (tilapäinen)                 |
-| `GET .../status`, `.../stop`       | käsittelemätön virhe                                                     | **500**                              |
-| `GET /api/services/<x>/logs`       | tuntematon työkalu `<x>`                                                 | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`        | `X-Reveal-Confirm: yes` puuttuu                                          | **403** (vain 9router)               |
-| **mikä tahansa** `/api/services/*` | kutsuja ei ole takaisinkytkentäosoitteessa tai yksityisessä lähiverkossa | **403 LOCAL_ONLY**                   |
+| Soittaa                            | Kunto                            | Status                               |
+| ---------------------------------- | -------------------------------- | ------------------------------------ |
+| `POST .../start`                   | palvelu `not_installed`          | **409** (edellytys)                  |
+| `POST .../stop`                    | jo pysähtynyt                    | **200** (idempotentti ei-op)         |
+| `GET .../status`                   | OK                               | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                   | kutemisen epäonnistuminen        | **503** ( ohimenevä )                |
+| `GET .../status`, `.../stop`       | huomaamaton virhe                | **500**                              |
+| `GET /api/services/<x>/logs`       | tuntematon työkalu `<x>`         | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`        | `X-Reveal-Confirm: yes` puuttuu  | **403** (vain 9 reititin)            |
+| **mikä tahansa** `/api/services/*` | soittaja ei loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Kaikki virherungot muodostetaan funktiolla `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, jossa `type` johdetaan tilakoodista
-(`500→server_error`, `404→not_found`, `409→conflict`, muulloin `invalid_request`) ja toimii
-koneellisesti käsiteltävänä erottimena. Viestit puhdistetaan ennalta
-(`sanitizeErrorMessage()`, ehdoton sääntö nro 12).
+Kaikki virhekappaleet muotoilee `createErrorResponse()` → `{ error: { message, type }, requestId }`, jossa `type` on johdettu tilasta (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) ja on konetoiminen erottelija. Viestit on valmiiksi desinfioitu (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Takaisinkytkentäsuojaus** on yleisin `403`-vastauksen syy: `/api/services/` sisältyy
-`LOCAL_ONLY_API_PREFIXES`-luetteloon (`src/server/authz/routeGuard.ts`), ja
-`src/server/authz/policies/management.ts` hylkää kaikki kutsujat, jotka eivät käytä
-takaisinkytkentäosoitetta tai yksityistä lähiverkkoa, **ennen todennusta**, koska nämä
-reitit käynnistävät lapsiprosesseja (ehdottomat säännöt 15 ja 17). Niiden käyttäminen
-julkisen tunnelin kautta tuottaa tarkoituksella `403`-vastauksen.
+**Silmukkasuoja** on yleisin `403`:n lähde: `/api/services/` on `LOCAL_ONLY_API_PREFIXES` ssä (`src/server/authz/routeGuard.ts`) ja `src/server/authz/policies/management.ts` hylkää kaikki ei-paluupalauttimet/ei-yksityiset LAN-soittajat** ennen todennusta** , koska nämä reitit synnyttävät lapsiprosesseja (Kovat säännöt 15 ja 17). Niiden saavuttaminen julkisen tunnelin kautta on suunniteltu `403`.
 
-## Akseli B — välityksen reititystaustajärjestelmä (välityksen puoli)
+## Akselin B — -releen reitityksen taustaosa (lähetyspuoli)
 
-Vain välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee välityksen
-taustajärjestelmän; pääasiallinen `/api/v1/chat/completions`-rajapinta ei koskaan käytä
-`routingBackend.ts`-tiedostoa.
+Vain välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee lähetyksen taustaohjelman; `/api/v1/chat/completions` n pääpinta ei koskaan ota yhteyttä `routingBackend.ts`.
 
-- **Valinta** (`resolveRelayRoutingBackend`): yksi globaali ympäristömuuttujakytkin —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Jos arvoa ei ole asetettu, valintana on `auto`, kun Bifrost on määritetty ja käytössä,
-  muussa tapauksessa `ts`.
-- **Toiminta:**
-  - `bifrost` (pakotettu): Bifrostin virhe → ehdoton `502`, ei varajärjestelmää.
-  - `auto`: kokeile Bifrostia; virheen tai jäähdytysjakson aikana siirry hiljaisesti natiiviin toteutukseen.
-  - `ts` / varajärjestelmään siirtymisen jälkeen: natiivi `open-sse`-muunnin-/suoritusputki.
-- **Jäähdytysjakso:** `baseUrl`-kohtainen virheiden jäähdytysjakso tiedostossa `bifrostCooldown.ts`.
+- **Valinta** (`resolveRelayRoutingBackend`): yksi globaali env-vaihtokytkin — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jos ei ole asetettu, `auto` kun Bifrost on määritetty + käytössä, muuten `ts`.
+- **Käyttäytyminen:**
+  - `bifrost` (pakotettu): Bifrost-vika → kova `502`, ei varaa.
+  - `auto`: kokeile Bifrostia, failure/cooldown ssä putoa hiljaa alkuperäiseen.
+  - `ts` / post-fallback: alkuperäinen `open-sse` translator/executor -liukuhihna.
+- **Jäähdytys:** per-`baseUrl` vikajäähdytys `bifrostCooldown.ts` ssä.
 
-Valinta on tällä hetkellä **kaikki tai ei mitään välitystasolla** — versiossa
-`release/v3.8.43` moottoria ei voi vaihtaa palveluntarjoaja- tai pyyntökohtaisesti.
-Pyyntökohtainen portti lisätään sivuprosessin manifestia koskevassa työssä
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifesti +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-minkä ansiosta `auto` voi reitittää Bifrostin kautta vain manifestin perusteella
-kelvolliset palveluntarjoajat.
+Valinta on** kaikki tai ei mitään viestitasolla tänään** — `release/v3.8.43`:ssä ei ole toimittaja- tai pyyntökohtaista moottorinvaihtoa. Pyyntökohtaisen portin lisää sivuvaunumanifestityö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), joka sallii `auto` reitittää vain manifestiin kelpaavat palveluntarjoajat Bifrostin kautta.
 
 ## Koontinäyttöintegraatio
 

@@ -22,6 +22,7 @@
 import fs from "fs";
 import path from "path";
 import { z } from "zod";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 
 const ALL_PROVIDERS_URL = "https://openrouter.ai/api/frontend/v1/all-providers";
 const CATALOG_MODELS_URL = "https://openrouter.ai/api/frontend/v1/catalog/models";
@@ -333,9 +334,13 @@ function startPeriodicSync(intervalMs?: number): void {
 
 /**
  * Boot entry point — called once from instrumentation-node.ts.
- * On by default; opt out via OPENROUTER_PROVIDER_STATS_ENABLED=false.
+ * On by default outside the Store edition; opt out via OPENROUTER_PROVIDER_STATS_ENABLED=false.
  */
 export function initOpenRouterProviderStatsSync(): boolean {
+  if (isStoreEdition()) {
+    console.log("[OpenRouterProviderStats] Periodic sync disabled in the Microsoft Store edition.");
+    return false;
+  }
   if (!getEffectiveOpenRouterProviderStatsEnabled()) {
     console.log("[OpenRouterProviderStats] Disabled via OPENROUTER_PROVIDER_STATS_ENABLED=false.");
     return false;

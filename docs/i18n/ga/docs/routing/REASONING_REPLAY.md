@@ -4,9 +4,9 @@
 
 ---
 
-> **Foinse na fírinne:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Nuashonraithe is déanaí:** 2026-06-28 — v3.8.40
+> **Foinse na fírinne:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-Gabhann OmniRoute cúntóir `reasoning_content` a tháirgtear trí mhúnlaí modh smaointeoireachta agus athsheinntear é go trédhearcach ar iarratais il-casaidh nuair a éilíonn an soláthraí réamhtheachtacha é. Cuireann sé seo deireadh leis na hearráidí HTTP 400 a ardaíonn soláthraithe dochta nuair a bhíonn réasúnaíocht an tseam roimhe in easnamh ar stair chomhrá an chliaint.
+Gabhann OmniRoute cúntóir `reasoning_content` a tháirgtear trí mhúnlaí modh smaointeoireachta agus athsheinntear é go trédhearcach ar iarratais il-casaidh nuair a éilíonn an soláthraí réamhtheachtacha é. Cuireann sé seo deireadh leis na hearráidí HTTP 400 a ardaíonn soláthraithe dochta nuair a bhíonn réasúnaíocht an tseam roimhe sin in easnamh ar stair chomhrá an chliaint.
 
 ## Cén Fáth Atá Seo ann
 
@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Tarlaíonn gabháil i `open-sse/handlers/chatCore.ts` (dhá shuíomh, ag an dá shuíomh glaonna `cacheReasoningFromAssistantMessage` ). Tarlaíonn athimirt i `open-sse/translator/index.ts` tar éis comhéigean scéimre ach sula seolta.
 
-Stóráiltear iontrálacha glao-uirlis faoi `buildToolCallCacheKey()`, achoimre ar scóip an iarratais agus an t-aitheantas glao uirlisí, mar sin ní roghnaíonn an t-aitheantas céanna a úsáideann eochair nó seisiún API eile an iontráil. Tagann an raon feidhme ó `buildReasoningCacheScope()`: an eochair-aitheantas API, móide an eochair seisiúin nuair a bhíonn ceann ag an iarratas. Dá bhrí sin, taispeánann an colún `tool_call_id` agus an deais an achoimre seo do na hiontrálacha sin.
+Stóráiltear iontrálacha glao-uirlisí faoi `buildToolCallCacheKey()`, achoimre ar scóip an iarratais, an soláthraí agus an tsamhail, agus an t-aitheantas glao uirlisí, mar sin ní roghnaíonn nó forscríobh an t-aitheantas céanna a úsáideann eochair, seisiún nó sprioc API eile an iontráil. Tagann an raon feidhme ó `buildReasoningCacheScope()`: an eochair-aitheantas API, móide an eochair seisiúin nuair a bhíonn ceann ag an iarratas. Dá bhrí sin, taispeánann an colún `tool_call_id` agus an deais an achoimre seo do na hiontrálacha sin. Bain úsáid as an aitheantas provider/model iarrtha a ghabháil agus a athsheoladh, sula n-athróidh ailiasanna saolré nó normalú athraitheach iarracht an tsamhail in aghaidh an tsrutha, agus mar sin déanann an dá thaobh an iontráil chéanna a eochair agus a bhailíochtú.
 
-Déantar casadh difriúil cúntóirí (neamhghlao ar uirlisí) a eochair: déanann `buildAssistantMessageCacheKey()` scóip an tseisiúin chomh maith leis an tras-scríbhinn normalaithe OpenAI-format suas go dtí an cas sin, toisc go n-éilíonn DeepSeek réasúnaíocht _every_ seal a luaithe a bhíonn `tools` i láthair. Maidir le spriocanna Freagraí-API (mar shampla `opencode-go/deepseek-v4-flash`, treoraithe go `/responses`) iompraíonn an comhlacht in aghaidh an tsrutha `input`, ní `messages`, mar sin tuairiscíonn `translateRequest()` (`open-sse/translator/index.ts`) an tras-scríbhinn mhaighdeog a dhíleáigh sé trí rogha aisghlao agus déanann na suíomhanna gabhála an tras-scríbhinn chéanna sin a dhíleá. Ritheann an pas athimeartha Freagraí ar an maighdeog OpenAI do gach formáid foinse, mar sin déantar cliaint Teachtaireachtaí Anthropic (Claude → OpenAI → Responses) a athsheinn freisin.
+Déantar casadh difriúil cúntóirí (neamhghlao uirlis) a eochair: déanann `buildAssistantMessageCacheKey()` scóip an tseisiúin, an soláthraí agus an tsamhail, chomh maith leis an tras-scríbhinn normalaithe i bhformáid OpenAI suas go dtí an casadh sin, toisc go n-éilíonn DeepSeek réasúnaíocht _gach cas roimhe sin nuair a bhíonn `tools` i láthair. Maidir le spriocanna Freagraí-API (mar shampla `opencode-go/deepseek-v4-flash`, treoraithe go `/responses`) iompraíonn an comhlacht in aghaidh an tsrutha `input`, ní `messages`, mar sin tuairiscíonn `translateRequest()` (`open-sse/translator/index.ts`) an tras-scríbhinn mhaighdeog a dhíleáigh sé trí rogha aisghlao agus déanann na suíomhanna gabhála an tras-scríbhinn chéanna sin a dhíleá. Ritheann an pas athimeartha Freagraí ar an maighdeog OpenAI do gach formáid foinse, mar sin déantar cliaint Teachtaireachtaí Anthropic (Claude → OpenAI → Responses) a athsheinn freisin.
 
 ## Stóráil — Cuimhne Hibrideach + SQLite
 
@@ -158,6 +158,7 @@ Nochtann an taisce dhá chríochphointe faoi `src/app/api/cache/reasoning/route.
 
 - **Glanta:** Glanann `cleanupReasoningCache()` iontrálacha cuimhne imithe in éag agus ritheann `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Glaonn oibrithe seiceála sláinte air seo go tréimhsiúil.
 - **Aisghabháil tuairteála:** Tar éis atosú, tá an chuimhne folamh ach tá iontrálacha neamhéagtha fós ag an DB. Is é an chéad chuardach le haghaidh `tool_call_id` tugtha ná buille DB ; is amas cuimhne iad cuardaigh ina dhiaidh sin.
+- **Nóta uasghrádaithe:** úsáideann iontrálacha a d’fhan roimh an athrú ainmspás provider/model an achoimre roimhe sin agus ní meaitseálann siad a thuilleadh; fanann siad i SQLite go dtí go dtéann a 2 h TTL in éag agus go ndéantar iad a ghlanadh suas ansin.
 - **Gan réasúnaíocht, gan taisce:** Filleann `cacheReasoningFromAssistantMessage` `0` nuair nach bhfuil aon réimse `reasoning_content` / `reasoning` ag teachtaireacht an chúntóra, mar sin ní chosnaíonn freagraí neamhsmaoinimh rud ar bith.
 - **Tá geata ag scríobh freisin:** Ní ghlaonn an dá shuíomh glaonna in `chatCore.ts` (neamhshruthaithe agus sruthú) ach ar `cacheReasoningFromAssistantMessage()` nuair a bhíonn `requiresReasoningReplay(provider, model)` `true` — mar an gcéanna leis na seiceálacha taobh léite. Ní stopann suiteálacha nach dteagmháil le soláthraí athimeartha go brách ag íoc as an scríobh, an nuashonrú innéacs, agus an try/catch ar gach freagra réasúnaíochta.
 - **Soláthraithe neamhdhian:** Nuair is `requiresReasoningReplay` é `false` agus is é OpenAI, an t-aistritheoir an spriocfhormáid** stiallacha** ní ghlacann aon réimse `reasoning_content` ó theachtaireachtaí amach — OpenAI Críochnaithe Comhrá leis.
@@ -177,6 +178,22 @@ Tugann Muse (`muse-code`) réasúnaíocht teimhneach atá faoi cheangal ag an t�
 - Léann agus scríobhann gach iarratas `muse-code` taisce shéimeantach, lena n-áirítear scríobhann sruthaithe, mar sin ní féidir le haschur teimhneach i dtaisce úinéir seisiúin eile a fháil.
 
 Gardaí aischéimnithí: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, agus `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Sruth Gearr a atosú ag an Chéad Sprioc Eile (rogha an diúltaithe)
+
+Geallann teaglama sprioc sruthú chomh luath agus a tháirgtear aschur, mar sin gearradh a thagann níos déanaí a úsáidtear chun teacht ar an gcliant mar teip. I gcás teaglama a dhiúltóidh, is féidir leis an teaglama féin an freagra a atosú ag a chéad sprioc eile. Tá sé seo ar leithligh ón taisce réasúnaíochta thuas (ní scríobhann sé riamh chuige) agus ón aisghabháil sprioc-aon-sprioc in `open-sse/services/streamRecovery.ts`.
+
+- **Cumasaigh:** an ghné flag `COMBO_STREAM_CHECKPOINT_ENABLED` (réamhshocraithe** as** ) agus, sna teaglama** féin** config, `resumeStreamFromCheckpoint: true` móide `reasoningCheckpointProviders` neamhfholamh . Socruithe → Ní dheonaíonn mainneachtainí teaglama ceachtar ceann acu.
+- **Scóip:** iarratas sruthú, aonrogha Críochnaithe Comhrá le stair gnáth-théacs (gan uirlisí, torthaí uirlisí ná meáin), gan aon seisiún faoi cheangal nó samhail phionála, seoladh seicheamhach (gan aon fhálú, gan aon sprioc tosaíochta cosanta), agus sprioc níos déanaí a bhfuil a soláthraí liostaithe. Coinníonn rud ar bith eile iompar an lae inniu. Ní atosaítear Freagraí, Teachtaireachtaí agus sruthanna dúchais Gemini.
+- **seicphointe:** fad is a shreabhann an sruth, cuirtear gach imeacht iomlán ar aghaidh gan athrú agus coimeádtar a théacs agus a réasúnaíocht shimplí i gcuimhne (ar a mhéad** 64 KiB** , níor logáilte riamh). Léiríonn réasúnaíocht sínithe, criptithe nó folaithe go bhfuil an seicphointe neamhiomlán agus ní chuirtear seicphointe neamhiomlán ar aghaidh choíche.
+- **An gearrtha:** fráma `stream_error` an gheata, earráid iompair, nó comhlacht a chríochnaíonn gan críochfort. Coinnítear an teip sin siar go dtí go mbíonn a fhios ag an teaglama cé acu ar oibrigh an atosú. Críochnaíonn glao uirlisí, diúltú, roinnt roghanna, críochfort dlisteanach, dínascadh cliant nó aon fhráma nach n-aithníonn an teaglama an t-éileamh: leanann an sruth ar aghaidh gan teagmháil.
+- **Athsholáthar:** seoladh amháin, go dtí an chéad sprioc liostaithe eile a admhaíonn gnáth-gheataí an teaglama, ag baint úsáide as sliotán amháin den bhuiséad iarracht roinnte agus gan aon athiarracht teaglama, teaghlaigh nó iompair. Faigheann sé an téacs seachadta agus an réasúnaíocht mar shonraí luaite neamhiontaofa i dteachtaireacht chórais cheannasach (teaghráin i gcruth dintiúr curtha in eagar) agus i bhfoirm chruinn** ancaire** : na 64 phointe cód deiridh den téacs seachadta. Murar seachadadh téacs, ní fhreagraíonn an t-athsholáthar ach ón réasúnaíocht.
+- **An seam:** léitear an t-athsholáthar iomlán ar dtús (ar a mhéad** 64 KiB** agus** 30 s** ón gearrtha) agus ní mór go mbeadh teirminéal aitheanta (`stop` nó `length`), gan aon ghlao ar uirlis agus rogha amháin. Nuair a bhí an téacs seachadta, ní mór go mbeadh a chéad charachtair cothrom leis an ancaire go díreach (gan normalú Unicode nó spás bán); baintear an macalla uair amháin. Ní fhaigheann an cliant ansin ach na focail tar éis an ancaire, san aitheantas (`id`, `model`, `created`) den sruth a bhí á léamh aige cheana féin, smután teirminéil amháin, leantóir úsáide an athsholáthair má sheol sé ceann, agus `[DONE]` amháin . Ní chuirtear réasúnaíocht an athsholáthair féin ar aghaidh.
+- **Nuair nach n-oibríonn sé:** gan aon sprioc liostaithe, ancaire in easnamh, athsholáthar teipthe nó rómhór, nó seicphointe neamhiomlán. Coinníonn an cliant an réimír atá aige cheana féin agus faigheann sé an bhunteip atá sláintithe cheana féin.
+- **Tosaíocht:** má réitigh an téarnamh céanna-sprioc an gearrtha cheana féin, ní fheiceann an teaglama aon ghearradh agus ní dhéanann sé rud ar bith. Le haghaidh gearrtha féadfaidh an teaglama atosú, bíonn tosaíocht ag ath-atosú an teaglama thar an leanúntas meánsrutha céanna (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): marcálann an teaglama an seoladh le réimse coirp inmheánach a bhaintear roimh an iarraidh in aghaidh an tsrutha, agus scipeann an láimhseálaí in aghaidh an tsrutha an leanúint sin (triail arís sula ndéantar aon tionchar ar aschur).
+- **Cuntasaíocht:** seoltar gach fíoriarracht, lena n-áirítear ceann athsholáthair nach dtugann aon rud don chliant, tríd an ngnáthchosán aon-mhúnla agus déantar é a thaifeadadh mar iarratas teaglama.
+
+Garda aischéimnithí: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Féach Chomh maith leis sin
 

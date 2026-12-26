@@ -89,21 +89,10 @@ giới hạn chi phí điều phối theo từng tenant. Tiêu chí 1 của #965
 của một phiên không khiến phiên khác nhận lỗi 503") được hệ thống 1 thực thi vô điều kiện
 và được hệ thống 2 thực thi sau khi tính năng tùy chọn này được bật.
 
-## 4. `/v1/responses` kéo dài trong một tiến trình (dư địa lành mạnh)
+## 4. `/v1/responses` dài một quy trình (khoảng trống lành mạnh)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) đã bổ sung
-`tryAcquireHealthyHeadroom` để một yêu cầu thứ hai có cấu trúc nặng được chấp nhận
-khi heap thấp hơn `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Đường dẫn BYTE
-được `admitChatRequest` sử dụng (các body ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-mặc định 256 KiB, bao gồm `POST /v1/responses`) sử dụng **cùng** cơ chế ngoại lệ này.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) đã thêm `tryAcquireHealthyHeadroom` để yêu cầu nặng về cấu trúc thứ hai được chấp nhận khi vùng heap ở dưới `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Đường dẫn BYTE được `admitChatRequest` sử dụng (các phần thân ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, mặc định 256 KiB, bao gồm `POST /v1/responses`) sử dụng** như nhau** bỏ trốn.
 
-Đây là công thức **một tiến trình** được hỗ trợ để xử lý nhiều hơn hai kết nối SSE
-`/v1/responses` kéo dài đồng thời: chỉ tăng giới hạn chính + dư địa lành mạnh trong phạm vi
-mà heap và ngân sách byte inflight trên toàn tiến trình (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) cho phép. Việc hỗ trợ hàng chục máy khách SSE kéo dài (40–50) là bài toán
-ngân sách bộ nhớ, không phải giới hạn cứng “tối đa 2” của sản phẩm. Khi heap chịu áp lực,
-hệ thống vẫn loại tải bằng lỗi `503` có thể thử lại để #7849 không tái diễn.
+Đây là sự hỗ trợ** một quá trình** công thức cho nhiều hơn hai SSE `/v1/responses` dài đồng thời : chỉ tăng khoảng trống + khỏe mạnh chính trong phạm vi heap và ngân sách byte trên toàn quy trình (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) cho phép. Hàng chục máy khách SSE dài (40–50) là câu hỏi về ngân sách bộ nhớ, không phải là giới hạn sản phẩm “tối đa 2” cứng. Một đống bị nén vẫn bị loại bỏ với `503` có thể thử lại nên #7849 không quay trở lại.
 
-Để **nhân rộng số heap**, hãy chạy N `DATA_DIR` độc lập (#11024). Không bao giờ đặt
-`replicas > 1` trên cùng một tệp SQLite (#10350). Phần này không phải là việc mở lại
-công thức scale-out bằng DATA_DIR.
+ĐẾN** nhân đống** , chạy N `DATA_DIR` s độc lập (#11024). Không bao giờ `replicas > 1` trên một tệp SQLite (#10350). Phần này không phải là phần mở lại công thức mở rộng quy mô DATA_DIR.

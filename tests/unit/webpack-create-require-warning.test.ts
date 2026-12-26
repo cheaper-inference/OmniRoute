@@ -71,6 +71,9 @@ async function compileRuntimeRequireModules(): Promise<string[]> {
       entry: entries,
       externals: [
         "../../src/lib/db/proxies",
+        // browserPool.ts resolves the account-scoped proxy through connectionProxyFetch
+        // (a dynamic import); the isolated compile copies only the runtime modules.
+        "./connectionProxyFetch",
         "@/shared/utils/runtimeTimeouts",
         "better-sqlite3",
         "bun:sqlite",
@@ -86,6 +89,9 @@ async function compileRuntimeRequireModules(): Promise<string[]> {
         // browserPool.ts imports this helper, which is compiled as its own entry above.
         "../utils/playwrightChromium.ts",
         "./tlsFirstByteWatchdog.ts",
+        // browserPool.ts builds Playwright proxy options from a record via
+        // `../utils/playwrightProxy.ts`. Same isolated-compile reason.
+        "../utils/playwrightProxy.ts",
         // machineToken.ts imports `./dataPaths` since #13909 (random per-install
         // CLI token salt reads the data dir). Same isolated-compile reason.
         "./dataPaths",

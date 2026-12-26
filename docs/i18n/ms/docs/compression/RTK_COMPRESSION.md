@@ -159,6 +159,67 @@ pengumpulan. Ini ialah padanan berstruktur kepada `deduplicateThreshold`: penyah
 manakala pengumpulan mengendalikan "bentuk yang sama dengan sedikit perbezaan". Kedua-dua bendera merupakan sebahagian daripada JSON `rtkConfig`
 yang disimpan dalam jadual `key_value` (lihat Konfigurasi di atas), maka tetapan tersebut kekal selepas dimulakan semula.
 
+## Penyampai Struktur (ikut serta)
+
+Hasil alat boleh diringkaskan mengikut formatnya dan bukannya dipotong oleh penapis. Ini dimatikan secara lalai dan memerlukan semua: bendera ciri `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (lihat [Bendera Ciri](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` dan permintaan yang dasar pemampatannya membenarkan RTK (permintaan `safe` tidak pernah dijalankan RTK, jadi ia tidak pernah sampai ke laluan ini). Dengan mana-mana daripadanya dimatikan, output adalah sama bait dengan saluran paip warisan. Bendera dibaca sekali setiap permintaan di titik masuk mampatan dan bergerak dengan permintaan ke kunci hafalan dan kepada pekerja mampatan; ia tidak boleh ditetapkan daripada `stepConfig`.
+
+Format pertama ialah `git diff` bersatu (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Ia menyimpan setiap pengepala fail, metadata penting (dicipta, dipadam, dinamakan semula, disalin dan fail ditukar mod), setiap pengepala sekerat dan setiap baris yang diubah, menambah kiraan `# +N -M` setiap fail yang dikira daripada keseluruhan input dan menjatuhkan id gumpalan dan konteks yang tidak berubah. Penghantaran tinggal di `engines/rtk/renderers/structural.ts`:
+
+- Ia berjalan pada output asal, sebelum mana-mana penapis, deup atau pemotongan. Ringkasan yang diterima pergi terus ke perakaunan token dan pengekalan output mentah.
+- Format datang daripada perintah shell berkorelasi (`git diff` / `git show`) apabila ada, sebaliknya daripada tandatangan berbeza pada baris pertama. Alat bukan cangkerang, teks pembantu dan blok kod tidak pernah dihalakan ke sini, dengan satu pengecualian: alat `Grep` asli (lihat "Padanan Carian" di bawah), dipilih mengikut nama alat; dalam badan Respons hanya `local_shell_call_output` yang layak ialah. blok Anthropic `tool_result` bertanda `is_error: true` atau membawa `cache_control` dikembalikan tanpa disentuh, seperti sebelumnya.
+- Perbezaan yang diiktiraf yang tidak boleh diringkaskan dengan betul dikembalikan** tidak berubah** : gabungan (gabungan) perbezaan, penanda konflik, bahagian binari (`Binary files … differ`, `GIT binary patch`), bongkah yang diisytiharkan kiraan baris tidak sepadan, keluaran beza perkataan (`--word-diff`, `--color-words` atau bongkah tanpa baris yang diubah), bahagian terpotong atau teks mengekori. Perkara yang sama berlaku apabila ringkasan melebihi `maxLinesPerResult` / `maxCharsPerResult` (selepas skala keamatan `effectiveMaxLines`, yang tidak pernah turun di bawah satu baris, jadi `maxLinesPerResult` `0` ialah belanjawan satu baris di sini betul-betul seperti pada laluan warisan) atau tidak lebih kecil dalam token.
+- Siling analisis: input melebihi 512 KiB, 8,192 baris atau 16 KiB (UTF-8 bait) pada satu baris melangkau penghurai dan menggunakan RTK warisan ; peraturan `rtk:structural:over-budget` direkodkan supaya kejadian boleh diukur.
+- Projek atau penapis global yang sepadan dengan arahan, mana-mana penapis yang didayakan secara eksplisit atau penapis yang dipadankan dilumpuhkan secara eksplisit mengekalkan laluan lama. Senarai dibenarkan `rtkConfig.renderers` dipadankan dengan nama format (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, nama pelari untuk output ujian dan format penyenaraian di bawah).
+
+### Penyenaraian fail
+
+`engines/rtk/renderers/fileListing.ts` meringkaskan senarai direktori dan fail. Setiap nama dan laluan disimpan; hanya lajur yang tidak membawa maklumat laluan digugurkan. Benarkan senarai nama dalam kurungan.
+
+| Sumber (nama `rtkConfig.renderers` )                      | Diiktiraf oleh                                                                                                                                                    | Ringkasan                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                      | perintah berkorelasi dengan kelompok pilihan pendek yang mengandungi `l`                                                                                          | baris `total`, kemudian `mode size name` setiap entri (pautan sym kekal `name -> target`). Kiraan pautan dan tarikh digugurkan; owner/group yang sama pada setiap baris menjadi satu baris `owner:group`, jika tidak, ia kekal setiap entri.                                                            |
+| `find` (`shell-find`)                                     | perintah berkorelasi                                                                                                                                              | Laluan dihimpunkan mengikut direktori sebagai `dir/ (N)` ditambah nama yang diinden N, mengikut susunan penampilan pertama. Direktori dengan kurang daripada 3 entri mengekalkan laluan penuhnya.                                                                                                       |
+| `tree` (`shell-tree`)                                     | arahan berkorelasi, atau (tiada arahan) garis akar, penyambung pada baris 2 dan pengaki yang kiraannya sepadan                                                    | Dua ruang setiap tahap dan bukannya melukis aksara (Unicode, ASCII dan reka letak ruang tidak pecah), `/` selepas direktori yang mempunyai anak, pengaki dikekalkan secara verbatim.                                                                                                                    |
+| `Glob` asli dan penyenaraian direktori (`native-listing`) | nama alat `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` atau `dir` (apa-apa kes) | Satu laluan setiap baris, secara pilihan di belakang pengepala `Found N files` yang kiraan mesti sepadan. Dikelompokkan seperti untuk `find`, tetapi larian laluan tamat apabila direktori berubah, kerana susunan hasil Glob adalah bermakna. Sampul surat `tool_result` / alat tidak pernah disentuh. |
+
+Penyenaraian dikembalikan** tidak berubah** apabila mana-mana baris tidak dikelaskan: diagnostik (`find: …: Permission denied`, `ls: cannot open …`), nota pemangkasan, padanan carian (`path:12:text`), `Found N` atau kiraan pengaki pokok yang salah, pengakhiran CRLF/LF bercampur ( CR tunggal mungkin sebahagian daripada nama), atau pilihan yang mengubah reka letak (`ls -i` `-J` `-R`/`--full-time`, `find -exec` /`-printf`/`-print0`, `tree -f`/`-ls`/`-F` `-s`). penyenaraian CRLF dibaca dan diringkaskan dengan LF. `ls` tanpa `-l`, paip ke apa-apa kecuali `head`/`tail`/`sort`/`uniq`/`cat` dan hasil `find` atau `ls` tanpa arahan berkorelasi kekal di laluan warisan. Tanpa penjimatan dalam token, atau melebihi garis RTK dan had aksara, yang asal juga disimpan.
+
+### Cari padanan (`rg`, `grep`, `ag`, `Grep` asli )
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) meringkaskan output carian mod kandungan, dengan setiap baris ialah `path:line:text` (`rg -n`, `grep -rn`). Setiap fail, dalam susunan pertama dilihat, ia mengekalkan laluan, jumlah bilangan padanan, lima padanan pertama verbatim (termasuk nombor baris) dan kiraan `(+N omitted)` ; pengepala `N matches in M files` satu baris membuka ringkasan. Perintah itu diiktiraf daripada panggilan shell berkorelasi (`rg`, `grep`, `ag`) dan output juga mesti dibuka seperti penyenaraian padanan, jika tidak, laluan warisan berjalan. Untuk `rg` dan `grep` arahan juga perlu meminta nombor baris (`-n`, `--line-number`, `--vimgrep`; yang terakhir `-n` / `-N` / `--no-line-number` menang): tanpa mereka awalan berangka adalah kandungan fail, bukan lokasi, jadi output kembali tidak berubah.
+
+Alat `Grep` asli dihalakan oleh nama alatnya (tidak peka huruf besar-kecil) melalui `NATIVE_TOOL_ROUTES` dalam `structural.ts`, kerana RTK tidak pernah menjalankan penapis shell pada alat bukan cangkerang. Output mod kandungan diringkaskan dengan cara yang sama; pengepala `Found N matches` pilihan dan pengaki `[Showing results with pagination = …]` disimpan secara verbatim, jadi sampul surat itu dapat bertahan. `files_with_matches`, count dan output "tiada padanan" tidak dibuka seperti penyenaraian padanan dan kekal pada laluan lama.
+
+Pemapar mengesahkan keseluruhan penyenaraian dan menolak pada baris pertama yang tidak sesuai: garis konteks (`path-12-text`) atau pemisah `--`, notis `Binary file … matches`, ralat I/O seperti `rg: … No such file or directory`, garis kosong, medan baris bukan angka atau laluan dengan titik bertindih samar-samar (laluan pemacu Windows ). Oleh itu, penyenaraian yang bermula sah dan berakhir dengan baris yang tidak diketahui dikembalikan sepenuhnya, tidak sekali-kali dengan kiraan separa.
+
+### Status Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) hanya menerima bentuk v1 teks: baris `## branch` pilihan, kemudian entri `XY path`. Ia mengekalkan kata kerja baris cawangan dan membahagikan entri kepada `staged`, `unstaged`, `unmerged`, `untracked` dan `ignored`, setiap satu dengan jumlahnya. Fail yang ditukar pada kedua-dua paksi (`MM`) muncul di bawah kedua-duanya, dengan huruf setiap paksi; menamakan semula dan salinan kekalkan kedua-dua belah (`R old.ts -> new.ts`). Entri berperingkat, tidak berperingkat dan tidak bercantum disenaraikan sepenuhnya; fail yang tidak dikesan dan diabaikan dikumpulkan mengikut direktori dengan jumlah dan tiga nama pertamanya. Laluan yang dipetik (nama dengan ruang atau bait khas) disenaraikan sebagai bertulis, tidak pernah dikumpulkan semula.
+
+Perintah mesti meminta format ini (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); `git status` yang boleh dibaca manusia kekal di laluan warisan. keluaran `-z` (NUL dipisahkan), porselin v2, kod warna, huruf status tidak diketahui, nama semula tanpa kedua-dua belah pihak, baris `##` selepas baris pertama atau mana-mana garisan sesat dikembalikan sepenuhnya: `-z` dan v2 diiktiraf daripada arahan sahaja supaya mereka tidak pernah mencapai penapis pemotongan.
+
+### Keluaran pelari ujian (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) meringkaskan larian ujian yang terbukti lulus. Format dinamakan oleh perintah berkorelasi (`vitest`, `jest`, `pytest`, juga di belakang `npx`, `pnpm exec`, `yarn`, `python -m` dan `uv run`); skrip pakej seperti `npm test` hanya laluan apabila output itu sendiri mengenal pasti pelari. Tanpa arahan tiada apa yang dapat ditebak. Nama senarai dibenarkan `rtkConfig.renderers` ialah `test-vitest`, `test-jest` dan `test-pytest`, dan ringkasan yang diterima ditandakan `rtk-render:test-summary`.
+
+- **disimpan:** jumlah pelari sendiri (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` dan garis `N passed, M skipped in Xs` akhir), di belakang nota satu baris dengan bilangan garis kemajuan yang diabaikan. Melepasi garisan setiap fail, setiap ujian dan titik kemajuan digugurkan.
+- **Klasifikasi adalah ketat.** Output dibaca dengan kod ANSI dialih keluar (ringkasan tidak membawa apa-apa), dan setiap baris bukan kosong mestilah satu yang dicetak oleh pelari untuk larian lulus. Kiraan pelari mesti bersetuju antara satu sama lain (jumlah yang diisytiharkan sama dengan hasil) dan dengan garis kemajuan (titik pytest dan garis `PASSED` terhadap kiraan akhir, Vitest dan baris setiap fail Jest terhadap kiraan fail dan suite), dan ringkasan akhir mesti ada. `failed: 0` / `0 failed` diterima; mana-mana kiraan gagal atau ralat melebihi sifar adalah tidak. Pengawal kegagalan `renderTestGreen` (`hasFailureSignal`) berjalan di atas garisan yang disimpan.
+- **Apa-apa lagi dikembalikan sepenuhnya** , tidak diserahkan kepada penapis legasi: kegagalan, syot kilat perbezaan atau surih tindanan, konsol atau blok `stdout |`, amaran pytest, jadual liputan, ringkasan yang tiada atau dipotong, tajuk Jest bertele-tele, xdist atau keluaran mod jam tangan, kod lukis semula terminal (pergerakan kursor, garisan padam), format pelari bercampur atau kiraan yang tidak menjumlahkan.
+- Input ke atas siling analisis di atas masih menggunakan RTK warisan (perintah ujian ke atas rekod siling `rtk:structural:over-budget`).
+
+**Log berulang** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, nama format `docker-logs`). Format datang dari arahan berkorelasi sahaja. Pemapar meruntuhkan larian baris `>= 3` yang serupa bait, berturut-turut dan rutin (tahap `TRACE`, `DEBUG`, `INFO`, `NOTICE`, dengan awalan karang dan cap masa pilihan) ke dalam baris pertama ditambah `[N repetições omitidas]`, dengan `N` ialah bilangan baris yang digugurkan. Ia dikira berjalan dengan pembantu yang sama yang digunakan penyahduplikator lama (`identicalRunLength`), yang outputnya tidak berubah. Semua yang lain disalin secara verbatim dan mengikut tertib: tahap diagnostik (`WARN`, `ERROR`, `FATAL`, ...) walaupun diulang, baris rutin yang menyebut perkataan kegagalan daripada perbendaharaan kata keterukan yang dikongsi atau membawa hasil (`started`, `finished`, `listening`, ...), garisan kesinambungan (bingkai tindanan, muatan, baris rekod kesinambungan yang dimiliki) dan garisan rutin kesinambungan. Dua letusan yang dipisahkan oleh mana-mana baris lain dikira secara berasingan. Input yang sudah mengandungi garis berbentuk seperti penanda peninggalan adalah samar-samar dan dikembalikan tidak berubah, seperti mana-mana teks tanpa larian untuk runtuh.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) memampatkan satu dokumen JSON yang diinden. Ia mengesahkan keseluruhan teks dengan `JSON.parse` dan kemudian mengalih keluar hanya ruang putih antara token (ruang, tab, CR, LF) dengan imbasan sedar rentetan linear, jadi outputnya bukan pensiri semula: susunan kekunci, kekunci pendua, leksem nombor (`9007199254740993`, `1.50`, `1E+400`) dan rentetan melarikan diri kerana ia masuk ke dalam bait, ke dalam rentetan.
+
+- Penghalaan: perintah berkorelasi mestilah `jq`, `cat <file>.json` atau `aws` tanpa bendera `--output` atau `--output json` (mana-mana `--output` lain kekal pada laluan warisan). Teks mesti bermula dengan `{` atau `[`. Panggilan tanpa arahan tidak pernah dihalakan ke JSON. Senarai dibenarkan `rtkConfig.renderers` sepadan dengan `json-output` untuk `jq`/`cat` dan `aws` untuk `aws`, nama yang sama yang digunakan oleh pengesan warisan.
+- Sudah padat JSON, atau dokumen tanpa ruang kosong untuk dialih keluar, dikembalikan** tidak berubah** . Tiada mod pensampelan atau peninggalan.
+- Teks yang bukan satu dokumen yang sah (dipotong, koma mengekor, beberapa dokumen bercantum, perkataan mengekor) dikembalikan tidak berubah.
+- Dokumen padat yang tidak sesuai dengan `maxCharsPerResult` dikembalikan tidak berubah, seperti mana-mana format lain.
+- Input ke atas siling analisis (512 KiB, 8,192 baris, 16 KiB pada satu baris) pergi ke RTK warisan tanpa penghurai dipanggil (`rtk:structural:over-budget`).
+- Dengan laluan struktur dihidupkan, panggilan yang dihalakan ke JSON tidak lagi mencapai pemapar `structured-table` lama: susunan JSON objek dipadatkan dengan setiap baris dan lajur, atau disimpan utuh, bukannya dipotong ke meja. Penyampai jadual tidak berubah dan masih menyediakan setiap kes lain (tanda mati, input belanjawan berlebihan, arahan berbeza).
+
 ## Pembuangan Komen Kod (`stripCodeComments` / `preserveDocstrings`)
 
 Apabila `rtkConfig.applyToCodeBlocks` didayakan, RTK juga boleh membuang komen daripada blok kod berpagar:
@@ -353,61 +414,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Tahap Keamatan (v3.8.16+)
+## Tahap Intensiti (v3.8.16 +)
 
-RTK menyokong **3 tahap keamatan** yang mengimbangi antara **keagresifan mampatan** dan **keselamatan**. Tahap ditetapkan melalui `config.intensity` dalam konfigurasi enjin.
+RTK menyokong** 3 tahap keamatan** yang trade off antara** keagresifan mampatan** dan** keselamatan** . Tahap ditetapkan melalui `config.intensity` dalam konfigurasi enjin.
 
 ### 3 Tahap
 
-| Tahap              | Ambang pemenggalan       | Penjimatan token | Risiko        | Terbaik untuk                       |
-| ------------------ | ------------------------ | ---------------- | ------------- | ----------------------------------- |
-| `minimal`          | 24 baris setiap bahagian | ~20-40%          | Sangat rendah | Pengeluaran dengan konteks kritikal |
-| `standard` (lalai) | 24 baris setiap bahagian | ~50-70%          | Rendah        | Sesi pengekodan harian              |
-| `aggressive`       | 16 baris setiap bahagian | ~70-90%          | Sederhana     | Sesi panjang, penjimatan maksimum   |
+| Tahap              | Belanjawan talian (`maxLinesPerResult` x) | Kepala / ekor disimpan | Simpanan token | risiko        | Terbaik untuk                       |
+| ------------------ | ----------------------------------------- | ---------------------- | -------------- | ------------- | ----------------------------------- |
+| `minimal`          | x1.5 (180 baris pada lalai 120)           | 24 / 24                | ~20-40%        | Sangat rendah | Pengeluaran dengan konteks kritikal |
+| `standard` (lalai) | x1 (120 baris)                            | 24 / 24                | ~50-70%        | rendah        | Sesi pengekodan harian              |
+| `aggressive`       | x0.5 (60 baris)                           | 16 / 16                | ~70-90%        | Sederhana     | Sesi panjang, penjimatan maksimum   |
 
-### Di Mana Pemenggalan Berlaku
+Intensiti hanya skala** bajet line/char** . Ia bukan suis keselamatan: setiap peringkat penapis berjalan pada setiap peringkat, jadi `minimal` masih menjatuhkan baris padanan `dropPatterns` penapis dan masih menggunakan `includePatterns`.
 
-Ambang pemenggalan mempengaruhi `lineFilter.ts`:
+### Di mana Pemangkasan Berlaku
+
+Belanjawan dikira dalam `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), diskalakan ke `maxLinesPerResult` / `maxCharsPerResult` di tapak panggilan (`index.ts:369-374`), dan dikuatkuasakan oleh `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Daripada open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tengah dibuang apabila pemenggalan berlaku.
+Kedua-dua** kepala** dan** ekor** setiap bahagian dipelihara; kandungan tengah digugurkan apabila pemangkasan bermula. Garis keterukan dan baris yang sepadan dengan `preserve.*Patterns` penapis disimpan di luar kepingan tersebut dan penanda `[rtk:truncated N lines]` dikira semula selepas pas char, jadi nombor dalam teks sentiasa sepadan dengan apa yang tiada.
 
-### Apa yang Kekal vs. Apa yang Dibuang
+### Apa yang Kekal berbanding Apa yang Dapat Dipotong
 
-| Kandungan                   | minimal         | standard        | aggressive      |
-| --------------------------- | --------------- | --------------- | --------------- |
-| Ralat / jejak tindanan      | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Kegagalan ujian             | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Ralat binaan                | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Ujian lulus (verbose)       | ✅ dikekalkan   | 🟡 diringkaskan | 🟡 diringkaskan |
-| Output rutin (log maklumat) | 🟡 diringkaskan | 🟡 diringkaskan | ❌ dibuang      |
-| Bar kemajuan                | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
-| Sepanduk / seni ASCII       | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
+| kandungan                   | minima        | standard      | agresif       |
+| --------------------------- | ------------- | ------------- | ------------- |
+| Ralat / jejak tindanan      | ✅ dipelihara | ✅ dipelihara | ✅ dipelihara |
+| Kegagalan ujian             | ✅ dipelihara | ✅ dipelihara | ✅ dipelihara |
+| Ralat binaan                | ✅ dipelihara | ✅ dipelihara | ✅ dipelihara |
+| Lulus ujian (verbose)       | ✅ dipelihara | 🟡 rebah      | 🟡 rebah      |
+| Output rutin (log maklumat) | 🟡 rebah      | 🟡 rebah      | ❌ jatuh      |
+| Bar kemajuan                | 🟡 rebah      | ❌ jatuh      | ❌ jatuh      |
+| Sepanduk / seni ASCII       | 🟡 rebah      | ❌ jatuh      | ❌ jatuh      |
 
-### Memilih Keamatan yang Betul
+### Jaminan peringkat talian
+
+- **Garis hasil bertahan.** Garis status keluar (`exit code 0` / `exit code 1`), token status huruf besar seperti skrip yang dicetak pada cek yang berlalu, dan penanda `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` saluran paip sendiri dikecualikan daripada `dropPatterns`, sentiasa disimpan oleh `includePatterns` dan tidak pernah runtuh (`severityVocabulary.ts:isOutcomeLine`, dipanggil dari `lineFilter.ts`). Baris per-test verbose (baris per-test yang berakhir dengan `ok`, atau baris `PASS` yang menamakan fail ujian) masih boleh digugurkan: untuk itulah senarai jest/cargo include.
+- **Penapis hanya boleh memadamkan baris apabila arahannya disahkan.** Pemilihan penapis juga kembali kepada `match.patterns` penapis itu sendiri, dan satu kandungan yang dipukul ialah keyakinan `0.25`. Oleh itu, peringkat pemadaman baris (`includePatterns` / `dropPatterns` / `collapsePatterns`) memerlukan keyakinan pengesan `>= 0.5` atau corak `commands` penapis sendiri yang sepadan dengan arahan yang dikesan (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Pada bukti yang lebih lemah penapis masih menyumbang corak preserve/priority, ia tidak boleh memadamkan apa-apa.
+- **Keputusan berbilang fail dihapuskan setiap fail.** Hasil alat yang menggabungkan beberapa fail (`--- path ---`, `=== path ===`, `<file path=...>`) dibahagikan kepada segmen dan setiap satu menyimpan pengepalanya sendiri serta sepotong kandungannya sendiri, masing-masing dengan kiraan jatuhnya sendiri (`smartTruncate.ts:splitFileSegments`). Kurang daripada dua pengepala bermakna tiada perpecahan, jadi bacaan satu fail tidak akan dibentuk semula.
+- **Bacaan bukan cangkerang tidak dihadkan pada satu pukulan pengesan kandungan.** Untuk alat gaya `read`/`glob`/`grep` klasifikasi memerlukan dua corak kandungan sejajar sebelum topi line/char generik digunakan (`index.ts:isDocumentLikeRead`).
+
+### Memilih Intensiti yang Tepat
 
 ```
-                  Adakah kehilangan konteks membawa bencana?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     YA        TIDAK      TIDAK PASTI
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │     Seberapa kritikal  Cuba `standard` dahulu
-      │     throughput?        (berfungsi untuk 80%
-      │           │            kes)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    RENDAH    TINGGI
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -415,9 +486,9 @@ Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tenga
       └──────┴─────────┘
 ```
 
-### Mengkonfigurasi Keamatan
+### Mengkonfigurasi Intensiti
 
-**Setiap kombo** (dalam konfigurasi kombo):
+**Per-combo** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -430,11 +501,9 @@ Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tenga
 }
 ```
 
-**Secara pengaturcaraan**:
+**Secara pemrograman** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ialah
-`CompressionEngine` dan tidak mempunyai kaedah `updateConfig`. Kemas kini konfigurasi
-enjin melalui pembantu registry sebaliknya:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ialah `CompressionEngine` dan tidak mempunyai kaedah `updateConfig`. Kemas kini konfigurasi enjin melalui pembantu pendaftaran sebaliknya:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -442,9 +511,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Mengesahkan Kesannya
+### Mengesahkan Kesan
 
-Gunakan **Verify Gate** (lihat di bawah) untuk mengesahkan penapis anda selamat pada tahap keamatan pilihan anda:
+Gunakan** Sahkan Pintu** (lihat di bawah) untuk mengesahkan penapis anda selamat pada intensiti pilihan anda:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -457,63 +526,63 @@ if (!result.passed) {
 
 ---
 
-## Pembangunan Penapis Tersuai (v3.8.16+)
+## Pembangunan Penapis Tersuai (v3.8.16 +)
 
-Direktori `engines/rtk/filters/` mengandungi **49+ fail JSON penapis terbina dalam**. Anda boleh menambah penapis anda sendiri untuk memampatkan output daripada alat tersuai yang tidak diliputi oleh penapis lalai.
+Direktori `engines/rtk/filters/` mengandungi** 49 + penapis terbina dalam fail JSON** . Anda boleh menambah sendiri untuk memampatkan output daripada alatan tersuai yang tidak dilindungi oleh lalai.
 
 ### Skema Penapis (Zod)
 
 ```ts
 {
-  "id": "string",                      // Wajib. Pengecam penapis (kebab-case, cth., "python-traceback")
-  "label": "string",                   // Wajib. Nama penapis yang boleh dibaca oleh manusia
-  "description": "string",             // Pilihan (lalai: ""). Penerangan ringkas tentang fungsi penapis
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Pilihan (0-100, lalai: 50). Turutan pelaksanaan (lebih tinggi = dahulu)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Nama perintah untuk dipadankan (cth., "python", "pytest")
-    "patterns": ["string"],            // Corak regex untuk memadankan output
-    "outputTypes": ["string"]          // Kelas output yang dikesan (cth., "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Pilihan (lalai: false). Buang kod warna ANSI
-    "replace": [                       // Peraturan cari dan ganti (lalai: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Hentikan pemprosesan awal apabila corak sepadan (lalai: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Langkau jika corak ini sepadan
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Baris untuk dikekalkan (corak regex, lalai: [])
-    "dropPatterns": ["string"],        // Baris untuk dibuang (corak regex, lalai: [])
-    "collapsePatterns": ["string"],    // Baris untuk diringkaskan kepada satu kejadian (lalai: [])
-    "deduplicate": boolean,            // Pilihan (lalai: false). Buang baris pendua
-    "truncateLineAt": number,          // Pilihan (lalai: 0). Pangkas baris kepada bilangan aksara maksimum
-    "maxLines": number,                // Pilihan (lalai: 0). Had mutlak bagi jumlah baris
-    "headLines": number,               // Pilihan (lalai: 20). Kekalkan N baris pertama output yang sepadan
-    "tailLines": number,               // Pilihan (lalai: 20). Kekalkan N baris terakhir output yang sepadan
-    "onEmpty": "string",               // Pilihan (lalai: ""). Mesej sandaran jika semua baris ditapis
-    "filterStderr": boolean            // Pilihan (lalai: false). Turut tapis output stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Corak yang mesti sentiasa dikekalkan (lalai: [])
-    "summaryPatterns": ["string"]      // Corak untuk baris ringkasan akhir (lalai: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Ujian sebaris untuk pengesahan (lalai: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Wajib. Nama ujian
-      "input": "sample output",        // Wajib. Teks input sampel
-      "expected": "expected output",   // Wajib. Output termampat yang dijangkakan
-      "command": "optional command"    // Pilihan. Konteks perintah
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Contoh: Penapis Jejak Balik Python
+### Contoh: Penapis Traceback Python
 
 ```json
 {
@@ -561,69 +630,69 @@ Direktori `engines/rtk/filters/` mengandungi **49+ fail JSON penapis terbina dal
 Letakkan fail di lokasi yang dikenali:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Peringkat pengguna
-<project>/.rtk/filters/my-filter.json      # Peringkat projek
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Penapis dimuatkan secara automatik semasa permulaan melalui `loadRtkFilters()` dalam `open-sse/services/compression/engines/rtk/filterLoader.ts`. Pemuat menemukan penapis daripada:
+Penapis dimuatkan secara automatik pada permulaan melalui `loadRtkFilters()` dalam `open-sse/services/compression/engines/rtk/filterLoader.ts`. Pemuat menemui penapis daripada:
 
 - Katalog terbina dalam: `open-sse/services/compression/engines/rtk/filters/`
 - Direktori pengguna: `~/.omniroute/rtk/filters/`
 - Direktori projek: `<project>/.rtk/filters/`
 
-Untuk memuatkan penapis secara pengaturcaraan:
+Untuk memuatkan penapis secara pemrograman:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Pilihan: customFiltersEnabled (muatkan penapis pengguna/projek, diaktifkan secara lalai),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Pengesahan
 
-Penapis disahkan terhadap skema Zod semasa dimuatkan. Penapis dengan struktur yang tidak sah akan gagal dimuatkan dan ralat akan direkodkan:
+Penapis disahkan terhadap skema Zod semasa dimuatkan. Penapis dengan struktur yang buruk akan gagal memuatkan dan log ralat:
 
 ```
-RTK_FILTER_LOADER: penapis "my-filter" gagal pengesahan:
-  - rules.replace.0.pattern: Regex tidak sah
-  - match.commands: tidak boleh kosong
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Untuk mengesahkan semua penapis yang dipasang, panggil `runRtkFilterTests()` yang dieksport daripada `open-sse/services/compression/engines/rtk/verify.ts`.
+Untuk mengesahkan semua penapis yang dipasang, hubungi `runRtkFilterTests()` yang dieksport daripada `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### Amalan Terbaik
 
-1. **Sentiasa sertakan `tests[]`** — ia membuktikan penapis anda berfungsi dan mencegah regresi
-2. **Gunakan `matchOutput` untuk pintasan** — jika satu baris sudah memadai untuk menyampaikan maksud, gantikan keseluruhan blok
-3. **Utamakan `keep` berbanding `strip`** — peraturan eksplisit "sentiasa kekalkan" lebih selamat daripada "sentiasa alih keluar"
-4. **Uji pada ketiga-tiga tahap keamatan** — `minimal` sepatutnya tidak melakukan apa-apa, manakala `aggressive` masih perlu mengekalkan ralat
-5. **Gunakan medan `unless`** — lindungi pintasan dengan syarat "jangan cetuskan jika X hadir"
+1. **Sentiasa sertakan `tests[]`** — mereka membuktikan penapis anda berfungsi dan menghalang regresi
+2. **Gunakan `matchOutput` untuk litar pintas** — jika satu baris bercerita, gantikan keseluruhan blok
+3. **Lebih suka `keep` daripada `strip`** peraturan "sentiasa pelihara" eksplisit — adalah lebih selamat daripada "sentiasa alih keluar"
+4. **Uji pada semua 3 tahap keamatan** — `minimal` hanya meluaskan belanjawan talian, jadi penapis yang memadam terlalu banyak sama-sama kelihatan di sana; `aggressive` masih harus mengekalkan ralat
+5. **Gunakan medan `unless`** litar pintas pengawal — dengan "jangan cetuskan jika X ada"
 
 ---
 
-## Pemulihan Output Mentah & Get Pengesahan
+## Pemulihan Output Mentah & Sahkan Gerbang
 
-Apabila RTK memampatkan output secara agresif, anda boleh **memulihkan teks asal** untuk penyahpepijatan, audit atau main semula.
+Apabila RTK memampatkan output secara agresif, anda boleh** memulihkan teks asal** untuk penyahpepijatan, audit atau main semula.
 
 ### Cara Pemulihan Output Mentah Berfungsi
 
 ```
-Output asal (10K token)
+Original output (10K tokens)
         │
         ▼
-Pemampatan RTK (dengan rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Output termampat (2K token)  ──▶ kepada LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Output asal (10K token)      ──▶ disimpan dalam DB
-                                                  (dipautkan melalui request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Mendayakan Penyimpanan Output Mentah
+### Mendayakan Storan Output Mentah
 
-**Bagi setiap permintaan** (dalam konfigurasi kombo):
+**Per-permintaan** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -632,41 +701,40 @@ Pemampatan RTK (dengan rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // had 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Lalai**: `rawOutput.enabled: false` (menjimatkan ruang penyimpanan).
+**Lalai** : `rawOutput.enabled: false` (menjimatkan storan).
 
 ### Kos Penyimpanan
 
-| Bagi setiap permintaan      | Had 1MB       | Had 10MB       |
-| --------------------------- | ------------- | -------------- |
-| Purata output termampat     | ~5KB          | ~5KB           |
-| Output mentah yang disimpan | ~50-500KB     | ~500KB-5MB     |
-| Dengan 1000 permintaan/hari | 50-500MB/hari | 500MB-5GB/hari |
+| Per-permintaan            | Had 1MB      | Had 10MB      |
+| ------------------------- | ------------ | ------------- |
+| Purata keluaran termampat | ~ 5KB        | ~ 5KB         |
+| Keluaran mentah disimpan  | ~ 50-500KB   | ~ 500KB-5MB   |
+| Dengan 1000 requests/day  | 50-500MB/day | 500MB-5GB/day |
 
-> **Saranan**: Dayakan output mentah hanya untuk **sesi penyahpepijatan** atau **pengauditan bersampel**, bukan secara berterusan.
+> **Syor** : Hanya dayakan output mentah untuk** sesi penyahpepijatan** atau** pengauditan sampel** , bukan sentiasa hidup.
 
-### Memulihkan Output Asal
+### Memulihkan Yang Asal
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId daripada statistik pemampatan
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` dikembalikan dalam `CompressionStats.rtkRawOutputPointers[]` selepas pemampatan.
-Lihat `open-sse/services/compression/engines/rtk/rawOutput.ts:102` untuk tandatangan fungsi.
+`pointerId` dikembalikan dalam `CompressionStats.rtkRawOutputPointers[]` selepas pemampatan. Lihat `open-sse/services/compression/engines/rtk/rawOutput.ts:102` untuk tandatangan fungsi.
 
-### Get Pengesahan
+### Gerbang Pengesahan
 
-**Pengesahan Penapis RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) mengesahkan semua penapis berdasarkan `tests[]` masing-masing dan memastikan tingkah laku adalah betul pada kesemua 3 tahap keamatan.
+The** Pengesahan Penapis RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) mengesahkan semua penapis terhadap `tests[]` mereka dan memastikan tingkah laku adalah betul pada semua 3 tahap keamatan.
 
 **Panggil `runRtkFilterTests()`** untuk menjalankan pengesahan:
 
@@ -688,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**Perkara yang disahkan**:
+**Apa yang ia sahkan** :
 
-1. Setiap penapis dimuatkan dan lulus pengesahan skema
-2. Setiap entri `tests[]` menghasilkan output yang dijangkakan
-3. Keamatan `minimal` tidak melakukan apa-apa (mengekalkan yang asal, hanya menggunakan penapis struktur)
-4. Keamatan `aggressive` mengekalkan ralat, kegagalan ujian dan surihan tindanan
+1. Setiap penapis memuatkan dan melepasi pengesahan skema
+2. Setiap kemasukan `tests[]` menghasilkan output yang dijangkakan
+3. keamatan `minimal` meluaskan belanjawan talian (x1.5) tetapi masih menggunakan setiap peringkat penapis
+4. keamatan `aggressive` mengekalkan ralat, kegagalan ujian dan surih tindanan
 5. Output termampat tidak pernah lebih besar daripada input asal
 
-- Sumber: `open-sse/services/compression/engines/rtk/` (63 fail, ~70KB)
+- Sumber: `open-sse/services/compression/engines/rtk/` (modul enjin tambah `filters/`)
 
-- **Sebelum menggabungkan perubahan penapis** — sentiasa pastikan ujian lulus
-- **Selepas menaik taraf enjin RTK** — skema mungkin telah berubah
-- **Secara berkala dalam pemantauan** — melindungi daripada penyimpangan dalam lekapan ujian
-- **Apabila menambahkan keluarga alat/perintah baharu** — membuktikan penapis baharu berfungsi
+- **Sebelum menggabungkan pertukaran penapis** — sentiasa memastikan ujian lulus
+- **Selepas menaik taraf enjin RTK** Skema — mungkin telah berubah
+- **Secara berkala dalam pemantauan** — melindungi daripada hanyut dalam lekapan ujian
+- **Apabila menambah keluarga tool/command baru** — membuktikan penapis baharu berfungsi
 
 ---
 
 ## Lihat Juga
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Gambaran keseluruhan saluran pemprosesan pemampatan
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Daftar enjin dan enjin terbina dalam
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Enjin tersuai, pek bahasa, saluran pemprosesan bertindan
-- Sumber: `open-sse/services/compression/engines/rtk/` (63 fail, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Gambaran keseluruhan saluran paip mampatan penuh
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Pendaftaran enjin dan enjin terbina dalam
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Enjin tersuai, pek bahasa, saluran paip bertindan
+- Sumber: `open-sse/services/compression/engines/rtk/` (modul enjin tambah `filters/`)

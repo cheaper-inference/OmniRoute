@@ -161,6 +161,19 @@ export const ENGINE_CATALOG: Record<string, EngineMeta> = {
       cacheImpact: "high",
     },
   },
+  "lean-ctx": {
+    id: "lean-ctx",
+    label: "lean-ctx",
+    stackPriority: 36,
+    isSingleMode: false,
+    description: "Optional local sidecar for tool output and history.",
+    guidance: {
+      tradeoffs:
+        "Optional local /v1/compress sidecar for tool output and history. Fails open on timeout, auth failure, or an invalid reply. Documents, images, thinking, and tool-use blocks are never sent.",
+      lossy: true,
+      cacheImpact: "low",
+    },
+  },
   ultra: {
     id: "ultra",
     label: "Ultra",

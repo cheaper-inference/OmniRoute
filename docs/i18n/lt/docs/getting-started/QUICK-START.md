@@ -10,26 +10,26 @@
 
 ## 1 veiksmas: įdiekite OmniRoute
 
-Pasirinkite pageidaujamą būdą:
+Pasirinkite pageidaujamą metodą:
 
-### A parinktis: npm (rekomenduojama)
+### A variantas: npm (rekomenduojama)
 
 ```bash
 npm install -g omniroute
 ```
 
-### B parinktis: Docker
+### B variantas: Docker
 
 ```bash
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` yra naujausia **paskelbta** stabili SemVer versija. Ji **neseka** git šakos `main`. Naudodami GitOps, prisekite `cheaperinference/omniroute:X.Y.Z`. Žr. [atvaizdų žymas / leidimų kanalus](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` yra aukščiausia** paskelbta** stabilus SemVer. Taip** ne** sekti git `main`. Smeigtukas `cheaperinference/omniroute:X.Y.Z` skirtas GitOps. Žr. [Vaizdo žymos / išleidimo kanalai](../guides/DOCKER_GUIDE.md#release-channels).
 
-### C parinktis: iš pirminio kodo
+### C variantas: iš šaltinio
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -72,17 +72,17 @@ Turėtumėte matyti prijungtų modelių sąrašą.
 Savo IDE arba CLI įrankyje nustatykite:
 
 ```
-Bazinis URL: http://localhost:20128/v1
-API raktas:  [nukopijuokite iš Valdymo skydelis → Galiniai taškai]
-Modelis:     auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Štai ir viskas! Dabar jūsų IDE naudoja OmniRoute su automatiniu teikėjo parinkimu.
+tai viskas! Jūsų IDE dabar naudoja OmniRoute su automatiniu teikėjo pasirinkimu.
 
-### IDE pavyzdys: VSCode/Continue.dev
+### IDE Pavyzdys: VSCode/Continue.dev
 
-1. VSCode įdiekite [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) plėtinį.
-2. Atnaujinkite savo `~/.continue/config.yaml`, pridėdami šias eilutes:
+1. VSCode įdiekite plėtinį [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Atnaujinkite savo `~/.continue/config.yaml`, kad pridėtumėte šias eilutes:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Modelis:     auto
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev pokalbių srityje pasirinkite `OmniRoute - Auto` ir užklausos bus siunčiamos į OmniRoute.
-4. (Pasirinktinai) Užduotis skaitytojui – paprašykite savo IDE atnaujinti `config.yaml`, įtraukiant visas kitas iš anksto parengtas konfigūracijas 😊
+3. Pokalbių srityje Continue.dev pasirinkite `OmniRoute - Auto` ir pateiksite užklausas OmniRoute.
+4. (Pasirenkama) Pratimas skaitytuvui – leiskite savo IDE atnaujinti `config.yaml` visomis kitomis iš anksto sukurtomis konfigūracijomis 😊
 
-### CLI pavyzdys: Codex CLI
+### CLI Pavyzdys: Codex CLI
 
-1. Savo operacinėje sistemoje nustatykite nuolatinį aplinkos kintamąjį.
-   macOS/Linux sistemose (pridėkite prie `~/.bashrc` arba `~/.zshrc`):
+1. Operacinėje sistemoje nuolat nustatykite aplinkos kintamąjį. macOS/Linux (pridėkite prie savo `~/.bashrc` arba `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows sistemoje (komandų eilutėje):
+Windows (komandų eilutė):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Dabar paleiskime Codex, sukonfigūruotą naudoti OmniRoute. Vykdykite:
+2. Dabar paleiskite Codex, bet sukonfigūruotą OmniRoute. Vykdyti:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Tai galite atlikti rankiniu būdu naudodami `codex` ir komandų eilutės parametrus galiniam taškui bei API raktui nurodyti, tačiau naudojant pirmiau pateiktą komandą OmniRoute viskuo pasirūpins už jus.
+Tai galite padaryti rankiniu būdu naudodami `codex` ir komandinės eilutės parametrus, kad nurodytumėte galinį tašką ir api raktą, tačiau su aukščiau pateikta komanda OmniRoute viskuo pasirūpins už jus.
 
-Toks pats paleidimas viena komanda veikia ir su kitais CLI naudojant bendrąją paleidyklę — `omniroute run <target>` palaiko `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ir `gemini` (žr. [CLI integracijas](../guides/CLI-INTEGRATIONS.md)).
+Tas pats vienos komandos paleidimas veikia ir kitoms CLIs per bendrąją paleidimo priemonę — `omniroute run <target>` palaiko `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ir `gemini` (žr. [CLI Integracijos](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Dabar CLI turėtų siųsti užklausas į OmniRoute.
+3. CLI dabar turėtų siųsti užklausas OmniRoute.
 
-### Patvirtinkite, kad jūsų įrankis nukreipia užklausas į OmniRoute
+### Patvirtinkite, kad jūsų įrankis nukreipiamas į OmniRoute
 
-Užklausos informaciją galite peržiūrėti kairėje šoninėje juostoje spustelėję [Stebėjimas / žurnalai](http://localhost:20128/dashboard/logs). Spustelėję toliau matysite daugiau informacijos. Taip pat galite pamatyti, kokią informaciją siunčia jūsų mėgstama vykdymo aplinka. Tai naudinga mokantis ir derinant problemas.
+Išsamią užklausos informaciją galite pamatyti kairiojoje šoninėje juostoje spustelėję [Monitoring/Logs](http://localhost:20128/dashboard/logs). Spustelėjus pamatysite daugiau informacijos. Kaip šoninę pastabą, galite pamatyti, kokia informacija siunčiama iš jūsų mėgstamų diržų. Tai naudinga švietimo ir derinimo požiūriu.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute automatiškai praleidžia neveikiančius tiekėjus ir išbando kitą. 
 
 ## Reikia pagalbos?
 
-- **[Trikčių šalinimas](../guides/TROUBLESHOOTING.md)** — dažniausios problemos ir jų sprendimai
-- **[Discord](https://discord.gg/U47eFqAXCn)** — bendruomenės pagalba
-- **[GitHub problemos](https://github.com/diegosouzapw/OmniRoute/issues)** — praneškite apie klaidas
+- **[Trikčių šalinimas](../guides/TROUBLESHOOTING.md)** — Dažnos problemos ir pataisymai
+- **[Discord](https://discord.gg/U47eFqAXCn)** — bendruomenės parama
+- **[GitHub problemos](https://github.com/cheaper-inference/OmniRoute/issues)** — Pranešti apie klaidas

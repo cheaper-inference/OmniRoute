@@ -55,10 +55,30 @@ export function toString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+export function normalizeResponsesToolChoice(choice: unknown): unknown {
+  const record = toRecord(choice);
+  const { type, name, function: nested } = record;
+  if (name === undefined && nested === undefined) {
+    if (type === "auto" || type === "required" || type === "none") return type;
+  }
+  if (type !== "function" || typeof name === "string") return choice;
+
+  const functionName = toString(toRecord(nested).name).trim();
+  if (!functionName) return choice;
+  const { function: _nested, ...flatChoice } = record;
+  return { ...flatChoice, name: functionName };
+}
+
 export function imageUrlToText(value: unknown): string {
   if (typeof value === "string") return value;
   const record = toRecord(value);
   return toString(record.url);
+}
+
+// An inline data: URI would copy the whole base64 payload into the prompt text.
+export function imagePlaceholderText(url: string): string {
+  if (!url || /^data:/i.test(url.trim())) return "[Image]";
+  return `[Image: ${url}]`;
 }
 
 const CODEX_MAX_EFFORT_MODEL_PATTERN =
@@ -67,6 +87,8 @@ const KIRO_GPT_5_6_MODEL_PATTERN =
   /^(?:kiro|kr)\/gpt-5\.6-(?:sol|terra|luna)(?:-(?:none|low|medium|high|xhigh|max))?$/;
 const KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN =
   /^(?:kiro|kr)\/claude-(?:opus|sonnet)-5(?:\.|-)5(?:-thinking)?$/;
+// Muse Code's Responses API accepts a literal `max` effort for Ember.
+const MUSE_EMBER_MAX_EFFORT_MODEL_PATTERN = /^(?:(?:muse-code|mc)\/)?muse-ember-/;
 
 function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown): boolean {
   const originalModel = toString(model).trim().toLowerCase();
@@ -81,7 +103,8 @@ function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown
   return (
     CODEX_MAX_EFFORT_MODEL_PATTERN.test(normalizedModel) ||
     KIRO_GPT_5_6_MODEL_PATTERN.test(kiroModel) ||
-    KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN.test(kiroModel)
+    KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN.test(kiroModel) ||
+    MUSE_EMBER_MAX_EFFORT_MODEL_PATTERN.test(normalizedModel)
   );
 }
 

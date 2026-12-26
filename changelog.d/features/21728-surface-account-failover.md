@@ -1,1 +1,0 @@
-- **feat(providers):** Silent account failover is now visible in request details and on provider cards. (thanks @vuuminhphuoc)

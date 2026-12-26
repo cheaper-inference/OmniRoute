@@ -14,6 +14,7 @@
  */
 
 import { getApiKeyById, isModelAllowedForKey } from "@/lib/db/apiKeys";
+import { getKeyGroupsForApiKey } from "@/lib/db/apiKeyGroups";
 import {
   getRequiredApiKeyChildReference,
   resolveRequiredApiKey,
@@ -61,6 +62,28 @@ async function resolveModelPolicyKeySecret(
 }
 
 /**
+ * Group-carried model rules are invisible to per-key lists: an OIDC/Entra
+ * shadow key (and any operator key whose permissions live only in key groups)
+ * is restricted through `key_group_members` even with `modelAccessMode: "all"`
+ * and empty allow/block lists. Include inactive memberships — deny rules from
+ * deactivated groups still bind `checkKeyModelAccess`.
+ */
+function carriesGroupModelRestrictions(apiKeyId: string): boolean {
+  try {
+    return getKeyGroupsForApiKey(apiKeyId, true).length > 0;
+  } catch {
+    // Indeterminate store must not read as "unrestricted": treat as restricted
+    // so the credential check below fails closed rather than skipping scope.
+    return true;
+  }
+}
+
+/** Per-key lists OR any group membership — group rules live outside the key row. */
+function isModelRestrictedKey(apiKeyInfo: Record<string, unknown>, apiKeyId: string): boolean {
+  return hasApiKeyModelRestrictions(apiKeyInfo) || carriesGroupModelRestrictions(apiKeyId);
+}
+
+/**
  * Resolve the Vision Bridge scope for the caller's key metadata
  * (`GuardrailContext.apiKeyInfo`). Native required-key calls also carry a
  * reference to the parent binding across the loopback boundary.
@@ -74,7 +97,7 @@ export async function resolveVisionBridgeKeyScope(
 
   const allowedConnections = intersectAllowedConnectionIds(apiKeyInfo.allowedConnections, null);
   const allowedQuotas = stringList(apiKeyInfo.allowedQuotas);
-  const modelRestricted = hasApiKeyModelRestrictions(apiKeyInfo);
+  const modelRestricted = isModelRestrictedKey(apiKeyInfo, apiKeyId);
   const childReference = getRequiredApiKeyChildReference(apiKeyId);
   if (!childReference && !allowedConnections && allowedQuotas.length === 0 && !modelRestricted) {
     return null;

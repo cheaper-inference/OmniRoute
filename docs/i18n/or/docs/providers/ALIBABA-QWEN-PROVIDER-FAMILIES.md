@@ -4,9 +4,7 @@
 
 ---
 
-ଏହି ଡକ୍ୟୁମେଣ୍ଟଟି
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) ପାଇଁ କାର୍ଯ୍ୟାନ୍ୱୟନ ନିଷ୍ପତ୍ତିକୁ ରେକର୍ଡ କରେ। ସାର୍ବଜନୀନ ପ୍ରଡକ୍ଟଗୁଡ଼ିକୁ
-ଚାରିଟି ପ୍ରଦାତା ପରିବାର ଭାବରେ ଉପସ୍ଥାପନ କରାଯାଇଛି। ଅଞ୍ଚଳ ହେଉଛି ସଂଯୋଗ ଡାଟା, ଏକ ପୃଥକ ପ୍ରଡକ୍ଟ ନୁହେଁ।
+ଏହି ଡକ୍ୟୁମେଣ୍ଟ୍ [ଇସୁ #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) ପାଇଁ କାର୍ଯ୍ୟକାରିତା ନିଷ୍ପତ୍ତି ରେକର୍ଡ କରେ। ସାର୍ବଜନୀନ ଉତ୍ପାଦଗୁଡିକ ଚାରୋଟି ପ୍ରଦାନକାରୀ ପରିବାର ଭାବରେ ଉପସ୍ଥାପିତ ହୋଇଛି। ଅଞ୍ଚଳ ହେଉଛି ସଂଯୋଗ ତଥ୍ୟ, ଏକ ପୃଥକ ଉତ୍ପାଦ ନୁହେଁ।
 
 ## ନିଷ୍ପତ୍ତି
 
@@ -26,17 +24,16 @@ Qwen Cloudର ବ୍ୟବହାର-ଅନୁସାରେ-ଦେୟ ଏବଂ Al
 ଆକାଉଣ୍ଟ ପରିଚାଳନା କରନ୍ତି। Alibaba ଏବଂ Qwen Cloud Token Plan ପ୍ରଡକ୍ଟଗୁଡ଼ିକ ଭିନ୍ନ
 ଏଣ୍ଡପଏଣ୍ଟ ପରିବାର ବ୍ୟବହାର କରନ୍ତି, ତେଣୁ ସମସ୍ତ ଚାରିଟି ପ୍ରଡକ୍ଟ ପୃଥକ ପ୍ରଦାତା ID ଭାବରେ ରହେ।
 
-## ଏଣ୍ଡପଏଣ୍ଟ ମ୍ୟାଟ୍ରିକ୍ସ
+## ଶେଷ ପଏଣ୍ଟ ମ୍ୟାଟ୍ରିକ୍ସ।
 
-| ପ୍ରଦାତା ପରିବାର          | `global-sg`                                                              | `china-beijing`                                                      | ୱାୟାର୍ ଫର୍ମାଟ୍ |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
+| ପ୍ରଦାନକାରୀ ପରିବାର।      | `global-sg`                                                              | `china-beijing`                                                      | ତାର ଫର୍ମାଟ୍। |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-API କୀ ଏବଂ ଏଣ୍ଡପଏଣ୍ଟ ନିଶ୍ଚିତ ଭାବରେ ସମାନ ପ୍ରଡକ୍ଟ ଏବଂ ଅଞ୍ଚଳର ହୋଇଥିବା ଆବଶ୍ୟକ। ଏକ ଅଞ୍ଚଳ ଚୟନ କରିବା ଦ୍ୱାରା
-ବୈଧୀକରଣ ଏବଂ ସାଧାରଣ ଅନୁରୋଧଗୁଡ଼ିକରେ ବ୍ୟବହୃତ ପୂର୍ବନିର୍ଦ୍ଧାରିତ ଏଣ୍ଡପଏଣ୍ଟ ପରିବର୍ତ୍ତିତ ହୁଏ।
+API କି ଏବଂ ଶେଷ ପଏଣ୍ଟ ସମାନ ଉତ୍ପାଦ ଏବଂ ଅଞ୍ଚଳର ହେବା ଜରୁରୀ। ଏକ ଅଞ୍ଚଳ ଚୟନ କରିବା ଦ୍ୱାରା ବ valid ଧତା ଏବଂ ସାଧାରଣ ଅନୁରୋଧ ଦ୍ୱାରା ବ୍ୟବହୃତ ପ୍ରିସେଟ୍ ଶେଷ ପଏଣ୍ଟ ପରିବର୍ତ୍ତନ ହୁଏ।
 
 ## ସଂଯୋଗ ଚୁକ୍ତି
 

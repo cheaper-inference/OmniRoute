@@ -20,7 +20,7 @@ import TestBenchAccordion from "./components/advanced/TestBenchAccordion";
 import CompressionPreviewAccordion from "./components/advanced/CompressionPreviewAccordion";
 import { useTranslateDeepLink } from "./hooks/useTranslateDeepLink";
 import { useTranslateSession } from "./hooks/useTranslateSession";
-import type { AdvancedSlug, TranslatorTab } from "./types";
+import type { AdvancedSlug, RawJsonSeed, TranslatorTab } from "./types";
 
 export default function TranslatorPageClient() {
   return (
@@ -44,6 +44,24 @@ function TranslatorPageClientInner() {
 
   // Lift session to shell so PipelineView can receive real steps
   const session = useTranslateSession();
+
+  // KEA-10222: "see translated JSON" opens the Raw JSON panel on the request the session translated
+  // and its output (not the live draft). Each request gets a new id, used as the panel's key, so the
+  // editors start from it and stay editable.
+  const [rawJsonSeed, setRawJsonSeed] = useState<{ id: number; seed: RawJsonSeed } | null>(null);
+  const handleSeeTranslatedJson = useCallback(() => {
+    const r = session.result;
+    if (!r.translatedJson || !r.request) return;
+    const seed: RawJsonSeed = {
+      input: r.request.json,
+      output: r.translatedJson,
+      intermediate: r.intermediateJson,
+      sourceFormat: r.request.source,
+      targetFormat: r.target,
+      path: r.pipelinePath,
+    };
+    setRawJsonSeed((prev) => ({ id: (prev?.id ?? 0) + 1, seed }));
+  }, [session.result]);
 
   const makeOpenHandler = (slug: AdvancedSlug) => (open: boolean) => {
     if (open) {
@@ -135,6 +153,8 @@ function TranslatorPageClientInner() {
   const advancedSlot = (
     <AdvancedSection forceOpenSlug={state.advanced}>
       <RawJsonPanel
+        key={rawJsonSeed?.id ?? 0}
+        seed={rawJsonSeed?.seed ?? null}
         slug="rawjson"
         forceOpen={state.advanced === "rawjson"}
         onOpenChange={makeOpenHandler("rawjson")}
@@ -197,6 +217,7 @@ function TranslatorPageClientInner() {
           onAdvancedSlugChange={(slug) => setAdvanced(slug)}
           session={session}
           onInputChange={setSharedInputContent}
+          onSeeTranslatedJson={handleSeeTranslatedJson}
         />
         {advancedSlot}
       </SegmentedPanel>

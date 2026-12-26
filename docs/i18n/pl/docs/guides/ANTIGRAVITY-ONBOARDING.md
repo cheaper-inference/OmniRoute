@@ -47,53 +47,63 @@ Obaj dostawcy korzystają z **tego samego backendu Google** — identycznego kli
 
 ---
 
-## 2. Google One AI Pro: system limitów
+## 2. Google One AI Pro: System kwot
 
-> Oficjalne informacje o limitach znajdziesz w [dokumentacji Antigravity: Plany](https://antigravity.google/docs/plans), a najnowsze zmiany cen — w artykule [Zmiany w planach Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Zobacz [Dokumenty Antigravity : Plany](https://antigravity.google/docs/plans), aby uzyskać oficjalne szczegóły dotyczące przydziałów i [Zmiany w planach Antigravity,](https://antigravity.google/blog/changes-to-antigravity-plans) aby uzyskać najnowsze aktualizacje cen.
 
-Google Antigravity używa **dwuwarstwowego systemu limitów** opartego na „wykonanej pracy” (obciążeniu obliczeniowym), a nie na liczbie wiadomości.
+Google Antigravity używa a** kontyngent dwuwarstwowy** na podstawie „wykonanej pracy” (waga obliczeniowa), a nie liczby wiadomości.
+
+### Google Jeden AI Kredyty
+
+W** Pulpit nawigacyjny → Ustawienia → Routing → Antigravity Google Jeden AI Kredyty** , wybierz, kiedy OmniRoute wykorzystuje kredyty dla Antigravity i Antigravity CLI:
+
+- **Wyłączone (domyślnie)** (`off`): nie używaj kredytów Google One AI.
+- **Ponów próbę w przypadku wyczerpania przydziału** (`retry`): najpierw wypróbuj normalny limit, a następnie spróbuj ponownie z kredytami dopiero po wyczerpaniu kwalifikującego się limitu HTTP 429.
+- **Zawsze (najpierw napisy)** (`always`): poproś o kredyty przy pierwszym żądaniu. Może to spowodować natychmiastowe wykorzystanie zapłaconych kredytów, w tym podczas sprawdzania salda kredytowego. Przed umożliwieniem korzystania z kredytu zapoznaj się z warunkami Google i ryzykiem wyegzekwowania konta.
+
+Zapisany wybór, w tym** Wyłączony** , stosuje się bez ponownego uruchamiania i zastępuje `ANTIGRAVITY_CREDITS`. Przed zapisaniem wyboru na pulpicie nawigacyjnym wyświetlana jest efektywna wartość odziedziczona z tej zmiennej środowiskowej, lub** Wyłączony** jeśli zmiennej brakuje lub jest ona nieprawidłowa.
 
 ### Dwie warstwy
 
-| Warstwa                   | Czym jest                      | Cykl odnawiania                                                                                |
-| ------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| **5-godzinny sprint**     | Bieżąca pula „wykonanej pracy” | Resetuje się 5 godzin po pierwszym żądaniu w sesji                                             |
-| **7-dniowy limit bazowy** | Twardy limit tygodniowy        | Po osiągnięciu zastępuje odnowienie 5-godzinne; blokuje dostęp do następnego okresu 7-dniowego |
+| Warstwa               | Co to jest?                           | Cykl odświeżania                                                                                       |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **5-godzinny sprint** | Natychmiastowa pula „wykonanej pracy” | Resetuje się po 5 godzinach od pierwszego żądania w sesji                                              |
+| **Baza 7-dniowa**     | Tygodniowy twardy limit               | W przypadku trafienia zastępuje 5-godzinne odświeżanie; zostaje zablokowany do następnego okresu 7 dni |
 
-**Jak obliczana jest „wykonana praca”**: zadania wymagające intensywnego działania agenta (np. „Zrefaktoryzuj całe to repozytorium”) zużywają limit znacznie szybciej niż proste zadania (np. „Napraw tę funkcję”). Nie istnieje pulpit pokazujący zużycie w czasie rzeczywistym.
+**Jak obliczana jest „wykonana praca”.** : Zadania wymagające dużej liczby agentów (np. „Refaktoryzacja całego repozytorium”) zużywają zasoby znacznie szybciej niż proste zadania (np. „Napraw tę funkcję”). Nie ma pulpitu nawigacyjnego pokazującego zużycie w czasie rzeczywistym.
 
-### Poziomy planów
+### Poziomy planu
 
-| Plan         | Cena       | Limit                                | Limit tygodniowy                                |
-| ------------ | ---------- | ------------------------------------ | ----------------------------------------------- |
-| Free         | $0         | Znaczący limit, odnawiany co tydzień | Tak                                             |
-| AI Pro       | $19.99/mo  | Wysoki limit, odnawiany co 5 godzin  | Tak (po osiągnięciu zastępuje limit 5-godzinny) |
-| AI Ultra 5x  | $99.99/mo  | 5x limitu Pro                        | Brak limitu tygodniowego                        |
-| AI Ultra 20x | $199.99/mo | 20x limitu Pro                       | Brak limitu tygodniowego                        |
+| Plan         | Cena       | Kontyngent                                  | Limit tygodniowy                                 |
+| ------------ | ---------- | ------------------------------------------- | ------------------------------------------------ |
+| Bezpłatny    | $0         | Znaczący limit, odświeżany co tydzień       | Tak                                              |
+| AI Pro       | $19.99/mo  | Wysoki limit, 5-godzinne odświeżanie ciągłe | Tak (zastępuje 5-godzinne w przypadku trafienia) |
+| AI Ultra 5x  | $99.99/mo  | 5x limit Pro                                | Brak limitu tygodniowego                         |
+| AI Ultra 20x | $199.99/mo | 20x limit Pro                               | Brak limitu tygodniowego                         |
 
-### Modele Gemini a modele inne niż Gemini
+### Gemini vs modele inne niż Gemini
 
-- **Modele Gemini** (Flash + Pro): współdzielą jeden limit szybkości, zużywany zgodnie z cennikiem API. Jeśli Flash jest 8x tańszy niż Pro, możesz wykorzystać 8x więcej tokenów Flash.
-- **Modele inne niż Gemini** (Claude, GPT-OSS): mają **oddzielne** limity szybkości. Mogą pozostać dostępne nawet wtedy, gdy dostęp do Gemini jest zablokowany.
+- **modele Gemini** (Flash + Pro): Udostępnij pojedynczy limit szybkości, ustalany na podstawie cennika API. Jeśli Flash jest 8x tańszy niż Pro, otrzymasz 8x więcej tokenów Flash.
+- **Modele inne niż Gemini** (Claude, GPT-OSS): Have** oddzielny** limity stawek. Może pozostać dostępny nawet wtedy, gdy Gemini jest zablokowany.
 
-### Kredyty AI (zużycie ponad limit)
+### AI Kredyty (nadwyżka)
 
-> Informacje o działaniu kredytów znajdziesz na stronie [Kredyty Google One AI](https://support.google.com/googleone/answer/14534406).
+> Zobacz [kredyty Google One AI,](https://support.google.com/googleone/answer/14534406) aby dowiedzieć się, jak działają kredyty.
 
-Po wyczerpaniu limitu bazowego:
+Po wyczerpaniu kwoty bazowej:
 
-- **Nigdy**: oczekuj na odnowienie limitu; wyświetlany jest komunikat „Osiągnięto bazowy limit modelu”
-- **Zawsze**: automatycznie używaj kredytów AI; po odnowieniu system ponownie korzysta z limitu bazowego
+- **Nigdy** : Poczekaj na odświeżenie limitu; pokazuje „Osiągnięto limit modelu bazowego”
+- **Zawsze** : Automatyczne wykorzystanie kredytów AI ; przełącza się z powrotem do linii bazowej po odświeżeniu
 
-Kredyty są kupowane oddzielnie i rozliczane według standardowych cen API.
+Kredyty są kupowane osobno i odejmowane według standardowej ceny API.
 
-### Kluczowe informacje
+### Kluczowe szczegóły
 
-- Limit jest **współdzielony na poziomie konta** — to samo konto Google używane w Antigravity IDE, CLI i OmniRoute współdzieli jedną pulę limitu
-- Każde konto Google ma własny, niezależny limit — wiele kont = wiele pul limitów
-- Użytkownicy AI Pro zgłaszali **7-dniowe blokady** zamiast resetów po 5 godzinach, gdy osiągnięto tygodniowy limit bazowy (Google potwierdziło, że jest to celowe rozwiązanie stosowane przy dużym zapotrzebowaniu)
+- Kwota jest** udostępniane na poziomie konta** — to samo konto Google w Antigravity IDE, CLI i OmniRoute dzieli jedną pulę kwot
+- Każde konto Google ma swój własny, niezależny limit — wiele kont = wiele pul kwot
+- Użytkownicy AI Pro zgłosili** 7-dniowe blokady** zamiast 5-godzinnych resetów po osiągnięciu cotygodniowej wartości bazowej (Google potwierdziło, że jest to zgodne z projektem dla dużego zapotrzebowania)
 
-**Gdy limit konta zostanie wyczerpany**: OmniRoute automatycznie ponawia próbę przy użyciu następnego dostępnego konta w trasie łączonej. Ręczna interwencja nie jest potrzebna.
+**Kiedy Twoje konto się wyczerpie** : OmniRoute automatycznie ponawia próbę z następnym dostępnym kontem na trasie combo. Nie jest wymagana ręczna interwencja.
 
 ---
 
@@ -261,16 +271,12 @@ Konto nie działa?
 
 ---
 
-## Skrócona instrukcja
+## Szybkie odniesienie
 
-| Zadanie                              | Polecenie / URL                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Zmiana regionu konta                 | [Formularz Google Country Association](https://policies.google.com/country-association-form) |
-| Logowanie w agy CLI                  | `agy login`                                                                                  |
-| Sprawdzenie projectId w bazie danych | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                     |
-| Sprawdzenie logów                    | `podman logs omniroute 2>&1 \| grep projectId`                                               |
-| Odświeżenie tokenu                   | Panel → Dostawcy → agy → Kliknij ikonę odświeżania                                           |
-
----
-
-_Ostatnia aktualizacja: 2026-07-31. Na podstawie OmniRoute v3.8.50._
+| Zadanie                | Polecenie / URL                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| Zmień region konta     | [Formularz stowarzyszenia krajowego Google](https://policies.google.com/country-association-form) |
+| agy CLI zaloguj się    | `agy login`                                                                                       |
+| Sprawdź projectId w DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                          |
+| Sprawdź logi           | `podman logs omniroute 2>&1 \| grep projectId`                                                    |
+| Odśwież token          | Panel kontrolny → Dostawcy → agy → Kliknij ikonę odświeżania                                      |

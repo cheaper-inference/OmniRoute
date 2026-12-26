@@ -6,26 +6,25 @@
 
 > **Sors awtorevoli:** `open-sse/utils/publicCreds.ts`
 > **Testijiet:** `tests/unit/publicCreds.test.ts`
-> **Aġġornat l-aħħar:** 2026-08-07 — v3.8.50
-> **Udjenza:** Inġiniera li jintegraw fornituri li jqassmu OAuth client_id / client_secret / Firebase Web API keys pubbliċi fis-CLIs pubbliċi tagħhom.
+> **Udjenza:** Inġiniera li jintegraw fornituri li jqassmu `client_id` / `client_secret` pubbliċi ta’ OAuth / ċwievet pubbliċi tal-Web API ta’ Firebase fis-CLIs pubbliċi tagħhom.
 > **Status:** **OBBLIGATORJU** għall-kodiċi ġdid kollu li jinkorpora identifikaturi upstream.
 
 ## Għaliex jeżisti dan
 
-- [OAuth 2.0 għal apps nattivi (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret għal apps installati huma pubbliċi; PKCE jipprovdi s-sigurtà effettiva.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — L-identifikaturi tal-klijent Web huma pubbliċi skont id-disinn.
+- [OAuth 2.0 għal apps nattivi (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — `client_id` / `client_secret` tal-klijent OAuth għall-apps installati huma pubbliċi; PKCE jipprovdi s-sigurtà attwali.
+- [Ċwievet tal-API ta’ Firebase](https://firebase.google.com/docs/projects/api-keys) — l-identifikaturi tal-klijent tal-Web huma pubbliċi bħala parti mid-disinn.
 
-OmniRoute għandu jinkorpora dawn il-valuri sabiex l-utenti li ma jikkonfigurawx `.env` xorta jkollhom fluss OAuth li jaħdem minnufih. Mingħajr fallback inkorporat, il-fornituri Gemini / Antigravity jieqfu jaħdmu għal kull utent li jsegwi l-metodu "sempliċement ikklona u ħaddem".
+OmniRoute irid jinkorpora dawn il-valuri sabiex l-utenti li ma jikkonfigurawx `.env` xorta jkollhom fluss OAuth li jaħdem mill-ewwel. Mingħajr alternattiva inkorporata, il-fornituri Gemini / Antigravity jieqfu jaħdmu għal kwalunkwe utent li jsegwi l-perkors ta’ “sempliċement klona u ħaddem”.
 
-Madankollu, valuri litterali bħal `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` jiġu identifikati minn **GitHub Secret Scanning**, **Semgrep**, u skeners simili bbażati fuq mudelli. Kull rilaxx isir sensiela storbjuża ta’ pożittivi foloz, il-protezzjoni tal-push timblokka commits leġittimi, u l-operaturi jieqfu jafdaw il-fluss tat-twissijiet.
+Madankollu, valuri letterali bħal `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` jiġu identifikati minn **GitHub Secret Scanning**, **Semgrep**, u skanners ta’ mudelli simili. Kull rilaxx isir nixxiegħa storbjuża ta’ pożittivi foloz, il-protezzjoni tal-push timblokka commit leġittimi, u l-operaturi jieqfu jafdaw il-fluss ta’ twissijiet.
 
 Il-helper `open-sse/utils/publicCreds.ts` isolvi ż-żewġ restrizzjonijiet f’daqqa:
 
-- Jinkorpora l-identifikatur pubbliku bħala **sekwenza ta’ bytes maskrata b’XOR** (l-ebda mudell tal-iskeners fil-kodiċi sors).
-- Jiddeċodifika waqt l-eżekuzzjoni permezz ta’ `decodePublicCred` / `resolvePublicCred`.
-- Jidentifika valuri mhux ipproċessati li diġà jsegwu prefissi magħrufa sew (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) u jgħaddihom mingħajr tibdil, sabiex l-utenti b’valuri mhux ipproċessati fil-`.env` eżistenti tagħhom jibqgħu jaħdmu b’**ebda migrazzjoni**.
+- Jinkorpora l-identifikatur pubbliku bħala **sekwenza ta’ bytes moħbija b’XOR** (l-ebda mudell tal-iskaner fis-sors).
+- Jiddeċodifika waqt ir-runtime permezz ta’ `decodePublicCred` / `resolvePublicCred`.
+- Jidentifika valuri mhux ipproċessati li diġà jsegwu prefissi magħrufa (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) u jgħaddihom mingħajr tibdil, sabiex l-utenti b’valuri mhux ipproċessati fil-`.env` eżistenti tagħhom ikomplu jaħdmu **mingħajr ebda migrazzjoni**.
 
-Din hija **offuskazzjoni, mhux kriptaġġ.** Kull min jaqra l-kodiċi sors jista’ jirkupra l-valur — u dan ma joħloqx problema għax il-valur huwa pubbliku skont id-disinn. L-uniku għan huwa li jiġu evitati t-tqabbiliet mar-regex tal-iskeners.
+Din hija **obfuskazzjoni, mhux kriptaġġ.** Kull min jaqra s-sors jista’ jirkupra l-valur — u dan huwa tajjeb għaliex il-valur huwa pubbliku bħala parti mid-disinn. L-uniku għan huwa li jiġu evitati l-qabdiet ta’ espressjonijiet regolari tal-iskanners.
 
 ## Il-mudell obbligatorju
 

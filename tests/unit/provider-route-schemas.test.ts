@@ -5,19 +5,18 @@ const { createProviderSchema, providersBatchTestSchema } =
   await import("../../src/shared/validation/schemas.ts");
 const { providerAllowsOptionalApiKey } = await import("../../src/shared/constants/providers.ts");
 
-// The registry declares optional auth for Pollinations, so a connection without
-// a pasted key is valid and a key, when supplied, is still honoured.
-test("Pollinations allows an optional API key", () => {
-  assert.equal(providerAllowsOptionalApiKey("pollinations"), true);
+// https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+test("Pollinations requires an API key", () => {
+  assert.equal(providerAllowsOptionalApiKey("pollinations"), false);
 });
 
-test("createProviderSchema accepts Pollinations without apiKey", () => {
+test("createProviderSchema rejects Pollinations without apiKey", () => {
   const result = createProviderSchema.safeParse({
     provider: "pollinations",
     name: "Pollinations",
   });
 
-  assert.equal(result.success, true);
+  assert.equal(result.success, false);
 });
 
 test("providersBatchTestSchema accepts cloud-agent batch mode", () => {

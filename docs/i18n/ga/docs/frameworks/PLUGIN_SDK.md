@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Is paiste é toradh hook le raon feidhme seasta. Coinníonn `stream` an luach ar glacadh leis an iarratas i gcónaí, mar sin ní féidir le hook glao a athrú idir sruthú agus neamhshruthú. Déantar dubhán a athraíonn `model` a sheiceáil arís i gcoinne rialacha samhail na heochrach API : cuirtear múnla a fhéadfaidh an eochair a úsáid i bhfeidhm, agus múnla nach féidir leis an eochair úsáid a bhaint as bloic leis an iarratas lipéadaithe 403 `plugin_block` (taifeadann an loglíne `plugin_body_patch_denied` é). Níl srian ar iarratas gan eochair API, nó eochair gan riail mhúnla. Is féidir teachtaireachtaí agus réimsí samplála a athrú fós.
+
 ### `addMetadata(metadata): PluginResult`
 
 Ceangail meiteashonraí le comhthéacs an iarratais.
@@ -143,25 +145,35 @@ Nó mar luachanna simplí boolean (tosaíocht réamhshocraithe 100):
 
 ## Córas Ceada
 
-Tá breiseáin** ní sandboxed** . Ritheann gach breiseán gníomhach mar ghnáthphróiseas linbh Node.js ar leith (`loadPlugin()` in `src/lib/plugins/loader.ts`) faoin úsáideoir córais oibriúcháin céanna le OmniRoute, gan comhthéacs VM agus gan aon bhratacha cead Node.js. Is féidir le cód breiseán `node:fs`, `node:child_process`, `fetch` agus gach ceann eile Node.js API a úsáid : is féidir leis aon chomhad a léamh agus a scríobh is féidir leis an úsáideoir OmniRoute (lena n-áirítear an t-eolaire sonraí), cláir a reáchtáil agus an líonra a bhaint amach.
+De réir réamhshocraithe tá forlíontáin** ní sandboxed** . Ritheann gach breiseán gníomhach mar ghnáthphróiseas linbh Node.js ar leith (`loadPlugin()` in `src/lib/plugins/loader.ts`) faoin úsáideoir córais oibriúcháin céanna le OmniRoute, gan comhthéacs VM agus gan aon bhratacha cead Node.js. Is féidir le cód breiseán `node:fs`, `node:child_process`, `fetch` agus gach ceann eile Node.js API a úsáid : is féidir leis aon chomhad a léamh agus a scríobh is féidir leis an úsáideoir OmniRoute (lena n-áirítear an t-eolaire sonraí), cláir a reáchtáil agus an líonra a bhaint amach.
 
-Glacann `requires.permissions` an fhoriomláin `network`, `file-read`, `file-write`, `env` agus `exec`, ach inniu níl ach éifeacht ag `env` ag am rite:
+Glacann `requires.permissions` an fhorógra `network`, `file-read`, `file-write`, `env` agus `exec`. Leis na socruithe réamhshocraithe, ní bhíonn éifeacht ag `env` ach ag am rite.
 
-| Cead                                         | Éifeacht inniu                                                                                                                                                                                                                                     |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Faigheann an próiseas breiseán freisin `PORT`, `HOSTNAME`, `TZ` agus `TMPDIR`. Gan é, ní fhaigheann sé ach `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` agus `PLUGIN_NAME` ( móide `SystemRoot` agus `windir` ar Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Dada. Is dearbhuithe amháin iad: ní chuirtear bac ar aon rud nuair a bhíonn siad in easnamh.                                                                                                                                                       |
+### Múnla cead liostála (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Is ionann breiseán a shuiteáil agus aon chlár eile a shuiteáil ar an óstach. Suiteáil forlíontáin a bhfuil muinín agat as a bhfoinse amháin.
+Bratach na gné `PLUGIN_PERMISSION_MODEL_ENABLED` (catagóir `security`,** as de réir réamhshocraithe** ) a thosaíonn gach próiseas breiseán leis an [múnla cead Node.js](https://nodejs.org/api/permissions.html) (`--permission`, glactha ag gach líne Node.js tacaithe: 22.22 +, 24 agus 26). Tógtar na bratacha ón léiriú ag `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. Léitear an bhratach nuair a ghníomhaítear breiseán, mar sin baineann sé le forlíontáin a ghníomhaítear tar éis an athraithe; díghníomhachtaigh agus gníomhachtaigh breiseán reatha chun é a chur i bhfeidhm.
+
+Tá an t-eolaire sonraí breiseán `plugin-data/<plugin-name>` in aice le fréamh an bhreiseáin (`~/.omniroute/plugin-data/<plugin-name>` de réir réamhshocraithe, `getPluginDataDir()`). Agus an bhratach ar siúl, cuirtear a chonair ar aghaidh chuig an mbreiseán mar `PLUGIN_DATA_DIR`.
+
+| Cead         | Bratach as (réamhshocraithe)                                                                                                                                                                                                                       | Bratach ar                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (aon cheann) | Pribhléidí iomlána an úsáideora OmniRoute.                                                                                                                                                                                                         | Ní léann an comhad ach taobh istigh den eolaire breiseán. Ní scríobhann aon chomhad, níl aon phróiseáil ag leanaí, níl aon snáitheanna oibrí, gan aon bhreiseáin dhúchasacha, gan aon WASI.                                                                         |
+| `env`        | Faigheann an próiseas breiseán freisin `PORT`, `HOSTNAME`, `TZ` agus `TMPDIR`. Gan é, ní fhaigheann sé ach `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` agus `PLUGIN_NAME` ( móide `SystemRoot` agus `windir` ar Windows). | Mar an gcéanna leis an mbratach as.                                                                                                                                                                                                                                 |
+| `file-read`  | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Éiríonn an t-eolaire sonraí breiseán inléite freisin (cruthaítear é má tá sé in easnamh).                                                                                                                                                                           |
+| `file-write` | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Éiríonn an t-eolaire sonraí breiseán inléite agus inscríofa (`--allow-fs-write`). Níl aon rud eile inscríofa.                                                                                                                                                       |
+| `exec`       | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Ceadaítear próisis linbh (`--allow-child-process`). Cuireann Node.js na bratacha ceada ar aghaidh chuig próisis Node.js linbh trí `NODE_OPTIONS`, ach ritheann aon chlár eile gan srianta, mar sin ardaíonn `exec` teorainneacha an chórais comhad go héifeachtach. |
+| `network`    | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Dada. Ní chuireann an tsamhail cead Node.js srian ar rochtain líonra amach, mar sin fanann `network` dearbhú agus ní chuirtear i bhfeidhm riamh é.                                                                                                                  |
+
+Ag casadh an bhratach ar breiseán sosanna a léann comhaid lasmuigh dá eolaire féin (mar shampla modúl a réitíodh ó thuismitheoir `node_modules`), scríobh áit ar bith ach a eolaire sonraí, nó próisis sceite gan `exec` a dhearbhú . Fiú agus an bhratach ar an mbreiseán coinníonn rochtain líonra agus ritheann sé mar an t-úsáideoir OmniRoute, mar sin suiteáil ach forlíontáin a bhfuil muinín agat a foinse.
 
 ## Scéimre Cumraíochta
 
-Sainigh socruithe inchumraithe in `configSchema`:
+Sainmhínigh socruithe inchumraithe i `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Eochair API sheachtrach" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -169,11 +181,15 @@ Sainigh socruithe inchumraithe in `configSchema`:
 }
 ```
 
-Cineálacha réimsí: `string`, `number`, `boolean`, `select`
+Cineálacha réimse: `string`, `number`, `boolean`, `select`
 
-Roghanna réimsí: `default`, `min`, `max`, `enum`, `description`
+Roghanna réimse: `default`, `min`, `max`, `enum`, `description`
 
-Coimeádtar luachanna cumraíochta sa bhunachar sonraí agus tá siad inrochtana trí leathanach cumraíochta an deais.
+Tá luachanna cumraíochta fós sa bhunachar sonraí agus is féidir iad a rochtain ar leathanach cumraíochta an deais.
+
+Faigheann breiseán diosca-suiteáilte a chumraíocht féin mar `ctx.config` ar gach crúca: na mainneachtainí `configSchema` sáraithe ag na luachanna sábháilte, léite ag am glaonna. tugtar `onResponse` air mar `(ctx, response)` agus `onError` mar `(ctx, error)`, agus `error` laghdaithe go `{ name, message }`; tá an dá luach ar fáil freisin mar `ctx.response` agus `ctx.error`.
+
+An méid a scríobhann `onRequest` chuig `ctx.metadata`, a sheoltar ar ais nó nach bhfuil , tá sé le feiceáil ag `onResponse` agus `onError` den iarratas céanna ón gcliant, lena n-áirítear iarracht theipeann a scipeann `onRequest`. Níl aon mheiteashonraí ag baint leis an teagmhas críochnaithe srutha: déan é a chomhghaolú le `requestId`.
 
 ## Imeachtaí Insuite
 

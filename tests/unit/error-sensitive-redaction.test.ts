@@ -2,10 +2,68 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   containsSensitiveErrorCredential,
+  containsStrongCredentialToken,
   redactSensitiveErrorText,
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "../../open-sse/utils/errorSanitization.ts";
+
+const SYSTEM_KEY_FIXTURE = `osk_${"Ab_0-".repeat(8)}XY8`;
+
+test("masks the full Google My Account URL in public errors and log text", () => {
+  const message = "Verify at https://myaccount.google.com/age-verification?ref=private then retry";
+  const expected = "Verify at [verification-url] then retry";
+  assert.equal(sanitizeErrorMessage(message), expected);
+  assert.equal(redactSensitiveErrorText(message), expected);
+  const lookalike = "https://myaccount.google.com.example.test/help";
+  assert.equal(sanitizeErrorMessage(lookalike), lookalike);
+});
+
+test("redacts an unlabeled system API key in an error message", () => {
+  const message = `upstream rejected ${SYSTEM_KEY_FIXTURE}. Try again.`;
+  const expected = "upstream rejected [REDACTED]. Try again.";
+
+  assert.equal(sanitizeErrorMessage(message), expected);
+  assert.equal(redactSensitiveErrorText(message), expected);
+  assert.equal(containsStrongCredentialToken(message), true);
+});
+
+test("redacts an unlabeled system API key in serialized and parsed upstream error JSON", () => {
+  const body = { error: { message: `rejected ${SYSTEM_KEY_FIXTURE}` } };
+  const expected = JSON.stringify({ error: { message: "rejected [REDACTED]" } });
+  const serialized = JSON.stringify(body);
+
+  assert.equal(redactSensitiveErrorText(serialized), expected);
+  assert.equal(JSON.stringify(sanitizeUpstreamDetails(body)), expected);
+  assert.equal(containsSensitiveErrorCredential(serialized), true);
+});
+
+test("redacts a system API key in a URL path and an unlabeled query value", () => {
+  const url = `https://example.test/v1/${SYSTEM_KEY_FIXTURE}?ref=${SYSTEM_KEY_FIXTURE}&page=2`;
+
+  assert.equal(
+    sanitizeErrorMessage(`request failed for ${url}`),
+    "request failed for https://example.test/v1/[REDACTED]?ref=[REDACTED]&page=2"
+  );
+});
+
+test("redacts the entire system API key when its suffix resembles a provider token", () => {
+  const key = `osk_Test-sk-proj-${"A".repeat(30)}`;
+
+  assert.equal(sanitizeErrorMessage(`rejected ${key}`), "rejected [REDACTED]");
+});
+
+test("preserves ordinary osk text and system API key look-alikes", () => {
+  for (const message of [
+    "osk shortcuts and osk_layout settings are unavailable",
+    `rejected ${SYSTEM_KEY_FIXTURE.slice(0, -1)}`,
+    `rejected ${SYSTEM_KEY_FIXTURE}a`,
+    `rejected debug_${SYSTEM_KEY_FIXTURE}`,
+  ]) {
+    assert.equal(sanitizeErrorMessage(message), message);
+    assert.equal(containsStrongCredentialToken(message), false);
+  }
+});
 
 test("sanitizeErrorMessage removes bearer credentials and image data URLs", () => {
   const raw =

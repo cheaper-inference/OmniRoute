@@ -50,6 +50,21 @@ export function cancelNonStreamingReader(
   }
 }
 
+function throwIfSignalAborted(signal?: AbortSignal): void {
+  signal?.throwIfAborted();
+}
+
+/** Cancel the body read when the caller aborts; returns the listener cleanup. */
+function bindReaderAbort(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  signal?: AbortSignal
+): () => void {
+  if (!signal) return () => {};
+  const onAbort = () => cancelNonStreamingReader(reader, signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  return () => signal.removeEventListener("abort", onAbort);
+}
+
 /**
  * Read a whole response body as text under `maxBytes`. Content-Length alone is not enough:
  * it is the compressed size for gzip/deflate/br and is absent for chunked bodies. fetch()
@@ -59,7 +74,8 @@ export function cancelNonStreamingReader(
  */
 export async function readResponseTextWithinCap(
   response: Response,
-  maxBytes: number = getMaxNonStreamingResponseBytes()
+  maxBytes: number = getMaxNonStreamingResponseBytes(),
+  signal?: AbortSignal
 ): Promise<string> {
   // Reject before buffering when the upstream declares an over-cap Content-Length.
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
@@ -73,9 +89,11 @@ export async function readResponseTextWithinCap(
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+  const unbindAbort = bindReaderAbort(reader, signal);
   let text = "";
   let bytesSeen = 0;
   try {
+    throwIfSignalAborted(signal);
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -85,10 +103,12 @@ export async function readResponseTextWithinCap(
       }
       text += decoder.decode(value, { stream: true });
     }
+    throwIfSignalAborted(signal);
   } catch (error) {
     cancelNonStreamingReader(reader, error);
     throw error;
   } finally {
+    unbindAbort();
     reader.releaseLock();
   }
   return text + decoder.decode();

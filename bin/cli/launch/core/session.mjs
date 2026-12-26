@@ -78,7 +78,7 @@ export function createSessionClient(options) {
 
   async function call(method, path, { token, body, what, map, timeout } = {}) {
     const res = await send(method, path, { token, body, what, timeout });
-    const failure = httpError(res.status, what, map);
+    const failure = httpError(res.status, what, { ...map, credentialSent: Boolean(token) });
     if (failure) {
       await res.body?.cancel?.().catch?.(() => {});
       throw failure;

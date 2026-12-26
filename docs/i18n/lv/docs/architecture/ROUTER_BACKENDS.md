@@ -4,15 +4,9 @@
 
 ---
 
-> **Statuss:** Pieņemts · **Konteksts:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Līgums:** `domain/routing/routerBackends.ts`
-> (tipizēts reģistrs — kods tiek ieviests ar [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Statuss:** Pieņemts ·** Konteksts:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Līgums:** `domain/routing/routerBackends.ts` (ierakstītais reģistra — kods nonāk kopā ar [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Šis ADR precīzi nosaka, kā `ts` (vietējais), `bifrost`, `cliproxy`, `9router` un ar
-VibeProxy saderīgi dzinēji ir savstarpēji saistīti, lai līdzautori vairs
-nejauktu divas arhitektoniski atšķirīgas lietas. Tajā maršrutētāja aizmugursistēmu reģistra
-darbā ieviestais tipizētais reģistrs ir dokumentēts kā vienīgais šī modeļa
-patiesības avots.
+Šis ADR parāda, kā `ts` (vietējais), `bifrost`, `cliproxy`, `9router` un ar VibeProxy saderīgie dzinēji ir saistīti viens ar otru, tāpēc autori pārstāj sajaukt divas arhitektoniski atšķirīgas lietas. Tas dokumentē drukāto reģistru, ko ieviesis maršrutētāja aizmugursistēmas reģistrs, kā vienoto patiesības avotu šim modelim.
 
 ## Galvenā atšķirība — divas ortogonālas asis
 
@@ -36,96 +30,60 @@ savienojums, ko izmanto vietējais konveijers**, nevis alternatīva releja piepr
 aizmugursistēma. `bifrost` ir pretējs gadījums — releja pieprasījumu nosūtīšanas aizmugursistēma, kas (vēsturiski)
 bija tikai `external`.
 
-## Reģistrs — vienīgais patiesības avots
+## Reģistrs — viens patiesības avots
 
-`domain/routing/routerBackends.ts` līgumā (kods tiek ieviests ar
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) katrs dzinējs ir deklarēts vienu reizi, norādot tā
-dzīves ciklu, iespējas, pakalpojuma identitāti, noklusējuma portu, darbspējas pārbaudes konfigurāciju un
-telemetrijas atbalstu. Patērētāji dzinējus uzmeklē, izmantojot `getRouterBackend(id)`,
-`listRouterBackends()` un `listRouterBackendsByCapability(cap)`, nevis katram
-blakusprocesam veidojot īpašu apstrādi.
+`domain/routing/routerBackends.ts` līgumā (kods tiek reģistrēts ar [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) tiek deklarēts katrs dzinējs vienreiz, norādot tā dzīves ciklu, iespējas, pakalpojuma identitāti, noklusējuma portu, veselības konfigurāciju un telemetrijas atbalstu. Patērētāji meklē dzinējus, izmantojot `getRouterBackend(id)`, `listRouterBackends()` un `listRouterBackendsByCapability(cap)` nevis katrai blakusvāģim īpašu korpusu.
 
-| Aizmugursistēma | Dzīves cikls | Pakalpojums (A ass) | Releja aizmugursistēma (B ass) | Darbspējas pārbaude | Noklusējuma ports |
-| --------------- | ------------ | ------------------- | ------------------------------ | ------------------- | ----------------- |
-| `ts`            | `in-process` | —                   | `ts` (vietējais)               | —                   | —                 |
-| `bifrost`       | `external`¹  | —¹                  | `bifrost` / `auto`             | `/health`           | —                 |
-| `cliproxy`      | `supervised` | `cliproxy`          | — (nodrošinātājs)              | `/v1/models`        | 8317              |
-| `9router`       | `supervised` | `9router`           | — (nodrošinātājs)              | `/api/health`       | 20130             |
-| `vibeproxy`     | `external`   | —                   | — (nodrošinātāja adapteris)    | `/v1/models`        | —                 |
+| Aizmugursistēma | Dzīves cikls | Pakalpojums (A ass) | Releja aizmugursistēma (ass B)      | Veselība      | Noklusējuma ports |
+| --------------- | ------------ | ------------------- | ----------------------------------- | ------------- | ----------------- |
+| `ts`            | `in-process` | —                   | `ts` (dzimtā)                       | —             | —                 |
+| `bifrost`       | `external`¹  | —¹                  | `bifrost` / `auto`                  | `/health`     | —                 |
+| `cliproxy`      | `supervised` | `cliproxy`          | — (nodrošinātājs)                   | `/v1/models`  | 8317              |
+| `9router`       | `supervised` | `9router`           | — (nodrošinātājs)                   | `/api/health` | 20130             |
+| `vibeproxy`     | `external`   | —                   | — (pakalpojumu sniedzēja adapteris) | `/v1/models`  | —                 |
 
-¹ Bifrost paaugstināšana par `supervised` iegulto pakalpojumu (instalējamu/palaižamu
-no `/api/services/bifrost/`) tiek izsekota
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); līdz tā apvienošanai
-Bifrost darbojas tikai kā `external` (sasniedzams tikai, izmantojot `BIFROST_BASE_URL`).
+¹ Bifrost paaugstināšana uz `supervised` iegulto pakalpojumu (installable/startable no `/api/services/bifrost/`) tiek izsekota [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; līdz saplūst, Bifrost ir `external` -only (sasniedzams tikai caur `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ļauj izsaucējiem
-filtrēt pēc tā, ko dzinējs faktiski spēj paveikt, nevis kodā veidot katram identifikatoram specifiskus atzarus.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ļaujiet zvanītājiem filtrēt pēc tā, ko dzinējs faktiski var paveikt, nevis pēc stingras kodēšanas pa ID zariem.
 
-## Ass A — iegultie pakalpojumi (uzraudzītā procesa puse)
+## Axis A — embedded services (supervised process side)
 
-- **Uzraudzīto procesu reģistrs:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (pašlaik: `9router`, `cliproxy`).
-- **Dzīves cikla pārvaldnieks:** `src/lib/services/ServiceSupervisor.ts` — `start()` palaiž
-  bērnprocesu, gaida `waitForHealthy()` izpildi un novirza stdout/stderr uz gredzenbuferi;
-  `stop()` SIGTERM→SIGKILL; visas darbības tiek secīgi izpildītas zem slēdzenes.
-- **Stāvokļu apvienojums** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, kā arī
-  ortogonāls `HealthState = healthy | unhealthy | unknown`.
-- **Kāpēc atsevišķs process (nevis SDK procesa iekšienē)?** Procesu izolācija ļauj
-  katram blakusprocesam neatkarīgi pārvaldīt instalēšanu/palaišanu/apturēšanu/veselības pārbaudi/žurnālus
-  un piemērot palaišanas aizsardzību atgriezeniskās cilpas saskarnei. Procesa iekšējā adaptera modelēšana ir nākotnes darbs —
-  to paredzēts izteikt ar iespējas karogu `native-hot-path`.
+- **Uzraudzīto procesu reģistrs:** `src/lib/services/bootstrap.ts` `SERVICES[]` (šodien: `9router`, `cliproxy`).
+- **Dzīves cikla īpašnieks:** `src/lib/services/ServiceSupervisor.ts` — `start()` nārsto bērnu, ieslēdz `waitForHealthy()`, piesit stdout/stderr gredzena buferim; `stop()` SIGTERM→SIGKILL; visi seriāli zem slēdzenes.
+- **Valsts savienība** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error` plus ortogonāls `HealthState = healthy | unhealthy | unknown`.
+- **Kāpēc atsevišķs process (nevis in-proc SDK)?** Process isolation is what makes install/start/stop/health/logs independently controllable per sidecar and lets the loopback spawn-guard apply. Modeling an in-proc adapter is future work — the `native-hot-path` capability flag is where that would be expressed.
 
-### Dzīves cikla maršrutu līgums (`/api/services/<tool>/…`)
+### Dzīves cikla maršruta līgums (`/api/services/<tool>/…`)
 
-Statusa kodi pēc ieceres ir **specifiski stāvoklim/darbības vārdam/ceļam** — tas ir līgums, nevis
-nekonsekvence:
+Statusa kodi ir**state/verb/path-specific pēc dizaina** — šis ir līgums, nevis neatbilstība:
 
-| Izsaukums                     | Nosacījums                                         | Statuss                                  |
-| ----------------------------- | -------------------------------------------------- | ---------------------------------------- |
-| `POST .../start`              | pakalpojums ir `not_installed`                     | **409** (priekšnosacījums)               |
-| `POST .../stop`               | jau apturēts                                       | **200** (idempotenta darbība bez efekta) |
-| `GET .../status`              | Viss kārtībā                                       | **200** (`live ?? row ?? "unknown"`)     |
-| `POST .../start`              | procesa palaišanas kļūme                           | **503** (īslaicīga)                      |
-| `GET .../status`, `.../stop`  | nenotverta kļūda                                   | **500**                                  |
-| `GET /api/services/<x>/logs`  | nezināms rīks `<x>`                                | **404** `Service '<x>' not found`        |
-| `GET .../status?reveal=key`   | trūkst `X-Reveal-Confirm: yes`                     | **403** (tikai 9router)                  |
-| **jebkurš** `/api/services/*` | izsaucējs nav no atgriezeniskās cilpas/privātā LAN | **403 LOCAL_ONLY**                       |
+| Zvaniet                       | Stāvoklis                            | Statuss                              |
+| ----------------------------- | ------------------------------------ | ------------------------------------ |
+| `POST .../start`              | serviss `not_installed`              | **409** (priekšnosacījums)           |
+| `POST .../stop`               | jau apstājies                        | **200** (idempotents no-op)          |
+| `GET .../status`              | OK                                   | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`              | nārsta neveiksme                     | **503** (pārejošs)                   |
+| `GET .../status`, `.../stop`  | nenovērsta kļūda                     | **500**                              |
+| `GET /api/services/<x>/logs`  | nezināms rīks `<x>`                  | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`   | trūkst `X-Reveal-Confirm: yes`       | **403** (tikai 9 maršrutētājs)       |
+| **jebkura** `/api/services/*` | zvanītājs nevis loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Visu kļūdu atbilžu struktūru veido `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, kur `type` tiek atvasināts no statusa
-(`500→server_error`, `404→not_found`, `409→conflict`, citādi `invalid_request`) un ir
-mašīnapstrādei paredzētais atšķiršanas lauks. Ziņojumi tiek iepriekš sanitizēti
-(`sanitizeErrorMessage()`, stingrais noteikums Nr. 12).
+Visus kļūdu korpusus veido `createErrorResponse()` → `{ error: { message, type }, requestId }`, kur `type` tiek atvasināts no statusa (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) un ir mašīndarbības diskriminators. Messages are pre-sanitized (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Atgriezeniskās cilpas aizsargs** ir visbiežākais `403` avots: `/api/services/` ir iekļauts
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), un
-`src/server/authz/policies/management.ts` noraida jebkuru izsaucēju, kas nav no atgriezeniskās cilpas vai privātā LAN,
-**pirms autentifikācijas**, jo šie maršruti palaiž bērnprocesus (stingrie noteikumi Nr. 15
-un 17). Piekļuve tiem caur publisku tuneli pēc ieceres atgriež `403`.
+**Cilpas aizsargs** ir visizplatītākais `403` avots: `/api/services/` ir `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) un `src/server/authz/policies/management.ts` noraida jebkuru zvanītāju, kas nav atpakaļcilpas/neprivātā LAN.** pirms autorizācijas** , because these routes spawn child processes (Hard Rules 15 and 17). To sasniegšana caur publisku tuneli ir `403` pēc dizaina.
 
-## Ass B — releja maršrutēšanas aizmugursistēma (nosūtīšanas puse)
+## B ass — releja maršrutēšanas aizmugursistēma (nosūtīšanas puse)
 
-Tikai releja starpniekservera ceļš `/api/v1/relay/chat/completions` atlasa nosūtīšanas
-aizmugursistēmu; galvenā `/api/v1/chat/completions` virsma nekad neizmanto
-`routingBackend.ts`.
+Tikai releja starpniekservera ceļš `/api/v1/relay/chat/completions` atlasa nosūtīšanas aizmugursistēmu; galvenā `/api/v1/chat/completions` virsma nekad nekonsultējas `routingBackend.ts`.
 
-- **Atlase** (`resolveRelayRoutingBackend`): viens globāls vides slēdzis —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ja tas nav iestatīts, tiek izmantots `auto`, kad Bifrost ir konfigurēts un iespējots; citādi — `ts`.
-- **Darbība:**
-  - `bifrost` (piespiedu): Bifrost kļūme → obligāts `502`, bez atkāpšanās.
-  - `auto`: izmēģināt Bifrost; kļūmes vai nogaidīšanas perioda gadījumā nemanāmi pāriet uz vietējo aizmugursistēmu.
-  - `ts` / pēc atkāpšanās: vietējais `open-sse` tulkotāja/izpildītāja konveijers.
-- **Nogaidīšanas periods:** katram `baseUrl` atsevišķs kļūmju nogaidīšanas periods failā `bifrostCooldown.ts`.
+- **Atlase** (`resolveRelayRoutingBackend`): viens globāls env pārslēgs — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ja ir atiestatīts, `auto` kad Bifrost ir konfigurēts,+ ir iespējots, pretējā gadījumā `ts`.
+- **Uzvedība:**
+  - `bifrost` (piespiedu kārtā): Bifrost atteice → hard `502`, bez atkāpšanās.
+  - `auto`: izmēģiniet Bifrost, uz failure/cooldown klusi pārejiet uz dzimto.
+  - `ts` / post-atkāpšanās: vietējais `open-sse` translator/executor cauruļvads.
+- **Atdzesēšana:** per-`baseUrl` atteices dzesēšana `bifrostCooldown.ts`.
 
-Pašlaik atlase releja līmenī ir **“viss vai nekas”** — versijā `release/v3.8.43` nav iespējams
-mainīt dzini atsevišķam nodrošinātājam vai pieprasījumam. Katra pieprasījuma vārteja tiek pievienota
-blakusprocesa manifesta darbā
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifests +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-kas ļauj `auto` caur Bifrost maršrutēt tikai manifestam atbilstošus nodrošinātājus.
+Atlase ir** šodien stafetes līmenī visu vai neko** — vietnē `release/v3.8.43` nav pieejama dzinēja maiņa atkarībā no pakalpojumu sniedzēja vai pieprasījuma. Pieprasījuma vārti tiek pievienoti blakusvāģa manifesta darbā ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifests + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), kas ļauj `auto` maršrutēt tikai manifestam piemērotos pakalpojumu sniedzējus caur Bifrost.
 
 ## Informācijas paneļa integrācija
 

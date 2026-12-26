@@ -11,6 +11,7 @@ import { ChaosModeAccessToggle } from "@/app/(dashboard)/dashboard/api-manager/c
 import { BypassProviderQuotaToggle } from "@/app/(dashboard)/dashboard/api-manager/components/BypassProviderQuotaToggle";
 import type { ApiKeyAccessFormState, StreamDefaultMode } from "../useApiKeyAccessForm";
 import TabErrorList from "./TabErrorList";
+import { KeyCompressionEnginePicker } from "./KeyCompressionEnginePicker";
 
 interface BehaviourTabProps {
   formState: ApiKeyAccessFormState;
@@ -18,6 +19,7 @@ interface BehaviourTabProps {
   setAutoResolve: (enabled: boolean) => void;
   setStreamDefaultMode: (mode: StreamDefaultMode) => void;
   setCompressionEnabled: (enabled: boolean) => void;
+  setCompressionEngines: (engines: ApiKeyAccessFormState["compressionEngines"]) => void;
   setChaosModeEnabled: (enabled: boolean) => void;
   setAllowUsageCommand: (enabled: boolean) => void;
   setBypassProviderQuotaPolicyEnabled: (enabled: boolean) => void;
@@ -115,6 +117,7 @@ export default function BehaviourTab({
   setAutoResolve,
   setStreamDefaultMode,
   setCompressionEnabled,
+  setCompressionEngines,
   setChaosModeEnabled,
   setAllowUsageCommand,
   setBypassProviderQuotaPolicyEnabled,
@@ -142,6 +145,11 @@ export default function BehaviourTab({
       <ApiKeyCompressionToggle
         enabled={formState.compressionEnabled}
         onToggle={() => setCompressionEnabled(!formState.compressionEnabled)}
+      />
+      <KeyCompressionEnginePicker
+        enabled={formState.compressionEnabled}
+        selection={formState.compressionEngines ?? null}
+        onChange={setCompressionEngines}
       />
 
       {/* Chaos Mode Access Toggle */}

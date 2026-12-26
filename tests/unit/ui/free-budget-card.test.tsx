@@ -62,6 +62,54 @@ describe("FreeBudgetView", () => {
     expect(html).toMatch(/1 .*(ToS|restricted)/i); // 1 avoid-flagged model called out
   });
 
+  it("uses the public monthly figure for the KPI and subtracts actual usage", () => {
+    const html = renderToStaticMarkup(
+      <FreeBudgetView data={{ ...data, realTokens: 92_780_000 }} />
+    );
+    expect(html).toContain(t("remaining", { remaining: "53M", percent: 57, total: "93M" }));
+    expect(html).toContain("~93M");
+    expect(html).not.toContain("1.94B");
+  });
+
+  it("omits remaining usage when the server withholds it", () => {
+    const html = renderToStaticMarkup(
+      <FreeBudgetView data={{ ...data, usedThisMonth: null, remaining: null }} />
+    );
+    expect(html).not.toMatch(/remaining/i);
+    expect(html).toContain("—");
+  });
+
+  it("marks unknown providers and Radar-only models at the row level", () => {
+    const [supported, incoming] = data.perModel;
+    const html = renderToStaticMarkup(
+      <FreeBudgetView
+        data={{
+          ...data,
+          perModel: [
+            { ...supported, routable: true, inRelease: true },
+            { ...incoming, routable: false, inRelease: false },
+            {
+              ...incoming,
+              modelId: "another-model",
+              displayName: "New model",
+              routable: true,
+              inRelease: false,
+            },
+          ],
+        }}
+      />
+    );
+    const rows = Array.from(html.matchAll(/<tr[\s\S]*?<\/tr>/g), ([row]) => row);
+    const routable = "New. It becomes routable after the next OmniRoute update.";
+    const notInRelease = "Shown from Radar. This version doesn&#x27;t treat it as free yet.";
+    const existing = rows.find((row) => row.includes("Mistral Large"));
+    expect(existing).toBeDefined();
+    expect(existing).not.toContain(routable);
+    expect(existing).not.toContain(notInRelease);
+    expect(rows.find((row) => row.includes("Kiro"))).toContain(routable);
+    expect(rows.find((row) => row.includes("New model"))).toContain(notInRelease);
+  });
+
   // Pool-dedup: two models in the same pool → only ONE bar segment for that pool
   it("bar is pool-deduped: two models sharing a poolKey produce one bar segment", () => {
     const sharedPoolData: FreeBudgetData = {

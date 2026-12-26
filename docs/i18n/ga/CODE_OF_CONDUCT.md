@@ -39,15 +39,13 @@ Tá an ceart agus an freagracht ag ceannairce phobal chun tuairimí, tiomanta, c
 Cuirtear an Bonn-Cód Iompair seo i bhfeidhm i ngach spás pobail, agus cuirtear i bhfeidhm é freisin nuair a bhíonn duine ag ionadaíocht go hoifigiúil don phobal i spásanna poiblí.
 Samplaí d'ionadaíocht ar ár bpobal áirítear úsáid seoladh ríomhphoist oifigiúil, poist trí chuntas meán sóisialta oifigiúil, nó ag gníomhú mar ionadaí ainmnithe ag imeacht ar líne nó as líne.
 
-## Forfheidhmiúcháin
+## Forfheidhmiú
 
-Is féidir cásanna de iompar maslach, ciaptha nó indéanta eile a thuairisciú do cheannairce phobal atá freagrach as an bhforfheidhmiúcháin trí chairtreach slándála príobháideach a oscailt ag
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-ná trí ríomhphost a sheoladh chuig an gcoimeádaí ag diegosouza.pw@outlook.com.
-Le haghaidh eachtraí íogaire slándála, féach [`SECURITY.md`](SECURITY.md).
-Déanfar gach gearán a athbhreithniú agus a imscrúdú go tapa agus go cothrom.
+Féadfar cásanna d’iompar maslach, ciapadh nó do-ghlactha ar shlí eile a thuairisciú do na ceannairí pobail atá freagrach as forghníomhú trí chomhairleoir slándála príobháidí a oscailt ag
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+nó trí ríomhphost a sheoladh chuig an cothaitheoir ag diegosouza.pw@outlook.com. Le haghaidh teagmhais atá íogair ó thaobh slándála de, féach [`SECURITY.md`](SECURITY.md). Déanfar gach gearán a athbhreithniú agus a imscrúdú go pras agus go cothrom.
 
-Tá gach ceannaire pobail faoi dhualgas príobháideacht agus slándála tuairisceora aon eachtra a urramú.
+Tá sé de dhualgas ar gach ceannaire pobail meas a léiriú ar phríobháideachas agus ar shlándáil an tuairisceora ar aon eachtra.
 
 ## Treoirlínte Forfheidhmiúcháin
 

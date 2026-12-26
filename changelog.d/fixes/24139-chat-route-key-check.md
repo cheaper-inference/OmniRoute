@@ -1,0 +1,1 @@
+- **fix(api):** The editor chat routes share one route-level API-key check, and a key header that an editor sends blank counts as missing ([#24139](https://github.com/cheaper-inference/OmniRoute/pull/24139)).

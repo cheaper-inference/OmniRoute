@@ -9,13 +9,10 @@
  * kills an adopted process and spawns a fresh one this supervisor actually
  * owns, trading one restart for working log capture. Off by default —
  * killing a process the operator didn't ask to be killed should be opt-in.
- *
- * English literals used inline rather than i18n keys — mirrors the same
- * choice in DarioAccountPanel.tsx (avoids a translation-drift gate for a
- * single new control; see that file's header comment for the precedent).
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, Toggle } from "@/shared/components";
 import { useServiceStatus } from "../hooks/useServiceStatus";
 
@@ -24,6 +21,7 @@ interface AutoRestartAdoptedToggleProps {
 }
 
 export function AutoRestartAdoptedToggle({ name }: AutoRestartAdoptedToggleProps) {
+  const t = useTranslations("embeddedServices");
   const { data, mutate } = useServiceStatus(name);
   const [pending, setPending] = useState(false);
 
@@ -45,13 +43,11 @@ export function AutoRestartAdoptedToggle({ name }: AutoRestartAdoptedToggleProps
     <Card padding="md">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium">Auto-restart adopted process</p>
-          <p className="text-xs text-text-muted mt-0.5">
-            If this service is found already running (adopted instead of started fresh), kill and
-            restart it automatically so logs can be captured. Off by default.
-          </p>
+          <p className="text-sm font-medium">{t("autoRestartAdopted")}</p>
+          <p className="text-xs text-text-muted mt-0.5">{t("autoRestartAdoptedDescription")}</p>
         </div>
         <Toggle
+          ariaLabel={t("autoRestartAdopted")}
           checked={data?.autoRestartAdopted ?? false}
           onChange={handleToggle}
           disabled={pending || !data}

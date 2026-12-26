@@ -4,19 +4,13 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/cloudAgent/` na `src/app/api/v1/agents/tasks/`
-> **Ilisasishwa mara ya mwisho:** 2026-06-28 — v3.8.40 (usasishaji wa frontmatter; mawakala 4 ikijumuisha cursor-cloud)
+> **Chanzo cha ukweli:** `src/lib/cloudAgent/` na `src/app/api/v1/agents/tasks/`
 
-OmniRoute huratibu mawakala wa uandishi wa msimbo wanaopangishwa kwenye wingu na wahusika wengine (Codex Cloud, Cursor,
-Devin, Jules) kama majukumu yanayoendelea kwa muda mrefu. Kila wakala huwekwa nyuma ya kiolesura kimoja ili
-wateja waweze kuwasilisha prompt + URL ya repo na kupokea matokeo bila kushughulikia
-API mahususi za watoa huduma.
+OmniRoute hupanga mawakala wa usimbaji wa mashirika mengine yanayopangishwa na wingu (Codex Cloud, Cursor, Devin, Jules) kama kazi za muda mrefu. Kila wakala amefungwa nyuma ya kiolesura sare ili wateja waweze kuwasilisha + repo URL haraka na kupokea matokeo bila kushughulika na mtoa huduma mahususi APIs.
 
-Jukumu la Cloud Agent **si** ukamilishaji wa kawaida wa gumzo. Ni kitengo cha kazi cha kudumu, chenye hatua nyingi
-ambacho kinaweza kuchukua dakika hadi saa, kinaweza kutoa Pull Request kama
-artifact yake, na kinaauni ujumbe wa ufuatiliaji pamoja na (kwa baadhi ya watoa huduma) hatua za kuidhinisha mpango.
+Jukumu la Ajenti wa Wingu ni** sivyo** kukamilika kwa mazungumzo ya kawaida. Ni kitengo cha kazi cha kudumu, cha hatua nyingi ambacho kinaweza kuchukua dakika hadi saa, kinaweza kutoa Ombi la Kuvuta kama vizalia vyake, na kuauni ujumbe wa ufuatiliaji na (katika baadhi ya watoa huduma) kupanga milango ya idhini.
 
-![Mzunguko wa maisha wa jukumu la Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Chanzo: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -329,19 +323,16 @@ hurejesha onyesho la awali lililofichwa (`maskedApiKey`: hadi herufi 4 kila upan
 mfupi, na hakuna kwa ufunguo wenye herufi 8 au chache) pamoja na `projectId` ya muunganisho. Sehemu zote mbili
 huachwa nje ya jibu kwa ufunguo mwingine wowote.
 
-## Utatuzi wa Vitambulisho
+## Utatuzi wa Kitambulisho
 
 `getCloudAgentCredentials(providerId)` katika `src/lib/cloudAgent/api.ts`:
 
-1. Hupakia miunganisho hai ya watoa huduma kupitia `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Kwa kila muunganisho, hupendelea `apiKey` (iliyoondolewa nafasi za pembeni). Ikiwa haipatikani, hutumia `accessToken`.
-3. Hurudisha tokeni ya kwanza isiyo tupu ikiwa imefungwa kama `{ apiKey: token }`.
-4. Hurudisha `null` ikiwa hakuna tokeni inayoweza kutumiwa iliyopatikana — API hujibu `400` ikiwa na
-   `"Hakuna vitambulisho hai vilivyosanidiwa kwa mtoa huduma wa wakala wa cloud: <id>"`.
+1. Hupakia miunganisho ya watoa huduma amilifu kupitia `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Kwa kila muunganisho, inapendelea `apiKey` (iliyopunguzwa). Inarudi kwa `accessToken`.
+3. Hurejesha tokeni ya kwanza isiyo tupu iliyofungwa kama `{ apiKey: token }`.
+4. Hurejesha `null` ikiwa hakuna tokeni inayoweza kutumika inayopatikana — API hujibu `400` kwa `"No active credentials configured for cloud agent provider: <id>"`.
 
-Hii inamaanisha kuwa Cloud Agents hutumia tena jedwali lilelile la Provider Connection kama watoa huduma
-wa kawaida wa LLM. Ili kuwezesha Jules, unda muunganisho hai wenye `provider: "jules"`
-na `apiKey` iliyojazwa.
+Hii inamaanisha kuwa Wakala wa Wingu hutumia tena jedwali lile lile la Muunganisho wa Mtoa Huduma kama watoa huduma wa kawaida LLM. Ili kuwezesha Jules, tengeneza muunganisho amilifu na `provider: "jules"` na `apiKey` iliyo na watu wengi.
 
 ## Dashibodi
 

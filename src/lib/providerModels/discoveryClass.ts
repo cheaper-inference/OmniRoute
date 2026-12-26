@@ -16,6 +16,7 @@ export const ACCOUNT_LIVE_PROVIDER_IDS = [
   "cursor",
   "cu",
   "grok-cli",
+  "dothoosh",
 ] as const;
 
 const ACCOUNT_LIVE = new Set<string>(ACCOUNT_LIVE_PROVIDER_IDS);

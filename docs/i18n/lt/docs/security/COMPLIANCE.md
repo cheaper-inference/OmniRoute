@@ -4,20 +4,11 @@
 
 ---
 
-> **Patikimas šaltinis:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
+> **Tiesos šaltinis:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-„OmniRoute“ registruoja administracinius veiksmus, autentifikavimo įvykius, teikėjų
-prisijungimo duomenų gyvavimo ciklo pakeitimus ir MCP įrankių iškvietimus „SQLite“
-pagrįstose audito lentelėse. Šiame puslapyje aprašoma, kas registruojama, kur
-saugomi duomenys, kiek laiko jie išlaikomi, kaip API raktams galima išjungti
-registravimą ir kaip vykdyti duomenų užklausas.
+OmniRoute įrašo administracinius veiksmus, autentifikavimo įvykius, teikėjo kredencialų gyvavimo ciklo pakeitimus ir MCP įrankių iškvietimus į SQLite paremtas audito lenteles. Šiame puslapyje aprašoma, kas registruojama, kur ji gyvena, kiek laiko saugoma, kaip galima atsisakyti API raktų ir kaip pateikti duomenų užklausą.
 
-Realizacija yra failuose `src/lib/compliance/index.ts` (T-43 — „Atitikties
-valdikliai“) ir `src/lib/compliance/providerAudit.ts`. Audito įrašymo operacijos
-niekada negeneruoja išimčių: įvykus bet kokiai klaidai, iškvietimas tyliai
-ignoruojamas, kad audito registravimas negalėtų sutrikdyti pagrindinės užklausos
-eigos.
+Diegimas veikia `src/lib/compliance/index.ts` (T-43 — „Atitikties valdikliai“) ir `src/lib/compliance/providerAudit.ts`. Auditas rašo niekada: bet kokio gedimo atveju skambutis tyliai praryjamas, todėl audito registravimas negali nutraukti pagrindinio užklausų srauto.
 
 ## Kas registruojama
 
@@ -110,60 +101,50 @@ Indeksai sukuriami stulpeliams `timestamp`, `action`, `actor`, `resource_type`,
 `status` ir `request_id`. Trūkstami senesnių DB stulpeliai prireikus pridedami
 naudojant `ALTER TABLE`.
 
-## Saugojimas ir valymas
+## Išlaikymas ir valymas
 
-Taikomi du atskiri saugojimo laikotarpiai:
+Gerbiami du atskiri išlaikymo langai:
 
-| Aplinkos kintamasis         | Numatytoji reikšmė | Taikoma                                                           |
-| --------------------------- | ------------------ | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`                | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`                | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`           | `call_logs` eilučių skaičiaus ribojimas                           |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`           | `proxy_logs` eilučių skaičiaus ribojimas                          |
+| Env var                     | Numatytoji | Taikoma                                                           |
+| --------------------------- | ---------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | Eilučių dangtelių apdaila `call_logs`                             |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | Eilučių dangtelių apdaila `proxy_logs`                            |
 
-`cleanupExpiredLogs()` vykdo saugojimo laikotarpio patikrą. Ji iškviečiama
-paleidžiant serverį iš `src/instrumentation-node.ts`. Kiekvieno vykdymo metu
-užregistruojamas `compliance.cleanup` audito įvykis, nurodant kiekvienoje
-lentelėje ištrintų įrašų skaičių. Tarpinių serverių ir iškvietimų žurnalų
-apkarpymas atliekamas paketais (`BATCH_SIZE = 5000`), kad būtų išvengta
-ilgalaikio rašymo blokavimo.
+`cleanupExpiredLogs()` paleidžia išlaikymo leidimą. Jis suplanuotas po serverio paleidimo iš `src/instrumentation-node.ts` nelaukiant, todėl paleidimas nelaukia, kol bus surinktas ir ištrintas didelis pasibaigęs `usage_history` atsilikimas. Leidimas vykdomas fone vieną UTC dieną vienai ataskaitai ir duoda rezultatų tarp dienų (kiekvienos dienos apibendrinimas ir ištrynimas vis tiek vykdomas sinchroniškai SQLite), o suplanuotas saugojimo leidimas nuosekliai formuojamas už jo, o ne sutampa. Kiekvienas paleidimas registruoja `compliance.cleanup` audito įvykį su lentelės ištrynimo skaičiais, o naudojimo istorijos leidimas registruoja vieną eigos eilutę per ištrintą dieną. Tarpinio serverio žurnalo apkarpymas yra paketinis (`BATCH_SIZE = 5000`), kad būtų išvengta ilgų įrašymo užraktų. Pasibaigusių `call_logs` eilučių ir eilučių virš `call_logs` ribos ištrinama 500 eilučių vienu metu. Leidimas perduodamas įvykio ciklui po kiekvienos iš šių partijų, todėl užklausos pateikiamos tarp jų.
 
-Rankinis užklausų istorijos valymas atliekamas atskirai nuo saugojimo laikotarpio
-valdymo. Užklausų žurnalų puslapis iškviečia
-`POST /api/settings/purge-request-history`, kuris ištrina `call_logs`, senesnę
-`request_detail_logs` lentelę ir vietinius užklausų artefaktus, esančius
-`${DATA_DIR}/call_logs/`.
+Rankinis užklausų istorijos išvalymas yra atskirtas nuo saugojimo. Užklausų žurnalų puslapis iškviečia `POST /api/settings/purge-request-history`, kuris ištrina `call_logs`, senus `request_detail_logs` ir vietinius užklausų artefaktus pagal `${DATA_DIR}/call_logs/`.
 
-Numatytosios reikšmės apibrėžtos faile `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Numatytieji nustatymai apibrėžiami `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## `noLog` atsisakymas (kiekvienam API raktui)
+## `noLog` atsisakymas (už API raktą)
 
-API raktai gali būti pažymėti taip, kad jų siunčiamų iškvietimų srautas nebūtų
-registruojamas. Žyma saugoma lentelėje `api_keys` (`no_log INTEGER DEFAULT 0`),
-o jos reikšmė taip pat įtraukiama į atmintyje saugomą rinkinį, skirtą sparčiai
-paieškai dažnai naudojamame vykdymo kelyje.
+API klavišai gali būti pažymėti, kad jų skambučių srautas nebūtų registruojamas. Vėliava yra ant `api_keys` lentelės (`no_log INTEGER DEFAULT 0`) ir yra atspindima atmintyje esančiame rinkinyje karštojo kelio paieškai.
 
 ```bash
-# Sukurti raktą, kurio veiksmai neregistruojami (reikalingas valdymo autentifikavimas)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Pagalbinės funkcijos (`src/lib/compliance/index.ts`):
+Pagalbininkai (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — įjungia arba išjungia įrašą atmintyje
-- `isNoLog(apiKeyId)` — tikrinama užklausos apdorojimo kelyje; jei įrašo nėra,
-  naudojama 30 sek. podėlyje saugoma reikšmė, nuskaityta iš `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (aplinkos kintamasis, reikšmės atskirtos kableliais) —
-  paleidžiant iš anksto įkeliama į atmintyje saugomą rinkinį; naudinga, kai
-  negalite tiesiogiai keisti stulpelio reikšmės
+- `setNoLog(apiKeyId, true|false)` — perjungti įrašą atmintyje
+- `isNoLog(apiKeyId)` — patikrintas užklausos kelyje; grįžta į 30 s talpyklos nuskaitymą iš `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, kableliais atskirtas) — iš anksto įkeltas į atminties rinkinį paleidžiant; naudinga, kai negalite tiesiogiai perjungti stulpelio
 
-Administraciniai audito įvykiai (prisijungimas, teikėjų pakeitimai, MCP įrankių
-iškvietimai ir kt.) **nėra** paveikiami `noLog` — atsisakoma tik atskirų
-užklausų srauto registravimo.
+Administracinio audito įvykiai (prisijungimas, teikėjo pasikeitimai, MCP įrankių iškvietimai ir kt.) yra** ne** paveiktas `noLog` — atsisakoma tik srauto registravimo pagal užklausą.
+
+### Atsisakymas pagal užklausą (`x-omniroute-no-log`)
+
+Klientas gali pasirinkti vieną išvados užklausą iš naudingosios apkrovos pastovumo nesukurdamas specialaus rakto. Siųsti `x-omniroute-no-log: true` pagal užklausą (`1` ir `yes` taip pat priimami, neskiriant didžiųjų ir mažųjų raidžių). Tai taikoma kiekvienam pokalbių šeimos maršrutui, kuris eina per pokalbių tvarkyklę: pokalbių užbaigimai, atsakymai, pranešimai, užbaigimai ir su Dvyniais suderinamas kelias. Skambučių žurnalo eilutė vis dar rašoma su laiko žyma, modeliu, teikėju, būsena, trukme ir prieigos raktų skaičiais, tačiau `request_body`, `response_body`, užklausų suvestinės ir konvejeriniai objektai yra praleisti.
+
+Antraštė yra ORed su rakto vėliavėle: raktas be registravimo lieka neregistruotas, nepaisant antraštės, o antraštė negali iš naujo įjungti registravimo, kai raktas neprisijungia. Prieš persiunčiant užklausą, antraštė pašalinama.
+
+Ši antraštė daro** ne** išjungti atminties ištraukimą arba semantinę talpyklą. Siųskite `x-omniroute-no-memory: true` ir `x-omniroute-no-cache: true` kartu su juo, kai užklausos turinys neturi išlikti ir tuose posistemiuose.
 
 ## REST API
 

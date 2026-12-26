@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import SegmentedControl from "@/shared/components/SegmentedControl";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import {
   buildHttpProxySnippets,
   HTTP_PROXY_SNIPPET_LANGS,
@@ -21,15 +22,9 @@ type Lang = HttpProxySnippetLang;
 export function HttpProxySnippetCard({ port, onClose }: HttpProxySnippetCardProps) {
   const t = useTranslations("trafficInspector");
   const [lang, setLang] = useState<Lang>("bash");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const snippets = buildHttpProxySnippets(port);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(snippets[lang]);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <Modal isOpen onClose={onClose} title={t("httpProxyTitle", { port })} size="lg">
@@ -48,7 +43,12 @@ export function HttpProxySnippetCard({ port, onClose }: HttpProxySnippetCardProp
       </pre>
 
       <div className="mt-3 flex justify-end">
-        <Button variant="outline" size="sm" icon={copied ? "check" : "content_copy"} onClick={copy}>
+        <Button
+          variant="outline"
+          size="sm"
+          icon={copied ? "check" : "content_copy"}
+          onClick={() => void copy(snippets[lang])}
+        >
           {copied ? t("copied") : t("copy")}
         </Button>
       </div>

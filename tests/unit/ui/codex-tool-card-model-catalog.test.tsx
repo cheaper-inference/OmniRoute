@@ -131,6 +131,18 @@ const renderCard = async (
 };
 
 describe("CodexToolCard model catalog", () => {
+  it("registers a Desktop provider without submitting a default model or replacing credentials", async () => {
+    const { container, posts } = await renderCard({ success: true });
+    const register = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "codexDesktopRegister"
+    );
+    expect(register).toBeDefined();
+    await act(async () => register!.click());
+    await waitFor(() => posts.length === 1);
+    expect(posts[0]).toEqual({ mode: "desktop", baseUrl: "http://localhost:20128/v1" });
+    await waitFor(() => !!container.textContent?.includes("codexDesktopRegistered"));
+  });
+
   it("does not ask for the Codex model catalog by default and can opt in", async () => {
     const { container, posts } = await renderCard({ success: true });
     expect(catalogCheckbox(container)?.checked).toBe(false);

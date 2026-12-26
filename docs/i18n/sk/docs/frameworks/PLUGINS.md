@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Anatómia pluginu
+## Anatómia doplnku
 
-Plugin je balík npm s názvom `omniroute-cmd-<name>` (alebo `@scope/omniroute-cmd-<name>`).
+Doplnok je balík npm s názvom `omniroute-cmd-<name>` (alebo `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # musí obsahovať "type": "module" a "main": "index.mjs"
-├── index.mjs        # exportuje register(program, ctx) + voliteľné meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Môj plugin pre OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ Objekt `ctx` odovzdaný funkcii `register(program, ctx)`:
 | `ctx.baseUrl`                | `string`         | Určená základná URL adresa                                       |
 | `ctx.apiKey`                 | `string \| null` | Kľúč API, ak bol poskytnutý                                      |
 
-## Vyhľadávanie
+## Discovery
 
-Pluginy sa vyhľadávajú v:
+Pluginy sú objavené z:
 
-1. `~/.omniroute/plugins/<name>/` — lokálne inštalácie používateľa
-2. Premenná prostredia `OMNIROUTE_PLUGIN_PATH` — vlastný adresár
+1. `~/.omniroute/plugins/node_modules/<name>/` — kde `omniroute plugin install` vkladá balíčky (npm `--prefix`, nie `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ručne skopírované adresáre doplnkov
+3. `OMNIROUTE_PLUGIN_PATH` env var — vlastný adresár
 
-Obe možnosti sú určené **iba pre CLI**. Serverové prostredie na spúšťanie pluginov (marketplace/pluginy `plugin.json`,
-ktoré sa spúšťajú v rámci proxy servera) má vlastný skener s vlastným prepísaním,
-`OMNIROUTE_PLUGINS_DIR` — pozrite si
-[PLUGIN_MARKETPLACE.md → Adresár pluginov](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Nastavenie jednej možnosti neovplyvňuje druhú.
+Nasledujú symlinkované adresáre (to, čo npm vytvorí pre `plugin install ./dir`).
 
-Chyby pri načítavaní sa zachytia a vypíšu ako upozornenia — poškodený plugin nikdy nespôsobí zlyhanie CLI.
+Obaja sú** Iba CLI** . Runtime zásuvného modulu na strane servera (trhovisko/zásuvné moduly `plugin.json`, ktoré bežia v rámci servera proxy) má svoj vlastný skener s vlastným prepísaním, `OMNIROUTE_PLUGINS_DIR` — pozri [PLUGIN_MARKETPLACE.md → adresár zásuvných modulov](./PLUGIN_MARKETPLACE.md#plugin-directory). Nastavenie jedného neovplyvní druhé.
+
+Chyby pri načítaní sú zachytené a vytlačené ako varovania — pokazený plugin nikdy nezlyhá CLI.
 
 ## Bezpečnosť
 

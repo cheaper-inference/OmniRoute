@@ -53,7 +53,7 @@ Ovako radi Entra ID SSO : `scripts/cli/omniroute-sso.mjs token` ispisuje kratkot
 
 OmniRoute grupira svaki zahtjev API ključa u** sesije agenta** i zapisi koji** projekt** svaka sesija na kojoj se radilo (`agent_sessions` tablica), tako da se upotreba i troškovi mogu prijaviti po članu tima, po projektu i po sesiji.
 
-Što se bilježi bez postavljanja klijenta:
+Što se snima bez ikakvih postavki klijenta:
 
 | Polje      | Izvor                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -68,10 +68,10 @@ Codex (`<environment_context><cwd>`) i OpenCode (`x-opencode-session`) prepoznaj
 
 Radni direktorij se razlikuje između strojeva, tako da se isti repozitorij može pojaviti pod različitim stazama. Umjesto toga pošaljite projekt eksplicitno: Claude kod dodaje sva zaglavlja navedena u `ANTHROPIC_CUSTOM_HEADERS` svakom zahtjevu modela, a OmniRoute čita dva od njih:
 
-| Zaglavlje                  | Vrijednost                                                        |
-| -------------------------- | ----------------------------------------------------------------- |
-| `x-omniroute-project`      | Naziv projekta, npr. `omniroute`                                  |
-| `x-omniroute-project-repo` | Normalizirani daljinski, npr. `github.com/diegosouzapw/OmniRoute` |
+| Zaglavlje                  | Vrijednost                                                             |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `x-omniroute-project`      | Naziv projekta, npr. `omniroute`                                       |
+| `x-omniroute-project-repo` | Normalizirani daljinski, npr. `github.com/cheaper-inference/OmniRoute` |
 
 Oba se čitaju samo radi atribucije; nikad se ne prosljeđuju uzlaznom davatelju.
 
@@ -155,47 +155,35 @@ pružatelj Kimi uključen izlaže samo Kimijeve modele.
 
 ---
 
-## Blok za početno postavljanje na nadzornoj ploči
+## Onboarding blok na nadzornoj ploči
 
-Kartica alata Claude (**Nadzorna ploča → CLI Code**) prikazuje točan fragment datoteke `settings.json`
-za ovu instancu, pokraj gumba s informacijama o aliasu za otkrivanje, zajedno s gumbom za kopiranje:
+Claude alatna kartica (** Nadzorna ploča → CLI kod** ) prikazuje točan `settings.json` fragment za ovu instancu, pored informacijskog gumba za pseudonim otkrića, s gumbom za kopiranje:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<vaš OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<vaš OmniRoute API ključ>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Osnovni URL jest onaj koji je kartica razriješila (uključujući prilagođenu vrijednost koju ste unijeli) i već je
-normaliziran — bez sufiksa `/v1` i bez završne kose crte. **Ključ se nikada ne prikazuje**: blok sadrži
-rezervirano mjesto, pa ga snimka zaslona ili zalijepljeni isječak ne mogu otkriti. Zamijenite rezervirano mjesto svojim ključem.
+Osnovni URL je onaj koji je razriješila kartica (uključujući prilagođeno nadjačavanje koje ste upisali), već normalizirani — bez sufiksa `/v1`, bez kose crte na kraju.** Ključ se nikada ne prikazuje** : blok šalje rezervirano mjesto, tako da snimka zaslona ili zalijepljeni isječak ne mogu procuriti. Zalijepite svoj ključ preko njega.
 
-Dodajte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` unutar istog bloka `env` za svaki model čiji stvarni
-kontekstni prozor nije 200K — Claude Code pretpostavlja 200K za svaki id koji ne prepoznaje, pa se
-automatsko sažimanje inače pokreće u pogrešnom trenutku (pogledajte upozorenje u prethodnom odjeljku).
-Alat za izradu isječka prihvaća i tu vrijednost, tako da je pozivatelj koji zna veličinu kontekstnog prozora ciljnog modela
-može izravno uključiti.
+Dodajte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` pod isti blok `env` za bilo koji model čiji prozor stvarnog konteksta nije 200K — Claude Kod pretpostavlja 200K za svaki ID koji ne prepoznaje, tako da se automatsko sažimanje inače aktivira na pogrešnoj točki (pogledajte upozorenje u prethodnom odjeljku). Da bi blok napisao umjesto vas, ispunite** Automatski kompaktni prozor (žetoni, izborno)** s cijelim brojem iznad 0; kopirani isječak zatim uključuje varijablu. Polje počinje prazno i sadrži samo znamenke; 0 je označena i izostavljena iz isječka.
 
-Izvor: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čisti
-alat za izradu, pokriven jediničnim testovima), koji prikazuje `ClaudeGatewayOnboardingBlock`.
+Izvor: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čisti sastavljač, jedinično testirano) prikazao `ClaudeGatewayOnboardingBlock`.
 
-### Prikvačivanje jednog računa (neobavezno)
+### Prikvači jedan račun (nije obavezno)
 
-Kako biste svaki zahtjev Claude Codea usmjerili kroz jedan određeni račun pružatelja usluge, dodajte
-zaglavlje `x-omniroute-connection` putem `ANTHROPIC_CUSTOM_HEADERS` unutar istog bloka `env`:
+Za slanje svakog zahtjeva Claude kod putem jednog određenog računa pružatelja usluga, dodajte `x-omniroute-connection` zaglavlje kroz `ANTHROPIC_CUSTOM_HEADERS` u istom `env` bloku:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kopirajte id iz oznake `xxxxxxxx…` u retku veze na stranici pružatelja usluge. Prikvačivanje se
-primjenjuje samo na id-ove pojedinačnih modela (`provider/model`), a ne na kombinacije. Točno
-rezervno ponašanje opisano je u odjeljku
-[Prikvačivanje računa po zahtjevu](../reference/API_REFERENCE.md#account-pinning-per-request).
+Kopirajte ID iz `xxxxxxxx…` čipa u retku veze na stranici pružatelja usluga. Pin se odnosi samo na ID-ove jednog modela (`provider/model`), a ne na kombinacije. Pogledajte [Prikvačivanje računa po zahtjevu](../reference/API_REFERENCE.md#account-pinning-per-request) za točno rezervno ponašanje.
 
 ---
 
@@ -288,28 +276,26 @@ potrebne dodatne zastavice. Za pojedinačni poziv nadjačajte postavke pomoću `
 
 ## Rješavanje problema
 
-**Claude Code zanemaruje pristupnik** — potvrdite da `ANTHROPIC_BASE_URL` **ne
-sadrži `/v1`** i ponovno pokrenite `claude` (varijable okruženja čitaju se samo jednom pri pokretanju). `omniroute launch`
-to rješava umjesto vas.
+### Deferred tool definitions rejected by Anthropic
 
-**Birač `/model` je prazan / nedostaju modeli pristupnika** — potreban je Claude Code
-v2.1.219+ i `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. U biraču se pojavljuju samo ID-ovi modela `claude*` /
-`anthropic*`; bilo koji drugi model prisilno postavite pomoću
-`ANTHROPIC_MODEL=<id>` (to upravo rade profili).
+`tool_addition` usred razgovora koji nosi potpunu definiciju alata zahtijeva Anthropic-ov `inline-tools-2026-09-15` beta. Kada OmniRoute pošalje taj blok službenoj krajnjoj točki Anthropic poruka, zadržava potrebnu beta verziju na konačnom zahtjevu čak i kada operater konfigurira druge beta tokene. Ovo se također odnosi na kompatibilne veze koje upućuju izravno na Anthropic-ovu službenu krajnju točku. Referenca na alat koji je već deklariran u zahtjevu može umjesto toga zadržati `mid-conversation-tool-changes-2026-07-01` beta verziju koju je dogovorio klijent, a koju OmniRoute prosljeđuje samo službenoj krajnjoj točki Anthropic poruka.
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code uvijek šalje ID-ove modela **bez prefiksa**
-(npr. `claude-opus-4-8`), pa kada su povezani i pružatelj Claude Code (`cc/…`) i
-pružatelj Claude (`claude/…`), ID bez prefiksa podudara se s dvije rute i
-OmniRoute odbija nagađati. To možete riješiti na dva načina: fiksirajte ID s prefiksom pomoću
-`ANTHROPIC_MODEL=cc/claude-opus-4-8` ili omogućite **Daj prednost Claude Codeu za
-Claude modele bez prefiksa** — prekidač na stranici pružatelja Claude ili
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (zadano je isključeno;
-pogledajte [Okruženje](../reference/ENVIRONMENT.md)) — čime se ID-ovi `claude-*` bez prefiksa
-umjesto toga usmjeravaju u Claude Code. Eksplicitni prefiksi pružatelja uvijek imaju prednost.
+Za krajnje točke treće strane kompatibilne s Anthropicom, OmniRoute prosljeđuje podržane beta verzije koje je dogovorio klijent osim `mid-conversation-tool-changes-2026-07-01` i ne zaključuje podršku za ugrađene alate iz zahtjeva. Pogledajte [Anthropic-ov vodič za promjene alata usred razgovora](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) za dostupnost i podržane formate.
 
-**Pogreške autentifikacije** — profil ne sadrži token. Upotrijebite `omniroute launch --profile`
-(umeće ga) ili izvezite `ANTHROPIC_AUTH_TOKEN`.
+**Claude Code ignores the gateway** — potvrditi `ANTHROPIC_BASE_URL` ima** nema `/v1`** and restart `claude` (env is read once at startup). `omniroute launch` handles this for you.
 
-**Profili nisu izolirani** — svaki profil predstavlja zaseban `CLAUDE_CONFIG_DIR`;
-provjerite pokazuje li `echo $CLAUDE_CONFIG_DIR` unutar sesije na
-`~/.claude/profiles/<name>`.
+**`/model` picker is empty / missing gateway models** — needs Claude Code v2.1.219 + and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` / `anthropic*` model IDs appear in the picker; prisiliti bilo koji drugi model sa `ANTHROPIC_MODEL=<id>` (to rade profili).
+
+**`400 Ambiguous model 'claude-…'`** — Claude Code always sends** bez prefiksa** model IDs (npr. `claude-opus-4-8`), tako da kada su i pružatelji Claude koda (`cc/…`) i Claude (`claude/…`) povezani, goli ID odgovara dvjema rutama i OmniRoute odbija pogađati. Popravite to na bilo koji način: prikvačite prefiks ID sa `ANTHROPIC_MODEL=cc/claude-opus-4-8` ili uključite** zadani kod Claude** — prekidač na stranici pružatelja Claude koda ili `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (zadano isključeno; pogledajte [Okruženje](../reference/ENVIRONMENT.md) ) — koji umjesto toga usmjerava goli `claude-*` IDs na Claude kod. Explicit provider prefixes always win. Kad nijedan nije povezan, ID s crticom kao što je `claude-sonnet-4-6` također se podudara s točkastim oblikom popisa drugih pružatelja (`claude-sonnet-4.6`): jedan aktivni pružatelj koji ga opslužuje dobiva zahtjev. Kada ih nekoliko učini, Anthropic ga dobiva ako je jedan od njih, a inače ga dobiva pružatelj kojeg ste prvi spojili, s ostalima kao ciljevima za nadogradnju ( [kako goli ID modela bira svog pružatelja](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Veze stvorene u istoj milisekundi održavaju redoslijed kataloga.
+
+**"automatski način rada … ova sesija nije prihvatljiva" (zahtjevi klasifikatora se naplaćuju)** — u automatskom načinu rada Claude kod traži od poslužitelja da pregleda akcije unutar vlastitih zahtjeva modela ( [Anthropic dokumenti](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Za to je potrebna `anthropic-beta` vrijednost `dangerous-tool-use-2026-09-03` i polje tijela `safeguards` da dođu do Anthropic kao par, a `safeguard_results` plus uzvodno korištenje alata IDs da se vrate nepromijenjeni. OmniRoute to čini kada se zahtjev usmjeri izvornom `claude` pružatelju ili `anthropic-compatible-*` čvoru, streaman ili ne (regresijska zaštita: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Drugi ciljevi ne mogu vratiti recenziju, pa se Claude kod vraća na vlastite zahtjeve klasifikatora i prikazuje obavijest:
+
+- model na ne-antropskom pružatelju ili kombinacija koja slijeće na jednog;
+- Claude-Code-kompatibilan relejni čvor (`anthropic-compatible-cc-*`), koji ponovno gradi tijelo zahtjeva i ne nosi `safeguards`;
+- starija OmniRoute koja prethodi beta verzijama s popisa dopuštenih ili verzija Claude koda ispod one koju Anthropic stranica navodi za sesije pristupnika.
+
+Pokrenite `/status` u Claude kodu: the** Poslužitelj automatskog načina rada** redak glasi `Enabled` dok je pregled poslužitelja aktivan. O tome hoće li se ti zahtjevi naplatiti odlučuje Anthropic, a ne OmniRoute.
+
+**Pogreške u autentifikaciji** — profil nema token. Koristite `omniroute launch --profile` (ubacite ga) ili izvezite `ANTHROPIC_AUTH_TOKEN`.
+
+**Profili ne izoliraju** — svaki profil je poseban `CLAUDE_CONFIG_DIR`; provjerite `echo $CLAUDE_CONFIG_DIR` unutar točaka sesije na `~/.claude/profiles/<name>`.

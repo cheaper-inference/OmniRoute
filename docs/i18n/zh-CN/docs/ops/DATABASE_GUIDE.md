@@ -232,7 +232,7 @@ OmniRoute使用**版本化、幂等迁移**在`src/lib/db/migrations/`.每个迁
 
 | 拉取请求的更改                                                            | 结果                                                                                                                                                                                                                             |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 基地上存在的文件被重命名，带有`RENAMED_MIGRATION_COMPATIBILITY`条目       | **警告**如果内容相同，并且无论新时间戳如何，换向检查都会运行；如果新位置更改了最终架构（撤消重命名，或在通勤时选择另一个新时间戳），或者运行程序在升级的数据库上再次应用重命名的文件，则该操作会失败。**失败**如果内容发生变化。 |
+| 基地上存在的文件被重命名，带有`RENAMED_MIGRATION_COMPATIBILITY`条目       | **警告**如果内容相同，并且无论新时间戳如何，换向检查都会运行；如果新位置更改了最终架构（撤消重命名，或在通勤处选择另一个新时间戳），或者运行程序在升级的数据库上再次应用重命名的文件，则该操作会失败。**失败**如果内容发生变化。 |
 | 基地上存在的文件被重命名，保留其时间戳（仅描述发生变化）                  | **失败**，有或没有条目：跑步者将再次应用它（带有条目）或按版本跳过它（没有条目）。使用另一个时间戳加上兼容性条目，或保留名称。                                                                                                   |
 | 基础上存在的文件被删除，或在没有条目的情况下重命名                        | **失败**，无论文件是否在发布标签中。要撤消它，请使用`git checkout <base> -- src/lib/db/migrations/<file>`恢复文件；要恢复其架构，请使用`DROP ... IF EXISTS`添加新的迁移。                                                        |
 | 基地上存在的文件具有不同的内容                                            | **警告**（ GitHub操作中的`::warning`注释），并且运行换向检查。如果编辑更改了最终架构，则会失败，因为升级的数据库不会再次应用编辑的文件：将更改放入新的迁移中。无害的编辑（评论， `IF NOT EXISTS`）仅发出警告。                   |
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS proxy_registry (
 1. **使用生成器创建文件**: `npm run db:new-migration -- <description>` （例如`npm run db:new-migration -- add combo priority`）。它使用当前UTC时间和注释标头写入`src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` ，如果采用该时间戳则向前移动一秒，并且永远不会覆盖文件。不要手动选择号码。
 2. **使用安全DDL** ： `CREATE TABLE IF NOT EXISTS`、 `CREATE INDEX IF NOT EXISTS`、 `ALTER TABLE ... ADD COLUMN`
 3. **仔细回填数据**：使用`UPDATE ... WHERE ...`处理现有行
-4. **检查顺序和命名**： `npm run test:migrations:fresh` （空数据库上的所有迁移）和`npm run check:migration-numbering`
+4. **检查顺序和命名**： `npm run test:migrations:fresh` （空数据库上的所有迁移）和`npm run check:migration-numbering`。当提交在`src/lib/db/migrations/`下暂存文件时，husky 预提交挂钩会自行运行`check:migration-numbering` ，因此手工选择或格式错误的名称（例如`242_x.sql`）会导致本地提交失败，并打印相同的消息CI 。该钩子仅检查名称、重复项和冻结的`001`–`241`系列；与PR基础的比较（已删除、重命名或无序迁移）仍在CI中运行
 5. **在副本上测试**：永远不要在生产环境中运行未经测试的迁移
 6. **从代码创建的表也需要迁移**：如果模块也延迟创建表（`CREATE TABLE IF NOT EXISTS`，保留为自我修复路径），则迁移必须使用相同的DDL创建它。否则，全新安装和升级安装最终会产生不同的架构，具体取决于该代码路径是否运行。 `tests/unit/db/lazy-table-migration-guard.test.ts`扫描`src/`和`open-sse/`并在没有迁移的惰性`CREATE`上失败 (#20557)。示例： `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`。
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## 静态数据加密
+## 静态加密
 
-敏感字段（API 密钥、OAuth 令牌、连接字符串）使用 **AES-256-GCM** 进行静态加密。
+敏感字段（API密钥、 OAuth令牌、连接字符串）使用静态加密**AES-256-GCM** 。
 
-### 工作原理
+### 它是如何运作的
 
 ```ts
-// src/lib/db/encryption.ts（简化版）
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### 使用位置
+### 使用地点
 
-- `provider_connections.api_key`——在应用层加密
-- `provider_connections.access_token`、`refresh_token`、`id_token`——在应用层加密
-- `namespace = "secrets"` 的 `key_value` 条目——在应用层加密
-- `proxy_registry.auth`——在应用层加密（如果存在）
+- `provider_connections.api_key` —在应用程序级别加密
+- `provider_connections.access_token`, `refresh_token`, `id_token` —在应用程序级别加密
+- `key_value`条目与`namespace = "secrets"` —在应用程序级别加密
+- `proxy_registry.password` —在应用程序级别加密
+- `webhooks.secret` —在应用程序级别加密（Webhook 签名所用的密钥）
+
+代理密码和 Webhook 机密在使用`STORAGE_ENCRYPTION_KEY`集保存时会被加密。在设置密钥之前保存的行在启动时不会被重写：它们将保持纯文本状态，直到再次编辑和保存为止，并且同时继续工作。要加密旧行，请在仪表板中打开代理或 Webhook 并再次保存。
 
 ### 加密密钥
 
-加密密钥派生自一个**口令**（通过 `STORAGE_ENCRYPTION_KEY` 环境变量设置）和一个**盐值**（存储在数据库中）。解密数据时，两者缺一不可。
+加密密钥源自**密码短语**（通过`STORAGE_ENCRYPTION_KEY` env var 设置）和**盐**（存储在DB中）。两者都需要解密数据。
 
 ```bash
-# 生成安全口令
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# 在 .env 中设置
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **关键提示**：丢失加密密钥意味着无法再访问所有加密数据。**请将密钥与数据库分开备份**。
+> **批判的**：丢失加密密钥意味着无法访问所有加密数据。**与数据库分开备份密钥**。
 
-### 未加密的内容
+### NOT加密了什么
 
-出于性能考虑，以下内容以明文形式存储：
+出于性能原因，以下内容以明文形式存储：
 
 - 提供者显示名称
 - 模型定义（已公开）
 - 路由规则
-- 使用记录（不含个人身份信息）
+- 使用记录（无PII）
 
 ---
 

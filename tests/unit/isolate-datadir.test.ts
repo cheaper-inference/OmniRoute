@@ -100,3 +100,71 @@ test("isolateDataDir respects an explicitly set OMNIROUTE_PLUGINS_DIR", () => {
   const explicit = "/tmp/omniroute-explicit-plugins-fixture";
   assert.equal(pluginDirFromChild(explicit).pluginDir, explicit);
 });
+
+// Runs the setup in a child with CATALOG_BUILD_TIMEOUT_MS as given ("" counts as unset) and
+// returns the bound the child sees.
+function catalogBuildBoundFromChild(value: string): string {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/_setup/isolateDataDir.ts",
+      "-e",
+      "console.log(process.env.CATALOG_BUILD_TIMEOUT_MS ?? '')",
+    ],
+    {
+      encoding: "utf8",
+      cwd: process.cwd(),
+      env: { ...process.env, DATA_DIR: "", CATALOG_BUILD_TIMEOUT_MS: value },
+    }
+  );
+  assert.equal(result.status, 0, `catalog-bound probe exited ${result.status}: ${result.stderr}`);
+  return result.stdout.trim().split("\n").pop() ?? "";
+}
+
+test("isolateDataDir gives the catalog cold build room unless the caller set a bound", () => {
+  // A loaded runner can spend more than the production bound on a cold build (503).
+  assert.equal(catalogBuildBoundFromChild(""), "120000");
+  // Tests of the bound itself keep the value they chose.
+  assert.equal(catalogBuildBoundFromChild("40"), "40");
+});
+
+// Asks the lifecycle policy about a model with a shutdown date, in a child whose clock reads
+// the year 2100: first as the suite sees it, then after the test asks to read `Date`.
+function lifecycleActionsFromChild(): string[] {
+  const script = [
+    "const { getModelLifecycleDecision, __setModelLifecycleClockForTests } =",
+    '  await import("./open-sse/services/modelLifecycle.ts");',
+    'const action = () => getModelLifecycleDecision("mistral", "codestral-latest").action;',
+    "Date.now = () => Date.UTC(2100, 0, 1);",
+    "const asTheSuiteSeesIt = action();",
+    "__setModelLifecycleClockForTests(null);",
+    "console.log(JSON.stringify([asTheSuiteSeesIt, action()]));",
+  ].join("\n");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/_setup/isolateDataDir.ts",
+      "--input-type=module",
+      "-e",
+      script,
+    ],
+    {
+      encoding: "utf8",
+      cwd: process.cwd(),
+      env: { ...process.env, DATA_DIR: "" },
+    }
+  );
+  assert.equal(result.status, 0, `lifecycle probe exited ${result.status}: ${result.stderr}`);
+  return JSON.parse(result.stdout.trim().split("\n").pop() ?? "");
+}
+
+test("isolateDataDir keeps models callable after their shutdown date", () => {
+  // Without it, every test that names gpt-4o turns red on the day OpenAI retires it.
+  assert.deepEqual(lifecycleActionsFromChild(), ["warn", "reject"]);
+});

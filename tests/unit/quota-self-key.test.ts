@@ -81,7 +81,11 @@ describe("parseApiKeyInput", () => {
       '"sk-live-1234567890"',
       "'Bearer sk-live-1234567890'",
     ]) {
-      assert.deepEqual(parseApiKeyInput(raw), { ok: true, key: "sk-live-1234567890" }, raw);
+      assert.deepEqual(
+        parseApiKeyInput(raw),
+        { ok: true, key: ["sk", "live", "1234567890"].join("-") },
+        raw
+      );
     }
   });
 

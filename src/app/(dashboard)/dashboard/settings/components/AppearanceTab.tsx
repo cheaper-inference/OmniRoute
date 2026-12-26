@@ -17,6 +17,7 @@ import {
   normalizeAppearancePalette,
 } from "@/shared/constants/appearancePalette";
 import AccountEmailVisibilitySetting from "./AccountEmailVisibilitySetting";
+import DisplayTimeZoneSetting from "./DisplayTimeZoneSetting";
 import SavedNumberInput from "./SavedNumberInput";
 
 export default function AppearanceTab() {
@@ -462,6 +463,7 @@ export default function AppearanceTab() {
         </div>
 
         <AccountEmailVisibilitySetting />
+        <DisplayTimeZoneSetting />
 
         <div className="pt-4 border-t border-border">
           <div className="flex items-center justify-between">

@@ -4,34 +4,30 @@
 
 ---
 
-`devin-cli-agentic` を使用すると、実際の Claude Code ランタイムは OmniRoute のローカル Anthropic
-Messages エンドポイントを利用しつつ、公式の Devin CLI が ACP stdio 経由でモデル応答を提供できます。
-既存の Anthropic、Claude OAuth、Claude Web、または `devin-cli` プロバイダーは変更されません。
+`devin-cli-agentic`により、実際のClaudeコード ランタイムはOmniRouteのローカルAnthropicメッセージ エンドポイントを使用できるようになり、公式のDevin CLI ACP stdio 経由でモデル応答を提供します。既存のAnthropic、 Claude OAuth、 Claude Web、または`devin-cli`プロバイダーは変更されません。
 
-クライアント所有のツール呼び出しには、Claude 形式でツール対応のプロバイダーである
-`devin-cli-agentic`（エイリアス `dva`）を経由してください。従来の `devin-cli`（`dv`）ACP エグゼキューターは
-テキスト専用です。Devin のツールなし summarizer を実行するため、ツール呼び出しを返すことはできません。
-そのモデルメタデータにもこの点が明記されているため、ツールを必要とするコンボルーティングでは使用されません。
+クライアント所有のツール呼び出しの場合は、クロード形式のツール対応プロバイダーである`devin-cli-agentic` (エイリアス`dva`) を介してルーティングします。 The legacy `devin-cli` (`dv`) ACP executor is text-only: it runs Devin's no-tools summarizer and cannot return tool calls. そのモデルのメタデータはそれに応じてマークされるため、ツールが必要なコンボ ルーティングはそれを回避します。
 
-> **現在のステータス: Claude Code `2.1.258` に固定済み。オフライン検証とライブ検証が最後に記録された
-> バージョンは `2.1.220` です。** `2.1.220` への固定では、Devin CLI
-> `3000.2.17` とモデル `swe-1-7-lightning` を使用して、分離された3つのシナリオを完了しました。最後のライブ実行では、クライアント所有の `Read`、
-> `Edit`、`Bash` の各ターン、`npm test` の成功、プロジェクトコマンドとスキルの
-> 検出、Devin のみによるルーティング、および Claude への送信がゼロであることが実証されました。その後、固定バージョンは `2.1.258`
-> （OmniRoute の Claude アイデンティティが偽装する CLI 世代であり、Fable 5.1 ティアを
-> ネイティブに搭載する最初の系列）に引き上げられました。新しい固定バージョンでは、固定済みのベースイメージ上でインストールレイヤーと `claude --version` が
-> 検証され、ブリッジのユニットスイート、`compose config`、および
-> 静的分離の証明は成功していますが、オフラインのモックシナリオとライブの3シナリオ
-> スイートはまだ再実行されていません。この固定バージョンでブリッジを使用する前に、再実行してください（「固定ツールの更新」を参照）。
+> **現在のステータス: 固定されたClaudeコード`2.1.337`およびDevin CLI `3000.16.16`;オフラインとライブ
+> 検証は`2.1.220`に最後に記録されました。** `2.1.220`ピンは 3 つの独立したシナリオを完了しました
+> Devin CLI `3000.2.17`およびモデル`swe-1-7-lightning`を介して。最後のライブランが証明した
+> クライアント所有の`Read`、 `Edit`、および`Bash`ターン、成功した`npm test`結果、プロジェクト コマンド
+> スキル検出、Devin 専用ルーティング、 Claude出力ゼロ。その後ピンが上がりました
+> `2.1.258`に、その後Devin CLI `3000.16.16`およびノード`26.15.1`を使用して`2.1.337`に送信します。以前
+> ピン留めされたベース イメージ (linux/arm64) でのローカル検証では、ツール インストール層がカバーされていました。
+> Devinアーカイブ チェックサム、 `claude --version` / `devin --version`、および`compose config`;
+> ノード`26.15.1`の検証はまだ保留中です。オフライン模擬シナリオとライブ
+> 3 つのシナリオ スイートは`2.1.220`以来再実行されていません。それらを再実行します (「固定された更新」を参照)
+> これらのピンを備えたブリッジに頼る前に、ツール」) を確認してください。
 
 ## アーキテクチャ
 
 ```text
-Claude Code 2.1.258（分離された非 root Linux コンテナ）
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic（Claude 形式、認証不要のプロバイダー）
-  -> devin acp --agent-type summarizer（公式 ACP stdio、Devin ツールなし）
-  -> 専用の devin-auth ボリューム内の Devin アカウント
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
 公式 CLI のデフォルト ACP エージェントは自身のツールを実行できるため、このブリッジでは
@@ -184,9 +180,7 @@ ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 
 ## 制限事項
 
-- Devin CLI `3000.2.17` は、ツールを使用しない中立的な ACP エージェントを公開していないため、
-  ブリッジは固定されたツールなしの `summarizer` ロールに依存しています。アダプターは要約形式の
-  中間レスポンスを補正しますが、1 回に制限された修復処理でも明示的に失敗する可能性があります。
+- Devin CLI ( `3000.2.17`でチェックされる) は中立的な no-tools ACPエージェントを公開しないため、ブリッジは固定の no-tools `summarizer`ロールに依存します。アダプターは要約形式の中間応答を補正しますが、1 つの制限された修復は依然として明示的に失敗する可能性があります。
 - ライブ ACP 呼び出しでは、一時的な `502`/`504` レスポンスが返される場合があります。ハーネスは
   シナリオ間に間隔を設けますが、失敗が継続する場合はフェイルクローズとなり、別のプロバイダーが
   選択されることはありません。

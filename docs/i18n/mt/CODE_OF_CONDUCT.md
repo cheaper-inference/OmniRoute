@@ -62,16 +62,11 @@ rappreżentant maħtur f’avveniment online jew offline.
 
 ## Infurzar
 
-Każijiet ta’ mġiba abbużiva, ta’ fastidju, jew inkella inaċċettabbli jistgħu jiġu
-rrappurtati lill-mexxejja tal-komunità responsabbli mill-infurzar billi tinfetaħ
-twissija privata dwar is-sigurtà fuq
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-jew billi tintbagħat email lill-mantenitur fuq diegosouza.pw@outlook.com.
-Għal inċidenti sensittivi għas-sigurtà, ara [`SECURITY.md`](SECURITY.md).
-L-ilmenti kollha se jiġu eżaminati u investigati fil-pront u b’mod ġust.
+Każijiet ta' mġieba abbużiva, ta' fastidju, jew mod ieħor inaċċettabbli jistgħu jiġu rrappurtati lill-mexxejja tal-komunità responsabbli għall-infurzar billi jinfetaħ konsulenza tas-sigurtà privata fuq
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+jew billi tibgħat email lill-mantenitur fuq diegosouza.pw@outlook.com. Għal inċidenti sensittivi għas-sigurtà, ara [`SECURITY.md`](SECURITY.md). L-ilmenti kollha se jiġu riveduti u investigati fil-pront u b'mod ġust.
 
-Il-mexxejja kollha tal-komunità huma obbligati jirrispettaw il-privatezza u s-sigurtà tal-
-persuna li tirrapporta kwalunkwe inċident.
+Il-mexxejja kollha tal-komunità huma obbligati li jirrispettaw il-privatezza u s-sigurtà tar-reporter ta’ kwalunkwe inċident.
 
 ## Linji Gwida għall-Infurzar
 

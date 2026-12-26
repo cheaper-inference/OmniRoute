@@ -53,51 +53,51 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Prečo to existuje
+## Prečo existuje
 
-Zavedené v PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Dôvody zavedenia:
+Zavedené v PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Motivačné problémy:
 
-| Problém                                                         | Čo direktíva rieši                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Únik odchádzajúcej komunikácie určenej iba pre IPv6 na IPv4** | Keď má hostiteľ proxy servera záznamy A aj AAAA (alebo operačný systém uprednostňuje IPv4), mechanizmus Happy Eyeballs môže vytvoriť odchádzajúce pripojenie cez IPv4 aj vtedy, keď zamýšľate cestu iba cez IPv6. Pripnutie `ipv6` tento únik odstráni.                                                                                                                                                |
-| **Zrušenie prístupu v dôsledku anomálie zdieľaného výstupu**    | Poskytovatelia s rotáciou (codex/openai) rušia tokeny, keď mnoho účtov odosiela veľký objem komunikácie cez **rovnakú** IP adresu. Riadenie rodiny výstupných adries pomáha udržať účty na odlišných, predvídateľných výstupných trasách (pozrite si [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts), kde nájdete diagnostiku výstupných IP adries, ktorá sa používa spolu s touto funkciou). |
-| **Deterministický výstup na účely súladu/testovania**           | Keď musíte zaručiť, že komunikácia odchádza cez konkrétnu rodinu, `auto` nestačí.                                                                                                                                                                                                                                                                                                                      |
+| Problém                                           | Čo upravuje smernica                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **únik IPv6-only do IPv4**                        | Keď má proxy hostiteľ záznamy A aj AAAA (alebo OS uprednostňuje IPv4), Happy Eyeballs sa môže vytočiť cez IPv4 aj keď plánujete cestu IPv6-only. Pripnutím `ipv6` sa tento únik odstráni.                                                                                                                                                       |
+| **Zrušenie anomálie zdieľaného výstupu**          | Rotujúci poskytovatelia (codex/openai) odvolajú tokeny, keď veľa účtov opustí** rovnaký** IP pri vysokej hlasitosti. Riadenie výstupnej rodiny je súčasťou vedenia účtov na odlišných, predvídateľných výstupných cestách (pozri [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) pre diagnostiku výstupného IP, ktorá sa s ním spája). |
+| **Deterministický východ pre compliance/testing** | Keď musíte zaručiť dopravné lístie pre konkrétnu rodinu, `auto` nestačí.                                                                                                                                                                                                                                                                        |
 
-Direktíva je zámerne definovaná **pre každý proxy server**, nie globálne — rôzne proxy servery vo vašej skupine môžu mať odlišné pravidlá.
+Smernica je zámerne** per-proxy** , nie globálne — rôzne proxy vo vašom fonde môžu mať rôzne politiky.
 
 ---
 
 ## Tri hodnoty
 
-| Hodnota | Označenie v používateľskom rozhraní | Správanie                                                                                                                                                                                   |
-| ------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`  | `Automaticky (dual-stack)`          | Rodinu vyberie operačný systém. Pri hostiteľovi proxy zadanom ako IP literál je rodina daná samotným literálom; pri názve hostiteľa možno použiť obe rodiny. Toto je predvolené nastavenie. |
-| `ipv4`  | `Iba IPv4`                          | Obmedzí pripojenie na IPv4. Ak hostiteľ proxy nemá záznam IPv4 (A), pripojenie sa bezpečne odmietne.                                                                                        |
-| `ipv6`  | `Iba IPv6`                          | Obmedzí pripojenie na IPv6. Ak hostiteľ proxy nemá záznam IPv6 (AAAA), pripojenie sa bezpečne odmietne.                                                                                     |
+| Hodnota | štítok UI           | Správanie                                                                                                                                                                  |
+| ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`  | `Auto (dual-stack)` | OS vyberie rodinu. V prípade IP-literálneho proxy hostiteľa je rodina inherentná pre doslovný; pre názov hostiteľa sú oprávnené obe rodiny. Toto je predvolené nastavenie. |
+| `ipv4`  | `IPv4 only`         | Pripojí pripojenie k IPv4. Zatvorenie zlyhá, ak hostiteľ proxy nemá záznam IPv4 (A).                                                                                       |
+| `ipv6`  | `IPv6 only`         | Pripojí pripojenie k IPv6. Zatvorenie zlyhá, ak hostiteľ proxy nemá záznam IPv6 (AAAA).                                                                                    |
 
-Reťazce používateľského rozhrania sa nachádzajú v `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+UI reťazce žijú v `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
 ---
 
 ## Ako to nakonfigurovať
 
-### Ovládací panel
+### Dashboard
 
-Selektor sa nachádza vo formulári proxy na karte **Fond proxy**:
+Selektor je v zástupnom tvare** Proxy bazén** karta:
 
-1. Otvorte **Ovládací panel → Nastavenia → Proxy → Fond proxy**
+1. OTVORENÉ** Dashboard → Settings → Proxy → Proxy pool**
 2. Pridajte alebo upravte proxy
-3. Nastavte rozbaľovaciu ponuku **Rodina IP** na `Automaticky (dual-stack)`, `Iba IPv4` alebo `Iba IPv6`
-4. Uložte zmeny
+3. Nastavte**IP rodina** rozbaľovacia ponuka na `Auto (dual-stack)`, `IPv4 only` alebo `IPv6 only`
+4. Uložiť
 
-Ovládací prvok vykresľuje `ProxyRegistryManager.tsx` (pripojený v `proxy/ProxyPoolTab.tsx`).
+Ovládanie je poskytnuté `ProxyRegistryManager.tsx` (namontované v `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Pole `family` je súčasťou dátových častí požiadaviek na vytvorenie a aktualizáciu registra proxy, overuje sa pomocou `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) a spracúva sa pomocou `POST` / `PATCH /api/v1/management/proxies`:
+Pole `family` je súčasťou create/update dát z proxy registra, overuje ho `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) a spracováva ho `POST` / `PATCH /api/v1/management/proxies`:
 
 ```bash
-# Vytvorenie proxy iba s protokolom IPv6
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Zmena existujúcej proxy na proxy iba s protokolom IPv4
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Rovnaké pole prijíma aj vnorený objekt konfigurácie proxy používaný pre položky upstream proxy (`upstream_proxy_config.family`, pozrite si [Dátový model](#data-model)).
+Rovnaké pole akceptuje aj inline konfiguračný objekt proxy používaný pre upstream-proxy položky (`upstream_proxy_config.family`, pozri [Dátový model](#data-model) ).
 
-Informácie o zvyšnej časti rozhrania API na vytváranie, čítanie, aktualizáciu, odstraňovanie a priraďovanie proxy nájdete v dokumente [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Zvyšok proxy CRUD/assignment API nájdete [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

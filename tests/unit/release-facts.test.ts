@@ -63,13 +63,14 @@ const CODE = {
   freeAccessRows: 387,
   freePublishedPools: 21,
   hasFreeProviders: 160,
-  freeSearchProviders: 9,
-  freeAudioProviders: 4,
+  freeSearchProviders: { providers: 9, unit: "requests", quota: 1500 },
+  freeAudioProviders: { providers: 4, unit: "native", quota: { credits: 100 } },
   headlineSteadyLabel: "~1.6B",
   headlineFirstLabel: "~2.2B",
   rowSumLiveLabel: "~12.7B",
   rowSumTotalLabel: "~12.7B",
   publicFreeTierBudget: { steady: 1623200000, pools: [], oneTime: [] },
+  freeTierProviderRows: [],
 };
 
 const FREE_CATALOG_FACT_KEYS = [
@@ -93,6 +94,7 @@ const FREE_CATALOG_FACT_KEYS = [
   "rowSumLiveLabel",
   "rowSumTotalLabel",
   "publicFreeTierBudget",
+  "freeTierProviderRows",
 ];
 
 const calls: SpawnCall[] = [];
@@ -207,6 +209,9 @@ describe("collectFacts", () => {
     w("docs/reference/PROVIDER_REFERENCE.md", "Total providers: **391**.\n");
     w("src/lib/db/migrations/001_a.sql", "");
     w("src/lib/db/migrations/002_b.sql", "");
+    w("src/lib/db/core.ts", "");
+    w("src/lib/db/settings.ts", "");
+    w("src/lib/db/adapters/driver.ts", "");
     w("config/i18n.json", JSON.stringify({ locales: [{ code: "en" }, { code: "pt-BR" }] }));
     w(
       "src/shared/constants/routingStrategies.ts",
@@ -245,6 +250,7 @@ describe("collectFacts", () => {
         "providers",
         "providerReferenceTotal",
         "migrations",
+        "dbModules",
         "locales",
         "routingStrategies",
         "scoringFactors",
@@ -260,6 +266,7 @@ describe("collectFacts", () => {
       assert.equal(facts.providers, 393, "providers = code.providers (live modules)");
       assert.equal(facts.providerReferenceTotal, 391, "the total written in PROVIDER_REFERENCE");
       assert.equal(facts.migrations, 2);
+      assert.equal(facts.dbModules, 2, "the folder's own modules, not its subfolders");
       assert.equal(facts.locales, 2);
       assert.equal(facts.routingStrategies, 2);
       assert.equal(facts.scoringFactors, 2);
@@ -359,13 +366,15 @@ describe("snapshot serialization", () => {
 
   it("code fact keys end with the free-catalog keys in order", () => {
     assert.deepEqual(CODE_FACT_KEYS.slice(-FREE_CATALOG_FACT_KEYS.length), FREE_CATALOG_FACT_KEYS);
-    // The five the public surfaces print, last, so a consumer can slice them off.
-    assert.deepEqual(CODE_FACT_KEYS.slice(-5), [
+    // The six the public surfaces print, last, so a consumer can slice them off. The provider
+    // rows are the newest and stay last: a snapshot written before them is still a prefix.
+    assert.deepEqual(CODE_FACT_KEYS.slice(-6), [
       "headlineSteadyLabel",
       "headlineFirstLabel",
       "rowSumLiveLabel",
       "rowSumTotalLabel",
       "publicFreeTierBudget",
+      "freeTierProviderRows",
     ]);
   });
 });
@@ -400,5 +409,13 @@ describe("npm run facts", () => {
     const f = { a: { b: { c: 0 } } };
     assert.equal(getFactAt(f, "a.b.c"), 0);
     assert.equal(getFactAt(f, "a.x.c"), undefined);
+  });
+
+  it("getFactAt reads provider counts and quotas from the service facts", () => {
+    const facts = { code: CODE };
+    assert.equal(getFactAt(facts, "code.freeSearchProviders.providers"), 9);
+    assert.equal(getFactAt(facts, "code.freeSearchProviders.quota"), 1500);
+    assert.equal(getFactAt(facts, "code.freeAudioProviders.providers"), 4);
+    assert.equal(getFactAt(facts, "code.freeAudioProviders.quota.credits"), 100);
   });
 });

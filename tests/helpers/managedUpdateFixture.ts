@@ -8,8 +8,10 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   createDefaultPreflightContext,
+  isLockHeld,
   preflightManagedUpdate,
 } from "../../bin/cli/updateTransaction.mjs";
 
@@ -182,6 +184,17 @@ export async function waitForPing(port: number, timeoutMs = 10_000) {
     await new Promise((r) => setTimeout(r, 100));
   }
   return false;
+}
+
+// The coordinator writes the terminal record before releasing the lock, so readers must wait.
+export async function waitForLockRelease(dataDir: string, timeoutMs = 5_000): Promise<boolean> {
+  const deadline = performance.now() + timeoutMs;
+  while (isLockHeld(dataDir)) {
+    const remainingMs = deadline - performance.now();
+    if (remainingMs <= 0) return false;
+    await sleep(Math.min(20, remainingMs));
+  }
+  return true;
 }
 
 export function teardown(env: Env) {

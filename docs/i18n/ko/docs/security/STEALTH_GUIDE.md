@@ -4,11 +4,9 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **마지막 업데이트:** 2026-09-02 — v3.8.51
-> **대상 독자:** 제공자별 스텔스 통합을 유지보수하는 엔지니어.
+> **진실의 출처:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** 청중:** 공급자별 스텔스 통합을 유지 관리하는 엔지니어.
 
-OmniRoute는 비공식 클라이언트를 능동적으로 지문 식별하는 엣지(TLS JA3/JA4, 헤더 순서, JSON 본문 형태, 무결성 토큰)를 사용하는 제공자와 통합됩니다. 이 페이지에서는 OmniRoute가 노출하는 스텔스 영역과 그 구현 위치를 설명합니다.
+OmniRoute 비공식 클라이언트(TLS JA3/JA4, 헤더 순서, JSON 본체 모양, 무결성 토큰)에 대한 지문을 적극적으로 수집하는 공급자와 통합됩니다. 이 페이지는 OmniRoute 가 노출하는 스텔스 표면과 구현 위치를 문서화합니다.
 
 ## 법적 및 윤리적 고지
 
@@ -53,64 +51,67 @@ OmniRoute는 비공식 클라이언트를 능동적으로 지문 식별하는 �
 
 ---
 
-## Claude Code 스텔스 번들
+## Claude 코드 스텔스 번들
 
-`cliCompatMode`가 켜져 있으면 OmniRoute는 발신 Claude 요청을 `claude-cli` 트래픽과 구별할 수 없도록 재구성합니다. 세 모듈이 함께 작동합니다.
+`cliCompatMode` 켜져 있으면 OmniRoute 나가는 Claude 요청을 `claude-cli` 트래픽과 구별할 수 없도록 재구성합니다. 세 가지 모듈이 협력합니다.
 
 ### `claudeCodeFingerprint.ts`
 
-결제 헤더에 포함되는 3자 `cc_version` 지문을 계산합니다.
+청구 헤더에 포함된 3자 `cc_version` 지문을 계산합니다.
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"`(하드코딩됨, 공식 클라이언트와 일치)
+- `FINGERPRINT_SALT = "59cf53e54c78"` (하드코딩됨, 공식 클라이언트와 일치)
 - 입력: 첫 번째 사용자 메시지 텍스트의 인덱스 4, 7, 20에 있는 문자 + 버전 문자열
-- 출력: 3자의 16진수 접두사
+- 출력: 3자 16진수 접두사
 
 ### `claudeCodeCCH.ts` (클라이언트 콘텐츠 해시)
 
-공식 Claude Code CLI가 Bun/Zig를 통해 계산하는 서버 측 무결성 검사입니다. OmniRoute는 이를 `xxhash-wasm`으로 재구현합니다.
+서버 측 무결성 검사 공식 Claude 코드 CLI Bun/Zig. 통해 계산합니다. OmniRoute 는 `xxhash-wasm` 로 재구현됩니다.
 
-1. `cch=00000;` 자리표시자를 사용하여 본문 직렬화
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 0으로 채운 5자의 소문자 16진수
-4. `cch=00000;`을 계산된 토큰으로 교체
+1. `cch=00000;` 자리 표시자를 사용하여 본문 직렬화
+2. 다음 순서로 두 개의 일반 텍스트 대체 항목을 사용하여 해시 뷰를 빌드합니다(`hashView()`).
+   - `/"model":"[^"]*"/g` 의 모든 일치는 `"model":""` — 됩니다. 일치는 첫 번째 `"` 에서 중지되므로 이스케이프된 따옴표(`"model":"a\"b"`)가 있는 값은 클라이언트와 마찬가지로 해당 따옴표까지만 비워집니다.
+   - 모든 일치하는 `/"max_tokens":\d+,|,?"max_tokens":\d+/g` 는 모든 깊이에서 — 숫자 값만 제거됩니다.
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. 제로 패딩된 5자 소문자 16진수
+5. `cch=00000;` 계산된 토큰으로 교체
 
 상수:
 
-- 시드: `0x6e52736ac806831e`
+- 시드: `0x4d659218e32a3268` ( Claude 코드 2.1.252 및 2.1.322의 루프백 캡처와 일치)
 - 패턴: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-업스트림 필터가 "민감한" 클라이언트 이름을 grep으로 검색하지 못하도록 해당 이름의 첫 번째 문자 뒤에 유니코드 **폭 없는 결합자**(`U+200D`)를 삽입합니다. 기본 단어 목록:
+유니코드를 삽입합니다** 너비가 0인 조이너** (`U+200D`)는 "민감한" 클라이언트 이름의 첫 번째 문자 뒤에 있으므로 업스트림 필터가 해당 클라이언트 이름을 파악할 수 없습니다. 기본 단어 목록:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-적용 대상: `system` 블록, 모든 `messages[].content`, 그리고 `tools[].description` / `tools[].function.description`. 운영자는 `setSensitiveWords()`를 통해 재정의할 수 있습니다.
+적용 대상: `system` 블록, 모든 `messages[].content` 및 `tools[].description` / `tools[].function.description`. `setSensitiveWords()` 통해 연산자 재정의 가능.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` 제공자
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` 공급자
 
-"실제 Claude Code" 트래픽만 허용하는 서드파티 Anthropic 릴레이용입니다.
+"실제 Claude 코드" 트래픽만 허용하는 타사 Anthropic 릴레이의 경우:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - 기본적으로 `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- 연결별 "Enable redact-thinking beta" 토글은 CC Compatible 업스트림에서 수정된 사고 스트림이 특별히 필요한 경우 `redact-thinking-2026-02-12`를 추가합니다.
-- 연결별 "Enable summarized thinking display" 토글은 `providerSpecificData.requestDefaults.summarizeThinking`을 저장하고, 아직 표시 모드가 설정되지 않은 CC Compatible 사고 요청에 `display: "summarized"`를 추가합니다.
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"`(Opus/Sonnet 4.x 제품군)
+- 연결별 "수정 사고 베타 활성화" 토글은 CC 호환 업스트림에 수정된 사고 스트림이 특별히 필요한 경우 `redact-thinking-2026-02-12` 추가합니다.
+- 연결별 "요약된 사고 표시 활성화" 토글은 `providerSpecificData.requestDefaults.summarizeThinking` 저장하고 CC 에 `display: "summarized"` 추가합니다. 아직 표시 모드를 설정하지 않은 호환 사고 요청
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x 제품군)
 - 기본 경로: `/v1/messages?beta=true`
 
-동일한 번들에 포함된 관련 모듈:
+동일한 번들의 자매 모듈:
 
-- `claudeCodeConstraints.ts` — temperature + cache-control 규칙
-- `claudeCodeToolRemapper.ts` — 도구 이름 재매핑
+- `claudeCodeConstraints.ts` — 온도 + 캐시 제어 규칙
+- `claudeCodeToolRemapper.ts` — 도구 이름 다시 매핑
 - `claudeCodeExtraRemap.ts` — 추가 페이로드 정규화
 
 ---
@@ -125,7 +126,7 @@ Antigravity 요청은 호출자 텍스트를 바이트 단위로 보존합니다
 
 ### ⚠️ 위험: `ANTIGRAVITY_CREDITS=always` (계정 금지 핫스팟)
 
-`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` 에서 사용) 경로** 모든** Google 의 무료 계층 할당량을 제어하는 대신 Antigravity AI 크레딧 초과(유료 Google 크레딧)를 통해 요청하세요. 이는 기능으로 문서화되어 있지만** 우리가 볼 수 있는 가장 일반적인 ToS 위반 보고서** — 여러 Google Ultra 계정은 `=always` 로 몇 시간 동안 실행한 후 `403 / "service disabled for ToS violation" / insufficient_quota` 로 금지되었습니다.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` 에서 사용) 경로** 모든** Google 의 무료 계층 할당량 제한을 허용하는 대신 Antigravity AI 크레딧 초과(유료 Google 크레딧)를 통해 요청하세요. 이는 기능으로 문서화되어 있지만** 우리가 볼 수 있는 가장 일반적인 ToS 위반 보고서** — 여러 Google Ultra 계정은 `=always` 로 몇 시간 동안 실행한 후 `403 / "service disabled for ToS violation" / insufficient_quota` 로 금지되었습니다.
 
 업스트림 시행이 켜져 있습니다.**Google 편** , OmniRoute 막을 수 있는 것은 아무것도 없습니다. env var 이름과 기존 문서를 보면 뒤집기에 안전한 손잡이처럼 들립니다. 그렇지 않습니다.
 
@@ -140,7 +141,7 @@ Antigravity 요청은 호출자 텍스트를 바이트 단위로 보존합니다
 1. 운영자가 유료 신용 및 계정 집행 위험을 명시적으로 수락하지 않는 한 기본 `ANTIGRAVITY_CREDITS=off` 유지합니다. `retry` 먼저 일반 요청을 보내고 적격 할당량 429 이후 최대 한 번 크레딧을 주입합니다. `always` 첫 번째 요청에 크레딧을 주입합니다.
 2. **자동 콤보를 통해 공급자 간에 부하 분산** 단일 Antigravity 계정을 포화시키는 대신 (`model: "auto"` 또는 `kr/glm/etc` -combo).
 3. **연결당 RPM 제한 설정** Antigravity 공급자의 편집 페이지(대시보드 → 공급자 → Antigravity → 연결 → 속도 제한)에서. 30-60 RPM 는 지속적인 사용을 위한 방어 가능한 상한선입니다.
-4. **안정적인 운영자 제어 업스트림 네트워킹 사용** 관련 없는 사용자나 작업 부하 간에 하나의 계정을 공유하지 마세요.
+4. **안정적인 운영자 제어 업스트림 네트워킹 사용** 관련되지 않은 사용자나 작업 부하 간에 하나의 계정을 공유하지 마세요.
 5. **금지된 경우** : Google 전송된 정확한 `quota_exceeded` / `service disabled` 응답 본문과 함께 `support.google.com` → " Workspace/Account 액세스 복원"을 통해 항소합니다. 복원이 보장되지 않습니다.
 
 환경 참조에는 각 크레딧 모드의 계정 및 지출 의미가 문서화되어 있습니다.
@@ -171,7 +172,31 @@ Please submit an appeal to continue using this product.
 
 - `open-sse/executors/antigravity.ts` — 는 `process.env.ANTIGRAVITY_CREDITS` 읽습니다.
 - `src/lib/oauth/providers/antigravity.ts` — 자격 증명 배관
-- 사건 보고서 원본: 토론 [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- 사건 보고서 원본: 토론 [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` 프로필에 대한 선택적인 Go TLS 사이드카
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` 기능 플래그(기본값 `false`)는 작은 Go 도우미를 통해 `antigravity` 및 `agy` 공급자의 `cli` 클라이언트 프로필의 아웃바운드 HTTP 요청을 전송하므로 TLS 핸드셰이크 및 HTTP/1.1 프레이밍은 Antigravity CLI 자체에서와 마찬가지로 Go의 표준 라이브러리에서 가져옵니다. 다른 클라이언트 프로필과 다른 공급자는 이를 절대 사용하지 않습니다. 이는 선택 전송(지원 검토: #22565)으로 #21477 로 제공되며 위의 계정 위험 참고 사항을 변경하지 않습니다.
+
+**지원되는 환경**
+
+- 도우미는 x64 또는 arm64의 Linux, macOS 또는 Windows 빌드 호스트 플랫폼에 대해 Go 1.22 이상을 사용하여 `open-sse/native/antigravity-go-tls/` 에서 빌드된 별도의 바이너리입니다. `npm run build` `go` PATH 에 있을 때 이를 빌드하고 이를 독립형 번들에 복사합니다. Go가 없으면 빌드는 `Antigravity Go TLS sidecar skipped` 기록하고 계속 진행됩니다. 소스 체크아웃에서 `npm run build:native:antigravity-go-tls` 이를 제자리에 빌드합니다.
+- 시작 시 OmniRoute 앱 루트( `next.config.mjs` 에 설정된 프로젝트 루트 또는 독립 실행형 빌드의 `server.js` 디렉터리)에서 `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows 의 `antigravity-go-tls.exe` )를 찾습니다.
+- 빌드 단계에는 Go 툴체인이 없기 때문에 저장소 `Dockerfile` 에서 빌드된 이미지에는 도우미가 포함되어 있지 않습니다. 거기에서는 플래그가 효과가 없습니다.
+
+**알려진 제한사항**
+
+- 도우미는 서버가 부팅될 때만 시작되므로 플래그를 켜면 다시 시작해야 합니다.
+- 바이너리가 없거나 5초 내에 준비가 보고되지 않거나 나중에 종료되는 경우 요청은 표준 `fetch` 경로를 사용합니다. OmniRoute 서버가 다시 시작될 때까지 도우미를 다시 시작하지 않습니다.
+- 또한 요청은 릴레이 프록시나 구성표가 `http`, `https`, `socks5` 또는 `socks5h` 아닌 프록시를 통과할 때, 본문이 스트림 또는 `FormData` 일 때, 또는 사용자 정의 디스패처나 DNS 고정이 필요할 때 표준 `fetch` 경로를 사용합니다.
+- A request falls back to the standard `fetch` path when it never reached the helper, or when the helper reports an error that shows nothing was sent upstream: connection refused, host not found, a rejected TLS certificate, an unusable proxy setting, or request metadata it cannot read. A request the caller cancelled, a destination blocked by the outbound guard, and a redirect the request does not allow fail instead. After any other error, timeouts included, only `GET`, `HEAD` and `OPTIONS` requests are retried; any other request, such as a chat `POST`, fails instead of being sent twice.
+- 도우미는 OS 할당한 포트의 `127.0.0.1` 에서만 수신 대기하며 시작 시 OmniRoute 전달하는 토큰을 전달하는 요청만 수락합니다.
+
+터치 포인트:
+
+- 도우미 사용을 요청하는 `open-sse/utils/antigravityGoFetch.ts` — 및 대체 규칙
+- `open-sse/utils/antigravityGoTlsStartup.ts` — 바이너리 조회 및 시작
+- `scripts/build/build-antigravity-go-tls.mjs` — 선택적 빌드
 
 ---
 
@@ -244,14 +269,16 @@ interface CliFingerprint {
 
 | 변하기 쉬운         | 기본                                          |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(설정되지 않음, 아래 참고 참조)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 동적 조회를 통해 `open-sse/executors/base.ts::buildHeaders()` 에서 사용됩니다.** 공급자가 새로운 CLI 버전을 출시할 때 이를 범하십시오.** — 오래된 UA 문자열은 오래된 클라이언트로 인해 거부되기 시작합니다.
+
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, 계정 식별자의 해시인 machineId )에 ID를 구축하고 핀보다 새로운 Kiro IDE 버전의 이름을 지정할 때만 `open-sse/executors/kiro.ts` 에 `KIRO_USER_AGENT` 적용합니다. Kiro 버전-플로어 범프를 따르려면 대신 `KIRO_IDE_VERSION` 설정하십시오.
 
 ## CLI 호환성 모드 토글 (`.env.example` 섹션 13)
 

@@ -247,13 +247,11 @@ Failai: `open-sse/services/routing/otel.ts`
 
 ## 5. Paaiškinamumas
 
-- `GET /v1/explain/routing` grąžina naujausius `RoutingEvent` įvykius (tikruosius
-  sprendimus, pradedant naujausiais) ir kiekvieno teikėjo / modelio kokybės momentinę būseną.
-- Autentifikavimas atitinka `/v1/combos` (Bearer API raktas arba valdymo skydelio seansas; anoniminė prieiga
-  vieno naudotojo vietiniuose diegimuose, kuriuose `REQUIRE_API_KEY=false`).
-- Kiekvieno junginio iškvietimo lygmens trasos ir toliau pasiekiamos per esamą
-  `decisionTrace.ts` (antraštė `X-OmniRoute-Combo-Trace`).
-- Sauga: įvykiuose pateikiami tik maršruto parinkimo metaduomenys, niekada neįtraukiamos užklausos / turiniai / prisijungimo duomenys.
+- `GET /v1/explain/routing` grąžina naujausius `RoutingEvent` s (tikruosius sprendimus, naujausius pirmiausia) ir per-provider/model kokybės momentinę nuotrauką.
+- Auth veidrodžiai `/v1/combos` (nešiklio API raktas arba prietaisų skydelio seansas; anoniminis vieno vartotojo vietinio diegimo naudojant `REQUIRE_API_KEY=false`).
+- Įvykis priklauso jo užklausos API raktui. Paprastas raktas nuskaito tik savo įvykius. `manage` -scope klavišas ir prietaisų skydelio seansas be rakto nuskaito visus įvykius. Nežinomas arba atšauktas raktas gauna 401. Naudojant `REQUIRE_API_KEY=false`, anoniminis skaitymas gauna visus įvykius, todėl ši sritis apsaugo įvykius tik tada, kai reikalingi API klavišai.
+- Kombinuoto lygio vieno iškvietimo pėdsakai lieka pasiekiami naudojant esamą `decisionTrace.ts` (antraštė `X-OmniRoute-Combo-Trace`).
+- Saugumas: įvykiai turi tik maršruto metaduomenis, niekada prompts/bodies/credentials.
 
 ## 6. Vertinimo plokštumos integracija (pasirengimas Future AGI)
 
@@ -311,11 +309,13 @@ veikia ir nesant vertintojo.
 
 ## 8. Konfigūracijos nuoroda
 
-| Kintamasis                    | Numatytoji reikšmė | Poveikis                                                                             |
-| ----------------------------- | ------------------ | ------------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nenustatyta        | Kai nustatyta, įjungia OTLP/HTTP trasų eksportuoklį (pvz., `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nenustatyta        | Atsarginis OTLP galinio taško alternatyvus pavadinimas.                              |
-| `OTEL_SERVICE_NAME`           | `omniroute`        | `service.name` ištekliaus atributas.                                                 |
+| Kintamasis                          | Numatytoji  | Efektas                                                                                                                                                            |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | nenustatyta | Kai nustatyta, įjungiamas OTLP/HTTP trasų eksportuotojas (pvz., `http://collector:4318`). Peradresavimai nesekami.                                                 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | nenustatyta | Atsarginis OTLP galutinio taško slapyvardis.                                                                                                                       |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | nenustatyta | Pėdsakų eksportuotojo antraštės, kaip `name=value` poros su procentais užkoduotomis reikšmėmis.                                                                    |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | nenustatyta | Atsarginis pėdsakų antraštės. Kai nustatytas `OMNIROUTE_OTEL_ENDPOINT`, siunčiamas tik tuo atveju, jei `OTEL_EXPORTER_OTLP_ENDPOINT` įvardija tą patį kolektorius. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` išteklių atributas.                                                                                                                                 |
 
 ## 9. Testai
 

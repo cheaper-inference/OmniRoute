@@ -14,6 +14,12 @@
 
 import { buildToolAwareResult } from "../translator/webTools.ts";
 
+type BufferedToolReader = (
+  rawContent: string,
+  requestedTools: unknown,
+  idSeed: string
+) => ReturnType<typeof buildToolAwareResult>;
+
 const SSE_HEADERS: Record<string, string> = {
   "Content-Type": "text/event-stream",
   "Cache-Control": "no-cache",
@@ -32,19 +38,21 @@ function sseChunk(data: unknown): string {
 async function applyToolCallsToJsonResponse(
   response: Response,
   requestedTools: unknown,
-  idSeed: string
+  idSeed: string,
+  readCalls: BufferedToolReader,
+  preserveText: boolean
 ): Promise<Response> {
   const bodyText = await response.text();
   try {
     const json = JSON.parse(bodyText);
     const rawContent = json?.choices?.[0]?.message?.content || "";
-    const { content, toolCalls, finishReason } = buildToolAwareResult(
-      rawContent,
-      requestedTools,
-      idSeed
-    );
+    const { content, toolCalls, finishReason } = readCalls(rawContent, requestedTools, idSeed);
     if (toolCalls) {
-      json.choices[0].message = { role: "assistant", content: null, tool_calls: toolCalls };
+      json.choices[0].message = {
+        role: "assistant",
+        content: preserveText && content ? content : null,
+        tool_calls: toolCalls,
+      };
       json.choices[0].finish_reason = finishReason;
     } else {
       json.choices[0].message.content = content;
@@ -62,10 +70,8 @@ async function applyToolCallsToJsonResponse(
 }
 
 /**
- * Replay an already-built OpenAI `chat.completion` object as a buffered SSE
- * stream: a role chunk, then a single terminal chunk carrying either
- * `delta.tool_calls` + `finish_reason: "tool_calls"` or plain content +
- * `finish_reason: "stop"`. No token-by-token streaming while tools are active.
+ * Replay a buffered completion as a role chunk, any text accompanying tool calls,
+ * and a terminal chunk carrying the call or content and its finish reason.
  */
 function toolCompletionToSseStream(
   completion: Record<string, unknown>,
@@ -92,6 +98,9 @@ function toolCompletionToSseStream(
   return new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(chunk({ role: "assistant" }, null));
+      if (message.tool_calls && typeof message.content === "string" && message.content) {
+        controller.enqueue(chunk({ content: message.content }, null));
+      }
       const delta = message.tool_calls
         ? { tool_calls: message.tool_calls }
         : { content: (message.content as string) ?? "" };
@@ -111,13 +120,22 @@ export async function buildToolModeResponse(
   bufferedJson: Response,
   requestedTools: unknown,
   stream: boolean,
-  meta: { cid: string; created: number; model: string; idSeed?: string }
+  meta: {
+    cid: string;
+    created: number;
+    model: string;
+    idSeed?: string;
+    readCalls?: BufferedToolReader;
+    preserveText?: boolean;
+  }
 ): Promise<Response> {
   if (!bufferedJson.ok) return bufferedJson;
   const jsonResponse = await applyToolCallsToJsonResponse(
     bufferedJson,
     requestedTools,
-    meta.idSeed ?? "cgpt"
+    meta.idSeed ?? "cgpt",
+    meta.readCalls ?? buildToolAwareResult,
+    meta.preserveText ?? false
   );
   if (!stream) return jsonResponse;
   const completion = await jsonResponse.json();

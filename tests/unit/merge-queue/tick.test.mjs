@@ -2580,6 +2580,29 @@ test("live merge-ff: GH013 for another status skips the five-second retry and ho
   assert.deepEqual(statusStates(h), ["success"]);
 });
 
+test("live merge-ff: GH013 rule lines are joined in code-unit order with duplicates removed", async () => {
+  const h = createHarness({ mode: "live" });
+  await greenBatch(h, [1]);
+  const detail = [
+    `remote: GH013: Repository rule violations found for refs/heads/${BASE}.`,
+    "remote: - \u{1F600} emoji rule",
+    "remote: - Zeta rule",
+    "remote: - \uFF5E fullwidth rule",
+    "remote: - 3rd rule",
+    "remote: - alpha rule",
+    "remote: - caf\u00E9 rule",
+    "remote: - Zeta rule",
+  ].join(" | ");
+  await rejectUntilParked(h, detail);
+
+  const state = await h.state();
+  const event = state.history.find((e) => e.type === "pr-parked");
+  assert.equal(
+    event.detail,
+    "3rd rule / Zeta rule / alpha rule / caf\u00E9 rule / \u{1F600} emoji rule / \uFF5E fullwidth rule"
+  );
+});
+
 async function rejectUntilParked(h, detail) {
   assert.equal(LANDING_RETRY_TICKS, 3);
   simulateLandingRejections(h, ...Array(LANDING_RETRY_TICKS).fill(detail));
@@ -4549,13 +4572,15 @@ test("culprit comment: check names from the PR's workflows cannot mention or aut
   h.world.culprits.add(1);
   const f = await startBatch(h, [1]);
   h.runCi(f.candidateSha);
+  const run = h.gh.workflowRuns.at(-1); // the push run whose job the failing check run is
   const failing = h.gh.checkRuns.get(f.candidateSha).find((r) => r.conclusion === "failure");
   failing.name = "pwn @acme/owners see https://evil.test `x`";
   await h.tick();
   const [comment] = commentsWithKey(h, 1, `culprit:${head12(f.prs[0].head)}`);
   assert.ok(
     comment.body.includes(
-      "[`pwn @acme/owners see https://evil.test 'x'`](https://github.com/acme/widgets/actions/runs/1/job/"
+      "[`pwn @acme/owners see https://evil.test 'x'`](https://github.com/acme/widgets/actions/runs/" +
+        `${run.id}/job/${failing.id})`
     ),
     comment.body
   );

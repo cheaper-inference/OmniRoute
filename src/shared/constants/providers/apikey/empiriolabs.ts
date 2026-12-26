@@ -13,11 +13,12 @@ export const APIKEY_PROVIDERS_EMPIRIOLABS = {
     textIcon: "EL",
     passthroughModels: true,
     website: "https://empiriolabs.ai",
-    // Prepaid balance with per-model pricing; no recurring free tier, so no Free badge.
-    hasFree: false,
+    hasFree: true,
+    freeNote:
+      "GLM-4.7 Flash, GLM-4.5 Flash and GLM-4.6V Flash have free base tokens on pay as you go. Optional web search costs $0.033 per request. The proxy restriction applies to paid subscription allowances.",
     authHint:
       "Create an API key at https://platform.empiriolabs.ai/dashboard/api-keys, then paste it here.",
     apiHint:
-      "OpenAI-compatible base URL: https://api.empiriolabs.ai/v1. Prepaid balance with per-model pricing listed at https://docs.empiriolabs.ai/models-pricing. Chat models only through this entry.",
+      "Use https://api.empiriolabs.ai/v1 with your API key. The three free GLM Flash models run without a top-up when web search is off.",
   },
 };

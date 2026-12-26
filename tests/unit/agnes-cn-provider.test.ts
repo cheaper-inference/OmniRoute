@@ -172,10 +172,12 @@ test("IMAGE_PROVIDERS agnes-cn absence lock can go red", () => {
   assert.equal(VIDEO_PROVIDER_IDS.has("agnes-cn"), false);
 });
 
-test("agnes-cn free catalog three rows agnes-cn-free pool with agnes-3.0-flash", () => {
+// https://wiki.agnes-ai.cn/zh-Hans/docs/pricing.md (2026-12-02): 3.0 Flash has a trial price.
+test("agnes-cn retains the three retired rows in the agnes-cn-free pool", () => {
   const rows = FREE_MODEL_BUDGETS.filter((model) => model.provider === "agnes-cn");
   assert.equal(rows.length, 3);
   assert.ok(rows.every((model) => model.poolKey === "agnes-cn-free"));
+  assert.ok(rows.every((model) => model.freeType === "discontinued"));
   assert.equal(
     rows.some((model) => model.modelId === "agnes-3.0-flash"),
     true
@@ -188,11 +190,6 @@ test("agnes-cn free catalog three rows agnes-cn-free pool with agnes-3.0-flash",
 
 test("agnes-cn declares the live effort vocabulary per generation", () => {
   const models = REGISTRY["agnes-cn"].models;
-  for (const id of ["agnes-2.0-flash", "agnes-2.5-flash"]) {
-    const m = models.find((entry: { id: string }) => entry.id === id);
-    assert.ok(m, id + " must be in the agnes-cn registry");
-    assert.deepEqual(m.supportedThinkingEfforts, ["none", "low", "medium", "high", "max"]);
-  }
   const flash30 = models.find((entry: { id: string }) => entry.id === "agnes-3.0-flash");
   assert.ok(flash30, "agnes-3.0-flash must be in the agnes-cn registry");
   assert.deepEqual(flash30.supportedThinkingEfforts, [
@@ -214,23 +211,17 @@ test("agnes-cn sanitizer clamps Hermes xhigh to the ceiling and off to none", ()
       }
     ).reasoning_effort;
 
-  assert.equal(clamp("agnes-2.0-flash", "xhigh"), "max");
-  assert.equal(clamp("agnes-2.5-flash", "xhigh"), "max");
-  assert.equal(clamp("agnes-2.0-flash", "off"), "none");
-  assert.equal(clamp("agnes-2.5-flash", "off"), "none");
-  assert.equal(clamp("agnes-2.0-flash", "minimal"), "low");
-  assert.equal(clamp("agnes-2.5-flash", "minimal"), "low");
   assert.equal(clamp("agnes-3.0-flash", "xhigh"), "xhigh");
   assert.equal(clamp("agnes-3.0-flash", "minimal"), "minimal");
   assert.equal(clamp("agnes-3.0-flash", "off"), "none");
 });
 
-test("agnes-cn registry seed lists 3.0 and not retired 1.5", () => {
+test("agnes-cn registry seed lists 3.0 and none of the retired 1.5, 2.0 and 2.5", () => {
   const ids = REGISTRY["agnes-cn"].models.map((model: { id: string }) => model.id);
   assert.equal(ids.includes("agnes-3.0-flash"), true);
   assert.equal(ids.includes("agnes-1.5-flash"), false);
-  assert.equal(ids.includes("agnes-2.0-flash"), true);
-  assert.equal(ids.includes("agnes-2.5-flash"), true);
+  assert.equal(ids.includes("agnes-2.0-flash"), false);
+  assert.equal(ids.includes("agnes-2.5-flash"), false);
 });
 
 test("agnes-cn dashboard card name includes China and is not hidden", () => {
@@ -239,7 +230,8 @@ test("agnes-cn dashboard card name includes China and is not hidden", () => {
   assert.equal(typeof entry.name, "string");
   assert.match(entry.name, /China/);
   assert.notEqual(entry.hiddenFromDashboard, true);
-  assert.equal(typeof entry.freeNote, "string", "agnes-cn hasFree card must explain the free tier");
+  assert.equal(entry.hasFree, false);
+  assert.equal(typeof entry.freeNote, "string", "the card must explain the trial pricing");
   assert.ok((entry.freeNote as string).length > 0);
 });
 

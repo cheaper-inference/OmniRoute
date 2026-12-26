@@ -6,6 +6,7 @@ import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import type { VertexMetadataModel } from "@/lib/providerModels/vertexModelMetadata";
 import { asRecord, mergeLocalCatalogModels, toNonEmptyString } from "./discovery/helpers";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 
 interface DiscoveryWarnings {
@@ -18,7 +19,7 @@ interface DiscoveryWarnings {
 interface VertexDiscoveryRouteOptions {
   provider: string;
   connectionId: string;
-  connection: { projectId?: unknown; providerSpecificData?: unknown };
+  connection: { id?: unknown; projectId?: unknown; providerSpecificData?: unknown };
   apiKey: unknown;
   accessToken: unknown;
   proxy: unknown;
@@ -58,6 +59,16 @@ function vertexFetch(proxy: unknown): (url: string, init: RequestInit) => Promis
     });
 }
 
+function vertexBearerFetch(proxy: unknown, quotaProjectId?: string) {
+  const fetchCatalog = vertexFetch(proxy);
+  if (!quotaProjectId) return fetchCatalog;
+  return (url: string, init: RequestInit) => {
+    const headers = new Headers(init.headers);
+    headers.set("x-goog-user-project", quotaProjectId);
+    return fetchCatalog(url, { ...init, headers });
+  };
+}
+
 function vertexMetadataFetch(
   proxy: unknown
 ): (url: string, init: RequestInit) => Promise<Response> {
@@ -84,14 +95,26 @@ function curatedVertexCatalog(provider: string): CuratedVertexModel[] {
 async function resolveVertexDiscoveryAuth(options: {
   apiKey: unknown;
   accessToken: unknown;
-}): Promise<{ queryKey: string | null; bearerToken: string | null }> {
-  const { parseSAFromApiKey, getAccessToken, looksLikeServiceAccountJson } =
-    await import("@omniroute/open-sse/executors/vertex.ts");
+  connection: VertexDiscoveryRouteOptions["connection"];
+}): Promise<{ queryKey: string | null; bearerToken: string | null; quotaProjectId?: string }> {
+  const {
+    parseSAFromApiKey,
+    getAccessToken,
+    looksLikeServiceAccountJson,
+    resolveVertexAdcCredentials,
+  } = await import("@omniroute/open-sse/executors/vertexAuth.ts");
   const credential = (typeof options.apiKey === "string" ? options.apiKey : "").trim();
   if (typeof options.accessToken === "string" && options.accessToken) {
     return { queryKey: null, bearerToken: options.accessToken };
   }
-  if (!credential) return { queryKey: null, bearerToken: null };
+  if (!credential) {
+    const adc = await resolveVertexAdcCredentials({
+      projectId: toNonEmptyString(options.connection.projectId),
+      providerSpecificData: asRecord(options.connection.providerSpecificData),
+      connectionId: toNonEmptyString(options.connection.id),
+    });
+    return { queryKey: null, bearerToken: adc.accessToken, quotaProjectId: adc.quotaProjectId };
+  }
   if (looksLikeServiceAccountJson(credential)) {
     return {
       queryKey: null,
@@ -195,6 +218,23 @@ function connectionRegion(connection: VertexDiscoveryRouteOptions["connection"])
   return toNonEmptyString(asRecord(connection?.providerSpecificData).region) ?? null;
 }
 
+/** A misconfigured or disabled ADC is a missing credential: degrade to the cached/local catalog. */
+async function vertexAdcFallbackResponse(
+  error: unknown,
+  options: VertexDiscoveryRouteOptions
+): Promise<Response | null> {
+  const { VertexAdcError } = await import("@omniroute/open-sse/executors/vertexAuth.ts");
+  if (!(error instanceof VertexAdcError)) return null;
+  const warning = sanitizeErrorMessage(error.message);
+  return (
+    options.buildDiscoveryFallbackResponse({
+      cacheWarning: `${warning} Using cached catalog.`,
+      localWarning: `${warning} Using local catalog.`,
+      failure: { code: "NO_CREDENTIAL" },
+    }) ?? NextResponse.json({ error: warning }, { status: 400 })
+  );
+}
+
 /**
  * A publisher list that failed with an HTTP status reports that status (a 403 from an
  * endpoint-pinning org policy is not an empty catalog); otherwise the live catalog answered
@@ -217,14 +257,15 @@ export async function maybeHandleVertexModelDiscovery(
 
   let queryKey: string | null = null;
   let bearerToken: string | null = null;
+  let quotaProjectId: string | undefined;
   try {
-    const resolved = await resolveVertexDiscoveryAuth({
-      apiKey: options.apiKey,
-      accessToken: options.accessToken,
-    });
+    const resolved = await resolveVertexDiscoveryAuth(options);
     queryKey = resolved.queryKey;
     bearerToken = resolved.bearerToken;
+    quotaProjectId = resolved.quotaProjectId;
   } catch (error) {
+    const adcFallback = await vertexAdcFallbackResponse(error, options);
+    if (adcFallback) return adcFallback;
     const fallback = options.buildDiscoveryErrorFallbackResponse(error, {
       cacheWarning: "Vertex credential unavailable — using cached catalog",
       localWarning: "Vertex credential unavailable — using local catalog",
@@ -252,7 +293,7 @@ export async function maybeHandleVertexModelDiscovery(
     await import("@/lib/providerModels/vertexModelDiscovery");
   const discovery = await discoverVertexModelsWithBearer({
     bearerToken: bearerToken as string,
-    fetchImpl: vertexFetch(options.proxy),
+    fetchImpl: vertexBearerFetch(options.proxy, quotaProjectId),
     region: connectionRegion(options.connection),
   });
 

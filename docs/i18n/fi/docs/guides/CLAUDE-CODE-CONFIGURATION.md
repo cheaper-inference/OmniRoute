@@ -68,10 +68,10 @@ Codex (`<environment_context><cwd>`) ja OpenCode (`x-opencode-session`) tunniste
 
 Työhakemisto vaihtelee koneiden välillä, joten sama arkisto voi näkyä eri poluilla. Lähetä projekti sen sijaan nimenomaisesti: Claude Code lisää kaikki `ANTHROPIC_CUSTOM_HEADERS` ssä luetellut otsikot jokaiseen mallipyyntöön, ja OmniRoute lukee niistä kaksi:
 
-| Otsikko                    | Arvo                                                               |
-| -------------------------- | ------------------------------------------------------------------ |
-| `x-omniroute-project`      | Projektin nimi, esim `omniroute`                                   |
-| `x-omniroute-project-repo` | Normalisoitu kaukosäädin, esim `github.com/diegosouzapw/OmniRoute` |
+| Otsikko                    | Arvo                                                                    |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `x-omniroute-project`      | Projektin nimi, esim `omniroute`                                        |
+| `x-omniroute-project-repo` | Normalisoitu kaukosäädin, esim `github.com/cheaper-inference/OmniRoute` |
 
 Molemmat luetaan vain nimeämistä varten; niitä ei koskaan välitetä eteenpäin toimittajalle.
 
@@ -96,7 +96,7 @@ x-omniroute-project-repo: ${repo}}" command claude "$@"
 }
 ```
 
-`sed` -lauseke poistaa kaikki etä- URL hen upotetut tunnistetiedot, kyselymerkkijonot ja fragmentit, ja `ANTHROPIC_CUSTOM_HEADERS` ssä jo olevat otsikot säilytetään. IDE laajennukset käynnistävät Claude koodin ilman komentotulkkiasi, joten niiden istunnot palaavat työhakemistoon.
+`sed` -lauseke poistaa kaikki etä- URL hen upotetut valtuustiedot, kyselyjonon ja fragmentin, ja `ANTHROPIC_CUSTOM_HEADERS` :ssä jo olevat otsikot säilytetään. IDE laajennukset käynnistävät Claude -koodin ilman kuorta, joten niiden istunnot palaavat työhakemistoon.
 
 ---
 
@@ -130,35 +130,35 @@ Oletuksena vain perustunnisteet peilataan. Kun valinnainen ominaisuuslippu `CATA
 
 ---
 
-## Käyttöönotto-osio hallintapaneelissa
+## Käyttöönottolohko kojelaudassa
 
-Claude-työkalukortti (**Hallintapaneeli → CLI Code**) näyttää tämän instanssin tarkan `settings.json`-katkelman tunnistusaliaksen tietopainikkeen vieressä sekä kopiointipainikkeen:
+Claude työkalukortti (** Kojelaudan → CLI koodi** ) näyttää tarkan `settings.json` fragmentin tälle ilmentymälle Discovery-alias-tietopainikkeen viereen kopiointipainikkeella:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<OmniRoute-osoitteesi>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<OmniRoute-API-avaimesi>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Perus-URL on kortin selvittämä osoite (mukaan lukien kirjoittamasi mukautettu ohitus), joka on jo normalisoitu — ei `/v1`-päätettä eikä lopun vinoviivaa. **Avainta ei koskaan näytetä**: lohko sisältää paikkamerkin, joten kuvakaappaus tai liitetty katkelma ei voi vuotaa avainta. Korvaa paikkamerkki omalla avaimellasi.
+Perus URL on se, jonka kortti ratkaisee (mukaan lukien kirjoittamasi mukautettu ohitus), jo normalisoitu —, ei `/v1` liitettä, ei perässä olevaa kauttaviivaa.** Avainta ei koskaan renderöidä** : lohko sisältää paikkamerkin, joten kuvakaappaus tai liitetty katkelma ei voi vuotaa sellaista. Liitä avaimesi sen päälle.
 
-Lisää `CLAUDE_CODE_AUTO_COMPACT_WINDOW` samaan `env`-lohkoon kaikille malleille, joiden todellinen konteksti-ikkuna ei ole 200K — Claude Code olettaa konteksti-ikkunaksi 200K jokaiselle tunnistamattomalle tunnisteelle, joten automaattinen tiivistys käynnistyy muuten väärässä kohdassa (katso edellisen osion varoitus). Katkelman muodostin hyväksyy myös tämän arvon, joten kutsuja, joka tuntee kohdemallin konteksti-ikkunan, voi sisällyttää sen suoraan.
+Lisää `CLAUDE_CODE_AUTO_COMPACT_WINDOW` saman `env` lohkon alle mille tahansa mallille, jonka todellinen kontekstiikkuna ei ole 200K — Claude Koodi olettaa 200K jokaiselle tunnistamattomalle tunnisteelle, joten automaattinen tiivistys käynnistyy muuten väärässä kohdassa (katso edellisen osan varoitus). Jos haluat, että lohko kirjoittaa sen puolestasi, täytä** Automaattisesti tiivistävä ikkuna (tunnukset, valinnainen)** kokonaisluku on suurempi kuin 0; kopioitu katkelma sisältää sitten muuttujan. Kenttä alkaa tyhjänä ja sisältää vain numeroita; 0 on merkitty ja jätetty pois katkelmasta.
 
-Lähde: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (puhdas muodostin, yksikkötestattu), jonka renderöi `ClaudeGatewayOnboardingBlock`.
+Lähde: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (puhdas rakentaja, yksikkötestattu) renderöi `ClaudeGatewayOnboardingBlock`.
 
 ### Kiinnitä yksi tili (valinnainen)
 
-Jos haluat lähettää kaikki Claude Code -pyynnöt yhden tietyn palveluntarjoajatilin kautta, lisää `x-omniroute-connection`-otsake `ANTHROPIC_CUSTOM_HEADERS`-muuttujan kautta samaan `env`-lohkoon:
+Jos haluat lähettää jokaisen Claude -koodipyynnön yhden tietyn palveluntarjoajan tilin kautta, lisää `x-omniroute-connection` otsikko `ANTHROPIC_CUSTOM_HEADERS` kautta samaan `env` lohkoon:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kopioi tunniste palveluntarjoajasivun yhteysrivillä olevasta `xxxxxxxx…`-tunnisteesta. Kiinnitys koskee vain yksittäisten mallien tunnisteita (`provider/model`), ei yhdistelmiä. Tarkka varatoiminta on kuvattu kohdassa [Tilin kiinnitys pyyntökohtaisesti](../reference/API_REFERENCE.md#account-pinning-per-request).
+Kopioi palveluntarjoajan sivun yhteysrivillä oleva `xxxxxxxx…` sirun tunnus. Pinta koskee vain yhden mallin tunnuksia (`provider/model`), ei komboja. Katso [tilin kiinnittäminen pyyntökohtaisesti](../reference/API_REFERENCE.md#account-pinning-per-request) tarkasta varakäytöstä.
 
 ---
 
@@ -249,30 +249,28 @@ valitsimia ei tarvita. Voit ohittaa asetuksen yksittäisellä suorituskerralla v
 
 ---
 
-## Vianmääritys
+## Vianetsintä
 
-**Claude Code ohittaa yhdyskäytävän** — varmista, että `ANTHROPIC_BASE_URL` **ei
-sisällä `/v1`-osaa**, ja käynnistä `claude` uudelleen (ympäristömuuttujat luetaan vain kerran käynnistyksen yhteydessä). `omniroute launch`
-hoitaa tämän puolestasi.
+### Anthropic hylkäsi viivästetyt työkalumääritykset
 
-**`/model`-valitsin on tyhjä / yhdyskäytävän mallit puuttuvat** — edellyttää Claude Code
--versiota v2.1.219+ ja asetusta `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Vain `claude*`- /
-`anthropic*`-mallitunnukset näkyvät valitsimessa; pakota mikä tahansa muu malli asetuksella
-`ANTHROPIC_MODEL=<id>` (profiilit toimivat näin).
+Keskustelun keskellä oleva `tool_addition`, jossa on täydellinen työkalumääritelmä, vaatii Anthropic:n `inline-tools-2026-09-15` betaversion. Kun OmniRoute lähettää kyseisen lohkon viralliseen Anthropic Messages -päätepisteeseen, se säilyttää vaaditun betaversion lopullisessa pyynnössä, vaikka operaattori määrittää muita beta-tunnuksia. Tämä koskee myös yhteensopivia yhteyksiä, jotka osoittavat suoraan Anthropic:n viralliseen päätepisteeseen. Viittaus pyynnössä jo ilmoitettuun työkaluun voi sen sijaan säilyttää asiakkaan neuvotteleman `mid-conversation-tool-changes-2026-07-01` -betaversion, jonka OmniRoute välittää vain viralliseen Anthropic Messages -päätepisteeseen.
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code lähettää aina mallien **etuliitteettömät**
-tunnukset (esim. `claude-opus-4-8`), joten kun sekä Claude Code (`cc/…`)- että
-Claude (`claude/…`)-palveluntarjoajat on yhdistetty, etuliitteetön tunnus vastaa kahta reittiä eikä
-OmniRoute yritä arvata oikeaa. Korjaa ongelma jommallakummalla tavalla: kiinnitä etuliitteellinen tunnus asetuksella
-`ANTHROPIC_MODEL=cc/claude-opus-4-8` tai ota käyttöön **Suosi Claude Codea
-etuliitteettömille Claude-malleille** — kytkin Claude-palveluntarjoajan sivulla tai
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (oletuksena pois käytöstä;
-katso [Ympäristö](../reference/ENVIRONMENT.md)) — jolloin etuliitteettömät `claude-*`-
-tunnukset reititetään sen sijaan Claude Codeen. Eksplisiittiset palveluntarjoajan etuliitteet ovat aina etusijalla.
+Kolmannen osapuolen Anthropic-yhteensopivien päätepisteiden osalta OmniRoute edelleenlähettää tuettua asiakkaan neuvottelemia betaversioita `mid-conversation-tool-changes-2026-07-01` lukuun ottamatta, eikä se päättele pyynnöstä sisäisten työkalujen tukea. Katso saatavuus ja tuetut muodot [Anthropic:n keskustelun keskivaiheen työkalumuutosoppaasta](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
 
-**Todennusvirheet** — profiili ei sisällä tunnusta. Käytä komentoa `omniroute launch --profile`
-(joka lisää sen) tai vie ympäristömuuttuja `ANTHROPIC_AUTH_TOKEN`.
+**Claude Code jättää yhdyskäytävän huomioimatta** — vahvista, että `ANTHROPIC_BASE_URL` llä on** ei `/v1`** ja käynnistä `claude` uudelleen (env luetaan kerran käynnistyksen yhteydessä). `omniroute launch` hoitaa tämän puolestasi.
 
-**Profiilit eivät pysy erillään** — jokaisella profiililla on erillinen `CLAUDE_CONFIG_DIR`;
-varmista, että istunnossa komento `echo $CLAUDE_CONFIG_DIR` osoittaa hakemistoon
-`~/.claude/profiles/<name>`.
+**`/model` picker on tyhjä / yhdyskäytävämalleja puuttuu** — tarvitsee Claude koodin v2.1.219 + ja `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Vain `claude*` / `anthropic*` malli IDs näkyvät poimijassa; pakota mikä tahansa muu malli `ANTHROPIC_MODEL=<id>` :llä (tämän profiilit tekevät).
+
+**`400 Ambiguous model 'claude-…'`** — Claude Koodi lähettää aina** etuliitteetön** malli IDs (esim. `claude-opus-4-8`), joten kun sekä Claude -koodi (`cc/…`) että Claude (`claude/…`) on yhdistetty, paljas id vastaa kahta reittiä ja OmniRoute kieltäytyy arvaamasta. Korjaa se kummallakin tavalla: kiinnitä etuliitteenä oleva tunnus `ANTHROPIC_MODEL=cc/claude-opus-4-8` tai ota käyttöön**Claude koodi oletusarvo** — kytkin Claude -koodintarjoajasivulla tai `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (oletus pois päältä; katso [Ympäristö](../reference/ENVIRONMENT.md) ) — joka reitittää sen sijaan paljaan `claude-*` IDs :n Claude -koodiin. Eksplisiittiset palveluntarjoajan etuliitteet voittaa aina. Kun kumpaakaan ei ole yhdistetty, tavutustunnus, kuten `claude-sonnet-4-6` vastaa myös katkoviivamuotoista muiden tarjoajien luetteloa (`claude-sonnet-4.6`): yksi sitä palveleva aktiivinen palveluntarjoaja saa pyynnön. Kun useat niin tekevät, Anthropic saa sen, jos se on yksi niistä, ja muutoin ensin yhdistämäsi palveluntarjoaja saa sen ja muut vikasiirtymäkohteina ( [miten paljas mallitunnus valitsee tarjoajansa](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Samassa millisekunnissa luodut yhteydet säilyttävät luettelon järjestyksen.
+
+**"automaattinen tila … tämä istunto ei ole kelvollinen" (luokittelupyynnöt laskutetaan)** — automaattitilassa Claude Code pyytää palvelinta tarkistamaan toiminnot omien mallipyyntöjensä sisällä ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Se tarvitsee `anthropic-beta` -arvon `dangerous-tool-use-2026-09-03` ja `safeguards` -runkokentän saavuttaakseen Anthropic parina, ja `safeguard_results` sekä ylävirran työkalun käytön IDs palaavat muuttumattomina. OmniRoute tekee tämän, kun pyyntö reititetään alkuperäiseen `claude` palveluntarjoajaan tai `anthropic-compatible-*` solmuun, suoratoistona tai ei (regressiovartija: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Muut kohteet eivät voi palauttaa arvostelua, joten Claude Code palaa omiin luokittelupyyntöihinsä ja näyttää ilmoituksen:
+
+- malli ei-antrooppisella palveluntarjoajalla tai yhdistelmä, joka osuu sellaiseen;
+- Claude-Code-yhteensopiva välityssolmu (`anthropic-compatible-cc-*`), joka rakentaa pyyntörungon uudelleen eikä kuljeta `safeguards`;
+- vanhempi OmniRoute, joka on ennen sallittujen luettelon betaversioita, tai Claude -koodiversio, joka on Anthropic -sivulla yhdyskäytäväistuntoja varten listatun version alapuolella.
+
+Suorita `/status` Claude koodissa: the** Auto-tilan palvelin** rivillä lukee `Enabled` kun palvelimen tarkistus on aktiivinen. Anthropic päättää, laskutetaanko nämä pyynnöt, ei OmniRoute.
+
+**Todennusvirheet** — profiilissa ei ole merkkiä. Käytä `omniroute launch --profile` (lisää sen) tai vie `ANTHROPIC_AUTH_TOKEN`.
+
+**Profiilit eivät eristä** — jokainen profiili on erillinen `CLAUDE_CONFIG_DIR`; tarkista `echo $CLAUDE_CONFIG_DIR` istuntopisteiden sisällä kohdassa `~/.claude/profiles/<name>`.

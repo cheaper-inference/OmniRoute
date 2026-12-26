@@ -4,10 +4,10 @@
 
 ---
 
-მფლობელის მოქმედება. გამოიყენეთ პარამეტრები → განშტოებები → წესის დამატება, ან:
+მფლობელის მოქმედება. მიმართეთ პარამეტრების მეშვეობით → Branches → დამატების წესი, ან:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Scorecard Branch-Protection-ის შეფასებას 0-დან ზრდის. `enforce_admins:false` არსებულ
-წინსვლითი შერწყმის პროცესს მუშაობის შესაძლებლობას უნარჩუნებს; სტაბილურობის მიღწევის შემდეგ გაამკაცრეთ `true`-მდე.
+ლიფტები Scorecard Branch-Protection 0-დან. `enforce_admins:false` ინარჩუნებს არსებულ წინსვლის შერწყმის ნაკადს სამუშაოდ; გამკაცრდეს `true` ზე ერთხელ სტაბილური.

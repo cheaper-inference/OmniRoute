@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Papildinio struktūra
+## Įskiepio anatomija
 
 Papildinys yra npm paketas, pavadintas `omniroute-cmd-<name>` (arba `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # turi būti „type“: „module“ ir „main“: „index.mjs“
-├── index.mjs        # eksportuoja register(program, ctx) ir pasirinktinai meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Mano OmniRoute papildinys",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ Objektas `ctx`, perduodamas funkcijai `register(program, ctx)`:
 | `ctx.baseUrl`                | `string`         | Nustatytas bazinis URL                                           |
 | `ctx.apiKey`                 | `string \| null` | API raktas, jei pateiktas                                        |
 
-## Aptikimas
+## Atradimas
 
-Papildiniai aptinkami šiose vietose:
+Papildiniai aptinkami iš:
 
-1. `~/.omniroute/plugins/<name>/` — vietiniai naudotojo diegimai
-2. Aplinkos kintamajame `OMNIROUTE_PLUGIN_PATH` nurodytas pasirinktinis katalogas
+1. `~/.omniroute/plugins/node_modules/<name>/` —, kur `omniroute plugin install` deda paketus (npm `--prefix`, o ne `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — rankiniu būdu nukopijuoti papildinių katalogai
+3. `OMNIROUTE_PLUGIN_PATH` env var — pasirinktinis katalogas
 
-Abi parinktys skirtos **tik CLI**. Serverio papildinių vykdymo aplinka (prekyvietės / `plugin.json`
-papildiniai, vykdomi tarpinio serverio viduje) turi nuosavą skaitytuvą ir savo perrašymo
-kintamąjį `OMNIROUTE_PLUGINS_DIR` — žr.
-[PLUGIN_MARKETPLACE.md → Papildinių katalogas](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Vieno nustatymas neturi įtakos kitam.
+Siekiami susieti katalogai (ką npm sukuria `plugin install ./dir`).
 
-Įkėlimo klaidos yra sugaunamos ir pateikiamos kaip įspėjimai — sugedęs papildinys niekada nesutrikdo CLI veikimo.
+Abu yra** Tik CLI** . Serverio papildinio vykdymo laikas (prekyvietės/`plugin.json` įskiepiai, veikiantys tarpiniame serveryje) turi savo skaitytuvą su savo nepaisymu, `OMNIROUTE_PLUGINS_DIR` — žr. [PLUGIN_MARKETPLACE.md → Plugin katalogą](./PLUGIN_MARKETPLACE.md#plugin-directory). Vieno nustatymas neturi įtakos kitam.
+
+Įkėlimo klaidos užfiksuojamos ir išspausdinamos kaip įspėjimai — sugedęs papildinys niekada nesugriauna CLI.
 
 ## Saugumas
 

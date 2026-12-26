@@ -6,7 +6,8 @@
     "https://developers.openai.com/api/docs/deprecations",
     "https://ai.google.dev/gemini-api/docs/deprecations",
     "https://docs.x.ai/docs/models",
-    "https://console.groq.com/docs/deprecations"
+    "https://console.groq.com/docs/deprecations",
+    "https://docs.mistral.ai/getting-started/models/"
   ],
   "allowedRetiredInCatalog": [
     "chatgpt-4o-latest",
@@ -654,6 +655,42 @@
       "status": "retired",
       "retiredOn": "2025-06-16",
       "replacement": "codestral-2508"
+    },
+    "codestral-2508": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2026-12-31",
+      "replacement": null
+    },
+    "codestral-latest": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2026-12-31",
+      "replacement": null
+    },
+    "devstral-latest": {
+      "vendor": "mistral",
+      "status": "retired",
+      "retiredOn": "2026-07-31",
+      "replacement": "devstral-medium-latest"
+    },
+    "mistral-medium-3-5": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2027-04-30",
+      "replacement": "mistral-large-4"
+    },
+    "pixtral-large-latest": {
+      "vendor": "mistral",
+      "status": "retired",
+      "retiredOn": "2026-05-31",
+      "replacement": "mistral-large-latest"
+    },
+    "voxtral-mini-2602": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2027-04-30",
+      "replacement": "voxtral-mini-transcribe-3-0"
     }
   }
 }

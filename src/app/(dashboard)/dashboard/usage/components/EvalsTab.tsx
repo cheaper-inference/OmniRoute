@@ -27,6 +27,7 @@ import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import { focusFirstInvalidField } from "@/shared/utils/focusFirstInvalidField";
 import { EVAL_DEFAULT_CASE_MODEL } from "@/shared/constants/evals";
+import { builtinEvalSuiteDescriptionKey } from "./evalSuiteDescriptions";
 import {
   EVAL_CASE_NAME_MAX_LENGTH,
   EVAL_SUITE_DESCRIPTION_MAX_LENGTH,
@@ -445,9 +446,7 @@ function getResultDetails(
   }
 
   if (result.details?.actualSnippet) {
-    return t("actualOutputLabel", {
-      value: String(result.details.actualSnippet).slice(0, 60),
-    });
+    return `${t("actualOutputLabel")}: ${String(result.details.actualSnippet).slice(0, 60)}`;
   }
 
   return "—";
@@ -455,6 +454,11 @@ function getResultDetails(
 
 export default function EvalsTab() {
   const t = useTranslations("usage");
+  // Built-in suites are described through usage.* keys; a custom suite shows its own text.
+  const describeSuite = (suite: { id?: string; source?: string; description?: string }) => {
+    const key = builtinEvalSuiteDescriptionKey(suite);
+    return key ? t(key) : suite.description;
+  };
   const notify = useNotificationStore();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [suites, setSuites] = useState<EvalSuite[]>([]);
@@ -775,9 +779,10 @@ export default function EvalsTab() {
 
   async function handleDeleteSuite(suite: EvalSuite) {
     if (suite.source !== "custom") return;
-    const confirmDelete = await requestConfirm(
-      t("suiteBuilderDeleteConfirm", { name: suite.name || suite.id })
-    );
+    const confirmDelete = await requestConfirm({
+      title: suite.name || suite.id,
+      message: t("suiteBuilderDeleteConfirm"),
+    });
     if (!confirmDelete) return;
 
     setDeletingSuiteId(suite.id);
@@ -1481,12 +1486,12 @@ export default function EvalsTab() {
                       <p className="text-xs text-text-muted">
                         {t("casesCount", { count: suite.cases?.length || suite.caseCount || 0 })}
                         {suite.description ? (
-                          <span className="ml-1">- {suite.description}</span>
+                          <span className="ml-1">- {describeSuite(suite)}</span>
                         ) : null}
                       </p>
                       {suite.source === "custom" && suite.updatedAt ? (
                         <p className="text-xs text-text-muted mt-1">
-                          {t("suiteBuilderUpdatedAt", { value: formatTimestamp(suite.updatedAt) })}
+                          {t("suiteBuilderUpdatedAt")}: {formatTimestamp(suite.updatedAt)}
                         </p>
                       ) : null}
                       {suiteModels.length > 0 && (
@@ -1600,7 +1605,7 @@ export default function EvalsTab() {
                                 </span>
                               </div>
                               <p className="text-xs text-text-muted mt-1">
-                                {t("historyLatency", { value: run.avgLatencyMs })}
+                                {t("historyLatency")}: {run.avgLatencyMs}ms
                               </p>
                             </Card.Section>
                           ))}
@@ -1622,8 +1627,8 @@ export default function EvalsTab() {
                                   {getTargetLabel(run.target, t)}
                                 </h4>
                                 <p className="text-xs text-text-muted">
-                                  {formatTimestamp(run.createdAt)} ·{" "}
-                                  {t("historyLatency", { value: run.avgLatencyMs })}
+                                  {formatTimestamp(run.createdAt)} · {t("historyLatency")}:{" "}
+                                  {run.avgLatencyMs}ms
                                 </p>
                               </div>
                               <Badge variant="primary">
@@ -1777,7 +1782,7 @@ export default function EvalsTab() {
                                 {formatTimestamp(run.createdAt)}
                               </p>
                               <p className="text-xs text-text-muted mt-1">
-                                {t("historyLatency", { value: run.avgLatencyMs })}
+                                {t("historyLatency")}: {run.avgLatencyMs}ms
                               </p>
                             </Card.Section>
                           ))}
@@ -2082,11 +2087,9 @@ function SuiteBuilderModal({
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <h4 className="ci-heading" data-size="sm">
-                    {t("suiteBuilderCaseCardTitle", { index: index + 1 })}
+                    {t("suiteBuilderCaseCardTitle")} {index + 1}
                   </h4>
-                  <p className="text-xs text-text-muted">
-                    {t("suiteBuilderCaseCardHint", { index: index + 1 })}
-                  </p>
+                  <p className="text-xs text-text-muted">{t("suiteBuilderCaseCardHint")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button

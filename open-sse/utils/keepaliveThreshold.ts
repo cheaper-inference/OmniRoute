@@ -19,9 +19,9 @@
  * targets half the tightest observed watchdog, ~10x more margin than the ~5 ms of
  * scheduling jitter that decided the failures.
  *
- * Web-session and anonymous-fallback providers are slower to produce the first
- * byte because they route through browser sessions or public rate-limited
- * endpoints, so they keep a deliberately longer threshold: for those, committing
+ * Web-session providers and some gateways are slower to produce the first byte
+ * through browser sessions or rate-limited endpoints. They keep a deliberately
+ * longer threshold: for those, committing
  * to a keepalive stream early adds SSE framing to a request the caller already
  * expects to wait on. That longer tier is an intentional exception to the
  * watchdog budget above, not an oversight — the clients that drive those
@@ -57,6 +57,9 @@ for (const [id, def] of Object.entries(APIKEY_PROVIDERS)) {
   }
 }
 
+// Keep the gateway's streaming threshold after generation switched to API-key auth.
+addSlowProvider(APIKEY_PROVIDERS.pollinations.id, APIKEY_PROVIDERS.pollinations.alias);
+
 for (const [id, def] of Object.entries(WEB_COOKIE_PROVIDERS)) {
   addSlowProvider(id, (def as Record<string, unknown>).alias as string | undefined);
 }
@@ -77,4 +80,41 @@ export function resolveKeepaliveThreshold(model: string | undefined | null): num
   if (SLOW_PROVIDER_IDS.has(prefix)) return SLOW_THRESHOLD_MS;
 
   return DEFAULT_THRESHOLD_MS;
+}
+
+/** Hold time for Claude Code before the stream is committed to a 200. */
+const CLAUDE_CODE_THRESHOLD_MS = 15_000;
+export const CLAUDE_CODE_KEEPALIVE_THRESHOLD_ENV = "CLAUDE_CODE_KEEPALIVE_THRESHOLD_MS";
+
+/** True for the Claude Code CLI and the subagents it spawns (`x-app: cli`, `claude-cli/` UA). */
+export function isClaudeCodeClient(headers: { get(name: string): string | null } | null): boolean {
+  if (!headers) return false;
+  try {
+    const app = (headers.get("x-app") || "").trim().toLowerCase();
+    const agent = (headers.get("user-agent") || "").toLowerCase();
+    return app === "cli" || agent.startsWith("claude-cli/") || agent.startsWith("claude-code/");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `/v1/messages` threshold. The 1 s default exists for CLIs whose first-byte watchdog is ~2 s
+ * (omp, Codex). Claude Code waits for response headers for minutes, and a failure that the
+ * gateway resolves in a few seconds (cooldown, one retry on the same account) would, past
+ * 1 s, already be committed to a 200 stream and could only be told as an in-band `error`
+ * event, which Claude Code does not back off from. For it the hold is longer, so the same
+ * failure reaches it as a real 429/502/529 with an Anthropic body. `0` or an unparsable
+ * value in `CLAUDE_CODE_KEEPALIVE_THRESHOLD_MS` restores the per-model threshold.
+ */
+export function resolveMessagesKeepaliveThreshold(
+  model: string | undefined | null,
+  headers: { get(name: string): string | null } | null
+): number {
+  const base = resolveKeepaliveThreshold(model);
+  if (!isClaudeCodeClient(headers)) return base;
+  const raw = process.env[CLAUDE_CODE_KEEPALIVE_THRESHOLD_ENV];
+  const configured = raw === undefined || raw === "" ? CLAUDE_CODE_THRESHOLD_MS : Number(raw);
+  if (!Number.isFinite(configured) || configured <= 0) return base;
+  return Math.max(base, Math.min(configured, 60_000));
 }

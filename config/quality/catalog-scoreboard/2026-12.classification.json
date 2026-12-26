@@ -1,0 +1,277 @@
+[
+  {
+    "id": "api-airforce",
+    "class": "D",
+    "sourceUrl": "https://api.airforce/models/",
+    "checkedAt": "2026-12-01",
+    "note": "All five catalog models documented as free on Nov 23 now show prices and lack the Free badge. The plan cap still implies 24M tokens/month."
+  },
+  {
+    "id": "cloudflare-ai",
+    "class": "D",
+    "sourceUrl": "https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/",
+    "checkedAt": "2026-12-01",
+    "note": "Two rows still marked free were retired Nov 20. The shared 10,000 Neurons/day still implies about 22.7M tokens/month for the reference model at a 3:1 input/output mix."
+  },
+  {
+    "id": "xkiro",
+    "class": "D",
+    "sourceUrl": "https://xkiro.com/models",
+    "checkedAt": "2026-12-01",
+    "note": "The current free list keeps one of the nine catalog entries documented as free on Nov 23. The base pool remains 500K tokens/day, or 15M/month."
+  },
+  {
+    "id": "modelscope",
+    "class": "I",
+    "sourceUrl": "https://www.modelscope.cn/docs/model-service/API-Inference/limits.md",
+    "checkedAt": "2026-12-01",
+    "note": "The public API lists both models. Their per-call credit rates remain unverified, so the 6M tokens/month estimate cannot be confirmed."
+  },
+  {
+    "id": "vertex",
+    "class": "D",
+    "sourceUrl": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+    "checkedAt": "2026-12-01",
+    "note": "The welcome credit exclusion starts Nov 16 for new signups and paid upgrades. Express offers a separate 90-day trial for a narrower model set."
+  },
+  {
+    "id": "liquid",
+    "class": "E",
+    "sourceUrl": "https://www.liquid.ai/faq",
+    "checkedAt": "2026-12-01",
+    "note": "The hosted API requires a key and offers $2 once at signup. Official pricing omits the catalog model."
+  },
+  {
+    "id": "reka",
+    "class": "D",
+    "sourceUrl": "https://docs.reka.ai/resources/faqs",
+    "checkedAt": "2026-12-01",
+    "note": "The Sep 2025 announcement offered $10 in recurring monthly API credits. Current API billing requires prepayment."
+  },
+  {
+    "id": "aion",
+    "class": "E",
+    "sourceUrl": "https://www.aionlabs.ai/docs/rate-limits/",
+    "checkedAt": "2026-12-01",
+    "note": "The free tier caps usage at 20,000 tokens/day, or 600,000/month. The draft records the same cap for Nov 23."
+  },
+  {
+    "id": "requesty",
+    "class": "D",
+    "sourceUrl": "https://www.requesty.ai/models/free",
+    "checkedAt": "2026-12-01",
+    "note": "Both catalog routes recorded as free on Oct 27 are absent from the current free list. The 200-request daily cap implies 4.8M tokens/month."
+  },
+  {
+    "id": "navy",
+    "class": "S",
+    "sourceUrl": "https://api.navy/",
+    "checkedAt": "2026-12-01",
+    "note": "The free plan offers 4.5M shared tokens per 30 days. The catalog marks the pool discontinued."
+  },
+  {
+    "id": "sensenova",
+    "class": "D",
+    "sourceUrl": "https://www.sensenova.cn/token-plan?1=1&gioIndex=1",
+    "checkedAt": "2026-12-01",
+    "note": "The 2024 enterprise signup grant covered the cataloged offer. Today's free beta lists two different models and publishes no quota."
+  },
+  {
+    "id": "novita",
+    "class": "D",
+    "sourceUrl": "https://blogs.novita.ai/free-llm-api-comparison-2026/",
+    "checkedAt": "2026-12-01",
+    "note": "Older official guidance documented a $0.50 signup credit. The current documented $10 credit requires a successful referral."
+  },
+  {
+    "id": "monsterapi",
+    "class": "I",
+    "sourceUrl": "https://monsterapi.ai/pricing",
+    "checkedAt": "2026-12-01",
+    "note": "The pricing page timed out. The official developer site and model endpoint also yielded no readable public response."
+  },
+  {
+    "id": "pollinations",
+    "class": "D",
+    "sourceUrl": "https://text.pollinations.ai/models",
+    "checkedAt": "2026-12-01",
+    "note": "Anonymous access was documented in July. The legacy anonymous list now matches only 2 of the 24 keyless catalog IDs."
+  },
+  {
+    "id": "inference-net",
+    "class": "E",
+    "sourceUrl": "https://inference.net/subscription/",
+    "checkedAt": "2026-12-01",
+    "note": "The $10 monthly credit costs $9 per month. The free-tier documentation gives rate limits and mentions discretionary grants."
+  },
+  {
+    "id": "bluesminds",
+    "class": "S",
+    "sourceUrl": "https://doc.bluesminds.com/",
+    "checkedAt": "2026-12-01",
+    "note": "The catalog omits the signup credit. The daily request limit implies a ceiling of 7.2M tokens per 30 days, subject to the remaining credit balance."
+  },
+  {
+    "id": "hyperbolic",
+    "class": "D",
+    "sourceUrl": "https://www.hyperbolic.ai/docs/inference/overview",
+    "checkedAt": "2026-12-01",
+    "note": "The previous API included Free Tier access. The current API requires Pro or an organization, with a $5 minimum deposit for personal upgrades."
+  },
+  {
+    "id": "groq",
+    "class": "C",
+    "sourceUrl": "https://console.groq.com/docs/rate-limits",
+    "checkedAt": "2026-12-01",
+    "note": "All four active catalog models still have a 200K daily token cap, equivalent to 6M per model over 30 days."
+  },
+  {
+    "id": "bazaarlink",
+    "class": "C",
+    "sourceUrl": "https://bazaarlink.ai/free",
+    "checkedAt": "2026-12-01",
+    "note": "At one unit per 800-token request, the shared allowance is about 1.44M tokens/month."
+  },
+  {
+    "id": "openrouter",
+    "class": "C",
+    "sourceUrl": "https://openrouter.ai/docs/api_reference/limits.md",
+    "checkedAt": "2026-12-01",
+    "note": "The listed free variant is live. The shared limit of 50 requests/day yields about 1.2M tokens/month."
+  },
+  {
+    "id": "cohere",
+    "class": "C",
+    "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
+    "checkedAt": "2026-12-01",
+    "note": "The free evaluation key allows about 800K tokens/month at 800 tokens per call."
+  },
+  {
+    "id": "sambanova",
+    "class": "C",
+    "sourceUrl": "https://docs.sambanova.ai/docs/en/models/rate-limits.md",
+    "checkedAt": "2026-12-01",
+    "note": "Both listed free models allow 20 requests/day, yielding about 480K tokens/month at 800 tokens per request."
+  },
+  {
+    "id": "morph",
+    "class": "C",
+    "sourceUrl": "https://www.morphllm.com/models",
+    "checkedAt": "2026-12-01",
+    "note": "The 200 free monthly requests yield about 160K tokens/month."
+  },
+  {
+    "id": "sealion",
+    "class": "C",
+    "sourceUrl": "https://sea-lion.ai/try-sea-lion/",
+    "checkedAt": "2026-12-01",
+    "note": "The free API publishes a per-minute rate limit and leaves the monthly quota unspecified."
+  },
+  {
+    "id": "nebius",
+    "class": "D",
+    "sourceUrl": "https://docs.tokenfactory.nebius.com/august-2026-deprecation-notice.md",
+    "checkedAt": "2026-12-01",
+    "note": "The catalog's only listed model was removed from Serverless on August 31. The provider still advertises initial credits."
+  },
+  {
+    "id": "nara",
+    "class": "C",
+    "sourceUrl": "https://router.bynara.id/",
+    "checkedAt": "2026-12-01",
+    "note": "The official page still marks the free plan out of stock. The public plans API could not be read."
+  },
+  {
+    "id": "arcee-ai",
+    "class": "C",
+    "sourceUrl": "https://docs.arcee.ai/get-started/pricing.md",
+    "checkedAt": "2026-12-01",
+    "note": "Every model in the direct API pricing table has positive input and output rates."
+  },
+  {
+    "id": "cerebras",
+    "class": "D",
+    "sourceUrl": "https://inference-docs.cerebras.ai/support/deprecation.md#2026-08-17",
+    "checkedAt": "2026-12-01",
+    "note": "One listed trial model was retired on August 17. The one-time $5 credit remains available."
+  },
+  {
+    "id": "kilo-gateway",
+    "class": "D",
+    "sourceUrl": "https://api.kilo.ai/api/gateway/models",
+    "checkedAt": "2026-12-01",
+    "note": "The free router remains available. The live model API has dropped free variants documented on October 19."
+  },
+  {
+    "id": "aihorde",
+    "class": "C",
+    "sourceUrl": "https://aihorde.net/mission/",
+    "checkedAt": "2026-12-01"
+  },
+  {
+    "id": "sparkdesk",
+    "class": "E",
+    "sourceUrl": "https://www.xfyun.cn/doc/spark/Web.html",
+    "checkedAt": "2026-12-01",
+    "note": "Lite is free. WebSocket requires credentials, and the HTTP documentation indexed today confirms the key requirement already recorded on Nov 30."
+  },
+  {
+    "id": "nvidia",
+    "class": "D",
+    "sourceUrl": "https://build.nvidia.com/google/gemma-4-31b-it",
+    "checkedAt": "2026-12-01",
+    "note": "Two previously listed free endpoints are now marked deprecated. The third remains available for prototyping."
+  },
+  {
+    "id": "baichuan",
+    "class": "C",
+    "sourceUrl": "https://platform.baichuan-ai.com/prices",
+    "checkedAt": "2026-12-01"
+  },
+  {
+    "id": "ainative",
+    "class": "C",
+    "sourceUrl": "https://ainative.studio/free-llm-api",
+    "checkedAt": "2026-12-01"
+  },
+  {
+    "id": "publicai",
+    "class": "I",
+    "sourceUrl": "https://platform.publicai.co/plans",
+    "checkedAt": "2026-12-01",
+    "note": "Starter credit is confirmed. One listed model is absent from the public model list, and its availability could not be verified."
+  },
+  {
+    "id": "glm-cn",
+    "class": "D",
+    "sourceUrl": "https://docs.bigmodel.cn/cn/guide/models/free/glm-4.5-flash.md",
+    "checkedAt": "2026-12-01",
+    "note": "The previously free 4.5 model was retired. The provider documents automatic routing to the free 4.7 model."
+  },
+  {
+    "id": "tokenharbor",
+    "class": "C",
+    "sourceUrl": "https://tokenharbor.ai/faq",
+    "checkedAt": "2026-12-01",
+    "note": "Free routes remain available with a finite weekly allowance whose size is not published; the catalog lists them as free with no published monthly figure, which matches."
+  },
+  {
+    "id": "scaleway",
+    "class": "D",
+    "sourceUrl": "https://www.scaleway.com/en/docs/generative-apis/reference-content/supported-models/#end-of-life-eol-models",
+    "checkedAt": "2026-12-01",
+    "note": "The signup page still advertises 1M starter tokens. The current model list marks two catalog entries as end of life."
+  },
+  {
+    "id": "mistral",
+    "class": "C",
+    "sourceUrl": "https://docs.mistral.ai/admin/billing-usage/usage-limits#plan-usage-and-limits",
+    "checkedAt": "2026-12-01"
+  },
+  {
+    "id": "ovhcloud",
+    "class": "C",
+    "sourceUrl": "https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities",
+    "checkedAt": "2026-12-01"
+  }
+]

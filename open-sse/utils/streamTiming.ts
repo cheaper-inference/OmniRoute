@@ -1,11 +1,12 @@
 /**
- * Canonical streaming timing instrumentation (TTFT / ITL / interruption).
+ * Canonical streaming timing instrumentation (TTFT / ITL / output window / interruption).
  *
  * One reusable seam for measuring the streaming path. It is created once per
  * stream and marked from the SSE transform:
  *
- *   markByte()     — first upstream chunk received (bytes arrived from provider)
+ *   markByte()     — upstream chunk received (bytes arrived from provider)
  *   markForward()  — first chunk forwarded to the client (first SSE chunk enqueued)
+ *   observeProviderOutput() — use the read timestamp for parsed events that carry output
  *
  * `ttft()` is therefore **first-forwarded-SSE-chunk latency**, NOT token-level
  * TTFT. We document that distinction explicitly: a single SSE chunk can carry
@@ -23,7 +24,7 @@
  * All timestamps are sampled from `performance.now()` (a monotonic clock,
  * milliseconds since an arbitrary process-relative origin), NOT `Date.now()`
  * (wall clock). Every field here is consumed only as an intra-instance delta
- * (`ttftMs`, `avgItlMs`, `totalMs`), so a monotonic source keeps TTFT/ITL
+ * (`ttftMs`, `avgItlMs`, `totalMs`, `generationMs`, `maxOutputGapMs`), so a monotonic source keeps timing
  * immune to NTP steps and wall-clock jumps that would otherwise poison the
  * router's quality signals. Consequently these values are NOT epoch timestamps
  * and must never be serialized, persisted, or compared across StreamTiming
@@ -31,7 +32,7 @@
  * already follows on this streaming path.
  */
 import { attachTokensPerSecond, generationDurationMs } from "./generationThroughput.ts";
-import { sseChunkCarriesOutput } from "./sseOutputSignal.ts";
+import { providerEventCarriesOutput, sseChunkCarriesOutput } from "./sseOutputSignal.ts";
 
 export interface StreamTiming {
   startedAt: number;
@@ -45,6 +46,8 @@ export interface StreamTiming {
   forwardedChunks: number;
   interrupted: boolean;
   markByte(): void;
+  /** Observe an already parsed provider event at the time of its network read. */
+  observeProviderOutput(payload: unknown): void;
   markForward(): void;
   /** Mark the first forwarded chunk that carries output the user can see. */
   markOutput(): void;
@@ -73,6 +76,8 @@ export interface StreamTiming {
     ttft: number | null;
     firstOutputMs: number | null;
     itlMs: number | null;
+    generationMs: number;
+    maxOutputGapMs: number | null;
     interrupted: boolean;
   };
   /**
@@ -139,6 +144,10 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
   const outputDecoder = new TextDecoder();
   const probeLateOutput = options.probeLateOutput === true;
   let observedChunks = 0;
+  let readAt: number | null = null;
+  let firstProviderOutputAt: number | null = null;
+  let lastProviderOutputAt: number | null = null;
+  let maxOutputGapMs: number | null = null;
   // Chunks forwarded since the last negative strided probe (at most OUTPUT_PROBE_STRIDE - 1).
   // When a strided probe finds output, the earliest of these that also carries output is the
   // true first output, so firstOutputAt is back-filled to its forward time instead of being
@@ -158,7 +167,17 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
     forwardedChunks: 0,
     interrupted: false,
     markByte() {
-      if (this.firstByteAt === null) this.firstByteAt = performance.now();
+      readAt = performance.now();
+      this.firstByteAt ??= readAt;
+    },
+    observeProviderOutput(payload) {
+      if (readAt === null || readAt === lastProviderOutputAt) return;
+      if (!providerEventCarriesOutput(payload)) return;
+      firstProviderOutputAt ??= readAt;
+      if (lastProviderOutputAt !== null) {
+        maxOutputGapMs = Math.max(maxOutputGapMs ?? 0, readAt - lastProviderOutputAt);
+      }
+      lastProviderOutputAt = readAt;
     },
     markForward() {
       const now = performance.now();
@@ -217,6 +236,8 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
         ttft: this.ttftMs(),
         firstOutputMs: this.firstOutputMs(),
         itlMs: this.avgItlMs(),
+        generationMs: (lastProviderOutputAt ?? 0) - (firstProviderOutputAt ?? 0),
+        maxOutputGapMs,
         interrupted: this.interrupted,
       };
     },

@@ -36,6 +36,8 @@ const SAFE_KEYS = new Set([
   "XDG_DATA_HOME",
   "XDG_RUNTIME_DIR",
   "NODE_EXTRA_CA_CERTS",
+  // Boolean switch read by the Codex launch adapter. Not a credential.
+  "OMNIROUTE_CODEX_NATIVE_IMAGES",
 ]);
 
 function safeKey(key) {
@@ -52,4 +54,35 @@ export function buildSafeCliLaunchEnv(source = process.env, { inheritEnv = false
   return Object.fromEntries(
     Object.entries(source).filter(([key, value]) => safeKey(key) && value !== undefined)
   );
+}
+
+const PROXY_KEYS = new Set([
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+]);
+
+/** Snapshot terminal settings before dotenv can supply values for another process. */
+export function captureNativeAgyEnvironment(
+  command,
+  source = process.env,
+  platform = process.platform
+) {
+  const env = {};
+  if (!command) return env;
+  for (const [key, value] of Object.entries(source)) {
+    const name = platform === "win32" ? key.toUpperCase() : key;
+    if (value !== undefined && PROXY_KEYS.has(name)) env[name] = value;
+  }
+  if (
+    command === "usage" &&
+    platform === "linux" &&
+    source.DBUS_SESSION_BUS_ADDRESS !== undefined
+  ) {
+    env.DBUS_SESSION_BUS_ADDRESS = source.DBUS_SESSION_BUS_ADDRESS;
+  }
+  return env;
 }

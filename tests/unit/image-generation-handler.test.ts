@@ -765,7 +765,7 @@ test("handleImageGeneration sends Antigravity image requests with native image_g
     assert.equal(captured.headers.Authorization, "Bearer ag-token");
     assert.equal(captured.headers["x-client-name"], undefined);
     assert.equal(captured.headers["x-goog-user-project"], undefined);
-    assert.match(captured.headers["User-Agent"], /^antigravity\/ide\/2\.5\.5 /);
+    assert.match(captured.headers["User-Agent"], /^antigravity\/hub\/\d+\.\d+\.\d+ /);
     assert.equal(captured.headers["x-goog-api-client"], undefined);
     assert.equal(captured.body.project, "project-123");
     assert.match(captured.body.requestId, /^image_gen\//);
@@ -2271,5 +2271,49 @@ test("handleImageGeneration still downloads a public image_url whose DNS resolve
     assert.equal((requestCapture.body.get("image") as Blob).size, 3);
   } finally {
     mockFetch(originalFetch);
+  }
+});
+
+test("Codex hosted image fan-out marks partial success as unsafe to replay", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const successFirst of [true, false]) {
+      let calls = 0;
+      globalThis.fetch = async () => {
+        const success = (calls++ === 0) === successFirst;
+        if (!success) {
+          return new Response(JSON.stringify({ error: { message: "Unauthorized" } }), {
+            status: 401,
+          });
+        }
+        return new Response(
+          buildCodexSSE([
+            { type: "image_generation_call", id: "ig_1", status: "completed", result: "YWJjZA==" },
+          ]),
+          { status: 200 }
+        );
+      };
+      const result = await handleImageGeneration({
+        body: { model: "codex/gpt-5.6-sol", prompt: "kitten", n: 2 },
+        credentials: { accessToken: "codex-token" },
+        log: null,
+      });
+      assert.equal(calls, 2);
+      assert.equal(result.success, false);
+      assert.equal(result.status, 401);
+      assert.equal(result.submissionState, "ambiguous");
+      assert.equal(result.retryable, false);
+    }
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ error: { message: "Unauthorized" } }), { status: 401 });
+    const rejected = await handleImageGeneration({
+      body: { model: "codex/gpt-5.6-sol", prompt: "kitten", n: 2 },
+      credentials: { accessToken: "codex-token" },
+      log: null,
+    });
+    assert.equal(rejected.status, 401);
+    assert.notEqual(rejected.submissionState, "ambiguous");
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

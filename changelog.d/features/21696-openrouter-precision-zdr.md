@@ -1,1 +1,0 @@
-- **feat(openrouter):** OpenRouter requests can be limited by precision and zero data retention from the provider page. (thanks @Perseverance42)

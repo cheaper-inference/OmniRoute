@@ -1,9 +1,5 @@
-// The last step of every README diagram: render the kit's Switzer text roles as vector outlines.
-//
-// Why outlines and not a subset: packages/ui-kit/src/fonts/FFL.txt forbids subsetting and format
-// conversion without written consent and requires an embedded font to be non-extractable, while
-// §01 allows "vector files, scalable drawings". So Switzer is NEVER embedded in a README SVG, whole
-// or subset, as a data: URI or anywhere else; the only thing that leaves this module is drawings.
+// The last step of every README diagram: render Inter text roles as vector outlines.
+// Each SVG is self-contained, so GitHub can display it without fetching a font.
 //
 // outlineSvg() takes a finished SVG and, for every <text> whose resolved font-family is not the
 // code face, shapes it with HarfBuzz at the real weight, size and tracking and draws the glyphs as
@@ -18,42 +14,40 @@
 //
 // The cascade below implements what a browser does for these files and fails loudly on anything
 // else (an attribute it does not understand, a weight outside the kit's 400/500/600, a character
-// neither Switzer nor the drawn-symbol table carries): inline style > class rules in source order >
+// neither Inter nor the drawn-symbol table carries): inline style > class rules in source order >
 // presentation attribute > parent. Only single-class rules are read.
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import fontverter from "fontverter";
 import * as hb from "harfbuzzjs";
 import { JSDOM } from "jsdom";
 import { buildFontFaceCss, CODE_FAMILY } from "./readme-fonts.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const require = createRequire(import.meta.url);
+const interDir = dirname(require.resolve("@fontsource/inter/package.json"));
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // The kit's weights (packages/ui-kit/src/ci-tokens.css: regular, medium, semibold; no 700).
-export const SWITZER_WEIGHTS = [400, 500, 600];
+const OUTLINE_WEIGHTS = [400, 500, 600];
 export const OUTLINE_CLASS = "ol";
 
-const sfnt = await fontverter.convert(
-  readFileSync(resolve(ROOT, "packages/ui-kit/src/fonts/Switzer-Variable.woff2")),
-  "sfnt"
-);
-const face = new hb.Face(new hb.Blob(sfnt));
-const UPM = face.upem;
-const fonts = new Map(
-  SWITZER_WEIGHTS.map((wght) => {
-    const font = new hb.Font(face);
-    font.setScale(UPM, UPM);
-    font.setVariations([new hb.Variation("wght", wght)]);
-    return [wght, font];
-  })
-);
+// Normalize font and hand-drawn symbol geometry to the same coordinate space.
+const UPM = 1000;
+const fonts = new Map();
+for (const weight of OUTLINE_WEIGHTS) {
+  const file = join(interDir, "files", `inter-latin-${weight}-normal.woff2`);
+  const sfnt = await fontverter.convert(readFileSync(file), "sfnt");
+  const face = new hb.Face(new hb.Blob(sfnt));
+  const font = new hb.Font(face);
+  font.setScale(UPM, UPM);
+  fonts.set(weight, font);
+}
 
 function fontFor(weight) {
   const font = fonts.get(weight);
   if (!font) {
-    throw new Error(`readme-outline: weight ${weight} is not one of ${SWITZER_WEIGHTS.join("/")}`);
+    throw new Error(`readme-outline: weight ${weight} is not one of ${OUTLINE_WEIGHTS.join("/")}`);
   }
   return font;
 }
@@ -134,10 +128,8 @@ export function compactPath(d, map = (x, y) => [x, y]) {
 }
 
 // --- drawn symbols --------------------------------------------------------------------------
-// Switzer has no arrows or geometric shapes, and the @fontsource latin files of Inter do not carry
-// them either (only ↑ ↓), so these are drawn here, in font units, on Switzer's own metrics: the
-// stroke and the vertical centre come from its minus sign at the requested weight, so they sit on
-// the math axis and match the surrounding stems.
+// Draw arrows and geometric symbols to fit Inter's metrics. The stroke and vertical centre
+// come from its minus sign at the requested weight.
 
 function minusMetrics(weight) {
   const [glyph] = shape("−", weight, false);
@@ -305,7 +297,50 @@ const SYMBOLS = {
       [90, 720],
     ]),
   }),
+  "∞": ({ axis, stroke }) => infinitySymbol(axis, stroke),
+  "≠": ({ axis, stroke }) => notEqualSymbol(axis, stroke),
 };
+
+function infinitySymbol(axis, stroke) {
+  const advance = 720;
+  const center = advance / 2;
+  const half = stroke / 2;
+  const top = axis + 178;
+  const bottom = axis - 178;
+
+  // Draw one contour with two counter-wound holes to make both lobes meet at the waist.
+  const outline =
+    `M${center} ${axis + half}C240 ${top + 40} 70 ${top + 90} 70 ${axis}` +
+    `C70 ${bottom - 90} 240 ${bottom - 40} ${center} ${axis - half}` +
+    `C480 ${bottom - 40} 650 ${bottom - 90} 650 ${axis}` +
+    `C650 ${top + 90} 480 ${top + 40} ${center} ${axis + half}Z`;
+  const left =
+    `M${center - stroke} ${axis}C220 ${bottom + half} ${70 + stroke} ${bottom} ${70 + stroke} ${axis}` +
+    `C${70 + stroke} ${top} 220 ${top - half} ${center - stroke} ${axis}Z`;
+  const right =
+    `M${center + stroke} ${axis}C500 ${top - half} ${650 - stroke} ${top} ${650 - stroke} ${axis}` +
+    `C${650 - stroke} ${bottom} 500 ${bottom + half} ${center + stroke} ${axis}Z`;
+  return { advance, d: outline + left + right };
+}
+
+function notEqualSymbol(axis, stroke) {
+  const half = stroke / 2;
+  const bars = [-100, 100].map((offset) =>
+    polygon([
+      [105, axis + offset - half],
+      [555, axis + offset - half],
+      [555, axis + offset + half],
+      [105, axis + offset + half],
+    ])
+  );
+  const slash = polygon([
+    [225 - half, axis - 260],
+    [225 + half, axis - 260],
+    [435 + half, axis + 260],
+    [435 - half, axis + 260],
+  ]);
+  return { advance: 660, d: bars.join("") + slash };
+}
 
 function verticalArrow(axis, stroke, dir) {
   const advance = 640;
@@ -318,7 +353,7 @@ function verticalArrow(axis, stroke, dir) {
   };
 }
 
-// The superscript has no shape of its own to draw: it is Switzer's n, scaled and raised.
+// The superscript has no shape of its own to draw: it is Inter's n, scaled and raised.
 const SUPERSCRIPT_N_SCALE = 0.62;
 const SUPERSCRIPT_N_RAISE = 340;
 
@@ -346,7 +381,7 @@ function symbolFor(char, weight) {
   return symbolCache.get(key);
 }
 
-/** The characters this module draws itself because Switzer has no glyph for them. */
+/** The symbols that the renderer draws directly. */
 export const DRAWN_SYMBOLS = new Set([...Object.keys(SYMBOLS), "ⁿ"]);
 
 /**
@@ -373,7 +408,7 @@ function shapeRun(text, { size, weight, tracking }) {
     glyphs.push({ kind, id, x: pen + xOffset });
     pen += advance + trackingUnits;
   };
-  for (const piece of text.split(/([→←↔↑↓●○◒✓▮ⁿ])/u)) {
+  for (const piece of text.split(/([→←↔↑↓●○◒✓▮ⁿ∞≠])/u)) {
     if (!piece) continue;
     if (DRAWN_SYMBOLS.has(piece)) {
       emit("symbol", piece, symbolFor(piece, weight).advance);
@@ -383,7 +418,7 @@ function shapeRun(text, { size, weight, tracking }) {
       if (g.codepoint === 0) {
         const char = String.fromCodePoint(piece.slice(g.cluster).codePointAt(0));
         throw new Error(
-          `readme-outline: Switzer has no glyph for ${codePoint(char)} '${char}' in "${text}" and it is not a drawn symbol`
+          `readme-outline: Inter has no glyph for ${codePoint(char)} '${char}' in "${text}" and it is not a drawn symbol`
         );
       }
       emit("glyph", g.codepoint, g.xAdvance, g.xOffset);
@@ -395,7 +430,7 @@ function shapeRun(text, { size, weight, tracking }) {
 }
 
 /**
- * Width in px of `text` set in Switzer, the same way the outlining step will draw it. Runs of spaces
+ * Width in px of `text` set in Inter, the same way the outlining step will draw it. Runs of spaces
  * collapse as in SVG text; a space at either end counts, since a run usually continues after it.
  * Generators use this wherever they would otherwise guess a width.
  * @param {string} text
@@ -700,7 +735,7 @@ function parse(svg) {
 }
 
 /**
- * The shared last step of every README diagram generator: Switzer roles become outlines, code roles
+ * The shared last step of every README diagram generator: Inter roles become outlines, code roles
  * stay real text on the embedded mono subset. Pure and deterministic: same input, same bytes.
  * @param {string} svg a finished SVG document
  * @returns {Promise<string>}
@@ -757,7 +792,7 @@ export async function captureTextBoxes(render) {
 
 /**
  * The boxes the outlined text of a pre-outline SVG will occupy, in canvas px, from the real metrics:
- * the input of the overflow and collision checks. `top`/`bottom` span Switzer's cap height and a
+ * the input of the overflow and collision checks. `top`/`bottom` span Inter's cap height and a
  * descender. Ancestor translate() transforms are applied; SMIL motion is not.
  * @param {string} svg
  * @returns {Array<{ text: string, left: number, right: number, top: number, bottom: number }>}
@@ -783,7 +818,7 @@ export function textBoxes(svg) {
       text: layout.runs.map((r) => r.text).join(""),
       left: layout.left + dx,
       right: layout.left + layout.width + dx,
-      top: layout.y + dy - layout.size * 0.72,
+      top: layout.y + dy - layout.size * 0.73,
       bottom: layout.y + dy + layout.size * 0.22,
     });
   }

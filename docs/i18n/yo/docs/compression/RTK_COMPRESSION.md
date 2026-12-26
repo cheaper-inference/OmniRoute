@@ -155,6 +155,67 @@ lórí àbájáde lẹ́yìn ìyọkúrò àdáwòkọ, èyí tí yóò ṣàkó
 ìṣàkójọpọ̀ sì ń bójú tó “ìrísí kan náà pẹ̀lú àwọn ìyàtọ̀ kéékèèké”. Àwọn àsìá méjèèjì jẹ́ apá kan `rtkConfig` JSON
 tí a tọ́jú sínú tábìlì `key_value` (wo Ìṣètò ní òkè), nítorí náà ìṣètò náà máa ń wà lẹ́yìn àtúǹbẹ̀rẹ̀.
 
+## Awọn oluṣe igbekale (ijade kuro)
+
+Abajade ọpa le ṣe akopọ nipasẹ ọna kika rẹ dipo gige nipasẹ awọn asẹ. Eyi wa ni pipa nipasẹ aiyipada ati nilo gbogbo: asia ẹya-ara `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (wo [Awọn asia Ẹya](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` ati ibeere ti eto imulo funmorawon gba RTK (ibeere `safe` ko ṣiṣẹ RTK, nitorina ko de ọna yii rara). Pẹlu eyikeyi ninu wọn ni pipa, abajade jẹ baiti-aami si opo gigun ti epo. A ka asia naa ni ẹẹkan fun ibeere ni aaye titẹsi titẹ sii ati rin irin-ajo pẹlu ibeere si bọtini iranti ati si oṣiṣẹ funmorawon; ko le ṣeto lati `stepConfig`.
+
+Ọna kika akọkọ jẹ `git diff` ti iṣọkan (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). O tọju gbogbo akọsori faili, metadata pataki (ṣẹda, paarẹ, fun lorukọmii, daakọ ati awọn faili ti o yipada ipo), gbogbo akọsori hunk ati gbogbo laini ti o yipada, ṣafikun kika `# +N -M` fun faili ti a ṣe iṣiro lati gbogbo igbewọle, ati ju awọn ids blob ati ipo ti ko yipada. Ifijiṣẹ n gbe ni `engines/rtk/renderers/structural.ts`:
+
+- O nṣiṣẹ lori iṣẹjade atilẹba, ṣaaju eyikeyi àlẹmọ, dedup tabi truncation. Akopọ ti o gba n lọ taara si iṣiro tokini ati idaduro aise-jade.
+- Ọna kika naa wa lati aṣẹ ikarahun ti o ni ibatan (`git diff` / `git show`) nigbati ọkan ba wa, bibẹẹkọ lati ibuwọlu iyatọ lori laini akọkọ. Awọn irinṣẹ ti kii ṣe ikarahun, ọrọ oluranlọwọ ati awọn bulọọki koodu kii ṣe ipalọlọ nibi, pẹlu iyasọtọ kan: ohun elo `Grep` abinibi (wo “Awọn ibaamu Wa” ni isalẹ), ti a yan nipasẹ orukọ irinṣẹ; ninu ara Awọn idahun nikan `local_shell_call_output` ti o yẹ ni. Anthropic `tool_result` awọn bulọọki ti o samisi `is_error: true` tabi gbigbe `cache_control` ni a da pada laifọwọkan, bii ti iṣaaju.
+- Iyatọ ti a mọ ti ko le ṣe akopọ ni otitọ jẹ pada** ko yipada** : ni idapo (darapọ) awọn iyatọ, awọn ami ikọlu, awọn apakan alakomeji (`Binary files … differ`, `GIT binary patch`), awọn hunks ti awọn iṣiro laini ti a kede ko baramu, iṣelọpọ ọrọ-ọrọ (`--word-diff`, `--color-words`, tabi hunk ti ko ni laini yipada), awọn apakan ge tabi ọrọ itọpa. Kanna kan nigbati akopọ ba kọja `maxLinesPerResult` / `maxCharsPerResult` (lẹhin ti iwọn kikankikan ti `effectiveMaxLines`, eyiti ko lọ si isalẹ laini kan, nitorinaa `maxLinesPerResult` ti `0` jẹ isuna ila kan nibi ni deede bi ni ọna ti ogún) tabi ko kere si ni awọn ami.
+- Aja itupale: titẹ sii ju 512 KiB, awọn laini 8,192 tabi 16 KiB (awọn baiti UTF-8 ) lori laini kan fo parser o si nlo RTK julọ; ofin `rtk:structural:over-budget` ti wa ni igbasilẹ ki iṣẹlẹ naa le ṣe iwọn.
+- Ise agbese kan tabi àlẹmọ agbaye ti o baamu aṣẹ naa, eyikeyi àlẹmọ ti o ṣiṣẹ ni gbangba, tabi àlẹmọ ti o baamu ti wa ni alaabo ni gbangba n tọju ọna ogún. Àtòkọ ààyè `rtkConfig.renderers` ti baamu si orukọ ọna kika (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, orukọ olusare fun iṣelọpọ idanwo, ati awọn ọna kika atokọ ni isalẹ).
+
+### Awọn akojọ faili
+
+`engines/rtk/renderers/fileListing.ts` ṣe akopọ iwe ilana ati awọn atokọ faili. Gbogbo orukọ ati ona ti wa ni pa; Awọn ọwọn nikan ti ko gbe alaye ọna ti o lọ silẹ. Awọn orukọ iyọọda ni awọn akọmọ.
+
+| Orisun (orukọ `rtkConfig.renderers` )                  | Ti idanimọ nipasẹ                                                                                                                                                     | Lakotan                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                   | aṣẹ ibamu pẹlu iṣupọ aṣayan kukuru ti o ni `l` ninu                                                                                                                   | laini `total`, lẹhinna `mode size name` fun titẹ sii (symlinks pa `name -> target`). Awọn iṣiro ọna asopọ ati awọn ọjọ ti lọ silẹ; owner/group aami kan lori gbogbo ila di ila `owner:group` kan, bibẹẹkọ o duro fun titẹ sii.                                               |
+| `find` (`shell-find`)                                  | ibamu pipaṣẹ                                                                                                                                                          | Awọn ọna ti a ṣe akojọpọ nipasẹ itọsọna bi `dir/ (N)` pẹlu awọn orukọ N indented, ni aṣẹ ti irisi akọkọ. Liana pẹlu o kere ju awọn titẹ sii 3 tọju awọn ipa ọna rẹ ni kikun.                                                                                                 |
+| `tree` (`shell-tree`)                                  | Aṣẹ ti o ni ibatan, tabi (ko si aṣẹ) laini gbongbo, asopo lori laini 2 ati ẹlẹsẹ kan ti iye rẹ baamu                                                                  | Awọn aaye meji fun ipele dipo iyaworan awọn ohun kikọ (Unicode, ASCII ati awọn ipilẹ-aye ti kii-fifọ), `/` lẹhin ilana ti o ni awọn ọmọde, ẹlẹsẹ pa ọrọ-ọrọ.                                                                                                                 |
+| `Glob` abinibi ati awọn atokọ ilana (`native-listing`) | Orukọ irinṣẹ `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` tabi `dir` (eyikeyi ọran) | Ọna kan fun laini, ni iyan lẹhin akọsori `Found N files` ti iye rẹ gbọdọ baramu. Ti ṣe akojọpọ bi fun `find`, ṣugbọn ṣiṣe awọn ipa ọna dopin nigbati itọsọna ba yipada, nitori aṣẹ ti abajade Glob kan ni itumọ. apoowe ifiranṣẹ ọpa `tool_result` / ọpa ko ni fọwọkan rara. |
+
+A kikojọ ti wa ni pada** ko yipada** nigba ti a ko ba pin laini eyikeyi: iwadii aisan (`find: …: Permission denied`, `ls: cannot open …`), akọsilẹ truncation, awọn ibaamu wiwa (`path:12:text`), `Found N` ti ko tọ tabi kika ẹlẹsẹ igi, ipari CRLF/LF ti o dapọ ( CR kan le jẹ apakan ti orukọ), tabi aṣayan ti o yi ifilelẹ naa pada (`ls -i` `-J` `-R` `tree -f` `--full-time`, `find -exec` /`-printf`/`-print0` `-ls`/`-F` `-s`). Awọn atokọ CRLF jẹ kika ati akopọ pẹlu LF. `ls` laisi `-l`, paipu kan sinu ohunkohun bikoṣe `head`/`tail`/`sort`/`uniq`/`cat` ati abajade `find` tabi `ls` pẹlu ko si pipaṣẹ ti o ni ibatan duro lori ọna julọ. Laisi fifipamọ ni awọn ami, tabi loke laini RTK ati awọn opin ohun kikọ, atilẹba ti wa ni ipamọ daradara.
+
+### Wa awọn ibaamu (`rg`, `grep`, `ag`, `Grep` abinibi )
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, ọna kika `shell-grep`) ṣe akopọ abajade wiwa akoonu-ipo, nibiti gbogbo laini jẹ `path:line:text` (`rg -n`, `grep -rn`). Fun faili kan, ni ilana ti a rii ni akọkọ, o tọju ọna naa, apapọ nọmba awọn ere-kere, awọn ibaamu marun akọkọ ni ọrọ-ọrọ (nọmba laini to wa) ati kika `(+N omitted)` kan; akọsori `N matches in M files` ila kan ṣi akopọ. Aṣẹ naa jẹ idanimọ lati ipe ikarahun ti o ni ibatan (`rg`, `grep`, `ag`) ati pe iṣẹjade gbọdọ tun ṣii bi atokọ baramu, bibẹẹkọ ipa-ọna julọ n ṣiṣẹ. Fun `rg` ati `grep` aṣẹ naa tun ni lati beere fun awọn nọmba laini (`-n`, `--line-number`, `--vimgrep`; ti o kẹhin ti `-n` / `-N` / `--no-line-number` bori): laisi wọn ìpele nomba jẹ akoonu faili, kii ṣe ipo kan, nitorinaa abajade yoo pada wa ko yipada.
+
+Ohun elo `Grep` abinibi ti wa ni ipa nipasẹ orukọ ọpa rẹ (aibikita ọran) nipasẹ `NATIVE_TOOL_ROUTES` ni `structural.ts`, nitori RTK ko ṣiṣẹ awọn asẹ ikarahun lori awọn irinṣẹ ti kii ṣe ikarahun. Iṣajade ipo akoonu jẹ akopọ ni ọna kanna; akọsori `Found N matches` ati ẹlẹsẹ `[Showing results with pagination = …]` ti wa ni ipamọ ni ọrọ-ọrọ, nitorinaa apoowe naa ye. `files_with_matches`, ka ati awọn abajade "ko si awọn ere-kere" ko ṣii bi atokọ baramu ki o duro si ọna ti ogún.
+
+Olupese ṣe ifọwọsi gbogbo atokọ ati kọ silẹ lori laini akọkọ ti ko baamu: laini ọrọ kan (`path-12-text`) tabi oluyatọ `--`, akiyesi `Binary file … matches`, aṣiṣe I/O gẹgẹbi `rg: … No such file or directory`, laini òfo, aaye laini ti kii ṣe nọmba, tabi ọna ti o ni oluṣafihan aibikita (ọna ọna awakọ Windows ). Atokọ ti o bẹrẹ wulo ti o pari pẹlu laini aimọ nitorina a da pada ni kikun, kii ṣe pẹlu kika apa kan.
+
+### Ipo Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, ọna kika `git-status`) gba apẹrẹ v1 ọrọ nikan: laini `## branch` iyan, lẹhinna awọn titẹ sii `XY path`. O tọju laini ẹka ni ọrọ-ọrọ ati pin awọn titẹ sii si `staged`, `unstaged`, `unmerged`, `untracked` ati `ignored`, ọkọọkan pẹlu apapọ rẹ. Faili ti o yipada lori awọn aake mejeeji (`MM`) han labẹ awọn mejeeji, pẹlu lẹta ti ipo kọọkan; awọn lorukọ ati awọn adakọ tọju ẹgbẹ mejeeji (`R old.ts -> new.ts`). Awọn titẹ sii ti a ṣeto, ti a ko ṣeto ati ti ko dapọ ti wa ni akojọ ni kikun; Awọn faili ti ko tọpa ati aibikita jẹ akojọpọ nipasẹ itọsọna pẹlu apapọ ati awọn orukọ mẹta akọkọ wọn. Awọn ọna ti a sọ (awọn orukọ pẹlu awọn alafo tabi awọn baiti pataki) ti wa ni akojọ bi kikọ, ko tun ṣe akojọpọ.
+
+Ilana naa gbọdọ beere fun ọna kika yii (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); eniyan-ṣe kika `git status` duro lori ọna ti ogún. iṣẹjade `-z` (yapa NUL ), tanganran v2, awọn koodu awọ, awọn lẹta ipo aimọ, lorukọmii laisi awọn ẹgbẹ mejeeji, laini `##` kan lẹhin akọkọ tabi laini ti o ṣina ni a pada ni kikun: `-z` ati v2 jẹ idanimọ lati aṣẹ nikan nitorina wọn ko de àlẹmọ truncating.
+
+### Iṣẹjade olusare idanwo (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) ṣe akopọ ṣiṣe idanwo kan ti o kọja. Ọna kika naa jẹ orukọ nipasẹ aṣẹ ibamu (`vitest`, `jest`, `pytest`, tun lẹhin `npx`, `pnpm exec`, `yarn`, `python -m` ati `uv run`); iwe afọwọkọ package gẹgẹbi awọn ọna `npm test` nikan nigbati abajade funrararẹ ṣe idanimọ olusare. Laisi aṣẹ ko si ohun ti o gboju. Awọn orukọ iwe-aṣẹ `rtkConfig.renderers` jẹ `test-vitest`, `test-jest` ati `test-pytest`, ati pe akopọ ti o gba jẹ aami `rtk-render:test-summary`.
+
+- **Ti fipamọ:** lapapọ awọn olusare ti ara (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` ati ila `N passed, M skipped in Xs` ipari), lẹhin akọsilẹ ila kan pẹlu nọmba awọn laini ilọsiwaju ti a yọkuro. Gbigbe fun-faili, fun-idanwo ati awọn ila ilọsiwaju-dot ti wa silẹ.
+- **Isọri jẹ ti o muna.** Ijade naa ni a ka pẹlu awọn koodu ANSI kuro (akopọ ko gbejade), ati gbogbo laini ti kii ṣe ofo gbọdọ jẹ ọkan ti olusare tẹ jade fun ṣiṣe ti o kọja. Awọn iṣiro olusare gbọdọ gba pẹlu ara wọn (sọtọ lapapọ dogba awọn abajade) ati pẹlu awọn laini ilọsiwaju (awọn aami pytest ati awọn laini `PASSED` lodi si awọn iṣiro ikẹhin, Vitest ati Jest fun-faili awọn laini lodi si faili ati kika suite), ati ipari ipari gbọdọ wa. `failed: 0` / `0 failed` gba; eyikeyi kuna tabi kika aṣiṣe loke odo kii ṣe. Awọn oluso ikuna ti `renderTestGreen` (`hasFailureSignal`) nṣiṣẹ lori awọn ila ti o wa ni ipamọ.
+- **Ohunkohun miiran ti wa ni pada odidi** , ko fi si awọn asẹ julọ: ikuna, iyatọ aworan tabi itọpa akopọ, console tabi bulọọki `stdout |`, awọn ikilọ pytest, awọn tabili agbegbe, sonu tabi kukuru kukuru, awọn akọle Jest verbose, xdist tabi igbejade ipo iṣọ, awọn koodu redraw ebute (iṣipopada kọsọ, laini nu), ọna kika adapo ti ko ṣe afikun.
+- Iṣagbewọle lori aja itupalẹ loke ṣi nlo RTK julọ (aṣẹ idanwo lori awọn igbasilẹ aja `rtk:structural:over-budget`).
+
+**Awọn akọọlẹ ti o tun ṣe** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, ọna kika orukọ `docker-logs`). Ọna kika naa wa lati aṣẹ ti o ni ibatan nikan. Olupese naa ṣubu ni ṣiṣe ti awọn laini `>= 3` ti o jẹ aami-baiti, itẹlera ati ilana-iṣe (awọn ipele `TRACE`, `DEBUG`, `INFO`, `NOTICE`, pẹlu yiyan ṣajọ asọtẹlẹ ati timestamp) sinu laini akọkọ pẹlu `[N repetições omitidas]`, nibiti `N` jẹ nọmba awọn laini silẹ. O ṣe iṣiro awọn ṣiṣe pẹlu oluranlọwọ kanna ti oluranlọwọ legacy nlo (`identicalRunLength`), eyiti iṣelọpọ rẹ ko yipada. Ohun gbogbo miiran ni a daakọ ni ọrọ-ọrọ ati ni aṣẹ: awọn ipele iwadii (`WARN`, `ERROR`, `FATAL`, ...) paapaa nigba ti a tun tun ṣe, awọn laini igbagbogbo ti o mẹnuba ọrọ ikuna kan lati awọn fokabulari ti o pin tabi gbe abajade (`started`, `finished`, `listening`, ...), awọn laini itesiwaju (awọn fireemu igbagbogbo, awọn isanwo isanwo, awọn laini igbasilẹ ti o jẹ tirẹ). Awọn fifọ meji ti o yapa nipasẹ eyikeyi ila miiran ni a ka lọtọ. Iṣagbewọle ti o ni laini kan ti o ni apẹrẹ bi ami isamisi jẹ alaigbọran ati pe o pada wa ko yipada, bii ọrọ eyikeyi ti ko ni ṣiṣe lati ṣubu.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) ṣe akopọ iwe-ipamọ JSON kan ti o ni indented. O ṣe ifọwọsi gbogbo ọrọ pẹlu `JSON.parse` ati lẹhinna yọkuro nikan ni aaye funfun laarin awọn ami (aaye, taabu, CR, LF) pẹlu ọlọjẹ okun-laini kan, nitorinaa abajade kii ṣe atunṣe-serialisation: aṣẹ bọtini, awọn bọtini pidánpidán, awọn nọmba lexemes (`9007199254740993`, `1.50`, `1E+400`) ati okun yọ kuro ni inu-bytespace, ati pe okun yọ kuro ni inu ati asopo funfun.
+
+- Ipa ọna: aṣẹ ti o ni ibatan gbọdọ jẹ `jq`, `cat <file>.json`, tabi `aws` pẹlu ko si asia `--output` tabi `--output json` (eyikeyi `--output` miiran duro lori ọna julọ). Ọrọ gbọdọ bẹrẹ pẹlu `{` tabi `[`. Ipe ti ko ni aṣẹ ko ni darí si JSON. Atokọ iyọọda `rtkConfig.renderers` baamu `json-output` fun `jq`/`cat` ati `aws` fun `aws`, awọn orukọ kanna ti aṣawari ogún nlo.
+- Tẹlẹ iwapọ JSON, tabi iwe-ipamọ ti ko si aaye funfun lati yọkuro, jẹ pada** ko yipada** . Ko si iṣapẹẹrẹ tabi ipo imukuro.
+- Ọrọ ti kii ṣe iwe-ifọwọyi kan pato (ti a ge, idẹsẹ itọpa, ọpọlọpọ awọn iwe aṣẹ ti a so pọ, awọn ọrọ itọpa) jẹ pada ko yipada.
+- Iwe-ipamọ ti ko baamu ti ko baamu `maxCharsPerResult` ni a da pada laisi iyipada, bi fun eyikeyi ọna kika miiran.
+- Iṣagbewọle lori orule onínọmbà (512 KiB, awọn laini 8,192, 16 KiB lori laini kan) lọ si RTK ogún laisi pe a npe ni parser (`rtk:structural:over-budget`).
+- Pẹlu ọna igbekale ti wa ni titan, ipe ti a sọ si JSON ko tun de ọdọ oluṣe `structured-table` julọ: JSON orun ti ohun ti wa ni compacted pẹlu gbogbo ila ati ọwọn, tabi pa mule, dipo ti a ge si tabili kan. Olumudani tabili ko yipada ati tun nṣe iranṣẹ fun gbogbo ọran miiran (pa asia, titẹ sii-isuna, aṣẹ ti o yatọ).
+
 ## Yíyọ Àwọn Àlàyé Kóòdù Kúrò (`stripCodeComments` / `preserveDocstrings`)
 
 Nígbà tí a bá mú `rtkConfig.applyToCodeBlocks` ṣiṣẹ́, RTK tún lè yọ àwọn àlàyé kúrò nínú àwọn ìdíwọ̀n kóòdù olódi:
@@ -349,61 +410,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Àwọn Ìpele Ìfaradà (v3.8.16+)
+## Awọn ipele kikankikan (v3.8.16 +)
 
-RTK ṣe àtìlẹ́yìn fún **àwọn ìpele ìfaradà 3** tí wọ́n ń ṣe ìbéèrè láàrin **ìfaradà ìdínkù** àti **ààbò**. A ń ṣètò ìpele náà nípasẹ̀ `config.intensity` nínú config engine náà.
+RTK ṣe atilẹyin** 3 awọn ipele kikankikan** ti o isowo laarin** funmorawon aggressiveness** ati** ailewu** . Awọn ipele ti ṣeto nipasẹ `config.intensity` ninu awọn engine konfigi.
 
-### Àwọn Ìpele 3 Náà
+### Awọn ipele 3
 
-| Ìpele                    | Ààlà ìgekúrẹ́           | Ìfipamọ́ token | Ewu           | Ó dára jùlọ fún                      |
-| ------------------------ | ---------------------- | ------------- | ------------- | ------------------------------------ |
-| `minimal`                | ìlà 24 ní abala kọ̀ọ̀kan | ~20-40%       | Kékeré gan-an | Ìṣelọpọ̀ pẹ̀lú àyíká pàtàkì            |
-| `standard` (àiyàn àkọ́kọ́) | ìlà 24 ní abala kọ̀ọ̀kan | ~50-70%       | Kékeré        | Àwọn ìjoko kóòdù ojoojúmọ́            |
-| `aggressive`             | ìlà 16 ní abala kọ̀ọ̀kan | ~70-90%       | Àárín         | Àwọn ìjoko gígùn, ìfipamọ́ tó pọ̀ jùlọ |
+| Ipele                 | Isuna laini (`maxLinesPerResult` x) | Ori / iru pa | Awọn ifowopamọ tokini | Ewu         | Ti o dara ju fun                           |
+| --------------------- | ----------------------------------- | ------------ | --------------------- | ----------- | ------------------------------------------ |
+| `minimal`             | x1.5 (ila 180 ni aiyipada 120)      | 24 / 24      | ~20-40%               | O kere pupọ | Ṣiṣejade pẹlu ipo pataki                   |
+| `standard` (aiyipada) | x1 (ila 120)                        | 24 / 24      | ~50-70%               | Kekere      | Awọn akoko ifaminsi ojoojumọ               |
+| `aggressive`          | x0.5 (ila 60)                       | 16 / 16      | ~70-90%               | Alabọde     | Awọn akoko gigun, awọn ifowopamọ ti o pọju |
 
-### Níbi tí Ìgekúrẹ́ ti ń Ṣẹlẹ̀
+Kikankikan nikan irẹjẹ awọn**line/char isuna** . Kii ṣe iyipada ailewu: gbogbo ipele àlẹmọ nṣiṣẹ ni gbogbo ipele, nitorinaa `minimal` tun ju awọn laini silẹ ibaamu `dropPatterns` àlẹmọ ati pe o tun lo `includePatterns` rẹ.
 
-Ààlà ìgekúrẹ́ náà ní ipa lórí `lineFilter.ts`:
+### Ibi ti Truncation ti ṣẹlẹ
+
+Iṣiro isuna naa jẹ iṣiro ni `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), ti iwọn si `maxLinesPerResult` / `maxCharsPerResult` ni aaye ipe (`index.ts:369-374`), ati imuse nipasẹ `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Láti open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-A ń pa **ìbẹ̀rẹ̀** àti **ìparí** abala kọ̀ọ̀kan mọ́; a ó kọ àkóónú àárín náà sílẹ̀ nígbà tí ìgekúrẹ́ bá bẹ̀rẹ̀ iṣẹ́.
+Mejeji awọn** ori** ati** iru** ti kọọkan apakan ti wa ni ipamọ; Akoonu aarin ti lọ silẹ nigbati gige gige ba bẹrẹ. Awọn ila ti o buruju ati awọn ila ti o baamu `preserve.*Patterns` àlẹmọ ni a tọju ni ita awọn ege wọnyẹn, ati ami `[rtk:truncated N lines]` naa ni a tun ka lẹhin ti char kọja, nitorina nọmba ti o wa ninu ọrọ nigbagbogbo baamu ohun ti o nsọnu.
 
-### Ohun tó Dúró vs. Ohun tí a Gé Kúrọ̀
+### Ohun ti Duro vs Ohun ti o Ge
 
-| Àkóónú                                | minimal     | standard     | aggressive   |
-| ------------------------------------- | ----------- | ------------ | ------------ |
-| Àwọn aṣìṣe / àtẹ̀lé stack              | ✅ a pa mọ́ọ́ | ✅ a pa mọ́ọ́  | ✅ a pa mọ́ọ́  |
-| Àwọn ìkùnà ìdánwò                     | ✅ a pa mọ́ọ́ | ✅ a pa mọ́ọ́  | ✅ a pa mọ́ọ́  |
-| Àwọn aṣìṣe build                      | ✅ a pa mọ́ọ́ | ✅ a pa mọ́ọ́  | ✅ a pa mọ́ọ́  |
-| Àṣeyọrí ìdánwò (ẹ̀kúnrẹ́rẹ́ àlàyé)       | ✅ a pa mọ́ọ́ | 🟡 a kópọ̀    | 🟡 a kópọ̀    |
-| Èsì ìṣe déédéé (àwọn log ìfitónilétí) | 🟡 a kópọ̀   | 🟡 a kópọ̀    | ❌ a kọ̀ sílẹ̀ |
-| Àwọn ọ́pá ìlọsíwájú                    | 🟡 a kópọ̀   | ❌ a kọ̀ sílẹ̀ | ❌ a kọ̀ sílẹ̀ |
-| Àsíá / àwòrán ASCII                   | 🟡 a kópọ̀   | ❌ a kọ̀ sílẹ̀ | ❌ a kọ̀ sílẹ̀ |
+| Akoonu                                    | iwonba      | boṣewa      | ibinu       |
+| ----------------------------------------- | ----------- | ----------- | ----------- |
+| Awọn aṣiṣe / awọn itọpa akopọ             | ✅ ni ipamọ | ✅ ni ipamọ | ✅ ni ipamọ |
+| Awọn ikuna idanwo                         | ✅ ni ipamọ | ✅ ni ipamọ | ✅ ni ipamọ |
+| Kọ awọn aṣiṣe                             | ✅ ni ipamọ | ✅ ni ipamọ | ✅ ni ipamọ |
+| Awọn idanwo idanwo (verbose)              | ✅ ni ipamọ | 🟡 ṣubu     | 🟡 ṣubu     |
+| Iṣẹjade ti o ṣe deede (awọn akọọlẹ alaye) | 🟡 ṣubu     | 🟡 ṣubu     | ❌ silẹ     |
+| Awọn ifi ilọsiwaju                        | 🟡 ṣubu     | ❌ silẹ     | ❌ silẹ     |
+| Asia / ASCII aworan                       | 🟡 ṣubu     | ❌ silẹ     | ❌ silẹ     |
 
-### Ìyàn Ìfaradà tó Tọ́
+### Awọn iṣeduro ti awọn ipele ila
+
+- **Abajade laini ye.** Laini ipo ijade (`exit code 0` / `exit code 1`), aami ipo ipo nla gẹgẹbi awọn iwe afọwọkọ ti a tẹjade lori ayẹwo ti o kọja, ati awọn ami `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` ti opo gigun ti ara ni a yọkuro lati `dropPatterns`, nigbagbogbo tọju nipasẹ `includePatterns`, ati pe ko ṣubu (`severityVocabulary.ts:isOutcomeLine`, ti a pe lati `lineFilter.ts`). Verbose fun-igbeyewo laini (ila-igbeyewo ti o pari ni `ok`, tabi laini `PASS` kan ti n sọ faili idanwo kan) jẹ ṣi silẹ: iyẹn ni ohun ti jest/cargo pẹlu awọn atokọ wa fun.
+- **Àlẹmọ le pa awọn laini rẹ nikan nigbati aṣẹ rẹ ba jẹrisi.** Aṣayan àlẹmọ tun ṣubu pada si àlẹmọ ti ara `match.patterns`, ati pe akoonu kan to buruju jẹ igbẹkẹle `0.25`. Awọn ipele piparẹ laini (`includePatterns` / `dropPatterns` / `collapsePatterns`) nitorina nilo igbẹkẹle oluwari `>= 0.5` tabi apẹrẹ `commands` àlẹmọ tirẹ ti o baamu aṣẹ ti a rii (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Lori ẹri alailagbara àlẹmọ naa tun ṣe alabapin awọn ilana preserve/priority rẹ, ko kan le pa ohunkohun rẹ.
+- **Awọn abajade faili lọpọlọpọ jẹ imukuro fun faili kan.** Abajade ọpa kan ti o ṣajọpọ awọn faili pupọ (`--- path ---`, `=== path ===`, `<file path=...>`) ti pin si awọn apakan ati pe ọkọọkan tọju akọsori tirẹ pẹlu ege ti akoonu tirẹ, ọkọọkan pẹlu kika idinku tirẹ (`smartTruncate.ts:splitFileSegments`). Kere ju awọn akọsori meji tumọ si pe ko si pipin, nitorinaa kika faili ẹyọkan ko tun ṣe atunṣe rara.
+- **Iwe kika ti kii ṣe ikarahun ko ni kọlu lori oluṣawari akoonu kan.** Fun awọn irinṣẹ ara `read`/`glob`/`grep` ipin kan nilo awọn ilana akoonu ti o ni ibamu meji ṣaaju ki fila line/char jeneriki kan (`index.ts:isDocumentLikeRead`).
+
+### Yiyan awọn ọtun kikankikan
 
 ```
-                  Ǹjẹ́ pípàdánù àyíká jẹ́ ìbájẹ́ ńlá?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-   BẸ́Ẹ̀NI       RÁRÁ        KÒ DÁJÚ
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │     Kí lo ṣe pàtàkì  Gbìyànjú `standard`
-      │     nínú throughput? ní àkọ́kọ́ (ó ṣiṣẹ́
-      │           │          fún 80% àwọn ìṣẹ̀lẹ̀)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    KÉKERÉ    GÍGA
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -411,9 +482,9 @@ A ń pa **ìbẹ̀rẹ̀** àti **ìparí** abala kọ̀ọ̀kan mọ́; a ó k�
       └──────┴─────────┘
 ```
 
-### Ìṣètò Ìfaradà
+### Tito leto kikankikan
 
-**Fún combo kọ̀ọ̀kan** (nínú config combo):
+**Fun-konbo** (ni konbo atunto):
 
 ```json
 {
@@ -426,11 +497,9 @@ A ń pa **ìbẹ̀rẹ̀** àti **ìparí** abala kọ̀ọ̀kan mọ́; a ó k�
 }
 ```
 
-**Ní ọ̀nà kóòdù**:
+**Ti eto** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) jẹ́
-`CompressionEngine`, ó sì kò ní method `updateConfig`. Dípò èyí, ṣe àtúnṣe config
-engine kan nípasẹ̀ ohun èlò ìrànlọ́wọ́ registry:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) jẹ `CompressionEngine` kan ko si ni ọna `updateConfig`. Ṣe imudojuiwọn atunto engine kan nipasẹ oluranlọwọ iforukọsilẹ dipo:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -438,9 +507,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Ìṣàyẹ̀wò Ipa Náà
+### Ṣiṣayẹwo Ipa naa
 
-Lo **Verify Gate** (wo ìsàlẹ̀) láti fìdí rẹ̀ pé àjọ rẹ ní ààbò lórí ìfaradà tí o yàn:
+Lo awọn** Jẹrisi Ẹnubodè** (wo isalẹ) lati jẹrisi àlẹmọ rẹ jẹ ailewu ni kikankikan ti o yan:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -453,63 +522,63 @@ if (!result.passed) {
 
 ---
 
-## Ìdàgbàsókè Àlẹ́mọ́ Àkànṣe (v3.8.16+)
+## Idagbasoke Ajọ Aṣa (v3.8.16 +)
 
-Àkójọpọ̀ fáìlì `engines/rtk/filters/` ní **àwọn fáìlì JSON àlẹ́mọ́ tí a ti kọ sínú rẹ̀ tó ju 49 lọ**. O lè fi tìrẹ kún un láti fún àbájáde láti àwọn irinṣẹ́ àkànṣe tí àwọn àtẹ̀jáde àìyípadà kò kárí pọ̀.
+Ilana `engines/rtk/filters/` ni ninu** 49 + ti a ṣe sinu àlẹmọ JSON awọn faili** . O le ṣafikun tirẹ lati compress iṣelọpọ lati awọn irinṣẹ aṣa ti ko ni aabo nipasẹ awọn aiyipada.
 
-### Ìlànà Àlẹ́mọ́ (Zod)
+### Eto àlẹmọ (Zod)
 
 ```ts
 {
-  "id": "string",                      // Dandan. Ohun ìdánimọ̀ àlẹ́mọ́ (kebab-case, fún àpẹẹrẹ, "python-traceback")
-  "label": "string",                   // Dandan. Orúkọ àlẹ́mọ́ tí ènìyàn lè kà
-  "description": "string",             // Àṣàyàn (àìyípadà: ""). Àpèjúwe kúkúrú nípa ohun tí àlẹ́mọ́ ń ṣe
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Àṣàyàn (0-100, àìyípadà: 50). Ìtòlẹ́sẹẹsẹ ìṣiṣẹ́ (èyí tó ga jù ni yóò kọ́kọ́ ṣiṣẹ́)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Àwọn orúkọ àṣẹ láti bá mu (fún àpẹẹrẹ, "python", "pytest")
-    "patterns": ["string"],            // Àwọn àpẹẹrẹ regex láti bá àbájáde mu
-    "outputTypes": ["string"]          // Àwọn ẹ̀ka àbájáde tí a ṣàwárí (fún àpẹẹrẹ, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Àṣàyàn (àìyípadà: false). Yọ àwọn kóòdù àwọ̀ ANSI kúrò
-    "replace": [                       // Àwọn ìlànà wíwá-ati-ríròpò (àìyípadà: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Dáwọ́ dúró lẹ́sẹ̀kẹsẹ̀ nígbà tí àpẹẹrẹ bá bá mu (àìyípadà: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Foju kọ ọ́ bí àpẹẹrẹ yìí bá bá mu
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Àwọn ìlà láti dá sí (àwọn àpẹẹrẹ regex, àìyípadà: [])
-    "dropPatterns": ["string"],        // Àwọn ìlà láti yọ kúrò (àwọn àpẹẹrẹ regex, àìyípadà: [])
-    "collapsePatterns": ["string"],    // Àwọn ìlà láti ṣopọ̀ sí ìfarahàn ẹyọ kan (àìyípadà: [])
-    "deduplicate": boolean,            // Àṣàyàn (àìyípadà: false). Yọ àwọn ìlà àdàkọ kúrò
-    "truncateLineAt": number,          // Àṣàyàn (àìyípadà: 0). Gé àwọn ìlà kúrú sí iye àkọsílẹ̀ tó pọ̀ jù
-    "maxLines": number,                // Àṣàyàn (àìyípadà: 0). Ààlà líle lórí àpapọ̀ àwọn ìlà
-    "headLines": number,               // Àṣàyàn (àìyípadà: 20). Pa àwọn ìlà N àkọ́kọ́ ti àbájáde tó bá mu mọ́
-    "tailLines": number,               // Àṣàyàn (àìyípadà: 20). Pa àwọn ìlà N ìkẹyìn ti àbájáde tó bá mu mọ́
-    "onEmpty": "string",               // Àṣàyàn (àìyípadà: ""). Ìfiránṣẹ́ àfidípò bí a bá yọ gbogbo ìlà kúrò
-    "filterStderr": boolean            // Àṣàyàn (àìyípadà: false). Tún ṣe àlẹ́mọ́ àbájáde stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Àwọn àpẹẹrẹ tí a gbọ́dọ̀ máa pa mọ́ ní gbogbo ìgbà (àìyípadà: [])
-    "summaryPatterns": ["string"]      // Àwọn àpẹẹrẹ fún ìlà àkótán ìkẹyìn (àìyípadà: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Àwọn àyẹ̀wò inú fáìlì fún ìjẹ́rìísí (àìyípadà: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Dandan. Orúkọ àyẹ̀wò
-      "input": "sample output",        // Dandan. Àpẹẹrẹ ọ̀rọ̀ àgbéwọlé
-      "expected": "expected output",   // Dandan. Àbájáde tí a retí lẹ́yìn fífún pọ̀
-      "command": "optional command"    // Àṣàyàn. Àyíká ọ̀rọ̀ àṣẹ
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Àpẹẹrẹ: Àlẹ́mọ́ Traceback Python
+### Apeere: Python Traceback Filter
 
 ```json
 {
@@ -552,34 +621,34 @@ if (!result.passed) {
 }
 ```
 
-### Kíkó Àwọn Àlẹ́mọ́ Àkànṣe Wọlé
+### Ikojọpọ Aṣa Ajọ
 
-Fi fáìlì náà sí ibi tí a mọ̀:
+Fi faili naa si ipo ti a mọ:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Ti ìpele olùlò
-<project>/.rtk/filters/my-filter.json      # Ti ìpele iṣẹ́-àkànṣe
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Àwọn àlẹ́mọ́ máa ń wọlé láìfọwọ́yí nígbà ìbẹ̀rẹ̀ nípasẹ̀ `loadRtkFilters()` nínú `open-sse/services/compression/engines/rtk/filterLoader.ts`. Olùgbéwọlé náà ń ṣàwárí àwọn àlẹ́mọ́ láti:
+A kojọpọ awọn asẹ laifọwọyi lori ibẹrẹ nipasẹ `loadRtkFilters()` ni `open-sse/services/compression/engines/rtk/filterLoader.ts`. Agberu ṣe awari awọn asẹ lati:
 
-- Àkójọ tí a ti kọ sínú rẹ̀: `open-sse/services/compression/engines/rtk/filters/`
-- Àkójọpọ̀ olùlò: `~/.omniroute/rtk/filters/`
-- Àkójọpọ̀ iṣẹ́-àkànṣe: `<project>/.rtk/filters/`
+- Katalogi ti a ṣe sinu: `open-sse/services/compression/engines/rtk/filters/`
+- Itọsọna olumulo: `~/.omniroute/rtk/filters/`
+- Itọsọna ise agbese: `<project>/.rtk/filters/`
 
-Láti gbé àwọn àlẹ́mọ́ wọlé nípasẹ̀ ètò:
+Lati kojọpọ awọn asẹ ni eto:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Àwọn àṣàyàn: customFiltersEnabled (gbọ́ àwọn àlẹ́mọ́ olùlò/iṣẹ́-àkànṣe wọlé, ó máa ń ṣiṣẹ́ ní àìyípadà),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Ìfọwọ́sí
+### Ifọwọsi
 
-A máa ń ṣàyẹ̀wò àwọn àlẹ́mọ́ pẹ̀lú ìlànà Zod nígbà tí a bá ń gbé wọn wọlé. Àlẹ́mọ́ tó ní ètò tí kò tọ́ kì yóò wọlé, yóò sì ṣe àkọsílẹ̀ àṣìṣe kan:
+Awọn asẹ jẹ ifọwọsi lodi si eto Zod lori fifuye. Ajọ pẹlu eto buburu yoo kuna lati fifuye ati wọle aṣiṣe kan:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -587,39 +656,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Láti fọwọ́sí gbogbo àwọn àlẹ́mọ́ tí a ti fi sílẹ̀, pe `runRtkFilterTests()` tí a kó jáde láti `open-sse/services/compression/engines/rtk/verify.ts`.
+Lati fọwọsi gbogbo awọn asẹ ti a fi sori ẹrọ, pe `runRtkFilterTests()` eyiti o jẹ okeere lati `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Àwọn Ìṣe Tó Dára Jùlọ
+### Awọn iṣe ti o dara julọ
 
-1. **Máa fi `tests[]` sínú rẹ nígbà gbogbo** — wọ́n fi hàn pé àlẹ́mọ́ rẹ ń ṣiṣẹ́, wọ́n sì ń dènà ìpadàsẹ́yìn
-2. **Lo `matchOutput` fún àwọn ìjáde kúkúrú** — bí ìlà kan ṣoṣo bá ti sọ gbogbo ohun tó yẹ, fi í rọ́pò gbogbo búlọ́ọ̀kù náà
-3. **Yan `keep` dípò `strip`** — àwọn òfin “pa á mọ́ nígbà gbogbo” tí ó ṣe kedere láìṣàṣìṣe ju “yọ ọ́ kúrò nígbà gbogbo” lọ
-4. **Ṣe àdánwò ní gbogbo àwọn ìpele líle mẹ́ta** — `minimal` kò gbọ́dọ̀ ṣe ìyípadà kankan, `aggressive` sì gbọ́dọ̀ ṣì pa àwọn àṣìṣe mọ́
-5. **Lo pápá `unless`** — dáàbò bo àwọn ìjáde kúkúrú pẹ̀lú “má ṣe mú un ṣiṣẹ́ bí X bá wà”
+1. **Nigbagbogbo pẹlu `tests[]`** — wọn jẹri àlẹmọ rẹ ṣiṣẹ ati ṣe idiwọ awọn ifaseyin
+2. **Lo `matchOutput` fun awọn agbegbe kukuru** — ti ila kan ba sọ itan naa, rọpo gbogbo bulọọki naa
+3. **Fẹ `keep` ju `strip` lọ** — fojuhan “ṣetọju nigbagbogbo” awọn ofin jẹ ailewu ju “yọkuro nigbagbogbo”
+4. **Ṣe idanwo ni gbogbo awọn ipele kikankikan 3** — `minimal` nikan n gbooro isuna laini, nitorinaa àlẹmọ ti o parẹ pupọ jẹ deede han nibẹ; `aggressive` yẹ ki o tun tọju awọn aṣiṣe
+5. **Lo aaye `unless`** — ṣọ awọn ọna kukuru pẹlu “maṣe fa okunfa ti X ba wa”
 
 ---
 
-## Ìmúpadàbọ̀sípò Àbájáde Aise & Ẹnu-ọ̀nà Ìjẹ́rìísí
+## Aise o wu Ìgbàpadà & Daju Gate
 
-Nígbà tí RTK bá fún àbájáde pọ̀ lọ́nà líle, o lè **mú ọ̀rọ̀ ìpilẹ̀ padàbọ̀sípò** fún ìṣàwárí àṣìṣe, àyẹ̀wò, tàbí àtúnṣe ìṣiṣẹ́.
+Nigba ti RTK compresses jade ni ibinu, o le** bọsipọ awọn atilẹba ọrọ** fun n ṣatunṣe aṣiṣe, iṣayẹwo, tabi tun ṣe.
 
-### Bí Ìmúpadàbọ̀sípò Àbájáde Aise Ṣe Ń Ṣiṣẹ́
+### Bawo ni Imularada Aise Aise Nṣiṣẹ
 
 ```
-Àbájáde ìpilẹ̀ (10K tokens)
+Original output (10K tokens)
         │
         ▼
-Ìfúnpọ̀ RTK (pẹ̀lú rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Àbájáde tí a fún pọ̀ (2K tokens)  ──▶ sí LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Àbájáde ìpilẹ̀ (10K tokens)       ──▶ tí a fi pamọ́ sínú DB
-                                                  (tí a so mọ́ ọn nípasẹ̀ request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Ṣíṣiṣẹ́ Ìfipamọ́ Àbájáde Aise
+### Ṣiṣe Ibi ipamọ Ijade Aise
 
-**Fún ìbéèrè kọ̀ọ̀kan** (nínú àtòpọ̀ ìṣètò):
+**Fun-ibeere** (ni konbo atunto):
 
 ```json
 {
@@ -628,43 +697,42 @@ Nígbà tí RTK bá fún àbájáde pọ̀ lọ́nà líle, o lè **mú ọ̀r�
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Ààlà 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Àìròtẹ́lẹ̀**: `rawOutput.enabled: false` (ń dín ibi ìfipamọ́ kù).
+**Aiyipada** : `rawOutput.enabled: false` (fipamọ ipamọ).
 
-### Iye Owó Ìfipamọ́
+### Iye owo ipamọ
 
-| Fún ìbéèrè kọ̀ọ̀kan         | Ààlà 1MB     | Ààlà 10MB     |
-| ------------------------- | ------------ | ------------- |
-| Àárín àbájáde tí a fún pọ̀ | ~5KB         | ~5KB          |
-| Àbájáde aise tí a fi pamọ́ | ~50-500KB    | ~500KB-5MB    |
-| Pẹ̀lú ìbéèrè 1000/ọjọ́      | 50-500MB/ọjọ́ | 500MB-5GB/ọjọ́ |
+| Fun-ibeere                        | 1MB fila     | 10MB fila     |
+| --------------------------------- | ------------ | ------------- |
+| Apapọ fisinuirindigbindigbin o wu | ~ 5KB        | ~ 5KB         |
+| Aise ti o ti fipamọ               | ~ 50-500KB   | ~ 500KB-5MB   |
+| Pẹlu 1000 requests/day            | 50-500MB/day | 500MB-5GB/day |
 
-> **Ìmọ̀ràn**: Ṣí àbájáde aise ṣiṣẹ́ fún **àwọn àsìkò ìṣàwárí àṣìṣe** tàbí **àyẹ̀wò àpẹẹrẹ** nìkan, kì í ṣe ní gbogbo ìgbà.
+> **Iṣeduro** : Nikan jeki aise o wu fun** awọn akoko n ṣatunṣe aṣiṣe** tabi** iṣatunṣe ayẹwo** , kii ṣe nigbagbogbo-lori.
 
-### Mímú Èyí Tó Jẹ́ Ìpilẹ̀ Padàbọ̀sípò
+### Bọlọwọ awọn Original
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId láti àwọn ìṣirò ìfúnpọ̀
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-A máa dá `pointerId` padà nínú `CompressionStats.rtkRawOutputPointers[]` lẹ́yìn ìfúnpọ̀.
-Wo `open-sse/services/compression/engines/rtk/rawOutput.ts:102` fún ìbuwọ́lù iṣẹ́ náà.
+Awọn `pointerId` ti wa ni pada ni `CompressionStats.rtkRawOutputPointers[]` lẹhin funmorawon. Wo `open-sse/services/compression/engines/rtk/rawOutput.ts:102` fun ibuwọlu iṣẹ naa.
 
-### Ẹnu-ọ̀nà Ìjẹ́rìísí
+### The daju Ẹnubodè
 
-**Ìjẹ́rìísí Àlẹ̀mọ́ RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) ń fìdí gbogbo àlẹ̀mọ́ múlẹ̀ ní ìbámu pẹ̀lú `tests[]` wọn, ó sì ń rí i dájú pé ìhùwàsí tọ̀nà ní gbogbo àwọn ìpele agbára mẹ́ta.
+Awọn**RTK Filter Ijerisi** (`open-sse/services/compression/engines/rtk/verify.ts`) ṣe ifọwọsi gbogbo awọn asẹ lodi si `tests[]` wọn ati rii daju pe ihuwasi jẹ deede ni gbogbo awọn ipele kikankikan 3.
 
-**Pe `runRtkFilterTests()`** láti ṣe ìjẹ́rìísí:
+**`runRtkFilterTests()`** lati ṣiṣe iṣeduro:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -684,26 +752,26 @@ if (!result.passed) {
 }
 ```
 
-**Ohun tí ó ń fìdí rẹ̀ múlẹ̀**:
+**Ohun ti o fọwọsi** :
 
-1. Gbogbo àlẹ̀mọ́ máa ń kojọpọ̀, ó sì ń kọjá ìjẹ́rìísí schema
-2. Gbogbo àkọsílẹ̀ `tests[]` máa ń mú àbájáde tí a retí jáde
-3. Agbára `minimal` kì í ṣe ìyípadà kankan (ó ń pa ti ìpilẹ̀ mọ́, ó sì ń lo àwọn àlẹ̀mọ́ ìgbékalẹ̀ nìkan)
-4. Agbára `aggressive` ń pa àwọn àṣìṣe, àwọn ìkùnà ìdánwò, àti àwọn stack trace mọ́
-5. Àbájáde tí a fún pọ̀ kì í tóbi ju ìwọlé ìpilẹ̀ lọ láé
+1. Gbogbo àlẹmọ ṣe fifuye ati kọja afọwọsi ero
+2. Gbogbo titẹsi `tests[]` ṣe agbejade abajade ti a nireti
+3. kikankikan `minimal` gbooro isuna ila (x1.5) ṣugbọn tun kan gbogbo ipele àlẹmọ
+4. kikankikan `aggressive` ṣe itọju awọn aṣiṣe, awọn ikuna idanwo, ati awọn itọpa akopọ
+5. Iṣẹjade titẹ ko tobi rara ju igbewọle atilẹba lọ
 
-- Orísun: `open-sse/services/compression/engines/rtk/` (fáìlì 63, ~70KB)
+- Orisun: `open-sse/services/compression/engines/rtk/` (awọn modulu ẹrọ pẹlu `filters/`)
 
-- **Ṣáájú pípọ̀ ìyípadà àlẹ̀mọ́ kan pọ̀** — rí i dájú nígbà gbogbo pé àwọn ìdánwò kọjá
-- **Lẹ́yìn ìgbéga engine RTK** — schema lè ti yí padà
-- **Léraléra nínú àbójútó** — èyí ń dáàbò bo lòdì sí yíyọ kúrò ní àwọn fixture ìdánwò
-- **Nígbà fífi irinṣẹ́ tuntun tàbí ìdílé command kún un** — èyí ń fi hàn pé àlẹ̀mọ́ tuntun náà ń ṣiṣẹ́
+- **Ṣaaju ki o to dapọ iyipada àlẹmọ kan** — nigbagbogbo rii daju pe awọn idanwo kọja
+- **Lẹhin ti igbegasoke RTK engine** — le ti yipada
+- **Lorekore ni monitoring** — ṣe aabo lodi si fiseete ni awọn ohun elo idanwo
+- **Nigbati o ba nfi idile tool/command titun kun** — ṣe afihan awọn iṣẹ àlẹmọ tuntun
 
 ---
 
-## Wo Pẹ̀lú
+## Wo Tun
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Àkíyèsí kíkún nípa ìṣàn-iṣẹ́ fún ìfúnpọ̀
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Àkọsílẹ̀ ẹ̀rọ àti àwọn ẹ̀rọ tí a ti kọ sínú rẹ̀
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Àwọn ẹ̀rọ àdáni, àkójọpọ̀ èdè, àwọn ìṣàn-iṣẹ́ tí a tò léra
-- Orísun: `open-sse/services/compression/engines/rtk/` (fáìlì 63, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Akopọ opo gigun ti epo funmorawon
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engine iforukọsilẹ ati awọn ẹrọ ti a ṣe sinu
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Awọn ẹrọ Aṣa, awọn akopọ ede, awọn opo gigun ti tolera
+- Orisun: `open-sse/services/compression/engines/rtk/` (awọn modulu ẹrọ pẹlu `filters/`)

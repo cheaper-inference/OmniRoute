@@ -5,30 +5,33 @@
 ---
 
 > **Tila:** Yleisesti saatavilla.
-> **Kohderyhmä:** Ylläpitäjät, jotka yhdistävät OpenCoden OmniRoute-asennukseen.
-> **Ensisijainen lähde (määritysskeema):** `src/shared/services/opencodeConfig.ts`
-> **Ensisijainen lähde (npm-paketti):** `@omniroute/opencode-provider/` (julkaistava työtila)
+> **Kohderyhmä:** Operaattorit, jotka yhdistävät OpenCoden OmniRoute-asennukseen.
+> **Määritysskeeman totuuden lähde:** `src/shared/services/opencodeConfig.ts`
+> **Suositellut npm-paketit:** `@omniroute/opencode-plugin/` (OpenCode v1, asennetaan komennolla
+> `omniroute setup opencode`) ja `@omniroute/opencode-plugin-v2/` (OpenCode v2). Vanhempi
+> `@omniroute/opencode-provider/`-paketti on **vanhentunut** (katso Polku 2).
 
-[OpenCode](https://opencode.ai) on agenttipohjainen CLI-/työpöytä-AI-asiakasohjelma. Se lukee palveluntarjoajaluettelonsa tiedostosta `~/.config/opencode/opencode.json` (tai `opencode.jsonc`) ja noudattaa osoitteessa `https://opencode.ai/config.json` määriteltyä skeemaa. OmniRoute näkyy OpenCodelle yhtenä näistä palveluntarjoajista — jokainen pyyntö kulkee OmniRouten OpenAI-yhteensopivan `/v1`-vakiorajapinnan kautta, joten OpenCode hyötyy automaattisesti Auto-Combo-reitityksestä, katkaisijoista, avainkäytännöistä, havainnoitavuudesta jne.
+[OpenCode](https://opencode.ai) on agenttipohjainen CLI-/työpöytäkäyttöön tarkoitettu tekoälyasiakas. Se lukee palveluntarjoajaluettelonsa tiedostosta `~/.config/opencode/opencode.json` (tai `opencode.jsonc`) ja noudattaa skeemaa osoitteessa `https://opencode.ai/config.json`. OmniRoute esittäytyy OpenCodelle yhtenä näistä palveluntarjoajista — jokainen pyyntö kulkee OmniRouten vakiomuotoisen OpenAI-yhteensopivan `/v1`-rajapinnan kautta, joten OpenCode hyötyy automaattisesti Auto-Combo-reitityksestä, katkaisijoista, avainkäytännöistä, havainnoinnista ja niin edelleen.
 
-Integraatioon on **kaksi tuettua tapaa**. Valitse niistä toinen — ne tuottavat saman määrityksen.
+Tällä sivulla dokumentoidaan alla kuvatut kaksi staattisen määrityksen tapaa; molemmat luovat saman määrityksen. Jos haluat käytössä olevan luettelon mukaan päivittyvän malliluettelon, käytä laajennusta: `omniroute setup opencode` asentaa `@omniroute/opencode-plugin`-paketin (OpenCode v1), ja `@omniroute/opencode-plugin-v2` on tarkoitettu OpenCode v2:lle (katso [CLI-integraatiot](../guides/CLI-INTEGRATIONS.md) ja
+[OpenCode v2 -laajennusopas](../guides/OPENCODE-V2-PLUGIN.md)).
 
 ---
 
-## Tapa 1 — CLI-generaattori (ei npm-asennusta)
+## Polku 1 — CLI-generaattori (ei `npm install` -asennusta)
 
-Suositellaan loppukäyttäjille. Toimitetaan OmniRouten mukana. Kirjoittaa `opencode.json`-tiedoston suoraan paikalleen.
+Suositeltu loppukäyttäjille. Sisältyy OmniRouteen. Kirjoittaa `opencode.json`-tiedoston paikalleen.
 
 ```bash
-# OmniRouten asentamisen jälkeen (npm i -g @omniroute/cli tai paikallinen klooni)
+# OmniRouten asentamisen jälkeen (npm i -g omniroute tai paikallinen klooni)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-CLI kutsuu taustalla `mergeOpenCodeConfigText()`-funktiota (`src/shared/services/opencodeConfig.ts:104`), joten olemassa olevan `opencode.json`-tiedoston muut palveluntarjoajat ja kommentit säilyvät. OmniRoute-merkintä lisätään tai korvataan atomisesti.
+CLI kutsuu taustalla funktiota `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), joten olemassa oleva `opencode.json` säilyttää muut palveluntarjoajansa ja kommenttinsa. OmniRoute-merkintä lisätään tai korvataan atomisesti.
 
-Tuloksena syntyvä tiedosto (oletusarvoinen malliluettelo):
+Tuloksena syntyvä tiedosto (oletusmalliluettelo):
 
 ```jsonc
 {
@@ -54,9 +57,14 @@ Tuloksena syntyvä tiedosto (oletusarvoinen malliluettelo):
 
 ---
 
-## Tapa 2 — npm-paketti `@omniroute/opencode-provider`
+## Polku 2 — npm-paketti `@omniroute/opencode-provider` (vanhentunut)
 
-Suositellaan, kun luot määrityksen ohjelmallisesti Node/TS-ympäristössä (CI-putket, monorepot, mukautetut asennustyönkulut).
+> **Vanhentunut.** Paketti kirjoittaa staattisen malliluettelon, joka jää jälkeen käytössä olevasta
+> OmniRoute-luettelostasi. Sen README suosittelee siirtymistä pakettiin
+> `@omniroute/opencode-plugin` (tai pakettiin `@omniroute/opencode-plugin-v2` OpenCode v2:ssa). Alla oleva
+> API säilytetään vain olemassa olevia skriptejä varten.
+
+Käytä tätä, kun määrität asetuksia Node/TS:llä skriptaamalla (CI-putket, monorepot ja mukautetut asennusprosessit).
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -69,7 +77,7 @@ import { buildOmniRouteOpenCodeConfig } from "@omniroute/opencode-provider";
 const config = buildOmniRouteOpenCodeConfig({
   baseURL: "http://localhost:20128",
   apiKey: process.env.OMNIROUTE_API_KEY ?? "sk_omniroute",
-  // Valinnainen: korvaa OpenCodelle tarjottava malliluettelo
+  // Valinnainen: ohita OpenCodelle näkyvä malliluettelo
   models: ["auto", "claude-opus-4-7", "gpt-5.5"],
   modelLabels: { auto: "Auto-Combo" },
 });
@@ -77,9 +85,9 @@ const config = buildOmniRouteOpenCodeConfig({
 writeFileSync("opencode.json", JSON.stringify(config, null, 2));
 ```
 
-Jos haluat yhdistää määritykset rikkomatta olemassa olevaa tiedostoa, toteuta `opencodeConfig.ts`-tiedoston `mergeOpenCodeConfigText()`-toiminnallisuus tai kutsu CLI-generaattoria.
+Jos haluat tehdä tuhoamattoman yhdistämisen olemassa olevan tiedoston kanssa, toteuta `mergeOpenCodeConfigText()` uudelleen tiedostosta `opencodeConfig.ts` tai kutsu CLI-generaattoria.
 
-Täydellinen API-kuvaus on [paketin README-tiedostossa](../../@omniroute/opencode-provider/README.md).
+Katso [paketin README](../../@omniroute/opencode-provider/README.md), jossa on täydellinen API-kuvaus.
 
 ---
 
@@ -157,7 +165,9 @@ Anthropic-tyylisissä asiakasohjelmissa, jotka lähettävät otsakkeet `x-api-ke
 
 ## Katso myös
 
-- [API-viite](../reference/API_REFERENCE.md) — OmniRoute REST -rajapinnan täydellinen kuvaus
+- [API-viite](../reference/API_REFERENCE.md) — OmniRouten koko REST-rajapinta
 - [Auto-Combo](../routing/AUTO-COMBO.md) — mitä `model: "auto"` tarkoittaa
-- [`@omniroute/opencode-provider`-paketin README](../../@omniroute/opencode-provider/README.md)
-- Lähdekoodi: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md) (suositeltu)
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md) (vanhentunut)
+- Lähde: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`

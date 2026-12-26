@@ -117,7 +117,42 @@ test("automatic effort is limited to OpenAI chat bodies", async () => {
   }
 });
 
-test("Cheaper Inference Messages applies the discovered default with adaptive thinking", async () => {
+test("Cheaper Inference Messages adds no thinking from a catalog default effort", async () => {
+  const model = "claude-sonnet-4.6";
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 2000, temperature: 0.3 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    defaultThinkingEffort: "high",
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 2000);
+  assert.equal(prepared.temperature, 0.3);
+  assert.equal(prepared.reasoning_effort, undefined);
+});
+
+test("Cheaper Inference Messages adds no thinking from a model-spec default effort", async () => {
+  const model = "claude-opus-5-5"; // MODEL_SPECS declares defaultReasoningEffort: "medium"
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 4096 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 4096);
+});
+
+test("Cheaper Inference Messages still turns an effort-variant id into adaptive thinking", async () => {
   const model = "claude-opus-4.7";
   const prepared = await prepareUpstreamBody({
     translatedBody: { max_tokens: 2000, temperature: 0.3 },
@@ -126,7 +161,9 @@ test("Cheaper Inference Messages applies the discovered default with adaptive th
     targetFormat: FORMATS.CLAUDE,
     credentials: null,
     originModel: model,
-    defaultThinkingEffort: "low",
+    // The effort a "<model>-low" variant id resolved to: an explicit client choice.
+    resolvedThinkingEffort: "low",
+    defaultThinkingEffort: "high",
   });
 
   assert.deepEqual(prepared.thinking, { type: "adaptive" });
@@ -159,6 +196,44 @@ test("Cheaper Inference Messages respects explicit reasoning and forced tool cho
     assert.equal(prepared.max_tokens, 2000);
     assert.equal(prepared.reasoning_effort, undefined);
     assert.deepEqual(prepared.output_config, translatedBody.output_config);
+  }
+});
+
+test("MiniMax-M3.1-Flash thinking constraints follow MINIMAX_M31_FORCE_ADAPTIVE_THINKING (#22009)", async () => {
+  const flag = "MINIMAX_M31_FORCE_ADAPTIVE_THINKING";
+  const previous = process.env[flag];
+  const prepare = (thinking: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody: {
+        model: "MiniMax-M3.1-Flash",
+        max_tokens: 32000,
+        messages: [{ role: "user", content: "hi" }],
+        thinking,
+      },
+      provider: "minimax",
+      targetFormat: "claude",
+      credentials: null,
+      originModel: "MiniMax-M3.1-Flash",
+      modelToCall: "MiniMax-M3.1-Flash",
+    });
+  try {
+    // Off (the default): the request keeps the thinking the client sent.
+    delete process.env[flag];
+    assert.deepEqual((await prepare({ type: "disabled" })).thinking, { type: "disabled" });
+    assert.deepEqual((await prepare({ type: "enabled", budget_tokens: 8192 })).thinking, {
+      type: "enabled",
+      budget_tokens: 8192,
+    });
+
+    // On: disabled thinking is dropped and manual thinking collapses to adaptive.
+    process.env[flag] = "true";
+    assert.equal(Object.hasOwn(await prepare({ type: "disabled" }), "thinking"), false);
+    assert.deepEqual((await prepare({ type: "enabled", budget_tokens: 8192 })).thinking, {
+      type: "adaptive",
+    });
+  } finally {
+    if (previous === undefined) delete process.env[flag];
+    else process.env[flag] = previous;
   }
 });
 
@@ -1176,4 +1251,149 @@ test("#18912 OpenAI Responses targets keep the reasoning object", async () => {
     credentials: { apiKey: "x" },
   });
   assert.deepEqual(out.reasoning, { effort: "high" });
+});
+
+// #20639: DeepSeek V4 thinks by default and answers a forced tool_choice with HTTP 400 while
+// thinking is on. The choice is dropped only when the final wire body has thinking on.
+const DEEPSEEK_TOOLS = [{ type: "function", function: { name: "lookup", parameters: {} } }];
+const DEEPSEEK_FORCED_CHOICES = [
+  ["required", "required"],
+  ["named tool", { type: "function", function: { name: "lookup" } }],
+] as const;
+
+async function deepseekOutbound(
+  fields: Record<string, unknown>,
+  extra: Record<string, unknown> = {}
+) {
+  return prepareUpstreamBody({
+    translatedBody: {
+      model: "deepseek-v4-pro",
+      messages: [{ role: "user", content: "hi" }],
+      tools: DEEPSEEK_TOOLS,
+      ...fields,
+    },
+    modelToCall: "deepseek-v4-pro",
+    provider: "deepseek",
+    targetFormat: FORMATS.OPENAI,
+    credentials: null,
+    ...extra,
+  });
+}
+
+for (const [label, toolChoice] of DEEPSEEK_FORCED_CHOICES) {
+  for (const [mode, fields] of [
+    ["no thinking field", {}],
+    ["reasoning_effort high", { reasoning_effort: "high" }],
+    ["thinking enabled", { thinking: { type: "enabled" } }],
+    [
+      "thinking enabled beats effort none",
+      { thinking: { type: "enabled" }, reasoning_effort: "none" },
+    ],
+  ] as const) {
+    test(`#20639 DeepSeek V4 drops a forced tool_choice (${label}) with thinking on: ${mode}`, async () => {
+      const out = await deepseekOutbound({ ...fields, tool_choice: toolChoice });
+      assert.equal("tool_choice" in out, false);
+      assert.deepEqual(out.tools, DEEPSEEK_TOOLS);
+    });
+  }
+
+  for (const [mode, fields, extra] of [
+    ["thinking disabled", { thinking: { type: "disabled" } }, {}],
+    ["reasoning_effort none", { reasoning_effort: "none" }, {}],
+    [
+      "-none alias (resolved effort)",
+      {},
+      { originModel: "deepseek-v4-pro", resolvedThinkingEffort: "none" },
+    ],
+  ] as const) {
+    test(`#20639 DeepSeek V4 keeps a forced tool_choice (${label}) with thinking off: ${mode}`, async () => {
+      const out = await deepseekOutbound({ ...fields, tool_choice: toolChoice }, extra);
+      assert.deepEqual(out.tool_choice, toolChoice);
+      assert.deepEqual(out.tools, DEEPSEEK_TOOLS);
+    });
+  }
+}
+
+test("#20639 DeepSeek V4 leaves tool_choice auto and none alone with thinking on", async () => {
+  for (const choice of ["auto", "none"]) {
+    const out = await deepseekOutbound({ tool_choice: choice });
+    assert.equal(out.tool_choice, choice);
+  }
+});
+
+test("#20639 DeepSeek V4.1 flash alias drops a forced tool_choice with thinking on", async () => {
+  const out = await deepseekOutbound(
+    { tool_choice: "required" },
+    { modelToCall: "deepseek-flash" }
+  );
+  assert.equal("tool_choice" in out, false);
+});
+
+test("#20639 other providers keep a forced tool_choice for the same model id", async () => {
+  const out = await deepseekOutbound({ tool_choice: "required" }, { provider: "openrouter" });
+  assert.equal(out.tool_choice, "required");
+});
+
+test("#20639 Claude tool_choice any with thinking translates, then drops on DeepSeek", async () => {
+  const claudeBody = {
+    model: "deepseek-v4-pro",
+    max_tokens: 2048,
+    messages: [{ role: "user", content: "hi" }],
+    tools: [{ name: "lookup", description: "d", input_schema: { type: "object", properties: {} } }],
+    tool_choice: { type: "any" },
+  };
+  const translate = (extra: Record<string, unknown>) =>
+    translateRequest(
+      FORMATS.CLAUDE,
+      FORMATS.OPENAI,
+      "deepseek-v4-pro",
+      { ...claudeBody, ...extra },
+      true,
+      null,
+      "deepseek"
+    ) as Record<string, unknown>;
+  const prepare = (translatedBody: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody,
+      modelToCall: "deepseek-v4-pro",
+      provider: "deepseek",
+      targetFormat: FORMATS.OPENAI,
+      credentials: null,
+    });
+
+  const on = await prepare(translate({ thinking: { type: "enabled", budget_tokens: 4096 } }));
+  assert.equal("tool_choice" in on, false);
+
+  const off = await prepare(translate({ thinking: { type: "disabled" } }));
+  assert.ok(off.tool_choice, "thinking disabled must keep the forced choice");
+});
+
+test("#20639 a payload rule that turns thinking off after normalization keeps the forced choice", async () => {
+  setPayloadRulesConfig({
+    default: [],
+    override: [{ models: [{ name: "deepseek-v4-pro" }], params: { reasoning_effort: "none" } }],
+    filter: [],
+  });
+  try {
+    const out = await deepseekOutbound({ tool_choice: "required" });
+    assert.equal(out.reasoning_effort, "none");
+    assert.equal(out.tool_choice, "required");
+  } finally {
+    resetPayloadRulesConfigForTests();
+  }
+});
+
+test("#20639 a payload rule that turns thinking on after normalization drops the forced choice", async () => {
+  setPayloadRulesConfig({
+    default: [],
+    override: [{ models: [{ name: "deepseek-v4-pro" }], params: { reasoning_effort: "high" } }],
+    filter: [],
+  });
+  try {
+    const out = await deepseekOutbound({ tool_choice: "required" });
+    assert.equal(out.reasoning_effort, "high");
+    assert.equal("tool_choice" in out, false);
+  } finally {
+    resetPayloadRulesConfigForTests();
+  }
 });

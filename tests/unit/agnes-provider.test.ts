@@ -47,8 +47,8 @@ test("agnes is registered as an API-key provider with complete metadata", () => 
   assert.equal(entry.color, "#10B981");
   assert.equal(entry.textIcon, "AG");
   assert.equal(entry.website, "https://agnes-ai.com");
-  assert.equal(entry.hasFree, true);
-  assert.ok(entry.freeNote, "freeNote must be defined");
+  assert.equal(entry.hasFree, false);
+  assert.match(entry.freeNote, /trial price for default accounts/);
   assert.ok(entry.authHint, "authHint must be defined");
 });
 
@@ -84,24 +84,8 @@ test("agnes ships the current public chat models with the correct capabilities",
   const entry = providerRegistry.agnes;
   assert.deepEqual(
     entry.models.map((model) => model.id),
-    ["agnes-2.0-flash", "agnes-2.5-flash", "agnes-3.0-flash"]
+    ["agnes-3.0-flash"]
   );
-
-  const flash20 = entry.models.find((m) => m.id === "agnes-2.0-flash");
-  assert.ok(flash20, "agnes-2.0-flash must be defined");
-  assert.equal(flash20.contextLength, 262144);
-  assert.equal(flash20.maxOutputTokens, 65536);
-  assert.equal(flash20.supportsReasoning, true);
-  assert.deepEqual(flash20.supportedThinkingEfforts, ["none", "low", "medium", "high", "max"]);
-  assert.equal(flash20.supportsVision, true);
-  assert.equal(flash20.toolCalling, true);
-
-  const flash25 = entry.models.find((m) => m.id === "agnes-2.5-flash");
-  assert.ok(flash25, "agnes-2.5-flash must be defined");
-  assert.equal(flash25.contextLength, 524288);
-  assert.equal(flash25.maxOutputTokens, 65536);
-  assert.equal(flash25.supportsReasoning, true);
-  assert.deepEqual(flash25.supportedThinkingEfforts, ["none", "low", "medium", "high", "max"]);
 
   const flash30 = entry.models.find((m) => m.id === "agnes-3.0-flash");
   assert.ok(flash30, "agnes-3.0-flash must be defined");
@@ -123,15 +107,6 @@ test("agnes ships the current public chat models with the correct capabilities",
 });
 
 test("agnes chat models advertise official thinking vocabulary", () => {
-  for (const id of ["agnes-2.0-flash", "agnes-2.5-flash"]) {
-    assert.deepEqual(getRegistryModelThinkingEfforts("agnes", id), [
-      "none",
-      "low",
-      "medium",
-      "high",
-      "max",
-    ]);
-  }
   assert.deepEqual(getRegistryModelThinkingEfforts("agnes", "agnes-3.0-flash"), [
     "none",
     "minimal",
@@ -172,15 +147,6 @@ test("agnes sanitizer keeps official tiers and clamps undocumented ones", () => 
   assert.equal(clamp("agnes-3.0-flash", "max"), "max");
   assert.equal(clamp("agnes-3.0-flash", "ultra"), "max");
   assert.equal(clamp("agnes-3.0-flash", "off"), "none");
-
-  // 2.0/2.5 reject xhigh (HTTP 400); clamp up to the next accepted tier (max).
-  assert.equal(clamp("agnes-2.0-flash", "xhigh"), "max");
-  assert.equal(clamp("agnes-2.5-flash", "xhigh"), "max");
-  assert.equal(clamp("agnes-2.0-flash", "max"), "max");
-  assert.equal(clamp("agnes-2.0-flash", "off"), "none");
-  assert.equal(clamp("agnes-2.0-flash", "minimal"), "low");
-  assert.equal(clamp("agnes-2.5-flash", "minimal"), "low");
-  assert.equal(clamp("agnes-2.5-flash", "off"), "none");
 });
 
 test("agnes registry advertises the live OpenAI-style /models endpoint", () => {

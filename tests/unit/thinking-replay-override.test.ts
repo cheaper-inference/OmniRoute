@@ -22,6 +22,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const { prepareClaudeRequest } = await import("../../open-sse/translator/helpers/claudeHelper.ts");
+const { openaiToClaudeRequest } =
+  await import("../../open-sse/translator/request/openai-to-claude.ts");
 const { getThinkingReplayOverride } =
   await import("../../open-sse/translator/helpers/thinkingReplayMode.ts");
 const { mergeModelCompatOverride, getModelCompatOverrides, writeCompatList } =
@@ -118,6 +120,90 @@ describe("thinkingReplay capability declaration (modelCompatOverrides)", () => {
     assert.deepEqual(assistantBlocks(out)[0], UNSIGNED_THINKING);
     assert.deepEqual(assistantBlockTypes(out), ["thinking", "tool_use"]);
     assert.equal(out.thinking?.type, "enabled");
+  });
+
+  test('"none": a past assistant turn that ends in thinking keeps that block', () => {
+    const provider = "anthropic-compatible-none-trailing-node";
+    mergeModelCompatOverride(provider, MODEL, { thinkingReplay: "none" });
+    const body = buildToolLoopBody(MODEL);
+    body.messages.unshift(
+      { role: "user", content: [{ type: "text", text: "earlier" }] },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "earlier answer" }, { ...UNSIGNED_THINKING }],
+      }
+    );
+    const out = prepareClaudeRequest(
+      body as Parameters<typeof prepareClaudeRequest>[0],
+      provider,
+      false,
+      MODEL
+    ) as unknown as ToolLoopBody;
+    const pastTurn = out.messages.find((m) => m.role === "assistant");
+    assert.deepEqual(pastTurn?.content, [
+      { type: "text", text: "earlier answer" },
+      UNSIGNED_THINKING,
+    ]);
+  });
+
+  // Unsigned thinking is dropped on this path for every node (#6953); a signed block isolates the
+  // trailing-thinking cleanup.
+  const SIGNED_PAST_THINKING = {
+    type: "thinking",
+    thinking: "past reasoning",
+    signature: "SIG_PAST",
+  };
+
+  test('"none" on the OpenAI-to-Claude path: a past turn that ends in thinking keeps that block', () => {
+    const provider = "anthropic-compatible-none-trailing-openai-node";
+    mergeModelCompatOverride(provider, MODEL, { thinkingReplay: "none" });
+    const out = openaiToClaudeRequest(
+      MODEL,
+      {
+        messages: [
+          { role: "user", content: "earlier" },
+          {
+            role: "assistant",
+            content: [{ type: "text", text: "earlier answer" }, SIGNED_PAST_THINKING],
+          },
+          { role: "user", content: "next" },
+          { role: "assistant", content: [{ type: "text", text: "latest" }] },
+          { role: "user", content: "more" },
+        ],
+      },
+      false,
+      { _provider: provider }
+    ) as unknown as ToolLoopBody;
+    const pastTurn = out.messages.find((m) => m.role === "assistant");
+    assert.deepEqual(
+      pastTurn?.content?.map((b) => b.type),
+      ["text", "thinking"]
+    );
+  });
+
+  test('without "none", the OpenAI-to-Claude path still drops the trailing block', () => {
+    const out = openaiToClaudeRequest(
+      MODEL,
+      {
+        messages: [
+          { role: "user", content: "earlier" },
+          {
+            role: "assistant",
+            content: [{ type: "text", text: "earlier answer" }, SIGNED_PAST_THINKING],
+          },
+          { role: "user", content: "next" },
+          { role: "assistant", content: [{ type: "text", text: "latest" }] },
+          { role: "user", content: "more" },
+        ],
+      },
+      false,
+      { _provider: "anthropic-compatible-default-trailing-openai-node" }
+    ) as unknown as ToolLoopBody;
+    const pastTurn = out.messages.find((m) => m.role === "assistant");
+    assert.deepEqual(
+      pastTurn?.content?.map((b) => b.type),
+      ["text"]
+    );
   });
 
   test('"text": plain thinking precursor, never redacted_thinking', () => {

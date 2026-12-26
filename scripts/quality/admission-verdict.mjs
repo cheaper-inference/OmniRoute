@@ -2,7 +2,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+
+import { realpathSync } from "node:fs";
 
 const EVENTS = new Set(["pull_request", "push", "workflow_dispatch", "merge_group"]);
 const CONDITIONS = new Set([
@@ -29,11 +30,6 @@ const CONDITIONS = new Set([
   // passes, while a failure or a cancel still fails the gate. Must stay identical to the
   // test-e2e job's `if` in ci.yml.
   "e2e-surface",
-  // The merge queue's base check only (2026-11-21): quality.yml's base-check-unit shards run the
-  // whole unit suite on an omni-queue/** base-check candidate (changes.outputs.candidateSource
-  // "self", written by scripts/merge-queue/candidate-base.mjs) and skip on every other event.
-  // Not applicable means a skip passes, while a failure or a cancel still fails the gate.
-  "omni-queue-base-check",
   // A pull request without code that changes documents or message catalogs (2026-11-28). The
   // unit, Vitest and integration jobs skip it, so ci.yml's test-doc-pinned job runs the tests
   // that read a changed document or catalog. On a code PR and on push / dispatch / merge_group
@@ -72,11 +68,9 @@ function isMergifyCandidate(context) {
   );
 }
 
-function applies(when, flags, event, context, outputs) {
+function applies(when, flags, event, context) {
   const fullMatrix = event !== "pull_request" || isMergifyCandidate(context);
   switch (when) {
-    case "omni-queue-base-check":
-      return event !== "pull_request" && outputs?.candidateSource === "self";
     case "full-code":
       return fullMatrix && flags.code;
     case "e2e-surface":
@@ -143,7 +137,7 @@ export function evaluateAdmission(policy, profileName, context, needs) {
         errors.push(`invalid job policy: ${id}`);
         continue;
       }
-      const applicable = applies(rule.when, flags, context.event, context, outputs);
+      const applicable = applies(rule.when, flags, context.event, context);
       const result = needs[id]?.result ?? "missing";
       jobs.push({
         id,
@@ -213,7 +207,7 @@ function main() {
   process.exitCode = report.verdict === "PASS" ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     main();
   } catch (error) {

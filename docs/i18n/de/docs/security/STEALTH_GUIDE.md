@@ -4,11 +4,9 @@
 
 ---
 
-> **Quelle der Wahrheit:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Zuletzt aktualisiert:** 2026-09-02 — v3.8.51
-> **Zielgruppe:** Entwickler, die anbieterspezifische Stealth-Integrationen warten.
+> **Quelle der Wahrheit:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Publikum:** Ingenieure, die anbieterspezifische Stealth-Integrationen pflegen.
 
-OmniRoute integriert sich mit Anbietern, deren Edge-Systeme nicht offizielle Clients aktiv per Fingerprinting erkennen (TLS JA3/JA4, Header-Reihenfolge, JSON-Body-Struktur, Integritätstoken). Diese Seite dokumentiert die von OmniRoute bereitgestellten Stealth-Schnittstellen und deren Implementierungsorte.
+OmniRoute lässt sich mit Anbietern integrieren, deren Edges inoffizielle Clients aktiv mit Fingerabdrücken versehen (TLS JA3/JA4, Header-Reihenfolge, JSON Körperform, Integritätstoken). Auf dieser Seite werden die OmniRoute bereitgestellten Stealth-Oberflächen und deren Implementierung dokumentiert.
 
 ## Rechtlicher und ethischer Hinweis
 
@@ -77,65 +75,68 @@ bevor Sie Parität mit einem Upstream-Browser beanspruchen.
 
 ---
 
-## Claude-Code-Stealth-Bundle
+## Claude Code Stealth Bundle
 
-Wenn `cliCompatMode` aktiviert ist, formt OmniRoute ausgehende Claude-Anfragen so um, dass sie nicht von `claude-cli`-Datenverkehr zu unterscheiden sind. Drei Module arbeiten dabei zusammen:
+Wenn `cliCompatMode` aktiviert ist, formt OmniRoute ausgehende Claude -Anfragen so um, dass sie nicht vom `claude-cli` -Verkehr zu unterscheiden sind. Drei Module arbeiten zusammen:
 
 ### `claudeCodeFingerprint.ts`
 
-Berechnet den 3-stelligen `cc_version`-Fingerabdruck, der in den Abrechnungs-Header eingebettet wird:
+Berechnet den 3-stelligen `cc_version` Fingerabdruck, der im Abrechnungsheader eingebettet ist:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (fest codiert; entspricht dem offiziellen Client)
-- Eingaben: Zeichen an Index 4, 7 und 20 des Textes der ersten Benutzernachricht + Versionszeichenfolge
-- Ausgabe: 3-stelliges Hex-Präfix
+- `FINGERPRINT_SALT = "59cf53e54c78"` (hartcodiert; entspricht dem offiziellen Client)
+- Eingaben: Zeichen an Index 4, 7, 20 des ersten Benutzernachrichtentextes, + Versionszeichenfolge
+- Ausgabe: 3-stelliges Hexadezimalpräfix
 
 ### `claudeCodeCCH.ts` (Client Content Hash)
 
-Serverseitige Integritätsprüfung, die die offizielle Claude Code CLI über Bun/Zig berechnet. OmniRoute implementiert sie mit `xxhash-wasm` neu:
+Serverseitige Integritätsprüfung des offiziellen Claude Codes, CLI über Bun/Zig. berechnet OmniRoute Reimplementierungen mit `xxhash-wasm`:
 
-1. Body mit dem Platzhalter `cch=00000;` serialisieren
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Mit Nullen aufgefüllte, 5-stellige Hex-Zeichenfolge in Kleinbuchstaben
-4. `cch=00000;` durch das berechnete Token ersetzen
+1. Serialisieren Sie den Körper mit `cch=00000;` Platzhalter
+2. Erstellen Sie die Hash-Ansicht mit zwei Klartext-Ersetzungen in dieser Reihenfolge (`hashView()`):
+   - Jede Übereinstimmung von `/"model":"[^"]*"/g` wird zu `"model":""` — Die Übereinstimmung stoppt beim ersten `"`, sodass ein Wert mit einem maskierten Anführungszeichen (`"model":"a\"b"`) nur bis zu diesem Anführungszeichen geleert wird, wie es der Client tut
+   - Jede Übereinstimmung von `/"max_tokens":\d+,|,?"max_tokens":\d+/g` wird entfernt, — nur numerische Werte, in beliebiger Tiefe
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Mit Nullen aufgefülltes 5-stelliges Kleinbuchstaben-Hexadezimalzeichen
+5. Ersetzen Sie `cch=00000;` durch das berechnete Token
 
 Konstanten:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (entspricht Loopback-Captures von Claude Code 2.1.252 und 2.1.322)
 - Muster: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Fügt nach dem ersten Zeichen „sensibler“ Clientnamen einen Unicode-**Zero-Width Joiner** (`U+200D`) ein, sodass vorgeschaltete Filter sie nicht per grep finden können. Standardwortliste:
+Fügt einen Unicode ein** Verbindungsstück mit Nullbreite** (`U+200D`) nach dem ersten Zeichen von „sensiblen“ Clientnamen, damit Upstream-Filter sie nicht erfassen können. Standardwortliste:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Angewendet auf: `system`-Blöcke, alle `messages[].content` sowie `tools[].description` / `tools[].function.description`. Kann vom Betreiber über `setSensitiveWords()` überschrieben werden.
+Angewendet auf: `system` Blöcke, alle `messages[].content` und `tools[].description` / `tools[].function.description`. Vom Operator über `setSensitiveWords()` überschreibbar.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`-Provider
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` Anbieter
 
-Für Anthropic-Relays von Drittanbietern, die ausschließlich „echten Claude-Code“-Datenverkehr akzeptieren:
+Für Anthropic Relays von Drittanbietern, die nur Datenverkehr mit „echtem Claude -Code“ akzeptieren:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` standardmäßig
-- Der verbindungsspezifische Schalter „Enable redact-thinking beta“ fügt `redact-thinking-2026-02-12` hinzu, wenn ein CC-Compatible-Upstream ausdrücklich Streams mit redigiertem Thinking erfordert
-- Der verbindungsspezifische Schalter „Enable summarized thinking display“ speichert `providerSpecificData.requestDefaults.summarizeThinking` und fügt CC-Compatible-Thinking-Anfragen, für die noch kein Anzeigemodus festgelegt wurde, `display: "summarized"` hinzu
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus-/Sonnet-4.x-Familie)
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- standardmäßig `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- Der verbindungsspezifische Schalter „Redact-Thinking Beta aktivieren“ fügt `redact-thinking-2026-02-12` hinzu, wenn ein CC kompatibler Upstream speziell redigierte Thinking-Streams erfordert
+- Der verbindungsspezifische Schalter „Zusammengefasste Thinking-Anzeige aktivieren“ speichert `providerSpecificData.requestDefaults.summarizeThinking` und fügt `display: "summarized"` zu CC hinzu. Kompatible Thinking-Anfragen, die noch keinen Anzeigemodus festgelegt haben
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x-Familie)
 - Standardpfad: `/v1/messages?beta=true`
 
-Zugehörige Module im selben Bundle:
+Schwestermodule im selben Paket:
 
-- `claudeCodeConstraints.ts` — Regeln für Temperatur und Cache-Steuerung
-- `claudeCodeToolRemapper.ts` — Neuzuordnung von Toolnamen
-- `claudeCodeExtraRemap.ts` — zusätzliche Normalisierung der Nutzlast
+- `claudeCodeConstraints.ts` — Temperatur + Cache-Kontrollregeln
+- `claudeCodeToolRemapper.ts` — Werkzeugnamen-Neuzuordnung
+- `claudeCodeExtraRemap.ts` — Extra-Payload-Normalisierung
 
 ---
 
@@ -187,7 +188,7 @@ Beide Anbieter authentifizieren sich mit der Antigravity Produkt OAuth Sitzung, 
 | `gemini`    | Gemini (Google AI Studio) | Gemini API Schlüssel von Google AI Studio (kostenloses Kontingent verfügbar)       |
 | `vertex`    | Scheitelpunkt AI          | Dienstkonto JSON, OAuth -Zugriffstoken oder Vertex Express API -Schlüssel (Gemini) |
 
-Diese Anbieter verwenden für API Zugriff im Gegensatz zur Antigravity -Produktsitzung Anmeldeinformationen, die von Google ausgegeben werden. Sie sorgen nicht dafür, dass jede Nutzung konform ist, und beseitigen auch nicht das Risiko einer Durchsetzung: Für jede Anwendung gelten eigene Bedingungen, die der Betreiber bei der Bereitstellung überprüfen muss. Beispielsweise erlauben die [zusätzlichen Nutzungsbedingungen von Gemini API](https://ai.google.dev/gemini-api/terms) nur kostenpflichtige Dienste, wenn API Clients Benutzern im Europäischen Wirtschaftsraum, in der Schweiz oder im Vereinigten Königreich zur Verfügung gestellt werden, und an unbezahlte Dienste gesendete Inhalte können zur Verbesserung der Produkte von Google verwendet werden. Vertex AI fällt stattdessen unter die Google -Cloud-Bedingungen ( [dienstspezifische Bedingungen](https://cloud.google.com/terms/service-terms) ). Preise und Kontingente richten sich nach den API Bedingungen und nicht nach einem Antigravity Abonnement.
+Im Gegensatz zur Antigravity -Produktsitzung verwenden diese Anbieter für den API Zugriff Anmeldeinformationen, die Google ausgegeben werden. Sie sorgen nicht dafür, dass jede Nutzung konform ist, und beseitigen auch nicht das Risiko einer Durchsetzung: Für jede Anwendung gelten eigene Bedingungen, die der Betreiber bei der Bereitstellung überprüfen muss. Beispielsweise erlauben die [zusätzlichen Nutzungsbedingungen von Gemini API](https://ai.google.dev/gemini-api/terms) nur kostenpflichtige Dienste, wenn API Clients Benutzern im Europäischen Wirtschaftsraum, in der Schweiz oder im Vereinigten Königreich zur Verfügung gestellt werden, und an unbezahlte Dienste gesendete Inhalte können zur Verbesserung der Produkte von Google verwendet werden. Für Vertex AI gelten stattdessen die Google -Cloud-Bedingungen ( [dienstspezifische Bedingungen](https://cloud.google.com/terms/service-terms) ). Preise und Kontingente richten sich nach den API Bedingungen und nicht nach einem Antigravity Abonnement.
 
 Betreiber, die die oben beschriebenen Antigravity -Sperrungen vermeiden möchten, sollten Gemini Verkehr über einen dieser Anbieter statt über `antigravity` / `agy` leiten, nachdem sie überprüft haben, dass ihre Verwendung den Bedingungen des Anbieters entspricht.
 
@@ -195,7 +196,31 @@ Berührungspunkte:
 
 - `open-sse/executors/antigravity.ts` — liest `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — -Anmeldeinformationen Sanitär
-- Ursprünglicher Vorfallbericht: Diskussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Ursprünglicher Vorfallbericht: Diskussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Optionaler Go TLS Sidecar für das `cli` -Profil
+
+Das `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` Feature-Flag (Standard `false`) sendet die ausgehenden HTTP -Anfragen des `cli` Clientprofils der `antigravity` und `agy` Anbieter über einen kleinen Go-Helper, sodass der TLS Handshake und das HTTP/1.1 Framing aus der Standardbibliothek von Go stammen, wie dies auch für Antigravity CLI selbst der Fall ist. Andere Kundenprofile und andere Anbieter verwenden es nie. Es wurde in #21477 als Opt-in-Transport ausgeliefert (Support-Bewertung: #22565) und ändert nichts an den oben genannten Kontorisikohinweisen.
+
+**Unterstützte Umgebungen**
+
+- Der Helfer ist eine separate Binärdatei, die aus `open-sse/native/antigravity-go-tls/` mit Go 1.22 oder neuer erstellt wurde, für die Plattform des Build-Hosts, wenn es sich dabei um Linux, macOS oder Windows auf x64 oder arm64 handelt. `npm run build` erstellt es, wenn sich `go` auf dem PATH befindet, und kopiert es in das eigenständige Bundle. Ohne Go protokolliert der Build `Antigravity Go TLS sidecar skipped` und geht weiter. Bei einem Quell-Checkout baut `npm run build:native:antigravity-go-tls` es an Ort und Stelle auf.
+- Beim Start sucht OmniRoute im App-Stammverzeichnis nach `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` auf Windows): dem in `next.config.mjs` festgelegten Projektstammverzeichnis oder dem Verzeichnis von `server.js` im Standalone-Build.
+- Aus dem Repository `Dockerfile` erstellte Images enthalten das Hilfsprogramm nicht, da die Build-Phase über keine Go-Toolchain verfügt. Dort hat die Flagge keine Wirkung.
+
+**Bekannte Einschränkungen**
+
+- Der Helfer startet nur, wenn der Server startet, daher ist zum Aktivieren des Flags ein Neustart erforderlich.
+- Wenn die Binärdatei fehlt, sich nicht innerhalb von 5 Sekunden als bereit meldet oder später beendet wird, verwenden Anfragen den Standard `fetch` Pfad. OmniRoute startet den Helfer erst neu, wenn der Server neu gestartet wird.
+- Eine Anfrage verwendet auch den Standard `fetch` Pfad, wenn sie einen Relay-Proxy oder einen Proxy durchläuft, dessen Schema nicht `http`, `https`, `socks5` oder `socks5h` ist, wenn ihr Hauptteil ein Stream oder `FormData` ist oder wenn sie einen benutzerdefinierten Dispatcher oder DNS Pinning benötigt.
+- Eine Anfrage greift auf den Standard `fetch` Pfad zurück, wenn sie den Helfer nie erreicht hat oder wenn der Helfer einen Fehler meldet, der anzeigt, dass nichts upstream gesendet wurde: Verbindung abgelehnt, Host nicht gefunden, ein abgelehntes TLS Zertifikat, eine unbrauchbare Proxy-Einstellung oder Anforderungsmetadaten, die er nicht lesen kann. Eine Anfrage, die der Anrufer abgebrochen hat, ein Ziel, das vom Outbound Guard blockiert wurde, und eine Umleitung, die die Anfrage nicht zulässt, schlagen stattdessen fehl. Nach jedem anderen Fehler, einschließlich Zeitüberschreitungen, werden nur `GET`, `HEAD` und `OPTIONS` -Anfragen erneut versucht. Jede andere Anfrage, beispielsweise eine Chat- `POST` Anfrage, schlägt fehl und wird nicht zweimal gesendet.
+- Der Helfer überwacht nur `127.0.0.1`, einen Port, den OS zuweist, und akzeptiert nur Anfragen, die das Token enthalten, das OmniRoute ihm beim Start übergibt.
+
+Berührungspunkte:
+
+- `open-sse/utils/antigravityGoFetch.ts` — welche Anfragen den Helfer und die Fallback-Regeln verwenden
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binäre Suche und Start
+- `scripts/build/build-antigravity-go-tls.mjs` — der optionale Build
 
 ---
 
@@ -268,14 +293,16 @@ Alle MITM-Endpunkte erfordern eine Verwaltungs-Authentifizierung (`requireCliToo
 
 | Variable            | Standard                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unscharf; siehe Hinweis unten)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Wird von `open-sse/executors/base.ts::buildHeaders()` über eine dynamische Suche genutzt.** Erhöhen Sie diese, wenn Anbieter neue CLI Versionen veröffentlichen** Veraltete — UA -Strings werden zunehmend als veraltete Clients abgelehnt.
+
+Kiro erstellt seine Identität in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, der machineId ein Hash der Kontokennung) und wendet `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` nur an, wenn es eine Kiro IDE Version benennt, die neuer als der Pin ist. Um einem Kiro Versions-Bodenstoß zu folgen, setzen Sie stattdessen `KIRO_IDE_VERSION`.
 
 ## Umschalter für den CLI-Kompatibilitätsmodus (`.env.example` Abschnitt 13)
 

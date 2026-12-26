@@ -4,21 +4,20 @@
 
 ---
 
-> **Zdroj pravdy:** `src/lib/agentSkills/` (katalog, generátor, parsery) + adresář `skills/` (soubory SKILL.md)
-> **Poslední aktualizace:** 2026-08-02 — v3.8.50
+> **Zdroj pravdy:** `src/lib/agentSkills/` (katalog, generátor, analyzátory) adresář + `skills/` ( soubory SKILL.md )
 
-Agent Skills jsou strukturované soubory SKILL.md, které učí externí agenty, klienty MCP a orchestrátory A2A, jak používat REST API a CLI systému OmniRoute. Na rozdíl od [Omni Skills](./SKILLS.md) (což jsou definice nástrojů LLM spouštěné uvnitř OmniRoute) představují Agent Skills _katalog dokumentace_ — statický markdown, který lze vložit přímo do kontextu agenta.
+Dovednosti agentů jsou strukturované soubory SKILL.md, které učí externí agenty, klienty MCP a orchestrátory A2A používat OmniRouteREST API a CLI. Na rozdíl od [Omni Skills](./SKILLS.md) (což jsou definice nástrojů LLM prováděné uvnitř OmniRoute), dovednosti agenta jsou statickým označením — _dokumentačního katalogu_, které lze vložit přímo do kontextu agenta.
 
 ---
 
 ## Přehled
 
-Katalog obsahuje **45 Agent Skills** (23 pro REST API + 21 pro CLI + 1 konfigurační pracovní postup). Každá dovednost má:
+Katalog obsahuje** 45 Dovednosti agentů** (23 REST API + 21 CLI + 1 konfigurační pracovní postup). Každá dovednost má:
 
-- **Kanonické ID** (`omni-auth`, `cli-serve` atd.)
-- Soubor **SKILL.md** v `skills/{id}/SKILL.md` s YAML frontmatterem (`name`, `description`) + obsáhlým tělem ve formátu markdown
-- **Koncové body REST** (dovednosti API) nebo **dílčí příkazy CLI** (dovednosti CLI) odvozené ze specifikace OpenAPI a registru CLI
-- **Nezpracovanou adresu URL GitHubu** pro načtení aktuální verze: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonická ID** (`omni-auth`, `cli-serve` atd.)
+- A**SKILL.md** soubor ve `skills/{id}/SKILL.md` se YAML frontmatter (`name`, `description`) + bohaté tělo markdown
+- **REST koncové body** (API dovednosti) nebo** dílčí příkazy CLI** (CLI skills) odvozené z registru OpenAPI spec a CLI
+- A**GitHub surový URL** pro živé aportování: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ Podrobnosti o protokolu najdete v souboru [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalog — 45 ID dovedností
+## Katalog — 45 Skill IDs
 
-### Dovednosti API (23)
+### dovednosti API (23)
 
-| ID                     | Oblast          | Vstupní bod                            |
-| :--------------------- | :-------------- | :------------------------------------- |
-| `omni-auth`            | auth            | Správa ověřování + relací              |
-| `omni-providers`       | providers       | Správa připojení poskytovatelů         |
-| `omni-models`          | models          | Katalog modelů a jejich funkce         |
-| `omni-combos-routing`  | combos-routing  | Strategie kombinovaného směrování      |
-| `omni-api-keys`        | api-keys        | Správa klíčů API                       |
-| `omni-usage-logs`      | usage-logs      | Protokoly využití a nákladů            |
-| `omni-budget`          | budget          | Ochranné limity rozpočtu               |
-| `omni-settings`        | settings        | Globální nastavení                     |
-| `omni-proxies`         | proxies         | Správa fondu proxy serverů             |
-| `omni-cache`           | cache           | Sémantická mezipaměť + mezipaměť výzev |
-| `omni-compression`     | compression     | Moduly komprese kontextu               |
-| `omni-context-rtk`     | context-rtk     | Komprese RTK                           |
-| `omni-resilience`      | resilience      | Jističe + doby čekání                  |
-| `omni-cli-tools`       | cli-tools       | REST proxy nástrojů CLI                |
-| `omni-tunnels`         | tunnels         | Správa tunelů                          |
-| `omni-sync-cloud`      | sync-cloud      | Synchronizace s cloudem                |
-| `omni-db-backups`      | db-backups      | Zálohy databáze                        |
-| `omni-webhooks`        | webhooks        | Dispečer událostí webhooků             |
-| `omni-mcp`             | mcp             | Server MCP (110 nástrojů, 3 přenosy)   |
-| `omni-agents-a2a`      | agents-a2a      | Protokol agentů A2A                    |
-| `omni-version-manager` | version-manager | Správa verzí a aktualizací             |
-| `omni-inference`       | inference       | Přímé odvozování / dokončování         |
+| ID                     | Plocha               | Vstupní bod                             |
+| :--------------------- | :------------------- | :-------------------------------------- |
+| `omni-auth`            | auth                 | Správa relace auth +                    |
+| `omni-providers`       | poskytovatelé        | Správa připojení poskytovatele          |
+| `omni-models`          | modely               | Katalog modelu a schopnosti             |
+| `omni-combos-routing`  | komba-směrování      | Kombinované směrovací strategie         |
+| `omni-api-keys`        | api-keys             | správa klíčů API                        |
+| `omni-usage-logs`      | protokoly použití    | Záznamy o použití a nákladech           |
+| `omni-budget`          | rozpočet             | Strážci rozpočtu                        |
+| `omni-settings`        | nastavení            | Globální nastavení                      |
+| `omni-proxies`         | proxy                | Správa proxy bazénu                     |
+| `omni-cache`           | cache                | Sémantická mezipaměť výzvy +            |
+| `omni-compression`     | komprese             | Kontextové kompresní motory             |
+| `omni-context-rtk`     | kontext-rtk          | RTK komprese                            |
+| `omni-resilience`      | odolnost             | Jističe + cooldowny                     |
+| `omni-cli-tools`       | cli-tools            | nástroje CLI REST proxy                 |
+| `omni-tunnels`         | tunely               | Správa tunelů                           |
+| `omni-sync-cloud`      | synchronizační cloud | Cloudová synchronizace                  |
+| `omni-db-backups`      | db-backups           | Zálohy databáze                         |
+| `omni-webhooks`        | webhooky             | Dispečer událostí webhooku              |
+| `omni-mcp`             | mcp                  | MCP server (110 nástrojů, 3 transporty) |
+| `omni-agents-a2a`      | agents-a2a           | protokol agenta A2A                     |
+| `omni-version-manager` | správce verzí        | Správa verzí a aktualizací              |
+| `omni-inference`       | odvození             | Přímé vyvození / dokončení              |
 
-### Dovednosti CLI (21)
+### dovednosti CLI (21)
 
-| ID                    | Oblast             | Kořenový příkaz CLI     |
+| ID                    | Plocha             | Kořen příkazu CLI       |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-serve`           | cli-server         | `omniroute serve`       |
+| `cli-health`          | cli-zdraví         | `omniroute health`      |
+| `cli-providers`       | cli-poskytovatelé  | `omniroute providers`   |
+| `cli-keys`            | klikací klávesy    | `omniroute keys`        |
+| `cli-models`          | cli-modely         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
+| `cli-resilience`      | cli-odolnost       | `omniroute resilience`  |
+| `cli-compression`     | cli-komprese       | `omniroute compression` |
+| `cli-contexts`        | cli-kontexty       | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-tunel          | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-dávky          | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | cli-nastavení      | `omniroute setup`       |
+| `cli-skill-collector` | cli-nastavení      | `omniroute skills`      |
 
 ### Pracovní postup konfigurace (1)
 
-| ID                 | Oblast           | Vstupní bod                           |
-| :----------------- | :--------------- | :------------------------------------ |
-| `config-codex-cli` | config-codex-cli | Pracovní postup konfigurace Codex CLI |
+| ID                 | Plocha           | Vstupní bod                            |
+| :----------------- | :--------------- | :------------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfigurační pracovní postup |
 
 ---
 
-## Jak externí agenti využívají dovednosti
+## Jak externí agenti konzumují dovednosti
 
-### 1. Zjišťování prostřednictvím REST
+### 1. Discovery přes REST
 
 ```bash
-# Získání kompletního katalogu
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Získání SKILL.md pro vložení kontextu
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Zjišťování prostřednictvím MCP
+### 2. Discovery přes MCP
 
 ```typescript
-// V klientovi MCP pro Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → pole objektů AgentSkill, z nichž každý obsahuje rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Zjišťování prostřednictvím A2A
+### 3. Discovery přes A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table je markdownová tabulka se všemi 45 ID dovedností a sloupci rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Přímé načtení nezpracovaného souboru z GitHubu (bez nutnosti serveru)
+### 4. Přímé načtení GitHub raw (nevyžaduje se žádný server)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Odpovědí generátoru je objekt `GeneratorReport`:
 
 ---
 
-## API pokrytí
+## Pokrytí API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

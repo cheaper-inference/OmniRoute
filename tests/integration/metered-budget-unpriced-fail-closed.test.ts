@@ -12,6 +12,7 @@
 // recording upstream and assert on what was actually dispatched.
 import test from "node:test";
 import assert from "node:assert/strict";
+import "../_setup/isolateDataDir.ts";
 import { createComboRoutingHarness } from "./_comboRoutingHarness.ts";
 
 const h = await createComboRoutingHarness("metered-budget-unpriced");
@@ -154,4 +155,26 @@ test("U5: a key without a dollar budget is untouched by unpriced usage", async (
     assert.equal(r.status, 200, await r.clone().text());
   }
   assert.deepEqual(h.providersSeen(), ["openai", "openai"]);
+});
+
+test("chat returns the reset of the secondary window that refuses dispatch", async (t) => {
+  const key = await seedApiKey({ name: "weekly-budgeted" });
+  await seedConnection("openai", { apiKey: "sk-openai-weekly-budget" });
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 2, 11, 12) });
+  costRules.setBudget(key.id, { dailyLimitUsd: 100, weeklyLimitUsd: 1 });
+  costRules.recordCost(key.id, 2);
+  h.installRecordingFetch();
+
+  const response = await handleChat(
+    buildRequest({ body: chatBody(PRICED_MODEL), authKey: key.key })
+  );
+
+  assert.equal(response.status, 429, await response.clone().text());
+  assert.deepEqual(h.providersSeen(), []);
+  const { error } = await response.json();
+  assert.equal(error.code, "BUDGET_EXCEEDED");
+  assert.match(error.message, /^Weekly budget exceeded/);
+  assert.equal(response.headers.get("Retry-After"), "388800");
+  assert.equal(error.retry_after, 388800);
+  assert.equal(error.reset_at, "2026-03-16T00:00:00.000Z");
 });

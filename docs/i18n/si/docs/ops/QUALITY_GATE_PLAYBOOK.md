@@ -93,71 +93,69 @@
 
 ---
 
-## 3 වන කොටස — තත්ත්ව පරීක්ෂණ ස්ථානවල සම්පූර්ණ නාමාවලිය (අතේ ගෙන යා හැකි)
+## 3 කොටස — තත්ත්ව මුරපොලවල් පිළිබඳ සම්පූර්ණ නාමාවලිය (අතේ ගෙන යා හැකි)
 
-පහත කාණ්ඩ 12 නැවත භාවිත කළ හැකි ආකාරයෙන් ඇති "තත්ත්ව පද්ධතිය" වේ. සෑම කාණ්ඩයකම
-**අරමුණ** (ආරක්ෂා කළ යුත්තේ කුමක්ද), **අප භාවිත කරන මෙවලම්** සහ ඕනෑම තාක්ෂණික ස්ටැක් එකක ප්රතිනිර්මාණය කිරීම සඳහා වන **මෙවලම්-ස්වාධීන සමානකම**
-ලැයිස්තුගත කර ඇත.
+පහත දැක්වෙන වර්ග 12 නැවත භාවිතා කළ හැකි ආකාරයේ "තත්ත්ව පද්ධතිය" වේ. එක් එක් ලැයිස්තුගත කරයි** වෛෂයික** (ආරක්ෂා කළ යුතු දේ), ද** අපි භාවිතා කරන මෙවලම්** සහ** මෙවලම-අඥෙයවාදී සමාන** ඕනෑම තොගයක් මත අනුකරණය කිරීමට.
 
-### 1. ශෛලිය සහ හැඩතල ගැන්වීම (නිර්ණායක, වේගවත්)
+### 1. විලාසය සහ හැඩතල ගැන්වීම (නිශ්චිත, වේගවත්)
 
-- **OmniRoute:** lint-staged හරහා Prettier + ESLint (pre-commit), හිස්තැන් 2ක්/ද්විත්ව උද්ධෘත/තීරු 100ක්.
-- **සාමාන්ය:** ස්වයංක්රීයව නිවැරදි කළ හැකි එක් formatter එකක් + එක් linter එකක්, staged ගොනු මත pre-commit අවස්ථාවේ ධාවනය වීම.
+- **OmniRoute:** Prettier + ESLint ලින්ට්-ස්ටේජ් හරහා (පූර්ව කැපවීම), 2-spaces/double-quotes/100col.
+- **පොදු:** එක් ස්වයංක්‍රීය-සවිකල හැකි ෆෝමැටරයක් + එක් ලින්ටරයක්, වේදිකාගත ගොනු මත පූර්ව වගකීමෙන් ක්‍රියාත්මක වේ.
 
 ### 2. වර්ග
 
-- **OmniRoute:** `typecheck:core` (අවහිර කරන) + `typecheck:noimplicit:core` (උපදේශාත්මක) + `type-coverage` රැචට් 92.17% + එක් ගොනුවකට any-budget.
-- **සාමාන්ය:** CI තුළ දැඩි typecheck එකක් + රැචට් කළ type-coverage මිනුමක් + එක් ගොනුවකට `any`/escape-hatch සීමාවක්.
+- **OmniRoute:** `typecheck:core` (අවහිර කිරීම) + `typecheck:noimplicit:core` (උපදේශන) + `type-coverage` ratchet 92.17% + ගොනුවකට ඕනෑම අයවැයක්.
+- **පොදු:** CI + ratcheted වර්ගය-ආවරණ මෙට්‍රික් + එක් ගොනුවකට `any`/escape-hatch අයවැය තුළ දැඩි අකුරු පරීක්ෂාව.
 
-### 3. පරීක්ෂණ (තීව්රතාව)
+### 3. පරීක්ෂණ (තීව්‍රතාවය)
 
-- **OmniRoute:** එකිනෙක නොඅතිච්ඡාදනය වන runners 2ක් (Node native + vitest), shards 8ක්, සමස්ත coverage 60/60/60/60 + රැචට් ~76% + **තීරණාත්මක modules සඳහා එක්-module අවම සීමා 8ක්** + රාත්රී property tests + රාත්රී **mutation testing**.
-- **සාමාන්ය:** test runner(s) + **නිරපේක්ෂ** coverage අවම සීමාවක් (ශූන්ය වීම වැළැක්වීමට) + coverage **රැචට්** එකක් (පසුබැසීම වැළැක්වීමට) + **ඉහළ අවදානම් කේත සඳහා එක්-module අවම සීමා** (Goodhart බලපෑම වැළැක්වීමට) + ශුද්ධ තර්කනය සඳහා property-based පරීක්ෂණ + පරීක්ෂණවල සැබෑ ගුණාත්මකභාවය මැනීමට රාත්රී **mutation testing**.
+- **OmniRoute:** අතිච්ඡාදනය නොවන ධාවකයන් 2ක් (Node ස්වදේශීය + vitest), ඒකක 16 ක්, ගෝලීය ආවරණය 60/60/60/60 + ratchet ~ 76% +** තීරණාත්මක මොඩියුල සඳහා එක් මොඩියුලයට තට්ටු 8ක්** + රාත්‍රී දේපල පරීක්ෂණ +** විකෘති පරීක්ෂාව** රාත්රී.
+- **පොදු:** පරීක්ෂණ ධාවකය(ය) +** නිරපේක්ෂ** ආවරණ තට්ටුව (ශුන්‍ය විරෝධී) + ආවරණය** ratchet** (ප්‍රති-ප්‍රතිගාමී) +** අධි අවදානම් කේතය සඳහා මොඩියුලයට තට්ටු** (anti-Goodhart) + දේපල-පවිත්‍ර තර්ක + සඳහා පදනම් වේ** විකෘති පරීක්ෂාව** පරීක්ෂණ ගුණාත්මක භාවයේ සැබෑ මිනුමක් ලෙස රාත්‍රී.
 
-### 4. පරීක්ෂණ ප්රතිපත්තිය (අයුතු ලෙස ප්රතිඵල හැසිරවීම වැළැක්වීම)
+### 4. පරීක්ෂණ ප්‍රතිපත්තිය (ක්‍රීඩා විරෝධී)
 
-- **OmniRoute:** `pr-test-policy` (නිෂ්පාදන කේතයට පරීක්ෂණයක් අවශ්ය වේ), `check-test-masking` (දුර්වල කළ asserts අවහිර කරයි), `pr-evidence` (සාර්ථකත්ව ප්රකාශයකට සාක්ෂි කොටසක් අවශ්ය වේ), `test-discovery` (සෑම පරීක්ෂණයක්ම runner එකක් මඟින් රැස් කරයි).
-- **සාමාන්ය:** "නව කේතය ⇒ නව පරීක්ෂණයක්" ද්වාරය + ඉවත් කළ assert/tautology අනාවරකය + සාක්ෂි අවශ්යතාව (TDD හෝ සජීවී පරීක්ෂණයක්) + globs වලින් පිටත කිසිදු පරීක්ෂණයක් අනාථ නොවන බවට සහතිකයක්.
+- **OmniRoute:** `pr-test-policy` (නිෂ්පාදන කේතය සඳහා පරීක්ෂණයක් අවශ්‍ය වේ), `check-test-masking` (දුර්වල වූ ප්‍රකාශයන් අවහිර කරයි), `pr-evidence` (සාර්ථක හිමිකම් සඳහා සාක්ෂි වාරණ අවශ්‍ය වේ), `test-discovery` (ධාවනකරුවෙකු විසින් එකතු කරන ලද සෑම පරීක්ෂණයක්ම).
+- **පොදු:** "නව කේතය ⇒ නව පරීක්ෂණය" ද්වාරය + assert-removed/tautology අනාවරකය + සාක්ෂි අවශ්‍යතාවය (TDD හෝ ජීවන පරීක්ෂණය) + ගෝලයෙන් පිටත කිසිදු පරීක්ෂණයක් අනාථ නොවන බවට සහතික වේ.
 
-### 5. සංකීර්ණත්වය සහ කේත සෞඛ්යය (රැචට්)
+### 5. සංකීර්ණත්වය සහ කේත සෞඛ්‍යය (රැට්චෙට්ස්)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), එක් ගොනුවකට file-size (ස්ථාවර කර, අඩු කිරීම පමණි), circular-deps (අභිරුචි Tarjan, අවහිර කරන).
-- **සාමාන්ය:** සෑම සෞඛ්ය මිනුමක්ම රැචට් කරන්න (අනතුරු ඇඟවීම්, අනුපිටපත්කරණය, cyclomatic **සහ** cognitive complexity, dead code, file size, import cycles). දිශාව සැමවිටම "පසුබසින්න එපා" යන්නයි.
+- **OmniRoute:** ESLint-අවවාද (3769 ↓), jscpd අනුපිටපත් (5.72%↓), චක්‍රීය + උපරිම රේඛා සංකීර්ණත්වය (1800 ↓), සංජානන සංකීර්ණතා sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓, හැකිලීම-පමණක්), වෘත්තාකාර-ඩෙප් (අභිරුචි ටාජන්, අවහිර කිරීම).
+- **පොදු:** සෑම සෞඛ්‍ය ප්‍රමිතිකයක්ම ratchet (අවවාද, අනුපිටපත්, චක්‍රීය** සහ** සංජානන සංකීර්ණත්වය, මිය ගිය කේතය, ගොනු ප්රමාණය, ආනයන චක්ර). දිශාව සෑම විටම "ආපසු නොයන්න".
 
 ### 6. ස්ථිතික ආරක්ෂාව (SAST + රහස්)
 
-- **OmniRoute:** CodeQL (ඇඟවීම් රැචට් = 0), gitleaks (`[extend] useDefault=true` — තීරණාත්මකයි!), SonarQube, අභිරුචි ආරක්ෂක නීති (public-creds, error-helper, route-guard-membership, route-validation).
-- **සාමාන්ය:** ඇඟවීම් රැචට් එකක් සහිත SAST (CodeQL/Sonar/semgrep) + **උරුම වූ පෙරනිමි ruleset** එකක් සහිත secrets scanner එකක් (පෙරනිමිය අභිබවන අභිරුචි වින්යාසයක් = නොපෙනෙන කලාපයක්) + ව්යාපෘතියට විශේෂිත Hard Rule ආරක්ෂක ද්වාර.
+- **OmniRoute:** CodeQL (රැට්චෙට් අනතුරු ඇඟවීම් = 0), gitleaks (`[extend] useDefault=true` — තීරනාත්මක!), SonarQube, අභිරුචි ආරක්ෂක නීති (මහජන ණය, දෝෂ-උපකාරක, මාර්ග-ආරක්ෂක-සාමාජිකත්වය, මාර්ග-වලංගුකරණය).
+- **පොදු:** SAST (CodeQL/Sonar/semgrep) සමඟ අනතුරු ඇඟවීමේ ratchet + රහස් ස්කෑනරය සමඟ** උරුම වූ පෙරනිමි රීති මාලාව** (පෙරනිමි = අන්ධය අභිබවා යන අභිරුචි වින්‍යාසය) + ව්‍යාපෘති-විශේෂිත Hard Rule ආරක්ෂක දොරටු.
 
-### 7. සැපයුම් දාමය (පරායත්තතා)
+### 7. සැපයුම් දාමය (යැපීම්)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + වයස ≥72h).
-- **සාමාන්ය:** බහු-මූලාශ්ර SCA + බලපත්ර allowlist එකක් + lockfile අඛණ්ඩතා පරීක්ෂාවක් + වයස/typosquatting පරීක්ෂාවක් සහිත පරායත්තතා allowlist එකක් + සමූහගත update bot එකක්.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), බලපත්‍ර පරීක්ෂක (SPDX අවසර ලැයිස්තුව), lockfile-lint (HTTPS+ sha512 + රෙජිස්ට්‍රි), `check-deps` anti-slopsquatting ≥+ ).
+- **පොදු:** බහු-මූලාශ්‍ර SCA + බලපත්‍රය අවසර ලැයිස්තුව + lockfile අඛණ්ඩතාව පරීක්ෂා කිරීම + පරායත්ත අවසර ලැයිස්තුව age/typosquatting චෙක්පත් + සමූහ යාවත්කාලීන බොට් සමඟ.
 
-### 8. සැපයුම් දාමය (ගොඩනැගීම සහ නිකුතුව)
+### 8. සැපයුම් දාමය (ඉදිකිරීම සහ මුදා හැරීම)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (සතිපතා), workflow දැඩි කිරීම (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **සාමාන්ය:** පළ කිරීමේදී SBOM ජනනය කිරීම + අත්සන් කළ provenance (SLSA L2+) + කාලසටහන්ගත Scorecard + සියලු workflows දැඩි කිරීම (අවම-වරප්රසාද tokens, non-pusher checkout තුළ රඳවාගත් credentials නොමැති වීම, actions SHA මඟින් pin කිරීම).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provance (`--provenance`), OpenSSF ලකුණු පත්‍රය (සතිපතා), වැඩ ප්‍රවාහ දැඩි කිරීම (zizmor: artipacked → `persist-credentials:false`, හැඹිලි-විෂ, ටෝකන්-අවසර).
+- **පොදු:** + අත්සන් කරන ලද ප්‍රකාශනය මත SBOM උත්පාදනය කරන්න (SLSA L2 +) + උපලේඛනගත ලකුණු කාඩ්පත + සියලු වැඩ ප්‍රවාහ දැඩි කරයි (අවම වරප්‍රසාද ටෝකන, තල්ලු නොවන පිටවීම සඳහා අඛණ්ඩ අක්තපත්‍ර නැත, SHA විසින් පින් කරන ලද ක්‍රියාවන් ).
 
 ### 9. ගිවිසුම් සහ API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (රාත්රී contract fuzz), openapi-coverage (% ලේඛනගත routes, රැචට් 38.3%), openapi-security-tiers (spec එදිරිව route-guard).
-- **සාමාන්ය:** breaking-change contract diff (oasdiff/buf) + spec එකට එරෙහි property-based fuzz (schemathesis) + රැචට් කළ ලේඛන coverage + spec↔code අනුකූලතාව.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (කොන්ත්‍රාත් fuzz රාත්‍රී), openapi-ආවරණය (% ලේඛනගත මාර්ග, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
+- **පොදු:** බ්‍රේකින්-වෙනස් කොන්ත්‍රාත්තු වෙනස (oasdiff/buf) + දේපල මත පදනම් වූ fuzz spec (schemathesis) + ratcheted documentation coverage + spec ↔ කේත අනුකූලතාව.
 
-### 10. ලේඛන සහ i18n (කල් ඉකුත් වීම වැළැක්වීම)
+### 10. Docs සහ i18n (ප්‍රති-කුණුවීම)
 
-- **OmniRoute:** docs-sync (පිළිබිඹු කළ versions), docs-counts-sync (ලේඛනවල එදිරිව කේතයේ සංඛ්යා), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + රැචට් 80.1%).
-- **සාමාන්ය:** ලේඛන සහ කේත අතර versions/counts/env-vars සමමුහුර්ත කිරීම (විශ්වාසය නොව, ද්වාරයක්) + අභ්යන්තර links වලංගු කිරීම + රැචට් කළ i18n coverage.
+- **OmniRoute:** docs-sync (දර්පණ අනුවාද), docs-counts-sync (docs vs code හි අංක), env-doc-sync, doc-links, Fragated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **පොදු:** ලේඛන සහ කේතය අතර versions/counts/env-vars සමමුහුර්ත කරන්න (ගේට්ටුව, විශ්වාසය නොවේ) + අභ්යන්තර සබැඳි වලංගු කරන්න + ratcheted i18n ආවරණය.
 
-### 11. භ්රාන්ත ජනනය වැළැක්වීම / අනුකූලතාව (දුර්ලභ කාණ්ඩය)
+### 11. ප්‍රති-මායාව / අනුකූලතාව (දුර්ලභ කාණ්ඩය)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ සජීවී symbol), provider-consistency, fetch-targets (client fetch ⇒ සැබෑ route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **සාමාන්ය:** සෑම "අනුපිටපත් වූ සත්ය මූලාශ්රයක්" සඳහාම (registry, string dispatch, cross-layer references), දෙපාර්ශ්වයම ගැළපෙන බව සනාථ කරන ද්වාරයක්. typecheck/test වලට හසු නොවන කල් ඉකුත් වීම මෙය හඳුනා ගනී.
+- **OmniRoute:** දන්නා-සංකේත (string dispatch ⇒ සජීවී සංකේතය), සැපයුම්කරු-අනුකූලත්වය, ලබා ගැනීම-ඉලක්ක (සේවාදායකයා ⇒ සැබෑ මාර්ගය ලබා ගැනීම), docs-සංකේත, db-rules (Hard Rules #2/#5), සංක්‍රමණ-අංක කිරීම.
+- **පොදු:** සෑම "සත්‍යයේ අනුපිටපත් ප්‍රභවයක්" සඳහා (රෙජිස්ට්‍රි, තන්තු යැවීම, හරස්-ස්ථර යොමු), දෙපැත්තටම ගැලපෙන බව ඔප්පු කරන දොරටුවකි. typecheck/test නොකරන කුණුවීම අල්ලා ගනී.
 
-### 12. ප්රත්යස්ථතාව සහ වසම (නිෂ්පාදනයට විශේෂිත)
+### 12. ඔරොත්තු දීමේ හැකියාව සහ වසම (නිෂ්පාදන-විශේෂිත)
 
-- **OmniRoute:** chaos (දෝෂ ඇතුළු කිරීම), heap-growth (කාන්දුව), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), ප්රත්යස්ථතා නීති 3 (circuit-breaker/cooldown/lockout).
-- **සාමාන්ය:** **ඔබේ** වසමේ අසාර්ථක වීමේ ආකාර හඳුනාගෙන, එක් එක් ආකාරය සඳහා ද්වාරයක් (එය රාත්රී පමණක් වුවත්) තබා ගන්න. AI යෙදුම් සඳහා: injection red-team. බෙදාහැරුණු පද්ධති සඳහා: chaos + leak + soak.
+- **OmniRoute:** අවුල් (දෝෂ-එන්නත් කිරීම), ගොඩ-වර්ධනය (කාන්දු), k6 (පොඟවා ගැනීම), promptfoo + garak (LLM red-team OWASP LLM Top 10), ප්‍රතිරෝධී නීති 3 (circuit-breaker/cooldown/lockout).
+- **පොදු:** අසාර්ථක මාදිලි හඳුනා ගන්න** ඔබගේ** වසම සහ එක් එක් සඳහා ගේට්ටුවක් (රාත්‍රී වුවද) ඇත. AI යෙදුම් සඳහා: එන්නත් රතු කණ්ඩායම. බෙදා හරින ලද පද්ධති සඳහා: අවුල් + කාන්දු + සෝක්.
 
 ---
 

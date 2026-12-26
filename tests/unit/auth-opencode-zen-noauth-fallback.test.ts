@@ -28,16 +28,16 @@ test("OpenCode Zen and Go without connections never synthesize Free credentials"
 
 test("apikey providers with anonymous fallback use no-auth when saved rows are terminal", async () => {
   await createProviderConnection({
-    provider: "pollinations",
+    provider: "kilocode",
     authType: "apikey",
-    name: "expired-pollinations-key",
-    apiKey: "pollinations-expired",
+    name: "expired-kilocode-key",
+    apiKey: "kilocode-expired",
     isActive: true,
     testStatus: "expired",
   });
 
-  const creds = await getProviderCredentials("pollinations");
-  assert.ok(creds, "pollinations should fall back to anonymous credentials");
+  const creds = await getProviderCredentials("kilocode");
+  assert.ok(creds, "kilocode should fall back to anonymous credentials");
   assert.equal((creds as { connectionId?: string }).connectionId, "noauth");
   assert.equal((creds as { apiKey?: unknown }).apiKey, null);
 });

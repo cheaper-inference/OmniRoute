@@ -4,9 +4,7 @@
 
 ---
 
-Itinatala ng dokumentong ito ang desisyon sa pagpapatupad para sa
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Kinakatawan ang mga pampublikong produkto
-bilang apat na pamilya ng provider. Ang rehiyon ay datos ng koneksyon, hindi isang hiwalay na produkto.
+Itinatala ng dokumentong ito ang desisyon sa pagpapatupad para sa [Isyu #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Ang mga pampublikong produkto ay kinakatawan bilang apat na pamilya ng provider. Ang rehiyon ay data ng koneksyon, hindi isang hiwalay na produkto.
 
 ## Desisyon
 
@@ -26,17 +24,16 @@ na compatible sa DashScope, ngunit nananatili silang magkahiwalay na pagkakakila
 ng mga account sa pamamagitan ng magkaibang interface ng produkto. Gumagamit ang mga produktong Alibaba at Qwen Cloud Token Plan ng
 magkakaibang pamilya ng endpoint, kaya nananatiling magkakahiwalay na provider ID ang lahat ng apat na produkto.
 
-## Matrix ng endpoint
+## Endpoint matrix
 
-| Pamilya ng provider     | `global-sg`                                                              | `china-beijing`                                                      | Format ng wire |
+| Pamilya ng tagapagbigay | `global-sg`                                                              | `china-beijing`                                                      | Format ng wire |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
 
-Dapat nabibilang sa iisang produkto at rehiyon ang API key at endpoint. Kapag pumili ng rehiyon,
-nagbabago ang preset na endpoint na ginagamit sa validation at mga karaniwang kahilingan.
+Ang API key at endpoint ay dapat na kabilang sa parehong produkto at rehiyon. Ang pagpili ng rehiyon ay nagbabago sa preset na endpoint na ginagamit ng pagpapatunay at normal na mga kahilingan.
 
 ## Kontrata ng koneksyon
 

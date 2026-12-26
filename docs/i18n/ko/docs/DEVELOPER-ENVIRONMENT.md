@@ -6,15 +6,24 @@
 
 이 페이지에서는 프로젝트의 로컬 `.env` 동작과 OmniRoute 개발 시 환경 파일 및 시크릿을 처리하는 방법을 설명합니다.
 
-## .env postinstall 동작
+## 결제 설정
 
-개발자 편의를 위해 프로젝트는 `npm install` / `postinstall` 실행 중에 로컬 `.env` 파일을 생성할 수 있습니다. 이 파일은 로컬 개발 및 테스트 전용이며, 절대로 버전 관리 시스템에 커밋해서는 안 됩니다.
+자체 종속성 트리가 있는 체크아웃에서 이러한 명령을 실행하세요.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+설정 스크립트는 `root-dev` 프로필을 준비하고, 설치된 종속성을 확인하고, `.env.example` 에서 `.env` 동기화하고, Husky를 설치합니다. 템플릿에 대한 변경 사항을 가져온 후 `npm run env:sync` 다시 실행하세요. 기존 값은 유지됩니다.
+
+CI `npm ci --ignore-scripts` 와 함께 설치되고 Bun 또는 OpenCode 필요한 작업에 대해 [검토된 정책을](../config/quality/npm-install-scripts.json) 사용합니다. 기본 런타임 검사를 실행하고 새로 설치 및 복원된 종속성 캐시 모두에 대해 `.env` 동기화합니다. 프로필이 어떤 후크를 선택하는지 확인하려면 `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run` 실행하세요.
 
 핵심 사항:
 
-- 저장소의 `.gitignore`는 이미 `.env*` 파일을 무시하도록 설정되어 있습니다(`.gitignore` 항목 참조). 특정 예제 파일을 커밋하려는 명확한 의도가 있고 이를 위한 절차가 문서화되어 있지 않다면 해당 규칙을 제거하거나 변경하지 마세요.
-- 실제 시크릿이 실수로 저장소에 커밋된 경우, 해당 자격 증명을 즉시 교체하거나 폐기하고 저장소 기록에서도 제거하세요(예: `git filter-repo` 또는 이에 준하는 복구 워크플로 사용). 도움이 필요하면 보안 담당자 또는 연락 담당자에게 문의하세요.
-- CI 및 프로덕션 환경에서는 시크릿을 파일에 커밋하는 대신 CI 시크릿 또는 시크릿 관리자(GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault 등)를 사용하세요.
+- 저장소의 `.gitignore` 이미 `.env*` 파일을 무시합니다( `.gitignore` 항목 참조). 특정 예제 파일을 의도적으로 커밋할 의도가 없고 이에 대한 프로세스가 문서화되어 있지 않은 한 해당 규칙을 제거하거나 변경하지 마십시오.
+- 실제 비밀이 실수로 저장소에 커밋된 경우 자격 증명을 즉시 rotate/revoke 하고 저장소 기록에서 제거합니다(예: `git filter-repo` 또는 동등한 교정 작업 흐름 사용). 도움이 필요하면 security/contact 소유자에게 문의하세요.
+- CI 및 프로덕션의 경우 비밀을 파일에 커밋하는 대신 CI 비밀 또는 비밀 관리자(GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault 등)를 사용하세요.
 
 ## 권장 로컬 워크플로
 

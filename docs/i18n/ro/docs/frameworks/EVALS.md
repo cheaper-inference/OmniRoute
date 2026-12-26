@@ -5,23 +5,16 @@
 ---
 
 > **Sursa adevărului:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40
 
-OmniRoute include un cadru generic de evaluare pe care îl puteți utiliza pentru a compara configurații de rutare, furnizori/modele individuale sau suitele „golden set” incluse.
-Utilizați-l pentru a verifica modificările de rutare, a valida furnizori noi și a condiționa lansările înainte de a le promova pentru traficul de producție.
+OmniRoute furnizează un cadru de evaluare generic pe care îl puteți utiliza pentru a evalua configurațiile de rutare, un singur providers/models sau suitele „golden set” incluse. Folosiți-l pentru a verifica modificările de rutare, a valida noi furnizori și a lansărilor de porți înainte de a le promova în traficul de producție.
 
 Cadrul este implementat astfel:
 
-- Un executor pur (`src/lib/evals/evalRunner.ts`) care înregistrează în memorie suitele
-  integrate, evaluează rezultatele în raport cu criteriile așteptate și agregă
-  fișele de punctaj.
-- Un strat de persistență (`src/lib/db/evals.ts`) pentru suitele personalizate
-  (definite de utilizator) și rulările istorice din SQLite.
-- Un strat de orchestrare (`src/lib/evals/runtime.ts`) care execută fiecare caz
-  prin trimiterea apelurilor reale către `POST /v1/chat/completions`, înregistrează latența
-  și rezultatele și salvează rularea.
-- Endpointuri REST în `/api/evals/*` (numai cu autentificare de administrare).
-- O interfață în panoul de control la `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Un alergător pur (`src/lib/evals/evalRunner.ts`) care înregistrează suite încorporate în memorie, evaluează rezultatele în funcție de criteriile așteptate și agregă tabele de punctaj.
+- Un strat de persistență (`src/lib/db/evals.ts`) pentru suite personalizate (definite de utilizator) și rulări istorice în SQLite.
+- Un strat de orchestrare (`src/lib/evals/runtime.ts`) care execută fiecare caz prin trimiterea de apeluri reale către `POST /v1/chat/completions`, captează latența și ieșirile și persistă rularea.
+- Punctele finale REST sub `/api/evals/*` (numai cu autorizare de gestionare).
+- O suprafață a tabloului de bord la `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Concepte
 

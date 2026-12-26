@@ -4,27 +4,13 @@
 
 ---
 
-> **Nguồn thông tin chuẩn:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, và
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, và `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute cung cấp một hệ thống plugin theo phong cách WordPress. Các plugin là
-những thư mục độc lập — mỗi thư mục có một tệp kê khai `plugin.json` và một tệp
-điểm vào — được móc nối vào quy trình xử lý yêu cầu (`onRequest` / `onResponse` /
-`onError`) và các sự kiện vòng đời (`onInstall` / `onActivate` / `onDeactivate` /
-`onUninstall`).
+OmniRoute cung cấp một hệ thống plugin kiểu WordPress. Các plugin là các thư mục độc lập — mỗi thư mục có một tệp kê khai `plugin.json` và một tệp mục nhập — nối vào đường dẫn yêu cầu (`onRequest` / `onResponse` / `onError`) và vào các sự kiện trong vòng đời (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Kho Plugin** là lớp khám phá nằm trên hệ thống đó. Lớp này cung cấp một danh
-mục có thể duyệt gồm các plugin có thể cài đặt. Theo mặc định, danh mục là một
-registry khởi tạo tích hợp nhỏ; người vận hành có thể trỏ danh mục đến một URL
-registry từ xa tùy chỉnh. Trong trường hợp đó, thao tác tìm nạp được bảo vệ bằng
-cơ chế chống SSRF có phân giải DNS (xem [Bảo mật](#security)).
+các** Thị trường plugin** là lớp khám phá trên hệ thống đó. Nó hiển thị một danh mục các plugin có thể cài đặt có thể duyệt được. Theo mặc định, danh mục này là một sổ đăng ký hạt giống nhỏ được tích hợp sẵn; người vận hành có thể trỏ nó vào sổ đăng ký từ xa tùy chỉnh URL, trong trường hợp đó, quá trình tìm nạp được tăng cường bởi trình bảo vệ SSRF phân giải DNS (xem [Bảo mật](#security) ).
 
-Mọi tuyến plugin đều **chỉ dành cho loopback** (Bậc 1 — `LOCAL_ONLY`): plugin
-nạp và thực thi mã trong các tiến trình con, vì vậy các tuyến này không thể được
-truy cập từ nguồn không phải loopback, bất kể cơ chế xác thực. Xem
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Mỗi tuyến plugin là** chỉ vòng lặp** (Cấp 1 — `LOCAL_ONLY`): plugin tải và thực thi mã trong các tiến trình con, do đó, các tuyến đường không thể truy cập được từ nguồn gốc không vòng lặp bất kể xác thực. Xem [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Nó phù hợp như thế nào với Together
 
@@ -85,18 +71,19 @@ chuyển về danh sách khởi tạo.
 
 Tất cả các điểm cuối đều yêu cầu xác thực quản lý (`requireManagementAuth`)** Và** là `/api/plugins` — chỉ loopback và `/api/plugins/` được liệt kê trong `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Điểm cuối                        | Phương pháp | Sự miêu tả                                                 |
-| -------------------------------- | ----------- | ---------------------------------------------------------- |
-| `/api/plugins`                   | GET         | Liệt kê các plugin đã cài đặt (bộ lọc `?status=` tùy chọn) |
-| `/api/plugins`                   | POST        | Cài đặt plugin từ thư mục nguồn plugin                     |
-| `/api/plugins/scan`              | POST        | Quét thư mục plugin và đăng ký plugin mới                  |
-| `/api/plugins/marketplace`       | GET         | Liệt kê các mục danh mục thị trường                        |
-| `/api/plugins/[name]`            | GET         | Nhận chi tiết plugin đã cài đặt                            |
-| `/api/plugins/[name]`            | DELETE      | Gỡ cài đặt plugin                                          |
-| `/api/plugins/[name]/activate`   | POST        | Kích hoạt (tải móc đăng ký + )                             |
-| `/api/plugins/[name]/deactivate` | POST        | Vô hiệu hóa (fire `onDeactivate`, hủy đăng ký hook)        |
-| `/api/plugins/[name]/config`     | GET         | Nhận cấu hình plugin + đồ cấu hình                         |
-| `/api/plugins/[name]/config`     | PUT         | Cập nhật cấu hình plugin (được xác thực dựa trên lược đồ)  |
+| Điểm cuối                          | Phương pháp | Sự miêu tả                                                 |
+| ---------------------------------- | ----------- | ---------------------------------------------------------- |
+| `/api/plugins`                     | GET         | Liệt kê các plugin đã cài đặt (bộ lọc `?status=` tùy chọn) |
+| `/api/plugins`                     | POST        | Cài đặt plugin từ thư mục nguồn plugin                     |
+| `/api/plugins/scan`                | POST        | Quét thư mục plugin và đăng ký plugin mới                  |
+| `/api/plugins/marketplace`         | GET         | Liệt kê các mục danh mục thị trường                        |
+| `/api/plugins/marketplace/install` | POST        | Cài đặt plugin thị trường theo tên (phiên bản + )          |
+| `/api/plugins/[name]`              | GET         | Nhận chi tiết plugin đã cài đặt                            |
+| `/api/plugins/[name]`              | DELETE      | Gỡ cài đặt plugin                                          |
+| `/api/plugins/[name]/activate`     | POST        | Kích hoạt (tải móc đăng ký + )                             |
+| `/api/plugins/[name]/deactivate`   | POST        | Vô hiệu hóa (fire `onDeactivate`, hủy đăng ký hook)        |
+| `/api/plugins/[name]/config`       | GET         | Nhận cấu hình plugin + đồ cấu hình                         |
+| `/api/plugins/[name]/config`       | PUT         | Cập nhật cấu hình plugin (được xác thực dựa trên lược đồ)  |
 
 Bộ lọc `GET /api/plugins` `status` nhận một trong các bộ lọc `installed` / `active` / `inactive` / `error`. Giá trị không hợp lệ trả về `400`.
 
@@ -118,7 +105,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 The `path` must be an **absolute** path to a directory **inside the plugin sources directory**: `plugin-sources` next to the plugin root, so `~/.omniroute/plugin-sources/` by default, or `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` when that variable is set (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Copy or clone the plugin there first. The install is refused with `400` when the path contains `..` or a null byte, lies outside that directory, resolves outside it through a symlink, contains a symlink whose target is outside it, or when the directory does not exist. The source directory must contain a valid `plugin.json` (or be a parent of one). On success the response is `201` with the installed plugin row.
 
-Không giống như các tuyến plugin khác, tuyến này yêu cầu thông tin xác thực quản lý (phiên bảng điều khiển hoặc khóa API trong phạm vi quản lý) ngay cả khi đăng nhập bị vô hiệu hóa (`requireLogin=false`): cài đặt mã không bao giờ là một hành động ẩn danh.
+Không giống như các tuyến plugin khác, tuyến này yêu cầu thông tin xác thực quản lý (phiên bảng điều khiển hoặc khóa API trong phạm vi quản lý) ngay cả khi đăng nhập bị vô hiệu hóa (`requireLogin=false`): cài đặt mã không bao giờ là một hành động ẩn danh. Điều tương tự cũng áp dụng cho `POST /api/plugins/marketplace/install` (nội dung `{ "name": "<plugin>" }`).
 
 ### Duyệt qua thị trường
 
@@ -126,6 +113,41 @@ Không giống như các tuyến plugin khác, tuyến này yêu cầu thông ti
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Cài đặt đã đăng ký (chọn tham gia)
+
+Đằng sau cờ tính năng `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (tắt theo mặc định), `POST /api/plugins/marketplace/install` chỉ cài đặt từ** chỉ số đã ký chính thức** . Khi tắt cờ, không có nội dung nào bên dưới được áp dụng và hợp đồng ban đầu (bao gồm sổ đăng ký tùy chỉnh URL) không thay đổi.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` là bắt buộc trong chế độ này. Các bước, tất cả đều có dạng `src/lib/plugins/`:
+
+1. Tìm nạp chỉ mục và chữ ký tách rời của nó (`marketplace.ts`, thông qua `safeOutboundFetch` với bộ bảo vệ `public-only`, thời gian chờ và giới hạn kích thước).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) kiểm tra chữ ký Ed25519 trên** byte chính xác** đã nhận, với bất kỳ khóa hiện đáng tin cậy nào và chỉ sau đó phân tích chúng bằng lược đồ Zod đóng: HTTPS download URL, SHA-256 bắt buộc trên mỗi gói, phiên bản + tên duy nhất và cửa sổ `issuedAt` / `expiresAt` phải chứa thời gian hiện tại.
+3. Tra cứu chính xác `name` + `version` trong chỉ mục đã được xác minh.
+4. Tải xuống gói và `verifyMarketplaceArchive()` so sánh SHA-256 của nó với bản tóm tắt danh sách chỉ mục đã ký.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) giải nén các byte giống nhau vào một thư mục dàn riêng. Nó chỉ ghi các tệp và thư mục thông thường và từ chối các liên kết, đường dẫn tuyệt đối hoặc `..`, dấu gạch chéo ngược, byte NUL, đường dẫn trùng lặp, hơn 2000 mục nhập và hơn 50 MiB được giải nén. Kho lưu trữ phải chứa chính xác một `plugin.json`, ở thư mục gốc hoặc một thư mục phía dưới, có `name` và `version` bằng mục nhập đã ký.
+6. Chỉ sau đó `pluginManager.install()` mới được gọi, với thư mục được giải nén. Điều này bao gồm đường dẫn nâng cấp của plugin đã được cài đặt.
+
+Thất bại trong bước xác minh sẽ tạo ra `MarketplaceIntegrityError` trước khi tiếp cận người quản lý, do đó, plugin đã cài đặt và phiên bản đã đăng ký của nó vẫn giữ nguyên như cũ. Lỗi do `pluginManager.install()` đưa ra tuân theo hành vi hiện tại của người quản lý và có thể khiến plugin được đăng ký. Phản hồi cho lỗi xác minh là một thông báo cố định ( lỗi xác minh `400`, phiên bản + tên `404` không xác định, chỉ mục `502` hoặc gói không thể truy cập được, `503` không được định cấu hình) với bước không thành công trong `error.reason`; máy chủ ngược dòng, đường dẫn và dấu vết ngăn xếp không bao giờ được trả lại.** Lỗi của chế độ đã ký không bao giờ cho phép cài đặt chưa được ký** : chế độ này hoàn toàn không đọc cài đặt `pluginMarketplaceUrl`.
+
+#### Những gì chủ sở hữu cung cấp trước khi bật cờ
+
+Mỏ neo tin cậy là `OFFICIAL_MARKETPLACE_TRUST` trong `src/lib/plugins/marketplaceIntegrity.ts`. Nó vận chuyển** trống** :
+
+- `keys`: (các) khóa công khai Ed25519 chính thức, base64 SPKI-DER hoặc PEM. Để xoay vòng, hãy thêm khóa mới và đặt khóa cũ là `notAfter` cho cửa sổ chồng lấp; các khóa đã nghỉ hưu và không đúng định dạng sẽ bị bỏ qua. Chỉ có khóa công khai thuộc về kho lưu trữ.
+- `indexUrl` và `signatureUrl`: HTTPS URLs của chỉ mục JSON và chữ ký tách rời của nó (base64 Ed25519 trên các byte chỉ mục chính xác).
+
+Mặc dù bất kỳ mục nào trong số này trống, việc bật cờ sẽ khiến mọi cài đặt không thành công với `503` ("không được định cấu hình"): không thể sử dụng cờ để bỏ qua bất kỳ điều gì.
+
+#### Đăng ký tùy chỉnh (bước trong tương lai)
+
+Xác minh đã ký chỉ bao gồm chỉ mục chính thức. Sổ đăng ký tùy chỉnh được ký bằng khóa do nhà điều hành chọn là một bước riêng biệt, sau này: nó sẽ thêm `MarketplaceTrustSource` thứ hai (chỉ mục URL, chữ ký URL, khóa) được chọn bởi một trường rõ ràng của yêu cầu cài đặt. Điểm mở rộng được ghi lại bằng `marketplaceIntegrity.ts`; nó không được triển khai và cài đặt `pluginMarketplaceUrl` không bao giờ được coi là nguồn tin cậy.
 
 ### Cập nhật cấu hình plugin
 
@@ -136,7 +158,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` xác thực từng giá trị được cung cấp dựa trên `configSchema` của plugin (được khai báo trong tệp kê khai): các trường `number` tôn vinh `min`/`max`, các trường `select` phải khớp với `enum` đã khai báo. Các khóa không có trong lược đồ đều được phép thông qua.
+`PUT .../config` xác thực phần nội dung dựa trên `configSchema` của plugin (được khai báo trong tệp kê khai) với `validatePluginConfig()` từ `src/lib/plugins/manifest.ts`: mọi khóa phải được khai báo trong lược đồ, các giá trị phải khớp với loại đã khai báo, các trường `number` tôn trọng `min`/`max` và các trường `select` phải khớp với `enum` đã khai báo. Mọi vi phạm sẽ trả về `400` và không có gì được lưu trữ. Một plugin khai báo không có `configSchema` thì không có khóa có thể định cấu hình, do đó yêu cầu bị từ chối bằng `400` ("Plugin không khai báo bất kỳ khóa có thể định cấu hình nào").
 
 ## Cấu hình
 
@@ -216,12 +238,12 @@ Một URL không thành công ở một trong hai lớp sẽ không hủy bỏ y
 
 ### Cách ly thực thi plugin
 
-> **Các plugin không được đóng hộp cát.** Con là một quy trình Node.js thông thường chạy với tư cách là người dùng OmniRoute, không có ngữ cảnh VM và không có cờ cấp phép Node.js, vì vậy mã plugin có thể đọc và ghi bất kỳ tệp nào mà người dùng có thể, chạy chương trình và truy cập mạng. `requires.permissions` chỉ quyết định biến môi trường nào mà trẻ nhận được; các quyền khác không được thực thi. Chỉ cài đặt các plugin mà bạn tin tưởng. Ranh giới quy trình bên dưới chứa các sự cố và treo; nó không phải là ranh giới an ninh.
+> **Các plugin không được sandbox theo mặc định.** Con là một quy trình Node.js thông thường chạy với tư cách là người dùng OmniRoute, không có ngữ cảnh VM và không có cờ cấp phép Node.js, vì vậy mã plugin có thể đọc và ghi bất kỳ tệp nào mà người dùng có thể, chạy chương trình và truy cập mạng. `requires.permissions` chỉ quyết định biến môi trường nào mà trẻ nhận được; các quyền khác không được thực thi. Cờ tính năng `PLUGIN_PERMISSION_MODEL_ENABLED` chọn tham gia (tắt theo mặc định) chạy từng plugin theo mô hình quyền Node.js được xây dựng từ các quyền đó, ngoại trừ `network`, mà Node.js không thể hạn chế (xem [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Chỉ cài đặt các plugin mà bạn tin tưởng. Ranh giới quy trình bên dưới chứa các sự cố và treo; nó không phải là ranh giới an ninh.
 
 - **Cách ly quy trình** — `loadPlugin()` (`src/lib/plugins/loader.ts`) sinh ra mỗi plugin trong một tiến trình con Node.js riêng biệt và giao tiếp qua IPC. Cuộc gọi hook có thời gian chờ với mức tăng `SIGTERM` → `SIGKILL`.
 - **Danh sách cho phép Env** — đứa trẻ chỉ nhận được một tập hợp các biến môi trường trong danh sách cho phép; tập hợp rộng hơn chỉ được cấp khi tệp kê khai yêu cầu quyền `env`.
 - **Cài đặt ngăn chặn nguồn** — `POST /api/plugins` chỉ đọc từ thư mục nguồn plugin (xem "Cài đặt từ đường dẫn cục bộ"): đường dẫn được chuẩn hóa bằng `realpath`, phải nằm nghiêm ngặt trong thư mục đó và cây nguồn mang liên kết tượng trưng thoát khỏi nó sẽ bị từ chối trước khi mọi thứ được sao chép.
-- **Ngăn chặn đường dẫn** — install/upgrade/uninstall khẳng định rằng thư mục plugin và `manifest.main` giải quyết** ở trong** gốc plugin được quản lý trước bất kỳ bản sao hoặc xóa đệ quy nào (bảo vệ chống lại các đường dẫn DB bị giả mạo và truyền tải `../` trong `manifest.main`). Kích hoạt giải quyết các liên kết tượng trưng thông qua `realpath` và từ chối tải điểm vào thoát khỏi thư mục plugin.
+- **Ngăn chặn đường dẫn** — install/upgrade/uninstall khẳng định rằng thư mục plugin và `manifest.main` giải quyết** ở trong** gốc plugin được quản lý trước bất kỳ bản sao hoặc xóa đệ quy nào (bảo vệ khỏi các đường dẫn DB bị giả mạo và truyền tải `../` trong `manifest.main`). Kích hoạt giải quyết các liên kết tượng trưng thông qua `realpath` và từ chối tải điểm vào thoát khỏi thư mục plugin.
 - **Pin toàn vẹn tùy chọn** — một bảng kê khai có thể khai báo trường `integrity` ( định dạng `sha256-<base64>`, SRI ). Khi xuất hiện, trình tải sẽ xác minh hàm băm của tệp mục nhập tại thời điểm tải và từ chối kích hoạt khi không khớp. Đó là tùy chọn phát hiện giả mạo,** không** ranh giới bảo mật: nó không giới hạn những gì một plugin đã tải có thể làm.
 - **Không có thông tin xác thực của khách hàng trong hook** — bối cảnh được chuyển đến `onRequest`, `onResponse` và `onError` đã loại bỏ các tiêu đề `authorization`, `x-api-key`, `proxy-authorization` và `cookie` và bản ghi khóa API không mang giá trị khóa (`redactPluginContext()` trong `src/lib/plugins/hooks.ts`).
 

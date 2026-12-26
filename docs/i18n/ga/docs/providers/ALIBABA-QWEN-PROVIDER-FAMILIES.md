@@ -4,9 +4,7 @@
 
 ---
 
-Taifeadann an doiciméad seo an cinneadh cur chun feidhme maidir le
-[Heisiúint #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Léirítear na táirgí poiblí
-mar cheithre theaghlach soláthraithe. Is sonraí ceangail é an réigiún, ní táirge ar leith.
+Taifeadann an doiciméad seo an cinneadh forfheidhmithe don [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Déantar ionadaíocht ar na táirgí poiblí mar cheithre theaghlach soláthraithe. Is sonraí naisc é réigiún, ní táirge ar leith é.
 
 ## Cinneadh
 
@@ -27,18 +25,16 @@ go bhfaigheann úsáideoirí eochracha agus go mbainistíonn siad cuntais trí c
 Úsáideann táirgí Alibaba agus Qwen Cloud Token Plan teaghlaigh críochphointí éagsúla, mar sin fanann
 na ceithre tháirge ar fad mar IDanna soláthraí ar leith.
 
-## Maitrís críochphointí
+## maitrís críochphointe
 
-| Teaghlach soláthraithe  | `global-sg`                                                              | `china-beijing`                                                      | Formáid sreinge |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
+| Teaghlaigh soláthraí    | `global-sg`                                                              | `china-beijing`                                                      | Formáid sreang |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
 
-Ní mór don eochair API agus don chríochphointe a bheith bainteach leis an táirge agus leis an réigiún
-céanna. Nuair a roghnaítear réigiún, athraítear an críochphointe réamhshocraithe a úsáidtear le haghaidh
-bailíochtaithe agus gnáthiarratas.
+Ní mór go mbaineann an eochair agus an críochphointe API leis an táirge agus leis an réigiún céanna. Athraítear an críochphointe réamhshocraithe a úsáideann bailíochtú agus gnáthiarratais nuair a roghnaítear réigiún.
 
 ## Conradh ceangail
 

@@ -42,7 +42,7 @@ test.after(() => {
 
 test("Intel, status, and aggregate sync routes are 404 before auth when flag is off", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
   const intel = await import("../../src/app/api/radar/intel/route.ts");
   const intelSync = await import("../../src/app/api/radar/intel/sync/route.ts");
   const status = await import("../../src/app/api/radar/status/route.ts");
@@ -71,7 +71,18 @@ test("verified local Intel is returned without supporter identity or key materia
   });
 
   const { GET } = await import("../../src/app/api/radar/intel/route.ts");
-  const response = await GET(request("/api/radar/intel", "GET", await authHeaders()));
+  const headers = await authHeaders();
+  const beforeOptIn = await GET(request("/api/radar/intel", "GET", headers));
+  assert.equal(beforeOptIn.status, 200);
+  assert.deepEqual(await beforeOptIn.json(), { intel: null, meta: null });
+
+  const statusRoute = await import("../../src/app/api/radar/status/route.ts");
+  const status = await statusRoute.GET(request("/api/radar/status", "GET", headers));
+  assert.equal(status.status, 200);
+  assert.deepEqual((await status.json()).feeds.intel, { available: false });
+
+  radarDb.setRadarOptIn(true);
+  const response = await GET(request("/api/radar/intel", "GET", headers));
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.intel.rankings.length, 2);
@@ -106,6 +117,7 @@ test("Radar status is read-only and aggregate sync reports each feed separately"
     catalog: { status: "opt_out" },
     referrals: { status: "opt_out" },
     offers: { status: "opt_out" },
+    promotions: { status: "opt_out" },
     intel: { status: "opt_out" },
   });
 });

@@ -4,31 +4,28 @@
 
 ---
 
-> **Status:** Općenito dostupno.
-> **Publika:** Operateri koji povezuju OpenCode s OmniRoute implementacijom.
-> **Izvor istine (konfiguracijska shema):** `src/shared/services/opencodeConfig.ts`
-> **Izvor istine (npm paket):** `@omniroute/opencode-provider/` (radni prostor koji se može objaviti)
+> **Status:** Općenito dostupno.** Publika:** Operatori spajaju OpenCode na OmniRoute implementaciju.** Izvor istine (konfiguracijska shema):** `src/shared/services/opencodeConfig.ts`** Preporučeni npm paketi:** `@omniroute/opencode-plugin/` (OpenCode v1, instalirao `omniroute setup opencode`) i `@omniroute/opencode-plugin-v2/` (OpenCode v2). Stariji `@omniroute/opencode-provider/` paket je** zastario** (vidi Put 2).
 
-[OpenCode](https://opencode.ai) je agentski CLI/stolni AI klijent. Svoj katalog pružatelja čita iz `~/.config/opencode/opencode.json` (ili `opencode.jsonc`) i slijedi shemu na adresi `https://opencode.ai/config.json`. OmniRoute se OpenCodeu predstavlja kao jedan od tih pružatelja — svaki zahtjev prolazi kroz standardno OpenAI-kompatibilno `/v1` sučelje OmniRoutea, pa OpenCode automatski koristi prednosti Auto-Combo usmjeravanja, prekidača strujnog kruga, pravila za ključeve, opservabilnosti itd.
+[OpenCode](https://opencode.ai) je agentski CLI/desktop AI klijent. Čita svoj katalog pružatelja iz `~/.config/opencode/opencode.json` (ili `opencode.jsonc`) i slijedi shemu na `https://opencode.ai/config.json`. OmniRoute se izlaže OpenCode u kao jedan od onih pružatelja — svaki zahtjev teče kroz OmniRoute-ovu standardnu `/v1` površinu kompatibilnu s OpenAI-jem, tako da OpenCode automatski ima koristi od automatskog kombiniranog usmjeravanja, prekidača strujnog kruga, ključnih pravila, vidljivosti itd.
 
-Postoje **dva podržana načina integracije**. Odaberite jedan — oba generiraju istu konfiguraciju.
+Ova stranica dokumentira dvije statičke konfiguracijske staze u nastavku; oba generiraju istu konfiguraciju. Za popis modela koji slijedi vaš živi katalog umjesto toga koristite dodatak: `omniroute setup opencode` instalira `@omniroute/opencode-plugin` (OpenCode v1), a `@omniroute/opencode-plugin-v2` cilja OpenCode v2 (pogledajte [CLI integracije](../guides/CLI-INTEGRATIONS.md) i [vodič za dodatak OpenCode v2](../guides/OPENCODE-V2-PLUGIN.md) ).
 
 ---
 
-## 1. način — CLI generator (bez npm instalacije)
+## Put 1 — CLI generator (bez instalacije npm-a)
 
-Preporučuje se krajnjim korisnicima. Isporučuje se s OmniRouteom. Izravno zapisuje `opencode.json`.
+Preporučeno za krajnje korisnike. Isporučuje se sa OmniRoute. Piše `opencode.json` na mjestu.
 
 ```bash
-# Nakon instaliranja OmniRoutea (npm i -g @omniroute/cli ili lokalni klon)
+# After installing OmniRoute (npm i -g omniroute or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-CLI u pozadini poziva `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), pa postojeći `opencode.json` zadržava ostale pružatelje i komentare. Unos za OmniRoute dodaje se ili zamjenjuje atomski.
+Iza kulisa CLI poziva `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), tako da postojeći `opencode.json` zadržava svoje druge pružatelje i komentare. Unos OmniRoute je added/replaced atomski.
 
-Rezultirajuća datoteka (zadani katalog modela):
+Rezultirajuća datoteka (katalog zadanog modela):
 
 ```jsonc
 {
@@ -39,7 +36,7 @@ Rezultirajuća datoteka (zadani katalog modela):
       "name": "OmniRoute",
       "options": {
         "baseURL": "http://localhost:20128/v1",
-        "apiKey": "<vaš-ključ>",
+        "apiKey": "<your-key>",
       },
       "models": {
         "claude-opus-4-5-thinking": { "name": "claude-opus-4-5-thinking" },
@@ -54,9 +51,11 @@ Rezultirajuća datoteka (zadani katalog modela):
 
 ---
 
-## 2. način — npm paket `@omniroute/opencode-provider`
+## Staza 2 — npm paket `@omniroute/opencode-provider` (zastarjelo)
 
-Preporučuje se kada konfiguraciju skriptirate iz Nodea/TS-a (CI procesi, monorepozitoriji, prilagođeni tijekovi instalacije).
+> **Zastarjelo.** Paket piše statički popis modela koji lebdi iza vašeg live OmniRoute kataloga. Njegov README preporučuje prelazak na `@omniroute/opencode-plugin` (ili `@omniroute/opencode-plugin-v2` na OpenCode v2). API u nastavku čuva se samo za postojeće skripte.
+
+Koristi se prilikom skriptiranja konfiguracije iz Node/TS (CI cjevovoda, monoreposa, tokova prilagođenog programa za instalaciju).
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -69,7 +68,7 @@ import { buildOmniRouteOpenCodeConfig } from "@omniroute/opencode-provider";
 const config = buildOmniRouteOpenCodeConfig({
   baseURL: "http://localhost:20128",
   apiKey: process.env.OMNIROUTE_API_KEY ?? "sk_omniroute",
-  // Neobavezno: nadjačajte katalog modela izložen OpenCodeu
+  // Optional: override the model catalog exposed to OpenCode
   models: ["auto", "claude-opus-4-7", "gpt-5.5"],
   modelLabels: { auto: "Auto-Combo" },
 });
@@ -77,9 +76,9 @@ const config = buildOmniRouteOpenCodeConfig({
 writeFileSync("opencode.json", JSON.stringify(config, null, 2));
 ```
 
-Za nedestruktivno spajanje s postojećom datotekom replicirajte `mergeOpenCodeConfigText()` iz `opencodeConfig.ts` ili pozovite CLI generator.
+Za nedestruktivno spajanje postojeće datoteke, replicirajte `mergeOpenCodeConfigText()` iz `opencodeConfig.ts` ili pozovite CLI generator.
 
-Cjeloviti API potražite u [README-u paketa](../../@omniroute/opencode-provider/README.md).
+Pogledajte [paket README](../../@omniroute/opencode-provider/README.md) za cijeli API.
 
 ---
 
@@ -157,7 +156,9 @@ Za klijente u stilu Anthropica koji šalju `x-api-key` + `anthropic-version`, Om
 
 ## Vidi također
 
-- [Referenca API-ja](../reference/API_REFERENCE.md) — cjelovit pregled OmniRoute REST sučelja
+- [API referentna](../reference/API_REFERENCE.md) — puna OmniRoute REST površina
 - [Auto-Combo](../routing/AUTO-COMBO.md) — što znači `model: "auto"`
-- [README za `@omniroute/opencode-provider`](../../@omniroute/opencode-provider/README.md)
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md) (preporučeno)
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md) (zastarjelo)
 - Izvor: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`

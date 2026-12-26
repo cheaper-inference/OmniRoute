@@ -208,38 +208,41 @@ CLI, CSV/JSON 내보내기, API 키별 예산에 사용됩니다.
 
 ## CLI
 
-OmniRoute의 CLI는 비용, 사용량 및 가격 명령어를 제공합니다([`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)에 등록됨).
+OmniRoute 의 CLI 는 비용, 사용량 및 가격 책정 명령을 표시합니다( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) 에 등록됨).
 
 ### `omniroute cost`
 
-`/api/usage/analytics`에서 집계된 비용 보고서입니다.
+`/api/usage/analytics` 에서 집계된 비용 보고서.
 
 ```bash
-omniroute cost                          # 최근 30일, 제공업체별 그룹화
-omniroute cost --period 7d              # 최근 7일
-omniroute cost --group-by model         # provider | model | combo | api-key | day 기준으로 그룹화
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-열: 그룹, 요청 수, 입력/출력 토큰, 비용(USD), 전체 대비 비율(%). 마지막에는 총합 행이 출력됩니다(`--quiet` 또는 `--output json`을 사용하면 출력되지 않음).
+열: 그룹, 요청, 토큰 in/out, 비용(USD) 및 전체 대비 %. 총합계 줄이 끝에 인쇄됩니다( `--quiet` 또는 `--output json` 로 억제됨).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # 제공업체별 비용 요약
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# 예산
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Antigravity CLI 에 로그인한 머신에서 `omniroute usage agy` 실행합니다. `agy usage` 에서 [기본 할당량 보고서를](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) 전달합니다. `--json` 와 `--output json` 모두 기본 JSON 응답을 반환합니다. 보고서는 해당 로컬 CLI 에 로그인된 계정에 속합니다. 구매한 크레딧 잔액의 경우 기본 [`/credits` 패널을](https://antigravity.google/docs/cli/commands/credits/) 엽니다. 크레딧 사용은 선택 사항입니다. 계획 할당량이 소진된 후 적격 개인 계정이 크레딧을 사용하려면 Antigravity CLI 설정에서 [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) 활성화하세요.
 
 ### `omniroute pricing`
 
@@ -252,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`는 `GET /api/pricing/defaults`를 조회합니다. 대신 개별 모델의
-> 가격을 편집하려면 **Pricing** 대시보드 페이지 또는 `PATCH /api/pricing`을 사용하세요.
+> `pricing defaults show` `GET /api/pricing/defaults` 읽습니다. 대신 개별 모델 가격을 편집하려면** 가격** 대시보드 페이지 또는 `PATCH /api/pricing`.
 
 ---
 

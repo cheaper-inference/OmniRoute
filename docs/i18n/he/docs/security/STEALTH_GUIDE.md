@@ -4,11 +4,9 @@
 
 ---
 
-> **מקור האמת:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **עודכן לאחרונה:** 2026-09-02 — v3.8.51
-> **קהל יעד:** מהנדסים המתחזקים שילובי הסוואה ייעודיים לספקים.
+> **מקור האמת:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** קהל:** מהנדסים השומרים על שילובי התגנבות ספציפיים לספק.
 
-OmniRoute משתלב עם ספקים ששירותי הקצה שלהם מבצעים באופן פעיל טביעת אצבע ללקוחות שאינם רשמיים (TLS JA3/JA4, סדר כותרות, מבנה גוף JSON, אסימוני שלמות). דף זה מתעד את משטחי ההסוואה ש-OmniRoute חושף ואת המקומות שבהם הם ממומשים.
+OmniRoute משתלב עם ספקים שהקצוות שלהם טביעת אצבע פעילה של לקוחות לא רשמיים (TLS JA3/JA4, הזמנת כותרות, צורת גוף JSON, אסימוני שלמות). דף זה מתעד את משטחי ההתגנבות OmniRoute חושף והיכן הם מיושמים.
 
 ## הודעה משפטית ואתית
 
@@ -76,65 +74,68 @@ OmniRoute משתלב עם ספקים ששירותי הקצה שלהם מבצעי
 
 ---
 
-## חבילת ההסוואה של Claude Code
+## חבילת Claude Code Stealth
 
-כאשר `cliCompatMode` מופעל, OmniRoute מעצב מחדש בקשות Claude יוצאות כך שלא ניתן להבדיל ביניהן לבין תעבורה של `claude-cli`. שלושה מודולים פועלים יחד:
+כאשר `cliCompatMode` פועל, OmniRoute מעצב מחדש בקשות Claude יוצאות כך שלא ניתן להבחין בהן מתעבורת `claude-cli`. שלושה מודולים משתפים פעולה:
 
 ### `claudeCodeFingerprint.ts`
 
-מחשב את טביעת האצבע בת 3 התווים `cc_version`, המוטמעת בכותרת החיוב:
+מחשב את טביעת האצבע של 3-char `cc_version` המוטמעת בכותרת החיוב:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (מקודד מראש; תואם ללקוח הרשמי)
-- קלט: התווים באינדקסים 4, 7 ו-20 בטקסט של הודעת המשתמש הראשונה + מחרוזת הגרסה
-- פלט: קידומת הקסדצימלית בת 3 תווים
+- `FINGERPRINT_SALT = "59cf53e54c78"` (מקודד קשה; מתאים ללקוח הרשמי)
+- כניסות: תווים באינדקס 4, 7, 20 של טקסט הודעת המשתמש הראשונה מחרוזת גרסת +
+- פלט: קידומת 3-char
 
-### `claudeCodeCCH.ts` (גיבוב תוכן לקוח)
+### `claudeCodeCCH.ts` (Hash לתוכן לקוח)
 
-בדיקת תקינות בצד השרת, שממשק שורת הפקודה הרשמי של Claude Code מחשב באמצעות Bun/Zig. OmniRoute מממש אותה מחדש באמצעות `xxhash-wasm`:
+תקינות צד השרת בדוק את קוד Claude הרשמי CLI מחשב באמצעות יישום מחדש Bun/Zig. OmniRoute עם `xxhash-wasm`:
 
-1. המרת גוף הבקשה לסדרה עם מציין המיקום `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. ערך הקסדצימלי באותיות קטנות, בן 5 תווים ומרופד באפסים
-4. החלפת `cch=00000;` באסימון המחושב
+1. סידור גוף עם מציין מיקום `cch=00000;`
+2. בנה את תצוגת ה-hash עם שני החלפות טקסט רגיל, בסדר הזה (`hashView()`):
+   - כל התאמה של `/"model":"[^"]*"/g` הופכת `"model":""` — ההתאמה נעצרת ב- `"` הראשון, כך שערך עם ציטוט בריחה (`"model":"a\"b"`) מרוקן רק עד אותה ציטוט, כפי שעושה הלקוח
+   - כל התאמה של `/"max_tokens":\d+,|,?"max_tokens":\d+/g` מוסרת — רק ערכים מספריים, בכל עומק
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. משושה באותיות קטנות מרופד אפס
+5. החלף `cch=00000;` באסימון המחושב
 
 קבועים:
 
-- ערך התחלתי: `0x6e52736ac806831e`
+- זרע: `0x4d659218e32a3268` (תואם לכידות לולאה של קוד Claude 2.1.252 ו-2.1.322)
 - תבנית: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-מוסיף **תו מחבר ברוחב אפס** של Unicode (`U+200D`) לאחר התו הראשון בשמות לקוח "רגישים", כדי שמסננים במעלה הזרם לא יוכלו לאתר אותם באמצעות grep. רשימת המילים המוגדרת כברירת מחדל:
+מכניס Unicode** מצרף ברוחב אפס** (`U+200D`) אחרי התו הראשון של שמות לקוחות "רגישים", כך שמסננים במעלה הזרם לא יכולים לתפוס אותם. רשימת מילים ברירת מחדל:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-מוחל על: בלוקי `system`, כל `messages[].content`, וכן `tools[].description` / `tools[].function.description`. המפעיל יכול לדרוס את ההגדרה באמצעות `setSensitiveWords()`.
+מוחל על: בלוקים `system`, כולם `messages[].content` ו- `tools[].description` / `tools[].function.description`. ניתן לעקוף מפעיל באמצעות `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — ספקי `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורה של "Claude Code אמיתי":
+עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורת "קוד Claude אמיתי":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- כברירת מחדל, `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- המתג "Enable redact-thinking beta" לכל חיבור מוסיף את `redact-thinking-2026-02-12` כאשר ספק במעלה הזרם התואם ל-CC דורש במפורש זרמי חשיבה מושחרים
-- המתג "Enable summarized thinking display" לכל חיבור שומר את `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` לבקשות חשיבה תואמות CC שלא הוגדר בהן קודם מצב תצוגה
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` כברירת מחדל
+- המתג לכל חיבור "Enable redact-thinking beta" מוסיף `redact-thinking-2026-02-12` כאשר CC תואם במעלה הזרם דורש באופן ספציפי זרמי חשיבה ערוכים
+- הלחצן "אפשר תצוגת חשיבה מסוכמת" לכל חיבור מאחסן `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` ל- CC בקשות חשיבה תואמות שטרם הגדירו מצב תצוגה
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (משפחת Opus/Sonnet 4.x)
-- נתיב ברירת המחדל: `/v1/messages?beta=true`
+- נתיב ברירת מחדל: `/v1/messages?beta=true`
 
-מודולים נלווים באותה חבילה:
+מודולים אחים באותו חבילה:
 
-- `claudeCodeConstraints.ts` — כללי טמפרטורה + בקרת מטמון
-- `claudeCodeToolRemapper.ts` — מיפוי מחדש של שמות כלים
-- `claudeCodeExtraRemap.ts` — נרמול נוסף של מטען הבקשה
+- כללי בקרת מטמון `claudeCodeConstraints.ts` — טמפרטורת +
+- מיפוי מחדש של כלי-שם `claudeCodeToolRemapper.ts` —
+- נורמליזציה של מטען נוסף `claudeCodeExtraRemap.ts` —
 
 ---
 
@@ -194,7 +195,31 @@ Please submit an appeal to continue using this product.
 
 - `open-sse/executors/antigravity.ts` — קורא `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — אישורי אינסטלציה
-- דו"ח אירוע מקורי: דיון [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- דו"ח אירוע מקורי: דיון [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### אופציונלי Go TLS sidecar עבור פרופיל `cli`
+
+דגל התכונה `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (ברירת מחדל `false`) שולח את בקשות HTTP היוצאות של פרופיל הלקוח `cli` של ספקי `antigravity` ו- `agy` דרך Go helper קטן, כך שלחיצת היד של TLS וה- HTTP/1.1 מסגור מגיעים מהספרייה הסטנדרטית של Go, כפי שהם עושים עבור Antigravity CLI עצמו. פרופילי לקוחות אחרים וספקים אחרים לעולם אינם משתמשים בו. זה נשלח ב- #21477 בתור הובלה ל-opt-in (סקירת תמיכה: #22565), וזה לא משנה את הערות סיכון החשבון לעיל.
+
+**סביבות נתמכות**
+
+- העוזר הוא בינארי נפרד שנבנה מ- `open-sse/native/antigravity-go-tls/` עם Go 1.22 ומעלה, עבור הפלטפורמה של מארח הבנייה כאשר זה Linux, macOS או Windows ב-x64 או arm64. `npm run build` בונה אותו כאשר `go` נמצא על PATH ומעתיק אותו לחבילה העצמאית; ללא Go, ה-Build מתעד `Antigravity Go TLS sidecar skipped` וממשיך. בקופה של מקור, `npm run build:native:antigravity-go-tls` בונה אותו במקום.
+- בעת ההפעלה, OmniRoute מחפש את `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) מתחת לשורש האפליקציה: שורש הפרויקט שהוגדר ב- `next.config.mjs`, או את הספרייה של `server.js` ב-build העצמאי.
+- תמונות שנבנו מהמאגר `Dockerfile` אינן מכילות את העוזר, מכיוון שלשלב הבנייה אין רשת כלים Go. שם לדגל אין השפעה.
+
+**מגבלות ידועות**
+
+- העוזר מופעל רק כאשר השרת מאתחל, כך שהפעלת הדגל מצריכה הפעלה מחדש.
+- אם הבינארי חסר, אינו מדווח מוכן תוך 5 שניות, או יוצא מאוחר יותר, הבקשות משתמשות בנתיב `fetch` הסטנדרטי. OmniRoute לא מפעיל מחדש את העזר עד שהשרת מופעל מחדש.
+- בקשה משתמשת גם בנתיב `fetch` הסטנדרטי כאשר היא עוברת דרך פרוקסי ממסר או פרוקסי שהסכמה שלו אינה `http`, `https`, `socks5` או `socks5h`, כאשר הגוף שלה הוא זרם או `FormData`, או כאשר היא זקוקה לשדר מותאם אישית או הצמדת DNS.
+- בקשה נופלת בחזרה לנתיב `fetch` הסטנדרטי כאשר היא מעולם לא הגיעה לעוזר, או כאשר המסייע מדווח על שגיאה שמראה ששום דבר לא נשלח במעלה הזרם: חיבור נדחה, מארח לא נמצא, אישור TLS נדחה, הגדרת פרוקסי לא שמישה או מטא נתונים של בקשה שהוא לא יכול לקרוא. בקשה שהמתקשר ביטל, יעד שנחסם על ידי השומר היוצא והפניה שהבקשה אינה מאפשרת נכשלים במקום זאת. לאחר כל שגיאה אחרת, כולל פסקי זמן, רק בקשות `GET`, `HEAD` ו- `OPTIONS` נוסות מחדש; כל בקשה אחרת, כגון צ'אט `POST`, נכשלת במקום להישלח פעמיים.
+- העוזר מאזין רק ב- `127.0.0.1`, ביציאה שה- OS מקצה, ומקבל רק בקשות הנושאות את האסימון OmniRoute עובר אליו בעת ההפעלה.
+
+נקודות מגע:
+
+- `open-sse/utils/antigravityGoFetch.ts` — אשר בקשות משתמשות ב-helper, ובכללי ה-fallback
+- חיפוש והפעלה בינאריים `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — המבנה האופציונלי
 
 ---
 
@@ -267,14 +292,16 @@ interface CliFingerprint {
 
 | מִשְׁתַנֶה          | בְּרִירַת מֶחדָל                              |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(לא מוגדר; ראה הערה למטה)_                   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 נצרך על ידי `open-sse/executors/base.ts::buildHeaders()` באמצעות חיפוש דינמי.** תקפו אותם כאשר ספקים משחררים גרסאות CLI חדשות** מחרוזות UA מיושנות — מתחילות להידחות כלקוחות מיושנים.
+
+Kiro בונה את הזהות שלו ב- `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ה- machineId a hash של מזהה החשבון) ומחיל `KIRO_USER_AGENT` ב- `open-sse/executors/kiro.ts` רק כאשר הוא נותן שם לגרסה Kiro IDE חדשה יותר מהסיכה. כדי לעקוב אחר גבשושית בגרסת Kiro, הגדר `KIRO_IDE_VERSION` במקום זאת.
 
 ## מתגים למצב תאימות CLI (`.env.example` סעיף 13)
 

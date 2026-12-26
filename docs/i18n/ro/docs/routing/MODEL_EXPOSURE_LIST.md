@@ -28,7 +28,7 @@ Precedență: lista de respingere este verificată mai întâi (o intrare refuza
 
 Lecția de la #6512 (un filtru de catalog `hidePaidModels` -only încă permite `auto/*` să direcționeze către un model plătit, deoarece grupul de candidati combo a fost construit independent) se aplică în mod identic aici. Predicatul potrivit `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) este numit din BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — lista `/v1/models` în sine, la aceleași 5 puncte de sufocare per sursă `shouldHidePaid()` deja porți ( `PROVIDER_MODELS` static , rânduri de furnizor sincronizate, rânduri personalizate, rânduri susținute de alias, rânduri de rezervă gestionate).
+- `src/app/api/v1/models/catalog.ts` — lista `/v1/models` în sine, la aceleași 5 puncte de sufocare per sursă `shouldHidePaid()` deja porți ( `PROVIDER_MODELS` static, rânduri de furnizor sincronizate, rânduri personalizate, rânduri susținute de alias, rânduri de rezervă gestionate), plus bucla cu id-ul liber nativ Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) și chat-ul live- (#20970) și chat-ul catalog- OpenRouter.
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — apelat de la `virtualFactory.ts::buildPreparedPool`, imediat după apelul `filterPaidOnlyCandidates()` echivalent, astfel încât nici un model refuzat nu poate fi selectat niciodată într-un grup de candidati `auto/*`.
 
 ## Ce este NOT filtrat
@@ -48,3 +48,24 @@ Ca și listele de mai sus, schimbă doar reclamele:
 - un id `provider/model` explicit încă trimite, iar `GET /v1/models/{id}` încă îl rezolvă;
 - catalogul tabloului de bord (`GET /api/models/catalog`, folosit de selecționarii de modele) nu este restrâns;
 - nu este reflectat în pool-urile de candidați `auto/*`, așa că combo-urile `auto/*` își păstrează întregul pool.
+
+## Catalog Lean (`leanCatalog`)
+
+Un boolean opt-in, `false` în mod implicit, pentru clienții care se sufocă cu o listă lungă `/v1/models` plină de variante sintetice (#9418, #13562). Se aplică un singur comutator, numai pentru înregistrarea publică:
+
+- `hideAutoCombos` — combo-urile `auto/*` încorporate nu sunt promovate;
+- `hideNoThinkVariants` — oglinzile `no-think/*` nu sunt reclame;
+- fără variante de efort-sufix (`-low` / `-medium` / `-high`), același efect ca și `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefixe canonice numai — fiecare model este listat o dată sub id-ul său de furnizor real în loc de două ori (alias + canonical). O interogare explicită `?prefix=alias|canonical|dual` încă câștigă.
+
+Combo-urile tale rămân în listă. Comutați-l** Setări → Rutare → Modele API listare** , sau cu `PATCH /api/settings {"leanCatalog": true}`.
+
+Asemenea celorlalte liste de pe această pagină, schimbă doar reclamele: fiecare ID ascuns încă se direcționează atunci când este trimis în mod explicit, iar catalogul tabloului de bord (`GET /api/models/catalog`) nu este restrâns.
+
+## Furnizor în numele modelelor (`catalogProviderInName`)
+
+Un boolean de înscriere, `false` în mod implicit, pentru clienții care arată doar `name` al unui model și, prin urmare, nu pot spune la ce furnizor se adresează un rând (#20369, #4516). Când este `true`, fiecare rând de furnizor `name` din lista publică se termină cu ` · <Provider>`, de exemplu `Claude Haiku 5.5 · OpenRouter`. Această etichetă are nevoie de marcajul `MODEL_CATALOG_INCLUDE_NAMES` pentru a fi activat, care este implicit. Când acel steag este dezactivat, lista elimină `name` din fiecare rând, astfel încât sufixul nu apare chiar și atunci când `catalogProviderInName` este adevărat.
+
+Comutați-l** Setări → Rutare → Modele API listare** , sau cu `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Setarea modifică numele afișate, păstrând în același timp filtrele de model IDs, de rutare și de catalog. Poate fi activat independent de `leanCatalog`.

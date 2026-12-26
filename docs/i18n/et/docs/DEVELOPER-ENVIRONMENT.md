@@ -6,15 +6,24 @@
 
 See leht selgitab projekti kohaliku `.env`-faili käitumist ning keskkonnafailide ja saladuste käsitlemist OmniRoute'i arendamisel.
 
-## .env-i käitumine pärast installimist
+## Kassa seadistamine
 
-Projekt võib arendajate mugavuse huvides luua `npm install` / `postinstall` käigus kohaliku `.env`-faili. See fail on mõeldud ainult kohalikuks arenduseks ja testimiseks ning seda ei tohi kunagi versioonihaldusse salvestada.
+Käivitage need käsud kassas, millel on oma sõltuvuspuu.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Seadistusskript valmistab ette `root-dev` profiili, kontrollib installitud sõltuvusi, sünkroonib `.env` d `.env.example` ja installib Husky. Käivitage `npm run env:sync` uuesti pärast malli muudatuste tõmbamist. Säilitatakse olemasolevad väärtused.
+
+CI installib koos `npm ci --ignore-scripts` ja kasutab Bun või OpenCode vajavate tööde puhul [ülevaadatud eeskirju](../config/quality/npm-install-scripts.json). See käivitab algse käitusaja kontrolli ja sünkroonib `.env` nii värskete installide kui ka taastatud sõltuvuste vahemälu jaoks. Et näha, millise konksu profiil valib, käivitage `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Põhipunktid:
 
-- Hoidla `.gitignore` juba eirab `.env*`-faile (vt `.gitignore`-i kirjet). Ärge eemaldage ega muutke seda reeglit, välja arvatud juhul, kui kavatsete teadlikult salvestada konkreetse näidisfaili ja teil on selle jaoks dokumenteeritud protsess.
-- Kui tegelik saladus salvestatakse kogemata hoidlasse, vahetage või tühistage autentimisteave kohe ja eemaldage see hoidla ajaloost (näiteks kasutades `git filter-repo`-t või samaväärset parandusprotsessi). Kui vajate abi, võtke ühendust turvalisuse või vastutava kontaktisikuga.
-- CI ja tootmiskeskkonna puhul kasutage saladuste failidesse salvestamise asemel CI saladusi või saladuste haldurit (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault jne).
+- Hoidla `.gitignore` juba ignoreerib `.env*` faile (vt `.gitignore` kirjet). Ärge eemaldage ega muutke seda reeglit, välja arvatud juhul, kui kavatsete sihilikult luua konkreetset näidisfaili ja teil pole selle jaoks dokumenteeritud protsessi.
+- Kui reposse sisestatakse kogemata tõeline saladus, rotate/revoke mandaat kohe ja eemaldage see hoidla ajaloost (näiteks kasutades `git filter-repo` või samaväärset parandustöövoogu). Kui vajate abi, võtke ühendust security/contact omanikuga.
+- CI ja tootmise jaoks kasutage failidele saladuste sisestamise asemel CI saladusi või saladuste haldurit (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault jne).
 
 ## Soovitatav kohalik töövoog
 

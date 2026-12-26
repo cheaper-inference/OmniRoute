@@ -4,11 +4,9 @@
 
 ---
 
-> **Zdroj pravdy:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Poslední aktualizace:** 2026-09-02 — v3.8.51
-> **Cílová skupina:** Vývojáři spravující stealth integrace specifické pro jednotlivé poskytovatele.
+> **Zdroj pravdy:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Publikum:** Inženýři udržující integraci stealth specifickou pro poskytovatele.
 
-OmniRoute se integruje s poskytovateli, jejichž hraniční infrastruktura aktivně vytváří otisky neoficiálních klientů (TLS JA3/JA4, pořadí hlaviček, struktura těla JSON, tokeny integrity). Tato stránka dokumentuje stealth prvky, které OmniRoute zpřístupňuje, a místa jejich implementace.
+OmniRoute se integruje s poskytovateli, jejichž okraje aktivně otiskují neoficiální klienty (TLS JA3/JA4, řazení hlaviček, tvar těla JSON, tokeny integrity). Tato stránka dokumentuje stealth povrchy, OmniRoute odhaluje, a kde jsou implementovány.
 
 ## Právní a etické upozornění
 
@@ -83,65 +81,68 @@ změny otisku pomocí explicitně autorizovaného živého účtu.
 
 ---
 
-## Balíček utajení Claude Code
+## Balíček Claude Code Stealth
 
-Když je zapnutý režim `cliCompatMode`, OmniRoute upravuje odchozí požadavky Claude tak, aby byly nerozeznatelné od provozu `claude-cli`. Spolupracují na tom tři moduly:
+Když je `cliCompatMode` zapnuto, OmniRoute přetváří odchozí požadavky Claude tak, aby byly k nerozeznání od provozu `claude-cli`. Spolupracují tři moduly:
 
 ### `claudeCodeFingerprint.ts`
 
-Vypočítává tříznakový otisk `cc_version` vložený do fakturační hlavičky:
+Vypočítá 3znakový otisk `cc_version` vložený do fakturační hlavičky:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
 - `FINGERPRINT_SALT = "59cf53e54c78"` (pevně zakódováno; odpovídá oficiálnímu klientovi)
-- Vstupy: znaky na indexech 4, 7 a 20 textu první uživatelské zprávy + řetězec verze
-- Výstup: tříznakový hexadecimální prefix
+- Vstupy: znaky na indexu 4, 7, 20 prvního textu zprávy uživatele + řetězec verze
+- Výstup: 3znaková hexadecimální předpona
 
-### `claudeCodeCCH.ts` (hash obsahu klienta)
+### `claudeCodeCCH.ts` (Hash klientského obsahu)
 
-Kontrola integrity na straně serveru, kterou oficiální CLI Claude Code počítá prostřednictvím Bun/Zig. OmniRoute ji znovu implementuje pomocí `xxhash-wasm`:
+Kontrola integrity na straně serveru oficiální kód Claude CLI počítá pomocí reimplementací Bun/Zig. OmniRoute pomocí `xxhash-wasm`:
 
-1. Serializovat tělo se zástupným symbolem `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Pětiznaková hexadecimální hodnota malými písmeny doplněná zleva nulami
-4. Nahradit `cch=00000;` vypočítaným tokenem
+1. Serializujte tělo pomocí zástupného symbolu `cch=00000;`
+2. Sestavte zobrazení hash se dvěma nahrazeními prostého textu v tomto pořadí (`hashView()`):
+   - každá shoda `/"model":"[^"]*"/g` se změní `"model":""` — shoda se zastaví na prvním `"`, takže hodnota s uvozovkou (`"model":"a\"b"`) se vyprázdní pouze do této uvozovky, jak to dělá klient
+   - každá shoda `/"max_tokens":\d+,|,?"max_tokens":\d+/g` je odstraněna — pouze číselné hodnoty, v jakékoli hloubce
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. 5-znakový hexadecimální znak s nulovým polstrováním
+5. Nahraďte `cch=00000;` vypočítaným tokenem
 
 Konstanty:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (odpovídá zachycení zpětné smyčky kódu Claude 2.1.252 a 2.1.322)
 - Vzor: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Vkládá znak Unicode **spojovník s nulovou šířkou** (`U+200D`) za první znak „citlivých“ názvů klientů, aby je upstreamové filtry nemohly vyhledat pomocí grep. Výchozí seznam slov:
+Vloží Unicode** spojka s nulovou šířkou** (`U+200D`) za prvním znakem "citlivých" názvů klientů, takže je upstream filtry nemohou grep. Výchozí seznam slov:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Používá se na: bloky `system`, veškerý obsah `messages[].content` a `tools[].description` / `tools[].function.description`. Operátor může seznam přepsat pomocí `setSensitiveWords()`.
+Platí pro: bloky `system`, všechny `messages[].content` a `tools[].description` / `tools[].function.description`. Přepsatelné operátorem přes `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — poskytovatelé `anthropic-compatible-cc-*`
+### poskytovatelé `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-Pro relé Anthropic třetích stran, která přijímají pouze provoz „skutečného Claude Code“:
+Pro relé Anthropic třetích stran, která přijímají pouze provoz „skutečného kódu Claude “:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Výchozí hodnota `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Přepínač „Enable redact-thinking beta“ pro jednotlivá připojení přidá `redact-thinking-2026-02-12`, pokud konkrétní upstream kompatibilní s CC vyžaduje proudy uvažování s redigovaným obsahem
-- Přepínač „Enable summarized thinking display“ pro jednotlivá připojení ukládá `providerSpecificData.requestDefaults.summarizeThinking` a přidává `display: "summarized"` do požadavků na uvažování kompatibilních s CC, které dosud nemají nastavený režim zobrazení
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` ve výchozím nastavení
+- Přepínač „Enable redact-thinking beta“ pro jednotlivá připojení přidá `redact-thinking-2026-02-12` když CC kompatibilní upstream konkrétně vyžaduje redigované toky myšlení.
+- Přepínač „Povolit zobrazení souhrnného myšlení“ pro jednotlivé připojení ukládá `providerSpecificData.requestDefaults.summarizeThinking` a přidává `display: "summarized"` do CC kompatibilních požadavků myšlení, které ještě nenastavovaly režim zobrazení
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (rodina Opus/Sonnet 4.x)
 - Výchozí cesta: `/v1/messages?beta=true`
 
 Sesterské moduly ve stejném balíčku:
 
-- `claudeCodeConstraints.ts` — pravidla pro teplotu + řízení mezipaměti
-- `claudeCodeToolRemapper.ts` — přemapování názvů nástrojů
-- `claudeCodeExtraRemap.ts` — dodatečná normalizace datové části
+- `claudeCodeConstraints.ts` — teplota + pravidla řízení mezipaměti
+- `claudeCodeToolRemapper.ts` — přemapování názvu nástroje
+- `claudeCodeExtraRemap.ts` — normalizace extra užitečného zatížení
 
 ---
 
@@ -162,14 +163,14 @@ Vymáhání proti proudu je zapnuto** strana Google** , nic nemůže OmniRoute z
 **Proč to přitahuje detekci zneužití agresivněji než použití pouze na bezplatné úrovni:**
 
 - Trvalé automatizované výdaje na jediném účtu Google se projevují jinak než přístupy-kvóta-a-zastavení zdarma.
-- Překročení kreditu nemá žádný sazbový strop, takže špatně nakonfigurovaný klient může propálit několik stovek USD za pár minut a vypadat jako přeprodej klíčů API nebo provoz botů.
+- Překročení kreditu nemá žádný sazbový strop, takže špatně nakonfigurovaný klient může spálit několik stovek USD za pár minut a vypadat jako přeprodej klíčů API nebo provoz botů.
 - Několik uživatelů OmniRoute, kteří paralelně zaznamenají přebytečné kredity ze stejného externího IP zesílí signál.
 
 **Doporučený postoj:**
 
-1. Ponechte výchozí `ANTIGRAVITY_CREDITS=off`, pokud operátor výslovně nepřijme riziko placeného kreditu a vynucení účtu. `retry` odešle normální žádost jako první a vloží kredity maximálně jednou po způsobilé kvótě 429; `always` vloží kredity na první žádost.
+1. Ponechte výchozí `ANTIGRAVITY_CREDITS=off`, pokud provozovatel výslovně nepřijme riziko placeného kreditu a vynucení účtu. `retry` odešle normální žádost jako první a vloží kredity maximálně jednou po způsobilé kvótě 429; `always` vloží kredity na první žádost.
 2. **Rozložte zatížení mezi poskytovatele pomocí funkce Auto-Combo** (`model: "auto"` nebo `kr/glm/etc` -combo) namísto nasycení jednoho účtu Antigravity.
-3. **Nastavte limity RPM na připojení** na stránce úprav poskytovatele Antigravity (Dashboard → Providers → Antigravity → omezení rychlosti připojení → ). 30–60 RPM je obhajitelná horní hranice pro trvalé používání.
+3. **Nastavte limity RPM na připojení** na stránce úprav poskytovatele Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM je obhajitelná horní hranice pro trvalé používání.
 4. **Používejte stabilní, operátorem řízené upstream sítě** a vyhněte se sdílení jednoho účtu mezi nesouvisejícími uživateli nebo pracovní zátěží.
 5. **Pokud je zakázáno** : odvolání přes `support.google.com` → "Obnovit Workspace/Account přístup" s přesným odeslaným tělem odpovědi `quota_exceeded` / `service disabled` Google. Obnova není zaručena.
 
@@ -201,7 +202,31 @@ Dotykové body:
 
 - `open-sse/executors/antigravity.ts` — čte `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — pověření instalatérství
-- Původní zpráva o incidentu: Diskuze [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Původní zpráva o incidentu: Diskuze [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Volitelný postranní vozík Go TLS pro profil `cli`
+
+Příznak funkce `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (výchozí `false`) odesílá odchozí požadavky HTTP profilu klienta `cli` poskytovatelů `antigravity` a `agy` prostřednictvím malého pomocníka Go, takže handshake TLS a rámování HTTP/1.1 pocházejí ze standardní knihovny Go, stejně jako u samotného Antigravity CLI. Ostatní klientské profily a další poskytovatelé jej nikdy nepoužívají. Odesláno v #21477 jako volitelný transport (kontrola podpory: #22565) a nemění to výše uvedené poznámky k riziku účtu.
+
+**Podporovaná prostředí**
+
+- Pomocník je samostatný binární soubor vytvořený ze `open-sse/native/antigravity-go-tls/` s Go 1.22 nebo novějším pro platformu hostitele sestavení, pokud je to Linux, macOS nebo Windows na x64 nebo arm64. `npm run build` jej sestaví, když je `go` na PATH a zkopíruje jej do samostatného balíčku; bez Go se sestavení zaznamená `Antigravity Go TLS sidecar skipped` a pokračuje. Ve zdrojové pokladně jej `npm run build:native:antigravity-go-tls` zabuduje na místo.
+- Při spuštění hledá OmniRoute `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` na Windows) pod kořenem aplikace: kořen projektu nastavený v `next.config.mjs` nebo adresář `server.js` v samostatném sestavení.
+- Obrázky vytvořené z úložiště `Dockerfile` neobsahují pomocníka, protože fáze sestavení nemá žádný řetězec nástrojů Go. Tam vlajka nemá žádný účinek.
+
+**Známá omezení**
+
+- Pomocník se spustí pouze při spuštění serveru, takže zapnutí příznaku vyžaduje restart.
+- Pokud binární soubor chybí, nehlásí připravenost do 5 sekund nebo se ukončí později, požadavky používají standardní cestu `fetch`. OmniRoute nerestartuje pomocníka, dokud se server nerestartuje.
+- Požadavek také používá standardní cestu `fetch`, když prochází přes předávací proxy nebo proxy, jehož schéma není `http`, `https`, `socks5` nebo `socks5h`, když je jeho tělem stream nebo `FormData` nebo když potřebuje vlastního dispečera nebo připnutí DNS.
+- Požadavek se vrátí zpět na standardní cestu `fetch`, když se nikdy nedostal k pomocníkovi nebo když pomocník hlásí chybu, která ukazuje, že nebylo nic odesláno proti proudu: připojení odmítnuto, hostitel nenalezen, odmítnutý certifikát TLS, nepoužitelné nastavení proxy nebo metadata požadavku, která nemůže přečíst. Místo toho selže požadavek, který volající zrušil, cíl blokovaný odchozím strážcem a přesměrování, které požadavek neumožňuje. Po jakékoli jiné chybě, včetně časových limitů, se opakují pouze požadavky `GET`, `HEAD` a `OPTIONS` ; jakýkoli jiný požadavek, jako je chat `POST`, selže místo toho, aby byl odeslán dvakrát.
+- Pomocník naslouchá pouze na `127.0.0.1`, na portu, který OS přiřadí, a přijímá pouze požadavky, které mu při spuštění přenášejí token OmniRoute.
+
+Dotykové body:
+
+- `open-sse/utils/antigravityGoFetch.ts` —, který požaduje použití pomocníka, a záložní pravidla
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binární vyhledávání a spuštění
+- `scripts/build/build-antigravity-go-tls.mjs` — volitelné sestavení
 
 ---
 
@@ -274,14 +299,16 @@ Všechny koncové body MITM vyžadují ověření správy (`requireCliToolsAuth`
 
 | Variabilní          | Výchozí                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nenastaveno; viz poznámka níže)_            |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Spotřebováno `open-sse/executors/base.ts::buildHeaders()` prostřednictvím dynamického vyhledávání.** Nabijte je, když poskytovatelé uvolní nové verze CLI** — zastaralé řetězce UA začnou být odmítány jako zastaralí klienti.
+
+Kiro vytváří svou identitu v `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId hash identifikátoru účtu) a aplikuje `KIRO_USER_AGENT` v `open-sse/executors/kiro.ts` pouze tehdy, když jmenuje verzi Kiro IDE novější než pin. Chcete-li sledovat nerovnost verze Kiro, nastavte místo toho `KIRO_IDE_VERSION`.
 
 ## Přepínače režimu kompatibility CLI (`.env.example`, sekce 13)
 

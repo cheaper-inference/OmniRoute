@@ -59,5 +59,12 @@ export type SkillHandler = (
   input: Record<string, unknown>,
   // provider/model (#7339): optional so existing handlers stay untouched — only the
   // web_fetch builtin uses them to resolve a per-model pinned fetch backend.
-  context: { apiKeyId: string; sessionId: string; provider?: string; model?: string }
+  // requestApiKeyId: the key that sent a chat request (see ExecutionContext); web_search uses it.
+  context: {
+    apiKeyId: string;
+    sessionId: string;
+    provider?: string;
+    model?: string;
+    requestApiKeyId?: string | null;
+  }
 ) => Promise<Record<string, unknown>>;

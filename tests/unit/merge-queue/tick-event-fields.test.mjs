@@ -825,6 +825,10 @@ const WRONG_SHAPES = [
   { recomposed: 1 },
   { held: "yes" },
   { held: 0 },
+  { head: "0123456789ab" },
+  { head: 7 },
+  { outcome: "" },
+  { outcome: false },
 ];
 
 test("validateState refuses a structured field of the wrong shape", () => {

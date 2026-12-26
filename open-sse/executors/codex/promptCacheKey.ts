@@ -7,6 +7,7 @@ import {
   resolveCodexThreadScopedPromptCacheKey,
 } from "../../config/codexIdentity.ts";
 import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../../config/codexInstructions.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../../handlers/chatCore/sessionPromptCacheKey.ts";
 import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 
 /**
@@ -419,4 +420,23 @@ export function resolveCodexPromptCacheKey(
     normalizeCodexSessionId(psd?.workspaceId) ||
     null
   );
+}
+
+/**
+ * Repeat the final per-conversation `prompt_cache_key` as the `session_id` header when the
+ * client presented no session: without that header the ChatGPT backend misses its prompt
+ * cache even though the body key is stable. Takes the transformed body, so both values match.
+ * Never sends the account-wide `workspaceId` or the synthesized authenticated-session key,
+ * and adds no other identity header (a made-up envelope gets tool-bearing turns rejected).
+ */
+export function applyCodexCacheSessionHeader(
+  headers: Record<string, string>,
+  transformedBody: unknown,
+  credentials: CodexCacheKeyCredentials | null | undefined
+): void {
+  if (headers["session_id"]) return;
+  const key = normalizeCodexSessionId(asRecord(transformedBody)?.prompt_cache_key);
+  if (!key || isSynthesizedSessionPromptCacheKey(key)) return;
+  if (key === normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId)) return;
+  headers["session_id"] = key;
 }

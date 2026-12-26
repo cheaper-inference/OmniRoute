@@ -2,19 +2,23 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { atomicWriteFile, getConfigDir } from "../../vendor/codex-chatgpt-web/config.ts";
+import {
+  atomicWriteFile,
+  defaultBrokerEndpoint,
+  getConfigDir,
+} from "../../vendor/codex-chatgpt-web/config.ts";
 import { loginVerificationMarkerPath } from "../../vendor/codex-chatgpt-web/browser-login.ts";
 
 function connectionSegment(connectionId: string): string {
   return createHash("sha256").update(connectionId).digest("hex").slice(0, 32);
 }
 
-export function connectionRuntimePaths(connectionId: string) {
+export function connectionRuntimePaths(connectionId: string, platform = process.platform) {
   const root = join(getConfigDir(), "connections", connectionSegment(connectionId));
   return {
     root,
     storageStatePath: join(root, "storage-state.json"),
-    brokerSocketPath: join(getConfigDir(), "runtime", "turn-broker.sock"),
+    brokerSocketPath: defaultBrokerEndpoint(getConfigDir(), platform),
     threadEnvironmentStatePath: join(root, "thread-environments.json"),
     lunaCheckpointStatePath: join(root, "luna-checkpoints.json"),
   };

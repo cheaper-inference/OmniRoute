@@ -8,8 +8,9 @@ lastUpdated: 2026-08-18
 
 Run the `omniroute` CLI on your laptop while OmniRoute itself runs somewhere else
 (a VPS, a home server, another machine on your Tailnet). You log in once with
-`omniroute connect`, and from then on **every** CLI command targets that remote
-server — same commands, same output, just executed against the remote.
+`omniroute connect`, and from then on CLI commands target that remote server — same
+commands, same output, just executed against the remote. A few can only act on the
+machine they run on: see [Commands that stay on your machine](#commands-that-stay-on-your-machine).
 
 There is no second tool to install: remote mode is the regular `omniroute` CLI
 plus scoped **access tokens**.
@@ -72,6 +73,11 @@ Security), the password alone is refused: the CLI then asks for the code from th
 authenticator app (or a recovery code). Pass it up front with `--totp <code>` for
 non-interactive use.
 
+The password flow follows the dashboard's sign-in policy. When OIDC is the only sign-in
+path, or passkey-only login is on, `omniroute connect` is refused with `403` the same
+way a dashboard password login is; in passkey-only mode it still works from the host
+itself. Use a pre-generated token instead (next section).
+
 ### With a pre-generated token
 
 Generate a scoped token in the dashboard (or with `omniroute tokens create`) and
@@ -89,11 +95,11 @@ The CLI validates it via `GET /api/cli/whoami` and saves it as the active contex
 
 Three levels, hierarchical (`admin ⊃ write ⊃ read`):
 
-| Scope   | Can do                                                                       |
-| ------- | ---------------------------------------------------------------------------- |
-| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`    |
-| `write` | read **+** configure/apply — `setup-codex`, `keys add`, `config set`, combos |
-| `admin` | write **+** manage — `tokens` CRUD, add providers, services, policy, oauth   |
+| Scope   | Can do                                                                     |
+| ------- | -------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`  |
+| `write` | read **+** configure/apply — `setup-codex`, `config set`, combos           |
+| `admin` | write **+** manage — `tokens` CRUD, add providers, services, policy, oauth |
 
 The server infers the scope each route requires from the HTTP method
 (`GET`→read, mutations→write) plus an admin allowlist for sensitive surfaces
@@ -102,6 +108,41 @@ A token with insufficient scope gets `403` with a clear message.
 
 > Routes that spawn processes (`/api/services/*`, `/api/mcp/*`, …) stay
 > **loopback-only** — a remote token can never reach them, regardless of scope.
+
+---
+
+## Commands that stay on your machine
+
+These commands work on the database, the files or the processes of the machine they run on:
+
+| Command                                                                                                                                                  | For the remote server, use                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` does reach it for a compatible node) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                          |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                             |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                            |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                 |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | the same command, on that machine                                           |
+
+When you name a remote server with `--context` or `--base-url`, they stop, change nothing and
+print the command to use instead. When it only comes from the active context or from the
+environment, `keys add`, `keys list`, `keys remove` and `providers rotate` stop too; the others act
+on your machine and say so.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` and the `combo` commands turn to your
+machine's database only when the target is your machine's own server and that server is off. The
+three `keys` commands also do it when that server does not have the route they need. Your machine's
+own server means a loopback address on `PORT` (default `20128`), `DASHBOARD_PORT` or `API_PORT`.
+Any other loopback port may be a tunnel to a remote server, so it counts as one. A tunnel on one of
+your machine's own ports cannot be told apart: close it before you run these commands.
+
+If you change `PORT` after saving a context, the `default` context keeps the old port and counts as
+a remote server too. Save a context with the new port and switch to it:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -242,7 +283,14 @@ active.
 > **No SSH access?** Codex and Grok CLI also accept a pasted token — the **Paste API
 > Key** / **Import auth.json** tab on the connect dialog. That path has no loopback
 > callback, so it works from any origin. Codex additionally accepts a bare access
-> token or a `~/.codex/auth.json` session blob.
+> token or a `~/.codex/auth.json` session blob. An opaque Codex personal access token
+> (`at-...`) goes in the **Access token** tab. The account is checked before the token
+> is saved. The token has a finite lifetime and should be rotated, even when the issuer
+> offers no expiration. Deleting the local connection does not revoke the upstream token.
+> Revoke it at https://chatgpt.com/admin/access-tokens. This is compatibility with an
+> official credential for a trusted private deployment, not an endorsement. The dedicated
+> access-token page currently describes Business and Enterprise workspaces; the generic
+> Codex authentication docs still describe Enterprise.
 
 ---
 
@@ -363,8 +411,8 @@ opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY firs
 ## Managing contexts (switch between servers)
 
 A **context** is a saved server (baseUrl + credential + scope). `omniroute connect`
-creates one and makes it active; from then on every command targets it. Manage and
-switch between them with `omniroute contexts`:
+creates one and makes it active; from then on commands target it. Manage and switch
+between them with `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -377,10 +425,11 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Switch servers** — every subsequent command follows the active context:
+**Switch servers** — commands follow the active context, except the
+[ones that stay on your machine](#commands-that-stay-on-your-machine):
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost

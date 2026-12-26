@@ -50,37 +50,31 @@ il tuo laptop                            OmniRoute remoto (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Password di gestione per http://192.168.0.15:20128: ********
-# ✔ Connesso a http://192.168.0.15:20128 — contesto '192.168.0.15' (ambito: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Il flusso con password genera per impostazione predefinita un token **admin** (poiché
-si dispone della password, si ha già il controllo completo). Ridurre l'ambito con
-`--scope`:
+Il flusso delle password conia un** amministratore** token per impostazione predefinita (hai la password, quindi hai già il pieno controllo). Downscope con `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opzioni: `--port <p>` (quando l'host non ne specifica una), `--name <ctx>` (nome del contesto),
-`--scope read|write|admin`. Un URL completo viene rispettato così com'è:
-`omniroute connect https://omni.example.com`.
+Opzioni: `--port <p>` (quando l'host non ne ha), `--name <ctx>` (nome del contesto), `--scope read|write|admin`. Uno URL completo viene onorato così com'è: `omniroute connect https://omni.example.com`.
 
-Quando nel dashboard è abilitata l'autenticazione a due fattori (Impostazioni →
-Sicurezza), la sola password viene rifiutata: la CLI richiede quindi il codice
-dell'app di autenticazione (o un codice di recupero). Passarlo in anticipo con
-`--totp <code>` per l'utilizzo non interattivo.
+Quando sul server è abilitata l'autenticazione a due fattori della dashboard (Impostazioni → Sicurezza), viene rifiutata solo la password: CLI chiede poi il codice all'app di autenticazione (o un codice di ripristino). Passalo in anticipo con `--totp <code>` per uso non interattivo.
 
-### Con un token pre-generato
+Il flusso della password segue i criteri di accesso del dashboard. Quando OIDC è l'unico percorso di accesso o è attivo l'accesso con sola passkey, `omniroute connect` viene rifiutato con `403` allo stesso modo dell'accesso tramite password del dashboard; in modalità solo passkey funziona ancora dall'host stesso. Utilizza invece un token pregenerato (sezione successiva).
 
-Generare un token con ambito nel dashboard (o con `omniroute tokens create`) e
-incollarlo: non è necessaria alcuna password:
+### Con un token pregenerato
+
+Genera un token con ambito nella dashboard (o con `omniroute tokens create`) e incollalo — senza password necessaria:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-La CLI lo convalida tramite `GET /api/cli/whoami` e lo salva come contesto attivo.
+CLI lo convalida tramite `GET /api/cli/whoami` e lo salva come contesto attivo.
 
 ---
 
@@ -202,54 +196,36 @@ porta specifica del provider.
 
 ---
 
-## Connessione di Codex / Grok su un'installazione remota (provider con loopback fisso)
+## Connessione Codex / Grok su un'installazione remota (provider di loopback fisso)
 
-Codex, xAI (`xai-oauth`) e Grok CLI (`grok-cli`) registrano un `redirect_uri` di
-loopback **fisso** con la propria app OAuth upstream. OmniRoute non può modificarlo:
-il provider rimanda sempre il browser allo stesso indirizzo predefinito:
+Codex, xAI (`xai-oauth`) e Grok CLI (`grok-cli`) registrano a** fisso** loopback `redirect_uri` con la loro app OAuth upstream. OmniRoute non può cambiarlo — il provider rimanda sempre il browser allo stesso indirizzo hardcoded:
 
-| Provider    | Callback fisso a cui il provider reindirizza |
-| ----------- | -------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`        |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`            |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`            |
+| Fornitore   | Risolto il problema con la richiamata a cui il provider reindirizza |
+| ----------- | ------------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                               |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                                   |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                                   |
 
-In questo caso, `localhost` indica **la macchina su cui è in esecuzione il browser**,
-mentre il server di callback PKCE di OmniRoute resta in ascolto sul loopback del
-**server**. Se apri la dashboard da un indirizzo LAN come
-`http://192.168.0.15:20128`, i due non si incontrano mai: il codice di autorizzazione
-viene recapitato a `localhost:1455` del tuo laptop, dove nulla è in ascolto, e il
-provider non riesce a completare l'accesso senza mostrare alcun errore.
+`localhost` lì significa** la macchina su cui è in esecuzione il browser** , mentre il server di callback PKCE di OmniRoute è in ascolto su** server** loopback. Apri la dashboard a un indirizzo LAN come `http://192.168.0.15:20128` e i due non si incontrano mai: il codice di autorizzazione viene consegnato allo `localhost:1455` del tuo laptop, dove nulla è in ascolto, e il provider non riesce ad accedere senza che si verifichi un errore.
 
-La dashboard rileva questa situazione prima di aprire il popup e mostra il comando
-per il tunnel anziché lasciare che l'accesso fallisca senza alcuna segnalazione
-(#8046).
+La dashboard lo rileva prima di aprire il popup e mostra il comando tunnel invece di lasciare che l'accesso fallisca silenziosamente (#8046).
 
-### Soluzione — inoltra **entrambe** le porte
+### Correggi — in avanti** Entrambi** porti
 
 ```bash
-# Sulla macchina su cui è in esecuzione il BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# quindi visita http://localhost:20128 e connetti Codex da lì
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Sono necessari due inoltri; inoltrarne soltanto uno causa comunque un errore:
+Sono necessari due inoltri e l'inoltro solo di uno continua a fallire:
 
-- **`20128`** (la porta della dashboard) fa sì che l'origine sia effettivamente
-  localhost, condizione necessaria affinché OmniRoute avvii il server di callback
-  PKCE — un'origine LAN non raggiunge mai quel ramo.
-- **`1455`** (la porta di callback fissa del provider) è la porta a cui viene
-  rimandato il browser; deve essere inoltrata tramite tunnel al loopback del server.
+- **`20128`** (la porta del dashboard) rende l'origine true-localhost, che è ciò che fa sì che OmniRoute avvii il server di callback PKCE — e un'origine LAN non raggiunga mai quel ramo.
+- **`1455`** (la porta di callback fissa del provider) è dove viene rimandato il browser; deve passare attraverso il loopback del server.
 
-Sostituisci `1455` con `56121`/`56122` quando connetti xAI o Grok CLI e `20128` con
-la porta effettiva della tua dashboard. Mantieni aperto il tunnel finché la
-connessione non risulta attiva.
+Scambia `1455` con `56121`/`56122` quando colleghi xAI o Grok CLI e `20128` con la porta effettiva del dashboard. Mantieni il tunnel aperto finché la connessione non risulta attiva.
 
-> **Non hai accesso SSH?** Codex e Grok CLI accettano anche un token incollato,
-> tramite la scheda **Incolla chiave API** / **Importa auth.json** nella finestra di
-> connessione. Questo metodo non prevede alcun callback di loopback, quindi funziona
-> da qualsiasi origine. Codex accetta inoltre un semplice token di accesso o un blob
-> di sessione `~/.codex/auth.json`.
+> **Nessun accesso SSH ?** Codex e Grok CLI accettano anche un token incollato — the** Incolla la chiave API** /** Importa auth.json** scheda nella finestra di dialogo di connessione. Quel percorso non ha callback di loopback, quindi funziona da qualsiasi origine. Codex accetta inoltre un token di accesso semplice o un BLOB di sessione `~/.codex/auth.json`. Un token di accesso personale Codex opaco (`at-...`) va nel file** Token di accesso** scheda. L'account viene controllato prima che il token venga salvato. Il token ha una durata limitata e dovrebbe essere ruotato, anche quando l'emittente non offre alcuna scadenza. L'eliminazione della connessione locale non revoca il token upstream. Revocarlo su https://chatgpt.com/admin/access-tokens. Si tratta di compatibilità con una credenziale ufficiale per una distribuzione privata attendibile, non di un'approvazione. La pagina dedicata ai token di accesso attualmente descrive gli spazi di lavoro Business ed Enterprise; i documenti generici di autenticazione Codex descrivono ancora Enterprise.
 
 ---
 

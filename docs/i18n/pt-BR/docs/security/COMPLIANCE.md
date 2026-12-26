@@ -5,11 +5,10 @@
 ---
 
 > **Fonte da verdade:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Última atualização:** 2026-06-28 — v3.8.40
 
-O OmniRoute registra ações administrativas, eventos de autenticação, alterações no ciclo de vida das credenciais de provedores e invocações de ferramentas MCP em tabelas de auditoria com persistência no SQLite. Esta página aborda o que é registrado, onde os registros são armazenados, por quanto tempo são mantidos, como as chaves de API podem optar por não participar e como consultar os dados.
+OmniRoute registra ações administrativas, eventos de autenticação, alterações no ciclo de vida de credenciais do provedor e invocações da ferramenta MCP para tabelas de auditoria apoiadas por SQLite. Esta página aborda o que é registrado, onde fica, por quanto tempo é retido, como as chaves API podem ser excluídas e como consultar os dados.
 
-A implementação está em `src/lib/compliance/index.ts` (T-43 — "Controles de conformidade") e `src/lib/compliance/providerAudit.ts`. As gravações de auditoria nunca lançam exceções: em caso de falha, a chamada é silenciosamente ignorada para que o registro de auditoria não interrompa o fluxo principal da solicitação.
+A implementação reside em `src/lib/compliance/index.ts` (T-43 — "Controles de conformidade") e `src/lib/compliance/providerAudit.ts`. As gravações de auditoria nunca são lançadas: em qualquer falha, a chamada é engolida silenciosamente, de modo que o log de auditoria não pode interromper o fluxo de solicitação principal.
 
 ## O que é registrado
 
@@ -97,56 +96,50 @@ São criados índices em `timestamp`, `action`, `actor`, `resource_type`,
 `status` e `request_id`. Colunas ausentes em bancos de dados legados são adicionadas via
 `ALTER TABLE` conforme necessário.
 
-## Retenção e limpeza
+## Retenção e Limpeza
 
-Duas janelas de retenção distintas são respeitadas:
+Duas janelas de retenção separadas são respeitadas:
 
-| Variável de ambiente        | Padrão   | Aplica-se a                                                       |
+| Variável ambiente           | Padrão   | Aplica-se a                                                       |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Limite de linhas para redução de `call_logs`                      |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Limite de linhas para redução de `proxy_logs`                     |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Acabamento de linha para `call_logs`                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Acabamento de linha para `proxy_logs`                             |
 
-`cleanupExpiredLogs()` executa o processo de retenção. Ela é chamada na inicialização
-do servidor a partir de `src/instrumentation-node.ts`. Cada execução registra um evento
-de auditoria `compliance.cleanup` com as contagens de exclusões por tabela. A redução dos
-logs de proxy/chamadas é feita em lotes (`BATCH_SIZE = 5000`) para evitar bloqueios
-prolongados de escrita.
+`cleanupExpiredLogs()` executa a passagem de retenção. Ele é agendado após a inicialização do servidor a partir `src/instrumentation-node.ts` sem ser aguardado, portanto, a inicialização não espera que um grande backlog expirado `usage_history` seja acumulado e excluído. A passagem é executada em segundo plano um UTC dia por instrução e produz entre dias (o rollup e a exclusão de cada dia ainda são executados de forma síncrona em SQLite), e a passagem de retenção agendada serializa atrás dela em vez de se sobrepor. Cada execução registra um evento de auditoria `compliance.cleanup` com as contagens de exclusão por tabela, e a passagem do histórico de uso registra uma linha de progresso por dia excluído. O corte do log do proxy é feito em lote (`BATCH_SIZE = 5000`) para evitar longos bloqueios de gravação. As linhas `call_logs` expiradas e as linhas acima do limite `call_logs` são excluídas 500 por vez. A passagem retorna ao loop de eventos após cada um desses lotes, de modo que as solicitações são atendidas entre eles.
 
-A limpeza manual do histórico de solicitações é separada da retenção. A página Request Logs
-chama `POST /api/settings/purge-request-history`, que exclui `call_logs`,
-o legado `request_detail_logs` e os artefatos locais de solicitações em
-`${DATA_DIR}/call_logs/`.
+A limpeza manual do histórico de solicitações é separada da retenção. A página Logs de solicitação chama `POST /api/settings/purge-request-history`, que exclui `call_logs`, `request_detail_logs` herdado e artefatos de solicitação local em `${DATA_DIR}/call_logs/`.
 
-Os valores padrão são definidos em `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Os padrões são definidos em `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Desativação de `noLog` (por chave de API)
+## Desativação `noLog` (por chave API )
 
-As chaves de API podem ser sinalizadas para que o tráfego de chamadas downstream não seja
-registrado. O sinalizador fica na tabela `api_keys` (`no_log INTEGER DEFAULT 0`) e é
-espelhado em um conjunto na memória para consultas no caminho crítico.
+As chaves API podem ser sinalizadas para que o tráfego de chamadas downstream não seja registrado. O sinalizador fica na tabela `api_keys` (`no_log INTEGER DEFAULT 0`) e é espelhado em um conjunto na memória para pesquisas de hot path.
 
 ```bash
-# Cria uma chave sem registro (autenticação de gerenciamento obrigatória)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Funções auxiliares (`src/lib/compliance/index.ts`):
+Ajudantes (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — ativa ou desativa a entrada na memória
-- `isNoLog(apiKeyId)` — verificada no caminho da solicitação; como alternativa, usa uma leitura
-  de `api_keys.no_log` armazenada em cache por 30 s
-- `NO_LOG_API_KEY_IDS` (variável de ambiente, separada por vírgulas) — pré-carregada no conjunto
-  em memória durante a inicialização; útil quando não é possível alterar a coluna diretamente
+- `setNoLog(apiKeyId, true|false)` — alterna a entrada na memória
+- `isNoLog(apiKeyId)` — verificado no caminho da solicitação; volta para uma leitura em cache de 30 s do `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, separado por vírgula) — pré-carregado no conjunto de memória na inicialização; útil quando você não pode alternar a coluna diretamente
 
-Eventos de auditoria administrativa (login, alterações de provedores, chamadas de ferramentas MCP etc.)
-**não** são afetados por `noLog` — apenas o registro de tráfego por solicitação é
-desativado.
+Eventos de auditoria administrativa (login, alterações de provedor, chamadas de ferramenta MCP, etc.) são** não** afetado pelo `noLog` — somente o registro de tráfego por solicitação é desativado.
+
+### Desativação por solicitação (`x-omniroute-no-log`)
+
+Um cliente pode optar por uma única solicitação de inferência fora da persistência de carga útil sem criar uma chave dedicada. Envie `x-omniroute-no-log: true` na solicitação (`1` e `yes` também são aceitos, sem distinção entre maiúsculas e minúsculas). Aplica-se a todas as rotas da família de bate-papo que passam pelo manipulador de bate-papo: conclusões de bate-papo, respostas, mensagens, conclusões e o caminho compatível com Gemini. A linha do log de chamadas ainda é gravada com seu carimbo de data/hora, modelo, provedor, status, duração e contagens de token, mas `request_body`, `response_body`, resumos de solicitação e artefatos de pipeline são omitidos.
+
+O cabeçalho é ORed com o sinalizador de chave: uma chave sem registro permanece sem registro, independentemente do cabeçalho, e o cabeçalho não pode reativar o registro em log para uma chave sem registro. O cabeçalho é removido antes que a solicitação seja encaminhada para o upstream.
+
+Este cabeçalho faz** não** desabilitar a extração de memória ou o cache semântico. Envie `x-omniroute-no-memory: true` e `x-omniroute-no-cache: true` junto quando a solicitação também não deve persistir o conteúdo nesses subsistemas.
 
 ## API REST
 

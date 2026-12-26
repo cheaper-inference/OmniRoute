@@ -4,21 +4,20 @@
 
 ---
 
-> **Sumber acuan:** `src/lib/agentSkills/` (katalog, generator, parser) + direktori `skills/` (file SKILL.md)
-> **Terakhir diperbarui:** 2026-08-02 — v3.8.50
+> **Sumber kebenaran:** `src/lib/agentSkills/` (katalog, generator, parser) direktori + `skills/` (file SKILL.md )
 
-Agent Skills adalah file SKILL.md terstruktur yang mengajarkan agen eksternal, klien MCP, dan orkestrator A2A cara menggunakan REST API dan CLI OmniRoute. Tidak seperti [Omni Skills](./SKILLS.md) (yang merupakan definisi alat LLM yang dijalankan di dalam OmniRoute), Agent Skills adalah sebuah _katalog dokumentasi_ — markdown statis yang dapat dimasukkan secara langsung ke dalam konteks agen.
+Keterampilan Agen adalah file SKILL.md terstruktur yang mengajarkan agen eksternal, klien MCP, dan orkestrator A2A cara menggunakan OmniRouteREST dan CLI dari API. Tidak seperti [Omni Skills](./SKILLS.md) (yang merupakan definisi alat LLM yang dijalankan di dalam OmniRoute), Agent Skills adalah _katalog dokumentasi_ penurunan harga statis — yang dapat dimasukkan langsung ke dalam konteks agen.
 
 ---
 
-## Ikhtisar
+## Ringkasan
 
-Katalog ini berisi **45 Agent Skills** (23 REST API + 21 CLI + 1 alur kerja konfigurasi). Setiap skill memiliki:
+Katalog berisi** 45 Keterampilan Agen** (23 REST API + 21 CLI + 1 alur kerja konfigurasi). Setiap keterampilan memiliki:
 
-- Sebuah **ID kanonis** (`omni-auth`, `cli-serve`, dll.)
-- Sebuah file **SKILL.md** di `skills/{id}/SKILL.md` dengan frontmatter YAML (`name`, `description`) + isi markdown yang kaya
-- **Endpoint REST** (skill API) atau **subperintah CLI** (skill CLI) yang diturunkan dari spesifikasi OpenAPI dan registri CLI
-- Sebuah **URL raw GitHub** untuk pengambilan langsung: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** ID kanonik** (`omni-auth`, `cli-serve`, dll.)
+- A**SKILL.md** file dalam `skills/{id}/SKILL.md` dengan YAML frontmatter (`name`, `description`) + rich markdown body
+- **titik akhir REST** (keterampilan API ) atau** subperintah CLI** (keterampilan CLI ) berasal dari spesifikasi OpenAPI dan registri CLI
+- A**GitHub mentah URL** untuk pengambilan langsung: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,89 +143,87 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk detail protokol.
 
 ---
 
-## Katalog — 45 ID Keterampilan
+## Katalog — 45 Keterampilan IDs
 
 ### Keterampilan API (23)
 
-| ID                     | Area            | Titik Masuk                       |
-| :--------------------- | :-------------- | :-------------------------------- |
-| `omni-auth`            | auth            | Manajemen autentikasi + sesi      |
-| `omni-providers`       | providers       | Manajemen koneksi penyedia        |
-| `omni-models`          | models          | Katalog dan kemampuan model       |
-| `omni-combos-routing`  | combos-routing  | Strategi perutean kombo           |
-| `omni-api-keys`        | api-keys        | Manajemen kunci API               |
-| `omni-usage-logs`      | usage-logs      | Log penggunaan dan biaya          |
-| `omni-budget`          | budget          | Pengaman anggaran                 |
-| `omni-settings`        | settings        | Pengaturan global                 |
-| `omni-proxies`         | proxies         | Manajemen kumpulan proksi         |
-| `omni-cache`           | cache           | Singgahan semantik + prompt       |
-| `omni-compression`     | compression     | Mesin kompresi konteks            |
-| `omni-context-rtk`     | context-rtk     | Kompresi RTK                      |
-| `omni-resilience`      | resilience      | Pemutus sirkuit + masa jeda       |
-| `omni-cli-tools`       | cli-tools       | Proksi REST alat CLI              |
-| `omni-tunnels`         | tunnels         | Manajemen terowongan              |
-| `omni-sync-cloud`      | sync-cloud      | Sinkronisasi cloud                |
-| `omni-db-backups`      | db-backups      | Cadangan basis data               |
-| `omni-webhooks`        | webhooks        | Pengirim kejadian webhook         |
-| `omni-mcp`             | mcp             | Server MCP (110 alat, 3 transpor) |
-| `omni-agents-a2a`      | agents-a2a      | Protokol agen A2A                 |
-| `omni-version-manager` | version-manager | Manajemen versi dan pembaruan     |
-| `omni-inference`       | inference       | Inferensi langsung / penyelesaian |
+| ID                     | Daerah             | Titik Masuk                           |
+| :--------------------- | :----------------- | :------------------------------------ |
+| `omni-auth`            | autentik           | Manajemen sesi autentikasi +          |
+| `omni-providers`       | penyedia           | Manajemen koneksi penyedia            |
+| `omni-models`          | model              | Katalog model dan kemampuannya        |
+| `omni-combos-routing`  | perutean kombo     | Strategi perutean kombo               |
+| `omni-api-keys`        | kunci api          | manajemen kunci API                   |
+| `omni-usage-logs`      | log penggunaan     | Log penggunaan dan biaya              |
+| `omni-budget`          | anggaran           | Penjaga anggaran                      |
+| `omni-settings`        | pengaturan         | Pengaturan global                     |
+| `omni-proxies`         | proxy              | Manajemen kumpulan proxy              |
+| `omni-cache`           | cache              | Cache prompt + semantik               |
+| `omni-compression`     | kompresi           | Mesin kompresi konteks                |
+| `omni-context-rtk`     | konteks-rtk        | kompresi RTK                          |
+| `omni-resilience`      | ketangguhan        | Cooldown pemutus sirkuit +            |
+| `omni-cli-tools`       | alat-cli           | alat CLI proksi REST                  |
+| `omni-tunnels`         | terowongan         | Manajemen terowongan                  |
+| `omni-sync-cloud`      | sinkronisasi-cloud | Sinkronisasi awan                     |
+| `omni-db-backups`      | db-backup          | Pencadangan basis data                |
+| `omni-webhooks`        | webhook            | Operator acara webhook                |
+| `omni-mcp`             | mcp                | server MCP (110 alat, 3 transportasi) |
+| `omni-agents-a2a`      | agents-a2a         | protokol agen A2A                     |
+| `omni-version-manager` | manajer versi      | Manajemen versi dan pembaruan         |
+| `omni-inference`       | kesimpulan         | Inferensi/penyelesaian langsung       |
 
 ### Keterampilan CLI (21)
 
-| ID                    | Area               | Perintah Utama CLI      |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Daerah                    | CLI Perintah Root       |
+| :-------------------- | :------------------------ | :---------------------- |
+| `cli-serve`           | layanan-cli               | `omniroute serve`       |
+| `cli-health`          | kesehatan-kli             | `omniroute health`      |
+| `cli-providers`       | penyedia klien            | `omniroute providers`   |
+| `cli-keys`            | tombol klik               | `omniroute keys`        |
+| `cli-models`          | model-cli                 | `omniroute models`      |
+| `cli-chat`            | cli-chat                  | `omniroute chat`        |
+| `cli-routing`         | perutean klien            | `omniroute combo`       |
+| `cli-resilience`      | ketahanan iklim           | `omniroute resilience`  |
+| `cli-compression`     | kompresi-cli              | `omniroute compression` |
+| `cli-contexts`        | konteks-cli               | `omniroute contexts`    |
+| `cli-cost-usage`      | penggunaan biaya-cli      | `omniroute cost`        |
+| `cli-mcp`             | klien-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                   | `omniroute a2a`         |
+| `cli-tunnel`          | terowongan klien          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-cadangan-sinkronisasi | `omniroute backup`      |
+| `cli-policy-audit`    | audit kebijakan-kli       | `omniroute policy`      |
+| `cli-batches`         | cli-batch                 | `omniroute batches`     |
+| `cli-eval`            | evaluasi iklim            | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugin-keterampilan   | `omniroute plugin`      |
+| `cli-setup`           | pengaturan-cli            | `omniroute setup`       |
+| `cli-skill-collector` | pengaturan-cli            | `omniroute skills`      |
 
 ### Alur kerja konfigurasi (1)
 
-| ID                 | Area             | Titik Masuk                      |
+| ID                 | Daerah           | Titik Masuk                      |
 | :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | Alur kerja konfigurasi Codex CLI |
+| `config-codex-cli` | config-codex-cli | alur kerja konfigurasi Codex CLI |
 
 ---
 
-## Cara Agen Eksternal Menggunakan Skill
+## Bagaimana Agen Eksternal Mengonsumsi Keterampilan
 
 ### 1. Penemuan melalui REST
 
 ```bash
-# Dapatkan katalog lengkap
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Dapatkan SKILL.md untuk injeksi konteks
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Penemuan melalui MCP
 
 ```typescript
-// Di klien MCP Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → larik AgentSkill dengan rawUrl untuk masing-masing
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Penemuan melalui A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table adalah tabel markdown dengan semua 45 ID skill + kolom rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Pengambilan langsung raw GitHub (tidak memerlukan server)
+### 4. Pengambilan mentah GitHub langsung (tidak diperlukan server)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Respons generator adalah `GeneratorReport`:
 
 ---
 
-## API Cakupan
+## Cakupan API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

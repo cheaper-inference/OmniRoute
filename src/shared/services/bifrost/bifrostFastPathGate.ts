@@ -1,7 +1,10 @@
 import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
+import { isCredentialRedactionEnabled } from "@/lib/guardrails/credentialMasker";
+import { isRequestPiiMaskingEnabled } from "@/lib/guardrails/piiMasker";
 import * as log from "@/sse/utils/logger";
-import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { enforceApiKeyPolicy, requestedModelResolvesToCombo } from "@/shared/utils/apiKeyPolicy";
 import { resolveApiKeyForcedModel } from "@/sse/handlers/apiKeyForcedModel";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 export interface BifrostFastPathGate {
   /** A Response the route must return as-is (key disabled, rate-limited, model not allowed, ...). */
@@ -29,7 +32,11 @@ export interface BifrostFastPathGate {
  * only happens on a sidecar failure.
  *
  * A client the agent guard would refuse is also left to the native pipeline, which
- * decides on the provider the request resolves to.
+ * decides on the provider the request resolves to. So is a model the native router runs
+ * as a combo (exact name, `combo/<name>`, auto route or model-to-combo mapping).
+ *
+ * With a redaction switch on, the request stays on the native pipeline as well: the
+ * redaction guardrails run inside `handleChat()`, on the request and on the response.
  */
 export async function gateBifrostFastPath(
   request: Request,
@@ -41,14 +48,29 @@ export async function gateBifrostFastPath(
   if (request.headers.get("x-route-model")?.trim()) {
     return { rejection: null, allow: false };
   }
+  if (
+    isRequestPiiMaskingEnabled() ||
+    isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION") ||
+    (await isCredentialRedactionEnabled())
+  ) {
+    return { rejection: null, allow: false };
+  }
   if (await resolveApiKeyForcedModel(request)) {
+    return { rejection: null, allow: false };
+  }
+
+  const model = typeof body.model === "string" ? body.model : null;
+  // The sidecar does not run OmniRoute combos: leave them to the native pipeline, which
+  // routes the combo and applies the full policy (combo grants, resolved-model checks).
+  if (model && (await requestedModelResolvesToCombo(model))) {
     return { rejection: null, allow: false };
   }
 
   const keyPolicy = await enforceApiKeyPolicy(
     request,
-    typeof body.model === "string" ? body.model : null,
-    { directModelDispatch: true }
+    model,
+    // The sidecar receives the requested model as-is; OmniRoute combos are not run there.
+    { directModelDispatch: true, comboRouting: "none" }
   );
   if (keyPolicy.rejection) {
     return { rejection: keyPolicy.rejection, allow: false };

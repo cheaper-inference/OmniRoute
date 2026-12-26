@@ -86,18 +86,18 @@ test("claude→gemini sends a URL image as fileData", () => {
   const parts = toGemini([{ role: "user", content: [{ type: "text", text: "look" }, urlImage] }]);
   assert.deepEqual(parts, [
     { text: "look" },
-    { fileData: { fileUri: IMAGE_URL, mimeType: "image/*" } },
+    { fileData: { fileUri: IMAGE_URL, mimeType: "image/png" } },
   ]);
 });
 
-test("claude→gemini sends a URL image from a tool_result after the tool response", () => {
+test("claude→gemini sends a URL image from a tool_result before the tool response", () => {
   const parts = toGemini(toolCallHistory([urlImage]));
   const fileDataIndex = parts.findIndex((p) => p.fileData);
   const responseIndex = parts.findIndex((p) => p.functionResponse);
   assert.notEqual(fileDataIndex, -1, "the image must survive");
-  assert.ok(fileDataIndex > responseIndex, "the image follows the tool response");
+  assert.ok(fileDataIndex < responseIndex, "Gemini 4 requires the functionResponse last");
   assert.deepEqual(parts[fileDataIndex], {
-    fileData: { fileUri: IMAGE_URL, mimeType: "image/*" },
+    fileData: { fileUri: IMAGE_URL, mimeType: "image/png" },
   });
   assert.deepEqual(
     (parts[responseIndex].functionResponse as { response: { result: unknown } }).response.result,
@@ -110,12 +110,12 @@ test("claude→gemini still sends a base64 image as inlineData", () => {
   assert.deepEqual(parts, [{ inlineData: { mimeType: "image/png", data: "iVBORw0K" } }]);
 });
 
-test("claude→gemini keeps both tool_result images in order after the response and folds the text that follows into it", () => {
+test("claude→gemini keeps both tool_result images in order before the response and folds the text that follows into it", () => {
   // The trailing text is the shape #13335 was about: Claude Code appends a reminder after the
-  // tool result, and the images have to land right after the response. Since #16601 that
-  // reminder is folded into functionResponse.response.result instead of following the images
-  // as a loose text part, which Vertex Gemini 3.6+ Flash rejects next to a functionResponse
-  // (#16443).
+  // tool result. Since #16601 that reminder is folded into functionResponse.response.result
+  // instead of following the images as a loose text part, which Vertex Gemini 3.6+ Flash
+  // rejects next to a functionResponse (#16443). Gemini 4 needs the functionResponse to be
+  // the last part of the turn, so the images stay ahead of it.
   const parts = toGemini([
     {
       role: "assistant",
@@ -130,10 +130,11 @@ test("claude→gemini keeps both tool_result images in order after the response 
     },
   ]);
   const responseIndex = parts.findIndex((p) => p.functionResponse);
-  assert.deepEqual(parts.slice(responseIndex + 1), [
+  assert.deepEqual(parts.slice(responseIndex - 2, responseIndex), [
     { inlineData: { mimeType: "image/png", data: "iVBORw0K" } },
-    { fileData: { fileUri: IMAGE_URL, mimeType: "image/*" } },
+    { fileData: { fileUri: IMAGE_URL, mimeType: "image/png" } },
   ]);
+  assert.equal(responseIndex, parts.length - 1, "the functionResponse must stay last");
   assert.equal(
     (parts[responseIndex].functionResponse as { response: { result: unknown } }).response.result,
     "[tool returned an image; see attached]\nkeep going"
@@ -157,7 +158,7 @@ test("claude→gemini sends a URL image from a signature-less tool result too", 
   );
   assert.notEqual(contextIndex, -1, "an unsigned tool result becomes context text");
   assert.deepEqual(parts[contextIndex + 1], {
-    fileData: { fileUri: IMAGE_URL, mimeType: "image/*" },
+    fileData: { fileUri: IMAGE_URL, mimeType: "image/png" },
   });
 });
 

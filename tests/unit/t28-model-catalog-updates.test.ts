@@ -5,6 +5,8 @@ import { getModelInfoCore } from "../../open-sse/services/model.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
 import { getStaticModelsForProvider } from "../../src/lib/providers/staticModels.ts";
+import { LMARENA_DIRECT_MODEL_ENTRIES } from "../../open-sse/config/providers/registry/lmarena/directModels.ts";
+import { getResolvedModelCapabilities } from "../../src/lib/modelCapabilities.ts";
 
 test("T28: gemini AI Studio catalog includes current preview models", () => {
   // Gemini (AI Studio) carries a small hardcoded fallback for first-run UX when no
@@ -26,9 +28,9 @@ test("T28: antigravity static catalog exposes only callable Gemini tier IDs", ()
   const staticIds = (getStaticModelsForProvider("antigravity") || []).map((m) => m.id);
 
   assert.ok(!staticIds.includes("gemini-3-pro-preview"));
-  assert.ok(staticIds.includes("gemini-3.8-flash-high"));
-  assert.ok(staticIds.includes("gemini-3.8-flash-medium"));
-  assert.ok(staticIds.includes("gemini-3.8-flash-low"));
+  assert.ok(staticIds.includes("gemini-4-carbon-high"));
+  assert.ok(staticIds.includes("gemini-4-neon-xhigh"));
+  assert.ok(staticIds.includes("gemini-4-hydrogen-high"));
   assert.ok(!staticIds.includes("gemini-3.6-flash-high"));
   assert.ok(!staticIds.includes("gemini-3.6-flash-medium"));
   assert.ok(!staticIds.includes("gemini-3.6-flash-low"));
@@ -38,9 +40,9 @@ test("T28: antigravity static catalog exposes only callable Gemini tier IDs", ()
   assert.ok(!staticIds.includes("gemini-3-flash-agent"));
   assert.ok(!staticIds.includes("gemini-3.5-flash-medium"));
   assert.ok(!staticIds.includes("gemini-3.5-flash-high"));
-  assert.ok(staticIds.includes("gemini-3.1-pro-low"));
+  assert.ok(staticIds.includes("claude-opus-5-5-high"));
   assert.ok(!staticIds.includes("gemini-3.1-pro-high"));
-  assert.ok(staticIds.includes("gemini-pro-agent"));
+  assert.ok(staticIds.includes("claude-sonnet-5-5-high"));
   // Legacy aliases that were never client-visible stay absent.
   assert.ok(!staticIds.includes("gemini-3-pro-high"));
   assert.ok(!staticIds.includes("gemini-3-flash-preview"));
@@ -49,21 +51,25 @@ test("T28: antigravity static catalog exposes only callable Gemini tier IDs", ()
   assert.ok(!staticIds.includes("gemini-claude-opus-4-5-thinking"));
 });
 
-test("T28: agy free-model metadata labels upstream Gemini 3.8 tier IDs", () => {
-  const flashNames = Object.fromEntries(
+test("T28: agy free-model metadata labels upstream Gemini 4 Hydrogen tier IDs", () => {
+  const hydrogenNames = Object.fromEntries(
     FREE_MODEL_BUDGETS.filter(
       (entry) =>
         entry.provider === "agy" &&
-        ["gemini-3.8-flash-low", "gemini-3.8-flash-medium", "gemini-3.8-flash-high"].includes(
-          entry.modelId
-        )
+        [
+          "gemini-4-hydrogen-low",
+          "gemini-4-hydrogen-medium",
+          "gemini-4-hydrogen-high",
+          "gemini-4-hydrogen-xhigh",
+        ].includes(entry.modelId)
     ).map((entry) => [entry.modelId, entry.displayName])
   );
 
-  assert.deepEqual(flashNames, {
-    "gemini-3.8-flash-low": "Gemini 3.8 Flash (Low)",
-    "gemini-3.8-flash-medium": "Gemini 3.8 Flash (Medium)",
-    "gemini-3.8-flash-high": "Gemini 3.8 Flash (High)",
+  assert.deepEqual(hydrogenNames, {
+    "gemini-4-hydrogen-low": "Gemini 4 Hydrogen (Low)",
+    "gemini-4-hydrogen-medium": "Gemini 4 Hydrogen (Medium)",
+    "gemini-4-hydrogen-high": "Gemini 4 Hydrogen (High)",
+    "gemini-4-hydrogen-xhigh": "Gemini 4 Hydrogen (XHigh)",
   });
 });
 
@@ -95,23 +101,64 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   const imageIds = (IMAGE_PROVIDERS.lmarena?.models || []).map((m: { id: string }) => m.id);
 
   // Chat registry: Text + Search only (not Image thrash)
-  assert.ok(lmarenaIds.length >= 40 && lmarenaIds.length < 60);
-  assert.ok(lmarenaIds.includes("gemini-3.1-pro-preview"));
-  assert.ok(lmarenaIds.includes("gemini-3.6-flash"));
-  assert.ok(lmarenaIds.includes("claude-sonnet-5"));
-  assert.ok(!lmarenaIds.includes("flux-2-pro"), "image models must not live in chat registry");
+  assert.equal(lmarenaIds.length, 32);
+  // Refreshed from Arena's Direct list (#23269); the July 2026 UUIDs are gone upstream.
+  assert.ok(lmarenaIds.includes("gemini-3.8-flash-high"));
+  assert.ok(lmarenaIds.includes("claude-sonnet-5-5-high"));
+  assert.ok(lmarenaIds.includes("hy4-flash"));
+  assert.ok(!lmarenaIds.includes("gemini-3.1-pro-preview"), "retired July 2026 row");
+  assert.ok(
+    !lmarenaIds.includes("gpt-image-2 (medium)"),
+    "image models must not live in chat registry"
+  );
 
   // Image registry: Direct-chat Image category
-  assert.ok(imageIds.length >= 20);
-  assert.ok(imageIds.includes("flux-2-pro") || imageIds.includes("flux-2-dev"));
+  assert.equal(imageIds.length, 22);
+  assert.ok(imageIds.includes("gpt-image-2 (medium)"));
+  assert.ok(
+    !imageIds.includes("gemini-3.8-flash-high"),
+    "chat models must not live in image registry"
+  );
   assert.ok(IMAGE_PROVIDERS.lmarena, "lmarena must be an IMAGE_PROVIDERS key");
 
-  // publicName collision → category-suffixed catalog id (chat side)
-  assert.ok(lmarenaIds.includes("grok-4.3/text") || lmarenaIds.includes("grok-4.3/search"));
+  // The Direct chat executor sends no attachments, so chat rows must declare vision
+  // false explicitly (a missing flag would not stop capability resolution here).
+  assert.deepEqual(
+    REGISTRY.lmarena.models.filter((m) => m.supportsVision !== false).map((m) => m.id),
+    [],
+    "lmarena chat rows must explicitly declare supportsVision: false"
+  );
+  // A missing flag falls through to MODEL_SPECS and the id heuristic, so check the
+  // resolved verdict too: vendor-named rows must still resolve as text-only.
+  for (const id of ["lmarena/gemini-3.8-flash-high", "lmarena/kimi-k3", "lmarena/minimax-m3"]) {
+    assert.equal(
+      getResolvedModelCapabilities(id).supportsVision,
+      false,
+      `${id} must resolve as text-only on the Arena chat path`
+    );
+  }
 
-  const resolved = await getModelInfoCore("lma/gemini-3.1-pro-preview", {});
+  // Every row maps to exactly one Arena UUID, and no two rows share a catalog id or UUID.
+  const catalogIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.catalogId.toLowerCase());
+  const arenaIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.arenaId);
+  assert.equal(new Set(catalogIds).size, catalogIds.length, "duplicate catalogId");
+  assert.equal(new Set(arenaIds).size, arenaIds.length, "duplicate arenaId");
+  for (const id of arenaIds) {
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  }
+
+  const resolved = await getModelInfoCore("lma/gemini-3.8-flash-high", {});
   assert.equal(resolved.provider, "lmarena");
-  assert.equal(resolved.model, "gemini-3.1-pro-preview");
+  assert.equal(resolved.model, "gemini-3.8-flash-high");
+
+  // Arena reuses vendor model names, so its rows are reachable only with a prefix.
+  assert.deepEqual(
+    REGISTRY.lmarena.models.filter((m) => m.requiresProviderPrefix !== true).map((m) => m.id),
+    [],
+    "lmarena chat rows must require the provider prefix"
+  );
+  const bare = await getModelInfoCore("gemini-4-neon-high", null);
+  assert.notEqual(bare.provider, "lmarena", "a bare vendor id must not infer Arena");
 });
 
 test("T28: vertex catalog includes partner models when vertex executor is available", () => {
@@ -128,10 +175,12 @@ test("T28: vertex catalog includes partner models when vertex executor is availa
   assert.ok(vertexIds.includes("gemini-2.5-flash"));
   assert.ok(vertexIds.includes("gemini-2.5-flash-lite"));
   assert.ok(!vertexIds.includes("gemma-4-31b-it"));
-  assert.ok(vertexIds.includes("deepseek-ai/deepseek-v3.2-maas"));
-  assert.ok(vertexIds.includes("deepseek-ai/deepseek-v3.1-maas"));
-  assert.ok(vertexIds.includes("qwen/qwen3-next-80b-a3b-instruct-maas"));
-  assert.ok(vertexIds.includes("zai-org/glm-5-maas"));
+  // These MaaS endpoints were permanently deactivated on 2026-10-21:
+  // https://docs.cloud.google.com/gemini/platform/models/deprecations/open-models
+  assert.ok(!vertexIds.includes("deepseek-ai/deepseek-v3.2-maas"));
+  assert.ok(!vertexIds.includes("deepseek-ai/deepseek-v3.1-maas"));
+  assert.ok(!vertexIds.includes("qwen/qwen3-next-80b-a3b-instruct-maas"));
+  assert.ok(!vertexIds.includes("zai-org/glm-5-maas"));
   assert.ok(!vertexIds.includes("DeepSeek-V4-Flash"));
   assert.ok(!vertexIds.includes("DeepSeek-V4-Pro"));
   assert.ok(!vertexIds.includes("Qwen3.6-35B-A3B"));

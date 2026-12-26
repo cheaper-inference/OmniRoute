@@ -1,26 +1,28 @@
 "use client";
 
+import { useState, useEffect, type CSSProperties } from "react";
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { brandTintVars } from "@omniroute/ui-kit/brand-tint";
+import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
-import { useState, useEffect } from "react";
-import type { CSSProperties } from "react";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { Card, Button } from "@/shared/components";
-import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Input from "@/shared/components/Input";
 import NumberInput from "@/shared/components/NumberInput";
 import Select from "@/shared/components/Select";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import { cn } from "@/shared/utils/cn";
-import { brandTintVars } from "@omniroute/ui-kit/brand-tint";
 import Checkbox from "@/shared/components/Checkbox";
-import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Badge from "@/shared/components/Badge";
 import Notice from "@/shared/components/Notice";
 import { CardSection } from "@/shared/components/Card";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+
+import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 
 /**
  * GitHub Copilot Configuration Generator
@@ -42,7 +44,7 @@ export default function CopilotToolCard({
   batchStatus,
 }) {
   const t = useTranslations("cliTools");
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
   const [selectedModels, setSelectedModels] = useState<Set<string>>(() => {
     if (typeof window === "undefined") return new Set<string>();
     try {
@@ -172,12 +174,6 @@ export default function CopilotToolCard({
     };
 
     return [config, responsesConfig].map((entry) => JSON.stringify(entry, null, 2)).join(",\n");
-  };
-
-  const handleCopy = async (text: string, field: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
   };
 
   const handleApiKeyChange = (value: string) => {
@@ -386,14 +382,14 @@ export default function CopilotToolCard({
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => handleCopy(generateConfig(), "config")}
+                    onClick={() => void copy(generateConfig(), "config")}
                   >
                     <Icon
-                      name={copiedField === "config" ? "check" : "content_copy"}
+                      name={copied === "config" ? "check" : "content_copy"}
                       size={14}
                       className="mr-1"
                     />
-                    {copiedField === "config" ? t("copied") : t("copyConfig")}
+                    {copied === "config" ? t("copied") : t("copyConfig")}
                   </Button>
                 </div>
                 <pre className="p-4 bg-bg-subtle rounded-lg border border-border overflow-x-auto max-h-80">

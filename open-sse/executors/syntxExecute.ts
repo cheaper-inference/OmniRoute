@@ -15,6 +15,7 @@ import {
   syntxAuthHeaders,
 } from "../services/syntxAuth.ts";
 import { inferSyntxAiName, mapSyntxModel } from "../services/syntxModels.ts";
+import { fetchUntrustedRemoteImage } from "../utils/remoteMediaFetch.ts";
 import {
   coalesceSyntxChatCreate,
   forgetSyntxPendingExact,
@@ -71,6 +72,7 @@ import {
   type SyntxSseUsage,
   type SyntxToolCall,
 } from "./syntxChat.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 
 export { SYNTX_REQUEST_TIMEOUT_MS } from "./syntxChat.ts";
 
@@ -125,6 +127,10 @@ function redactedGenerate(ctx: SyntxExecuteCtx, extra: ExecutorExecuteResult) {
   return extra;
 }
 
+const SYNTX_DONE_LINE = /^\s*data:\s*\[DONE\]\s*$/m;
+// Off by default: a reply cut before its final frame is returned as a finished answer (#22162).
+const SYNTX_STRICT_EOF_FLAG = "SYNTX_STRICT_EOF";
+
 export async function readSyntxSse(
   upstream: Response,
   onDelta: (delta: string) => void
@@ -135,6 +141,8 @@ export async function readSyntxSse(
   let buffer = "";
   let full = "";
   let usage: SyntxSseUsage | undefined;
+  // A complete SYNTX stream ends with `usage_final` and/or `[DONE]`; EOF without either is a cut.
+  let terminated = false;
 
   const feed = (chunk: string) => {
     buffer += chunk.replace(/\r\n/g, "\n");
@@ -142,6 +150,7 @@ export async function readSyntxSse(
     while ((idx = buffer.indexOf("\n\n")) >= 0) {
       const event = buffer.slice(0, idx);
       buffer = buffer.slice(idx + 2);
+      terminated ||= SYNTX_DONE_LINE.test(event);
       applySyntxSseChunk(
         event,
         (delta) => {
@@ -150,6 +159,7 @@ export async function readSyntxSse(
         },
         (next) => {
           usage = next;
+          terminated = true;
         }
       );
     }
@@ -163,6 +173,7 @@ export async function readSyntxSse(
     }
     feed(decoder.decode());
     if (buffer.trim()) {
+      terminated ||= SYNTX_DONE_LINE.test(buffer);
       applySyntxSseChunk(
         buffer,
         (delta) => {
@@ -171,8 +182,17 @@ export async function readSyntxSse(
         },
         (next) => {
           usage = next;
+          terminated = true;
         }
       );
+    }
+    if (!terminated && isRegisteredFeatureFlagEnabled(SYNTX_STRICT_EOF_FLAG)) {
+      return {
+        ok: false,
+        text: full,
+        usage,
+        errorMessage: "SYNTX stream ended before its final frame",
+      };
     }
     return { ok: true, text: full, usage };
   } catch (error) {
@@ -295,9 +315,12 @@ async function uploadSyntxBytes(
   return { url, objectType };
 }
 
+// Cap for a caller-supplied image_url download, matching the other chat image paths.
+const SYNTX_MAX_REMOTE_IMAGE_BYTES = 20 * 1024 * 1024;
+
 async function resolveImageBytes(
   source: SyntxImageSource,
-  fetchImpl: typeof fetch
+  signal: AbortSignal | null | undefined
 ): Promise<{ bytes: Uint8Array; mime: string; name: string } | null> {
   let bytes = source.bytes;
   let mime = source.mime || "image/png";
@@ -308,11 +331,14 @@ async function resolveImageBytes(
     return decoded;
   }
   if (!bytes && source.url?.startsWith("https://")) {
-    const fetched = await fetchImpl(source.url);
-    if (!fetched.ok) return null;
-    const buf = new Uint8Array(await fetched.arrayBuffer());
-    mime = fetched.headers.get("content-type")?.split(";")[0]?.trim() || mime;
-    return { bytes: buf, mime, name };
+    // Caller input: public hosts only, HTTPS on every hop, every redirect re-checked, bounded size.
+    const fetched = await fetchUntrustedRemoteImage(source.url, {
+      maxBytes: SYNTX_MAX_REMOTE_IMAGE_BYTES,
+      enforceHttps: true,
+      signal: signal ?? undefined,
+    });
+    mime = fetched.contentType.split(";")[0]?.trim() || mime;
+    return { bytes: new Uint8Array(fetched.buffer), mime, name };
   }
   if (!bytes) return null;
   return { bytes, mime, name };
@@ -321,10 +347,11 @@ async function resolveImageBytes(
 async function uploadSyntxImage(
   token: string,
   source: SyntxImageSource,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  signal: AbortSignal | null | undefined
 ): Promise<string | null> {
   if (source.url && source.url.startsWith("https://r2.syntx.ai/")) return source.url;
-  const resolved = await resolveImageBytes(source, fetchImpl);
+  const resolved = await resolveImageBytes(source, signal);
   if (!resolved) return null;
   const uploaded = await uploadSyntxBytes(token, resolved, fetchImpl);
   return uploaded?.url || null;
@@ -558,7 +585,7 @@ async function uploadSyntxExecuteFiles(
   const imageSources = collectSyntxImageSources(lastUser?.content);
   for (const source of imageSources) {
     try {
-      const url = await uploadSyntxImage(ctx.token, source, ctx.fetchImpl);
+      const url = await uploadSyntxImage(ctx.token, source, ctx.fetchImpl, ctx.signal);
       if (url) ctx.files.push({ object_type: "image", object_url: url });
     } catch {
       /* skip failed uploads */
@@ -720,6 +747,7 @@ async function pumpPlainSse(
       openAiChunk(meta.id, meta.created, meta.clientModel, { content: delta })
     );
   });
+  if (!read.ok) throw new Error(read.errorMessage || "SYNTX stream read failed");
   persistSyntxSession(ctx, read.text);
   enqueueSse(controller, encoder, openAiChunk(meta.id, meta.created, meta.clientModel, {}, "stop"));
 }
@@ -732,6 +760,7 @@ async function pumpToolSse(
   upstream: Response
 ): Promise<void> {
   const read = await readSyntxSse(upstream, () => undefined);
+  if (!read.ok) throw new Error(read.errorMessage || "SYNTX stream read failed");
   persistSyntxSession(ctx, read.text);
   const parsed = parseSyntxToolCalls(read.text);
   if (parsed.calls.length > 0) {

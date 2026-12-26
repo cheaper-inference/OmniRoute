@@ -166,38 +166,38 @@ Ovo pomaže OmniRoute-u da nauči koji provajderi najbolje rade za vaše obrasce
 
 ---
 
-## Česta pitanja
+## Uobičajena pitanja
 
-### "Da li će uvijek izabrati najskuplji model?"
+### "Hoće li uvijek birati najskuplji model?"
 
-**Ne.** Trošak čini samo 15% rezultata po podrazumijevanoj vrijednosti. Jeftin, brz i zdrav provajder može pobijediti skupog. Koristite `auto/cheap` ako želite još više da prioritetizujete trošak.
+**br.** Cijena je samo 15% rezultata prema zadanim postavkama. Jeftin, brz, zdrav provajder može pobijediti skupog. Upotrijebite `auto/cheap` ako želite da odredite prioritet troškova još više.
 
-### "Šta ako provajder prestane sa radom?"
+### "Šta ako provajder padne?"
 
-OmniRoute ga automatski preskače i pokušava sa sljedećim. Ako provajder nastavi da zakaže, privremeno se isključuje (5-30 minuta). Ne morate ništa raditi.
+OmniRoute ga automatski preskače i pokušava sljedeće. Ako provajder i dalje kvari, privremeno se isključuje (5-30 minuta). Ne morate ništa da radite.
 
-### "Mogu li vidjeti koji je provajder korišćen?"
+### "Mogu li vidjeti koji je provajder korišten?"
 
-Provjerite zaglavlja odgovora — OmniRoute uključuje provajdera i model korišćen u svakom odgovoru.
+Provjerite zaglavlja odgovora — OmniRoute uključuje dobavljača i model koji se koristi u svakom odgovoru.
 
-### "Da li uči iz mog korišćenja?"
+### "Uči li se iz moje upotrebe?"
 
-Da! Sistem bodovanja koristi istorijske podatke (latencija, stope grešaka, stope uspjeha) kako bi donosio bolje odluke tokom vremena.
+Da! Sistem bodovanja koristi historijske podatke (latencija, stope grešaka, stope uspjeha) kako bi donio bolje odluke tokom vremena.
 
 ### "Koja je razlika između `auto` i `auto/smart`?"
 
-- `auto` — Balansirano, 5% istraživanja
+- `auto` — Uravnoteženo, 5% istraživanja
 - `auto/smart` — Kvalitet na prvom mjestu (iste težine kao `auto/coding`), 10% istraživanja
 
-Koristite `auto/smart` kada želite najbolji kvalitet i nemate ništa protiv povremenog istraživanja.
+Koristite `auto/smart` kada želite najbolji kvalitet i u redu ste s povremenim istraživanjem.
 
-### "Mogu li forsirati određenog provajdera?"
+### "Mogu li prisiliti određenog provajdera?"
 
-Da! Koristite kombinaciju sa `priority` strategijom umjesto `auto`, a zatim pošaljite **tačan naziv** kombinacije kao `model` polje (npr. `model: "my-combo"` — ne `auto`). Pogledajte [Tehničku referencu](../routing/AUTO-COMBO.md) za detalje.
+Da! Koristite kombinaciju sa `priority` strategijom umjesto `auto`, a zatim pošaljite kombinaciju** tacno ime** kao polje `model` (npr. `model: "my-combo"` — ne `auto`). Sačuvani nalog je početna tačka; [kompatibilnost zahtjeva](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) može promijeniti koji cilj se prvi pokušava.
 
-### "Po čemu se ovo razlikuje od round-robin-a?"
+### "Kako se ovo razlikuje od run-robin?"
 
-Round-robin kruži kroz provajdere redom. Auto-combo **boduje svakog provajdera** i bira najboljeg. Pametniji je — uzima u obzir zdravlje, brzinu, trošak i kvalitet.
+Kružni ciklusi kroz provajdere po redu. Auto-kombo** boduje svaki provajder** i izabere najbolju. Pametniji je — uzima u obzir zdravlje, brzinu, cijenu i kvalitetu.
 
 ---
 

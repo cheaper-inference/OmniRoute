@@ -132,8 +132,8 @@ export function evaluatePrDiff({ checks, readBase, readHead, writerBranch = fals
 }
 
 /** Release-mode verdict of one check on one file (the per-file logic of tallyDrift). */
-export function evaluateCheckOnContent(check, content) {
-  if (check.validate) return check.validate(content);
+export function evaluateCheckOnContent(check, content, file) {
+  if (check.validate) return check.validate(content, file);
   const ok = content.includes(String(check.actual));
   return {
     ok,
@@ -197,7 +197,7 @@ export function planRewritesForChecks(checks, readFile) {
         continue;
       }
       if (!check.strict) continue;
-      const verdict = evaluateCheckOnContent(check, content);
+      const verdict = evaluateCheckOnContent(check, content, file);
       if (!verdict.ok) manual.push({ path: file, label: check.label, detail: verdict.detail });
     }
   }
@@ -214,20 +214,20 @@ export function planRewritesForChecks(checks, readFile) {
       })
     );
     if (!accepted.length) continue;
+    // At a shared boundary, replace the existing text before inserting at that position.
+    accepted.sort((a, b) => a.start - b.start || b.end - a.end);
     const after = applyEdits(before, accepted);
     files.push({
       path: file,
       before,
       after,
-      changes: accepted
-        .sort((a, b) => a.start - b.start)
-        .map((e) => ({
-          label: e.label,
-          ...(e.claimId ? { claimId: e.claimId } : {}),
-          from: before.slice(e.start, e.end),
-          to: e.to,
-          index: e.start,
-        })),
+      changes: accepted.map((e) => ({
+        label: e.label,
+        ...(e.claimId ? { claimId: e.claimId } : {}),
+        from: before.slice(e.start, e.end),
+        to: e.to,
+        index: e.start,
+      })),
     });
   }
 
@@ -240,7 +240,7 @@ export function planRewritesForChecks(checks, readFile) {
     for (const file of check.files) {
       const content = afterByPath.has(file) ? afterByPath.get(file) : read(file);
       if (content == null) continue;
-      const verdict = evaluateCheckOnContent(check, content);
+      const verdict = evaluateCheckOnContent(check, content, file);
       const already = manual.some((m) => m.path === file && m.label === check.label);
       if (!verdict.ok && !already) {
         manual.push({

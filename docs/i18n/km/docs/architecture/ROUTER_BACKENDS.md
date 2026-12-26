@@ -4,15 +4,9 @@
 
 ---
 
-> **ស្ថានភាព:** បានទទួលយក · **បរិបទ:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **កិច្ចសន្យា:** `domain/routing/routerBackends.ts`
-> (បញ្ជីចុះឈ្មោះដែលមានប្រភេទ — កូដនឹងត្រូវបានបញ្ចូលជាមួយ [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **ស្ថានភាព៖** បានទទួលយក ·** បរិបទ៖** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** កិច្ចសន្យា៖** `domain/routing/routerBackends.ts` (វាយបញ្ចូលលេខកូដ — ដីជាមួយ [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR នេះកំណត់ឱ្យច្បាស់ពីរបៀបដែលម៉ាស៊ីន `ts` (ដើម), `bifrost`, `cliproxy`, `9router` និង
-ម៉ាស៊ីនដែលឆបគ្នាជាមួយ VibeProxy ទាក់ទងគ្នា ដើម្បីឱ្យអ្នករួមចំណែកឈប់ច្រឡំរវាង
-អ្វីពីរដែលមានភាពខុសគ្នាខាងស្ថាបត្យកម្ម។ វាកត់ត្រាបញ្ជីចុះឈ្មោះដែលមានប្រភេទ
-ដែលត្រូវបានណែនាំដោយការងារ router-backend-registry ជាប្រភពតែមួយនៃ
-ការពិតសម្រាប់ម៉ូដែលនោះ។
+ADR នេះកំណត់ពីរបៀបដែល `ts` (ដើម), `bifrost`, `cliproxy`, `9router`, និង VibeProxy-compatible engines ទាក់ទងគ្នាទៅវិញទៅមក ដូច្នេះអ្នករួមចំណែកបញ្ឈប់ការបញ្ចូលគ្នានូវវត្ថុពីរដែលមានលក្ខណៈស្ថាបត្យកម្ម។ វាចងក្រងឯកសារបញ្ជីឈ្មោះដែលបានវាយបញ្ចូលដោយ router-backend-registry ធ្វើការជាប្រភពតែមួយនៃការពិតសម្រាប់ម៉ូដែលនោះ។
 
 ## ភាពខុសគ្នាស្នូល — អ័ក្សឯករាជ្យពីរ
 
@@ -36,31 +30,21 @@ ADR នេះកំណត់ឱ្យច្បាស់ពីរបៀបដែ�
 នោះទេ។ `bifrost` គឺផ្ទុយមកវិញ — ជា backend សម្រាប់ការបញ្ជូន relay ដែល (តាមប្រវត្តិ)
 មានតែជា `external` ប៉ុណ្ណោះ។
 
-## បញ្ជីចុះឈ្មោះ — ប្រភពតែមួយនៃការពិត
+## បញ្ជីឈ្មោះ — ប្រភពនៃការពិតតែមួយ
 
-កិច្ចសន្យា `domain/routing/routerBackends.ts` (កូដនឹងត្រូវបានបញ្ចូលជាមួយ
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) ប្រកាសម៉ាស៊ីននីមួយៗម្ដងគត់ រួមជាមួយ
-វដ្តជីវិត សមត្ថភាព អត្តសញ្ញាណសេវា ច្រកលំនាំដើម ការកំណត់រចនាសម្ព័ន្ធសុខភាព និង
-ការគាំទ្រ telemetry របស់វា។ អ្នកប្រើប្រាស់ស្វែងរកម៉ាស៊ីនតាមរយៈ `getRouterBackend(id)`,
-`listRouterBackends()` និង `listRouterBackendsByCapability(cap)` ជំនួសឱ្យ
-ការដាក់លក្ខខណ្ឌពិសេសសម្រាប់ sidecar នីមួយៗ។
+កិច្ចសន្យា `domain/routing/routerBackends.ts` (កូដដីជាមួយ [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) ប្រកាសរាល់ម៉ាស៊ីនម្តង ដោយមានវដ្តជីវិត សមត្ថភាព អត្តសញ្ញាណសេវាកម្ម ច្រកលំនាំដើម ការកំណត់រចនាសម្ព័ន្ធសុខភាព និងការគាំទ្រតេឡេម៉ែត្រ។ អ្នកប្រើប្រាស់សម្លឹងមើលម៉ាស៊ីនតាមរយៈ `getRouterBackend(id)`, `listRouterBackends()`, និង `listRouterBackendsByCapability(cap)` ជំនួសឱ្យការបិទបាំងពិសេសរថយន្តនីមួយៗ។
 
-| Backend     | វដ្តជីវិត    | សេវា (អ័ក្ស A) | Backend របស់ relay (អ័ក្ស B) | សុខភាព        | ច្រកលំនាំដើម |
-| ----------- | ------------ | -------------- | ---------------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —              | `ts` (ដើម)                   | —             | —            |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`           | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (អ្នកផ្ដល់សេវា)            | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`      | — (អ្នកផ្ដល់សេវា)            | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —              | — (អាដាប់ទ័រអ្នកផ្ដល់សេវា)   | `/v1/models`  | —            |
+| ផ្នែកខាងក្រោយ | វដ្តជីវិត    | សេវាកម្ម (អ័ក្ស A) | ផ្នែកខាងក្រោយបញ្ជូនត (អ័ក្ស B) | សុខភាព        | ច្រកលំនាំដើម |
+| ------------- | ------------ | ------------------ | ------------------------------ | ------------- | ------------ |
+| `ts`          | `in-process` | —                  | `ts` (ដើម)                     | —             | —            |
+| `bifrost`     | `external`¹  | —¹                 | `bifrost` / `auto`             | `/health`     | —            |
+| `cliproxy`    | `supervised` | `cliproxy`         | — (អ្នកផ្តល់សេវា)              | `/v1/models`  | 8317         |
+| `9router`     | `supervised` | `9router`          | — (អ្នកផ្តល់សេវា)              | `/api/health` | 20130        |
+| `vibeproxy`   | `external`   | —                  | — (អាដាប់ទ័រអ្នកផ្តល់សេវា)     | `/v1/models`  | —            |
 
-¹ ការដំឡើងឋានៈ Bifrost ទៅជាសេវាបង្កប់ `supervised` (អាចដំឡើង/ចាប់ផ្ដើមបាន
-ពី `/api/services/bifrost/`) កំពុងត្រូវបានតាមដាននៅក្នុង
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); រហូតដល់វាត្រូវបានបញ្ចូល
-Bifrost មានតែជា `external` ប៉ុណ្ណោះ (អាចចូលដំណើរការបានតែតាមរយៈ `BIFROST_BASE_URL`)។
+¹ ការផ្សព្វផ្សាយរបស់ Bifrost ទៅសេវាកម្មបង្កប់ `supervised` (installable/startable ពី `/api/services/bifrost/`) ត្រូវបានតាមដានក្នុង [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; រហូតដល់វាបញ្ចូលគ្នា Bifrost គឺ `external` -only (អាចទៅដល់បានតាមរយៈ `BIFROST_BASE_URL`)។
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) អនុញ្ញាតឱ្យអ្នកហៅ
-ត្រងតាមអ្វីដែលម៉ាស៊ីនអាចធ្វើបានពិតប្រាកដ ជំនួសឱ្យការសរសេរសាខាលក្ខខណ្ឌតាម id នីមួយៗ។
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) អនុញ្ញាតឱ្យអ្នកហៅត្រងតាមអ្វីដែលម៉ាស៊ីនអាចធ្វើបានជាជាងការសរសេរកូដរឹងតាមសាខានីមួយៗ។
 
 ## អ័ក្ស A — សេវាបង្កប់ (ផ្នែក process ដែលត្រូវបានត្រួតពិនិត្យ)
 
@@ -105,27 +89,18 @@ error body ទាំងអស់ត្រូវបានរៀបចំទម្
 **មុន auth** ពីព្រោះ route ទាំងនេះបង្កើត child process (Hard Rules 15
 និង 17)។ ការចូលប្រើពួកវាតាមរយៈ public tunnel ទទួលបាន `403` តាមការរចនា។
 
-## អ័ក្ស B — relay routing backend (ផ្នែក dispatch)
+## Axis B — relay relay backend (ផ្នែកបញ្ជូន)
 
-មានតែ relay proxy path `/api/v1/relay/chat/completions` ប៉ុណ្ណោះដែលជ្រើសរើស dispatch
-backend; interface ចម្បង `/api/v1/chat/completions` មិនដែលពិនិត្យ
-`routingBackend.ts` ទេ។
+មានតែផ្លូវប្រូកស៊ីបញ្ជូនត `/api/v1/relay/chat/completions` ប៉ុណ្ណោះដែលជ្រើសរើសផ្នែកខាងក្រោយបញ្ជូន។ ផ្ទៃ `/api/v1/chat/completions` សំខាន់មិនដែលពិគ្រោះជាមួយ `routingBackend.ts` ទេ។
 
-- **ការជ្រើសរើស** (`resolveRelayRoutingBackend`)៖ global env toggle តែមួយ —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}។
-  ប្រសិនបើមិនបានកំណត់ វានឹងជា `auto` នៅពេល Bifrost ត្រូវបានកំណត់រចនាសម្ព័ន្ធ+បើកប្រើ បើមិនដូច្នោះទេ វាជា `ts`។
-- **ឥរិយាបថ៖**
-  - `bifrost` (បង្ខំ)៖ Bifrost បរាជ័យ → `502` ដាច់ខាត ដោយគ្មាន fallback។
-  - `auto`៖ សាកល្បង Bifrost ហើយនៅពេលបរាជ័យ/cooldown នឹងបន្តទៅ native ដោយស្ងៀមស្ងាត់។
-  - `ts` / ក្រោយ fallback៖ native `open-sse` translator/executor pipeline។
-- **Cooldown:** cooldown ពេលបរាជ័យសម្រាប់ `baseUrl` នីមួយៗនៅក្នុង `bifrostCooldown.ts`។
+- **ការជ្រើសរើស** (`resolveRelayRoutingBackend`) : បិទបើក env សកលតែមួយ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} ប្រសិនបើមិនបានកំណត់ `auto` នៅពេលដែល Bifrost ត្រូវបានកំណត់រចនាសម្ព័ន្ធ + បានបើក ផ្សេងទៀត `ts`។
+- **អាកប្បកិរិយា៖**
+  - `bifrost` (បង្ខំ)៖ ការបរាជ័យ Bifrost → hard `502` គ្មានការថយក្រោយទេ។
+  - `auto`: សាកល្បង Bifrost នៅលើ failure/cooldown ដោយស្ងៀមស្ងាត់ឆ្លងកាត់ទៅកាន់ជនជាតិដើម។
+  - `ts` / post-fallback: បំពង់បង្ហូរ `open-sse` translator/executor ។
+- **ត្រជាក់៖** per-`baseUrl` បរាជ័យ cooldown ក្នុង `bifrostCooldown.ts`។
 
-ការជ្រើសរើសគឺ **ទាំងអស់ឬគ្មានទាំងអស់នៅកម្រិត relay នាពេលបច្ចុប្បន្ន** — មិនមានការប្ដូរ engine តាម provider
-ឬតាម request នៅលើ `release/v3.8.43` ទេ។ per-request gate កំពុងត្រូវបានបន្ថែម
-ដោយ sidecar-manifest work
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)
-ដែលអនុញ្ញាតឱ្យ `auto` បញ្ជូនតែ provider ដែលមានសិទ្ធិតាម manifest ប៉ុណ្ណោះតាមរយៈ Bifrost។
+ការជ្រើសរើសគឺ** ទាំងអស់ឬគ្មានអ្វីនៅកម្រិតបញ្ជូនតថ្ងៃនេះ** — មិនមានអ្នកផ្តល់សេវាម្នាក់ឬការប្ដូរម៉ាស៊ីនតាមការស្នើសុំនៅលើ `release/v3.8.43`។ ច្រកតាមសំណើកំពុងត្រូវបានបន្ថែមដោយការងារ sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) ដែលអនុញ្ញាតឱ្យ `auto` បញ្ជូនតែអ្នកផ្តល់សេវាដែលមានសិទ្ធិបង្ហាញតាមរយៈ Bifrost ប៉ុណ្ណោះ។
 
 ## ការរួមបញ្ចូលជាមួយផ្ទាំងគ្រប់គ្រង
 

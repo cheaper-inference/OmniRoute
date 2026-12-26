@@ -46,43 +46,35 @@ az Ön laptopja                           távoli OmniRoute (VPS)
 
 ## Csatlakozás
 
-### A kezelési jelszóval (bootstrap)
+### A felügyeleti jelszóval (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kezelési jelszó ehhez: http://192.168.0.15:20128: ********
-# ✔ Csatlakoztatva ehhez: http://192.168.0.15:20128 — „192.168.0.15” kontextus (hatókör: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-A jelszavas folyamat alapértelmezés szerint **admin** tokent hoz létre (mivel
-Önnél van a jelszó, így már teljes hozzáféréssel rendelkezik). A hatókör
-szűkítéséhez használja a `--scope` kapcsolót:
+A jelszófolyamat an** admin** alapértelmezésben a token (megtartod a jelszót, így már teljes irányításod van). Downscope a `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Lehetőségek: `--port <p>` (ha a gazdagép nem ad meg portot),
-`--name <ctx>` (kontextus neve), `--scope read|write|admin`. A teljes URL változatlanul
-használható:
-`omniroute connect https://omni.example.com`.
+Opciók: `--port <p>` (ha a gazdagépnek nincs), `--name <ctx>` (kontextusnév), `--scope read|write|admin`. A teljes URL úgy tekinti, ahogy van: `omniroute connect https://omni.example.com`.
 
-Ha a kiszolgálón engedélyezve van az irányítópult kétfaktoros hitelesítése
-(Settings → Security), a jelszó önmagában nem fogadható el: a CLI ezután bekéri a
-hitelesítő alkalmazásból származó kódot (vagy egy helyreállítási kódot). Nem
-interaktív használat esetén adja meg előre a `--totp <code>` kapcsolóval.
+Ha a kiszolgálón engedélyezve van az irányítópult kéttényezős hitelesítése (Settings → Security), a jelszó önmagában elutasításra kerül: a CLI ezután kéri a kódot a hitelesítő alkalmazástól (vagy egy helyreállítási kódot). Adja előre `--totp <code>` -vel a nem interaktív használatra.
 
-### Előre létrehozott tokennel
+A jelszófolyamat az irányítópult bejelentkezési szabályzatát követi. Ha OIDC az egyetlen bejelentkezési útvonal, vagy a csak jelszóval történő bejelentkezés be van kapcsolva, `omniroute connect` `403` -vel ugyanúgy elutasításra kerül, mint az irányítópult jelszavas bejelentkezéskor; csak jelszót használó módban továbbra is magától a gazdagéptől működik. Használjon helyette egy előre generált tokent (következő szakasz).
 
-Hozzon létre hatókörhöz kötött tokent az irányítópulton (vagy a következővel:
-`omniroute tokens create`), majd illessze be — nincs szükség jelszóra:
+### Előre generált tokennel
+
+Hozzon létre egy hatókörű tokent az irányítópulton (vagy `omniroute tokens create` segítségével), és illessze be — jelszó nélkül:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-A CLI a tokent a `GET /api/cli/whoami` használatával ellenőrzi, majd aktív
-kontextusként menti.
+A CLI `GET /api/cli/whoami` keresztül érvényesíti és elmenti aktív kontextusként.
 
 ---
 
@@ -170,51 +162,36 @@ Az alábbi, rögzített loopbacket használó szolgáltatóktól eltérően itt 
 
 ---
 
-## A Codex / Grok csatlakoztatása távoli telepítéshez (rögzített visszacsatolási címet használó szolgáltatók)
+## Codex / Grok csatlakoztatása távoli telepítéssel (fix hurok szolgáltatók)
 
-A Codex, az xAI (`xai-oauth`) és a Grok CLI (`grok-cli`) egy **rögzített** loopback
-`redirect_uri` címet regisztrál a külső OAuth-alkalmazásában. Az OmniRoute ezt nem tudja módosítani — a
-szolgáltató mindig ugyanarra a beégetett címre irányítja vissza a böngészőt:
+Codex, xAI (`xai-oauth`) és Grok CLI (`grok-cli`) regiszter a** rögzített** loopback `redirect_uri` az upstream OAuth alkalmazásukkal. OmniRoute nem tudja megváltoztatni — a szolgáltató mindig ugyanarra a kódolt címre küldi vissza a böngészőt:
 
-| Szolgáltató | Rögzített visszahívási cím, amelyre a szolgáltató átirányít |
-| ----------- | ----------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                       |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                           |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                           |
+| Szolgáltató | Javított visszahívás, amelyre a szolgáltató átirányít |
+| ----------- | ----------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                 |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                     |
 
-A `localhost` itt **a böngészőt futtató gépet** jelenti, miközben az OmniRoute PKCE
-visszahívási szervere a **szerver** loopback interfészén figyel. Ha az irányítópultot egy LAN-címen,
-például a `http://192.168.0.15:20128` címen nyitja meg, a kettő soha nem találkozik: az engedélyezési
-kód a saját laptopja `localhost:1455` címére érkezik, ahol semmi sem figyel,
-és a szolgáltató hiba megjelenítése nélkül megszakítja a bejelentkezést.
+`localhost` ott azt jelenti** a böngészőt futtató gép** , míg OmniRoutePKCE visszahívási kiszolgálója a** szerveré** loopback. Nyissa meg az irányítópultot egy LAN -címen, mint `http://192.168.0.15:20128`, és a kettő soha nem találkozik: az engedélyezési kód a saját laptopja `localhost:1455` jére érkezik, ahol semmi sem figyel, és a szolgáltató meghiúsítja a bejelentkezést anélkül, hogy hibát észlelne.
 
-Az irányítópult ezt még a felugró ablak megnyitása előtt észleli, és a bejelentkezés
-csendes meghiúsulása helyett megjeleníti az alagút létrehozására szolgáló parancsot (#8046).
+A műszerfal ezt észleli a felugró ablak megnyitása előtt, és a bejelentkezés csendes meghiúsulása helyett az tunnel parancsot jeleníti meg (#8046).
 
-### Javítás — **mindkét** port továbbítása
+### Javítsa ki — előre** mindkét** portok
 
 ```bash
-# A BÖNGÉSZŐT futtató gépen:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ezután nyissa meg a http://localhost:20128 címet, és onnan csatlakoztassa a Codexet
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Két továbbítás szükséges; ha csak az egyiket továbbítja, a folyamat továbbra is sikertelen lesz:
+Két továbbítás szükséges, és csak az egyik továbbítása továbbra is sikertelen:
 
-- A **`20128`** (az irányítópult portja) valódi helyi localhost eredetet biztosít, ami
-  szükséges ahhoz, hogy az OmniRoute egyáltalán elindítsa a PKCE visszahívási szervert — LAN-eredet esetén
-  ez az ág soha nem érhető el.
-- A **`1455`** (a szolgáltató rögzített visszahívási portja) az a cím, ahová a böngészőt visszairányítják;
-  ezt alagúton keresztül továbbítani kell a szerver loopback interfészére.
+- **`20128`** (a műszerfal portja) az eredetet true-localhost-ra állítja, ami miatt OmniRoute egyáltalán elindítja a PKCE visszahívási kiszolgálót — a LAN origin soha nem éri el ezt az ágat.
+- **`1455`** (a szolgáltató fix visszahívási portja) az a hely, ahová a böngésző visszaküldésre kerül; át kell jutnia a szerver visszahurkolásához.
 
-xAI vagy Grok CLI csatlakoztatásakor cserélje le a `1455` értéket `56121`/`56122` értékre, a `20128` értéket pedig
-az irányítópult tényleges portjára. Tartsa nyitva az alagutat, amíg a kapcsolat aktívként
-nem jelenik meg.
+Cserélje le `1455` `56121`/`56122` -re xAI vagy Grok CLI csatlakoztatásakor, `20128` pedig a tényleges műszerfali portra. Tartsa nyitva az alagutat, amíg a kapcsolat aktívként nem jelenik meg.
 
-> **Nincs SSH-hozzáférése?** A Codex és a Grok CLI beillesztett tokent is elfogad — használja a csatlakozási
-> párbeszédpanel **Paste API Key** / **Import auth.json** lapját. Ez a módszer nem használ loopback
-> visszahívást, ezért bármilyen eredetről működik. A Codex emellett önálló hozzáférési
-> tokent vagy `~/.codex/auth.json` munkamenetadat-blokkot is elfogad.
+> **Nincs SSH hozzáférés?** Codex és Grok CLI is elfogad beillesztett tokent — the** Illessze be API kulcsot** /** auth.json importálása** fület a csatlakozási párbeszédpanelen. Ennek az elérési útnak nincs visszahívása, így bármilyen forrásból működik. Codex emellett elfogad egy csupasz hozzáférési jogkivonatot vagy egy `~/.codex/auth.json` munkamenet-blobot. Egy átlátszatlan Codex személyes hozzáférési jogkivonat (`at-...`) kerül be a** Hozzáférési token** lapon. A fiók ellenőrzése a token mentése előtt megtörténik. A token élettartama véges, és akkor is el kell forgatni, ha a kibocsátó nem kínál lejáratot. A helyi kapcsolat törlése nem vonja vissza az upstream tokent. Visszavonás https://chatgpt.com/admin/access-tokens. nél Ez a megbízható magántelepítés hivatalos hitelesítő adataival való kompatibilitás, nem pedig jóváhagyás. A dedikált hozzáférési token oldal jelenleg az üzleti és vállalati munkaterületeket írja le; az általános Codex hitelesítési dokumentumok továbbra is leírják az Enterprise-t.
 
 ---
 

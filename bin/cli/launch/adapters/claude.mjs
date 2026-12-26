@@ -16,6 +16,7 @@
 //   read-only (postExitChecks) and warn, never edit.
 
 import {
+  compareStringsByCodeUnit,
   LaunchError,
   claudeWindowEnv,
   createPlan,
@@ -312,7 +313,7 @@ function unsetKeys(base, set) {
     unset.add("CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY");
   }
   for (const key of Object.keys(set)) unset.delete(key);
-  return [...unset].sort();
+  return [...unset].sort(compareStringsByCodeUnit);
 }
 
 function buildArgv(ctx, tempFiles, modelId) {

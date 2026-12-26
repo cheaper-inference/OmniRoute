@@ -4,21 +4,20 @@
 
 ---
 
-> **منبع حقیقت:** `src/lib/agentSkills/` (کاتالوگ، مولد، تجزیهگرها) + دایرکتوری `skills/` (فایلهای SKILL.md)
-> **آخرین بهروزرسانی:** 2026-08-02 — v3.8.50
+> **منبع حقیقت:** `src/lib/agentSkills/` (کاتالوگ، مولد، تجزیه کننده) فهرست + `skills/` (فایل های SKILL.md )
 
-Agent Skills فایلهای ساختاریافتهٔ SKILL.md هستند که به عاملهای خارجی، کلاینتهای MCP و هماهنگکنندههای A2A آموزش میدهند چگونه از REST API و CLI در OmniRoute استفاده کنند. برخلاف [Omni Skills](./SKILLS.md) (که تعاریف ابزارهای LLM هستند و درون OmniRoute اجرا میشوند)، Agent Skills یک _کاتالوگ مستندات_ هستند — Markdown ایستا که میتوان آن را مستقیماً در زمینهٔ عامل قرار داد.
+Agent Skills فایلهای SKILL.md ساختاری هستند که به عوامل خارجی، مشتریان MCP و ارکسترهای A2A نحوه استفاده از OmniRouteREST و CLIAPI آموزش میدهند. برخلاف [Omni Skills](./SKILLS.md) (که تعاریف ابزار LLM هستند که در OmniRoute اجرا میشوند)، Agent Skills یک کاتالوگ مستندات — علامتگذاری ثابت است که میتواند مستقیماً به بافت عامل وارد شود.
 
 ---
 
 ## نمای کلی
 
-این کاتالوگ شامل **45 مهارت عامل** است (23 مورد REST API + 21 مورد CLI + 1 گردشکار پیکربندی). هر مهارت دارای موارد زیر است:
+کاتالوگ شامل** 45 مهارت عامل** (23 REST API + 21 CLI + 1 گردش کار پیکربندی). هر مهارت دارای:
 
-- یک **شناسهٔ متعارف** (`omni-auth`، `cli-serve` و غیره)
-- یک فایل **SKILL.md** در `skills/{id}/SKILL.md` با فرادادهٔ YAML (`name`، `description`) + بدنهٔ غنی Markdown
-- **نقاط پایانی REST** (مهارتهای API) یا **زیرفرمانهای CLI** (مهارتهای CLI) که از مشخصات OpenAPI و رجیستری CLI استخراج شدهاند
-- یک **نشانی خام GitHub** برای دریافت زنده: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- الف** ID متعارف** (`omni-auth`، `cli-serve`، و غیره)
+- الف**SKILL.md** فایل در `skills/{id}/SKILL.md` با جلوه YAML (`name`, `description`) + rich markdown body
+- **نقاط پایانی REST** ( مهارت های API ) یا** دستورات فرعی CLI** ( مهارت های CLI ) برگرفته از رجیستری OpenAPI spec و CLI
+- الف**GitHub خام URL** برای واکشی زنده: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,89 +143,87 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## کاتالوگ — 45 شناسه مهارت
+## کاتالوگ — 45 مهارت IDs
 
-### مهارتهای API (23)
+### مهارت های API (23)
 
-| شناسه                  | حوزه            | نقطه ورود                         |
-| :--------------------- | :-------------- | :-------------------------------- |
-| `omni-auth`            | auth            | احراز هویت و مدیریت نشست          |
-| `omni-providers`       | providers       | مدیریت اتصال ارائهدهنده           |
-| `omni-models`          | models          | کاتالوگ مدل و قابلیتها            |
-| `omni-combos-routing`  | combos-routing  | راهبردهای مسیریابی ترکیبی         |
-| `omni-api-keys`        | api-keys        | مدیریت کلید API                   |
-| `omni-usage-logs`      | usage-logs      | گزارشهای استفاده و هزینه          |
-| `omni-budget`          | budget          | محافظهای بودجه                    |
-| `omni-settings`        | settings        | تنظیمات سراسری                    |
-| `omni-proxies`         | proxies         | مدیریت مخزن پراکسی                |
-| `omni-cache`           | cache           | حافظه نهان معنایی و پرامپت        |
-| `omni-compression`     | compression     | موتورهای فشردهسازی زمینه          |
-| `omni-context-rtk`     | context-rtk     | فشردهسازی RTK                     |
-| `omni-resilience`      | resilience      | قطعکنندههای مدار و دورههای انتظار |
-| `omni-cli-tools`       | cli-tools       | پراکسی REST ابزارهای CLI          |
-| `omni-tunnels`         | tunnels         | مدیریت تونل                       |
-| `omni-sync-cloud`      | sync-cloud      | همگامسازی ابری                    |
-| `omni-db-backups`      | db-backups      | پشتیبانگیری از پایگاه داده        |
-| `omni-webhooks`        | webhooks        | توزیعکننده رویداد وبهوک           |
-| `omni-mcp`             | mcp             | سرور MCP (110 ابزار، 3 انتقال)    |
-| `omni-agents-a2a`      | agents-a2a      | پروتکل عامل A2A                   |
-| `omni-version-manager` | version-manager | مدیریت نسخه و بهروزرسانی          |
-| `omni-inference`       | inference       | استنتاج مستقیم / تکمیلها          |
+| ID                     | منطقه                     | نقطه ورود                      |
+| :--------------------- | :------------------------ | :----------------------------- |
+| `omni-auth`            | اعتبار                    | مدیریت جلسه Auth +             |
+| `omni-providers`       | ارائه دهندگان             | مدیریت اتصال ارائه دهنده       |
+| `omni-models`          | مدل ها                    | کاتالوگ مدل و قابلیت ها        |
+| `omni-combos-routing`  | combos-routing            | استراتژی های مسیریابی ترکیبی   |
+| `omni-api-keys`        | کلیدهای api               | مدیریت کلید API                |
+| `omni-usage-logs`      | سیاهههای مربوط به استفاده | گزارش استفاده و هزینه          |
+| `omni-budget`          | بودجه                     | نگهبانان بودجه                 |
+| `omni-settings`        | تنظیمات                   | تنظیمات جهانی                  |
+| `omni-proxies`         | پروکسی ها                 | مدیریت استخر پروکسی            |
+| `omni-cache`           | حافظه پنهان               | حافظه پنهان معنایی +           |
+| `omni-compression`     | فشرده سازی                | موتورهای فشرده سازی زمینه      |
+| `omni-context-rtk`     | context-rtk               | فشرده سازی RTK                 |
+| `omni-resilience`      | انعطاف پذیری              | کلیدهای مدار خنک کننده +       |
+| `omni-cli-tools`       | cli-tools                 | CLI tools REST proxy           |
+| `omni-tunnels`         | تونل ها                   | مدیریت تونل                    |
+| `omni-sync-cloud`      | همگام سازی ابری           | همگام سازی ابری                |
+| `omni-db-backups`      | db-backup                 | پشتیبان گیری از پایگاه داده    |
+| `omni-webhooks`        | وب هوک ها                 | توزیع کننده رویداد Webhook     |
+| `omni-mcp`             | mcp                       | سرور MCP (110 ابزار، 3 انتقال) |
+| `omni-agents-a2a`      | agents-a2a                | پروتکل عامل A2A                |
+| `omni-version-manager` | نسخه-مدیر                 | مدیریت نسخه و به روز رسانی     |
+| `omni-inference`       | استنتاج                   | استنتاج / تکمیل مستقیم         |
 
-### مهارتهای CLI (21)
+### مهارت های CLI (21)
 
-| شناسه                 | حوزه               | فرمان ریشه CLI          |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | منطقه                | CLI Command Root        |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-serve            | `omniroute serve`       |
+| `cli-health`          | cli-health           | `omniroute health`      |
+| `cli-providers`       | ارائه دهندگان کلینیک | `omniroute providers`   |
+| `cli-keys`            | کلیدهای کلیک         | `omniroute keys`        |
+| `cli-models`          | cli-models           | `omniroute models`      |
+| `cli-chat`            | کلی چت               | `omniroute chat`        |
+| `cli-routing`         | cli-routing          | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience       | `omniroute resilience`  |
+| `cli-compression`     | cli-compression      | `omniroute compression` |
+| `cli-contexts`        | cli-contexts         | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-usage       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunnel           | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync      | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy- audit    | `omniroute policy`      |
+| `cli-batches`         | دسته های کلی         | `omniroute batches`     |
+| `cli-eval`            | cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills   | `omniroute plugin`      |
+| `cli-setup`           | cli-setup            | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup            | `omniroute skills`      |
 
-### گردشکار پیکربندی (1)
+### گردش کار پیکربندی (1)
 
-| شناسه              | حوزه             | نقطه ورود                   |
+| ID                 | منطقه            | نقطه ورود                   |
 | :----------------- | :--------------- | :-------------------------- |
 | `config-codex-cli` | config-codex-cli | گردش کار پیکربندی Codex CLI |
 
 ---
 
-## عاملهای خارجی چگونه از مهارتها استفاده میکنند
+## چگونه عوامل خارجی مهارت ها را مصرف می کنند
 
 ### 1. کشف از طریق REST
 
 ```bash
-# دریافت کاتالوگ کامل
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# دریافت SKILL.md برای تزریق زمینه
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. کشف از طریق MCP
 
 ```typescript
-// در یک کلاینت MCP مربوط به Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → آرایهای از AgentSkill که هر مورد دارای rawUrl است
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. کشف از طریق A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table یک جدول مارکداون شامل همه 45 شناسهٔ مهارت و ستونهای rawUrl است
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. دریافت مستقیم فایل خام از GitHub (بدون نیاز به سرور)
+### 4. واکشی مستقیم GitHub خام (بدون نیاز به سرور)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API پوشش
+## پوشش API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

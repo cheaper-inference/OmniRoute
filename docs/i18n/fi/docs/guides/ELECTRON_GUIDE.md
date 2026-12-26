@@ -4,9 +4,9 @@
 
 ---
 
-> **Totuuden lähde:** `electron/` työtila** Viimeksi päivitetty:** 28.6.2026 — v3.8.40
+> **Totuuden lähde:** `electron/` työtila
 
-OmniRoute toimittaa monikäyttöisen työpöytäsovelluksen (Windows / macOS / Linux), joka on rakennettu**Electron 41** +** elektronien rakentaja 26.10** . Työpöytäsovellus luo itsenäisen Next.js palvelimen aliprosessina, osoittaa siihen `BrowserWindow` n ja lisää järjestelmälokeron, automaattisen päivityksen, IPC sillan ja nollakonfig-salaisen käynnistysohjelman.
+OmniRoute toimittaa monikäyttöisen työpöytäsovelluksen (Windows / macOS / Linux), joka on rakennettu**Electron 45** +** elektronien rakentaja 26.18** . Työpöytäsovellus luo itsenäisen Next.js palvelimen aliprosessina, osoittaa siihen `BrowserWindow` n ja lisää järjestelmälokeron, automaattisen päivityksen, IPC sillan ja nollakonfig-salaisen käynnistysohjelman.
 
 ## Arkkitehtuuri
 
@@ -35,11 +35,11 @@ Vahvistettu `electron/package.json`:
 
 | Paketti            | Versio                                                   |
 | ------------------ | -------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                |
-| `electron-builder` | `^26.15.3`                                               |
-| `electron-updater` | `^6.8.9`                                                 |
-| `better-sqlite3`   | root `^13.0.2` (Node-API esibuild — no Electron rebuild) |
-| Sovelluksen versio | `3.8.0`                                                  |
+| `electron`         | `^45.8.2`                                                |
+| `electron-builder` | `^26.18.0`                                               |
+| `electron-updater` | `^6.8.11`                                                |
+| `better-sqlite3`   | root `^13.0.3` (Node-API esibuild — no Electron rebuild) |
+| Sovelluksen versio | `3.8.56`                                                 |
 | Sovelluksen tunnus | `online.omniroute.desktop`                               |
 | Tuotteen nimi      | `OmniRoute`                                              |
 
@@ -149,6 +149,16 @@ Kohokohdat:
 - `before-quit` odottaa jopa 5 sekuntia siroa SIGTERM (WAL checkpoint) ja lähettää sitten SIGKILL.
 - Lokeron portinvaihtaja (`20128`, `3000`, `8080`) pysäyttää ja käynnistää palvelimen uudelleen ja lataa sitten BrowserWindow n uudelleen.
 
+### Seuraava ilmainen portti (opt-in)
+
+Oletuksena sulautettu palvelin kysyy porttia `20128` ja pysähtyy siihen. Kun `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (uudelleenkäynnistystä vaativa ominaisuuslippu, oletuksena pois päältä), kiireinen `20128` saa sovelluksen kokeilemaan `20129` to `20133`, yksi kerrallaan ja käyttämään ensimmäistä, jonka se voi sitoa.
+
+- **Missä lippua luetaan.** Electron -pääprosessi on CommonJS ja käynnistää palvelimen ennen kuin tietokantaa tai kojelautaa on olemassa, joten se lukee lipun ympäristöstään: prosessiympäristöstä, `<DATA_DIR>/.env` tai `<DATA_DIR>/server.env`. Pääprosessi ei lue kojelaudan lipun ohitusta; aseta ympäristömuuttuja ja käynnistä sovellus uudelleen. Pakatulla sovelluksella ei ole zod-riippuvuutta, joten lipun arvo ja IPC -tapahtumat vahvistetaan käsin `electron/lib/localServerStartup.js` ssä (tiukka tyyppi, porttialue, rajoitettu koodi, vastaava tunnus).
+- **Vain vahvistettu sidos lasketaan.** Palvelimen kääre (`server-ws.mjs`) raportoi `listening` tai kuunteluvirheestä komentotulkille yksityisen IPC kanavan kautta, joka on merkitty yrityskohtaisella tunnuksella, jonka avulla komentotulkki kulkee ympäristön läpi (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Kuori siirtyy seuraavaan porttiin vasta aktiivisen lapsen ilmoittaman `EADDRINUSE` ja kyseisen lapsen poistumisen jälkeen. Toinen ohjelma, joka vastaa `200` `20128` :ssä, ei koskaan valtuuta mitään: ikkuna URL, tray, `port-changed`, `server-status`, `get-app-info` ja palvelimen `PORT`/`OMNIROUTE_PORT` seuraavat porttia, jonka aktiivinen lapsi vahvisti (ja läpäisi terveystarkastuksen).
+- **Laajuus.** Paikallinen graafinen tila vain oletusportilla. Selkeä `PORT` tai `OMNIROUTE_PORT`, jaettu `API_PORT`/`DASHBOARD_PORT`, etäpalvelin, kehittäjätila ja päätön tila pitävät yhden portin käynnistyksen. Käynnistyy uudelleen ja lokeron portin vaihtaja käyttää vahvistettua porttia eikä etsi enää koskaan. Satunnaisen portin varmistustoimintoa ei ole.
+- **Kun jokainen satama on varattu** (tai sidos epäonnistuu jostain muusta syystä, kuten `EACCES`) sovellus näyttää virheruudun ja sulkeutuu ikkunan avaamisen sijaan.
+- **Vanhat niput.** Kimppu, jonka `server-ws.mjs` ei ilmoita sitoutumistaan (vanhemmat koontiversiot tai paljas `server.js`), ei voi vahvistaa porttia, joten haku jää pois päältä ja käynnistys on vanha.
+
 ## Zero-config Secret Bootstrap
 
 Ensimmäisellä käynnistyksellä pääprosessi luo automaattisesti ja säilyttää puuttuvat salaisuudet:
@@ -198,7 +208,7 @@ Aseta `session.defaultSession.webRequest.onHeadersReceived` kautta. Huomattavia 
 
 ## Automaattinen päivitys
 
-Käyttää `electron-updater` GitHub -palveluntarjoajan (`diegosouzapw/OmniRoute`) kanssa.
+Käyttää `electron-updater` GitHub -palveluntarjoajan (`cheaper-inference/OmniRoute`) kanssa.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Tapahtumat, jotka on välitetty renderöijälle `update-status` IPC kautta: `checking`, `available`, `not-available`, `downloading` (ja `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Käyttää `electron-updater` GitHub -palveluntarjoajan (`diegosouzapw/OmniRoute
 2. `prepare-electron-standalone.mjs` → siirtyy uudelleen `.next/electron-standalone` ksi ja kirjoittaa uudelleen absoluuttiset polut `server.js` + `required-server-files.json` sisällä, jotta nippu voidaan sijoittaa uudelleen.
 3. `electron-builder` -paketit `main.js`, `preload.js`, `node_modules` ja `extraResources: { ../.next/electron-standalone → app }`.
 
+### Asenna elinkaarikomentosarjat pois käytöstä
+
+Suorita `npm ci --ignore-scripts` `electron/`:ssä. Työpöydän lukitustiedostossa ei ole hyväksyttyjä asennuskoukkuja. Julkaisutyönkulussa käytetään samaa komentosarjatonta juuriasennusta jaetulle erilliselle ja juoksijakohtaiselle varaversiolle, minkä jälkeen alustan valinnaiset hydratointijärjestelmät ennen pakkaamista.
+
+`prepare:bundle` vaatii vaiheistetun `better-sqlite3` -paketin ja Node-API-esikoon isännälle. Aseta ristiinpakkaamista varten `ELECTRON_TARGET_PLATFORM` ja `ELECTRON_TARGET_ARCHS` vastaamaan asennusohjelman tavoitteita. Linux julkaisu käyttää `linux` ja `x64,arm64` komentoja molempien glibc-esirakennusten tarkistamiseen.
+
 ### Rakenna tavoitteita
 
 | OS      | Tavoitteet                             |
@@ -220,6 +236,44 @@ Käyttää `electron-updater` GitHub -palveluntarjoajan (`diegosouzapw/OmniRoute
 | Linux   | AppImage + DEB (x64 + arm64)           |
 
 NSIS -asetukset: `oneClick: false`, antaa käyttäjän valita asennushakemiston, luo työpöydän ja Käynnistä-valikon pikakuvakkeita.
+
+### Microsoft Store -versio
+
+Rakenna x64 MSIX Windows:lle. Kun olet varannut sovelluksen Yhteistyökumppanikeskuksessa, kopioi paketin identiteettinimi, julkaisijan erottuva nimi ja julkaisijan näyttönimi sovelluksen tunnistetiedoista. Kun root- ja Electron -riippuvuudet on asennettu, suorita nämä komennot PowerShell:n repo-juuresta.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store-versio vaiheistaa erillisen nipun ja kirjoittaa `.msix` sta `.build/electron-store/` ksi. Kauppa allekirjoittaa lähetetyn paketin, kun allekirjoitustodistusta ei ole toimitettu. Luo ruutukuvat uudelleen, kun olet vaihtanut sovelluskuvakkeen `node scripts/build/generate-appx-tiles.mjs` llä.
+
+Kauppapaketit mahdollistavat tämän version automaattisesti. Voit käyttää Store-rajoituksia tavallisessa työpöytäversiossa asettamalla `OMNIROUTE_STORE_EDITION=1` tai `true` Electron -pääprosessiympäristössä ennen käynnistämistä. Pääprosessi määrittää painoksen sen sulautettua palvelinta varten. Käytä `.env` tai `server.env` tälle lipulle vain, kun palvelinta käytetään yksinään.
+
+Store-versio poistaa käytöstä työpöydän automaattisen käynnistyksen, MITM ja liikenteen sieppausohjaimet, hallitun cloudflared-tunnelin (binäärilataus ja -käynnistys) ja Tailscale -asennusohjelman. ngrok ja Tailscale -asiakasohjelma, joka on jo asennettu, pysyvät käytettävissä. Se estää kaikki pyynnöt sulautetuille palvelunkäsittelijöille kohdassa `/api/services`, ohittaa sulautetun palvelun automaattisen käynnistyksen ja merkitsee niiden tallennetut mallit eivät ole käytettävissä. Se myös estää mutaatiot `/api/local` (paikalliset palvelunkäynnistimet), `/api/vnc-session` ja `/api/system/version` alla.
+
+Store-versio estää laajennusten markkinapaikan asennukset `POST /api/plugins/marketplace/install` kautta ja estää CLIProxyAPI -päivityshaun osoitteessa `/api/version-manager/check-update` jokaiselle hallintakäytännön käsittelemälle HTTP menetelmälle, mukaan lukien `GET`. Asennetut laajennukset ja laajennukset paikallisista kansioista ovat edelleen saatavilla. Paikalliset tilanlukemat cloudflaredille ja AgentBridge ovat edelleen saatavilla. Sisäänrakennetut taidot `eval_code` ja `execute_command` hylkäävät pyynnöt ennen hiekkalaatikkosäiliön käynnistämistä.
+
+Jos säädin on poistettu käytöstä, hallintapaneelissa näkyy "Ei saatavilla Microsoft Store -versiossa". sen sijaan, että antaisit toiminnan epäonnistua. Ilmoitus näkyy Antigravity MITM -kortissa, Cloudflare tunneli- ja Tailscale -asennustoiminnoissa, Agent Bridge-, Traffic Inspector- ja sulautettujen palveluiden sivuilla sekä taitojen hiekkalaatikolla.
+
+Microsoft Store tarjoaa sovelluspäivityksiä. Kojelauta ohittaa julkaisuhaut ja piilottaa päivitysbannerin ja latauslinkin. [Microsoft Storen käytännöt](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Kojelauta piilottaa myös etusivun kumppanikortit (Kimi, Cheaper Inference ja OmniCopilot) ja Kimi Coding -esiasetuksen Combos-sivulla.
+
+Store-versiossa automaattiset versiohaut kohteille Claude Code, GitHub Copilot CLI ja Codex CLI edellyttävät aktiivisen yhteyden vastaavalle palveluntarjoajalle. OpenRouter palveluntarjoajan tilastot päivittyvät tarpeen mukaan, ja käynnistysmalliluettelon lämmittely ohittaa live AI Horde -päivityksen. Kojelaudan ja dokumentaation kielen valitsimet käyttävät pakattuja lippuja, ja npm-etuliitetunnistus poistaa npm:n päivitysilmoituksen käytöstä.
+
+#### .msix-tiedoston rakentaminen
+
+Kun työnkulku on arkiston oletushaarassa, avaa** Toiminnot → Rakenna Microsoft Tallenna MSIX → Suorita työnkulku** . Kopioi arvot sovelluksestasi** Tuotehallinta → Tuotteen identiteetti** -sivulla Yhteistyökeskuksessa.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Kun ajo on onnistunut, lataa `omniroute-store-msix` osoitteesta** Artefaktit** . Se sisältää allekirjoittamattoman x64 `.msix` ja sitä säilytetään kolme päivää.
 
 ## Savun testauspaketti
 
@@ -273,7 +327,7 @@ Artefaktit laskeutuvat `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Julkaisut julkaistaan GitHub Releases (`diegosouzapw/OmniRoute`) -sivustolle, josta `electron-updater` myös tarkistaa uudet versiot.
+Julkaisut julkaistaan GitHub Releases (`cheaper-inference/OmniRoute`) -sivustolle, josta `electron-updater` tarkistaa myös uudet versiot.
 
 ## Vianetsintä
 

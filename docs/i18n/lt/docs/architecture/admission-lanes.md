@@ -122,21 +122,10 @@ Baitų lygmens juostos riboja daug atminties naudojantį analizavimo / glaudinim
 riboja siuntimo sąnaudas kiekvienam nuomininkui. #9654 1 kriterijus („vieno seanso apkrovos šuolis nesukelia 503
 kitam“) besąlygiškai užtikrinamas 1 sistemos, o įjungus pasirenkamąją funkciją — ir 2 sistemos.
 
-## 4. Ilgos `/v1/responses` viename procese (pakankamas laisvų išteklių rezervas)
+## 4. Vieno proceso ilgas `/v1/responses` (sveika galva)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) pridėjo
-`tryAcquireHealthyHeadroom`, kad būtų priimama antra struktūriškai sudėtinga užklausa,
-kai krūva nesiekia `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE
-kelias, kurį naudoja `admitChatRequest` (kūnai ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-numatytoji reikšmė — 256 KiB, įskaitant `POST /v1/responses`), naudoja **tą pačią** išimtį.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) pridėjo `tryAcquireHealthyHeadroom` todėl antras struktūriškai sunkus prašymas priimamas, kai krūva yra žemiau `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE kelias, kurį naudoja `admitChatRequest` (kūnai ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, numatytasis 256 KiB, įskaitant `POST /v1/responses`), naudoja** tas pats** pabėgti.
 
-Tai yra palaikomas **vieno proceso** būdas vykdyti daugiau nei dvi lygiagrečias ilgas
-SSE `/v1/responses`: didinkite pagrindinę ribą ir pakankamo laisvų išteklių rezervo ribą tik tiek, kiek leidžia krūva
-ir viso proceso vykdomų užklausų baitų biudžetas (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110). Dešimtys ilgų SSE klientų (40–50) yra atminties biudžeto
-klausimas, o ne griežtas produkto apribojimas „daugiausia 2“. Esant spaudimui krūvai, užklausos vis tiek atmetamos
-su pakartotinai bandyti leidžiančiu `503`, kad nepasikartotų #7849.
+Tai palaikoma** vieno proceso** receptas daugiau nei dviem vienu metu vykstantiems ilgiems SSE `/v1/responses`: pakelkite pirminį + sveiką aukštį tik tiek, kiek leidžia krūva ir viso proceso skrydžio baitų biudžetas (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Dešimtys ilgų SSE klientų (40–50) yra atminties biudžeto klausimas, o ne griežta „max 2“ produkto riba. Slėgio krūva vis dar išsiskiria su pakartotinai bandomu `503`, todėl #7849 negrįžta.
 
-Norėdami **padauginti krūvas**, paleiskite N nepriklausomų `DATA_DIR` egzempliorių (#11024). Niekada nenaudokite
-`replicas > 1` su vienu SQLite failu (#10350). Šiame skyriuje
-iš naujo nesvarstomas mastelio didinimo naudojant DATA_DIR būdas.
+Į** dauginti krūvas** , paleisti N nepriklausomas `DATA_DIR` s (#11024). Niekada `replicas > 1` viename SQLite faile (#10350). Šis skyrius nėra DATA_DIR sumažinimo recepto atnaujinimas.

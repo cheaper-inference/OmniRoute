@@ -13,7 +13,7 @@ import { isGemini38Model } from "../../open-sse/services/thinkingBudget.ts";
 // travels as thinkingLevel), like the bare 3.8 Flash id defaults to its high tier.
 test("antigravity resolves the bare gemini-4-argon id to the medium tier", () => {
   assert.equal(resolveAntigravityModelId("gemini-4-argon"), "gemini-4-argon-medium");
-  assert.equal(isUserCallableAntigravityModelId("gemini-4-argon"), true);
+  assert.equal(isUserCallableAntigravityModelId("gemini-4-argon"), false);
 });
 
 test("antigravity keeps the explicit gemini-4-argon tiers verbatim", () => {

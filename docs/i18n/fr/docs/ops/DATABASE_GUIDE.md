@@ -217,7 +217,7 @@ Une fois qu'un fichier de migration se trouve sur une branche de version ou `mai
 - **Ne le renommez jamais.** La version dans `_omniroute_migrations` ne correspondrait plus à un fichier, donc chaque base de données qui l'appliquait déjà l'exécuterait à nouveau. SQL non idempotent duplique ensuite les données ou arrête le démarrage.
 - **Besoin d'un schéma différent ?** Créez une nouvelle migration avec `npm run db:new-migration`.
 
-Renommer n'est sûr que pour un fichier qui n'a pas encore été fusionné, ce à quoi font référence les indications de la porte. Une balise de version ne change rien ici : chaque poussée vers une branche `release/v*` publie l'image Docker `:next` et s'exécute sur l'homologue, les installations VPS et la synchronisation Enterprise, de sorte qu'une migration fusionnée s'est exécutée sur de vraies bases de données avant qu'une balise `vX.Y.Z` n'existe. La porte échoue à chaque suppression d'un fichier de base, balisé ou non.
+Renommer n'est sûr que pour un fichier qui n'a pas encore été fusionné, ce à quoi font référence les indications de la porte. Une balise de version ne change rien ici : chaque poussée vers une branche `release/v*` publie l'image Docker `:next` et s'exécute sur l'homologue, les installations VPS et la synchronisation Enterprise, donc une migration fusionnée s'est exécutée sur de vraies bases de données avant qu'une balise `vX.Y.Z` n'existe. La porte échoue à chaque suppression d'un fichier de base, balisé ou non.
 
 - **Annulation d'une migration fusionnée.** Un `git revert` qui supprime le fichier échoue à la porte. Conservez le fichier et annulez son schéma dans une nouvelle migration : `npm run db:new-migration -- <description>`, avec `DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS` et ainsi de suite. Les bases de données mises à niveau et fraîches se terminent alors par le même schéma.
 - **Le seul renom accepté : une entrée de compatibilité et un contenu identique.** Si un fichier fusionné doit être déplacé (par exemple, deux fichiers fusionnés partagent un horodatage et le runner s'arrête avec une collision de version), renommez le dernier sans toucher à son SQL et ajoutez `{ fromVersion, fromName, toVersion, toName }` à `RENAMED_MIGRATION_COMPATIBILITY` dans `src/lib/db/migrationRunner/constants.ts`. Les bases de données qui appliquaient l'ancienne version voient leur ligne `_omniroute_migrations` déplacée au lieu de réexécuter le fichier. La porte avertit d'un tel changement de nom et exécute toujours la vérification de commutation, quel que soit le nouvel horodatage : les nouvelles installations appliquent le fichier à sa nouvelle position, les bases de données mises à niveau ne le font pas, alors choisissez un nouvel horodatage proche de l'ancien. La porte échoue au changement de nom si le contenu a changé (un changement de schéma est toujours effectué dans une nouvelle migration) ou si le fichier cible de l'entrée n'est pas sur le disque.
@@ -307,7 +307,7 @@ Utilisez généreusement les clauses `IF NOT EXISTS`, `IF EXISTS` et `OR IGNORE`
 1. **Créez le fichier avec le générateur** : `npm run db:new-migration -- <description>` (par exemple `npm run db:new-migration -- add combo priority`). Il écrit `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` avec l'heure UTC actuelle et un en-tête de commentaire, avance d'une seconde si cet horodatage est pris et n'écrase jamais un fichier. Ne choisissez pas un numéro à la main.
 2. **Utilisez DDL en toute sécurité** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Remplissez soigneusement les données** : utilisez `UPDATE ... WHERE ...` pour gérer les lignes existantes
-4. **Vérifier l'ordre et le nom** : `npm run test:migrations:fresh` (toutes les migrations sur une base de données vide) et `npm run check:migration-numbering`
+4. **Vérifier l'ordre et le nom** : `npm run test:migrations:fresh` (toutes les migrations sur une base de données vide) et `npm run check:migration-numbering`. Le hook de pré-commit husky exécute `check:migration-numbering` seul lorsque la validation prépare un fichier sous `src/lib/db/migrations/`, donc un nom trié sur le volet ou mal formé (par exemple `242_x.sql`) échoue à la validation localement avec le même message CI imprime. Le hook vérifie uniquement les noms, les doublons et les séries `001`–`241` gelées ; la comparaison avec la base PR (migrations supprimées, renommées ou dans le désordre) fonctionne toujours en CI
 5. **Test sur copie** : n'exécutez jamais de migrations non testées en production
 6. **Une table créée à partir de code nécessite également une migration** : si un module crée également la table paresseusement (`CREATE TABLE IF NOT EXISTS`, conservé comme chemin d'auto-réparation), une migration doit la créer avec le même DDL. Sinon, une nouvelle installation et une installation mise à niveau se retrouvent avec des schémas différents, selon que ce chemin de code a été exécuté ou non. `tests/unit/db/lazy-table-migration-guard.test.ts` analyse `src/` et `open-sse/` et échoue sur un `CREATE` paresseux sans migration (#20557). Exemple : `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Chiffrement des données au repos
+## Chiffrement au repos
 
-Les champs sensibles (clés d’API, jetons OAuth, chaînes de connexion) sont chiffrés au repos à l’aide d’**AES-256-GCM**.
+Les champs sensibles (clés API, jetons OAuth, chaînes de connexion) sont chiffrés au repos à l'aide de**AES-256-GCM** .
 
-### Fonctionnement
+### Comment ça marche
 
 ```ts
-// src/lib/db/encryption.ts (version simplifiée)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Emplacements concernés
+### Où il est utilisé
 
-- `provider_connections.api_key` — chiffré au niveau de l’application
-- `provider_connections.access_token`, `refresh_token`, `id_token` — chiffrés au niveau de l’application
-- Entrées `key_value` avec `namespace = "secrets"` — chiffrées au niveau de l’application
-- `proxy_registry.auth` — chiffré au niveau de l’application (le cas échéant)
+- `provider_connections.api_key` — chiffré au niveau de l'application
+- `provider_connections.access_token`, `refresh_token`, `id_token` — chiffré au niveau de l'application
+- entrées `key_value` avec `namespace = "secrets"` — chiffrées au niveau de l'application
+- `proxy_registry.password` — chiffré au niveau de l'application
+- `webhooks.secret` — chiffré au niveau de l'application (la clé avec laquelle la signature du webhook est créée)
 
-### Clé de chiffrement
+Les mots de passe proxy et les secrets des webhooks sont cryptés lorsqu'ils sont enregistrés avec `STORAGE_ENCRYPTION_KEY` set. Les lignes enregistrées avant la définition de la clé ne sont pas réécrites au démarrage : elles restent en texte brut jusqu'à ce qu'elles soient modifiées et enregistrées à nouveau, et elles continuent de fonctionner entre-temps. Pour chiffrer une ancienne ligne, ouvrez le proxy ou le webhook dans le tableau de bord et enregistrez-le à nouveau.
 
-La clé de chiffrement est dérivée d’une **phrase secrète** (définie via la variable d’environnement `STORAGE_ENCRYPTION_KEY`) et d’un **sel** (stocké dans la base de données). Les deux sont nécessaires pour déchiffrer les données.
+### Clé de cryptage
+
+La clé de chiffrement est dérivée d'un** phrase secrète** (défini via `STORAGE_ENCRYPTION_KEY` env var) et un** sel** (stocké dans le DB). Les deux sont nécessaires pour décrypter les données.
 
 ```bash
-# Générer une phrase secrète sécurisée
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Définir dans .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Critique** : perdre la clé de chiffrement signifie perdre l’accès à toutes les données chiffrées. **Sauvegardez la clé séparément de la base de données**.
+> **Critique** : Perdre la clé de cryptage signifie perdre l'accès à toutes les données cryptées.** Sauvegarder la clé séparément de la base de données** .
 
-### Données NON chiffrées
+### Qu'est-ce que NOT crypté
 
-Pour des raisons de performances, les éléments suivants sont stockés en texte brut :
+Pour des raisons de performances, les éléments suivants sont stockés en texte brut :
 
 - Noms d’affichage des fournisseurs
 - Définitions des modèles (déjà publiques)
 - Règles de routage
-- Données d’utilisation (aucune donnée à caractère personnel)
+- Enregistrements d'utilisation (pas PII)
 
 ---
 

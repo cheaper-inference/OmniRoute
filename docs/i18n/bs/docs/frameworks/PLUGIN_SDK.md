@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Rezultat kuke je zakrpa sa fiksnim opsegom. `stream` uvijek zadržava vrijednost s kojom je zahtjev primljen, tako da zakačivanje ne može prebaciti poziv između streaminga i nestriminga. Zakačiva koja mijenja `model` ponovo se provjerava u odnosu na pravila modela API ključa: primjenjuje se model koji ključ može koristiti, a model koji ključ možda ne koristi blokira zahtjev sa oznakom 403 `plugin_block` (log dnevnik `plugin_body_patch_denied` ga bilježi). Zahtjev bez API ključa ili ključ bez pravila modela nije ograničen. Poruke i polja za uzorkovanje i dalje se mogu mijenjati.
+
 ### `addMetadata(metadata): PluginResult`
 
 Priložite metapodatke kontekstu zahtjeva.
@@ -143,20 +145,30 @@ Ili kao jednostavne boolean vrijednosti (zadani prioritet je 100):
 
 ## Sistem dozvola
 
-Dodaci su** nije sandboxed** . Each active plugin runs as a separate, ordinary Node.js child process (`loadPlugin()` in `src/lib/plugins/loader.ts`) under the same operating-system user as OmniRoute, with no VM context and no Node.js permission flags. Plugin code can use `node:fs`, `node:child_process`, `fetch` and every other Node.js API: it can read and write any file the OmniRoute user can (including the data directory), run programs and reach the network.
+Po defaultu su dodaci** nije sandboxed** . Svaki aktivni dodatak radi kao zasebni, obični Node.js podređeni proces (`loadPlugin()` u `src/lib/plugins/loader.ts`) pod istim korisnikom operativnog sistema kao OmniRoute, bez VM konteksta i bez Node.js zastavica dozvole. Plugin kod može koristiti `node:fs`, `node:child_process`, `fetch` i svaki drugi Node.js API: može čitati i pisati bilo koju datoteku OmniRoute korisnik (uključujući direktorij podataka), pokrenuti programe i doći do mreže.
 
-`requires.permissions` manifesta prihvata `network`, `file-read`, `file-write`, `env` i `exec`, ali danas samo `env` ima učinak u vremenu izvođenja:
+`requires.permissions` manifesta prihvata `network`, `file-read`, `file-write`, `env` i `exec`. Sa zadanim postavkama samo `env` ima efekta u vrijeme izvođenja.
 
-| Dozvola                                      | Efekat danas                                                                                                                                                                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Proces dodatka također prima `PORT`, `HOSTNAME`, `TZ` i `TMPDIR`. Bez toga, prima samo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` i `PLUGIN_NAME` (plus `SystemRoot` i `windir` na Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Nema. One su samo deklaracije: ništa nije blokirano kada nedostaju.                                                                                                                                                    |
+### Model dozvole za uključivanje (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Instaliranje dodatka je kao instaliranje bilo kojeg drugog programa na hostu. Instalirajte samo dodatke čiji izvor vjerujete.
+Zastava funkcije `PLUGIN_PERMISSION_MODEL_ENABLED` (kategorija `security`,** isključeno po defaultu** ) započinje svaki proces dodatka sa [Node.js modelom dozvole](https://nodejs.org/api/permissions.html) (`--permission`, prihvaćen od strane svake podržane linije Node.js : 22.22 +, 24 i 26). Zastave su izgrađene iz manifesta pomoću `buildPermissionModelArgs()` u `src/lib/plugins/permissionModel.ts`. Oznaka se čita kada je dodatak aktiviran, tako da se primjenjuje na dodatke koji su aktivirani nakon promjene; deaktivirajte i aktivirajte aktivni dodatak da ga primijenite.
 
-## Konfiguracijska shema
+Direktorij podataka dodatka je `plugin-data/<plugin-name>` pored korijena dodatka (`~/.omniroute/plugin-data/<plugin-name>` po defaultu, `getPluginDataDir()`). Sa uključenom zastavicom, njegova putanja se prosljeđuje dodatku kao `PLUGIN_DATA_DIR`.
 
-Definirajte postavke koje se mogu konfigurirati u `configSchema`:
+| Dozvola      | Zastavica isključena (zadano)                                                                                                                                                                                          | Zastava uključena                                                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| (nijedna)    | Pune privilegije korisnika OmniRoute.                                                                                                                                                                                  | Datoteka se čita samo unutar direktorija dodataka. Nema pisanja datoteka, nema podređenih procesa, nema radnih niti, nema izvornih dodataka, nema WASI.                                                                                                            |
+| `env`        | Proces dodatka također prima `PORT`, `HOSTNAME`, `TZ` i `TMPDIR`. Bez toga, prima samo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` i `PLUGIN_NAME` (plus `SystemRoot` i `windir` na Windows). | Isto kao i sa isključenom zastavom.                                                                                                                                                                                                                                |
+| `file-read`  | Nema (samo deklaracija).                                                                                                                                                                                               | Direktorij podataka dodatka također postaje čitljiv (kreira se ako nedostaje).                                                                                                                                                                                     |
+| `file-write` | Nema (samo deklaracija).                                                                                                                                                                                               | Direktorij podataka dodatka postaje čitljiv i upisiv (`--allow-fs-write`). Ništa drugo nije za pisanje.                                                                                                                                                            |
+| `exec`       | Nema (samo deklaracija).                                                                                                                                                                                               | Podređeni procesi su dozvoljeni (`--allow-child-process`). Node.js prosljeđuje zastavice dozvole na podređene Node.js procese kroz `NODE_OPTIONS`, ali bilo koji drugi program radi bez ograničenja, tako da `exec` efektivno podiže ograničenja sistema datoteka. |
+| `network`    | Nema (samo deklaracija).                                                                                                                                                                                               | Nema. Model dozvole Node.js ne ograničava izlazni pristup mreži, tako da `network` ostaje deklaracija i nikada se ne primjenjuje.                                                                                                                                  |
+
+Uključivanje zastavice prekida dodatke koji čitaju datoteke izvan svog vlastitog direktorija (na primjer modul razriješen iz nadređenog `node_modules`), pišu bilo gdje osim u njihov direktorij podataka ili pokreću procese bez deklariranja `exec`. Čak i sa zastavicom na dodatku zadržava pristup mreži i radi kao OmniRoute korisnik, tako da instalirajte samo dodatke čiji izvor vjerujete.
+
+## Config Schema
+
+Definirajte konfigurabilne postavke u `configSchema`:
 
 ```json
 {
@@ -173,7 +185,11 @@ Tipovi polja: `string`, `number`, `boolean`, `select`
 
 Opcije polja: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguracijske vrijednosti pohranjuju se u bazi podataka i dostupne su putem stranice za konfiguraciju na kontrolnoj ploči.
+Vrijednosti konfiguracije ostaju u bazi podataka i dostupne su preko konfiguracijske stranice nadzorne ploče.
+
+Dodatak instaliran na disk prima svoju vlastitu konfiguraciju kao `ctx.config` na svakom kuku: zadane vrijednosti `configSchema` nadjačavaju sačuvane vrijednosti, čitaju se u vrijeme poziva. `onResponse` se naziva `(ctx, response)` i `onError` kao `(ctx, error)`, sa `error` reduciranim na `{ name, message }`; obje vrijednosti su također dostupne kao `ctx.response` i `ctx.error`.
+
+Ono što `onRequest` zapiše u `ctx.metadata`, vraćeno ili ne, vidljivo je `onResponse` i `onError` istog zahtjeva klijenta, uključujući pokušaj nadilaženja greške koji preskače `onRequest`. Događaj završetka toka ne nosi metapodatke: korelirajte ga pomoću `requestId`.
 
 ## Ugrađeni događaji
 

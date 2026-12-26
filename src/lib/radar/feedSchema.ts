@@ -14,7 +14,13 @@ import { z } from "zod";
 // Enums
 // ---------------------------------------------------------------------------
 
-const FreeTypeEnum = z.enum([
+function tolerantEnum<const T extends readonly [string, ...string[]]>(
+  values: T
+): z.ZodType<T[number] | "other"> {
+  return z.string().transform((value) => (values.includes(value) ? (value as T[number]) : "other"));
+}
+
+const FreeTypeEnum = tolerantEnum([
   "recurring-daily",
   "recurring-monthly",
   "recurring-uncapped",
@@ -24,7 +30,20 @@ const FreeTypeEnum = z.enum([
   "discontinued",
 ]);
 
-const TosRiskEnum = z.enum(["ok", "caution", "avoid"]);
+const TosRiskEnum = tolerantEnum(["ok", "caution", "avoid"]);
+
+const GateEnum = tolerantEnum([
+  "card",
+  "deposit",
+  "kyc",
+  "phone",
+  "telegram",
+  "discord",
+  "region",
+  "invite",
+  "waitlist",
+  "new-accounts-only",
+]);
 
 const SeverityEnum = z.enum(["info", "warn"]);
 
@@ -183,7 +202,10 @@ const ModelV1Schema = z.object({
   trainsOnPrompts: z.boolean().nullable(),
   tosRisk: TosRiskEnum,
   /** Real quota, but behind a regional identity verification (counted apart on the client). */
-  eligibilityGate: z.enum(["regional-identity"]).nullable().optional(),
+  eligibilityGate: tolerantEnum(["regional-identity"]).nullable().optional(),
+  gates: z.array(GateEnum).optional().catch(undefined),
+  gatedTokensPerMonth: z.number().int().nonnegative().optional().catch(undefined),
+  gatedPoolId: z.string().min(1).optional().catch(undefined),
   setup: SetupSchema,
   enabled: z.boolean(),
 });

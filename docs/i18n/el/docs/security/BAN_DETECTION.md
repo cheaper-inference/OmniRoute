@@ -29,73 +29,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Αυτή η λίστα εξελίσσεται καθώς οι πάροχοι αλλάζουν τη διατύπωση των αποκλεισμών τους. Το έγκυρο
-> αντίγραφο είναι το `ACCOUNT_DEACTIVATED_SIGNALS` στο `open-sse/services/accountFallback.ts`·
-> θεωρήστε το παραπάνω μπλοκ ως στιγμιότυπο.
+> Αυτή η λίστα εξελίσσεται καθώς οι πάροχοι αλλάζουν τη διατύπωση απαγόρευσης. Το έγκυρο αντίγραφο είναι `ACCOUNT_DEACTIVATED_SIGNALS` σε `open-sse/services/accountFallback.ts`. Αντιμετωπίστε το παραπάνω μπλοκ ως στιγμιότυπο.
 
-### Δεν αποτελεί αποκλεισμό: προτροπές επαλήθευσης που μπορούν να αντιμετωπιστούν από τον διαχειριστή
+### Όχι απαγόρευση: προτροπές επαλήθευσης με δυνατότητα ενεργοποίησης από τον χειριστή
 
-Το `verify your account to continue` **περιλαμβανόταν παλαιότερα** στην παραπάνω λίστα. Δεν αποτελεί
-σήμα αποκλεισμού και πλέον βρίσκεται στο `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, το οποίο ταξινομείται ως
-ανακτήσιμο `PROJECT_ROUTE_ERROR` αντί να τερματίζει τη σύνδεση.
+`verify your account to continue`** παλιά ήταν** στην παραπάνω λίστα. Δεν είναι σήμα απαγόρευσης και τώρα ζει σε `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, το οποίο ταξινομείται ως ανακτήσιμο `PROJECT_ROUTE_ERROR` αντί να τερματίζει τη σύνδεση.
 
-Τα Google Cloud Code / Antigravity το επιστρέφουν ως `403 VALIDATION_REQUIRED`. Είναι
-**παροδικό και εμφανίζεται σε υγιείς λογαριασμούς με πλήρως διαθέσιμα όρια** — όπως μετρήθηκε σε ενεργή
-ανάπτυξη (2026-09-25, `proxy_logs`): μία σύνδεση Antigravity επέστρεψε 33 τέτοια
-403 μέσα σε 10 λεπτά και παρέμεινε `active`, ενώ μια άλλη σύνδεση που διατηρούσε το 100 % του
-ορίου της και στα 17 χρονικά παράθυρα αποκλείστηκε μόνιμα από **ένα μόνο** τέτοιο σφάλμα. Η μόνη
-διαφορά ήταν ποια προσπάθεια έτυχε να εξυπηρετηθεί.
+Google Cloud Code / Antigravity το επιστρέφει ως `403 VALIDATION_REQUIRED`. Είναι** παροδική και πυρκαγιές σε υγιείς λογαριασμούς με πλήρεις ποσοστώσεις** — μετρήθηκε σε ζωντανή ανάπτυξη (25-09-2026, `proxy_logs`): μία σύνδεση Antigravity επέστρεψε 33 από αυτά τα 403 μέσα σε 10 λεπτά και παρέμεινε `active`, ενώ μια αδελφική σύνδεση που κατείχε το 100% της ποσόστωσής της και στα 17 παράθυρα απαγορεύτηκε οριστικά από** μονόκλινο** ένας. Η μόνη διαφορά ήταν ποια προσπάθεια έτυχε να σερβιριστεί.
 
-Η διάκριση έχει σημασία, επειδή μια τελική αντιστοίχιση είναι `permanent: true` (περίοδος αναμονής 1 έτους,
-χωρίς ποτέ να γίνεται αυτόματη ανάκτηση), ενώ ο διαχειριστής επιλύει μια προτροπή επαλήθευσης σε πρόγραμμα περιήγησης.
-Η διατήρηση της φράσης στη λίστα αποκλεισμών καθιστούσε επίσης απρόσιτο τον ανακτήσιμο κλάδο 403 του cloud-code στο
-`classifyProviderError` για αυτήν τη διατύπωση, επειδή το `accountDeactivated`
-αξιολογείται πρώτο — επομένως, η ανάκτηση δρομολόγησης έργου που προστέθηκε για το Gemini Code Assist στα
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) και
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) δεν μπορούσε ποτέ να εκτελεστεί.
+Η διάκριση έχει σημασία επειδή μια αντιστοίχιση τερματικού είναι `permanent: true` (ψύξη 1 έτους, ποτέ αυτόματη ανάκτηση), ενώ ο χειριστής διαγράφει μια προτροπή επαλήθευσης σε ένα πρόγραμμα περιήγησης. Η διατήρηση της φράσης στη λίστα απαγόρευσης κατέστησε επίσης τον ανακτήσιμο κλάδο του cloud-code 403 στο `classifyProviderError` μη προσβάσιμο για αυτήν τη διατύπωση, επειδή `accountDeactivated` αξιολογείται πρώτα — επομένως η ανάκτηση διαδρομής έργου που προστέθηκε για Gemini Code Assist σε [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) και [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) δεν θα μπορούσε ποτέ να εκτελεστεί.
 
-Τρεις παρακείμενοι, **ξεχωριστοί** πίνακες σημάτων _δεν_ αποτελούν μέρος του εντοπισμού απαγορευμένων λέξεων-κλειδιών:
+Τρία διπλανά,** ξεχωριστός** Οι πίνακες σημάτων _not_ αποτελούν μέρος του εντοπισμού απαγορευμένων λέξεων-κλειδιών:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — εξαντλημένη χρέωση/ποσόστωση (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → τελικό `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **μη τελικό**· μια ανανέωση token μπορεί να επιτρέψει την ανάκτηση.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **μη τελικό**· ο διαχειριστής πρέπει να
-  επαληθεύσει ξανά τον λογαριασμό στο ανάντη σύστημα. Βρίσκεται στο `open-sse/services/errorClassifier.ts`
-  (τα άλλα δύο βρίσκονται στο `accountFallback.ts`). Δείτε την παραπάνω ενότητα.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota εξαντλήθηκε (`insufficient_quota`, `credit_balance_too_low`, `payment required`,…) τερματικό → `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** μη τερματικό** ; μια συμβολική ανανέωση μπορεί να ανακτηθεί.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** μη τερματικό** ; ο χειριστής πρέπει να επαληθεύσει ξανά τον λογαριασμό ανάντη. Ζει στο `open-sse/services/errorClassifier.ts` (οι άλλοι δύο ζουν στο `accountFallback.ts`). Δείτε την ενότητα παραπάνω.
 
-Σημείωση: συνήθεις παροδικές φράσεις όπως **`rate limit`** / `429` αντιμετωπίζονται από τη
-διαδρομή περιορισμού ρυθμού / περιόδου αναμονής σύνδεσης και **δεν** αποτελούν σήματα αποκλεισμού.
+Σημείωση: κοινές παροδικές φράσεις όπως**`rate limit`** / `429` αντιμετωπίζονται από τη διαδρομή ορίου ταχύτητας / σύνδεσης-ψύξης και είναι** δεν** σήματα απαγόρευσης.
 
-## Ροή εντοπισμού
+## Ροή ανίχνευσης
 
 ```
-απόκριση σφάλματος από upstream πάροχο
-  → το σώμα μετατρέπεται σε συμβολοσειρά + σε πεζά
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [αντιστοίχιση υποσυμβολοσειράς]
-  → αντιστοιχία;
-      → testStatus σύνδεσης = "banned"      (μόνιμο — περίοδος αναμονής 1 έτους, χωρίς αυτόματη επαναφορά)
-      → αν η ρύθμιση `autoDisableBannedAccounts` είναι ενεργοποιημένη και το `autoDisableBannedScope`
-        περιλαμβάνει αυτήν τη σύνδεση (`all` ή `subscription` για OAuth/cookie/session)
-        → τότε επίσης isActive = false. Τα προπληρωμένα κλειδιά API παραμένουν ενεργά όταν το πεδίο εφαρμογής είναι
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → η σύνδεση παραλείπεται κατά την επιλογή λογαριασμού (συνδυασμένες καταστάσεις QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Η αντιστοίχιση είναι αναζήτηση **υποσυμβολοσειράς χωρίς διάκριση πεζών-κεφαλαίων** στο **σώμα** της απόκρισης
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Η μόνιμη μετάβαση στην τερματική κατάσταση `banned` ενεργοποιείται όταν το σώμα περιέχει σήμα αποκλεισμού, σε **οποιαδήποτε
-  κατάσταση HTTP** (μέσω `markAccountUnavailable` → `checkFallbackError`). Η
-  πιο περιορισμένη ετικέτα **`deactivated`** (`isActive=false` όταν η σύνδεση δεν διαθέτει
-  εφεδρικά κλειδιά API) καταγράφεται από την ενσωματωμένη διαδρομή του `chatCore.ts` για **HTTP 401 / 403**
-  (ταξινομημένη μέσω `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Σημειώστε ότι η
-  διαδρομή `markAccountUnavailable()` καταγράφει μια _διαφορετική_ τερματική κατάσταση —
-  **`expired`** — για το ίδιο σήμα `ACCOUNT_DEACTIVATED` (μέσω
-  `resolveTerminalConnectionStatus`), επομένως ο ίδιος αποκλεισμός μπορεί να εμφανιστεί είτε ως
-  `deactivated` είτε ως `expired`, ανάλογα με το ποια διαδρομή χειρίστηκε την απόκριση. (Το
-  παλαιότερο σχόλιο κώδικα αναφέρει "όταν ένα σώμα 401 περιέχει αυτές τις συμβολοσειρές" — αυτό
-  υποβαθμίζει την έκταση της τρέχουσας συμπεριφοράς.)
-- Μια σύνδεση `banned` εξαιρείται από την επιλογή παντού όπου φιλτράρονται οι τερματικές καταστάσεις
-  (`isTerminalConnectionStatus`, συνδυασμένες `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Ο αγώνας είναι α** υποσυμβολοσειρά χωρίς διάκριση πεζών-κεφαλαίων** αναζήτηση στην απάντηση** σώμα** (`isAccountDeactivated`, `accountFallback.ts`).
+- Ο μόνιμος τερματισμός `banned` ενεργοποιείται σε ένα σώμα απαγορευμένου σήματος σε οποιαδήποτε κατάσταση HTTP** εκτός από τα 408, 429 και 5xx** (μια μεταβατική κατάσταση που αναφέρει μόνο μια φράση απαγόρευσης δεν είναι απαγόρευση), μέσω `markAccountUnavailable` → `checkFallbackError`. Το στενότερο**`deactivated`** η ετικέτα (`isActive=false` όταν η σύνδεση δεν έχει εφεδρικά κλειδιά API ) γράφεται από την ενσωματωμένη διαδρομή `chatCore.ts` στο**HTTP 401 / 403** (ταξινομημένο μέσω `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Σημειώστε ότι η διαδρομή `markAccountUnavailable()` γράφει μια _διαφορετική_ κατάσταση τερματικού —**`expired`** — για το ίδιο σήμα `ACCOUNT_DEACTIVATED` (μέσω `resolveTerminalConnectionStatus`), επομένως η ίδια απαγόρευση μπορεί να εμφανιστεί είτε ως `deactivated` είτε `expired` ανάλογα με το μονοπάτι που χειρίστηκε την απόκριση. (Το παλαιότερο σχόλιο κώδικα λέει "όταν ένα σώμα 401 περιέχει αυτές τις συμβολοσειρές" — που υποδηλώνει την τρέχουσα συμπεριφορά.)
+- Μια σύνδεση `banned` εξαιρείται από την επιλογή παντού όπου φιλτράρονται οι καταστάσεις τερματικού (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Πεδίο εφαρμογής — ποιοι πάροχοι σαρώνονται
 

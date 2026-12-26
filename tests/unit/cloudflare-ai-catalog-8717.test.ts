@@ -9,21 +9,14 @@ test("Cloudflare Workers AI free catalog matches registry active models", () => 
 
   const registryModelIds = new Set(cfRegistry.models.map((m) => m.id));
 
-  // Active free models per the #8717 audit as landed in c7be8a4870 (#8804),
-  // which superseded the earlier #8808 list: llama-3.3-70b-instruct and
-  // gemma-3-12b-it were re-classified as dead (Workers AI 400/403/410) and
-  // replaced by llama-3.3-70b-instruct-fp8-fast / gemma-4-26b-a4b-it, while
-  // mistral-7b-instruct-v0.2-lora stayed active.
+  // The #8717 replacements still available after the 2026-11-20 deprecations.
   const expectedModels = [
     "@cf/mistral/mistral-7b-instruct-v0.2-lora",
     "@cf/qwen/qwen2.5-coder-32b-instruct",
-    "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "@cf/meta/llama-3.2-3b-instruct",
-    "@cf/qwen/qwq-32b",
     "@cf/zai-org/glm-4.7-flash",
-    "@cf/moonshotai/kimi-k2.6",
     "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
   ];
 
   for (const id of expectedModels) {
@@ -37,8 +30,16 @@ test("Cloudflare Workers AI free catalog matches registry active models", () => 
     "@cf/google/gemma-3-12b-it",
     "@cf/qwen/qwen2.5-coder-15b-instruct",
   ];
+  // Retired on 2026-11-20, HTTP 410 (#21007): out of the registry, kept in the free catalog
+  // as discontinued rows (cloudflare-workers-ai-catalog-8717.test.ts checks that).
+  const retiredModels = [
+    "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+    "@cf/meta/llama-3.2-3b-instruct",
+    "@cf/qwen/qwq-32b",
+    "@cf/moonshotai/kimi-k2.6",
+  ];
 
-  for (const id of deadModels) {
+  for (const id of [...deadModels, ...retiredModels]) {
     assert.equal(registryModelIds.has(id), false, `registry should NOT contain dead model ${id}`);
   }
 
@@ -63,10 +64,10 @@ test("Cloudflare Workers AI registry models carry their documented context windo
   const expectedContext: Record<string, number> = {
     "@cf/mistral/mistral-7b-instruct-v0.2-lora": 15000,
     "@cf/qwen/qwen2.5-coder-32b-instruct": 32768,
-    "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b": 80000,
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 24000,
-    "@cf/meta/llama-3.2-3b-instruct": 80000,
-    "@cf/qwen/qwq-32b": 24000,
+    "@cf/zai-org/glm-4.7-flash": 131072,
+    "@cf/google/gemma-4-26b-a4b-it": 262144,
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": 128000,
   };
 
   for (const [id, contextLength] of Object.entries(expectedContext)) {

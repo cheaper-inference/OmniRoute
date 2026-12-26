@@ -4,21 +4,20 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/agentSkills/` (àkójọ, olùpilẹ̀ṣẹ̀, àwọn olùtúpalẹ̀) + àkójọpọ̀ fáìlì `skills/` (àwọn fáìlì SKILL.md)
-> **Ìmúdójúìwọ̀n tó ṣẹ̀ṣẹ̀:** 2026-08-02 — v3.8.50
+> **Orisun otitọ:** `src/lib/agentSkills/` (katalogi, monomono, parsers) + `skills/` liana (awọn faili SKILL.md )
 
-Agent Skills jẹ́ àwọn fáìlì SKILL.md tí a ṣètò sí ìlànà, tí ń kọ́ àwọn aṣojú òde, àwọn oníbàárà MCP, àti àwọn olùṣètò A2A bí wọ́n ṣe lè lo REST API àti CLI ti OmniRoute. Yàtọ̀ sí [Omni Skills](./SKILLS.md) (tí ó jẹ́ àwọn ìtumọ̀ irinṣẹ́ LLM tí a ń ṣiṣẹ́ nínú OmniRoute), Agent Skills jẹ́ _àkójọ àkọsílẹ̀_ — markdown aláìyípadà tí a lè fi tààrà sínú àyíká ọ̀rọ̀ aṣojú.
+Awọn Ogbon Aṣoju jẹ awọn faili SKILL.md ti a ṣeto ti o nkọ awọn aṣoju ita, awọn alabara MCP, ati awọn akọrin A2A bi o ṣe le lo OmniRoute's REST API ati CLI. Ko dabi [Awọn ọgbọn Omni](./SKILLS.md) (eyiti o jẹ awọn asọye irinṣẹ LLM ti a ṣe ni inu OmniRoute), Awọn ọgbọn Aṣoju jẹ ami isamisi _documentation_ — aimi ti o le jẹ ifunni taara sinu ipo aṣoju.
 
 ---
 
-## Àkíyèsí Gbogbogbò
+## Akopọ
 
-Àkójọ náà ní **45 Agent Skills** (23 REST API + 21 CLI + 1 ìṣàn-iṣẹ́ ìṣètò). Skill kọ̀ọ̀kan ní:
+Awọn katalogi ninu** 45 aṣoju ogbon** (23 REST API + 21 CLI + 1 iṣan-iṣẹ iṣeto ni). Ọgbọn kọọkan ni:
 
-- **ID àṣẹ** kan (`omni-auth`, `cli-serve`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)
-- Fáìlì **SKILL.md** kan nínú `skills/{id}/SKILL.md` pẹ̀lú YAML frontmatter (`name`, `description`) + àkóónú markdown ọlọ́rọ̀
-- **Àwọn endpoint REST** (àwọn skill API) tàbí **àwọn subcommand CLI** (àwọn skill CLI) tí a mú jáde láti inú OpenAPI spec àti àkọsílẹ̀ CLI
-- **URL raw GitHub** kan fún gbígbà á ní tààrà: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** canonical ID** (`omni-auth`, `cli-serve`, ati bẹbẹ lọ)
+- A**SKILL.md** faili ni `skills/{id}/SKILL.md` pẹlu YAML frontmatter (`name`, `description`) + ara markdown ọlọrọ
+- **REST opin** ( ogbon API ) tabi**CLI subcommands** (awọn ọgbọn CLI ) ti o jade lati OpenAPI spec ati iforukọsilẹ CLI
+- A**GitHub aise URL** fun ifiwe bu: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ Wo [A2A-SERVER.md](./A2A-SERVER.md) fún àwọn àlàyé ìlànà.
 
 ---
 
-## Katalọ́ọ̀gù — ID Ọgbọ́n 45
+## Catalog — 45 Olorijori IDs
 
-### Àwọn Ọgbọ́n API (23)
+### Ogbon API (23)
 
-| ID                     | Agbègbè         | Ibùdó Ìwọlé                             |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Ìṣàkóso ìfàṣẹsí + session               |
-| `omni-providers`       | providers       | Ìṣàkóso àsopọ̀ provider                  |
-| `omni-models`          | models          | Katalọ́ọ̀gù model àti àwọn agbára         |
-| `omni-combos-routing`  | combos-routing  | Àwọn ọ̀nà ìdarí combo                    |
-| `omni-api-keys`        | api-keys        | Ìṣàkóso kọ́kọ́rọ́ API                      |
-| `omni-usage-logs`      | usage-logs      | Àwọn àkọsílẹ̀ lílò àti iye owó           |
-| `omni-budget`          | budget          | Àwọn olùṣọ́ ètò ìnáwó                    |
-| `omni-settings`        | settings        | Àwọn ètò àgbáyé                         |
-| `omni-proxies`         | proxies         | Ìṣàkóso àkójọpọ̀ proxy                   |
-| `omni-cache`           | cache           | Cache ìtumọ̀ + prompt                    |
-| `omni-compression`     | compression     | Àwọn ẹ́ńjìnnì ìfúnpọ̀ context             |
-| `omni-context-rtk`     | context-rtk     | Ìfúnpọ̀ RTK                              |
-| `omni-resilience`      | resilience      | Àwọn olùdíwọ̀ circuit + àwọn àkókò ìtutù |
-| `omni-cli-tools`       | cli-tools       | Proxy REST fún àwọn irinṣẹ́ CLI          |
-| `omni-tunnels`         | tunnels         | Ìṣàkóso tunnel                          |
-| `omni-sync-cloud`      | sync-cloud      | Ìṣiṣẹ́pọ̀ cloud                           |
-| `omni-db-backups`      | db-backups      | Àwọn àfẹ́yìntì database                  |
-| `omni-webhooks`        | webhooks        | Olùpín ìṣẹ̀lẹ̀ webhook                    |
-| `omni-mcp`             | mcp             | Server MCP (irinṣẹ́ 110, ọ̀nà gbigbe 3)   |
-| `omni-agents-a2a`      | agents-a2a      | Ìlànà agent A2A                         |
-| `omni-version-manager` | version-manager | Ìṣàkóso version àti ìmúdójúìwọ̀n         |
-| `omni-inference`       | inference       | Inference tààrà / àwọn ìparí            |
+| ID                     | Agbegbe           | Ojuami titẹsi                               |
+| :--------------------- | :---------------- | :------------------------------------------ |
+| `omni-auth`            | afọwọsi           | Auth + igba isakoso                         |
+| `omni-providers`       | awọn olupese      | Isakoso asopọ olupese                       |
+| `omni-models`          | awọn awoṣe        | Katalogi awoṣe ati awọn agbara              |
+| `omni-combos-routing`  | combos- afisona   | Konbo afisona ogbon                         |
+| `omni-api-keys`        | api-bọtini        | API isakoso bọtini                          |
+| `omni-usage-logs`      | lilo-àkọọlẹ       | Lilo ati iye owo àkọọlẹ                     |
+| `omni-budget`          | isuna             | Awọn oluso isuna                            |
+| `omni-settings`        | eto               | Eto agbaye                                  |
+| `omni-proxies`         | awọn aṣoju        | Aṣoju pool isakoso                          |
+| `omni-cache`           | kaṣe              | Kaṣe kiakia + atunmọ                        |
+| `omni-compression`     | funmorawon        | Awọn enjini funmorawon ọrọ                  |
+| `omni-context-rtk`     | o tọ-rtk          | RTK funmorawon                              |
+| `omni-resilience`      | resilience        | Circuit breakers + cooldowns                |
+| `omni-cli-tools`       | cli-irinṣẹ        | CLI irinṣẹ REST aṣoju                       |
+| `omni-tunnels`         | tunnels           | Eefin isakoso                               |
+| `omni-sync-cloud`      | ìsiṣẹpọ-awọsanma  | Awọsanma amuṣiṣẹpọ                          |
+| `omni-db-backups`      | db-afẹyinti       | Awọn afẹyinti aaye data                     |
+| `omni-webhooks`        | webhooks          | Webhook iṣẹlẹ dispatcher                    |
+| `omni-mcp`             | mcp               | olupin MCP (awọn irinṣẹ 110, awọn gbigbe 3) |
+| `omni-agents-a2a`      | agents-a2a        | A2A aṣoju Ilana                             |
+| `omni-version-manager` | version-oluṣakoso | Ẹya ati iṣakoso imudojuiwọn                 |
+| `omni-inference`       | itọkasi           | Itọkasi taara / awọn ipari                  |
 
-### Àwọn Ọgbọ́n CLI (21)
+### Awọn ogbon CLI (21)
 
-| ID                    | Agbègbè            | Gbòngbò Àṣẹ CLI         |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Agbegbe              | CLI Òfin Gbongbo        |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-sin              | `omniroute serve`       |
+| `cli-health`          | cli-ilera            | `omniroute health`      |
+| `cli-providers`       | cli-olupese          | `omniroute providers`   |
+| `cli-keys`            | cli-awọn bọtini      | `omniroute keys`        |
+| `cli-models`          | cli-si dede          | `omniroute models`      |
+| `cli-chat`            | cli-iwiregbe         | `omniroute chat`        |
+| `cli-routing`         | cli- afisona         | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience       | `omniroute resilience`  |
+| `cli-compression`     | cli-funmorawon       | `omniroute compression` |
+| `cli-contexts`        | cli-context          | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-iye owo-lilo     | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-eefin            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-afẹyinti-ìsiṣẹpọ | `omniroute backup`      |
+| `cli-policy-audit`    | cli-eto imulo-ayẹwo  | `omniroute policy`      |
+| `cli-batches`         | cli-batches          | `omniroute batches`     |
+| `cli-eval`            | cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-ogbon    | `omniroute plugin`      |
+| `cli-setup`           | cli-setup            | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup            | `omniroute skills`      |
 
-### Ìṣàn iṣẹ́ ìṣètò (1)
+### Iṣatunṣe iṣẹ ṣiṣe (1)
 
-| ID                 | Àgbègbè          | Ojú-ọ̀nà Ìwọlé            |
-| :----------------- | :--------------- | :----------------------- |
-| `config-codex-cli` | config-codex-cli | Ìṣàn iṣẹ́ ìṣètò Codex CLI |
+| ID                 | Agbegbe           | Ojuami titẹsi                |
+| :----------------- | :---------------- | :--------------------------- |
+| `config-codex-cli` | konfigi-codex-cli | Codex CLI iṣeto ni bisesenlo |
 
 ---
 
-## Bí Àwọn Aṣojú Òde Ṣe Ń Lo Àwọn Ọgbọ́n
+## Bawo ni Awọn Aṣoju Ita Ṣe Gba Awọn Ogbon
 
-### 1. Ìṣàwárí nípasẹ̀ REST
+### 1. Awari nipasẹ REST
 
 ```bash
-# Gba gbogbo àkójọ náà
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Gba SKILL.md fún fífi ọ̀rọ̀-àyíká sínú
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Ìṣàwárí nípasẹ̀ MCP
+### 2. Awari nipasẹ MCP
 
 ```typescript
-// Nínú Claude Desktop / Cursor MCP client kan:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → àkójọpọ̀ AgentSkill pẹ̀lú rawUrl fún ọ̀kọ̀ọ̀kan
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Ìṣàwárí nípasẹ̀ A2A
+### 3. Awari nipasẹ A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table jẹ́ tábìlì markdown tí ó ní gbogbo ID ọgbọ́n 45 àti àwọn ọwọ̀n rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Gbígba raw láti GitHub ní tààrà (kò nílò server)
+### 4. Taara GitHub raw bu (ko si olupin ti a beere)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API Ìborí
+## Ibora API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -124,22 +124,10 @@ adaptive lanes na-amachi ọnụ ahịa dispatch maka tenant ọ bụla. Sistem�
 usoro njirisi 1 nke #9654 ("mgbawa arịrịọ nke otu session anaghị eme ka nke ọzọ nweta 503")
 mgbe niile, sistemụ 2 na-amanyekwa ya ozugbo agbanyere opt-in.
 
-## 4. `/v1/responses` ogologo n'ime otu process (healthy-headroom)
+## 4. Otu usoro ogologo `/v1/responses` (ahụike-isi ụlọ)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) gbakwụnyere
-`tryAcquireHealthyHeadroom` ka e wee nabata arịrịọ nke abụọ nke dị arọ n'usoro
-mgbe heap dị n'okpuru `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ụzọ BYTE
-nke `admitChatRequest` na-eji (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-ndabara bụ 256 KiB, gụnyere `POST /v1/responses`) na-eji ụzọ mgbapụ **otu ahụ**.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) gbakwunyere `tryAcquireHealthyHeadroom` ya mere a na-anabata arịrịọ nke abụọ dị oke arọ mgbe ikpo ya dị n'okpuru `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ụzọ BYTE nke `admitChatRequest` na-eji (ahụ ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, ndabara 256 KiB, gụnyere `POST /v1/responses`) na-eji** otu** mgbapụ.
 
-Nke a bụ usoro **otu-process** a na-akwado maka inwe ihe karịrị SSE
-`/v1/responses` ogologo abụọ na-arụkọ ọrụ n'otu oge: bulie primary + healthy-headroom
-naanị ruo ebe heap na mmefu ego byte ndị na-arụ ọrụ n'ofe process ahụ dum
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) kwere. Inwe ọtụtụ iri clients SSE
-ogologo (40–50) bụ ajụjụ gbasara mmefu ego ebe nchekwa ahụ, ọ bụghị oke ngwaahịa
-“max 2” siri ike. Heap nọ n'okpuru nrụgide ka na-ewepụ arịrịọ site na iji `503`
-nke enwere ike ịnwale ọzọ, ka #7849 ghara ịlaghachi.
+Nke a bụ ihe akwadoro** otu usoro** Ntụziaka maka ihe karịrị abụọ concurrent ogologo SSE `/v1/responses`: bulie isi + ahụike-headroom naanị ruo ikpo na usoro-wide inflight-byte mmefu ego (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) kwere. Ọtụtụ iri ndị ahịa SSE dị ogologo (40-50) bụ ajụjụ nchekwa mmefu ego, ọ bụghị oke ngwaahịa “max 2” siri ike. Obo nwere nrụgide ka na-awụfu na `503` enwere ike ịnwale ka #7849 ghara ịlaghachi.
 
-Iji **mụbaa heaps**, mee ka N `DATA_DIR`s nọọrọ onwe ha rụọ ọrụ (#11024). Ejila
-`replicas > 1` n'otu faịlụ SQLite ma ọlị (#10350). Ngalaba a anaghị emepegharị
-usoro scale-out nke DATA_DIR.
+Iji** mụbaa ikpo** , gbaa N onwe ya `DATA_DIR` s (#11024). Ọ dịghị mgbe `replicas > 1` na otu faịlụ SQLite (#10350). Nkebi a abụghị mmeghe nke usoro DATA_DIR scale-out.

@@ -8,6 +8,7 @@
  *   - budget:      the per-key cost budget (domain/costRules.checkBudget)
  *   - token_limit: per-key token budgets (db/tokenLimits.ts)
  *   - key_quota:   tpm / rpm / monthly USD (db/keyQuota.ts)
+ *   - budget_rule: per-person allowances and shared group pools (lib/budget/selfService.ts)
  *
  * All data access goes through injected deps so tests can stub every source.
  */
@@ -20,6 +21,7 @@ import {
   type DateLike,
   type JsonRecord,
 } from "./apiKeySelfServiceShared";
+import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,15 +31,21 @@ const WEEK_MS = 7 * DAY_MS;
 // Types
 // ---------------------------------------------------------------------------
 
-export type SelfServiceLimitSource = "usage_limit" | "budget" | "token_limit" | "key_quota";
+export type SelfServiceLimitSource =
+  "usage_limit" | "budget" | "token_limit" | "key_quota" | "budget_rule";
 export type SelfServiceLimitMetric = "usd" | "tokens" | "requests";
-export type SelfServiceLimitWindow = "minute" | "daily" | "weekly" | "monthly";
+/**
+ * `total` never resets. For a budget rule it counts the key's whole recorded spend: the counter
+ * starts from the key's entire cost ledger history, not from when the limit was set.
+ */
+export type SelfServiceLimitWindow = "minute" | "daily" | "weekly" | "monthly" | "total";
 export type SelfServiceLimitScopeType = "global" | "provider" | "model";
 
 export interface SelfServiceLimitEntry {
   id: string;
   source: SelfServiceLimitSource;
   metric: SelfServiceLimitMetric;
+  tokenMetric?: TokenLimitMetric;
   window: SelfServiceLimitWindow;
   scope: { type: SelfServiceLimitScopeType; value: string | null };
   limit: number;
@@ -48,6 +56,8 @@ export interface SelfServiceLimitEntry {
   exceeded: boolean;
   periodStartAt: string | null;
   resetAt: string | null;
+  /** Human-readable name of the limit, such as a budget rule's group name. */
+  label?: string;
 }
 
 export interface UsageWindowTokens {
@@ -92,6 +102,7 @@ export interface TokenLimitLike {
   id: string;
   scopeType: string;
   scopeValue: string;
+  metric?: TokenLimitMetric;
   tokenLimit: number;
   resetInterval: string;
   resetTime?: string;
@@ -127,6 +138,8 @@ export interface SelfServiceLimitDeps {
     now: number
   ) => { periodStartAt: number; nextResetAt: number };
   getKeyQuotaStatus: (apiKeyId: string, deps: { now: () => number }) => KeyQuotaStatusLike;
+  /** Budget rule entries; absent means the source is not reported. */
+  listBudgetRuleLimits?: (apiKeyId: string, now: number) => SelfServiceLimitEntry[];
 }
 
 // ---------------------------------------------------------------------------
@@ -215,7 +228,7 @@ export function buildUsageWindowSummary(
 // limits[]
 // ---------------------------------------------------------------------------
 
-interface LimitEntryInput {
+export interface LimitEntryInput {
   id: string;
   source: SelfServiceLimitSource;
   metric: SelfServiceLimitMetric;
@@ -226,9 +239,10 @@ interface LimitEntryInput {
   exceeded: boolean;
   periodStartAt: DateLike;
   resetAt: DateLike;
+  label?: string;
 }
 
-function makeLimitEntry(input: LimitEntryInput): SelfServiceLimitEntry {
+export function makeLimitEntry(input: LimitEntryInput): SelfServiceLimitEntry {
   const precision = input.metric === "usd" ? 6 : 2;
   const limit = roundNumber(input.limit, precision);
   const used = roundNumber(Math.max(input.used, 0), precision);
@@ -246,6 +260,7 @@ function makeLimitEntry(input: LimitEntryInput): SelfServiceLimitEntry {
     exceeded: input.exceeded === true,
     periodStartAt: isoOrNull(input.periodStartAt),
     resetAt: isoOrNull(input.resetAt),
+    ...(input.label !== undefined ? { label: input.label } : {}),
   };
 }
 
@@ -313,6 +328,30 @@ async function usageLimitEntries(
 
 function budgetEntries(apiKeyId: string, deps: SelfServiceLimitDeps): SelfServiceLimitEntry[] {
   const verdict: JsonRecord = asRecord(deps.checkBudget(apiKeyId)) ?? {};
+  // One entry per enforced limit, each against the spend of its own period. The
+  // resetInterval limit keeps the id "budget"; the others are "budget:<period>".
+  if (Array.isArray(verdict.limits)) {
+    return verdict.limits.flatMap((raw): SelfServiceLimitEntry[] => {
+      const periodLimit: JsonRecord = asRecord(raw) ?? {};
+      const periodLimitUsd = positiveOrNull(periodLimit.limitUsd);
+      const periodWindow = toWindow(periodLimit.period);
+      if (periodLimitUsd === null || periodWindow === null) return [];
+      return [
+        makeLimitEntry({
+          id: periodWindow === verdict.resetInterval ? "budget" : `budget:${periodWindow}`,
+          source: "budget",
+          metric: "usd",
+          window: periodWindow,
+          limit: periodLimitUsd,
+          used: toNumber(periodLimit.usedUsd),
+          exceeded: periodLimit.exceeded === true,
+          periodStartAt: periodLimit.periodStartAt as DateLike,
+          resetAt: periodLimit.resetAt as DateLike,
+        }),
+      ];
+    });
+  }
+
   const limit = positiveOrNull(verdict.activeLimitUsd);
   const window = toWindow(verdict.resetInterval);
   if (limit === null || window === null) return [];
@@ -348,14 +387,15 @@ function tokenLimitEntries(
   const entries: SelfServiceLimitEntry[] = [];
   for (const limit of deps.listTokenLimits(apiKeyId)) {
     if (!limit || limit.enabled === false) continue;
-    const limitValue = positiveOrNull(limit.tokenLimit);
+    const directional = limit.metric === "input" || limit.metric === "output";
+    const limitValue = directional && limit.tokenLimit === 0 ? 0 : positiveOrNull(limit.tokenLimit);
     const window = toWindow(limit.resetInterval);
     if (limitValue === null || window === null || !limit.id) continue;
 
     const used = toNumber(deps.getWindowUsage(limit, now));
     const { periodStartAt, nextResetAt } = deps.resetWindowIfElapsed(limit, now);
-    entries.push(
-      makeLimitEntry({
+    entries.push({
+      ...makeLimitEntry({
         id: `token_limit:${limit.id}`,
         source: "token_limit",
         metric: "tokens",
@@ -367,8 +407,9 @@ function tokenLimitEntries(
         exceeded: used >= limitValue,
         periodStartAt,
         resetAt: nextResetAt,
-      })
-    );
+      }),
+      ...(directional ? { tokenMetric: limit.metric } : {}),
+    });
   }
   return entries;
 }
@@ -461,6 +502,7 @@ export async function buildSelfServiceLimits(
     ["budget", () => budgetEntries(metadata.id, deps)],
     ["token_limit", () => tokenLimitEntries(metadata.id, deps, now)],
     ["key_quota", () => keyQuotaEntries(metadata.id, deps, now)],
+    ["budget_rule", () => deps.listBudgetRuleLimits?.(metadata.id, now) ?? []],
   ];
   for (const [source, read] of syncSources) {
     try {

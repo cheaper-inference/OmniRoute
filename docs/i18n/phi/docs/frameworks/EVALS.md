@@ -4,19 +4,17 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-Kasama sa OmniRoute ang isang generic na framework sa pagsusuri na magagamit mo upang mag-benchmark ng mga configuration sa pag-route, mga indibidwal na provider/model, o mga kasamang suite na "golden set".
-Gamitin ito upang beripikahin ang mga pagbabago sa pag-route, patunayan ang mga bagong provider, at salain ang mga release bago ilipat ang mga ito sa production traffic.
+Nagpapadala OmniRoute ng generic na evaluation framework na magagamit mo para i-benchmark ang mga configuration ng pagruruta, solong providers/models, o ang mga naka-bundle na "golden set" na suite. Gamitin ito para i-verify ang mga pagbabago sa pagruruta, patunayan ang mga bagong provider, at paglabas ng gate bago i-promote ang mga ito sa trapiko ng produksyon.
 
-Ipinatupad ang framework bilang:
+Ang balangkas ay ipinatupad bilang:
 
-- Isang pure runner (`src/lib/evals/evalRunner.ts`) na nagrerehistro ng mga built-in suite sa memory, sinusuri ang mga output ayon sa inaasahang pamantayan, at pinagsasama-sama ang mga scorecard.
-- Isang persistence layer (`src/lib/db/evals.ts`) para sa mga custom (tinukoy ng user) na suite at mga makasaysayang run sa SQLite.
-- Isang orchestration layer (`src/lib/evals/runtime.ts`) na nagsasagawa sa bawat case sa pamamagitan ng pagpapadala ng mga tunay na call sa `POST /v1/chat/completions`, kumukuha ng latency at mga output, at sine-save ang run.
-- Mga REST endpoint sa ilalim ng `/api/evals/*` (para lamang sa management-auth).
-- Isang dashboard surface sa `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Isang purong runner (`src/lib/evals/evalRunner.ts`) na nagrerehistro ng mga in-memory na built-in na suite, sinusuri ang mga output ayon sa inaasahang pamantayan, at pinagsasama-sama ang mga scorecard.
+- Isang persistence layer (`src/lib/db/evals.ts`) para sa custom (user-defined) na mga suite at makasaysayang pagtakbo sa SQLite.
+- Isang orchestration layer (`src/lib/evals/runtime.ts`) na nagpapatupad ng bawat case sa pamamagitan ng pagpapadala ng mga tunay na tawag sa `POST /v1/chat/completions`, kumukuha ng latency at mga output, at nagpatuloy sa pagtakbo.
+- REST endpoints sa ilalim ng `/api/evals/*` (management-auth lang).
+- Isang ibabaw ng dashboard sa `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Mga Konsepto
 

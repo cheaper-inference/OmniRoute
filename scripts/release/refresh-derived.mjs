@@ -61,6 +61,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FACTS_SNAPSHOT_PATH, collectFacts, parseProviderTotal, serializeFacts } from "./facts.mjs";
+import { realpathSync } from "node:fs";
 import {
   SEMVER_RE,
   mirrorsOf,
@@ -74,6 +75,7 @@ import {
   fetchDockerPullCounts,
   serializeDockerPullsBadge,
 } from "./lib/docker-pulls-badge.mjs";
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -684,7 +686,7 @@ function loadTranslationEnv(root, loadDotEnv) {
     process.env[key] = value;
     loaded.push(key);
   }
-  return loaded.sort();
+  return loaded.sort(compareStringsByCodeUnit);
 }
 
 // Phase 5 (generated files and baselines): the e2e shard timings are refreshed here when the
@@ -1046,7 +1048,7 @@ async function main() {
   return exitCode;
 }
 
-if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main().then(
     (code) => {
       process.exitCode = code;

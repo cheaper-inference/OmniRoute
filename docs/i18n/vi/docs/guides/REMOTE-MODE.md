@@ -44,42 +44,37 @@ máy tính xách tay của bạn                 OmniRoute từ xa (VPS)
 
 ---
 
-## Kết nối
+## Đang kết nối
 
-### Với mật khẩu quản trị (bootstrap)
+### Với mật khẩu quản lý (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Mật khẩu quản trị cho http://192.168.0.15:20128: ********
-# ✔ Đã kết nối tới http://192.168.0.15:20128 — ngữ cảnh '192.168.0.15' (phạm vi: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Luồng mật khẩu mặc định tạo một token **admin** (bạn nắm giữ mật khẩu, vì vậy
-bạn đã có toàn quyền kiểm soát). Hạ phạm vi quyền bằng `--scope`:
+Luồng mật khẩu tạo ra một** quản trị viên** mã thông báo theo mặc định (bạn giữ mật khẩu, do đó bạn có toàn quyền kiểm soát). Downscope với `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Các tùy chọn: `--port <p>` (khi máy chủ không có cổng), `--name <ctx>` (tên ngữ cảnh),
-`--scope read|write|admin`. URL đầy đủ được sử dụng nguyên trạng:
-`omniroute connect https://omni.example.com`.
+Tùy chọn: `--port <p>` (khi máy chủ không có), `--name <ctx>` (tên ngữ cảnh), `--scope read|write|admin`. Một URL đầy đủ được vinh danh như hiện tại: `omniroute connect https://omni.example.com`.
 
-Khi máy chủ bật xác thực hai yếu tố cho bảng điều khiển (Cài đặt →
-Bảo mật), chỉ mật khẩu sẽ bị từ chối: CLI sau đó yêu cầu mã từ ứng dụng
-xác thực (hoặc mã khôi phục). Truyền mã trước bằng `--totp <code>` để sử dụng
-không tương tác.
+Khi máy chủ đã bật xác thực hai yếu tố trên trang tổng quan (Cài đặt → Security), riêng mật khẩu sẽ bị từ chối: CLI sau đó sẽ yêu cầu mã từ ứng dụng xác thực (hoặc mã khôi phục). Chuyển nó lên trước `--totp <code>` để sử dụng không tương tác.
 
-### Với token được tạo trước
+Luồng mật khẩu tuân theo chính sách đăng nhập của trang tổng quan. Khi OIDC là đường dẫn đăng nhập duy nhất hoặc đăng nhập chỉ bằng mật mã được bật, `omniroute connect` bị từ chối bằng `403` giống như cách đăng nhập mật khẩu trang tổng quan; ở chế độ chỉ có mật khẩu, nó vẫn hoạt động từ chính máy chủ. Thay vào đó, hãy sử dụng mã thông báo được tạo trước (phần tiếp theo).
 
-Tạo một token có phạm vi trong bảng điều khiển (hoặc bằng `omniroute tokens create`) rồi
-dán token đó vào — không cần mật khẩu:
+### Với mã thông báo được tạo trước
+
+Tạo mã thông báo có phạm vi trong bảng điều khiển (hoặc với `omniroute tokens create`) và dán nó — mà không cần mật khẩu:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI xác thực token thông qua `GET /api/cli/whoami` và lưu token đó làm ngữ cảnh đang hoạt động.
+CLI xác thực nó thông qua `GET /api/cli/whoami` và lưu nó dưới dạng ngữ cảnh hoạt động.
 
 ---
 
@@ -199,54 +194,36 @@ provider.
 
 ---
 
-## Kết nối Codex / Grok trên bản cài đặt từ xa (các nhà cung cấp dùng loopback cố định)
+## Kết nối Codex / Grok khi cài đặt từ xa (nhà cung cấp vòng lặp cố định)
 
-Codex, xAI (`xai-oauth`) và Grok CLI (`grok-cli`) đăng ký một `redirect_uri`
-loopback **cố định** với ứng dụng OAuth thượng nguồn của họ. OmniRoute không thể
-thay đổi URI này — nhà cung cấp luôn chuyển hướng trình duyệt trở lại cùng một
-địa chỉ được mã hóa cứng:
+Codex, xAI (`xai-oauth`) và Grok CLI (`grok-cli`) đăng ký một** đã sửa** loopback `redirect_uri` với ứng dụng OAuth ngược dòng của họ. OmniRoute không thể thay đổi nó — nhà cung cấp luôn gửi trình duyệt trở lại cùng một địa chỉ được mã hóa cứng:
 
-| Nhà cung cấp | Callback cố định mà nhà cung cấp chuyển hướng đến |
-| ------------ | ------------------------------------------------- |
-| `codex`      | `http://localhost:1455/auth/callback`             |
-| `xai-oauth`  | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`   | `http://127.0.0.1:56122/callback`                 |
+| nhà cung cấp | Đã sửa lỗi gọi lại mà nhà cung cấp chuyển hướng đến |
+| ------------ | --------------------------------------------------- |
+| `codex`      | `http://localhost:1455/auth/callback`               |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`                   |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`                   |
 
-`localhost` ở đây có nghĩa là **máy đang chạy trình duyệt**, trong khi máy chủ
-callback PKCE của OmniRoute lắng nghe trên loopback của **máy chủ**. Nếu mở bảng
-điều khiển tại một địa chỉ LAN như `http://192.168.0.15:20128`, hai bên sẽ không
-bao giờ kết nối được với nhau: mã ủy quyền được gửi đến `localhost:1455` trên
-chính laptop của bạn, nơi không có gì đang lắng nghe, và nhà cung cấp không thể
-hoàn tất đăng nhập mà không hiển thị lỗi.
+`localhost` có nghĩa là** máy chạy trình duyệt** , trong khi máy chủ gọi lại PKCE của OmniRoute lắng nghe trên** máy chủ** vòng lặp lại. Mở trang tổng quan tại một địa chỉ LAN như `http://192.168.0.15:20128` và cả hai không bao giờ gặp nhau: mã ủy quyền được gửi đến `localhost:1455` của máy tính xách tay của bạn, nơi không có gì lắng nghe và nhà cung cấp không đăng nhập được mà không gặp lỗi.
 
-Bảng điều khiển phát hiện trường hợp này trước khi mở cửa sổ bật lên và hiển thị
-lệnh tạo đường hầm thay vì để quá trình đăng nhập âm thầm thất bại (#8046).
+Trang tổng quan phát hiện điều này trước khi mở cửa sổ bật lên và hiển thị lệnh đường hầm thay vì để quá trình đăng nhập thất bại trong im lặng (#8046).
 
-### Cách khắc phục — chuyển tiếp **cả hai** cổng
+### Sửa — về phía trước** cả hai** cổng
 
 ```bash
-# Trên máy đang chạy TRÌNH DUYỆT:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# sau đó truy cập http://localhost:20128 và kết nối Codex từ đó
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Cần hai chuyển tiếp, và chỉ chuyển tiếp một cổng vẫn sẽ thất bại:
+Cần có hai chuyển tiếp và chỉ chuyển tiếp một vẫn không thành công:
 
-- **`20128`** (cổng bảng điều khiển) khiến origin trở thành localhost thực sự,
-  đây là điều kiện để OmniRoute khởi động máy chủ callback PKCE — origin LAN
-  không bao giờ đi vào nhánh đó.
-- **`1455`** (cổng callback cố định của nhà cung cấp) là nơi trình duyệt được
-  chuyển hướng trở lại; cổng này phải được truyền qua đường hầm đến loopback
-  của máy chủ.
+- **`20128`** (cổng bảng điều khiển) tạo nguồn gốc true-localhost, đó là điều khiến OmniRoute khởi động máy chủ gọi lại PKCE — a nguồn gốc LAN không bao giờ đến được nhánh đó.
+- **`1455`** (cổng gọi lại cố định của nhà cung cấp) là nơi trình duyệt được gửi trở lại; nó phải đi qua vòng lặp của máy chủ.
 
-Thay `1455` bằng `56121`/`56122` khi kết nối xAI hoặc Grok CLI, và thay `20128`
-bằng cổng bảng điều khiển thực tế của bạn. Giữ đường hầm mở cho đến khi kết nối
-hiển thị là đang hoạt động.
+Hoán đổi `1455` cho `56121`/`56122` khi kết nối xAI hoặc Grok CLI và `20128` cho cổng bảng điều khiển thực tế của bạn. Giữ đường hầm mở cho đến khi kết nối hiển thị là đang hoạt động.
 
-> **Không có quyền truy cập SSH?** Codex và Grok CLI cũng chấp nhận token được
-> dán vào — tab **Paste API Key** / **Import auth.json** trong hộp thoại kết nối.
-> Cách này không có callback loopback, nên hoạt động từ bất kỳ origin nào. Codex
-> còn chấp nhận một access token thuần túy hoặc blob phiên `~/.codex/auth.json`.
+> **Không có quyền truy cập SSH ?** Codex và Grok CLI cũng chấp nhận mã thông báo được dán —** Dán khóa API** /** Nhập auth.json** tab trên hộp thoại kết nối. Đường dẫn đó không có lệnh gọi lại vòng lặp, vì vậy nó hoạt động từ bất kỳ nguồn gốc nào. Codex cũng chấp nhận mã thông báo truy cập trần hoặc blob phiên `~/.codex/auth.json`. Mã thông báo truy cập cá nhân Codex mờ đục (`at-...`) nằm trong** Mã thông báo truy cập** tab. Tài khoản được kiểm tra trước khi mã thông báo được lưu. Mã thông báo có thời gian tồn tại hữu hạn và phải được luân chuyển, ngay cả khi nhà phát hành không đề nghị hết hạn. Việc xóa kết nối cục bộ không thu hồi mã thông báo ngược dòng. Thu hồi nó tại https://chatgpt.com/admin/access-tokens. Đây là khả năng tương thích với thông tin xác thực chính thức cho việc triển khai riêng tư đáng tin cậy, không phải là sự chứng thực. Trang mã thông báo truy cập chuyên dụng hiện mô tả không gian làm việc của Doanh nghiệp và Doanh nghiệp; tài liệu xác thực Codex chung vẫn mô tả Enterprise.
 
 ---
 

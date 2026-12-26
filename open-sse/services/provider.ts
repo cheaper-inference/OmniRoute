@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { detectAzureUrlFormat } from "../config/azureAi.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../config/providers/alternateFormats.ts";
@@ -105,11 +106,18 @@ function buildAnthropicCompatibleUrl(baseUrl) {
   return `${normalized}/messages`;
 }
 
+export function isOllamaChatEndpoint(path: string): boolean {
+  return path === "/v1/api/chat" || path === "/api/chat";
+}
+
 // Detect request format from endpoint first when the route is known.
 // This avoids ambiguous bodies like OpenAI /chat/completions requests that also
 // contain max_tokens or Claude model names.
 export function detectFormatFromEndpoint(body, endpointPath = "") {
   const path = String(endpointPath || "");
+
+  // Ollama chat is normalized to OpenAI before dispatch, including when max_tokens is set.
+  if (isOllamaChatEndpoint(path)) return "openai";
 
   if (/\/responses(?=\/|$)/i.test(path) || /^responses(?=\/|$)/i.test(path)) {
     return "openai-responses";
@@ -119,26 +127,31 @@ export function detectFormatFromEndpoint(body, endpointPath = "") {
     return "claude";
   }
 
-  // Antigravity/cloudcode-compatible inbound endpoint (D4): the AgentBridge
-  // proxy forwards the IDE's cloudcode envelope here. Path-based detection
-  // (mirrors /messages → claude) makes the pipeline translate the request
-  // antigravity→openai and the response openai→antigravity, so the IDE gets
-  // a cloudcode reply regardless of which provider actually served it.
-  if (/\/antigravity(?=\/|:|$)/i.test(path) || /^antigravity(?=\/|:|$)/i.test(path)) {
-    return "antigravity";
-  }
-
-  // #14165: the /v1beta Gemini ingress converts gemini -> openai chat format
+  // #14165 & #21472: the /v1beta Gemini ingress converts gemini -> openai chat format
   // before re-entering handleChat while the request URL keeps its /v1beta
-  // path. With no path branch, detectFormat's `max_tokens` heuristic misread
-  // the converted body (messages + max_tokens) as claude, so non-streaming
-  // replies came back anthropic-shaped and streaming replies were empty. The
-  // ingress always produces an openai chat body; a body that still carries
+  // path (e.g. /v1beta/models/... or /v1beta/models/antigravity/...).
+  // This check MUST run before any provider-specific path matching so converted
+  // bodies are classified as "openai" and properly translated to the upstream format.
+  // The ingress always produces an openai chat body; a body that still carries
   // the raw gemini `contents` envelope keeps the body-based detection below.
   if (/\/v1beta(?:\/|$)/i.test(path) || /^v1beta(?:\/|$)/i.test(path)) {
     if (!(body && typeof body === "object" && body.contents && Array.isArray(body.contents))) {
       return "openai";
     }
+  }
+
+  // Antigravity/cloudcode-compatible inbound endpoint (D4): the AgentBridge
+  // proxy forwards the IDE's cloudcode envelope here. Path-based detection
+  // (mirrors /messages → claude) makes the pipeline translate the request
+  // antigravity→openai and the response openai→antigravity, so the IDE gets
+  // a cloudcode reply regardless of which provider actually served it.
+  // Must NOT match model subpaths (e.g. /models/antigravity/...) or /v1beta ingress (#21472).
+  if (
+    !/\/models(?:\/|$)/i.test(path) &&
+    (/(?:^|\/)(?:api\/)?v1\/antigravity(?=\/|:|$)/i.test(path) ||
+      /^antigravity(?=\/|:|$)/i.test(path))
+  ) {
+    return "antigravity";
   }
 
   if (
@@ -288,6 +301,23 @@ export function getProviderConfig(provider, providerSpecificData = null) {
     };
   }
   return PROVIDERS[provider] || PROVIDERS.openai;
+}
+
+/** Whether buildProviderUrl has an address for this provider, or for the node behind it. */
+export function hasProviderAddress(provider: string, nodeBaseUrl?: string): boolean {
+  if (isOpenAICompatible(provider) || isAnthropicCompatible(provider)) return Boolean(nodeBaseUrl);
+  if (!Object.hasOwn(PROVIDERS, provider)) return false;
+  const { baseUrl, baseUrls } = PROVIDERS[provider];
+  return Boolean(baseUrl || baseUrls?.length);
+}
+
+/** Whether buildProviderUrl stays on the custom address that a connection has. */
+export function followsCustomAddress(provider: string, customBaseUrl: string): boolean {
+  if (isOpenAICompatible(provider) || isAnthropicCompatible(provider)) return true;
+  if (isClaudeCodeCompatible(provider)) return true;
+  const { baseUrl, baseUrls } = getProviderConfig(provider);
+  const own = URL.parse(baseUrl || baseUrls?.[0] || "");
+  return own !== null && own.origin === URL.parse(customBaseUrl)?.origin;
 }
 
 // Get number of fallback URLs for provider (for retry logic)
@@ -485,8 +515,18 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
   return headers;
 }
 
+function usesConfiguredResponses(provider: string, providerSpecificData: unknown): boolean {
+  const connection = providerSpecificData as { apiType?: unknown; baseUrl?: string } | null;
+  return (
+    connection?.apiType === "responses" &&
+    (provider === "oci" ||
+      (provider === "azure-ai" && detectAzureUrlFormat(connection.baseUrl) === "foundry"))
+  );
+}
+
 // Get target format for provider
 export function getTargetFormat(provider, providerSpecificData: unknown = null) {
+  if (usesConfiguredResponses(provider, providerSpecificData)) return "openai-responses";
   if (isOpenAICompatible(provider)) {
     // Callers pass connection.providerSpecificData, which is untyped JSON from the DB.
     const settings =
@@ -511,6 +551,16 @@ export function getTargetFormat(provider, providerSpecificData: unknown = null) 
   }
   const config = getProviderConfig(provider);
   return config.format || "openai";
+}
+
+export function shouldPreserveClaudeThinkingSignatures(
+  provider,
+  providerSpecificData: unknown = null
+): boolean {
+  const entry = getRegistryEntry(provider);
+  if (!entry) return false;
+  const alternate = resolveAlternateFormat(entry, providerSpecificData);
+  return alternate?.format === "claude" && alternate.preserveThinkingSignatures === true;
 }
 
 // Check if last message is from user

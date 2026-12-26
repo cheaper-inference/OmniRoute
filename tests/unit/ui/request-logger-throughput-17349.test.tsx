@@ -126,3 +126,21 @@ it("keeps ascending/descending header sorting on post-first-token rate, not E2E"
   expect(visibleModels()).toEqual(["unknown", "steady", "burst"]);
   expect(button!.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
 });
+
+it("uses the measured generation window and suppresses a rate for a single read", async () => {
+  const Throughput = (await import("@/shared/components/RequestLogThroughput")).default;
+  const log = { duration: 5000, ttft: 500, tokens: { out: 301, reasoning: 80 } };
+  await act(async () => {
+    root.render(
+      <>
+        <Throughput log={{ ...log, generationMs: 2000 }} />
+        <Throughput log={{ ...log, generationMs: 0 }} />
+      </>
+    );
+  });
+  const [measured, singleRead] = container.querySelectorAll('[role="group"]');
+  expect(measured.textContent).toContain("150 tokens/sec");
+  expect(measured.getAttribute("aria-label")).toContain("generation 2.0s");
+  expect(singleRead.textContent).toContain("—");
+  expect(singleRead.textContent).toContain("60.2 tokens/sec");
+});

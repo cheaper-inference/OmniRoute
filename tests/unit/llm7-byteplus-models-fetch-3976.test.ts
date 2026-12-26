@@ -153,3 +153,32 @@ test("#3976 BytePlus import fetches the live /api/v3/models catalog", async () =
     globalThis.fetch = originalFetch;
   }
 });
+
+test("BytePlus Coding discovery uses the selected connection's catalog endpoint", async (t) => {
+  await resetStorage();
+  const connection = await providersDb.createProviderConnection({
+    provider: "byteplus",
+    authType: "apikey",
+    name: "byteplus-coding",
+    apiKey: "ark-coding-key",
+    providerSpecificData: { endpointMode: "coding" },
+  });
+  assert.ok(typeof connection.id === "string");
+
+  const codingModelsUrl = "https://ark.ap-southeast.bytepluses.com/api/coding/v3/models";
+  const fetch = t.mock.method(globalThis, "fetch", async (url: RequestInfo, init?: RequestInit) => {
+    if (String(url) !== codingModelsUrl) return new Response(null, { status: 404 });
+    assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer ark-coding-key");
+    return Response.json({ data: [{ id: "live-coding-model" }] });
+  });
+
+  const response = await modelsRoute.GET(
+    new Request(`http://localhost/api/providers/${connection.id}/models?refresh=true`),
+    { params: { id: connection.id } }
+  );
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as ModelsBody;
+  assert.equal(body.source, "api");
+  assert.ok(body.models.some(({ id }) => id === "live-coding-model"));
+  assert.equal(String(fetch.mock.calls[0]?.arguments[0]), codingModelsUrl);
+});

@@ -121,7 +121,7 @@ Nested guides also exist next to the code they describe: `open-sse/services/AGEN
 | `eslint.complexity.config.mjs`            | Standalone config with only core `complexity` + `max-lines-per-function` (used by tests)      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier rules and exclusions                                                                 |
 | `.editorconfig`                           | Editor defaults (2-space indentation)                                                         |
-| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`)                                                    |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), files it skips in `.markdownlint-cli2.jsonc`      |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), vocabulary in `.vale/`                            |
 
 ### Tests, evaluation and coverage
@@ -231,6 +231,9 @@ src/
 API routes follow `Route → CORS → Zod validation → optional auth → policy → handler`; see
 [ARCHITECTURE.md](ARCHITECTURE.md) and [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+The Radar screens are visible by default. Feed sync starts after consent from the
+Radar or Free Tiers screen. See [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — server libraries
 
 Roughly 90 subfolders plus about 90 top-level modules. Main groups:
@@ -273,7 +276,7 @@ Top-level modules worth knowing:
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                    |
 | `db/repositories/`    | SQLite repository implementations (combos, playground presets, routing config)                                              |
-| `db/<domain>.ts`      | About 175 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
+| `db/<domain>.ts`      | About 213 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -503,7 +506,6 @@ Gate inventory and policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frozen ESLint suppressions applied by `npm run lint`                                                            |
 | `quality/gate-manifest.json`             | Gate manifest checked by `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Quarantine inventory for `vitest.quarantine.config.ts`                                                          |
-| `quality/skill-templates/`               | Canonical SKILL.md templates checked by `scripts/quality/check-skill-contract.mjs`                              |
 | `quality/release-acceptance.schema.json` | Release-acceptance evidence schema — see [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)           |
 | `release/`                               | Changelog reconciliations and the wreq-js native manifest, license inventory and notices                        |
 

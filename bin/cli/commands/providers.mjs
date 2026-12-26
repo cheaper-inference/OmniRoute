@@ -1,4 +1,4 @@
-import { apiFetch, isServerUp } from "../api.mjs";
+import { apiFetch, isServerUp, localServerUrl } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { printHeading } from "../io.mjs";
 import { getAvailableProviderCategories, loadAvailableProviders } from "../provider-catalog.mjs";
@@ -13,6 +13,8 @@ import {
 import { encryptCredential } from "../encryption.mjs";
 import { openOmniRouteDb } from "../sqlite.mjs";
 import { t } from "../i18n.mjs";
+import { refusesOtherServer } from "../local-only.mjs";
+import { askServer } from "../runtime.mjs";
 import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 import { registerProviderCrud } from "./provider-crud.mjs";
 
@@ -133,6 +135,7 @@ function buildTestInput(connection, apiKey) {
 async function testProviderConnectionThroughServer(connection) {
   try {
     const res = await apiFetch(`/api/providers/${encodeURIComponent(connection.id)}/test`, {
+      baseUrl: localServerUrl(),
       method: "POST",
       body: {},
       retry: false,
@@ -283,7 +286,8 @@ export async function runTestCommand(selector, opts = {}) {
       return 1;
     }
 
-    const result = await runProviderTest(db, connection, { serverUp: await isServerUp() });
+    const serverUp = await isServerUp({ baseUrl: localServerUrl() });
+    const result = await runProviderTest(db, connection, { serverUp });
     if (opts.json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.skipped) {
@@ -300,7 +304,7 @@ export async function runTestCommand(selector, opts = {}) {
 }
 
 export async function runTestAllCommand(opts = {}) {
-  const serverUp = await isServerUp();
+  const serverUp = await isServerUp({ baseUrl: localServerUrl() });
   const { db } = await openOmniRouteDb();
   try {
     const connections = listProviderConnections(db);
@@ -407,11 +411,23 @@ async function retireQuotaSnapshotsAfterRotate(connectionId) {
   }
 }
 
+/**
+ * A translated prompt can show its own yes letter (`[s/N]` in pt-BR, `[o/N]` in fr), so that
+ * letter and the language's word for yes count as well as y / yes.
+ */
+function isYesAnswer(prompt, answer) {
+  if (/^y(es|s)?$/i.test(answer)) return true;
+  const shownLetter = /\[([^[\]/]+)\/[^[\]/]+\]\s*$/.exec(prompt)?.[1];
+  return [shownLetter, t("common.yes")].some((yes) => yes?.toLowerCase() === answer.toLowerCase());
+}
+
 export async function runProvidersRotateCommand(selector, opts = {}) {
   if (!selector) {
     console.error("Provider connection id or name is required.");
     return 2;
   }
+  const alternative = "providers edit <connection> --credential-stdin";
+  if (refusesOtherServer("providers rotate", opts, alternative)) return 2;
 
   // --- Resolve connection ---
   const { db } = await openOmniRouteDb();
@@ -471,52 +487,30 @@ export async function runProvidersRotateCommand(selector, opts = {}) {
   if (!opts.yes) {
     const readline = await import("node:readline");
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await new Promise((resolve) =>
-      rl.question(
-        t("providers.rotate.confirmPrompt", {
-          name: connection.name,
-          id: connection.id.slice(0, 8),
-        }),
-        resolve
-      )
-    );
+    const prompt = t("providers.rotate.confirmPrompt", {
+      name: connection.name,
+      id: connection.id.slice(0, 8),
+    });
+    const answer = await new Promise((resolve) => rl.question(prompt, resolve));
     rl.close();
-    if (!/^y(es|s)?$/i.test(answer)) {
+    if (!isYesAnswer(prompt, answer)) {
       console.log(t("common.cancelled"));
       return 0;
     }
   }
 
   // --- Write ---
-  const serverUp = await isServerUp();
-  if (serverUp) {
-    try {
-      const res = await apiFetch(`/api/providers/${encodeURIComponent(connection.id)}`, {
-        method: "PATCH",
-        body: {
-          apiKey: newKey,
-          testStatus: "unknown",
-          lastError: null,
-          rateLimitedUntil: null,
-          backoffLevel: 0,
-        },
-        retry: false,
-        acceptNotOk: true,
-      });
-      if (!res.ok) {
-        console.error(t("common.error", { message: `HTTP ${res.status}` }));
-        return 1;
-      }
-    } catch {
-      // Fall through to direct DB write
-      const { db: db2 } = await openOmniRouteDb();
-      try {
-        updateProviderApiKey(db2, connection.id, encryptCredential(newKey));
-      } finally {
-        db2.close();
-      }
-    }
-  } else {
+  const request = {
+    method: "PATCH",
+    body: {
+      apiKey: newKey,
+      testStatus: "unknown",
+      lastError: null,
+      rateLimitedUntil: null,
+      backoffLevel: 0,
+    },
+  };
+  if (!(await askServer(`/api/providers/${encodeURIComponent(connection.id)}`, request, opts))) {
     const { db: db2 } = await openOmniRouteDb();
     try {
       updateProviderApiKey(db2, connection.id, encryptCredential(newKey));
@@ -692,10 +686,7 @@ export function registerProviders(program) {
     .option("--dry-run", t("providers.rotate.dryRunOpt"))
     .action(async (idOrName, opts, cmd) => {
       const globalOpts = cmd.parent.optsWithGlobals();
-      const exitCode = await runProvidersRotateCommand(idOrName, {
-        ...opts,
-        output: globalOpts.output,
-      });
+      const exitCode = await runProvidersRotateCommand(idOrName, { ...opts, ...globalOpts });
       if (exitCode !== 0) process.exit(exitCode);
     });
 

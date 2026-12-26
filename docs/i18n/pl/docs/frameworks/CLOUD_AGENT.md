@@ -4,28 +4,15 @@
 
 ---
 
-title: "Cloud Agenci"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+> **Źródło prawdy:** `src/lib/cloudAgent/` i `src/app/api/v1/agents/tasks/`
 
-# Cloud Agenci
+OmniRoute organizuje zewnętrznych agentów kodujących hostowanych w chmurze (Codex Cloud, Cursor, Devin, Jules) jako zadania długotrwałe. Każdy agent jest otoczony jednolitym interfejsem, dzięki czemu klienci mogą szybko przesłać repo + URL i otrzymać wyniki bez konieczności kontaktowania się z APIs specyficznym dla dostawcy.
 
-> **Source of truth:** `src/lib/cloudAgent/` and `src/app/api/v1/agents/tasks/`
-> **Last updated:** 2026-06-28 — v3.8.40 (frontmatter refresh; 4 agents incl. cursor-cloud)
-
-OmniRoute orkiestruje zewnętrznych, hostowanych w chmurze agentów kodujących (Codex Cloud, Cursor,
-Devin, Jules) jako długotrwałe taski. Każdy agent jest opakowany jednolitym interfejsem, dzięki czemu
-klienci mogą przesłać prompt + URL repozytorium i otrzymać wyniki bez kontaktu z
-API specyficznymi dla providera.
-
-Task Cloud Agenta to **nie** zwykłe chat completion. To trwały, wieloetapowy
-element pracy, który może trwać od minut do godzin, może wygenerować Pull Request jako
-artefakt i obsługuje wiadomości follow-up oraz (u części providerów) bramki zatwierdzania planu.
+Zadaniem agenta w chmurze jest** nie** regularne zakończenie czatu. Jest to trwała, wieloetapowa jednostka pracy, która może trwać od minut do godzin, może wygenerować żądanie ściągnięcia jako artefakt i obsługuje komunikaty uzupełniające oraz (w przypadku niektórych dostawców) bramki zatwierdzające plan.
 
 ![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> Source: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> źródło: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## Obsługiwani agenci
 

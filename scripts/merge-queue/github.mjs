@@ -35,8 +35,11 @@ export class GitHubError extends Error {
 
 /**
  * @typedef {PullSummary & {state: "open"|"closed", merged: boolean, mergeable: boolean|null,
- *           mergeableState: string, body: string, changedFiles: number|null}} Pull
+ *           mergeableState: string, body: string, changedFiles: number|null,
+ *           baseSha?: string}} Pull
  *   changedFiles = GitHub's `changed_files` count (null when absent)
+ *   baseSha = `base.sha`, the base commit GitHub pinned the PR's own diff to (absent when the
+ *   payload has none)
  */
 
 /**
@@ -75,7 +78,9 @@ export class GitHubError extends Error {
  * @property {(opts?: {base?: string}) => Promise<PullSummary[]>} listOpenPulls
  * @property {(n: number) => Promise<Pull>} getPull
  * @property {(n: number) => Promise<string[]>} listPullFiles   incl. previous_filename of renames
- * @property {(n: number) => Promise<{files: string[], listed: number}>} listPullFileManifest
+ * @property {(n: number, opts?: {classDetails?: boolean}) => Promise<{files: string[],
+ *            listed: number, classFiles?: {path: string, additions: number, deletions: number,
+ *            changeType: string}[]}>} listPullFileManifest
  *            files as listPullFiles; listed = entries GitHub returned (it stops at 3,000), to
  *            compare with Pull.changedFiles
  * @property {(base: string, head: string) => Promise<CompareFiles>} compareFiles
@@ -98,6 +103,8 @@ export class GitHubError extends Error {
  *            `reader` = the client that lists the comments (the App's: every read stays the
  *            App's), the POST and DELETE stay this client's; `alsoLogins` = more logins whose
  *            markers count next to botLogin (the owner's login, read from the owner's token)
+ * @property {(label: {name: string, color: string, description: string}) => Promise<void>} createRepositoryLabel
+ * @property {(name: string) => Promise<void>} deleteRepositoryLabel   404 = already gone
  * @property {(commentId: number) => Promise<void>} deleteIssueComment   404 = already gone
  * @property {(opts: {labels?: string[], state?: "open"|"closed"|"all"}) => Promise<{number: number,
  *            title: string, body: string, labels: string[], state: string,
@@ -109,6 +116,13 @@ export class GitHubError extends Error {
  *
  * — commits / checks / statuses —
  * @property {(branch: string) => Promise<string|null>} getBranchSha   null when absent
+ * @property {(branch: string, n: number) => Promise<{tip: string|null, headSha: string,
+ *            state: "open"|"closed", baseRef: string}>} getEliminationSnapshot
+ *            ONE POST /graphql, the base tip (`ref.target.oid`, null when the ref is absent)
+ *            and pull request n's head SHA, state and base ref, from the same answer. Throws
+ *            when the request fails, the payload carries GraphQL errors, or the pull request
+ *            is absent or incomplete. No other client method reads the ref and the pull request
+ *            in the same request.
  * @property {(sha: string) => Promise<{sha: string, treeSha: string, parents: string[],
  *            message: string}>} getCommit
  * @property {(sha: string) => Promise<import("./checks.mjs").CheckRun[]>} listCheckRuns
@@ -159,7 +173,11 @@ export class GitHubError extends Error {
  *            contracts.CANDIDATE_PREFIX; 404/422 = already gone
  * @property {(q: {branch?: string, headSha?: string, event?: string})
  *            => Promise<WorkflowRun[]>} listWorkflowRuns   GET /actions/runs filtered by branch /
- *            head_sha / event (at most 10 pages)
+ *            head_sha / event (at most 10 pages). Any of those filters reads a delayed index: a run
+ *            can be missing from it for 30+ minutes (b176, 2026-12-02) while getWorkflowRun answers it
+ * @property {(runId: number) => Promise<WorkflowRun|null>} getWorkflowRun   GET
+ *            /actions/runs/{runId}: the run as GitHub holds it now (no index in between); null on
+ *            404. Throws on an id that is not a positive safe integer, before any request
  * @property {(runId: number) => Promise<WorkflowJob[]>} listWorkflowRunJobs   GET
  *            /actions/runs/{runId}/jobs?filter=all (every page): the jobs of every attempt of the
  *            run, each with the id of its check run (checkRunId, read from check_run_url), its
@@ -252,6 +270,39 @@ export function isRateLimited(status, headers, data) {
   return /rate limit/i.test(String(data?.message ?? ""));
 }
 
+const GRAPHQL_RATE_LIMIT_FALLBACK_MS = 60_000;
+
+/** GraphQL can signal a limit with HTTP 200 or report it only in the errors array. */
+function isGraphQLRateLimited(status, headers, data) {
+  if (isRateLimited(status, headers, data)) return true;
+  if (status !== 200 && status !== 403) return false;
+  if (headers.get("retry-after") || headers.get("x-ratelimit-remaining") === "0") return true;
+  return (
+    Array.isArray(data?.errors) &&
+    data.errors.some(
+      (error) =>
+        error?.type === "RATE_LIMITED" ||
+        error?.type === "RATE_LIMIT" ||
+        /rate limit/i.test(String(error?.message ?? ""))
+    )
+  );
+}
+
+function retryAfterMs(headers) {
+  const retryAfter = headers?.get("retry-after")?.trim();
+  return retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : null;
+}
+
+/** Honor both deadlines when a GraphQL rate limit carries both headers. */
+function graphQLRateLimitDelayMs(headers, nowMs) {
+  const retryAfter = retryAfterMs(headers);
+  const resetMs = Number(headers.get("x-ratelimit-reset") ?? NaN) * 1000;
+  if (headers.get("x-ratelimit-remaining") === "0" && Number.isFinite(resetMs) && resetMs > nowMs) {
+    return Math.max(retryAfter ?? 0, resetMs - nowMs + 1000);
+  }
+  return retryAfter ?? GRAPHQL_RATE_LIMIT_FALLBACK_MS;
+}
+
 /**
  * Delay before retry `attempt` (0-based): Retry-After seconds, else the primary-limit reset
  * time, else exponential backoff. Only the local backoff is capped at maxDelayMs: a delay the
@@ -263,8 +314,8 @@ export function isRateLimited(status, headers, data) {
 export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs }) {
   const clamp = (ms) => Math.min(maxDelayMs, Math.max(0, Math.round(ms)));
   const server = (ms) => Math.max(0, Math.round(ms));
-  const retryAfter = headers?.get("retry-after")?.trim();
-  if (retryAfter && /^\d+$/.test(retryAfter)) return server(Number(retryAfter) * 1000);
+  const retryAfter = retryAfterMs(headers);
+  if (retryAfter !== null) return server(retryAfter);
   if (headers?.get("x-ratelimit-remaining") === "0") {
     const reset = Number(headers.get("x-ratelimit-reset"));
     if (Number.isFinite(reset) && reset > 0) return server(reset * 1000 - nowMs + 1000);
@@ -285,17 +336,42 @@ export const COMPARE_FILES_CAP = 300;
  */
 
 /**
+ * @typedef {object} LandingFallback  how readLandingFiles completes a list GitHub cut short
+ * @property {(baseTip: string, headSha: string, mergeBase: string|null) =>
+ *   string[]|Promise<string[]>} [gitFiles]  the three-dot diff baseTip...headSha read with git,
+ *   with no cap: the diff from `mergeBase` (the comparison's merge_base_commit) to the head
+ *   (compose.landingDiffFiles); throws when git cannot read it
+ * @property {Pull} [pull]   the PR (gh.getPull): its pinned base (baseSha), head and file count
+ * @property {{files: string[], listed: number}} [manifest]  its file list
+ *   (gh.listPullFileManifest), when the caller already read it; listed again otherwise
+ * @property {boolean} [gitErrorsThrow]  a read error of gitFiles (a fetch that failed or timed
+ *   out) that the PR's list cannot stand in for is thrown instead of counting as an incomplete
+ *   list: the re-read before landing (Tick.revalidate), where read errors fail the tick and the
+ *   next one retries, never a batch refused for a passing network error
+ */
+
+/**
  * The landing files of a PR: the paths the three-dot diff from `baseTip` (the base tip just read,
  * a SHA) to `headSha` changes (gh.compareFiles), the only files merging the head into that tip can
- * change. `files` is null, with `why`, when GitHub cut the list short (COMPARE_FILES_CAP): the
- * protected rule then treats the surface as incomplete and requires the protected label
- * (eligibility.protectedSurfaceFiles). Never falls back to the PR's own file list, which is not a
- * superset: a stacked PR that undoes a landed change of the PR below does not list that file.
+ * change. When GitHub cut the list short (COMPARE_FILES_CAP) and `fallback` is given, the list is
+ * completed, first that holds (`via` names it):
+ *  1. "git diff": fallback.gitFiles, the same three-dot diff read with git (no cap); it must list
+ *     every file the comparison listed;
+ *  2. "PR file list": the PR's own file list (pulls/N/files, up to 3,000 files), only when the
+ *     base GitHub pinned the PR to (pull.baseSha) IS the merge base of the tip and the head (the
+ *     comparison's merge_base_commit): the PR's list is then that same diff. Any other base and
+ *     it is no superset: a stacked PR that undoes a landed change of the PR below does not list
+ *     that file. The list must be whole (changedFiles) and the PR must not move while it is read.
+ * Otherwise `files` is null, with `why` (each refused source and its reason), or, with
+ * fallback.gitErrorsThrow, the error git threw is thrown when there is one: the protected rule
+ * then treats the surface as incomplete and requires the protected label
+ * (eligibility.protectedSurfaceFiles). Without `fallback`, a list cut short is never completed.
  * Throws when the comparison cannot be read, or was made against another tip than `baseTip`
  * (the tip moved between the two reads): the caller skips the PR or fails its tick.
- * @returns {Promise<{files: string[]|null, why: string|null}>}
+ * @param {LandingFallback|null} [fallback]
+ * @returns {Promise<{files: string[]|null, why: string|null, via?: string}>}
  */
-export async function readLandingFiles(gh, baseTip, headSha) {
+export async function readLandingFiles(gh, baseTip, headSha, fallback = null) {
   if (!isSha(baseTip)) throw new Error(`landing files: base tip not read (${baseTip})`);
   const compared = await gh.compareFiles(baseTip, headSha);
   if (compared.baseSha !== baseTip) {
@@ -304,10 +380,104 @@ export async function readLandingFiles(gh, baseTip, headSha) {
         `${baseTip.slice(0, 12)}`
     );
   }
-  if (compared.truncated) {
-    return { files: null, why: `GitHub listed ${compared.listed} files, its cap` };
+  if (!compared.truncated) return { files: compared.files, why: null };
+  const why = `GitHub listed ${compared.listed} files, its cap`;
+  if (!fallback) return { files: null, why };
+  const refused = [];
+  const failed = { error: null };
+  const viaGit = await landingFilesFromGit(
+    fallback.gitFiles,
+    baseTip,
+    headSha,
+    compared,
+    refused,
+    failed
+  );
+  if (viaGit) return { files: viaGit, why: null, via: "git diff" };
+  const viaPull = await landingFilesFromPull(gh, fallback, headSha, compared, refused);
+  if (viaPull) return { files: viaPull, why: null, via: "PR file list" };
+  if (fallback.gitErrorsThrow === true && failed.error) {
+    throw new Error(`landing files: ${why}; ${refused.join("; ")}`, { cause: failed.error });
   }
-  return { files: compared.files, why: null };
+  return { files: null, why: `${why}; ${refused.join("; ")}` };
+}
+
+const oneLine = (text) =>
+  String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+
+/** `files` with every path the comparison listed, or null when one of them is missing. */
+function coversCompared(files, compared) {
+  const set = new Set(files);
+  return compared.files.every((f) => set.has(f)) ? [...set] : null;
+}
+
+/**
+ * Step 1 of readLandingFiles: the three-dot diff read with git, or null (reason in refused; the
+ * error git threw, if any, in failed.error).
+ */
+async function landingFilesFromGit(gitFiles, baseTip, headSha, compared, refused, failed) {
+  if (typeof gitFiles !== "function") {
+    refused.push("git diff not available");
+    return null;
+  }
+  let files;
+  try {
+    files = await gitFiles(baseTip, headSha, compared.mergeBase);
+  } catch (err) {
+    failed.error = err;
+    refused.push(`git diff failed: ${oneLine(err?.message)}`);
+    return null;
+  }
+  if (!Array.isArray(files) || !files.every((f) => typeof f === "string" && f)) {
+    refused.push("git diff gave no file list");
+    return null;
+  }
+  const covered = coversCompared(files, compared);
+  if (!covered) refused.push("git diff misses a file GitHub listed");
+  return covered;
+}
+
+/** Step 2 of readLandingFiles: the PR's own file list, or null (reason in refused). */
+async function landingFilesFromPull(
+  gh,
+  { pull = null, manifest = null },
+  headSha,
+  compared,
+  refused
+) {
+  const short = (sha) => String(sha ?? "none").slice(0, 12);
+  if (!pull || pull.headSha !== headSha || !isSha(pull.baseSha)) {
+    refused.push("PR file list: the PR's pinned base was not read for this head");
+    return null;
+  }
+  if (pull.baseSha !== compared.mergeBase) {
+    refused.push(
+      `PR file list: its base ${short(pull.baseSha)} is not the merge base ` +
+        `${short(compared.mergeBase)} of the tip and the head`
+    );
+    return null;
+  }
+  try {
+    const listed = manifest ?? (await gh.listPullFileManifest(pull.number));
+    if (!Number.isSafeInteger(pull.changedFiles) || listed.listed < pull.changedFiles) {
+      refused.push(`PR file list cut short (${listed.listed} of ${pull.changedFiles ?? "?"})`);
+      return null;
+    }
+    const again = await gh.getPull(pull.number);
+    if (again.headSha !== pull.headSha || again.baseSha !== pull.baseSha) {
+      refused.push("PR file list: the PR moved while it was read");
+      return null;
+    }
+    const covered = coversCompared(listed.files, compared);
+    if (!covered) refused.push("PR file list misses a file GitHub's comparison listed");
+    return covered;
+  } catch (err) {
+    refused.push(`PR file list failed: ${oneLine(err?.message)}`);
+    return null;
+  }
 }
 
 const ROUTE_SHA_RE = /^[0-9a-f]{40}$/;
@@ -324,6 +494,17 @@ const ROUTE_NAME_SEGMENTS = new Set(["labels", "workflows"]);
  * {path}. `prefix` is the path of the API root (GitHub Enterprise Server's /api/v3), dropped.
  * @param {string} pathname @param {string} [prefix]
  */
+/**
+ * text without its trailing slashes ("https://api.github.com///" → "https://api.github.com",
+ * "/api/v3//" → "/api/v3"). A loop, not /\/+$/: that regex backtracks on a long run of slashes
+ * that is not at the end (SonarCloud S8786).
+ */
+export function trimTrailingSlashes(text) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end -= 1;
+  return text.slice(0, end);
+}
+
 export function apiRoute(pathname, prefix = "") {
   const text = String(pathname ?? "");
   const path = prefix && text.startsWith(`${prefix}/`) ? text.slice(prefix.length) : text;
@@ -437,6 +618,7 @@ export function normalizePull(raw) {
     mergeableState: String(raw.mergeable_state ?? "unknown"),
     body: String(raw.body ?? ""),
     changedFiles: Number.isSafeInteger(raw.changed_files) ? raw.changed_files : null,
+    ...(isSha(raw.base?.sha) ? { baseSha: raw.base.sha } : {}),
   };
 }
 
@@ -674,13 +856,13 @@ export function createGitHubClient(options) {
   const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(repository ?? ""));
   if (!m) throw new Error(`createGitHubClient: invalid repository ${JSON.stringify(repository)}`);
   const [, owner, repo] = m;
-  const apiBase = String(apiUrl).replace(/\/+$/, "");
+  const apiBase = trimTrailingSlashes(String(apiUrl));
   const apiOrigin = new URL(apiBase).origin;
-  const apiPrefix = new URL(apiBase).pathname.replace(/\/+$/, "");
+  const apiPrefix = trimTrailingSlashes(new URL(apiBase).pathname);
+  const graphqlUrl = `${apiBase.replace(/\/api\/v3$/, "/api")}/graphql`;
   /**
-   * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
-   * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this
-   * client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * Shared rate-limit pause. A rate-limited REST or GraphQL response holds EVERY request of
+   * this client until the response's rate-limit pause has elapsed:
    * readers running side by side (tick readSnapshots) would otherwise each send a request into
    * the same limit window, and GitHub asks for requests in series there. A request that would
    * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
@@ -741,7 +923,14 @@ export function createGitHubClient(options) {
   }
 
   async function request(method, path, opts = {}) {
-    const { query, body, accept, allowStatuses = [], retryServerErrors = true } = opts;
+    const {
+      query,
+      body,
+      accept,
+      allowStatuses = [],
+      retryServerErrors = true,
+      graphql = false,
+    } = opts;
     // retry false: one attempt, nothing retried (a network error, a 5xx, a rate limit all
     // throw); timeoutMs / signal: this request's own bound, and an abort from the caller.
     const { retry = true, timeoutMs = requestTimeoutMs, signal: callerSignal } = opts;
@@ -792,21 +981,24 @@ export function createGitHubClient(options) {
         }
       }
       const status = res.status;
-      if (status < 400 || allowStatuses.includes(status)) {
+      const accepted = status < 400 || allowStatuses.includes(status);
+      const rateLimited = graphql
+        ? isGraphQLRateLimited(status, res.headers, data)
+        : !accepted && isRateLimited(status, res.headers, data);
+      if (accepted && !rateLimited) {
         return { status, data, headers: res.headers };
       }
-      // A rate-limited request was not processed, so it is always safe to replay.
-      const rateLimited = isRateLimited(status, res.headers, data);
       if (rateLimited) {
         rateLimitHits += 1;
-        const pause = retryDelayMs(attempt, res.headers, {
-          baseDelayMs,
-          maxDelayMs,
-          nowMs: nowMs(),
-        });
-        pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
+        const now = nowMs();
+        const deadline = graphql
+          ? now + graphQLRateLimitDelayMs(res.headers, now)
+          : retryDelayMs(attempt, res.headers, { baseDelayMs, maxDelayMs, nowMs: now }) + nowMs();
+        pausedUntilMs = Math.max(pausedUntilMs, deadline);
       }
-      const retryable = retry && ((status >= 500 && retryServerErrors) || rateLimited);
+      // REST retries as before. An elimination read abandons its proof on a rate limit.
+      const retryable =
+        retry && ((status >= 500 && retryServerErrors) || (rateLimited && !graphql));
       if (retryable && attempt < maxRetries) {
         const delay = retryDelayMs(attempt, res.headers, {
           baseDelayMs,
@@ -873,15 +1065,24 @@ export function createGitHubClient(options) {
     return (await paginate(r(`/issues/${n}/comments`))).map(normalizeComment);
   }
 
-  async function listPullFileManifest(n) {
+  async function listPullFileManifest(n, { classDetails = false } = {}) {
     assertNumber(n);
     const files = new Set();
+    const classFiles = [];
     const entries = await paginate(r(`/pulls/${n}/files`));
     for (const f of entries) {
       if (f.filename) files.add(f.filename);
       if (f.previous_filename) files.add(f.previous_filename);
+      if (classDetails) {
+        const { additions, deletions, status: changeType } = f;
+        classFiles.push({ path: f.filename, additions, deletions, changeType });
+        if (f.previous_filename) {
+          // Classify both names of a rename; count its lines once.
+          classFiles.push({ path: f.previous_filename, additions: 0, deletions: 0, changeType });
+        }
+      }
     }
-    return { files: [...files], listed: entries.length };
+    return { files: [...files], listed: entries.length, ...(classDetails ? { classFiles } : {}) };
   }
 
   async function createIssueComment(n, body) {
@@ -931,7 +1132,10 @@ export function createGitHubClient(options) {
 
     async getPull(n) {
       assertNumber(n);
-      return normalizePull((await request("GET", r(`/pulls/${n}`))).data);
+      const { data } = await request("GET", r(`/pulls/${n}`));
+      const labelsListed =
+        Array.isArray(data?.labels) && data.labels.every((l) => typeof l?.name === "string");
+      return { ...normalizePull(data), labelsListed };
     },
 
     async listPullFiles(n) {
@@ -979,6 +1183,35 @@ export function createGitHubClient(options) {
     async removeLabel(n, label) {
       assertNumber(n);
       await request("DELETE", r(`/issues/${n}/labels/${encodeURIComponent(label)}`), {
+        allowStatuses: [404],
+      });
+    },
+
+    async createRepositoryLabel({ name, color, description }) {
+      const path = r("/labels");
+      const { status, data } = await request("POST", path, {
+        body: { name, color, description },
+        allowStatuses: [422],
+        retry: false,
+      });
+      if (status === 201) return;
+      if (
+        status === 422 &&
+        Array.isArray(data?.errors) &&
+        data.errors.some((error) => error?.field === "name" && error?.code === "already_exists")
+      ) {
+        return;
+      }
+      throw new GitHubError(
+        status,
+        "POST",
+        path,
+        redact(errorMessage(data, "label creation failed"))
+      );
+    },
+
+    async deleteRepositoryLabel(name) {
+      await request("DELETE", r(`/labels/${encodeURIComponent(name)}`), {
         allowStatuses: [404],
       });
     },
@@ -1047,6 +1280,65 @@ export function createGitHubClient(options) {
       // A prefix match returns an array (older API behavior): only an exact ref counts.
       if (Array.isArray(res.data)) return null;
       return res.data?.object?.sha ?? null;
+    },
+
+    async getEliminationSnapshot(branch, n) {
+      if (typeof branch !== "string" || branch.length === 0) {
+        throw new Error(`invalid branch: ${branch}`);
+      }
+      assertNumber(n);
+      // Static query: branch name and PR number travel as variables, one POST.
+      const query = [
+        "query($owner:String!,$name:String!,$ref:String!,$number:Int!){",
+        "repository(owner:$owner,name:$name){",
+        "ref(qualifiedName:$ref){target{oid}}",
+        "pullRequest(number:$number){headRefOid state baseRefName}",
+        "}}",
+      ].join("");
+      const res = await request("POST", graphqlUrl, {
+        graphql: true,
+        body: {
+          query,
+          variables: { owner, name: repo, ref: `refs/heads/${branch}`, number: n },
+        },
+      });
+      const body = res.data;
+      const errors = body && typeof body === "object" ? body.errors : null;
+      const repoData = body && typeof body === "object" ? body.data?.repository : null;
+      // A GraphQL `errors` array is a failed read even when `data` is also present: the
+      // answer is not a single consistent view the caller can act on.
+      if (!repoData || (Array.isArray(errors) && errors.length > 0)) {
+        throw new GitHubError(
+          res.status,
+          "POST",
+          "/graphql",
+          "elimination snapshot could not be read"
+        );
+      }
+      const pull = repoData.pullRequest;
+      const state =
+        pull?.state === "OPEN"
+          ? "open"
+          : pull?.state === "CLOSED" || pull?.state === "MERGED"
+            ? "closed"
+            : null;
+      const oid = repoData.ref?.target?.oid ?? null;
+      if (
+        !pull ||
+        !state ||
+        !isSha(pull.headRefOid) ||
+        typeof pull.baseRefName !== "string" ||
+        pull.baseRefName.length === 0 ||
+        (oid !== null && !isSha(oid))
+      ) {
+        throw new GitHubError(
+          res.status,
+          "POST",
+          "/graphql",
+          "elimination snapshot could not be read"
+        );
+      }
+      return { tip: oid, headSha: pull.headRefOid, state, baseRef: pull.baseRefName };
     },
 
     async getCommit(sha) {
@@ -1302,6 +1594,14 @@ export function createGitHubClient(options) {
       };
       const runs = await paginate(r("/actions/runs"), query, { maxPages: 10 });
       return runs.map(normalizeWorkflowRun);
+    },
+
+    async getWorkflowRun(runId) {
+      if (!Number.isSafeInteger(runId) || runId <= 0) {
+        throw new Error(`getWorkflowRun: invalid workflow run id: ${runId}`);
+      }
+      const res = await request("GET", r(`/actions/runs/${runId}`), { allowStatuses: [404] });
+      return res.status === 404 ? null : normalizeWorkflowRun(res.data);
     },
 
     async listWorkflowRunJobs(runId) {

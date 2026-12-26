@@ -143,6 +143,28 @@ test("VB-14003-BARE: keeps a bare model id with unknown vision capability instea
   );
 });
 
+test("#23641: text-only rerouting does not replace an unknown bare model", async () => {
+  mockSettings = {
+    ...baseSettings(),
+    visionBridgeModel: "openai/gpt-4o",
+    visionBridgeRerouteTextOnly: true,
+  };
+  credentialsMock = async (model: string) => model === "openai/gpt-4o";
+
+  const result = await createGuardrail().preCall(
+    imagePayload(BARE_UNKNOWN, "bare-text-only-23641"),
+    {
+      model: BARE_UNKNOWN,
+      log: createLogger(),
+    }
+  );
+
+  assert.equal(result.block, false);
+  assert.equal((result.modifiedPayload as Record<string, unknown>)?.model, BARE_UNKNOWN);
+  assert.equal((result.meta as Record<string, unknown> | undefined)?.rerouted, undefined);
+  assert.equal(visionCallCount, 1);
+});
+
 test("VB-14003-QUALIFIED: a provider-qualified id with unknown capability still reroutes", async () => {
   // Guard against over-broadening: for a provider-qualified id the registry and
   // models.dev rows are authoritative, so the existing whole-request reroute

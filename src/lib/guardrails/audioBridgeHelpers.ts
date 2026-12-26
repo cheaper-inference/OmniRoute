@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { AUDIO_TRANSCRIPTION_PROVIDERS } from "@omniroute/open-sse/config/audioRegistry.ts";
+import { parseBase64DataUrl } from "@omniroute/open-sse/utils/dataUrl";
 import { detectMediaParts } from "@omniroute/open-sse/utils/mediaParts";
 
 import { getRuntimePorts } from "@/lib/runtime/ports";
@@ -161,6 +162,7 @@ export function replaceAudioParts<TBody extends { messages?: AudioMessage[] }>(
 function listTranscriptionModels(): string[] {
   const models: string[] = [];
   for (const [providerId, provider] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
+    if (provider.autoSelect === false) continue;
     for (const model of provider.models) {
       models.push(model.id.startsWith(`${providerId}/`) ? model.id : `${providerId}/${model.id}`);
     }
@@ -191,9 +193,9 @@ async function resolveAudioBytes(
   deps: AudioTranscriptionDependencies,
   signal: AbortSignal
 ): Promise<{ bytes: Buffer; mime?: string }> {
-  const dataUri = /^data:([^;,]+);base64,(.+)$/is.exec(part.ref);
+  const dataUri = parseBase64DataUrl(part.ref, { caseInsensitive: true });
   if (dataUri) {
-    return { bytes: Buffer.from(dataUri[2], "base64"), mime: dataUri[1].toLowerCase() };
+    return { bytes: Buffer.from(dataUri.data, "base64"), mime: dataUri.mediaType.toLowerCase() };
   }
   if (/^https?:\/\//i.test(part.ref)) {
     const fetchRemote =

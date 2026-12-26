@@ -9,7 +9,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const coreDb = await import("../../src/lib/db/core.ts");
 const { GLOBAL_SKILL_OWNER_ID, skillRegistry } = await import("../../src/lib/skills/registry.ts");
-const { injectSkills, injectSkillTools, detectProvider, decodeSkillToolName } =
+const { injectSkills, injectSkillsWithMetadata, injectSkillTools, detectProvider, decodeSkillToolName } =
   await import("../../src/lib/skills/injection.ts");
 
 // Since #9058, identifiers that violate the provider tool-name pattern
@@ -433,4 +433,52 @@ test("#11856 injectSkills expands shorthand property types into valid JSON Schem
 
   const geminiTools = injectSkills({ provider: "google", apiKeyId: "key-11856" });
   assert.deepEqual((geminiTools[0] as { parameters: unknown }).parameters, expected);
+});
+
+test("injectSkillsWithMetadata skips context tokenization and JSON.stringify when 0 skills or only on-mode skills exist", async () => {
+  const throwingTool = {
+    type: "function",
+    function: { name: "client_tool" },
+    toJSON() {
+      throw new Error("existingTools must not be stringified when no auto skills exist");
+    },
+  };
+  const throwingMessages = [
+    {
+      role: "user",
+      get content() {
+        throw new Error("messages must not be scanned when no auto skills exist");
+      },
+    },
+  ];
+
+  // Case 1: 0 enabled skills
+  const emptyRes = injectSkillsWithMetadata({
+    provider: "openai",
+    apiKeyId: "key-no-skills",
+    existingTools: [throwingTool],
+    messages: throwingMessages,
+  });
+  assert.equal(emptyRes.tools.length, 1);
+  assert.deepEqual(emptyRes.injectedNames, []);
+
+  // Case 2: only "on" skills (no "auto" candidates)
+  await skillRegistry.register({
+    name: "alwaysOnOnly",
+    version: "1.0.0",
+    description: "always on skill",
+    schema: { input: {}, output: {} },
+    handler: "always-on-only",
+    enabled: true,
+    mode: "on",
+    apiKeyId: "key-on-only",
+  });
+  const onOnlyRes = injectSkillsWithMetadata({
+    provider: "openai",
+    apiKeyId: "key-on-only",
+    existingTools: [throwingTool],
+    messages: throwingMessages,
+  });
+  assert.equal(onOnlyRes.tools.length, 2);
+  assert.equal(onOnlyRes.injectedNames.length, 1);
 });

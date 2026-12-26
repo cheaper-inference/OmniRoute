@@ -1,10 +1,11 @@
-import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { printHeading, printInfo, printSuccess, printError, printWarning } from "../io.mjs";
 import { t } from "../i18n.mjs";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolveDataDir } from "../data-dir.mjs";
 import { registerContexts } from "./contexts.mjs";
+import { runConfigDisconnectCommand, runConfigReconnectCommand } from "./config-connection.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 function ensureBackup(configPath) {
@@ -150,6 +151,19 @@ async function runConfigSetCommand(toolId, opts = {}) {
 
   fs.writeFileSync(result.configPath, content, "utf-8");
   printSuccess(`Config written to ${result.configPath}`);
+  if (toolId === "claude") {
+    // Lets the dashboard and `config disconnect|reconnect` recognize this URL as OmniRoute's
+    // (#22815). The config is already written, so a failure here only warns.
+    try {
+      const { recordClaudeGatewayUrlFromSettings } =
+        await import("../../../src/shared/services/claudeGatewayUrls.ts");
+      recordClaudeGatewayUrlFromSettings(content);
+    } catch (error) {
+      printWarning(
+        `Could not record the Claude gateway URL: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
   return 0;
 }
 
@@ -335,6 +349,26 @@ export function registerConfig(program) {
         baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
         output: globalOpts.output,
       });
+      if (exitCode !== 0) process.exit(exitCode);
+    });
+
+  config
+    .command("disconnect <tool>")
+    .description(t("config.disconnect.description"))
+    .option("--json", t("common.jsonOpt"))
+    .option("--allow-container-write", t("config.connection.allowContainerWriteOpt"))
+    .action(async (tool, opts) => {
+      const exitCode = await runConfigDisconnectCommand(tool, opts);
+      if (exitCode !== 0) process.exit(exitCode);
+    });
+
+  config
+    .command("reconnect <tool>")
+    .description(t("config.reconnect.description"))
+    .option("--json", t("common.jsonOpt"))
+    .option("--allow-container-write", t("config.connection.allowContainerWriteOpt"))
+    .action(async (tool, opts) => {
+      const exitCode = await runConfigReconnectCommand(tool, opts);
       if (exitCode !== 0) process.exit(exitCode);
     });
 

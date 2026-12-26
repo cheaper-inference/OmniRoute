@@ -14,9 +14,11 @@
  *               api_key_token_limits, auto_candidate_overrides, reasoning_routing_rules
  *   excluded (never copied, disclosed when present) — sso_identities,
  *               quota_allocations / quota_allocation_model_caps (weighted pool shares),
- *               api_key_context_sources (credentials), api_key_billing_team_history
+ *               api_key_context_sources (credentials), api_key_billing_team_history,
+ *               budget_rules with scope_type='key' (personal budget overrides)
  *   runtime state / counters (never copied) — usage/cost history, token/quota counters,
- *               budget reset state, leases, recovery tickets, call logs.
+ *               budget reset state, budget_spend_counters, leases, recovery tickets,
+ *               call logs.
  * Any other api_keys or related-table column holding a non-default value fails closed.
  */
 
@@ -112,7 +114,15 @@ export const RELATED_TABLES = {
   tokenLimits: {
     table: "api_key_token_limits",
     keyColumn: "api_key_id",
-    config: ["scope_type", "scope_value", "token_limit", "reset_interval", "reset_time", "enabled"],
+    config: [
+      "scope_type",
+      "scope_value",
+      "metric",
+      "token_limit",
+      "reset_interval",
+      "reset_time",
+      "enabled",
+    ],
     ignored: ["id", "api_key_id", "created_at", "updated_at"],
   },
   autoCandidateOverrides: {
@@ -249,6 +259,7 @@ export interface KeyPolicyRows {
     weightedAllocations: number;
     contextSources: number;
     billingTeam: boolean;
+    budgetOverrides: number;
   };
   unclassified: UnclassifiedField[];
 }
@@ -342,6 +353,7 @@ export function readKeyPolicyRows(db: PolicyDb, keyId: string): KeyPolicyRows | 
           "api_key_id = ? AND valid_to IS NULL",
           keyId
         ) > 0,
+      budgetOverrides: countRows(db, "budget_rules", "scope_type = 'key' AND scope_id = ?", keyId),
     },
     unclassified,
   };
@@ -455,7 +467,7 @@ export function insertKeyPolicyRows(
     });
   }
   if (rows.reasoningRules.length > 0) requireTable(db, RELATED_TABLES.reasoningRules.table);
-  for (const rule of rows.reasoningRules) {
+  for (const [ruleIndex, rule] of rows.reasoningRules.entries()) {
     if (rule.scope !== "apiKey") {
       throw new Error("Key policy reasoning rules must use apiKey scope");
     }
@@ -463,7 +475,7 @@ export function insertKeyPolicyRows(
       ...rule,
       id: randomUUID(),
       api_key_id: identity.id,
-      created_at: identity.createdAt,
+      created_at: new Date(Date.parse(identity.createdAt) + ruleIndex).toISOString(),
       updated_at: identity.createdAt,
     });
   }
@@ -589,6 +601,15 @@ function captureExcludedWarnings(rows: KeyPolicyRows, warnings: TemplateWarning[
       warn(
         "BILLING_TEAM_EXCLUDED",
         "The source key is assigned to a billing team. Billing assignment history is not captured; assign the team after creating a key.",
+        true
+      )
+    );
+  }
+  if (rows.excluded.budgetOverrides > 0) {
+    warnings.push(
+      warn(
+        "BUDGET_OVERRIDE_EXCLUDED",
+        `The source key has ${rows.excluded.budgetOverrides} personal budget override(s). They are not captured; set a personal budget after creating a key.`,
         true
       )
     );
@@ -740,6 +761,7 @@ function captureRelated(
     tokenLimits: rows.tokenLimits.map((limit) => ({
       scopeType: String(limit.scope_type) as "global",
       scopeValue: typeof limit.scope_value === "string" ? limit.scope_value : "",
+      ...(limit.metric === "input" || limit.metric === "output" ? { metric: limit.metric } : {}),
       tokenLimit: relatedNumber(limit.token_limit, 0),
       resetInterval: (typeof limit.reset_interval === "string"
         ? limit.reset_interval
@@ -835,6 +857,7 @@ function serializeRelatedRows(policy: KeyTemplatePolicy): Omit<KeyPolicyInsertRo
     tokenLimits: related.tokenLimits.map((limit) => ({
       scope_type: limit.scopeType,
       scope_value: limit.scopeType === "global" ? "" : limit.scopeValue,
+      ...(limit.metric && limit.metric !== "total" ? { metric: limit.metric } : {}),
       token_limit: limit.tokenLimit,
       reset_interval: limit.resetInterval,
       reset_time: limit.resetTime,

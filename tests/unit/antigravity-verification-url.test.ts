@@ -12,6 +12,7 @@ import {
 } from "../../open-sse/services/antigravityVerification.ts";
 
 const URL_A = "https://accounts.google.com/signin/continue?sarp=1&continue=https://x.example";
+const AGE_URL = "https://myaccount.google.com/age-verification";
 
 test("extracts error.details[].metadata.validation_url", () => {
   const body = {
@@ -63,6 +64,24 @@ test("extracts ineligibleTiers[].validationUrl from a loadCodeAssist body", () =
     ],
   };
   assert.equal(extractVerificationUrl(body), URL_A);
+});
+
+test("supplies Google's age verification page for RESTRICTED_AGE without a URL", () => {
+  const discovery = { ineligibleTiers: [{ reasonCode: "RESTRICTED_AGE" }] };
+  const error = { error: { details: [{ reason: "RESTRICTED_AGE" }] } };
+
+  assert.equal(extractVerificationUrl(discovery), AGE_URL);
+  assert.equal(extractVerificationUrl(error), AGE_URL);
+  assert.equal(extractVerificationUrl(JSON.stringify(error)), AGE_URL);
+  assert.equal(readStoredVerificationUrl({ verificationUrl: AGE_URL }), AGE_URL);
+});
+
+test("recognizes Google's age requirement wording when a reason code is missing", () => {
+  const reasonMessage = "To use Antigravity you must be 18 years old or older.";
+  assert.equal(extractVerificationUrl({ ineligibleTiers: [{ reasonMessage }] }), AGE_URL);
+  assert.equal(extractVerificationUrl({ error: { message: reasonMessage } }), AGE_URL);
+  assert.equal(extractVerificationUrl("Please ensure you have verified your age."), AGE_URL);
+  assert.equal(extractVerificationUrl("Verification of the message failed; try again."), null);
 });
 
 test("extracts the link from free text that mentions verification", () => {
@@ -192,5 +211,18 @@ test("redactVerificationUrls keeps masking past a JSON unicode escape in a raw b
   assert.equal(
     redactVerificationUrls('{"url":"https://accounts.google.com/c?x=1\\u0026token=secret"}'),
     '{"url":"[verification-url]"}'
+  );
+});
+
+test("redactVerificationUrls masks My Account links in prose and raw JSON", () => {
+  assert.equal(
+    redactVerificationUrls("Verify at HTTPS://MYACCOUNT.GOOGLE.COM/age-verification?ref=private"),
+    "Verify at [verification-url]"
+  );
+  const escaped = String.raw`{"url":"https:\/\/myaccount.google.com\/age-verification?x=1\u0026ref=private"}`;
+  assert.equal(redactVerificationUrls(escaped), '{"url":"[verification-url]"}');
+  assert.equal(
+    isGoogleVerificationUrl("https://myaccount.google.com.evil.test/age-verification"),
+    false
   );
 });

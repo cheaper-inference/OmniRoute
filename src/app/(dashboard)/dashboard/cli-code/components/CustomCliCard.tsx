@@ -1,26 +1,28 @@
 "use client";
 
 import { useMemo, useState, useCallback, useId } from "react";
+import { useTranslations } from "next-intl";
+import { Field } from "@omniroute/ui-kit/field";
+
 import Icon from "@/shared/components/Icon";
 import { Card, Button } from "@/shared/components";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
-import { useTranslations } from "next-intl";
-import { Field } from "@omniroute/ui-kit/field";
-import { copyToClipboard } from "@/shared/utils/clipboard";
+import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { cn } from "@/shared/utils/cn";
+import Badge from "@/shared/components/Badge";
+import IconChip from "@/shared/components/IconChip";
+import Notice from "@/shared/components/Notice";
+import { CardSection } from "@/shared/components/Card";
+
 import {
   buildCustomCliEnvScript,
   buildCustomCliJsonConfig,
   normalizeOpenAiBaseUrl,
 } from "./customCliConfig";
-import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
-import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
-import Badge from "@/shared/components/Badge";
-import IconChip from "@/shared/components/IconChip";
-import Notice from "@/shared/components/Notice";
-import { CardSection } from "@/shared/components/Card";
 
 interface ModelOption {
   value: string;
@@ -56,7 +58,7 @@ export default function CustomCliCard({
     },
     [t]
   );
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
   const [cliName, setCliName] = useState("Custom CLI");
   const [defaultModel, setDefaultModel] = useState("");
   const [selectedApiKeyId, setSelectedApiKeyId] = useState(() =>
@@ -98,12 +100,6 @@ export default function CustomCliCard({
       }),
     [aliasMappings, baseUrlWithV1, cliName, effectiveDefaultModel, keyToUse]
   );
-
-  const handleCopy = async (text: string, field: string) => {
-    await copyToClipboard(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
 
   const handleAddMapping = () => {
     setAliasMappings((prev) => [
@@ -337,9 +333,9 @@ export default function CustomCliCard({
                 <h4 className="ci-heading" data-size="sm">
                   {translateOrFallback("customCliEnvBlockTitle", "Env / shell snippet")}
                 </h4>
-                <Button variant="outline" size="sm" onClick={() => handleCopy(envScript, "env")}>
+                <Button variant="outline" size="sm" onClick={() => void copy(envScript, "env")}>
                   <Icon
-                    name={copiedField === "env" ? "check" : "content_copy"}
+                    name={copied === "env" ? "check" : "content_copy"}
                     size={14}
                     className="mr-1"
                   />
@@ -354,9 +350,9 @@ export default function CustomCliCard({
                 <h4 className="ci-heading" data-size="sm">
                   {translateOrFallback("customCliJsonBlockTitle", "Provider JSON block")}
                 </h4>
-                <Button variant="outline" size="sm" onClick={() => handleCopy(jsonConfig, "json")}>
+                <Button variant="outline" size="sm" onClick={() => void copy(jsonConfig, "json")}>
                   <Icon
-                    name={copiedField === "json" ? "check" : "content_copy"}
+                    name={copied === "json" ? "check" : "content_copy"}
                     size={14}
                     className="mr-1"
                   />

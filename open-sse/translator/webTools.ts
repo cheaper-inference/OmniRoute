@@ -6,13 +6,14 @@
 // contract on the request side, and (b) parse the upstream `<tool>{...}</tool>` text
 // back into OpenAI `tool_calls` on the response side. (#2820)
 
+import { randomBytes } from "node:crypto";
+import { findTagBlocks } from "../utils/tagBlocks.ts";
+
 export interface OpenAIToolCall {
   id: string;
   type: "function";
   function: { name: string; arguments: string };
 }
-
-import { findTagBlocks } from "../utils/tagBlocks.ts";
 
 interface OpenAIToolDef {
   type?: string;
@@ -29,8 +30,12 @@ const TOOL_CLOSE_RE = /<\/tool>/g;
 export interface SerializeToolsToPromptOptions {
   /** Retained for callers that opt into the nonce-bound contract. */
   hardened?: boolean;
-  /** Limit verbose client-tool descriptions without changing their parameter schemas. */
+  /** Limit verbose client-tool descriptions without changing their parameter schemas (0: none). */
   descriptionMaxChars?: number;
+  /** Keep the whole block within this size by leaving out entire tool definitions. */
+  maxChars?: number;
+  /** Tool to keep ahead of the others when `maxChars` leaves some out. */
+  requiredTool?: string;
 }
 
 // Some web-cookie models (e.g. ds-web) wrap calls as `<tool_call name="...">{json}</tool_call>`
@@ -44,20 +49,34 @@ const TOOL_CALL_CLOSE_RE = /<\/tool_call>/g;
 const DSML_INVOKE_RE =
   /<(?<dsml>｜｜DSML｜｜|\|DSML\|)\s*invoke\s+name=["']([^"']+)["']\s*>([\s\S]*?)<\/\k<dsml>\s*invoke\s*>/g;
 
-function normalizeDsmlToolCalls(text: string): string {
+// A DSML `<parameter>` marked `string="true"` (any case, either quote style) carries a literal
+// string, so its value must not go through JSON.parse; the streaming reader
+// (open-sse/utils/deepseekDsmlStream.ts) already reads it this way.
+const DSML_STRING_ATTRIBUTE_RE = /(?:^|[\s"'])string\s*=\s*(["'])true\1/i;
+
+export function isDsmlStringParameter(attributes: string): boolean {
+  return DSML_STRING_ATTRIBUTE_RE.test(attributes);
+}
+
+export function normalizeDsmlToolCalls(text: string): string {
   DSML_INVOKE_RE.lastIndex = 0;
   return text
     .replace(DSML_INVOKE_RE, (_match, _dsml: string, name: string, body: string) => {
       const parameters: Record<string, unknown> = {};
       const parameterRe =
-        /<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)(?:<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s*>|(?=<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=|<\/(?:｜｜DSML｜｜|\|DSML\|)\s*invoke\s*>))/g;
+        /<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=["']([^"']+)["']([^>]*)>([\s\S]*?)(?:<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s*>|(?=<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=|<\/(?:｜｜DSML｜｜|\|DSML\|)\s*invoke\s*>))/g;
       let parameter: RegExpExecArray | null;
       while ((parameter = parameterRe.exec(body)) !== null) {
-        const raw = parameter[2].trim();
+        const [, parameterName, attributes, value] = parameter;
+        const raw = value.trim();
+        if (isDsmlStringParameter(attributes)) {
+          parameters[parameterName] = raw;
+          continue;
+        }
         try {
-          parameters[parameter[1]] = JSON.parse(raw);
+          parameters[parameterName] = JSON.parse(raw);
         } catch {
-          parameters[parameter[1]] = raw;
+          parameters[parameterName] = raw;
         }
       }
       if (Object.keys(parameters).length === 0) {
@@ -95,7 +114,7 @@ export function getToolNonce(tools: unknown): string {
   if (!Array.isArray(tools) || tools.length === 0) return "";
   let nonce = toolNonceMap.get(tools);
   if (!nonce) {
-    nonce = Math.random().toString(36).slice(2, 10);
+    nonce = `n${randomBytes(6).toString("hex")}`;
     toolNonceMap.set(tools, nonce);
     recentToolNonces.push(nonce);
     if (recentToolNonces.length > RECENT_TOOL_NONCE_LIMIT) recentToolNonces.shift();
@@ -515,10 +534,13 @@ function formatToolPromptLine(
   descriptionMaxChars: number | undefined
 ): string {
   const rawDescription = typeof fn.description === "string" && fn.description ? fn.description : "";
-  const desc =
-    descriptionMaxChars !== undefined && rawDescription.length > descriptionMaxChars
-      ? `${rawDescription.slice(0, Math.max(0, descriptionMaxChars - 32))}\n…[description trimmed]`
-      : rawDescription;
+  let desc = rawDescription;
+  if (descriptionMaxChars !== undefined && rawDescription.length > descriptionMaxChars) {
+    desc =
+      descriptionMaxChars > 0
+        ? `${rawDescription.slice(0, Math.max(0, descriptionMaxChars - 32))}\n…[description trimmed]`
+        : "";
+  }
   let params = "";
   try {
     params = fn.parameters ? JSON.stringify(fn.parameters) : "";
@@ -526,6 +548,28 @@ function formatToolPromptLine(
     params = "";
   }
   return `- ${fn.name}${desc ? `: ${desc}` : ""}${params ? `\n  parameters: ${params}` : ""}`;
+}
+
+/** Whole entries that fit in `budget`, in their original order, plus a line counting the rest. */
+function fitToolEntries(
+  entries: Array<{ name: string; line: string }>,
+  budget: number,
+  requiredTool: string | undefined
+): string[] {
+  const size = entries.reduce((sum, { line }) => sum + line.length + 1, 0);
+  if (size <= budget) return entries.map(({ line }) => line);
+  const omittedNote = (count: number) => `(${count} more tools did not fit in this prompt)`;
+  let left = budget - omittedNote(entries.length).length - 1;
+  const required = entries.filter(({ name }) => name === requiredTool);
+  const kept = new Set<{ name: string; line: string }>();
+  for (const entry of [...required, ...entries]) {
+    if (kept.has(entry) || entry.line.length + 1 > left) continue;
+    kept.add(entry);
+    left -= entry.line.length + 1;
+  }
+  if (kept.size === 0) return [];
+  const lines = entries.filter((entry) => kept.has(entry)).map(({ line }) => line);
+  return [...lines, omittedNote(entries.length - kept.size)];
 }
 
 /**
@@ -547,16 +591,16 @@ export function serializeToolsToPrompt(
   const nonce = getToolNonce(tools);
   if (!nonce) return "";
 
-  const lines: string[] = [];
+  const entries: Array<{ name: string; line: string }> = [];
   for (const t of tools as OpenAIToolDef[]) {
     const fn = t?.function;
     if (!fn?.name) continue;
-    lines.push(formatToolPromptLine(fn, options.descriptionMaxChars));
+    entries.push({ name: fn.name, line: formatToolPromptLine(fn, options.descriptionMaxChars) });
   }
 
-  if (lines.length === 0) return "";
+  if (entries.length === 0) return "";
 
-  return [
+  const contract = [
     "The client application provides tools beyond your built-in ones. They are NOT in your " +
       "native tool registry; they are invoked via a plain-text protocol: the client parses " +
       "your reply and executes the tool on the user machine. Treat these client tools as " +
@@ -575,8 +619,10 @@ export function serializeToolsToPrompt(
       "with the answer and NO <tool> block; calling a tool there is a protocol violation.",
     "",
     "Available tools:",
-    ...lines,
   ].join("\n");
+  const budget = (options.maxChars ?? Infinity) - contract.length;
+  const lines = fitToolEntries(entries, budget, options.requiredTool);
+  return lines.length > 0 ? [contract, ...lines].join("\n") : "";
 }
 
 /**
@@ -725,7 +771,15 @@ export function prepareToolMessages(
   messages: Array<{ role: string; content: unknown }>
 ): ToolPrepResult {
   const requestedTools = bodyObj.tools;
-  const hasTools = Array.isArray(requestedTools) && requestedTools.length > 0;
+  // tool_choice "none" (string or {type:"none"}) declares tools but forbids calling them:
+  // inject no contract, and report hasTools=false so callers do not parse <tool> blocks either.
+  const toolChoice = bodyObj.tool_choice;
+  const toolsDisabled =
+    toolChoice === "none" ||
+    (typeof toolChoice === "object" &&
+      toolChoice !== null &&
+      (toolChoice as { type?: unknown }).type === "none");
+  const hasTools = Array.isArray(requestedTools) && requestedTools.length > 0 && !toolsDisabled;
   if (!hasTools) return { hasTools: false, requestedTools, effectiveMessages: messages };
 
   const toolPrompt = serializeToolsToPrompt(requestedTools);

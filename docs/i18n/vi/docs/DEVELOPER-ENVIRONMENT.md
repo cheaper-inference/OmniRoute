@@ -6,15 +6,24 @@
 
 Trang này giải thích cách dự án xử lý tệp `.env` cục bộ cũng như cách quản lý các tệp môi trường và bí mật khi phát triển OmniRoute.
 
-## Hành vi postinstall của .env
+## Thiết lập thanh toán
 
-Dự án có thể tạo một tệp `.env` cục bộ trong quá trình chạy `npm install` / `postinstall` để thuận tiện cho nhà phát triển. Tệp này chỉ dành cho việc phát triển và kiểm thử cục bộ, tuyệt đối không được commit vào hệ thống quản lý phiên bản.
+Chạy các lệnh này trong quá trình thanh toán bằng cây phụ thuộc của chính nó.
 
-Các điểm chính:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Tệp `.gitignore` của kho lưu trữ đã bỏ qua các tệp `.env*` (xem mục tương ứng trong `.gitignore`). Không xóa hoặc thay đổi quy tắc đó, trừ khi bạn chủ ý muốn commit một tệp ví dụ cụ thể và đã có quy trình được ghi lại cho việc này.
-- Nếu một bí mật thực bị vô tình commit vào kho lưu trữ, hãy xoay vòng/thu hồi thông tin xác thực ngay lập tức và xóa bí mật đó khỏi lịch sử kho lưu trữ (ví dụ: sử dụng `git filter-repo` hoặc một quy trình khắc phục tương đương). Hãy liên hệ với người phụ trách bảo mật/đầu mối liên hệ nếu bạn cần trợ giúp.
-- Đối với CI và môi trường sản xuất, hãy sử dụng bí mật CI hoặc một trình quản lý bí mật (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, v.v.) thay vì commit bí mật vào tệp.
+Tập lệnh thiết lập chuẩn bị cấu hình `root-dev`, xác minh các phần phụ thuộc đã cài đặt, đồng bộ hóa `.env` từ `.env.example` và cài đặt Husky. Chạy lại `npm run env:sync` sau khi kéo các thay đổi vào mẫu. Các giá trị hiện có được bảo tồn.
+
+CI cài đặt với `npm ci --ignore-scripts` và sử dụng [chính sách đã được xem xét](../config/quality/npm-install-scripts.json) cho các công việc cần Bun hoặc OpenCode. Nó chạy kiểm tra thời gian chạy gốc và đồng bộ hóa `.env` cho cả bản cài đặt mới và bộ đệm phụ thuộc được khôi phục. Để xem hồ sơ nào chọn hook nào, hãy chạy `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Những điểm chính:
+
+- `.gitignore` của kho lưu trữ đã bỏ qua các tệp `.env*` (xem mục `.gitignore` ). Không xóa hoặc thay đổi quy tắc đó trừ khi bạn cố tình có ý định đưa ra một tệp ví dụ cụ thể và có quy trình được ghi lại cho nó.
+- Nếu một bí mật thực sự vô tình được đưa vào kho lưu trữ, rotate/revoke thông tin xác thực ngay lập tức và xóa nó khỏi lịch sử kho lưu trữ (ví dụ: sử dụng `git filter-repo` hoặc quy trình khắc phục tương đương). Liên hệ với chủ sở hữu security/contact nếu bạn cần trợ giúp.
+- Đối với CI và sản xuất, hãy sử dụng bí mật CI hoặc trình quản lý bí mật (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, v.v.) thay vì lưu giữ bí mật vào tệp.
 
 ## Quy trình làm việc cục bộ được khuyến nghị
 

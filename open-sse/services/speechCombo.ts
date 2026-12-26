@@ -141,7 +141,8 @@ export async function executeSpeechCombo(
           credentialKey,
           null,
           targetAllowedConnections,
-          resolvedModel
+          resolvedModel,
+          { serviceKind: "tts" }
         );
       } catch {
         lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -180,7 +181,8 @@ export async function executeSpeechCombo(
             keylessCredentialKey,
             null,
             targetAllowedConnections,
-            resolvedModel
+            resolvedModel,
+            { serviceKind: "tts" }
           )
       );
       if (keylessRejection) {

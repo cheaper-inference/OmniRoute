@@ -7,8 +7,12 @@ import {
   type ModelCompatProtocolKey,
   type ThinkingReplayMode,
 } from "@/shared/constants/modelCompat";
-import { isForbiddenUpstreamHeaderName } from "@/shared/constants/upstreamHeaders";
+import {
+  isForbiddenUpstreamHeaderName,
+  isValidHttpHeaderName,
+} from "@/shared/constants/upstreamHeaders";
 import { isHiddenForModality } from "@/shared/utils/modelVisibility";
+import type { ModelRequestDefaults } from "@omniroute/open-sse/config/modelRequestDefaults";
 import { getKeyValue } from "./shared";
 import { finishModelCatalogWriteWithBackup } from "./modelCatalogWriteSignals";
 
@@ -41,6 +45,7 @@ function isValidUpstreamHeaderName(k: string): boolean {
   if (/[\r\n\0]/.test(k)) return false;
   if (/\s/.test(k)) return false;
   if (k.includes(":")) return false;
+  if (!isValidHttpHeaderName(k)) return false;
   return true;
 }
 
@@ -133,6 +138,7 @@ export type ModelCompatOverride = {
   /** Thinking-replay contract for this node's upstream — "redacted" | "text" | "none"
    *  (see open-sse/translator/helpers/thinkingReplayMode.ts). */
   thinkingReplay?: ThinkingReplayMode;
+  requestDefaults?: ModelRequestDefaults;
 };
 
 /** Nested provider → model map of explicit model-compat vision overrides. */
@@ -150,6 +156,29 @@ export function isOverrideHiddenForModality(
   modality: string
 ): boolean {
   return isHiddenForModality(override, modality);
+}
+
+/**
+ * #22042: a global hide/show must not be defeated by a stale per-modality entry.
+ * `hidden` is the value written globally ("hide/show everywhere"); every scoped
+ * entry that says the opposite is dropped, while entries that agree stay.
+ *
+ * The read rule still gives an explicit scoped entry precedence (#12172: a
+ * chat-scoped unhide may deliberately override a legacy global hide), so the
+ * contradiction has to be resolved at write time — otherwise `PATCH { isHidden:
+ * true }` stores a value no reader ever sees.
+ */
+export function reconcileHiddenModalities(
+  entry: Pick<ModelCompatOverride, "hiddenModalities">,
+  hidden: boolean
+): void {
+  if (!entry.hiddenModalities) return;
+  const kept: Record<string, boolean> = {};
+  for (const [modality, scoped] of Object.entries(entry.hiddenModalities)) {
+    if (Boolean(scoped) === hidden) kept[modality] = Boolean(scoped);
+  }
+  if (Object.keys(kept).length > 0) entry.hiddenModalities = kept;
+  else delete entry.hiddenModalities;
 }
 
 export function readCompatList(providerId: string): ModelCompatOverride[] {
@@ -289,7 +318,20 @@ export type ModelCompatPatch = {
   targetFormat?: string | null;
   supportsVision?: boolean | null;
   thinkingReplay?: ThinkingReplayMode | null;
+  requestDefaults?: ModelRequestDefaults | null;
 };
+
+function applyRequestSettingsPatch(next: ModelCompatOverride, patch: ModelCompatPatch): void {
+  if (patch.thinkingReplay === null) delete next.thinkingReplay;
+  else if (isThinkingReplayMode(patch.thinkingReplay)) next.thinkingReplay = patch.thinkingReplay;
+
+  if (patch.requestDefaults === undefined) return;
+  if (patch.requestDefaults && Object.keys(patch.requestDefaults).length > 0) {
+    next.requestDefaults = patch.requestDefaults;
+  } else {
+    delete next.requestDefaults;
+  }
+}
 
 export function compatByProtocolHasEntries(map: CompatByProtocolMap | undefined): boolean {
   if (!map || typeof map !== "object") return false;
@@ -319,13 +361,7 @@ export function mergeModelCompatOverride(
   const idx = list.findIndex((e) => e.id === modelId);
   const prev = idx >= 0 ? { ...list[idx] } : { id: modelId };
   const next: ModelCompatOverride = { ...prev, id: modelId };
-  if ("thinkingReplay" in patch) {
-    if (patch.thinkingReplay === null) {
-      delete next.thinkingReplay; // unset: revert to default prefix-assumed behavior
-    } else if (isThinkingReplayMode(patch.thinkingReplay)) {
-      next.thinkingReplay = patch.thinkingReplay;
-    }
-  }
+  applyRequestSettingsPatch(next, patch);
   if ("normalizeToolCallId" in patch) {
     if (patch.normalizeToolCallId === null) {
       delete next.normalizeToolCallId;
@@ -384,6 +420,8 @@ export function mergeModelCompatOverride(
       delete next.isHidden;
     } else {
       next.isHidden = Boolean(patch.isHidden);
+      // #22042: keep the stored row consistent with what every reader resolves.
+      reconcileHiddenModalities(next, Boolean(patch.isHidden));
     }
   }
   if ("apiFormat" in patch) {
@@ -413,7 +451,9 @@ export function mergeModelCompatOverride(
   const hasApiFormat = Object.prototype.hasOwnProperty.call(next, "apiFormat");
   const hasTargetFormat = Object.prototype.hasOwnProperty.call(next, "targetFormat");
   const hasVisionFlag = Object.prototype.hasOwnProperty.call(next, "supportsVision");
-  const hasThinkingReplayFlag = Object.prototype.hasOwnProperty.call(next, "thinkingReplay");
+  const hasRequestSettings = ["thinkingReplay", "requestDefaults"].some((key) =>
+    Object.hasOwn(next, key)
+  );
   if (
     hasNormalizeToolCallIdFlag ||
     hasPreserveFlag ||
@@ -421,7 +461,7 @@ export function mergeModelCompatOverride(
     hasHiddenFlag ||
     hasApiFormat ||
     hasTargetFormat ||
-    hasThinkingReplayFlag ||
+    hasRequestSettings ||
     hasVisionFlag ||
     compatByProtocolHasEntries(next.compatByProtocol) ||
     hasTopUpstream

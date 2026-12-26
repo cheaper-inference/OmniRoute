@@ -10,8 +10,8 @@
  * Adapted: OmniRoute previously promoted `reasoning.effort` only behind the
  * Copilot-client gate (commit 75d9a83c25), which silently dropped the field for
  * every other Responses client (OpenCode, Cursor, raw OpenAI Responses, ...).
- * This test pins the unconditional promotion of effort while keeping the
- * Copilot-only `summary` -> Claude thinking marker behind its existing gate.
+ * This test pins the unconditional promotion of effort. The `summary` -> Claude
+ * thinking display mapping is pinned in responses-reasoning-summary-claude-display.test.ts.
  */
 import test from "node:test";
 import assert from "node:assert/strict";

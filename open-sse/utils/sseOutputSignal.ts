@@ -54,11 +54,13 @@ function typedEventCarriesOutput(type: string, event: Record<string, unknown>): 
     return hasText(delta.text) || hasText(delta.thinking) || hasText(delta.partial_json);
   }
   if (type === "content_block_start" && isRecord(event.content_block)) {
-    return CLAUDE_TOOL_BLOCK_TYPES.has(String(event.content_block.type));
+    const blockType = event.content_block.type;
+    return typeof blockType === "string" && CLAUDE_TOOL_BLOCK_TYPES.has(blockType);
   }
   if (type.startsWith("response.") && type.endsWith(".delta")) return hasText(event.delta);
   if (type === "response.output_item.added" && isRecord(event.item)) {
-    return RESPONSES_TOOL_ITEM_TYPES.has(String(event.item.type));
+    const itemType = event.item.type;
+    return typeof itemType === "string" && RESPONSES_TOOL_ITEM_TYPES.has(itemType);
   }
   return null;
 }
@@ -86,6 +88,27 @@ function eventCarriesOutput(event: Record<string, unknown>): boolean {
   }
   if (Array.isArray(event.candidates)) return geminiCandidatesCarryOutput(event.candidates);
   return false;
+}
+
+/** Provider-side timing also sees thinking that may be hidden by translation. */
+export function providerEventCarriesOutput(payload: unknown): boolean {
+  if (!isRecord(payload)) return false;
+  if (payload.type === "content_block_start" && isRecord(payload.content_block)) {
+    // Claude can start generation in a thinking block whose tokens are never streamed.
+    const blockType = payload.content_block.type;
+    if (typeof blockType !== "string") return false;
+    return (
+      blockType === "text" ||
+      blockType === "thinking" ||
+      blockType === "redacted_thinking" ||
+      CLAUDE_TOOL_BLOCK_TYPES.has(blockType)
+    );
+  }
+  if (payload.type == null && isRecord(payload.message) && payload.message.role === "assistant") {
+    const message = payload.message;
+    return hasText(message.content) || hasText(message.thinking) || hasText(message.tool_calls);
+  }
+  return eventCarriesOutput(payload);
 }
 
 /** True when any `data:` event in this SSE chunk carries text, reasoning or a tool call. */

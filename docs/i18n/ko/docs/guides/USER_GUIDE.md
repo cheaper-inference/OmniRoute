@@ -234,31 +234,39 @@ Dashboard → Connect Kiro → AWS Builder ID 또는 Google/GitHub → 월 약 5
 
 ## 🎨 콤보
 
-각 카드의 핸들을 드래그하여 **대시보드 → 콤보**에서 콤보 카드의 순서를 직접 변경할 수 있습니다. 순서는 SQLite에 저장되며 다시 로드할 때 복원됩니다.
+콤보 카드를 직접 재정렬할 수 있습니다.** 대시보드 → 콤보** 각 카드의 핸들을 드래그하여 주문은 SQLite 에 저장되고 다시 로드할 때 복원됩니다.
 
-### 예시 1: 구독 최대 활용 → 저렴한 백업
+### 공급자, 모델 또는 계정 찾기
 
-```
-대시보드 → 콤보 → 새로 만들기
+콤보 만들기 또는 편집에서 단계별 공급자, 모델, 계정 및 콤보 참조 선택기에 로컬 검색 필드가 포함됩니다. 표시된 이름, 식별자, 공급자 별칭 또는 모델 소스로 검색한 다음 결과를 클릭하거나 화살표 키와 Enter를 사용합니다. 여러 검색어가 모두 일치해야 합니다. 검색을 지우거나 Esc 키를 누르면 선택한 값이 변경되지 않습니다.
 
-이름: premium-coding
-모델:
-  1. cc/claude-opus-4-7 (구독 기본 모델)
-  2. glm/glm-4.7 (저렴한 백업, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (가장 저렴한 대체 모델, $0.3/1M)
+검색하는 동안 자동 계정 선택이 계속 표시됩니다. 선택적 계정 제한 목록에는 별도의 필터가 있습니다. 표시된 결과 외부에서 선택한 계정은 선택된 상태로 유지되며 개수에는 해당 계정이 포함됩니다. 이메일 개인정보 보호가 켜져 있는 동안에는 숨겨진 이메일 조각을 검색할 수 없습니다. 단계를 추가하고 평소와 같이 콤보를 저장합니다. 쿼리를 입력해도 아무것도 저장되거나 테스트되지 않습니다.
 
-CLI에서 사용: premium-coding
-```
+연결 테스트 모델, 사용자 정의 CLI 기본 및 별칭 모델, 저장된 프록시 선택에 대해 동일한 로컬 검색을 사용할 수 있습니다. 기존 저장, 적용 및 테스트 작업은 별도로 유지됩니다.
 
-### 예시 2: 무료 전용(비용 없음)
+### 예 1: 구독 최대화 → 저렴한 백업
 
 ```
-이름: free-combo
-모델:
-  1. if/kimi-k2.7-code (무료 액세스로 표시됨, 제공업체 제한이 적용될 수 있음)
-  2. kr/qwen3-coder-next (Kiro 무료 대체 모델)
+Dashboard → Combos → Create New
 
-비용: 현재 $0로 표시됨. 약관 및 이용 가능 여부는 변경될 수 있음
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### 예 2: 무료 전용(비용 없음)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -418,7 +426,7 @@ OmniRoute 더 이상 필요하지 않은 경우 깔끔하게 제거할 수 있�
 ### VPS 배포
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -485,7 +493,7 @@ CLI 바이너리를 사용한 호스트 통합 모드의 경우 기본 문서의
 
 ### 무효 Linux (xbps-src)
 
-Void Linux 사용자는 `xbps-src` 크로스 컴파일 프레임워크를 사용하여 기본적으로 OmniRoute 패키징하고 설치할 수 있습니다. 이는 필수 `better-sqlite3` 기본 바인딩과 함께 Node.js 독립형 빌드를 자동화합니다.
+Void Linux 사용자는 `xbps-src` 크로스 컴파일 프레임워크를 사용하여 기본적으로 OmniRoute 패키징하고 설치할 수 있습니다. 이는 필수 `better-sqlite3` 기본 바인딩과 함께 Node.js 독립 실행형 빌드를 자동화합니다.
 
 <details>
 <summary><b>xbps-src 템플릿 보기</b></summary>
@@ -500,8 +508,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -585,28 +593,29 @@ post_install() {
 
 ### 환경 변수
 
-| 변하기 쉬운                             | 기본                     | 설명                                                                                                                          |
-| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(자동 생성)_            | JWT 서명 비밀 — 처음 실행 시 자동 생성되고 `server.env` 에 유지됩니다. 데이터 디렉터리가 일시적인 경우 명시적으로 설정합니다. |
-| `INITIAL_PASSWORD`                      | _(설정되지 않음)_        | 첫 번째 로그인 비밀번호입니다. npm/source 설치는 `CHANGEME` 로 시작합니다: 교체합니다. 설정되지 않음: 온보딩 마법사           |
-| `DATA_DIR`                              | `~/.omniroute`           | 데이터 디렉터리(db, 사용량, 로그)                                                                                             |
-| `PORT`                                  | 프레임워크 기본값        | 서비스 포트(예제에서는 `20128` )                                                                                              |
-| `HOSTNAME`                              | 프레임워크 기본값        | 호스트 바인딩(Docker 의 기본값은 `0.0.0.0`)                                                                                   |
-| `NODE_ENV`                              | 런타임 기본값            | 배포용 `production` 설정                                                                                                      |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | 대시보드에 표시되고 서버에 노출되는 공개 기반 URL (레거시 `BASE_URL` 대체)                                                    |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | 클라우드 동기화 엔드포인트 기반 URL (기존 `CLOUD_URL` 대체)                                                                   |
-| `API_KEY_SECRET`                        | _(자동 생성)_            | 생성된 API 키에 대한 HMAC 비밀 — 처음 실행 시 자동 생성되고 `server.env` 에 유지됩니다.                                       |
-| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` 에 Bearer API 키 적용                                                                                                 |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | 인증된 대시보드 사용자가 요청 시 저장된 전체 API 키 값을 공개하도록 허용                                                      |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | 캐시된 공급자 제한 데이터에 대한 서버측 새로 고침 주기. UI 새로 고침 버튼은 여전히 수동 동기화를 실행합니다.                  |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore 전에 자동 SQLite 스냅샷을 비활성화합니다. 수동 백업은 여전히 작동합니다                                 |
-| `APP_LOG_TO_FILE`                       | `true`                   | 애플리케이션 및 감사 로그를 디스크에 출력할 수 있습니다.                                                                      |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` 인증 쿠키 강제 적용( HTTPS 역방향 프록시 뒤)                                                                         |
-| `CLOUDFLARED_BIN`                       | 설정되지 않음            | 관리형 다운로드 대신 기존 `cloudflared` 바이너리 사용                                                                         |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | 관리형 빠른 터널(`http2`, `quic` 또는 `auto`)에 대한 전송                                                                     |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | MB 의 Node.js 힙 제한                                                                                                         |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | 최대 프롬프트 캐시 항목                                                                                                       |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | 최대 의미 캐시 항목                                                                                                           |
+| 변하기 쉬운                                    | 기본                                                  | 설명                                                                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(자동 생성)_                                         | JWT 서명 비밀 — 처음 실행 시 자동 생성되고 `server.env` 에 유지됩니다. 데이터 디렉터리가 일시적인 경우 명시적으로 설정합니다.          |
+| `INITIAL_PASSWORD`                             | _(설정되지 않음)_                                     | 첫 번째 로그인 비밀번호입니다. `.env.example` 에 비어 있으므로 npm/source 설치는 하나 없이 시작되고 온보딩 마법사에서 이를 요청합니다. |
+| `DATA_DIR`                                     | `~/.omniroute`                                        | 데이터 디렉터리(db, 사용량, 로그)                                                                                                      |
+| `PORT`                                         | 프레임워크 기본값                                     | 서비스 포트(예제에서는 `20128` )                                                                                                       |
+| `HOSTNAME`                                     | 프레임워크 기본값                                     | 호스트 바인딩(Docker 의 기본값은 `0.0.0.0`)                                                                                            |
+| `NODE_ENV`                                     | 런타임 기본값                                         | 배포용 `production` 설정                                                                                                               |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                              | 대시보드에 표시되고 서버에 노출되는 공개 기반 URL (레거시 `BASE_URL` 대체)                                                             |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                               | 클라우드 동기화 엔드포인트 기반 URL (기존 `CLOUD_URL` 대체)                                                                            |
+| `API_KEY_SECRET`                               | _(자동 생성)_                                         | 생성된 API 키에 대한 HMAC 비밀 — 처음 실행 시 자동 생성되고 `server.env` 에 유지됩니다.                                                |
+| `REQUIRE_API_KEY`                              | `false`                                               | `/v1/*` 에 Bearer API 키 적용                                                                                                          |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                               | 인증된 대시보드 사용자가 요청 시 저장된 전체 API 키 값을 공개하도록 허용                                                               |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                  | 캐시된 공급자 제한 데이터에 대한 서버측 새로 고침 주기. UI 새로 고침 버튼은 여전히 수동 동기화를 실행합니다.                           |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` 따릅니다)_ | API 키(비 OAuth) 연결에 대한 캐시된 공급자 제한 데이터에 대한 서버 측 새로 고침 주기. unset은 OAuth 간격을 따릅니다.                   |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                               | writes/import/restore 전에 자동 SQLite 스냅샷을 비활성화합니다. 수동 백업은 여전히 작동합니다                                          |
+| `APP_LOG_TO_FILE`                              | `true`                                                | 애플리케이션 및 감사 로그를 디스크에 출력할 수 있습니다.                                                                               |
+| `AUTH_COOKIE_SECURE`                           | `false`                                               | `Secure` 인증 쿠키 강제 적용( HTTPS 역방향 프록시 뒤)                                                                                  |
+| `CLOUDFLARED_BIN`                              | 설정되지 않음                                         | 관리형 다운로드 대신 기존 `cloudflared` 바이너리 사용                                                                                  |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                               | 관리형 빠른 터널(`http2`, `quic` 또는 `auto`)에 대한 전송                                                                              |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                 | MB 의 Node.js 힙 제한                                                                                                                  |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                  | 최대 프롬프트 캐시 항목                                                                                                                |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                 | 최대 의미 캐시 항목                                                                                                                    |
 
 전체 환경 변수 참조는 [README](../README.md) 를 참조하세요.
 
@@ -617,25 +626,25 @@ post_install() {
 <details>
 <summary><b>사용 가능한 모든 모델 보기</b></summary>
 
-> 아래 목록은 v3.8.0의 `open-sse/config/providerRegistry.ts`에서 선별한 것입니다. 클라우드 카탈로그(Gemini, OpenRouter 등)는 동적으로 동기화됩니다. 전체 실시간 카탈로그를 보려면 **Dashboard → Providers → [provider] → Available Models**를 열거나 `GET /api/models/catalog`을 호출하세요.
+> 아래 목록은 v3.8.0용 `open-sse/config/providerRegistry.ts` 에서 선별되었습니다. 클라우드 카탈로그(Gemini, OpenRouter 등)는 전체 라이브 카탈로그 오픈을 위해 — 동적으로 동기화됩니다.** 대시보드 → 공급자 → [공급자] → 사용 가능한 모델** 또는 `GET /api/models/catalog` 로 전화하세요.
 >
-> 제공업체의 기본 제공 목록이 최신 상태와 달라진 경우, 해당 페이지에서 **Import from /models**를 사용하거나 **Auto-Sync**를 활성화하여 실시간 업스트림 카탈로그를 가져오세요. 이는 v3.8.50에서 LLM7.io(`gemini-3.1-flash-lite`) 및 UncloseAI(`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)에 대해 확인되었습니다. 동일한 테스트 과정에서 Pollinations 익명 액세스는 업스트림 제한 상태로 유지되었습니다.
+> 공급자의 기본 제공 목록이 표류한 경우 다음을 사용하세요.** /models에서 가져오기** 해당 페이지에서 (또는 활성화** 자동 동기화** ) 라이브 업스트림 카탈로그를 가져옵니다. 이는 v3.8.50에서 LLM7.io(`gemini-3.1-flash-lite`) 및 UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)에 대해 확인되었습니다. 동일한 테스트가 진행되는 동안 수분 익명 액세스는 업스트림 제한으로 유지되었습니다.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude 코드(`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ 추론 단계: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ 계층: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — 무료 OAuth: **Dashboard → Providers → Kiro → Available Models**에 표시되는 실시간 카탈로그를 사용하세요. 사용 가능 여부는 계정 및 요금제에 따라 달라집니다.
+**Kiro (`kr/`)** — FREE OAuth: 아래에 표시된 라이브 카탈로그를 사용합니다.** 대시보드 → 공급자 → Kiro → 사용 가능한 모델** . 가용성은 계정 및 계획에 따라 다릅니다.
 
-**Qoder (`if/`)** — 무료 OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — 월 $9 정액 또는 사용량 기준: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo 플랫 또는 사용별: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API 키: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
@@ -643,13 +652,13 @@ post_install() {
 
 **xAI (`xai/`)** — Grok 네이티브: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU 호스팅: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU 호스팅: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (2027년 4월 30일에 폐기됨, `mistral/mistral-large-4` 사용), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026년 12월 31일에 Codestral을 폐기하고 OmniRoute 해당 날짜부터 410으로 이를 거부함)
 
-**Perplexity (`pplx/`)** — 검색 보강: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**당혹감(`pplx/`)** — 검색 확장: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — 오픈 소스: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (무료), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — 고속 추론: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — 빠른 추론: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
 **Cerebras (`cerebras/`)** — 웨이퍼 규모: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
@@ -659,13 +668,30 @@ post_install() {
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama 클라우드(`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google에서 API 키별로 실시간 동기화되며, 정적 목록은 없습니다. **Dashboard → Providers**에서 키를 연결한 다음 **Available Models**를 사용하여 현재 카탈로그를 가져오세요(예: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google 클라우드 `gemini/`)** : Google — 의 API 키별로 실시간 동기화되며 정적 목록이 없습니다. 키를 연결하세요** 대시보드 → 공급자** 그런 다음 사용** 사용 가능한 모델** 현재 카탈로그(예: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)를 가져옵니다.
 
-**기타 호환 제공업체**(일부): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock`(`aws-bedrock`를 통해), `azure-ai`, `openrouter`(패스스루 카탈로그), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. 각 제공업체는 `providerRegistry.ts`에서 자체 모델 목록을 관리하며, 제공업체가 `/models` 엔드포인트를 제공하는 경우 자동으로 동기화할 수 있습니다.
+#### 애플리케이션 기본 자격 증명이 있는 Vertex AI
 
-**모델 ID 참고:** OmniRoute는 제공업체 네이티브 ID(`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)를 사용합니다. 일부 ID에 점이 포함된 버전이 있는 이유는 업스트림 API가 해당 형식을 요구하기 때문입니다. 모델이 위에 나열되어 있지 않다면 `omniroute models --search <term>`을 실행하거나 `GET /api/models/catalog`을 호출하여 사용 가능 여부를 확인하세요.
+ADC 기본적으로 꺼져 있습니다. 먼저 서버에 `OMNIROUTE_VERTEX_ADC=true` 설정하세요. 이렇게 하면 키 없는 Vertex 연결이 OmniRoute 호스트의 자체 Google Cloud ID를 사용할 수 있습니다.
+
+로컬 OmniRoute 서버의 경우 서버를 실행하는 사용자로 다음 명령을 실행합니다.
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+해당 환경에서 OmniRoute 시작하십시오. ~ 안에** 대시보드 → 공급자** , 추가** 정점 AI** 또는** Vertex AI 파트너** 연결. 자격 증명 필드를 비워두고, 서버 프로젝트를 재정의하려면 Google Cloud 프로젝트 ID 입력하고 지역을 선택하세요. 기본 지역은 `us-central1` 입니다. 사용** 확인하다** 저장하기 전에 서버가 토큰을 얻을 수 있는지 확인합니다.
+
+제공된 API 키 또는 서비스 계정 자격 증명이 우선적으로 적용됩니다. 필드가 비어 있으면 OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` 에서 서비스 계정 또는 승인된 사용자 JSON 파일을 확인한 다음 gcloud에서 생성된 로컬 ADC 파일, Google Cloud에 연결된 서비스 계정을 확인합니다. OmniRoute 프로세스가 ADC 파일을 읽을 수 있는 gcloud를 실행합니다. 원격 서버 또는 컨테이너의 경우 해당 환경에서 자격 증명을 제공합니다.
+
+연결 프로젝트는 `GOOGLE_CLOUD_PROJECT` 및 `GCLOUD_PROJECT` 보다 우선합니다. 아무것도 설정되지 않은 경우 서비스 계정 파일 또는 Google Cloud 런타임이 해당 프로젝트를 제공할 수 있습니다. gcloud 사용자 ADC 파일은 Vertex 리소스 프로젝트와 별도로 할당량 프로젝트를 설정할 수 있습니다. [Google Cloud의 ADC 설정 가이드](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 및 [REST 할당량 프로젝트 요구 사항을](https://docs.cloud.google.com/docs/authentication/rest) 참조하세요.
+
+**기타 호환 제공업체** (선택됨): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` 통해 ), `azure-ai`, `openrouter` (통과 카탈로그), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. 각각은 `providerRegistry.ts` 에서 자체 모델 목록을 유지하며 공급자가 `/models` 끝점을 노출할 때 자동 동기화될 수 있습니다.
+
+**모델 IDs 에 대한 참고 사항:** OmniRoute 공급자 기본 IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)를 사용합니다. 일부 IDs 에는 점으로 구분된 버전이 포함되어 있습니다. 왜냐하면 업스트림 API 예상하는 방식이기 때문입니다. 모델이 위에 나열되지 않은 경우 `omniroute models --search <term>` 실행하거나 `GET /api/models/catalog` 눌러 가용성을 확인하세요.
 
 </details>
 
@@ -694,6 +720,12 @@ curl -X POST http://localhost:20128/api/provider-models \
 - OpenRouter 및 OpenAI/Anthropic-compatible 공급자는 다음에서 관리됩니다.** 사용 가능한 모델** 오직. 수동 추가, 가져오기 및 자동 동기화는 모두 동일한 사용 가능한 모델 목록에 있으므로 해당 공급자에 대한 별도의 사용자 정의 모델 섹션이 없습니다.
 - 그만큼** 맞춤형 모델** 섹션은 관리형 사용 가능 모델 가져오기를 노출하지 않는 공급자를 위한 것입니다.
 
+### 사용자 정의 메시지 엔드포인트가 내장된 Anthropic
+
+내장된 파일을 보내려면**Anthropic** 게이트웨이를 통한 API 키 연결, 연결 편집, 선택** 고급: 기본 URL 재정의** 를 입력하고 게이트웨이의 전체 메시지 엔드포인트(예: `https://gateway.example/v1/messages?deployment=blue` 를 입력합니다. OmniRoute 요청 및 연결 확인에 해당 URL 사용합니다. 쿼리에 `beta` 매개변수가 없는 경우에만 `beta=true` 추가하고 쿼리의 나머지 부분은 작성된 대로 남겨두므로 서명된 URL 계속 작동합니다. 구문 분석하지 않거나 `http` 또는 `https` 아닌 URL `api.anthropic.com` 로 돌아가는 대신 요청에 실패합니다.
+
+엔드포인트는 API 키에만 적용됩니다. 이 연결의 Claude OAuth 토큰(`sk-ant-oat…`)은 Anthropic 의 자체 엔드포인트를 유지합니다. 설정 토큰은 Claude 코드 제공자에 속합니다. [`claude setup-token` 토큰이 있는 Claude 코드를](../providers/CLAUDE_CODE_SETUP_TOKEN.md) 참조하세요.
+
 ### 맞춤형 OpenAI 호환 공급자
 
 OpenAI API (자체 호스팅 프록시, vLLM, 타사 수집기)를 사용하는 모든 게이트웨이를 자체 공급자 노드로 추가할 수 있습니다.
@@ -721,12 +753,14 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 이러한 키는 연결의 `providerSpecificData` 에 들어갑니다(예: `PUT /api/providers/{id}` 통해).
 
-- `toolNameMaxLength` (정수, 1–1024) — - 게이트웨이가 긴 도구 이름을 거부하는 OpenAI 채팅 형식 호환 연결용. 더 긴 이름은 짧은 별칭으로 전송되고 응답으로 복원됩니다. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 이미 설정 없이 64자 이상의 별칭 이름을 지정했습니다. 연결 값은 Azure OpenAI / Azure AI Foundry 기본값(더 엄격한 게이트웨이 뒤에 있는 Azure 연결)을 대체하고 사용자 지정 호환 노드에 대한 제한을 설정합니다. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 레지스트리 제한을 유지하고 이를 무시합니다.
+- `toolNameMaxLength` (정수, 1–1024) — - 게이트웨이가 긴 도구 이름을 거부하는 OpenAI 채팅 형식 호환 연결용. 더 긴 이름은 짧은 별칭으로 전송되고 응답으로 복원됩니다. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 이미 설정 없이 64자 이상의 별칭 이름을 지정했습니다. 연결 값은 Azure OpenAI / Azure AI Foundry 기본값(더 엄격한 게이트웨이 뒤의 Azure 연결)을 대체하고 사용자 지정 호환 노드에 대한 제한을 설정합니다. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 레지스트리 제한을 유지하고 이를 무시합니다.
 - `quotaEndpoint` — 게이트웨이의 quota/credits 엔드포인트, 대시보드 할당량 스트립 및 할당량 인식 라우팅을 읽어보세요. OpenAI 및 Anthropic 호환 연결 모두에서 작동합니다. 전체 모양은 `open-sse/services/usage/openaiCompatible.ts` 에 문서화되어 있습니다.
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control` markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That option is not enough on its own. With **Client Cache Control** on automatic (the default), markers are kept only for Claude Code requests, and only when the connection also sets `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client, choose **Always Preserve** instead. `PUT` replaces the whole `cache` object, so send both keys.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -857,7 +891,7 @@ curl http://localhost:20128/api/models/catalog
 | **P2C (두 가지 선택의 힘)** | 2개의 무작위 계정을 선택하고 더 건강한 계정으로 라우팅합니다. — 건강에 대한 인식을 바탕으로 부하의 균형을 유지합니다. |
 | **무작위의**                | Fisher-Yates shuffle을 사용하여 각 요청에 대해 무작위로 계정을 선택합니다.                                            |
 | **최소 사용**               | 가장 오래된 `lastUsedAt` 타임스탬프가 있는 계정으로 라우팅하여 트래픽을 균등하게 분배합니다.                          |
-| **비용 최적화**             | 우선순위 값이 가장 낮은 계정으로 라우팅하여 비용이 가장 낮은 제공업체에 맞게 최적화합니다.                            |
+| **비용 최적화**             | 가장 낮은 비용의 공급자를 위해 최적화하여 우선순위 값이 가장 낮은 계정으로 라우팅합니다.                              |
 
 **고급 콤보 및 자동 전략** (콤보별로 또는 `auto/*` 접두사 [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — ):
 
@@ -869,8 +903,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` 와 `cost-optimized`
 - 모든 후보자에 대한 `auto` — 점수 중심
 - `lkgp` (Last Known Good Provider) — 마지막으로 성공한 공급자에 고정한 다음 규칙으로 돌아갑니다.
-- `context-optimized` — 자유 컨텍스트 창이 가장 큰 모델을 선택합니다.
-- `context-relay` — 는 후속 턴을 위해 긴 컨텍스트 모델을 연결합니다.
+- `context-optimized` — 알려진 가장 큰 컨텍스트 창을 사용하여 모델을 먼저 시도합니다.
+- 대화가 다른 계정으로 이동할 때 `context-relay` — 우선순위 및 전달 요약
 
 #### 외부 고정 세션 헤더
 
@@ -986,13 +1020,12 @@ OmniRoute 다섯 가지 구성 요소로 공급자 수준 복원력을 구현합
    - **기본 쿨다운** — 재시도 가능한 업스트림 실패에 대한 기본 휴지 기간
    - **업스트림 재시도 힌트 사용** — 제공되는 경우 권위 있는 `Retry-After` 또는 재설정 힌트를 존중합니다.
    - **최대 백오프 단계** — 반복되는 실패에 대한 최대 지수 백오프 수준
-
 3. **공급자 회로 차단기** — 엔드투엔드 공급자 오류를 추적하고, 구성된 경고 임계값에서 공급자의 성능이 저하된 것으로 표시하고, 구성된 오류 임계값에 도달하면 차단기를 엽니다.
    - **저하 임계값** — `DEGRADED` 에 들어가기 전 연속 공급자 실패
    - **실패 임계값** — `OPEN` 에 들어가기 전 연속 공급자 실패
    - **시간 초과 재설정** — 공급자가 다시 테스트되기 전까지의 시간
    - **CLOSED** (정상) — 요청이 정상적으로 흐름
-   - **DEGRADED** 증가된 실패를 추적하는 동안 — 요청은 여전히 흐름
+   - **DEGRADED** 증가된 실패를 추적하는 동안 — 요청은 계속 흐릅니다.
    - **OPEN** 반복적인 실패 후 — 공급자가 일시적으로 차단됩니다.
    - **HALF_OPEN** — 공급자가 복구되었는지 테스트
 
@@ -1032,6 +1065,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **수입 검증:** 가져온 파일은 무결성(SQLite pragma check), 필수 테이블(`provider_connections`, `provider_nodes`, `combos`, `api_keys`) 및 크기(최대 100MB)에 대해 검증됩니다.
 
+**시스템 API 키:** 두 다운로드 모두 시스템 소유 API 키(서버 기능이 서버 내부에서만 생성하고 사용하는 키)의 비밀을 생략합니다. `.sqlite` 파일과 아카이브는 대신 비밀이 아닌 마커를 보유하므로 다운로드한 파일을 가져온 후에는 해당 키를 더 이상 사용할 수 없으며(`required_api_key_unavailable`) 이를 소유하는 기능은 새 키를 바인딩해야 합니다. ID(`POST /api/db-backups`)로 서버 백업을 복원하면 해당 백업이 유지됩니다. 일반 API 키는 이전과 같이 내보내집니다.
+
 **사용 사례:**
 
 - 머신 간 OmniRoute 마이그레이션
@@ -1049,7 +1084,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | **일반적인** | 시스템 스토리지 도구, 기본 동작, 엔드포인트 터널 가시성                                                                                  |
 | **모습**     | 테마 컨트롤(light/dark/system), 사이드바 가시성, Cloudflare/Tailscale/ngrok 터널 카드용 패널 토글                                        |
 | **AI**       | 예산 고려(통과/자동 제거/사용자 정의/적응형 — [THINKING_BUDGET.md](./THINKING_BUDGET.md) 참조), 전역 시스템 프롬프트, 프롬프트 캐시 통계 |
-| **보안**     | Login/Password 설정, IP 액세스 제어, `/models` 에 대한 API 인증, 공급자 차단, 프롬프트 주입 가드                                         |
+| **보안**     | Login/Password 설정, IP 액세스 제어, `/models` 에 대한 API 인증, 공급자 차단, 프롬프트 주입 보호                                         |
 | **라우팅**   | 글로벌 라우팅 전략(Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), 와일드카드 모델 별칭, 폴백 체인, 콤보 기본값  |
 | **회복력**   | 요청 대기열, 연결 휴지, 공급자 차단기 구성 및 휴지 대기 동작                                                                             |
 | **고급의**   | 전역 프록시 구성(HTTP/SOCKS5), 공급자별 프록시 재정의                                                                                    |
@@ -1111,7 +1146,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **텍스트 음성 변환(`POST /v1/audio/speech`)** 공급자:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI 2027년 1월 6일에 음성 모델을 종료합니다)
 - `hyperbolic/`
 - `deepgram/` (아우라)
 - `nvidia/` (까치 TTS)
@@ -1168,21 +1203,21 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ---
 
-## 🤖 자동 라우팅(설정 불필요)
+## 🤖 자동 라우팅(제로 구성)
 
-OmniRoute는 연결된 모든 제공자에서 각 요청에 가장 적합한 모델을 선택하는 **점수 기반 자동 라우터**를 기본 제공합니다. 유지 관리할 조합이 필요하지 않습니다. `auto/*` 접두사 중 하나를 사용하여 요청을 보내기만 하면 OmniRoute가 지연 시간, 비용, 성공률, 컨텍스트 적합성, 작업에 대한 모델 적합도, 최근 실패, 할당량, 서킷 브레이커 상태를 기준으로 후보에 점수를 매겨 즉석에서 가상 조합을 구성합니다.
+OmniRoute 다음과 함께 배송됩니다.** 점수 기반 자동 라우터** 연결된 모든 공급자 — 에서 각 요청에 가장 적합한 모델을 선택합니다. 유지 관리할 콤보가 없습니다. `auto/*` 접두사 중 하나를 사용하여 요청을 보내면 OmniRoute 즉석에서 가상 콤보를 조합하여 대기 시간, 비용, 성공률, 컨텍스트 적합성, 작업에 대한 모델 적합성, 최근 실패, 할당량 및 회로 차단기 상태에 대한 후보의 점수를 매깁니다.
 
-| 접두사         | 최적화 대상                                                                               |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `auto`         | 균형 잡힌 기본값(지연 시간 × 비용 × 성공률)                                               |
-| `auto/coding`  | 코딩 작업: Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek 코더를 우선                     |
-| `auto/cheap`   | 토큰당 비용 최소화, 더 높은 지연 시간 허용                                                |
-| `auto/fast`    | 지연 시간 최소화, 비용 무시                                                               |
-| `auto/offline` | 로컬 전용 제공자(Ollama, vLLM, llama.cpp) — 에어갭 환경에 유용                            |
-| `auto/smart`   | 추론 품질 우선(Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                  |
-| `auto/lkgp`    | "마지막으로 정상 작동한 제공자" — 마지막으로 성공한 제공자에 고정한 후 규칙 기반으로 대체 |
+| 접두사         | 최적화                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | 균형 잡힌 기본값(대기 시간 × 비용 × 성공률)                                                                                 |
+| `auto/coding`  | 코딩 작업: Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders 선호                                                       |
+| `auto/cheap`   | 가장 낮은 $/토큰, 더 높은 대기 시간 허용                                                                                    |
+| `auto/fast`    | 가장 짧은 지연 시간, 비용 무시                                                                                              |
+| `auto/offline` | 할당량 및 속도 제한 헤드룸(`offline-friendly` 팩)을 선호합니다. 로컬 전용이 아님: 요청은 계속 연결된 공급자에게 전달됩니다. |
+| `auto/smart`   | 품질 우선 추론(Opus, GPT-5 xhigh, R1, GLM 5.1 추론)                                                                         |
+| `auto/lkgp`    | "마지막으로 알려진 양호한 공급자" — 마지막으로 성공한 공급자를 고정한 다음 규칙으로 돌아갑니다.                             |
 
-예시:
+예:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -1190,12 +1225,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "이 Python 함수를 리팩터링해 주세요" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-자동 라우터에 관한 전체 설명은 [AUTO-COMBO.md](../routing/AUTO-COMBO.md)에서 확인할 수 있습니다. 여기에는 점수 가중치를 조정하고, 제공자를 블랙리스트에 추가하며, **Dashboard → Auto Combo**에서 라우팅 결정을 확인하는 방법이 포함되어 있습니다.
+자동 라우터는 점수 가중치, 블랙리스트 공급자를 조정하고 라우팅 결정을 검사하는 방법을 포함하여 [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — 에 자세히 설명되어 있습니다.** 대시보드 → 자동 콤보** .
 
 ---
 
@@ -1319,32 +1354,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 내부 CLI
 
-OmniRoute는 설정, 진단 및 런타임 제어를 위한 내부 CLI(`omniroute …`)를 제공합니다. 이는 타사 CLI(Claude Code, Cursor, Codex, Cline, …)가 OmniRoute와 통신할 수 있도록 구성하는 **대시보드의 "CLI Tools" 페이지와는 별개입니다**.
+OmniRoute 설정, 진단 및 런타임 제어를 위한 내부 CLI (`omniroute …`)를 제공합니다. 이것은** 대시보드의 "CLI Tools" 페이지와 별도로** , OmniRoute 와 통신할 수 있도록 타사 CLIs (Claude Code, Cursor, Codex, Cline, …)를 구성합니다.
 
 ```bash
-omniroute setup                    # 대화형 마법사(비밀번호, 공급자, 콤보)
-omniroute setup --non-interactive  # CI 친화적 모드
-omniroute doctor                   # 상태 진단(데이터 디렉터리, DB, 공급자, 포트)
-omniroute providers available      # 지원되는 공급자 목록 표시
-omniroute providers list           # 구성된 연결 목록 표시
-omniroute providers test <id>      # 공급자 연결 실시간 테스트
-omniroute combos list              # 콤보 목록 표시
-omniroute combos switch <name>     # 기본 콤보 설정
-omniroute models                   # 사용 가능한 모델 목록 표시(--json, --search)
-omniroute keys add | list | remove # 터미널에서 API 키 관리
-omniroute backup                   # 구성 + DB 스냅샷 생성
-omniroute restore [<timestamp>]    # 스냅샷에서 복원
-omniroute health                   # 상세 상태(차단기, 캐시, 메모리)
-omniroute quota                    # 공급자 할당량 사용량
-omniroute mcp status               # MCP 서버 상태
-omniroute a2a status               # A2A 서버 상태
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok 터널
-omniroute reset-password           # 관리자 비밀번호 재설정
-omniroute --mcp                    # stdio를 통해 MCP 서버 시작
-omniroute --port 3000              # 사용자 지정 포트에서 서버 시작
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-팁: 비정상적인 공급자 연결에 대한 알림을 받으려면 `omniroute doctor --json`을 모니터링 도구와 함께 사용하세요.
+팁: `omniroute doctor --json` 모니터링 도구와 연결하여 손상된 로컬 설치에 대해 경고하세요. `doctor` 공급자 연결을 테스트하지 않습니다. 이를 위해 `omniroute providers test <id>` 사용하십시오.
 
 ---
 

@@ -164,38 +164,38 @@ OmniRoute thỉnh thoảng **thăm dò** các nhà cung cấp mới để tìm r
 
 ---
 
-## Câu Hỏi Thường Gặp
+## Câu hỏi thường gặp
 
-### "Nó có luôn chọn mô hình đắt nhất không?"
+### "Nó sẽ luôn chọn mẫu đắt tiền nhất phải không?"
 
-**Không.** Theo mặc định, chi phí chỉ chiếm 15% số điểm. Một nhà cung cấp rẻ, nhanh và ổn định có thể vượt qua một nhà cung cấp đắt tiền. Hãy dùng `auto/cheap` nếu bạn muốn ưu tiên chi phí nhiều hơn nữa.
+**KHÔNG.** Chi phí mặc định chỉ bằng 15% số điểm. Một nhà cung cấp rẻ, nhanh, lành mạnh có thể đánh bại một nhà cung cấp đắt tiền. Sử dụng `auto/cheap` nếu bạn muốn ưu tiên chi phí hơn nữa.
 
-### "Điều gì xảy ra nếu một nhà cung cấp ngừng hoạt động?"
+### "Điều gì sẽ xảy ra nếu một nhà cung cấp ngừng hoạt động?"
 
-OmniRoute tự động bỏ qua nhà cung cấp đó và thử nhà cung cấp tiếp theo. Nếu một nhà cung cấp liên tục gặp lỗi, nhà cung cấp đó sẽ tạm thời bị loại (5-30 phút). Bạn không cần làm gì cả.
+OmniRoute tự động bỏ qua nó và thử cái tiếp theo. Nếu nhà cung cấp tiếp tục không thành công, nhà cung cấp đó sẽ tạm thời bị loại (5-30 phút). Bạn không cần phải làm gì cả.
 
 ### "Tôi có thể xem nhà cung cấp nào đã được sử dụng không?"
 
-Hãy kiểm tra các header phản hồi — OmniRoute bao gồm nhà cung cấp và mô hình được sử dụng trong mỗi phản hồi.
+Kiểm tra tiêu đề phản hồi — OmniRoute bao gồm nhà cung cấp và mô hình được sử dụng trong mỗi phản hồi.
 
-### "Nó có học từ cách sử dụng của tôi không?"
+### "Nó có học được từ cách sử dụng của tôi không?"
 
-Có! Hệ thống chấm điểm sử dụng dữ liệu lịch sử (độ trễ, tỷ lệ lỗi, tỷ lệ thành công) để đưa ra quyết định tốt hơn theo thời gian.
+Đúng! Hệ thống tính điểm sử dụng dữ liệu lịch sử (độ trễ, tỷ lệ lỗi, tỷ lệ thành công) để đưa ra quyết định tốt hơn theo thời gian.
 
 ### "Sự khác biệt giữa `auto` và `auto/smart` là gì?"
 
 - `auto` — Cân bằng, thăm dò 5%
-- `auto/smart` — Ưu tiên chất lượng (cùng trọng số với `auto/coding`), thăm dò 10%
+- `auto/smart` — Chất lượng là trên hết (cùng trọng số với `auto/coding`), thăm dò 10%
 
-Hãy dùng `auto/smart` khi bạn muốn chất lượng tốt nhất và chấp nhận việc thỉnh thoảng thực hiện thăm dò.
+Sử dụng `auto/smart` khi bạn muốn có chất lượng tốt nhất và thỉnh thoảng có thể khám phá.
 
-### "Tôi có thể buộc sử dụng một nhà cung cấp cụ thể không?"
+### "Tôi có thể buộc một nhà cung cấp cụ thể không?"
 
-Có! Hãy dùng một combo với chiến lược `priority` thay vì `auto`, sau đó gửi **tên chính xác** của combo trong trường `model` (ví dụ: `model: "my-combo"` — không phải `auto`). Xem [Tài Liệu Tham Khảo Kỹ Thuật](../routing/AUTO-COMBO.md) để biết chi tiết.
+Đúng! Sử dụng kết hợp với chiến lược `priority` thay vì `auto`, sau đó gửi kết hợp** tên chính xác** dưới dạng trường `model` (ví dụ `model: "my-combo"` — không phải `auto`). Lệnh đã lưu là điểm bắt đầu; [khả năng tương thích yêu cầu](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) có thể thay đổi mục tiêu nào được thử trước.
 
-### "Cách này khác với round-robin như thế nào?"
+### "Điều này khác với vòng tròn như thế nào?"
 
-Round-robin luân phiên qua các nhà cung cấp theo thứ tự. Auto-combo **chấm điểm từng nhà cung cấp** và chọn nhà cung cấp tốt nhất. Cách này thông minh hơn — nó xem xét trạng thái hoạt động, tốc độ, chi phí và chất lượng.
+Chu kỳ vòng tròn thông qua các nhà cung cấp theo thứ tự. Tự động kết hợp** chấm điểm từng nhà cung cấp** và chọn cái tốt nhất. Đó là — thông minh hơn khi xem xét sức khỏe, tốc độ, chi phí và chất lượng.
 
 ---
 

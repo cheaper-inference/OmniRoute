@@ -49,7 +49,11 @@ test("BigModel.cn and Z.AI expose distinct platform links and localized descript
   assert.equal(bigmodel.website, "https://open.bigmodel.cn");
   assert.match(bigmodel.apiHint, /bigmodel\.cn\/usercenter\/proj-mgmt\/apikeys/);
   assert.equal(zai.website, "https://z.ai/model-api");
-  assert.equal(zai.apiHint, "Create an API key at https://z.ai/manage-apikey/apikey-list.");
+  assert.equal(zai.hasFree, true);
+  assert.equal(
+    zai.apiHint,
+    "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash use the standard API. Create a Standard API Key at https://z.ai/manage-apikey/apikey-list."
+  );
 
   const en = JSON.parse(readFileSync("src/i18n/messages/en.json", "utf8"));
   const zhCN = JSON.parse(readFileSync("src/i18n/messages/zh-CN.json", "utf8"));
@@ -57,7 +61,7 @@ test("BigModel.cn and Z.AI expose distinct platform links and localized descript
   assert.match(en.providers.onboardingProviderDescriptions.bigmodel, /BigModel\.cn/);
   assert.match(zhCN.providers.onboardingProviderDescriptions.bigmodel, /智谱开放平台/);
   assert.match(zhTW.providers.onboardingProviderDescriptions.bigmodel, /智譜開放平台/);
-  assert.match(en.providers.onboardingProviderDescriptions.zai, /z\.ai\/manage-apikey/);
+  assert.equal(en.providers.onboardingProviderDescriptions.zai, zai.apiHint);
   assert.match(zhCN.providers.onboardingProviderDescriptions.zai, /z\.ai\/manage-apikey/);
   assert.match(zhTW.providers.onboardingProviderDescriptions.zai, /z\.ai\/manage-apikey/);
 

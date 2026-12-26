@@ -18,7 +18,6 @@ const PREMIUM_MODELS = new Set([
 function premiumModelRequiresKeyError(model: string): Error {
   const enhanced = new Error(
     `Pollinations model "${model}" requires an API key. ` +
-      `Free keyless models: openai, openai-fast, openai-large, qwen-coder, mistral, deepseek, grok, gemini-flash-lite-3.1, perplexity-fast, perplexity-reasoning. ` +
       `Get a Pollinations API key at https://enter.pollinations.ai and add it in Settings → API Keys.`
   );
   (enhanced as any).status = 401;

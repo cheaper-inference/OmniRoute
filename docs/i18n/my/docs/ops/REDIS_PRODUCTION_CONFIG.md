@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker ဆက်တင်များကို ရေးပါ။
 
-prod compose (`docker-compose.prod.yml`) သည် `redis:8.6.2-alpine` အသုံးပြုသည်။ ထည့်ရန်-
+prod compose (`docker-compose.prod.yml`) သည် `redis:8.8.5-alpine` အသုံးပြုသည်။ ထည့်ရန်-
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -143,7 +143,7 @@ redis:
 
 **ပုံတူအားလုံးအတွက် Redis တစ်ခုတည်း** — နှုန်းကန့်သတ်ချက် Lua ဇာတ်ညွှန်းသည် တရားဝင်သော့နေရာတစ်ခုပေါ်တွင် မူတည်သည်။ ပုံတူများနောက်ကွယ်ရှိ Redis ဖြစ်ရပ်များစွာသည် အနုမြူစွမ်းအားကို ဆုံးရှုံးစေပြီး ဘတ်ဂျက်နှစ်ဆဖြစ်သည်။ အပလီကေးရှင်းပုံတူများအားလုံးအတွက် Redis (သို့မဟုတ် Redis Sentinel အစုအဝေးတစ်ခု) ကို အသုံးပြုပါ။
 
-**ချိတ်ဆက်မှုအရေအတွက်-** အပလီကေးရှင်းပုံတူတစ်ခုစီကို ဖွင့်သည်။** 2 TCP ဆက်သွယ်မှု** Redis (ကန့်သတ်ဖောက်သည် + ခွဲတမ်းစတိုးဆိုင်ကလိုင်းယင့်) ကို သတ်မှတ်သည်။ ပုံတူ → 20 ချိတ်ဆက်မှု 10 ခုတွင်၊ မူရင်း Redis instance ၏ 10k ချိတ်ဆက်မှုမျက်နှာကျက်တွင် ကောင်းမွန်စွာ။
+**ချိတ်ဆက်မှုအရေအတွက်-** အပလီကေးရှင်းပုံတူတစ်ခုစီကို ဖွင့်သည်။** 2 TCP ဆက်သွယ်မှု** Redis (အဆင့်ကန့်သတ်ထားသော client + quota store client)။ ပုံတူ → 20 ချိတ်ဆက်မှု 10 ခုတွင်၊ မူရင်း Redis instance ၏ 10k ချိတ်ဆက်မှုမျက်နှာကျက်တွင် ကောင်းမွန်စွာ။
 
 ### 5. စောင့်ကြည့်လေ့လာခြင်း။
 
@@ -166,7 +166,7 @@ redis:
 
 ### 6. Redis-လိုက်ဖက်သောဆာဗာများ
 
-ဤနေရာတွင် အသုံးပြုသည့် ဆာဗာတိုင်းသည် Lua scripts များကို လုပ်ဆောင်ရပါမည်- နှုန်းကန့်သတ်ချက်မှာ `EVAL` တစ်ခုဖြစ်သည်။ Lua မရှိသောဆာဗာတွင် `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` မှတ်တမ်းပြုပြီး လုပ်ငန်းစဉ်တစ်ခုစီတွင် အရေအတွက်များကို မှတ်သားထားသောကြောင့် ပုံတူတစ်ခုစီသည် ကန့်သတ်ချက်ကို သူ့ဘာသာသူ တွန်းအားပေးသည်။ မျှဝေထားသော session-affinity စတိုး (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) သည် ပင်နံပါတ်များကို `EVAL` ဖြင့် ဖတ်ပြီး အပ်ဒိတ်လုပ်သည် . Lua မပါဘဲ၎င်းသည် `[SESSION_AFFINITY] Redis error; falling back to SQLite.` မှတ်တမ်းတင်ပြီးပုံတူတစ်ခုစီသည်၎င်း၏ကိုယ်ပိုင် pin များကိုသိမ်းဆည်းထားသည်။ အခြားအလုပ်ဝန်များသည် ရိုးရှင်းသောအမိန့်များ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes and sets) ကိုအသုံးပြုပြီး semantic cache ၏ Redis backend သည် `FT.*` command များကို ပေးပို့ခြင်းမရှိပါ။
+ဤနေရာတွင် အသုံးပြုသည့် မည်သည့်ဆာဗာမဆို Lua scripts များကို လုပ်ဆောင်ရပါမည်- နှုန်းကန့်သတ်ချက်မှာ `EVAL` တစ်ခုဖြစ်သည်။ Lua မရှိသောဆာဗာတွင် `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` မှတ်တမ်းပြုပြီး လုပ်ငန်းစဉ်တစ်ခုစီတွင် အရေအတွက်များကို မှတ်သားထားသောကြောင့် ပုံတူတစ်ခုစီသည် ကန့်သတ်ချက်ကို သူ့ဘာသာသူ တွန်းအားပေးသည်။ မျှဝေထားသော session-affinity စတိုး (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) သည် ပင်နံပါတ်များကို `EVAL` ဖြင့် ဖတ်ပြီး အပ်ဒိတ်လုပ်ပါသည်။ Lua မပါဘဲ၎င်းသည် `[SESSION_AFFINITY] Redis error; falling back to SQLite.` မှတ်တမ်းတင်ပြီးပုံတူတစ်ခုစီသည်၎င်း၏ကိုယ်ပိုင် pin များကိုသိမ်းဆည်းထားသည်။ အခြားအလုပ်ဝန်များသည် ရိုးရှင်းသောအမိန့်များ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes and sets) ကိုအသုံးပြုပြီး semantic cache ၏ Redis backend သည် `FT.*` command များကို ပေးပို့ခြင်းမရှိပါ။
 
 Tested with OmniRoute 3.8.52: KiviDB 1.2.0 with its Lua image (`kividb/kividb:v1.2.0-lua`). The rate limiter (including a second process sharing the counters), auth cache, quota store, warmup circuit breaker, semantic cache store, and a `/v1/chat/completions` request through the chat handler passed 18 of the 19 checks that pass on Redis 8.10.3. The one that differs: `INCRBYFLOAT` stores `0.1 + 0.2` as `0.30000000000000004` where Redis stores `0.3` ([kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387)). The quota store parses both with `parseFloat`, but the two numbers differ in the last digits, so a comparison that falls exactly on a quota boundary can come out differently. The session-affinity store was not part of that run. ([setup](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [results](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat))
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                                                      |
 | `src/lib/quota/redisQuotaStore.ts` | ရွေးချယ်နိုင်သော ခွဲတမ်းစတိုးအတွက် Redis client ကို ခွဲခြားပါ။                          |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` နှင့် `redis` ခွဲတမ်းယာဉ်မောင်းများအကြား ပြောင်းသည်။                           |
-| `docker-compose.prod.yml`          | ကုန်ပစ္စည်း Redis ကွန်တိန်နာ (ပုံ `redis:8.6.2-alpine`)                                 |
+| `docker-compose.prod.yml`          | ကုန်ပစ္စည်း Redis ကွန်တိန်နာ (ပုံ `redis:8.8.5-alpine`)                                 |
 | `.env.example`                     | Redis env vars စာတမ်းပြုစုခြင်း။                                                        |
 | `src/app/api/local/redis/`         | dev container orchestration အတွက်API လမ်းကြောင်းများ                                    |
 | `bin/cli/commands/redis.mjs`       | dev container orchestration အတွက်CLI ညွှန်ကြားချက်များ                                  |

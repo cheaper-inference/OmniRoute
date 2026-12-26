@@ -24,7 +24,7 @@ OmniRoute סורק תגובות שגיאה משירותים במעלה הזרם 
 
 ## מילות מפתח מובנות
 
-7 מחרוזות המשנה האלה חלות תמיד (ללא תלות ברישיות), ללא קשר לרשימה מותאמת אישית כלשהי:
+7 מחרוזות המשנה האלה חלות תמיד (לא תלוי רישיות), ללא קשר לרשימה מותאמת אישית כלשהי:
 
 ```
 account_deactivated
@@ -36,72 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> רשימה זו מתפתחת ככל שספקים משנים את נוסח החסימה שלהם. העותק הקובע
-> הוא `ACCOUNT_DEACTIVATED_SIGNALS` בקובץ `open-sse/services/accountFallback.ts`;
-> יש להתייחס לבלוק שלעיל כתמונת מצב.
+> רשימה זו מתפתחת ככל שספקים משנים את נוסח האיסור שלהם. העותק הסמכותי הוא `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; התייחס לבלוק למעלה כאל תמונת מצב.
 
-### לא חסימה: בקשות אימות שניתנות לטיפול על ידי המפעיל
+### לא איסור: הנחיות אימות הניתנות להפעלה
 
-`verify your account to continue` **הופיע בעבר** ברשימה שלעיל. הוא אינו אות חסימה
-וכעת נמצא ב-`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, שמסווג אותו כ-`PROJECT_ROUTE_ERROR`
-הניתן להתאוששות, במקום לסיים את החיבור לצמיתות.
+`verify your account to continue`** היה פעם** ברשימה למעלה. זה לא אות איסור ועכשיו הוא חי ב- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, שמסווג כ- `PROJECT_ROUTE_ERROR` בר-שחזור במקום למסגר את החיבור.
 
-Google Cloud Code / Antigravity מחזירים אותו בתור `403 VALIDATION_REQUIRED`. הוא
-**זמני ומופיע בחשבונות תקינים בעלי מכסה מלאה** — כפי שנמדד בפריסה פעילה
-(2026-09-25, `proxy_logs`): חיבור Antigravity אחד החזיר 33 תגובות 403 כאלה
-בתוך 10 דקות ונשאר `active`, בעוד שחיבור מקביל שהחזיק 100 % מהמכסה שלו
-בכל 17 החלונות נחסם לצמיתות בעקבות תגובה **יחידה** כזו. ההבדל היחיד
-היה איזו בקשה קיבלה במקרה את התגובה.
+Google Cloud Code/ Antigravity החזר אותו כ- `403 VALIDATION_REQUIRED`. זה כן** חולף ויורה על חשבונות בריאים עם מכסה מלאה** — נמדד בפריסה חיה (2026-09-25, `proxy_logs`): חיבור Antigravity אחד החזיר 33 מתוך 403s אלה בתוך 10 דקות ונשאר `active`, בעוד שחיבור אחים המחזיק 100% מהמכסה שלו בכל 17 החלונות נאסר לצמיתות על ידי** אֶחָד** אֶחָד. ההבדל היחיד היה איזה ניסיון הוגש במקרה.
 
-ההבחנה חשובה משום שהתאמה סופית היא `permanent: true` (תקופת צינון של שנה,
-ללא התאוששות אוטומטית), בעוד שהמפעיל יכול להסיר בקשת אימות בדפדפן.
-השארת הביטוי ברשימת החסימות גם הפכה את ענף 403 של cloud-code הניתן להתאוששות
-ב-`classifyProviderError` לבלתי נגיש עבור ניסוח זה, משום ש-`accountDeactivated`
-נבדק ראשון — ולכן מנגנון ההתאוששות של נתיב הפרויקט שנוסף עבור Gemini Code Assist
-ב-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) וב-
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) לא היה יכול לפעול לעולם.
+ההבחנה חשובה מכיוון שהתאמה מסוף היא `permanent: true` (התקררות לשנה, לעולם אינה מתאוששת אוטומטית), בעוד שהמפעיל מנקה בקשת אימות בדפדפן. שמירת הביטוי ברשימת החסימה גם הפכה את ענף קוד ענן 403 הניתן לשחזור ב- `classifyProviderError` לבלתי ניתן להשגה עבור הניסוח הזה, מכיוון ש- `accountDeactivated` מוערך ראשון — כך ששחזור מסלול הפרויקט שהתווסף עבור Gemini Code Assist ב- [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) ו- [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) לעולם לא יוכל לפעול.
 
-שלוש טבלאות האותות הסמוכות וה**נפרדות** הבאות _אינן_ חלק מזיהוי מילות מפתח לחסימה:
+שלושה סמוכים,** נִפרָד** טבלאות האותות הן _לא_ חלק מזיהוי מילות מפתח אסורות:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — החיוב/המכסה אזלו (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → מצב סופי `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **לא סופי**; רענון אסימון יכול לאפשר התאוששות.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **לא סופי**; על המפעיל
-  לאמת מחדש את החשבון אצל הספק. נמצא ב-`open-sse/services/errorClassifier.ts`
-  (השניים האחרים נמצאים ב-`accountFallback.ts`). ראו את הסעיף שלעיל.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** לא טרמינלי** ; רענון אסימון יכול להתאושש.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** לא טרמינלי** ; על המפעיל לאמת מחדש את החשבון במעלה הזרם. גר ב- `open-sse/services/errorClassifier.ts` (השניים האחרים חיים ב- `accountFallback.ts`). עיין בסעיף למעלה.
 
-הערה: ביטויים זמניים נפוצים כגון **`rate limit`** / `429` מטופלים באמצעות
-נתיב הגבלת הקצב / תקופת הצינון של החיבור, ו**אינם** אותות חסימה.
+הערה: ביטויים חולפים נפוצים כמו**`rate limit`** / `429` מטופלים על ידי נתיב מגבלת הקצב / התקררות חיבור והם** לֹא** סימני איסור.
 
-## תהליך הזיהוי
+## זרימת זיהוי
 
 ```
-תגובת שגיאה משירות במעלה הזרם
-  → גוף התגובה מומר למחרוזת ולאותיות קטנות
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [התאמת תת-מחרוזת]
-  → נמצאה התאמה?
-      → connection testStatus = "banned"      (קבוע — תקופת צינון של שנה, ללא התאוששות אוטומטית)
-      → אם ההגדרה `autoDisableBannedAccounts` מופעלת ו-`autoDisableBannedScope`
-        כוללת את החיבור הזה (`all`, או `subscription` עבור OAuth/קובצי Cookie/הפעלה)
-        → גם isActive = false. מפתחות API בתשלום מראש נשארים פעילים כאשר התחום הוא
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → המערכת מדלגת על החיבור במהלך בחירת חשבון (סטטוסים משולבים מסוג QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- ההתאמה היא חיפוש **תת-מחרוזת ללא תלות ברישיות** בגוף **התגובה**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- המעבר הסופי והקבוע ל-`banned` מתבצע כאשר גוף התגובה מכיל סימן חסימה, ב**כל
-  סטטוס HTTP** (באמצעות `markAccountUnavailable` → `checkFallbackError`). התווית
-  המצומצמת יותר **`deactivated`** (`isActive=false` כאשר לחיבור אין מפתחות API
-  חלופיים) נכתבת על ידי הנתיב המוטמע של `chatCore.ts` עבור **HTTP 401 / 403**
-  (מסווג באמצעות `classifyProviderError` → `ACCOUNT_DEACTIVATED`). שימו לב שהנתיב
-  `markAccountUnavailable()` כותב מצב סופי _שונה_ — **`expired`** — עבור אותו
-  סימן `ACCOUNT_DEACTIVATED` (באמצעות `resolveTerminalConnectionStatus`), ולכן
-  אותה חסימה עשויה להופיע כ-`deactivated` או כ-`expired`, בהתאם לנתיב שטיפל
-  בתגובה. (הערת הקוד הישנה יותר אומרת "כאשר גוף תגובת 401 מכיל את המחרוזות
-  האלה" — ניסוח זה מצמצם את ההתנהגות הנוכחית יתר על המידה.)
-- חיבור במצב `banned` מוחרג מהבחירה בכל מקום שבו מסוננים מצבים סופיים
-  (`isTerminalConnectionStatus`, ‏`QUOTA_BLOCKING_CONNECTION_STATUSES` המשולב).
+- ההתאמה היא א** מחרוזת משנה שאינה תלוית רישיות** לחפש על התגובה** גוּף** (`isAccountDeactivated`, `accountFallback.ts`).
+- מסוף `banned` הקבוע יורה על גוף אות אסור בכל סטטוס HTTP** מלבד 408, 429 ו-5xx** (סטטוס חולף שמצטט רק ביטוי ban אינו ban), דרך `markAccountUnavailable` → `checkFallbackError`. כמה שיותר צר**`deactivated`** תווית (`isActive=false` כאשר לחיבור אין מפתחות API רזרביים) נכתבת על ידי נתיב `chatCore.ts` המוטבע ב-**HTTP 401 / 403** (מסווג באמצעות `classifyProviderError` → `ACCOUNT_DEACTIVATED`). שימו לב שנתיב `markAccountUnavailable()` כותב סטטוס מסוף _different_ —**`expired`** — עבור אותו אות `ACCOUNT_DEACTIVATED` (באמצעות `resolveTerminalConnectionStatus`), כך שאותו ban יכול להופיע בתור `deactivated` או `expired` תלוי באיזה נתיב טיפל בתגובה. (הערת הקוד הישנה יותר אומרת "כאשר גוף 401 מכיל את המחרוזות האלה" — שממעיטה בהתנהגות הנוכחית.)
+- חיבור `banned` אינו נכלל בבחירה בכל מקום שבו מסוננים סטטוסי מסוף (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## תחולה — אילו ספקים נסרקים
 

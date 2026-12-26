@@ -10,6 +10,7 @@
  */
 
 import { sanitizeErrorMessage } from "./error.ts";
+import { claudeServerToolUseSchema, claudeWebToolResultSchema } from "./claudeServerToolUse.ts";
 import { classifyFakeSuccessBody } from "../services/errorClassifier.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../translator/helpers/responsesTerminalStatus.ts";
 import {
@@ -294,7 +295,10 @@ export function detectMalformedNonStream(
       if (b.type === "tool_use" && typeof b.id === "string" && (b.id as string).length > 0) {
         return true;
       }
-      return false;
+      // A valid native server tool call or a deferred web tool result can stand alone.
+      return b.type === "server_tool_use"
+        ? claudeServerToolUseSchema.safeParse(b).success
+        : claudeWebToolResultSchema.safeParse(b).success;
     });
     if (hasOutput) return null;
 

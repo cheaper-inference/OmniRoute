@@ -4,21 +4,15 @@
 
 ---
 
-> **Isi iyi nke eziokwu:** `src/lib/cloudAgent/` na `src/app/api/v1/agents/tasks/`
-> **Emelitere ikpeazụ:** 2026-06-28 — v3.8.40 (mmelite frontmatter; ndị nnọchi anya 4 gụnyere cursor-cloud)
+> **Isi mmalite nke eziokwu:** `src/lib/cloudAgent/` na `src/app/api/v1/agents/tasks/`
 
-OmniRoute na-ahazi ndị nnọchi anya ide koodu nke ndị ọzọ na-akwado n'igwe ojii (Codex Cloud, Cursor,
-Devin, Jules) dị ka ọrụ na-adịte aka. A na-etinye onye nnọchi anya ọ bụla n'azụ otu interface ka
-ndị ahịa nwee ike izipu prompt + URL repo ma nata nsonaazụ n'enweghị mkpa ijikwa
-API ndị pụrụ iche nke onye na-eweta ọrụ.
+OmniRoute na-ahazi ndị ọrụ nzuzo nke igwe ojii na-akwado nke atọ (Codex Cloud, Cursor, Devin, Jules) dị ka ọrụ na-adịte aka. A na-ekechi onye ọrụ ọ bụla n'azụ otu interface otu ka ndị ahịa nwee ike nyefee + repo URL ngwa ngwa wee nweta nsonaazụ na-emekọghị APIs akọwapụtara nke onye na-eweta ya.
 
-Ọrụ Onye Nnọchi Anya Igwe Ojii **abụghị** mmecha nkata nkịtị. Ọ bụ ngalaba ọrụ na-adịgide adịgide,
-nwere ọtụtụ usoro, nke nwere ike iwe nkeji ruo ọtụtụ awa, nwee ike ịmepụta Pull Request dị ka
-artifact ya, ma na-akwado ozi ndị ọzọ na-esochi na (n'aka ụfọdụ ndị na-eweta ọrụ) ọnụ ụzọ nkwado atụmatụ.
+Ọrụ Agent Cloud bụ** ọ bụghị** emecha nkata mgbe niile. Ọ bụ ọrụ na-adịgide adịgide, ọtụtụ nzọụkwụ nwere ike were nkeji ruo awa, nwere ike iwepụta arịrịọ Pull dị ka ihe arụpụtara ya, ma na-akwado ozi na-esochi yana (n'ụfọdụ ndị na-enye ọrụ) na-eme atụmatụ ọnụ ụzọ nnabata.
 
-![Usoro ndụ ọrụ Onye Nnọchi Anya Igwe Ojii](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> Isi iyi: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> Isi mmalite: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## Ndị Nnọchi Anya A Na-akwado
 

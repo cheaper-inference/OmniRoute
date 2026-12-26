@@ -9,6 +9,7 @@
 
 import { logger } from "../../../open-sse/utils/logger.ts";
 import { assertPluginHandlerAllowed, canInitializeRequestPlugins } from "./executionGuard";
+import { ensurePluginsLoaded } from "./pluginBoot";
 
 const log = logger("PLUGIN_HOOKS");
 
@@ -245,6 +246,7 @@ export interface PluginContext {
 const CREDENTIAL_HEADER_NAMES: ReadonlySet<string> = new Set([
   "authorization",
   "x-api-key",
+  "x-goog-api-key",
   "proxy-authorization",
   // The dashboard session token travels in a cookie.
   "cookie",
@@ -335,35 +337,34 @@ export async function runOnStreamComplete(payload: PluginOnStreamCompletePayload
   await emitHook("onStreamComplete", payload);
 }
 
-/**
- * Reload plugins left active in the DB, once per process.
- *
- * The `hooks` map above is module state and does not survive a restart, while the DB
- * keeps status='active' — so without this every active plugin silently stops applying
- * after a reboot while the UI still reports it as active. Hooks are fail-open, so a
- * plugin that exists to *block* traffic fails open.
- *
- * This lives on the request path on purpose. Booting it from instrumentation-node.ts
- * does not work: Next.js gives instrumentation its own module graph, so its `hooks` map
- * is a different instance from the one route handlers read. Verified — plugins loaded
- * there register into a copy nothing consults, and leak an unused child process.
- *
- * The import is dynamic because manager.ts imports this module.
- */
-let pluginBoot: Promise<void> | null = null;
+// Lazy boot (reload DB-active plugins once per process) lives in
+// ./pluginBoot — see the module doc there for why it cannot live in
+// instrumentation or import manager statically from this registry.
 
-function ensurePluginsLoaded(): Promise<void> {
-  if (!pluginBoot) {
-    pluginBoot = (async () => {
-      const { pluginManager } = await import("./manager");
-      await pluginManager.loadAll();
-    })().catch((err: unknown) => {
-      // Retry on the next request rather than wedging every later call.
-      pluginBoot = null;
-      log.error("hooks.boot_failed", { error: err instanceof Error ? err.message : String(err) });
-    });
-  }
-  return pluginBoot;
+// onRequest metadata, kept for the same client request's onResponse / onError. Keyed on the
+// headers snapshot chat.ts builds once per client request: a failover attempt gets a new
+// requestId and skips onRequest, but shares that object. Entries are collected with it.
+// shortcut: a caller with no headers snapshot gets no carry-over; upgrade if one needs it.
+const carriedMetadata = new WeakMap<object, Record<string, unknown>>();
+
+function rememberMetadata(ctx: PluginContext, metadata: PluginResult["metadata"]): void {
+  if (!ctx.headers || !metadata || Object.keys(metadata).length === 0) return;
+  carriedMetadata.set(ctx.headers, { ...carriedMetadata.get(ctx.headers), ...metadata });
+}
+
+function withCarriedMetadata(ctx: PluginContext): PluginContext {
+  const carried = ctx.headers && carriedMetadata.get(ctx.headers);
+  return carried ? { ...ctx, metadata: { ...carried, ...ctx.metadata } } : ctx;
+}
+
+/**
+ * Load the plugin manager in this module graph so its module init registers
+ * the plugin boot loader that ensurePluginsLoaded() awaits. open-sse cannot
+ * import the manager directly (boundary ratchet), so it reaches it through
+ * this hooks module instead.
+ */
+export async function ensurePluginManagerRegistered(): Promise<void> {
+  await import("./manager");
 }
 
 /**
@@ -374,7 +375,9 @@ export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {
   // When no plugins exist, avoid lazy loading arbitrary plugin code in this request.
   if (!canInitializeRequestPlugins()) return {};
   await ensurePluginsLoaded();
-  return emitHookBlocking("onRequest", redactPluginContext(ctx));
+  const result = await emitHookBlocking("onRequest", redactPluginContext(ctx));
+  rememberMetadata(ctx, result.metadata);
+  return result;
 }
 
 /**
@@ -383,7 +386,7 @@ export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {
 export async function runOnResponse(ctx: PluginContext, response: unknown): Promise<unknown> {
   let currentResponse = response;
   const list = hooks.get("onResponse") || [];
-  const hookCtx = redactPluginContext(ctx);
+  const hookCtx = redactPluginContext(withCarriedMetadata(ctx));
   for (const reg of list) {
     assertPluginHandlerAllowed();
     try {
@@ -408,7 +411,7 @@ export async function runOnResponse(ctx: PluginContext, response: unknown): Prom
  * Run onError hooks — fire-and-forget notification.
  */
 export async function runOnError(ctx: PluginContext, error: Error): Promise<void> {
-  await emitHook("onError", { ...redactPluginContext(ctx), error });
+  await emitHook("onError", { ...redactPluginContext(withCarriedMetadata(ctx)), error });
 }
 
 /**

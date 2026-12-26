@@ -53,29 +53,29 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## 为什么需要它
+## 为什么存在
 
-此功能在 PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777) 中引入。其主要解决以下问题：
+在PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777)中引入。激励问题：
 
-| 问题                               | 该指令如何解决                                                                                                                                                                                                                            |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **仅支持 IPv6 的出口泄漏到 IPv4**  | 当代理主机同时具有 A 和 AAAA 记录（或操作系统优先选择 IPv4）时，即使你期望使用仅支持 IPv6 的路径，Happy Eyeballs 也可能通过 IPv4 建立出站连接。固定为 `ipv6` 可消除此类泄漏。                                                             |
-| **共享出口异常导致凭据被撤销**     | 当多个账户通过**同一个** IP 大量传出流量时，轮换提供者（codex/openai）会撤销令牌。控制出口地址族有助于让各账户使用不同且可预测的出口路径（与此功能配套的出口 IP 诊断，请参阅 [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts)）。 |
-| **满足合规与测试要求的确定性出口** | 当你必须保证流量通过特定地址族离开时，`auto` 并不足够。                                                                                                                                                                                   |
+| 问题                               | 该指令修正了什么                                                                                                                                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only出口泄漏到IPv4**        | 当代理主机同时具有 A 和AAAA记录（或者OS更喜欢IPv4）时，即使您想要IPv6-only路径，Happy Eyeballs 也可以通过IPv4拨出。固定`ipv6`可以消除该泄漏。                                                   |
+| **共享出口异常撤销**               | codex/openai许多帐户通过**相同的**IP高音量。控制出口系列是记录不同的、可预测的出口路径的一部分（有关与此配对的出口 IP 诊断，请参阅[`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) ）。 |
+| **compliance/testing的确定性出口** | 当您必须保证特定系列的流量时， `auto`是不够的。                                                                                                                                                 |
 
-该指令特意设计为**按代理配置**，而不是全局配置——代理池中的不同代理可以采用不同的策略。
+该指令是有意为之**过代理**，不是全局—池中的不同代理可以有不同的策略。
 
 ---
 
-## 三种取值
+## 三个价值观
 
-| 值     | UI 标签        | 行为                                                                                                                       |
-| ------ | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `auto` | `自动（双栈）` | 由操作系统选择地址族。对于使用 IP 字面量的代理主机，地址族由该字面量本身决定；对于主机名，两种地址族均可使用。这是默认值。 |
-| `ipv4` | `仅 IPv4`      | 将连接限定为 IPv4。如果代理主机没有 IPv4（A）记录，则连接直接失败。                                                        |
-| `ipv6` | `仅 IPv6`      | 将连接限定为 IPv6。如果代理主机没有 IPv6（AAAA）记录，则连接直接失败。                                                     |
+| 价值   | UI标签              | 行为                                                                                                 |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS挑选家庭。对于 IP 字面量代理主机，族是字面量所固有的；对于主机名，两个系列都有资格。这是默认设置。 |
+| `ipv4` | `IPv4 only`         | 将连接固定到IPv4。如果代理主机没有IPv4 (A) 记录，则关闭失败。                                        |
+| `ipv6` | `IPv6 only`         | 将连接固定到IPv6。如果代理主机没有IPv6 (AAAA) 记录，则关闭失败。                                     |
 
-UI 字符串位于 `src/i18n/messages/en.json`（`labelFamily`、`familyAuto`、`familyIpv4`、`familyIpv6`、`familyHint`）。
+UI字符串存在于`src/i18n/messages/en.json` （`labelFamily`、 `familyAuto`、 `familyIpv4`、 `familyIpv6`、 `familyHint`）中。
 
 ---
 
@@ -83,21 +83,21 @@ UI 字符串位于 `src/i18n/messages/en.json`（`labelFamily`、`familyAuto`、
 
 ### 仪表板
 
-该选择器位于 **代理池** 选项卡的代理表单中：
+选择器是代理形式的**代理池**选项卡：
 
-1. 打开 **仪表板 → 设置 → 代理 → 代理池**
+1. 打开**仪表板→设置→代理→代理池**
 2. 添加或编辑代理
-3. 将 **IP 地址族** 下拉菜单设置为 `自动（双栈）`、`仅 IPv4` 或 `仅 IPv6`
-4. 保存
+3. 设置**IP家族**下拉至`Auto (dual-stack)`、 `IPv4 only`或`IPv6 only`
+4. 节省
 
-该控件由 `ProxyRegistryManager.tsx` 渲染（挂载于 `proxy/ProxyPoolTab.tsx`）。
+该控件由`ProxyRegistryManager.tsx`呈现（安装在`proxy/ProxyPoolTab.tsx`中）。
 
 ### API
 
-`family` 字段是代理注册表创建/更新载荷的一部分，由 `createProxyRegistrySchema` / `updateProxyRegistrySchema`（`src/shared/validation/schemas.ts`）验证，并由 `POST` / `PATCH /api/v1/management/proxies` 处理：
+`family`字段是代理注册表create/update有效负载的一部分，由`createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) 验证并由`POST` / `PATCH /api/v1/management/proxies`处理：
 
 ```bash
-# 创建一个仅使用 IPv6 的代理
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# 将现有代理更改为仅使用 IPv4
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-用于上游代理条目的内联代理配置对象也接受同一字段（`upstream_proxy_config.family`，参见[数据模型](#data-model)）。
+用于上游代理条目的内联代理配置对象（`upstream_proxy_config.family`，请参阅[数据模型](#data-model)）也接受相同的字段。
 
-有关代理 CRUD/分配 API 的其余内容，请参阅 [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md)。
+对于代理CRUD/assignment API的其余部分，请参阅[PROXY_GUIDE.md](../ops/PROXY_GUIDE.md) 。
 
 ---
 

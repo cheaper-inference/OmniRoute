@@ -278,7 +278,7 @@ test("Dockerfile.bun never re-enables the keyless default in any stage", () => {
 
 test("the npm/CLI local-first REQUIRE_API_KEY default stays false (#13679 constraint)", () => {
   assert.match(
-    read("src/shared/constants/featureFlagDefinitions.ts"),
+    read("src/shared/constants/featureFlags/REQUIRE_API_KEY.ts"),
     /key:\s*"REQUIRE_API_KEY"[\s\S]{0,200}?defaultValue:\s*"false"/,
     "#20998 changes the shipped container posture only — the local-dev default " +
       "must not move (tests/unit/issue-13679-container-posture-require-api-key.test.ts)"
@@ -289,109 +289,33 @@ test("the npm/CLI local-first REQUIRE_API_KEY default stays false (#13679 constr
 
 const POSTINSTALL = stripJsComments(read("scripts/build/postinstall.mjs"));
 
-/** Both literals of the `const rebuildCmd = isAndroid ? "…" : "…"` assignment. */
-function rebuildCommands() {
-  const match = /const rebuildCmd = isAndroid\s*\?\s*"([^"]+)"\s*:\s*"([^"]+)"/.exec(POSTINSTALL);
-  assert.ok(match, "the rebuild command assignment must stay a two-literal ternary");
-  return [match[1], match[2]];
-}
-
-test("postinstall: the SQLite repair never runs `npm install better-sqlite3`", () => {
-  assert.doesNotMatch(
-    POSTINSTALL,
-    /npm install better-sqlite3/,
-    "dist/ has no lockfile: `npm install better-sqlite3` resolves the newest " +
-      "registry release, unpinned and outside the root lockfile's integrity " +
-      "guarantees (#20998 finding 3)"
-  );
+test("postinstall: SQLite preparation never spawns a registry install or rebuild", () => {
+  assert.doesNotMatch(POSTINSTALL, /node:child_process|\b(?:execSync|execFileSync|spawnSync)\(/);
+  assert.doesNotMatch(POSTINSTALL, /npm (?:install better-sqlite3|rebuild|run build-release)/);
 });
 
-test("postinstall: every executed rebuild command is offline, audit-free and install-free", () => {
-  for (const command of rebuildCommands()) {
-    assert.match(
-      command,
-      /^npm (run build-release|rebuild better-sqlite3)( |$)/,
-      `not an in-place build/rebuild command: ${command}`
-    );
-    assert.doesNotMatch(command, /\bnpm (install|i|add)\b/, `registry install: ${command}`);
-    assert.match(command, /--offline/, `must not reach the registry: ${command}`);
-    assert.match(command, /--no-audit/, `audit is a network round-trip: ${command}`);
-    assert.match(command, /--no-fund/, `fund is a network round-trip: ${command}`);
-    assert.doesNotMatch(command, /--force/, `--force re-resolves from the registry: ${command}`);
-  }
-});
-
-test("postinstall: the Android branch invokes better-sqlite3's explicit source-build script", () => {
-  // better-sqlite3 13.x sets `"gypfile": false` with no `install` hook, so
-  // `npm rebuild --build-from-source` exits without compiling on Android/Termux.
-  // Running `npm run build-release` inside `plan.packageDir` invokes `node-gyp
-  // rebuild --release --force_build=1` via npm's bundled node-gyp on PATH.
-  const [android, other] = rebuildCommands();
-  assert.equal(
-    android,
-    "npm run build-release --offline --no-audit --no-fund",
-    "Termux/Android must run better-sqlite3's explicit build-release script offline"
+test("explicit SQLite repair executes only the offline source build in the resolved package", () => {
+  const repair = stripJsComments(read("bin/cli/runtime/nativeDeps.mjs"))
+    .split("export function ensureBetterSqliteRuntime")[1]
+    .split("function probeKeytar")[0];
+  assert.doesNotMatch(repair, /npm (install|rebuild)|execSync|shell: true/);
+  assert.match(repair, /resolveInstalledManifest\(root, "better-sqlite3", SQLITE_VERSION\)/);
+  assert.match(repair, /planBetterSqliteRebuild\(/);
+  assert.match(repair, /plan.action !== "rebuild"/);
+  assert.match(
+    repair,
+    /\["run", "build-release", "--ignore-scripts", "--offline", "--no-audit", "--no-fund"\]/
   );
-  assert.equal(
-    other,
-    "npm rebuild better-sqlite3 --offline --no-audit --no-fund",
-    "other platforms keep the plain offline rebuild"
-  );
+  assert.match(repair, /cwd: plan.packageDir, env: plan.env, timeout/);
+  assert.match(repair, /plan.env.GYP_DEFINES = "android_ndk_path=''"/);
+  assert.match(repair, /patchTermux\(plan.env\)/);
+  assert.match(repair, /isAndroid \? 600_000 : 300_000/);
 
   const installedManifest = new URL("node_modules/better-sqlite3/package.json", ROOT);
   if (existsSync(installedManifest)) {
     const sqlitePkg = JSON.parse(readFileSync(installedManifest, "utf8"));
-    assert.equal(
-      typeof sqlitePkg.scripts?.["build-release"],
-      "string",
-      "installed better-sqlite3 must expose scripts['build-release']"
-    );
-    assert.match(
-      sqlitePkg.scripts["build-release"],
-      /\bnode-gyp\s+rebuild\b/,
-      "better-sqlite3 build-release must invoke node-gyp rebuild"
-    );
+    assert.match(sqlitePkg.scripts?.["build-release"], /\bnode-gyp\s+rebuild\b/);
   }
-});
-
-test("postinstall: exactly one spawn site, and it runs the planned rebuild", () => {
-  const calls = POSTINSTALL.match(/execSync\(/g) ?? [];
-  assert.equal(calls.length, 1, "the hook must have a single, guarded spawn site");
-  assert.match(POSTINSTALL, /execSync\(rebuildCmd, \{/, "the spawn must use the guarded command");
-  assert.match(
-    POSTINSTALL,
-    /const rebuildCwd =\s*plan\.action === "rebuild" \? \(isAndroid \? plan\.packageDir : plan\.cwd\) : ROOT;/,
-    "rebuildCwd must guard on plan.action === 'rebuild' and select packageDir on Android, cwd elsewhere"
-  );
-  assert.match(POSTINSTALL, /cwd: rebuildCwd,/, "the cwd must come from the planner, not dist/");
-  assert.doesNotMatch(
-    POSTINSTALL,
-    /cwd: join\(ROOT, "dist"\)/,
-    "the compile-input-less dist/ tree must never be a rebuild cwd (#21001)"
-  );
-});
-
-test("postinstall: the rebuild location comes from the injectable planner", () => {
-  assert.match(
-    POSTINSTALL,
-    /import \{ planBetterSqliteRebuild \} from "\.\/sqliteRebuildPlan\.mjs";/
-  );
-  assert.match(POSTINSTALL, /resolvePackageJson: \(spec\) => requireFromPackage\.resolve\(spec\)/);
-  assert.match(POSTINSTALL, /exists: existsSync/);
-  assert.match(POSTINSTALL, /env: process\.env/);
-  // A skipped plan must fall through to the manual hints, never to a rebuild.
-  assert.match(POSTINSTALL, /if \(plan\.action === "rebuild"\) \{/);
-  assert.match(POSTINSTALL, /No rebuildable better-sqlite3 install/);
-});
-
-test("postinstall: the rebuild keeps the Android gyp setup and the longer timeout", () => {
-  // The source build only succeeds on Termux with the ndk variable defined and
-  // common.gypi patched; dropping either turns the repair into a silent no-op.
-  assert.match(POSTINSTALL, /env\.GYP_DEFINES = "android_ndk_path=''"/);
-  assert.match(POSTINSTALL, /patchNodeGypCommonGypi\(\);/);
-  assert.match(POSTINSTALL, /timeout: isAndroid \? 600_000 : 300_000/);
-  // The environment must be the planner's sanitised copy, not raw process.env.
-  assert.match(POSTINSTALL, /const env = \{ \.\.\.plan\.env \};/);
 });
 
 test("postinstall warm-up: the transitive runtime install is closed and exact-pinned", () => {

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Konksu tulemuseks on fikseeritud ulatusega plaaster. `stream` säilitab alati väärtuse, millega taotlus vastu võeti, nii et konks ei saa kõnet voogesituse ja mittevoogedastuse vahel ümber lülitada. Konks, mis muudab `model` kontrollitakse uuesti API -võtme mudelireeglitega: rakendatakse mudelit, mida võti võib kasutada, ja mudel, mida võti ei pruugi kasutada, blokeerib päringu sildiga 403 `plugin_block` (logirida `plugin_body_patch_denied` salvestab selle). Päring, millel puudub API -võti või võti, millel pole mudelireeglit, ei ole piiratud. Sõnumeid ja proovivõtuvälju saab endiselt muuta.
+
 ### `addMetadata(metadata): PluginResult`
 
 Lisage päringu kontekstile metaandmed.
@@ -143,25 +145,35 @@ Või lihtsate tõeväärtustena (vaikeprioriteet 100):
 
 ## Lubade süsteem
 
-Pluginad on** pole liivakastis** . Iga aktiivne pistikprogramm töötab eraldi tavalise Node.js alamprotsessina (`loadPlugin()` in `src/lib/plugins/loader.ts`) sama operatsioonisüsteemi kasutaja all kui OmniRoute, ilma VM konteksti ja Node.js loa lipukesteta. Plugina kood võib kasutada `node:fs`, `node:child_process`, `fetch` ja kõiki teisi Node.js API: see võib lugeda ja kirjutada mis tahes faile, mida OmniRoute kasutaja saab (sh andmekataloogi), käivitada programme ja jõuda võrku.
+Vaikimisi on pluginad** pole liivakastis** . Iga aktiivne pistikprogramm töötab eraldi tavalise Node.js alamprotsessina (`loadPlugin()` in `src/lib/plugins/loader.ts`) sama operatsioonisüsteemi kasutaja all kui OmniRoute, ilma VM konteksti ja Node.js loa lipukesteta. Plugina kood võib kasutada `node:fs`, `node:child_process`, `fetch` ja kõiki teisi Node.js API: see võib lugeda ja kirjutada mis tahes faile, mida OmniRoute kasutaja saab (sh andmekataloogi), käivitada programme ja jõuda võrku.
 
-Manifesti `requires.permissions` aktsepteerib `network`, `file-read`, `file-write`, `env` ja `exec`, kuid täna on käitusajal mõju ainult `env` :
+Manifesti `requires.permissions` aktsepteerib `network`, `file-read`, `file-write`, `env` ja `exec`. Vaikesätete korral mõjutab käitusajal ainult `env`.
 
-| Luba                                         | Mõju täna                                                                                                                                                                                                                                    |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Plugina protsess võtab vastu `PORT`, `HOSTNAME`, `TZ` ja `TMPDIR`. Ilma selleta võtab see vastu ainult `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ja `PLUGIN_NAME` (pluss `SystemRoot` ja `windir` Windows puhul). |
-| `network`, `file-read`, `file-write`, `exec` | Mitte ühtegi. Need on ainult deklaratsioonid: midagi ei blokeerita, kui need puuduvad.                                                                                                                                                       |
+### Lubamisloa mudel (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Pistikprogrammi installimine on nagu mis tahes muu programmi installimine hosti. Installige ainult pistikprogrammid, mille allikat usaldate.
+`PLUGIN_PERMISSION_MODEL_ENABLED` funktsioonilipp (kategooria `security`,** vaikimisi välja lülitatud** [Node.js](https://nodejs.org/api/permissions.html)`--permission` Node.js + Lipud on koostatud manifestist `buildPermissionModelArgs()` abil in `src/lib/plugins/permissionModel.ts`. Lippu loetakse, kui plugin on aktiveeritud, seega kehtib see pärast muudatust aktiveeritud pluginatele; deaktiveerige ja aktiveerige töötav pistikprogramm selle rakendamiseks.
+
+Plugina andmekataloog on plugina juure kõrval `plugin-data/<plugin-name>` (vaikimisi `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Kui lipp on sisse lülitatud, edastatakse selle tee pistikprogrammile kujul `PLUGIN_DATA_DIR`.
+
+| Luba          | Lipp väljas (vaikimisi)                                                                                                                                                                                                                      | Lipp peal                                                                                                                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (mitte ükski) | OmniRoute kasutaja täielikud õigused.                                                                                                                                                                                                        | Faili loetakse ainult pistikprogrammide kataloogis. Ühtegi faili ei kirjuta, alamprotsesse, töölõime, natiivseid lisandmooduleid ega WASI pole.                                                                                             |
+| `env`         | Plugina protsess võtab vastu `PORT`, `HOSTNAME`, `TZ` ja `TMPDIR`. Ilma selleta võtab see vastu ainult `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ja `PLUGIN_NAME` (pluss `SystemRoot` ja `windir` Windows puhul). | Sama, mis lipu mahavõtmisega.                                                                                                                                                                                                               |
+| `file-read`   | Puudub (ainult deklaratsioon).                                                                                                                                                                                                               | Samuti muutub loetavaks pistikprogrammi andmekataloog (see luuakse, kui see puudub).                                                                                                                                                        |
+| `file-write`  | Puudub (ainult deklaratsioon).                                                                                                                                                                                                               | Plugina andmekataloog muutub loetavaks ja kirjutatavaks (`--allow-fs-write`). Midagi muud pole kirjutatav.                                                                                                                                  |
+| `exec`        | Puudub (ainult deklaratsioon).                                                                                                                                                                                                               | Lapsprotsessid on lubatud (`--allow-child-process`). Node.js edastab lubade lipud alam Node.js -protsessidele `NODE_OPTIONS` kaudu, kuid mis tahes muu programm töötab piiranguteta, seega tõstab `exec` tõhusalt failisüsteemi piiranguid. |
+| `network`     | Puudub (ainult deklaratsioon).                                                                                                                                                                                                               | Mitte ühtegi. Node.js loa mudel ei piira juurdepääsu väljaminevale võrgule, seega jääb `network` deklaratsiooniks ja seda ei jõustata kunagi.                                                                                               |
+
+Lipu sisselülitamine katkestab pistikprogrammid, mis loevad faile väljaspool oma kataloogi (nt moodul, mis on lahendatud vanemast `node_modules`), kirjutavad kõikjal peale nende andmekataloogi või loovad protsesse ilma `exec` deklareerimata. Isegi kui pistikprogrammil on lipp, säilitab see juurdepääsu võrgule ja töötab OmniRoute kasutajana, seega installige ainult need pistikprogrammid, mille allikat usaldate.
 
 ## Konfiguratsiooniskeem
 
-Määratlege konfigureeritavad sätted väljal `configSchema`:
+Määrake `configSchema` konfigureeritavad sätted:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Välise API võti" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -169,11 +181,15 @@ Määratlege konfigureeritavad sätted väljal `configSchema`:
 }
 ```
 
-Väljade tüübid: `string`, `number`, `boolean`, `select`
+Väljatüübid: `string`, `number`, `boolean`, `select`
 
-Väljade valikud: `default`, `min`, `max`, `enum`, `description`
+Väljavalikud: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguratsiooniväärtused salvestatakse andmebaasi ja neile pääseb juurde juhtpaneeli konfiguratsioonilehe kaudu.
+Konfiguratsiooniväärtused säilivad andmebaasis ja neile pääseb juurde armatuurlaua konfiguratsioonilehe kaudu.
+
+Kettale installitud pistikprogramm saab igal konksul oma konfiguratsiooni `ctx.config` : `configSchema` vaikeseaded alistavad salvestatud väärtused, mida loetakse kõne ajal. `onResponse` nimetatakse `(ctx, response)` ja `onError` `(ctx, error)`, kusjuures `error` taandatakse `{ name, message }`; mõlemad väärtused on saadaval ka `ctx.response` ja `ctx.error` kujul.
+
+See, mida `onRequest` `ctx.metadata` kirjutab, tagastatud või mitte, on nähtav sama kliendipäringu `onResponse` ja `onError`, sealhulgas tõrkesiirdekatsele, mis jätab `onRequest` vahele. Voo lõpetamise sündmus ei kanna metaandmeid: korreleerige see `requestId`.
 
 ## Sisseehitatud sündmused
 

@@ -7,12 +7,14 @@
 # os hooks do CBM vão pular. Se uma regra entrar em conflito entre os dois arquivos,
 # vale a união. Editar este arquivo é mais barato do que confiar na herança implícita.
 #
-# Última reconciliação: 2026-07-31, status `ready` (513k nodes / 689k edges),
-# `auto_index_limit=50000`, total indexável medido ≈11.546 arquivos (folga 4,3×).
+# Última reconciliação: 2026-12-03, status `indexed` (239k nodes / 953k edges numa
+# worktree limpa da release/v3.8.55), `auto_index_limit=50000`, total indexado
+# ≈20.375 arquivos (folga 2,5×). Antes desta rodada: 1,1 milhão de nodes.
 #
 # Fontes cruzadas:
 #   - `codebase-memory-mcp cli index_status --project home-diegosouzapw-dev-proxys-OmniRoute`
-#     → `not_indexed.dirs` (27) + `not_indexed.files` (336), todos `BY DESIGN`.
+#     → `not_indexed.dirs` (9 numa worktree limpa) + `not_indexed.files` (501), todos
+#       `BY DESIGN`.
 #   - `.gitignore` deste repo (5.691 B) — fonte canônica secundária.
 #
 # Como auditar mudanças: depois de editar este arquivo, rodar `index_repository`
@@ -80,9 +82,12 @@ blob-report/
 .config/
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Diretorios com prefixo `_` — locais / privados (regra global do .gitignore)
+# 2. Diretorios com prefixo `_` NA RAIZ — locais / privados (regra global do .gitignore)
 # ─────────────────────────────────────────────────────────────────────────────
-_*/
+# Ancorado com `/` (2026-12-03): sem a barra inicial o padrão valia em qualquer nível e
+# escondia do grafo 185 arquivos rastreados de código e teste em pastas aninhadas
+# (`__tests__`, `_shared`, `_helpers`, `_setup`, `_internal`, `_fixtures`, `_lib`, `_mocks`).
+/_*/
 _artifacts/
 _cache/
 _mono_repo/
@@ -123,6 +128,14 @@ data/
 # foram removidos daqui (2026-08-05). Os nomes sugerem dados/segredos locais, mas os
 # 8 arquivos sao route handlers e modulos rastreados no git — escondia-los do grafo
 # criava pontos cegos em buscas e em analise de impacto.
+#
+# Tirar a regra daqui não bastou: o indexador pula sozinho qualquer pasta chamada `env`,
+# `deploy`, `coverage`, `vendor` ou `build`. As quatro abaixo são código rastreado e
+# voltam ao grafo por negação (2026-12-03). `deploy/` e `open-sse/vendor/` seguem fora.
+!src/lib/env/
+!src/lib/deploy/
+!src/app/api/system/env/
+!src/app/api/agent-skills/coverage/
 tests/golden-set/data/
 
 # Logs e saida de teste
@@ -146,6 +159,10 @@ docs/superpowers/
 # search_code e consomem o auto_index_limit.
 docs/i18n/
 
+# Fragmentos de changelog: centenas de arquivos de uma linha, agregados no CHANGELOG.md
+# a cada release. No grafo viram só nós de arquivo, sem símbolo nenhum.
+changelog.d/
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 7. Arquivos especificos (nao diretorios inteiros)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -165,6 +182,9 @@ typescript
 *.sqlite-shm
 *.sqlite-wal
 *.sqlite-journal
+
+# Avisos de licença de terceiros (0,5 MB de texto gerado)
+config/release/wreq-js-rust-notices.md
 
 # Mapas e source maps
 *.map
@@ -199,3 +219,16 @@ scripts/i18n/_pending-keys.json
 deploy.sh
 docker-compose.yml.bak
 docker-compose.minimal.yml
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 8. Traduções — só o inglês (fonte) entra no grafo
+# ─────────────────────────────────────────────────────────────────────────────
+# Cada idioma repete as mesmas chaves do inglês. Os outros 66 idiomas somavam 76% dos
+# nós do índice (840 mil de 1,1 milhão em 2026-12-03) sem acrescentar símbolo nenhum.
+# O mesmo vale para as mensagens de erro globais e para os textos do CLI.
+src/i18n/messages/*.json
+!src/i18n/messages/en.json
+src/i18n/global-error-messages/*.json
+!src/i18n/global-error-messages/en.json
+bin/cli/locales/*.json
+!bin/cli/locales/en.json

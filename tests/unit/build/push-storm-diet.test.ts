@@ -32,12 +32,19 @@ const WORKFLOWS_DIR = path.join(process.cwd(), ".github", "workflows");
 const load = (file: string): Workflow =>
   yaml.load(fs.readFileSync(path.join(WORKFLOWS_DIR, file), "utf8")) as Workflow;
 
+// quality.yml also stays off the omni-queue preflight refs (tests/unit/merge-queue/workflows.test.mjs):
+// a negative pattern, which starts no run.
+const PUSH_BRANCHES: Record<string, string[]> = {
+  "ci.yml": ["main", "omni-queue/**"],
+  "quality.yml": ["main", "omni-queue/**", "!omni-queue/*/pf*"],
+};
+
 for (const file of ["ci.yml", "quality.yml"]) {
   test(`${file}: push trigger is main-only; PRs and merge groups still cover release/**`, () => {
     const on = load(file).on ?? {};
     assert.deepEqual(
       on.push?.branches,
-      ["main", "omni-queue/**"],
+      PUSH_BRANCHES[file],
       `${file} must not run the matrix per release push (omni-queue/** = queue candidates only)`
     );
     assert.deepEqual(on.pull_request?.branches, ["main", "release/**"]);

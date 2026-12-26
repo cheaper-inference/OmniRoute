@@ -7,7 +7,11 @@ on:
     # only ever queued hosted slots and was cancelled by the next merge.
     # omni-queue/** (2026-11-13): omni-queue merge-queue candidates run the full profile, like
     # merge_group (see ci.yml).
-    branches: [main, "omni-queue/**"]
+    # !omni-queue/*/pf*: a pre-admission ref (omni-queue/<base>/pf<PR>-<sha12>) runs only the static
+    # jobs of ci.yml, and nothing here. `*` stops at a slash and a sanitized base has none, so the
+    # pattern reads the segment after the base: a batch (b…) and a base check (basecheck-…) still
+    # start this workflow.
+    branches: [main, "omni-queue/**", "!omni-queue/*/pf*"]
   pull_request:
     branches: [main, "release/**"]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
@@ -61,8 +65,6 @@ jobs:
       # omni-queue candidate base (the merge_group.base_sha of a push to omni-queue/**);
       # empty on every other event.
       candidateBase: ${{ steps.candidate.outputs.BASE_SHA }}
-      # "self" on an omni-queue base-check candidate (the bare base), "trailer" on a batch.
-      candidateSource: ${{ steps.candidate.outputs.SOURCE }}
     steps:
       # Shallow on purpose, like ci.yml: every other job waits for this one, and the full
       # clone took ~150 s for ~1 s of work. The steps below fetch the commits they compare.
@@ -206,16 +208,17 @@ jobs:
     runs-on: ubuntu-latest
     # Hard ceiling. Without it a stuck step holds the hosted runner until GitHub's 360 min
     # default: on 2026-11-20 check:cycles printed its verdict and its node process never
-    # exited (run 44821771451, 118 min until it was cancelled by hand). The merge queue's base
-    # check no longer runs the unit suite here (it moved to the base-check-unit shards below);
-    # what this limit must still leave room for is a large TIA subset, which runs unsharded in
-    # this job. Across the 80 most recent green pull-request runs (2026-11-21) the job took a
-    # median of 11.3 min and at most 92.5 min (run 44909506327: 6,014 impacted test files, 80.8
-    # min in that step), and batch candidates b18-b20 took 55-91 min the same way, while
-    # everything except that step never exceeded 12.4 min. 150 leaves about 60% headroom over
-    # 92.5 and stays below the queue's checksTimeoutMinutes (240, config/merge-queue/config.json).
-    timeout-minutes: 150
-    # tsx gates (known-symbols, route-guard-membership) import modules that open
+    # exited (run 44821771451, 118 min until it was cancelled by hand). The limit was sized for a
+    # large TIA subset, which ran unsharded in this job (92.5 min at most, run 44909506327); that
+    # step moved to the tia-shadow job below (C4, 2026-11-30), and across the 80 most recent green
+    # pull-request runs (2026-11-21) everything else never exceeded 12.4 min.
+    # 45 on an omni-queue/** candidate (2026-12-02): measured there (no npm or ESLint cache) over
+    # the 74 job runs from 2026-11-28 14:44Z to 2026-12-02 11:00Z, the job took 16.4 min at most
+    # (p95 15.6); 45 is above 2.5x that and below the queue's checksTimeoutMinutes (120,
+    # config/merge-queue/config.json), so a hung candidate job ends as a red job the queue
+    # classifies, not as a queue timeout. Every other event keeps 150.
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 45 || 150 }}
+    # tsx gates (pack-policy) and the impacted unit tests import modules that can open
     # SQLite on load; provide DB env so a fresh CI DB initializes cleanly.
     env:
       JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
@@ -248,46 +251,6 @@ jobs:
           # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
           # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
           # partial cache from another configuration.
-      # Other security scanners use the same install as ci.yml quality-extended.
-      # (gh release download = authenticated, 5000 req/hr; curl to api.github.com
-      # is rate-limited to 60/hr and silently no-ops when throttled). The blocking
-      # workflow audit has its own required, verified installation below.
-      - name: Install security scanners (gitleaks/osv/oasdiff)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set +e
-          mkdir -p "$HOME/.local/bin"
-          # Ratchets compare scanner COUNTS across runs. Pin every auditor: a rule-set
-          # update must be an explicit PR that re-measures/rebaselines, never a random
-          # red (or green) caused by whatever "latest" served that morning.
-          GITLEAKS_VERSION=v8.30.1
-          OSV_SCANNER_VERSION=v2.3.8
-          OASDIFF_VERSION=v1.19.1
-          # gitleaks — pinned linux x64 tarball via gh (authed), extract binary
-          rm -rf /tmp/gl && mkdir -p /tmp/gl
-          gh release download "$GITLEAKS_VERSION" --repo gitleaks/gitleaks --pattern '*linux_x64.tar.gz' --dir /tmp/gl
-          tar -xzf /tmp/gl/*linux_x64.tar.gz -C "$HOME/.local/bin" gitleaks
-          # osv-scanner — pinned linux amd64 bare binary via gh (authed)
-          rm -rf /tmp/osv && mkdir -p /tmp/osv
-          gh release download "$OSV_SCANNER_VERSION" --repo google/osv-scanner --pattern '*linux_amd64' --dir /tmp/osv
-          install -m 0755 /tmp/osv/*linux_amd64 "$HOME/.local/bin/osv-scanner"
-          # oasdiff — pinned linux amd64 tarball via gh (authed), extract binary
-          rm -rf /tmp/oasd && mkdir -p /tmp/oasd
-          gh release download "$OASDIFF_VERSION" --repo oasdiff/oasdiff --pattern '*linux_amd64.tar.gz' --dir /tmp/oasd
-          tar -xzf /tmp/oasd/*linux_amd64.tar.gz -C "$HOME/.local/bin" oasdiff
-          # ALWAYS export the bin dir (even if any step above failed)
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/gitleaks" version || true
-          "$HOME/.local/bin/osv-scanner" --version || true
-          "$HOME/.local/bin/oasdiff" --version || true
-      # Required auditors use verified, pinned artifacts in a fresh PATH directory.
-      # Installation failure is INCOMPLETE, never a skipped or zero-finding audit.
-      - name: Prepare pinned workflow scanners
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/install-workflow-scanners.sh
       - name: Forgotten sibling tests (advisory)
         env:
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
@@ -307,50 +270,39 @@ jobs:
             forgotten-sibling-tests.json
           if-no-files-found: ignore
           retention-days: 30
-      # Quality gates (all, non-fail-fast) — #8542: replaces 17 bare check:* steps,
-      # 6 G0 gates, 4 ratchet gates, and 3 typecheck steps with a single aggregation
-      # step. Each gate runs in a loop with ::group::; failures are collected and
-      # reported at the end. set -uo pipefail (NOT set -e) so one failing gate does
-      # not abort the job and mask every later gate. Release-added gates are folded
-      # in: open-sse typecheck (#8781) and file-size base-relative mode (#8522).
+      # Quality gates (all, non-fail-fast) — #8542: one aggregation step, each gate in a loop with
+      # ::group::; failures are collected and reported at the end. set -uo pipefail (NOT set -e)
+      # so one failing gate does not abort the job and mask every later gate.
+      #
+      # Only the gates no ci.yml job runs (C7, 2026-11-29). ci.yml runs on the same events as
+      # this workflow (pull requests to main and release/**, pushes to main and omni-queue/**,
+      # merge groups, dispatch) since #14420, so the 28 gates this loop shared with ci.yml (and
+      # the ESLint walk of the former lint-guard job) ran twice on every code change. They now
+      # run once, in ci.yml Lint, Quality Ratchet and Quality Gates (Extended), under Gate / CI.
+      # The file-size gate there is absolute: its threshold (the frozen size) is never above the
+      # base-relative one this loop used (max(frozen, base), #8522), so it blocks every file the
+      # base-relative run blocked. tests/unit/quality-rail-gate-membership.test.ts pins the map
+      # gate → ci.yml job, and that none of them comes back here.
       - name: Quality gates (all, non-fail-fast)
         env:
-          # #8522: base-relative file-size mode on PR events — inherited drift (base
-          # already over frozen cap) must not red an innocent PR. Unset on
-          # workflow_dispatch (no PR base) → absolute comparison.
-          # omni-queue/** candidates: the candidate base, so every base-relative gate below
-          # judges the batch like a PR (a drifted base must not red every candidate).
+          # Base-relative / new-code modes on PR events and omni-queue candidates (the candidate
+          # base); empty on workflow_dispatch and on a push to main.
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
-          # Other checks may use this local ref; OpenAPI reads immutable event commits.
-          BASE_REF: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
-          # External-state gates of this loop ("externalState" in
-          # config/quality/release-green-static-profile.json: the OSV database), advisory on an
-          # omni-queue candidate only. Empty on every other event: they block as before.
-          EXTERNAL_STATE_GATES: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && 'vuln-ratchet' || '' }}
         run: |
           set -uo pipefail
           gates=(
-            provider-consistency provider-asset-provenance fetch-targets deps file-size error-helper
-            migration-numbering public-creds db-rules known-symbols
-            route-guard-membership test-discovery test-runner-api
-            mutation-test-coverage any-budget:t11 build-scope pack-policy
-            complexity-ratchets model-lifecycle
-            lockfile duplication dead-code type-coverage compression-budget
+            test-runner-api mutation-test-coverage build-scope pack-policy
             # #8781: open-sse workspace typecheck gate — the workspace imports @/ which
             # escapes to src/ via undeclared path aliases. See check-open-sse-typecheck.mjs.
             open-sse-typecheck
-            # Hard Rule #16 — AI/bot attribution in PR commits, title or body (#14436). Reads the PR
-            # from GITHUB_EVENT_PATH; no-op on non-PR events. ci.yml only runs on PRs to main.
-            ai-attribution
           )
-          # Ratchet-mode gates append --ratchet. `cycles` belongs here since #15281
-          # (69cb18dca8): check-cycles.mjs exits 1 on ANY cycle without --ratchet, and
-          # the frozen ceiling lives in quality-baseline.json → metrics.cycles — same
-          # `check:cycles:ratchet` semantics ci.yml runs (base-red #15306). `boundary`
-          # caps the open-sse → src edge count (measure-boundary.mjs --ratchet, ceiling
-          # quality-baseline.json → metrics.boundaryOpenSseToSrc) — same as ci.yml lint.
-          ratchet_gates=(
-            secrets vuln-ratchet workflows openapi-breaking cycles boundary
+          # New-code mode (Clean-as-You-Code, 2026-08-30): complexity-ratchets and dead-code
+          # compare the PR's files against the merge-base and block only on what the PR added
+          # (scripts/check/newCodeMode.mjs). It is a different verdict from the global ratchet
+          # ci.yml's Quality Ratchet runs, so both stay. Without a base (workflow_dispatch, a push
+          # to main) the call would be the global one, which Quality Ratchet already runs: skipped.
+          new_code_gates=(
+            complexity-ratchets dead-code
           )
           # Wall-clock limit per gate. A gate that finished its work can still fail to exit:
           # in run 44821771451 check:cycles printed "RATCHET OK" and its node process was still
@@ -373,64 +325,23 @@ jobs:
           failed=()
           for g in "${gates[@]}"; do
             echo "::group::check:$g"
-            # #8522: file-size is base-relative on PR events (compare against
-            # max(frozen, base)) so inherited drift doesn't red an innocent PR;
-            # workflow_dispatch (no PR base) falls back to absolute comparison.
-            # New-code mode (Clean-as-You-Code, 2026-08-30): complexity-ratchets and
-            # dead-code compare the PR's files against the merge-base and block only on
-            # what the PR added; the global totals are advisory on PRs and re-frozen at
-            # release. See scripts/check/newCodeMode.mjs.
-            case "$g" in file-size|complexity-ratchets|dead-code) NEW_CODE=1 ;; *) NEW_CODE= ;; esac
-            if [ -n "$NEW_CODE" ] && [ -n "${PR_BASE_SHA:-}" ]; then
-              run_gate npm run "check:$g" -- --base-ref "$PR_BASE_SHA" || failed+=("$g")
-            else
-              run_gate npm run "check:$g" || failed+=("$g")
-            fi
+            run_gate npm run "check:$g" || failed+=("$g")
             echo "::endgroup::"
           done
-          for g in "${ratchet_gates[@]}"; do
-            echo "::group::check:$g (ratchet)"
-            # boundary is base-relative on PR events, like file-size (#8522): the ceiling
-            # becomes max(baseline ceiling, edges on the PR base), so open-sse → src edges
-            # other merges added after the seed never red an innocent PR; only edges this
-            # PR adds block. workflow_dispatch (no PR base) keeps the absolute ceiling.
-            case "$g" in boundary) BASE_RELATIVE=1 ;; *) BASE_RELATIVE= ;; esac
-            if [ -n "$BASE_RELATIVE" ] && [ -n "${PR_BASE_SHA:-}" ]; then
-              run_gate npm run "check:$g" -- --ratchet --base-ref "$PR_BASE_SHA" || failed+=("$g")
-            else
-              run_gate npm run "check:$g" -- --ratchet || failed+=("$g")
-            fi
-            echo "::endgroup::"
-          done
-          echo "::group::typecheck:core"
-          run_gate npm run typecheck:core || failed+=("typecheck:core")
-          echo "::endgroup::"
-          echo "::group::check:dashboard-typecheck"
-          run_gate npm run check:dashboard-typecheck || failed+=("check:dashboard-typecheck")
-          echo "::endgroup::"
-          echo "::group::check:build-typecheck"
-          run_gate npm run check:build-typecheck || failed+=("check:build-typecheck")
-          echo "::endgroup::"
-          # #10134: TS7 zero-new-diagnostics ratchet — folded into this non-fail-fast
-          # loop (never a separate blocking step) so an earlier red gate cannot abort
-          # the job and mask it (#8542 mechanism). PRs and omni-queue candidates only:
-          # the base-relative comparison needs a base SHA (empty on workflow_dispatch).
+          # PRs and omni-queue candidates only: these compare against a base SHA (empty on
+          # workflow_dispatch and on a push to main). #10134: the TS7 zero-new-diagnostics ratchet
+          # is folded into this non-fail-fast loop (never a separate blocking step) so an earlier
+          # red gate cannot abort the job and mask it (#8542 mechanism).
           if [ -n "${PR_BASE_SHA:-}" ]; then
+            for g in "${new_code_gates[@]}"; do
+              echo "::group::check:$g (new code)"
+              run_gate npm run "check:$g" -- --base-ref "$PR_BASE_SHA" || failed+=("$g")
+              echo "::endgroup::"
+            done
             echo "::group::check:ts7-diagnostics-ratchet"
             run_gate npm run check:ts7-diagnostics-ratchet -- --base-ref "$PR_BASE_SHA" || failed+=("ts7-diagnostics-ratchet")
             echo "::endgroup::"
           fi
-          # A failed gate named in EXTERNAL_STATE_GATES (filled on an omni-queue candidate only)
-          # is a warning there, not a failed gate.
-          counted=()
-          for g in "${failed[@]}"; do
-            if [[ " ${EXTERNAL_STATE_GATES:-} " == *" $g "* ]]; then
-              echo "::warning::check:$g failed (external state, advisory on an omni-queue candidate)"
-            else
-              counted+=("$g")
-            fi
-          done
-          failed=("${counted[@]}")
           if (( ${#failed[@]} )); then
             printf '::error::%d gate(s) failed: %s\n' "${#failed[@]}" "${failed[*]}"
             exit 1
@@ -452,53 +363,97 @@ jobs:
           npm exec --yes --package=typescript@7.0.2 -- tsc --pretty false -p tsconfig.typecheck-core.json || RC=$?
           echo "[ts7-shadow] exit=$RC elapsed=$(( $(date +%s) - START ))s — the 6.x step above stays authoritative"
           exit $RC
-      # TIA: build the impact map at runtime (gitignored, ~21MB) and run only the
-      # unit tests impacted by this PR's changed files. On hub/unmapped changes the
-      # selector returns __RUN_ALL__ — full-suite authority is ci.yml's `test-unit`
-      # 16-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
-      # unsharded test:unit:ci on top of it doubled wall time without extra coverage.
-      # (quality.yml had its own 4-shard `fast-unit` + `fast-vitest` for PR->release from
-      # 2026-06-23; ci.yml runs on those PRs since #14420 (2026-10-01), so both were an
-      # exact duplicate — ~62 runner-min and 5 hosted jobs per PR — and were removed.)
-      #
-      # BLOCKING for the *impacted subset* (flipped 2026-06-17). Fail-safe full
-      # coverage remains required via ci.yml `Unit Tests (N/16)` (test-unit).
-      - name: Impacted unit tests (TIA subset; blocking)
+
+  # Test impact analysis (TIA) in shadow (C4, 2026-11-30; owner decision 9 of the omni-queue
+  # upgrade plan). Until then the impacted subset ran inside fast-gates and blocked
+  # "Fast Quality Gates": up to 80 min unsharded on a pull request (run 44909506327: 6,014
+  # impacted test files), and on an omni-queue candidate a plain `node --test` without the
+  # candidate retry, so one flaky test turned a whole batch red. The verdict on the unit suite was
+  # always ci.yml's `test-unit` (16 shards, same commit); this job only keeps the evidence #8084
+  # collects to measure TIA misses against that verdict.
+  #
+  # Outside every verdict: Gate / Quality does not need it (an independentAdvisories entry of
+  # config/quality/admission-policy.json, never in the gate's needs). The subset runs under a
+  # step-level continue-on-error with a step time limit below the job's, so a red or hung subset
+  # leaves a warning and the step outcome, and the job stays green. A failed checkout or npm ci
+  # still turns the job red, which blocks nothing: no ruleset or gate requires the check.
+  # Pull requests only: on an omni-queue candidate the full suite already runs in ci.yml, and the
+  # queue reads every check run of a candidate. With the subset gone from fast-gates, the base
+  # check's own unit shards (base-check-unit, "Fast Quality Gates (N/4)") went too: they existed
+  # to mirror that subset on the bare base under the same check name, and without it they were a
+  # copy of the unit suite that a gate failure of a batch could be matched against.
+  tia-shadow:
+    name: Impacted unit tests (TIA shadow)
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    # Out of the verdict, so the limit only bounds the hosted runner it holds. It stays above the
+    # subset step's own limit (120) plus checkout, npm ci and the report steps.
+    timeout-minutes: 150
+    env:
+      JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
+      API_KEY_SECRET: ci-lint-api-key-secret-long
+      DISABLE_SQLITE_AUTO_BACKUP: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          # The impacted subset can include unit tests that spawn the lockfile-pinned Bun
+          # (tests/unit/repo-checks-isolate-datadir.test.ts), as fast-gates did before.
+          install-scripts-profile: ci-bun-gates
+          # PR acceleration is not release-candidate provenance.
+          cache: ${{ github.event_name == 'pull_request' }}
+      # gitleaks for the impacted unit tests below, not for an audit (the secret scan runs in ci.yml
+      # quality-extended): tests/unit/build/check-secrets.test.ts skips its gitleaks cases when the
+      # binary is absent, and the ci.yml unit shards do not install it. Same pinned version and
+      # authenticated download as ci.yml (gh release download, 5000 req/hr); a failed install leaves
+      # those cases skipped, as before C7.
+      - name: Install gitleaks for the impacted unit tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          mkdir -p "$HOME/.local/bin"
+          GITLEAKS_VERSION=v8.30.1
+          rm -rf /tmp/gl && mkdir -p /tmp/gl
+          gh release download "$GITLEAKS_VERSION" --repo gitleaks/gitleaks --pattern '*linux_x64.tar.gz' --dir /tmp/gl
+          tar -xzf /tmp/gl/*linux_x64.tar.gz -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/gitleaks" version || true
+      # Build the impact map at runtime (gitignored, ~630MB, in .artifacts/ so the secret scan of
+      # config/ never reads it) and run only the unit tests impacted
+      # by this PR's changed files. On hub/unmapped changes the selector returns __RUN_ALL__ and
+      # nothing runs here: the full suite is ci.yml's `test-unit` (test:unit:ci:shard).
+      - name: Impacted unit tests (TIA subset; shadow)
+        id: tia
+        continue-on-error: true
+        # The longest subset measured took 80.8 min in this step (run 44909506327, 6,014 test
+        # files, 92.5 min for the job). 120 leaves ~50% headroom over it, and a hung test ends
+        # here as a failed step under continue-on-error, not as a job timeout (150 above).
+        timeout-minutes: 120
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
-          # omni-queue/** candidates: select against the batch base, not HEAD~1.
-          GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
-          CANDIDATE_SOURCE: ${{ needs.changes.outputs.candidateSource }}
-          # Ready release code PRs and omni-queue batches run all 16 ci.yml unit
-          # shards on the same SHA as this step.
-          TIA_CI_UNIT_SHARDS: >-
-            ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
-                  github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
-                 (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
-                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
+          # Ready release code PRs run all 16 ci.yml unit shards on the same SHA as this step.
+          TIA_CI_UNIT_SHARDS: ${{ startsWith(github.base_ref, 'release/') && '16' || '' }}
         run: |
-          # omni-queue base-check (the bare base, its own base): a base-relative selection is
-          # empty, so a test that fails in a red batch's subset could never fail here and the
-          # queue's base-red comparison (same check, same test) would blame the batch. The whole
-          # unit suite runs instead, in the `base-check-unit` shards below: their check names
-          # ("Fast Quality Gates (N/4)") normalize to this job's name in the queue's classifier.
-          if [ "${CANDIDATE_SOURCE:-}" = "self" ]; then
-            echo "__OMNI_QUEUE_BASE_CHECK__" > tia-selection.txt
-            echo "TIA selection: omni-queue base-check — full unit suite in the base-check-unit shards (Fast Quality Gates (N/4))" >> "$GITHUB_STEP_SUMMARY"
-            echo "omni-queue base-check: the full unit suite runs in the Fast Quality Gates (N/4) shard jobs, not here."
-            exit 0
-          fi
           git fetch --no-tags origin "$GITHUB_BASE_REF" || true
-          # The advisory sibling-test step generates the same map earlier in this job.
-          [ -f config/quality/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
+          # The map is gitignored: fast-gates' forgotten-sibling step builds it in another job.
+          [ -f .artifacts/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
           TIA_ARGS=()
           if [ -n "${TIA_CI_UNIT_SHARDS:-}" ]; then
             TIA_ARGS+=("--ci-unit-shards=$TIA_CI_UNIT_SHARDS")
           fi
           SEL="$(node scripts/quality/select-impacted-tests.mjs "${TIA_ARGS[@]}")"
           # Shadow evidence (#8084): persist every selection so TIA false negatives can
-          # be measured against ci.yml test-unit's full-suite verdict across releases BEFORE
-          # any gate authority moves off ordinary PRs. Artifact uploaded below.
+          # be measured against ci.yml test-unit's full-suite verdict on the same commit.
+          # Artifact uploaded below.
           printf '%s\n' "$SEL" > tia-selection.txt
           if [ -z "$SEL" ]; then
             echo "TIA selection: empty (no source/test changes)" >> "$GITHUB_STEP_SUMMARY"
@@ -507,15 +462,15 @@ jobs:
           # CI runners are 4-vCPU; run at --test-concurrency=4 (matching the ci.yml unit
           # job) rather than test:unit's local-tuned concurrency=20. Oversubscribing the
           # runner makes timing-sensitive tests (db-backup, upstream-timeout, ...) flake,
-          # which must not happen on a blocking gate. DATA_DIR isolation keeps the parallel
-          # run race-free regardless of concurrency.
+          # which would only add noise to the shadow evidence. DATA_DIR isolation keeps the
+          # parallel run race-free regardless of concurrency.
           if echo "$SEL" | grep -q "__RUN_ALL__"; then
             echo "TIA selection: __RUN_ALL__ (fail-safe or broad selection) — full-suite authority stays with ci.yml test-unit" >> "$GITHUB_STEP_SUMMARY"
             echo "TIA selection: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (16-shard)."
             echo "Not re-running unsharded test:unit:ci here (duplicate of test-unit coverage)."
             exit 0
           fi
-          echo "TIA selection: $(grep -c . tia-selection.txt) impacted test file(s) — full suite still runs in ci.yml test-unit (shadow-evidence phase, #8084)" >> "$GITHUB_STEP_SUMMARY"
+          echo "TIA selection: $(grep -c . tia-selection.txt) impacted test file(s) — shadow only, the verdict is ci.yml test-unit (#8084)" >> "$GITHUB_STEP_SUMMARY"
           echo "Running impacted tests:"; echo "$SEL"
           mapfile -t FILES <<< "$SEL"
           # Loader parity with test:unit:ci:shard (#6787): tests/unit/dashboard/** runs
@@ -538,8 +493,13 @@ jobs:
             node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=4 "${DASH[@]}" || RC=$?
           fi
           exit $RC
-      # #8084 shadow evidence: keep the raw selection downloadable so TIA misses can be
-      # audited against ci.yml test-unit failures on the same commit (gate moves need this data).
+      - name: Record a failed impacted subset (shadow)
+        if: ${{ steps.tia.outcome == 'failure' }}
+        run: |
+          echo "::warning title=Impacted unit tests (TIA shadow)::the TIA subset failed; shadow evidence only, the verdict is ci.yml Unit Tests (N/16)"
+          echo "TIA subset: FAILED (shadow evidence, not a verdict)" >> "$GITHUB_STEP_SUMMARY"
+      # #8084 shadow evidence: keep the raw selection downloadable so TIA misses can be audited
+      # against ci.yml test-unit failures on the same commit.
       - name: Upload TIA selection (shadow evidence)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -548,151 +508,6 @@ jobs:
           path: tia-selection.txt
           if-no-files-found: ignore
           retention-days: 30
-
-  # The merge queue's base check: on an omni-queue/** base-check candidate (the bare base,
-  # candidateSource "self") the whole unit suite runs here, in parallel shards, instead of
-  # unsharded inside fast-gates' TIA step. Unsharded it was the long pole of every base check
-  # (83-90 min of a 94-101 min job on basecheck-07a790f5c158 and basecheck-6d3f1d3f70e1-r1),
-  # and one stuck test held the whole queue: run 44902746432 sat in that step from 12:27Z until
-  # the queue's own 240-min limit gave up at 16:17Z.
-  #
-  # The name is load-bearing. The queue calls a red batch "base-red" only when the bare base
-  # fails THE SAME CHECK (scripts/merge-queue/classify.mjs; names only, node:test emits no
-  # annotations), and a batch whose TIA subset fails is red on "Fast Quality Gates".
-  # normalizeCheckName drops the "(N/4)" shard suffix, so every shard reads as that check.
-  #
-  # Same predicate as the TIA step's base-check branch (CANDIDATE_SOURCE == self), so on every
-  # event where that step skips the suite these shards run it. Every other event skips the
-  # job, and the admission verdict accepts the skip (config/quality/admission-policy.json:
-  # "omni-queue-base-check"). Hosted only: omni-queue candidates contain fork code.
-  base-check-unit:
-    name: Fast Quality Gates (${{ matrix.shard }}/4)
-    needs: changes
-    if: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && needs.changes.outputs.candidateSource == 'self' }}
-    runs-on: ubuntu-latest
-    # Unsharded the suite took 75-90 min in that step (basecheck-cc59ad70b2e9 75.3,
-    # basecheck-07a790f5c158 83.1, basecheck-6d3f1d3f70e1-r1 89.9), so a quarter is ~23 min.
-    # node --test-shard splits by file, not by duration: ci.yml's 8 unit shards run 1.26x their
-    # mean on the slowest one (mean 19, max 24), which puts the slowest shard here near 29 min,
-    # plus ~2 min of checkout and npm ci. 45 keeps ci.yml's margin for its shards (35 over a
-    # 24-min maximum, ~1.45x) over that ~31 min, and a hung test now costs 45 min, not 240.
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    # The environment the unsharded run had in fast-gates (job env + the TIA step's env).
-    env:
-      JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
-      API_KEY_SECRET: ci-lint-api-key-secret-long
-      DISABLE_SQLITE_AUTO_BACKUP: "true"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          package-manager-cache: false
-          node-version: ${{ env.CI_NODE_VERSION }}
-      - uses: ./.github/actions/npm-ci-retry
-        with:
-          install-scripts-profile: ci-bun-gates
-          # PR acceleration is not release-candidate provenance.
-          cache: ${{ github.event_name == 'pull_request' }}
-      - name: Unit tests (shard ${{ matrix.shard }}/4)
-        env:
-          TEST_SHARD: ${{ matrix.shard }}/4
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-          GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
-          CANDIDATE_SOURCE: ${{ needs.changes.outputs.candidateSource }}
-          TIA_CI_UNIT_SHARDS: >-
-            ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
-                  github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
-                 (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
-                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
-        run: npm run test:unit:ci:shard
-
-  # ── Pacote 4 (plano mestre testes+CI, aprovado 2026-07-04) ─────────────────────────
-  # No-new-warnings por PR via ESLint bulk suppressions nativo (>=9.24). O baseline
-  # config/quality/eslint-suppressions.json congela as violações EXISTENTES por
-  # arquivo+regra; qualquer warning NOVO aparece e o --max-warnings 0 falha o job — o
-  # drift de +41/+88 warnings por ciclo passa a morrer no PR que o introduz, em vez de
-  # ser rebaselinado às cegas na release. Aperto do baseline (na reconciliação da
-  # release): npx eslint . --prune-suppressions --suppressions-location config/quality/eslint-suppressions.json
-  #
-  # Forks use hosted runners and the same required code-quality result. A base-red
-  # is maintainer work, but must not be reported as a passing candidate.
-  lint-guard:
-    name: No new ESLint warnings
-    needs: changes
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.code == 'true') }}
-    # omni-queue/** candidates contain fork code: never on the self-hosted pool.
-    runs-on: ${{ (vars.USE_VPS_RUNNER == 'true' && github.event_name != 'merge_group' && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","omni-light"]')) || 'ubuntu-latest' }}
-    # 2026-08-30: a cold full lint with the eslint-plugin-react-hooks 7 compiler rules is
-    # killed on the 7 GB hosted runner without a message (status null → exit 1, the
-    # JSON never written); the box lints it in ~12 min with the heap below.
-    # G0 (trilho .50): security-events:read lets the CodeQL ratchet below read open
-    # code-scanning alerts via `gh api .../code-scanning/alerts` (same as ci.yml's
-    # quality-gate job). contents: read keeps checkout working.
-    permissions:
-      contents: read
-      security-events: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          package-manager-cache: false
-          node-version: ${{ env.CI_NODE_VERSION }}
-      - uses: ./.github/actions/npm-ci-retry
-        with:
-          # PR acceleration is not release-candidate provenance.
-          cache: ${{ github.event_name == 'pull_request' }}
-      - name: Restore ESLint file cache
-        if: github.event_name == 'pull_request'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            .eslintcache
-            .eslintcache-complexity
-          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.mjs', 'eslint.complexity-ratchets.config.mjs', 'config/quality/eslint-suppressions.json', 'package-lock.json') }}
-          # No restore-keys fallback on purpose (#11600, P-II.1 of the v3.8.50 postmortem): a
-          # cache built under a different suppressions file / lint config / lockfile reports
-          # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
-          # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
-          # partial cache from another configuration.
-      - name: ESLint (baseline congelado — warning novo = vermelho)
-        # lint:json writes the report; --max-warnings 0 keeps no-new-warnings policy.
-        run: npm run lint:json -- --max-warnings 0
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-      # ── G0 (trilho .50): motor de ratchet também no trilho B ─────────────────────
-      # This job just wrote .artifacts/eslint-results.json — collect-metrics prefers
-      # that file, so the ratchet engine lands here at ZERO extra ESLint cost (one
-      # inventory, two consumers; same reason ci.yml chains lint → quality-gate).
-      # The coverage-report artifact does not exist on this rail, so both ratchet
-      # invocations run --allow-missing: coverage.* metrics skip gracefully while
-      # the deterministic ones (eslint / openapi-coverage / i18n-ui) stay BLOCKING.
-      # Coverage authority remains on the main rail (ci.yml test-coverage → quality-gate).
-      - run: npm run quality:collect
-      - name: Ratchet check (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --summary .artifacts/quality-ratchet.md
-      - name: Require-tighten (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --require-tighten
-      # CodeQL alerts ratchet — same semantics as ci.yml quality-gate: exits 1 ONLY
-      # on a real regression (open alerts > baseline in quality-baseline.json);
-      # a measurement failure (gh/auth/api) self-skips with exit 0. External state (the
-      # repository's open alerts): advisory on an omni-queue candidate, like ci.yml.
-      - name: CodeQL alerts ratchet (blocking)
-        run: npm run check:codeql-ratchet
-        continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Append ratchet summary
-        if: always()
-        run: cat .artifacts/quality-ratchet.md >> "$GITHUB_STEP_SUMMARY" || true
 
   # Merge-integrity: pega no PR os dois vazamentos crônicos de merge que hoje só
   # explodem na release-PR. (1) CHANGELOG-eat — o auto-resolve do merge come
@@ -716,9 +531,16 @@ jobs:
       API_KEY_SECRET: ci-lint-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
     steps:
+      # Full clone on pull requests: check:agent-skills-sync resolves its diff base with
+      # `git merge-base`, which a shallow clone cannot answer (it would SKIP, and a hand-edited
+      # SKILL.md would pass). On an omni-queue candidate that gate is skipped here (Lint runs it
+      # with the full clone, under Gate / CI) and the rest needs only the base commit:
+      # candidate-base.mjs walks the first-parent chain with depth-1 fetches and fetches the base,
+      # and check:changelog-integrity reads `git show <base>:CHANGELOG.md`. So a candidate checks
+      # out at depth 1 (C8; tests/unit/build/ci-checkout-depth.test.mjs).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 1 || 0 }}
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -737,7 +559,10 @@ jobs:
         env:
           CHANGELOG_BASE_REF: ${{ steps.candidate.outputs.BASE_SHA }}
         run: npm run check:changelog-integrity
+      # Not on an omni-queue candidate: its depth-1 checkout resolves no merge base, so the gate
+      # would SKIP. ci.yml Lint runs this same command on every candidate push, with the full clone.
       - name: Agent-skills generator sync (SKILL.md gerado ≡ catálogo)
+        if: ${{ !startsWith(github.ref, 'refs/heads/omni-queue/') }}
         run: npm run check:agent-skills-sync
 
   admission-verdict:
@@ -753,8 +578,6 @@ jobs:
       - changes
       - docs-gates
       - fast-gates
-      - base-check-unit
-      - lint-guard
       - merge-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

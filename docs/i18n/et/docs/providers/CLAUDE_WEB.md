@@ -6,149 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` saadab OpenAI-vormingus vestluspäringuid autentitud `claude.ai`
-brauseriseansi kaudu. Täitja normaliseerib esitatud küpsise, lahendab ühe autentitud
-organisatsiooni, valmistab ette vestluse oleku, valib otse- või brauseritranspordi ning
-teisendab rangelt ülesvoolu SSE-vastuse. Orkestreerimine asub failis
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` saadab OpenAI-vormingus vestlustaotlusi autentitud `claude.ai` -brauseri seansi kaudu. Käivitaja normaliseerib tarnitud küpsise, lahendab ühe autentitud organisatsiooni, valmistab ette vestluse oleku, valib otsese või brauseri transpordi ja tõlgib rangelt ülesvoolu SSE vastuse. Orkestratsioon on `open-sse/executors/claude-web.ts:320`.
 
-> **Kas Web Cookie'i pakkujad on teile uued?**
+> **Kas olete veebiküpsiste pakkujatega uus?**
 >
-> Enne selle pakkuja juhendi järgimist lugege üldise seadistusprotsessi, autentimisjuhiste, piirangute ja tõrkeotsingu kohta dokumenti **`docs/getting-started/WEB-COOKIE-GUIDE.md`**.
+> Lugege**`docs/getting-started/WEB-COOKIE-GUIDE.md`** üldise häälestusprotsessi, autentimisjuhiste, piirangute ja tõrkeotsingu jaoks enne selle pakkujapõhise juhendi järgimist.
 
-### Mudelikataloog
+### Mudeli kataloog
 
-Pakkujate register avaldab praegu täpselt järgmised seitse staatilist mudeli-ID-d
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Pakkujate register paljastab täpselt need neli staatilist mudelit IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| Mudeli ID                   | Kuvatav nimi             |
-| --------------------------- | ------------------------ |
-| `claude-fable-5`            | Claude Fable 5 (veeb)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (veeb)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (veeb)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (veeb)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (veeb)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (veeb)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (veeb) |
+| Mudel ID                 | Kuvatav nimi             |
+| ------------------------ | ------------------------ |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (veeb) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (veeb)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (veeb)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (veeb)     |
 
-Dünaamilist mudelite tuvastamist pole selle pakkuja jaoks rakendatud. Ülaltoodud loend on
-käitusaegne kataloog.
+Kõigile muudele ID mudelitele keeldutakse 400-ga enne, kui midagi `claude.ai` le saadetakse.
 
-### Mandaatide ja organisatsiooni lahendamine
+> **Pensionile jäänud mudel:** Tasuta claude.ai valija `claude-sonnet-4-6` enam ei paku (see oli 2026.12.2007 jäädvustamisel lõpetatud ja eemaldati 2026.12.15), seega pole seda registris. `cw/claude-sonnet-4-6` -le kinnitatud taotlused tagastavad nüüd 400; kasutage selle asemel loetletud mudelit (vaikeseade on `claude-haiku-5-5` ).
 
-Esitage kas täielik `claude.ai` Cookie-päis või paljas seansiväärtus. Paljad väärtused
-normaliseeritakse väärtuseks `sessionKey`; muud küpsised säilitatakse, kui need on esitatud. Täitja aktsepteerib
-küpsist välja `cookie` või `apiKey` kaudu ning
-loeb ühenduse andmetest valikulised `deviceId` ja `orgId` väärtused
-(`open-sse/executors/claude-web.ts:72`).
+Dünaamiline mudelituvastus pole selle pakkuja jaoks rakendatud. Ülaltoodud loend on käitusaja kataloog.
 
-Kui `orgId` puudub, kutsub täitja välja `GET https://claude.ai/api/organizations` ja kasutab esimest
-autenditud Claude Webi seansi tagastatud organisatsiooni
-(`open-sse/executors/claude-web.ts:141`). Kui kehtivat organisatsiooni ei tagastata, katkestab see turvaliselt töö,
-teatab tagasilükatud seansi autoriseerimisest olekukoodiga 401 ning eristab Cloudflare'i
-kontrollpäringut autentimistõrkest.
+> [!WARNING]
+> **Claude Web on viis, kuidas tasuta claude.ai kasutajad jõuavad Claude, mitte tasulised kasutajad.** Seda kasutav tasuline konto keelatakse suure tõenäosusega teenusetingimuste rikkumise tõttu jäädavalt. Sel põhjusel on selle pakkuja mudeliloendis ainult need mudelid, mida tasuta konto saab kasutada, ja Opus 3, mida Claude Code ei paku.** Tasulistele kasutajatele soovitatakse tungivalt kasutada koodi Claude või Anthropic API** , kui neil pole vaja Opus 3.
+
+### Volikirjad ja organisatsiooni lahendus
+
+Esitage kas täielik `claude.ai` küpsisepäis või tühi seansi väärtus. Tühjad väärtused normaliseeritakse väärtusele `sessionKey`; muud küpsised säilivad, kui neid tarnitakse. Täitja aktsepteerib küpsist `cookie` või `apiKey` kaudu ja loeb ühendusandmetest (`open-sse/executors/claude-web.ts:72`) valikulised `deviceId` ja `orgId` väärtused.
+
+Kui `orgId` puudub, kutsub täitja `GET https://claude.ai/api/organizations` ja kasutab esimest organisatsiooni, mille tagastab autentitud Claude veebiseanss (`open-sse/executors/claude-web.ts:141`). Selle sulgemine nurjub, kui ühtegi kehtivat organisatsiooni ei tagastata, teatab tagasilükatud seansi autoriseerimisest kui 401 ja eristab Cloudflare väljakutset autentimise ebaõnnestumisest.
 
 ### Vestlustoimingud
 
-Valikuline tipptaseme objekt `claude_web` on range. Tundmatud väljad lükatakse tagasi. Selle
-aktsepteeritavad väljad on määratletud failis `open-sse/executors/claude-web/session.ts:50`:
+Valikuline tipptasemel `claude_web` objekt on range. Tundmatud väljad lükatakse tagasi. Selle aktsepteeritud väljad on määratletud `open-sse/executors/claude-web/session.ts:50`:
 
-| Väli                  | Tähendus                                                     |
-| --------------------- | ------------------------------------------------------------ |
-| `operation`           | Vaikimisi `completion`; korduskatse vooruks kasutage `retry` |
-| `conversation_id`     | Olemasoleva vestluse selgesõnaline UUID                      |
-| `parent_message_uuid` | Eelmise assistendisõnumi selgesõnaline UUID                  |
-| `timezone`            | Kehtiv IANA ajavööndi nimi                                   |
-| `locale`              | Struktuuriliselt kehtiv lokaat                               |
-| `tool_states`         | Valikuline konto tööriistaolekute massiiv, kuni 128 kirjet   |
+| Väli                  | Tähendus                                                                   |
+| --------------------- | -------------------------------------------------------------------------- |
+| `operation`           | `completion` vaikimisi; kasutage pöörde uuesti proovimiseks klahvi `retry` |
+| `conversation_id`     | Olemasoleva vestluse selgesõnaline UUID                                    |
+| `parent_message_uuid` | Vanemaabi sõnumi selgesõnaline UUID                                        |
+| `timezone`            | Kehtiv IANA ajavööndi nimi                                                 |
+| `locale`              | Struktuuriliselt kehtiv lokaat                                             |
+| `tool_states`         | Valikuline konto tööriista oleku massiiv, piiratud 128 kirjega             |
 
-Ettevalmistatud päringud kasutavad ühte kahest ülesvoolu lõpp-punktist
-(`open-sse/executors/claude-web.ts:203`):
+Ettevalmistatud päringud kasutavad ühte kahest ülesvoolu lõpp-punktist (`open-sse/executors/claude-web.ts:203`):
 
-- Uus või jätkuvoor saadetakse aadressile
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Korduskatse saadetakse aadressile
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+- Uus või järgnev pööre postitatakse saidile `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Aadressile `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` postitatakse uuesti katse.
 
-Uus voor sisaldab välja `create_conversation_params`. Vahemällu salvestatud või selgesõnaliselt lingitud jätkuvoor
-sisaldab välja `parent_message_uuid` ja jätab välja `create_conversation_params`. Korduskatse nõuab nii
-vestluse kui ka eelmise sõnumi olekut ega saada viipa
-(`open-sse/executors/claude-web/session.ts:254`). Uued vestlused avavad autenditud
-kasutajaliidese aadressil `/new`; vahemällu salvestatud või selgesõnaliselt lingitud jätkuvoorud avavad täpse vestluslehe
-(`open-sse/executors/claude-web/session.ts:324`).
+Uus pööre sisaldab `create_conversation_params`. Vahemällu salvestatud või otseselt lingitud järeltegevus sisaldab `parent_message_uuid` ja jätab välja `create_conversation_params`. Uuesti proovimine nõuab nii vestluse kui ka vanema sõnumi olekut ning viipa (`open-sse/executors/claude-web/session.ts:254`) ei saada. Uued vestlused avavad autentitud UI aadressil `/new`; vahemällu salvestatud või otseselt lingitud järelmeetmed avavad täpse vestluslehe (`open-sse/executors/claude-web/session.ts:324`).
 
-Vestluse olek on mälusisene vahemälu, mille võtmeks on SHA-256 konto ulatus ja kanooniline
-kutsuja transkript. Kirjed aeguvad 30 minuti pärast ja vahemälu maht on piiratud 5000 kirjega
-(`open-sse/executors/claude-web/session.ts:12`). Olek kinnitatakse alles pärast seda, kui range
-vooparser tuvastab `message_stop`; protsessi taaskäivitamisel see hüljatakse. Vahemälutõrke korral
-jadastatakse mitme sõnumiga päring üheks taasteviibaks, selle asemel et varasemad
-sõnumid vaikimisi kõrvale jätta.
+Vestlusolek on mälusisene vahemälu, mis on sisestatud SHA-256 konto ulatuse ja helistaja kanoonilise transkriptsiooni abil. Kirjed aeguvad 30 minuti pärast ja vahemälu on piiratud 5000 kirjega (`open-sse/executors/claude-web/session.ts:12`). Olek on toime pandud alles pärast seda, kui range voo parser jälgib `message_stop`; protsess taaskäivitub, visake see ära. Vahemälu vahelejäämise korral jadatakse mitme sõnumiga päring üheks taasteviipaks, selle asemel, et varasemaid sõnumeid vaikselt maha jätta.
 
-Lokaat ja ajavöönd kasutavad järgmist eelistusjärjekorda: päringu `claude_web` väärtus, ühenduse väärtus,
-käitusaja väärtus ning seejärel lokaadi puhul `en-US` või ajavööndi puhul `UTC`
-(`open-sse/executors/claude-web/session.ts:218`).
+Lokaadis ja ajavööndis kasutatakse seda prioriteeti: taotlege `claude_web` väärtust, ühenduse väärtust, käitusaja väärtust, seejärel lokaadi jaoks `en-US` või ajavööndi jaoks `UTC` (`open-sse/executors/claude-web/session.ts:218`).
 
-### Tööriistad ja päringu kasulikud andmed
+### Tööriistad ja taotluskoormus
 
-Otsepäringud teisendavad ainult kutsuja esitatud struktuuriliselt kehtivaid OpenAI funktsioonitööriistu.
-Väljamõeldud staatilist vaiketööriistade loendit ei ole
-(`open-sse/executors/claude-web/payload.ts:102`).
+Otsesed päringud muudavad ainult helistaja tarnitud struktuurselt kehtivaid OpenAI -funktsiooni tööriistu. Ei ole valmistatud staatilist vaiketööriistade loendit (`open-sse/executors/claude-web/payload.ts:102`).
 
-Brauseripäringud hõivavad selle asemel autenditud kasutajaliidese päringu ning säilitavad selle konto tööriistad,
-tööriistaolekud ja isikupärastatud stiilid. Ettevalmistatud vestluse, mudeli, arutluskäigu, viiba ja
-sõnumi UUID väljad kirjutavad hõivatud päringu siiski üle
-(`open-sse/executors/claude-web/browserTransport.ts:175`). Brauserimallid on piiritletud
-konto, organisatsiooni, küpsise, lokaadi ja ajavööndi räsi järgi ning aeguvad 30 minuti pärast
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Kui otsepäringul pole kutsuja
-tööriistu, saab see piiritletud malli taaskasutada; selgesõnaliselt esitatud kutsuja tööriistadel on eelis
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Selle asemel hõivavad brauseri päringud autentitud UI päringu ja säilitavad selle konto tööriistad, tööriista olekud ja isikupärastatud stiilid. Ettevalmistatud vestluse, mudeli, arutluskäigu, viipa ja sõnumi UUID väljad alistavad endiselt hõivatud päringu (`open-sse/executors/claude-web/browserTransport.ts:175`). Brauseri mallide ulatus on konto, organisatsiooni, küpsise, lokaadi ja ajavööndi räsi ning aeguvad 30 minuti pärast (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Kui otsepäringul pole helistaja tööriistu, saab see seda ulatusega malli uuesti kasutada. selgesõnalised helistaja tööriistad on ülimuslikud (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### Transpordi valimine
+### Transpordi valik
 
-Vaiketee on `sendClaudeWebDirect()`, mis kutsub konfigureeritud
-Chrome 146 profiili ja esitatud küpsisega välja `tlsFetchClaude()` (`open-sse/services/claudeTlsClient.ts:23`). See ei
-käivita lahendajat ega loo asendusküpsist.
+The default path is `sendClaudeWebDirect()`, which calls `tlsFetchClaude()` with the configured Chrome 146 profile and the supplied cookie (`open-sse/services/claudeTlsClient.ts:23`). It does not launch a solver or manufacture a replacement cookie.
 
-Määrake `WEB_COOKIE_USE_BROWSER` väärtuseks `1`, `true` või `on`, et muuta kontopõhine brauseriadapter peamiseks transpordiks. Määrake `OMNIROUTE_BROWSER_POOL` üheks neist samadest väärtustest, et tuvastatud Cloudflare'i 403-väljakutse korral saaks otsetranspordilt brauseriadapterile üle minna (`open-sse/executors/claude-web.ts:195`). Muud HTTP-tõrked seda varumehhanismi ei käivita.
+Konto ulatusega brauseri adapteri esmaseks transpordiks määrake `WEB_COOKIE_USE_BROWSER` väärtuseks `1`, `true` või `on`. Seadke `OMNIROUTE_BROWSER_POOL` ühele samale väärtusele, et võimaldada tuvastatud Cloudflare 403 väljakutsel otseülekandelt brauseri adapterisse (`open-sse/executors/claude-web.ts:195`) tagasi pöörduda. Teised HTTP tõrked seda tagavara ei käivita.
 
-Brauseriadapter hoiab küpsiseid samas ühiskasutatavas Playwrighti kontekstis, kasutab eespool kirjeldatud ulatusega räsivõtit ja saadab vastuse sellest kontekstist (`open-sse/executors/claude-web/browserTransport.ts:444`). See ei ekspordi brauseris lahendatud küpsist kunagi otse TLS-kliendile. Brauseri korduskatsed nõuavad aegumata kasutajaliidese malli, mis on seotud sama tegeliku Playwrighti kontekstiga (`open-sse/executors/claude-web/browserTransport.ts:467`). Brauser loeb vastuseid autenditud lehel järk-järgult, arvestab päringu tühistamisega ja tühistab ülesvoolu vastusekeha kohe, kui selle maht ületab 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+Brauseri adapter hoiab küpsiseid samas koondatud Playwright kontekstis, kasutab ülalkirjeldatud ulatusega räsivõtit ja saadab sellest kontekstist lõpu (`open-sse/executors/claude-web/browserTransport.ts:444`). See ei ekspordi kunagi brauseri abil lahendatud küpsist otsesesse TLS kliendisse. Brauseri korduskatsed nõuavad aegumata UI malli, mis on seotud sama tegeliku Playwright kontekstiga (`open-sse/executors/claude-web/browserTransport.ts:467`). Brauseri vastuse lugemised jooksevad autentitud lehel järk-järgult, aupäringu tühistamine ja ülesvoolu keha tühistamine niipea, kui see ületab 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Täitur tagastab jagatud päringulogijale redigeeritud auditivaate: organisatsiooni, vestluse ja sõnumite UUID-d, viiba tekst, tööriistade definitsioonid, küpsised ning seadmeidentifikaatorid jäetakse välja (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Transpordierandid tagastavad visatud erandi sõnumi asemel samuti üldise ühendusevea.
+Täitja tagastab redigeeritud auditi projektsiooni jagatud päringu logijasse: korraldus, vestlus ja sõnum UUIDs, viip tekst, tööriistade definitsioonid, küpsised ja seadme identifikaatorid on välistatud (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Transpordi erandid tagastavad ka üldise ühenduse vea, mitte visatud sõnumi.
 
 ### SSE käitumine
 
-`createClaudeWebResponse()` töötleb LF- või CRLF-raamistust ja mitmerealisi `data:` välju. See vastendab tekstimuudatused väljale `content`, mõttekäigu muudatused väljale `reasoning_content` ja teadaolevad metaandmesündmused vastuse laiendile `claude_web`. Iga metaandmesündmus projitseeritakse oma väljade lubatud loendi kaudu (`open-sse/executors/claude-web/stream.ts:37`). Vestluse, emasõnumi, assistendi sõnumi ja toimingu metaandmed tagastatakse ka `X-OmniRoute-Claude-Web-*` päistes (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` käsitleb LF või CRLF raamimist ja mitmerealisi `data:` välju. See vastendab teksti deltad `content`, mõtlemise deltad `reasoning_content` ja teadaolevad metaandmete sündmused `claude_web` vastuselaiendiga. Iga metaandmete sündmus projitseeritakse läbi oma väljade lubatud loendi (`open-sse/executors/claude-web/stream.ts:37`). Vestluse, vanemsõnumi, assistendi sõnumi ja operatsiooni metaandmed tagastatakse ka `X-OmniRoute-Claude-Web-*` päistes (`open-sse/executors/claude-web/stream.ts:364`).
 
-Parser katkestab töö turvaliselt vigase JSON-i, ülesvoolu `error`-sündmuste, tundmatute sündmusetüüpide, vale järjestuse, sisuplokkide mittevastavuse või enne `message_stop` sündmust saabunud EOF-i korral. Voogedastus väljastab ühe lõpetamispaketi ja ühe `[DONE]`-sõnumi; puhverdatud väljund kasutab sama parserit. Parser käsitleb `message_stop` sündmust kohe lõppsündmusena, tühistab järgnevad ülesvooluandmed ja edastab allavoolu tühistamise ülesvoolu lugejale (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Lõpetamata SSE-ridade ja kogunenud sündmuste mahupiirang on 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
+Parseri sulgemine ebaõnnestub väära vorminguga JSON, ülesvoolu `error` sündmuste, tundmatute sündmuste tüüpide, kehtetu järjestuse, sisuplokkide mittevastavuse või EOF enne `message_stop` korral. Voogesituse väljund kiirgab ühe viimistlustüki ja ühe `[DONE]`; puhverdatud väljund kasutab sama parserit. Parser käsitleb `message_stop` viivitamatult terminalina, tühistab ülesvoolu olevad andmed ja edastab allavoolu tühistamise ülesvoolu lugejale (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Lõpetamata SSE ridade ja akumuleeritud sündmuste ülempiir on 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Failid
 
-| Fail                                                     | Otstarve                                      |
-| -------------------------------------------------------- | --------------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Staatiline teenusepakkuja mudeliregister      |
-| `open-sse/executors/claude-web.ts`                       | Täituri orkestreerimine                       |
-| `open-sse/executors/claude-web/payload.ts`               | Kasuliku koormuse ja tööriistade teisendamine |
-| `open-sse/executors/claude-web/session.ts`               | Vooru olek ja transkriptsioonipuhver          |
-| `open-sse/executors/claude-web/transport.ts`             | Otsetranspordi adapter                        |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Kontopõhine brauseriadapter                   |
-| `open-sse/executors/claude-web/stream.ts`                | Range SSE teisendus                           |
-| `open-sse/services/claudeTlsClient.ts`                   | Süsteemne TLS-transport                       |
-| `open-sse/services/browserPool.ts`                       | Ühiskasutatavad Playwrighti kontekstid        |
+| Fail                                                     | Eesmärk                                         |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Staatiline pakkuja mudeliregister               |
+| `open-sse/executors/claude-web.ts`                       | Teostaja orkestratsioon                         |
+| `open-sse/executors/claude-web/payload.ts`               | Kasulik koormus ja tööriistade ümberkujundamine |
+| `open-sse/executors/claude-web/session.ts`               | Lülitage olek ja transkriptsiooni vahemälu      |
+| `open-sse/executors/claude-web/transport.ts`             | Otsetranspordi adapter                          |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Konto ulatusega brauseri adapter                |
+| `open-sse/executors/claude-web/stream.ts`                | Range SSE tõlge                                 |
+| `open-sse/services/claudeTlsClient.ts`                   | Native TLS transport                            |
+| `open-sse/services/browserPool.ts`                       | Ühendatud Playwright kontekstid                 |
 
 ### Testimine
 
-Käivitage deterministlik Claude Webi testikomplekt ilma tegelike identimisteaveteta:
+Käivitage deterministlik Claude veebikomplekt ilma tõeliste mandaatideta:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Playwrightist sõltuvad testjuhud failis `tests/unit/claude-web-auto-refresh.test.ts` jäetakse otseselt vahele. See hoidla ei määra praegu identimisteavet kasutavat Claude Webi reaalajas testimise skripti, mistõttu ei tõesta vahele jäetud testjuhud käitusaegset toimimist.
+Dramaturgist sõltuvad juhtumid `tests/unit/claude-web-auto-refresh.test.ts` jäetakse selgesõnaliselt vahele. See hoidla ei määratle praegu mandaadiga Claude veebi reaalajas testimise skripti, seega ei ole need vahele jäetud juhtumid käitusajakindlad.
 
 ### Seadistamine
 
-1. Käivitage OmniRoute käsuga `npm run dev` või kompileeritud paigaldusest.
-2. Avage Dashboard → Providers → Add Provider.
-3. Valige kategooria Web Cookie ja Claude Web.
-4. Kleepige autenditud `claude.ai` päringust kopeeritud täielik Cookie-päis.
+1. Käivitage OmniRoute `npm run dev` või sisseehitatud installiga.
+2. Avage armatuurlaud → Providers → Lisa pakkuja.
+3. Valige kategooria Veebiküpsised ja Claude Web.
+4. Kleepige autentitud `claude.ai` taotlusest kopeeritud küpsisefaili täielik päis.

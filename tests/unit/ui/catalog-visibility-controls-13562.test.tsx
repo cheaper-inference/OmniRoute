@@ -50,6 +50,7 @@ let stored = {
   hideNoThinkVariants: false,
   exposeCombosOnly: false,
   leanCatalog: false,
+  catalogProviderInName: false,
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const mount = (locale = "en") =>
@@ -76,6 +77,7 @@ beforeEach(() => {
     hideNoThinkVariants: false,
     exposeCombosOnly: false,
     leanCatalog: false,
+    catalogProviderInName: false,
   };
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (_url, options) => {
@@ -107,6 +109,7 @@ test.each([
   ["hideNoThinkVariants", "Hide no-think/*"],
   ["exposeCombosOnly", "List only combos in /v1/models"],
   ["leanCatalog", "Lean catalog in /v1/models"],
+  ["catalogProviderInName", "Show provider in model names"],
 ] as const)("saves only %s and keeps it after a page reload", async (key, label) => {
   const view = mount();
   await waitFor(
