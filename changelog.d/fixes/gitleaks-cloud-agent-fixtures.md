@@ -1,1 +1,0 @@
-- **fix(security):** allowlist the two deliberately fake `devin-secret-NNNN` values in the cloud-agent credential test fixtures (`tests/unit/db/cloud-agent-credential-{characterization,repository}.test.ts`, from 9cea3e93) in `.gitleaks.toml`, so the staged secret scan no longer blocks an older branch that merges the base

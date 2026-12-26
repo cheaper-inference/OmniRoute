@@ -136,6 +136,7 @@ describe("request log cache token metrics (#9620)", () => {
       averageTtftMs: 80,
       buyerCostMicro: 125000,
       buyerCostCount: 4,
+      retentionDays: 7,
     };
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), "http://localhost");
@@ -307,6 +308,8 @@ describe("truthful log reader states", () => {
       vi.fn(async () => Response.json([]))
     );
     await render(<RequestLoggerV2 />);
+    // No hiddenCount in the response means nothing was filtered out, so the
+    // first-run onboarding message shows even with "Hide internal" on by default.
     expect(container.textContent).toContain("noLogs");
     expect(container.querySelector("tbody tr")).toBeNull();
   });

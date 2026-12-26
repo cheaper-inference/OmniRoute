@@ -78,7 +78,10 @@ export function readComboDispatchFlags(body: unknown): {
 const ANCHOR_CODE_POINTS = 64;
 
 const attachedCheckpoints = new WeakMap<Response, ReasoningCheckpoint>();
-const holdbackCuts = new WeakSet<Response>();
+/** Why the holdback abandoned a target: a cut stream, or the output limit (#23628). */
+export type ReasoningHoldbackCutCause = "cut" | "length";
+
+const holdbackCuts = new WeakMap<Response, ReasoningHoldbackCutCause>();
 
 /**
  * Identities, not headers: a client or an upstream cannot forge them, and a Response that is
@@ -99,14 +102,26 @@ export function readReasoningCheckpoint(response: unknown): ReasoningCheckpoint 
 }
 
 /** Mark the placeholder the holdback returns when it abandons a target during reasoning. */
-export function markReasoningHoldbackCut(response: Response): Response {
-  holdbackCuts.add(response);
+export function markReasoningHoldbackCut(
+  response: Response,
+  cause: ReasoningHoldbackCutCause = "cut"
+): Response {
+  holdbackCuts.set(response, cause);
   return response;
 }
 
 export function isReasoningHoldbackCut(response: unknown): boolean {
   return (
     typeof response === "object" && response !== null && holdbackCuts.has(response as Response)
+  );
+}
+
+/** True when the holdback abandoned the target because it hit the output limit while reasoning. */
+export function isReasoningHoldbackOutputLimit(response: unknown): boolean {
+  return (
+    typeof response === "object" &&
+    response !== null &&
+    holdbackCuts.get(response as Response) === "length"
   );
 }
 

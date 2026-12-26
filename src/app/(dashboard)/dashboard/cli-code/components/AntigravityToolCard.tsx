@@ -48,7 +48,6 @@ function AntigravityMitmCard({
   tool,
   isExpanded = false,
   onToggle = () => {},
-  baseUrl,
   apiKeys,
   activeProviders,
   hasActiveProviders,

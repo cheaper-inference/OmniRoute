@@ -57,6 +57,7 @@ import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/servic
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamFailureFinalization.ts";
+import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
@@ -132,6 +133,8 @@ type ExecuteChatWithBreakerOptions = {
   request?: Request | null;
   requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
+  /** Connections marked failover-only earlier in this request; never replay them (#23766). */
+  usedConnectionIds?: ReadonlySet<string> | null;
   [key: string]: any;
 };
 
@@ -594,6 +597,7 @@ export async function executeChatWithBreaker({
   providerProfile,
   cachedSettings,
   skipUpstreamRetry = false,
+  accountFailoverAvailable = false,
   trafficType = "production",
   correlationId = null,
   conversationId = null,
@@ -614,6 +618,7 @@ export async function executeChatWithBreaker({
   // optional resume flag from a rehydrated previous_response_id —
   // forwarded to handleChatCore, which notes it under the attempt store.
   previousResponseResumed = undefined,
+  usedConnectionIds = null,
 }: ExecuteChatWithBreakerOptions): Promise<ExecuteChatWithBreakerResult> {
   const normalizedTrafficType: TrafficType =
     typeof trafficType === "string" && trafficType.trim().toLowerCase() === "shadow"
@@ -687,6 +692,7 @@ export async function executeChatWithBreaker({
       comboExecutionKey,
       cachedSettings,
       skipUpstreamRetry,
+      accountFailoverAvailable,
       trafficType: normalizedTrafficType,
       correlationId,
       conversationId,
@@ -703,6 +709,7 @@ export async function executeChatWithBreaker({
       requestUpstreamStartTimeoutMs,
       forcedConnectionId,
       allowedConnections,
+      usedConnectionIds,
       trustedComboLiveTest,
       skipResourcePressureGuard: true,
       onCredentialRefreshRejected: () => {
@@ -778,10 +785,12 @@ export async function executeChatWithBreaker({
         // A 200 stream cut without an upstream status is a transport event, not an
         // account refusal: a real refusal carries its own status/code and keeps cooling.
         // A missing terminal found after the stream was recorded as served (#22014) is
-        // the same kind of upstream drop, so it only moves the session pin.
+        // the same kind of upstream drop, so it only moves the session pin. The passthrough
+        // stream reports that verdict itself (stream_early_eof): same rule.
         if (
           failure?.afterCompletion === true ||
           failure?.code === "stream_idle_timeout" ||
+          failure?.code === "stream_early_eof" ||
           (failure?.code === "stream_terminated" &&
             Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
           // Post-commit transport cut. The pipeline codes are only ever stamped by
@@ -830,6 +839,11 @@ export async function executeChatWithBreaker({
             isCombo,
             streamOutputEmitted,
             callerHeaders: clientRawRequest?.headers ?? null,
+            // #23854: preserve the typed ChatGPT quota code for account fallback;
+            // the message alone carries the wording on prose-only relays.
+            structuredError: isChatGPTSubscriptionSharingQuotaCode(failure?.code)
+              ? { code: failure?.code ?? null, type: failure?.type ?? null }
+              : undefined,
           })
         );
       },

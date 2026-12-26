@@ -20,6 +20,7 @@ import {
   getUnpricedUsageBudgetPolicy,
   type UnpricedUsageBudgetPolicy,
 } from "@/shared/utils/featureFlags";
+import { isDisplayOnlyQuota } from "@omniroute/open-sse/services/usage/quota.ts";
 
 const FORTALEZA_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -236,7 +237,7 @@ function findWeeklyQuotaResetAt(quotas: unknown, nowMs: number): string | null {
     if (quotaMap) {
       for (const [name, value] of Object.entries(quotaMap)) {
         const quota = asRecord(value);
-        if (quota) quotaEntries.push([name, quota]);
+        if (quota && !isDisplayOnlyQuota(quota)) quotaEntries.push([name, quota]);
       }
     }
   }

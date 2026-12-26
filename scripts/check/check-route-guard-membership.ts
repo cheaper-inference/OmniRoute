@@ -210,8 +210,8 @@ export const KNOWN_UNCLASSIFIED_SOURCE_SPAWN: Record<string, string> = {
     "G-09 #15965: detected through the import graph (route -> src/lib/providerModels/cursorAgent.ts), not a comment match.",
   // RESOLVED (6A.8 P1, 2026-06-13): /api/system/version and /api/db-backups/exportAll
   // are now classified in LOCAL_ONLY_API_PREFIXES (loopback-enforced before auth).
-  // The stale-enforcement guard requires this set to stay empty until a NEW
-  // unclassified spawn-capable route appears.
+  // The stale-enforcement guard removes an entry once its route is classified, so
+  // this ledger stays limited to routes that cannot be path-classified.
   // NOTE: cli-tools/antigravity-mitm/route.ts triggers child_process INDIRECTLY via
   // dynamic import to @/mitm/manager.runtime, but does NOT directly import child_process.
   // The source-scan gate covers DIRECT imports/calls only; this route is NOT in the
@@ -219,6 +219,12 @@ export const KNOWN_UNCLASSIFIED_SOURCE_SPAWN: Record<string, string> = {
   // NOT in the allowlist (stale-enforcement would flag it). The route has requireCliToolsAuth()
   // for auth gating; the underlying spawn happens in mitm/manager.runtime.
   // If /api/cli-tools/ is ever added to LOCAL_ONLY_API_PREFIXES, revisit this note.
+  // `/api/db-backups/export` forks the fixed in-repo export worker once per request.
+  // The worker scrubs a server-created staging file (no caller input); the route
+  // requires an operator credential and fails closed. Frozen here instead of the
+  // module-level infra list so a future route that calls the scrub is still flagged.
+  "src/app/api/db-backups/export/route.ts":
+    "Fixed in-repo export worker; no caller input; operator credential; fail-closed.",
 };
 
 // --- G-09 (#15159, #15965): transitive spawn detection through the import graph ---
@@ -258,8 +264,8 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "imports worker_threads only to polyfill markAsUncloneable; starts no worker.",
   "src/lib/usage/callLogArtifactWriter.ts":
     "worker_threads Worker running the in-repo call-log artifact writer; fixed script.",
-  "src/lib/db/conversationCountOffThread.ts":
-    "worker_threads Worker running the in-repo read-only conversation count; fixed script.",
+  "src/lib/db/readQueryOffThread.ts":
+    "worker_threads Worker running the in-repo read-only query worker; fixed script, allowlisted query names.",
   "open-sse/services/compression/compressionWorkerPool.ts":
     "worker_threads pool for the in-repo compression worker; fixed script.",
   "open-sse/services/compression/engines/llmlingua/worker.ts":
@@ -307,7 +313,9 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
   "src/lib/skills/containerProvider.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/skills/sandbox.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/tailscaleTunnel.ts": `${G09_BASELINE} (child_process)`,
-  "src/lib/versionManager/binaryManager.ts": `${G09_BASELINE} (child_process)`,
+  // #23705 moved the release extractors' execFile() calls here from binaryManager.ts,
+  // so this entry carries binaryManager.ts's frozen G-09 debt; it is not an approval.
+  "src/lib/versionManager/archiveSafety.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/vncSession/service.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/cert/install.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/dns/dnsConfig.ts": `${G09_BASELINE} (child_process)`,

@@ -4,9 +4,9 @@
 
 ---
 
-> Serwer Model Context Protocol ze 110 narzędziami do obsługi routingu, pamięci podręcznej, kompresji, pamięci, umiejętności, proxy, puli, Radar oraz operacji na źródłach kontekstu.
+> Serwer Model Context Protocol ze 129 narzędziami do obsługi routingu, pamięci podręcznej, kompresji, pamięci, umiejętności, proxy, puli, Radar oraz operacji na źródłach kontekstu.
 >
-> Źródło prawdy: `open-sse/mcp-server/server.ts` wylicza **110 unikalnych narzędzi** za pomocą `countUniqueMcpTools()`: 45 definicji kanonicznych (w tym sześć narzędzi cyklu życia CCR, trzy narzędzia agent-skills, `omniroute_radar_catalog` i `omniroute_x_search`), a także narzędzia pamięci (3), umiejętności (4), umiejętności GitHub (3), puli (6), grywalizacji (8), wtyczek (8), Notion (6), Obsidian (22), lokalnego korpusu (3) oraz dwa narzędzia kompresji dostępne wyłącznie w RTK.
+> Źródło prawdy: `open-sse/mcp-server/server.ts` liczy różne nazwy narzędzi za pomocą `countUniqueMcpTools()`. Łączy kanoniczne definicje w `schemas/tools.ts` z modułami pamięci, umiejętności, umiejętności agenta, umiejętności GitHub, puli, gamifikacji, wtyczki, Notion, Obsidian, korpusu lokalnego, kompresji i modułów Rosebud. Narzędzie zdefiniowane w więcej niż jednym module liczy się raz. Aby uzyskać bieżący numer, uruchom `npm run facts -- --key=code.mcpTools` ze źródła.
 
 ## Instalacja
 
@@ -50,6 +50,8 @@ Serwer MCP udostępnia trzy transporty, wszystkie wspierane przez tę samą fabr
 Aktywny transport HTTP (`sse` lub `streamable-http`) jest wybierany poprzez ustawienie `mcpTransport`. Zmiana transportu zamyka istniejące sesje na innym transporcie.
 
 ### Dostęp zdalny (obejście zakresu zarządzania)
+
+[Narzędzia do gier i zasobów Rosebud](../providers/ROSEBUD.md) wymagają uprawnień zarządczych oraz osoby dzwoniącej lokalnie lub LAN. Obowiązują również ograniczenia dotyczące połączeń kluczowych API.
 
 `/api/mcp/*` znajduje się w warstwie LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Strażnik trasy rozpoznaje pętlę zwrotną i zaufane elementy równorzędne w prywatnej sieci LAN. Inni klienci mogą uzyskać dostęp do transportów, gdy skonfigurowane obejście `/api/mcp/` jest włączone i przedstawiają `Authorization: Bearer <api-key>` za pomocą `mcp:connect`, `manage` lub `admin`. Uwierzytelniona sesja pulpitu nawigacyjnego może również spełnić to obejście.
 
@@ -238,9 +240,7 @@ Pełny katalog oraz informacje o tym, jak korzystają z niego zewnętrzni agenci
 
 ## Powiązane frameworki (v3.8.0)
 
-Powyższy zestaw narzędzi MCP (110 unikalnych narzędzi, obliczonych przez `countUniqueMcpTools()`) jest celowo
-ograniczony do operacji routingu, pamięci podręcznej, kompresji, pamięci, umiejętności, proxy i źródeł kontekstu w czasie wykonywania. Dwa sąsiednie
-frameworki są dostarczane wraz z serwerem MCP w v3.8.0 i udokumentowane osobno:
+Powyższy spis narzędzi MCP (liczony przez `countUniqueMcpTools()`) jest celowo ograniczony do operacji routing/cache/compression/memory/skills/proxy/context-source w czasie wykonywania. Dwa sąsiadujące ze sobą frameworki są dostarczane wraz z serwerem MCP w wersji 3.8.0 i są udokumentowane osobno:
 
 ### Agenci chmurowi
 
@@ -434,7 +434,7 @@ Rejestry narzędzi, promptów i zasobów MCP mogą kompresować opisy podczas re
 
 Kompresja opisów zmniejsza metadane każdego narzędzia; **redukcja liczby narzędzi** idzie o krok dalej, ograniczając liczbę narzędzi, które są w ogóle ogłaszane. Udostępnianie mniejszej liczby narzędzi w manifeście `tools/list` obniża koszt tokenów ponoszony przy każdym żądaniu przez model klienta z tytułu katalogu narzędzi (kompresja „warstwy 5”). Implementacja jest czystym, bezstanowym filtrem w `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), podłączonym do pętli rejestracji w `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Funkcja opcjonalna, domyślnie wyłączona.** Filtr działa tylko wtedy, gdy ustawiona jest co najmniej jedna z dwóch zmiennych środowiskowych; jeśli żadna nie jest ustawiona, wszystkie 110 narzędzi jest ogłaszanych bez zmian.
+**Funkcja opcjonalna, domyślnie wyłączona.** Filtr działa tylko wtedy, gdy ustawiona jest co najmniej jedna z dwóch zmiennych środowiskowych; jeśli żadna nie jest ustawiona, wszystkie 129 narzędzi jest ogłaszanych bez zmian.
 
 | Zmienna          | Tryb                                                                                                                            |
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------ |

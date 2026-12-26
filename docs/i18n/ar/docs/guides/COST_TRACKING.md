@@ -206,42 +206,43 @@
 
 ---
 
-## واجهة سطر الأوامر
+## CLI
 
-تتيح واجهة سطر الأوامر الخاصة بـ OmniRoute أوامر التكلفة والاستخدام والتسعير (المسجّلة في
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+يعرض OmniRoute الخاص بـ CLI أوامر التكلفة والاستخدام والتسعير (المسجلة في [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-تقرير تكلفة مجمّع من `/api/usage/analytics`.
+تقرير تكلفة مجمع من `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # آخر 30 يومًا، مجمّعة حسب المزوّد
-omniroute cost --period 7d              # آخر 7 أيام
-omniroute cost --group-by model         # التجميع حسب provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-الأعمدة: المجموعة، والطلبات، والرموز المُدخلة/المُخرجة، والتكلفة (USD)، والنسبة المئوية من الإجمالي. يُطبع سطر الإجمالي الكلي
-في النهاية (ويُحجب باستخدام `--quiet` أو `--output json`).
+الأعمدة: المجموعة، الطلبات، الرموز المميزة in/out، التكلفة (USD)، والنسبة المئوية من الإجمالي. تتم طباعة خط إجمالي كلي في النهاية (مكبوت بـ `--quiet` أو `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ملخص التكلفة لكل مزوّد
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# الميزانيات
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+قم بتشغيل `omniroute usage agy` على الجهاز الذي قمت بتسجيل الدخول فيه إلى Antigravity CLI. يقوم بإعادة توجيه [تقرير الحصة النسبية الأصلي](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) من `agy usage`. يقوم كل من `--json` و `--output json` بإرجاع استجابة JSON الأصلية. ينتمي التقرير إلى الحساب الذي تم تسجيل الدخول إليه في CLI المحلي. بالنسبة للأرصدة الدائنة المشتراة، افتح [لوحة `/credits`](https://antigravity.google/docs/cli/commands/credits/) الأصلية. استخدام الائتمان هو الاشتراك. قم بتمكين [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) في إعدادات Antigravity CLI لحساب شخصي مؤهل لإنفاق الأرصدة بعد نفاد حصة خطتك.
 
 ### `omniroute pricing`
 
@@ -254,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> يقرأ `pricing defaults show` من `GET /api/pricing/defaults`. ولتعديل أسعار النماذج كلٌّ على حدة،
-> استخدم صفحة **التسعير** في لوحة المعلومات أو `PATCH /api/pricing`.
+> `pricing defaults show` يقرأ `GET /api/pricing/defaults`. لتحرير أسعار النماذج الفردية بدلاً من ذلك، استخدم** التسعير** صفحة لوحة القيادة أو `PATCH /api/pricing`.
 
 ---
 

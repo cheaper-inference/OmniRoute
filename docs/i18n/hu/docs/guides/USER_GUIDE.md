@@ -606,28 +606,29 @@ post_install() {
 
 ### Környezeti változók
 
-| Változó                                 | Alapértelmezett               | Leírás                                                                                                                                                      |
-| --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(automatikusan generált)_    | JWT aláírási titkos — automatikusan generálódik az első futtatáskor, és megmaradt `server.env` ben is; kifejezetten állítsa be, ha az adatkönyvtár átmeneti |
-| `INITIAL_PASSWORD`                      | _(unset)_                     | Első bejelentkezési jelszó. npm/source telepítése `CHANGEME`-vel kezdődik: cserélje ki. Nincs beállítva: bevezető varázsló                                  |
-| `DATA_DIR`                              | `~/.omniroute`                | Adatkönyvtár (db, használat, naplók)                                                                                                                        |
-| `PORT`                                  | keretrendszer alapértelmezett | Szervizport (példákban `20128` )                                                                                                                            |
-| `HOSTNAME`                              | keretrendszer alapértelmezett | Gazda kötése (Docker alapértelmezett értéke `0.0.0.0`)                                                                                                      |
-| `NODE_ENV`                              | futásidejű alapértelmezett    | Állítsa be `production` a telepítéshez                                                                                                                      |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`      | Nyilvános alap URL megjelent a műszerfalon, és ki lett téve a szervernek (a régi `BASE_URL` helyére)                                                        |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`       | Felhő szinkronizálási végpont alap URL (lecseréli a régi `CLOUD_URL`)                                                                                       |
-| `API_KEY_SECRET`                        | _(automatikusan generált)_    | HMAC titkos a generált API kulcsokhoz — automatikusan generálódik az első futtatáskor és megmaradt `server.env` ben                                         |
-| `REQUIRE_API_KEY`                       | `false`                       | A Bearer API kulcs érvényesítése a `/v1/*`                                                                                                                  |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                       | Lehetővé teszi a hitelesített irányítópult-felhasználók számára, hogy igény szerint felfedjék a teljes tárolt API kulcsértékeket                            |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                          | Szerveroldali frissítési ütem a gyorsítótárazott szolgáltatói korlátok adataihoz; UI frissítés gombjai továbbra is kézi szinkronizálást indítanak el        |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                       | Az automatikus SQLite pillanatképek letiltása writes/import/restore előtt; a kézi biztonsági mentések továbbra is működnek                                  |
-| `APP_LOG_TO_FILE`                       | `true`                        | Engedélyezi az alkalmazás- és auditnapló-kimenetet a lemezre                                                                                                |
-| `AUTH_COOKIE_SECURE`                    | `false`                       | `Secure` hitelesítési cookie kényszerítése ( HTTPS fordított proxy mögött)                                                                                  |
-| `CLOUDFLARED_BIN`                       | nincs beállítva               | Felügyelt letöltés helyett használjon meglévő `cloudflared` bináris fájlt                                                                                   |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                       | Szállítás menedzselt gyors alagutakhoz (`http2`, `quic` vagy `auto`)                                                                                        |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                         | Node.js kupackorlát a MB                                                                                                                                    |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                          | Max prompt gyorsítótár bejegyzések                                                                                                                          |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                         | Maximális szemantikai gyorsítótár bejegyzések                                                                                                               |
+| Változó                                        | Alapértelmezett                                    | Leírás                                                                                                                                                         |
+| ---------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(automatikusan generált)_                         | JWT aláírási titkos — automatikusan generálódik az első futtatáskor, és megmaradt `server.env` ben is; kifejezetten állítsa be, ha az adatkönyvtár átmeneti    |
+| `INITIAL_PASSWORD`                             | _(unset)_                                          | Első bejelentkezési jelszó. Üres `.env.example` ban, így npm/source telepítése anélkül indul el, és a bevezető varázsló kéri                                   |
+| `DATA_DIR`                                     | `~/.omniroute`                                     | Adatkönyvtár (db, használat, naplók)                                                                                                                           |
+| `PORT`                                         | keretrendszer alapértelmezett                      | Szervizport (példákban `20128` )                                                                                                                               |
+| `HOSTNAME`                                     | keretrendszer alapértelmezett                      | Gazda kötése (Docker alapértelmezett értéke `0.0.0.0`)                                                                                                         |
+| `NODE_ENV`                                     | futásidejű alapértelmezett                         | Állítsa be `production` a telepítéshez                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                           | Nyilvános alap URL megjelent a műszerfalon, és ki lett téve a szervernek (a régi `BASE_URL` helyére)                                                           |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                            | Felhő szinkronizálási végpont alap URL (lecseréli a régi `CLOUD_URL`)                                                                                          |
+| `API_KEY_SECRET`                               | _(automatikusan generált)_                         | HMAC titkos a generált API kulcsokhoz — automatikusan generálódik az első futtatáskor és megmaradt `server.env` ben                                            |
+| `REQUIRE_API_KEY`                              | `false`                                            | A Bearer API kulcs érvényesítése a `/v1/*`                                                                                                                     |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                            | Lehetővé teszi a hitelesített irányítópult-felhasználók számára, hogy igény szerint felfedjék a teljes tárolt API kulcsértékeket                               |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                               | Szerveroldali frissítési ütem a gyorsítótárazott szolgáltatói korlátok adataihoz; UI frissítés gombjai továbbra is kézi szinkronizálást indítanak el           |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(követi `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | A gyorsítótárazott szolgáltató szerveroldali frissítési üteme Korlátozza az API-kulcsos (nem OAuth) kapcsolatok adatait; az unset a OAuth intervallumot követi |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                            | Az automatikus SQLite pillanatképek letiltása writes/import/restore előtt; a kézi biztonsági mentések továbbra is működnek                                     |
+| `APP_LOG_TO_FILE`                              | `true`                                             | Engedélyezi az alkalmazás- és auditnapló-kimenetet a lemezre                                                                                                   |
+| `AUTH_COOKIE_SECURE`                           | `false`                                            | `Secure` hitelesítési cookie kényszerítése ( HTTPS fordított proxy mögött)                                                                                     |
+| `CLOUDFLARED_BIN`                              | nincs beállítva                                    | Felügyelt letöltés helyett használjon meglévő `cloudflared` bináris fájlt                                                                                      |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                            | Szállítás menedzselt gyors alagutakhoz (`http2`, `quic` vagy `auto`)                                                                                           |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                              | Node.js kupackorlát a MB                                                                                                                                       |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                               | Max prompt gyorsítótár bejegyzések                                                                                                                             |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                              | Maximális szemantikai gyorsítótár bejegyzések                                                                                                                  |
 
 A környezeti változók teljes hivatkozását lásd a [README](../README.md).
 
@@ -664,7 +665,7 @@ A környezeti változók teljes hivatkozását lásd a [README](../README.md).
 
 **xAI (`xai/`)** — Grok natív: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-s hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026. december 31-én megszünteti a Codestral-t; OmniRoute ettől a dátumtól kezdve 410-el elutasítja)
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (nyugdíjba vonul 2027-04-30; `mistral/mistral-large-4` használata), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026. 12. 31-én visszavonja a Codestral-t; OmniRoute ettől a dátumtól 410-el elutasítja)
 
 **zavarodottság (`pplx/`)** — Keresés bővített: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -732,6 +733,12 @@ Megjegyzések:
 - OpenRouter és OpenAI/Anthropic-compatible szolgáltatók kezelése innen történik** Elérhető modellek** csak. Az összes kézi hozzáadása, importálása és automatikus szinkronizálása ugyanabban az elérhető modelllistában található, így ezeknek a szolgáltatóknak nincs külön egyéni modellek szakasza.
 - A** Egyedi modellek** szakasz azoknak a szolgáltatóknak szól, akik nem teszik közzé a felügyelt elérhető modellek importálását.
 
+### Beépített Anthropic egyéni Messages végponttal
+
+Beépített küldéséhez**Anthropic** API-kulcsos kapcsolat egy átjárón keresztül, szerkessze a kapcsolatot, válassza ki** Haladó: az alap URL felülírása** , és adja meg az átjáró teljes Üzenetek végpontját, például `https://gateway.example/v1/messages?deployment=blue`. OmniRoute ezt a URL használja a kérésekhez és a kapcsolat ellenőrzéséhez. Csak akkor adja hozzá `beta=true`, ha a lekérdezésnek nincs `beta` paramétere, és a lekérdezés többi részét írva hagyja, így az aláírt URL továbbra is működik. Az a URL, amely nem elemzi, vagy amely nem `http` vagy `https`, nem teljesíti a kérést, ahelyett, hogy visszaesne `api.anthropic.com` re.
+
+A végpont csak API billentyűkre vonatkozik. A kapcsolaton lévő Claude OAuth token (`sk-ant-oat…`) megtartja Anthropic saját végpontját. A beállítási tokenek a Claude kódszolgáltatóhoz tartoznak, lásd: [Claude kód `claude setup-token` tokennel](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Egyéni OpenAI-kompatibilis szolgáltatók
 
 Bármely átjáró, amely beszéli a OpenAI API (egy saját üzemeltetésű proxy, vLLM, egy harmadik féltől származó aggregátor), hozzáadható saját szolgáltatói csomópontként:
@@ -759,12 +766,14 @@ Válasszon egy külön előtagot (`mygw`, `acme-proxy`). Ha egy egyéni csomópo
 
 Ezek a billentyűk egy kapcsolat `providerSpecificData` jába kerülnek (például `PUT /api/providers/{id}` keresztül):
 
-- `toolNameMaxLength` (integer, 1–1024) — for OpenAI chat-format compatible connections whose gateway rejects long tool names. Longer names are sent as short aliases and restored in the response. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code already alias names over 64 characters with no setting. A kapcsolati érték lecseréli az Azure OpenAI / Azure AI Foundry alapértelmezett értékét (szigorúbb átjáró mögötti Azure-kapcsolat), és beállítja az egyéni kompatibilis csomópontok korlátját; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code keep their registry limit and ignore it.
+- `toolNameMaxLength` (egész szám, 1–1024) — OpenAI chat-formátummal kompatibilis kapcsolatokhoz, amelyek átjárója elutasítja a hosszú eszközneveket. A hosszabb neveket rövid álnévként küldi el a rendszer, és visszaállítja a válaszban. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go és a Muse Code már több mint 64 karakterből álló álneveket tartalmaz beállítás nélkül. A kapcsolati érték lecseréli az Azure OpenAI / Azure AI Foundry alapértelmezett értékét (szigorúbb átjáró mögötti Azure-kapcsolat), és beállítja az egyéni kompatibilis csomópontok korlátját; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go és a Muse Code megtartja a rendszerleíró adatbázis korlátját, és figyelmen kívül hagyja azt.
 - `quotaEndpoint` — az átjáró quota/credits végpontja, olvassa el az irányítópult kvótasávját és a kvóta-tudatos útválasztást. OpenAI- és Anthropic-kompatibilis kapcsolatokon egyaránt működik; a teljes alakzat `open-sse/services/usage/openaiCompatible.ts` van dokumentálva.
+- `cache.cacheControlPassthrough`: állítsa `"openai-format"` -re, hogy a kliens `cache_control` jelölői megmaradjanak az OpenAI-formátumú kérésekben, az azokat elfogadó upstreameknél, mint például LiteLLM vagy az Anthropic-kompatibilis proxyk. Alapértelmezés szerint ki van kapcsolva. Az OpenAI-kompatibilis kapcsolatoknál a műszerfalon is megtalálható, mint** Gyorsítótár-vezérlési áthaladás** a Kapcsolat hozzáadása és szerkesztése párbeszédablakban. Ez a lehetőség önmagában nem elegendő. Vel** Kliens gyorsítótár vezérlése** automatikus (alapértelmezett) esetén a jelölők csak Claude kód kéréseinél maradnak meg, és csak akkor, ha a kapcsolat `cache.supportsPromptCaching` is `true` értékre állítja, mint az alábbi példában. Ha minden ügyfél számára szeretné megtartani őket, válasszon** Mindig Tartsa meg** helyette. `PUT` lecseréli az egész `cache` objektumot, ezért mindkét kulcsot el kell küldeni.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -777,9 +786,9 @@ Ezek a billentyűk egy kapcsolat `providerSpecificData` jába kerülnek (példá
 
 ### OmniRoute Peers láncolása
 
-Egy másik OmniRoute átjáró hozzáadható a** Egyedi OpenAI-kompatibilis** szolgáltató. Use the peer's `/v1` base URL and a dedicated, least-privilege API key issued by that peer.
+Egy másik OmniRoute átjáró hozzáadható a** Egyedi OpenAI-kompatibilis** szolgáltató. Használja a társ `/v1` alap URL és az adott társ által kiadott dedikált, legkisebb jogosultságokkal rendelkező API kulcsot.
 
-Kölcsönös vagy többugrásos láncok esetén engedélyezze az opt-in hurokvédőt minden átjárón:
+Kölcsönös vagy többugrásos láncok esetén minden átjárón engedélyezze az opt-in hurokvédőt:
 
 ```bash
 # gateway-a
@@ -795,9 +804,9 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Only requests sent to an explicitly allowlisted peer URL receive the `X-OmniRoute-Peer-Trace` header. Az átjáró elutasítja az ismétlődő ID példányt vagy a kimerült ugrás költségvetést HTTP `508 Loop Detected` paraméterrel; ordinary upstream providers receive no peer metadata.
+Csak a kifejezetten engedélyezési listán szereplő URL társnak küldött kérések kapják meg a `X-OmniRoute-Peer-Trace` fejlécet. Az átjáró elutasítja az ismétlődő ID példányt vagy a kimerült ugráskeretet HTTP `508 Loop Detected` paraméterrel; a hagyományos upstream szolgáltatók nem kapnak peer metaadatokat.
 
-Peer chaining is not database replication or host failover. Each gateway keeps independent SQLite state, caches, rate counters, and sessions. Használjon állapotellenőrzött fordított proxyt vagy ügyfél feladatátvételt active/passive vagy active/active elérhetőségéhez, és soha ne csatlakoztasson egyetlen SQLite adatbázist több futó OmniRoute példányhoz.
+A peer láncolás nem adatbázis-replikáció vagy gazdagép feladatátvétel. Mindegyik átjáró független SQLite állapotot, gyorsítótárakat, sebességszámlálókat és munkameneteket tart fenn. Használjon állapotellenőrzött fordított proxyt vagy ügyfél feladatátvételt active/passive vagy active/active elérhetőségéhez, és soha ne csatlakoztasson egyetlen SQLite adatbázist több futó OmniRoute példányhoz.
 
 ### Dedikált szolgáltatói útvonalak
 
@@ -897,7 +906,7 @@ Konfigurálás ezen keresztül** Irányítópult → Beállítások → Útvála
 | **Legkevésbé használt**       | Útvonalak a legrégebbi `lastUsedAt` időbélyeggel rendelkező fiókhoz, egyenletesen elosztva a forgalmat                          |
 | **Költségoptimalizált**       | A legalacsonyabb prioritású fiókhoz irányít, a legalacsonyabb költségű szolgáltatókra optimalizálva                             |
 
-**Fejlett kombinált és automatikus stratégiák** (kombónként vagy `auto/*` előtagokkal konfigurálható — lásd [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**Fejlett kombinált és automatikus stratégiák** (kombónként vagy `auto/*` előtagokon keresztül konfigurálható — lásd [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
 - `priority` — szigorú rend, soha nem körmérkőzés
 - `weighted` — arányos forgalom modellenkénti súlyokkal felosztva
@@ -954,9 +963,9 @@ Chain: production-fallback
 
 Íme példaminták több szolgáltató kombinálására és a köztük lévő útválasztásra OmniRoute ban:
 
-#### 1. Kódolóügynök kombó: Csúcskategóriás érvelés Cost/Speed tartalékkal
+#### 1. Kódolóügynök kombó: Csúcskategóriás érvelés a Cost/Speed tartalékkal
 
-Ideális kódoló szerekhez (OpenCode, Claude Code, Cursor, Cline). Kezdetben a határ menti gondolkodási modellekhez vezet, majd a kvótakimerülés vagy a hibák gyors kódolási modelljéhez nyúlik vissza.
+Ideális kódoló szerekhez (OpenCode, Claude Code, Cursor, Cline). Kezdetben a határmenti gondolkodási modellekhez vezet, majd a kvótakimerülés vagy a hibák gyors kódolási modelljéhez nyúlik vissza.
 
 - **Műszerfal** : Combos → Új Combo → Név: `agent-coding` → Stratégia: `Priority`
 - **Modellek** :
@@ -1001,7 +1010,7 @@ omniroute combo create free-stack \
 
 Speciális látásmodellek párosítása nagy sebességű szöveggenerálással a képmegértést és kódgenerálást magában foglaló munkafolyamatokhoz.
 
-- **Minta** : `Priority` kombó, amely elsőként a látásképes modelleket sorolja fel, a nagy áteresztőképességű text/code modelleket pedig az utolsó helyen.
+- **Minta** : Egy `Priority` kombó, amely először a látásképes modelleket sorolja fel, a nagy áteresztőképességű text/code modelleket pedig az utolsó helyen.
 - **Modellek** :
   1. `gemini/gemini-2.5-pro` (erős image/multimodal megértés)
   2. `openai/gpt-4o` (kiegyensúlyozott látás és szerszámhasználat)
@@ -1024,7 +1033,6 @@ OmniRoute szolgáltatói szintű rugalmasságot valósít meg öt összetevőbő
    - **Alaphűtés** — Alapértelmezett lehűlési ablak az újrapróbálható upstream hibákhoz
    - **Használja az Upstream újrapróbálkozási tippeket** — tiszteletben tartja a hiteles `Retry-After` vagy visszaállítási tippeket, ha rendelkezésre állnak
    - **Max visszalépési lépések** — Maximális exponenciális visszalépési szint ismétlődő hibákhoz
-
 3. **Szolgáltató áramköri megszakító** — nyomon követi a végpontok közötti szolgáltatói hibákat, megjelöli a beállított figyelmeztetési küszöbön leromlott szolgáltatót, és megnyitja a megszakítót, ha eléri a konfigurált hibaküszöböt:
    - **Degradációs küszöb** — Egymást követő szolgáltatói hibák `DEGRADED` bevitele előtt
    - **Meghibásodási küszöb** — Egymást követő szolgáltatói hibák `OPEN` bevitele előtt
@@ -1040,7 +1048,7 @@ OmniRoute szolgáltatói szintű rugalmasságot valósít meg öt összetevőbő
 
 4. **Várja meg a lehűlést** — Ha már minden jelölt kapcsolat lehűl, OmniRoute megvárhatja a legkorábbi leállást, és automatikusan újra megpróbálhatja ugyanazt az ügyfélkérést.
 
-5. **Dóziskorlát automatikus észlelése** — Amikor az upstream szolgáltatók kifejezett várakozási ablakokat adnak vissza, ezek a tippek felülírják a helyi kapcsolat lehűlését, ha a beállítás engedélyezve van.
+5. **Dóziskorlát automatikus észlelése** — Amikor a upstream szolgáltatók kifejezett várakozási ablakokat adnak vissza, ezek a tippek felülírják a helyi kapcsolat lehűlését, ha a beállítás engedélyezve van.
 
 **Profi tipp:** Használja a** Egészség** oldalon ellenőrizheti és visszaállíthatja az élő szolgáltatói megszakítókat egy kimaradás után. A Rugalmasság oldal csak a konfigurációt módosítja.
 
@@ -1088,7 +1096,7 @@ A beállítások oldala a következőbe van rendezve** 7 lap** az egyszerű navi
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Általános**   | Rendszertároló eszközök, alapértelmezett viselkedés, végponti alagút láthatósága                                                                                                            |
 | **Megjelenés**  | Témavezérlők (light/dark/system), oldalsáv láthatóság, panelkapcsolók Cloudflare/Tailscale/ngrok alagútkártyákhoz                                                                           |
-| **AI**          | Átgondolt költségvetés (passthrough / auto-strip / egyéni / adaptív — lásd [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globális rendszerkérdés, gyorsítótár-statisztika                   |
+| **AI**          | Átgondolt költségvetés (passthrough / auto-strip / egyéni / adaptív — lásd [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globális rendszerkérdés, gyorsítótár-statisztikák                  |
 | **Biztonság**   | Login/Password beállítások, IP hozzáférés-vezérlés, API hitelesítés `/models` hez, szolgáltató blokkolása, azonnali befecskendezési védelem                                                 |
 | **Útválasztás** | Globális útválasztási stratégia (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), helyettesítő karakteres modellálnevek, tartalék láncok, kombinált alapértelmezések |
 | **Rugalmasság** | Várólista kérése, kapcsolat leállása, szolgáltatói megszakító konfigurációja és várakozás a lehűlésre                                                                                       |
@@ -1100,7 +1108,7 @@ Az Általános többé nem duplikálja a csak olvasható naplózási és gyorsí
 
 ### Költségek és költségvetés kezelése
 
-Hozzáférés a következőn keresztül** Műszerfal → költségek** .
+Hozzáférés a következőn keresztül** Irányítópult → költségek** .
 
 | Tab              | Cél                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -1117,7 +1125,7 @@ curl -X POST http://localhost:20128/api/usage/budget \
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Költségkövetés:** Minden kérés naplózza a token használatát, és az ártáblázat segítségével kiszámítja a költségeket. Lebontások megtekintése itt** Műszerfal → Használat** szolgáltató, modell és API kulcs szerint.
+**Költségkövetés:** Minden kérés naplózza a token használatát, és az ártáblázat segítségével kiszámítja a költségeket. A bontások megtekintése itt** Műszerfal → Használat** szolgáltató, modell és API kulcs szerint.
 
 ---
 
@@ -1151,7 +1159,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Szövegfelolvasó (`POST /v1/audio/speech`)** szolgáltatók:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI 2027-01-06-án leállítja beszédmodelljeit)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1183,9 +1191,9 @@ Konfigurálja a kombinált kiegyensúlyozást** Irányítópult → Combos → C
 | **Legkevésbé használt** | Útvonalak a legutóbbi legkevesebb kéréssel rendelkező modellhez (kombinált mérőszámokat használ) |
 | **Költségoptimalizált** | Útvonalak a legolcsóbb elérhető modellhez (árazási táblázatot használ)                           |
 
-A globális kombinált alapértelmezések beállíthatók** Irányítópult → Beállítások → Útválasztás → Combo Alapértelmezések** . A kombinált célidőtúllépések alapértelmezés szerint öröklik az aktuális kérés időtúllépését. Használat** Cél időtúllépés (másodperc)** kombinált alapértelmezéseken vagy egyéni kombináción csak akkor, ha a célonkénti rövidebb korlát gyorsabb visszaesést vált ki.
+A globális kombinált alapértelmezések beállíthatók** Irányítópult → beállítások → Útválasztás → kombinált alapértékek** . A kombinált célidőtúllépések alapértelmezés szerint öröklik az aktuális kérés időtúllépését. Használat** Cél időtúllépés (másodperc)** kombinált alapértelmezéseken vagy egyéni kombináción csak akkor, ha a célonkénti rövidebb korlát gyorsabb visszaesést vált ki.
 
-A nulla késleltetésű kombinált optimalizálások választhatók. Szabadság** Nulla késleltetésű optimalizálás** letiltva, hogy megakadályozzák, hogy ezek a késleltetési funkciók versenyezhessenek tartalékcélokkal, TTFT -előzmények alapján kihagyják a célokat, vagy ne tömörítsék a tartalékkérelmeket; Az engedélyezése lehetővé teszi a konfigurált fedezést, a prediktív TTFT kihagyásokat és a proaktív tartalék tömörítést, hogy routing/request hűségét alacsonyabb késleltetésre cserélje.
+A nulla késleltetésű kombinált optimalizálások választhatók. Szabadság** Nulla késleltetésű optimalizálás** letiltva, hogy megakadályozzák, hogy ezek a késleltetési funkciók versenyezhessenek tartalékcélokkal, TTFT -előzmények alapján kihagyják a célokat, vagy ne tömörítsék a tartalékkérelmeket; Az engedélyezés lehetővé teszi a konfigurált fedezést, a prediktív TTFT kihagyásokat és a proaktív tartalék tömörítést, hogy routing/request hűségét alacsonyabb késleltetésre cserélje.
 
 Letiltás** Érvelési token puffer** amikor az upstream szolgáltatók szigorú `max_tokens` / `maxOutputTokens` korlátokat írnak elő. Ha engedélyezve van, a kombinált útválasztás csak az ismert kimeneti korláttal rendelkező modelleknél ad hozzá az okoskodási modell szabad mozgásterét, és változatlanul hagyja az ügyféljogkivonat-korlátot, ha a biztonságos pufferelt érték meghaladja ezt a felső határt. Ha a kliens határértéke már meghaladja az ismert felső határt, OmniRoute az upstream kérés elküldése előtt ehhez a korláthoz rögzíti.
 
@@ -1208,19 +1216,19 @@ Hozzáférés a következőn keresztül** Irányítópult → Health** . Valós 
 
 ---
 
-## 🤖 Automatikus útválasztás (konfiguráció nélkül)
+## 🤖 automatikus útválasztás (Zero-config)
 
-Az OmniRoute egy **pontszámvezérelt automatikus útválasztót** tartalmaz, amely minden csatlakoztatott szolgáltató közül kiválasztja az egyes kérésekhez legmegfelelőbb modellt — nincs szükség karbantartandó kombinációkra. Egyszerűen küldje el a kérést az `auto/*` előtagok egyikével, és az OmniRoute menet közben összeállít egy virtuális kombinációt, a jelölteket pedig a késleltetés, a költség, a sikerességi arány, a kontextushoz való illeszkedés, a modell feladatra való alkalmassága, a közelmúltbeli hibák, a kvóta és a megszakító állapota alapján pontozza.
+A OmniRoute a** pontszám-vezérelt automatikus útválasztó** amely kiválasztja a legjobb modellt minden egyes kéréshez minden csatlakoztatott szolgáltatónál. — nincs karbantartás. Csak küldje el a kérelmet a `auto/*` előtagok egyikével, és OmniRoute menet közben összeállít egy virtuális kombót, és pontozza a jelölteket a várakozási idő, a költségek, a sikerességi arány, a kontextus illeszkedése, a modell feladatra való alkalmassága, a közelmúltbeli hibák, a kvóta és a megszakító állapota alapján.
 
-| Előtag         | Optimalizálás célja                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`         | Kiegyensúlyozott alapértelmezés (késleltetés × költség × sikerességi arány)                                                    |
-| `auto/coding`  | Programozási feladatok: előnyben részesíti a Claude, GPT-5, GLM, Kimi, Qwen Coder és DeepSeek kódolómodelleket                 |
-| `auto/cheap`   | Legalacsonyabb $/token, magasabb késleltetést is elfogad                                                                       |
-| `auto/fast`    | Legalacsonyabb késleltetés, a költséget figyelmen kívül hagyja                                                                 |
-| `auto/offline` | Csak helyi szolgáltatók (Ollama, vLLM, llama.cpp) — elkülönített környezetekhez hasznos                                        |
-| `auto/smart`   | Elsősorban az érvelés minőségét optimalizálja (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                       |
-| `auto/lkgp`    | „Legutóbbi ismerten működő szolgáltató” — az utolsó sikeres szolgáltatót rögzíti, majd szükség esetén visszatér a szabályokhoz |
+| Előtag         | Optimalizálja                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Kiegyensúlyozott alapértelmezett (latencia × költség × sikerességi arány)                                                                                     |
+| `auto/coding`  | Kódolási feladatok: előnyben részesíti Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek kódolókat                                                               |
+| `auto/cheap`   | Legalacsonyabb $/token, magasabb késleltetést fogad el                                                                                                        |
+| `auto/fast`    | A legalacsonyabb késleltetés, figyelmen kívül hagyja a költségeket                                                                                            |
+| `auto/offline` | Előnyben részesíti a kvótát és a díjkorlátozást (`offline-friendly` csomag). Nem csak helyi: a kérések továbbra is a csatlakoztatott szolgáltatókhoz érkeznek |
+| `auto/smart`   | Az érvelés minősége az első (Opus, GPT-5 xhigh, R1, GLM 5.1 érvelés)                                                                                          |
+| `auto/lkgp`    | A „Last Known Good Provider” — rögzíti az utolsó sikeres szolgáltatót, majd visszatér a szabályokhoz                                                          |
 
 Példa:
 
@@ -1235,7 +1243,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Az automatikus útválasztó teljes leírása az [AUTO-COMBO.md](../routing/AUTO-COMBO.md) dokumentumban található — beleértve a pontozási súlyok finomhangolását, a szolgáltatók tiltólistára helyezését és az útválasztási döntések megtekintését az **Irányítópult → Automatikus kombináció** menüpontban.
+Az automatikus útválasztót [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — részletesen leírja, beleértve a pontozási súlyok hangolását, a feketelistás szolgáltatókat és az útválasztási döntések ellenőrzését** Műszerfal → Auto Combo** .
 
 ---
 

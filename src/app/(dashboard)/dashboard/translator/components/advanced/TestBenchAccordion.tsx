@@ -9,7 +9,9 @@ import { Progress } from "@omniroute/ui-kit/progress";
 import Collapsible from "@/shared/components/Collapsible";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Input from "@/shared/components/Input";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
+import { exampleBodyForModel } from "../../exampleBody";
 import { useProviderOptions } from "../../hooks/useProviderOptions";
 import { useAvailableModels } from "../../hooks/useAvailableModels";
 import type { AdvancedAccordionProps } from "../../types";
@@ -127,7 +129,7 @@ function TestBenchContent() {
       }
 
       // Override model in template body with user-selected model
-      const bodyWithModel: Record<string, unknown> = { ...body, model };
+      const bodyWithModel = exampleBodyForModel(body, model);
       // For Gemini format that uses 'contents' instead of 'messages'
       if ((body as Record<string, unknown>).contents) bodyWithModel.model = model;
 
@@ -148,7 +150,7 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: t("translationFailed", { error: translateData.error ?? "" }),
+            error: t("translationFailed", { error: extractApiErrorMessage(translateData, "") }),
             latency: Date.now() - start,
           },
         }));
@@ -170,7 +172,10 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: errData.error || t("errorMessage", { message: `HTTP ${sendRes.status}` }),
+            error: extractApiErrorMessage(
+              errData,
+              t("errorMessage", { message: `HTTP ${sendRes.status}` })
+            ),
             latency,
             httpStatus: sendRes.status,
           },

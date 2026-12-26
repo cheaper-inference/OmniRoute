@@ -96,7 +96,6 @@ import { skillTools } from "./tools/skillTools.ts";
 import { agentSkillTools } from "./tools/agentSkillTools.ts";
 import { githubSkillTools } from "./tools/githubSkillTools.ts";
 import { skillRegistry } from "../../src/lib/skills/registry.ts";
-import { skillExecutor } from "../../src/lib/skills/executor.ts";
 import { pluginTools } from "./tools/pluginTools.ts";
 import { compressionTools } from "./tools/compressionTools.ts";
 import { poolTools } from "./tools/poolTools.ts";
@@ -122,6 +121,14 @@ import { registerRadarCatalogTool } from "./radarCatalog.ts";
 import { installScopeFilteredToolsList, recordToolScopes } from "./scopeToolsList.ts";
 import type { TextToolResult } from "./toolResult.ts";
 export { getMcpModelsCatalog } from "./catalog.ts";
+
+let skillExecutorModulePromise: Promise<typeof import("../../src/lib/skills/executor.ts")> | null =
+  null;
+async function getSkillExecutor() {
+  const executorModule = await (skillExecutorModulePromise ??=
+    import("../../src/lib/skills/executor.ts"));
+  return executorModule.skillExecutor;
+}
 
 const MCP_ALLOWED_SCOPES = new Set(
   (process.env.OMNIROUTE_MCP_SCOPES || "")
@@ -1043,11 +1050,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             async (args, extra) => {
               const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
               try {
-                const execution = await skillExecutor.execute(
-                  skill.name,
-                  (args ?? {}) as Record<string, unknown>,
-                  { apiKeyId }
-                );
+                const execution = await (
+                  await getSkillExecutor()
+                ).execute(skill.name, (args ?? {}) as Record<string, unknown>, { apiKeyId });
                 return {
                   content: [
                     { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },

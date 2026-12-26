@@ -79,6 +79,14 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     domains: ["aistudio.tencent.ai"],
     removalPr: 23599,
   },
+  {
+    // Web provider retired by owner decision (#23000): its upstream moved to a new request
+    // signing scheme and rejects every request the executor sent.
+    id: "tinycms-web",
+    alias: "tcw",
+    domains: ["gov.freegpt.win", "site.tinycms.xyz"],
+    removalPr: 23716,
+  },
 ];
 
 // Source trees where a reintroduction would land. Scanned for ids, aliases and domains.

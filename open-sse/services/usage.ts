@@ -112,6 +112,7 @@ import { getVercelAiGatewayUsage } from "./usage/vercelAiGateway.ts";
 import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
+import { getOpenadapterUsage } from "./usage/openadapter.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -144,7 +145,12 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; bypassQuotaCache?: boolean; includePlan?: boolean } = {}
+  options: {
+    forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
+    includePlan?: boolean;
+    includeWeeklySummary?: boolean;
+  } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
@@ -191,14 +197,10 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
-      return await getAntigravityUsage(
-        provider,
-        accessToken,
-        providerSpecificData,
-        projectId,
-        id,
-        options
-      );
+      return await getAntigravityUsage(provider, accessToken, providerSpecificData, projectId, id, {
+        ...options,
+        accountEmail: email,
+      });
     case "claude":
       return await getClaudeUsage(accessToken, id || "", {
         forceRefresh: options.forceRefresh === true,
@@ -342,6 +344,8 @@ export async function getUsageForProvider(
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
     case "synthetic":
       return await getSyntheticUsage(apiKey, id);
+    case "openadapter":
+      return await getOpenadapterUsage(apiKey, id, providerSpecificData);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");

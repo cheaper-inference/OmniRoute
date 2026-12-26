@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Kohalikud, loodud või privaatsed teed (kõiki eiratud, kunagi sidumata, täpsemalt kirjeldamata):
+Kohalikud, loodud või privaatsed teed (kõiki eiratud, mitte kunagi sidumata, täpsemalt kirjeldamata):
 
 ```
 node_modules/            # npm dependencies
@@ -491,7 +491,6 @@ Värava inventar ja eeskirjad: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` rakendas külmutatud ESLint -supressioonid                                                                 |
 | `quality/gate-manifest.json`             | Värava manifesti kontrollis `scripts/quality/gate-manifest.mjs`                                                          |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karantiinivaru                                                                             |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` kontrollis kanoonilisi SKILL.md malle                                         |
 | `quality/release-acceptance.schema.json` | Väljalaske-vastuvõtmise tõendite skeem — vt [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                 |
 | `release/`                               | Muudatuste logi kooskõlastused ja wreq-js-i loomulik manifest, litsentside loend ja teatised                             |
 

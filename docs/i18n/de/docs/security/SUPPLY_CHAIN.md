@@ -10,7 +10,7 @@ OmniRoute veröffentlicht npm + Docker Artefakte. Diese Gates ermöglichen Prove
 | --------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------- | --------------------------------------------------------- |
 | SLSA Herkunft (NPM)         | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                              | Nur wenn die Veröffentlichung fehlschlägt | Abzeichen npmjs / `npm audit signatures`                  |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                              | nur wenn die Generierung fehlschlägt      | Geben Sie das Asset- + -Artefakt frei                     |
-| SBOM Bild                   | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (zusammenführen)          | beratend                                  | CycloneDX Artefakt                                        |
+| SBOM Bild                   | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (zusammenführen)          | beratend                                  | CycloneDX Workflow-Ausführungsartefakt                    |
 | SBOM -Bildbescheinigung     | BuildKit über `docker/build-push-action` (`sbom: generator=…`, angehefteter Syft-Scanner) | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SPDX SBOM an den Bildindex in der Registrierung angehängt |
 | Bildnachweis der Provenienz | BuildKit über `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SLSA -Provenienz an den Bildindex im Register angehängt   |
 | Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (zusammenführen)          | beratend                                  | SARIF (HIGH+CRITICAL) → Registerkarte „Sicherheit“.       |
@@ -24,7 +24,7 @@ Das Bild CVE Ratsche verwendet** zwei Schritte** in `docker-publish.yml`: Der SA
 
 ## Überprüfung von Bildbescheinigungen
 
-Das zertifizierte SPDX SBOM deckt die letzte Bildstufe ab, die die BuildKit Standardeinstellung darstellt. Der `merge` Job verwendet weiterhin `anchore/sbom-action`, um ein ergänzendes CycloneDX SBOM als Workflow-Ausführungsartefakt für andere Versionen als `main` zu veröffentlichen.
+Das zertifizierte SPDX SBOM deckt die letzte Bildstufe ab, die die BuildKit Standardeinstellung darstellt. Der `merge` Job verwendet weiterhin `anchore/sbom-action`, um ein ergänzendes CycloneDX SBOM als Workflow-Ausführungsartefakt für andere Versionen als `main` zu veröffentlichen. Es ist nicht an das GitHub Release angehängt: Der Job hat nur `contents: read`, daher ist der Release-Upload der Aktion deaktiviert.
 
 Ersetzen Sie `<version>` durch eine veröffentlichte Version, die Attestierungen enthält, und führen Sie diese Befehle aus.
 

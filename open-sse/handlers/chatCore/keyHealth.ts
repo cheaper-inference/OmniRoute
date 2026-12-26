@@ -22,6 +22,8 @@
  */
 
 import {
+  applyKeyHealthVerdict,
+  syncHealthFromDB,
   recordKeyFailure,
   recordKeySuccess,
   recordKeyTerminal,
@@ -32,7 +34,13 @@ import {
 } from "../../services/apiKeyRotator.ts";
 import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
-import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
+import { getRegisteredConnectionStore } from "../../utils/registeredConnectionStore.ts";
+import {
+  apiKeyDispatchWatermark,
+  bindApiKeyFailureFence,
+  noteSettledApiKeyDispatch,
+} from "./apiKeyFailureFence.ts";
+import { selectedApiKeyMaterial } from "../../utils/selectedApiKeyMaterial.ts";
 
 type KeyHealthLog = {
   warn?: (tag: string, message: string) => void;
@@ -62,20 +70,24 @@ function persistKeyHealth(
   updated: KeyHealth,
   log?: KeyHealthLog
 ): void {
-  mergeConnectionProviderSpecificData(connId, (current) => ({
-    apiKeyHealth: {
-      ...((current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {}),
-      [keyId]: updated,
-    },
-  })).catch((err: unknown) => {
-    log?.error?.(
-      "DB",
-      `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
-    );
-  });
+  const store = getRegisteredConnectionStore();
+  if (!store) return;
+  store
+    .mergeConnectionProviderSpecificData(connId, (current) => ({
+      apiKeyHealth: {
+        ...((current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {}),
+        [keyId]: updated,
+      },
+    }))
+    .catch((err: unknown) => {
+      log?.error?.(
+        "DB",
+        `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
+      );
+    });
 }
 
-function isModelCapabilityFailure(status: number, failureDetail: string): boolean {
+export function isModelCapabilityFailure(status: number, failureDetail: string): boolean {
   if (!failureDetail) return false;
   const normalizedDetail = failureDetail.replace(/[_-]+/g, " ");
   // Model-family fallback already owns these phrases. Use a model-capable status for
@@ -190,5 +202,230 @@ export function recordKeyHealthStatus(
     if (prevStatus === "warning" || prevStatus === "invalid") {
       persistKeyHealth(connId, currentKeyId, updatedHealth, log);
     }
+  }
+}
+
+export interface ApiKeyDispatch {
+  connectionId: string;
+  sequence: number;
+  apiKey: unknown;
+  extras: unknown[];
+}
+
+let nextDispatchSequence = 0;
+/** Bind the candidate key material before the executor can refresh or mutate it. */
+export function captureApiKeyDispatch(creds: Record<string, unknown>): ApiKeyDispatch | undefined {
+  if (creds.authType !== "apikey" || typeof creds.connectionId !== "string") return undefined;
+  const psd = creds.providerSpecificData as Record<string, unknown> | undefined;
+  return {
+    connectionId: creds.connectionId,
+    sequence: 0,
+    apiKey: creds.apiKey,
+    extras: Array.isArray(psd?.extraApiKeys) ? [...psd.extraApiKeys] : [],
+  };
+}
+
+/** Stamp the first dispatch marker, not an earlier account-queue entry. */
+export function markApiKeyDispatch(dispatch: ApiKeyDispatch | undefined): void {
+  if (dispatch && dispatch.sequence === 0) dispatch.sequence = ++nextDispatchSequence;
+}
+
+// A named endpoint/model limitation is not a verdict against the key itself.
+const TARGET_SCOPED_REJECTION =
+  /\b(?:for|on)\s+(?:(?:this|the|that)\s+)?(?:[a-z][\w-]*\s+){0,3}(?:endpoint|route|model|scope)\b|\bthe\s+selected\s+(?:endpoint|route|model)\b/i;
+
+const BARE_STATUS_TITLE = /^\W*(?:40[13]\W+)?(?:forbidden|unauthorized|access denied)\W*$/i;
+
+/** Use explicit error wording, never routing hints, request IDs, or structured codes. */
+function dispatchScopeWording(detail: string): string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(detail);
+  } catch {
+    return detail;
+  }
+  const fields = ["message", "msg", "reason", "description", "error_description"];
+  const listed = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
+  const read = (value: unknown, field: string): unknown =>
+    value && typeof value === "object" ? (value as Record<string, unknown>)[field] : undefined;
+  // Error arrays (including Cloudflare envelopes) contain real rejection messages.
+  // Do not widen this to arbitrary metadata or structured error codes.
+  const root = parsed as Record<string, unknown> | null;
+  const errors = Array.isArray(root?.errors) ? root.errors : [];
+  const entries = [...listed(parsed), ...listed(root?.error), ...errors];
+  // `detail` can be a string, an object or a list of either.
+  entries.push(...entries.flatMap((entry) => listed(read(entry, "detail"))));
+  const textIn = (values: unknown[]): string[] =>
+    values.filter((value): value is string => typeof value === "string" && value.trim() !== "");
+  const wording = textIn(
+    entries.flatMap((entry) => [entry, ...fields.map((field) => read(entry, field))])
+  );
+  // A problem+json `title` that only names the status is no verdict once another field explains it.
+  const titles = textIn(entries.map((entry) => read(entry, "title"))).filter(
+    (title) => wording.length === 0 || !BARE_STATUS_TITLE.test(title)
+  );
+  return [...wording, ...titles].join("\n");
+}
+
+function dispatchedVerdict(
+  status: number,
+  failureDetail: string,
+  provider: string,
+  retryAfterMs?: number | null
+): Parameters<typeof applyKeyHealthVerdict>[1] | undefined {
+  if (status === 401 || status === 403) {
+    // Preserve the release model-capability veto, including structured type/code.
+    if (isModelCapabilityFailure(status, failureDetail)) return undefined;
+    const wording = dispatchScopeWording(failureDetail);
+    if (!TARGET_SCOPED_REJECTION.test(wording) && isCredentialFailure(status, wording))
+      return "failure";
+    return undefined;
+  }
+  if (status >= 200 && status < 300) return "success";
+  if (hasPerModelQuota(provider)) return undefined;
+  if (status === 402) return "terminal";
+  if (status === 429) {
+    return {
+      cooldownMs: retryAfterMs && retryAfterMs > 0 ? retryAfterMs : DEFAULT_KEY_COOLDOWN_MS,
+    };
+  }
+  return undefined;
+}
+
+/** Record only the response belonging to this native API-key dispatch. */
+export function bindDispatchedApiKeyFailure(
+  response: Response,
+  dispatch: ApiKeyDispatch,
+  creds: Record<string, unknown>,
+  transport?: string,
+  selectedApiKeySlot?: string,
+  failureDetail = ""
+): void {
+  if (
+    dispatch.sequence === 0 ||
+    transport === "cliproxyapi" ||
+    transport === "dario" ||
+    (response.status !== 401 && response.status !== 403)
+  )
+    return;
+  const psd = creds.providerSpecificData as Record<string, unknown> | undefined;
+  const keyId =
+    selectedApiKeySlot ?? (typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary");
+  const material = selectedApiKeyMaterial(
+    dispatch.apiKey,
+    { extraApiKeys: dispatch.extras },
+    keyId
+  );
+  const provider = typeof creds.provider === "string" ? creds.provider : undefined;
+  if (material)
+    bindApiKeyFailureFence(response, {
+      connectionId: dispatch.connectionId,
+      provider,
+      keyId,
+      sequence: dispatch.sequence,
+      material,
+      rejectsKey: dispatchedVerdict(response.status, failureDetail, provider ?? "") === "failure",
+    });
+}
+
+export function recordDispatchedKeyHealth(
+  dispatch: ApiKeyDispatch,
+  status: number,
+  creds: Record<string, unknown>,
+  log?: KeyHealthLog,
+  transport?: string,
+  failureDetail = "",
+  retryAfterMs?: number | null,
+  selectedApiKeySlot?: string
+): void {
+  if (transport === "cliproxyapi" || transport === "dario") return;
+  const { connectionId } = dispatch;
+  const provider = typeof creds.provider === "string" ? creds.provider : connectionId;
+  const verdict = dispatchedVerdict(status, failureDetail, provider, retryAfterMs);
+  if (!verdict) return;
+  const psd = creds.providerSpecificData as Record<string, unknown> | undefined;
+  const keyId =
+    selectedApiKeySlot ?? (typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary");
+  const material = selectedApiKeyMaterial(
+    dispatch.apiKey,
+    { extraApiKeys: dispatch.extras },
+    keyId
+  );
+  if (!material) return;
+  if (dispatch.sequence <= apiKeyDispatchWatermark(connectionId, keyId)) return;
+
+  const staged = settleDispatchedKeyHealth(dispatch, keyId, material, creds.provider, verdict, log);
+  if (!staged) return;
+  trackConnectionExtraKeys(
+    connectionId,
+    dispatch.extras.filter((key): key is string => typeof key === "string")
+  );
+  syncHealthFromDB(connectionId, { [keyId]: staged });
+  logDispatchVerdict(log, verdict, status, connectionId, keyId, staged);
+}
+
+function settleDispatchedKeyHealth(
+  dispatch: ApiKeyDispatch,
+  keyId: string,
+  material: string,
+  provider: unknown,
+  verdict: Parameters<typeof applyKeyHealthVerdict>[1],
+  log?: KeyHealthLog
+): KeyHealth | undefined {
+  const { connectionId } = dispatch;
+  const mergeDispatchedApiKeyHealth = getRegisteredConnectionStore()?.mergeDispatchedApiKeyHealth;
+  if (!mergeDispatchedApiKeyHealth) return undefined;
+  let staged: KeyHealth | undefined;
+  let mergeResult;
+  try {
+    mergeResult = mergeDispatchedApiKeyHealth(
+      connectionId,
+      { keyId, material, provider },
+      (current) => {
+        const health = (current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {};
+        const stored = health[keyId];
+        staged = applyKeyHealthVerdict(stored, verdict);
+        if (
+          stored?.status === staged.status &&
+          stored?.failures === staged.failures &&
+          (stored?.cooldownUntil ?? null) === (staged.cooldownUntil ?? null)
+        )
+          return null;
+        if (!stored && verdict === "success") return null;
+        return { apiKeyHealth: { ...health, [keyId]: staged } };
+      }
+    );
+    if (mergeResult === "stale") return;
+  } catch (error) {
+    log?.error?.(
+      "DB",
+      `Failed to persist apiKeyHealth: ${error instanceof Error ? error.message : String(error)}`
+    );
+    return;
+  }
+  // An unchanged verdict still supersedes older responses in this process.
+  // Only the credential match and DB merge are shared across processes.
+  noteSettledApiKeyDispatch(connectionId, keyId, dispatch.sequence);
+  return mergeResult === "written" ? staged : undefined;
+}
+
+function logDispatchVerdict(
+  log: KeyHealthLog | undefined,
+  verdict: Parameters<typeof applyKeyHealthVerdict>[1],
+  status: number,
+  connectionId: string,
+  keyId: string,
+  staged: KeyHealth
+): void {
+  if (verdict === "failure" || verdict === "terminal") {
+    log?.warn?.(
+      "AUTH",
+      `${status} on connection ${connectionId.slice(0, 8)} - key marked as failed (failure #${staged.failures})`
+    );
+  } else if (typeof verdict === "object") {
+    log?.warn?.(
+      "AUTH",
+      `${status} on connection ${connectionId.slice(0, 8)} - key ${keyId} cooling for ${Math.ceil(verdict.cooldownMs / 1000)}s`
+    );
   }
 }

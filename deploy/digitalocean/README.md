@@ -64,11 +64,19 @@ repository variable so the job can read it before entering the
 | `submit`              | Build, smoke-test and submit the snapshot for review.                  |
 
 The workflow checks that the release tag and `cheaperinference/omniroute:latest`
-have the same digest. Automatic runs skip the build if an
-`omniroute-<version>-*` snapshot already exists. To rebuild a version, manually
-dispatch the workflow with the stable version. The default `submit=false`
+have the same digest. When the Marketplace accepts a snapshot, the workflow tags it
+`omniroute-submitted`. Automatic runs skip the build if a tagged
+`omniroute-<version>-*` snapshot exists. If the version only has untagged snapshots,
+the automatic run fails, because skipping would hide that nothing was submitted.
+With `DO_MARKETPLACE_AUTO=build` nothing is submitted, so a second automatic run for
+the same version also fails. To rebuild a version, manually dispatch the workflow
+with the stable version. The default `submit=false`
 builds the snapshot and checks `https://<droplet-ip>/api/health` on a temporary
 Droplet. Set `submit=true` to also submit the tested snapshot.
+
+If the HTTPS check fails, the workflow reads the Caddy journal over SSH with a
+temporary key before deleting the Droplet. It prints only the level, message and
+error of each entry, without the Droplet IP. It never reads the generated passwords.
 
 The run summary lists the `omniroute-*` snapshots older than the three newest.
 The workflow never deletes snapshots. The owner can delete old snapshots in the
@@ -85,7 +93,7 @@ VERSION=X.Y.Z node scripts/ci/digitalocean-marketplace.mjs verify
 
 Set `DO_MARKETPLACE_TOKEN` and `DO_MARKETPLACE_APP_ID` as a secret and a variable,
 respectively, in the `digitalocean-marketplace` GitHub environment. The token also
-needs permission to list team snapshots and tag the smoke Droplet.
+needs permission to list team snapshots, read and create tags, and update images.
 
 Droplets created from earlier images keep the `OMNIROUTE_IMAGE` setting in
 `/opt/omniroute/.env` pointed at the `omniroute:latest` image in Docker Hub's

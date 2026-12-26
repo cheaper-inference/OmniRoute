@@ -6,6 +6,7 @@ import path from "path";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import {
   ensureCliConfigWriteAllowed,
+  getCliConfigHome,
   getCliPrimaryConfigPath,
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
@@ -28,10 +29,11 @@ const TOOL_ID = "codewhale";
  */
 const getPrimaryConfigPath = (): string =>
   getCliPrimaryConfigPath(TOOL_ID) ??
-  path.join(/* turbopackIgnore: true */ process.env.HOME ?? "~", ".codewhale", "config.toml");
+  path.join(/* turbopackIgnore: true */ getCliConfigHome(), ".codewhale", "config.toml");
 
+// Same home as the primary path: Windows usually has no HOME, and CLI_CONFIG_HOME can move it.
 const getLegacyConfigPath = (): string =>
-  path.join(/* turbopackIgnore: true */ process.env.HOME ?? "~", ".deepseek", "config.toml");
+  path.join(/* turbopackIgnore: true */ getCliConfigHome(), ".deepseek", "config.toml");
 
 const getPrimaryConfigDir = () => path.dirname(getPrimaryConfigPath());
 

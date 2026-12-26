@@ -144,16 +144,6 @@
       "count": 11
     }
   },
-  "open-sse/executors/tinycms.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
-  "open-sse/executors/tinycmsSigner.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
   "open-sse/handlers/chatCore/executorHelpers.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -288,7 +278,7 @@
   },
   "open-sse/services/accountFallback.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 1
     }
   },
   "open-sse/services/adobeFireflySession.ts": {
@@ -298,11 +288,6 @@
   },
   "open-sse/services/agentrouterQuotaFetcher.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "open-sse/services/alibabaFreeTierQuotaFetcher.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -500,7 +485,7 @@
   },
   "open-sse/services/usage.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/services/usage/glm.ts": {
@@ -591,11 +576,6 @@
   "src/app/(dashboard)/dashboard/cli-agents/CliAgentsPageClient.tsx": {
     "no-restricted-syntax": {
       "count": 4
-    }
-  },
-  "src/app/(dashboard)/dashboard/cli-code/components/AntigravityToolCard.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/dashboard/cli-code/components/ClineToolCard.tsx": {
@@ -854,11 +834,6 @@
     }
   },
   "src/app/api/oauth/kiro/auto-import/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -1319,11 +1294,6 @@
     }
   },
   "src/lib/skills/schemas.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/lib/sseTextTransform.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -3212,11 +3182,6 @@
       "count": 1
     }
   },
-  "tests/unit/embeddings-nvidia-input-type.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/unit/embeddings-proxy-forwarding.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -4289,11 +4254,6 @@
   },
   "tests/unit/signature-cache.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "tests/unit/silent-sse-close-7699.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

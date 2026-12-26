@@ -68,6 +68,23 @@ export function shouldArmEmptyStreamContentProbe(
   );
 }
 
+export const CLAUDE_EMPTY_STREAM_PREFLIGHT_FLAG = "CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED";
+
+/**
+ * Opt-in. Claude streams are held until the first usable output (or a legitimate empty
+ * terminal such as `max_tokens`) after `message_start`, for at most 1 s / 64 KiB. A stream
+ * that opens and then ends with no content block becomes a real HTTP error BEFORE any byte
+ * reaches the client, instead of a 200 stream that carries `message_start` and then an
+ * `error` event, which Claude Code reads as a malformed response and does not retry. A read
+ * failure after `message_start` is handed on as ready, not failed. Off by default; `true`,
+ * `1`, `yes` or `on` turns it on. The opt-in `EMPTY_STREAM_SIBLING_RECOVERY_ENABLED` still
+ * controls the sibling retry.
+ */
+export function isClaudeEmptyStreamPreflightEnabled(): boolean {
+  const raw = process.env[CLAUDE_EMPTY_STREAM_PREFLIGHT_FLAG]?.trim().toLowerCase();
+  return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
+}
+
 /** Raised internally when an upstream stream ends without a terminal SSE marker. */
 export class TruncatedStreamError extends Error {
   constructor(message = "Provider stream ended without a terminal marker") {
@@ -303,7 +320,8 @@ export interface OpenAiSseScan {
    *  separately so a clean stop with reasoning-only output can still be recognized as
    *  "nothing usable was delivered" instead of "a normal empty turn". */
   reasoningText: string;
-  /** True if any `choices[].delta.tool_calls` appeared — NEVER continue those. */
+  /** True if any `choices[].delta.tool_calls` or legacy `choices[].delta.function_call`
+   *  appeared — NEVER continue those. */
   sawToolCall: boolean;
   /**
    * True only when `tool_calls` appeared in this scan AND its own
@@ -470,6 +488,14 @@ function scanChatChoice(choice: unknown, fold: SseScanFold): void {
     if (typeof reasoning === "string") fold.reasoningText += reasoning;
     const toolCalls = (delta as { tool_calls?: unknown }).tool_calls;
     if (Array.isArray(toolCalls) && toolCalls.length > 0) fold.sawToolCall = true;
+    // Legacy (pre-`tool_calls`) function calling streams the call under
+    // `choices[].delta.function_call`. `streamLengthContinuation` already treats it as a
+    // tool signal, so a continuation or re-send must never mistake it for plain text:
+    // appending answer text after the call would corrupt the turn and drop the call the
+    // client already received (#23614). A non-null shell (`function_call: {}`) counts too,
+    // matching that rule.
+    const functionCall = (delta as { function_call?: unknown }).function_call;
+    if (functionCall !== undefined && functionCall !== null) fold.sawToolCall = true;
   }
   scanChatFinishReason((choice as { finish_reason?: unknown })?.finish_reason, fold);
 }

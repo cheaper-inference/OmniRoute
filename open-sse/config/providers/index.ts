@@ -273,6 +273,7 @@ import { zcodeProvider } from "./registry/zcode/index.ts";
 import { minimaxCodeProvider } from "./registry/minimax-code/index.ts";
 import { zed_hostedProvider } from "./registry/zed-hosted/index.ts";
 import { nanogptProvider } from "./registry/nanogpt/index.ts";
+import { lunarouteProvider } from "./registry/lunaroute/index.ts";
 import { nanProvider } from "./registry/nan/index.ts";
 import { apmixProvider } from "./registry/apmix/index.ts";
 import { scalewayProvider } from "./registry/scaleway/index.ts";
@@ -322,6 +323,7 @@ import { dahlProvider } from "./registry/dahl/index.ts";
 import { maritalkProvider } from "./registry/maritalk/index.ts";
 import { basetenProvider } from "./registry/baseten/index.ts";
 import { geminiProvider } from "./registry/gemini/index.ts";
+import { googleAiUltraProvider } from "./registry/google-ai-ultra-hermes/index.ts";
 import { gemini_webProvider } from "./registry/gemini/web/index.ts";
 import { clineProvider } from "./registry/cline/index.ts";
 import { herokuProvider } from "./registry/heroku/index.ts";
@@ -346,7 +348,6 @@ import { codebuddy_cnProvider } from "./registry/codebuddy-cn/index.ts";
 import { codebuddy_intlProvider } from "./registry/codebuddy-intl/index.ts";
 import { pioneerProvider } from "./registry/pioneer/index.ts";
 import { zenmux_freeProvider } from "./registry/zenmux-free/index.ts";
-import { tinycmsProvider } from "./registry/tinycms/index.ts";
 import { sumopodProvider } from "./registry/sumopod/index.ts";
 import { x5labProvider } from "./registry/x5lab/index.ts";
 import { kenariProvider } from "./registry/kenari/index.ts";
@@ -609,6 +610,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "minimax-code": minimaxCodeProvider,
   "zed-hosted": zed_hostedProvider,
   nanogpt: nanogptProvider,
+  lunaroute: lunarouteProvider,
   nan: nanProvider,
   apmix: apmixProvider,
   scaleway: scalewayProvider,
@@ -659,6 +661,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   maritalk: maritalkProvider,
   baseten: basetenProvider,
   gemini: geminiProvider,
+  "google-ai-ultra-hermes": googleAiUltraProvider,
   "gemini-web": gemini_webProvider,
   cline: clineProvider,
   heroku: herokuProvider,
@@ -784,7 +787,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "codebuddy-intl": codebuddy_intlProvider,
   pioneer: pioneerProvider,
   "zenmux-free": zenmux_freeProvider,
-  "tinycms-web": tinycmsProvider,
   sumopod: sumopodProvider,
   x5lab: x5labProvider,
   kenari: kenariProvider,

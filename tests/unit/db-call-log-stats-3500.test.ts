@@ -107,7 +107,7 @@ test.after(() => {
 // getProviderMetrics
 // ---------------------------------------------------------------------------
 
-test("#3500 getProviderMetrics — aggregates totals and latency per provider", () => {
+test("#3500 getProviderMetrics — aggregates totals and latency per provider", async () => {
   // #10714: getProviderMetrics() only surfaces providers with a live
   // provider_connections row — seed openai/anthropic connections so their
   // call_logs rows are not filtered out as ghost/deleted providers.
@@ -149,7 +149,7 @@ test("#3500 getProviderMetrics — aggregates totals and latency per provider", 
     )
     .run(`log-3500-null-${++_idSeq}`, new Date().toISOString());
 
-  const rows = mod.getProviderMetrics();
+  const rows = await mod.getProviderMetrics();
 
   // '-' and null providers must not appear
   assert.ok(!rows.some((r) => r.provider === "-"), "provider '-' excluded");

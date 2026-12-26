@@ -6,125 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` درخواستهای چت با قالب OpenAI را از طریق یک نشست مرورگر احراز هویتشده در `claude.ai` ارسال میکند. اجراکننده، کوکی ارائهشده را نرمالسازی میکند، یک سازمان احراز هویتشده را شناسایی میکند، وضعیت مکالمه را آماده میسازد، انتقال مستقیم یا مرورگر را انتخاب میکند و پاسخ SSE بالادستی را بهطور سختگیرانه ترجمه میکند. هماهنگسازی در `open-sse/executors/claude-web.ts:320` انجام میشود.
+`claude-web` درخواستهای چت با فرمت OpenAI را از طریق جلسه مرورگر `claude.ai` تأیید شده ارسال میکند. مجری کوکی ارائه شده را عادی می کند، یک سازمان تأیید شده را حل و فصل می کند، وضعیت مکالمه را آماده می کند، انتقال مستقیم یا مرورگر را انتخاب می کند، و پاسخ SSE بالادستی را به شدت ترجمه می کند. ارکستراسیون در `open-sse/executors/claude-web.ts:320` است.
 
-> **با ارائهدهندگان Web Cookie تازه آشنا شدهاید؟**
+> **با ارائه دهندگان وب کوکی جدید هستید؟**
 >
-> پیش از دنبال کردن این راهنمای مختص ارائهدهنده، برای فرایند راهاندازی عمومی، راهنمای احراز هویت، محدودیتها و عیبیابی، **`docs/getting-started/WEB-COOKIE-GUIDE.md`** را مطالعه کنید.
+> بخوانید**`docs/getting-started/WEB-COOKIE-GUIDE.md`** برای فرآیند راهاندازی کلی، راهنماییهای احراز هویت، محدودیتها و عیبیابی قبل از دنبال کردن این راهنمای خاص ارائهدهنده.
 
-### فهرست مدلها
+### کاتالوگ مدل
 
-رجیستری ارائهدهنده در حال حاضر دقیقاً این هفت شناسه مدل ایستا را ارائه میکند
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+رجیستری ارائه دهنده دقیقاً این چهار مدل ثابت IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) را نشان می دهد:
 
-| شناسه مدل                   | نام نمایشی             |
-| --------------------------- | ---------------------- |
-| `claude-fable-5`            | Claude Fable 5 (وب)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (وب)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (وب)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (وب)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (وب)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (وب)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (وب) |
+| مدل ID                   | نام نمایشی              |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (وب)   |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (وب)      |
 
-کشف پویای مدل برای این ارائهدهنده پیادهسازی نشده است. فهرست بالا، کاتالوگ زمان اجرا است.
+قبل از اینکه چیزی به `claude.ai` ارسال شود، هر مدل دیگری ID با 400 رد می شود.
 
-### اطلاعات احراز هویت و شناسایی سازمان
+> **مدل بازنشسته:** `claude-sonnet-4-6` دیگر توسط انتخاب کننده رایگان claude.ai ارائه نمی شود (در ضبط 07-12-2026 به عنوان بازنشسته فهرست شده بود و تا 15-12-2026 حذف شد)، بنابراین در رجیستری نیست. درخواست های پین شده به `cw/claude-sonnet-4-6` اکنون 400 را برمی گرداند. به جای آن از یک مدل لیست شده استفاده کنید (`claude-haiku-5-5` پیش فرض است).
 
-هدر کامل Cookie مربوط به `claude.ai` یا یک مقدار نشست خام را ارائه کنید. مقادیر خام به `sessionKey` نرمالسازی میشوند؛ اگر کوکیهای دیگری ارائه شده باشند، حفظ میشوند. اجراکننده کوکی را از طریق `cookie` یا `apiKey` میپذیرد و مقادیر اختیاری `deviceId` و `orgId` را از دادههای اتصال میخواند
-(`open-sse/executors/claude-web.ts:72`).
+کشف مدل پویا برای این ارائه دهنده اجرا نشده است. لیست بالا کاتالوگ زمان اجرا است.
 
-اگر `orgId` وجود نداشته باشد، اجراکننده `GET https://claude.ai/api/organizations` را فراخوانی میکند و از نخستین سازمان بازگرداندهشده توسط نشست احراز هویتشده Claude Web استفاده میکند
-(`open-sse/executors/claude-web.ts:141`). اگر هیچ سازمان معتبری بازگردانده نشود، عملیات را بهصورت بسته و امن متوقف میکند، رد شدن مجوز نشست را با کد 401 گزارش میدهد و چالش Cloudflare را از شکست احراز هویت متمایز میکند.
+> [!WARNING]
+> **Claude Web راهی برای دسترسی کاربران رایگان claude.ai به Claude است، نه راهی برای کاربران پولی.** حساب پولی که از آن استفاده می کند به احتمال زیاد به دلیل نقض شرایط خدمات برای همیشه مسدود می شود. به همین دلیل، فهرست مدل این ارائهدهنده فقط مدلهایی را که یک حساب رایگان میتواند استفاده کند، به اضافه Opus 3، که Claude Code ارائه نمیکند، در خود جای میدهد.** به کاربران پولی بسیار توصیه می شود که به جای آن از کد Claude یا Anthropic API استفاده کنند** ، مگر اینکه به Opus 3 نیاز داشته باشند.
+
+### اعتبارنامه و تصمیم سازمان
+
+هدر کامل کوکی `claude.ai` یا مقدار جلسه خالی را ارائه کنید. مقادیر خالی به `sessionKey` نرمال می شوند. سایر کوکی ها در صورت ارائه حفظ می شوند. مجری کوکی را از طریق `cookie` یا `apiKey` می پذیرد و مقادیر اختیاری `deviceId` و `orgId` را از داده های اتصال می خواند (`open-sse/executors/claude-web.ts:72`).
+
+اگر `orgId` وجود نداشته باشد، مجری `GET https://claude.ai/api/organizations` را فراخوانی میکند و از اولین سازمانی که توسط جلسه وب Claude تأیید شده (`open-sse/executors/claude-web.ts:141`) بازگردانده شده است استفاده میکند. هنگامی که هیچ سازمان معتبری برگردانده نمی شود، بسته نمی شود، مجوز جلسه رد شده را به عنوان 401 گزارش می دهد، و چالش Cloudflare را از شکست احراز هویت متمایز می کند.
 
 ### عملیات مکالمه
 
-شیء اختیاری سطح بالای `claude_web` سختگیرانه است. فیلدهای ناشناخته رد میشوند. فیلدهای پذیرفتهشده آن در `open-sse/executors/claude-web/session.ts:50` تعریف شدهاند:
+شیء سطح بالای اختیاری `claude_web` سخت است. فیلدهای ناشناس رد می شوند. فیلدهای پذیرفته شده آن در `open-sse/executors/claude-web/session.ts:50` تعریف شده است:
 
-| فیلد                  | معنا                                                              |
-| --------------------- | ----------------------------------------------------------------- |
-| `operation`           | بهطور پیشفرض `completion`؛ برای تلاش مجدد از `retry` استفاده کنید |
-| `conversation_id`     | UUID صریح برای یک مکالمه موجود                                    |
-| `parent_message_uuid` | UUID صریح برای پیام دستیار والد                                   |
-| `timezone`            | نام معتبر منطقه زمانی IANA                                        |
-| `locale`              | محلیسازی دارای ساختار معتبر                                       |
-| `tool_states`         | آرایه اختیاری وضعیت ابزارهای حساب، محدود به 128 ورودی             |
+| میدان                 | معنی                                                                |
+| --------------------- | ------------------------------------------------------------------- |
+| `operation`           | `completion` به طور پیش فرض; `retry` برای یک نوبت مجدد استفاده کنید |
+| `conversation_id`     | UUID صریح برای یک مکالمه موجود                                      |
+| `parent_message_uuid` | UUID صریح برای پیام دستیار والدین                                   |
+| `timezone`            | نام منطقه زمانی IANA معتبر                                          |
+| `locale`              | محل معتبر ساختاری                                                   |
+| `tool_states`         | آرایه وضعیت ابزار حساب اختیاری، محدود به 128 ورودی                  |
 
-درخواستهای آمادهشده از یکی از دو نقطه پایانی بالادستی استفاده میکنند
-(`open-sse/executors/claude-web.ts:203`):
+درخواست های آماده شده از یکی از دو نقطه پایانی بالادست (`open-sse/executors/claude-web.ts:203`) استفاده می کنند:
 
-- یک نوبت جدید یا پیگیری به
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` ارسال میشود.
-- یک تلاش مجدد به
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` ارسال میشود.
+- یک پست جدید یا بعدی به `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` ارسال می کند.
+- یک امتحان مجدد به `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` پست می کند.
 
-یک نوبت جدید شامل `create_conversation_params` است. یک پیگیری کششده یا دارای پیوند صریح، شامل `parent_message_uuid` است و `create_conversation_params` را حذف میکند. تلاش مجدد به وضعیت مکالمه و پیام والد نیاز دارد و هیچ پرامپتی ارسال نمیکند
-(`open-sse/executors/claude-web/session.ts:254`). مکالمههای جدید رابط کاربری احراز هویتشده را در `/new` باز میکنند؛ پیگیریهای کششده یا دارای پیوند صریح، صفحه دقیق مکالمه را باز میکنند
-(`open-sse/executors/claude-web/session.ts:324`).
+نوبت جدید شامل `create_conversation_params` می شود. یک پیگیری ذخیره شده یا صریحاً پیوند داده شده شامل `parent_message_uuid` است و `create_conversation_params` را حذف می کند. سعی مجدد هم به حالت مکالمه و هم به حالت پیام والد نیاز دارد و هیچ درخواستی (`open-sse/executors/claude-web/session.ts:254`) ارسال نمی کند. مکالمات جدید UI تایید شده را در `/new` باز می کند. پیگیری های ذخیره شده یا صریحاً پیوند داده شده، صفحه مکالمه دقیق (`open-sse/executors/claude-web/session.ts:324`) را باز می کند.
 
-وضعیت مکالمه یک کش درونحافظهای است که بر اساس محدوده حساب SHA-256 و رونوشت متعارف فراخواننده کلیدگذاری میشود. ورودیها پس از 30 دقیقه منقضی میشوند و کش به 5,000 ورودی محدود است
-(`open-sse/executors/claude-web/session.ts:12`). وضعیت تنها پس از آن ثبت میشود که تجزیهگر سختگیرانه جریان، `message_stop` را مشاهده کند؛ راهاندازی مجدد فرایند آن را حذف میکند. در صورت عدم تطابق کش، یک درخواست چندپیامی بهجای حذف بیسروصدای پیامهای قبلی، در قالب یک پرامپت بازیابی واحد سریالسازی میشود.
+حالت مکالمه یک حافظه پنهان در حافظه است که توسط یک محدوده حساب SHA-256 و رونوشت تماس گیرنده متعارف کلید میخورد. ورودیها پس از 30 دقیقه منقضی میشوند و حافظه پنهان به 5000 ورودی محدود میشود (`open-sse/executors/claude-web/session.ts:12`). حالت فقط پس از مشاهده دقیق تجزیه کننده جریان `message_stop` انجام می شود. فرآیند راه اندازی مجدد می شود آن را دور بریزید. در از دست دادن حافظه پنهان، یک درخواست چند پیام به جای حذف بیصدا پیامهای قبلی در یک اعلان بازیابی سریال میشود.
 
-محلیسازی و منطقه زمانی از این ترتیب تقدم استفاده میکنند: مقدار `claude_web` درخواست، مقدار اتصال، مقدار زمان اجرا، سپس `en-US` برای محلیسازی یا `UTC` برای منطقه زمانی
-(`open-sse/executors/claude-web/session.ts:218`).
+منطقه و منطقه زمانی از این اولویت استفاده می کنند: مقدار `claude_web` ، مقدار اتصال، مقدار زمان اجرا، سپس `en-US` برای محلی یا `UTC` برای منطقه زمانی (`open-sse/executors/claude-web/session.ts:218`) درخواست کنید.
 
-### ابزارها و بارهای درخواست
+### ابزار و درخواست بار
 
-درخواستهای مستقیم فقط ابزارهای تابع OpenAI با ساختار معتبر را که فراخواننده ارائه کرده است تبدیل میکنند. هیچ فهرست پیشفرض ایستای ساختگی از ابزارها وجود ندارد
-(`open-sse/executors/claude-web/payload.ts:102`).
+درخواست های مستقیم فقط ابزارهای تابع OpenAI معتبر ساختاری ارائه شده توسط تماس گیرنده را تغییر می دهند. هیچ لیست ابزار پیش فرض ثابت ساخته شده ای وجود ندارد (`open-sse/executors/claude-web/payload.ts:102`).
 
-در مقابل، درخواستهای مرورگر، درخواست رابط کاربری احراز هویتشده را ثبت کرده و ابزارهای حساب، وضعیت ابزارها و سبکهای شخصیسازیشده آن را حفظ میکنند. فیلدهای آمادهشده مکالمه، مدل، استدلال، پرامپت و UUID پیام همچنان درخواست ثبتشده را بازنویسی میکنند
-(`open-sse/executors/claude-web/browserTransport.ts:175`). قالبهای مرورگر بر اساس هش حساب، سازمان، کوکی، محلیسازی و منطقه زمانی محدودهبندی میشوند و پس از 30 دقیقه منقضی میشوند
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). هنگامی که یک درخواست مستقیم هیچ ابزاری از فراخواننده نداشته باشد، میتواند از آن قالب محدودهبندیشده مجدداً استفاده کند؛ ابزارهای صریح فراخواننده اولویت دارند
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+درخواستهای مرورگر در عوض درخواست تأیید شده UI را دریافت میکنند و ابزارهای حساب، حالتهای ابزار و سبکهای شخصیشده آن را حفظ میکنند. فیلدهای مکالمه آماده شده، مدل، استدلال، درخواست و پیام UUID هنوز درخواست ثبت شده (`open-sse/executors/claude-web/browserTransport.ts:175`) را لغو می کنند. قالبهای مرورگر بر اساس هش حساب، سازمان، کوکی، منطقه محلی و منطقه زمانی تنظیم میشوند و پس از 30 دقیقه منقضی میشوند (`open-sse/executors/claude-web/browserTransport.ts:11`، `open-sse/executors/claude-web/browserTransport.ts:158`). هنگامی که یک درخواست مستقیم ابزار تماس گیرنده ندارد، می تواند از آن الگوی محدوده استفاده مجدد کند. ابزارهای تماس گیرنده صریح اولویت دارند (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### انتخاب انتقال
+### انتخاب حمل و نقل
 
-مسیر پیشفرض `sendClaudeWebDirect()` است که `tlsFetchClaude()` را با پروفایل پیکربندیشده Chrome 146 و کوکی ارائهشده فراخوانی میکند (`open-sse/services/claudeTlsClient.ts:23`). این مسیر هیچ حلکنندهای را اجرا نمیکند و کوکی جایگزینی نمیسازد.
+مسیر پیشفرض `sendClaudeWebDirect()` است که `tlsFetchClaude()` با نمایه Chrome 146 پیکربندی شده و کوکی ارائه شده (`open-sse/services/claudeTlsClient.ts:23`) فراخوانی میکند. حلکننده راهاندازی نمیکند یا کوکی جایگزین نمیسازد.
 
-برای تبدیل آداپتور مرورگرِ محدود به حساب به انتقال اصلی، مقدار `WEB_COOKIE_USE_BROWSER` را روی `1`، `true` یا `on` تنظیم کنید. برای اینکه در صورت شناسایی چالش 403 مربوط به Cloudflare، انتقال مستقیم بتواند به آداپتور مرورگر بازگردد، مقدار `OMNIROUTE_BROWSER_POOL` را روی یکی از همین مقادیر تنظیم کنید (`open-sse/executors/claude-web.ts:195`). سایر خطاهای HTTP این سازوکار بازگشت را فعال نمیکنند.
+`WEB_COOKIE_USE_BROWSER` روی `1`، `true` یا `on` تنظیم کنید تا آداپتور مرورگر با محدوده حساب، انتقال اصلی باشد. `OMNIROUTE_BROWSER_POOL` روی یکی از همان مقادیر تنظیم کنید تا به یک چالش شناخته شده Cloudflare 403 اجازه دهید از انتقال مستقیم به آداپتور مرورگر (`open-sse/executors/claude-web.ts:195`) بازگردد. سایر خرابیهای HTTP این بازگشت را آغاز نمیکنند.
 
-آداپتور مرورگر، کوکیها را داخل همان context تجمیعشده Playwright نگه میدارد، از کلید هششده و محدود به دامنه که در بالا توضیح داده شد استفاده میکند و completion را از همان context ارسال میکند (`open-sse/executors/claude-web/browserTransport.ts:444`). این آداپتور هرگز کوکی حلشده توسط مرورگر را به کلاینت مستقیم TLS صادر نمیکند. تلاشهای مجدد مرورگر به یک قالب UI منقضینشده نیاز دارند که به همان context واقعی Playwright متصل باشد (`open-sse/executors/claude-web/browserTransport.ts:467`). خواندن پاسخ مرورگر بهصورت افزایشی در صفحه احراز هویتشده انجام میشود، لغو درخواست را رعایت میکند و بهمحض عبور حجم بدنه بالادستی از 16 MiB، آن را لغو میکند (`open-sse/executors/claude-web/browserTransport.ts:259`).
+آداپتور مرورگر کوکیها را در همان زمینه Playwright جمعشده نگه میدارد، از کلید هششده محدودهای که در بالا توضیح داده شد استفاده میکند و تکمیل را از آن زمینه (`open-sse/executors/claude-web/browserTransport.ts:444`) ارسال میکند. هرگز یک کوکی حل شده با مرورگر را به مشتری مستقیم TLS صادر نمی کند. تلاش مجدد مرورگر به یک الگوی UI منقضی نشده نیاز دارد که به همان زمینه Playwright واقعی (`open-sse/executors/claude-web/browserTransport.ts:467`) محدود شده باشد. پاسخ مرورگر بهصورت تدریجی در صفحه تأیید شده اجرا میشود، درخواست لغو میشود، و به محض اینکه از 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) فراتر رفت، بدنه بالادستی لغو میشود.
 
-اجراکننده یک نمای ممیزی ویرایششده را به ثبتکننده مشترک درخواست بازمیگرداند: UUIDهای سازمان، مکالمه و پیام، متن prompt، تعریف ابزارها، کوکیها و شناسههای دستگاه حذف میشوند (`open-sse/executors/claude-web.ts:237`،
-`open-sse/executors/claude-web.ts:252`). استثناهای انتقال نیز بهجای پیام پرتابشده، یک خطای عمومی اتصال بازمیگردانند.
+مجری طرح بازرسی ویرایش شده را به ثبتکننده درخواست مشترک برمیگرداند: سازمان، مکالمه و پیام UUIDs، متن درخواستی، تعاریف ابزار، کوکیها و شناسههای دستگاه مستثنی هستند (`open-sse/executors/claude-web.ts:237`، `open-sse/executors/claude-web.ts:252`). استثناهای حمل و نقل نیز یک خطای اتصال عمومی را به جای پیام پرتاب شده برمی گرداند.
 
 ### رفتار SSE
 
-`createClaudeWebResponse()` قاببندی LF یا CRLF و فیلدهای چندخطی `data:` را مدیریت میکند. این تابع دلتاهای متن را به `content`، دلتاهای تفکر را به `reasoning_content` و رویدادهای فراداده شناختهشده را به افزونه پاسخ `claude_web` نگاشت میکند. هر رویداد فراداده از طریق فهرست مجاز فیلدهای مختص خودش فرافکنی میشود (`open-sse/executors/claude-web/stream.ts:37`). فراداده مکالمه، پیام والد، پیام دستیار و عملیات نیز در هدرهای `X-OmniRoute-Claude-Web-*` بازگردانده میشود (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` قاب بندی LF یا CRLF و فیلدهای `data:` چند خطی را کنترل می کند. دلتاهای متنی را به `content`، دلتاهای متفکر را به `reasoning_content` و رویدادهای فراداده شناخته شده را به پسوند پاسخ `claude_web` نگاشت میکند. هر رویداد ابرداده از طریق لیست مجاز فیلد خود (`open-sse/executors/claude-web/stream.ts:37`) پیش بینی می شود. مکالمه، پیام والدین، پیام دستیار، و فراداده عملیات نیز در سرصفحههای `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`) برگردانده میشوند.
 
-تجزیهگر در مواجهه با JSON بدقالب، رویدادهای بالادستی `error`، انواع رویداد ناشناخته، ترتیب نامعتبر، عدم تطابق بلوکهای محتوا یا رسیدن به EOF پیش از `message_stop`، بهصورت ایمن متوقف میشود. خروجی جریانی یک قطعه پایان و یک `[DONE]` منتشر میکند؛ خروجی بافرشده نیز از همان تجزیهگر استفاده میکند. تجزیهگر، `message_stop` را بلافاصله پایانی تلقی میکند، دادههای بالادستی پس از آن را لغو میکند و لغو پاییندستی را به خواننده بالادستی منتقل میکند (`open-sse/executors/claude-web/stream.ts:461`،
-`open-sse/executors/claude-web/stream.ts:563`). خطوط خاتمهنیافته SSE و رویدادهای انباشتهشده به 1 MiB محدود میشوند (`open-sse/executors/claude-web/stream.ts:17`،
-`open-sse/executors/claude-web/stream.ts:62`).
+تجزیه کننده روی JSON ناقص، رویدادهای `error` بالادست، انواع رویداد ناشناخته، ترتیب نامعتبر، عدم تطابق بلوک محتوا، یا EOF قبل از `message_stop` بسته نمیشود. خروجی جریان یک قطعه نهایی و یک `[DONE]` منتشر می کند. خروجی بافر از همان تجزیه کننده استفاده می کند. تجزیه کننده بلافاصله `message_stop` به عنوان پایانه تلقی می کند، داده های بالادستی را لغو می کند و لغو پایین دست را به خواننده بالادستی (`open-sse/executors/claude-web/stream.ts:461`، `open-sse/executors/claude-web/stream.ts:563`) منتشر می کند. خطوط SSE پایان ناپذیر و رویدادهای انباشته در 1 MiB (`open-sse/executors/claude-web/stream.ts:17`، `open-sse/executors/claude-web/stream.ts:62`) محدود شده اند.
 
-### فایلها
+### فایل ها
 
-| فایل                                                     | هدف                            |
-| -------------------------------------------------------- | ------------------------------ |
-| `open-sse/config/providers/registry/claude/web/index.ts` | رجیستری ایستای مدل ارائهدهنده  |
-| `open-sse/executors/claude-web.ts`                       | هماهنگسازی اجراکننده           |
-| `open-sse/executors/claude-web/payload.ts`               | تبدیل payload و ابزار          |
-| `open-sse/executors/claude-web/session.ts`               | وضعیت نوبت و کش رونوشت         |
-| `open-sse/executors/claude-web/transport.ts`             | آداپتور انتقال مستقیم          |
-| `open-sse/executors/claude-web/browserTransport.ts`      | آداپتور مرورگر محدود به حساب   |
-| `open-sse/executors/claude-web/stream.ts`                | ترجمه سختگیرانه SSE            |
-| `open-sse/services/claudeTlsClient.ts`                   | انتقال بومی TLS                |
-| `open-sse/services/browserPool.ts`                       | contextهای تجمیعشده Playwright |
+| فایل                                                     | هدف                             |
+| -------------------------------------------------------- | ------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | رجیستری مدل ارائه دهنده استاتیک |
+| `open-sse/executors/claude-web.ts`                       | ارکستراسیون مجری                |
+| `open-sse/executors/claude-web/payload.ts`               | بار و تبدیل ابزار               |
+| `open-sse/executors/claude-web/session.ts`               | کش حالت و رونویسی را روشن کنید  |
+| `open-sse/executors/claude-web/transport.ts`             | آداپتور انتقال مستقیم           |
+| `open-sse/executors/claude-web/browserTransport.ts`      | آداپتور مرورگر با محدوده حساب   |
+| `open-sse/executors/claude-web/stream.ts`                | ترجمه دقیق SSE                  |
+| `open-sse/services/claudeTlsClient.ts`                   | حمل و نقل بومی TLS              |
+| `open-sse/services/browserPool.ts`                       | زمینه های تلفیقی Playwright     |
 
-### آزمایش
+### تست کردن
 
-مجموعه آزمایش قطعی Claude Web را بدون اعتبارنامه واقعی اجرا کنید:
+مجموعه وب قطعی Claude را بدون اعتبار واقعی اجرا کنید:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-موارد وابسته به Playwright در `tests/unit/claude-web-auto-refresh.test.ts` صراحتاً نادیده گرفته میشوند. این مخزن در حال حاضر اسکریپتی برای آزمایش زنده Claude Web با اعتبارنامه تعریف نمیکند؛ بنابراین، موارد نادیدهگرفتهشده مدرکی برای عملکرد در زمان اجرا محسوب نمیشوند.
+موارد وابسته به نمایشنامه نویس در `tests/unit/claude-web-auto-refresh.test.ts` به صراحت نادیده گرفته شده است. این مخزن در حال حاضر یک اسکریپت تست زنده وب Claude دارای اعتبار تعریف نمی کند، بنابراین موارد نادیده گرفته شده اثبات زمان اجرا نیستند.
 
-### راهاندازی
+### راه اندازی
 
-1. OmniRoute را با `npm run dev` یا از طریق یک نصب buildشده راهاندازی کنید.
-2. مسیر داشبورد ← ارائهدهندگان ← افزودن ارائهدهنده را باز کنید.
-3. دسته «کوکی وب» و سپس Claude Web را انتخاب کنید.
-4. هدر کامل Cookie کپیشده از یک درخواست احراز هویتشده `claude.ai` را جایگذاری کنید.
+1. OmniRoute با `npm run dev` یا نصب داخلی شروع کنید.
+2. داشبورد → Providers → را باز کنید، ارائه دهنده اضافه کنید.
+3. دسته Web Cookie و Claude Web را انتخاب کنید.
+4. سرصفحه کوکی کامل کپی شده از یک درخواست تایید شده `claude.ai` را جایگذاری کنید.

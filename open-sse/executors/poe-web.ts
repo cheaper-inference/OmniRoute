@@ -9,6 +9,7 @@
  */
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { makeExecutorErrorResult as makeErrorResult, normalizeCookie } from "../utils/error.ts";
+import { isCloudflareChallengeInterstitial } from "../services/errorClassifier.ts";
 
 const BASE_URL = "https://www.poe.com";
 const GQL_URL = `${BASE_URL}/api/gql_POST`;
@@ -26,6 +27,22 @@ const MODEL_MAP: Record<string, string> = {
   "mixtral-8x22b": "Mixtral-8x22B",
   "poe-default": "Assistant",
 };
+
+// #23002: an upstream error body reaches the client only as a short plain-text excerpt.
+const MAX_ERROR_BODY_CHARS = 200;
+
+/** #23002: client message for a failed Poe call. Never carries the upstream HTML page. */
+function poeUpstreamErrorMessage(status: number, headers: Headers, body: string): string {
+  const challenged =
+    headers.get("cf-mitigated")?.toLowerCase() === "challenge" ||
+    isCloudflareChallengeInterstitial(body);
+  if (status === 403 && challenged) {
+    return "Poe blocked the request with a Cloudflare challenge; a browser session may be required";
+  }
+  const text = body.trim();
+  if (!text || text.startsWith("<")) return `Poe error: HTTP ${status}`;
+  return `Poe error: ${text.slice(0, MAX_ERROR_BODY_CHARS)}`;
+}
 
 function extractPbCookie(raw: string): string {
   const match = raw.match(/p-b=([^;]+)/);
@@ -91,7 +108,8 @@ export class PoeWebExecutor extends BaseExecutor {
 
     if (!upstream.ok) {
       const errText = await upstream.text().catch(() => "");
-      return makeErrorResult(upstream.status, `Poe error: ${errText}`, body, GQL_URL);
+      const message = poeUpstreamErrorMessage(upstream.status, upstream.headers, errText);
+      return makeErrorResult(upstream.status, message, body, GQL_URL);
     }
 
     // Poe returns JSON (not SSE) — parse and return

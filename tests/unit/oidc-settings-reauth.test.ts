@@ -40,6 +40,7 @@ const OIDC_IDENTITY_CHANGES: Record<string, unknown> = {
   oidcRedirectPath: "@attacker.example/callback",
   oidcScopes: ["openid", "offline_access"],
   oidcInferenceAllowedAzp: ["inference-client"],
+  oidcSessionRevalidationMinutes: 0,
 };
 
 const SEEDED_OIDC = {
@@ -52,6 +53,7 @@ const SEEDED_OIDC = {
   oidcRedirectPath: "/api/auth/oidc/callback",
   oidcScopes: ["openid", "profile", "email"],
   oidcInferenceAllowedAzp: [],
+  oidcSessionRevalidationMinutes: 15,
 };
 
 async function resetStorage() {

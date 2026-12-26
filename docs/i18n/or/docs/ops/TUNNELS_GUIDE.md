@@ -125,49 +125,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK** ବ୍ୟବହାର କରେ (ପ୍ରକ୍ରିୟା ମଧ୍ୟରେ, କୌଣସି CLI ଉପପ୍ରକ୍ରିୟା ନାହିଁ)। ପ୍ରଥମ ଥର ଆରମ୍ଭ ହେବାବେଳେ ନେଟିଭ୍ ମଡ୍ୟୁଲ୍କୁ ଅଳସୁଆ ଭାବରେ ଇମ୍ପୋର୍ଟ କରାଯାଏ, ଯାହାଦ୍ୱାରା ପୂର୍ବରୁ ବିଲ୍ଡ ହୋଇଥିବା ବାଇନାରି ନଥିବା ପ୍ଲାଟଫର୍ମଗୁଡ଼ିକ ଆପ୍କୁ ବୁଟ୍ ସମୟରେ ବିଫଳ କରିବେ ନାହିଁ।
+`src/lib/ngrokTunnel.ts` ବ୍ୟବହାର କରେ।**`@ngrok/ngrok` SDK** (ପ୍ରକ୍ରିୟା, କ z ଣସି CLI ସବ୍ ପ୍ରୋସେସ୍ ନାହିଁ)। ଦେଶୀ ମଡ୍ୟୁଲ୍ ପ୍ରଥମ ଆରମ୍ଭରେ ଅଳସୁଆ ଭାବରେ ଆମଦାନୀ ହୁଏ ତେଣୁ ପୂର୍ବ ନିର୍ମିତ ବାଇନାରୀ ବିନା ପ୍ଲାଟଫର୍ମଗୁଡିକ ବୁଟ୍ ସମୟରେ ଆପ୍ ଭାଙ୍ଗେ ନାହିଁ।
 
-### ପୂର୍ବାବଶ୍ୟକତା
+### ପ୍ରାଥମିକତା
 
 1. <https://ngrok.com> ରେ ସାଇନ୍ ଅପ୍ କରନ୍ତୁ।
-2. ngrok ଡ୍ୟାସ୍ବୋର୍ଡରୁ ଆପଣଙ୍କ authtoken କପି କରନ୍ତୁ।
-3. ନିମ୍ନ ମଧ୍ୟରୁ ଯେକୌଣସି ଗୋଟିଏ ମାଧ୍ୟମରେ ଏହା ପ୍ରଦାନ କରନ୍ତୁ:
+2. ngrok ଡ୍ୟାସବୋର୍ଡରୁ ଆପଣଙ୍କର ଅଟ୍ଟୋକେନ୍ କପି କରନ୍ତୁ।
+3. ଏହା ମାଧ୍ୟମରେ ପ୍ରଦାନ କରନ୍ତୁ:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, କିମ୍ବା
-   - ଡ୍ୟାସ୍ବୋର୍ଡ: **Settings → Tunnels → ngrok**, କିମ୍ବା
-   - REST ବଡି (ଏକକାଳୀନ): `{"action":"enable","authToken":"<token>"}`।
+   - ଡ୍ୟାସବୋର୍ଡ:** ସେଟିଙ୍ଗ୍ → ଟନେଲ୍ → ngrok** , କିମ୍ବା
+   - REST ଶରୀର (ଗୋଟିଏ-ସଟ): `{"action":"enable","authToken":"<token>"}`, କେବଳ ଏହି ମେସିନ୍ କିମ୍ବା ଏହାର ସ୍ଥାନୀୟ ନେଟୱାର୍କରୁ ଗ୍ରହଣ କରାଯାଇଛି (ଲୁପ୍ ବ୍ୟାକ୍ କିମ୍ବା ବ୍ୟକ୍ତିଗତ LAN, କେବେ ବି ଓଲଟା ପ୍ରକ୍ସି ମାଧ୍ୟମରେ)। ଏକ ସୁଦୂର ଡ୍ୟାସବୋର୍ଡ ସର୍ଭରର `NGROK_AUTHTOKEN` ସହିତ ଟନେଲକୁ ସକ୍ଷମ କରିଥାଏ।
 
-ଯଦି କୌଣସିଟି ବିନ୍ୟାସ କରାଯାଇନାହିଁ, ସ୍ଥିତି `phase: "needs_auth"` ଫେରାଏ।
+ଯଦି ଉଭୟ ବିନ୍ୟାସ ହୋଇନାହିଁ, ସ୍ଥିତି `phase: "needs_auth"` ଫେରସ୍ତ କରେ।
 
-### REST ମାଧ୍ୟମରେ ସକ୍ଷମ / ଅକ୍ଷମ କରିବା
+### REST ମାଧ୍ୟମରେ ସକ୍ଷମ / ଅକ୍ଷମ କରନ୍ତୁ।
 
 ```bash
-# ସକ୍ଷମ କରନ୍ତୁ (env ରୁ NGROK_AUTHTOKEN ବ୍ୟବହାର କରେ)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ଇନ୍ଲାଇନ୍ ଟୋକେନ୍ ସହିତ ସକ୍ଷମ କରନ୍ତୁ
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# ସ୍ଥିତି
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# ଅକ୍ଷମ କରନ୍ତୁ
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-ପ୍ରତିକ୍ରିୟାରେ ନ୍ୟସ୍ତ `publicUrl` ଅନ୍ତର୍ଭୁକ୍ତ ଥାଏ (ଉଦାହରଣସ୍ୱରୂପ
-`https://abcd-1234.ngrok-free.app`)। କଷ୍ଟମ୍ ଡୋମେନ୍, ଅଞ୍ଚଳ ଏବଂ ନୀତି ନିୟମଗୁଡ଼ିକୁ
-ngrok ଡ୍ୟାସ୍ବୋର୍ଡରେ ବିନ୍ୟାସ କରିବାକୁ ପଡ଼ିବ — OmniRoute ନିଜେ କେବଳ ସ୍ଥାନୀୟ
-ଟାର୍ଗେଟ୍ URLକୁ SDKକୁ ଫରୱାର୍ଡ କରେ।
+ପ୍ରତିକ୍ରିୟାରେ ନ୍ୟସ୍ତ ହୋଇଥିବା `publicUrl` ଅନ୍ତର୍ଭୁକ୍ତ (ଯଥା `https://abcd-1234.ngrok-free.app`)। କଷ୍ଟମ୍ ଡୋମେନ୍, ଅଞ୍ଚଳ, ଏବଂ ନୀତି ନିୟମ ନିଶ୍ଚିତ ଭାବରେ ngrok ଡ୍ୟାସବୋର୍ଡରେ ବିନ୍ୟାସିତ ହେବା ଉଚିତ — OmniRoute ନିଜେ କେବଳ ସ୍ଥାନୀୟ ଲକ୍ଷ୍ୟ URL କୁ SDK କୁ ପଠାଇଥାଏ।
 
 ## 3. Tailscale Funnel
 
@@ -219,24 +216,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ----------------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` ବାଇନାରି ପଥକୁ ଓଭର୍ରାଇଡ୍ କରନ୍ତୁ |
 
-## ଏଣ୍ଡପଏଣ୍ଟ ସାରାଂଶ
+## ଶେଷ ପଏଣ୍ଟ ସାରାଂଶ
 
-| ଏଣ୍ଡପଏଣ୍ଟ                             | ପଦ୍ଧତି | ବଡି                                 | ପ୍ରାମାଣିକରଣ |
-| ------------------------------------- | ------ | ----------------------------------- | ----------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | ପରିଚାଳନା    |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ପରିଚାଳନା    |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | ପରିଚାଳନା    |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ପରିଚାଳନା    |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ପରିଚାଳନା    |
+| ଶେଷ ପଏଣ୍ଟ।                            | ପଦ୍ଧତି | ଶରୀର                                | Auth     |
+| ------------------------------------- | ------ | ----------------------------------- | -------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | ପରିଚାଳନା |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ପରିଚାଳନା |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | ପରିଚାଳନା |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | ପରିଚାଳନା |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | ପରିଚାଳନା |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | ପରିଚାଳନା |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | ପରିଚାଳନା |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | ପରିଚାଳନା |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | ପରିଚାଳନା |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ପରିଚାଳନା |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ପରିଚାଳନା |
 
-କୌଣସି କେନ୍ଦ୍ରୀୟ `/api/settings/tunnels` ଏଣ୍ଡପଏଣ୍ଟ ନାହିଁ — ପ୍ରତ୍ୟେକ ବ୍ୟାକଏଣ୍ଡ
-ସ୍ୱାଧୀନ ଅଟେ।
+କ central ଣସି କେନ୍ଦ୍ରୀୟ `/api/settings/tunnels` endpoint — ନାହିଁ ପ୍ରତ୍ୟେକ ବ୍ୟାକେଣ୍ଡ ସ୍ୱାଧୀନ।
+
+ngrok `POST` ଶରୀରରେ ଏକ `authToken` କେବଳ ଲୁପବ୍ୟାକ୍ କିମ୍ବା ବ୍ୟକ୍ତିଗତ LAN ରୁ ଗ୍ରହଣ କରେ। ଏକ ରିମୋଟ୍ କଲର୍ `403` ପାଇଥାଏ ଏବଂ ସର୍ଭରର `NGROK_AUTHTOKEN` ସହିତ ଟନେଲ୍ ସକ୍ଷମ କରିଥାଏ।
 
 ## OAuth କଲ୍ବ୍ୟାକ୍ ବିଚାରଣୀୟ ବିଷୟ
 
@@ -276,38 +274,29 @@ Tailscale Funnelକୁ ପ୍ରାଧାନ୍ୟ ଦିଅନ୍ତୁ।
 ପୋଲ୍ କରନ୍ତୁ। ଏକାସାଙ୍ଗରେ ଏକାଧିକ ବ୍ୟାକଏଣ୍ଡ ଚଲାଇବା ଅନୁମୋଦିତ; OmniRoute
 ପ୍ରତ୍ୟେକକୁ ସ୍ୱାଧୀନ ଭାବେ ଟ୍ରାକ୍ କରିବ।
 
-## ସମସ୍ୟା ନିବାରଣ
+## ତ୍ରୁଟି ନିବାରଣ
 
-### "cloudflared ବାଇନାରି ମିଳିଲା ନାହିଁ"
+### "କ୍ଲାଉଡ୍ ଫ୍ଲେଡ୍ ବାଇନାରୀ ମିଳିଲା ନାହିଁ"
 
-ପ୍ରଥମ ବ୍ୟବହାର ସମୟରେ OmniRoute ସ୍ୱୟଂଚାଳିତ ଭାବେ ଇନ୍ଷ୍ଟଲ୍ କରିବାକୁ ଚେଷ୍ଟା
-କରେ। ଯଦି ଇନ୍ଷ୍ଟଲେସନ୍ ଅବରୋଧିତ ହୁଏ (ସୀମିତ ନେଟୱର୍କ, GitHub ପ୍ରବେଶ ନାହିଁ),
-ତେବେ <https://github.com/cloudflare/cloudflared/releases>ରୁ `cloudflared`କୁ
-ମାନୁଆଲ୍ ଭାବେ ଡାଉନଲୋଡ୍ କରନ୍ତୁ ଏବଂ
-`CLOUDFLARED_BIN=/path/to/cloudflared` ସେଟ୍ କରନ୍ତୁ।
+OmniRoute ପ୍ରଥମ ବ୍ୟବହାରରେ ଅଟୋ-ଇନଷ୍ଟଲ୍ କରିବାକୁ ଚେଷ୍ଟା କରେ। ଯଦି ସଂସ୍ଥାପନ ଅବରୋଧିତ ହୋଇଛି (ସୀମିତ ନେଟୱର୍କ, GitHub ପ୍ରବେଶ ନାହିଁ), `cloudflared` ମାନୁଆଲୀ ଡାଉନଲୋଡ୍ କରନ୍ତୁ।
+<https://github.com/cloudflare/cloudflared/releases> ଏବଂ ସେଟ୍।
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
 ### "ngrok: authtoken ଆବଶ୍ୟକ"
 
-`phase: "needs_auth"`ର ଅର୍ଥ ହେଉଛି କୌଣସି authtoken ମିଳିଲା ନାହିଁ। `.env`ରେ
-`NGROK_AUTHTOKEN` ସେଟ୍ କରନ୍ତୁ, ଡ୍ୟାସ୍ବୋର୍ଡ ମାଧ୍ୟମରେ ଏହାକୁ ବିନ୍ୟାସ କରନ୍ତୁ,
-କିମ୍ବା ସକ୍ରିୟକରଣ POST ବଡିରେ `authToken` ପାସ୍ କରନ୍ତୁ।
+`phase: "needs_auth"` ଅର୍ଥ କ aut ଣସି ଅଟ୍ଟୋକେନ୍ ମିଳିଲା ନାହିଁ। `.env` ରେ `NGROK_AUTHTOKEN` ସେଟ୍ କରନ୍ତୁ, ଏହାକୁ ଡ୍ୟାସବୋର୍ଡ ମାଧ୍ୟମରେ ବିନ୍ୟାସ କରନ୍ତୁ, କିମ୍ବା, ଏହି ମେସିନ୍ କିମ୍ବା ଏହାର ସ୍ଥାନୀୟ ନେଟୱାର୍କରୁ, POST ସକ୍ଷମ କରିବାକୁ `authToken` ପାସ୍ କରନ୍ତୁ।
 
-### "tailscale: funnel ସକ୍ରିୟ ନାହିଁ"
+### "ଟେଲ୍ସ୍କେଲ୍: ଫନେଲ୍ ସକ୍ଷମ ନୁହେଁ"
 
-ସକ୍ରିୟକରଣ ପ୍ରତିକ୍ରିୟାରେ `funnelNotEnabled: true` ଥିଲେ, ଆପଣଙ୍କ tailnet ପାଇଁ
-Funnel ଅକ୍ଷମ ଅଛି। ଫେରାଇ ଦିଆଯାଇଥିବା `enableUrl` (କିମ୍ବା ଆଡ୍ମିନ୍ କନସୋଲ୍ର
-ବୈଶିଷ୍ଟ୍ୟ ପୃଷ୍ଠା) ଖୋଲନ୍ତୁ ଏବଂ Funnelକୁ ସକ୍ରିୟ କରନ୍ତୁ।
+ଯେତେବେଳେ ସକ୍ଷମ ପ୍ରତିକ୍ରିୟାରେ `funnelNotEnabled: true` ଅନ୍ତର୍ଭୂକ୍ତ ହୁଏ, ଫନେଲ ଆପଣଙ୍କ ଟେଲନେଟ ପାଇଁ ଅକ୍ଷମ ହୋଇଥାଏ। ଫେରସ୍ତ ହୋଇଥିବା `enableUrl` (କିମ୍ବା ଆଡମିନି କନସୋଲ୍ ବ feature ଶିଷ୍ଟ୍ୟ ପୃଷ୍ଠା) ଖୋଲନ୍ତୁ ଏବଂ ଫନେଲ୍ ଟୋଗଲ୍ କରନ୍ତୁ।
 
-### ଟନେଲ୍ URL ପରିବର୍ତ୍ତନ OAuthକୁ ଭାଙ୍ଗିଦିଏ
+### ଟନେଲ୍ URL ପରିବର୍ତ୍ତନ ବ୍ରେକ୍ OAuth
 
-ସଂରକ୍ଷିତ ଡୋମେନ୍ ସହିତ ngrok କିମ୍ବା Tailscale Funnel ବ୍ୟବହାର କରନ୍ତୁ (ଉଭୟ
-ପ୍ରତି-ନୋଡ୍ ଭିତ୍ତିରେ ସ୍ଥିର)। Cloudflare Quick Tunnels ଡିଜାଇନ୍ ଅନୁଯାୟୀ
-ଅସ୍ଥାୟୀ ଏବଂ ଦୀର୍ଘକାଳୀନ OAuth କଲ୍ବ୍ୟାକ୍ ପାଇଁ ସୁପାରିସ କରାଯାଏ ନାହିଁ।
+ଏକ ସଂରକ୍ଷିତ ଡୋମେନ୍ କିମ୍ବା Tailscale ଫନେଲ ସହିତ ngrok ବ୍ୟବହାର କରନ୍ତୁ (ଉଭୟ ସ୍ଥିର ପ୍ରତି ନୋଡ)। Cloudflare ଦ୍ରୁତ ଟନେଲଗୁଡିକ ଡିଜାଇନ୍ ଦ୍ ep ାରା ଏଫେମେରାଲ୍ ଏବଂ ଦୀର୍ଘସ୍ଥାୟୀ OAuth କଲବ୍ୟାକ୍ ପାଇଁ ସୁପାରିଶ କରାଯାଏ ନାହିଁ।
 
-### Tailscale ପାଇଁ Linux/macOSରେ ଅନୁମତି ପ୍ରତ୍ୟାଖ୍ୟାନ
+### Tailscale ପାଇଁ Linux/macOS ରେ ଅନୁମତି ପ୍ରତ୍ୟାଖ୍ୟାନ।
 
-`tailscaled` ପାଇଁ root ଆବଶ୍ୟକ। ସମ୍ପର୍କିତ POST ଏଣ୍ଡପଏଣ୍ଟକୁ `sudoPassword`
-ପ୍ରଦାନ କରନ୍ତୁ, କିମ୍ବା ନିଜେ ଡିମନ୍ ଚଲାନ୍ତୁ (`sudo systemctl start tailscaled`)।
+`tailscaled` ମୂଳ ଆବଶ୍ୟକ କରେ। ସମ୍ପୃକ୍ତ POST ଶେଷ ପଏଣ୍ଟକୁ `sudoPassword` ପ୍ରଦାନ କରନ୍ତୁ, କିମ୍ବା ନିଜେ ଡେମନ୍ ଚଲାନ୍ତୁ (`sudo systemctl start tailscaled`)।
 
 ## ଏହା ମଧ୍ୟ ଦେଖନ୍ତୁ
 

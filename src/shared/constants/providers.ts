@@ -383,6 +383,7 @@ export function isSelfHostedChatProvider(providerId: unknown): boolean {
 const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "contextdev-search",
   "searxng-search",
+  "wikipedia-search",
   "firecrawl",
   "copilot-web",
   "huggingchat",

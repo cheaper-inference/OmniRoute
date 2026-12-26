@@ -23,41 +23,41 @@ Az itt bemutatott két profil **horizontális skálázási lehetőséget kínál
 
 ## A két profil
 
-### `memory` — Qdrant vektormemória-sidecar
+### `memory` — Qdrant Vector memória oldalkocsi
 
-**Mikor érdemes bekapcsolni:**
+**Mikor kell bekapcsolni:**
 
-- Telepítésenként több mint 1 millió beágyazás esetén (a sqlite-vec nagy léptékben lassulni kezd).
-- Olyan több replikás telepítésnél, amelynek megosztott vektorállapotra van szüksége az `omniroute-1/2/3` példányok között.
-- Ha már rendelkezik külső Qdrant-fürttel (Qdrant Cloud vagy helyszíni telepítés).
+- > 1M beágyazás telepítésenként (az sqlite-vec léptékben lassulni kezd).
+- Több replikát tartalmazó üzembe helyezés, amelyhez megosztott vektorállapot szükséges `omniroute-1/2/3` között.
+- Már rendelkezik külső Qdrant fürttel (Qdrant Cloud, on-prem).
 
 **Mit ad hozzá:**
 
-| Szolgáltatás | Rendszerkép             | Portok      | Megjegyzések                                       |
+| Szolgáltatás | Kép                     | Portok      | Megjegyzések                                       |
 | ------------ | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant`     | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW-index; állandó kötet: `omniroute_qdrant_data` |
+| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; tartós hangerő `omniroute_qdrant_data` |
 
-**Aktiválás:** állítsa a `qdrantEnabled = true` értéket a Beállítások felhasználói felületén, **vagy** állítsa be a `QDRANT_HOST=qdrant` környezeti változót. A precedenciaszabályokat (beállítási tábla → környezeti változó → alapértelmezett érték) lásd a [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) fájlban.
+**Aktiválás:** flip `qdrantEnabled = true` a Beállítások UI** vagy** `QDRANT_HOST=qdrant` env. Az elsőbbségi szabályokért lásd [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (alapértelmezett beállítási táblázat: → env var → ).
 
-**Környezeti változók:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lásd a `.env.example` 1672–1683. sorát).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lásd a `.env.example` 1672-1683. sorokat).
 
-### `bifrost` — Bifrost 1. szintű útválasztó sidecar
+### `bifrost` — Bifrost Tier-1 Router oldalkocsi
 
-**Mikor érdemes bekapcsolni:**
+**Mikor kell bekapcsolni:**
 
-- Ha legalább 3 `omniroute` replikát futtat, és egyetlen Go-folyamatban szeretné központosítani a szolgáltatók rotációját.
-- Ha egyetlen auditálási és naplózási felületet szeretne az összes replika upstream szolgáltatói kéréseihez.
-- Ha az 1. szintű útválasztási réteget az OmniRoute replikáitól függetlenül szeretné horizontálisan skálázni.
+- Ön ≥ 3 `omniroute` replikákat futtat, és egyetlen Go-folyamatba szeretné központosítani a szolgáltatók rotációját.
+- Egyetlen audit/logging felületet szeretne az upstream szolgáltatói kérésekhez az összes replikán.
+- A Tier-1 útválasztási réteg vízszintes skálázását szeretné a OmniRoute replikáktól függetlenül.
 
 **Mit ad hozzá:**
 
-| Szolgáltatás | Rendszerkép                       | Portok | Megjegyzések                                                                |
-| ------------ | --------------------------------- | ------ | --------------------------------------------------------------------------- |
-| `bifrost`    | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-alapú 1. szintű útválasztó; állandó naplókötet: `omniroute_bifrost_logs` |
+| Szolgáltatás | Kép                               | Portok | Megjegyzések                                                           |
+| ------------ | --------------------------------- | ------ | ---------------------------------------------------------------------- |
+| `bifrost`    | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-alapú Tier-1 router; állandó naplók kötete `omniroute_bifrost_logs` |
 
-**Aktiválás:** állítsa be a `BIFROST_BASE_URL=http://bifrost:8080` értéket a `.env.example` fájlban. A [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) fájlban található meglévő sidecar proxyútvonal (amelyet a PR #4381 adott hozzá) automatikusan használni fogja ezt.
+**Aktiválás:** állítsa be `BIFROST_BASE_URL=http://bifrost:8080` a `.env.example`. A meglévő oldalkocsis proxy útvonal [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ( PR #4381-hez hozzáadva) automatikusan felveszi ezt.
 
-**Környezeti változók:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lásd a `.env.example` 1685–1695. sorát).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lásd `.env.example` 1685-1695. sorokat).
 
 ## Amit ez a PR kifejezetten NEM tesz meg
 

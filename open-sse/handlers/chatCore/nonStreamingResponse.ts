@@ -1,3 +1,4 @@
+import { runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Non-streaming response path, lifted out of handleChatCore.
@@ -454,18 +455,20 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       const errUpstreamBody = err?.upstreamErrorBody;
       if (err) {
         await runWithCodexResponseFence(err.response, () =>
-          applyProviderFailureClassification({
-            statusCode: err.status,
-            message: errMessage,
-            headers: errHeaders,
-            upstreamErrorBody: errUpstreamBody,
-            // B12: an internal wait that is null (header discarded under a ceiling) stays null.
-            retryAfterMs:
-              err.internalRetryAfterMs !== undefined
-                ? err.internalRetryAfterMs
-                : (err.retryAfterMs ?? null),
-            targetModel: currentModel,
-          })
+          runWithApiKeyFailureFence(err.response, () =>
+            applyProviderFailureClassification({
+              statusCode: err.status,
+              message: errMessage,
+              headers: errHeaders,
+              upstreamErrorBody: errUpstreamBody,
+              // B12: an internal wait that is null (header discarded under a ceiling) stays null.
+              retryAfterMs:
+                err.internalRetryAfterMs !== undefined
+                  ? err.internalRetryAfterMs
+                  : (err.retryAfterMs ?? null),
+              targetModel: currentModel,
+            })
+          )
         );
       }
 
@@ -506,13 +509,15 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         status: `FAILED ${err.status}`,
       }).catch(() => {});
       await captureQuotaFailureForCallLog(provider, err.status, errUpstreamBody);
+      const providerLogBody = finalBody || translatedBody;
       persistAttemptLogs({
         servedModel: billingModel,
         upstreamHttpSelection,
         status: err.status,
         buyerCostMicro: legResult.buyerCostMicro,
         error: err.error || "Provider request failed",
-        providerRequest: finalBody || translatedBody,
+        providerRequest: providerLogBody,
+        providerRequestCaptured: providerLogBody != null && providerLogBody === captured?.body,
         providerResponse: persistedProviderErrorBody,
         // On a client abort the client already disconnected before we got here, so this
         // body is what we WOULD have sent, not what was delivered. The dashboard reads

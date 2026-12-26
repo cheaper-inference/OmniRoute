@@ -365,15 +365,15 @@ function getPreviousSnapshot(): RuntimeSettingsSnapshot {
 }
 
 async function applyPayloadRulesSection(payloadRules: unknown) {
-  const { clearPayloadRulesConfigOverride, setPayloadRulesConfig } =
-    await import("@omniroute/open-sse/services/payloadRules.ts");
-
-  if (payloadRules === null || payloadRules === undefined) {
-    clearPayloadRulesConfigOverride();
-    return;
+  let apply = getPayloadRulesApplier();
+  if (!apply) {
+    const loaded = await import("@omniroute/open-sse/services/payloadRules.ts");
+    apply = (rules) => {
+      if (rules === null || rules === undefined) loaded.clearPayloadRulesConfigOverride();
+      else loaded.setPayloadRulesConfig(rules);
+    };
   }
-
-  setPayloadRulesConfig(payloadRules);
+  await apply(payloadRules);
 }
 
 async function applyModelAliasesSection(modelAliases: Record<string, string>) {
@@ -414,20 +414,26 @@ async function applyCliCompatProvidersSection(cliCompatProviders: string[]) {
 }
 
 async function applyCacheControlSection() {
-  const { invalidateCacheControlSettingsCache } = await import("@/lib/cacheControlSettings");
-  invalidateCacheControlSettingsCache();
+  let invalidate = getCacheControlInvalidator();
+  if (!invalidate) {
+    const loaded = await import("@/lib/cacheControlSettings");
+    invalidate = loaded.invalidateCacheControlSettingsCache;
+  }
+  invalidate();
 }
 
 async function applyUsageTrackingSection(newBuffer: number | null) {
-  const { invalidateBufferTokensCache, setBufferTokensCache } =
-    await import("@omniroute/open-sse/utils/usageTracking.ts");
-  if (typeof newBuffer === "number" && newBuffer >= 0) {
-    // Set the value directly so the first request after a settings save gets the
-    // correct count synchronously — no race window back to DEFAULT (2000).
-    setBufferTokensCache(newBuffer);
-  } else {
-    invalidateBufferTokensCache();
+  let applyBuffer = getUsageBufferApplier();
+  if (!applyBuffer) {
+    const loaded = await import("@omniroute/open-sse/utils/usageTracking.ts");
+    applyBuffer = (n) => {
+      if (typeof n === "number" && n >= 0) loaded.setBufferTokensCache(n);
+      else loaded.invalidateBufferTokensCache();
+    };
   }
+  // Direct set so the first request after a settings save gets the correct
+  // count synchronously — no race window back to DEFAULT (2000).
+  applyBuffer(newBuffer);
 }
 
 async function applyThoughtSignatureSection(mode: string) {
@@ -498,53 +504,77 @@ async function applySystemPromptSection(systemPrompt: unknown) {
   }
 }
 
-async function applyModelsDevSyncSection(
+type ModelsDevSyncModule = {
+  startPeriodicSync: (intervalMs?: number) => void;
+  stopPeriodicSync: () => void;
+  isModelsDevSyncEnvDisabled: () => boolean;
+  isModelsDevSyncEnvForcedOn: () => boolean;
+};
+
+async function applyModelsDevSyncSectionWithLoaded(
   previousSnapshot: RuntimeSettingsSnapshot,
   currentSnapshot: RuntimeSettingsSnapshot,
-  force: boolean
-) {
+  force: boolean,
+  loaded: ModelsDevSyncModule
+): Promise<void> {
   const {
     startPeriodicSync,
     stopPeriodicSync,
     isModelsDevSyncEnvDisabled,
     isModelsDevSyncEnvForcedOn,
-  } = await import("@/lib/modelsDevSync");
+  } = loaded;
   const skipBackgroundSyncInTests =
     (isAutomatedTestProcess() && process.env.OMNIROUTE_ENABLE_RUNTIME_BACKGROUND_TASKS !== "1") ||
     isTruthyEnvFlag(process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES);
-
   if (skipBackgroundSyncInTests || isModelsDevSyncEnvDisabled()) {
     stopPeriodicSync();
     return;
   }
-
   const wasEnabled = previousSnapshot.modelsDevSyncEnabled === true;
   const isEnabled = isModelsDevSyncEnvForcedOn() || currentSnapshot.modelsDevSyncEnabled === true;
   const intervalChanged =
     previousSnapshot.modelsDevSyncInterval !== currentSnapshot.modelsDevSyncInterval;
-
   if (!isEnabled) {
-    if (wasEnabled || force) {
-      stopPeriodicSync();
-    }
+    if (wasEnabled || force) stopPeriodicSync();
     return;
   }
-
   if (force) {
     stopPeriodicSync();
     startPeriodicSync(currentSnapshot.modelsDevSyncInterval || undefined);
     return;
   }
-
   if (!wasEnabled) {
     startPeriodicSync(currentSnapshot.modelsDevSyncInterval || undefined);
     return;
   }
-
   if (intervalChanged) {
     stopPeriodicSync();
     startPeriodicSync(currentSnapshot.modelsDevSyncInterval || undefined);
   }
+}
+
+async function applyModelsDevSyncSection(
+  previousSnapshot: RuntimeSettingsSnapshot,
+  currentSnapshot: RuntimeSettingsSnapshot,
+  force: boolean
+) {
+  let applyModelsDev = getModelsDevSyncApplier();
+  if (!applyModelsDev) {
+    const loaded = await import("@/lib/modelsDevSync");
+    applyModelsDev = (args) =>
+      applyModelsDevSyncSectionWithLoaded(
+        args.previousSnapshot as unknown as RuntimeSettingsSnapshot,
+        args.currentSnapshot as unknown as RuntimeSettingsSnapshot,
+        args.force,
+        loaded
+      );
+  }
+  await applyModelsDev({
+    previousSnapshot: previousSnapshot as unknown as Record<string, unknown>,
+    currentSnapshot: currentSnapshot as unknown as Record<string, unknown>,
+    force,
+  });
+  return;
 }
 
 function applyAntigravityCreditsSection(
@@ -734,6 +764,17 @@ export async function applyRuntimeSettings(
   lastAppliedSnapshot = currentSnapshot;
   return changes;
 }
+
+import { registerSettingsReloadApplier } from "@/lib/db/settingsReload";
+import {
+  getCacheControlInvalidator,
+  getModelsDevSyncApplier,
+  getPayloadRulesApplier,
+  getUsageBufferApplier,
+} from "./runtimeSectionBridge";
+registerSettingsReloadApplier(async (settings, opts) => {
+  await applyRuntimeSettings(settings, opts);
+});
 
 export function resetRuntimeSettingsStateForTests() {
   lastAppliedSnapshot = null;

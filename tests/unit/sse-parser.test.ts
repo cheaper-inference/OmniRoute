@@ -116,6 +116,44 @@ test("parseSSEToClaudeResponse parses text, thinking, tool_use, and usage events
   assert.deepEqual(parsed.usage, { input_tokens: 10, output_tokens: 4 });
 });
 
+test("parseSSEToClaudeResponse preserves safeguard_results from message_delta", () => {
+  const safeguardResults = [
+    { type: "dangerous_tool_use", tool_use_id: "toolu_1", verdict: "allow", details: { score: 0 } },
+  ];
+  const buildSSE = (delta: Record<string, unknown>) =>
+    [
+      { type: "message_start", message: { id: "msg_1", model: "claude", role: "assistant" } },
+      {
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "tool_use", id: "toolu_1", name: "Bash", input: {} },
+      },
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "input_json_delta", partial_json: '{"command":"ls"}' },
+      },
+      { type: "content_block_stop", index: 0 },
+      { type: "message_delta", delta, usage: { output_tokens: 4 } },
+      // A later delta without the field must not erase the verdict.
+      { type: "message_delta", delta: {}, usage: { output_tokens: 5 } },
+      { type: "message_stop" },
+    ]
+      .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+      .join("");
+
+  const parsed = parseSSEToClaudeResponse(
+    buildSSE({ stop_reason: "tool_use", safeguard_results: safeguardResults }),
+    "fallback-model"
+  );
+  assert.deepEqual((parsed as Record<string, unknown>).safeguard_results, safeguardResults);
+  assert.equal((parsed.content[0] as { id: string }).id, "toolu_1");
+  assert.equal(parsed.stop_reason, "tool_use");
+
+  const without = parseSSEToClaudeResponse(buildSSE({ stop_reason: "tool_use" }), "fallback-model");
+  assert.equal("safeguard_results" in without, false);
+});
+
 test("parseSSEToClaudeResponse tolerates event-only types and missing blank separators", () => {
   const rawSSE = [
     "event: message_start",

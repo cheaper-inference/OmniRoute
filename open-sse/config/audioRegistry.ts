@@ -20,6 +20,8 @@ import {
 interface AudioModel {
   id: string;
   name: string;
+  /** Keeps a bare id with the next provider that lists the model. */
+  requireProviderPrefix?: boolean;
 }
 
 export interface AudioProvider {
@@ -88,9 +90,12 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     baseUrl: "https://api.openai.com/v1/audio/transcriptions",
     authType: "apikey",
     authHeader: "bearer",
+    // whisper-1 stays first until OpenAI retires it on 2027-02-26: the Audio Bridge's "auto" takes
+    // the first model, and the Video Bridge needs its timestamps, which gpt-transcribe lacks.
     models: [
       { id: "whisper-1", name: "Whisper 1" },
-      { id: "gpt-4o-transcription", name: "GPT-4o Transcription" },
+      // A bare "gpt-transcribe" keeps going to Cheaper Inference.
+      { id: "gpt-transcribe", name: "GPT Transcribe", requireProviderPrefix: true },
     ],
   },
 
@@ -128,6 +133,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "openai/whisper-large-v3-turbo", name: "OpenAI Whisper Large v3 Turbo" },
       { id: "openai/whisper-1", name: "OpenAI Whisper 1" },
       { id: "openai/gpt-4o-transcribe", name: "OpenAI GPT-4o Transcribe" },
+      { id: "openai/gpt-transcribe", name: "OpenAI GPT Transcribe" },
     ],
   },
 
@@ -359,6 +365,15 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "bearer",
     models: [{ id: "whisper", name: "Whisper" }],
   },
+  lunaroute: {
+    id: "lunaroute",
+    alias: "lr",
+    baseUrl: "https://gw.lunaroute.com/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "whisper-large-v3", name: "Whisper Large v3" }],
+  },
   syntx: {
     id: "syntx",
     alias: "stx",
@@ -400,6 +415,49 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     modelScoped: true,
     autoSelect: false,
     models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
+  },
+  cheaperinference: {
+    id: "cheaperinference",
+    baseUrl: "https://api.cheaperinference.com/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Transcription models advertised by the gateway; ids verified against GET /v1/models.
+    models: [
+      { id: "gemini-3.5-transcribe", name: "gemini-3.5-transcribe" },
+      { id: "gemini-3.5-transcribe-live", name: "gemini-3.5-transcribe-live" },
+      { id: "gpt-4o-mini-transcribe", name: "gpt-4o-mini-transcribe" },
+      { id: "gpt-4o-transcribe", name: "gpt-4o-transcribe" },
+      { id: "gpt-live-transcribe", name: "gpt-live-transcribe" },
+      { id: "gpt-realtime-whisper", name: "gpt-realtime-whisper" },
+      { id: "gpt-transcribe", name: "gpt-transcribe" },
+      { id: "grok-stt", name: "grok-stt" },
+      { id: "mai-transcribe-2", name: "mai-transcribe-2" },
+      { id: "mai-transcribe-2-streaming", name: "mai-transcribe-2-streaming" },
+      { id: "mai-transcribe-2.5", name: "mai-transcribe-2.5" },
+      { id: "nemotron-3-diarization", name: "nemotron-3-diarization" },
+      {
+        id: "nemotron-3.5-asr-streaming-multilingual-0.6b",
+        name: "nemotron-3.5-asr-streaming-multilingual-0.6b",
+      },
+      { id: "qwen3-asr-0.6b", name: "qwen3-asr-0.6b" },
+      { id: "qwen3-asr-1.7b", name: "qwen3-asr-1.7b" },
+      { id: "scribe-v2", name: "scribe-v2" },
+      { id: "scribe-v2-realtime", name: "scribe-v2-realtime" },
+      { id: "stt-3.7", name: "stt-3.7" },
+      { id: "transcribe-1", name: "transcribe-1" },
+      { id: "transcribe-2-pro", name: "transcribe-2-pro" },
+      { id: "universal-2", name: "universal-2" },
+      { id: "venice-parakeet-asr", name: "venice-parakeet-asr" },
+      { id: "venice-whisper-1", name: "venice-whisper-1" },
+      { id: "venice-whisper-large-v3", name: "venice-whisper-large-v3" },
+      { id: "venice-xai-stt-v1", name: "venice-xai-stt-v1" },
+      { id: "voxtral-mini-transcribe-3", name: "voxtral-mini-transcribe-3" },
+      { id: "voxtral-small-transcribe-3", name: "voxtral-small-transcribe-3" },
+      { id: "whisper-1", name: "whisper-1" },
+      { id: "whisper-large-v3", name: "whisper-large-v3" },
+      { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo" },
+    ],
   },
 };
 
@@ -912,6 +970,51 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     models: toSyntxSpeechModels(),
   },
   renderhour: RENDERHOUR_SPEECH_PROVIDER,
+  cheaperinference: {
+    id: "cheaperinference",
+    baseUrl: "https://api.cheaperinference.com/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Speech models advertised by the gateway; ids verified against GET /v1/models.
+    models: [
+      { id: "assemblyai-tts-1", name: "assemblyai-tts-1" },
+      { id: "drama-3", name: "drama-3" },
+      { id: "eleven-flash-v2", name: "eleven-flash-v2" },
+      { id: "eleven-flash-v2.5", name: "eleven-flash-v2.5" },
+      { id: "eleven-multilingual-v2", name: "eleven-multilingual-v2" },
+      { id: "eleven-v3", name: "eleven-v3" },
+      { id: "eleven-v3-conversational", name: "eleven-v3-conversational" },
+      { id: "eleven-v4", name: "eleven-v4" },
+      { id: "eleven-v4-turbo", name: "eleven-v4-turbo" },
+      { id: "gemini-3.8-flash-lite-tts", name: "gemini-3.8-flash-lite-tts" },
+      { id: "gemini-3.8-flash-tts", name: "gemini-3.8-flash-tts" },
+      { id: "grok-tts", name: "grok-tts" },
+      { id: "mai-voice-2", name: "mai-voice-2" },
+      { id: "mai-voice-2-flash", name: "mai-voice-2-flash" },
+      { id: "mai-voice-2.1", name: "mai-voice-2.1" },
+      { id: "mai-voice-2.1-flash", name: "mai-voice-2.1-flash" },
+      { id: "music-v2", name: "music-v2" },
+      { id: "music-v2.5", name: "music-v2.5" },
+      { id: "s1", name: "s1" },
+      { id: "s2-pro", name: "s2-pro" },
+      { id: "s2.1-pro", name: "s2.1-pro" },
+      { id: "s3-pro", name: "s3-pro" },
+      { id: "s3-pro-free", name: "s3-pro-free" },
+      { id: "sound-effects-v2", name: "sound-effects-v2" },
+      { id: "tts-1", name: "tts-1" },
+      { id: "tts-1-hd", name: "tts-1-hd" },
+      { id: "tts-chatterbox-hd", name: "tts-chatterbox-hd" },
+      { id: "tts-gemini-3-1-flash", name: "tts-gemini-3-1-flash" },
+      { id: "tts-inworld-1-5-max", name: "tts-inworld-1-5-max" },
+      { id: "tts-minimax-speech-02-hd", name: "tts-minimax-speech-02-hd" },
+      { id: "tts-orpheus", name: "tts-orpheus" },
+      { id: "tts-qwen3-0-6b", name: "tts-qwen3-0-6b" },
+      { id: "tts-qwen3-1-7b", name: "tts-qwen3-1-7b" },
+      { id: "venice-tts-1", name: "venice-tts-1" },
+      { id: "voxtral-mini-tts-3", name: "voxtral-mini-tts-3" },
+    ],
+  },
 };
 
 /**
@@ -1011,7 +1114,7 @@ function parseAudioModel(
   // Phase 2: bare model lookup in hardcoded registry
   for (const [providerId, config] of Object.entries(registry)) {
     if (config.requireProviderPrefix) continue;
-    if (config.models.some((m) => m.id === modelStr)) {
+    if (config.models.some((m) => m.id === modelStr && !m.requireProviderPrefix)) {
       return { provider: providerId, model: modelStr };
     }
   }
@@ -1068,27 +1171,25 @@ export function audioModelAliasCandidates(
 }
 
 /**
- * Find another registry provider that lists one of the candidate model ids.
+ * Find the other registry providers that list one of the candidate model ids.
  * Used when `deepgram/nova-3` prefix-matches native Deepgram but only a
  * gateway such as OpenRouter has credentials for that model id.
  */
-export function findAlternateAudioProvider(
+export function findAlternateAudioProviders(
   registry: Record<string, AudioProvider>,
   failedProvider: string,
   candidates: string[]
-): AudioProviderMatch | null {
-  const seen = new Set<string>();
-  for (const candidate of candidates) {
-    if (!candidate || seen.has(candidate)) continue;
-    seen.add(candidate);
+): AudioProviderMatch[] {
+  const matches: AudioProviderMatch[] = [];
+  for (const candidate of new Set(candidates.filter(Boolean))) {
     for (const [providerId, config] of Object.entries(registry)) {
       if (providerId === failedProvider) continue;
       if (config.models.some((m) => m.id === candidate)) {
-        return { provider: providerId, model: candidate, config };
+        matches.push({ provider: providerId, model: candidate, config });
       }
     }
   }
-  return null;
+  return matches;
 }
 
 /** Qualified catalog ids (`gateway/model`) that list the same nested model. */

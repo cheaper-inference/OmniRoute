@@ -160,7 +160,7 @@ export async function handleListCombos(args: { includeMetrics?: boolean }) {
           name: toString(combo.name, comboId || "unnamed"),
           models: normalizeComboModels(modelsSource),
           strategy: toString(combo.strategy, toString(comboData.strategy, "priority")),
-          enabled: combo.enabled !== false,
+          enabled: combo.isActive !== false,
           ...(args.includeMetrics ? { metrics: metrics[comboId] ?? null } : {}),
         };
       }),

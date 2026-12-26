@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-O'rnatish uchun o'z qaramlik daraxti bilan kassadan foydalaning. CI ning npm versiyasiga mos kelish uchun [config/ci/toolchain.json](config/ci/toolchain.json) dagi pindan foydalaning.
+O'rnatish uchun o'z qaramlik daraxti bilan kassadan foydalaning. CI ning npm versiyasiga mos kelish uchun [config/ci/toolchain.json](../../../config/ci/toolchain.json) dagi pindan foydalaning.
 
 `setup:dev` qulflangan Bun bajariladigan faylni tayyorlaydi, o'rnatilgan mahalliy ish vaqtlarini tekshiradi, `.env` sinxronlashtiradi va Husky ilgaklarini o'rnatadi. Integratsiya to'plamini mahalliy sifatida ishga tushirishdan oldin OpenCode bajariladigan faylni tayyorlang.
 
@@ -48,13 +48,13 @@ Shablondan `.env` yaratish yoki etishmayotgan yozuvlarni qo'shish uchun `npm run
 
 Rivojlanish uchun asosiy o'zgaruvchilar:
 
-| O'zgaruvchan           | Rivojlanish standarti    | Tavsif                      |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | Server porti                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Frontend uchun URL bazasi   |
-| `JWT_SECRET`           | (boshlashda yaratilgan)  | JWT imzolash siri           |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Birinchi kirish paroli      |
-| `APP_LOG_LEVEL`        | `info`                   | Jurnalning aniqlik darajasi |
+| O'zgaruvchan           | Rivojlanish standarti    | Tavsif                                                                                                                                                     |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Server porti                                                                                                                                               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Frontend uchun URL bazasi                                                                                                                                  |
+| `JWT_SECRET`           | (boshlashda yaratilgan)  | JWT imzolash siri                                                                                                                                          |
+| `INITIAL_PASSWORD`     | _(o'rnatilmagan)_        | Ixtiyoriy birinchi yuklash paroli; ishga tushirish ustasi uchun sozlanmagan holda qoldiring (loopbackdan tashqari jurnallarda bir martalik yuklash tokeni) |
+| `APP_LOG_LEVEL`        | `info`                   | Jurnalning aniqlik darajasi                                                                                                                                |
 
 ### Boshqaruv paneli sozlamalari
 
@@ -65,7 +65,7 @@ Boshqaruv panelida atrof-muhit o'zgaruvchilari orqali ham sozlanishi mumkin bo'l
 | Sozlamalar → Advanced | Nosozliklarni tuzatish rejimi | Nosozliklarni tuzatish so‘rov jurnallarini yoqish (UI) |
 | Sozlamalar → General  | Yon panelning ko'rinishi      | Show/hide yon panel bo'limlari                         |
 
-Ushbu sozlamalar ma'lumotlar bazasida saqlanadi va o'rnatilganda env var standart sozlamalarini bekor qilib, qayta ishga tushirishda saqlanib qoladi.
+Ushbu sozlamalar ma'lumotlar bazasida saqlanadi va o'rnatilganda env var standartlarini bekor qilib, qayta ishga tushirishda saqlanib qoladi.
 
 ### Mahalliy ishga tushirish
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Qoplama eslatmalari:
 
 - `npm run test:coverage` `c8` ishga tushirishdan oldin `coverage/` tozalaydi. U asosiy blok sinov to'plami uchun manba qamrovini o'lchaydi, `tests/**` istisno qiladi va `open-sse/**` o'z ichiga oladi.
-- Pull so'rovlari qamrov eshigini ushlab turishi kerak** 60%+** statements/lines/functions/branches
+- Uning `--check-coverage` bayroqlari 60% statements/lines/functions/branches. qo'llaydi. Bu tortishish so'rovini hal qiluvchi satr emas, [`AGENTS.md`](../../../AGENTS.md) dagi 9-Qattiq qoidaning mutlaq qavatidir.
+- Bloklash chizig'i qamrovli kalit: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) dagi `coverage.*` ko'rsatkichlari, CI tomonidan baholanadi** Qoplash** tekshirish. Joriy qiymatlarni hujjatdan emas, balki ushbu fayldan o'qing: nashr ularni `npm run quality:ratchet -- --update` bilan qattiqlashtiradi. 60% qavatdan o'tadigan yugurish hali ham mandalning ishlamay qolishi mumkin.
+- Oddiy ishlab chiqish mashinasida monolit `npm run test:coverage` tugamasligi mumkin. Butun to'plam o'nlab gigabaytlik xom V8 qamrovini yozadi va `c8` ish oxirida hammasini katlaydi. CI bu tarzda ishlamaydi. Har bir birlik parchasi o'zining qamrovini katlaydi va Qoplama ishi parcha natijalarini bitta hisobotga birlashtiradi ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), "Birlik qamrovi: har bir parcha uchun birlashtirilgan" va "Qoplama ratcheti `test-coverage` da ishlaydi" bo'limlari).
+- Pull so'rovini hal qiladigan natijani o'qish uchun uni oching** Qoplash** tekshirish. Vazifa xulosasida qamrov hisoboti va ratchet natijasi, `coverage-report` artefaktida `coverage-summary.json` va `coverage-report.md` mavjud. Ish faqat har bir birlik parchasi ishlagan va o'tganda ishlaydi. Qoralamani tortib olish so'rovida, tortib olish so'rovida CI kod o'zgarmasligi yoki qizil parchadan keyin tasniflanadi,** Qoplash** o'tkazib yuborilgan deb ko'rsatadi, xulosa yoki artefaktsiz. Kodni o'zgartiradigan va ushbu omborning filialidan ochilgan qoralama bo'lmagan tortib olish so'rovida**PR Qoplama sharhi** ish hisobotni sharh sifatida joylashtiradi. Qamrov ishga tushirilmaganda, bu izohda qamrov artefakti mavjud emasligi aytiladi.
 - Agar PR `src/`, `open-sse/`, `electron/` yoki `bin/` da ishlab chiqarish kodini o'zgartirsa , u bir xil PR ga avtomatlashtirilgan testlarni qo'shishi yoki yangilashi kerak
 - `npm run coverage:report` eng so'nggi qamrovdan fayl bo'yicha batafsil hisobotni chop etadi
 - `npm run test:coverage:legacy` tarixiy taqqoslash uchun eski metrikani saqlaydi
@@ -224,7 +227,7 @@ Qoplama eslatmalari:
 
 ### Pull so'roviga qo'yiladigan talablar
 
-PR ochishdan oldin, o'zgartirgan narsangizga qaratilgan tsiklni ishga tushirish uchun [Hissa Oltin Yo'ldan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) foydalaning. To'liq birlik to'plami (4 CI shards), Vitest, the** 60%+** qamrov darvozasi va ishlab chiqarishni qurish CI mas'uliyati — ularni mahalliy darajada ishga tushirish PR tekshiruvlari sizga hali berilmaydigan signalni qo'shmaydi va kichikroq mashinalarda u xostni (#8084) to'ldirishi mumkin:
+PR ochishdan oldin, o'zgartirgan narsangizga qaratilgan tsiklni ishga tushirish uchun [Hissa Oltin Yo'ldan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) foydalaning. To'liq birlik to'plami ( CI bilan ajratilgan, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) qarang), Vitest, qamrov qavati va ratchet (yuqoridagi "Qoplama eslatmalari" ga qarang) va ishlab chiqarish qurilishi CI zimmasiga yuklangan — ularni mahalliy sifatida ishga tushirish PR tekshiruvlari sizga hech qanday signal qo'shmaydi, kichikroq mashinalarda esa u host (#8084) qila oladi):
 
 - O'zgartirishingizni qamrab oluvchi test fayllarini ishga tushiring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` ishga tushiring
@@ -425,7 +428,7 @@ Model taʼriflarini `open-sse/config/providerRegistry.ts` fayliga qoʻshing.
 - [ ] Xato javoblari `buildErrorBody()` / `sanitizeErrorMessage()` orqali yoʻnaltirilgan — javob tanalarida xom stack trace mavjud emas ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) ga qarang)
 - [ ] Shell buyruqlari (`exec` / `spawn`) bajarilish vaqtidagi qiymatlarni satr interpolyatsiyasi orqali emas, `env` orqali uzatadi
 - [ ] Barcha kirish maʼlumotlari Zod sxemalari bilan tekshirilgan
-- [ ] Foydalanuvchiga taʼsir qiluvchi oʻzgarishlar uchun `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` ostiga changelog **fragmenti** qoʻshilgan ([`changelog.d/README.md`](./changelog.d/README.md) ga qarang) — `CHANGELOG.md` faylini toʻgʻridan-toʻgʻri tahrirlamang; fragmentlar reliz vaqtida birlashtiriladi va PRlar oʻrtasida hech qachon ziddiyatga olib kelmaydi
+- [ ] Foydalanuvchiga taʼsir qiluvchi oʻzgarishlar uchun `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` ostiga changelog **fragmenti** qoʻshilgan ([`changelog.d/README.md`](../../../changelog.d/README.md) ga qarang) — `CHANGELOG.md` faylini toʻgʻridan-toʻgʻri tahrirlamang; fragmentlar reliz vaqtida birlashtiriladi va PRlar oʻrtasida hech qachon ziddiyatga olib kelmaydi
 - [ ] Hujjatlar yangilangan (agar tegishli boʻlsa)
 - [ ] Yangi CodeQL / Secret-Scanning ogohlantirishlari yaratilmagan yoki ularning har biri tegishli `docs/security/` hujjatiga havola qilingan texnik asos bilan rad etilgan
 - [ ] Quyi jarayonlarni ishga tushiradigan marshrutlar (`/api/mcp/`, `/api/cli-tools/runtime/`) `src/server/authz/routeGuard.ts` ichida `isLocalOnlyPath()` sifatida tasniflangan — [Qatʼiy qoida #15](docs/security/ROUTE_GUARD_TIERS.md) ga qarang

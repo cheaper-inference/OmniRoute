@@ -9,6 +9,12 @@ import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
 import { MAX_PENDING_SSE_LINE_BYTES } from "./streamSummaryHelpers.ts";
 import { classifyProviderSafetyError, type ProviderSafetyInput } from "./providerSafety.ts";
 import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "../handlers/chatCore/malformedToolCallArguments.ts";
+import {
   CODEX_REASONING_REPLAY_ERROR_CODE,
   matchesReasoningReplayRejectionMessage,
 } from "../executors/codex/reasoningReplayRejection.ts";
@@ -613,6 +619,11 @@ export function createStreamContentWatcher(
   };
 }
 
+// Executors that write a classified failure (mapped status, code, type) as the first frame of a
+// 200 stream. The gate returns that status instead of the STREAM_EARLY_EOF 502, so a throttled
+// account is not retried on the same connection. Kiro maps its AWS exception frames this way.
+const CLASSIFIED_FAILURE_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "kiro", "amazon-q"]);
+
 type StreamReadinessSignalState = {
   currentEvent: string;
   dataLines: string[];
@@ -982,7 +993,9 @@ export async function ensureStreamReadiness(
     dataLines: [],
     pendingLine: "",
     upstreamDiagnostic: null,
-    ...(options.provider === "cursor" ? { cursorFailure: null } : {}),
+    ...(options.provider && CLASSIFIED_FAILURE_PROVIDERS.has(options.provider)
+      ? { cursorFailure: null }
+      : {}),
     upstreamErrorFields: null,
     lifecycleBytes: 0,
   };
@@ -1123,6 +1136,25 @@ export async function ensureStreamReadiness(
               reason,
               "client_disconnected",
               "client_disconnected"
+            ),
+          };
+        }
+        // A tool call the executor could not turn into an object ends a finished, unusable
+        // reply, not a stall: the same content-free, request-scoped 502 as the non-streaming
+        // path, with no stall code and no readiness retry (upstreamFailure).
+        if (error instanceof MalformedToolCallArgumentsError) {
+          return {
+            ok: false,
+            reason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            classificationReason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+            type: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+            upstreamFailure: true,
+            response: createErrorResponse(
+              HTTP_STATUS.BAD_GATEWAY,
+              MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
             ),
           };
         }
@@ -1321,7 +1353,14 @@ export async function ensureStreamReadiness(
       if (appendStreamReadinessSignal(readinessState, decodedChunk)) {
         const failure = readinessState.cursorFailure;
         if (failure) {
-          void reader.cancel(failure.message).catch(() => {});
+          // cancel() throws synchronously on a terminated TransformStream that still queues a
+          // chunk (Kiro queues the error frame and [DONE] before it terminates); the classified
+          // failure below must not depend on it.
+          try {
+            void reader.cancel(failure.message).catch(() => {});
+          } catch {
+            /* the stream is already finished */
+          }
           const code = failure.code || "upstream_error";
           const type = failure.type || "api_error";
           return {

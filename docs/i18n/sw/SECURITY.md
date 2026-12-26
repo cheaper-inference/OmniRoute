@@ -31,12 +31,12 @@ Ukigundua athari ya kiusalama katika OmniRoute, tafadhali iripoti kwa kuwajibika
 
 ## dirisha la usaidizi la LTS (v3.9.x)
 
-Baada ya 3.8.59 toleo linalofuata ni** 3.9.0** , ambayo inafungua mstari wa usaidizi wa muda mrefu kwenye tawi la `stable/v3` (tazama [`ROADMAP.md`](ROADMAP.md) → "Awamu ya 3 — v3.9.0 LTS").
+Baada ya 3.8.59 toleo linalofuata ni** 3.9.0** , ambayo inafungua mstari wa usaidizi wa muda mrefu kwenye tawi la `stable/v3` (tazama [`ROADMAP.md`](../../../ROADMAP.md) → "Awamu ya 3 — v3.9.0 LTS").
 
 - **Nini `stable/v3` inapokea:** kurekebishwa kwa hitilafu, viraka vya usalama na masasisho ya mtoa huduma. Vipengele vipya huenda kwenye kituo cha v4; mstari LTS ni utulivu-kwanza. `npm install omniroute` ( `latest` dist-tag) hukaa kwenye v3 wakati wa mzunguko mzima wa v4.
-- **Muda wa dirisha:** `stable/v3` inapokea** marekebisho ya usalama na rejeshi muhimu kwa miezi 12 baada ya kukatwa kwa 3.9.0, au hadi siku 90 baada ya v4.0.0 kuchapishwa kama `latest` — yoyote itakayokuja baadaye.** . Tarehe ya mwisho inayotokana imerekodiwa katika maelezo ya toleo ya 3.9.0 na katika [`ROADMAP.md`](ROADMAP.md) wakati kukata kunatokea.
+- **Muda wa dirisha:** `stable/v3` inapokea** marekebisho ya usalama na rejeshi muhimu kwa miezi 12 baada ya kukatwa kwa 3.9.0, au hadi siku 90 baada ya v4.0.0 kuchapishwa kama `latest` — yoyote itakayokuja baadaye.** . Tarehe ya mwisho inayotokana imerekodiwa katika maelezo ya toleo ya 3.9.0 na katika [`ROADMAP.md`](../../../ROADMAP.md) wakati kukata kunatokea.
 - **Kuripoti udhaifu katika mstari LTS :** chaneli sawa na toleo lingine lolote — [Ushauri wa Usalama GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) wa kibinafsi, kamwe sio suala la umma. Sema ni toleo gani ulilojaribu (kwa mfano `3.9.2`); hurekebisha ardhi kwenye `stable/v3` na kutumwa mbele kwa v4.
-- **Msingi wa usalama katika kata LTS :** hali ya kichanganuzi kilichopimwa, walinzi wa njia na uthibitisho wa vitambulisho vya umma hunakiliwa katika [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Msingi wa usalama katika kata LTS :** hali ya kichanganuzi kilichopimwa, walinzi wa njia na uthibitisho wa vitambulisho vya umma hunakiliwa katika [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Kanuni hizi zinatekelezwa na zana na wakaguzi:
 
 Artefakti iliyochapishwa ya npm ya `omniroute` hujumuisha muundo wa Next.js wa `output: "standalone"`, kumaanisha kwamba kila kidhibiti cha njia — ikiwemo vipengele vilivyoandikwa vya upendeleo maalumu (MITM, uingizaji wa Zed, Cloud Sync, msimamizi wa huduma aliyopachikwa) — huishia katika visehemu vilivyopunguzwa vya `.next/server/*.js`. Vichanganuzi vya kiheuristiki vya mnyororo wa ugavi mara nyingi hulinganisha ruwaza za visehemu hivyo dhidi ya sahihi za programu hasidi.
 
-Usanidi wa kichanganuzi tunaotumia unapatikana katika [`socket.yml`](socket.yml) kwenye mzizi wa hazina (muundo wa Socket.dev GitHub App v2 — tazama <https://docs.socket.dev/docs/socket-yml>). Huondoa kwa uwazi saraka zisizosambazwa (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, n.k.) ili kichanganuzi kiripoti tu njia za msimbo zinazowafikia watumiaji wa artefakti iliyochapishwa — uchanganuzi wenyewe huendeshwa na Socket GitHub App inayosoma faili hiyo, si na mtiririko wa kazi katika hazina hii.
+Usanidi wa kichanganuzi tunaotumia unapatikana katika [`socket.yml`](../../../socket.yml) kwenye mzizi wa hazina (muundo wa Socket.dev GitHub App v2 — tazama <https://docs.socket.dev/docs/socket-yml>). Huondoa kwa uwazi saraka zisizosambazwa (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, n.k.) ili kichanganuzi kiripoti tu njia za msimbo zinazowafikia watumiaji wa artefakti iliyochapishwa — uchanganuzi wenyewe huendeshwa na Socket GitHub App inayosoma faili hiyo, si na mtiririko wa kazi katika hazina hii.
 
 Kwa kila aina ya matokeo, tunadumisha uthibitisho wa mtunzaji kwa kila tokeo:
 

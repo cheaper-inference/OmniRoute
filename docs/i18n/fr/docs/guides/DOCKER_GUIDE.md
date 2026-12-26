@@ -229,34 +229,34 @@ Il n’est pas recommandé de **désactiver Redis** (le limiteur de débit bascu
 docker compose up -d --scale redis=0
 ```
 
-## Compose de production
+## Composition de production
 
-Pour exécuter un instantané de production isolé parallèlement à l’environnement de développement, utilisez `docker-compose.prod.yml`.
+Pour un instantané de production isolé exécuté avec le développement, utilisez `docker-compose.prod.yml`.
 
-| Détail                             | Valeur                                                                                                |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Fichier                            | `docker-compose.prod.yml`                                                                             |
-| Port du tableau de bord par défaut | `PROD_DASHBOARD_PORT=20130` (mappé vers le port interne `${DASHBOARD_PORT:-20128}`)                   |
-| Port de l’API par défaut           | `PROD_API_PORT=20131`                                                                                 |
-| Image                              | `omniroute:prod` (construite à partir de la cible `runner-cli`)                                       |
-| Conteneur Redis                    | `omniroute-redis-prod` (`redis:8.6.2`, volume dédié `redis-prod-data`)                                |
-| Volume de données                  | `omniroute-prod-data` (nommé, conservé entre les reconstructions)                                     |
-| Vérifications d’état               | `node healthcheck.mjs` + `redis-cli ping`, avec `depends_on` conditionné par l’état de santé de Redis |
+| Détail                             | Valeur                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| Déposer                            | `docker-compose.prod.yml`                                                           |
+| Port du tableau de bord par défaut | `PROD_DASHBOARD_PORT=20130` (mappé sur `${DASHBOARD_PORT:-20128}` interne)          |
+| Port API par défaut                | `PROD_API_PORT=20131`                                                               |
+| Image                              | `omniroute:prod` (construit à partir de la cible `runner-cli` )                     |
+| conteneur Redis                    | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` dédié)              |
+| Volume de données                  | `omniroute-prod-data` (nommé, persisté au fil des reconstructions)                  |
+| Bilans de santé                    | `node healthcheck.mjs` + `redis-cli ping`, avec `depends_on` fermé sur Redis health |
 
-Utilisation :
+Comment utiliser :
 
 ```bash
-# Construire et démarrer la pile de production
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Afficher les journaux en continu
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Arrêter et supprimer la pile (conserver les volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-La pile de production s’exécute en parallèle de la configuration Compose de développement (avec des noms de conteneurs, des ports et des volumes différents). Vous pouvez donc poursuivre vos itérations locales pendant que la production reste active.
+La pile de production s'exécute en parallèle avec la composition de développement (différents noms de conteneurs, ports et volumes), vous pouvez donc continuer à itérer localement pendant que la production reste active.
 
 ## Étapes du fichier Docker
 
@@ -459,10 +459,10 @@ Les panneaux de tunnel des points de terminaison (Cloudflare, Tailscale, ngrok) 
 
 ## Balises d’images
 
-| Image                        | Étiqueter | Taille   | Description                                            |
-| ---------------------------- | --------- | -------- | ------------------------------------------------------ |
-| `cheaperinference/omniroute` | `latest`  | ~ 250 Mo | Le plus haut** publié** SemVer stable (pas git `main`) |
-| `cheaperinference/omniroute` | `3.8.54`  | ~ 250 Mo | Épinglez cette classe de balise pour GitOps            |
+| Image                        | Étiqueter | Taille             | Description                                            |
+| ---------------------------- | --------- | ------------------ | ------------------------------------------------------ |
+| `cheaperinference/omniroute` | `latest`  | ~ 530 MB compressé | Le plus haut** publié** SemVer stable (pas git `main`) |
+| `cheaperinference/omniroute` | `3.8.54`  | ~ 530 MB compressé | Épinglez cette classe de balise pour GitOps            |
 
 Les mêmes images sont publiées dans trois référentiels, avec les mêmes résumés par architecture : `cheaperinference/omniroute` (Docker Hub, l'organisation Cheaper Inference, à partir de la version 3.8.53), `ghcr.io/cheaper-inference/omniroute` et l'ancien `diegosouzapw/omniroute`, qui conserve son historique d'extraction et reçoit toujours chaque version. Les déploiements `diegosouzapw/omniroute` existants continuent de se mettre à jour ; changer le nom de l’image est facultatif. La version préliminaire `:next` / `:next-web` ci-dessous est publiée uniquement sur `diegosouzapw/omniroute` et GHCR.
 
@@ -494,7 +494,7 @@ Si vous utilisez ces fournisseurs, extrayez la balise `-web` de la chaîne sur l
 
 #### Utiliser le canal des versions préliminaires
 
-Le canal `next` est reconstruit à chaque poussée vers la branche `release/v*` par défaut actuelle et est publié pour AMD64 et ARM64. Les anciennes branches de maintenance ne peuvent pas l'écraser. Le canal fournit une image extractible pour les correctifs qui ont fusionné dans la branche de version active avant que la prochaine balise stable ne soit coupée.
+Le canal `next` est reconstruit à chaque poussée vers la branche `release/v*` par défaut actuelle et est publié pour AMD64 et ARM64. Les anciennes branches de maintenance ne peuvent pas l'écraser. Le canal fournit une image extractible pour les correctifs qui ont fusionné dans la branche de version active avant que la prochaine balise stable ne soit supprimée.
 
 ```bash
 docker pull diegosouzapw/omniroute:next

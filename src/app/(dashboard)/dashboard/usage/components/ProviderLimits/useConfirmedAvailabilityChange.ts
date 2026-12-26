@@ -17,6 +17,22 @@ export function useSaveQuotaWindowThresholds(refresh: () => Promise<void>) {
   );
 }
 
+export function useReenableQuotaChecks(refresh: () => Promise<void>) {
+  return useCallback(
+    async (id: string, patch: Record<string, unknown>) => {
+      if (Object.keys(patch).length === 0) return;
+      const response = await fetch(`/api/providers/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerSpecificData: patch }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await refresh();
+    },
+    [refresh]
+  );
+}
+
 /** A configuration write is not evidence that runtime restrictions recovered. */
 export function useConfirmedAvailabilityChange(
   fetchConnections: () => Promise<unknown>,

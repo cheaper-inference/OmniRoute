@@ -84,6 +84,7 @@ import {
   OPENAI_TOOL_CALL_ID_MAX_LENGTH,
   normalizeOpenAIToolCallIds,
 } from "./default/openaiToolCallIds.ts";
+import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -882,6 +883,7 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
     if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
+    if (this.provider === "openai") withDefaults = normalizeOpenAIBodyToolSchemas(withDefaults);
     if (this.provider === "azure-openai") {
       withDefaults = normalizeOpenAIToolCallIds(withDefaults, AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH);
     }

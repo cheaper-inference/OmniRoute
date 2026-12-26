@@ -125,47 +125,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` သည် **`@ngrok/ngrok` SDK** ကို အသုံးပြုသည် (လုပ်ငန်းစဉ်အတွင်း အသုံးပြုပြီး CLI လုပ်ငန်းစဉ်ခွဲ မပါဝင်ပါ)။ ကြိုတင်တည်ဆောက်ထားသော binary များ မရှိသည့် platform များတွင် app စတင်ချိန်၌ ပျက်သွားခြင်း မရှိစေရန် native module ကို ပထမဆုံး စတင်သည့်အချိန်မှသာ တင်သွင်းသည်။
+`src/lib/ngrokTunnel.ts` ကိုအသုံးပြုသည်။**`@ngrok/ngrok` SDK** (လုပ်ငန်းစဉ်အတွင်း၊ CLI လုပ်ငန်းစဉ်ခွဲမရှိပါ)။ မူလ module ကို ပထမစစချင်းတွင် ပျင်းရိစွာ တင်သွင်းထားသောကြောင့် ကြိုတင်တည်ဆောက်ထားသည့် binaries မပါသော ပလပ်ဖောင်းများသည် boot တွင် အက်ပ်ကို မချိုးဖျက်နိုင်ပါ။
 
-### ကြိုတင်လိုအပ်ချက်များ
+### လိုအပ်ချက်များ
 
-1. <https://ngrok.com> တွင် အကောင့်ဖွင့်ပါ။
-2. ngrok dashboard မှ သင်၏ authtoken ကို ကူးယူပါ။
-3. ၎င်းကို အောက်ပါနည်းလမ်းများထဲမှ တစ်ခုဖြင့် ထည့်သွင်းပါ-
+1. <https://ngrok.com> တွင်စာရင်းသွင်းပါ။
+2. သင်၏ authtoken ကို ngrok ဒက်ရှ်ဘုတ်မှ ကူးယူပါ။
+3. မှတဆင့်ဖြစ်စေ ပေးဆောင်ပါ-
    - `.env`: `NGROK_AUTHTOKEN=<token>`၊ သို့မဟုတ်
-   - Dashboard: **Settings → Tunnels → ngrok**၊ သို့မဟုတ်
-   - REST body (တစ်ကြိမ်သုံး): `{"action":"enable","authToken":"<token>"}`။
+   - ဒက်ရှ်ဘုတ်-** ဆက်တင်များ → ဥမင်များ → ngrok** , သို့မဟုတ်
+   - REST ကိုယ်ထည် (တစ်ချက်ရိုက်ချက်): `{"action":"enable","authToken":"<token>"}`၊ ဤစက် သို့မဟုတ် ၎င်း၏ဒေသခံကွန်ရက်မှသာ လက်ခံသည် (loopback သို့မဟုတ် private LAN၊ reverse proxy မှတဆင့် ဘယ်သောအခါမျှ)။ အဝေးထိန်း ဒက်ရှ်ဘုတ်တစ်ခုသည် ဆာဗာ၏ `NGROK_AUTHTOKEN` ဖြင့် လိုဏ်ခေါင်းကို ဖွင့်ပေးသည်။
 
-မည်သည့်နေရာတွင်မျှ သတ်မှတ်မထားပါက status သည် `phase: "needs_auth"` ကို ပြန်ပေးသည်။
+နှစ်ခုလုံးကို configured မလုပ်ပါက၊ status `phase: "needs_auth"` ပြန်ပေးသည်။
 
-### REST မှတစ်ဆင့် ဖွင့်ခြင်း / ပိတ်ခြင်း
+### REST မှတဆင့်ဖွင့် / ပိတ်ပါ။
 
 ```bash
-# ဖွင့်ရန် (env မှ NGROK_AUTHTOKEN ကို အသုံးပြုသည်)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# တိုက်ရိုက်ထည့်သွင်းထားသော token ဖြင့် ဖွင့်ရန်
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# အခြေအနေ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# ပိတ်ရန်
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-တုံ့ပြန်ချက်တွင် သတ်မှတ်ပေးထားသော `publicUrl` (ဥပမာ
-`https://abcd-1234.ngrok-free.app`) ပါဝင်သည်။ စိတ်ကြိုက် domain များ၊ region များနှင့် policy rule များကို ngrok dashboard တွင် ပြင်ဆင်သတ်မှတ်ရမည် — OmniRoute ကိုယ်တိုင်က local target URL ကို SDK သို့သာ လွှဲပို့သည်။
+တုံ့ပြန်မှုတွင် သတ်မှတ်ထားသော `publicUrl` (ဥပမာ `https://abcd-1234.ngrok-free.app`) ပါဝင်သည်။ စိတ်ကြိုက်ဒိုမိန်းများ၊ ဒေသများနှင့် မူဝါဒစည်းမျဉ်းများကို ngrok ဒက်ရှ်ဘုတ်တွင် — OmniRoute ကိုယ်တိုင်က ဒေသတွင်းပစ်မှတ် URL SDK သို့သာ ပေးပို့ရမည်ဖြစ်သည်။
 
 ## 3. Tailscale Funnel
 
@@ -234,6 +233,8 @@ admin console တွင် Funnel ကို မဖွင့်ထားပါက
 
 နောက်ခံအစွန်တစ်ခုစီသည် သီးခြား `/api/settings/tunnels` အဆုံးမှတ် — မရှိပါ။
 
+ngrok `POST` ခန္ဓာကိုယ်အတွင်းရှိ `authToken` တစ်ခုကို loopback သို့မဟုတ် private LAN မှသာလျှင် လက်ခံသည်။ အဝေးမှခေါ်ဆိုသူသည် `403` ရရှိပြီး ဆာဗာ၏ `NGROK_AUTHTOKEN` ဖြင့် ဥမင်လိုဏ်ခေါင်းကို ဖွင့်ပေးသည်။
+
 ## OAuth callback အတွက် ထည့်သွင်းစဉ်းစားရမည့်အချက်များ
 
 OmniRoute ကို tunnel မှတစ်ဆင့် ပြင်ပသို့ ဖွင့်ပေးသည့်အခါ dashboard နှင့် OAuth flow များသည်
@@ -272,38 +273,29 @@ Dashboard သည် tunnel အခြေအနေကို **Settings → Tunnels
 poll လုပ်ပါ။ Backend တစ်ခုထက်ပို၍ တစ်ပြိုင်နက် run ခြင်းကို ခွင့်ပြုထားပြီး OmniRoute သည်
 တစ်ခုချင်းစီကို သီးခြားခြေရာခံပါမည်။
 
-## ပြဿနာဖြေရှင်းခြင်း
+## ပြသာနာရှာဖွေရှင်းပေးခြင်း
 
-### "cloudflared binary ကို ရှာမတွေ့ပါ"
+### "cloudflareed binary ရှာမတွေ့ပါ"
 
-OmniRoute သည် ပထမဆုံးအသုံးပြုချိန်တွင် အလိုအလျောက် install လုပ်ရန် ကြိုးစားပါသည်။
-Install လုပ်ခြင်းကို ပိတ်ဆို့ထားပါက (ကန့်သတ်ထားသော network၊ GitHub ကို ဝင်ရောက်ခွင့်မရှိခြင်း)
-<https://github.com/cloudflare/cloudflared/releases> မှ `cloudflared` ကို ကိုယ်တိုင်
-download လုပ်ပြီး `CLOUDFLARED_BIN=/path/to/cloudflared` ဟု သတ်မှတ်ပါ။
+OmniRoute ပထမအသုံးတွင် အလိုအလျောက်ထည့်သွင်းရန် ကြိုးစားသည်။ ထည့်သွင်းခြင်းကို ပိတ်ဆို့ထားလျှင် (ကန့်သတ်ထားသောကွန်ရက်၊ GitHub ဝင်ရောက်ခွင့်မရှိပါ)၊ `cloudflared` ကိုယ်တိုင်ဒေါင်းလုဒ်လုပ်ပါ။
+<https://github.com/cloudflare/cloudflared/releases> နှင့် set
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken လိုအပ်သည်"
+### "ngrok: အော်တိုကင် လိုအပ်သည်"
 
-`phase: "needs_auth"` သည် authtoken မတွေ့ရှိကြောင်း ဆိုလိုပါသည်။ `.env` တွင်
-`NGROK_AUTHTOKEN` ကို သတ်မှတ်ပါ၊ dashboard မှတစ်ဆင့် ပြင်ဆင်သတ်မှတ်ပါ သို့မဟုတ်
-enable POST body ထဲတွင် `authToken` ကို ထည့်ပေးပါ။
+`phase: "needs_auth"` means no authtoken was found. Set `NGROK_AUTHTOKEN` in `.env`, configure it via the dashboard, or, from this machine or its local network, pass `authToken` in the enable POST body.
 
-### "tailscale: funnel ကို ဖွင့်မထားပါ"
+### "tailscale- funnel ကို ဖွင့်မထားပါ"
 
-Enable response တွင် `funnelNotEnabled: true` ပါဝင်ပါက သင့် tailnet အတွက် Funnel ကို
-ပိတ်ထားခြင်းဖြစ်သည်။ ပြန်လာသော `enableUrl` (သို့မဟုတ် admin console ၏ feature
-စာမျက်နှာ) ကို ဖွင့်ပြီး Funnel ကို on လုပ်ပါ။
+ဖွင့်ထားသည့် တုံ့ပြန်မှုတွင် `funnelNotEnabled: true` ပါဝင်သောအခါ၊ သင်၏ tailnet အတွက် Funnel ကို ပိတ်ထားသည်။ ပြန်လာသော `enableUrl` (သို့မဟုတ် စီမံခန့်ခွဲသူ ကွန်ဆိုးလ် လုပ်ဆောင်ချက် စာမျက်နှာ) ကိုဖွင့်ပြီး Funnel ကိုဖွင့်ပါ။
 
-### Tunnel URL ပြောင်းလဲမှုများကြောင့် OAuth ပျက်တောက်ခြင်း
+### ဥမင် URL အပြောင်းအလဲများသည် OAuth ချိုးဖျက်သည်။
 
-Reserved domain ပါသည့် ngrok သို့မဟုတ် Tailscale Funnel (နှစ်ခုစလုံးသည် node
-တစ်ခုချင်းစီအတွက် တည်ငြိမ်သည်) ကို အသုံးပြုပါ။ Cloudflare Quick Tunnel များသည်
-မူလဒီဇိုင်းအရ ယာယီဖြစ်ပြီး ရေရှည်အသုံးပြုမည့် OAuth callback များအတွက် မသင့်တော်ပါ။
+သီးသန့် ဒိုမိန်း သို့မဟုတ် Tailscale Funnel (တည်ငြိမ်သော တစ်မှတ်နှစ်ခုလုံး) ဖြင့် ngrok သုံးပါ။ Cloudflare Quick Tunnels များသည် ဒီဇိုင်းအားဖြင့် ပေါ်ပင်ဖြစ်ပြီး ကြာရှည်သော OAuth ခေါ်ဆိုမှုများအတွက် အကြံပြုထားခြင်းမရှိပါ။
 
-### Linux/macOS တွင် Tailscale အတွက် ခွင့်ပြုချက်ငြင်းပယ်ခံရခြင်း
+### Tailscale အတွက် Linux/macOS တွင် ခွင့်ပြုချက် ငြင်းပယ်ထားသည်။
 
-`tailscaled` သည် root အခွင့်အရေးလိုအပ်ပါသည်။ သက်ဆိုင်ရာ POST endpoint သို့
-`sudoPassword` ကို ပေးပို့ပါ သို့မဟုတ် daemon ကို ကိုယ်တိုင် run ပါ
-(`sudo systemctl start tailscaled`)။
+`tailscaled` root လိုအပ်သည်။ သက်ဆိုင်ရာ POST အဆုံးမှတ်သို့ `sudoPassword` ပေးပါ၊ သို့မဟုတ် daemon ကို ကိုယ်တိုင်လုပ်ဆောင်ပါ (`sudo systemctl start tailscaled`)။
 
 ## ထပ်မံကြည့်ရှုရန်
 

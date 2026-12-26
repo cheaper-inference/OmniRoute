@@ -100,6 +100,20 @@ Izvaja isti query/URL do** 4 ponudniki vzporedno** (D22):
 
 ## Katalog ponudnika
 
+### DeepSeek Iskanje in pridobivanje
+
+The** Iskanje DeepSeek** karta spada pod** Ponudniki iskanja** na `/dashboard/providers`, z zmožnostmi iskanja in pridobivanja. Uporablja samostojna orodja DeepSeek APIs, neodvisno od modela klepeta DeepSeek. Dodajte ključ DeepSeek API v `deepseek-search` ali pustite, da poti iskanja in pridobivanja znova uporabijo aktivno povezavo klepeta `deepseek`. Za to nadomestno možnost še vedno veljajo omejitve povezav s ključem API.
+
+`POST /v1/search` uporablja samo iskanje DeepSeek, ko ga zahteva poimenuje. Zahteva brez `provider` še naprej izbira med drugimi ponudniki iskanja, tudi ko je povezava DeepSeek aktivna.
+
+Uporabite `provider: "deepseek-search"` z `POST /v1/search` ali `POST /v1/web/fetch` (na voljo tudi prek obstoječih spletnih orodij MCP ). Iskanje dodatno sprejme vzdevek zahteve `deepseek`. Iskanje podpira spletne rezultate, 1–50 rezultatov in poizvedbe z 1–128 znaki Unicode, vključno s filtri. `domain_filter`, `language` in day/week/month/year `time_range` preslikajo v poizvedbene operaterje. Obstoječi operatorji poizvedbe so ohranjeni. `provider_options` podpira `need_content`, `ori_question` in `localization` na osnovi IP; `content_options.full_page` omogoča tudi `need_content`.
+
+Država, stranski odmik, urni obsegi in `content_options.max_characters` so zavrnjeni namesto tiho prezrti. Fetch sprejema HTTP(S) URLs brez vdelanih poverilnic, vrne samo Markdown, vrnjeno vsebino omeji na 100.000 znakov in ne podpira globine pajkanja ali čakanja na izbirnike. Obe končni točki navzgor sta popravljeni in preusmeritve so onemogočene zaradi zaščite ključa API.
+
+Vsaka uspešna neprazna zahteva navzgor stane** 0,00075 $** , neodvisno od števila rezultatov. Prazni rezultati iskanja in napake ne stanejo nič; predpomnjeni iskalni odgovori ne izvedejo drugega klica navzgor. To je samostojna cena API : iskanja, ki jih model izvaja prek strežniških orodij DeepSeek se ne zaračunajo na zahtevo (samo žetoni modela). Oglejte si [uradni vodnik za iskanje in pridobivanje](https://api-docs.deepseek.com/guides/search/).
+
+### Odgovor na katalog
+
 `ProviderCatalog.tsx` razkrije celoten seznam ponudnikov iz `GET /api/search/providers` (razširjen v F4, da vključuje ponudnike pridobivanja):
 
 | `kind` | `"search"` (24 ponudnikov) ali `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |

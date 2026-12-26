@@ -45,7 +45,7 @@ async function toolChoiceSentUpstream(model: string, provider: string, toolChoic
   return out as Record<string, unknown>;
 }
 
-// Opus 5.5, Sonnet 5.5, Fable 5.1 and Mythos 5.1 answer 400 to tool_choice any/tool.
+// Opus and Sonnet 5.5 and 5.6, Fable 5.1 and Mythos 5.1 answer 400 to tool_choice any/tool.
 // The same model is reachable under several spellings; every spelling must be relaxed.
 const REJECTING_IDS: Array<[string, string]> = [
   ["claude-opus-5-5", "anthropic"],
@@ -62,6 +62,13 @@ const REJECTING_IDS: Array<[string, string]> = [
   ["us.anthropic.claude-sonnet-5-5-v1:0", "bedrock"],
   ["claude-mythos-5-1", "anthropic"],
   ["claude-mythos-5.1", "anthropic"],
+  ["claude-opus-5-6", "anthropic"],
+  ["claude-opus-5.6", "github"],
+  ["claude-opus-5-6-20261210", "claude"],
+  ["claude-sonnet-5-6", "anthropic"],
+  ["claude-sonnet-5-6@20261210", "vertex"],
+  ["anthropic/claude-sonnet-5.6", "openrouter"],
+  ["us.anthropic.claude-sonnet-5-6-v1:0", "bedrock"],
 ];
 
 // Neighbours that still accept a forced tool choice must keep it.

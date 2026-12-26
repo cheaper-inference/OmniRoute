@@ -20,7 +20,7 @@ Ketika agen IDE (misalnya, GitHub Copilot, Cursor, Claude Code) membuat panggila
 
 Ini berarti Anda dapat:
 
-- **Rutekan ulang agen mana pun ke penyedia mana pun** : Copilot berbicara dengan OpenAI? Alihkan ke Anthropic Claude, Gemini, atau salah satu dari 540 penyedia OmniRoute.
+- **Rutekan ulang agen mana pun ke penyedia mana pun** : Copilot berbicara dengan OpenAI? Alihkan ke Anthropic Claude, Gemini, atau salah satu dari 541 penyedia OmniRoute.
 - **Terapkan pemetaan model** : `gemini-3-flash` → `claude-sonnet-4.7` secara transparan di tingkat handler.
 - **Amati semua lalu lintas agen** : setiap permintaan yang disadap dipublikasikan ke [Inspektur Lalu Lintas](./TRAFFIC_INSPECTOR.md).
 - **Terapkan ketahanan OmniRoute** : perutean kombo, pemutus sirkuit, fallback, dan pelacakan biaya juga berfungsi untuk lalu lintas agen IDE.
@@ -184,24 +184,24 @@ daftar larangan hop-by-hop/framing bersama (termasuk autentikasi proxy), menyunt
 
 ---
 
-## §3 Penyiapan
+## §3 Pengaturan
 
-### 3.1 Memulai/menghentikan server MITM
+### 3.1 Start/stop server MITM
 
 Gunakan Kartu Server AgentBridge di `/dashboard/tools/agent-bridge`:
 
-| Tindakan              | Deskripsi                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mulai Server          | Menjalankan `src/mitm/server.cjs` pada port 443. Dalam model root-CA, tindakan ini membuat `ca.crt` saat pertama kali dimulai dan memercayai sertifikat aktif jika kata sandi sudo tersedia                                                                                                                                                                                                        |
-| Hentikan Server       | Menghentikan proses turunan dengan aman                                                                                                                                                                                                                                                                                                                                                            |
-| Mulai Ulang Server    | Hentikan + mulai (menerapkan perubahan target dan sertifikat yang dibuat ulang)                                                                                                                                                                                                                                                                                                                    |
-| Percayai Sertifikat   | Memasang sertifikat aktif ke penyimpanan kepercayaan OS: `DATA_DIR/mitm/ca.crt` dalam model root-CA, `DATA_DIR/mitm/server.crt` pada instalasi legacy-leaf                                                                                                                                                                                                                                         |
-| Unduh Sertifikat      | Mengunduh sertifikat aktif untuk pemasangan manual (`omniroute-mitm-ca.crt` = `ca.crt`, atau `omniroute-mitm.crt` = `server.crt` pada instalasi legacy-leaf)                                                                                                                                                                                                                                       |
-| Buat Ulang Sertifikat | Tidak pernah mengubah model sertifikat. Instalasi legacy-leaf: membuat `server.crt`/`server.key` baru (mulai ulang server agar menggunakannya). Model root-CA: merotasi `ca.crt`/`ca.key`, ditolak saat server berjalan; kepercayaan terhadap CA lama yang tepercaya dicabut terlebih dahulu (memerlukan kata sandi sudo), atau rotasi dibatalkan. Setelahnya, klien harus memercayai CA baru lagi |
+| Tindakan               | Keterangan                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mulai Server           | Memunculkan `src/mitm/server.cjs` pada port 443. Di bawah model root-CA ia membuat `ca.crt` pada permulaan pertama dan memercayai sertifikat aktif ketika kata sandi sudo tersedia                                                                                                                                                                                                    |
+| Hentikan Server        | Menutup proses anak dengan anggun                                                                                                                                                                                                                                                                                                                                                     |
+| Mulai ulang Server     | Hentikan + start (mengambil perubahan target dan sertifikat yang dibuat ulang)                                                                                                                                                                                                                                                                                                        |
+| Sertifikat Kepercayaan | Menginstal sertifikat aktif ke penyimpanan kepercayaan OS : `DATA_DIR/mitm/ca.crt` pada model root-CA, `DATA_DIR/mitm/server.crt` pada instalasi daun lama                                                                                                                                                                                                                            |
+| Unduh Sertifikat       | Mengunduh sertifikat aktif untuk instalasi manual (`omniroute-mitm-ca.crt` = `ca.crt`, atau `omniroute-mitm.crt` = `server.crt` pada instalasi daun lama)                                                                                                                                                                                                                             |
+| Regenerasi Sertifikat  | Jangan pernah mengubah model sertifikat. Penginstalan daun lama: mencetak `server.crt`/`server.key` baru (restart server untuk menyajikannya). Model Root-CA: berputar `ca.crt`/`ca.key`, ditolak saat server berjalan; CA lama yang tepercaya tidak dipercaya terlebih dahulu (membutuhkan kata sandi sudo), atau rotasi dibatalkan. Klien harus mempercayai CA baru lagi setelahnya |
 
-### 3.2 Memercayai sertifikat
+### 3.2 Percayai sertifikat tersebut
 
-Sertifikat CA AgentBridge harus dipercaya oleh OS sebelum IDE dapat menerima koneksi MITM.
+Sertifikat AgentBridge CA harus dipercaya oleh OS sebelum IDEs menerima koneksi MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -209,47 +209,36 @@ Sertifikat CA AgentBridge harus dipercaya oleh OS sebelum IDE dapat menerima kon
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (Gantungan Kunci):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
   -k /Library/Keychains/System.keychain ~/.omniroute/mitm/ca.crt
 ```
 
-**Windows (certmgr):**
+**Windows (sertifikat):**
 
 ```powershell
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Atau gunakan tombol "Percayai Sertifikat" di dasbor (menjalankan perintah yang sesuai untuk OS Anda, dengan permintaan kata sandi sudo jika diperlukan).
+Atau gunakan tombol "Trust Cert" di dasbor (jalankan perintah yang sesuai untuk OS Anda, dengan sudo prompt jika diperlukan).
 
-#### IDE berbasis Electron mengabaikan penyimpanan kepercayaan OS (`NODE_EXTRA_CA_CERTS`)
+#### IDEs berbasis elektron mengabaikan penyimpanan kepercayaan OS (`NODE_EXTRA_CA_CERTS`)
 
-Beberapa IDE — terutama **Antigravity IDE**, serta aplikasi lain yang berasal dari Electron / VS Code — menyertakan
-runtime Node.js sendiri yang **tidak menggunakan penyimpanan kepercayaan OS** untuk
-`fetch`/HTTPS keluar. Memercayai CA pada tingkat OS/NSS sudah cukup untuk **backend** native IDE
-(misalnya server bahasa Go, yang menggunakan bundel CA OS), tetapi **frontend Electron** masih
-akan mengalami kegagalan TLS — hal ini terlihat sebagai aplikasi yang _keluar dari akun_ atau menampilkan
-_"kesalahan koneksi"_, meskipun log MITM menunjukkan panggilan bootstrap backend mengembalikan `200`. Diperlukan
-dua langkah, dan keduanya penting:
+Beberapa IDEs — khususnya**Antigravity IDE** , dan aplikasi turunan kode Electron / VS lainnya — menggabungkan runtime Node.js mereka sendiri yang** tidak berkonsultasi dengan toko kepercayaan OS** untuk `fetch`/HTTPS keluar. Mempercayai CA pada level OS/NSS sudah cukup bagi penduduk asli IDE** bagian belakang** (misalnya server bahasa Go yang menggunakan bundel OS CA. Server di Antigravity 2.25.0 di macOS dilaporkan menolak CA yang dipercaya OS, lihat Batasan yang diketahui di §5), tetapi**Electron bagian depan** masih akan gagal TLS — itu muncul saat aplikasi sedang _logout_ atau menampilkan _"kesalahan koneksi"_ meskipun log MITM menunjukkan panggilan bootstrap backend yang mengembalikan `200`. Diperlukan dua langkah, dan keduanya penting:
 
 1. Arahkan runtime ke CA secara eksplisit:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Jalankan IDE dari shell tersebut.** Menjalankannya dari ikon desktop / Dock / menu Start
-   **tidak** mewarisi variabel yang diekspor oleh shell, dan `~/.config/environment.d/*.conf` hanya berlaku setelah
-   login grafis baru. Tutup IDE sepenuhnya terlebih dahulu — kunci singleton Electron menyebabkan peluncuran kedua
-   hanya memfokuskan proses yang sudah ada, sehingga lingkungan baru diabaikan.
+2. **Luncurkan IDE dari shell itu.** Memulainya dari ikon desktop / Dock / menu Start tidak** bukan** mewarisi ekspor shell, dan `~/.config/environment.d/*.conf` hanya berlaku setelah login grafis baru. Keluar sepenuhnya dari kunci tunggal IDE first — Electron berarti peluncuran kedua hanya memfokuskan proses yang ada dan lingkungan baru diabaikan.
 
-Langkah kepercayaan OS + NSS di atas tetap diperlukan (tumpukan jaringan Chromium yang digunakan oleh beberapa alur
-autentikasi membaca penyimpanan NSS per pengguna, dan memiliki pin statisnya sendiri untuk `*.googleapis.com` yang dapat
-ditimpa oleh CA lokal tepercaya). `NODE_EXTRA_CA_CERTS` juga mencakup jalur `fetch` Node.
+Langkah + NSS kepercayaan OS di atas tetap diperlukan (tumpukan jaringan Chromium yang digunakan oleh beberapa aliran autentikasi membaca penyimpanan NSS per pengguna, dan memiliki pin statisnya sendiri untuk `*.googleapis.com` yang ditimpa oleh CA yang dipercaya secara lokal). `NODE_EXTRA_CA_CERTS` mencakup jalur Node `fetch` di atasnya.
 
-### 3.3 Perutean DNS
+### 3.3 perutean DNS
 
-Untuk setiap agen yang ingin Anda intersepsi, host API-nya harus di-resolve ke `127.0.0.1`. AgentBridge mengelola entri `/etc/hosts` secara otomatis saat Anda mengaktifkan DNS untuk agen di Wizard Penyiapan.
+Untuk setiap agen yang ingin Anda intersepsi, host API -nya harus menyelesaikan `127.0.0.1`. AgentBridge mengelola entri `/etc/hosts` secara otomatis saat Anda mengaktifkan DNS untuk agen di Wizard Penyiapan.
 
 Contoh entri `/etc/hosts` untuk GitHub Copilot:
 
@@ -260,74 +249,59 @@ Contoh entri `/etc/hosts` untuk GitHub Copilot:
 
 ### 3.4 Pemetaan model
 
-Gunakan Tabel Pemetaan Model di setiap kartu agen untuk menentukan pemetaan sumber → target:
+Gunakan Tabel Pemetaan Model di setiap kartu agen untuk menentukan pemetaan target → sumber:
 
-| Model sumber (native agen) | Model target (OmniRoute) |
-| -------------------------- | ------------------------ |
-| `gpt-4o`                   | `claude-sonnet-4.7`      |
-| `*` (karakter pengganti)   | `claude-haiku-4.7`       |
+| Model sumber (agen asli) | Model sasaran (OmniRoute) |
+| ------------------------ | ------------------------- |
+| `gpt-4o`                 | `claude-sonnet-4.7`       |
+| `*` (karakter pengganti) | `claude-haiku-4.7`        |
 
-Karakter pengganti `*` memetakan setiap model yang tidak dikenali ke target yang ditentukan. Disimpan dalam tabel `agent_bridge_mappings`.
+Wildcard `*` memetakan model apa pun yang tidak dikenal ke target yang ditentukan. Bertahan di tabel `agent_bridge_mappings`.
 
-> **Kiat — temukan ID model sebenarnya dari agen.** IDE dapat mengirim nama model yang berbeda dari
-> label UI-nya dan dapat berubah di antara versi utama. Sebagai contoh, **Antigravity 2** mengirim
-> `gemini-3.1-pro-low`, `gemini-pro-agent`, dan `gemini-3.1-flash-lite` melalui jaringan — bukan
-> `gemini-2.5-pro` yang ditampilkan dalam dokumentasi lama. Kirim satu percakapan tanpa pemetaan yang cocok: MITM
-> akan mencatat nilai persis `model:` yang masuk dan meneruskan permintaan tersebut. Petakan nilai literal itu, lalu
-> permintaan berikutnya akan dicegat dan dirutekan ke target Anda.
+> **Tip — temukan model asli agen IDs.** IDE dapat mengirimkan nama model yang berbeda dari label UI -nya dan dapat berubah antar versi utama. Misalnya**Antigravity 2** mengirimkan `gemini-3.1-pro-low`, `gemini-pro-agent`, dan `gemini-3.1-flash-lite` melalui kabel — bukan `gemini-2.5-pro` yang ditampilkan di dokumen lama. Kirim satu obrolan tanpa pemetaan yang cocok: MITM mencatat `model:` masuk yang tepat dan meneruskan permintaan tersebut. Petakan nilai literal tersebut, lalu permintaan berikutnya dicegat dan diarahkan ke target Anda.
 
 ### 3.5 Pemberitahuan risiko
 
-AgentBridge mencegat kredensial (token OAuth, kunci API) yang digunakan IDE untuk mengautentikasi ke penyedia hulu. Kredensial ini **disamarkan sebelum dicatat** (lihat §2.7), tetapi dapat dilihat oleh lapisan MITM OmniRoute. Aktivasi pertama setiap agen akan menampilkan modal pemberitahuan risiko yang dapat ditutup.
+AgentBridge mencegat kredensial (token OAuth, kunci API ) yang digunakan IDE untuk mengautentikasi dengan penyedia upstream. Ini adalah** ditutupi sebelum login** (lihat §2.7) tetapi terlihat oleh lapisan MITM OmniRoute. Aktivasi pertama setiap agen menunjukkan modal pemberitahuan risiko yang dapat diabaikan.
 
-### 3.6 Pemeliharaan & Diagnostik
+### 3.6 Perawatan & Diagnostik
 
-Dasbor menyediakan kartu **Pemeliharaan & Diagnostik** (`AgentBridgeMaintenanceCard`, di `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) yang menampilkan rute MITM operasional yang sebelumnya tidak memiliki UI. Subjudulnya: _"Uji mandiri alur pengambilan, batalkan status sistem yang tersisa, dan pindahkan penyiapan Anda antar-mesin."_ Helper klien kartu ini berada di `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Dasbor memperlihatkan a** Pemeliharaan & Diagnostik** kartu (`AgentBridgeMaintenanceCard`, dalam `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) yang menampilkan rute operasional MITM yang sebelumnya tidak memiliki UI. Subjudulnya: _"Uji sendiri jalur pengambilan, batalkan status sistem yang tersisa, dan pindahkan pengaturan Anda antar mesin."_ Pembantu klien kartu tinggal di `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Tombol                 | Rute                                   | Fungsinya                                                                                                                                                                                                    |
-| ---------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Diagnosis**          | `GET /api/tools/agent-bridge/diagnose` | Menjalankan uji mandiri alur pengambilan dan menampilkan laporan per pemeriksaan (✓/✗ + petunjuk perbaikan).                                                                                                 |
-| **Perbaiki**           | `POST /api/tools/agent-bridge/repair`  | Membatalkan status sistem MITM tanpa induk (entri spoof DNS, CA akar, proksi sistem) yang tertinggal akibat crash atau SIGKILL. Idempoten — melaporkan "Tidak ada yang perlu diperbaiki" saat status bersih. |
-| **Hapus CA**           | `DELETE /api/tools/agent-bridge/cert`  | Membatalkan kepercayaan dan menghapus CA akar MITM dari penyimpanan kepercayaan OS (eksplisit, idempoten). Hanya ditampilkan saat CA sedang dipercaya; memerlukan konfirmasi inline "Hapus CA?".             |
-| **Ekspor konfigurasi** | `GET /api/tools/agent-bridge/config`   | Mengunduh JSON konfigurasi portabel (lihat §3.7).                                                                                                                                                            |
-| **Impor konfigurasi**  | `POST /api/tools/agent-bridge/config`  | Mengunggah JSON konfigurasi yang sebelumnya diekspor (lihat §3.7).                                                                                                                                           |
+| Tombol                 | Rute                                   | Apa fungsinya                                                                                                                                                                                                       |
+| ---------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnosis**          | `GET /api/tools/agent-bridge/diagnose` | Menjalankan uji mandiri alur pengambilan dan menampilkan laporan per pemeriksaan ( petunjuk remediasi ✓/✗ + ).                                                                                                      |
+| **Memperbaiki**        | `POST /api/tools/agent-bridge/repair`  | Membatalkan status sistem MITM yatim piatu (entri spoof DNS, root CA, proksi sistem) yang ditinggalkan oleh kerusakan atau SIGKILL. — idempoten melaporkan "Tidak ada yang perlu diperbaiki" ketika keadaan bersih. |
+| **Hapus CA**           | `DELETE /api/tools/agent-bridge/cert`  | Membatalkan kepercayaan dan menghapus MITM root CA dari penyimpanan kepercayaan OS (eksplisit, idempoten). Hanya ditampilkan ketika CA saat ini dipercaya; membutuhkan inline "Hapus CA?" konfirmasi.               |
+| **Ekspor konfigurasi** | `GET /api/tools/agent-bridge/config`   | Mengunduh konfigurasi portabel JSON (lihat §3.7).                                                                                                                                                                   |
+| **Impor konfigurasi**  | `POST /api/tools/agent-bridge/config`  | Mengunggah konfigurasi JSON yang diekspor sebelumnya (lihat §3.7).                                                                                                                                                  |
 
-Setiap kartu agen juga memiliki tombol **Pulihkan default** sendiri (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — pembatalan satu klik per agen yang hanya menghapus
-spoof pada host agen tersebut, menghapus pemetaan model yang tersimpan, dan mereset status
-`dns_enabled`/`setup_completed`, sehingga IDE kembali berkomunikasi dengan hulu sebenarnya setelah
-dimulai ulang sepenuhnya. Tindakan ini **tidak** memengaruhi server MITM bersama atau CA akar
-(agen lain mungkin masih bergantung padanya) — keduanya tetap dapat diakses melalui Kartu Server dan
-tindakan **Hapus CA** di atas. Di Windows, tindakan ini juga sebisa mungkin menjalankan
-`ipconfig /flushdns`, karena Klien DNS Windows menyimpan entri file hosts dalam cache dan tidak akan
-menghapus spoof yang baru saja dihapus jika tidak dilakukan.
+Setiap kartu agen juga memiliki kartunya masing-masing** Kembalikan default** tombol (`POST /api/tools/agent-bridge/agents/{id}/reset`) — pembatalan sekali klik per agen yang menghapus spoof hanya pada host agen tersebut, menghapus pemetaan model yang tersimpan, dan menyetel ulang status `dns_enabled`/`setup_completed`, sehingga IDE kembali berkomunikasi dengan upstream sebenarnya setelah dimulai ulang sepenuhnya. Memang benar** bukan** sentuh server MITM bersama atau root CA (agen lain mungkin masih bergantung padanya) — yang tetap dapat dijangkau melalui Kartu Server dan** Hapus CA** tindakan di atas. Pada Windows upaya terbaiknya juga berjalan `ipconfig /flushdns`, karena Klien Windows DNS menyimpan entri file host dalam cache dan sebaliknya tidak akan menghapus spoof yang baru saja dihapus.
 
-**Pemeriksaan diagnostik** (`summarizeDiagnostics()` di `src/mitm/inspector/diagnostics.ts`). Rute tersebut menjalankan pemeriksaan dengan efek samping untuk masing-masing item dan memasukkan nilai boolean ke peringkas murni; satu hasil `healthy` beserta petunjuk untuk setiap kegagalan akan dikembalikan:
+**Pemeriksaan diagnostik** (`summarizeDiagnostics()` di `src/mitm/inspector/diagnostics.ts`). Rute menjalankan penyelidikan yang efektif untuk masing-masing dan memasukkan boolean ke dalam peringkasan murni; satu keputusan `healthy` ditambah petunjuk per kegagalan dikembalikan:
 
-| Nama pemeriksaan   | Hal yang diverifikasi                                        | Petunjuk saat gagal                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Proses server MITM aktif                                     | "Server MITM tidak berjalan. Mulai server dari tab AgentBridge."                                                                                        |
-| `server-reachable` | Server MITM menerima koneksi pada port-nya (pemeriksaan TCP) | "Server MITM tidak menerima koneksi pada port-nya. Pastikan port tersebut tersedia dan Anda memiliki hak istimewa untuk mengikatnya."                   |
-| `cert-exists`      | Sertifikat MITM telah dibuat di disk                         | "Belum ada sertifikat MITM yang dibuat. Buat sertifikat dari tab AgentBridge."                                                                          |
-| `cert-trusted`     | CA akar MITM berada dalam penyimpanan kepercayaan OS         | "CA akar MITM tidak dipercaya oleh penyimpanan OS, sehingga intersepsi TLS akan gagal. Percayai sertifikat tersebut dari tab AgentBridge."              |
-| `dns-configured`   | Nama host target di-spoof dalam `/etc/hosts`                 | "Nama host target tidak di-spoof dalam /etc/hosts, sehingga lalu lintas tidak pernah mencapai proksi. Aktifkan DNS untuk agen yang ingin Anda tangkap." |
+| Periksa nama       | Apa yang diverifikasinya                               | Petunjuk tentang kegagalan                                                                                                                            |
+| ------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Proses server MITM aktif                               | "Server MITM tidak berjalan. Mulai dari tab AgentBridge."                                                                                             |
+| `server-reachable` | Server MITM menerima koneksi pada portnya (probe TCP ) | "Server MITM tidak menerima koneksi pada portnya. Periksa apakah port tersebut gratis dan Anda memiliki hak istimewa untuk mengikatnya."              |
+| `cert-exists`      | Sertifikat MITM telah dibuat pada disk                 | "Belum ada sertifikat MITM yang dibuat. Buat satu dari tab AgentBridge."                                                                              |
+| `cert-trusted`     | MITM root CA ada di toko kepercayaan OS                | " MITM root CA tidak dipercaya oleh penyimpanan OS, jadi intersepsi TLS akan gagal. Percayai sertifikat dari tab AgentBridge."                        |
+| `dns-configured`   | Nama host target dipalsukan di `/etc/hosts`            | "Nama host target tidak dipalsukan di /etc/hosts, sehingga lalu lintas tidak pernah mencapai proxy. Aktifkan DNS untuk agen yang ingin Anda tangkap." |
 
-**Banner status tanpa induk:** saat halaman mendeteksi status yang tertinggal akibat crash (spoof DNS / CA / proksi sistem), kartu menampilkan banner kuning — _"Sesi sebelumnya meninggalkan status sistem (spoof DNS, CA, atau proksi sistem). Jalankan Perbaiki untuk membersihkannya."_ — dan menyorot tombol **Perbaiki**. `Repair` adalah analog pada lapisan aplikasi untuk flag `--cleanup` milik ProxyBridge (tindakan ini mendelegasikan ke `repairMitm()` di `src/mitm/manager.ts`).
+**Spanduk negara yatim piatu:** ketika laman mendeteksi status yang tertinggal karena kerusakan (DNS spoof / CA / proksi sistem), kartu menampilkan spanduk kuning — _"Sesi sebelumnya meninggalkan status sistem (DNS spoof, CA, atau proksi sistem). Jalankan Perbaikan untuk membersihkannya."_ — dan sorot** Memperbaiki** tombol. `Repair` adalah analog lapisan aplikasi dari flag `--cleanup` ProxyBridge(didelegasikan ke `repairMitm()` di `src/mitm/manager.ts`).
 
-> CA root MITM tetap terinstal setelah stop/start untuk menghindari prompt sudo
-> berulang (perilaku yang sama seperti mitmproxy/Charles), sehingga penghapusannya merupakan tindakan
-> **Hapus CA** yang eksplisit, bukan sesuatu yang terjadi secara otomatis saat dihentikan.
+> Akar MITM CA tetap terpasang di stop/start untuk menghindari perintah sudo berulang (perilaku yang sama seperti mitmproxy/Charles), jadi menghapusnya adalah tindakan yang eksplisit** Hapus CA** tindakan daripada sesuatu yang terjadi secara otomatis saat berhenti.
 
-### 3.7 Impor/ekspor konfigurasi portabel
+### 3.7 Konfigurasi portabel import/export
 
-AgentBridge dapat menserialisasi status yang **dapat disesuaikan oleh operator** menjadi blob JSON berversi sehingga suatu konfigurasi dapat direplikasi di berbagai mesin. Serializer-nya adalah `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), yang divalidasi oleh `AgentBridgeConfigSchema`.
+AgentBridge dapat membuat serial** dapat disesuaikan oleh operator** nyatakan ke dalam blob JSON berversi sehingga pengaturan dapat direplikasi di seluruh mesin. Serializernya adalah `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), divalidasi oleh `AgentBridgeConfigSchema`.
 
-Ekspor mencakup tepat tiga bagian (nilai default bawaan sengaja **TIDAK** diekspor, sehingga impor tidak pernah menduplikasi atau berkonflik dengannya):
+Ekspor mencakup tepat tiga bagian (default bawaan sengaja**NOT** diekspor, jadi pengimpor tidak pernah menduplikasi atau melawannya):
 
 | Bidang           | Sumber                                                       | Catatan                                                                        |
 | ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `bypassPatterns` | pola bypass yang ditentukan pengguna (`agent_bridge_bypass`) | pola default bank/gov/okta tidak disertakan                                    |
-| `customHosts`    | host khusus Traffic Inspector (`inspector_custom_hosts`)     | masing-masing: `{ host, kind: "llm"\|"app"\|"custom", label? }`                |
+| `bypassPatterns` | pola bypass yang ditentukan pengguna (`agent_bridge_bypass`) | pola bank/gov/okta default dikecualikan                                        |
+| `customHosts`    | Host khusus Pemeriksa Lalu Lintas (`inspector_custom_hosts`) | masing-masing: `{ host, kind: "llm"\|"app"\|"custom", label? }`                |
 | `agentMappings`  | pemetaan model per agen (`agent_bridge_mappings`)            | `{ [agentId]: [{ source, target }] }` untuk setiap agen yang memiliki pemetaan |
 
 ```jsonc
@@ -336,19 +310,17 @@ Ekspor mencakup tepat tiga bagian (nilai default bawaan sengaja **TIDAK** dieksp
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Perilaku impor** (`POST /api/tools/agent-bridge/config`): pola bypass dan pemetaan per agen **diganti seluruhnya**; host khusus ditambahkan secara **idempoten** (`INSERT OR IGNORE`). Respons melaporkan jumlah masing-masing yang diterapkan:
+**Impor perilaku** (`POST /api/tools/agent-bridge/config`): pola bypass dan pemetaan per agen** ganti grosir** ; host khusus ditambahkan** secara idempoten** (`INSERT OR IGNORE`). Responsnya melaporkan berapa banyak dari masing-masing yang diterapkan:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Hal-hal yang **TIDAK** termasuk dalam konfigurasi: status server yang sedang berjalan, path sertifikat, status DNS per agen, path CA upstream, dan pengaturan TPROXY — semua itu merupakan status host/runtime, bukan preferensi portabel.
+Apa**NOT** dalam konfigurasi: status berjalan server, jalur sertifikat, status DNS per agen, jalur CA upstream, dan pengaturan TPROXY — itu adalah status host/runtime, bukan preferensi portabel.
 
 ---
 
@@ -389,88 +361,83 @@ Deteksi menggunakan jalur khusus OS dan pemeriksaan biner (misalnya, `code --lis
 
 ## §5 Keamanan
 
-### Aturan Ketat yang diterapkan
+### Aturan Keras diterapkan
 
-| Aturan                            | Penerapan                                                                                                |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | Semua kesalahan handler disanitasi sebelum dimasukkan ke respons atau buffer                             |
-| **#13** Penerusan env shell       | Pengeditan `/etc/hosts` menggunakan opsi `env` — tanpa interpolasi string pada jalur                     |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` adalah LOCAL_ONLY + SPAWN_CAPABLE — loopback diberlakukan sebelum autentikasi |
+| Aturan                            | Aplikasi                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Semua kesalahan penangan dibersihkan sebelum respons atau entri buffer                                      |
+| **#13** Melewati shell            | pengeditan `/etc/hosts` menggunakan opsi `env` — tanpa interpolasi string pada jalur                        |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` adalah LOCAL_ONLY + SPAWN_CAPABLE — loopback yang diterapkan sebelum autentikasi |
 
-### Daftar bypass untuk host sensitif
+### Lewati daftar untuk host sensitif
 
-Daftar bypass memastikan bahwa institusi keuangan, penyedia OAuth/SSO, dan host sensitif lainnya **tidak pernah didekripsi**. Lalu lintas TLS mereka diteruskan sebagai tunnel TCP transparan — OmniRoute tidak pernah melihat teks biasa.
+Daftar bypass memastikan bahwa lembaga keuangan, penyedia OAuth/SSO, dan host sensitif lainnya berada** tidak pernah didekripsi** . Lalu lintas TLS mereka melewati terowongan TCP transparan — OmniRoute tidak pernah melihat teks biasa.
 
 Pola bypass default meliputi:
 
-- `*.bank.*`, `*.gov.*` (keuangan/pemerintahan)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identitas)
-- `*.apple.com`, `*.icloud.com` (layanan sistem Apple)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`, `*.icloud.com` (Layanan sistem Apple)
 
-Pola bypass yang ditambahkan pengguna disimpan dalam tabel `agent_bridge_bypass` dan didahulukan dari semuanya.
+Pola bypass yang ditambahkan pengguna disimpan dalam tabel `agent_bridge_bypass` dan diutamakan dari semuanya.
 
-### Penyembunyian rahasia
+### Penyamaran rahasia
 
 `maskSecrets()` dari `src/mitm/maskSecrets.ts` diterapkan:
 
-- Pada setiap isi permintaan sebelum `TrafficBuffer.push()`
-- Pada setiap header sebelum pencatatan log atau penyiaran
+- Pada setiap badan permintaan sebelum `TrafficBuffer.push()`
+- Di setiap header sebelum login atau menyiarkan
 
-Pola: token dengan prefiks `sk-`/`ak-`/`pk-`, token `Bearer`, dan token generik ≥40 karakter.
+Pola: token awalan `sk-`/`ak-`/`pk-`, token `Bearer`, dan token generik ≥ 40 karakter.
 
-### Sertifikat CA upstream
+### Sertifikat CA hulu
 
-Ketika `AGENTBRIDGE_UPSTREAM_CA_CERT` ditetapkan, file dibaca saat startup. Jika jalur tersebut ada tetapi file tidak dapat dibaca, AgentBridge mencatat kesalahan yang jelas dan menolak untuk dimulai (mencegah kegagalan TLS tanpa pemberitahuan di lingkungan perusahaan).
+Ketika `AGENTBRIDGE_UPSTREAM_CA_CERT` diatur, file dibaca saat startup. Jika jalur ada tetapi file tidak dapat dibaca, AgentBridge mencatat kesalahan yang jelas dan menolak untuk memulai (mencegah kegagalan TLS diam-diam di lingkungan perusahaan).
 
 ### Keterbatasan yang diketahui
 
-- **Port 443 memerlukan hak istimewa**: Di Linux, AgentBridge memerlukan `setcap 'cap_net_bind_service=+ep'` pada biner Node, atau dijalankan melalui `authbind`. Wizard Penyiapan menampilkan petunjuk khusus OS.
-- **IDE harus dimulai ulang**: Setelah pengalihan DNS, IDE harus dimulai ulang agar resolusi host baru diterapkan.
-- **Token OAuth yang di-hardcode**: Beberapa agen (Kiro, Antigravity) menyimpan token refresh OAuth secara lokal. Token ini transparan bagi AgentBridge — AgentBridge melihat token Bearer dalam setiap permintaan, yang disembunyikan sebelum pencatatan log.
-- **Frontend Electron memerlukan `NODE_EXTRA_CA_CERTS`**: IDE yang frontend-nya berjalan pada runtime Node/Electron bawaan mengabaikan trust store OS/NSS dan harus diluncurkan dari shell dengan `NODE_EXTRA_CA_CERTS` yang telah ditetapkan (lihat §3.2). Gejala jika tidak ada: backend IDE berhasil melakukan autentikasi (MITM menampilkan `200`), tetapi UI tetap dalam keadaan logout.
-- **Beberapa instalasi IDE yang sama bersifat independen**: instalasi sistem (misalnya `/usr/share/antigravity/antigravity`) dan instalasi "Full" lokal pengguna (misalnya `~/AntigravityIDE_Full/antigravity-ide`) merupakan proses terpisah dengan runtime masing-masing — semuanya harus diluncurkan ulang dengan CA yang diinjeksi. Identifikasi instalasi yang sedang berjalan berdasarkan jalur binernya sebelum meluncurkannya kembali.
-- **Identitas ditetapkan oleh prompt sistem agen, bukan model yang dirutekan**: ketika Anda memetakan ulang model agen ke penyedia lain, balasan tetap mengklaim identitas bawaan agen tersebut (misalnya Antigravity menjawab "Saya didukung oleh Gemini") karena IDE menyuntikkan identitas itu ke dalam prompt sistem. Konfirmasikan backend sebenarnya di `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), bukan dengan bertanya kepada model tentang identitasnya.
+- **Port 443 memerlukan hak istimewa** : Pada Linux, AgentBridge membutuhkan `setcap 'cap_net_bind_service=+ep'` pada biner Node, atau dijalankan melalui `authbind`. Setup Wizard menampilkan instruksi khusus OS.
+- **IDE restart diperlukan** : Setelah pengalihan DNS, IDE harus dimulai ulang agar resolusi host baru dapat diterapkan.
+- **Token OAuth yang dikodekan secara keras** : Beberapa agen (Kiro, Antigravity) menyimpan token penyegaran OAuth secara lokal. Ini transparan untuk AgentBridge — ia melihat token Pembawa di setiap permintaan, yang disamarkan sebelum masuk.
+- **Electron frontend membutuhkan `NODE_EXTRA_CA_CERTS`** : IDEs yang frontendnya berjalan pada runtime Node/Electron yang dibundel mengabaikan penyimpanan kepercayaan OS/NSS dan harus diluncurkan dari shell dengan set `NODE_EXTRA_CA_CERTS` (lihat §3.2). Gejala ketika hilang: backend IDE mengautentikasi (MITM menunjukkan `200` s) tetapi UI tetap logout.
+- **Antigravity 2.25.0 di macOS: server bahasa tidak menerima jembatan CA** : dalam laporan tentang Antigravity 2.25.0 (#18016), Go `language_server` gagal dengan `x509: certificate signed by unknown authority` sementara `security verify-cert` dan `curl` menerima sertifikat jembatan pada mesin yang sama. Biner membawa daftar root Google yang tertanam dan tidak memiliki tanda untuk root khusus. Stringnya memberi nama bidang `ca_cert_path`, tetapi tidak ditemukan apa pun yang menyetelnya. Tidak ada cara yang didukung untuk membuat build tersebut menerima jembatan CA yang diketahui, sehingga AgentBridge tidak dapat mencegatnya. Versi Antigravity lain dan platform lain tidak diperiksa.
+- **Beberapa instalasi dari IDE yang sama bersifat independen** : instalasi sistem (misalnya `/usr/share/antigravity/antigravity`) dan instalasi "Penuh" lokal pengguna (misalnya `~/AntigravityIDE_Full/antigravity-ide`) adalah proses terpisah dengan runtime masing-masing — masing-masing harus diluncurkan kembali dengan CA yang disuntikkan. Identifikasi mana yang berjalan dengan jalur binernya sebelum diluncurkan kembali.
+- **Identitas diatur oleh perintah sistem agen, bukan model yang dirutekan** : ketika Anda memetakan ulang model agen ke penyedia lain, balasannya masih mengklaim identitas asli agen tersebut (misalnya Antigravity menjawab "Saya didukung oleh Gemini") karena IDE memasukkannya ke dalam prompt sistem. Konfirmasikan backend sebenarnya di `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), bukan dengan menanyakan siapa modelnya.
 
 ---
 
-## §6 Pemecahan Masalah
+## §6 Pemecahan masalah
 
-### Konflik port 443
+### Konflik Port 443
 
-Jika proses lain sudah menggunakan port 443 (server web, VPN, dll.):
+Jika proses lain sudah mendengarkan pada port 443 (server web, VPN, dll.):
 
 ```bash
-lsof -i :443          # temukan prosesnya
-sudo fuser -k 443/tcp  # hentikan secara paksa (gunakan dengan hati-hati)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Sebagai alternatif, konfigurasikan port nonprivileged di pengaturan AgentBridge dan siapkan aturan pengalihan `iptables` / `pf`.
+Alternatifnya, konfigurasikan port non-istimewa di pengaturan AgentBridge dan atur aturan pengalihan `iptables` / `pf`.
 
 ### Sertifikat tidak dipercaya
 
-Jika IDE menampilkan kesalahan TLS setelah AgentBridge dimulai:
+Jika IDE menunjukkan kesalahan TLS setelah memulai AgentBridge:
 
-1. Pastikan sertifikat telah diinstal: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) atau `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Beberapa aplikasi memiliki trust store sendiri (Firefox, Chrome di Linux). Jalankan "Trust Cert" lagi dan periksa trust store khusus NSS/Firefox.
-3. Mulai ulang IDE setelah memercayai sertifikat — sesi TLS yang sedang berlangsung menggunakan status kepercayaan lama.
+1. Verifikasikan sertifikat telah diinstal: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) atau `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Beberapa aplikasi mempertahankan penyimpanan kepercayaannya sendiri (Firefox, Chrome di Linux). Jalankan "Trust Cert" lagi dan periksa toko NSS/Firefox-specific cert.
+3. Mulai ulang IDE setelah memercayai sesi — dalam penerbangan TLS menggunakan status kepercayaan lama.
 
-### IDE keluar dari akun / "kesalahan koneksi" meskipun CA dipercaya
+### IDE logout / "kesalahan koneksi" meskipun CA tepercaya
 
-Gejala: setelah mengalihkan DNS dan memercayai CA, IDE berbasis Electron (misalnya Antigravity)
-terbuka dalam keadaan **keluar dari akun** atau menampilkan kesalahan autentikasi/koneksi, tetapi log MITM menunjukkan
-panggilan bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) mengembalikan `200`.
+Gejala: setelah mengalihkan DNS dan mempercayai CA, IDE berbasis Elektron (misalnya Antigravity) terbuka** keluar** atau menunjukkan kesalahan authentication/connection, namun log MITM menunjukkan panggilan bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) yang mengembalikan `200`.
 
-Penyebab: **runtime Node/Electron bawaan IDE mengabaikan trust store OS**. Backend
-native (server bahasa Go) memercayai CA OS dan berhasil melakukan autentikasi, tetapi frontend Electron
-tidak — sehingga UI menganggapnya sedang offline.
+Penyebab: IDE's** runtime Node/Electron yang dibundel mengabaikan penyimpanan kepercayaan OS** . Backend asli (server bahasa Go) memercayai OS CA dan mengautentikasinya, namun frontend Electron tidak — sehingga UI meyakininya sedang offline.
 
-Perbaikan (kedua langkah): ekspor `NODE_EXTRA_CA_CERTS=<ca.crt>` **dan jalankan ulang IDE dari
-shell tersebut**, bukan dari ikon desktop. Tutup IDE sepenuhnya terlebih dahulu — penguncian singleton Electron menyebabkan
-peluncuran kedua hanya memfokuskan proses yang sudah ada dan environment baru diabaikan. Lihat §3.2.
-Hal ini mencerminkan laporan upstream terbuka, di mana agen mandiri berfungsi melalui MITM tetapi varian IDE
-gagal dengan konfigurasi yang sama.
+Jika log server bahasa (`~/Library/Logs/Antigravity/language_server.log` di macOS) menunjukkan `x509: certificate signed by unknown authority`, backend itu sendiri menolak CA dan perbaikan di bawah tidak berlaku. Lihat Batasan yang diketahui di §5.
 
-### DNS belum diterapkan
+Perbaiki (kedua langkah): ekspor `NODE_EXTRA_CA_CERTS=<ca.crt>`** dan luncurkan kembali IDE dari shell itu** , bukan dari ikon desktop. Keluar sepenuhnya dari kunci tunggal IDE first — Electron berarti peluncuran kedua hanya memfokuskan proses yang ada dan lingkungan baru diabaikan. Lihat §3.2. Ini mencerminkan laporan upstream terbuka di mana agen mandiri bekerja melalui MITM tetapi varian IDE gagal dalam pengaturan yang sama.
+
+### DNS tidak disebarkan
 
 Periksa apakah `/etc/hosts` telah diperbarui:
 
@@ -478,7 +445,7 @@ Periksa apakah `/etc/hosts` telah diperbarui:
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Bersihkan cache DNS:
+Siram cache DNS :
 
 ```bash
 # macOS
@@ -491,18 +458,18 @@ ipconfig /flushdns
 
 ### IDE tidak terdeteksi
 
-Deteksi otomatis menggunakan lokasi instalasi umum. Jika deteksi gagal tetapi IDE telah diinstal:
+Deteksi otomatis menggunakan jalur instalasi umum. Jika deteksi gagal tetapi IDE diinstal:
 
-- Periksa apakah biner IDE berada di lokasi nonstandar
-- Setup Wizard tetap berfungsi — kegagalan deteksi hanya berarti badge tidak akan menampilkan lokasi instalasi
+- Periksa apakah biner IDE berada di lokasi non-standar
+- Wizard Penyiapan masih berfungsi, kegagalan deteksi — berarti lencana tidak akan menampilkan jalur pemasangan
 
-### Kesalahan handler (pengambilan upstream gagal)
+### Kesalahan penangan (pengambilan upstream gagal)
 
-Jika AgentBridge melakukan intersepsi tetapi semua permintaan gagal:
+Jika AgentBridge mencegat tetapi semua permintaan gagal:
 
-1. Pastikan setidaknya satu penyedia terhubung di `/dashboard/providers`
-2. Periksa log server OmniRoute: `APP_LOG_LEVEL=debug` di `.env`
-3. Pastikan `OMNIROUTE_BASE_URL` mengarah ke endpoint router yang benar (default: `http://127.0.0.1:20128`)
+1. Verifikasi setidaknya satu penyedia terhubung di `/dashboard/providers`
+2. Periksa log server OmniRoute : `APP_LOG_LEVEL=debug` di `.env`
+3. Verifikasi titik `OMNIROUTE_BASE_URL` ke titik akhir router yang benar (default: `http://127.0.0.1:20128`)
 
 ---
 

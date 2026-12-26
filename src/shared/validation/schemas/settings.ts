@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ROUTING_STRATEGY_VALUES } from "@/shared/constants/routingStrategies";
 import { SUPPORTED_BATCH_ENDPOINTS } from "@/shared/constants/batchEndpoints";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
+import { MAX_MANAGEMENT_PASSWORD_LENGTH } from "@/shared/constants/managementPassword.mjs";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { HIDEABLE_SIDEBAR_ITEM_IDS } from "@/shared/constants/sidebarVisibility";
@@ -332,7 +333,14 @@ export const updateResilienceSchema = z
 export const updateRequireLoginSchema = z
   .object({
     requireLogin: z.boolean().optional(),
-    password: z.string().min(4, "Password must be at least 4 characters").optional(),
+    password: z
+      .string()
+      .min(4, "Password must be at least 4 characters")
+      .max(
+        MAX_MANAGEMENT_PASSWORD_LENGTH,
+        `Password must be at most ${MAX_MANAGEMENT_PASSWORD_LENGTH} characters`
+      )
+      .optional(),
     // Proof of the current password for a password change. Whether it is required depends on
     // the caller's credential kind (a dashboard session must send it, the local CLI and the
     // bootstrap window must not have to), so the route enforces it, not the schema.
@@ -446,6 +454,10 @@ export const guideSettingsSaveSchema = z
     // loaded. Unknown keys stay so context_length / capabilities are not stripped.
     // Absent catalog keeps the writer's 128K/8K fallback.
     catalog: z.array(z.object({ id: z.string().trim().min(1) }).passthrough()).optional(),
+    // OpenCode dashboard save forwards the installed version the card already read, so the writer
+    // can pick the v1 or v2 config shape. Only its major number is used; absent or unreadable
+    // keeps the dual-written default.
+    opencodeVersion: z.string().trim().max(100).nullish(),
   })
   .refine((data) => !!data.model || !!data.models?.length, {
     message: "Model is required",

@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Utilice una caja con su propio árbol de dependencias para la instalación. Para hacer coincidir la versión npm de CI, use el pin en [config/ci/toolchain.json](config/ci/toolchain.json).
+Utilice una caja con su propio árbol de dependencias para la instalación. Para hacer coincidir la versión npm de CI, use el pin en [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` prepara el ejecutable Bun bloqueado, verifica los tiempos de ejecución nativos instalados, sincroniza `.env` e instala enlaces Husky. Prepare el ejecutable OpenCode antes de ejecutar el paquete de integración localmente.
 
@@ -43,13 +43,13 @@ Ejecute `npm run env:sync` para crear `.env` a partir de la plantilla o agregue 
 
 Variables claves para el desarrollo:
 
-| Variable               | Predeterminado de desarrollo | Descripción                            |
-| ---------------------- | ---------------------------- | -------------------------------------- |
-| `PORT`                 | `20128`                      | Puerto del servidor                    |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Base URL para frontend                 |
-| `JWT_SECRET`           | (generado al inicio)         | secreto de firma de JWT                |
-| `INITIAL_PASSWORD`     | `CHANGEME`                   | Primera contraseña de inicio de sesión |
-| `APP_LOG_LEVEL`        | `info`                       | Nivel de detalle del registro          |
+| Variable               | Predeterminado de desarrollo | Descripción                                                                                                                                                          |
+| ---------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                      | Puerto del servidor                                                                                                                                                  |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Base URL para frontend                                                                                                                                               |
+| `JWT_SECRET`           | (generado al inicio)         | secreto de firma de JWT                                                                                                                                              |
+| `INITIAL_PASSWORD`     | _(desarmado)_                | Contraseña de primer arranque opcional; dejar sin configurar para el asistente de incorporación (token de arranque único en los registros fuera del bucle invertido) |
+| `APP_LOG_LEVEL`        | `info`                       | Nivel de detalle del registro                                                                                                                                        |
 
 ### Configuración del panel
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Notas de cobertura:
 
 - `npm run test:coverage` borra `coverage/` antes de ejecutar `c8`. Mide la cobertura de origen para el conjunto de pruebas unitarias principal, excluye `tests/**` e incluye `open-sse/**`.
-- Las solicitudes de extracción deben mantener la puerta de cobertura en** 60%+** statements/lines/functions/branches
+- Sus banderas `--check-coverage` imponen el 60% de statements/lines/functions/branches. Ese es el piso absoluto de la Regla estricta 9 en [`AGENTS.md`](../../../AGENTS.md), no la barra que decide una solicitud de extracción.
+- La barra de bloqueo es el trinquete de cobertura: las métricas `coverage.*` en [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), juzgadas por el CI** Cobertura** controlar. Lea los valores actuales de ese archivo, no de un documento: la versión los ajusta con `npm run quality:ratchet -- --update`. Un recorrido que supere el piso del 60 % aún puede fallar el trinquete.
+- En una máquina de desarrollo típica, es posible que el `npm run test:coverage` monolítico no finalice. Toda la suite escribe decenas de gigabytes de cobertura V8 sin procesar, y `c8` la pliega toda al final de la ejecución. CI no lo ejecuta de esa manera. Cada fragmento de unidad incluye su propia cobertura y el trabajo Cobertura combina los resultados del fragmento en un informe ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), secciones "Cobertura de unidad: fusionada por fragmento" y "El trinquete de cobertura se ejecuta en `test-coverage`").
+- Para leer el resultado que decide una solicitud de extracción, abra su** Cobertura** controlar. El resumen del trabajo contiene el informe de cobertura y el resultado del trinquete, y el artefacto `coverage-report` contiene `coverage-summary.json` y `coverage-report.md`. El trabajo se ejecuta solo cuando cada fragmento de unidad se ejecutó y aprobó. En un borrador de solicitud de extracción, en una solicitud de extracción, el CI clasifica como sin cambios de código, o después de un fragmento rojo,** Cobertura** se muestra como omitido, sin resumen ni artefacto. En una solicitud de extracción que no es un borrador y que cambia el código y se abrió desde una rama de este repositorio, el** Comentario de cobertura PR** job publica el informe como comentario. Cuando la cobertura no se ejecutó, ese comentario dice que el artefacto de cobertura no estaba disponible.
 - Si un PR cambia el código de producción en `src/`, `open-sse/`, `electron/` o `bin/`, debe agregar o actualizar pruebas automatizadas en el mismo PR
 - `npm run coverage:report` imprime el informe detallado archivo por archivo de la última ejecución de cobertura
 - `npm run test:coverage:legacy` conserva la métrica anterior para comparación histórica
@@ -219,7 +222,7 @@ Notas de cobertura:
 
 ### Requisitos de solicitud de extracción
 
-Antes de abrir un PR, utilice [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para ejecutar el ciclo enfocado para lo que cambió. El conjunto de unidades completo (4 fragmentos CI ), Vitest, el** 60%+** la puerta de cobertura y la compilación de producción son responsabilidad de CI— ejecutarlos localmente no agrega ninguna señal que las comprobaciones PR no le proporcionen ya, y en máquinas más pequeñas puede saturar el host (#8084):
+Antes de abrir un PR, utilice [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para ejecutar el ciclo enfocado para lo que cambió. El conjunto completo de unidades (fragmentado en CI, consulte [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, el piso de cobertura y el trinquete (consulte "Notas de cobertura" más arriba) y la compilación de producción son responsabilidad de CI— Ejecutarlos localmente no agrega ninguna señal que las comprobaciones PR no le proporcionen ya, y en máquinas más pequeñas puede saturar el host (#8084):
 
 - Ejecute los archivos de prueba que cubren su cambio: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Ejecutar `npm run lint`
@@ -420,7 +423,7 @@ Escribe pruebas unitarias en `tests/unit/` que cubran, como mínimo:
 - [ ] Las respuestas de error se enrutan a través de `buildErrorBody()` / `sanitizeErrorMessage()` — sin rastros de pila sin procesar en los cuerpos de las respuestas (consulte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Los comandos de Shell (`exec` / `spawn`) pasan valores de tiempo de ejecución a través de `env`, no a través de interpolación de cadenas.
 - [ ] Todas las entradas validadas con esquemas Zod
-- [ ] Registro de cambios** fragmento** agregado en `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para cambios de cara al usuario (ver [`changelog.d/README.md`](./changelog.d/README.md) ) — do** no** editar `CHANGELOG.md` directamente; Los fragmentos se agregan en el momento del lanzamiento y nunca entran en conflicto entre PRs
+- [ ] Registro de cambios** fragmento** agregado en `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para cambios de cara al usuario (ver [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** no** editar `CHANGELOG.md` directamente; Los fragmentos se agregan en el momento del lanzamiento y nunca entran en conflicto entre PRs
 - [ ] Documentación actualizada (si aplica)
 - [ ] No se abrieron nuevas alertas CodeQL /Escaneo secreto, o cada una se descartó con una justificación técnica que haga referencia al documento `docs/security/` relevante.
 - [ ] Rutas que generan procesos secundarios (`/api/mcp/`, `/api/cli-tools/runtime/`) clasificados como `isLocalOnlyPath()` en `src/server/authz/routeGuard.ts` — consulte [la regla estricta #15](docs/security/ROUTE_GUARD_TIERS.md)

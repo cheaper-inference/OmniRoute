@@ -37,95 +37,75 @@ An auna akan wannan codebase: `coding-safe` da `balanced` suna ɗaga `minCompres
 
 Kunshin yana warware girman samfurin sa da bayanin martaba daga tsarin yanayin sa. OmniRoute ba ta taɓa ƙaddamar da shawarar ba: adaftan yana haɗa ƙofar ƙirar zuwa mafi ƙanƙantar fakitin, don haka saitunan mahalli na iya taƙaita jerin izini kawai, ba za su taɓa faɗaɗa shi sama da ƙimar OmniRoute ba.
 
-## Rijistar Injin
+## Injin Registry
 
-Rijistar yana cikin `open-sse/services/compression/engines/registry.ts`. Injuna suna samar da ƙa'ida guda da suke bi tare:
+Wurin yin rajista yana zaune a cikin `open-sse/services/compression/engines/registry.ts`. Injiniya suna fallasa kwangilar da aka raba:
 
-- `id`: tsayayyen id na inji kamar `caveman` ko `rtk`
-- `apply(text, config)`: tsohuwar hanyar aiwatarwa da tsarin bututun da aka jera ke amfani da ita
-- `compress(input, config)`: babbar hanyar aiwatarwa wadda ke mayar da rubutu + ƙididdiga
-- `getConfigSchema()`: tana mayar da tsarin da ya yi kama da JSON-Schema na ingantaccen saitin config
-- `validateConfig(config)`: tana mayar da `{ valid, errors[] }`
+- `id`: tabbatattun injin id kamar `caveman` ko `rtk`
+- `apply(text, config)`: hanyar aiwatar da gadon da aka yi amfani da shi ta hanyar toshe bututun mai
+- `compress(input, config)`: hanyar aiwatarwa ta farko ta dawo da kididdigar +
+- `getConfigSchema()`: yana dawo da sifar JSON-Schema mai inganci mai inganci
+- `validateConfig(config)`: dawo `{ valid, errors[] }`
 
-Yin rajista yana amfani da `registerCompressionEngine(engine)` (ko `registerEngine` don lokuta na ci-gaba),
-wanda ke kiran `assertValidEngine()` da `validateConfig(defaultConfig)` kafin karɓa.
-Yi amfani da `unregisterCompressionEngine(id)` don cire inji yayin da tsarin ke gudana.
+Rijista yana amfani da `registerCompressionEngine(engine)` (ko `registerEngine` don shari'o'in ci gaba), wanda ke kiran `assertValidEngine()` da `validateConfig(defaultConfig)` kafin karɓa. Yi amfani da `unregisterCompressionEngine(id)` don cire inji a lokacin aiki.
 
-`strategySelector.ts` yana rajistar injunan da ke zuwa tare da tsarin kafin matsawa ya gudana. Wannan yana ba samfoti,
-matsawar lokacin aiki, yanayin jeri, gwaje-gwaje, da injuna na gaba damar amfani da hanyar aiwatarwa iri ɗaya.
+`strategySelector.ts` tana yin rijistar ginanniyar injuna kafin matsawa ta gudana. Wannan yana ba da damar samfoti, matsawar lokacin aiki, yanayin da aka tattara, gwaje-gwaje, da injunan gaba su yi amfani da hanyar aiwatarwa iri ɗaya.
 
-### Matsawar bayanin MCP (mai alaƙa)
+### matsawa bayanin MCP (mai alaƙa)
 
-Wani rijista na daban yana matsa metadata na bayanin kayan aikin MCP a matakin rijista — duba
-`open-sse/mcp-server/descriptionCompressor.ts` da [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Yana sake amfani da
-ƙa'idojin Caveman amma yana aiki a kan metadata na kayan aiki, ba kan payload na buƙata ba.
+Wurin yin rajista daban yana matsawa MCP bayanin kayan aikin metadata a matakin-rejista — duba `open-sse/mcp-server/descriptionCompressor.ts` da [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Yana sake amfani da ƙa'idodin Caveman amma yana aiki akan metadata na kayan aiki, ba neman lodin biya ba.
 
-### Ƙarin injunan da ke zuwa tare da tsarin
+### Ƙarin ginanniyar injuna
 
-Baya ga Caveman, RTK, da LLMLingua-2, rijistar yana zuwa da wasu ƙwararrun injunan da ba sa jawo asarar bayanai /
-na tsari (waɗanda tsarin bututun da aka jera, filin gwaji, da gwaje-gwaje ke amfani da su):
+Bayan Caveman, RTK, da LLMLingua-2, rajistan yana jigilar injunan asara da yawa na musamman (ana amfani da bututun da aka toshe, filin wasa, da gwaje-gwaje):
 
-| Inji          | Id              | Abin da yake yi                                                                                                                                                                                             |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): yana maye gurbin manyan tubalan rubutu masu jere da manazarta masu adireshin abun ciki, don a aika tubalan da aka maimaita/manya sau ɗaya sannan a yi nuni da su daga baya. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): matsawar bayanan tabula ba tare da asara ba ga payload na JSON-array masu tsari iri ɗaya zuwa sifar ginshiƙai ta `[N rows]`.                                                        |
-| ionizer       | `ionizer`       | Ɗaukar samfuran layuka daga kai/tsakiya/ƙarshe don manyan tubalan masu tsari iri ɗaya, tare da adana ɓangaren tsakiyar da aka cire a matsayin manazarar CCR mai adireshin abun ciki.                        |
-| session-dedup | `session-dedup` | Cire maimaituwar abun ciki tsakanin zagaye bisa adireshin abun ciki (wanda TokenMizer ya yi wahayi): yana cire rubutun da aka riga aka gani a zagayen baya na session ɗin guda.                             |
+| Injin          | Id               | Abin da yake yi                                                                                                                                                                                                   |
+| -------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR            | `ccr`            | Abun ciki-Damfara-Dawowa (H4): yana maye gurbin manyan tubalan rubutu masu jujjuyawa tare da abubuwan da aka gabatar da abun ciki, don haka ana aika tubalan repeated/large sau ɗaya sannan a bi da su daga baya. |
+| dakin kai      | `headroom`       | SmartCrusher (H3 + N5): rashin asara tambura tara kayan aikin JSON-array mai kama da juna a cikin nau'in `[N rows]` na shafi.                                                                                     |
+| ionizer        | `ionizer`        | Samfurin jeri Head/middle/tail don manyan tubalan kamanni, tana adana tsakiyar rufaffiyar azaman bayanin abin da ke cikin CCR.                                                                                    |
+| zaman-tsare    | `session-dedup`  | Rarraba juzu'i-nau'i-nauyi (TokenMizer-wahayi): yana kawar da rubutun da aka riga aka gani a farkon juyi na wannan zama.                                                                                          |
+| karatun-rayuwa | `read-lifecycle` | Ficewa, an kashe tsoho. Ya ruguje Karatun kayan aiki-sakamakon ɗan gajeren kujeru sau ɗaya kawai daga baya Read/Write ta taɓa hanya ɗaya. Rasa da ma'ana: yana sake rubuta saƙon da aka riga aka aika.            |
 
-**Umarni na ƙa'idar dawo da CCR (#8033):** a karon farko da CCR ya maye gurbin ≥1 tubali a cikin
-buƙata, injin yana saka saƙon `system` guda ɗaya da ba ya canza sakamako idan aka maimaita shi a farko (yana farawa da
-alamar sentinel ta `[CCR protocol]`) domin koya wa mai kira yarjejeniyar alama → kayan aiki: abin da
-alamar `[CCR retrieve hash=<24hex> chars=N]` take nufi, cewa dole ne a kwafi hash ɗin ba tare da wani sauyi ba
-(duk haruffan hex 24 — kuskuren kwafin hash shi ne mafi yawan dalilin rashin samun "block not found"),
-da kuma cewa alamar `[dedup:ref sha=...]` tana nufin "duba baya cikin tarihi", ba "kira kayan aikin"
-ba. Ana saka bayanin **kawai idan `tools[]` da mai kiran ya bayyana sun tabbatar cewa zai iya
-isa ga `omniroute_ccr_retrieve` da gaske** (`callerSupportsCcrRetrieve()` a cikin
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mai kira na yau da kullum
-mai dacewa da OpenAI wanda ba shi da wannan kayan aikin ba zai taɓa samun umarnin kiran abin da
-ba zai iya isa gare shi ba. Ana tabbatar da rashin maimaitawa ta hanyar bincika tarihin saƙonni don neman sentinel
-kafin sakawa, don haka buƙatun zagaye da yawa (waɗanda ke sake kunna saƙonnin baya) ba sa tara
-bayanin sau ɗaya a kowane zagaye.
+**umarni na dawo da CCR (#8033):** A karo na farko CCR ya maye gurbin ≥ 1 block a cikin buƙatun, injin yana tsara saƙo guda ɗaya, idempotent `system` (jagora tare da `[CCR protocol]` sentinel) yana koya wa mai kira alamar → kayan aiki: abin da alamar `[CCR retrieve hash=<24hex> chars=N]` ke nufi, cewa za a yi kwafin hash verbatim (duk 24 hex characters — ba za a iya kwafin hashes) ba. `[dedup:ref sha=...]` tana nufin "duba tarihi", ba "kira kayan aiki ba". An yi allurar bayanin kula** kawai lokacin da mai kiran ya yi tallan `tools[]` ya tabbatar zai iya kaiwa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a sarari mai kira mai jituwa na OpenAI ba tare da wannan kayan aikin ba ya taɓa samun umarni don kiran abin da ba zai iya kaiwa ba. Ana aiwatar da rashin ƙarfi ta hanyar bincika tarihin saƙo na ma'aikaci kafin allura, don haka buƙatun-juyawa (waɗanda suke maimaita saƙon da suka gabata) ba sa tara bayanin sau ɗaya a kowane biki.
+
+### Dace
+
+An kashe saitin matakin `compressToolResults` ta tsohuwa. Wannan asarar zaɓin shiga ya sami maki-rubutu-kawai taɗi na OpenAI da sakamakon kayan aikin Anthropic na aƙalla haruffa 1,000 akan sabon mai amfani da jujjuyawar rubutu. Yana adana sakamakon da aka yiwa alama a matsayin kurakurai da fitarwa mai kama da lambar tushe. Layukan da ba komai ba, kanun alamomi, lambar layi, shingen lamba, da layuka tare da lambobi, hanyoyi, URLs, prefixes kuskure, firam ɗin tari, ko nau'i-nau'i `key=value` ana kiyaye su a waje da tsarin kasafin kuɗi.
 
 ## Caveman
 
-Yanayin Caveman yana mai da hankali kan taƙaita ma’anar rubutu na yau da kullum:
+Yanayin Caveman yana mai da hankali kan ƙayyadaddun kalmomi na al'ada:
 
-- yana kiyaye tubalan lamba, URLs, JSON, hanyoyin fayil, da tsararrun bayanai
-- yana cire kalmomin cike gurbi, shakku, maimaita mahallin bayani, da dogayen jimlolin haɗawa
-- yana goyon bayan fakitin ƙa’idojin fayil masu la’akari da harshe a cikin `open-sse/services/compression/rules/`
-- ana ci gaba da samunsa ta tsoffin yanayin `standard`, `aggressive`, da `ultra`
+- yana adana shingen lambobin katanga, URLs, JSON, hanyoyi, da bayanan da aka tsara; Lambar layin da ba ta da shinge ba tana samun kariya ne kawai lokacin da yawancin layukanta suka yi kama da lamba (`caveman.ts:241`)
+- yana cire filler, shinge, maimaita mahallin, da kalmomin haɗin kai
+- yana goyan bayan fakitin dokokin fayil na sane da harshe a cikin `open-sse/services/compression/rules/`
+- ya rage ta hanyar gadon `standard`, `aggressive`, da `ultra` halaye
 
-Fuskar dashboard ɗin ita ce `Dashboard -> Context & Cache -> Caveman`.
+Fagen dashboard shine `Dashboard -> Context & Cache -> Caveman`.
 
-Rahotannin Caveman na upstream sun nuna raguwar token ɗin fitarwa da `~75%`, matsakaicin tanadin fitarwa na `65%` a gwaje-gwajen ma’auni
-tare da kewayon `22-87%`, da kayan aikin matse shigarwa na `~46%`. OmniRoute yana amfani da adadin Caveman na ɓangaren shigarwa
-yayin rubuta bayanin tanadin prompt/mahalli da aka jera tare; yanayin fitarwa na Caveman ya kasance wata siffa ta daban
-ta halayyar amsa.
+Caveman na sama yana ba da rahoton `~75%` abubuwan fitarwa, `65%` matsakaicin tanadin fitarwa a ma'auni tare da kewayon `22-87%`, da kayan aikin shigar-zurfin `~46%`. OmniRoute yana amfani da lambar shigar-gefen Caveman lokacin da ake tattara tarin ajiyar prompt/context ; Yanayin fitarwa na Caveman ya kasance keɓantaccen fasalin amsa-halayen.
 
 ## RTK
 
-Yanayin RTK yana mai da hankali kan fitarwar umarni da kayan aiki:
+Yanayin RTK yana mai da hankali kan umarni da fitar da kayan aiki:
 
-- yana gano nau’ikan fitarwa kamar `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  gwaje-gwajen Cargo/Go, gina TypeScript/Vite/Webpack, ESLint, bincike/shigarwar npm, rajistan ayyukan Docker,
-  `find`/`grep` na shell, jerin sawun stack, da rajistan ayyuka na gama-gari
-- yana amfani da matatan JSON guda 49 daga `open-sse/services/compression/engines/rtk/filters/`
-- yana goyon bayan bututun aiki na bayyanawa irin na RTK: cire ANSI, sauyawa, tsallake sauran aiki idan fitarwa ta dace,
-  cire/riƙe layuka, yanke tsawon kowane layi, yanke head/tail/max-line, da koma-bayan idan babu komai
-- yana goyon bayan matatan aikin da ke buƙatar amincewa a `.rtk/filters.json` da matatan gama-gari a
-  `DATA_DIR/rtk/filters.json`
-- yana cire jerin ANSI, hayaniyar ci gaba, maimaitattun layuka, da rubutun samfurin da ba ya taimakawa
-- yana kiyaye kurakuran da za a iya ɗaukar mataki a kansu, gargaɗi, taƙaitawa, fayilolin da aka canza, da mahallin ƙarshen fitarwa
-- zai iya, idan an zaɓa, riƙe danyen fitarwa da aka ɓoye bayanansa domin dawo da bayanai/gyara matsala ta hanyoyin gudanarwa
-  masu tantance sahihanci
+- yana gano azuzuwan fitarwa kamar `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, gwajin Cargo/Go, gina TypeScript/Vite/Webpack, ESLint, npm audit/installs, rajistan ayyukan Docker, harsashi `find`/`grep`, tari, da tarin bayanai
+- yana amfani da ginanniyar tace JSON daga `open-sse/services/compression/engines/rtk/filters/` (gudanar `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` don ƙidayar)
+- yana goyan bayan bututun shela irin na RTK: cirewar ANSI, maye gurbin, gajeriyar fitowar wasa, layin strip/keep, yanke kowane layi, tsagewar head/tail/max-line, da koma baya mara komai.
+- yana goyan bayan amintattun matatun aikin a cikin `.rtk/filters.json` da matattarar duniya a cikin `DATA_DIR/rtk/filters.json`
+- tsiri jerin ANSI, hayaniyar ci gaba, layukan da aka maimaita, da farantin karfe mara amfani
+- yana adana gazawar aiki, faɗakarwa, taƙaitawa, fayilolin da aka canza, da mahallin wutsiya
+- yana adana layin sakamako na gudu (`VET_OK`, `exit code 0`, `SUCCESS`, alamun `[rtk:...]` na kansa) ta hanyar matakan layin: kawai tsarin binciken salon `error`/`fail` an kiyaye shi a baya, don haka jerin abubuwan da suka dace da layin `warning:` guda ɗaya ya share kawai shaidar cewa gudu ya wuce.
+- yana gudanar da matakan share layin tacewa (`includePatterns` / `dropPatterns` / `collapsePatterns`) kawai lokacin da aka tabbatar da umarnin (gano ƙwaƙƙwaran `>= 0.5`, ko tsarin tsarin nata na tace ya dace), saboda zaɓin tace shima yana komawa cikin abubuwan regexes kuma ɗayan abun ciki ya bugu shine amincewa `0.25`: `cat README.md` yana dawowa azaman layin `* bullet` guda biyu waɗanda suka dace da tace `git-branch`
+- yana kawar da sakamakon kayan aiki wanda ke haɗa fayiloli da yawa a kowane fayil (`--- path ---`, `=== path ===`, `<file path=...>`), don haka fayilolin da ke tsakiyar suna kiyaye takensu da abun ciki maimakon su ɓace a bayan yanke head/tail gabaɗaya.
+- na iya riƙe ɗanyen kayan aikin da aka gyara don zaɓin recovery/debugging ta hanyar ingantattun hanyoyin gudanarwa
 
-Fuskar dashboard ɗin ita ce `Dashboard -> Context & Cache -> RTK`.
+Fagen dashboard shine `Dashboard -> Context & Cache -> RTK`.
 
-Cikakkun bayanan aiki don matatu na musamman, amincewa, tabbatarwa, da dawo da danyen fitarwa suna cikin
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Cikakkun bayanai na aiki don masu tacewa na al'ada, amincewa, tabbatarwa, da ɗanyen dawo da kayan aiki kai tsaye a cikin [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Rahotannin RTK na upstream sun nuna tanadin `60-90%` wajen matse fitarwar umarni. Misalin README ɗinsa ya nuna zaman Claude Code
-na mintuna 30 yana raguwa daga token `~118,000` zuwa `~23,900`, wato an tanadi `79.7%`.
+RTK na sama yana ba da rahoton ajiyar `60-90%` don matsawa-fitarwa. Misalinsa na README yana nuna zaman lambar Claude na minti 30 yana tafiya daga alamun `~118,000` zuwa `~23,900`, ko `79.7%` ajiye.
 
 ## LLMLingua-2 (Pruning Semantic)
 

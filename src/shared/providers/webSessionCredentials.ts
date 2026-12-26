@@ -58,13 +58,6 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie"],
   },
-  "tinycms-web": {
-    kind: "token",
-    credentialName: "app-config-uuid",
-    placeholder: "R...",
-    acceptsFullCookieHeader: false,
-    storageKeys: ["apiKey", "token", "uuid", "app-config-uuid"],
-  },
   "grok-web": {
     kind: "cookie",
     credentialName: "sso + sso-rw",

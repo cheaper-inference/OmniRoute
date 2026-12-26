@@ -10,6 +10,8 @@ Tất cả các route API quản lý OmniRoute được phân loại vào một 
 tầng bảo vệ. Việc phân loại là tĩnh, được định nghĩa trong
 `src/server/authz/routeGuard.ts`, và được đánh giá trước khi bất kỳ nhánh xác thực nào khác chạy.
 
+Trong phiên bản Microsoft Store, chính sách quản lý áp dụng `LOCAL_ONLY` trước, sau đó trả về `403 STORE_EDITION_DISABLED` cho các tuyến đường bị hạn chế. Nó chặn mọi phương thức tại các trình xử lý dịch vụ nhúng trong `/api/services`, bao gồm cả các lần đọc trạng thái và mô hình cũng như tại tra cứu cập nhật CLIProxyAPI trong `/api/version-manager/check-update`. Nó cũng chặn các đột biến dưới `/api/local` (trình khởi chạy dịch vụ cục bộ), `/api/vnc-session`, `/api/system/version` (cập nhật bảng điều khiển) và `/api/plugins/marketplace/install`, cùng với các hoạt động MITM, kiểm tra lưu lượng, nhị phân đường hầm và trình quản lý phiên bản bị hạn chế. Đường dẫn ủy quyền trả lời trực tiếp các câu hỏi trước CORS. Các kỹ năng tích hợp `eval_code` và `execute_command` thực thi hạn chế phiên bản trước khi gọi trình chạy hộp cát.
+
 ## Các tầng
 
 ### Tầng 1 — LOCAL_ONLY
@@ -69,6 +71,7 @@ phân loại là local-only.
 | `/api/jobs`, `/api/jobs/`                                                                                | Điều khiển trình chạy tác vụ — thực thi công việc được lập lịch ở phía máy chủ                                                 |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` trước khi nhập thông tin xác thực                                                              |
 | `/api/oauth/kiro/auto-import`                                                                            | Đọc các tệp thông tin xác thực Kiro CLI từ máy chủ                                                                             |
+| `/api/oauth/cliproxy-import`                                                                             | Đọc tệp xác thực CLIProxyAPI từ máy chủ và nhập chúng dưới dạng kết nối                                                        |
 | `/api/skills/collect/`                                                                                   | Thu thập skill — phát hiện/cài đặt các công cụ cục bộ                                                                          |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Đăng ký trình xử lý kỹ năng + thực thi — tiếp cận việc khởi tạo container sandbox (GHSA-jx89)                                  |
 | `/api/discovery/`                                                                                        | Các thăm dò phát hiện mạng cục bộ/nhà cung cấp                                                                                 |
@@ -107,25 +110,18 @@ là một trong số đó — nó liệt kê các hàng thực thi đã lưu (ha
 trong khi `POST /api/skills/executions`, vốn chạy một kỹ năng và tiếp cận việc khởi tạo container sandbox, vẫn chỉ dành cho loopback.
 Một thao tác đọc được miễn trừ sẽ chuyển xuống tầng MANAGEMENT.
 
-**#7895 — phạm vi hẹp của `mcp:connect`:** ngoại lệ `/api/mcp/` CŨNG chấp nhận
-một khóa Bearer chứa phạm vi hẹp `mcp:connect`
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), được kiểm tra thông qua
-`hasMcpConnectOrManageScope()` trong `src/server/authz/policies/management.ts`.
-Phạm vi này CHỈ áp dụng cho `/api/mcp/` — `mcp:connect` không cấp quyền trên bất kỳ tuyến quản lý nào khác
-(bao gồm mọi tiền tố bỏ qua LOCAL_ONLY khác, nếu sau này có thêm), và cố ý bị loại khỏi
-`MANAGEMENT_API_KEY_SCOPES`. Khóa chứa `manage`/`admin` vẫn vượt qua ngoại lệ chính xác như trước đây;
-`mcp:connect` là một lựa chọn có đặc quyền thấp hơn dành cho các ứng dụng khách MCP từ xa chỉ cần quyền MCP,
-không cần quyền quản lý rộng.
+**#7895 — `mcp:connect` phạm vi hẹp:** `/api/mcp/` carve-out ALSO chấp nhận khóa Bearer giữ phạm vi `mcp:connect` hẹp (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), được kiểm tra qua `hasMcpConnectOrManageScope()` trong `src/server/authz/policies/management.ts`. Điều này nằm trong phạm vi các tuyến vận chuyển MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` trong chính sách) — mọi tuyến `/api/mcp/*` khác, bao gồm `/api/mcp/restart`, đều cần `manage`/`admin`. `mcp:connect` không cấp gì cho bất kỳ tuyến quản lý nào khác (bao gồm mọi tiền tố bỏ qua LOCAL_ONLY khác, nếu có thêm một tiền tố) và nó được cố tình loại trừ khỏi `MANAGEMENT_API_KEY_SCOPES`. Một phím giữ `manage`/`admin` vẫn vượt qua việc khắc chính xác như trước; `mcp:connect` là một giải pháp thay thế có đặc quyền thấp hơn dành cho những người gọi chỉ MCP từ xa, những người không cần quyền truy cập quản lý rộng rãi.
 
-| Yêu cầu                                                     | Đường dẫn                  | Kết quả                      |
-| ----------------------------------------------------------- | -------------------------- | ---------------------------- |
-| Không phải loopback, không có Bearer                        | `/api/mcp/*`               | 403 LOCAL_ONLY               |
-| Không phải loopback, Bearer có phạm vi `manage`             | `/api/mcp/*`               | Cho phép                     |
-| Không phải loopback, Bearer có phạm vi `mcp:connect`        | `/api/mcp/*`               | Cho phép                     |
-| Không phải loopback, Bearer không có `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY               |
-| Không phải loopback, Bearer có phạm vi `mcp:connect`        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY               |
-| Không phải loopback, Bearer có phạm vi `manage`             | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY               |
-| Loopback, có/không có Bearer                                | mọi LOCAL_ONLY             | Cho phép (vượt qua kiểm tra) |
+| Lời yêu cầu                                            | Con đường                            | Kết quả                |
+| ------------------------------------------------------ | ------------------------------------ | ---------------------- |
+| Không vòng lặp, không có Bearer                        | `/api/mcp/*`                         | 403 LOCAL_ONLY         |
+| Không vòng lặp, Bearer với phạm vi `manage`            | `/api/mcp/*`                         | Cho phép               |
+| Không vòng lặp, Bearer với phạm vi `mcp:connect`       | `/api/mcp/{stream,sse,status,tools}` | Cho phép               |
+| Không vòng lặp, Bearer với phạm vi `mcp:connect`       | `/api/mcp/*` khác (ví dụ `restart`)  | 403 LOCAL_ONLY         |
+| Không vòng lặp, Bearer không có `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY         |
+| Không vòng lặp, Bearer với phạm vi `mcp:connect`       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY         |
+| Không vòng lặp, Bearer với phạm vi `manage`            | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY         |
+| Loopback, any/no Bearer                                | bất kỳ LOCAL_ONLY                    | Cho phép (đi qua cổng) |
 
 #### Hướng dẫn vận hành & kiểm tra nhật ký
 
@@ -139,27 +135,7 @@ Hai trách nhiệm vận hành vẫn còn:
   loopback, sẽ mở lại chính lớp RCE mà tầng này đóng. Chỉ expose
   dashboard/API thông qua proxy — tuyệt đối không expose các route có khả năng
   spawn.
-- **Giữ bypass manage-scope ở mức tối thiểu.** Theo mặc định, chỉ `/api/mcp/` và
-  `/api/resilience/connections` chỉ đọc mới có thể bypass, và chỉ với API key có
-  scope `manage` hoặc một phiên dashboard đã xác thực. `SPAWN_CAPABLE_PREFIXES` không
-  bao giờ được thêm vào danh sách bypass — zod schema từ chối chúng và
-  `isLocalOnlyBypassableByManageScope` từ chối chúng tại runtime (defence-in-depth),
-  đó là ý nghĩa của thông báo "cannot be made bypassable" trên dashboard. Danh sách
-  từ chối tương tự cũng giữ một số route LOCAL_ONLY không spawn nhưng cũng tuyệt đối
-  không được truy cập từ xa — `/api/oauth/kiro/auto-import` (đọc các tệp thông tin
-  xác thực Kiro trên host), `/api/discovery/` và `/api/issue-agent/`. Trình tải
-  snapshot runtime cũng loại bỏ các mục như vậy khỏi một settings row đã lưu, còn
-  tính năng import JSON cũ (`/api/settings/import-json`) không bao giờ ghi các khóa
-  bypass. Mọi mục `LOCAL_ONLY_API_PREFIXES` phải либо nằm trong danh sách từ chối hoặc
-  được xem xét là đủ điều kiện bypass
-  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Các route có khả năng
-  spawn với dynamic-segment và static-path dưới `/api/providers/` (ví dụ `/login`,
-  `/refresh-cursor`) được bao phủ bởi `SPAWN_CAPABLE_PATTERNS` /
-  `SPAWN_CAPABLE_PATTERN_ANCESTORS` dựa trên regex trong phần bổ trợ tại
-  `src/shared/constants/spawnCapablePrefixes.ts`, chứ không phải bởi mảng phẳng
-  `SPAWN_CAPABLE_PREFIXES` — mảng phẳng sẽ phải bao phủ toàn bộ prefix
-  `/api/providers/` để bắt được chúng, khiến cây route bị mở rộng quá mức trong khi
-  dashboard từ xa vẫn sử dụng hợp lệ cho CRUD provider.
+- **Giữ mức bỏ qua phạm vi quản lý ở mức tối thiểu.** Theo mặc định, chỉ `/api/mcp/` và `/api/resilience/connections` chỉ đọc mới có thể bỏ qua và chỉ với khóa `manage` -scoped API hoặc phiên bảng điều khiển được xác thực. `SPAWN_CAPABLE_PREFIXES` không bao giờ có thể được thêm vào danh sách bỏ qua — lược đồ zod từ chối chúng và `isLocalOnlyBypassableByManageScope` từ chối chúng trong thời gian chạy (bảo vệ chuyên sâu), đó là ý nghĩa của bảng điều khiển khi nói "không thể bỏ qua". Danh sách từ chối tương tự cũng chứa một số tuyến LOCAL_ONLY không xuất hiện nhưng không bao giờ có thể truy cập được từ xa — `/api/oauth/kiro/auto-import` (đọc tệp thông tin xác thực Kiro trên máy chủ), `/api/oauth/cliproxy-import` (đọc thư mục xác thực CLIProxyAPI trên máy chủ), `/api/discovery/` và `/api/issue-agent/`. Trình tải ảnh chụp nhanh thời gian chạy cũng loại bỏ các mục như vậy khỏi hàng cài đặt được lưu trữ và nhập JSON kế thừa (`/api/settings/import-json`) không bao giờ ghi các khóa bỏ qua. Mọi mục nhập `LOCAL_ONLY_API_PREFIXES` phải nằm trong danh sách từ chối hoặc được xem xét là đủ điều kiện bỏ qua (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Các tuyến đường có khả năng sinh sản theo phân đoạn động và đường dẫn tĩnh trong `/api/providers/` (ví dụ: `/login`, `/refresh-cursor`) được bao phủ bởi `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` đồng hành dựa trên biểu thức chính quy trong `src/shared/constants/spawnCapablePrefixes.ts`, không phải bởi mảng `SPAWN_CAPABLE_PREFIXES` phẳng — mảng phẳng sẽ phải bao gồm toàn bộ tiền tố `/api/providers/` để bắt chúng, mở rộng quá mức một bảng điều khiển từ xa dạng cây tuyến đường được sử dụng hợp pháp cho nhà cung cấp CRUD.
 
 **Kiểm tra quyền truy cập** — để xác minh không có truy cập ngoài host nào đến các
 route này:
@@ -185,12 +161,14 @@ handler đọc phán quyết peer đáng tin cậy bằng `getRequestPeerLocalit
 nguồn không spawn (trạng thái đã lưu, settings, kiểm tra fs), với cờ
 `probed: false`.
 
-| Route                                                            | Probe skipped for remote callers                                    |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) and CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` and the python `--version` probes                  |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
-| `GET /api/tunnels/cloudflared` (GET-exempt from LOCAL_ONLY)      | `which cloudflared` PATH lookup                                     |
+| Route                                                            | Probe skipped for remote callers                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) and CLI-fallback spawn                        |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Khám phá danh mục CLI Rosebud; một người gọi từ xa nhận được 403                           |
+| `POST /api/v1/images/generations`                                | Thế hệ CLI Rosebud; người gọi từ xa nhận được 403 trước khi thực hiện bất kỳ công việc nào |
+| `GET /api/headroom/status`                                       | `which headroom` and the python `--version` probes                                         |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                          |
+| `GET /api/tunnels/cloudflared` (GET-exempt from LOCAL_ONLY)      | `which cloudflared` PATH lookup                                                            |
 
 Một read route mới có kiểm tra host phải tuân theo cùng mẫu này hoặc được phân loại
 thẳng là LOCAL_ONLY.
@@ -338,12 +316,13 @@ hết hạn không âm thầm hạ cấp thành “từ chối”.
 Khi thêm một route mới vào `docs/openapi.yaml`, áp dụng vendor extension tương ứng
 nếu route được phân loại bởi `routeGuard.ts`:
 
-| Phân loại của routeGuard.ts         | Chú thích YAML             | Cơ chế thực thi                                       |
-| ----------------------------------- | -------------------------- | ----------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`           | `x-loopback-only: true`    | Luôn chặn từ non-loopback                             |
-| `ALWAYS_PROTECTED_API_PATHS`        | `x-always-protected: true` | Yêu cầu xác thực ngay cả khi `requireLogin=false`     |
-| Route quản trị/debug nội bộ         | `x-internal: true`         | Mặc định ẩn khỏi /dashboard/api-endpoints             |
-| Không có (public / auth tiêu chuẩn) | (không cần chú thích)      | Quyền truy cập tiêu chuẩn do `requireLogin` kiểm soát |
+| phân loại routeGuard.ts                  | chú thích YAML                       | Thực thi                                                                                   |
+| ---------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`                | `x-loopback-only: true`              | Cấp địa phương được áp dụng trừ khi được miễn                                              |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`          | không có hoạt động nào được miễn trừ | Các phương pháp an toàn (GET/HEAD/OPTIONS) luôn có thể truy cập được trên các đường dẫn đó |
+| `ALWAYS_PROTECTED_API_PATHS`             | `x-always-protected: true`           | Yêu cầu xác thực ngay cả với `requireLogin=false`                                          |
+| Tuyến đường admin/debug nội bộ           | `x-internal: true`                   | Theo mặc định, bị ẩn khỏi/dashboard/api-endpoint                                           |
+| Không có (xác thực công khai/tiêu chuẩn) | (không cần chú thích)                | Truy cập `requireLogin` -controlled tiêu chuẩn                                             |
 
 ### Xác thực
 
@@ -356,6 +335,8 @@ Hai script thực thi tính nhất quán giữa các chú thích YAML và `route
 Cả hai script đều chạy trong pre-commit hook và trong CI.
 
 ### Quy tắc False Positive
+
+Đường dẫn được liệt kê trong `LOCAL_ONLY_API_GET_EXEMPTIONS` không được mang `x-loopback-only` trong các hoạt động theo phương pháp an toàn của nó: thời gian chạy giúp chúng có thể truy cập được theo mục đích (một bảng điều khiển do đường hầm phân phối sẽ thăm dò chúng), vì vậy chú thích sẽ được yêu cầu cao hơn. Người kiểm tra cũng thực thi hướng này.
 
 Nếu `x-always-protected` hoặc `x-loopback-only` được chú thích trên một route KHÔNG nằm trong
 hằng số của `routeGuard.ts`, script coverage sẽ thất bại. Cách sửa luôn là căn chỉnh

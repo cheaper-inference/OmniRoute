@@ -6,11 +6,17 @@ import type {
 } from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
 import type { CachingDetectionContext } from "./cachingAware.ts";
+import type { CompressionMessageSymbolMeta } from "./bodyAdapter.ts";
 import type {
   CompressionStage,
   CompressionWireFormat,
   ImageTransportFidelity,
 } from "./engines/types.ts";
+
+export type CompressionWorkerUtilityMode =
+  "estimateTokens" | "estimateInputTokens" | "compressContext";
+
+export type CompressionWorkerJobMode = CompressionMode | CompressionWorkerUtilityMode;
 
 export interface CompressionWorkerOptions {
   engineStep?: "ultra";
@@ -28,16 +34,23 @@ export interface CompressionWorkerOptions {
   rtkStructuralRenderersEnabled?: boolean;
   /** Caching gate override resolved on the main thread. */
   cachingContext?: CachingDetectionContext;
+  /** Context compaction options when mode === "compressContext". */
+  maxTokens?: number;
+  reserveTokens?: number;
+  keepLatestImages?: number;
+  countOverhead?: boolean;
+  /** Adapter symbol metadata preserved across structured clone for compressContext. */
+  messageMeta?: Array<CompressionMessageSymbolMeta | null>;
 }
 export interface CompressionWorkerJob {
   id: number;
-  body: Record<string, unknown>;
-  mode: CompressionMode;
+  body: unknown;
+  mode: CompressionWorkerJobMode;
   options?: CompressionWorkerOptions;
 }
-export type CompressionWorkerMessage =
+export type CompressionWorkerMessage<T = CompressionResult> =
   | { id: number; type: "step"; step: StackedCompressionStep }
-  | { id: number; type: "result"; result: CompressionResult }
+  | { id: number; type: "result"; result: T }
   | { id: number; type: "error"; error: string };
 
 function isPlainObject(value: object): value is Record<string, unknown> {

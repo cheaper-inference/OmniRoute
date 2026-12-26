@@ -8,6 +8,9 @@
  * - `403 Aliyun account is not real-name verified`
  * - `403 Please bind your Alibaba Cloud account`
  *
+ * The Chinese wording of the same two states is matched as well: `实名认证`
+ * (real-name verification) and `绑定阿里云` (bind Alibaba Cloud).
+ *
  * Treating them as a per-model lockout parks one model, leaves the connection
  * "active", and labels the failure "per-model access/subscription" — sending
  * the operator looking for a per-model permission that does not exist.
@@ -23,6 +26,8 @@
 const ALIYUN_ACCOUNT_STATE_PATTERNS: ReadonlyArray<RegExp> = [
   /\bnot real[- ]name verified\b/i,
   /\bbind your (?:alibaba cloud|aliyun) account\b/i,
+  /实名认证/u,
+  /绑定阿里云/u,
 ] as const;
 
 /**

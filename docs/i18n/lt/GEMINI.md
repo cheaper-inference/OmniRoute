@@ -4,14 +4,9 @@
 
 ---
 
-> **Vienintelis tiesos šaltinis:** visos projekto taisyklės, skirtos DI asistentams, yra pateiktos
-> [`AGENTS.md`](AGENTS.md). Prieš atlikdami bet kokį pakeitimą, perskaitykite visą failą — jame pateiktos 23 griežtos taisyklės,
-> kokybės kontrolės etapai, kodo taisyklės, failų išdėstymo / saugumo reikalavimai saugyklos šakniniam katalogui, saugyklos struktūra
-> ir vietinės kūrimo aplinkos prieigos pastabos, kurios anksčiau buvo pateiktos šiame faile.
+> Prieš atlikdami pakeitimus, perskaitykite [AGENTS.md](../../../AGENTS.md). Jame yra taisyklės, kuriomis dalijasi visi bendraautoriai: 23 griežtos taisyklės, kokybės vartai, kodo taisyklės, kur kiekvienas failas patenka, saugyklos žemėlapis ir kaip pasiekti vietinę kūrimo aplinką.
 
-Pastabos, skirtos būtent „Gemini“:
+Pastabos, taikomos tik Gemini:
 
-- Įgūdžiai aktyvuojami naudojant `activate_skill` įrankį (įgūdžių metaduomenys įkeliami seanso pradžioje,
-  o visas turinys aktyvuojamas pagal poreikį).
-- Šiuo metu nėra jokių kitų tik „Gemini“ skirtų taisyklių. Nepridėkite projekto taisyklių čia iš naujo — vietoje to redaguokite
-  `AGENTS.md`, kad kiekvienas asistentas matytų tas pačias instrukcijas.
+- Įgūdžiai aktyvuojami `activate_skill` įrankiu (prasidėjus seansui įkeliami įgūdžių metaduomenys, o pareikalavus aktyvuojamas visas turinys).
+- Šiandien nėra kitų taisyklių, kurios galiotų tik Gemini. Daugiau nepridėkite projekto taisyklių prie šio failo. Vietoj to redaguokite failą `AGENTS.md`, kad kiekvienas asistentas matytų tas pačias instrukcijas.

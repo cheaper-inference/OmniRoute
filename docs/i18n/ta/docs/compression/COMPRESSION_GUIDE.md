@@ -42,13 +42,13 @@ Client கோரிக்கை
 (`allow-lossy`, `engine:lite` அல்லது பெயரிடப்பட்ட-கலவைத் தேர்வு இல்லாமல்) `compressToolResults: false` உடன் லைட் முறையில் இயங்கும்: முந்தைய
 கருவி முடிவுகள் மாற்றமின்றி வழங்குநரைச் சென்றடையும்.
 
-| நுட்பம்                  | விளக்கம்                                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | தொடர்ச்சியான வெற்று வரிகளையும் இறுதி இடைவெளிகளையும் ஒன்றிணைத்தல்                                |
-| `dedupSystemPrompt`      | நகல் அமைப்பு செய்திகளை அகற்றுதல்                                                                |
+| நுட்பம்                    | விளக்கம்                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | தொடர்ச்சியான வெற்று வரிகளையும் இறுதி இடைவெளிகளையும் ஒன்றிணைத்தல்                          |
+| `dedupSystemPrompt`      | நகல் அமைப்பு செய்திகளை அகற்றுதல்                                                       |
 | `compressToolResults`    | முந்தைய கருவி முடிவுகளை லைட் வரம்பிற்கு துண்டித்தல் (இழப்புடையது: கோரிக்கைத் தேர்வுடன் மட்டும்) |
-| `removeRedundantContent` | மீண்டும் வரும் வழிமுறைகளை நீக்குதல்                                                             |
-| `replaceImageUrls`       | base64 படத் தர URI-களைச் சுருக்குதல்                                                            |
+| `removeRedundantContent` | மீண்டும் வரும் வழிமுறைகளை நீக்குதல்                                                      |
+| `replaceImageUrls`       | base64 படத் தர URI-களைச் சுருக்குதல்                                                  |
 
 **சிறந்த பயன்பாடு:** எப்போதும் இயங்கும் பயன்பாடு, பாதுகாப்பு-முக்கியமான பணிச்சூழல்கள்.
 
@@ -120,10 +120,10 @@ RTK -> Caveman
 OmniRoute இரண்டு மூலங்களிலிருந்து கிடைக்கும் சுருக்கச் சேமிப்புகளை ஆவணப்படுத்துகிறது: அப்ஸ்ட்ரீம் திட்டத்தின் அளவீட்டு முடிவுகள் மற்றும்
 OmniRoute-இன் சொந்த எஞ்சின் ஒருங்கிணைப்பு.
 
-| மூலம்   | இங்கே பயன்படுத்தப்பட்ட அப்ஸ்ட்ரீம் README எண்                                                                                                       |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| மூலம்    | இங்கே பயன்படுத்தப்பட்ட அப்ஸ்ட்ரீம் README எண்                                                                                              |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Caveman | `~75%` குறைவான வெளியீட்டு டோக்கன்கள், அளவீடுகளில் சராசரியாக `65%` வெளியீட்டுச் சேமிப்பு, `22-87%` வரம்பு மற்றும் `~46%` உள்ளீட்டுச் சுருக்கக் கருவி |
-| RTK     | கட்டளை வெளியீட்டில் `60-90%` சேமிப்பு; மாதிரி அமர்வில் `~118,000 -> ~23,900` டோக்கன்கள் அல்லது `79.7%` சேமிப்பு (`~80%`)                            |
+| RTK     | கட்டளை வெளியீட்டில் `60-90%` சேமிப்பு; மாதிரி அமர்வில் `~118,000 -> ~23,900` டோக்கன்கள் அல்லது `79.7%` சேமிப்பு (`~80%`)                    |
 
 ஒன்றுடன் ஒன்று மேற்பொருந்தும் கருவி/சூழல் பேலோடுகளுக்கு, இயல்புநிலை OmniRoute சேர்க்கை எஞ்சின்களை அடுக்குகிறது:
 
@@ -213,14 +213,14 @@ mode** override-இலிருந்து (Default/Off/Lite/Standard/Aggressiv
 
 ஒரே ஒரு request-க்கான compression plan-ஐ மேலெழுத, `x-omniroute-compression` request header-ஐ அனுப்பவும். இதற்கே அதிக முன்னுரிமை — routing-combo override, active profile, auto-trigger மற்றும் panel Default ஆகியவற்றை இது மேலெழுதும். அறியப்படாத மதிப்புகள் புறக்கணிக்கப்படும் (request ஒருபோதும் நிராகரிக்கப்படாது); மேலும் global master switch அனைத்தையும் தொடர்ந்து கட்டுப்படுத்தும்: compression உலகளவில் முடக்கப்பட்டிருக்கும்போது, header மூலம் அதை இயக்க முடியாது. மதிப்புகள்:
 
-| Value         | Effect                                                                                                                        |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | இந்த request-க்கு compression இல்லை.                                                                                          |
-| `default`     | panel-இலிருந்து பெறப்பட்ட Default profile (active profile-ஐப் புறக்கணிக்கும்). Lossy engines முடக்கப்பட்டே இருக்கும்.         |
-| `safe`        | header-ஐ விடுபட்டதற்கு சமம்.                                                                                                  |
-| `allow-lossy` | summaries, relevance filters மற்றும் style rewrites உட்பட, இந்த request-ன் operator plan-ஐ வைத்திருக்கும்.                    |
+| Value         | Effect                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `off`         | இந்த request-க்கு compression இல்லை.                                                                                |
+| `default`     | panel-இலிருந்து பெறப்பட்ட Default profile (active profile-ஐப் புறக்கணிக்கும்). Lossy engines முடக்கப்பட்டே இருக்கும்.        |
+| `safe`        | header-ஐ விடுபட்டதற்கு சமம்.                                                                                        |
+| `allow-lossy` | summaries, relevance filters மற்றும் style rewrites உட்பட, இந்த request-ன் operator plan-ஐ வைத்திருக்கும்.               |
 | `engine:<id>` | இயக்கப்பட்டிருக்கும் போது, ஒரு engine மட்டும்; எடுத்துக்காட்டாக `engine:rtk`. அந்த engine-க்கான per-request opt-in இதுவாகும். |
-| `<combo>`     | பெயரால் (case-insensitive) முதலில், பின்னர் id மூலம் பொருந்தும் பெயரிடப்பட்ட combo.                                           |
+| `<combo>`     | பெயரால் (case-insensitive) முதலில், பின்னர் id மூலம் பொருந்தும் பெயரிடப்பட்ட combo.                                       |
 
 `allow-lossy`, `engine:<id>` அல்லது பெயரிடப்பட்ட combo இல்லாமல், lossy engines பயன்படுத்தப்படாது. Lossy Default, auto-trigger அல்லது routing override downgrade செய்யப்படும்போது, configured stacked pipeline-லிருந்து அறியப்பட்ட lossless steps-ஐ configured order-ல் OmniRoute வைத்திருக்கும். எந்த configured lossless step-மும் மீதமிருக்காதபோது மட்டுமே `session-dedup → lite`-க்கு fallback செய்யும்.
 
@@ -296,12 +296,12 @@ RTK மூல-வெளியீட்டு மீட்டெடுப்ப�
 
 ## கட்டங்களின் செயல்திட்டம்
 
-| கட்டம்    | பயன்முறைகள்                                                                                                                                                              | நிலை               |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| கட்டம் 1  | Off, Lite                                                                                                                                                                | ✅ வெளியிடப்பட்டது |
-| கட்டம் 2  | Standard, Aggressive, Ultra                                                                                                                                              | ✅ வெளியிடப்பட்டது |
-| கட்டம் 3  | RTK, Stacked, Compression Combos                                                                                                                                         | ✅ வெளியிடப்பட்டது |
-| கட்டம் 4  | Output Styles, SLM-tier Ultra, மதிப்பீட்டுக் கட்டமைப்பு                                                                                                                  | ✅ வெளியிடப்பட்டது |
+| கட்டம்    | பயன்முறைகள்                                                                                                                                              | நிலை             |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| கட்டம் 1  | Off, Lite                                                                                                                                              | ✅ வெளியிடப்பட்டது |
+| கட்டம் 2  | Standard, Aggressive, Ultra                                                                                                                            | ✅ வெளியிடப்பட்டது |
+| கட்டம் 3  | RTK, Stacked, Compression Combos                                                                                                                       | ✅ வெளியிடப்பட்டது |
+| கட்டம் 4  | Output Styles, SLM-tier Ultra, மதிப்பீட்டுக் கட்டமைப்பு                                                                                                      | ✅ வெளியிடப்பட்டது |
 | கட்டம் 4C | தகவமைவு சூழல்-அளவு வரம்பு ("dial") — கணக்கீட்டு இயந்திரம் + API (`PUT /api/settings/compression`-இல் `contextBudget`) + கட்டுப்பாட்டகப் பயன்முறை/கொள்கைக் கட்டுப்பாடுகள் | ✅ வெளியிடப்பட்டது |
 
 ---
@@ -382,6 +382,12 @@ Claude Code requests தங்களுடைய `cache_control` breakpoints-ஐ
 தக்கவைத்துக்கொள்கின்றன, மேலும் guard prefix-ஐப் பாதுகாக்கிறது; மற்ற ஒவ்வொரு
 OpenRouter family-யும் (`openai/`, `google/`, `qwen/`, …) stripped மற்றும் unguarded
 நிலையிலேயே இருக்கும்.
+
+#### முன்னொட்டு நிலைத்தன்மை (உருட்டல் முறிவு புள்ளிகள்)
+
+ஒரு வழங்குநர் தற்காலிகச் சேமித்த முன்னொட்டை உள்ளடக்கத்தின் அடிப்படையில் பொருத்துகிறார், பிரேக் பாயிண்ட் — இருக்கும் இடத்தில் அல்ல, ஆனால் எந்த முன்னொட்டை தற்காலிகமாக சேமிக்க வேண்டும் என்பதை பிரேக் பாயிண்ட் தீர்மானிக்கிறது.** அனைத்து** . ஒரு கிளையன்ட் ஒவ்வொரு திருப்பத்தையும் நகர்த்தும்போது (Claude குறியீடு இரண்டாவது முதல் கடைசி செய்தியைக் குறிக்கிறது), குறிக்கப்பட்ட தொகுதியில் வித்தியாசமாக செயல்படும் ஒரு மாற்றம், மார்க்கர் முன்னேறும்போது அதன் ஆரம்ப செய்திகள் மாறும் ஒரு உடலை உருவாக்குகிறது. வழங்குநர் பின்னர் — — பொருந்தக்கூடிய கடைசி பிரேக் பாயிண்ட் வரை மட்டுமே பொருந்துகிறார்.
+
+எனவே சுருக்கம் இருக்க வேண்டும் a** உள்ளடக்கத்தின் தூய செயல்பாடு** : `cache_control` என்பது மெட்டாடேட்டா ஆகும், அது தொடாதது மூலம் கொண்டு செல்லப்படுகிறது, ஒரு தடுப்பைத் தவிர்க்க ஒரு காரணமும் இல்லை. அந்த விதி ஒவ்வொரு செய்திக்கும் இயந்திரங்களை பிணைக்கிறது; `session-dedup` (உள்ளடக்கம் ஏற்கனவே இந்த அமர்வில் அனுப்பப்பட்டுள்ளது), `read-lifecycle` (பின்னர் read/write அதே பாதையைத் தொட்ட பிறகுதான்) மற்றும் முற்போக்கான வயதானது (திருப்பு தூரம்) ஆகியவை செய்தியின் செயல்பாடுகள் அல்ல, அதனால்தான் அந்த ஐடிகள் உறுதியான மெமோ அனுமதிப்பட்டியலுக்கு வெளியே உள்ளன (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` குறிக்கப்பட்ட `tool_result` இந்தக் காரணத்திற்காக (பின்னடைவு: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) சரியாகக் குறிக்கப்படாததைப் போன்றே சுருக்குகிறது, மேலும் நேரலை மண்டலம் (`liveZone.ts`) அதே விதியை ஒரு நிலை உயர்வைச் செயல்படுத்துகிறது.
 
 ### Progressive Aging
 
@@ -494,15 +500,15 @@ Styles-ஐப் பார்க்கவும்).
 `OUTPUT_STYLE_CATALOG`. ஒவ்வொரு style-உம் குறைந்த செலவிலான வெளியீட்டைக் கோரும் system-prompt
 instruction ஆகும்; styles-ஐ ஒன்றாக இயக்கலாம், மேலும் அவை catalog வரிசையில் செலுத்தப்படும்.
 
-| Style                              | `id`            | அது செய்வது                                                                                                                                                                                                                                                                       | Instruction languages                         |
-| ---------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| சுருக்கமான உரை                     | `terse-prose`   | நிரப்பு சொற்கள்/articles/தயக்கச் சொற்களை நீக்கு; தொழில்நுட்ப உள்ளடக்கத்தைத் துல்லியமாக வைத்திரு. இது legacy caveman output mode-இன் அதே உரையாகும் (மீண்டும் எழுதாமல் குறிப்பிடப்படுகிறது).                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| குறைவான code                       | `less-code`     | YAGNI ladder: செயல்படும் மிகச்சிறிய மாற்றம், கோரப்படாத abstractions இல்லை.                                                                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Ponytail (சோம்பேறி senior dev)     | `ponytail`      | "எழுதப்படாத code-தான் சிறந்த code": rewrite-ஐ விட reuse, அறிகுறியை விட மூலக் காரணம், செயல்படும் மிகக் குறுகிய diff.                                                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| எனக்கு ADHD உள்ளது (செயல்-முதலில்) | `i-have-adhd`   | முதலில் செயல் (prose-க்கு முன் command/path/snippet), எண்ணிடப்பட்ட வரையறுக்கப்பட்ட படிகள், ONE concrete next step, preamble/recap/closers இல்லை. [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)-இலிருந்து மாற்றியமைக்கப்பட்டது.                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Antislop UI filter                 | `antislop-ui`   | ஒவ்வொரு visual technique-உம் purpose test-ஐ (hierarchy, identity, readability) கடக்க வேண்டும்; default gradients/glass/glow இல்லை, வரையறுக்கப்பட்ட palette, template layouts இல்லை. இரண்டு antislop styles-உம் no-dead-controls / no-fabricated-claims boundary-ஐச் சேர்க்கின்றன. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Antislop copy மற்றும் மனித filter  | `antislop-copy` | குறிப்பிட்ட copy (em dash, generic CTAs, buzzwords, chatbot closers, invented facts இல்லை) மற்றும் people rules: WCAG AA contrast, visible focus, keyboard reach, empty/loading/error states, mobile reflow.                                                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| சுருக்கமான CJK (文言)              | `terse-cjk`     | `full`/`ultra` பதிலை Classical Chinese (文言)-இல் வழங்கும்; `lite` ஆனது function words, மரியாதைச் சொற்கள் அல்லது embellishment இல்லாத சுருக்கமான பதில்களை மட்டுமே கோரும்.                                                                                                         | zh (locale-gated, கீழே பார்க்கவும்)           |
+| Style                           | `id`            | அது செய்வது                                                                                                                                                                                                                                                        | Instruction languages                         |
+| ------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| சுருக்கமான உரை                   | `terse-prose`   | நிரப்பு சொற்கள்/articles/தயக்கச் சொற்களை நீக்கு; தொழில்நுட்ப உள்ளடக்கத்தைத் துல்லியமாக வைத்திரு. இது legacy caveman output mode-இன் அதே உரையாகும் (மீண்டும் எழுதாமல் குறிப்பிடப்படுகிறது).                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| குறைவான code                    | `less-code`     | YAGNI ladder: செயல்படும் மிகச்சிறிய மாற்றம், கோரப்படாத abstractions இல்லை.                                                                                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (சோம்பேறி senior dev)   | `ponytail`      | "எழுதப்படாத code-தான் சிறந்த code": rewrite-ஐ விட reuse, அறிகுறியை விட மூலக் காரணம், செயல்படும் மிகக் குறுகிய diff.                                                                                                                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| எனக்கு ADHD உள்ளது (செயல்-முதலில்)  | `i-have-adhd`   | முதலில் செயல் (prose-க்கு முன் command/path/snippet), எண்ணிடப்பட்ட வரையறுக்கப்பட்ட படிகள், ONE concrete next step, preamble/recap/closers இல்லை. [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)-இலிருந்து மாற்றியமைக்கப்பட்டது.                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filter              | `antislop-ui`   | ஒவ்வொரு visual technique-உம் purpose test-ஐ (hierarchy, identity, readability) கடக்க வேண்டும்; default gradients/glass/glow இல்லை, வரையறுக்கப்பட்ட palette, template layouts இல்லை. இரண்டு antislop styles-உம் no-dead-controls / no-fabricated-claims boundary-ஐச் சேர்க்கின்றன. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop copy மற்றும் மனித filter | `antislop-copy` | குறிப்பிட்ட copy (em dash, generic CTAs, buzzwords, chatbot closers, invented facts இல்லை) மற்றும் people rules: WCAG AA contrast, visible focus, keyboard reach, empty/loading/error states, mobile reflow.                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| சுருக்கமான CJK (文言)            | `terse-cjk`     | `full`/`ultra` பதிலை Classical Chinese (文言)-இல் வழங்கும்; `lite` ஆனது function words, மரியாதைச் சொற்கள் அல்லது embellishment இல்லாத சுருக்கமான பதில்களை மட்டுமே கோரும்.                                                                                                     | zh (locale-gated, கீழே பார்க்கவும்)               |
 
 ஒவ்வொரு style-உம் மூன்று intensity levels-ஐ வழங்குகிறது — `lite`, `full`, `ultra` — மேலும் ஒவ்வொரு level-உம்
 பகிரப்பட்ட boundaries clause-இல் (`outputMode.ts`-இல் உள்ள `SHARED_BOUNDARIES`) முடிவடைகிறது; இது
@@ -520,16 +526,18 @@ settings API எந்த style id-ஐயும் ஏற்கிறது; ம
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) தேர்வை அட்டவணையுடன் பொருத்துகிறது (தெரியாத id-களும் locale-க்கு பொருந்தாத styles-உம் கைவிடப்படும்; இது ஒருபோதும் பிழையாகாது; எந்த style-க்கும் பொருந்தாத தேர்வு body-யை மாற்றமின்றி விட்டு, `no_styles` எனத் தவிர்க்கப்படும்), தேர்ந்தெடுக்கப்பட்ட instructions-ஐ அட்டவணை வரிசையில் இணைக்கிறது, boundaries clause-ஐ **ஒருமுறை மட்டும்** சேர்க்கிறது (`less-code` அல்லது `ponytail` தேர்ந்தெடுக்கப்பட்டால் safety clause, `SAFETY_BOUNDARIES` அல்லது அதன் மொழிபெயர்ப்பும் சேர்க்கப்படும்), மேலும் block-ஐ ஒரே idempotency marker-ஆன (`[OmniRoute Output Styles]`) உடன் தொடங்குகிறது; இதனால் மீண்டும் பயன்படுத்துவது no-op ஆகும். தீர்மானிக்கப்பட்ட மொழிக்கு (கீழே உள்ள Language selection-ஐப் பார்க்கவும்) மொழிபெயர்ப்பு இருந்தால், English-க்குப் பதிலாக உள்ளூர்மயமாக்கப்பட்ட instruction சேர்க்கப்படும்.
 
-காலியாக இல்லாத `messages` array கொண்ட body-யில், content bypass-க்கு முன்பே idempotency check இயங்கும்: `[OmniRoute Output Styles]` marker ஏற்கனவே மேல்-நிலை `system` field-ல் (string அல்லது content-block array) அல்லது string content கொண்ட system message-ல் இருந்தால், body `already_applied` என மாற்றமின்றி விடப்படும்; keyword check இயங்காது. இல்லையெனில், ஒரு content bypass (`open-sse/services/compression/outputMode.ts`-இல் உள்ள `shouldBypassCavemanOutputMode()`) கடைசி மூன்று messages-ன் உரையை, அவற்றின் role எதுவாக இருந்தாலும், சரிபார்க்கும்; அந்த உரை security, irreversible-action அல்லது clarification keywords-களுடன் பொருந்தினால், அல்லது order-sensitive sequence-ஆன `first`, `then`, `after that`, `before`, `rollback` அல்லது `backup` ஆகியவற்றில் ஒன்றுக்குப் பிறகு 240 characters-க்குள் `delete`, `drop`, `migrate`, `deploy` அல்லது `release` வந்தால், முழு turn-க்குமான styles தவிர்க்கப்படும். **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, இயல்பாக on) இயக்கத்தில் இருக்கும்போது bypass இயங்கும்; toggle-ஐ off செய்வது keyword check-ஐத் தவிர்க்கும்.
+ஐடிம்போடென்சி சோதனையானது உள்ளடக்கத்தை புறக்கணிப்பதற்கு முன் இயங்கும். `[OmniRoute Output Styles]` மார்க்கர் ஏற்கனவே உயர்நிலை `system` புலத்தில், சரம் உள்ளடக்கத்துடன் கூடிய கணினி செய்தி அல்லது தொடர்புடைய கோரிக்கை வடிவத்திற்கான பதில்கள் `instructions` புலத்தில் தோன்றினால், உடல் `already_applied` ஆக மாறாமல் இருக்கும். தி** தானியங்கு தெளிவு பைபாஸ்** மாற்று (`cavemanOutputMode.autoClarity`, முன்னிருப்பாக ஆன்) பாதுகாப்பு, மீளமுடியாத-செயல், தெளிவுபடுத்தல் அல்லது ஆர்டர்-சென்சிட்டிவ் முக்கிய வார்த்தைகளுக்கான மனித பயனர் உரையை சரிபார்க்கிறது. இது உதவியாளர் பதில்கள், கருவி வெளியீடு மற்றும் பயனர் உரைக்குள் `<system-reminder>` பிரிவுகளைப் பயன்படுத்துவதைத் தவிர்க்கிறது. அசல் நினைவூட்டல் உரை இன்னும் மாதிரியை அடையும். இயல்பாகவே சமீபத்திய மனித உரை ஒவ்வொரு திருப்பத்தையும் தீர்மானிக்கிறது. `cavemanOutputMode.cacheStableDecision` இயக்கத்தில் (இயல்புநிலையாக ஆஃப்; `PUT /api/settings/compression` மூலம் அமைக்கவும்), ஒரு கோரிக்கையானது, ப்ராம்ட் கேச்சிங்கை ஆதரிக்கும் அல்லது கேச் மார்க்கரைக் கொண்டு செல்லும் ஒரு கோரிக்கையானது, உரையாடலுக்கான தேர்வை அமைக்க முதல் மனித வரியில் அனுமதிக்கிறது. பின்னர் உரை கேட்கும் அதே கணினி முன்னொட்டு மற்றும் பாணியின் தற்போதைய பாதுகாப்பு எல்லைகளை வைத்திருக்கும். தானியங்கு தெளிவை முடக்குவது முக்கியச் சரிபார்ப்பைத் தவிர்க்கிறது. மல்டிமாடல் கிரவுண்டிங்கைப் பாதுகாக்க, மீடியாவைக் கொண்டு செல்லும் கோரிக்கைகள் ஸ்டைல் இன்ஜெக்ஷனைத் தவிர்க்கின்றன.
 
-bypass turn-ஐ அனுமதிக்கும்போது, `placeSystemInstruction()` (அதே file-ல் உள்ளது), ஒருபோதும் புதிய `messages[0]` உருவாக்காமல், கீழே முதலில் காணப்படும் இடத்தில் block-ஐ வைக்கும்:
+பைபாஸ் செய்திகளுடன் ஒரு திருப்பத்தை அனுமதிக்கும் போது, `placeSystemInstruction()` முதலில் பொருந்தும் இடத்தைப் பயன்படுத்துகிறது:
 
 1. String content கொண்ட தொடக்க system message: அதன் உரைக்குப் பிறகு block சேர்க்கப்படும்.
 2. மேல்-நிலை `system` field: string-ன் உரைக்குப் பிறகு block சேர்க்கப்படும், அல்லது content-block array-க்கு புதிய text block ஆகச் சேர்க்கப்படும்.
 3. String content கொண்ட பின்னர் வரும் முதல் system message: அதன் உரைக்குப் பிறகு block சேர்க்கப்படும்.
-4. மேற்கண்ட எதுவும் இல்லையெனில்: `messages`-ன் முடிவில் புதிய system message-ல் block வைக்கப்படும்.
+4. சிஸ்டம் ப்ராம்ட் இல்லாமல் கேச் செய்யக்கூடிய Claude செய்திகள் கோரிக்கை, `cacheStableDecision` இயக்கப்பட்டது: புதிய உயர்மட்ட `system` புலமானது பிளாக்கை முன்னொட்டிலேயே வைத்திருக்கும்.
+5. சிஸ்டம் ப்ராம்ட் இல்லாமல், `cacheStableDecision` இயலுமைப்படுத்தப்பட்ட கேச் செய்யக்கூடிய அரட்டை நிறைவுக் கோரிக்கை: ஒரு முன்னணி கணினி செய்தி பிளாக்கை அதே நிலையில் வைத்திருக்கும்.
+6. இல்லையெனில் டிரெயிலிங் சிஸ்டம் செய்தியைச் சேர்க்கவும். Claude மொழிபெயர்ப்பு அதை வழியின் முறைமை-திருப்புக் கொள்கையின்படி கையாளுகிறது.
 
-`messages` array இல்லாத body-யில் (அல்லது அது காலியாக இருந்தால்), content bypass இயங்காது; மேல்-நிலை `system` field கருத்தில் கொள்ளப்படாது. String `instructions` field-ன் உரைக்குப் பிறகு block சேர்க்கப்படும்; அந்த field-ல் ஏற்கனவே `[OmniRoute Output Styles]` marker இருந்தால், body `already_applied` என மாற்றமின்றி விடப்படும். Body-யில் string `instructions` field இல்லாமல் `input` (string அல்லது array) இருந்தால், block `instructions` ஆக மாறும்; அந்த field முன்பு வைத்திருந்த string அல்லாத மதிப்பு மாற்றப்படும். String `instructions` field-உம் string அல்லது array `input`-உம் இரண்டும் இல்லாத body மாற்றமின்றி விடப்பட்டு `no_messages` எனத் தவிர்க்கப்படும்.
+மறுமொழி அமைப்புக்கு, தானியங்கு தெளிவு `input` சரத்தை சரிபார்க்கிறது அல்லது மனித பயனர் `input` வரிசையில் திரும்புகிறார். பிளாக் `instructions` சரத்துடன் இணைக்கப்பட்டது, அல்லது `input` உடல் எடுத்துச் சென்று `instructions` சரம் இல்லை என்றால் `instructions` ஆகிவிடும். ஒரு சரம் `instructions` புலம் அல்லது சரம் அல்லது வரிசை `input` இல்லாத ஒரு உடல் மாறாமல் விடப்பட்டு `no_messages` ஆக தவிர்க்கப்படும்.
 
 #### எவ்வாறு இயக்குவது
 
@@ -547,7 +555,7 @@ Dashboard-ல்: **Compression Context → Compression Settings**
 
 Back-compat: `outputStyles` காலியாக இருக்கும்போது, legacy `cavemanOutputMode.enabled` setting, `cavemanOutputMode.intensity`-ல் உள்ள `terse-prose`-க்கு map செய்யப்படும். பின்னர் block `[OmniRoute Output Styles]` marker-உடன் தொடங்கும்; legacy `applyCavemanOutputMode()` injector `[OmniRoute Caveman Output Mode]`-ஐ எழுதியது. Marker-க்குக் கீழே உள்ள உரை en, pt-BR, es, de, fr, it, ru, id மற்றும் vi ஆகியவற்றில் legacy injection-க்கு இணையாக இருக்கும்; ja மற்றும் zh-ல் boundaries clause-க்கு முன் ஒரு கூடுதல் space இருக்கும். `terse-prose` pt-BR, es, de, fr, it, ru, zh, ja, id மற்றும் vi ஆகிய மொழிகளில் மொழிபெயர்க்கப்படும்; ஆகவே resolved language `hu` ஆக இருக்கும் request-க்கு, legacy injector Hungarian உரையைப் பயன்படுத்திய இடத்தில் English உரை கிடைக்கும்.
 
-Output-style language selection (`outputStyles/apply.ts`-இல் உள்ள `resolveOutputStyleLanguage()`): `languageConfig.enabled` on நிலையில் இருக்கும்போது, `autoDetect`, request-ன் `messages` array-ல் text கொண்ட சமீபத்திய user message-ஐ sample செய்கிறது (string content அல்லது அதன் content parts-ன் `text`), பின்னர் Caveman engine-ன் detector (`detectCompressionLanguage()`) மூலம் அதை இயக்குகிறது. Han characters கொண்டும் kana இல்லாமலும் உள்ள text-க்கு detector `zh`-ஐத் தரும்; இல்லையெனில் `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` மற்றும் `id` ஆகியவற்றில் hint matches அதிகம் உள்ள மொழியைத் தரும்; எதுவும் பொருந்தவில்லை என்றால் `en`-ஐத் தரும் — வகைப்படுத்த முடியாத text-க்கு English கிடைக்கும், `defaultLanguage` ஒருபோதும் கிடைக்காது; styles-ல் `vi` text இருந்தாலும் `vi` ஒருபோதும் detect செய்யப்படாது. Responses API body தனது turns-ஐ `input`-ல் வைத்திருப்பதால் அது sample செய்யப்படாது; ஆகவே அதற்கு `defaultLanguage`, பின்னர் English கிடைக்கும். `messages`-ல் எந்த user message-க்கும் text இல்லாதபோது, அல்லது `autoDetect` off நிலையில் இருக்கும்போது, `defaultLanguage` பொருந்தும்; பின்னர் English. `languageConfig.enabled` off நிலையில் இருக்கும்போது, request-க்கு compression combo பொருந்தினால் மட்டும் விதிவிலக்கு — request-ன் routing combo-க்கு ஒதுக்கப்பட்ட combo, அல்லது built-in stacked pipeline-க்கு `chatCore` fallback ஆகப் பயன்படுத்தும் default compression combo: combo-ஐப் பயன்படுத்துவது அந்த request-க்கான `languageConfig.enabled`-ஐ on செய்து, combo-ன் language packs-லிருந்து `defaultLanguage`-ஐ அமைக்கும் (சேமிக்கப்பட்ட value அந்த combo-ன் packs-ல் ஒன்றாக இருந்தால் அதுவே; இல்லையெனில் combo-ன் முதல் pack, இயல்பாக `en`); அதே நேரத்தில் சேமிக்கப்பட்ட `autoDetect` (இயல்பாக on) தொடர்ந்து பொருந்தும். Caveman input engine தனது rule-pack மொழியை வேறுவிதமாகத் தேர்ந்தெடுக்கிறது — ஒவ்வொரு text part-க்கும் தனித்தனியாகவும், auto-detect off நிலையில் `enabledPacks`-ஐ அடிப்படையாகக் கொண்டும்.
+வெளியீட்டு-பாணி மொழித் தேர்வு ( `outputStyles/apply.ts` இல்`resolveOutputStyleLanguage()` ): `languageConfig.enabled` ஆன் மூலம், `autoDetect` மனிதப் பயனர் உரையை `messages` அல்லது Responses `input` இலிருந்து மாதிரிகள் செய்து, கேவ்மேன் இன்ஜினின் மொழி கண்டறிதலை (`detectCompressionLanguage()`) இயக்குகிறது. `cavemanOutputMode.cacheStableDecision` இயக்கத்தில் இருக்கும் போது, இது சமீபத்திய உரை-தாங்கி பயனர் வரியில் அல்லது கேச் செய்யக்கூடிய கோரிக்கையில் முதல் ஒன்றைப் படிக்கும். டிடெக்டர் ஹான் எழுத்துகள் மற்றும் கானா இல்லாத உரைக்கு `zh` வழங்குகிறது; இல்லையெனில் அது `it`, `pt-BR`, `es` `defaultLanguage` `de` `en` `fr`, `ru`, `ja`, `hu` `vi` `id` ஆகியவற்றில் எது — குறிப்புப் பொருத்தங்களைக் `vi` என்பதைத் தரும் கோரிக்கையில் மனித பயனர் உரை இல்லாதபோது அல்லது `autoDetect` முடக்கத்தில், `defaultLanguage` பொருந்தும், பிறகு ஆங்கிலம். `languageConfig.enabled` முடக்கத்தில், கோரிக்கைக்கு ஒரு சுருக்க சேர்க்கை பொருந்தாத வரை மொழி ஆங்கிலம் — ஆகும் (கோரிக்கையின் ரூட்டிங் சேர்க்கைக்கு ஒதுக்கப்படும் ஒரு சேர்க்கை, அல்லது உள்ளமைக்கப்பட்ட அடுக்கப்பட்ட பைப்லைனுக்கான இயல்புநிலை சுருக்க சேர்க்கை chatCore மீண்டும் வரும்): ஒரு சேர்க்கையைப் பயன்படுத்துவது `languageConfig.enabled` ஐ ஆன் செய்து, அந்த கோரிக்கைக்கு `defaultLanguage` சேமிக்கிறது காம்போ பேக்களில் ஒன்றாகும், இல்லையெனில் காம்போவின் முதல் பேக், இது `en` க்கு இயல்புநிலையாக இருக்கும், அதே சமயம் சேமிக்கப்பட்ட `autoDetect` (இயல்புநிலையாக ஆன்) இன்னும் பொருந்தும். கேவ்மேன் இன்புட் இன்ஜின் அதன் ரூல்-பேக் மொழியை ஒவ்வொரு உரை பகுதிக்கும் வித்தியாசமாக — தேர்ந்தெடுக்கிறது மற்றும் தானாக கண்டறியும் ஆஃப், `enabledPacks` இல் நுழைகிறது.
 
 பாணி × மொழி அணி
 `tests/unit/compression/output-styles-i18n-matrix.test.ts` மூலம் நிர்ணயிக்கப்படுகிறது: ஒவ்வொரு
@@ -638,19 +646,17 @@ Stacked mode, **பல engines-ஐ தொடர்ச்சியாக** இய
   → வெளியீடு (108 tokens, ~89% சேமிப்பு)
 ```
 
-#### எப்போது பயன்படுத்துவது
+#### எப்போது பயன்படுத்த வேண்டும்
 
-பின்வருவனவற்றுக்கு stacked mode-ஐப் பயன்படுத்தவும்:
+இதற்கு அடுக்கப்பட்ட பயன்முறையைப் பயன்படுத்தவும்:
 
-- Tool-heavy workflows (agentic coding, research)
-- செலவு உணர்வுள்ள batch processing
-- அதிகபட்ச token சேமிப்பு தேவைப்படும் போது
+- கருவி-கடுமையான பணிப்பாய்வுகள் (ஏஜென்டிக் குறியீட்டு முறை, ஆராய்ச்சி)
+- செலவு உணர்திறன் தொகுதி செயலாக்கம்
+- உங்களுக்கு அதிகபட்ச டோக்கன் சேமிப்பு தேவைப்படும் போது
 
-Stacked pipelines, global `stackedPipeline` compression
-setting மூலமாகவோ, routing combo-க்கு ஒதுக்கப்பட்ட named compression combo மூலமாகவோ
-(மேலுள்ள Per-Combo Override-ஐப் பார்க்கவும்) கட்டமைக்கப்படுகின்றன — auto-combo `modePack` மூலம்
-அல்ல. (`modePack` field, auto-combo model selection-ஐ மட்டும் மீண்டும் weight செய்கிறது; மேலும்
-`stacked` என்பது செல்லுபடியாகும் pack name அல்ல.)
+அடுக்கப்பட்ட பைப்லைன்கள் குளோபல் `stackedPipeline` சுருக்க அமைப்பு மூலம் கட்டமைக்கப்படுகின்றன, அல்லது ஒரு ரூட்டிங் காம்போவுக்கு ஒதுக்கப்பட்ட பெயரிடப்பட்ட சுருக்க காம்போ மூலம் (மேலே உள்ள ஒவ்வொரு-காம்போ மேலெழுதலைப் பார்க்கவும்) — ஒரு ஆட்டோ-காம்போ `modePack` மூலம் அல்ல (அந்த புலம் ஆட்டோ-காம்போ மாடல் தேர்வை மறு-எடை மட்டுமே, மற்றும் `stacked` பெயர் சரியானது அல்ல).
+
+---
 
 ## சுருக்கச் சேர்க்கை மேலெழுதல்கள்
 

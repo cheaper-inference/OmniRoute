@@ -4,6 +4,11 @@ import { resolveSessionAffinityConnection } from "@/lib/db/sessionAffinity/accou
 import { isAccountSemaphoreFull } from "@omniroute/open-sse/services/accountSemaphore.ts";
 import { isRateLimitEnabled } from "@omniroute/open-sse/services/rateLimitManager/protectionState";
 import { resolveAccountSemaphoreMaxConcurrency } from "@omniroute/open-sse/handlers/chatCore/executorHelpers.ts";
+import {
+  normalizeStickinessMessages,
+  peekSessionStickinessBinding,
+  resolveDisableSessionStickiness,
+} from "@omniroute/open-sse/services/combo/sessionStickiness.ts";
 import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields";
 
 type AdmissionOptions = {
@@ -12,6 +17,7 @@ type AdmissionOptions = {
   forcedConnectionId?: string | null;
   /** The forced id is a combo-expanded routing candidate, not an explicit pin. */
   comboExpandedConnection?: boolean;
+  comboPinnedSessionAdmission?: boolean;
   /** The combo's own session stickiness put this conversation's account first. */
   comboStickyConnection?: boolean;
   lease?: unknown;
@@ -20,24 +26,51 @@ type AdmissionOptions = {
 type ComboConnectionTarget = {
   connectionId?: string | null;
   expandedConnection?: boolean;
+  pinnedSessionAdmission?: boolean;
   stickyConnection?: boolean;
 };
 
-type ComboConnectionMarkers = { comboExpandedConnection?: true; comboStickyConnection?: true };
+type ComboConnectionMarkers = {
+  comboExpandedConnection?: true;
+  comboPinnedSessionAdmission?: true;
+  comboStickyConnection?: true;
+};
+
+/** Eligibility may run before strategy stickiness. Read only a live, matching binding;
+ * dispatch still uses the strategy's validated sticky marker (or stored account affinity). */
+export function pinnedAdmissionPreflightTarget<T extends ComboConnectionTarget>(
+  target: T | null | undefined,
+  modelStr: string,
+  combo: { name: string; config?: Record<string, unknown> | null },
+  settings: Record<string, unknown>,
+  body: { messages?: unknown; input?: unknown }
+): T | null | undefined {
+  if (!target?.pinnedSessionAdmission || resolveDisableSessionStickiness(combo.config, settings))
+    return target;
+  const binding = peekSessionStickinessBinding(normalizeStickinessMessages(body), combo.name);
+  return binding.connectionId === target.connectionId &&
+    (!binding.modelStr || binding.modelStr === modelStr)
+    ? { ...target, stickyConnection: true }
+    : target;
+}
 
 /**
- * Selection option for a combo target: marks a connectionId the combo's per-account
- * expansion chose (not one configured on the step) so fresh-session admission applies.
+ * Selection options for admission-aware combo targets. Configured pins opt in
+ * independently of per-account expansion; their account remains fixed.
  * A target the combo's session stickiness promoted is a continuing conversation on that
  * account, so it is admitted up to the hard cap like a live affinity pin.
  */
-export function comboExpandedConnectionOption(
+export function comboConnectionAdmissionOptions(
   target: ComboConnectionTarget | null | undefined
 ): ComboConnectionMarkers {
-  if (!target?.connectionId || target.expandedConnection !== true) return {};
-  return target.stickyConnection === true
-    ? { comboExpandedConnection: true, comboStickyConnection: true }
-    : { comboExpandedConnection: true };
+  if (!target?.connectionId || !(target.pinnedSessionAdmission || target.expandedConnection))
+    return {};
+  return {
+    ...(target.pinnedSessionAdmission === true
+      ? { comboPinnedSessionAdmission: true }
+      : { comboExpandedConnection: true }),
+    ...(target.stickyConnection === true ? { comboStickyConnection: true } : {}),
+  };
 }
 
 /** A combo target's account as the single-model dispatch options (null when the step has none). */
@@ -46,7 +79,7 @@ export function comboDispatchConnectionOptions(
 ): ComboConnectionMarkers & { forcedConnectionId: string | null } {
   return {
     forcedConnectionId: target?.connectionId ?? null,
-    ...comboExpandedConnectionOption(target),
+    ...comboConnectionAdmissionOptions(target),
   };
 }
 
@@ -55,7 +88,7 @@ export function comboTargetConnectionOptions(
   target: ComboConnectionTarget | null | undefined
 ): ComboConnectionMarkers & { forcedConnectionId?: string } {
   return target?.connectionId
-    ? { forcedConnectionId: target.connectionId, ...comboExpandedConnectionOption(target) }
+    ? { forcedConnectionId: target.connectionId, ...comboConnectionAdmissionOptions(target) }
     : {};
 }
 
@@ -100,7 +133,9 @@ export function needsFreshSessionAdmission(
   options: AdmissionOptions
 ): boolean {
   return (
-    (!options.forcedConnectionId || options.comboExpandedConnection === true) &&
+    (!options.forcedConnectionId ||
+      options.comboExpandedConnection === true ||
+      options.comboPinnedSessionAdmission === true) &&
     !options.lease &&
     connections.some((c) => (c.rateLimitOverrides?.newSessionMaxConcurrent ?? 0) > 0)
   );
@@ -133,7 +168,7 @@ export async function filterFreshSessionAdmission<T extends ProviderConnectionVi
   ttlMs: number
 ): Promise<T[]> {
   // Explicit targeting and managed leases retain their established ownership/claim semantics;
-  // an account a combo expanded to on its own is still a routing candidate.
+  // an expanded account or a configured pin that opted in still uses admission.
   if (!needsFreshSessionAdmission(connections, options)) {
     return connections;
   }

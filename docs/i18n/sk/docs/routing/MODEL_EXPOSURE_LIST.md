@@ -51,7 +51,7 @@ Rovnako ako vyššie uvedené zoznamy, mení iba reklamu:
 
 ## Štíhly katalóg (`leanCatalog`)
 
-Tretia logická hodnota prihlásenia, štandardne `false`, pre klientov, ktorí sa dusia dlhým zoznamom `/v1/models` plným syntetických variantov (#9418, #13562). Jeden prepínač platí len pre verejný záznam:
+Voliteľná logická hodnota, predvolene `false`, pre klientov, ktorí sa dusia dlhým zoznamom `/v1/models` plným syntetických variantov (#9418, #13562). Jeden prepínač platí len pre verejný záznam:
 
 - `hideAutoCombos` — vstavané kombá `auto/*` nie sú inzerované;
 - `hideNoThinkVariants` — zrkadlá `no-think/*` nie sú inzerované;
@@ -61,3 +61,11 @@ Tretia logická hodnota prihlásenia, štandardne `false`, pre klientov, ktorí 
 Vaše vlastné kombá zostávajú v zozname. Zapnite to** Nastavenia → Smerovanie → Modely API výpis** , alebo s `PATCH /api/settings {"leanCatalog": true}`.
 
 Rovnako ako ostatné zoznamy na tejto stránke mení iba inzerciu: každé skryté id stále smeruje, keď je explicitne odoslané, a katalóg dashboardu (`GET /api/models/catalog`) nie je zúžený.
+
+## Poskytovateľ v názvoch modelov (`catalogProviderInName`)
+
+Logická hodnota prihlásenia, predvolene `false`, pre klientov, ktorí zobrazujú iba `name` modelu, a preto nedokážu určiť, ku ktorému poskytovateľovi riadok smeruje (#20369, #4516). Keď je to `true`, `name` každého riadku poskytovateľa vo verejnom zozname končí na ` · <Provider>`, napríklad `Claude Haiku 5.5 · OpenRouter`. Tento štítok vyžaduje, aby bol povolený príznak `MODEL_CATALOG_INCLUDE_NAMES`, čo je jeho predvolené nastavenie. Keď je tento príznak zakázaný, výpis odstráni `name` z každého riadku, takže prípona sa nezobrazí, aj keď je `catalogProviderInName` pravdivé.
+
+Zapnite to** Nastavenia → Smerovanie → Modely API výpis** , alebo s `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Toto nastavenie zmení zobrazované názvy pri zachovaní filtrov modelu IDs, smerovania a katalógu. Dá sa povoliť nezávisle od `leanCatalog`.

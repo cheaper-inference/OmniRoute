@@ -7,11 +7,21 @@ import { getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
 import { getCachedProviderNodes, getCachedSettings } from "@/lib/db/readCache";
 
+import {
+  applyCodexThinkingMetadata,
+  splitCodexGptReasoningSelector,
+} from "@/shared/reasoning/codexEfforts";
 import { getSyncedAutoAliases } from "@/lib/providerModels/syncedAutoAliases.ts";
 import {
   getActiveSyncedCatalog,
   type ActiveSyncedCatalog,
 } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  matchSyncedEffort,
+  scopeNodeModel,
+  stripOwnedNodeRoutingSegments,
+} from "@/lib/providerModels/syncedEffort";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
 import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
@@ -177,7 +187,11 @@ function resolveRegistryModelIdAndEffort(
   }
 
   const selector =
-    providerId === "openai" || providerId === "codex" ? splitGpt62ReasoningSelector(modelId) : null;
+    providerId === "codex"
+      ? splitCodexGptReasoningSelector(modelId)
+      : providerId === "openai"
+        ? splitGpt62ReasoningSelector(modelId)
+        : null;
   const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
     if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
@@ -243,20 +257,16 @@ export function resolveSyncedModelIdAndEffort(
     return { modelId, effort: null };
   }
   if (findSyncedModelMeta(syncedModels, modelId)) return { modelId, effort: null };
-
-  for (const candidate of syncedModels as Array<{
-    id?: unknown;
-    supportedThinkingEfforts?: unknown;
-  }>) {
-    if (typeof candidate?.id !== "string" || !modelId.startsWith(candidate.id)) {
-      continue;
-    }
-    const attempt = splitSyncedEffortSuffix(modelId, effectiveKnownEfforts(candidate));
-    if (attempt.effort && attempt.baseModel === candidate.id) {
-      return { modelId: attempt.baseModel, effort: attempt.effort };
-    }
+  if (isOpenAICompatibleProvider(providerId)) {
+    const { scoped, prefix } = scopeNodeModel(providerId, modelId);
+    const literal =
+      findSyncedModelMeta(syncedModels, scoped) ??
+      findSyncedModelMeta(syncedModels, providerId + "/" + scoped) ??
+      (prefix && findSyncedModelMeta(syncedModels, prefix + "/" + scoped));
+    if (literal) return { modelId: literal.id, effort: null };
   }
-  return { modelId, effort: null };
+
+  return matchSyncedEffort(providerId, modelId, syncedModels) ?? { modelId, effort: null };
 }
 
 function findNormalizedCustomModelMeta(
@@ -621,6 +631,7 @@ async function lookupModelMeta(
       registryMatch,
       compatOverrideMatch
     );
+    applyCodexThinkingMetadata(metadata, providerId, resolvedModelId, Boolean(syncedMatch));
     if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
@@ -638,39 +649,6 @@ async function lookupModelMeta(
       }),
     };
   }
-}
-
-/**
- * When a custom provider node is matched by its raw internal `node.id` (e.g. a combo
- * step addressing `<connId>/...` — see #2778), `parsed.model` was never split on the
- * node's own identifiers, unlike the alias-addressing path where `parseModel` already
- * strips the prefix. If the caller naively concatenates routing segments with the raw
- * model id, the resulting model string carries redundant leading segments that the
- * upstream provider does not recognize, causing deterministic 404s (retried).
- *
- * Observed in production traffic: `<connId>/<connId>/<model>` — requests addressed
- * by the node's internal id (#2778) left a second `<connId>/` segment in parsed.model
- * that the historical strip (prefix alone, #6772) never saw, and the composite went
- * upstream verbatim. We now shed ANY of the matched node's routing identifiers (prefix AND internal id), repeatedly, until stable.
- * A legitimate namespace different from these identifiers is untouched (#493);
- * an operator naming their prefix identically to one of their catalog namespaces
- * sees that namespace shed — accepted limitation, precedent #6772.
- */
-function stripRedundantNodeRoutingSegments(model: string, routingIds: unknown[]): string {
-  let out = model;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const seg of routingIds) {
-      if (typeof seg !== "string" || !seg) continue;
-      const redundant = `${seg}/`;
-      if (out.startsWith(redundant)) {
-        out = out.slice(redundant.length);
-        changed = true;
-      }
-    }
-  }
-  return out;
 }
 
 /**
@@ -746,7 +724,7 @@ export async function getModelInfo(modelStr) {
         (node) => node.prefix === prefixToCheck || node.id === prefixToCheck
       );
       if (matchedOpenAI) {
-        const normalizedModel = stripRedundantNodeRoutingSegments(parsed.model as string, [
+        const normalizedModel = stripOwnedNodeRoutingSegments(parsed.model as string, [
           matchedOpenAI.prefix,
           matchedOpenAI.id,
         ]);
@@ -768,7 +746,7 @@ export async function getModelInfo(modelStr) {
         (node) => node.prefix === prefixToCheck || node.id === prefixToCheck
       );
       if (matchedAnthropic) {
-        const normalizedModel = stripRedundantNodeRoutingSegments(parsed.model as string, [
+        const normalizedModel = stripOwnedNodeRoutingSegments(parsed.model as string, [
           matchedAnthropic.prefix,
           matchedAnthropic.id,
         ]);

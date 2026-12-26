@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint` দ্বারা প্রয়োগ করা হিমায়িত ESLint দমন                                                  |
 | `quality/gate-manifest.json`             | গেট ম্যানিফেস্ট `scripts/quality/gate-manifest.mjs` দ্বারা চেক করা হয়েছে                              |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` জন্য কোয়ারেন্টাইন ইনভেন্টরি                                             |
-| `quality/skill-templates/`               | ক্যানোনিকাল SKILL.md টেমপ্লেট `scripts/quality/check-skill-contract.mjs` দ্বারা চেক করা হয়েছে         |
 | `quality/release-acceptance.schema.json` | রিলিজ-গ্রহণযোগ্যতার প্রমাণ স্কিমা — দেখুন [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) |
 | `release/`                               | চেঞ্জলগ পুনর্মিলন এবং wreq-js নেটিভ ম্যানিফেস্ট, লাইসেন্স ইনভেন্টরি এবং নোটিশ                          |
 

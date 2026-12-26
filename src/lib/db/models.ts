@@ -14,6 +14,7 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 
 import { getDbInstance } from "./core";
+import { getQuotaProviderSync } from "@/lib/quota/quotaComboBridge";
 import { withCodexConnectionWrite, StaleCodexOperationError } from "./codexConnectionFences";
 import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
@@ -118,7 +119,11 @@ export {
 function notifyQuotaCombosForProvider(providerId: string): void {
   void (async () => {
     try {
-      const { syncQuotaCombosForProvider } = await import("./quotaPools");
+      let syncQuotaCombosForProvider = getQuotaProviderSync();
+      if (!syncQuotaCombosForProvider) {
+        const loaded = await import("./quotaPools");
+        syncQuotaCombosForProvider = loaded.syncQuotaCombosForProvider;
+      }
       await syncQuotaCombosForProvider(providerId);
     } catch {
       // Non-fatal: quota combo sync errors should not break model operations
@@ -1030,7 +1035,6 @@ export async function updateCustomModel(
     ...current,
     ...(updates.modelName !== undefined ? { name: updates.modelName || current.name } : {}),
     ...(updates.apiFormat !== undefined ? { apiFormat: updates.apiFormat } : {}),
-    ...(updates.targetFormat !== undefined ? { targetFormat: updates.targetFormat } : {}),
     ...(updates.supportedEndpoints !== undefined
       ? { supportedEndpoints: updates.supportedEndpoints }
       : {}),
@@ -1039,6 +1043,11 @@ export async function updateCustomModel(
       : {}),
     ...(updates.isHidden !== undefined ? { isHidden: Boolean(updates.isHidden) } : {}),
   };
+  // #2905: `null` clears the per-model targetFormat override back to the provider default.
+  if (updates.targetFormat !== undefined) {
+    if (updates.targetFormat) next.targetFormat = updates.targetFormat;
+    else delete next.targetFormat;
+  }
   applyTriStateBooleanOverride(next, updates, "preserveOpenAIDeveloperRole");
   // #1904: manual vision-capability override — `null` clears back to the
   // id-based heuristic in getCustomVisionCapabilityFields().

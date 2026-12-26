@@ -822,10 +822,20 @@ These keys go in a connection's `providerSpecificData` (for example via
 - `quotaEndpoint` — the gateway's quota/credits endpoint, read for the dashboard quota strip and
   quota-aware routing. Works on both OpenAI- and Anthropic-compatible connections; the full shape
   is documented in `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control`
+  markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or
+  Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in
+  the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That
+  option is not enough on its own. With **Client Cache Control** on automatic (the default), markers
+  are kept only for Claude Code requests, and only when the connection also sets
+  `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client,
+  leave the passthrough on and set **Client Cache Control** to **Always Preserve**. `PUT` replaces the
+  whole `cache` object, so send both keys.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -1208,11 +1218,12 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` is the native Deepgram route and needs a Deepgram API key.
-If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
+The prefix picks the provider. When that provider has no key, the request goes to
+the first connected provider that lists the same model, so `deepgram/nova-3` goes
+through OpenRouter if only OpenRouter has a key.
 
 **Speech-to-Text (transcription)** providers:
 
@@ -1226,7 +1237,7 @@ If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
 
 **Text-to-Speech (`POST /v1/audio/speech`)** providers:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI shuts down its speech models on 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)

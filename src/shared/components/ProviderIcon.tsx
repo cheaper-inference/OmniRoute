@@ -357,6 +357,8 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
 };
 
 const PROVIDER_ICON_ALIASES: Record<string, string> = {
+  // Legacy id for Ultra connections that predate the Hermes rename.
+  "google-ai-ultra": "gemini",
   "opencode-go": "opencode",
   "opencode-zen": "opencode",
   "opencode-server": "opencode",

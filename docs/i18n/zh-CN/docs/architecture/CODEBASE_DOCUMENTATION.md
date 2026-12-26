@@ -292,7 +292,7 @@ v1/
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `services/`       | 嵌入式服务框架：`ServiceSupervisor.ts`（带操作锁、环形缓冲区和健康检查器的通用子进程监管器）、`bootstrap.ts`（进程级注册和自动启动）、`registry.ts`（工具 → 监管器映射）、`apiKey.ts`（AES-256-GCM 密钥存储）、`modelSync.ts`（定期模型同步）、`ringBuffer.ts`（5 MB 循环日志缓冲区）、`healthCheck.ts`（HTTP 健康探测）、`types.ts`、`embedWsProxy.ts`（WebSocket 代理）、`installers/{ninerouter,cliproxy}.ts`。参见 `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                                                        |
 | `agentSkills/`    | Agent Skills 目录 + 生成器：`catalog.ts`（getCatalog/getSkillById/filterCatalog/computeCoverage）、`generator.ts`（generateAgentSkills → 写入 `skills/{id}/SKILL.md`）、`openapiParser.ts`（从 OpenAPI 规范中提取 REST 端点）、`cliRegistryParser.ts`（从 bin/cli-registry 中提取 CLI 子命令）、`schemas.ts`（Zod：AgentSkillSchema、SkillCoverageSchema、ListQuerySchema、GenerateBodySchema）、`types.ts`（AgentSkill、SkillCoverage、SkillMarkdown、GeneratorReport）。由 REST 路由（`/api/agent-skills/*`）、MCP 工具（`omniroute_agent_skills_*`）和 A2A 技能 `list-capabilities` 使用。参见 [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md)。 |
-| `skills/`         | 技能框架：`registry.ts`、`executor.ts`、`interception.ts`、`injection.ts`、`sandbox.ts`、`custom.ts`、`hybrid.ts`、`builtins.ts`、`a2a.ts`、`providerSettings.ts`、`schemas.ts`、`skillssh.ts`、`types.ts`，以及 `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `skills/`         | 技能框架： `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `spend/`          | `batchWriter.ts`（写后缓冲区）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`、`tokens.ts`（云同步）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `system/`         | 系统级辅助工具                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -405,37 +405,26 @@ server/
 └── cors/origins.ts        CORS 来源允许列表
 ```
 
-### 3.5 `src/shared/` — 可安全共享
+### 3.5 `src/shared/` —安全共享
 
-拆分为以下专注的子目录：
+分成重点子目录：
 
-- `constants/` — `providers.ts`（经过 Zod 验证的提供者目录）、`models.ts`、
-  `modelSpecs.ts`、`modelCompat.ts`、`pricing.ts`、`cliTools.ts`、
-  `cliCompatProviders.ts`、`routingStrategies.ts`、`comboConfigMode.ts`、
-  `headers.ts`、`upstreamHeaders.ts`（拒绝列表）、`mcpScopes.ts`、
-  `errorCodes.ts`、`publicApiRoutes.ts`、`batch.ts`、`batchEndpoints.ts`、
-  `bodySize.ts`、`colors.ts`、`appConfig.ts`、`config.ts`、
-  `sidebarVisibility.ts`、`visionBridgeDefaults.ts`。
-- `validation/` — `schemas.ts`（约 80 个 Zod schema）、`compressionConfigSchemas.ts`、
-  `providerSchema.ts`、`settingsSchemas.ts`、`helpers.ts`。
-- `contracts/` — 发布到 npm 的公共 API 契约。
-- `types/` — 共享的 TS 类型。
-- `utils/` — `circuitBreaker.ts`、`apiAuth.ts`、`apiKey.ts`、`apiKeyPolicy.ts`、
-  `api.ts`、`classify429.ts`、`cliCompat.ts`、`clipboard.ts`、`cloud.ts`、`cn.ts`、
-  `cors.ts`、`featureFlags.ts`、`fetchTimeout.ts`、`formatting.ts`、`inputSanitizer.ts`、
-  `logger.ts`、`machine.ts`、`machineId.ts`、`maskEmail.ts`、`modelCatalogSearch.ts`、
-  `nodeRuntimeSupport.ts`、`parseApiKeys.ts`、`providerHints.ts`、
-  `providerModelAliases.ts`、`rateLimiter.ts`、`releaseNotes.ts`、`a11yAudit.ts`，
-  以及位于 `services/`、`network/`、`middleware/`、`schemas/`、`hooks/`、
-  `components/` 下的仪表板 hooks/组件。
-- `components/` — 仪表板组件 API（`index.tsx` barrel：`Button`、`Input`、
-  `Select`、`Modal`、`Card`、`DataTable`，等等）。这些原语是对供应商提供的
-  kit（`packages/ui-kit`）的适配器，通过组件子路径导入，例如
-  `@omniroute/ui-kit/button`，因此各屏幕可以保留其导入方式，而标记使用的是
-  kit 的标记。外壳结构为 `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx`
-  （kit 的 `SidebarProvider`/`SidebarInset`），并配合 `Sidebar.tsx` 和
-  `Header.tsx`；图标通过 `Icon.tsx` 和 `constants/iconMap.ts` 使用。请参阅
-  `docs/architecture/DESIGN_SYSTEM.md`。
+- `constants/` — `providers.ts` （Zod 验证的提供程序目录）、 `models.ts`、 `modelSpecs.ts`、 `modelCompat.ts`、 `pricing.ts`、 `cliTools.ts`、 `cliCompatProviders.ts`、 `routingStrategies.ts`、 `comboConfigMode.ts`、 `headers.ts`、 `upstreamHeaders.ts` （拒绝列表）、 `mcpScopes.ts`、 `errorCodes.ts`、 `publicApiRoutes.ts`、 `batch.ts`、 `batchEndpoints.ts`、 `bodySize.ts`、 `colors.ts`、 `appConfig.ts`、 `config.ts`、 `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
+- `validation/` — `schemas.ts` （~ 80 Zod模式）、 `compressionConfigSchemas.ts`、 `providerSchema.ts`、 `settingsSchemas.ts`、 `helpers.ts`。
+- `contracts/` —公共API合约已发送至 npm。
+- `types/` —共享TS类型。
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
+  `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
+  `cors.ts`, `featureFlags.ts`,
+  `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`,
+  `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
+  `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
+  `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
+  `a11yAudit.ts`, plus dashboard hooks/components under `services/`, `network/`,
+  `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` —仪表板组件API （`index.tsx`桶： `Button`、 `Input`、 `Select`、 `Modal`、 `Card`、 `DataTable`，...）。原语是供应套件上的适配器（`packages/ui-kit`，由`@omniroute/ui-kit/button`等组件子路径导入），因此屏幕保留其导入，而标记是套件的。 shell 是`layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` （套件`SidebarProvider`/`SidebarInset`），带有`Sidebar.tsx`和`Header.tsx`；图标经过`Icon.tsx`和`constants/iconMap.ts`。参见`docs/architecture/DESIGN_SYSTEM.md`。
+
+---
 
 ## 4. `open-sse/` —流媒体引擎工作区
 
@@ -454,7 +443,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -483,7 +472,9 @@ open-sse/
 
 `antigravity`、 `azure-openai`、 `blackbox-web`、 `cliproxyapi`、 `chatgpt-web-codex`、 `cloudflare-ai`、 `codex`、 `commandCode`、 `cursor`、 `default`、 `devin-cli`、 `muse-spark-web`、 `nlpcloud`、 `opencode`、 `perplexity-web`、 `petals`、 `pollinations`、 `qoder`、 `vertex`、 `devin-desktop`，加上`claudeIdentity.ts` （共享身份助手）和`index.ts` （注册表）。
 
-> 注意：此处未列出的提供者由`default.ts`使用通用 OpenAI 兼容执行器提供服务。完整的提供者目录（540 个提供者）位于`src/shared/constants/providers.ts`中。
+> 注意：此处未列出的提供者由`default.ts`使用通用的
+> OpenAI 兼容的执行器。完整的提供者目录（541 个提供者）位于
+> `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -521,9 +512,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 个独特的工具**连接到`server.ts` （ `schemas/tools.ts` +内存、技能、GitHub 技能、池、游戏化、插件、 Notion、 Obsidian、本地语料库和压缩模块—联合中的 45 个规范由`countUniqueMcpTools`计数）。
+- **工具**连接到`server.ts`： `schemas/tools.ts`中的规范集加上内存、技能、代理技能、GitHub 技能、池、游戏化、插件、 Notion、 Obsidian、本地语料库、压缩和 Rosebud 模块。 `countUniqueMcpTools`对每个工具名称计数一次。
 - **3 次运输**：stdio、 HTTP可流式传输、 SSE。
-- **33 个范围**在运行时强制执行`src/shared/constants/mcpScopes.ts`中的—基列表，完整集是每个工具模块声明的范围的并集。
+- **范围**在运行时强制：基本列表位于`src/shared/constants/mcpScopes.ts`中，完整集是每个工具模块声明的范围的并集。
 - 审核表： `mcp_tool_audit` （由`audit.ts`填充）。
 - 文件： `server.ts`、 `index.ts`、 `httpTransport.ts`、 `audit.ts`、 `scopeEnforcement.ts`、 `runtimeHeartbeat.ts`、 `descriptionCompressor.ts`、 `schemas/{tools, a2a, audit, index}.ts`、 `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`，以及`__tests__/`下的测试。
 - 请参阅[MCP-SERVER.md](../frameworks/MCP-SERVER.md)了解完整的工具目录。

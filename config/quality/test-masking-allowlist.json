@@ -45,8 +45,37 @@
   "tests/unit/radar-optin-rules-copy.test.ts": "PR #21502: the access-tier copy is removed (D35); pt-BR assertions move to the translation wave, which feature PRs cannot write. The English assertions now pin public access and privacy.",
   "tests/unit/star-invite-no-github-api.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O convite continua sem rede. O desbloqueio usa rotas locais e a verificação não escreve no GitHub nem pede escopo.",
   "tests/unit/radar-everything-free-copy.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O novo namespace descreve o desbloqueio e a cópia anterior fica publicada até a K-T.",
+  "tests/unit/production-build-module-integrity.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycmsSigner.ts is deleted in the same PR, so the case that read that file for a build-time wasm sidecar URL (2 asserts) has nothing left to check. The other module integrity cases are unchanged.",
+  "tests/unit/security-alerts-0812.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycms.ts is deleted in the same PR, so the case that read that file for its nonce source (2 asserts) has nothing left to check. The decodeXmlText case is unchanged.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/provider-tinycms-web.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/tinycms/index.ts",
+        "open-sse/executors/tinycms.ts",
+        "open-sse/executors/tinycmsSigner.ts"
+      ],
+      "reason": "Issue #23000: tinycms-web is retired by owner decision (its upstream moved to a new request signing scheme the project cannot build and verify); the registry entry, the executor and the signer are deleted in the same PR, so the dedicated provider test has nothing left to cover. The retirement is covered by tests/unit/tinycms-web-retirement.test.ts and tests/unit/migration-retire-tinycms-web.test.ts."
+    },
+    "tests/unit/repro-12072-tinycms-dom-shim-leak.test.ts": {
+      "sourceRemoved": [
+        "open-sse/executors/tinycmsDomMocks.ts",
+        "open-sse/executors/tinycmsSigner.ts"
+      ],
+      "reason": "Issue #23000: tinycms-web is retired by owner decision (its upstream moved to a new request signing scheme the project cannot build and verify); the DOM shim and the signer it served are deleted in the same PR, so the #12072 leak reproduction has nothing left to load."
+    },
+    "tests/unit/tinycms-dom-shim-ssr.test.ts": {
+      "sourceRemoved": ["open-sse/executors/tinycmsDomMocks.ts"],
+      "reason": "Issue #23000: tinycms-web is retired by owner decision (its upstream moved to a new request signing scheme the project cannot build and verify); the DOM shim is deleted in the same PR, so its SSR test has nothing left to cover."
+    },
+    "tests/unit/tinycms-secure-nonce-randomness.test.ts": {
+      "sourceRemoved": ["open-sse/executors/tinycms.ts"],
+      "reason": "Issue #23000: tinycms-web is retired by owner decision (its upstream moved to a new request signing scheme the project cannot build and verify); the executor that signed the nonce is deleted in the same PR, so the nonce randomness test has nothing left to cover."
+    },
+    "tests/unit/tinycms-signer-wasm-init-warning.test.ts": {
+      "sourceRemoved": ["open-sse/executors/tinycmsSigner.ts"],
+      "reason": "Issue #23000: tinycms-web is retired by owner decision (its upstream moved to a new request signing scheme the project cannot build and verify); the wasm signer is deleted in the same PR, so its init warning test has nothing left to cover."
+    },
     "tests/unit/tencent-aistudio-web.test.ts": {
       "sourceRemoved": [
         "open-sse/config/providers/registry/tencent-aistudio-web/index.ts",

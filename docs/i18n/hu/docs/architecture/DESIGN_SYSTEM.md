@@ -9,26 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md` fájlban van rögzítve, és az `npm run check:ui-kit-snapshot` ellenőrzi). A világos a kanonikus
 > téma; az alapértelmezett beállítás a `system`. Az alapértelmezett paletta a készlet **Editions** megjelenése
 > (meleg, papírszerű semleges színek és a rézszínű `#e5ac82` kiemelőszín, `packages/ui-kit/src/ci-editions.css`); a Beállítások →
-> Megjelenés → Színpaletta menüpontban elérhető a **Classic**, amely a készlet alaptokenjeit használja lime kiemelőszínnel. A Switzer
-> az egyetlen betűcsalád a felhasználói felület, a megjelenítési és a kódszövegek számára (`--ci-font-ui`; a `--ci-font-display` és a
-> `--ci-font-mono` is erre oldódik fel), és maga a készlet szolgálja ki helyileg (`packages/ui-kit/src/ci-fonts.css`,
-> amelyet a `ci-tokens.css` importál). A Switzer által nem támogatott írásrendszerek karakterenként tartalék betűtípusra váltanak (`src/app/globals.css`):
-> cirill, görög és vietnámi szöveghez az Inter, arab íráshoz pedig kizárólag a `html[dir="rtl"]` alatt a Vazirmatn használatos.
-> Minden ikon Lucide-karakterjel.
+> Megjelenés → Színpaletta kínál** Klasszikus** , a készlet alapjelzői lime akcentussal.
+> UI és a megjelenített szöveg a saját üzemeltetésű Intert használja, beleértve annak cirill, görög és vietnami részhalmazait.
+> Az arab írásmódú tartalék a Vazirmatn `html[dir="rtl"]` alatt `src/app/globals.css` ben.
+> A kód a `--ci-font-code` monospace stacket használja. Minden ikon egy Lucide jelkép.
 
 ## 1. Hol találhatók a dolgok
 
-- **Készlet.** A `packages/ui-kit/src` bájtról bájtra megegyezik a rögzített commitban található upstream `src/` könyvtárral, amelyet a
-  `packages/ui-kit/UPSTREAM.md` jelöl (ez a licencengedélyt is rögzíti); a `PATCHES.md` felsorolja a helyi
-  javításokat (nincsenek). Forrásként használjuk, build nélkül: a `next.config.mjs` transpile-olja, a
-  `tsconfig.json` pedig az `@omniroute/ui-kit` → `packages/ui-kit/src`, illetve az
-  `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` leképezést adja meg (a `vitest.config.ts` és a
-  `vitest.mcp.config.ts` ugyanezt az aliast tartalmazza). A készlet komponensét az alútvonalán importáld
-  (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), soha ne az `@omniroute/ui-kit` barrelből:
-  a barrel minden komponenst (beleértve a dátumválasztót is) behúz minden importálóba. A készlet stíluslapja a
-  `src/app/globals.css` fájlon keresztül kerül be
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, a teljes stíluslap: a `ci-ui.css` magja, valamint
-  minden mintacsalád).
+- **Készlet.** `packages/ui-kit/src` `packages/ui-kit/UPSTREAM.md` ben rögzített véglegesítésből származik, amely rögzíti a licencjogosultságot és a szinkronizálás során alkalmazott tipográfiai változásokat. A készletet forrásként használjuk, felépítés nélkül: `next.config.mjs` átküldi, és `tsconfig.json` leképezi `@omniroute/ui-kit` → `packages/ui-kit/src` és `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` és `vitest.mcp.config.ts` ugyanazt az álnevet viseli). Importáljon egy készlet-összetevőt annak alútvonalán (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), soha ne a `@omniroute/ui-kit` hordón keresztül: a hordó minden alkatrészt (beleértve a dátumválasztót is) minden importőrbe behúz. A kit stíluslap `src/app/globals.css` keresztül lép be (`@import "../../packages/ui-kit/src/ci-styles.css"`, a teljes lap: a mag `ci-ui.css` plusz minden mintacsalád).
 - **Tokenek.** A `packages/ui-kit/src/ci-tokens.css` deklarálja a `--ci-*` tokeneket; a `src/app/globals.css`
   ezeket a régi OmniRoute-nevekre (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
   `--table-*`, `--orch-status-*`, `--color-fd-*`) képezi le, így a meglévő `var(--color-*)` olvasások és a
@@ -115,7 +103,6 @@
   `#main-content` elemen belül nincs kit-beli `PageHeader` (`.ci-page-header`) csatlakoztatva, így a saját
   `PageHeader` komponenssel rendelkező oldalon egyetlen `h1` található. A
   `src/shared/components/CommandPalette.tsx` egy kit-beli `Dialog`.
-
 - **Ikonok.** Az `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) az `ICON_MAP`
   (`src/shared/constants/iconMap.ts`) segítségével egy Lucide-jelet rendel a névhez (a képernyők által használt
   Material Symbols szókészletből). A Material Symbols betűkészlet és csomag már nincs jelen: a térképen nem
@@ -125,7 +112,6 @@
   a `tests/unit/icon-map-object-values.test.ts` a keresési objektumokban tárolt neveket fedi le);
   a `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` átírja a
   szó szerinti `<span className="material-symbols-outlined">` elemeket `<Icon>` elemekre.
-
 - **Márka.** A `src/shared/components/OmniRouteLogo.tsx` a kitet burkolja: az alapértelmezett export, az
   `OmniRouteLogo`, a `ProductIcon product="omniroute" variant="glyph"` komponenst jeleníti meg (beágyazott,
   `basePath`-biztos SVG-ként), az `OmniRouteLockup` pedig a
@@ -184,8 +170,7 @@
      található minden súly-, tracking- és leading-segédosztály egyszerre érvényesül, ezért ezt a
      szabályt és az ellenőrzést ugyanabban a módosításban kell felülvizsgálni (az ellenőrzés hibát
      jelez, ha az attribútum a `src/` alatt jelenik meg).
-5. Címsorok: `.ci-heading` az oldal- és szekciócímekhez; `.ci-dashboard-display` csak nagy,
-   ritka megjelenítési szövegekhez, például a hibaoldal állapotkódjához. Mindkettő Switzert használ.
+5. Címsorok: `.ci-heading` az oldal- és szakaszcímekhez; `.ci-dashboard-display` csak a nagy, ritka kijelzőszövegekhez, például a hibaoldal állapotkódjához. Mindkettő Intert használ.
 6. A `tests/unit/dashboard-kit-sweep.test.ts` ellenőrzi a kit használatát: nincs Material ligatúra-span
    a `src/app` vagy a `src/shared/components` alatt; a dashboard fában
    (`src/app/(dashboard)` és `src/shared/components`) nincs nyers `<select>`, `<textarea>` vagy
@@ -275,26 +260,8 @@ A gyökérszintű `README.md` által beágyazott tizenkét diagram (`docs/diagra
 `tests/unit/docs/readme-*-svg.test.ts`, diagramonként egy, amelyek bájtonként összehasonlítják a verziókezelt fájlt a
 generátorának kimenetével (`test-unit` feladat).
 
-- **Tokenek.** A `scripts/docs/readme-diagram-theme.mjs` a kiadások palettáját (az alapértelmezett megjelenést) másolja innen:
-  `packages/ui-kit/src/ci-editions.css` (ezt a fájlt a `tests/unit/docs/readme-diagram-theme.test.ts` rögzíti, amely emellett mindkét
-  sémában minden szövegszínhez, minden felületen ellenőrzi a WCAG AA megfelelést; az egyetlen kivétel a világos `warn`,
-  amely a készlet figyelmeztető színének 10%-kal sötétített változata, mivel a készlet értéke a vásznon 4.46:1), és
-  meghatározza a szövegszerepeket a készlet tipográfiai skáláján (`ci-tokens.css`): Switzer a készlet betűvastagságaival
-  (400/500/600, a megjelenítő szöveg 500-as vastagsággal) és betűközével mindenhez, kivéve a kódszerepeket (`.cmd`,
-  `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), amelyek IBM Plex Mono betűtípust használnak, és csak
-  parancsokhoz, URL-ekhez, azonosítókhoz és terminálképernyőkhöz valók.
-  A világos értékek a `:root` alatt, a sötét értékek pedig a `prefers-color-scheme: dark` mögött, a fájlon belül
-  találhatók, így minden kép követi a megtekintő GitHubon beállított sémáját.
-- **Betűtípusok.** A GitHub Markdown nem tartalmaz CSS-t, a camo-proxy pedig minden külső lekérést blokkol, ezért a készlet
-  tipográfiájának a fájlon belül kell utaznia. A `scripts/docs/readme-outline.mjs`, minden generátor utolsó lépése,
-  HarfBuzz segítségével alakítja ki a Switzer-szerepeket, és vektoros körvonalként rajzolja meg őket (`<defs>` útvonalakkal
-  és `<use>` elemekkel); a nyilakat és a Switzerből hiányzó geometriai szimbólumokat a saját mérőszámaik alapján rajzolja
-  meg. Körvonalakat használunk, nem beágyazott betűtípust: a Switzer licence
-  (`packages/ui-kit/src/fonts/FFL.txt`) írásos engedély nélkül tiltja a részhalmazok létrehozását és a formátumkonverziót,
-  a vektoros rajzokat viszont engedélyezi, ezért ne vezess vissza Switzer `@font-face` definíciót vagy `data:` URI-t.
-  A fájlban egyetlen betűtípus marad: az OFL licencű IBM Plex Mono részhalmaza ahhoz, ami valódi kódexként marad a
-  szövegben (`scripts/docs/readme-fonts.mjs`), és amelyet ezekből a karakterekből építünk fel; ha egy karakterjelet nem
-  tud beágyazni, hibát jelez.
+- **Tokenek.** `scripts/docs/readme-diagram-theme.mjs` átmásolja a Editions palettát (az alapértelmezett megjelenést) `packages/ui-kit/src/ci-editions.css` ből (amelyet `tests/unit/docs/readme-diagram-theme.test.ts` rögzített ehhez a fájlhoz, amely mindkét sémában minden felületen ellenőrzi WCAG AA minden szövegszínhez; az egyetlen kivétel, a világos `warn`, a kit figyelmeztetés 10%-kal elsötétül, mert a kit értéke 4,46:1 a vászon szövegén és s skálán a szerepkör típusa)`ci-tokens.css`). Az Inter a készlet súlyait (400/500/600, 500-as kijelző ) és követést használja mindenre, kivéve a kódszerepeket (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), amelyek IBM Plex Mono és csak a parancsokhoz, URLs, terminálazonosítókhoz valók. A világos értékek `:root`, a sötét értékek `prefers-color-scheme: dark` mögött helyezkednek el a fájlon belül, így minden kép követi a néző GitHub lévő sémáját.
+- **Betűtípusok.** GitHub képproxyja blokkolja a külső betűtípuskéréseket. Mindegyik generátor `scripts/docs/readme-outline.mjs` használja az Inter HarfBuzz vel való formázására, és vektorkörvonalként rajzolja meg (`<defs>` útvonalak és `<use>`). A renderer az Inter latin részhalmazából hiányzó nyilakat és szimbólumokat rajzol. A kód szövegként marad meg egy beágyazott OFL IBM Plex Mono részhalmaz segítségével, amely a diagram karaktereiből épül fel (`scripts/docs/readme-fonts.mjs`). A generátor meghibásodik, ha nem tud beágyazni egy kódjelet.
 - **Újragenerálás.** Az `npm run docs:readme-diagrams` mind a tizenkét diagramot újraírja a README-ben szereplő sorrendben,
   és fájlonként egy, a méretet tartalmazó sort ír ki. Egyetlen generátor önállóan is futtatható
   (`node scripts/docs/gen-readme-<name>.mjs`; a `free-tier-budget` a `node --import tsx/esm` használatát igényli,
@@ -320,7 +287,8 @@ generátorának kimenetével (`test-unit` feladat).
 ## 7. Hivatkozási jegyzék
 
 - `src/app/globals.css` — tokenhíd, `.dark` felülírások, OmniRoute `@layer components` bővítmények
-- `packages/ui-kit/UPSTREAM.md` — rögzített upstream commit és licencengedély; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — rögzített upstream véglegesítés, licencengedélyezés és szinkronizálási átalakítások
+- `packages/ui-kit/PATCHES.md` — kivételes helyi javítások
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` és a mellette található adapterek; `src/shared/components/layouts/DashboardShell.tsx`,

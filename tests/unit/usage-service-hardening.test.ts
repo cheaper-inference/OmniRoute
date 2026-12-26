@@ -409,7 +409,7 @@ test("usage service retries Antigravity fetchAvailableModels across the shared f
   assert.ok(usage.quotas["gemini-pro-agent"] !== undefined);
 });
 
-test("usage service manual Antigravity refresh bypasses usage TTL caches", async () => {
+test("usage service manual Antigravity refresh bypasses the usage TTL caches except loadCodeAssist", async () => {
   process.env.ANTIGRAVITY_CREDITS = "always";
   let probeCalls = 0;
   let modelCalls = 0;
@@ -461,7 +461,8 @@ test("usage service manual Antigravity refresh bypasses usage TTL caches", async
 
   assert.equal(probeCalls, 2);
   assert.equal(modelCalls, 2);
-  assert.equal(loadCodeAssistCalls, 2);
+  // loadCodeAssist (plan and tier) is cached for 24 h, also on a forced refresh.
+  assert.equal(loadCodeAssistCalls, 1);
 });
 
 test("usage service handles missing Antigravity access tokens without probing upstream", async () => {

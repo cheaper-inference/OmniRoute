@@ -8,7 +8,7 @@
 
 OmniRoute yana fallasa ƙwararrun ƙwararrun ƙwararrun ƙwararrun ƙirar harshe waɗanda ke ba da damar ƙirar harshe (da masu aiki) tsara damar sake amfani da — daga tsarin karantawa da buƙatun HTTP zuwa aiwatar da lambar yashi da ƙwarewar kasuwa.
 
-Ƙwarewa siga ce, ƙayyadaddun tsari na naúrar aiki. OmniRoute na iya allurar ƙwarewa azaman ma'anar kayan aiki cikin buƙatun waje, sata kiran kayan aiki da ke dawowa daga samfurin, gudanar da mai sarrafa madaidaicin, da ciyar da sakamakon baya ga ƙirar don haka za a ci gaba da tattaunawa. Samfurin bai taɓa ganin aiwatar da — kawai kayan aikin kayan aiki ba.
+Ƙwarewa siga ce, ƙayyadaddun tsari na naúrar aiki. OmniRoute na iya shigar da basira azaman ma'anar kayan aiki a cikin buƙatun waje, dakatar da kiran kayan aiki da ke dawowa daga samfurin, gudanar da mai sarrafa madaidaicin, kuma, akan buƙatun da ba na gudana ba tare da madaidaicin kayan aikin uwar garken da aka kunna, ciyar da sakamakon baya ga ƙirar don haka za a iya ci gaba da tattaunawa (duba [Yawo da Madaidaicin Kayan aiki na Sabar](#streaming-and-the-server-owned-tool-loop) ). Samfurin bai taɓa ganin aiwatar da — kawai kayan aikin kayan aiki ba.
 
 ---
 
@@ -34,43 +34,44 @@ Don katalojin Ƙwararrun Agent, janareta, kayan aikin MCP, da ƙwarewar A2A, dub
 
 ---
 
-## Muhimman Ra’ayoyi
+## Ra'ayoyi
 
-### Tushen Skills
+### Tushen fasaha
 
-Tushen skills guda uku suna aiki tare a registry ɗaya:
+Tushen basira guda uku sun kasance tare a cikin rajista iri ɗaya:
 
-1. **Ginannun skills** (`src/lib/skills/builtins.ts`) — ana kawo su tare da OmniRoute. Suna ɗauke da abubuwan da aka fi amfani da su:
-   - `file_read`, `file_write` — wurin aiki na sandbox na kowace API key a ƙarƙashin `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP mai fita ta hanyar `safeOutboundFetch` tare da `guard: "public-only"`
-   - `web_search` — search provider mai iya sauyawa tare da caching (`executeWebSearch`)
-   - `eval_code` — aiwatar da `node` ko `python` cikin sandbox na Docker
-   - `execute_command` — umarnin shell cikin sandbox na Docker
-   - `browser` — tsarin farko mai amfani da Playwright, a kashe ta tsohuwa (`builtin/browser.ts`)
-2. **SkillsMP** (Kasuwar OmniRoute) — ana ɗaukowa daga `https://skillsmp.com/api/v1/skills/search`. Yana buƙatar `skillsmpApiKey` a cikin Settings.
-3. **SkillsSH** (kundin al’umma na `skills.sh`) — ana ɗaukowa daga `https://skills.sh/api/search`. Ba a buƙatar tantancewa; ana ɗauko abun cikin SKILL.md daga GitHub raw.
+1. **Gina-in basira** (`src/lib/skills/builtins.ts`) — aka aika da OmniRoute. Rufe al'amuran gama gari:
+   - `file_read`, `file_write` — per-API-key sandbox workspace karkashin `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — fita HTTP ta `safeOutboundFetch` tare da `guard: "public-only"`
+   - `web_search` — mai samar da bincike tare da caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` ko `python` kisa
+   - `execute_command` — Docker-sandboxed harsashi umurnin
+2. **SkillsMP** (Kasuwa ta OmniRoute ) — aka debo daga `https://skillsmp.com/api/v1/skills/search`. Yana buƙatar `skillsmpApiKey` a cikin Saituna.
+3. **SkillsSH** ( catalog na al'umma `skills.sh` ) — aka samo daga `https://skills.sh/api/search`. Ba a buƙatar takarda; abun ciki SKILL.md da aka ja daga GitHub danye.
 
-"Active provider" guda ɗaya ne ke sarrafa kundin da dashboard ke girkawa daga gare shi (`src/lib/skills/providerSettings.ts`). Sauya shi a ƙarƙashin **Settings → Memory & Skills**. Na tsohuwa: `skillsmp`.
+"Mai bada sabis" guda ɗaya ne ke sarrafa wanda ke shigar da dashboard ɗin daga (`src/lib/skills/providerSettings.ts`). Canja shi a ƙasa** Saituna → Ƙwaƙwalwar Ƙwaƙwalwa & Ƙwarewa** . Tsohuwar: `skillsmp`.
 
-### Shaidar Skill
+### Ƙwarewar Ƙwarewa
 
-Ana yi wa skills maɓalli da `name@version` a cikin registry na cikin ƙwaƙwalwa (`src/lib/skills/registry.ts`). Dole ne version ya kasance semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` yana fahimtar `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, da ƙa’idojin dacewa kai tsaye.
+Ƙwarewa ana amfani da `name@version` a cikin rajistar ƙwaƙwalwar ajiya (`src/lib/skills/registry.ts`). Dole ne sigar ta zama semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` yana fahimtar `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, da madaidaicin takurawa.
 
-### Yanayin Skill
+### Yanayin fasaha
 
-Kowane skill yana da yanayin runtime wanda ke sarrafa lokacin da ake saka shi:
+Kowace fasaha tana da yanayin runtime wanda ke sarrafa lokacin da aka yi masa allura:
 
-| Yanayi | Halayya                                                                                                   |
-| ------ | --------------------------------------------------------------------------------------------------------- |
-| `on`   | Kullum ana saka shi a matsayin ma’anar kayan aiki                                                         |
-| `off`  | Ba a taɓa saka shi, kuma ba za a iya aiwatar da shi ba                                                    |
-| `auto` | Ana ba shi maki bisa ga buƙatar da ta shigo; ana saka shi ne kawai idan maki ≥ `AUTO_MIN_SCORE` (tsoho 3) |
+| Yanayin | Hali                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------- |
+| `on`    | Koyaushe allura azaman ma'anar kayan aiki                                                    |
+| `off`   | Ba a taɓa yin allura, ba za a taɓa aiwatar da shi ba                                         |
+| `auto`  | An yi nasara akan buƙatun mai shigowa; allura kawai idan maki ≥ `AUTO_MIN_SCORE` (default 3) |
 
-`auto` shi ne tsohon zaɓi ga skills da aka girka daga marketplace. Haɗin `enabled=true` da `mode="off"` yana nufin "an yi rajista amma ba ya aiki" — sauya `enabled` ta legacy column kuma yana ɗaga `mode` domin tsofaffin codepaths su ci gaba da dacewa (`src/app/api/skills/[id]/route.ts`).
+`auto` shine tsoho don ƙwarewar shigar kasuwa. `enabled=true` da `mode="off"` tare suna nufin "mai rijista amma mara aiki" — mai jujjuya `enabled` ta hanyar ginshiƙi na gado kuma yana cin karo da `mode` don haka tsofaffin hanyoyin code sun kasance daidai (`src/app/api/skills/[id]/route.ts`).
 
-### Matsayi (aiwatarwa)
+Ana yin alluran fasaha ne kawai cikin buƙatun da OmniRoute ke gudanar da ba yawo, don haka buƙatu tare da `"stream": true` yawanci ba ta samun komai, komai yanayin. Dubi [Yawo da Madaidaicin Kayan aikin Mallakar Sabar](#streaming-and-the-server-owned-tool-loop).
 
-Ana bin diddigin aiwatar da skills a cikin teburin `skill_executions` tare da matsayi masu zuwa (`src/lib/skills/types.ts`):
+### Matsayi (kisa)
+
+Ana bin diddigin kisa na fasaha a cikin tebur `skill_executions` tare da matsayi masu zuwa (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache na Registry
+### Registry Cache
 
-`SkillRegistry` singleton ne mai cache na TTL na daƙiƙa 60 (`registry.ts:14`). `loadFromDatabase()` idempotent ne kuma yana cire maimaitattun kira masu gudana lokaci guda ta hanyar `pendingLoad`. Duk wani rubutu (`register`/`unregister`/`unregisterById`) yana soke cache ɗin. Nemo versions ta hanyar `getSkillVersions(name)` da `resolveVersion(name, constraint)`.
+`SkillRegistry` guda ɗaya ce tare da cache TTL na daƙiƙa 60 (`registry.ts:14`). `loadFromDatabase()` yana da ƙarfi kuma yana cire kiran lokaci ɗaya ta hanyar `pendingLoad`. Duk wani rubutu (`register`/`unregister`/`unregisterById`) yana lalata cache. Nemo iri ta hanyar `getSkillVersions(name)` da `resolveVersion(name, constraint)`.
 
-### Sakawa Mai La’akari da Provider
+### Allurar Mai Bada Sanin Kai
 
-`injectSkills()` a cikin `src/lib/skills/injection.ts` shi ne mashigar da ke sauya skills da aka yi wa rajista zuwa ma’anar kayan aiki ta musamman ga kowane provider:
+`injectSkills()` a cikin `src/lib/skills/injection.ts` shine wurin shigarwa wanda ke juya ƙwarewar rijista zuwa takamaiman ma'anar kayan aiki mai bayarwa:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Ana shigar da sunan kayan aiki a matsayin `name@version` domin handler ya iya zaɓar sigar da ta dace lokacin da samfurin ya sake kiransa.
+An sanya sunan kayan aiki azaman `name@version` don haka mai sarrafa zai iya ɗaukar sigar da ta dace lokacin da ƙirar ta kira shi baya.
 
-### Ƙididdigar AUTO
+### AUTO Bugawa
 
-Lokacin da `mode="auto"`, ana ƙididdige kowace ƙwarewar da za a iya zaɓa bisa mahallin buƙatar (`scoreAutoSkill()` a cikin `injection.ts`):
+Lokacin da `mode="auto"`, kowane ɗan takara yana samun maki daidai da yanayin buƙatar (`scoreAutoSkill()` a cikin `injection.ts`):
 
-| Alama                                                     | Maki               |
-| --------------------------------------------------------- | ------------------ |
-| Sunan ƙwarewa ya bayyana daidai a cikin mahalli           | +6                 |
-| Kowace kalmar suna ta dace da kalmar mahalli              | +2                 |
-| Kowace ƙaramin ɓangaren tag ya dace da mahalli            | +3                 |
-| Kowace kalmar bayani ta dace da mahalli                   | +1                 |
-| Dalilin bango ya dace da kalmar suna                      | +2 ga kowace kalma |
-| Dalilin bango ya dace da tag                              | +2 ga kowace kalma |
-| Alamar mai samarwa a tags ta dace da mai samar da buƙatar | +2 / −2            |
+| Sigina                                                            | maki          |
+| ----------------------------------------------------------------- | ------------- |
+| Sunan gwaninta yana bayyana a zahiri a cikin mahallin             | +6            |
+| Kowane alamar suna yayi daidai da alamar mahallin                 | +2            |
+| Kowane saƙon alamar ya dace da mahallin mahallin                  | +3            |
+| Kowane alamar bayanin ya dace da mahallin                         | +1            |
+| Dalilin bango ya dace da alamar suna                              | + 2 per token |
+| Dalilin bango ya dace da tag                                      | + 2 per token |
+| Alamar mai ba da alama a cikin alamun ta dace da mai bada buƙatun | +2 / −2       |
 
-Ana shigar da ƙwarewa `AUTO_MAX_SKILLS = 5` mafiya matsayi waɗanda ke da `score >= AUTO_MIN_SCORE = 3`. Idan maki sun yi kunnen doki, ana warwarewa ta amfani da `installCount` (daga mafi girma), sannan sunan haruffa (`injection.ts:225-235`).
+Manyan fasahar `AUTO_MAX_SKILLS = 5` da `score >= AUTO_MIN_SCORE = 3` ana yi musu allura. An karya alaƙa ta hanyar `installCount` (desc), sannan sunan haruffa (`injection.ts:225-235`).
 
-### Katse Kiran Kayan Aiki
+### Tsangwamar Kiran Kayan aiki
 
-Chat handler ne ke kiran `handleToolCallExecution()` a cikin `src/lib/skills/interception.ts` bayan upstream ya dawo da martani mai kiran kayan aiki:
+`handleToolCallExecution()` a cikin `src/lib/skills/interception.ts` ana kiran mai sarrafa taɗi bayan mai sama ya dawo da martanin kiran kayan aiki:
 
-1. `extractToolCalls()` yana karanta tsarukan da suka keɓanta ga kowane mai samarwa (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Ana fara warware sunayen laƙabi na kayan aikin da aka gina a ciki (misali `omniroute_web_search` → `web_search`). Built-in handlers suna gudana kai tsaye.
-3. Duk wani abu dabam ana tura shi ta `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Ana saka sakamakon a cikin martanin — abubuwan `tool_results`, `function_call_output`, ko tubalan Anthropic `tool_result` gwargwadon yadda ya dace.
+1. `extractToolCalls()` karanta takamaiman siffofi na mai bayarwa (OpenAI `tool_calls` / Amsoshi `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Laƙabin kayan aikin da aka gina (misali `omniroute_web_search` → `web_search`) an fara warware su. Gina-hannun ma'aikata suna gudanar da layi.
+3. Wani abu kuma yana tafiya ta hanyar `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Sakamako an karkasa su cikin martani: tsararrun `tool_results` akan Kammala Taɗi, abubuwan `function_call_output` akan Amsoshi API, da madaidaitan mataimakan mataimaka a saƙon Anthropic, saboda Anthropic yana karɓar tubalan `tool_result` a cikin saƙonnin mai amfani kawai. Banda shi ne `omniroute_web_search`, wanda ya zama `server_tool_use` + `web_search_tool_result` biyu.
 
-Ana iya saita `customSkillExecutionEnabled` a cikin mahallin aiwatarwa zuwa `false` domin ba da damar katsewar built-in kawai (ana amfani da wannan ta hanyoyin buƙata waɗanda ke kashe handlers da mai amfani ya ayyana a sarari).
+`customSkillExecutionEnabled` a cikin mahallin aiwatarwa za a iya saita shi zuwa `false` don ba da damar tsangwama da aka gina a ciki kawai (amfani da hanyoyin buƙatun da ke kashe ma'aikatan da aka ayyana a sarari).
+
+### Yawo da Madaidaicin Kayan aikin Mallakar Sabar
+
+Ƙwarewa da ginannun kayan aikin ƙwaƙwalwar ajiya ana allurar su ne kawai cikin buƙatun da OmniRoute ke gudanar da ayyukan da ba sa yawo (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute yana katse kiran kayan aiki akan hanyar da ba ta gudana ba, kuma abokin ciniki mai gudana yana gudanar da kayan aikin da kansa, don haka buƙatu tare da `"stream": true` ba ya samun kayan aikin allura kuma ba a taɓa ba shi kayan aikin da bai bayyana ba. Banda shi ne mai gudana Martanin API abokin ciniki, ko abokin ciniki Claude da aka kai ga Cursor, wanda ke bayyana kayan aikin `web_search` OmniRoute ya maye gurbinsa da nasa koma baya: OmniRoute yana gudanar da buƙatun ba yawo kuma ya sake mayar da amsa ta ƙarshe azaman SSE (`open-sse/handlers/chatCore.ts`), don haka yana bin ƙa'idodin da ba sa yawo a ƙasa. Wakilin yawo wanda ke buƙatar ƙwarewa ko ƙwaƙwalwar ajiya na iya kiran su akan MCP maimakon, tare da kayan aikin `omniroute_skills_*` (duba [kayan aikin MCP](#mcp-tools) ) da kayan aikin `omniroute_memory_*`.
+
+A kan buƙatun da ba na yawo ba, abin da ke faruwa bayan ƙirar ƙirar ta kira fasahar allurar ya dogara da tutar fasalin `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), wanda ke kashe ta tsohuwa:
+
+- **A kashe tuta (default).** OmniRoute yana gudanar da fasaha kuma yana ƙara sakamako ga amsawa, kamar yadda aka bayyana a cikin [Tool Call Interception](#tool-call-interception), amma ba ya sake kiran samfurin, don haka samfurin bai taba ganin sakamakon ba. Akan Kammala Taɗi har yanzu amsa tana ƙarewa tare da kiran kayan aikin samfurin (`finish_reason: "tool_calls"`) kuma yana ɗaukar fitarwa a cikin `tool_results`. Don ci gaba, abokin ciniki dole ne ya aika da sakamakon baya da kansa.
+- **A kunna tuta.** Don Ƙarshen Taɗi (`/v1/chat/completions`) da saƙonnin Anthropic (`/v1/messages`), OmniRoute yana aika sakamakon fasaha baya ga ƙirar kuma ya dawo da amsar samfurin ta gaba (`src/lib/skills/serverOwnedToolLoop.ts`). Yana yin aƙalla kiran biyowa 3 (`MAX_FOLLOW_UPS`) a cikin kasafin kuɗi na daƙiƙa 120 (`LOOP_BUDGET_MS`). Madauki yana tsayawa da wuri, kuma martani yana ɗaukar sakamakon fasaha da aka tattara zuwa yanzu, lokacin da samfurin kuma ya kira kayan aiki da abokin ciniki ya bayyana, lokacin da kayan aikin ya kai iyakar girmansa, ko lokacin ƙidayar ƙidayar ko lokacin kasafin kuɗi ya ƙare.
+
+Madauki yana gudana don waɗannan APIs biyu kawai. Ba ya taɓa gudana don buƙatun yawo ko don Amsoshin API (`/v1/responses`), duk abin da tuta ta faɗi (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Ana bin sawun sa akan buƙatun yawo a cikin [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Tsoffin hotunan da aka amince da su: `alpine:3.20`, `node:22-alpine`, `python:3.
 
 ---
 
-## Mai Gudanarwa na Haɗaka (samfurin gwaji)
-
-`src/lib/skills/hybrid.ts` yana ayyana `HybridExecutor` wanda ke zaɓar tsakanin aiwatarwar `direct` (a cikin tsari) da `sandbox` ga kowane kira, tare da hanyar sake gwadawa ta `autoUpgrade` idan an sami kuskuren ƙarewar lokaci ko na ƙwaƙwalwar ajiya. Aiwatarwar `directExecutor` / `sandboxRunner` da aka haɗa samfurori ne kawai (`executeDirect`, `executeInSandbox` suna mayar da abubuwan riƙon wuri) — ɗauki wannan module a matsayin yarjejeniyar da ake kan ginawa. Har yanzu ainihin aiwatarwa yana bi ta `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Ma'ajiya
 
 Schema ɗin yana cikin migrations guda biyu:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Zaren `handlerCode` a** duba sunan mai sarrafa** — ba za a iya aiwatar da code ba. Mai aiwatar da taswirar ta ta hanyar `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Wurin shigar da kasuwa yana adana rubutun SKILL.md a cikin wannan filin azaman takardu da aiwatar da hanya ta hanyar kiran kayan aiki da aka samar. Tushen da aka ba mai amfani na sabani ba a ɓata ba.
+Zaren `handlerCode` a** duba sunan mai sarrafa** — ba za a iya aiwatar da code ba. Mai aiwatar da taswirar ta ta hanyar `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Kasuwar shigar da `SKILL.md` rubutu a cikin wannan filin maimakon: lokacin da samfurin ya kira irin wannan kayan aiki, OmniRoute yana mayar da wannan rubutun a matsayin sakamakon kayan aiki, har zuwa haruffa 32,000 kuma tare da sanarwa lokacin da aka yanke shi. Tushen da aka ba mai amfani na sabani ba a ɓata ba, kuma babu wata lamba daga kasuwa da aka aiwatar.
 
 ---
 
@@ -257,21 +263,15 @@ Duba [MCP-SERVER.md](./MCP-SERVER.md) don saitin sufuri da rabon izini.
 
 ---
 
-## Haɗewar A2A
+## Ƙara Sabuwar Ƙwarewar Gina
 
-`src/lib/skills/a2a.ts` yana fitar da mai bayyana A2A skill na `memory_aware_routing` da kuma mataimakin `registerA2ASkill(registry)`. A2A skills na musamman suna cikin `src/lib/a2a/skills/` kuma ana tura su ta hanyar `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Duba [A2A-SERVER.md](./A2A-SERVER.md) don cikakken tsarin rayuwar aiki.
-
----
-
-## Ƙara Sabon Built-in Skill
-
-1. **Ayyaɗa handler** a cikin `src/lib/skills/builtins.ts` (ko wani fayil makamancinsa ƙarƙashin `src/lib/skills/builtin/`). Sa hannu: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Hanyar lamba mai sandbox?** Kira `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Yi amfani da `normalizeImage()` bisa allowlist.
-3. **Hanyar filesystem?** Koyaushe bi ta `resolveWorkspacePath(input, context)` kafin taɓa disk.
-4. **Kiran hanyar sadarwa?** Yi amfani da `safeOutboundFetch` tare da `guard: "public-only"`; tsabtace headers ta hanyar `sanitizeHeaders()`.
-5. **Yi rajista** ta ƙara shigarwar zuwa `builtinSkills` (ko kiran salo irin na `registerBrowserSkill(executor)` lokacin farawa).
-6. **Haɗa laƙabin built-in tool** (na zaɓi) a cikin `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) idan upstream model yana fitar da suna daban.
-7. **Gwaje-gwaje** a cikin `src/lib/skills/__tests__/` (Vitest).
+1. **Ƙayyade mai kulawa** in `src/lib/skills/builtins.ts`. Sa hannu: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Hanyar lambar Sandbox?** Kira `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Yi amfani da `normalizeImage()` akan lissafin izini.
+3. **Hanyar tsarin fayil?** Koyaushe ku wuce ta `resolveWorkspacePath(input, context)` kafin ku taɓa faifai.
+4. **Kiran hanyar sadarwa?** Yi amfani da `safeOutboundFetch` tare da `guard: "public-only"`; tsaftace masu kai ta hanyar `sanitizeHeaders()`.
+5. **Yi rijista** ta hanyar shigar da `builtinSkills`.
+6. **Laƙabin kayan aikin waya da aka gina a ciki** (na zaɓi) a cikin `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) idan samfurin sama ya fitar da wani suna daban.
+7. **Gwaji** in `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Duba [MCP-SERVER.md](./MCP-SERVER.md) don saitin sufuri da rabon izini.
 
 ---
 
-## Zagayowar Aiwatarwa (v3.8.16+)
+## Zagayowar Rayuwa (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) wani **singleton** ne da ke sarrafa kowane kiran skill. Fahimtar zagayowar aikinsa tana da matuƙar muhimmanci wajen gano matsalolin ƙarewar lokaci, sake gwadawa, da matsayin aiwatarwa.
+`SkillExecutor` (`src/lib/skills/executor.ts`) shine a** singleton** wanda ke gudanar da duk wani kira na fasaha. Fahimtar tsarin rayuwar sa yana da mahimmanci don ɓata lokacin ƙarewa, sake gwadawa, da yanayin aiwatarwa.
 
-### Zagayowar Matakai 5
+### Zagayowar Rayuwa ta Mataki 5
 
 ```
-   an kira execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← yana cikin jerin jira, bai fara ba tukuna (an ƙirƙiri layin DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ fara handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← an kira handler tare da iyakar lokaci
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (babu wata hanya — parent ne ya dakatar da shi)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   an sabunta layin DB da status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Saitunan Tsoho
+### Tsohuwar Kanfigareshan
 
-| Saiti        | Tsoho         | Ana iya saita shi ta                 |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Saita     | Tsohuwar      | Mai daidaitawa ta hanyar       |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Muhimmi**: Executor singleton ne — kiran `setTimeout()` yana shafar duk kiraye-kirayen da za su biyo baya a ko'ina. A halin yanzu, ba a tallafa wa keɓantacciyar iyakar lokaci ga kowane skill; idan kana buƙatar iyakokin lokaci daban-daban ga kowane skill, ƙaddamar da processes daban-daban ko kuma fork na executor.
+> **Muhimmanci** : Mai zartarwa shine — guda ɗaya wanda ke kiran `setTimeout()` yana shafar duk kiraye-kirayen da ke gaba a duniya. A halin yanzu ba a goyan bayan ƙarewar gwaninta; idan kuna buƙatar lokuta daban-daban akan kowane fasaha, ƙaddamar da matakai daban-daban ko cokali mai zartarwa.
 
-### Ƙimomin Matsayi
+### Matsayin Darajoji
 
 Daga `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Yana cikin jerin jira, bai fara ba tukuna
-  RUNNING = "running", // An kira handler
-  SUCCESS = "success", // Handler ya dawo da ingantaccen output
-  ERROR = "error", // Handler ya jefa exception
-  TIMEOUT = "timeout", // Ya wuce iyakar lokacin executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Lura**: An ayyana matsayin `TIMEOUT` a cikin enum amma aiwatarwar executor ta yanzu **ba ta rubuta shi a DB a zahiri** — ƙarewar lokaci tana bayyana a matsayin `ERROR` tare da saƙon `"Skill execution timed out"`. An keɓe enum ɗin matsayin don amfani a nan gaba.
+> **Lura** : An ayyana matsayin `TIMEOUT` a cikin lissafin amma yana** a zahiri ba a rubuta zuwa ga DB ba** ta mai aiwatarwa na yanzu aiwatar da — lokacin fita waje kamar `ERROR` tare da saƙon `"Skill execution timed out"`. An keɓance ƙididdigar matsayi don amfani na gaba.
 
-### Binciken Aiwatarwa
+### Binciken Kisa
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Samo takamaiman aiwatarwa ta ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Jero aiwatarwar kwanan nan na API key
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Ƙirga jimillar aiwatarwa
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Halayyar Sake Gwadawa
+### Sake gwada Hali
 
-Ana adana saitin `maxRetries` amma hanyar `execute()` ta executor **ba ta amfani da shi a halin yanzu** — tana yin yunƙuri guda ɗaya kawai. An samar da ƙimar `maxRetries` don aiwatarwa a nan gaba da kuma hooks da suke son karanta ta.
+Mai zartarwa baya gwadawa. Hanyar `execute()` ta yin ƙoƙari guda ɗaya. `maxRetries` har yanzu filin fasaha ne (`SkillConfigSchema` a `src/lib/skills/schemas.ts`, tsoho `3`), amma mai zartarwa baya karanta shi.
 
-A yanzu, dole ne a aiwatar da sake gwadawa a cikin skill handler da kansa. Ana yi wa built-in
-skills rajista a executor (misali `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` a cikin `src/lib/skills/builtin/`); duk handler ɗin da
-ka yi wa rajista zai iya ƙunsar nasa madaukin sake gwadawa:
+A yanzu, dole ne a aiwatar da sakewa a cikin mai sarrafa gwanin kanta. Ƙwarewar ginannun an yi rajista akan mai zartarwa (misali `registerBuiltinSkills(executor)`); Duk mai kula da ka yi rajista zai iya naɗa madaidaicin sake gwadawa:
 
 ```ts
-// a cikin skill handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ takarda; babu ma'aunin float irin na `0.6`, kuma babu tantancewa a `registry.ts`
 
 ---
 
-## Kundin Built-in Skills
+## Katalogi na Ƙwarewa da aka Gina
 
-OmniRoute yana zuwa da zaɓaɓɓun built-in skills a cikin `src/lib/skills/builtin/`. Mafi yawan amfani sun haɗa da:
+OmniRoute jiragen ruwa tare da ƙwararrun ƙwararrun ginanniyar fasaha (`src/lib/skills/builtins.ts`). Mafi yawanci:
 
-### Skill na Sarrafa Browser Kai Tsaye
+### Sauran Gina-in Rukunin
 
-Skill na browser (`src/lib/skills/builtin/browser.ts`) yana samar da sarrafa browser marar fuskar mai amfani ta hanyar Playwright/Puppeteer. **An aiwatar da shi amma ba ya cikin kundin skills na asali** — don amfani da shi, shigar da plugin na browser extension daban.
+| Kashi     | Ƙwarewa                                   | Yanayin |
+| --------- | ----------------------------------------- | ------- |
+| File I/O  | `file_read`, `file_write`                 | AUTO    |
+| HTTP      | `http_request`                            | AUTO    |
+| Bincika   | `web_search`                              | AUTO    |
+| Code Exec | `eval_code` (sandboxed JavaScript/Python) | HYBRID  |
+| Tsari     | `execute_command` (kisa CLI sandboxed)    | MANUAL  |
 
-```ts
-// Kunna a cikin config ɗinka
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Koyaushe a buƙaci bayyanannen kira
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s don loda shafuka
-  maxRetries: 1,
-};
-```
+### Ƙara Ƙwararrun Ƙwararru
 
-### Sauran Rukunonin Built-in
-
-| Rukuni                  | Skills                                                   | Mode   |
-| ----------------------- | -------------------------------------------------------- | ------ |
-| Shigarwa/Fitarwar Fayil | `file_read`, `file_write`                                | AUTO   |
-| HTTP                    | `http_request`                                           | AUTO   |
-| Bincike                 | `web_search`                                             | AUTO   |
-| Gudanar da Code         | `eval_code` (JavaScript/Python mai keɓantaccen muhalli)  | HYBRID |
-| System                  | `execute_command` (gudanar da CLI a keɓantaccen muhalli) | MANUAL |
-
-### Ƙara Custom Skill
-
-Duba [Plugin SDK & Haɗa Skills](./PLUGIN_SDK.md) don yadda ake ƙara custom skill ta hanyar tsarin plugin.
+Duba [Plugin SDK & Skills Haɗin kai](./PLUGIN_SDK.md) don yadda ake ƙara fasaha ta al'ada ta tsarin plugin.
 
 ---
 

@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Il-qbid iseħħ `open-sse/handlers/chatCore.ts` (żewġ siti, fiż-żewġ siti ta' sejħa `cacheReasoningFromAssistantMessage` ). Replay jiġri `open-sse/translator/index.ts` wara schema coercion iżda qabel id-dispaċċ.
 
-L-entrati tas-sejħa tal-għodda huma maħżuna taħt `buildToolCallCacheKey()`, diġest tal-ambitu tat-talba u l-id tas-sejħa tal-għodda, għalhekk l-istess id użata minn ċavetta jew sessjoni API oħra ma tagħżelx l-entrata. L-ambitu ġej minn `buildReasoningCacheScope()`: iċ-ċavetta API id, flimkien maċ-ċavetta tas-sessjoni meta t-talba jkollha waħda. Il-kolonna `tool_call_id` u d-dashboard għalhekk juru dan id-diġest għal dawk l-entrati.
+L-entrati tas-sejħa tal-għodda huma maħżuna taħt `buildToolCallCacheKey()`, diġest tal-ambitu tat-talba, il-fornitur u l-mudell, u l-id tas-sejħa tal-għodda, għalhekk l-istess id użata minn ċavetta, sessjoni, jew mira API oħra ma tagħżel jew tissostitwixxi l-entrata. L-ambitu ġej minn `buildReasoningCacheScope()`: iċ-ċavetta API id, flimkien maċ-ċavetta tas-sessjoni meta t-talba jkollha waħda. Il-kolonna `tool_call_id` u d-dashboard għalhekk juru dan id-diġest għal dawk l-entrati. Qbid u replay it-tnejn jużaw l-identità provider/model mitluba, qabel ma l-psewdonimi taċ-ċiklu tal-ħajja jew in-normalizzazzjoni tal-varjant tal-isforz ibiddlu l-mudell upstream, sabiex iż-żewġ naħat jimtlew u jivvalidaw l-istess dħul.
 
-Id-dawriet sempliċi (mhux ta' sejħa ta' għodda) ta' l-assistenti huma mdaħħla b'mod differenti: `buildAssistantMessageCacheKey()` jiddiġerixxi l-ambitu tas-sessjoni flimkien mat-traskrizzjoni normalizzata tal-format OpenAI sa dik id-dawra, minħabba li DeepSeek jeħtieġ ir-raġunament ta' _kull_ dawra preċedenti ladarba `tools` ikun preżenti. Għall-miri Responses-API (per eżempju `opencode-go/deepseek-v4-flash`, routed to `/responses`) il-korp upstream iġorr `input`, mhux `messages`, għalhekk `translateRequest()` (`open-sse/translator/index.ts`) jirrapporta t-traskrizzjoni tal-pern li diġerit permezz ta 'għażla ta' callback u s-siti tal-qbid jiddiġerixxu dik l-istess traskrizzjoni. Il-pass ta' replay ta' Responses jimxi fuq il-pern OpenAI għal kull format tas-sors, għalhekk il-klijenti ta' Anthropic Messages (Claude → OpenAI → Responses) jerġgħu jintwerew ukoll.
+Id-dawriet sempliċi (mhux ta' sejħa ta' għodda) ta' l-assistenti huma mdaħħla b'mod differenti: `buildAssistantMessageCacheKey()` jiddiġerixxi l-ambitu tas-sessjoni, il-fornitur u l-mudell, flimkien mat-traskrizzjoni normalizzata tal-format OpenAI sa dik id-dawra, minħabba li DeepSeek jeħtieġ ir-raġunament ta' _kull_ dawran ta' qabel ladarba `tools` ikun preżenti. Għall-miri Responses-API (per eżempju `opencode-go/deepseek-v4-flash`, routed to `/responses`) il-korp upstream iġorr `input`, mhux `messages`, għalhekk `translateRequest()` (`open-sse/translator/index.ts`) jirrapporta t-traskrizzjoni tal-pern li diġerit permezz ta 'għażla ta' callback u s-siti tal-qbid jiddiġerixxu dik l-istess traskrizzjoni. Il-pass ta' replay ta' Responses jimxi fuq il-pern OpenAI għal kull format tas-sors, għalhekk il-klijenti ta' Anthropic Messages (Claude → OpenAI → Responses) jerġgħu jintwerew ukoll.
 
 ## Ħażna — Hybrid Memory + SQLite
 
@@ -158,8 +158,9 @@ Il-cache jesponi żewġ endpoints taħt `src/app/api/cache/reasoning/route.ts`. 
 
 - **Tindif:** `cleanupReasoningCache()` jnaddaf l-entrati tal-memorja skaduti u jmexxi `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Il-ħaddiema tal-kontroll tas-saħħa jsejħu dan perjodikament.
 - **Irkupru mill-ħabta:** Wara bidu mill-ġdid, il-memorja hija vojta iżda ż- DB għadu jżomm entrati mhux skaduti. L-ewwel tfittxija għal `tool_call_id` partikolari hija hit DB ; lookups sussegwenti huma hits memorja.
+- **Nota ta' aġġornament:** l-entrati baqgħu jippersistu qabel il-bidla tal-ispazju tal-isem provider/model jużaw id-diġest preċedenti u m'għadhomx jaqblu; jibqgħu SQLite sakemm jiskadu s-2 h TTL tagħhom u mbagħad jitnaddfu.
 - **L-ebda raġunament, l-ebda cache:** `cacheReasoningFromAssistantMessage` jirritorna `0` meta l-messaġġ tal-assistent ma jkollu l-ebda qasam `reasoning_content` / `reasoning`, għalhekk tweġibiet li ma jaħsbux ma jiswew xejn.
-- **Il-kitba hija gated ukoll:** iż-żewġ siti ta' sejħa `chatCore.ts` (non-streaming u streaming) sejħa biss `cacheReasoningFromAssistantMessage()` meta `requiresReasoningReplay(provider, model)` huwa `true` — l-istess predicat il-read side checks. Installazzjonijiet li qatt ma jmissu fornitur ta 'replay jieqfu jħallsu għall-kitba, l-aġġornament tal-indiċi, u l- try/catch fuq kull rispons li jġorr ir-raġunament.
+- **Write huwa gated ukoll:** iż-żewġ siti tas-sejħiet `chatCore.ts` (non-streaming u streaming) sejħa biss `cacheReasoningFromAssistantMessage()` meta `requiresReasoningReplay(provider, model)` huwa `true` — l-istess predicat il-read side checks. Installazzjonijiet li qatt ma jmissu fornitur ta 'replay jieqfu jħallsu għall-kitba, l-aġġornament tal-indiċi, u l- try/catch fuq kull rispons li jġorr ir-raġunament.
 - **Fornituri mhux stretti:** Meta `requiresReasoningReplay` huwa `false` u l-format fil-mira huwa OpenAI, it-traduttur** strixxi** kwalunkwe qasam `reasoning_content` minn messaġġi ħerġin — OpenAI Chat Completions ma jaċċettahx.
 
 ## Muse Opak-Reasoning Sjieda

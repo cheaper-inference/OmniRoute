@@ -11,6 +11,10 @@ const DEFAULT_CALL_LOGS_TABLE_MAX_ROWS = 100000;
 const DEFAULT_CALL_LOG_PIPELINE_MAX_SIZE_KB = 512;
 const DEFAULT_PROXY_LOGS_TABLE_MAX_ROWS = 100000;
 const DEFAULT_CALL_LOG_MIN_FREE_DISK_MB = 512;
+const BYTES_PER_MEBIBYTE = 1024 * 1024;
+const DEFAULT_CALL_LOG_MAX_TOTAL_MB = 0;
+const DEFAULT_CALL_LOG_MAX_TOTAL_BYTES = DEFAULT_CALL_LOG_MAX_TOTAL_MB * BYTES_PER_MEBIBYTE;
+const WHOLE_DIGIT_PATTERN = /^\d+$/;
 /**
  * Default app log path, anchored to DATA_DIR (never `process.cwd()`).
  *
@@ -111,6 +115,18 @@ export function getAppLogMaxFiles(): number {
 
 export function getCallLogMaxEntries(): number {
   return parsePositiveInt(process.env.CALL_LOG_MAX_ENTRIES, DEFAULT_CALL_LOG_MAX_ENTRIES);
+}
+
+export function getCallLogMaxTotalBytes(): number {
+  const rawValue = process.env.CALL_LOG_MAX_TOTAL_MB?.trim();
+  if (rawValue === undefined || !WHOLE_DIGIT_PATTERN.test(rawValue)) {
+    return DEFAULT_CALL_LOG_MAX_TOTAL_BYTES;
+  }
+  const totalBytes = Number(rawValue) * BYTES_PER_MEBIBYTE;
+  if (!Number.isFinite(totalBytes) || !Number.isSafeInteger(totalBytes) || totalBytes < 0) {
+    return DEFAULT_CALL_LOG_MAX_TOTAL_BYTES;
+  }
+  return totalBytes;
 }
 
 export function getCallLogsTableMaxRows(): number {

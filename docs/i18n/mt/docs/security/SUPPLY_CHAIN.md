@@ -10,11 +10,11 @@ OmniRoute tippubblika npm + Docker artifacts. Dawn il-gradi jipprovdu provenjenz
 | --------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------ |
 | provenjenza SLSA (npm)                  | `npm --provenance` (OIDC)                                                                  | `npm-publish.yml`                                | biss jekk il-pubblikazzjoni tfalli | badge npmjs / `npm audit signatures`                         |
 | SBOM npm                                | `@cyclonedx/cyclonedx-npm`                                                                 | `npm-publish.yml`                                | biss jekk tonqos il-ġenerazzjoni   | Rilaxx assi + artifact                                       |
-| SBOM image                              | `anchore/sbom-action` (syft)                                                               | `docker-publish.yml` (għaqda)                    | konsultattiv                       | CycloneDX artifact                                           |
+| SBOM image                              | `anchore/sbom-action` (syft)                                                               | `docker-publish.yml` (merge)                     | konsultattiv                       | CycloneDX workflow run artifact                              |
 | SBOM attestazzjoni tal-immaġni          | BuildKit permezz ta' `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (bini, l-4 varjanti kollha) | biss jekk build ifalli             | SPDX SBOM mehmuża mal-indiċi tal-immaġni fir-reġistru        |
 | Attestazzjoni ta' xbiha ta' provenjenza | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                           | `docker-publish.yml` (bini, l-4 varjanti kollha) | biss jekk build ifalli             | SLSA provenjenza mehmuża mal-indiċi tal-immaġni fir-reġistru |
-| Trivy CVE (SARIF)                       | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (għaqda)                    | konsultattiv                       | SARIF (HIGH+CRITICAL) → Security tab                         |
-| Trivy CRITICAL gate                     | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (għaqda)                    | **imblukkar**                      | `exit-code: '1'` fuq fixable CRITICAL                        |
+| Trivy CVE (SARIF)                       | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (merge)                     | konsultattiv                       | SARIF (HIGH+CRITICAL) → Security tab                         |
+| Trivy CRITICAL gate                     | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (merge)                     | **imblukkar**                      | `exit-code: '1'` fuq fixable CRITICAL                        |
 | osv vulnCount                           | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                             | `ci.yml` (`quality-extended`)                    | **imblukkar**                      | ratchets `metrics.vulnCount` (direction:down)                |
 | OpenSSF Scorecard                       | `ossf/scorecard-action`                                                                    | `scorecard.yml` (cron)                           | konsultattiv                       | SARIF → Sigurtà + badge                                      |
 
@@ -24,7 +24,7 @@ L-immaġni CVE ratchet juża** żewġ passi** `docker-publish.yml`: il-pass SARI
 
 ## Verifika ta' attestazzjonijiet ta' immaġini
 
-Iż SPDX SBOM attestat ikopri l-istadju finali tal-immaġni, li huwa BuildKit default. Ix-xogħol `merge` għadu juża `anchore/sbom-action` biex jippubblika CycloneDX SBOM kumplimentari bħala artifact run tal-fluss tax-xogħol għal verżjonijiet oħra għajr `main`.
+Iż SPDX SBOM attestat ikopri l-istadju finali tal-immaġni, li huwa BuildKit default. Ix-xogħol `merge` għadu juża `anchore/sbom-action` biex jippubblika CycloneDX SBOM kumplimentari bħala artifact run tal-fluss tax-xogħol għal verżjonijiet oħra għajr `main`. Mhuwiex imwaħħal mal- GitHub Release: ix-xogħol għandu biss `contents: read`, għalhekk it-tlugħ tar-rilaxx tal-azzjoni huwa mitfi.
 
 Ibdel `<version>` b'verżjoni ppubblikata li tinkludi attestazzjonijiet u mexxi dawn il-kmandi.
 

@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Kunasa hufanyika katika `open-sse/handlers/chatCore.ts` (tovuti mbili, kwenye tovuti mbili za simu `cacheReasoningFromAssistantMessage` ). Kucheza tena hufanyika `open-sse/translator/index.ts` baada ya kulazimishwa kwa schema lakini kabla ya kutumwa.
 
-Maingizo ya simu ya zana huhifadhiwa chini ya `buildToolCallCacheKey()`, muhtasari wa upeo wa ombi na kitambulisho cha simu ya zana, kwa hivyo kitambulisho sawa kinachotumiwa na kitufe kingine API au kipindi hakichagui ingizo. Wigo unatoka `buildReasoningCacheScope()`: kitambulisho cha API, pamoja na kitufe cha kikao wakati ombi lina moja. Kwa hivyo safu wima `tool_call_id` na dashibodi huonyesha muhtasari huu kwa maingizo hayo.
+Maingizo ya simu ya zana huhifadhiwa chini ya `buildToolCallCacheKey()`, muhtasari wa upeo wa ombi, mtoaji na modeli, na kitambulisho cha simu cha zana, kwa hivyo kitambulisho sawa kinachotumiwa na ufunguo mwingine wa API, kipindi, au lengo kisichague au kubatilisha ingizo. Wigo unatoka `buildReasoningCacheScope()`: kitambulisho cha API, pamoja na kitufe cha kikao wakati ombi lina moja. Kwa hivyo safu wima `tool_call_id` na dashibodi huonyesha muhtasari huu kwa maingizo hayo. Nasa na ucheze tena zote mbili tumia utambulisho wa provider/model ulioombwa, kabla ya lakabu za mzunguko wa maisha au urekebishaji wa lahaja ya juhudi kubadilisha muundo wa mkondo wa juu, ili pande zote mbili zifungue na kuthibitisha ingizo sawa.
 
-Zamu za usaidizi wa kawaida (zisizo za simu) huwekwa vifunguo tofauti: `buildAssistantMessageCacheKey()` huchanganua upeo wa kipindi pamoja na manukuu ya umbizo la OpenAI iliyorekebishwa hadi zamu hiyo, kwa sababu DeepSeek inahitaji hoja ya _kila_ zamu ya awali mara `tools` inapopatikana. Kwa malengo ya Responses-API (kwa mfano `opencode-go/deepseek-v4-flash`, iliyoelekezwa kwa `/responses`) sehemu ya juu ya mkondo hubeba `input`, si `messages`, kwa hivyo `translateRequest()` (`open-sse/translator/index.ts`) huripoti nakala ya egemeo iliyochakachuliwa kupitia chaguo la kurudisha nyuma na tovuti za kunasa huchanganua nakala hiyo hiyo. Pasi ya uchezaji wa marudio ya Majibu inaendeshwa kwenye egemeo la OpenAI kwa kila umbizo la chanzo, kwa hivyo wateja wa Anthropic Messages (Claude → OpenAI → Majibu) huchezwa tena.
+Zamu za usaidizi wa kawaida (zisizo za simu) huwekwa vitufe kwa njia tofauti: `buildAssistantMessageCacheKey()` huchanganua upeo wa kipindi, mtoaji huduma na muundo, pamoja na manukuu ya umbizo la OpenAI-ya kawaida hadi zamu hiyo, kwa sababu DeepSeek inahitaji hoja ya _kila_ zamu ya awali mara `tools` inapopatikana. Kwa malengo ya Responses-API (kwa mfano `opencode-go/deepseek-v4-flash`, iliyoelekezwa kwa `/responses`) sehemu ya juu ya mkondo hubeba `input`, si `messages`, kwa hivyo `translateRequest()` (`open-sse/translator/index.ts`) huripoti nakala ya egemeo iliyochakachuliwa kupitia chaguo la kurudisha nyuma na tovuti za kunasa huchanganua nakala hiyo hiyo. Pasi ya uchezaji wa marudio ya Majibu inaendeshwa kwenye egemeo la OpenAI kwa kila umbizo la chanzo, kwa hivyo wateja wa Anthropic Messages (Claude → OpenAI → Majibu) huchezwa tena.
 
 ## Uhifadhi — Hybrid Kumbukumbu + SQLite
 
@@ -158,8 +158,9 @@ Akiba inafichua ncha mbili chini ya `src/app/api/cache/reasoning/route.ts`. Zote
 
 - **Kusafisha:** `cleanupReasoningCache()` husafisha maingizo ya kumbukumbu ambayo muda wake umekwisha na huendesha `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Wahudumu wa afya hupiga simu hii mara kwa mara.
 - **Urejeshaji wa ajali:** Baada ya kuwasha upya, kumbukumbu ni tupu lakini DB bado ina maingizo ambayo hayajaisha muda wake. Utafutaji wa kwanza wa `tool_call_id` iliyotolewa ni hit DB ; uchunguzi unaofuata ni kumbukumbu.
-- **Hakuna hoja, hakuna kache:** `cacheReasoningFromAssistantMessage` hurejesha `0` wakati ujumbe wa msaidizi hauna sehemu ya `reasoning_content` / `reasoning`, kwa hivyo majibu yasiyo ya kufikiri hayagharimu chochote.
-- **Uandishi umefungwa pia:** tovuti zote mbili za simu katika `chatCore.ts` (zisizotiririsha na kutiririsha) piga tu `cacheReasoningFromAssistantMessage()` wakati `requiresReasoningReplay(provider, model)` ni `true` — kivumishi sawa cha ukaguzi wa upande uliosomwa. Usakinishaji ambao haugusi mtoa huduma wa kucheza tena huacha kulipia uandishi, usasishaji wa faharasa na try/catch kwa kila jibu linalotokana na sababu.
+- **Boresha dokezo:** maingizo yaliendelea kabla ya mabadiliko ya nafasi ya provider/model kutumia muhtasari uliopita na kutolingana tena; hubakia katika SQLite hadi saa 2 h TTL zao zitakapoisha na kusafishwa.
+- **Hakuna hoja, hakuna kache:** `cacheReasoningFromAssistantMessage` hurejesha `0` wakati ujumbe msaidizi hauna sehemu ya `reasoning_content` / `reasoning`, kwa hivyo majibu yasiyo ya kufikiri hayagharimu chochote.
+- **Uandishi umefungwa pia:** tovuti zote mbili za simu katika `chatCore.ts` (zisizotiririsha na kutiririsha) piga tu `cacheReasoningFromAssistantMessage()` wakati `requiresReasoningReplay(provider, model)` ni `true` — kivumishi sawa cha ukaguzi wa upande uliosomwa. Usakinishaji ambao haugusi mtoa huduma wa kucheza tena huacha kulipia uandishi, usasishaji wa faharasa, na try/catch kwa kila jibu linalotokana na sababu.
 - **Watoa huduma wasio madhubuti:** Wakati `requiresReasoningReplay` ni `false` na umbizo lengwa ni OpenAI, mfasiri** vipande** sehemu yoyote `reasoning_content` kutoka kwa jumbe zinazotoka — OpenAI Ukamilishaji wa Gumzo haukubali.
 
 ## Muse Opaque-Hoja Umiliki

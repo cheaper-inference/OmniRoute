@@ -66,7 +66,9 @@ test("native startup and shutdown hooks drive the health lifecycle", () => {
 
   assert.ok(markStarting > registerStart && markStarting < firstStartupAwait);
   assert.ok(markReady > firstStartupAwait);
-  assert.equal(startupSource.slice(markReady).trim(), "markServerReady();\n}");
+  const afterReady = startupSource.slice(markReady);
+  assert.match(afterReady, /^markServerReady\(\);/);
+  assert.doesNotMatch(afterReady, /\bawait\b/, "startup must not await after marking ready");
 
   const shutdownSource = fs.readFileSync("src/lib/gracefulShutdown.ts", "utf8");
   const drainingFlag = shutdownSource.indexOf("state.shuttingDown = true;");

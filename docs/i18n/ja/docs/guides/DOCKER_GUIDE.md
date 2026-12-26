@@ -230,34 +230,34 @@ OmniRoute は、分散レートリミッターと共有キャッシュのバッ�
 docker compose up -d --scale redis=0
 ```
 
-## 本番環境向け Compose
+## プロダクションコンポーズ
 
-開発環境と並行して隔離された本番環境スナップショットを実行するには、`docker-compose.prod.yml` を使用します。
+dev と並行して実行される分離された実稼働スナップショットの場合は、 `docker-compose.prod.yml`を使用します。
 
-| 詳細                             | 値                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------- |
-| ファイル                         | `docker-compose.prod.yml`                                                             |
-| デフォルトのダッシュボードポート | `PROD_DASHBOARD_PORT=20130`（内部の `${DASHBOARD_PORT:-20128}` にマッピング）         |
-| デフォルトの API ポート          | `PROD_API_PORT=20131`                                                                 |
-| イメージ                         | `omniroute:prod`（`runner-cli` ターゲットからビルド）                                 |
-| Redis コンテナ                   | `omniroute-redis-prod`（`redis:8.6.2`、専用の `redis-prod-data` ボリューム）          |
-| データボリューム                 | `omniroute-prod-data`（名前付き、再ビルド後も保持）                                   |
-| ヘルスチェック                   | `node healthcheck.mjs` + `redis-cli ping`。`depends_on` は Redis の正常性を条件とする |
+| 詳細                             | 価値                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| ファイル                         | `docker-compose.prod.yml`                                                           |
+| デフォルトのダッシュボードポート | `PROD_DASHBOARD_PORT=20130` (内部`${DASHBOARD_PORT:-20128}`にマッピング)            |
+| デフォルトのAPIポート            | `PROD_API_PORT=20131`                                                               |
+| 画像                             | `omniroute:prod` ( `runner-cli`ターゲットから構築)                                  |
+| Redisコンテナ                    | `omniroute-redis-prod` (`redis:8.8.5`、専用`redis-prod-data`ボリューム)             |
+| データ量                         | `omniroute-prod-data` (名前付き、再構築後も保持される)                              |
+| ヘルスチェック                   | `node healthcheck.mjs` + `redis-cli ping`、 Redisヘルスで`depends_on`がゲートされる |
 
-使用方法：
+使用方法:
 
 ```bash
-# 本番環境スタックをビルドして起動
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# ログをストリーミング表示
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# 停止して削除（ボリュームは保持）
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-本番環境スタックは開発環境の Compose と並行して実行されます（コンテナ名、ポート、ボリュームが異なります）。そのため、本番環境を稼働させたまま、ローカルで開発を継続できます。
+prod スタックは dev compose (さまざまなコンテナー名、ポート、ボリューム) と並行して実行されるため、本番稼働中にローカルで反復を続けることができます。
 
 ## Dockerfile のステージ
 
@@ -460,10 +460,10 @@ Docker デプロイメント向けのダッシュボードでは、`Dashboard �
 
 ## 画像タグ
 
-| 画像                         | タグ     | サイズ  | 説明                                                       |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | 最高**出版された**安定版SemVer ( git `main`ではありません) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | このクラスのタグをGitOpsに固定します                       |
+| 画像                         | タグ     | サイズ       | 説明                                                       |
+| ---------------------------- | -------- | ------------ | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB圧縮 | 最高**出版された**安定版SemVer ( git `main`ではありません) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB圧縮 | このクラスのタグをGitOpsに固定します                       |
 
 The same images are published to three repositories, with the same per-architecture digests: `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organization, from 3.8.53 on), `ghcr.io/cheaper-inference/omniroute` and the legacy `diegosouzapw/omniroute`, which keeps its pull history and still receives every release. Existing `diegosouzapw/omniroute` deployments keep updating; switching the image name is optional. The `:next` / `:next-web` pre-release channel below is published to `diegosouzapw/omniroute` and GHCR only.
 
@@ -533,7 +533,7 @@ docker compose up -d
 
 リリース ブランチ ビルドでは`latest`移動することはできません。適格な安定したセマンティック バージョンのみが安定したポインタを昇格できます。 `next`イメージには、リリース イメージ検査とクリティカル脆弱性ゲートのブロックが保持されます。
 
-**`latest`は git の通貨保証ではありません。** `main`またはアクティブな`release/v*`ブランチ上でマージされた修正は次のとおりです。**ない**安定したSemVerイメージが公開され、公開ジョブが`:latest` (そのSemVerと同じダイジェスト) をプロモートするまで、 `:latest`内で実行されます。 GitHubすでに修正を示しているのに`latest`フリーズしているように見える場合は、 `:next`をプルしてリリース ブランチをテストするか、 SemVerタグを待ちます。
+**`latest`は git の通貨保証ではありません。** `main`またはアクティブな`release/v*`ブランチ上でマージされた修正は次のとおりです。**ない**安定したSemVerイメージが公開され、公開ジョブによって`:latest` (そのSemVerと同じダイジェスト) がプロモートされるまで、 `:latest`内で実行されます。 GitHubすでに修正を示しているにもかかわらず、 `latest`フリーズしているように見える場合は、 `:next`をプルしてリリース ブランチをテストするか、 SemVerタグを待ちます。
 
 | あなたが欲しいのは                                         | 使用                                  |
 | ---------------------------------------------------------- | ------------------------------------- |
