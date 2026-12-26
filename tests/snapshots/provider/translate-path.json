@@ -8479,6 +8479,29 @@
       "stream": "https://api.scaleway.ai/v1/chat/completions"
     }
   },
+  "scenepond": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://open.scenepond.ai/v1/chat/completions",
+      "stream": "https://open.scenepond.ai/v1/chat/completions"
+    }
+  },
   "scx": {
     "format": "openai",
     "headers": {
