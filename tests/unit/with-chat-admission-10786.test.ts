@@ -102,6 +102,10 @@ test("remaining handleChat aliases wrap POST with withChatAdmission (#10790)", a
   for (const rel of files) {
     const src = readFileSync(new URL("../../" + rel, import.meta.url), "utf8");
     assert.match(src, /withChatAdmission/, rel);
-    assert.match(src, /export const POST = withChatAdmission\(postHandler\)/, rel);
+    // The Ollama route converts errors around the admitted handler, so it exports a function.
+    const guardedPost = rel.includes("/api/chat/")
+      ? /const admittedPost = withChatAdmission\(postHandler\);[^]*export async function POST\([^)]*\)[^{]*\{\s*return toOllamaErrorResponse\(await admittedPost\(request\)\);/
+      : /export const POST = withChatAdmission\(postHandler\)/;
+    assert.match(src, guardedPost, rel);
   }
 });
