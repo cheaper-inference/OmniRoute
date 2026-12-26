@@ -329,13 +329,15 @@ export interface SessionTurnInput {
   streamStatus?: number;
   agentContext: AgentContext | null | undefined;
   apiKeyInfo: { noLog?: boolean } | null | undefined;
+  /** Resolved no-log state (key flag, `x-omniroute-no-log` header or combo opt-out). */
+  noLog?: boolean;
 }
 
 /**
  * Simplified conversation turn to store for the request's agent session, or null. Stored only
- * when AGENT_SESSION_MESSAGES_ENABLED is on, the request has an agent identity, the key is not
- * `noLog` and a streamed reply finished with 200. The prompt comes from the raw client body
- * (compression and compaction rewrite the pipeline body), like call logs.
+ * when AGENT_SESSION_MESSAGES_ENABLED is on, the request has an agent identity, neither the key
+ * nor the request is `noLog` and a streamed reply finished with 200. The prompt comes from the
+ * raw client body (compression and compaction rewrite the pipeline body), like call logs.
  */
 export function resolveSessionTurn(input: SessionTurnInput): AgentSessionTurn | null {
   if (isFusionPanelCall()) return null; // a panel reply never reaches the client
@@ -344,7 +346,8 @@ export function resolveSessionTurn(input: SessionTurnInput): AgentSessionTurn | 
     discardSessionTurnAttempt(rawBody, input.agentContext);
     return null;
   }
-  if (!hasAgentIdentity(input.agentContext) || input.apiKeyInfo?.noLog === true) return null;
+  if (input.noLog === true || input.apiKeyInfo?.noLog === true) return null;
+  if (!hasAgentIdentity(input.agentContext)) return null;
   if (!isFeatureFlagEnabled("AGENT_SESSION_MESSAGES_ENABLED")) return null;
   try {
     const promptBody = rawBody && extractUserTurnText(rawBody).text ? rawBody : input.body;

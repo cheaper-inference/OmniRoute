@@ -16000,7 +16000,7 @@
       "judgeModel": "Judge model",
       "fusionTuning": "Fusion tuning",
       "agenticOrchestration": "Agentic orchestration",
-      "noLog": "Logging",
+      "noLog": "Message content logging off",
       "contextRequirements": "Context requirements",
       "service_tier": "Service tier",
       "serviceTier": "Service tier",

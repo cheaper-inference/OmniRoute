@@ -63,3 +63,16 @@ test("resolveComboNoLogForRequest degrades to logging enabled on store failure",
     false
   );
 });
+
+test("resolveComboNoLogForRequest reports a store failure instead of hiding it", async () => {
+  const warnings: string[] = [];
+  await resolveComboNoLogForRequest({
+    comboName: "code-main",
+    getCombos: async () => {
+      throw new Error("store unavailable");
+    },
+    log: { warn: (tag, message) => warnings.push(`${tag} ${message}`) },
+  });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /^COMBO .*"code-main".*store unavailable/);
+});

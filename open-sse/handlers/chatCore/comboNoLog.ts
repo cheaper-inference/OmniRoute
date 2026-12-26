@@ -11,6 +11,8 @@
  * the existing API-key or request-header controls.
  */
 
+import { sanitizeErrorMessage } from "../../utils/error.ts";
+
 /** Minimal shape read off a persisted combo record. */
 type ComboLike = {
   id?: unknown;
@@ -18,7 +20,8 @@ type ComboLike = {
   config?: unknown;
 };
 
-function readNoLogFlag(combo: ComboLike | null | undefined): boolean {
+/** True only when the combo record itself carries `config.noLog === true`. */
+export function readComboNoLogFlag(combo: ComboLike | null | undefined): boolean {
   if (!combo || typeof combo !== "object") return false;
   const config = combo.config;
   if (!config || typeof config !== "object" || Array.isArray(config)) return false;
@@ -48,18 +51,18 @@ export function resolveComboNoLog(args: {
   );
   if (id) {
     const byId = rows.find((row) => row.id === id);
-    if (byId) return readNoLogFlag(byId);
+    if (byId) return readComboNoLogFlag(byId);
   }
   if (name) {
     const exact = rows.find((row) => row.name === name);
-    if (exact) return readNoLogFlag(exact);
+    if (exact) return readComboNoLogFlag(exact);
     // Combo names are unique case-insensitively in the store, so a client
     // alias with different casing should not lose the configured opt-out.
     const lowered = name.toLowerCase();
     const insensitive = rows.find(
       (row) => typeof row.name === "string" && row.name.toLowerCase() === lowered
     );
-    if (insensitive) return readNoLogFlag(insensitive);
+    if (insensitive) return readComboNoLogFlag(insensitive);
   }
   return false;
 }
@@ -69,12 +72,14 @@ export function resolveComboNoLog(args: {
  *
  * Non-combo requests return immediately and never touch the combo cache.
  * A cache or database failure degrades to logging enabled so a request is
- * not failed for a diagnostics lookup.
+ * not failed for a diagnostics lookup. It is reported, because that request
+ * may be logged although its combo opted out.
  */
 export async function resolveComboNoLogForRequest(args: {
   comboName?: string | null;
   comboId?: string | null;
   getCombos: () => Promise<unknown[]>;
+  log?: { warn?: (tag: string, message: string) => void } | null;
 }): Promise<boolean> {
   const name = typeof args.comboName === "string" && args.comboName.trim() ? args.comboName : null;
   const id = typeof args.comboId === "string" && args.comboId.trim() ? args.comboId : null;
@@ -85,7 +90,11 @@ export async function resolveComboNoLogForRequest(args: {
       comboId: id,
       combos: await args.getCombos(),
     });
-  } catch {
+  } catch (error) {
+    args.log?.warn?.(
+      "COMBO",
+      `Could not read the Logging setting of combo "${name ?? id}"; this request is logged as usual: ${sanitizeErrorMessage(error)}`
+    );
     return false;
   }
 }

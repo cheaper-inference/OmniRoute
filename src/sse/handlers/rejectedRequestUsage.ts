@@ -19,6 +19,8 @@
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { readComboNoLogFlag } from "@omniroute/open-sse/handlers/chatCore/comboNoLog.ts";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -45,6 +47,8 @@ export interface RejectedRequestUsageInput {
    * dashboard log detail had no request to inspect — see #7360 follow-up.
    */
   requestBody?: unknown;
+  /** Resolved no-log state: the `call_logs` row is written without the request body. */
+  noLog?: boolean;
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -65,6 +69,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     connectionId = undefined,
     startTime,
     requestBody = null,
+    noLog = false,
   } = input;
 
   const now = Date.now();
@@ -89,6 +94,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
     requestBody: requestBody == null ? requestBody : redactVideoTranscriptFieldsForLog(requestBody),
+    noLog,
     comboName,
     comboStepId,
     comboExecutionKey,
@@ -136,6 +142,24 @@ export function summarizeComboAttemptedModels(models: unknown): string {
     )
     .filter((entry): entry is string => Boolean(entry));
   return modelStrings.length > 0 ? modelStrings.join(", ") : "-";
+}
+
+/**
+ * Who a rejected combo request belongs to, and whether its body may be kept: the combo's
+ * Logging switch, the API key's no-log flag and the `x-omniroute-no-log` header all opt out,
+ * as they do for a request that reaches handleChatCore.
+ */
+export function comboRejectionOwner(
+  combo: { name: string; config?: unknown },
+  apiKeyInfo: { id?: string | null; name?: string | null; noLog?: unknown } | null | undefined,
+  headers: Parameters<typeof resolveNoLogEnabled>[1]
+): Pick<RejectedRequestUsageInput, "comboName" | "apiKeyId" | "apiKeyName" | "noLog"> {
+  return {
+    comboName: combo.name,
+    apiKeyId: apiKeyInfo?.id ?? null,
+    apiKeyName: apiKeyInfo?.name ?? null,
+    noLog: readComboNoLogFlag(combo) || resolveNoLogEnabled(apiKeyInfo, headers),
+  };
 }
 
 /**

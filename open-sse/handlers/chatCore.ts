@@ -718,9 +718,13 @@ async function handleChatCoreInner({
     comboName,
     comboId: routingComboId,
     getCombos: getCombosCached,
+    log,
   });
-  const requestNoLog = resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
-  const noLogEnabled = upstreamOnlyBody || requestNoLog || comboNoLog;
+  // What the client or the operator asked for. An upstream-only draft is left out: its session
+  // turn holds the client's own prompt and the reply it received, never the draft.
+  const contentNoLog =
+    resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null) || comboNoLog;
+  const noLogEnabled = upstreamOnlyBody || contentNoLog;
   const agentContext = resolveUsageAgentContext(
     body,
     clientRawRequest?.headers,
@@ -3775,6 +3779,7 @@ async function handleChatCoreInner({
   if (!stream) {
     const nonStreamingOutcome = await runNonStreamingResponse({
       agentContext,
+      contentNoLog,
       reportSignatureFailure,
       geminiPromptCacheMode,
       isScopedGeminiCacheTarget,
@@ -3937,6 +3942,7 @@ async function handleChatCoreInner({
     modelInfo,
     forcedConnectionId,
     apiKeyInfo,
+    contentNoLog,
     attachCompressionUsageReceiptAfterAnalytics,
     body,
     bodyForCacheWrite,
