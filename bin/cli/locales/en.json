@@ -575,7 +575,7 @@
     "description": "Access compliance and MCP audit logs",
     "source": "Log source: all|compliance|mcp (default: all)",
     "since": "Return entries since this timestamp (ISO 8601)",
-    "until": "Return entries until this timestamp (ISO 8601); a date alone includes that whole day in UTC",
+    "until": "Compliance log only: return entries until this timestamp (ISO 8601); a date alone includes that whole day in UTC",
     "tail": {
       "description": "Show recent audit log entries",
       "follow": "Continuously tail new entries (2s poll)",
