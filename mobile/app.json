@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "OmniRoute Mobile",
+    "slug": "omniroute-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "omniroute",
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "android": {
+      "package": "com.omniroute.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.omniroute.mobile",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    }
+  }
+}
