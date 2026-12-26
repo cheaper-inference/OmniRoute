@@ -258,25 +258,23 @@ test("the mapping survives the antigravity model sync", async () => {
     name: "antigravity",
     apiKey: "test-only-placeholder",
   });
-  await importManagedModels({
-    providerId: "antigravity",
-    connectionId: String(connection.id),
-    mode: "sync",
-    fetchedModels: [{ id: SOURCE, name: SOURCE }],
-  });
-  await send("cloudcode-pa.googleapis.com", "/v1internal:generateContent", cloudcode);
-  assert.equal(seen?.model, "mapped/antigravity");
-
-  // Whatever a sync leaves in the copy, the proxy goes by what the screen shows.
-  await setMitmAliasAll("antigravity", { [SOURCE]: `antigravity/${SOURCE}` });
-  await send("cloudcode-pa.googleapis.com", "/v1internal:generateContent", cloudcode);
-  assert.equal(seen?.model, "mapped/antigravity");
-
-  // The same for a "*" mapping, although the copy names the exact model.
-  setMappings("antigravity", [{ source: "*", target: "mapped/any" }]);
-  await send("cloudcode-pa.googleapis.com", "/v1internal:generateContent", cloudcode);
-  assert.equal(seen?.model, "mapped/any");
-  setMappings("antigravity", [{ source: SOURCE, target: "mapped/antigravity" }]);
+  // The sync puts its own entry for SOURCE in the copy in place of the last two.
+  for (const [source, target] of [
+    [SOURCE, "mapped/antigravity"],
+    [SOURCE, "antigravity/another-model"],
+    ["*", "mapped/any"],
+  ]) {
+    await saveCard("antigravity", { [source]: target });
+    await importManagedModels({
+      providerId: "antigravity",
+      connectionId: String(connection.id),
+      mode: "sync",
+      fetchedModels: [{ id: SOURCE, name: SOURCE }],
+    });
+    await send("cloudcode-pa.googleapis.com", "/v1internal:generateContent", cloudcode);
+    assert.equal(seen?.model, target);
+  }
+  await saveCard("antigravity", { [SOURCE]: "mapped/antigravity" });
 });
 
 test("the reasoning effort saved on the CLI Code page is kept", async () => {
