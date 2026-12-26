@@ -274,7 +274,8 @@ Use the Model Mapping Table in each agent card to define source → target mappi
 Wildcard `*` maps any unrecognized model to the specified target. Persisted in `agent_bridge_mappings` table.
 
 The proxy applies mappings only to the paths listed in `src/mitm/_internal/standaloneRouting.cjs`
-(`AGENT_ROUTE_CONFIG`), compared as whole paths. Any other request goes to the agent's own provider
+(`AGENT_ROUTE_CONFIG`), compared as whole paths. Antigravity is the exception: any path that contains
+`:generateContent` or `:streamGenerateContent` matches. Any other request goes to the agent's own provider
 unchanged. Agents marked **Capture only** in §4 have no such path: their requests appear in the
 Traffic Inspector, but a mapping has no effect on them.
 

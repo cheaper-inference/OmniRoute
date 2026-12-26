@@ -106,6 +106,8 @@ const omniroute = fakeServer("omniroute");
 const provider = fakeServer("provider");
 let proxy: ChildProcess;
 let proxyPort = 0;
+/** Trusts the certificate of the proxy, whatever host the request names. */
+let tls: { ca: Buffer; servername: string };
 
 const listen = (server: net.Server) =>
   new Promise<number>((resolve) =>
@@ -122,14 +124,13 @@ function send(host: string, url: string, body: object | Buffer, userAgent?: stri
       ...(Buffer.isBuffer(body) && { "content-encoding": "zstd" }),
     };
     const req = https.request(
-      // Loopback only, to a throwaway self-signed certificate.
       {
         host: "127.0.0.1",
         port: proxyPort,
         method: "POST",
         path: url,
         headers,
-        rejectUnauthorized: false,
+        ...tls,
       },
       (res) => {
         let text = "";
@@ -170,8 +171,10 @@ test.before(async () => {
 
   const certDir = path.join(DATA_DIR, "mitm");
   const newCert = "req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost".split(" ");
+  newCert.push("-addext", "subjectAltName=DNS:localhost");
   const files = ["-keyout", `${certDir}/server.key`, "-out", `${certDir}/server.crt`];
   execFileSync("openssl", [...newCert, ...files], { stdio: "ignore" });
+  tls = { ca: fs.readFileSync(`${certDir}/server.crt`), servername: "localhost" };
 
   const probe = net.createServer();
   proxyPort = await listen(probe);
@@ -209,8 +212,15 @@ test.before(async () => {
   });
 });
 
-test.after(() => {
-  proxy?.kill("SIGKILL");
+test.after(async () => {
+  // SIGTERM lets the proxy exit by itself; a killed process writes no coverage.
+  if (proxy?.exitCode === null) {
+    const exited = new Promise((resolve) => proxy.once("exit", resolve));
+    const timer = setTimeout(() => proxy.kill("SIGKILL"), 5000);
+    proxy.kill("SIGTERM");
+    await exited;
+    clearTimeout(timer);
+  }
   omniroute.close();
   provider.close();
   resetDbInstance();
@@ -290,7 +300,7 @@ test("a WebSocket request to a mapped path is refused with 426", async () => {
     https
       .get(
         `https://127.0.0.1:${proxyPort}/backend-api/codex/responses`,
-        { headers, rejectUnauthorized: false },
+        { headers, ...tls },
         (res) => resolve([res.resume().statusCode, res.headers.upgrade])
       )
       .on("error", reject);
