@@ -160,6 +160,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       apiKeyUrl: "https://lunomi.io/keys",
     },
   },
+  droprouter: {
+    id: "droprouter",
+    serviceKinds: ["llm"],
+    alias: "droprouter",
+    name: "DropRouter",
+    icon: "bolt",
+    color: "#111111",
+    textIcon: "DR",
+    website: "https://droprouter.com",
+    passthroughModels: true,
+    authHint: "Create an API key at https://droprouter.com, then paste it here as a Bearer token.",
+    notice: {
+      apiKeyUrl: "https://droprouter.com",
+    },
+  },
   "command-code": {
     id: "command-code",
     serviceKinds: ["llm"],
