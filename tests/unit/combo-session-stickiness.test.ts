@@ -3,16 +3,12 @@
  *
  * Unit tests for open-sse/services/combo/sessionStickiness.ts
  *
- * Design: saturation is injected via __setStickinessHeadroomFetcherForTests —
- * no network, no DB, fully deterministic.
- *
  * Coverage:
  * - deriveMessageHash: stable key derivation from first user message
  * - applySessionStickiness: same hash → same connection while healthy
- * - applySessionStickiness: saturated connection → rebind (clear + fall through)
+ * - High utilization keeps the pin; an exhausted quota window releases it.
  * - applySessionStickiness: no user message → normal ordering, no crash
  * - applySessionStickiness: different hashes → can map to different connections
- * - applySessionStickiness: saturation fetch error → fail-open
  * - applySessionStickiness: terminal connection status / rateLimitedUntil → rebind (#6692)
  * - recordStickyBinding / clearStickyBinding / peekStickyBinding lifecycle
  */
@@ -60,10 +56,7 @@ function injectConnectionHealth(byId: Record<string, StickyConnectionHealth | un
 
 test.beforeEach(() => {
   clearAllStickyBindings();
-  // Default: unknown to the connection-health fetcher (fail-open, never terminal).
-  // Without this override every test would hit the real dynamic-import → DB path
-  // (resolveConnectionHealth's production branch), which is slow and non-deterministic
-  // for a unit suite that otherwise makes zero DB calls.
+  // Keep the connection health lookup independent of the quota snapshots.
   injectConnectionHealth({});
 });
 
@@ -147,23 +140,44 @@ test("same message hash → same connection in repeated calls while healthy", as
   assert.equal(r2.targets[0].connectionId, "conn-B");
 });
 
-// Contract statement, not coverage of the utilisation exclusion: nothing here can inject a
-// utilisation reading, because the module no longer reads one. It asserts the other half — a
-// healthy pin is never released and the binding survives the call.
-test("a healthy pin is never released and the binding survives the call", async () => {
-  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+test("high utilization keeps a healthy pin until its quota is exhausted", async (t) => {
+  const signals = await import("../../src/lib/quota/saturationSignals.ts");
+  const quota = await import("../../src/domain/quotaCache.ts");
+  const id = "busy-but-usable";
+  const resetAt = new Date(Date.now() + 3600000).toISOString();
+  t.after(() => {
+    quota.__clearForTests();
+    signals.__setGenericUsageFetcherForTests(null);
+    signals._clearSaturationCache();
+  });
+  signals._clearSaturationCache();
+  // Seed the quota window from the same reading that used to release a busy pin.
+  signals.__setGenericUsageFetcherForTests(async () => ({ percentUsed: 0.95 }));
+  injectConnectionHealth({ [id]: { testStatus: "active" } });
+  const used = await signals.getSaturation(id, "openai", { unit: "percent", window: "5h" });
+  assert.equal(used, 0.95);
+  quota.setQuotaCache(id, "openai", {
+    session: { remainingPercentage: 100 - used * 100, resetAt },
+  });
+  assert.equal(quota.getQuotaCache(id)?.quotas.session.remainingPercentage, 5);
+  assert.equal(quota.isAccountQuotaExhausted(id), false);
+
+  const targets = [makeTarget("conn-A"), makeTarget(id)];
   const messages = [{ role: "user", content: "Busy but healthy" }];
   const hash = deriveMessageHash(messages)!;
-  recordStickyBinding(hash, "conn-B");
+  recordStickyBinding(hash, id);
 
   const result = await applySessionStickiness(targets, messages);
   assert.equal(result.stuck, true, "a busy account is not a failed one");
-  assert.equal(result.targets[0].connectionId, "conn-B");
-  assert.equal(
-    peekStickyBinding(hash)?.connectionId ?? null,
-    "conn-B",
-    "the binding stays recorded"
-  );
+  assert.equal(result.targets[0].connectionId, id);
+  assert.equal(peekStickyBinding(hash)?.connectionId, id);
+
+  quota.setQuotaCache(id, "openai", { session: { remainingPercentage: 0, resetAt } });
+  assert.equal(quota.isAccountQuotaExhausted(id), true);
+  const released = await applySessionStickiness(targets, messages);
+  assert.equal(released.stuck, false);
+  assert.equal(released.targets[0].connectionId, "conn-A");
+  assert.equal(peekStickyBinding(hash), null);
 });
 
 test("no user message in body → normal ordering, no crash", async () => {
@@ -394,14 +408,10 @@ test("#6692: connection-health fetch error → fail-open (pin preserved)", async
   const hash = deriveMessageHash(messages)!;
   recordStickyBinding(hash, "conn-A");
 
-  // The production resolveConnectionHealth catches internally and returns
-  // undefined (never throws) — mirrors resolveSaturation's own internal
-  // try/catch. This test injects a THROWING override to prove
-  // applySessionStickiness's outer try/catch also fails open end-to-end
-  // (same behavior as the existing "saturation fetch error" case above:
-  // total fail-open/no-op, never a crash).
+  // A throwing override exercises the outer catch, not the production fetcher's fallback.
   const result = await applySessionStickiness(targets, messages);
   assert.equal(result.stuck, false, "a connection-health fetch error must fail open, not crash");
+  assert.equal(peekStickyBinding(hash)?.connectionId, "conn-A");
 });
 
 test("peekStickyBinding: reflects the current binding without mutating it", () => {

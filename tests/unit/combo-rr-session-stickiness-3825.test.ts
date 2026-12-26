@@ -94,8 +94,6 @@ async function dispatchConnection(
 
 test.beforeEach(() => {
   stick.clearAllStickyBindings();
-  // Fail-open saturation (unknown → full headroom) so we exercise the stickiness MECHANISM,
-  // not the headroom gate.
 });
 
 test.after(() => {
