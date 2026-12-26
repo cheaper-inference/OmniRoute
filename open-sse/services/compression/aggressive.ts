@@ -28,6 +28,62 @@ function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
+function applyCompressionFallbacks(
+  currentMessages: ChatMessage[],
+  lastUserIdx: number,
+  cfg: AggressiveConfig,
+  resultStats: CompressionStats,
+  originalTokens: number
+): ChatMessage[] {
+  function considerCandidate(
+    rawMsgs: ChatMessage[],
+    technique: "caveman-fallback" | "lite-fallback"
+  ) {
+    const candidateMsgs = rawMsgs.map((msg, idx) =>
+      idx === lastUserIdx ? currentMessages[idx] : msg
+    );
+    const candidateTokens = candidateMsgs.reduce(
+      (sum, m) => sum + estimateTokens(extractTextContent(m.content)),
+      0
+    );
+    const candidateSavings =
+      originalTokens > 0 ? ((originalTokens - candidateTokens) / originalTokens) * 100 : 0;
+    if (candidateSavings > resultStats.savingsPercent) {
+      currentMessages = candidateMsgs;
+      resultStats.compressedTokens = candidateTokens;
+      resultStats.savingsPercent = candidateSavings;
+      resultStats.techniquesUsed.push(technique);
+    }
+  }
+  try {
+    const cavemanResult = cavemanCompress(
+      {
+        messages: currentMessages as unknown as Parameters<typeof cavemanCompress>[0]["messages"],
+      },
+      { enabled: true }
+    );
+    if (cavemanResult?.compressed && cavemanResult.body?.messages) {
+      considerCandidate(cavemanResult.body.messages as ChatMessage[], "caveman-fallback");
+    }
+  } catch (err) {
+    // Caveman failed, try lite
+  }
+
+  try {
+    const liteResult = applyLiteCompression(
+      { messages: currentMessages },
+      { preserveSystemPrompt: cfg.preserveSystemPrompt !== false }
+    );
+    if (liteResult?.compressed && liteResult.body?.messages) {
+      considerCandidate(liteResult.body.messages as ChatMessage[], "lite-fallback");
+    }
+  } catch (err) {
+    // Lite also failed, return current messages as-is
+  }
+
+  return currentMessages;
+}
+
 export function compressAggressive(
   messages: ChatMessage[],
   config?: Partial<AggressiveConfig>,
@@ -158,61 +214,13 @@ export function compressAggressive(
     originalTokens > 0 ? ((originalTokens - compressedTokens) / originalTokens) * 100 : 0;
 
   if (resultStats.savingsPercent < cfg.minSavingsThreshold * 100) {
-    try {
-      const cavemanResult = cavemanCompress(
-        {
-          messages: currentMessages as unknown as Parameters<typeof cavemanCompress>[0]["messages"],
-        },
-        { enabled: true }
-      );
-      if (cavemanResult?.compressed && cavemanResult.body?.messages) {
-        const rawMsgs = cavemanResult.body.messages as ChatMessage[];
-        const candidateMsgs = rawMsgs.map((msg, idx) =>
-          idx === lastUserIdx ? currentMessages[idx] : msg
-        );
-        const candidateTokens = candidateMsgs.reduce(
-          (sum, m) => sum + estimateTokens(extractTextContent(m.content)),
-          0
-        );
-        const candidateSavings =
-          originalTokens > 0 ? ((originalTokens - candidateTokens) / originalTokens) * 100 : 0;
-        if (candidateSavings > resultStats.savingsPercent) {
-          currentMessages = candidateMsgs;
-          resultStats.compressedTokens = candidateTokens;
-          resultStats.savingsPercent = candidateSavings;
-          resultStats.techniquesUsed.push("caveman-fallback");
-        }
-      }
-    } catch (err) {
-      // Caveman failed, try lite
-    }
-
-    try {
-      const liteResult = applyLiteCompression(
-        { messages: currentMessages },
-        { preserveSystemPrompt: cfg.preserveSystemPrompt !== false }
-      );
-      if (liteResult?.compressed && liteResult.body?.messages) {
-        const rawMsgs = liteResult.body.messages as ChatMessage[];
-        const candidateMsgs = rawMsgs.map((msg, idx) =>
-          idx === lastUserIdx ? currentMessages[idx] : msg
-        );
-        const candidateTokens = candidateMsgs.reduce(
-          (sum, m) => sum + estimateTokens(extractTextContent(m.content)),
-          0
-        );
-        const candidateSavings =
-          originalTokens > 0 ? ((originalTokens - candidateTokens) / originalTokens) * 100 : 0;
-        if (candidateSavings > resultStats.savingsPercent) {
-          currentMessages = candidateMsgs;
-          resultStats.compressedTokens = candidateTokens;
-          resultStats.savingsPercent = candidateSavings;
-          resultStats.techniquesUsed.push("lite-fallback");
-        }
-      }
-    } catch (err) {
-      // Lite also failed, return current messages as-is
-    }
+    currentMessages = applyCompressionFallbacks(
+      currentMessages,
+      lastUserIdx,
+      cfg,
+      resultStats,
+      originalTokens
+    );
   }
 
   resultStats.techniquesUsed.push(
