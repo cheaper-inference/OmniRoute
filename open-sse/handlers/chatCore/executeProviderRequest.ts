@@ -46,6 +46,7 @@ import {
   readCodexTurnStateHeader,
 } from "../../config/codexTurnState.ts";
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
@@ -846,9 +847,13 @@ export async function executeProviderRequest(
                   // when the operator has no explicit configuration. If the operator
                   // explicitly configured stream recovery (env var or DB/settings
                   // override), that value always wins — the goal policy must never
-                  // re-enable recovery the operator explicitly turned off.
+                  // re-enable recovery the operator explicitly turned off. It also never
+                  // adds resends to a provider that bills per request.
                   const operatorExplicit = isStreamRecoveryExplicitlyConfigured(settings);
-                  const goalOverride = !operatorExplicit && agentGoalPolicy.streamRecoveryEnabled;
+                  const goalOverride =
+                    !operatorExplicit &&
+                    agentGoalPolicy.streamRecoveryEnabled &&
+                    !getRegistryEntry(provider)?.billsPerRequest;
                   streamRecoveryEnabled = sr.enabled || goalOverride;
                   continueMidStreamEnabled =
                     sr.continueMidStream === true && !comboDispatch.yieldsToCombo;

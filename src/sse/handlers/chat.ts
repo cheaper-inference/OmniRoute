@@ -3152,6 +3152,7 @@ async function handleSingleModelChat(
           result.errorType === "stream_timeout" ||
           result.errorType === "stream_early_eof");
 
+      for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
       if (
         shouldRetryStreamReadinessTimeout(
           result.errorCode,
