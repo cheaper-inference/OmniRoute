@@ -213,6 +213,7 @@ import {
   markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
 import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { readSpentClaudeAccount } from "./chat/spentClaudeAccount.ts";
 import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
@@ -3587,8 +3588,16 @@ async function handleSingleModelChat(
         ((credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? []).length >
           0 || connectionHasExtraKeys(credentials.connectionId);
       const is401 = result.status === 401;
+      const spentClaudeAccount = readSpentClaudeAccount({
+        provider,
+        status: result.status,
+        errorText: errorStr,
+        connectionId: servedConnectionId,
+        providerSpecificData: (refreshedCredentials ?? credentials).providerSpecificData,
+      });
       const skipConnectionDisable =
-        isRefusalReplay || shouldSkipConnDisable(result, is401, hasExtraKeys, provider);
+        isRefusalReplay ||
+        (!spentClaudeAccount && shouldSkipConnDisable(result, is401, hasExtraKeys, provider));
 
       // Anti-Avalanche Guard (opt-in): detect TPM / context-overflow rejections to suppress domino failover
       const avalancheRisk =
@@ -3627,6 +3636,7 @@ async function handleSingleModelChat(
                 structuredError: { code: result.errorCode, type: result.errorType },
                 upstreamErrorBody: result.upstreamErrorBody,
                 callerHeaders: clientRawRequest?.headers ?? null,
+                spentClaudeAccount,
               })
             )
           );
