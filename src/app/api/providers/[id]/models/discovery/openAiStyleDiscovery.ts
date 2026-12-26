@@ -12,6 +12,21 @@ export interface BuildOpenAiStyleModelsCandidatesOptions {
   registryModelsUrl?: string | null;
 }
 
+function splitHttpOriginAndPathname(rawUrl: string): { origin: string; pathname: string } | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    const userInfo = parsed.username
+      ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ""}@`
+      : "";
+    const origin = `${parsed.protocol}//${userInfo}${parsed.host}`;
+    const pathname = parsed.pathname.replace(/\/+$/, "");
+    return { origin, pathname };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Build ordered, deduplicated `/models` probe URLs for OpenAI-compatible, local
  * OpenAI-style, and named OpenAI-style providers.
@@ -20,9 +35,9 @@ export interface BuildOpenAiStyleModelsCandidatesOptions {
  * 1. Honors `RegistryEntry.modelsUrl` first when no custom baseUrl override is set
  *    (e.g. providers whose model endpoint is `/v1/api/models` rather than `/v1/api/v1/models`).
  * 2. Strips multiple trailing slashes (`/\/+$/`) instead of only a single trailing slash.
- * 3. Strips a trailing `/models` suffix before appending `/v1/models` or `/models` so an
- *    operator-supplied `.../v1/models` base URL never produces `.../v1/models/v1/models`
- *    or `.../v1/models/models`.
+ * 3. Strips `/chat/completions`, `/completions`, `/models`, and `/v1` strictly from the
+ *    parsed URL pathname so hostnames like `http://models`, `http://completions`, or
+ *    `http://v1` keep their authority intact while `.../v1/models` paths never double `/models`.
  */
 export function buildOpenAiStyleModelsCandidates({
   baseUrl,
@@ -31,24 +46,65 @@ export function buildOpenAiStyleModelsCandidates({
   registryModelsUrl,
 }: BuildOpenAiStyleModelsCandidatesOptions): string[] {
   const trimmedBaseUrl = baseUrl.trim().replace(/\/+$/, "");
+  const parsed = splitHttpOriginAndPathname(trimmedBaseUrl);
+  const normalizedBaseUrl = parsed ? `${parsed.origin}${parsed.pathname}` : trimmedBaseUrl;
 
   if (modelsPath) {
-    return [`${trimmedBaseUrl}${modelsPath}`];
+    return [`${normalizedBaseUrl}${modelsPath}`];
   }
 
   if (byteplusBaseUrl) {
     return [`${byteplusBaseUrl.trim().replace(/\/+$/, "")}/models`];
   }
 
+  const candidates: string[] = [];
+  if (typeof registryModelsUrl === "string" && registryModelsUrl.trim().length > 0) {
+    candidates.push(registryModelsUrl.trim().replace(/\/+$/, ""));
+  }
+
+  if (parsed) {
+    let basePathname = parsed.pathname;
+    const hadInferenceOrModelsSuffix =
+      basePathname.endsWith("/chat/completions") ||
+      basePathname.endsWith("/completions") ||
+      basePathname.endsWith("/models");
+
+    if (basePathname.endsWith("/chat/completions")) {
+      basePathname = basePathname.slice(0, -"/chat/completions".length);
+    } else if (basePathname.endsWith("/completions")) {
+      basePathname = basePathname.slice(0, -"/completions".length);
+    } else if (basePathname.endsWith("/models")) {
+      basePathname = basePathname.slice(0, -"/models".length);
+    }
+    basePathname = basePathname.replace(/\/+$/, "");
+
+    if (basePathname.endsWith("/v1")) {
+      basePathname = basePathname.slice(0, -"/v1".length);
+    }
+
+    const base = `${parsed.origin}${basePathname}`;
+    candidates.push(`${base}/v1/models`, `${base}/models`);
+
+    if (parsed.pathname.endsWith("/models")) {
+      candidates.push(normalizedBaseUrl);
+    } else if (!hadInferenceOrModelsSuffix) {
+      candidates.push(`${normalizedBaseUrl}/models`);
+    }
+
+    return [...new Set(candidates)];
+  }
+
   let base = trimmedBaseUrl;
   const hadInferenceOrModelsSuffix =
-    base.endsWith("/chat/completions") || base.endsWith("/completions") || base.endsWith("/models");
+    (base.endsWith("/chat/completions") && !base.endsWith("://chat/completions")) ||
+    (base.endsWith("/completions") && !base.endsWith("://completions")) ||
+    (base.endsWith("/models") && !base.endsWith("://models"));
 
-  if (base.endsWith("/chat/completions")) {
+  if (base.endsWith("/chat/completions") && !base.endsWith("://chat/completions")) {
     base = base.slice(0, -"/chat/completions".length);
-  } else if (base.endsWith("/completions")) {
+  } else if (base.endsWith("/completions") && !base.endsWith("://completions")) {
     base = base.slice(0, -"/completions".length);
-  } else if (base.endsWith("/models")) {
+  } else if (base.endsWith("/models") && !base.endsWith("://models")) {
     base = base.slice(0, -"/models".length);
   }
   base = base.replace(/\/+$/, "");
@@ -59,14 +115,9 @@ export function buildOpenAiStyleModelsCandidates({
     base = base.slice(0, -3);
   }
 
-  const candidates: string[] = [];
-  if (typeof registryModelsUrl === "string" && registryModelsUrl.trim().length > 0) {
-    candidates.push(registryModelsUrl.trim().replace(/\/+$/, ""));
-  }
-
   candidates.push(`${base}/v1/models`, `${base}/models`);
 
-  if (trimmedBaseUrl.endsWith("/models")) {
+  if (trimmedBaseUrl.endsWith("/models") && !trimmedBaseUrl.endsWith("://models")) {
     candidates.push(trimmedBaseUrl);
   } else if (!hadInferenceOrModelsSuffix) {
     candidates.push(`${trimmedBaseUrl}/models`);

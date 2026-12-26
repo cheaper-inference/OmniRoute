@@ -23,6 +23,10 @@ const XINDU_SEED_MODELS: RegistryModel[] = (
 
 /**
  * Xindu (https://xindu.xyz) — unified OpenAI-compatible AI inference gateway.
+ *
+ * `manualRoutingOnly: true` ensures Xindu is selected only when explicitly addressed
+ * as `xindu/<model>` (or as an explicit combo target), enforcing the provider-prefix
+ * boundary for live-discovered `/v1/models` IDs as well as the bundled seed IDs.
  */
 export const xinduProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   id: "xindu",
@@ -31,5 +35,6 @@ export const xinduProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   modelsUrl: `${API_ROOT}/models`,
   defaultContextLength: 128_000,
   passthroughModels: true,
+  manualRoutingOnly: true,
   models: XINDU_SEED_MODELS,
 });
