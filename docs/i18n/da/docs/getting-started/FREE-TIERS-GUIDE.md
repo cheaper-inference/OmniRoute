@@ -25,14 +25,13 @@ OmniRoute **samler** konfigurerede forbindelser i ét slutpunkt. Du skal stadig 
 
 Disse udbydere har en tilbagevendende, nøglefri eller ubegrænset fri adgangssti i det reviderede katalog. "Uncapped" betyder ingen offentliggjort token cap; sats-, samtidigheds-, konto-, regionale- og politikgrænser kan stadig gælde:
 
-| Udbyder           | Modeller                                                                           | Kvota                                                                                                                     | Sådan forbinder du                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                               | Revideret katalog anslår en delt månedlig pulje på 25.000 tokens                                                          | OAuth/account flow; ToS har markeret `avoid` i kataloget                                         |
-| **Bestøvninger**  | Nuværende nøglefri modelsæt; nogle tidligere modeller er udgået eller kræves nøgle | Nøglefri; ingen offentliggjort token cap                                                                                  | Ingen udbyderoplysninger for de nøgleløse modeller                                               |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 og mere                | Gratis API nøgle (ingen satsgrænser, intet kort);** hver anmodning logges** til forskning (opt out på logfare.ai/consent) | Øjeblikkelig nøgle ved logfare.ai/register; ToS/privacy ved logfare.ai/tos og logfare.ai/privacy |
-| **Cloudflare AI** | Arbejder AI katalog                                                                | Revideret pulje estimerer ~ 23M tokens/month fra offentliggjorte brugsenheder (katalog revideret 2026-11-23)              | Cloudflare konto og API -legitimationsoplysninger                                                |
-| **Gemini**        | Gemini Flash familie                                                               | Variable project/model -hastighedsgrænser; ingen fast månedlig symbolsk bevilling indgår i overskriften                   | Google AI Studio API nøgle; kontrollere projektets aktive grænser                                |
-| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                    | Revideret pulje anslår ~ 24M tokens/month (4 pr. model caps, katalog revideret 2026-11-23)                                | Groq API nøgle; satsgrænser gælder                                                               |
+| Udbyder           | Modeller                                                                           | Kvota                                                                                                        | Sådan forbinder du                                                |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                               | Revideret katalog anslår en delt månedlig pulje på 25.000 tokens                                             | OAuth/account flow; ToS har markeret `avoid` i kataloget          |
+| **Bestøvninger**  | Nuværende nøglefri modelsæt; nogle tidligere modeller er udgået eller kræves nøgle | Nøglefri; ingen offentliggjort token cap                                                                     | Ingen udbyderoplysninger for de nøgleløse modeller                |
+| **Cloudflare AI** | Arbejder AI katalog                                                                | Revideret pulje estimerer ~ 23M tokens/month fra offentliggjorte brugsenheder (katalog revideret 2026-11-23) | Cloudflare konto og API -legitimationsoplysninger                 |
+| **Gemini**        | Gemini Flash familie                                                               | Variable project/model -hastighedsgrænser; ingen fast månedlig symbolsk bevilling indgår i overskriften      | Google AI Studio API nøgle; kontrollere projektets aktive grænser |
+| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                    | Revideret pulje anslår ~ 24M tokens/month (4 pr. model caps, katalog revideret 2026-11-23)                   | Groq API nøgle; satsgrænser gælder                                |
 
 ### Tilmeldingstilskud og udbyderspecifikke kreditter
 
@@ -159,8 +158,8 @@ Det levende, pool-deduplikerede katalog rapporterer i øjeblikket:
 
 | Metrisk                               |         Aktuel revideret værdi | Fortolkning                                                           |
 | ------------------------------------- | -----------------------------: | --------------------------------------------------------------------- |
-| Tilbagevendende kvantificeret tilskud | **~ 111M gratis tokens/month** | Fælles puljer tælles én gang; udelukker udbydere uden loft fra summen |
-| Første måned med tilmeldingstilskud   |  **~ 111M i din første måned** | Tilbagevendende total plus engangs- og tilbagevendende kreditter      |
+| Tilbagevendende kvantificeret tilskud | **~ 135M gratis tokens/month** | Fælles puljer tælles én gang; udelukker udbydere uden loft fra summen |
+| Første måned med tilmeldingstilskud   |  **~ 266M i din første måned** | Tilbagevendende total plus engangs- og tilbagevendende kreditter      |
 
 Disse er estimater for hele kataloget på tværs af separate kvalificerede konti, ikke en godtgørelse leveret af OmniRoute eller en forudsigelse for en ny installation. Din brugbare kapacitet afhænger af de udbydere, du tilslutter, og deres aktuelle forhold. Værdierne er beregnet ud fra `open-sse/config/freeModelCatalog.ts`; se [Free Tiers-referencen](../reference/FREE_TIERS.md) for puljededuplikering, ToS flag, afbrudte poster og tilmeldingskreditmetoder.
 

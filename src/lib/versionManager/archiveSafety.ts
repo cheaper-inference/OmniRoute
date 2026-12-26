@@ -19,6 +19,10 @@ import { createGunzip, type Gunzip } from "node:zlib";
 const execFileAsync = promisify(execFile);
 const MAX_LISTING_BUFFER = 32 * 1024 * 1024;
 const TAR_BLOCK_SIZE = 512;
+/** GNU long-name and PAX headers are read whole; a path fits in 4 KiB, so this is generous. */
+const MAX_TAR_METADATA_SIZE = 64 * 1024;
+/** Release archives hold a handful of files. Metadata headers count towards the limit too. */
+const MAX_TAR_HEADERS = 1_000;
 
 /**
  * PAX keys that cannot change how the archive is framed or where names point.
@@ -257,6 +261,9 @@ function parsePaxRecords(data: Buffer, archivePath: string): Record<string, stri
         `Unsafe archive PAX header key ${formatMember(key)} in ${label} is not allowed`
       );
     }
+    if (Object.hasOwn(records, key)) {
+      throw new Error(`Unsafe archive PAX header repeats key ${formatMember(key)} in ${label}`);
+    }
     records[key] = record.slice(eq + 1);
     offset += length;
   }
@@ -266,7 +273,8 @@ function parsePaxRecords(data: Buffer, archivePath: string): Record<string, stri
 interface TarHeaderFields {
   type: string;
   size: number;
-  name: string;
+  /** Every way tar can read the ustar name fields; blank readings are left out. */
+  names: string[];
 }
 
 function parseTarHeader(header: Buffer, archivePath: string): TarHeaderFields {
@@ -275,36 +283,73 @@ function parseTarHeader(header: Buffer, archivePath: string): TarHeaderFields {
       `Unable to validate archive ${path.basename(archivePath)}: invalid tar header checksum`
     );
   }
-  const rawType = header.toString("ascii", 156, 157);
+  // Not "ascii", which drops the high bit: an unknown type such as 0xf8 would read as "x".
+  const rawType = header.toString("latin1", 156, 157);
   const type = rawType === "" || rawType === "\0" ? "0" : rawType;
   const size = readTarNumber(header, 124, 12);
   const prefix = readTarString(header, 345, 155);
-  const rawName = readTarString(header, 0, 100);
-  return { type, size, name: prefix ? `${prefix}/${rawName}` : rawName };
+  const name = readTarString(header, 0, 100);
+  // Only POSIX headers have a prefix; tar ignores those bytes in the older formats.
+  const names = [name, prefix ? `${prefix}/${name}` : ""].filter(Boolean);
+  return { type, size, names };
 }
 
-interface PendingTarMetadata {
-  longName: string | null;
-  pax: Record<string, string>;
+function assertHeaderCount(count: number, label: string): void {
+  if (count > MAX_TAR_HEADERS) {
+    throw new Error(`Unsafe archive ${label}: more than ${MAX_TAR_HEADERS} tar headers`);
+  }
 }
 
+/**
+ * Checks a file or directory header and returns every name the member carries.
+ *
+ * Tar reads no data for a directory, and some versions take a regular file whose name ends in "/"
+ * as one. Data declared there would hide the next headers from this walk but not from tar.
+ */
+function readMemberNames(
+  { type, size, names }: TarHeaderFields,
+  declaredNames: string[],
+  label: string
+): string[] {
+  if (type !== "0" && type !== "5") {
+    throw new Error(
+      `Unsafe archive entry type ${formatMember(type)} in ${label} is not allowed in release archives`
+    );
+  }
+  const all = [...declaredNames, ...names];
+  // Some writers leave the ustar name blank when only the override can hold it. With no name at
+  // all, the blank one is returned so that validation refuses it.
+  if (all.length === 0) return [""];
+  if (size > 0 && (type === "5" || all.some((name) => name.endsWith("/")))) {
+    throw new Error(`Unsafe archive directory ${formatMember(all[0])} in ${label} declares data`);
+  }
+  return all;
+}
+
+/**
+ * Reads a GNU long-name or PAX header and adds the name it declares for the next
+ * member, if any. Returns false for every other entry type.
+ */
 async function readTarMetadataEntry(
   type: string,
   size: number,
   stream: TarStream,
   archivePath: string,
-  pending: PendingTarMetadata
+  declaredNames: string[]
 ): Promise<boolean> {
-  if (type === "L") {
-    const data = await stream.read(size);
-    pending.longName = data.toString("utf8").replace(/\0.*$/s, "");
-  } else if (type === "x") {
-    const data = await stream.read(size);
-    pending.pax = { ...pending.pax, ...parsePaxRecords(data, archivePath) };
-  } else {
-    return false;
+  if (type !== "L" && type !== "x") return false;
+  if (size > MAX_TAR_METADATA_SIZE) {
+    throw new Error(
+      `Unsafe archive metadata header in ${path.basename(archivePath)}: ${size} bytes exceeds the ${MAX_TAR_METADATA_SIZE} byte limit`
+    );
   }
+  const data = await stream.read(size);
   await stream.skip(paddingFor(size));
+  const declared =
+    type === "L"
+      ? data.toString("utf8").replace(/\0.*$/s, "")
+      : parsePaxRecords(data, archivePath).path;
+  if (declared !== undefined) declaredNames.push(declared);
   return true;
 }
 
@@ -312,12 +357,16 @@ async function readTarMetadataEntry(
  * Parses tar headers directly. Only regular files, directories, GNU long names
  * and local PAX metadata headers are accepted; symlinks, hardlinks, devices,
  * sparse files, global PAX headers and every unknown type fail closed.
+ *
+ * One member can carry several names (ustar, GNU long name, PAX path) and tar
+ * implementations differ on which one wins, so every declared name is returned.
  */
 async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
   const label = path.basename(archivePath);
   const stream = new TarStream(archivePath);
   const members: ArchiveMember[] = [];
-  const pending: PendingTarMetadata = { longName: null, pax: {} };
+  let declaredNames: string[] = [];
+  let headerCount = 0;
 
   try {
     while (true) {
@@ -331,17 +380,12 @@ async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
         break;
       }
 
-      const { type, size, name } = parseTarHeader(header, archivePath);
-      if (await readTarMetadataEntry(type, size, stream, archivePath, pending)) continue;
-      if (type !== "0" && type !== "5") {
-        throw new Error(
-          `Unsafe archive entry type ${formatMember(type)} in ${label} is not allowed in release archives`
-        );
-      }
-
-      members.push({ name: pending.pax.path ?? pending.longName ?? name });
-      pending.longName = null;
-      pending.pax = {};
+      assertHeaderCount(++headerCount, label);
+      const fields = parseTarHeader(header, archivePath);
+      const { type, size } = fields;
+      if (await readTarMetadataEntry(type, size, stream, archivePath, declaredNames)) continue;
+      members.push(...readMemberNames(fields, declaredNames, label).map((name) => ({ name })));
+      declaredNames = [];
       await stream.skip(size + paddingFor(size));
     }
   } finally {

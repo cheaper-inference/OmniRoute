@@ -10,7 +10,7 @@ OmniRoute menerbitkan artefak npm + Docker. Gerbang ini menyediakan pemindaian a
 | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
 | asal SLSA (npm)        | `npm --provenance` (OIDC)                                                                        | `npm-publish.yml`                            | hanya jika publikasi gagal    | lencana npmjs / `npm audit signatures`               |
 | SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                       | `npm-publish.yml`                            | hanya jika pembangkitan gagal | Lepaskan artefak aset +                              |
-| gambar SBOM            | `anchore/sbom-action` (syft)                                                                     | `docker-publish.yml` (gabungan)              | penasehat                     | artefak CycloneDX                                    |
+| gambar SBOM            | `anchore/sbom-action` (syft)                                                                     | `docker-publish.yml` (gabungan)              | penasehat                     | alur kerja CycloneDX menjalankan artefak             |
 | pengesahan gambar SBOM | BuildKit melalui `docker/build-push-action` (`sbom: generator=…`, pemindai syft yang disematkan) | `docker-publish.yml` (build, semua 4 varian) | hanya jika build gagal        | SPDX SBOM dilampirkan ke indeks gambar di registri   |
 | Pengesahan gambar asal | BuildKit melalui `docker/build-push-action` (`provenance: mode=max`)                             | `docker-publish.yml` (build, semua 4 varian) | hanya jika build gagal        | asal SLSA dilampirkan pada indeks gambar di registri |
 | Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                                      | `docker-publish.yml` (gabungan)              | penasehat                     | SARIF (HIGH+CRITICAL) → Tab Keamanan                 |
@@ -24,7 +24,7 @@ Gambar yang digunakan CVE ratchet** dua langkah** di `docker-publish.yml`: langk
 
 ## Memverifikasi pengesahan gambar
 
-SPDX SBOM yang dibuktikan mencakup tahap gambar akhir, yang merupakan default BuildKit. Pekerjaan `merge` masih menggunakan `anchore/sbom-action` untuk menerbitkan CycloneDX SBOM pelengkap sebagai artefak eksekusi alur kerja untuk versi selain `main`.
+SPDX SBOM yang dibuktikan mencakup tahap gambar akhir, yang merupakan default BuildKit. Pekerjaan `merge` masih menggunakan `anchore/sbom-action` untuk menerbitkan CycloneDX SBOM pelengkap sebagai artefak eksekusi alur kerja untuk versi selain `main`. Itu tidak melekat pada Rilis GitHub : pekerjaan hanya memiliki `contents: read`, sehingga unggahan rilis tindakan dimatikan.
 
 Ganti `<version>` dengan versi terbitan yang menyertakan pengesahan dan jalankan perintah ini.
 

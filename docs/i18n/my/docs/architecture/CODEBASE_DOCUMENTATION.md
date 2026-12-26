@@ -109,7 +109,7 @@ App Router သည် ဒက်ရှ်ဘုတ် UI နှင့် public/ma
 
 #### 3.1.1 `src/app/(dashboard)/dashboard/` — UI စာမျက်နှာများ
 
-`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits` `BootstrapBanner.tsx` `logs`, `memory`, `onboarding` `playground`, `providers`, `system`, `search-tools`, `settings`, `skills` `translator` plus `page.tsx` `usage` `webhooks`, `HomePageClient.tsx`.
+`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits`, `logs`, `memory` `BootstrapBanner.tsx` `onboarding` `playground`, `providers`, `system`, `search-tools`, `settings`, `skills` `translator` plus `page.tsx` `usage` `webhooks`, `HomePageClient.tsx`.
 
 #### 3.1.2 `src/app/api/` — ထိပ်တန်းအဆင့် API အုပ်စုများ
 
@@ -202,11 +202,11 @@ src/app/api/services/
     └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-သက်ဆိုင်သည့် ဒက်ရှ်ဘုတ် UI: `src/app/(dashboard)/dashboard/providers/services/` — နှစ်-တဘ် စာမျက်နှာ (CLIProxyAPI + 9Router)။ 9Router တွင် ထည့်သွင်းထားသော UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts` အတွက် ပြောင်းပြန်ပရောက်စီ
+သက်ဆိုင်ရာ ဒက်ရှ်ဘုတ် UI: `src/app/(dashboard)/dashboard/providers/services/` — စာမျက်နှာ နှစ်ကွက် (CLIProxyAPI + 9Router )။ 9Router တွင် ထည့်သွင်းထားသော UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts` အတွက် ပြောင်းပြန်ပရောက်စီ
 
 နက်ရှိုင်းသောငုပ်: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-#### 3.1.3 `src/app/api/v1/` — OpenAI-compatible public API
+#### 3.1.3 `src/app/api/v1/` — OpenAI-သဟဇာတဖြစ်သော အများသူငှာ API
 
 ```
 v1/
@@ -249,7 +249,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — Core စာကြည့်တိုက်များ
 
-ဤ modules များမှတဆင့် ဒေတာ၊ စင့်ခ်၊ OAuth၊ ကျွမ်းကျင်မှု၊ မှတ်ဉာဏ်စသည်တို့ကို အမြဲတင်သွင်းပါ။ ဇယားသည် အမှန်တကယ် လမ်းညွှန်များနှင့် ထင်ရှားသော ထိပ်တန်းဖိုင်များကို အုပ်စုဖွဲ့သည်။
+ဤ modules များမှတဆင့် ဒေတာ၊ စင့်ခ်၊ OAuth၊ ကျွမ်းကျင်မှု၊ မှတ်ဉာဏ်စသည်တို့ကို အမြဲတင်သွင်းပါ။ ဇယားသည် အမှန်တကယ် လမ်းညွှန်များနှင့် ထင်ရှားသော ထိပ်တန်းအဆင့်ဖိုင်များကို အုပ်စုဖွဲ့သည်။
 
 | မော်ဂျူး          | ရည်ရွယ်ချက်                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -263,7 +263,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `combos/`         | ပေါင်းစပ်ဖြေရှင်းမှုအကူအညီများ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `compliance/`     | စာရင်းစစ် + ပံ့ပိုးပေးသူ စာရင်းစစ်- `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `config/`         | Runtime config ကော်                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `db/`             | SQLite ဒိုမိန်း modules (§3.2.1 ကိုကြည့်ပါ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `db/`             | SQLite domain modules (§3.2.1 ကိုကြည့်ပါ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `display/`        | API တုံ့ပြန်မှုများဖြင့် အသုံးပြုသောUI/display အကူအညီများ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `embeddings/`     | ဝန်ဆောင်မှု မှတ်ပုံတင်ခြင်းကို ထည့်သွင်းခြင်း။                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `env/`            | env + ဥာဏ်စမ်းကို တင်နေသည်။                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -278,11 +278,11 @@ Route → CORS preflight → Zod body validation → optional auth
 | `providerModels/` | စီမံခန့်ခွဲထားသော မော်ဒယ်ဘဝသံသရာ- `modelDiscovery.ts`၊ `managedModelImport.ts`၊ `managedAvailableModels.ts`၊ `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `providers/`      | ပံ့ပိုးပေးသူများ- `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `resilience/`     | circuit breaker၊ cooldown၊ lockout အတွက်`settings.ts` — ဆက်တင်များ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `runtime/`        | Runtime လုပ်ဆောင်ချက်ကို သိရှိခြင်း။                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `runtime/`        | Runtime စွမ်းဆောင်ချက်ကို သိရှိခြင်း။                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generic child-process supervisor with operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration and auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. See `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                               |
 | `agentSkills/`    | Agent Skills catalog + generator- `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → ရေးသည် `skills/{id}/SKILL.md`), `openapiParser.ts` ( REST endpoints from OpenAPI spec , `cliRegistryParser.ts` ( CLI subcommands from bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema `types.ts`,AgentSkillSkillCoverage, ListQuerySchema, GenerateBodySchemaGeneratorReportSkillMarkdownREST လမ်းကြောင်းများ (`/api/agent-skills/*`) ၊ MCP ကိရိယာများ (`omniroute_agent_skills_*`) နှင့် A2A ကျွမ်းကျင်မှု `list-capabilities` တို့ဖြင့် စားသုံးသည်။ [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) ကြည့်ပါ။ |
-| `skills/`         | ကျွမ်းကျင်မှုဘောင်- `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `skills/`         | ကျွမ်းကျင်မှုဘောင်- `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `spend/`          | `batchWriter.ts` (ကြားခံနောက်တွင်ရေးပါ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | စနစ်အဆင့် အထောက်အကူများ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -326,7 +326,7 @@ Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batch
 
 Domain ဝန်ဆောင်မှုများနှင့် အကဲဖြတ်ခြင်း စာချုပ်များ။ အချို့သော module များကို တိုက်ရိုက်တောင်းဆိုမှုလမ်းကြောင်းဖြင့် ခေါ်သည်။ အခြားသူများမှာ သီးသန့်စာချုပ်များ ကျန်ရှိနေပါသည်။ ဤလမ်းညွှန်တစ်ခုလုံးသည် I/O နှင့် ကင်းစင်သည်ဟု မယူဆပါနှင့် သို့မဟုတ် module တစ်ခုချင်းစီကို ပြောင်းလဲခြင်းသည် ထုတ်လုပ်မှုလမ်းကြောင်းကို အကျိုးသက်ရောက်စေပါသည်။
 
-တိုက်ရိုက်ပေါ်လစီမျက်နှာပြင်များသည် `src/shared/utils/apiKeyPolicy.ts` နှင့် `src/sse/handlers/chat/resolvedModelPolicy.ts` ဖြစ်သည်။ တိုက်ရိုက်ပေါင်းစပ်ကိုင်တွယ်ခြင်းနှင့် ပစ်မှတ်ဖြေရှင်းချက် `open-sse/services/combo.ts` အသုံးပြုပါ။ စမ်းသပ်ထားသော `policyEngine.ts` နှင့် `comboResolver.ts` စာချုပ်များသည် `src/lib/container.ts` နှင့်အတူ စစ်ဆေးထားသော chat တောင်းဆိုမှုလမ်းကြောင်း၏ ဝိုင်ယာကြိုးမဟုတ်ပေ။ လမ်းကြောင်းပြောင်းရန် စီစဉ်သောအခါ ၎င်းတို့ကို အသုံးပြုနေသော မျက်နှာပြင်များနှင့် သီးခြားထားပါ။
+တိုက်ရိုက်ပေါ်လစီမျက်နှာပြင်များသည် `src/shared/utils/apiKeyPolicy.ts` နှင့် `src/sse/handlers/chat/resolvedModelPolicy.ts` ဖြစ်သည်။ တိုက်ရိုက်ပေါင်းစပ်ကိုင်တွယ်ခြင်းနှင့် ပစ်မှတ်ဖြေရှင်းချက် `open-sse/services/combo.ts` အသုံးပြုပါ။ စမ်းသပ်ထားသော `policyEngine.ts` နှင့် `comboResolver.ts` စာချုပ်များသည် `src/lib/container.ts` နှင့်အတူ စစ်ဆေးထားသော chat တောင်းဆိုမှုလမ်းကြောင်း၏ ဝိုင်ယာကြိုးမဟုတ်ပေ။ လမ်းကြောင်းပြောင်းလဲခြင်းကို စီစဉ်သောအခါ ၎င်းတို့ကို အသုံးပြုနေသော မျက်နှာပြင်များနှင့် သီးခြားထားပါ။
 
 | ဖို                                        | ရည်ရွယ်ချက်                                                             |
 | ------------------------------------------ | ----------------------------------------------------------------------- |
@@ -342,7 +342,7 @@ Domain ဝန်ဆောင်မှုများနှင့် အကဲဖ
 | `providerExpiration.ts`                    | သက်တမ်းကုန်ဆုံးသွားသော account/key ရှာဖွေခြင်း                          |
 | `quotaCache.ts`                            | သိမ်းဆည်းထားသော ခွဲတမ်းဆုံးဖြတ်ချက်များ                                 |
 | `responses.ts`, `omnirouteResponseMeta.ts` | တုံ့ပြန်ပုံသဏ္ဍာန်အကူအညီများ                                            |
-| `configAudit.ts`                           | ပြောင်းလဲသတ်မှတ်မှုစာရင်းစစ်                                            |
+| `configAudit.ts`                           | ပြင်ဆင်သတ်မှတ်မှု ပြောင်းလဲခြင်း စာရင်းစစ်                              |
 | `assessment/`                              | မော်ဒယ်အကဲဖြတ်ခြင်း ( RFC အလိုက်၊ တစ်စိတ်တစ်ပိုင်းအကောင်အထည်ဖော်ထားသည်) |
 | `types.ts`                                 | မျှဝေထားသော ဒိုမိန်းအမျိုးအစားများ                                      |
 
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -402,7 +402,7 @@ open-sse/
 | ကိုင်တွယ်သူ             | ရည်ရွယ်ချက်                                                                                              |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- |
 | `chatCore.ts`           | ပင်မချတ်ပိုက်လိုင်း (ကက်ရှ်၊ နှုန်းကန့်သတ်ချက်၊ ပေါင်းစပ်လမ်းကြောင်းပြခြင်း၊ စီမံအုပ်ချုပ်သူ ဖြန့်ဝေမှု) |
-| `responsesHandler.ts`   | OpenAI တုံ့ပြန်မှု API ဝင်ခွင့်အမှတ်                                                                     |
+| `responsesHandler.ts`   | OpenAI တုံ့ပြန်မှုများ API ဝင်ခွင့်အမှတ်                                                                 |
 | `embeddings.ts`         | တသားတည်း                                                                                                 |
 | `imageGeneration.ts`    | ပုံရိပ်မျိုးဆက်                                                                                          |
 | `audioSpeech.ts`        | စာသားမှစကားပြော                                                                                          |
@@ -414,7 +414,7 @@ open-sse/
 | `search.ts`             | ဝဘ်ရှာဖွေမှု                                                                                             |
 | `sseParser.ts`          | SSE event parser                                                                                         |
 | `usageExtractor.ts`     | အထက်စီးကြောင်းများမှ တိုကင်နံပါတ်များကို ဆွဲထုတ်ပါ။                                                      |
-| `responseSanitizer.ts`  | ချွတ်ပေးသူ- တိကျသော ဆူညံသံ                                                                               |
+| `responseSanitizer.ts`  | ချွတ်ပေးသူ- တိကျသောဆူညံသံ                                                                                |
 | `responseTranslator.ts` | ဝန်ဆောင်မှုပေးသူတုံ့ပြန်မှုနှင့် ဘာသာပြန်အလွှာကြားတွင် ကော်ထားပါ။                                        |
 
 ### 4.2 `open-sse/executors/`
@@ -423,16 +423,16 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, `claudeIdentity.ts` (အကူအညီ) နှင့် `index.ts`
 
-> မှတ်ချက်- ဤနေရာတွင် စာရင်းမသွင်းထားသော ဝန်ဆောင်မှုပေးသူများကို ယေဘူယျ OpenAI-သဟဇာတဖြစ်သော executor ကို အသုံးပြု၍ `default.ts` မှ ဆောင်ရွက်ပေးပါသည်။ ဝန်ဆောင်မှုပေးသူ ကတ်တလောက် အပြည့်အစုံ (ဝန်ဆောင်မှုပေးသူ 540) သည် `src/shared/constants/providers.ts` တွင် နေထိုင်သည်။
+> မှတ်ချက်- ဤနေရာတွင် စာရင်းမသွင်းထားသော ဝန်ဆောင်မှုပေးသူများကို ယေဘူယျ OpenAI-သဟဇာတဖြစ်သော executor ကို အသုံးပြု၍ `default.ts` မှ ဆောင်ရွက်ပေးပါသည်။ ဝန်ဆောင်မှုပေးသူ ကတ်တလောက် အပြည့်အစုံ (ဝန်ဆောင်မှုပေးသူ 541) သည် `src/shared/constants/providers.ts` တွင် နေထိုင်သည်။
 
 ### 4.3 `open-sse/translator/`
 
-Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် အချက်အချာကျသည်)။
+Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် အချက်အချာဖြစ်သည်)။
 
 - **9 ဘာသာပြန်များတောင်းဆိုခြင်း။** (`translator/request/`) : `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
 - **တုံ့ပြန်ဘာသာပြန်များ ၉** (`translator/response/`) : `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
 - **ကူညီသူ ၉** (`translator/helpers/`) : `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, plus helper tests။
-- **ရုပ်ပုံအကူအညီပေးသူများ** (`translator/image/sizeMapper.ts`) ။
+- **ရုပ်ပုံကူညီသူများ** (`translator/image/sizeMapper.ts`) ။
 - ထိပ်တန်းအဆင့်- `bootstrap.ts`၊ `formats.ts`၊ `registry.ts`၊ `index.ts`။
 
 ### 4.4 `open-sse/transformer/`
@@ -441,7 +441,7 @@ Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် �
 
 ### 4.5 `open-sse/services/`
 
-ပေါ်လွင်ချက်များ ( `open-sse/services/` အောက်တွင် စာရင်းအပြည့်အစုံ ):
+ပေါ်လွင်ချက်များ ( `open-sse/services/` အောက်တွင် စာရင်းအပြည့်အစုံ) :
 
 | စိုးရိမ်စရာ              | ဖို                                                                                                                                                                                                                                                      |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -461,9 +461,9 @@ Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် �
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **ထူးခြားသောကိရိယာ ၁၁၀** `server.ts` တွင် ကြိုးတပ်ထားသည် ( `schemas/tools.ts` + memory တွင် 45 canonical၊ ကျွမ်းကျင်မှု၊ GitHub-skills၊ pool၊ gamification၊ plugin၊ Notion၊ Obsidian၊ local-corpus နှင့် compression modules — union ကို `countUniqueMcpTools` ဖြင့် ရေတွက်သည်)။
+- **ကိရိယာများ** `server.ts` တွင် ကြိုးတပ်ထားသည်- `schemas/tools.ts` တွင် စံသတ်မှတ်ထားသည့် ကိန်းဂဏန်းများ နှင့် မှတ်ဉာဏ်၊ ကျွမ်းကျင်မှု၊ အေးဂျင့်-ကျွမ်းကျင်မှုများ၊ GitHub-ကျွမ်းကျင်မှုများ၊ ရေကူးကန်၊ gamification၊ plugin၊ Notion၊ Obsidian၊ local-corpus၊ compression နှင့် Rosebud မော်ဂျူးများ။ `countUniqueMcpTools` tool name တစ်ခုစီကို တစ်ကြိမ်ရေတွက်သည်။
 - **သယ်ယူပို့ဆောင်ရေး ၃** : stdio၊ HTTP ထုတ်လွှင့်နိုင်သော၊ SSE။
-- **နယ်ပယ် ၃၃** `src/shared/constants/mcpScopes.ts` ရှိ runtime — အခြေစိုက်စာရင်းတွင် ပြဌာန်းထားသည်၊ အပြည့်အစုံသည် tool module တစ်ခုစီမှ ကြေညာထားသော နယ်ပယ်များ စုပေါင်းဖြစ်သည်။
+- **နယ်ပယ်များ** runtime တွင် ပြဌာန်းထားသည်- အခြေခံစာရင်းသည် `src/shared/constants/mcpScopes.ts` တွင်ရှိပြီး အပြည့်အစုံမှာ tool module တစ်ခုစီမှ ကြေငြာထားသော scopes ၏ union ဖြစ်သည်။
 - စာရင်းစစ်ဇယား- `mcp_tool_audit` ( `audit.ts` ဖြင့် ပြည့်နေသည်)။
 - ဖိုင်များ- `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, အပေါင်း `__tests__/` အောက်တွင် စမ်းသပ်မှုများ။
 - ကိရိယာအစုံအလင်အတွက် [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ကြည့်ပါ။
@@ -474,7 +474,7 @@ Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် �
 
 ### 4.8 `open-sse/utils/`
 
-ထုတ်လွှ `kieTask.ts` `tlsClient.ts` `stream.ts` `streamHandler.ts` `streamHelpers.ts` `streamPayloadCollector.ts` `streamReadiness.ts` `sseHeartbeat.ts` `proxyFetch.ts` `proxyDispatcher.ts` `networkProxy.ts` `awsSigV4.ts` `cacheControlPolicy.ts` `cursorAgentProtobuf.ts` `cursorVersionDetector.ts` `comfyuiClient.ts` `bypassHandler.ts` `aiSdkCompat.ts` `thinkTagParser.ts` `urlSanitize.ts` `requestLogger.ts` `usageTracking.ts` `progressTracker.ts` `cors.ts` `error.ts` `logger.ts` `sleep.ts`, `ollamaTransform.ts`.
+ထုတ်လွှ `urlSanitize.ts`် `awsSigV4.ts` `tlsClient.ts` `stream.ts` `streamHandler.ts` `streamHelpers.ts` `streamPayloadCollector.ts` `streamReadiness.ts` `sseHeartbeat.ts` `proxyFetch.ts` `proxyDispatcher.ts` `networkProxy.ts` `cacheControlPolicy.ts` `cursorAgentProtobuf.ts` `cursorVersionDetector.ts` `comfyuiClient.ts` `kieTask.ts` `bypassHandler.ts` `aiSdkCompat.ts` `thinkTagParser.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 

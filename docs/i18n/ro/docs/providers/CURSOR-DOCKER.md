@@ -95,18 +95,9 @@ Ferestrele includ de obicei **Total**, **Auto + Composer** și **API**. Dacă
 limitele apar goale, executați din nou **Autentificare cu Cursor** sau
 reimportați tokenurile (importul exclusiv din IDE nu mai este necesar).
 
-## Răspunsuri goale / utilizare epuizată
+## Turnuri goale / ieșit din uz
 
-Când Cursor acceptă o rulare, dar nu returnează text de la asistent (situație
-frecventă când utilizarea premium este epuizată), OmniRoute afișează o eroare
-**429** relevantă (indicii privind cota) sau **502** cu îndrumări — nu doar
-„Furnizorul a returnat conținut gol”. Erorile de streaming precum
-`not_found: AI Model Not Found` (fereastra de utilizare epuizată) sunt
-clasificate drept **limită de rată Cursor / utilizare depășită**, iar mesajul
-este păstrat în întregul flux SSE (mecanismul comun de protecție împotriva
-fluxurilor goale nu suprascrie o eroare deja emisă). Verificați Limitele
-furnizorului, încercați modelul **`auto`** sau măriți limitele abonamentului
-Cursor.
+Când Cursor acceptă o Execuție, dar nu returnează niciun text pentru asistent (obișnuit când utilizarea premium este epuizată sau planul nu include modelul), OmniRoute prezintă o acțiune** 429** (indicii de cotă) sau a** 404** cu îndrumări — nu un simplu „Furnizorul a returnat conținut gol”. 404 este adaptat la acea conexiune și model (o scurtă blocare a modelului), astfel încât alte modele Cursor păstrează rutarea și întrerupătorul furnizorului nu este declanșat. Eșecurile de streaming, cum ar fi `not_found: AI Model Not Found` (fereastra de utilizare epuizată) sunt clasificate ca** Limita ratei Cursor /utilizare a fost depășită** și păstrați acel mesaj prin conducta SSE (garda partajată pentru fluxul gol nu suprascrie o eroare deja emisă). Verificați limitele furnizorului, încercați modelul**`auto`** , sau ridicați limitele planului Cursor.
 
 ## Versiunea clientului (fără interfață grafică)
 

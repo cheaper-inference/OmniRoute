@@ -107,11 +107,9 @@ test.beforeEach(() => {
   stick.clearAllStickyBindings();
   // Fail-open saturation (unknown → full headroom) so we exercise the stickiness
   // MECHANISM, not the headroom gate.
-  stick.__setStickinessHeadroomFetcherForTests(async () => undefined);
 });
 
 test.after(() => {
-  stick.__setStickinessHeadroomFetcherForTests(null);
   dbCore.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (ORIGINAL_DATA_DIR === undefined) delete process.env.DATA_DIR;

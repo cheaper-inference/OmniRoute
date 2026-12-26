@@ -477,12 +477,12 @@ Bên trong một phiên tương tác:
 
 Hai giá trị mặc định của OmniRoute có thể âm thầm phá hoại các phiên Codex CLI kéo dài nhiều giờ. Cả cài đặt Codex CLI — đều không tồn tại ở phía OmniRoute. Người dùng di chuyển cấu hình từ proxy ngược dòng để ghim tài khoản và vô hiệu hóa các điểm cắt không hoạt động thường gặp phải cả hai và kết luận OmniRoute “không thể duy trì một phiên dài”.
 
-| triệu chứng                                                                             | Có khả năng gây ra                                                                            | Nhô lên                  |
+| Triệu chứng                                                                             | Có khả năng gây ra                                                                            | Nhô lên                  |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------ |
 | Phiên tiếp tục chuyển đổi tài khoản/mất tính liên tục của bộ đệm nhắc nhở giữa các lượt | Mối quan hệ của phiên TTL là `0` (bị vô hiệu hóa)                                             | `sessionAffinityTtlMs`   |
 | Kết nối bị ngắt giữa chừng mà không có lời nhắc nào từ phía máy khách                   | Cơ quan giám sát luồng không hoạt động được kích hoạt sau 10 phút mà không có đoạn ngược dòng | `STREAM_IDLE_TIMEOUT_MS` |
 
-Các cuộc thảo luận liên quan: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (giảm nhiệm vụ dài), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (tại sao mối quan hệ mặc định bị tắt). Theo dõi: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Các cuộc thảo luận liên quan: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (giảm nhiệm vụ dài), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (tại sao mối quan hệ mặc định tắt). Theo dõi: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Mối quan hệ phiên — ghim một cuộc trò chuyện vào một tài khoản
 
@@ -494,6 +494,8 @@ Các cuộc thảo luận liên quan: [#7126](https://github.com/cheaper-inferen
 - Hoặc cài đặt PATCH với `sessionAffinityTtlMs` trong** mili giây** ( phạm vi Zod `0`–`86_400_000`, tức là tối đa 24 giờ)
 
 > Được đổi tên thành #7274 từ `codexSessionAffinityTtlMs` chỉ có trong Codex. Khóa kế thừa vẫn được chấp nhận dưới dạng bí danh chỉ đọc; cấu hình mới nên sử dụng `sessionAffinityTtlMs`. Mối quan hệ bây giờ áp dụng cho** bất kì** nhà cung cấp khi TTL ở trên `0`, không chỉ Codex — mới thấy [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Mối quan hệ phiên.
+
+> **Qoder và các nhà cung cấp khác.** Cài đặt này mang tính chung và mã pin được giữ cho mỗi nhà cung cấp, do đó, TTL trên `0` cũng giữ một tài khoản Qoder cho một phiên. OmniRoute lấy khóa phiên từ tiêu đề phiên (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), từ nội dung (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) hoặc từ hàm băm của tin nhắn người dùng đầu tiên. Với TTL ở `0` (mặc định), một tổ hợp có thể gửi mỗi lượt đến một tài khoản Qoder khác nhau và một lượt chuyển sang tài khoản khác sẽ làm mất bộ đệm nhắc của tài khoản đầu tiên. Trên PAT Transport OmniRoute bắt đầu một quy trình `qodercli` mới cho mỗi yêu cầu, do đó mối quan hệ giữ tài khoản nhưng không giữ phiên khách hàng Qoder. Xem [Qoder trong Hướng dẫn Nhà cung cấp](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Cái gì bị hỏng khi nó ở mức 0**
 
@@ -533,7 +535,7 @@ STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-Hoặc nâng chúng lên trên khoảng cách yên tĩnh dài nhất mà bạn mong đợi (giá trị là mili giây):
+Hoặc nâng chúng lên trên khoảng thời gian yên tĩnh dài nhất mà bạn mong đợi (giá trị tính bằng mili giây):
 
 ```bash
 # Example: allow up to 2 hours of silence between upstream chunks

@@ -19,7 +19,10 @@ export interface TeamPayload {
 }
 type Duration = "1d" | "7d" | "30d";
 
-/** Returns the i18n key of the first problem, or "" when the form is valid. */
+/**
+ * Returns the i18n key of the first problem, or "" when the form is valid. The length limits are
+ * checked here only: a `maxLength` on the fields would cut a pasted text without a word.
+ */
 function validateTeamForm(fields: {
   name: string;
   description: string;
@@ -101,18 +104,11 @@ function ProfileFields({
   const descriptionId = useId();
   return (
     <>
-      <Input
-        label={t("name")}
-        value={name}
-        onChange={(e) => onName(e.target.value)}
-        required
-        maxLength={200}
-      />
+      <Input label={t("name")} value={name} onChange={(e) => onName(e.target.value)} required />
       <Field label={t("description")} htmlFor={descriptionId}>
         <Textarea
           id={descriptionId}
           value={description}
-          maxLength={2000}
           onChange={(e) => onDescription(e.target.value)}
         />
       </Field>

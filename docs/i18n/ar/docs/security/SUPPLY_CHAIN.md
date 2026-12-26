@@ -10,7 +10,7 @@ OmniRoute تنشر أعمال npm + Docker. توفر هذه البوابات م�
 | -------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------- | ---------------------------------------------- |
 | مصدر SLSA (npm)      | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                     | فقط في حالة فشل النشر  | شارة npmjs / `npm audit signatures`            |
 | SBOM npm             | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                     | فقط في حالة فشل الجيل  | الافراج عن قطعة أثرية الأصول +                 |
-| صورة SBOM            | `anchore/sbom-action` (سيفت)                                                             | `docker-publish.yml` (دمج)                            | استشاري                | قطعة أثرية CycloneDX                           |
+| صورة SBOM            | `anchore/sbom-action` (سيفت)                                                             | `docker-publish.yml` (دمج)                            | استشاري                | CycloneDX تشغيل سير العمل قطعة أثرية           |
 | SBOM شهادة الصورة    | BuildKit عبر `docker/build-push-action` (`sbom: generator=…`، الماسح الضوئي syft المثبت) | `docker-publish.yml` (البناء، جميع المتغيرات الأربعة) | فقط في حالة فشل البناء | SPDX SBOM مرفق بفهرس الصور في التسجيل          |
 | إثبات صورة المصدر    | BuildKit عبر `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (البناء، جميع المتغيرات الأربعة) | فقط في حالة فشل البناء | مصدر SLSA مرفق بفهرس الصور في التسجيل          |
 | تريفي CVE (SARIF)    | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (دمج)                            | استشاري                | SARIF (HIGH+CRITICAL) علامة تبويب الأمان →     |
@@ -24,7 +24,7 @@ OmniRoute تنشر أعمال npm + Docker. توفر هذه البوابات م�
 
 ## التحقق من شهادات الصورة
 
-يغطي SPDX SBOM المصدق مرحلة الصورة النهائية، وهو الإعداد الافتراضي BuildKit. لا تزال وظيفة `merge` تستخدم `anchore/sbom-action` لنشر CycloneDX SBOM التكميلي كأداة تشغيل سير عمل لإصدارات أخرى غير `main`.
+يغطي SPDX SBOM المصدق مرحلة الصورة النهائية، وهو الإعداد الافتراضي BuildKit. لا تزال وظيفة `merge` تستخدم `anchore/sbom-action` لنشر CycloneDX SBOM التكميلي باعتباره قطعة أثرية لتشغيل سير العمل لإصدارات أخرى غير `main`. لم يتم إرفاقه بإصدار GitHub : تحتوي المهمة على `contents: read` فقط، لذلك تم إيقاف تحميل إصدار الإجراء.
 
 استبدل `<version>` بنسخة منشورة تتضمن الشهادات وقم بتشغيل هذه الأوامر.
 

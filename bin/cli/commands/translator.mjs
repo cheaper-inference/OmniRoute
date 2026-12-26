@@ -5,6 +5,17 @@ import { t } from "../i18n.mjs";
 
 const FORMATS = ["openai", "anthropic", "gemini", "cohere"];
 
+const historySchema = [
+  { key: "timestamp", header: "Time", formatter: (v) => new Date(v).toLocaleString() },
+  { key: "provider", header: "Provider" },
+  { key: "model", header: "Model" },
+  { key: "sourceFormat", header: "From" },
+  { key: "targetFormat", header: "To" },
+  { key: "statusCode", header: "Status" },
+  { key: "latency", header: "Latency", formatter: (v) => `${v}ms` },
+  { key: "endpoint", header: "Endpoint" },
+];
+
 function authHeaders(opts) {
   const h = { accept: "application/json" };
   if (opts.apiKey) h["Authorization"] = `Bearer ${opts.apiKey}`;
@@ -126,6 +137,6 @@ export function registerTranslator(program) {
         process.exit(1);
       }
       const data = await res.json();
-      emit(data.items ?? data, cmd.optsWithGlobals());
+      emit(data.items ?? data, cmd.optsWithGlobals(), historySchema, data.events);
     });
 }

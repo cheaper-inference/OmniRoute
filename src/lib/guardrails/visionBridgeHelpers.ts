@@ -5,6 +5,7 @@ import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/medi
 import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
+import { getResolvedModelCapabilities, supportsMaxTokens } from "@/lib/modelCapabilities";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
@@ -12,7 +13,7 @@ import { getBestVisionModel, getFallbackModels, recordLatency } from "./visionBr
 import { combineCredentialChecks } from "./visionBridgeKeyScope";
 import { REGISTRY } from "@omniroute/open-sse/config/providers";
 import { fetch as undiciFetch } from "undici";
-import { isModelScoped400 } from "@omniroute/open-sse/services/modelAccessDenied.ts";
+import { isModelRefused400 } from "@omniroute/open-sse/services/modelRefused400.ts";
 import { lockModel } from "@omniroute/open-sse/services/accountFallback.ts";
 /**
  * Provider to environment variable mapping for API key resolution.
@@ -824,10 +825,9 @@ async function callVisionModelSingle(
       // only the provider key and never an OmniRoute credential; with no provider key the
       // header is omitted.
       // A bare-id call to our own listener keeps an operator VISION_BRIDGE_API_KEY.
+      const ownListener = isOwnOmniRouteBaseUrl(baseUrl);
       const selfLoopBearer =
-        isOwnOmniRouteBaseUrl(baseUrl) && (useFullModelId || !resolvedApiKey)
-          ? resolveSelfLoopBearer()
-          : null;
+        ownListener && (useFullModelId || !resolvedApiKey) ? resolveSelfLoopBearer() : null;
       const bearer = selfLoopBearer ?? resolvedApiKey;
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -864,6 +864,13 @@ async function callVisionModelSingle(
         // self-loop bearer, so it can only narrow access).
         if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
       }
+
+      // OpenAI answers 400 to `max_tokens` on its newer models. Our own listener converts it.
+      const maxTokensField =
+        ownListener || supportsMaxTokens(config.model) ? "max_tokens" : "max_completion_tokens";
+      // Reasoning counts toward that limit and can leave no room for the description.
+      const { supportedThinkingEfforts } = getResolvedModelCapabilities(config.model);
+      const canSkipReasoning = supportedThinkingEfforts?.includes("none");
 
       response = await fetchImpl(`${baseUrl}/chat/completions`, {
         method: "POST",
@@ -903,7 +910,8 @@ async function callVisionModelSingle(
               ],
             },
           ],
-          max_tokens: 300,
+          [maxTokensField]: 300,
+          ...(canSkipReasoning ? { reasoning_effort: "none" } : {}),
         }),
       });
     }
@@ -912,9 +920,12 @@ async function callVisionModelSingle(
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => "Unknown error");
-      if (response.status === 400 && isModelScoped400(errorText)) {
+      const separator = config.model.indexOf("/");
+      if (
+        response.status === 400 &&
+        isModelRefused400(errorText, config.model.slice(separator + 1))
+      ) {
         const connectionId = response.headers.get("x-omniroute-selected-connection-id")?.trim();
-        const separator = config.model.indexOf("/");
         if (connectionId && separator > 0) {
           lockModel(
             config.model.slice(0, separator),

@@ -10,7 +10,7 @@ OmniRoute yana buga npm + Docker kayan tarihi. Waɗannan ƙofofin suna ba da fa'
 | ------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
 | SLSA provenance (npm)     | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                     | kawai idan buga ya kasa  | badge npmjs / `npm audit signatures`                            |
 | SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                     | kawai idan tsara ta kasa | Saki kayan tarihi +                                             |
-| image SBOM                | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (hade)                           | shawara                  | CycloneDX artifact                                              |
+| image SBOM                | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (hade)                           | shawara                  | CycloneDX aiki gudu artifact                                    |
 | SBOM image shaida         | BuildKit ta hanyar `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (gina, duk bambance-bambancen 4) | kawai idan ginin ya gaza | SPDX SBOM haɗe zuwa fihirisar hoto a cikin rajista              |
 | Shaidar hoton Provenance  | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (gina, duk bambance-bambancen 4) | kawai idan ginin ya gaza | SLSA provenance da aka haɗe zuwa fihirisar hoto a cikin rajista |
 | Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (hade)                           | shawara                  | SARIF (HIGH+CRITICAL) → Tsaro tab                               |
@@ -24,7 +24,7 @@ Hoton CVE ratchet yana amfani da shi** matakai biyu** a cikin `docker-publish.ym
 
 ## Tabbatar da shaidar hoto
 
-SPDX SBOM wanda aka tabbatar yana rufe matakin hoton ƙarshe, wanda shine tsohowar BuildKit. Har yanzu aikin `merge` yana amfani da `anchore/sbom-action` don buga wani ƙarin CycloneDX SBOM azaman kayan aikin tafiyar da aiki don juzu'ai ban da `main`.
+SPDX SBOM wanda aka tabbatar yana rufe matakin hoton ƙarshe, wanda shine tsohowar BuildKit. Har yanzu aikin `merge` yana amfani da `anchore/sbom-action` don buga wani ƙarin CycloneDX SBOM azaman kayan aikin tafiyar da aiki don juzu'ai ban da `main`. Ba a haɗe shi da Sakin GitHub : aikin kawai yana da `contents: read`, don haka an kashe ƙaddamar da sakin aikin.
 
 Sauya `<version>` tare da sigar da aka buga wanda ya haɗa da shaida kuma gudanar da waɗannan umarni.
 

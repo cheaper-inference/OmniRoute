@@ -258,6 +258,28 @@ test("head never analyzed within the wait budget: falls back, naming the missing
   );
 });
 
+test("only a PR into the default branch waits for the analysis of its head", async () => {
+  const waitedMs = async (defaultBranch: string) => {
+    const { api } = fakeApi({ prAnalyses: [analyses(OLD_HEAD)] });
+    let clock = 0;
+    const r = await runPrScopeGate({
+      api,
+      repo: REPO,
+      pr: { ...PR, defaultBranch },
+      ceiling: 6,
+      waitMs: 900_000,
+      now: () => clock,
+      sleep: async (ms: number) => {
+        clock += ms;
+      },
+    });
+    assert.equal(r.verdict, "fallback", "a head without analysis never passes the PR scope");
+    return clock;
+  };
+  assert.equal(await waitedMs(PR.baseRef), 900_000);
+  assert.equal(await waitedMs("release/v3.8.56"), 0);
+});
+
 test("no wait budget (local run): a missing analysis falls back at once", async () => {
   const { api } = fakeApi({ prAnalyses: [[]] });
   const r = await runPrScopeGate({ api, repo: REPO, pr: PR, ceiling: 6, sleep: noSleep });
@@ -315,6 +337,14 @@ test("readPrContext: reads the event payload; flags win; incomplete context is n
   assert.deepEqual(
     readPrContext({}, env, () => payload),
     PR
+  );
+  const withDefaultBranch = JSON.stringify({
+    ...JSON.parse(payload),
+    repository: { default_branch: "release/v3.8.56" },
+  });
+  assert.deepEqual(
+    readPrContext({}, env, () => withDefaultBranch),
+    { ...PR, defaultBranch: "release/v3.8.56" }
   );
   assert.deepEqual(
     readPrContext({ pr: "7", head: OLD_HEAD, base: "refs/heads/main" }, {}, () => ""),

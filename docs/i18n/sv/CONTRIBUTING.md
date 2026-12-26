@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Använd en kassa med ett eget beroendeträd för installation. För att matcha CI npm-version, använd stiftet i [config/ci/toolchain.json](config/ci/toolchain.json).
+Använd en kassa med ett eget beroendeträd för installation. För att matcha CI npm-version, använd stiftet i [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` förbereder den låsta körbara Bun -filen, verifierar de installerade inbyggda körtiderna, synkroniserar `.env` och installerar Husky-hooks. Förbered OpenCode filen innan du kör integrationssviten lokalt.
 
@@ -43,22 +43,22 @@ Kör `npm run env:sync` för att skapa `.env` från mallen eller lägg till sakn
 
 Nyckelvariabler för utveckling:
 
-| Variabel               | Utveckling Standard      | Beskrivning                  |
-| ---------------------- | ------------------------ | ---------------------------- |
-| `PORT`                 | `20128`                  | Serverport                   |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL för frontend        |
-| `JWT_SECRET`           | (genereras vid start)    | JWT undertecknande hemlighet |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Första inloggningslösenordet |
-| `APP_LOG_LEVEL`        | `info`                   | Logga mångfaldsnivå          |
+| Variabel               | Utveckling Standard      | Beskrivning                                                                                                                  |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Serverport                                                                                                                   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL för frontend                                                                                                        |
+| `JWT_SECRET`           | (genereras vid start)    | JWT undertecknande hemlighet                                                                                                 |
+| `INITIAL_PASSWORD`     | _(avstängd)_             | Valfritt lösenord för första start; lämna inaktiverat för introduktionsguiden (engångsbootstrap-token i loggar off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Logga mångfaldsnivå                                                                                                          |
 
 ### Inställningar för instrumentpanelen
 
 Instrumentpanelen tillhandahåller UI -växlar för funktioner som också kan konfigureras via miljövariabler:
 
-| Ställa in plats          | Växla                 | Beskrivning                                       |
-| ------------------------ | --------------------- | ------------------------------------------------- |
-| Inställningar → Advanced | Felsökningsläge       | Aktivera loggar för felsökningsförfrågningar (UI) |
-| Inställningar → Allmänt  | Sidofältets synlighet | Show/hide sidofältssektioner                      |
+| Ställa in plats          | Växla                 | Beskrivning                                 |
+| ------------------------ | --------------------- | ------------------------------------------- |
+| Inställningar → Advanced | Felsökningsläge       | Aktivera loggar för felsökningsbegäran (UI) |
+| Inställningar → Allmänt  | Sidofältets synlighet | Show/hide sidofältssektioner                |
 
 Dessa inställningar lagras i databasen och kvarstår vid omstarter, och åsidosätter standardinställningarna för env var när de ställs in.
 
@@ -86,13 +86,13 @@ Contributor build utför enbart kompileringsvalidering: den sätter inte ihop de
 
 ### Bygg utdatalayout
 
-| Katalog   | Innehåll                                                                     | Spåras |
-| --------- | ---------------------------------------------------------------------------- | ------ |
-| `src/`    | Applikationskälla (TypeScript / TSX)                                         | Ja     |
-| `.build/` | Mellanprodukter — `next build` -utgång (gitignored, `distDir = .build/next`) | Inga   |
-| `dist/`   | Leveransbart paket — monterat av `assembleStandalone` (gitignored)           | Inga   |
+| Katalog   | Innehåll                                                                    | Spåras |
+| --------- | --------------------------------------------------------------------------- | ------ |
+| `src/`    | Applikationskälla (TypeScript / TSX)                                        | Ja     |
+| `.build/` | Mellanprodukter — `next build` output (gitignored, `distDir = .build/next`) | Inga   |
+| `dist/`   | Leveransbart paket — monterat av `assembleStandalone` (gitignored)          | Inga   |
 
-Byggpipelinen är ett enda pass:
+Byggpipelinen är en enda pass:
 
 ```
 npm run build
@@ -103,9 +103,9 @@ npm run build
 
 `npm run build:release` rensar dessutom båda katalogerna först och skriver `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) som en deploy integrity sentinel.
 
-`npm run build:contributor` använder byggprofilen endast för backend. Den stoppar tillfälligt instrumentbrädans UI -filer medan den bygger, behåller API rutthanterare och återställer de ursprungliga filerna efter bygget. Använd `npm run build` för ändringar som påverkar instrumentpanelen UI eller för fullständig versionsvalidering; bidragsgivarens profil är inte en ersättning för versionen.
+`npm run build:contributor` använder byggprofilen endast för backend. Den stoppar tillfälligt instrumentpanelens UI filer medan den bygger, behåller API rutthanterare och återställer de ursprungliga filerna efter bygget. Använd `npm run build` för ändringar som påverkar instrumentpanelen UI eller för fullständig versionsvalidering; bidragsgivarens profil är inte en ersättning för versionen.
 
-> **VPS deploy note:** fjärrbildkatalogen `/usr/lib/node_modules/omniroute/app/` är oförändrad. Deploy skills rsync innehållet i `dist/` in i det. Endast in-repo-byggets utdatabana flyttades (`app/` → `dist/`).
+> **VPS deploy note:** fjärrbildkatalogen `/usr/lib/node_modules/omniroute/app/` är oförändrad. Deploy skills rsync innehållet i `dist/` in i det. Endast in-repo build-utgångsvägen flyttades (`app/` → `dist/`).
 
 Standard URLs:
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Anmärkningar om täckning:
 
 - `npm run test:coverage` rensar `coverage/` innan du kör `c8`. Den mäter källtäckning för huvudenhetens testsvit, exkluderar `tests/**` och inkluderar `open-sse/**`.
-- Pull-förfrågningar måste hålla täckningsgrinden vid** 60 %+** statements/lines/functions/branches
+- Dess `--check-coverage` flaggor upprätthåller 60 % statements/lines/functions/branches. Det är det absoluta golvet i Hard Rule 9 i [`AGENTS.md`](../../../AGENTS.md), inte stapeln som avgör en pull-förfrågan.
+- Blockeringsfältet är täckningsspärren: `coverage.*` måtten i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), bedömd av CI** Rapportering** kontrollera. Läs de aktuella värdena från den filen, inte från ett dokument: releasen skärper dem med `npm run quality:ratchet -- --update`. En körning som passerar 60%-golvet kan fortfarande misslyckas med spärrhaken.
+- På en typisk utvecklingsmaskin kanske den monolitiska `npm run test:coverage` inte slutar. Hela sviten skriver tiotals gigabyte av obearbetad V8-täckning, och `c8` lägger ihop allt i slutet av körningen. CI kör det inte på det sättet. Varje enhetsskärva viker sin egen täckning och Täckningsjobbet kombinerar skärresultaten till en rapport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), avsnitten "Enhetstäckning: sammanfogad per skärva" och "Täckningsspärren körs i `test-coverage`").
+- För att läsa resultatet som avgör en pull-begäran, öppna dess** Rapportering** kontrollera. Jobbsammanfattningen innehåller täckningsrapporten och spärrresultatet, och `coverage-report` artefakten innehåller `coverage-summary.json` och `coverage-report.md`. Jobbet körs bara när varje enhetsbit sprang och passerade. På en draft pull-begäran, på en pull-begäran klassificeras CI som att den inte har några kodändringar, eller efter en röd skärva,** Rapportering** visas som överhoppad, utan sammanfattning eller artefakt. På en pull-begäran utan utkast som ändrar kod och som öppnades från en gren av detta förråd,**PR Täckningskommentar** jobb publicerar rapporten som en kommentar. När täckning inte kördes, säger den kommentaren att täckningsartefakten inte var tillgänglig.
 - Om en PR ändrar produktionskod i `src/`, `open-sse/`, `electron/` eller `bin/`, måste den lägga till eller uppdatera automatiserade tester i samma PR
 - `npm run coverage:report` skriver ut den detaljerade fil-för-fil-rapporten från den senaste täckningskörningen
 - `npm run test:coverage:legacy` bevarar det äldre måttet för historisk jämförelse
@@ -219,7 +222,7 @@ Anmärkningar om täckning:
 
 ### Pull Request Requirements
 
-Innan du öppnar en PR, använd [bidragets gyllene väg](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) för att köra den fokuserade loopen för det du ändrade. Den fullständiga enhetssviten (4 CI skärvor), Vitest, den** 60 %+** täckningsgrind och produktionsbygget är CI ansvar — att köra dem lokalt lägger till ingen signal som PR -kontrollerna inte redan ger dig, och på mindre maskiner kan den mätta värden (#8084):
+Innan du öppnar en PR, använd [bidragets gyllene väg](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) för att köra den fokuserade loopen för det du ändrade. Hela enhetssviten (delad i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, täckningsgolvet och spärrhaken (se "Täckningsanteckningar" ovan), och produktionsuppbyggnaden är CI ansvar — att köra dem lokalt lägger till ingen signal som PR kontrollerna inte redan ger dig, och på mindre maskiner kan det mätta värden (#8084):
 
 - Kör testfilerna som täcker din ändring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Kör `npm run lint`
@@ -420,7 +423,7 @@ Skriv enhetstester i `tests/unit/` som minst omfattar:
 - [ ] Felsvar leder genom `buildErrorBody()` / `sanitizeErrorMessage()` — inga råa stackspår i svarskroppar (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Skalkommandon (`exec` / `spawn`) skickar körtidsvärden via `env`, inte via stränginterpolation
 - [ ] Alla ingångar validerade med Zod scheman
-- [ ] Ändringslogg** fragment** läggs till under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` för användarvända ändringar (se [`changelog.d/README.md`](./changelog.d/README.md) ) — do** inte** redigera `CHANGELOG.md` direkt; fragment aggregeras vid releasetidpunkten och kommer aldrig i konflikt mellan PRs
+- [ ] Ändringslogg** fragment** läggs till under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` för användarvända ändringar (se [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** inte** redigera `CHANGELOG.md` direkt; fragment aggregeras vid releasetidpunkten och kommer aldrig i konflikt mellan PRs
 - [ ] Dokumentationen uppdaterad (om tillämpligt)
 - [ ] Inga nya CodeQL / Secret-Scanning-varningar öppnade, eller var och en avvisades med teknisk motivering som hänvisar till relevant `docs/security/` dokument
 - [ ] Rutter som skapar underordnade processer (`/api/mcp/`, `/api/cli-tools/runtime/`) klassificerade som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [hård regel #15](docs/security/ROUTE_GUARD_TIERS.md)

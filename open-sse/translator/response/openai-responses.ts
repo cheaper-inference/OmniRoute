@@ -10,6 +10,12 @@ import {
 } from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
+import {
+  findToolCallSchema,
+  findToolCallSchemaFor,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
+} from "../helpers/toolCallShim.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycle.ts";
 import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
@@ -785,6 +791,42 @@ function canonicalizeEmittedToolName(state, name) {
   return result.name;
 }
 
+// A shimmed call buffers its arguments and emits them once, already repaired, when it
+// closes; its raw deltas are withheld so the client never sees the malformed text.
+function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
+  if (!delta) return;
+  const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
+  const toolSchema = selection
+    ? findToolCallSchemaFor(selection, state.toolSchemas)
+    : findToolCallSchema(name, state.toolSchemas);
+  if (hasToolCallSchemaRepair(toolSchema)) return;
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[tcIdx]}`,
+    output_index: outputIndex,
+    delta,
+  });
+}
+
+// A shimmed call buffered its arguments; repair them and release the single delta the
+// client never received, so the delta stream and the completed item carry the same text.
+function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
+  if (selection.custom) return rawArgs;
+  const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
+  // The Responses path applies the schema repair only: registered Claude Code shims
+  // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+  if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+  const args = repairToolCallJson(rawArgs, toolSchema);
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[idx]}`,
+    output_index: announcedToolOutputIndex(state, idx),
+    delta: args,
+  });
+  return args;
+}
+
 function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   if (state.funcItemAdded[idx] || !state.funcCallIds[idx]) return;
   // Publish the canonical spelling (#16645) without overwriting the raw
@@ -807,12 +849,7 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
   if (bufferedArgs && !selection.custom) {
-    emit("response.function_call_arguments.delta", {
-      type: "response.function_call_arguments.delta",
-      item_id: `fc_${callId}`,
-      output_index: outputIndex,
-      delta: bufferedArgs,
-    });
+    appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
 
@@ -992,12 +1029,7 @@ function emitToolCall(state, emit, tc) {
     state.funcArgsBuf[tcIdx] = nextArgs;
 
     if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
-      emit("response.function_call_arguments.delta", {
-        type: "response.function_call_arguments.delta",
-        item_id: `fc_${refCallId}`,
-        output_index: outputIndex,
-        delta: emittedDelta,
-      });
+      appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
     }
   }
 }
@@ -1010,6 +1042,19 @@ function finalToolCallArgs(state, idx): string {
   return state.funcArgsBuf[idx] || "{}";
 }
 
+// Mirror the completed call into the shared state.toolCalls map (populated by the other
+// response translators) so stream.ts's completion-log summary reports finish_reason
+// "tool_calls" and message.tool_calls instead of "stop" with no tool calls.
+function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, args) {
+  if (!(state.toolCalls instanceof Map)) return;
+  state.toolCalls.set(index, {
+    id: callId,
+    index,
+    type: isCustomTool ? "custom_tool_call" : "function",
+    function: { name: funcItem.name, arguments: args },
+  });
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
@@ -1017,10 +1062,11 @@ function closeToolCall(state, emit, idx) {
   const callId = state.funcCallIds[idx];
   if (callId && !state.funcItemDone[idx]) {
     const normalizedIndex = announcedToolOutputIndex(state, idx);
-    const args = finalToolCallArgs(state, idx);
+    const rawArgs = finalToolCallArgs(state, idx);
     emitToolCallAdded(state, emit, idx, normalizedIndex, true);
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
+    const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
     let funcItem;
     if (isCustomTool) {
@@ -1091,17 +1137,7 @@ function closeToolCall(state, emit, idx) {
     }
 
     recordCompletedItem(state, normalizedIndex, funcItem);
-    // Mirror into the shared state.toolCalls map (populated by the other response
-    // translators) so stream.ts's completion-log summary reports finish_reason
-    // "tool_calls" and message.tool_calls instead of "stop" with no tool calls.
-    if (state.toolCalls instanceof Map) {
-      state.toolCalls.set(normalizedIndex, {
-        id: callId,
-        index: normalizedIndex,
-        type: isCustomTool ? "custom_tool_call" : "function",
-        function: { name: funcItem.name, arguments: args },
-      });
-    }
+    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;

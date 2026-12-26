@@ -269,7 +269,7 @@ Módulos de alto nivel que vale la pena conocer:
 | `db/migrationRunner/` | corredor de migración                                                                                                                                       |
 | `db/adapters/`        | Adaptadores de controlador SQLite (better-sqlite3, nodo:sqlite, bun:sqlite, sql.js)                                                                         |
 | `db/repositories/`    | Implementaciones del repositorio SQLite (combos, ajustes preestablecidos del área de juegos, configuración de enrutamiento)                                 |
-| `db/<domain>.ts`      | Alrededor de 175 módulos de dominio (proveedores, combos, apiKeys, configuración, uso,…) — siempre los importa directamente                                 |
+| `db/<domain>.ts`      | Alrededor de 213 módulos de dominio (proveedores, combos, apiKeys, configuración, uso,…) — siempre los importa directamente                                 |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inventario y políticas de puertas: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Supresiones ESLint congeladas aplicadas por `npm run lint`                                                                                                         |
 | `quality/gate-manifest.json`             | Manifiesto de puerta verificado por `scripts/quality/gate-manifest.mjs`                                                                                            |
 | `quality/vitest-exclusions.json`         | Inventario de cuarentena para `vitest.quarantine.config.ts`                                                                                                        |
-| `quality/skill-templates/`               | Plantillas canónicas SKILL.md verificadas por `scripts/quality/check-skill-contract.mjs`                                                                           |
 | `quality/release-acceptance.schema.json` | Esquema de evidencia de aceptación de liberación — ver [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                                |
 | `release/`                               | Conciliaciones del registro de cambios y el manifiesto nativo de wreq-js, inventario de licencias y avisos                                                         |
 

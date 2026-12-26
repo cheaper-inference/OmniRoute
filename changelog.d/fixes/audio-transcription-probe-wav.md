@@ -1,1 +1,0 @@
-- **fix(audio):** Send a short valid silent WAV from the Audio Bridge self-test and transcription-node validation instead of an empty audio file.

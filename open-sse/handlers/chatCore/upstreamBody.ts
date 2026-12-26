@@ -26,6 +26,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { defaultImageDetail } from "./opencodeImageDetail.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import {
   liftTranslatedSystemPrompt,
@@ -66,8 +67,8 @@ import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.t
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
 import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
-import { applySessionPromptCacheKey } from "./sessionPromptCacheKey.ts";
-import { getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
+import { applySessionPromptCacheKey, originalCacheSession } from "./sessionPromptCacheKey.ts";
+import { deriveStableUUIDv4, getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -266,76 +267,6 @@ function truncateToolList(
     bodyToSend = applyToolCap(bodyToSend, bodyToSend.tools, effectiveToolLimit, provider, log);
   }
   return bodyToSend;
-}
-
-// OpenCode's AI SDK file-part serializer omits `image_url.detail`, which makes wide, text-dense
-// screenshots fall back to low-detail vision sampling upstream. Gated on `isOpencodeClient` (the
-// request's User-Agent / `x-opencode-*` header signal, not the `provider` field — `provider` is
-// the upstream target and can be anything regardless of which client sent the request) so this
-// override doesn't change the detail default for non-OpenCode callers on any provider.
-function defaultImageDetail(bodyToSend: Body, isOpencodeClient: boolean): Body {
-  if (!isOpencodeClient) return bodyToSend;
-
-  let nextBody = bodyToSend;
-
-  if (Array.isArray(bodyToSend.messages)) {
-    const messages = bodyToSend.messages.map((message) => {
-      if (!message || typeof message !== "object" || Array.isArray(message)) return message;
-      const messageRecord = message as Record<string, unknown>;
-      if (!Array.isArray(messageRecord.content)) return message;
-
-      let changed = false;
-      const content = messageRecord.content.map((part) => {
-        if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-        const partRecord = part as Record<string, unknown>;
-        const imageUrl = partRecord.image_url;
-        if (
-          partRecord.type !== "image_url" ||
-          !imageUrl ||
-          typeof imageUrl !== "object" ||
-          Array.isArray(imageUrl)
-        ) {
-          return part;
-        }
-
-        const imageUrlRecord = imageUrl as Record<string, unknown>;
-        if (imageUrlRecord.detail !== undefined) return part;
-        changed = true;
-        return { ...partRecord, image_url: { ...imageUrlRecord, detail: "high" } };
-      });
-
-      return changed ? { ...messageRecord, content } : message;
-    });
-
-    if (messages.some((message, index) => message !== bodyToSend.messages?.[index])) {
-      nextBody = { ...nextBody, messages };
-    }
-  }
-
-  if (Array.isArray(bodyToSend.input)) {
-    const input = bodyToSend.input.map((item) => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
-      const itemRecord = item as Record<string, unknown>;
-      if (!Array.isArray(itemRecord.content)) return item;
-
-      let changed = false;
-      const content = itemRecord.content.map((part) => {
-        if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-        const partRecord = part as Record<string, unknown>;
-        if (partRecord.type !== "input_image" || partRecord.detail !== undefined) return part;
-        changed = true;
-        return { ...partRecord, detail: "high" };
-      });
-
-      return changed ? { ...itemRecord, content } : item;
-    });
-
-    if (input.some((item, index) => item !== bodyToSend.input?.[index])) {
-      nextBody = { ...nextBody, input };
-    }
-  }
-
-  return nextBody;
 }
 
 // OpenCode's model-derived cache support only describes implicit prefix caching. Nothing shows
@@ -774,6 +705,43 @@ function applyPreparedSessionCacheKey(
   return bodyToSend;
 }
 
+/**
+ * Sign in with ChatGPT caches a prompt prefix per conversation, and the backend routes that
+ * cache on the `session_id` header the chatgpt executor mirrors from `prompt_cache_key`.
+ * `/v1/messages` clients (Claude Code) identify their conversation through headers or
+ * `metadata.user_id`, both of which the Claude → Responses translation drops. Resolve that
+ * identity from the pre-translation request and derive a tenant/account/model-scoped UUID so
+ * every turn of a conversation sends the same key, even when the first user message (for
+ * example a refreshed `<system-reminder>` block) changes; without it the executor can only
+ * fall back to a content anchor that rotates with the first turn and collides across sessions
+ * sharing an opening message.
+ */
+function applyChatGptSessionPromptCacheKey(
+  bodyToSend: Body,
+  opts: PrepareUpstreamBodyOptions,
+  finalWireModel: string
+): Body {
+  if (opts.provider !== "chatgpt") return bodyToSend;
+  if (typeof bodyToSend.prompt_cache_key === "string" && bodyToSend.prompt_cache_key.trim()) {
+    return bodyToSend;
+  }
+  const explicit = opts.rawBody?.prompt_cache_key;
+  if (typeof explicit === "string" && explicit.trim()) {
+    return { ...bodyToSend, prompt_cache_key: explicit };
+  }
+  const session = originalCacheSession(opts.clientRawRequest?.headers, opts.rawBody);
+  if (!session) return bodyToSend;
+  const seed = JSON.stringify([
+    "omniroute:chatgpt-prompt-cache-key:v1",
+    opts.cachePrincipalId ?? null,
+    opts.provider,
+    opts.credentials?.connectionId ?? null,
+    finalWireModel,
+    session,
+  ]);
+  return { ...bodyToSend, prompt_cache_key: deriveStableUUIDv4(seed) };
+}
+
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {
   const {
     modelToCall,
@@ -882,6 +850,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     finalWireModel,
     connectionCacheOverride
   );
+  bodyToSend = applyChatGptSessionPromptCacheKey(bodyToSend, opts, finalWireModel);
   bodyToSend = await injectPromptCacheKey(
     bodyToSend,
     provider,

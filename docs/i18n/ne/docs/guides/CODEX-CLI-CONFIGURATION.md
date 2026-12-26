@@ -479,7 +479,7 @@ codex debug models --bundled       # बन्डल गरिएको मो�
 
 सम्बन्धित छलफलहरू: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (लामो टास्क ड्रपहरू), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (किन सम्बद्धता पूर्वनिर्धारित बन्द)। ट्र्याकिङ: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287) ।
 
-### 1. सत्र सम्बद्धता — एक खातामा एक कुराकानी पिन गर्नुहोस्
+### 1. सत्र सम्बद्धता — एक खातामा एउटा कुराकानी पिन गर्नुहोस्
 
 **पूर्वनिर्धारित:** `sessionAffinityTtlMs = 0` (असक्षम)।
 
@@ -488,7 +488,9 @@ codex debug models --bundled       # बन्डल गरिएको मो�
 - ड्यासबोर्ड →** सेटिङहरू → रूटिङ** →** सत्र आत्मीयता** →** Affinity TTL (सेकेन्ड)** (`ComboDefaultsTab`)
 - वा `sessionAffinityTtlMs` मा PATCH सेटिङहरू** मिलिसेकेन्ड** (Zod दायरा `0`–`86_400_000`, अर्थात् २४ घण्टा सम्म)
 
-> कोडेक्स-मात्र `codexSessionAffinityTtlMs` बाट #7274 मा पुन: नामाकरण गरियो। लिगेसी कुञ्जी अझै पनि पढ्ने मात्र उपनामको रूपमा स्वीकार गरिएको छ; नयाँ कन्फिगहरू `sessionAffinityTtlMs` प्रयोग गर्नुपर्छ। आत्मीयता अब लागू हुन्छ** कुनै पनि** एक पटक TTL `0` भन्दा माथि भएपछि प्रदायक, Codex — मात्र [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → सत्र सम्बन्ध हेर्नुहोस्।
+> कोडेक्स-मात्र `codexSessionAffinityTtlMs` बाट #7274 मा पुन: नामाकरण गरियो। लिगेसी कुञ्जी अझै पनि पढ्ने मात्र उपनामको रूपमा स्वीकार गरिएको छ; नयाँ कन्फिगहरू `sessionAffinityTtlMs` प्रयोग गर्नुपर्छ। आत्मीयता अब लागू हुन्छ** कुनै पनि** एक पटक TTL `0` भन्दा माथि भएपछि प्रदायक, Codex — मात्र [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → सत्र आत्मीयता हेर्नुहोस्।
+
+> **Qoder र अन्य प्रदायकहरू।** सेटिङ विश्वव्यापी छ र पिन प्रति प्रदायक राखिएको छ, त्यसैले `0` माथिको TTL एक सत्रको लागि एक Qoder खाता पनि राख्छ। OmniRoute ले सत्र हेडर (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`) बाट सत्र कुञ्जी लिन्छ (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), वा पहिलो प्रयोगकर्ता सन्देशको ह्यासबाट। `0` मा TTL (पूर्वनिर्धारित), कम्बोले प्रत्येक पालोलाई फरक Qoder खातामा पठाउन सक्छ, र अर्को खातामा सर्ने पालोले पहिलोको प्रम्प्ट क्यास गुमाउँछ। PAT यातायातमा OmniRoute प्रत्येक अनुरोधको लागि नयाँ `qodercli` प्रक्रिया सुरु गर्छ, त्यसैले affinity ले खाता राख्छ तर Qoder ग्राहक सत्र होइन। [प्रदायक गाइडमाQoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) हेर्नुहोस्।
 
 **० मा रहँदा के ब्रेक हुन्छ**
 

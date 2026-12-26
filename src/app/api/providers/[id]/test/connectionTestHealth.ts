@@ -1,6 +1,9 @@
 import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as terminalTestStatuses } from "@/shared/utils/parkedStatus";
 import { setCredentialHealth } from "@/lib/credentialHealth/cache";
-import { recoverKeyHealth } from "@omniroute/open-sse/services/apiKeyRotator.ts";
+import {
+  prepareKeyHealthRecovery,
+  syncHealthFromDB,
+} from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { applyDetectedControlUpdate, type ApiKeyValidationResult } from "./apiKeyTestResult";
 
@@ -92,10 +95,11 @@ export async function persistConnectionTestHealth({
           : new Date(Date.now() + 30_000).toISOString(),
   };
   if (clearErrorState) updateData.backoffLevel = 0;
-  if (result.valid && (connection.apiKey || connection.accessToken)) {
-    const recovered = recoverKeyHealth(connectionId, "primary", latest.providerSpecificData);
-    if (recovered) updateData.providerSpecificData = recovered;
-  }
+  const recovered =
+    result.valid && (connection.apiKey || connection.accessToken)
+      ? prepareKeyHealthRecovery("primary", latest.providerSpecificData, now)
+      : undefined;
+  if (recovered) updateData.providerSpecificData = recovered;
   applyDetectedControlUpdate(updateData, latest.providerSpecificData, result);
   // A passive Codex standby only adopts tokens from the active instance; it must never persist
   // tokens a connection test carries back, or it would overwrite the replicated credentials.
@@ -109,5 +113,6 @@ export async function persistConnectionTestHealth({
   // A connection deleted mid-test (persist → null) keeps the release flow (no throw), but it
   // must not advertise recovered credentials.
   if (saved === null) return;
+  if (recovered) syncHealthFromDB(connectionId, recovered.apiKeyHealth);
   if (result.valid) setCredentialHealth(connectionId, provider, "active");
 }

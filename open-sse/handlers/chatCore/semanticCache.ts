@@ -21,6 +21,7 @@ import { FORMATS } from "../../translator/formats.ts";
 import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { resolveChatCoreRequestFormat } from "./requestFormat.ts";
 import { echoModelInObject, echoModelInSseLine } from "../../services/responseModelEcho.ts";
+import { isStoredResponseRefused } from "./postCallGuardrailContext.ts";
 
 /**
  * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
@@ -93,6 +94,7 @@ export async function checkSemanticCache({
   log,
   persistAttemptLogs,
   apiKeyId,
+  apiKeyInfo,
   cacheDefaultMode,
   videoTranscriptSensitive,
   echoModel,
@@ -113,6 +115,7 @@ export async function checkSemanticCache({
   log: { debug?: (...args: unknown[]) => void } | null;
   persistAttemptLogs: (args: unknown) => void;
   apiKeyId?: string | null;
+  apiKeyInfo?: unknown;
   cacheDefaultMode?: "legacy" | "bypass" | null;
   videoTranscriptSensitive?: boolean;
   /** The alias to echo back (#1311), when the client gets its own alias in the response. */
@@ -184,6 +187,19 @@ export async function checkSemanticCache({
           "CACHE",
           `Semantic cache entry skipped: not replayable as ${clientResponseFormat} (stream=${stream})`
         );
+        cached = null;
+      } else if (
+        await isStoredResponseRefused(cached, {
+          apiKeyInfo,
+          body,
+          clientRawRequest,
+          log,
+          model,
+          provider,
+          responsePayloadFormat: clientResponseFormat,
+          clientResponseFormat,
+        })
+      ) {
         cached = null;
       }
     }

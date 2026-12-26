@@ -123,9 +123,9 @@ Taikoma: `system` blokams, visiems `messages[].content` ir `tools[].description`
 
 Trečiųjų šalių Anthropic relės, kurios priima tik „tikrojo Claude kodo“ srautą:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pagal nutylėjimą
 - Kiekvienam ryšiui skirtas perjungiklis „Įgalinti redaguoti mąstymo beta versiją“ prideda `redact-thinking-2026-02-12` kai CC suderinamai prieš srovę konkrečiai reikalauja redaguotų mąstymo srautų
 - Kiekvienam ryšiui skirtas perjungiklis „Įgalinti apibendrintą mąstymo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Suderinamos mąstymo užklausos, kurios dar nenustatė rodymo režimo
@@ -158,7 +158,7 @@ Prieš srovę vykdomas vykdymas**Google pusė** , nieko OmniRoute negali užkirs
 
 - Nuolatinės automatizuotos išlaidos vienoje Google paskyroje žymimos kitaip nei nemokamos pakopos įvykdymas-kvota ir sustojimas.
 - Kredito viršijimas neturi normos lubų, todėl netinkamai sukonfigūruotas klientas per kelias minutes gali sudeginti kelis šimtus USD ir atrodyti kaip API rakto perpardavimas arba robotų srautas.
-- Keli OmniRoute vartotojai, lygiagrečiai gaunantys perviršio kreditus iš to paties išorinio IP sujungia signalą.
+- Keli OmniRoute naudotojai, lygiagrečiai gaunantys perviršio kreditus iš to paties išorinio IP sujungia signalą.
 
 **Rekomenduojama laikysena:**
 
@@ -185,10 +185,10 @@ Abu teikėjai autentifikuojasi naudodami Antigravity produkto OAuth seansą, api
 
 | Teikėjo ID | Prietaisų skydelio pavadinimas | Kredencialas                                                                          |
 | ---------- | ------------------------------ | ------------------------------------------------------------------------------------- |
-| `gemini`   | Gemini (Google AI Studio)      | Gemini API raktas iš Google AI Studio (galima nemokama pakopa)                        |
+| `gemini`   | Gemini (Google AI Studio)      | Gemini API raktas iš Google AI Studio (galima nemokamai)                              |
 | `vertex`   | Viršūnė AI                     | Paslaugos paskyra JSON, OAuth prieigos raktas arba Vertex Express API raktas (Gemini) |
 
-Šie teikėjai naudoja kredencialų Google problemas API prieigai, skirtingai nei Antigravity produkto seanso metu. Jomis ne kiekvienas naudojimas atitinka reikalavimus arba pašalinama vykdymo rizika: kiekvienai jų taikomos atskiros sąlygos, kurias operatorius turi patikrinti, kad būtų naudojamasi. Pavyzdžiui, [Gemini API papildomos paslaugų teikimo sąlygos](https://ai.google.dev/gemini-api/terms) leidžia teikti tik mokamas paslaugas, kai API klientai yra prieinami vartotojams Europos ekonominėje erdvėje, Šveicarijoje arba Jungtinėje Karalystėje, o į nemokamoms paslaugoms išsiųstas turinys gali būti naudojamas Google produktams tobulinti. Vertex AI patenka į Google Cloud sąlygas ( [specifinės paslaugos sąlygos](https://cloud.google.com/terms/service-terms) ). Kainos ir kvotos atitinka šias API sąlygas, o ne Antigravity prenumeratą.
+Šie teikėjai naudoja kredencialų Google problemas API prieigai, skirtingai nei Antigravity produkto seanso metu. Jomis ne kiekvienas naudojimas atitinka reikalavimus arba pašalinama vykdymo rizika: kiekvienai jų taikomos atskiros sąlygos, kurias operatorius turi patikrinti, kad būtų naudojamasi. Pavyzdžiui, [Gemini API papildomos paslaugų teikimo sąlygos](https://ai.google.dev/gemini-api/terms) leidžia teikti tik mokamas paslaugas, kai API klientai yra prieinami vartotojams Europos ekonominėje erdvėje, Šveicarijoje arba Jungtinėje Karalystėje, o į nemokamoms paslaugoms išsiųstas turinys gali būti naudojamas Google produktams tobulinti. Vietoj to Vertex AI patenka į Google Cloud sąlygas ( [specifinės paslaugos sąlygos](https://cloud.google.com/terms/service-terms) ). Kainos ir kvotos atitinka šias API sąlygas, o ne Antigravity prenumeratą.
 
 Operatoriai, norintys išvengti anksčiau aprašytų Antigravity sustabdymų, patikrinę, ar jų naudojimas atitinka teikėjo sąlygas, turėtų nukreipti Gemini srautą per vieną iš šių teikėjų, o ne `antigravity` / `agy`.
 
@@ -197,6 +197,30 @@ Lietimo taškai:
 - `open-sse/executors/antigravity.ts` — skaito `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — kredencialų santechnika
 - Originalus incidento pranešimas: Diskusija [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Pasirenkama Go TLS šoninė priekaba `cli` profiliui
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funkcijos vėliavėlė (numatytasis `false`) siunčia `antigravity` ir `agy` teikėjų `cli` kliento profilio HTTP užklausas per mažą Go pagalbininką, todėl TLS rankos paspaudimas ir HTTP/1.1 kadravimas gaunami iš standartinės Go bibliotekos, kaip ir pačiam Antigravity CLI. Kiti klientų profiliai ir kiti teikėjai jo niekada nenaudoja. Jis pristatomas #21477 kaip pasirenkamas transportas (palaikymo peržiūra: #22565), ir tai nekeičia anksčiau pateiktų pastabų dėl paskyros rizikos.
+
+**Palaikomos aplinkos**
+
+- Pagalbinė priemonė yra atskiras dvejetainis failas, sukurtas iš `open-sse/native/antigravity-go-tls/` su Go 1.22 ar naujesne versija, skirtas kūrimo pagrindinio kompiuterio platformai, kai tai yra Linux, macOS arba Windows x64 arba arm64. `npm run build` sukuria jį, kai `go` yra PATH, ir nukopijuoja jį į atskirą paketą; be Go, pastatymas registruojasi `Antigravity Go TLS sidecar skipped` ir tęsiasi. Šaltinio kasoje `npm run build:native:antigravity-go-tls` jį sukuria vietoje.
+- Paleidžiant OmniRoute ieško `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) programos šaknyje: projekto šaknies, nustatytos `next.config.mjs`, arba `server.js` katalogo atskiroje versijoje.
+- Vaizduose, sukurtuose iš saugyklos `Dockerfile` nėra pagalbinės priemonės, nes kūrimo etape nėra Go įrankių grandinės. Ten vėliava neturi jokios įtakos.
+
+**Žinomi apribojimai**
+
+- Pagalbininkas paleidžiamas tik tada, kai paleidžiamas serveris, todėl įjungus vėliavėlę reikia paleisti iš naujo.
+- Jei dvejetainio nėra, jis nepraneša, kad jis paruoštas per 5 sekundes arba išeina vėliau, užklausos naudoja standartinį `fetch` kelią. OmniRoute nepaleidžia pagalbininko iš naujo, kol serveris nebus paleistas iš naujo.
+- Užklausa taip pat naudoja standartinį `fetch` kelią, kai ji eina per perdavimo tarpinį serverį arba tarpinį serverį, kurio schema nėra `http`, `https`, `socks5` arba `socks5h`, kai jos turinys yra srautas arba `FormData` arba kai jai reikia tinkinto dispečerio arba DNS prisegimo.
+- Užklausa grįžta į standartinį `fetch` kelią, kai ji nepasiekė pagalbininko arba kai pagalbininkas praneša apie klaidą, rodančią, kad niekas nebuvo išsiųstas prieš srovę: ryšys atmestas, pagrindinis kompiuteris nerastas, atmestas TLS sertifikatas, netinkamas tarpinio serverio nustatymas arba užklausos metaduomenys, kurių jis negali nuskaityti. Skambinančiojo atšaukta užklausa, išvykimo apsaugos užblokuotas tikslas ir užklausos peradresavimas neleidžia, kad nepavyks. Po bet kokios kitos klaidos, įskaitant skirtąjį laiką, iš naujo bandomos tik `GET`, `HEAD` ir `OPTIONS` užklausos; bet kuri kita užklausa, pvz., pokalbis `POST`, nepavyksta, užuot išsiųsta du kartus.
+- Pagalbininkas klauso tik `127.0.0.1`, OS priskirtame prievade ir priima tik tas užklausas, kurios paleidžiant jam perduoda žetoną OmniRoute.
+
+Lietimo taškai:
+
+- `open-sse/utils/antigravityGoFetch.ts` — kurios užklausos naudoja pagalbininką ir atsargines taisykles
+- `open-sse/utils/antigravityGoTlsStartup.ts` — dvejetainė paieška ir paleidimas
+- `scripts/build/build-antigravity-go-tls.mjs` — pasirenkama konstrukcija
 
 ---
 
@@ -269,14 +293,16 @@ Visuose MITM galiniuose taškuose privalomas valdymo autentifikavimas (`requireC
 
 | Kintamasis          | Numatytoji                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nustatyta; žr. pastabą žemiau)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Naudoja `open-sse/executors/base.ts::buildHeaders()` per dinaminę paiešką.** Sugadinkite juos, kai paslaugų teikėjai išleidžia naujas CLI versijas** — pasenusios UA eilutės pradedamos atmesti kaip pasenę klientai.
+
+Kiro sukuria savo tapatybę `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId yra paskyros identifikatoriaus maiša) ir `KIRO_USER_AGENT` taiko `open-sse/executors/kiro.ts` tik tada, kai įvardija Kiro IDE versiją, naujesnę už PIN kodą. Norėdami sekti Kiro versijos grindų nelygumus, vietoj to nustatykite `KIRO_IDE_VERSION`.
 
 ## CLI suderinamumo režimo perjungikliai (`.env.example` 13 skyrius)
 

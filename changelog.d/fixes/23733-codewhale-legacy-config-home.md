@@ -1,1 +1,0 @@
-- **fix(cli-tools):** CodeWhale settings now find and keep in sync an existing DeepSeek TUI `~/.deepseek/config.toml` on Windows, where `HOME` is usually unset, and under `CLI_CONFIG_HOME`, by building the legacy path from the same home as the primary `~/.codewhale` path ([#23733](https://github.com/cheaper-inference/OmniRoute/pull/23733))

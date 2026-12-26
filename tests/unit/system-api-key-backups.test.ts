@@ -28,7 +28,8 @@ const { openDatabaseAsync } = await import("@/lib/db/adapters/driverFactory");
 const { createApiKey, createSystemApiKey, resolveSystemApiKey } = await import("@/lib/db/apiKeys");
 const { backfillApiKeySecretsAtRest, decryptApiKeySecret } =
   await import("@/lib/db/apiKeys/secretAtRest");
-const { backupDbFileAwaited, SCRUBBED_SYSTEM_API_KEY_MARKER } = await import("@/lib/db/backup");
+const { backupDbFileAwaited } = await import("@/lib/db/backup");
+const { SCRUBBED_SYSTEM_API_KEY_MARKER } = await import("@/lib/db/exportCopyRunner");
 const { updateSettings } = await import("@/lib/db/settings");
 const { getCallLogsDir } = await import("@/lib/usage/callLogArtifacts");
 const { runAuthzPipeline } = await import("@/server/authz/pipeline");
@@ -280,6 +281,59 @@ for (const encrypted of [false, true]) {
         assert.equal(fs.existsSync(tmpDir), false, "staging directory was removed");
       });
     }
+
+    for (const [firstAction, firstHandler, nextAction, nextHandler] of [
+      ["export", sqliteExport.GET, "exportAll", fullExport.GET],
+      ["exportAll", fullExport.GET, "export", sqliteExport.GET],
+    ] as const) {
+      test(`${firstAction} excludes ${nextAction} before a second snapshot is made`, async (t) => {
+        const db = getDbInstance();
+        const backup = db.backup.bind(db);
+        const started = Promise.withResolvers<void>();
+        const proceed = Promise.withResolvers<void>();
+        let snapshots = 0;
+        t.mock.method(db, "backup", async (destination: string) => {
+          if (++snapshots === 1) {
+            started.resolve();
+            await proceed.promise;
+          }
+          return backup(destination);
+        });
+        const first = firstHandler(await operator(firstAction));
+        try {
+          await Promise.race([
+            started.promise,
+            first.then(() => assert.fail("export did not stage")),
+          ]);
+          const busy = await nextHandler(await operator(nextAction));
+          await busy.arrayBuffer();
+          assert.equal(busy.status, 429);
+          assert.equal(busy.headers.get("retry-after"), "60");
+          assert.equal(snapshots, 1);
+        } finally {
+          proceed.resolve();
+          const response = await first;
+          await response.arrayBuffer();
+          assert.equal(response.status, 200);
+        }
+        const retry = await nextHandler(await operator(nextAction));
+        await retry.arrayBuffer();
+        assert.equal(retry.status, 200);
+        assert.equal(snapshots, 2);
+      });
+    }
+
+    test("aborting a staged export frees the slot for the other route", async () => {
+      const controller = new AbortController();
+      const request = new NextRequest(await operator("export"), { signal: controller.signal });
+      controller.abort();
+      const aborted = await sqliteExport.GET(request);
+      assert.equal(aborted.status, 500);
+      assert.equal(aborted.headers.has("content-disposition"), false);
+      const next = await fullExport.GET(await operator("exportAll"));
+      await next.arrayBuffer();
+      assert.equal(next.status, 200);
+    });
 
     test("both downloads can be imported without restoring usable system credentials", async (t) => {
       const response = await sqliteExport.GET(await operator("export"));

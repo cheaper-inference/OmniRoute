@@ -132,34 +132,34 @@ Der erste Treffer wird verwendet. Das bedeutet, dass Sie einen globalen Proxy al
 
 ---
 
-## Proxy-Registry (CRUD)
+## Proxy-Registrierung (CRUD)
 
-Die Proxy-Registry ist eine SQLite-Tabelle (`proxy_registry`), in der alle Ihre Proxys gespeichert werden. Jeder Proxy verfügt über folgende Felder:
+Die Proxy-Registrierung ist eine SQLite Tabelle (`proxy_registry`), in der alle Ihre Proxys gespeichert sind. Jeder Proxy verfügt über:
 
-| Feld       | Typ     | Beschreibung                                                       |
-| ---------- | ------- | ------------------------------------------------------------------ |
-| `id`       | UUID    | Eindeutige Kennung                                                 |
-| `name`     | String  | Benutzerfreundliche Bezeichnung                                    |
-| `type`     | String  | Protokoll: `http`, `https`, `socks5`                               |
-| `host`     | String  | Proxy-Hostname oder -IP-Adresse                                    |
-| `port`     | Integer | Portnummer                                                         |
-| `username` | String  | Benutzername für die Authentifizierung (verschlüsselt gespeichert) |
-| `password` | String  | Passwort für die Authentifizierung (verschlüsselt gespeichert)     |
-| `region`   | String  | Bezeichnung der geografischen Region                               |
-| `notes`    | String  | Freitextnotizen                                                    |
-| `status`   | String  | `active` oder `inactive`                                           |
-| `source`   | String  | `manual` oder `oneproxy`                                           |
+| Feld       | Typ          | Beschreibung                                     |
+| ---------- | ------------ | ------------------------------------------------ |
+| `id`       | UUID         | Eindeutiger Bezeichner                           |
+| `name`     | Zeichenfolge | Für Menschen lesbares Etikett                    |
+| `type`     | Zeichenfolge | Protokoll: `http`, `https`, `socks5`             |
+| `host`     | Zeichenfolge | Proxy-Hostname oder IP                           |
+| `port`     | Ganze Zahl   | Portnummer                                       |
+| `username` | Zeichenfolge | Auth-Benutzername (im Ruhezustand verschlüsselt) |
+| `password` | Zeichenfolge | Auth-Passwort (im Ruhezustand verschlüsselt)     |
+| `region`   | Zeichenfolge | Beschriftung der geografischen Region            |
+| `notes`    | Zeichenfolge | Freitextnotizen                                  |
+| `status`   | Zeichenfolge | `active` oder `inactive`                         |
+| `source`   | Zeichenfolge | `manual` oder `oneproxy`                         |
 
 ### Erstellen eines Proxys
 
 **Über das Dashboard:**
 
-1. Navigieren Sie zu **Einstellungen → Proxy**
-2. Klicken Sie auf **Proxy hinzufügen**
-3. Geben Sie Typ, Host, Port und optional die Anmeldedaten ein
-4. Speichern Sie die Angaben
+1. Gehe zu** Einstellungen → Proxy**
+2. Klicken** Proxy hinzufügen**
+3. Geben Sie Typ, Host, Port und optionale Authentifizierungsdaten ein
+4. Speichern
 
-**Über die API:**
+**Über API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Hinweis:** Anmeldedaten bleiben erhalten, sofern Sie nicht ausdrücklich nicht leere Ersatzwerte senden. Wenn Sie leere Zeichenfolgen für `username`/`password` senden, bleiben die gespeicherten Werte erhalten.
+Lassen Sie für HTTP, HTTPS und SOCKS5 `username` und `password` weg, um die gespeicherten Anmeldeinformationen beizubehalten. Eine explizite leere Zeichenfolge löscht dieses Feld.
 
-### Löschen eines Proxys
+### Bearbeiten eines Relais
+
+Ändern Sie für Cloudflare, Vercel und Deno den Host nur in einen vertrauenswürdigen Endpunkt für dasselbe Relay. OmniRoute sendet die Anmeldeinformationen dieses Relays an den konfigurierten Host. Bei gewöhnlichen Bearbeitungen bleibt es erhalten, einschließlich seiner verschlüsselten Darstellung. Das Dashboard bearbeitet Bedienernotizen separat. Leere oder Null-Notizen löschen nur diesen Text. Die Beschränkung auf 1.000 Zeichen umfasst alle privaten Metadaten. Um Backends zu wechseln, erstellen Sie einen separaten Eintrag.
+
+### Einen Proxy löschen
 
 ```bash
-# Schlägt fehl, wenn der Proxy einer Ebene zugewiesen ist
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Erzwingt das Löschen (entfernt auch Zuweisungen)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Auflisten von Proxys
+### Proxys auflisten
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Zuweisen von Proxys zu Ebenen
+### Zuweisen von Proxys zu Bereichen
 
 ```bash
-# Der globalen Ebene zuweisen
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Einem bestimmten Anbieter zuweisen
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Einer bestimmten Verbindung/einem bestimmten Schlüssel zuweisen
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Ermitteln des effektiven Proxys
+### Effektiven Proxy auflösen
 
-Prüfen Sie, welcher Proxy für eine bestimmte Verbindung verwendet würde:
+Überprüfen Sie, welcher Proxy für eine bestimmte Verbindung verwendet wird:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Gibt den ermittelten Proxy mit seiner Ebene (`account`, `provider` oder `global`) und Quelle zurück.
+Gibt den aufgelösten Proxy mit seiner Ebene (`account`, `provider` oder `global`) und Quelle zurück.
 
 ### Massenzuweisung
 
-Weisen Sie einen Proxy gleichzeitig mehreren Anbietern oder Verbindungen zu:
+Weisen Sie einen Proxy mehreren Anbietern oder Verbindungen gleichzeitig zu:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -250,23 +254,23 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
 
 ### Import/Export
 
-Proxys sind im **Sicherungs-/Wiederherstellungssystem** enthalten. Wenn Sie Ihre OmniRoute-Konfiguration exportieren:
+Proxys sind im enthalten**Backup/Restore** System. Wenn Sie Ihre OmniRoute Konfiguration exportieren:
 
-1. Navigieren Sie zu **Dashboard → Einstellungen → Sicherung**
-2. Klicken Sie auf **Exportieren** — die Proxy-Registry und die Zuweisungen sind enthalten
-3. Klicken Sie zum Wiederherstellen auf **Importieren** und laden Sie die Sicherungsdatei hoch
+1. Gehe zu** Dashboard → -Einstellungen → -Backup**
+2. Klicken** Export** — -Proxy-Registrierung und Zuweisungen sind enthalten
+3. Zum Wiederherstellen klicken Sie auf** Import** und laden Sie die Sicherungsdatei hoch
 
-Die Proxy-Registry unterstützt außerdem **Upserts anhand von Host+Port** — wenn Sie einen bereits vorhandenen Proxy importieren (gleicher Host und Port), wird dieser aktualisiert, anstatt ein Duplikat zu erstellen.
+Die Proxy-Registrierung unterstützt ebenfalls** Upsert durch Host-+ Port** Wenn Sie — einen bereits vorhandenen Proxy importieren (gleicher Host und Port), wird dieser aktualisiert, anstatt ein Duplikat zu erstellen.
 
-### Migration von Altdaten
+### Legacy-Migration
 
-Wenn Sie Proxys in einer älteren Version (vor Einführung der Registry) konfiguriert haben, migriert OmniRoute diese automatisch:
+Wenn Sie Proxys in einer älteren Version (Vorregistrierung) konfiguriert haben, migriert OmniRoute diese automatisch:
 
 ```
-Veralteter key_value-Speicher → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dies erfolgt einmalig beim ersten Start nach dem Upgrade. Verwenden Sie `migrateLegacyProxyConfigToRegistry({ force: true })`, um die Migration erneut auszuführen.
+Dies geschieht einmal beim ersten Start nach dem Upgrade. Verwenden Sie `migrateLegacyProxyConfigToRegistry({ force: true })`, um es erneut auszuführen.
 
 ---
 

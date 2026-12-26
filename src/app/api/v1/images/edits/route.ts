@@ -1078,10 +1078,7 @@ async function postHandler(request: Request, _context?: unknown) {
         rateLimitInfo.retryAfterHuman
       );
     }
-    const credentialDetails = credentials as {
-      connectionId?: unknown;
-      providerSpecificData?: unknown;
-    };
+    const credentialDetails = credentials as { providerSpecificData?: unknown };
     if (isCodexFreePlan(credentialDetails.providerSpecificData)) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -1089,54 +1086,58 @@ async function postHandler(request: Request, _context?: unknown) {
       );
     }
 
-    const connectionId =
-      typeof credentialDetails.connectionId === "string" ? credentialDetails.connectionId : null;
-    let proxyInfo = null;
-    if (connectionId) {
-      try {
-        proxyInfo = await resolveProxyForConnection(connectionId);
-      } catch {
-        log.debug("PROXY", `Failed to resolve proxy for image provider: ${parsed.provider}`);
-      }
-    }
-
-    const editImage = () =>
-      runImageRequestWithAccounting(
-        editAccounting(
-          accounting,
-          parsed.provider,
-          parsed.model,
-          credentials as { apiKey?: string; accessToken?: string }
-        ),
-        () =>
-          handleCodexImageEdit({
-            controls: input.controls,
-            provider: parsed.provider,
-            model: parsed.model,
-            providerConfig,
-            body: {
-              prompt,
-              n: input.options?.n,
-              size: size ?? undefined,
-              response_format: responseFormat ?? undefined,
-            },
-            referenceImages: images,
-            credentials,
-            log,
-            signal: request.signal,
-          })
-      );
-
-    const result = await (connectionId
-      ? runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
-          success: false as const,
-          status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-          error: "Image edit proxy error",
-        }))
-      : editImage());
+    const { credentials: finalCreds, result } = await executeImageWithCredentialFallback({
+      provider: parsed.provider,
+      requestedModel: resolvedModel,
+      credentials,
+      allowedConnections,
+      execute: async (attemptCredentials) => {
+        const connectionId =
+          typeof (attemptCredentials as { connectionId?: unknown } | null)?.connectionId ===
+          "string"
+            ? (attemptCredentials as { connectionId: string }).connectionId
+            : null;
+        let proxyInfo = null;
+        if (connectionId) {
+          try {
+            proxyInfo = await resolveProxyForConnection(connectionId);
+          } catch {
+            log.debug("PROXY", `Failed to resolve proxy for image provider: ${parsed.provider}`);
+          }
+        }
+        const editImage = () =>
+          runImageRequestWithAccounting(
+            editAccounting(accounting, parsed.provider, parsed.model, attemptCredentials),
+            () =>
+              handleCodexImageEdit({
+                controls: input.controls,
+                provider: parsed.provider,
+                model: parsed.model,
+                providerConfig,
+                body: {
+                  prompt,
+                  n: input.options?.n,
+                  size: size ?? undefined,
+                  response_format: responseFormat ?? undefined,
+                },
+                referenceImages: images,
+                credentials: attemptCredentials,
+                log,
+                signal: request.signal,
+              })
+          );
+        return connectionId
+          ? runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
+              success: false as const,
+              status: HTTP_STATUS.SERVICE_UNAVAILABLE,
+              error: "Image edit proxy error",
+            }))
+          : editImage();
+      },
+    });
 
     if (result.success === true) {
-      await clearRecoveredProviderState(credentials);
+      if (finalCreds) await clearRecoveredProviderState(finalCreds);
       return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
     }
     return jsonResponse(

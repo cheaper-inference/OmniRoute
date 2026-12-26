@@ -119,24 +119,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 와이어 이미지 세부 정보
+## 와이어 이미지 세부정보
 
-참고로 cc 호환 브리지는 각 업스트림 요청에 다음을 전송합니다
-(`open-sse/services/claudeCodeCompatible.ts` 참조).
+참고로 cc 호환 브리지는 각 업스트림 요청에 대해 다음을 보냅니다( `open-sse/services/claudeCodeCompatible.ts` 참조).
 
-| 헤더                                        | 값                                                                                            |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                            |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                      |
-| `anthropic-version`                         | `2023-06-01`                                                                                  |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                      |
-| 연결별 redact-thinking 베타 토글            | 수정된 사고 스트림을 명시적으로 요구하는 업스트림에 `redact-thinking-2026-02-12`를 추가합니다 |
-| 연결별 요약된 사고 토글                     | 표시 모드가 아직 설정되지 않은 CC Compatible 사고 요청에 `display: "summarized"`를 추가합니다 |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                        |
-| `x-app`                                     | `cli`                                                                                         |
-| `X-Stainless-*`                             | 다양한 Stainless SDK 헤더(언어, 패키지 버전, OS, 아키텍처 등)                                 |
+| 헤더                                        | 값                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                          |
+| `anthropic-version`                         | `2023-06-01`                                                                                      |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                          |
+| 연결별 수정 사고 베타 토글                  | 특히 수정된 사고 흐름이 필요한 업스트림을 위해 `redact-thinking-2026-02-12` 추가합니다.           |
+| 연결별 요약된 사고 토글                     | 아직 디스플레이 모드를 설정하지 않은 CC 호환 가능 사고 요청에 `display: "summarized"` 추가합니다. |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                            |
+| `x-app`                                     | `cli`                                                                                             |
+| `X-Stainless-*`                             | 다양한 스테인레스 SDK 헤더(lang, 패키지 버전, OS, arch 등)                                        |
 
-이를 통해 요청이 업스트림 WAF / 클라이언트 허용 목록을 통과할 수 있습니다.
+이는 요청이 업스트림 WAF /클라이언트 화이트리스트를 전달하도록 허용합니다.
 
 ---
 

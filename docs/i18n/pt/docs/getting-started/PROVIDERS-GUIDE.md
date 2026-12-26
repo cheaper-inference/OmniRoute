@@ -26,6 +26,23 @@ Pense num fornecedor como uma **operadora de telecomunicações**. Tal como prec
 Consulte **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para obter instruções gerais de configuração, limitações, resolução de problemas e orientações de autenticação específicas de cada fornecedor.
 ---
 
+## Compatibilidade Kimi API
+
+A plataforma aberta Moonshot API utiliza o fornecedor ID e o prefixo de modelo `kimi`, por exemplo `kimi/k3`. Os pedidos `moonshot/...` existentes ainda funcionam. Kimi Code, Kimi Code API-key e Kimi Web permanecem integrações separadas.
+
+As ligações de chave API Kimi Code e Kimi Code também podem utilizar o endpoint Responses de Kimi. Edite a ligação e defina** protocolo API** para** Compatível com respostas** . As ligações sem esta opção mantêm o protocolo atual.
+
+Na atualização, a migração `20261115232030_canonical_kimi_provider` preserva a ligação IDs, as credenciais e a base personalizada URLs enquanto funde as definições guardadas do fornecedor API, os destinos de encaminhamento, as regras de acesso e os orçamentos do fornecedor. O histórico de utilização e os registos de chamadas mantêm os seus nomes registados. Configurações explícitas Kimi vencem conflitos comuns; as substituições manuais do modelo mantêm a prioridade. Os orçamentos de tokens do fornecedor mantêm o uso gasto e o limite ativado mais rigoroso. As políticas de token de modelo mantêm as strings de âmbito exato, IDs, limites, programações, contadores e redefinição de registos de forma independente. Programações de redefinição de fornecedor habilitadas incompatíveis, janelas de quota Kimi ativas conflituantes ou um conflito de seletor Chaos que ampliaria a seleção de contas interromperia a migração atomicamente; resolva estes conflitos antes de tentar novamente a atualização. O legado ilegível JSON permanece preservado. Uma substituição do Chaos armazenada chamada `kimi` ou `moonshot` também interrompe a migração quando uma ligação ID corresponde a esse nome e outra ligação de pré-atualização utiliza o mesmo nome bruto do fornecedor, incluindo substituições desativadas e ligações inativas; renomeie a ligação em colisão ou resolva a substituição antes de tentar novamente.
+
+A descoberta de modelos utiliza a base URL da ligação selecionada, incluindo os terminais CN. Tanto os clientes stream como os não stream utilizam o upstream SSE; clientes não-stream recebem JSON em buffer.
+
+## Fornecedores usados por prefixo
+
+Estes fornecedores utilizam uma ligação chave API e os seus modelos de chat precisam do prefixo do fornecedor:
+
+- **LunaRoute** (`lunaroute/` ou `lr/`) abrange o chat, respostas, mensagens, incorporações, reclassificação, transcrição de áudio, geração e edição de imagens com uma chave. Por exemplo, `lunaroute/glm-5.3-flash` funciona em `/v1/chat/completions`. A edição de imagem aceita até 4 imagens de referência. Os seus modelos de decisão estão listados em [Decisões Digitadas](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) oferece `scaledown/summarize` e `scaledown/extract` em `/v1/chat/completions`.
+
 ## Início Rápido: Ligue o Seu Primeiro Fornecedor
 
 ### Configuração opcional de fornecedores gratuitos na primeira execução

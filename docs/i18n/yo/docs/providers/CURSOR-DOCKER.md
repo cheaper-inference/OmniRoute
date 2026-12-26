@@ -84,16 +84,9 @@ fún àwọn session àtijọ́ tí a import láti IDE.
 àwọn limit bá dà bí ẹni pé wọ́n ṣófo, tún ṣe **Login with Cursor** tàbí tún import àwọn token (IDE import
 nìkan kò ṣe dandan mọ́).
 
-## Àwọn turn ṣófo / usage ti tán
+## Ofo yipada / kuro ni lilo
 
-Nígbà tí Cursor bá gba Run ṣùgbọ́n tí kò dá text assistant kankan padà (èyí wọ́pọ̀ nígbà tí
-usage premium bá ti tán), OmniRoute máa ń fi **429** tó lè ràn ọ́ lọ́wọ́ hàn (àwọn ìtọ́ka quota) tàbí
-**502** pẹ̀lú ìtọ́sọ́nà — kì í ṣe “Provider returned empty content” lásán. Àwọn ìkùnà
-streaming bíi `not_found: AI Model Not Found` (window usage ti tán) ni a máa ń
-sọ̀rí sí **Cursor rate limit / usage exceeded**, wọ́n sì máa ń pa message yẹn mọ́
-jù lọ nípasẹ̀ pipeline SSE (guard empty-stream tí gbogbo wọn ń lò kì í kọ lórí error
-tí a ti fi hàn tẹ́lẹ̀). Ṣàyẹ̀wò Provider Limits, gbìyànjú model **`auto`**, tàbí mú
-àwọn limit plan Cursor pọ̀ sí i.
+Nigbati Cursor ba gba Ṣiṣe ṣugbọn ko da ọrọ oluranlọwọ pada (wọpọ nigbati lilo Ere ba ti rẹ, tabi ero naa ko pẹlu awoṣe), OmniRoute ṣe afihan iṣẹ ṣiṣe kan.** 429** (awọn ifẹnukonu ipin) tabi a** 404** pẹlu itọsọna — kii ṣe igboro “Olupese pada akoonu ofo”. 404 naa ni opin si asopọ ati awoṣe (titiipa awoṣe kukuru kan), nitorinaa awọn awoṣe Cursor miiran tọju ipa-ọna ati fifọ Circuit olupese ko ni ja. Awọn ikuna ṣiṣanwọle bii `not_found: AI Model Not Found` (window lilo ti rẹ) jẹ ipin bi** Iwọn oṣuwọn Cursor / lilo ti kọja** ki o si tọju ifiranṣẹ yẹn nipasẹ opo gigun ti epo SSE (ẹṣọ ti o ṣofo ti o pin ko ni kọ aṣiṣe ti jade tẹlẹ). Ṣayẹwo Awọn opin Olupese, gbiyanju awoṣe**`auto`** , tabi gbe awọn ifilelẹ eto Cursor soke.
 
 ## Version client (headless)
 

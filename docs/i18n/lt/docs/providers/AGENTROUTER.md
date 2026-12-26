@@ -120,25 +120,23 @@ perjungimą ir kvotas taip pat, kaip ir bet kurio kito teikėjo atveju.
 
 ---
 
-## Užklausos formato informacija
+## Vielos vaizdo detalės
 
-Kaip informacinė medžiaga, su cc suderinamas tiltas su kiekviena aukštyn siunčiama
-užklausa perduoda toliau nurodytus duomenis (žr. `open-sse/services/claudeCodeCompatible.ts`):
+Norėdami gauti informacijos, su cc suderinamas tiltas siunčia toliau nurodytą informaciją apie kiekvieną užklausą prieš srovę (žr. `open-sse/services/claudeCodeCompatible.ts`):
 
-| Antraštė                                             | Reikšmė                                                                                                                       |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                      | `Bearer <api-key>`                                                                                                            |
-| `User-Agent`                                         | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                      |
-| `anthropic-version`                                  | `2023-06-01`                                                                                                                  |
-| `anthropic-beta`                                     | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                      |
-| Ryšiui taikomas mąstymo redagavimo beta perjungiklis | Aukštyn siunčiamoms užklausoms, kurioms konkrečiai reikalingi redaguoti mąstymo srautai, prideda `redact-thinking-2026-02-12` |
-| Ryšiui taikomas apibendrinto mąstymo perjungiklis    | Prie CC Compatible mąstymo užklausų, kuriose rodymo režimas dar nenustatytas, prideda `display: "summarized"`                 |
-| `anthropic-dangerous-direct-browser-access`          | `true`                                                                                                                        |
-| `x-app`                                              | `cli`                                                                                                                         |
-| `X-Stainless-*`                                      | Įvairios Stainless SDK antraštės (kalba, paketo versija, OS, architektūra ir kt.)                                             |
+| Antraštė                                                               | Vertė                                                                                                     |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                                        | `Bearer <api-key>`                                                                                        |
+| `User-Agent`                                                           | `claude-cli/2.1.347 (external, sdk-cli)`                                                                  |
+| `anthropic-version`                                                    | `2023-06-01`                                                                                              |
+| `anthropic-beta`                                                       | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                  |
+| Kiekvienam ryšiui skirtas redakcinio mąstymo beta versijos perjungimas | Pridedama `redact-thinking-2026-02-12` prieš srovę, kuriai konkrečiai reikia redaguotų mąstymo srautų     |
+| Jungties apibendrinto mąstymo perjungiklis                             | Prideda `display: "summarized"` prie CC Suderinamos mąstymo užklausos, kurios dar nenustatė rodymo režimo |
+| `anthropic-dangerous-direct-browser-access`                            | `true`                                                                                                    |
+| `x-app`                                                                | `cli`                                                                                                     |
+| `X-Stainless-*`                                                        | Įvairios nerūdijančio plieno SDK antraštės (lang, paketo versija, OS, arch ir kt.)                        |
 
-Būtent dėl to užklausos gali praeiti aukštyn siunčiamų užklausų WAF / kliento leidžiamų
-objektų sąrašo patikrą.
+Tai leidžia užklausoms pereiti prie WAF / klientų baltojo sąrašo.
 
 ---
 

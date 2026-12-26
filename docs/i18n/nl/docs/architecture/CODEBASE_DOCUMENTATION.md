@@ -64,7 +64,7 @@ OmniRoute/
 
 ---
 
-## 3. `src/` — Next.js toepassing
+## 3. `src/` — Next.js -applicatie
 
 ```
 src/
@@ -249,7 +249,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — Kernbibliotheken
 
-Importeer altijd gegevens, synchronisatie, OAuth, vaardigheden, geheugen, enz. via deze modules. De tabel groepeert de feitelijke mappen en opmerkelijke bestanden op het hoogste niveau.
+Importeer altijd gegevens, synchronisatie, OAuth, vaardigheden, geheugen, etc. via deze modules. De tabel groepeert de feitelijke mappen en opmerkelijke bestanden op het hoogste niveau.
 
 | Module            | Doel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -282,7 +282,7 @@ Importeer altijd gegevens, synchronisatie, OAuth, vaardigheden, geheugen, enz. v
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `services/`       | Ingebed dienstenframework: `ServiceSupervisor.ts` (generieke supervisor van kinderprocessen met bedieningsvergrendeling, ringbuffer, gezondheidscontrole), `bootstrap.ts` (registratie op procesniveau en automatisch starten), `registry.ts` (tool → supervisorkaart), `apiKey.ts` (AES-256-GCM sleutelopslag), `modelSync.ts` (periodieke modelsynchronisatie), `ringBuffer.ts` (5 MB circulaire logbuffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. Zie `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                |
 | `agentSkills/`    | Agentvaardighedencatalogus + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → schrijft `skills/{id}/SKILL.md`), `openapiParser.ts` (extraheert REST eindpunten uit OpenAPI specificatie), `cliRegistryParser.ts` (extraheert CLI subopdrachten uit bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Verbruikt door REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`) en A2A skill `list-capabilities`. Zie [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Vaardigheidskader: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `skills/`         | Vaardigheidskader: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (schrijfbuffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloudsynchronisatie)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `system/`         | Helpers op systeemniveau                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (gedeelde identiteitshelper) en `index.ts` (register).
 
-> Let op: providers die hier niet worden vermeld, worden door `default.ts` bediend met behulp van de generieke OpenAI-compatibele uitvoerder. De volledige aanbiederscatalogus (540 aanbieders) bevindt zich in `src/shared/constants/providers.ts`.
+> Let op: providers die hier niet worden vermeld, worden door `default.ts` bediend met behulp van de generieke OpenAI-compatibele uitvoerder. De volledige aanbiederscatalogus (541 aanbieders) bevindt zich in `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -461,9 +461,9 @@ Hoogtepunten (volledige lijst onder `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unieke gereedschappen** bedraad in `server.ts` (45 canoniek in `schemas/tools.ts` + -geheugen, vaardigheden, GitHub-vaardigheden, pool, gamification, plug-in, Notion, Obsidian, lokaal corpus en compressiemodules — unie geteld door `countUniqueMcpTools`).
+- **Hulpmiddelen** wired in `server.ts`: de canonieke set in `schemas/tools.ts` plus de modules geheugen, vaardigheden, agent-vaardigheden, GitHub-vaardigheden, pool, gamification, plug-in, Notion, Obsidian, lokaal corpus, compressie en Rosebud. `countUniqueMcpTools` telt elke gereedschapsnaam één keer.
 - **3 transporten** : stdio, HTTP Streamable, SSE.
-- **33 reikwijdten** afgedwongen tijdens runtime — basislijst in `src/shared/constants/mcpScopes.ts`, volledige set is de unie van de scopes die door elke toolmodule zijn gedeclareerd.
+- **Bereik** afgedwongen tijdens runtime: de basislijst bevindt zich in `src/shared/constants/mcpScopes.ts` en de volledige set is de unie van de scopes die door elke toolmodule zijn gedeclareerd.
 - Controletabel: `mcp_tool_audit` (gevuld met `audit.ts`).
 - Bestanden: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus tests onder `__tests__/`.
 - Zie [MCP-SERVER.md](../frameworks/MCP-SERVER.md) voor de volledige gereedschapscatalogus.

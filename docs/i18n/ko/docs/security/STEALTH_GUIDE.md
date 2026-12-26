@@ -99,9 +99,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 "실제 Claude 코드" 트래픽만 허용하는 타사 Anthropic 릴레이의 경우:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - 기본적으로 `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - 연결별 "수정 사고 베타 활성화" 토글은 CC 호환 업스트림에 수정된 사고 스트림이 특별히 필요한 경우 `redact-thinking-2026-02-12` 추가합니다.
 - 연결별 "요약된 사고 표시 활성화" 토글은 `providerSpecificData.requestDefaults.summarizeThinking` 저장하고 CC 에 `display: "summarized"` 추가합니다. 아직 표시 모드를 설정하지 않은 호환 사고 요청
@@ -140,8 +140,8 @@ Antigravity 요청은 호출자 텍스트를 바이트 단위로 보존합니다
 
 1. 운영자가 유료 신용 및 계정 집행 위험을 명시적으로 수락하지 않는 한 기본 `ANTIGRAVITY_CREDITS=off` 유지합니다. `retry` 먼저 일반 요청을 보내고 적격 할당량 429 이후 최대 한 번 크레딧을 주입합니다. `always` 첫 번째 요청에 크레딧을 주입합니다.
 2. **자동 콤보를 통해 공급자 간에 부하 분산** 단일 Antigravity 계정을 포화시키는 대신 (`model: "auto"` 또는 `kr/glm/etc` -combo).
-3. **연결당 RPM 제한 설정** Antigravity 공급자의 편집 페이지(대시보드 → 공급자 → Antigravity → 연결 → 속도 제한)에서. 30-60 RPM 는 지속적인 사용을 위한 방어 가능한 상한입니다.
-4. **안정적인 운영자 제어 업스트림 네트워킹 사용** 관련 없는 사용자나 작업 부하 간에 하나의 계정을 공유하지 마세요.
+3. **연결당 RPM 제한 설정** Antigravity 공급자의 편집 페이지(대시보드 → 공급자 → Antigravity → 연결 → 속도 제한)에서. 30-60 RPM 는 지속적인 사용을 위한 방어 가능한 상한선입니다.
+4. **안정적인 운영자 제어 업스트림 네트워킹 사용** 관련되지 않은 사용자나 작업 부하 간에 하나의 계정을 공유하지 마세요.
 5. **금지된 경우** : Google 전송된 정확한 `quota_exceeded` / `service disabled` 응답 본문과 함께 `support.google.com` → " Workspace/Account 액세스 복원"을 통해 항소합니다. 복원이 보장되지 않습니다.
 
 환경 참조에는 각 크레딧 모드의 계정 및 지출 의미가 문서화되어 있습니다.
@@ -173,6 +173,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — 는 `process.env.ANTIGRAVITY_CREDITS` 읽습니다.
 - `src/lib/oauth/providers/antigravity.ts` — 자격 증명 배관
 - 사건 보고서 원본: 토론 [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` 프로필에 대한 선택적인 Go TLS 사이드카
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` 기능 플래그(기본값 `false`)는 작은 Go 도우미를 통해 `antigravity` 및 `agy` 공급자의 `cli` 클라이언트 프로필의 아웃바운드 HTTP 요청을 전송하므로 TLS 핸드셰이크 및 HTTP/1.1 프레이밍은 Antigravity CLI 자체에서와 마찬가지로 Go의 표준 라이브러리에서 가져옵니다. 다른 클라이언트 프로필과 다른 공급자는 이를 절대 사용하지 않습니다. 이는 선택 전송(지원 검토: #22565)으로 #21477 로 제공되며 위의 계정 위험 참고 사항을 변경하지 않습니다.
+
+**지원되는 환경**
+
+- 도우미는 x64 또는 arm64의 Linux, macOS 또는 Windows 빌드 호스트 플랫폼에 대해 Go 1.22 이상을 사용하여 `open-sse/native/antigravity-go-tls/` 에서 빌드된 별도의 바이너리입니다. `npm run build` `go` PATH 에 있을 때 이를 빌드하고 이를 독립형 번들에 복사합니다. Go가 없으면 빌드는 `Antigravity Go TLS sidecar skipped` 기록하고 계속 진행됩니다. 소스 체크아웃에서 `npm run build:native:antigravity-go-tls` 이를 제자리에 빌드합니다.
+- 시작 시 OmniRoute 앱 루트( `next.config.mjs` 에 설정된 프로젝트 루트 또는 독립 실행형 빌드의 `server.js` 디렉터리)에서 `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows 의 `antigravity-go-tls.exe` )를 찾습니다.
+- 빌드 단계에는 Go 툴체인이 없기 때문에 저장소 `Dockerfile` 에서 빌드된 이미지에는 도우미가 포함되어 있지 않습니다. 거기에서는 플래그가 효과가 없습니다.
+
+**알려진 제한사항**
+
+- 도우미는 서버가 부팅될 때만 시작되므로 플래그를 켜면 다시 시작해야 합니다.
+- 바이너리가 없거나 5초 내에 준비가 보고되지 않거나 나중에 종료되는 경우 요청은 표준 `fetch` 경로를 사용합니다. OmniRoute 서버가 다시 시작될 때까지 도우미를 다시 시작하지 않습니다.
+- 또한 요청은 릴레이 프록시나 구성표가 `http`, `https`, `socks5` 또는 `socks5h` 아닌 프록시를 통과할 때, 본문이 스트림 또는 `FormData` 일 때, 또는 사용자 정의 디스패처나 DNS 고정이 필요할 때 표준 `fetch` 경로를 사용합니다.
+- A request falls back to the standard `fetch` path when it never reached the helper, or when the helper reports an error that shows nothing was sent upstream: connection refused, host not found, a rejected TLS certificate, an unusable proxy setting, or request metadata it cannot read. A request the caller cancelled, a destination blocked by the outbound guard, and a redirect the request does not allow fail instead. After any other error, timeouts included, only `GET`, `HEAD` and `OPTIONS` requests are retried; any other request, such as a chat `POST`, fails instead of being sent twice.
+- 도우미는 OS 할당한 포트의 `127.0.0.1` 에서만 수신 대기하며 시작 시 OmniRoute 전달하는 토큰을 전달하는 요청만 수락합니다.
+
+터치 포인트:
+
+- 도우미 사용을 요청하는 `open-sse/utils/antigravityGoFetch.ts` — 및 대체 규칙
+- `open-sse/utils/antigravityGoTlsStartup.ts` — 바이너리 조회 및 시작
+- `scripts/build/build-antigravity-go-tls.mjs` — 선택적 빌드
 
 ---
 
@@ -245,14 +269,16 @@ interface CliFingerprint {
 
 | 변하기 쉬운         | 기본                                          |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(설정되지 않음, 아래 참고 참조)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 동적 조회를 통해 `open-sse/executors/base.ts::buildHeaders()` 에서 사용됩니다.** 공급자가 새로운 CLI 버전을 출시할 때 이를 범하십시오.** — 오래된 UA 문자열은 오래된 클라이언트로 인해 거부되기 시작합니다.
+
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, 계정 식별자의 해시인 machineId )에 ID를 구축하고 핀보다 새로운 Kiro IDE 버전의 이름을 지정할 때만 `open-sse/executors/kiro.ts` 에 `KIRO_USER_AGENT` 적용합니다. Kiro 버전-플로어 범프를 따르려면 대신 `KIRO_IDE_VERSION` 설정하십시오.
 
 ## CLI 호환성 모드 토글 (`.env.example` 섹션 13)
 

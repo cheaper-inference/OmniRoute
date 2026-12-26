@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Mga Paraan ng Pag-install
 
 ### npm (inirerekomenda)

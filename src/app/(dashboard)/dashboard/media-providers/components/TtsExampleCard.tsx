@@ -32,7 +32,7 @@ function getSpeechModels(
   registered?: Array<{ id: string }>
 ): Pick<ProviderModel, "id" | "qualifiedId">[] {
   const discovered = models.filter((model) => model.subtype === "speech");
-  return [discovered, registered, models].find((options) => options?.length) ?? [{ id: "tts-1" }];
+  return [discovered, registered, models].find((options) => options?.length) ?? [];
 }
 
 type SpeechProvider = ReturnType<typeof getSpeechProvider>;
@@ -50,9 +50,11 @@ function resolveSpeechModel(
   const effectiveModel =
     modelOptions.find((option) => option.value === selected)?.value ?? modelOptions[0]?.value ?? "";
   const modelPrefix = speechProvider ? `${speechProvider.id}/` : "";
-  const requestModel = effectiveModel.startsWith(modelPrefix)
-    ? effectiveModel
-    : `${modelPrefix}${effectiveModel}`;
+  // With no model to offer, the cURL shows a placeholder and Run asks for a model.
+  const shownModel = effectiveModel || "<tts-model>";
+  const requestModel = shownModel.startsWith(modelPrefix)
+    ? shownModel
+    : `${modelPrefix}${shownModel}`;
   return { modelOptions, effectiveModel, requestModel };
 }
 

@@ -84,16 +84,9 @@ Ikkunoihin sisältyvät yleensä **Yhteensä**, **Auto + Composer** ja **API**. 
 rajat näyttävät tyhjiltä, suorita **Kirjaudu Cursorilla** uudelleen tai tuo tunnukset uudelleen (pelkkää IDE-tuontia
 ei enää vaadita).
 
-## Tyhjät vuorot / käyttökiintiö loppunut
+## Tyhjät kierrokset / pois käytöstä
 
-Kun Cursor hyväksyy Run-pyynnön mutta ei palauta avustajan tekstiä (yleistä, kun premium-
-käyttökiintiö on loppunut), OmniRoute näyttää toimintaohjeita sisältävän **429**-virheen (kiintiöviitteet) tai
-**502**-virheen ohjeineen — ei pelkkää ”Palveluntarjoaja palautti tyhjää sisältöä” -viestiä. Suoratoiston
-virheet, kuten `not_found: AI Model Not Found` (käyttöjakson kiintiö on loppunut), luokitellaan
-**Cursorin nopeusraja / käyttökiintiö ylitetty** -virheiksi, ja viesti säilytetään
-SSE-putken läpi (jaettu tyhjän suoratoiston suojaus ei korvaa jo lähetettyä
-virhettä). Tarkista Palveluntarjoajan rajat, kokeile mallia **`auto`** tai korota
-Cursor-tilauksen rajoja.
+Kun Cursor hyväksyy suorituksen, mutta ei palauta aputekstiä (yleistä, kun premium-käyttö on loppunut tai suunnitelma ei sisällä mallia), OmniRoute näyttää toimivan** 429** (kiintiömerkit) tai a** 404** ohjauksella — ei paljaana "Palvelija palautti tyhjän sisällön". 404 on kohdistettu kyseiseen liitäntään ja malliin (lyhyt mallin lukitus), joten muut Cursor -mallit jatkavat reititystä ja toimittajan katkaisija ei laukea. Suoratoistohäiriöt, kuten `not_found: AI Model Not Found` (käyttöikkuna loppunut), luokitellaan**Cursor -nopeusraja/käyttö ylitetty** ja säilytä viesti SSE liukuhihnan kautta (jaettu tyhjän virran vartija ei korvaa jo lähetettyä virhettä). Tarkista palveluntarjoajan rajat, kokeile mallia**`auto`** tai nosta Cursor suunnitelman rajoja.
 
 ## Asiakasversio (headless)
 

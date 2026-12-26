@@ -1,1 +1,0 @@
-- **feat(electron):** reduce automatic network requests in the Microsoft Store edition by gating CLI version lookups on active connections, fetching OpenRouter provider statistics on demand, skipping AI Horde refresh at startup, using packaged flags, and disabling the npm update notifier during prefix detection

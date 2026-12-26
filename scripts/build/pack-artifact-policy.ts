@@ -65,8 +65,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // Scoped ESM package survives pruning beneath a CommonJS standalone root.
   "src/lib/logExport/package.json",
   "src/lib/db/healthCheckWorker.js",
-  "src/lib/db/conversationCountWorker.js",
-  // ESM scope for the two db worker bundles above (same reason as logExport/package.json).
+  "src/lib/db/readQueryWorker.js",
+  "src/lib/db/exportCopyWorker.js",
+  // ESM scope for the three db worker bundles above (same reason as logExport/package.json).
   "src/lib/db/package.json",
   "src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "src/lib/db/cleanup/package.json",
@@ -176,6 +177,9 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "bin/mcpStdioConsoleGuard.mjs",
   "bin/nodeRuntimeSupport.mjs",
   "bin/omniroute.mjs",
+  // #23822: env-backed os.userInfo() guard imported by bin/omniroute.mjs before
+  // tsx/esm; shipped via package.json "files": ["bin/"], so it must be allowed.
+  "bin/os-user-info-fallback.mjs",
   "bin/reset-password.mjs",
   // Operator incident-recovery / cold-start shell tooling (rollback, snapshot,
   // restore, cold-start bench) shipped in bin/ for self-hosters — not imported by
@@ -279,7 +283,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // Unbundled destination helper also ships through package.json's src/lib/ prefix.
   "src/lib/logExport/destinations/otlpRequestHeaders.ts",
   "dist/src/lib/db/healthCheckWorker.js",
-  "dist/src/lib/db/conversationCountWorker.js",
+  "dist/src/lib/db/readQueryWorker.js",
+  "dist/src/lib/db/exportCopyWorker.js",
   "dist/src/lib/db/package.json",
   "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "dist/src/lib/db/cleanup/package.json",
@@ -338,6 +343,9 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "bin/mcpStdioConsoleGuard.mjs",
   "bin/nodeRuntimeSupport.mjs",
   "bin/omniroute.mjs",
+  // #23822: imported by bin/omniroute.mjs before tsx/esm; list it REQUIRED so its
+  // disappearance from the tarball fails the gate loudly (#7065 class).
+  "bin/os-user-info-fallback.mjs",
   // #7808: aliasResolver + its hook file. bin/omniroute.mjs imports
   // bin/aliasResolver.mjs at startup, which in turn registers
   // bin/aliasResolverHook.mjs as the ESM loader. Both must ship in the tarball
