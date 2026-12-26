@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
-import { Spinner } from "@/shared/components/Loading";
 import { validateJsonl } from "@/lib/batches/validateJsonl";
 import type { ValidationResult } from "@/lib/batches/types";
 import type { SupportedBatchEndpoint } from "@/lib/batches/types";
+
+import WizardLoadingStatus from "./WizardLoadingStatus";
 
 interface JsonlValidationStepProps {
   jsonl: string;
@@ -56,14 +57,7 @@ export default function JsonlValidationStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jsonl, endpoint]);
 
-  if (loading) {
-    return (
-      <div role="status" className="flex flex-col items-center justify-center py-12 gap-3">
-        <Spinner decorative size="lg" className="text-accent" />
-        <span className="text-sm text-text-muted">{t("wizardValidating")}</span>
-      </div>
-    );
-  }
+  if (loading) return <WizardLoadingStatus label={t("wizardValidating")} />;
 
   if (!result) return null;
 
