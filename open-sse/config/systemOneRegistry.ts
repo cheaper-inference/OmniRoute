@@ -354,9 +354,22 @@ function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined 
   return hasPrefix ? null : undefined;
 }
 
+function resolveFixedTarget(trimmed: string): SystemOneTarget | undefined {
+  for (const { provider, url, models } of FIXED_SYSTEMONE_PROVIDERS) {
+    const model = models.find(({ id }) => trimmed === `${provider}/${id}`);
+    if (model) {
+      return { backend: provider, provider, upstreamModel: model.id, upstreamUrl: url };
+    }
+  }
+  return undefined;
+}
+
 function resolveReservedPrefixTarget(trimmed: string): SystemOneTarget | null | undefined {
   const lunaroute = resolveLunaRouteTarget(trimmed);
-  return lunaroute !== undefined ? lunaroute : resolveGeminiTarget(trimmed);
+  if (lunaroute !== undefined) return lunaroute;
+  const laya = resolveLayaTarget(trimmed);
+  if (laya !== undefined) return laya;
+  return resolveFixedTarget(trimmed) ?? resolveGeminiTarget(trimmed);
 }
 
 /**
@@ -413,14 +426,6 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   }
   const liquid = resolveLiquidTarget(trimmed);
   if (liquid !== undefined) return liquid;
-  const laya = resolveLayaTarget(trimmed);
-  if (laya !== undefined) return laya;
-  for (const { provider, url, models } of FIXED_SYSTEMONE_PROVIDERS) {
-    const model = models.find(({ id }) => trimmed === `${provider}/${id}`);
-    if (model) {
-      return { backend: provider, provider, upstreamModel: model.id, upstreamUrl: url };
-    }
-  }
   if (/^jev[-/]/i.test(trimmed)) {
     return {
       backend: "typesafe",

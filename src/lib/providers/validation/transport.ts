@@ -198,7 +198,7 @@ export async function validationReadJson(
   init: RequestInit,
   isLocal: boolean = false
 ): Promise<{ status: number; data: Record<string, unknown> | null }> {
-  const { timeoutMs } = SAFE_OUTBOUND_FETCH_PRESETS.validationRead;
+  const timeoutMs = SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs as number;
   const body = new AbortController();
   const response = await validationRead(url, { ...init, signal: body.signal }, isLocal);
   const bodyTimer = setTimeout(() => body.abort(), timeoutMs);

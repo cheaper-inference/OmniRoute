@@ -62,7 +62,7 @@ export function normalizeMojeekSearchResponse(
   if (status !== 200) throw new SearchEnvelopeError(status);
   return normalizeOrganicResults(
     "mojeek-search",
-    (data as MojeekReply).response.results,
+    (data as MojeekReply).response?.results,
     { url: "url", snippet: "desc" },
     makeResult,
     domainFilter

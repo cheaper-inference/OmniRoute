@@ -82,7 +82,20 @@ export function systemOneModelsGet(pathname: string) {
 /** Model id travels only in the JSON body. Reject path-like or oversized ids anyway. */
 const CUSTOM_SYSTEM_ONE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 
-function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel: string } | null {
+/**
+ * New nodes cannot take a built-in prefix. A node saved before its prefix became built-in keeps
+ * it while that provider has no active connection, as chat nodes do (#17278).
+ */
+async function isPrefixTakenByBuiltin(model: string, prefix: string): Promise<boolean> {
+  if (systemOneNodePrefixSchema.safeParse(prefix).success) return false;
+  const provider = resolveSystemOneTarget(model)?.provider ?? prefix;
+  const connections = await getCachedRawProviderConnections({ provider, isActive: true });
+  return connections.length > 0;
+}
+
+async function readCustomUpstreamModel(
+  model: string
+): Promise<{ prefix: string; upstreamModel: string } | null> {
   const separator = model.indexOf("/");
   if (separator < 0) return null;
   const prefix = model.slice(0, separator);
@@ -95,24 +108,13 @@ function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel
   ) {
     return null;
   }
-  return { prefix, upstreamModel };
-}
-
-/**
- * New nodes cannot take a built-in prefix. A node saved before its prefix became built-in keeps
- * it while that provider has no active connection, as chat nodes do (#17278).
- */
-async function isPrefixTakenByBuiltin(model: string, prefix: string): Promise<boolean> {
-  if (systemOneNodePrefixSchema.safeParse(prefix).success) return false;
-  const provider = resolveSystemOneTarget(model)?.provider ?? prefix;
-  const connections = await getCachedRawProviderConnections({ provider, isActive: true });
-  return connections.length > 0;
+  return (await isPrefixTakenByBuiltin(model, prefix)) ? null : { prefix, upstreamModel };
 }
 
 export async function resolveConfiguredSystemOneTarget(
   model: string
 ): Promise<SystemOneTarget | null> {
-  const parsed = readCustomUpstreamModel(model);
+  const parsed = await readCustomUpstreamModel(model);
   if (!parsed) return null;
 
   const nodes = await getCachedProviderNodes();
@@ -121,7 +123,6 @@ export async function resolveConfiguredSystemOneTarget(
     (node) => String(node?.prefix ?? "").toLowerCase() === normalizedPrefix
   );
   if (matches.length !== 1) return null;
-  if (await isPrefixTakenByBuiltin(model, parsed.prefix)) return null;
   const node = matches[0];
   // Reuse a regional OpenRouter chat connection, but only for the supported
   // Decisions model and only at the fixed EU Decisions URL.
