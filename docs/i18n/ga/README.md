@@ -868,9 +868,9 @@ Bailithe ar 2026-12-23.
 | Íoslódálacha npm, na 30 lá seo caite     |   249,000+ | `omniroute`, na 30 lá roimh dháta an bhailiúcháin                                                                    |
 | Tarraingtí Docker, an dá íomhá           | 2,688,000+ | `diegosouzapw/omniroute` agus `cheaperinference/omniroute`, ó mhí Feabhra 2026                                       |
 | Gach íoslódáil sócmhainne eisiúna GitHub |   775,000+ | Suiteálaithe móide forléargais nuashonraithe, cartlanna foinseachóid, SBOManna agus pacáistí roghnacha               |
-| Baill Discord                            |      2,578 | Baill de fhreastalaí Discord an tionscadail                                                                          |
-| Baill Telegram                           |      2,414 | Baill de ghrúpa Telegram an tionscadail                                                                              |
-| Leantóirí WhatsApp                       |        379 | Leantóirí chainéal WhatsApp an tionscadail                                                                           |
+| Baill Discord                            |      2,582 | Baill de fhreastalaí Discord an tionscadail                                                                          |
+| Baill Telegram                           |      2,419 | Baill de ghrúpa Telegram an tionscadail                                                                              |
+| Leantóirí WhatsApp                       |        378 | Leantóirí chainéal WhatsApp an tionscadail                                                                           |
 | Íoslódálacha npm ón gcéad fhoilsiú       | 1,450,000+ | `omniroute`, 14 Feabhra – 15 Samhain 2026                                                                            |
 | Tarraingtí Docker, íomhá stairiúil       |  2,167,893 | `diegosouzapw/omniroute`, Feabhra – 29 Samhain 2026                                                                  |
 | Tarraingtí Docker, íomhá na heagraíochta |      7,906 | `cheaperinference/omniroute`, an íomhá oifigiúil, 16 – 29 Samhain 2026                                               |
@@ -1427,12 +1427,12 @@ Is leo féin teidil agus fotheidil na gcruthaitheoirí. Geallann cuid acu níos 
 
 | <img width="2000" height="0" alt=""> Ardán |   Físeáin | Amhairc aitheanta |
 | ------------------------------------------ | --------: | ----------------: |
-| YouTube                                    |     2,547 |        17,527,377 |
-| Instagram                                  |       680 |        18,210,203 |
-| TikTok                                     |       838 |        13,668,846 |
-| **Iomlán**                                 | **4,065** |    **49,406,426** |
+| YouTube                                    |     2,567 |        17,527,377 |
+| Instagram                                  |       681 |        18,210,203 |
+| TikTok                                     |       846 |        13,668,846 |
+| **Iomlán**                                 | **4,094** |    **49,406,426** |
 
-Pictiúr den 2026-12-23: **4,065 físeán uathúil** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 amharc aitheanta**, **2,505 cainéal agus próifíl**. Cuirtear dúblaigh le chéile de réir URL canónach, agus coinnítear an líon is airde; ní áirítear físeáin nach bhfuil líon amharc acu fós. Athraíonn amanna bailithe de réir an ardáin.
+Pictiúr den 2026-12-23: **4,094 físeán uathúil** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 amharc aitheanta**, **2,522 cainéal agus próifíl**. Cuirtear dúblaigh le chéile de réir URL canónach, agus coinnítear an líon is airde; ní áirítear físeáin nach bhfuil líon amharc acu fós. Athraíonn amanna bailithe de réir an ardáin.
 
 ### Más tusa a rinne físeán
 

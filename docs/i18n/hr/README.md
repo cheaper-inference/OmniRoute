@@ -868,9 +868,9 @@ Prikupljeno 2026-12-23.
 | npm preuzimanja, posljednjih 30 dana        |   249,000+ | `omniroute`, 30 dana prije datuma prikupljanja                                                                    |
 | Docker povlačenja, obje slike               | 2,688,000+ | `diegosouzapw/omniroute` i `cheaperinference/omniroute`, od veljače 2026.                                         |
 | Sva preuzimanja datoteka iz GitHub izdanja  |   775,000+ | Instalacijski programi i manifesti ažuriranja, izvorne arhive, SBOM-ovi i neobavezni paketi                       |
-| Članovi Discorda                            |      2,578 | Članovi Discord poslužitelja projekta                                                                             |
-| Članovi Telegrama                           |      2,414 | Članovi Telegram grupe projekta                                                                                   |
-| Pratitelji na WhatsAppu                     |        379 | Pratitelji WhatsApp kanala projekta                                                                               |
+| Članovi Discorda                            |      2,582 | Članovi Discord poslužitelja projekta                                                                             |
+| Članovi Telegrama                           |      2,419 | Članovi Telegram grupe projekta                                                                                   |
+| Pratitelji na WhatsAppu                     |        378 | Pratitelji WhatsApp kanala projekta                                                                               |
 | npm preuzimanja od prve objave              | 1,450,000+ | `omniroute`, 14. veljače – 15. studenoga 2026.                                                                    |
 | Docker povlačenja, povijesna slika          |  2,167,893 | `diegosouzapw/omniroute`, veljača – 29. studenoga 2026.                                                           |
 | Docker povlačenja, slika organizacije       |      7,906 | `cheaperinference/omniroute`, službena slika, 16. – 29. studenoga 2026.                                           |
@@ -1428,12 +1428,12 @@ Naslovi i opisi kreatora njihovi su. Neki obećavaju više nego što OmniRoute j
 
 | <img width="2000" height="0" alt=""> Platforma | Videozapisi | Poznati pregledi |
 | ---------------------------------------------- | ----------: | ---------------: |
-| YouTube                                        |       2,547 |       17,527,377 |
-| Instagram                                      |         680 |       18,210,203 |
-| TikTok                                         |         838 |       13,668,846 |
-| **Ukupno**                                     |   **4,065** |   **49,406,426** |
+| YouTube                                        |       2,567 |       17,527,377 |
+| Instagram                                      |         681 |       18,210,203 |
+| TikTok                                         |         846 |       13,668,846 |
+| **Ukupno**                                     |   **4,094** |   **49,406,426** |
 
-Snimka stanja od 2026-12-23: **4,065 jedinstvenih videozapisa** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 poznatih pregleda**, **2,505 kanala i profila**. Duplikati se objedinjuju prema kanonskom URL-u, uz zadržavanje najvećeg broja; videozapisi za koje još nema podataka o broju pregleda ne ubrajaju se. Vremena prikupljanja razlikuju se ovisno o platformi.
+Snimka stanja od 2026-12-23: **4,094 jedinstvenih videozapisa** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 poznatih pregleda**, **2,522 kanala i profila**. Duplikati se objedinjuju prema kanonskom URL-u, uz zadržavanje najvećeg broja; videozapisi za koje još nema podataka o broju pregleda ne ubrajaju se. Vremena prikupljanja razlikuju se ovisno o platformi.
 
 ### Ako ste izradili videozapis
 

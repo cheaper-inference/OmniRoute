@@ -868,9 +868,9 @@ Indsamlet 2026-12-23.
 | npm-downloads, seneste 30 dage              |   249,000+ | `omniroute`, de 30 dage før indsamlingsdatoen                                                                |
 | Docker-pulls, begge images                  | 2,688,000+ | `diegosouzapw/omniroute` og `cheaperinference/omniroute`, siden februar 2026                                 |
 | Alle downloads af GitHub-releaseaktiver     |   775,000+ | Installationsprogrammer samt opdateringsmanifester, kildearkiver, SBOM'er og valgfrie pakker                 |
-| Discord-medlemmer                           |      2,578 | Medlemmer af projektets Discord-server                                                                       |
-| Telegram-medlemmer                          |      2,414 | Medlemmer af projektets Telegram-gruppe                                                                      |
-| WhatsApp-følgere                            |        379 | Følgere af projektets WhatsApp-kanal                                                                         |
+| Discord-medlemmer                           |      2,582 | Medlemmer af projektets Discord-server                                                                       |
+| Telegram-medlemmer                          |      2,419 | Medlemmer af projektets Telegram-gruppe                                                                      |
+| WhatsApp-følgere                            |        378 | Følgere af projektets WhatsApp-kanal                                                                         |
 | npm-downloads siden første udgivelse        | 1,450,000+ | `omniroute`, 14. februar – 15. november 2026                                                                 |
 | Docker-pulls, historisk image               |  2,167,893 | `diegosouzapw/omniroute`, februar – 29. november 2026                                                        |
 | Docker-pulls, organisationsimage            |      7,906 | `cheaperinference/omniroute`, det officielle image, 16. – 29. november 2026                                  |
@@ -1428,12 +1428,12 @@ Skabernes titler og billedtekster er deres egne. Nogle lover mere, end OmniRoute
 
 | <img width="2000" height="0" alt=""> Platform |   Videoer | Kendte visninger |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,547 |       17,527,377 |
-| Instagram                                     |       680 |       18,210,203 |
-| TikTok                                        |       838 |       13,668,846 |
-| **I alt**                                     | **4,065** |   **49,406,426** |
+| YouTube                                       |     2,567 |       17,527,377 |
+| Instagram                                     |       681 |       18,210,203 |
+| TikTok                                        |       846 |       13,668,846 |
+| **I alt**                                     | **4,094** |   **49,406,426** |
 
-Status pr. 2026-12-23: **4,065 unikke videoer** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kendte visninger**, **2,505 kanaler og profiler**. Dubletter sammenlægges efter kanonisk URL, hvor det højeste antal bevares; videoer uden et visningstal endnu tælles ikke med. Indsamlingstidspunkterne varierer fra platform til platform.
+Status pr. 2026-12-23: **4,094 unikke videoer** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 kendte visninger**, **2,522 kanaler og profiler**. Dubletter sammenlægges efter kanonisk URL, hvor det højeste antal bevares; videoer uden et visningstal endnu tælles ikke med. Indsamlingstidspunkterne varierer fra platform til platform.
 
 ### Hvis du har lavet en video
 

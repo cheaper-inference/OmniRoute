@@ -868,9 +868,9 @@ Raccolta il 2026-12-23.
 | download npm, ultimi 30 giorni                    |   249,000+ | `omniroute`, nei 30 giorni precedenti alla data di raccolta                                                 |
 | download Docker, entrambe le immagini             | 2,688,000+ | `diegosouzapw/omniroute` e `cheaperinference/omniroute`, da febbraio 2026                                   |
 | Tutti i download degli asset delle release GitHub |   775,000+ | Installer, manifest di aggiornamento, archivi del codice sorgente, SBOM e pacchetti opzionali               |
-| Membri Discord                                    |      2,578 | Membri del server Discord del progetto                                                                      |
-| Membri Telegram                                   |      2,414 | Membri del gruppo Telegram del progetto                                                                     |
-| Follower WhatsApp                                 |        379 | Follower del canale WhatsApp del progetto                                                                   |
+| Membri Discord                                    |      2,582 | Membri del server Discord del progetto                                                                      |
+| Membri Telegram                                   |      2,419 | Membri del gruppo Telegram del progetto                                                                     |
+| Follower WhatsApp                                 |        378 | Follower del canale WhatsApp del progetto                                                                   |
 | Download npm dalla prima pubblicazione            | 1.450.000+ | `omniroute`, 14 febbraio – 15 novembre 2026                                                                 |
 | Pull Docker, immagine storica                     |  2.167.893 | `diegosouzapw/omniroute`, febbraio – 29 novembre 2026                                                       |
 | Pull Docker, immagine dell'organizzazione         |      7.906 | `cheaperinference/omniroute`, l'immagine ufficiale, 16 – 29 novembre 2026                                   |
@@ -1427,12 +1427,12 @@ I titoli e le didascalie dei creator sono di loro proprietà. Alcuni promettono 
 
 | <img width="2000" height="0" alt=""> Piattaforma |     Video | Visualizzazioni note |
 | ------------------------------------------------ | --------: | -------------------: |
-| YouTube                                          |     2,547 |           17,527,377 |
-| Instagram                                        |       680 |           18,210,203 |
-| TikTok                                           |       838 |           13,668,846 |
-| **Totale**                                       | **4,065** |       **49,406,426** |
+| YouTube                                          |     2,567 |           17,527,377 |
+| Instagram                                        |       681 |           18,210,203 |
+| TikTok                                           |       846 |           13,668,846 |
+| **Totale**                                       | **4,094** |       **49,406,426** |
 
-istantanea del 2026-12-23: **4,065 video unici** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 visualizzazioni note**, **2,505 canali e profili**. I duplicati vengono uniti in base all'URL canonico, mantenendo il conteggio più alto; i video che non hanno ancora un conteggio delle visualizzazioni non vengono inclusi. I tempi di raccolta variano in base alla piattaforma.
+istantanea del 2026-12-23: **4,094 video unici** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 visualizzazioni note**, **2,522 canali e profili**. I duplicati vengono uniti in base all'URL canonico, mantenendo il conteggio più alto; i video che non hanno ancora un conteggio delle visualizzazioni non vengono inclusi. I tempi di raccolta variano in base alla piattaforma.
 
 ### Se hai realizzato un video
 

@@ -1,14 +1,14 @@
 ---
 title: "Provider Reference"
 version: 3.8.57
-lastUpdated: 2026-12-25
+lastUpdated: 2026-12-26
 ---
 
 # Provider Reference
 
 > **Auto-generated** from `src/shared/constants/providers.ts` — do not edit by hand.
 > Regenerate with: `npm run gen:provider-reference`
-> **Last generated:** 2026-12-25
+> **Last generated:** 2026-12-26
 
 Total providers: **541**. See category breakdown below.
 
@@ -629,7 +629,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 
 - Catalog: [`src/shared/constants/providers.ts`](../../src/shared/constants/providers.ts)
 - Registry (per-model details): [`open-sse/config/providerRegistry.ts`](../../open-sse/config/providerRegistry.ts)
-- Executors: [`open-sse/executors/`](../../open-sse/executors/) (196 implementations)
+- Executors: [`open-sse/executors/`](../../open-sse/executors/) (197 implementations)
 - Translators: [`open-sse/translator/`](../../open-sse/translator/)
 
 ## See Also

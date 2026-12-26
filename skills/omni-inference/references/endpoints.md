@@ -569,7 +569,7 @@ curl http://localhost:20128/api/v1/voices \
 
 ElevenLabs speech-to-text
 
-Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text` using the stored `elevenlabs` provider credentials. `content-type` and `accept` are forwarded; the upstream body is relayed unchanged.
+Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text` using the stored `elevenlabs` provider credentials. `content-type` and `accept` are forwarded; the upstream body is relayed unchanged. The audio comes from either the uploaded `file` or a `source_url`; only `model_id` is required.
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/speech-to-text \
