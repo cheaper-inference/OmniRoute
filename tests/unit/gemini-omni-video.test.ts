@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import dns from "node:dns";
 
 const { VIDEO_PROVIDERS } = await import("../../open-sse/config/videoRegistry.ts");
 const { handleGeminiOmniVideoGeneration } =
@@ -524,7 +525,7 @@ type OmniBody = Record<string, unknown>;
 /** Run one generation against a mocked upstream; `calls` lists every request that left. */
 async function runWithUpstream(
   body: OmniBody,
-  answer: (url: string) => Response | undefined = () => undefined
+  answer: (url: string, init?: RequestInit) => Response | undefined = () => undefined
 ) {
   const origFetch = globalThis.fetch;
   const calls: string[] = [];
@@ -532,7 +533,7 @@ async function runWithUpstream(
     const url = String(input);
     calls.push(`${init?.method ?? "GET"} ${url}`);
     if (init?.method === "POST") return Response.json({ id: "v1_in", status: "in_progress" });
-    const routed = answer(url);
+    const routed = answer(url, init);
     if (routed) return routed;
     const video = { type: "video", data: FAKE_MP4.toString("base64") };
     return Response.json({ id: "v1_in", status: "completed", outputs: [video] });
@@ -593,6 +594,28 @@ test("reference images that would be dropped are refused with 400 before anythin
   // An empty list is not a reference: the start frame is still sent.
   const { res } = await runWithUpstream({ reference_images: [], image });
   assert.equal(res.success, true);
+});
+
+test("a result download sends the API key to the Gemini API host only, not to other Google hosts", async (t) => {
+  // Reserved documentation address: nothing is resolved and nothing leaves the machine.
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "203.0.113.23", family: 4 }]);
+  const gemini = "https://generativelanguage.googleapis.com/v1beta/files/vid";
+  const storage = "https://storage.googleapis.com/bucket/omni.mp4";
+  for (const uri of [gemini, storage]) {
+    const keys: Record<string, string | null> = {};
+    const { res } = await runWithUpstream({}, (url, init) => {
+      if (url !== gemini && url !== storage)
+        return Response.json({ status: "completed", outputs: [{ type: "video", uri }] });
+      keys[url] = new Headers(init?.headers).get("x-goog-api-key");
+      if (url === storage) return new Response(FAKE_MP4);
+      return new Response(null, { status: 302, headers: { location: storage } });
+    });
+    assert.equal(res.success, true, uri);
+    assert.equal(res.data?.data?.[0]?.b64_json, FAKE_MP4.toString("base64"), uri);
+    const expected =
+      uri === gemini ? { [gemini]: "gem-test", [storage]: null } : { [storage]: null };
+    assert.deepEqual(keys, expected, uri);
+  }
 });
 
 test("a result download is refused on a private address and above the video size cap", async () => {

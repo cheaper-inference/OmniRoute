@@ -274,11 +274,10 @@ function isTrustedGeminiDownloadOrigin(url: URL, baseUrl: string): boolean {
   } catch {
     // ignore malformed baseUrl
   }
-  const host = url.hostname.toLowerCase();
-  return host === "generativelanguage.googleapis.com" || host.endsWith(".googleapis.com");
+  return url.origin === new URL(DEFAULT_GEMINI_BASE_URL).origin;
 }
 
-/** Read a download from Google's own hosts, refusing it once it passes the shared video cap. */
+/** Read a download from the Gemini API host, refusing it once it passes the shared video cap. */
 async function readCappedVideo(res: Response): Promise<Buffer> {
   const { maxBytes } = UPSTREAM_MEDIA_LIMITS.video;
   const tooLarge = `Remote media exceeds ${maxBytes} byte limit`;
@@ -301,9 +300,9 @@ async function readCappedVideo(res: Response): Promise<Buffer> {
 }
 
 /**
- * Files on Google's own hosts need the API key, which downloadUpstreamMedia never sends, so those
- * hops are fetched here. The first hop to any other host goes through downloadUpstreamMedia, which
- * sends no key and allows only public HTTPS addresses.
+ * Files on the Gemini API host need the API key, which downloadUpstreamMedia never sends, so those
+ * hops are fetched here. The first hop to any other host, other Google hosts included, goes through
+ * downloadUpstreamMedia, which sends no key and allows only public HTTPS addresses.
  */
 async function fetchGeminiOmniVideo(
   uri: string,
