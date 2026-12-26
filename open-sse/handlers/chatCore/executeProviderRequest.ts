@@ -97,6 +97,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import { moveResponsesInstructionsToDeveloper } from "../../utils/responsesInstructionsAsDeveloper.ts";
+import { sanitizeIdentity } from "../../services/identitySanitizer.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
 import {
   joinSharedFirstOutput,
@@ -476,6 +477,8 @@ export async function executeProviderRequest(
       targetFormat,
       endpoint: clientRawRequest?.endpoint,
     });
+    // Opt-in (OMNIROUTE_SANITIZE_IDENTITY=1): neutralise harness names in system text + tool descriptions.
+    bodyToSend = sanitizeIdentity(bodyToSend);
 
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
