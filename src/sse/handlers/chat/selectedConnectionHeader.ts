@@ -30,8 +30,12 @@ const SAFE_FALLBACK_REASONS = new Set([
   "upstream_error",
 ]);
 
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function fallbackReasons(values: readonly string[] | undefined): string[] {
-  if (!Array.isArray(values)) return [];
+  if (!isList(values)) return [];
   return values
     .slice(0, 8)
     .map((reason) => String(reason).trim().toLowerCase())
@@ -58,7 +62,10 @@ const CODEX_PLAN_TIERS = new Set([
 function selectedCodexPlan(value: string | null | undefined): string | null {
   if (process.env.OMNIROUTE_CODEX_PLAN_RESPONSE_HEADER !== "1") return null;
   if (typeof value !== "string") return null;
-  const normalized = value.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
   return CODEX_PLAN_TIERS.has(normalized) ? normalized : null;
 }
 
