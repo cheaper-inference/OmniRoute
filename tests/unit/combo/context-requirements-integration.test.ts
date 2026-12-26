@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { applyContextRequirements } from "../../../open-sse/services/combo/contextRequirements";
 import type { ResolvedComboTarget } from "../../../open-sse/services/combo/types";
@@ -10,6 +10,30 @@ const mockLog = {
   warn: () => {},
   error: () => {},
 };
+
+after(async () => {
+  const { resetDbInstance } = await import("../../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
+it("reports each context bound in order and keeps only models in the interval", () => {
+  const targets = [
+    { modelStr: "gpt-4o", provider: "openai", weight: 1 },
+    { modelStr: "claude-opus-4-5", provider: "anthropic", weight: 1 },
+    { modelStr: "claude-opus-4-6", provider: "anthropic", weight: 1 },
+  ] as ResolvedComboTarget[];
+  const messages: string[] = [];
+  const result = applyContextRequirements(
+    targets,
+    { minContextWindow: 150000, maxContextWindow: 500000, contextFilterMode: "strict" },
+    { ...mockLog, info: (_tag, message) => messages.push(String(message)) }
+  );
+  assert.deepEqual(result, [targets[1]]);
+  assert.deepEqual(messages, [
+    "Context requirements: filtered 3 → 2 targets (minContextWindow: 150000, mode: strict)",
+    "Context requirements: filtered 2 → 1 targets (maxContextWindow: 500000, mode: strict)",
+  ]);
+});
 
 describe("Context Requirements Integration", () => {
   it("should filter and sort targets with full context requirements", () => {
