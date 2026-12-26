@@ -18,7 +18,8 @@ const { handleWebFetch, WEB_FETCH_PROVIDERS } = await import("../../open-sse/han
 const { SEARCH_VALIDATOR_CONFIGS } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
 const { v1WebFetchSchema } = await import("../../src/shared/validation/schemas/apiV1.ts");
-const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
+const { AI_PROVIDERS, getProviderByAlias } =
+  await import("../../src/shared/constants/providers.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
@@ -155,9 +156,40 @@ test("DeepSeek catalog offers Search and Fetch with existing LLM key fallback", 
   assert.equal(resolveSearchProviderId("deepseek"), "deepseek-search");
   assert.deepEqual(getSearchCredentialFallbacks("deepseek-search"), ["deepseek"]);
   assert.deepEqual(AI_PROVIDERS["deepseek-search"].serviceKinds, ["webSearch", "webFetch"]);
+  assert.equal(getProviderByAlias("deepseek")?.id, "deepseek");
   assert.ok(WEB_FETCH_PROVIDERS.includes("deepseek-search"));
   assert.ok(v1WebFetchSchema.safeParse({ url: pageUrl, provider: "deepseek-search" }).success);
-  assert.equal(SEARCH_VALIDATOR_CONFIGS["deepseek-search"](params.token).url, config.baseUrl);
+});
+
+test("DeepSeek key validation targets the fixed endpoint without submitting a search query", () => {
+  const { url, init } = SEARCH_VALIDATOR_CONFIGS["deepseek-search"](params.token);
+  assert.equal(url, config.baseUrl);
+  assert.equal(init.method, "POST");
+  assert.equal(init.redirect, "error");
+  assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${params.token}`);
+  assert.deepEqual(JSON.parse(String(init.body)), { count: 1 });
+});
+
+test("Search ignores a stored base URL override for the fixed DeepSeek endpoint", async () => {
+  const result = await withFetch(
+    async (url) => {
+      assert.equal(String(url), config.baseUrl);
+      return json({ results: [row] });
+    },
+    () =>
+      handleSearch({
+        ...params,
+        query: "stored base URL override",
+        provider: "deepseek-search",
+        searchType: "web",
+        credentials: {
+          apiKey: params.token,
+          providerSpecificData: { baseUrl: "file:///not-a-web-endpoint" },
+        },
+        log: null,
+      })
+  );
+  assert.equal(result.success, true);
 });
 
 test("Search sends only documented options to the fixed HTTPS endpoint without redirects", () => {
@@ -244,6 +276,17 @@ test("Search pipeline normalizes scores, citations, source metadata and content"
   assert.equal(first.published_at, row.date);
   assert.equal(first.provider_raw!.authority, 3);
   assert.equal(result.data!.usage.search_cost_usd, 0.00075);
+});
+
+test("Search uses the summary as result content when the page content is blank", async () => {
+  const result = await withFetch(
+    async () => json({ results: [{ ...row, content: " ", site_name: "Example News" }] }),
+    () => search("summary-only result")
+  );
+  assert.equal(result.success, true);
+  const first = result.data!.results[0];
+  assert.equal(first.content?.text, row.summary);
+  assert.equal(first.metadata.source_type, "Example News");
 });
 
 test("Empty Search results cost zero, while count never changes the flat request price", async () => {
