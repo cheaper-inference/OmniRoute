@@ -52,13 +52,14 @@ test("every APK_PROXY read is a guarded, step-scoped export inside a RUN", () =>
 
 test("APK_PROXY never leaks as a global ENV in any stage", () => {
   assert.doesNotMatch(dockerfile, /^ENV [^\n]*APK_PROXY/m);
-  assert.doesNotMatch(dockerfile, /^ENV (https?_proxy|no_proxy)=/gmi);
+  assert.doesNotMatch(dockerfile, /^ENV (https?_proxy|no_proxy)=/gim);
 });
 
 test("the runner-web fonts/chromium step is not proxied", () => {
   const start = dockerfile.indexOf("fontconfig font-liberation");
   assert.ok(start !== -1, "sanity: runner-web fonts step found");
-  const runBody = dockerfile.slice(start, dockerfile.indexOf("\n\n", start));
+  const runStart = dockerfile.lastIndexOf("RUN ", start);
+  const runBody = dockerfile.slice(runStart, dockerfile.indexOf("\n\n", start));
   assert.ok(runBody.includes("apk add"), "sanity: fonts RUN body found");
   assert.ok(runBody.includes("playwright"), "sanity: chromium download in the same RUN");
   assert.ok(
