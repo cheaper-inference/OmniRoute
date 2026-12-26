@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { fetchPricingBundle, hasPricingConfiguration } =
+const { fetchPricingBundle, hasPricingConfiguration, pricingSourceLabel } =
   await import("../../src/app/(dashboard)/dashboard/settings/components/pricingBundle.ts");
 const { buildModelComparison, compareEmptyMessageKey } =
   await import("../../src/app/(dashboard)/dashboard/settings/components/pricingCompare.ts");
@@ -138,4 +138,12 @@ test("the Providers filter offers Configured only once its inputs have loaded", 
     { value: "all", label: "All (3)" },
     { value: "configured", label: "Configured (1)" },
   ]);
+});
+
+test("Cheaper Inference shows the direct catalog badge only for synced prices", () => {
+  const label = (source: string) => source;
+  assert.equal(pricingSourceLabel("cinf", "litellm", label), "Cheaper Inference");
+  assert.equal(pricingSourceLabel("openai", "litellm", label), "litellm");
+  assert.equal(pricingSourceLabel("cinf", "user", label), "user");
+  assert.equal(pricingSourceLabel("cinf", "modelsDev", label), "modelsDev");
 });

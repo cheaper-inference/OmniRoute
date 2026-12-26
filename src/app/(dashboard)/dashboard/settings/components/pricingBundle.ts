@@ -28,6 +28,16 @@ export interface PricingCatalogProvider {
   pricingKey?: string;
 }
 
+/** The API keeps the historical "litellm" layer key for both external feeds.
+ * Only the cinf namespace is populated directly from the Cheaper Inference catalog. */
+export function pricingSourceLabel(
+  key: string,
+  source: PricingSource,
+  label: (source: PricingSource) => string
+): string {
+  return key === "cinf" && source === "litellm" ? "Cheaper Inference" : label(source);
+}
+
 export type PricingBundle = {
   catalog?: Record<string, PricingCatalogProvider>;
   pricing?: Record<string, Record<string, Record<string, number>>>;
