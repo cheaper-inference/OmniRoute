@@ -146,30 +146,12 @@ export function useProviderSettings(providerId: string): UseProviderSettingsRetu
     setCodexSettingsLoaded(true);
   }, [providerId]);
 
-  // The async work is duplicated INSIDE the effect (calling the exposed
-  // loadCodexSettings callback synchronously from an effect is rejected by the
-  // compiler rules); every setState here runs after the await.
   useEffect(() => {
     if (providerId !== "codex") return;
-    const requestSeq = codexSettingsRequestSeqRef.current + 1;
-    codexSettingsRequestSeqRef.current = requestSeq;
-    const isCurrentRequest = () => codexSettingsRequestSeqRef.current === requestSeq;
-    const run = async () => {
-      const outcome = await fetchSettingsPayload();
-      if (!isCurrentRequest()) return;
-      if (!outcome.ok) {
-        setCodexSettingsLoaded(false);
-        setCodexSettingsLoadError(outcome.message);
-        return;
-      }
-      const resolvedCodexServiceTier = resolveCodexGlobalFastServiceTier(outcome.data);
-      setCodexGlobalServiceMode(getCodexGlobalServiceMode(outcome.data));
-      setCodexGlobalSupportedModels([...resolvedCodexServiceTier.supportedModels]);
-      setCodexSettingsLoadError(null);
-      setCodexSettingsLoaded(true);
-    };
-    void run();
-  }, [providerId]);
+    void (async () => {
+      await loadCodexSettings();
+    })();
+  }, [providerId, loadCodexSettings]);
 
   // ── Claude routing settings loader ───────────────────────────────────────
   const loadClaudeRoutingSettings = useCallback(async () => {
@@ -190,24 +172,12 @@ export function useProviderSettings(providerId: string): UseProviderSettingsRetu
     setClaudeRoutingSettingsLoaded(true);
   }, [providerId]);
 
-  // Same inline-in-effect shape as the codex loader above.
   useEffect(() => {
     if (providerId !== "claude") return;
-    const run = async () => {
-      const outcome = await fetchSettingsPayload();
-      if (!outcome.ok) {
-        setClaudeRoutingSettingsLoaded(false);
-        setClaudeRoutingSettingsLoadError(outcome.message);
-        return;
-      }
-      setPreferClaudeCodeForUnprefixedClaudeModels(
-        outcome.data.preferClaudeCodeForUnprefixedClaudeModels === true
-      );
-      setClaudeRoutingSettingsLoadError(null);
-      setClaudeRoutingSettingsLoaded(true);
-    };
-    void run();
-  }, [providerId]);
+    void (async () => {
+      await loadClaudeRoutingSettings();
+    })();
+  }, [providerId, loadClaudeRoutingSettings]);
 
   // ── Codex service mode handler ───────────────────────────────────────────
   const handleChangeCodexGlobalServiceMode = async (mode: CodexGlobalServiceMode) => {
