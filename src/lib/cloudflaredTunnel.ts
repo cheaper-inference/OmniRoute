@@ -898,8 +898,9 @@ export async function getCloudflaredTunnelStatus({
 
 export async function startCloudflaredTunnel(): Promise<CloudflaredTunnelStatus> {
   const current = await getCloudflaredTunnelStatus();
-  if (current.running) return current;
+  // First: a tunnel on its way already counts as running, but has no URL yet.
   if (startPromise) return startPromise;
+  if (current.running) return current;
 
   startPromise = (async () => {
     const spec = getCloudflaredAssetSpec();
