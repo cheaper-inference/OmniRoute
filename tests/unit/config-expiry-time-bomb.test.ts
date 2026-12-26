@@ -72,6 +72,8 @@ test("classifyExpiry: expired / expiring inside the warning window / ok / unpars
     "lapsing today is already too late to be 'ok'"
   );
   assert.equal(classifyExpiry(f(day(6)), NOW, WARN_DAYS), "expiring");
+  assert.equal(classifyExpiry(f(day(7)), NOW), "ok");
+  assert.equal(classifyExpiry(f(day(4)), NOW, 3), "ok");
   assert.equal(classifyExpiry(f(day(8)), NOW, WARN_DAYS), "ok");
   assert.equal(classifyExpiry(f("never"), NOW, WARN_DAYS), "unparseable");
 });
