@@ -1,5 +1,5 @@
 import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
-import { z } from "zod";
+import { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
@@ -461,6 +461,7 @@ type ComboAvailabilityTarget = {
   expandedConnection?: boolean;
   pinnedSessionAdmission?: boolean;
   stickyConnection?: boolean;
+  stickyPreferredConnectionId?: string | null;
   allowedConnectionIds?: string[] | null;
   executionKey?: string | null;
   providerId?: string | null;
@@ -502,6 +503,7 @@ function logBreakerStateChange(name: string, from: string, to: string): void {
 }
 
 export { shouldTripProviderBreakerForResult } from "./chatPredicates";
+export { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 
 async function handleChatImplementation(...args: Parameters<typeof handleAdmittedChat>) {
   const [request, , , , , signal = request?.signal ?? null] = args;
@@ -509,25 +511,6 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   if (peerRejection) return peerRejection;
 
   return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
-}
-
-const chatPromptSchema = z
-  .union([z.string(), z.array(z.string())])
-  .transform((prompt) => (Array.isArray(prompt) ? prompt.join("\n") : prompt))
-  .pipe(z.string().min(1));
-
-export function normalizeChatPrompt(
-  body: Record<string, unknown>
-): Record<string, unknown> | Response {
-  if (!("prompt" in body) || "messages" in body || "input" in body) return body;
-
-  const { prompt, ...rest } = body;
-  const parsed = chatPromptSchema.safeParse(prompt);
-  if (!parsed.success) {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "prompt: Expected a non-empty string");
-  }
-
-  return { ...rest, messages: [{ role: "user", content: parsed.data }] };
 }
 
 async function handleAdmittedChat(
@@ -1414,7 +1397,12 @@ async function handleAdmittedChat(
           ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(
             await museAdmissionTarget(
-              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, settings, body),
+              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, {
+                settings,
+                body,
+                sessionKey: sessionAffinityKey,
+                callerScope: apiKeyInfo?.id ?? null,
+              }),
               provider
             )
           ),
@@ -1877,8 +1865,9 @@ async function handleSingleModelChat(
     comboPinnedSessionAdmission?: boolean;
     notePinnedSessionAdmissionBlocked?: () => void;
     trackComboDispatch?: (sink: { upstreamDispatchedAt?: number | null }) => void;
-    /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+    /** The combo's session stickiness bound this conversation to an account (forced or preferred). */
     comboStickyConnection?: boolean;
+    stickyPreferredConnectionId?: string | null;
     allowedConnectionIds?: string[] | null;
     emptyTurnConnectionId?: string | null;
     comboStepId?: string | null;
@@ -2345,6 +2334,7 @@ async function handleSingleModelChat(
     expandedConnection: runtimeOptions.comboExpandedConnection,
     pinnedSessionAdmission: runtimeOptions.comboPinnedSessionAdmission,
     stickyConnection: runtimeOptions.comboStickyConnection,
+    stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
   requestAttemptLoop: while (true) {

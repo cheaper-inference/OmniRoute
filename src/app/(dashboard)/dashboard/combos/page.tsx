@@ -4808,7 +4808,7 @@ function ComboFormModal({
                         help={getI18nOrFallback(
                           t,
                           "advancedHelp.disableSessionStickiness",
-                          "Rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
+                          "Rotate to a different connection on every request instead of keeping a conversation on the account that served it. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
                         )}
                         showHelp={!isExpertMode}
                         htmlFor="combo-cfg-disable-session-stickiness"

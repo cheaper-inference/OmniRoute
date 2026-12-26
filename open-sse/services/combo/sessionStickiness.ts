@@ -4,37 +4,26 @@
  * Problem: multi-turn conversations routed to different connections on each
  * request lose the provider's prompt-cache, inflating token cost 5-10× (known
  * effect in dario/clewdr). This module pins a session to the same connection
- * while that connection remains healthy (headroom > STICKINESS_HEADROOM_THRESHOLD).
+ * while that connection stays usable — no terminal status, no exhausted quota window.
  *
  * Design
  * ──────
- * • Hash key: SHA-256 of the FIRST user message, namespaced by Combo identity
- *   at production call sites → first 16 hex chars.
- *   Using only the first message gives a stable key that does not change as
- *   the conversation grows, yet still identifies the conversation reliably.
- * • Headroom gate: before reusing the sticky connection we re-check that its
- *   headroom (= 1 − max(util_5h, util_7d)) is above STICKINESS_HEADROOM_THRESHOLD
- *   (0.15). Below this threshold the connection is considered saturated and the
- *   session is rebound to whatever the normal ordering picks.
- *   Rationale for 0.15: empirically a connection at >85 % utilisation is within
- *   one burst of hitting rate limits, so the cache benefit no longer outweighs
- *   the cost of sticking to a degraded connection. The value matches the soft-
- *   penalty zone used elsewhere in the quota-share engine.
- * • Fail-open: any error (no body, no messages, hash failure, saturation fetch
+ * • Key: the request's explicit session identity (x-session-id and friends), namespaced by
+ *   Combo identity → first 16 hex chars. Without one, the first user message is hashed, which
+ *   is stable as the conversation grows but cannot tell two sessions with the same opening apart.
+ * • Release gate: a live pin is released only by a real failure — a terminal account
+ *   status, an exhausted quota window, or a cooldown still in force. Utilisation is not a
+ *   release condition: a busy account is not a broken one, and dropping the pin there cost
+ *   the conversation its cache without any failure. Utilisation still informs ordering and
+ *   admission for NEW sessions, which is where spreading belongs.
+ * • Fail-open: any error (no body, no messages, hash failure, health lookup
  *   failure) falls back to the normal target ordering without throwing.
  * • Storage: in-memory Map with a TTL (15 min, aligned with sessionManager.ts).
- *   Max 500 entries; oldest entry evicted when the cap is exceeded.
- * • Saturation: resolved via the same dynamic-import seam as
- *   orderTargetsByHeadroom (quotaStrategies.ts), so the open-sse leaf has no
- *   static edge into src/lib/quota. For tests the fetcher is injected via
- *   __setStickinessHeadroomFetcherForTests.
- * • Terminal-status gate (#6692): headroom alone is orthogonal to account
- *   availability — a credits_exhausted/banned/expired connection (or one still
- *   inside its rate-limit window) reports perfectly healthy 5h/weekly
- *   utilization, so the headroom-only gate kept re-promoting a dead connection
- *   forever. The connection's testStatus/rateLimitedUntil is now resolved via
+ *   Cap MAX_ENTRIES (20k) so one 15-minute TTL window survives a busy deployment; oldest
+ *   entry evicted when the cap is exceeded.
+ * • Terminal-status gate (#6692): the connection's testStatus/rateLimitedUntil is resolved via
  *   the same dynamic-import-with-injectable-override seam (fail-open on lookup
- *   errors, mirroring resolveSaturation) and gates the pin alongside headroom.
+ *   errors) and gates the pin together with the quota check.
  *   For tests the fetcher is injected via __setStickinessConnectionFetcherForTests.
  * • Quota-exhaustion gate (#7387): testStatus/rateLimitedUntil alone still
  *   miss a connection whose 5h/weekly quota window is depleted but that
@@ -53,18 +42,9 @@
 
 import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STICKY_STATUSES } from "../../utils/parkedStatus.ts";
 import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
-import { computeHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-/**
- * Minimum headroom for a sticky connection to be reused.
- * A connection at >85 % utilisation is within one burst of rate-limiting;
- * the cache benefit no longer justifies staying on a degraded connection.
- * Matches the soft-penalty zone used in the broader quota-share engine.
- */
-export const STICKINESS_HEADROOM_THRESHOLD = 0.15;
 
 /**
  * TTL matching the sessionManager.ts SESSION_TTL_MS default (15 min). Fixed here:
@@ -73,33 +53,41 @@ export const STICKINESS_HEADROOM_THRESHOLD = 0.15;
 const TTL_MS = 15 * 60 * 1000;
 
 /** Cap to prevent unbounded memory growth. */
-const MAX_ENTRIES = 500;
+/**
+ * Hard cap on live bindings. Keys are per session, so the cap has to outlast one TTL window at
+ * the busiest realistic rate: 15 minutes at 300 new sessions/minute is 4500 entries, and a
+ * smaller cap evicts active conversations mid-flight and loses their cache locality.
+ */
+const MAX_ENTRIES = 20_000;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface StickyEntry {
+  /** Unique per successful binding write, including writes to the same account. */
+  revision: number;
   connectionId: string;
   modelStr?: string;
   createdAt: number;
   lastUsedAt: number;
   /** Combo identity that owns this binding (matches `scopeMessageHash` namespace). */
   namespace?: string;
+  /**
+   * Combo step that owns the binding, with the per-account suffix removed. One account can serve
+   * several steps of the same combo with the same model, so the step is what distinguishes them.
+   */
+  stepKey?: string;
 }
 
-/**
- * Injectable saturation fetcher seam (for unit tests).
- * Returns HeadroomSaturation or undefined when unknown.
- */
-export type SaturationFetcher = (connectionId: string) => Promise<HeadroomSaturation | undefined>;
-
-// ─── Saturation fetcher seam ─────────────────────────────────────────────────
-
-/** Overrides the default fetcher for tests; null = use production fetcher. */
-let _fetcherOverride: SaturationFetcher | null = null;
-
-/** Test-only: inject the saturation fetcher; pass null to restore default. */
-export function __setStickinessHeadroomFetcherForTests(fetcher: SaturationFetcher | null): void {
-  _fetcherOverride = fetcher;
+/** The step a target belongs to: its execution key without the `@<connection>` expansion suffix. */
+export function stepKeyOf(
+  executionKey: string | null | undefined,
+  connectionId: string | null | undefined
+): string | null {
+  if (!executionKey) return null;
+  const suffix = connectionId ? `@${connectionId}` : "";
+  return suffix && executionKey.endsWith(suffix)
+    ? executionKey.slice(0, -suffix.length)
+    : executionKey;
 }
 
 // ─── Connection terminal-status gate (#6692) ─────────────────────────────────
@@ -130,8 +118,32 @@ export function __setStickinessConnectionFetcherForTests(
 }
 
 /**
+ * A provider-level target names a provider and a model, not an account, so it can never equal a
+ * pinned connection id. Prefer the pinned account on that target instead of rewriting it into a
+ * concrete connection target: rewriting pins the request to a single account and removes the
+ * sibling accounts the combo needs for failover.
+ */
+function findProviderLevelTarget(
+  targets: ResolvedComboTarget[],
+  connectionId: string,
+  modelStr: string | null,
+  stepKey: string | null
+): number {
+  return targets.findIndex((target) => {
+    if (target.connectionId) return false;
+    if (modelStr && target.modelStr !== modelStr) return false;
+    // Two steps can share one model across providers; the step is what identifies the owner.
+    if (stepKey && target.executionKey !== stepKey) return false;
+    if (target.allowedConnectionIds && !target.allowedConnectionIds.includes(connectionId)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
  * Resolve the sticky-bound connection's health by fetching its provider_connections
- * row. Uses the same dynamic-import pattern as resolveSaturation so this leaf has
+ * row. Uses a dynamic import so this leaf has
  * no static dependency on src/lib/db. Fail-open (undefined) on any error.
  */
 async function resolveConnectionHealth(
@@ -198,7 +210,7 @@ export function __setStickinessQuotaCheckerForTests(checker: QuotaExhaustionChec
  * this check the combo-level sticky pin re-promotes the depleted account on
  * every request, defeating whatever strategy picked a healthy one. (#7387)
  *
- * Dynamic import (mirroring resolveConnectionHealth/resolveSaturation above)
+ * Dynamic import (mirroring resolveConnectionHealth above)
  * so this open-sse/ leaf keeps no static edge into src/domain/. Fail-open
  * (false) on any lookup error — an unresolved check must never drop a
  * healthy pin.
@@ -214,39 +226,11 @@ async function isStickyConnectionQuotaExhausted(connectionId: string): Promise<b
   }
 }
 
-/**
- * Resolve the HeadroomSaturation for a connection by fetching both the 5h and
- * weekly utilisation signals. Uses the same dynamic-import pattern as
- * orderTargetsByHeadroom so this leaf has no static dependency on src/lib/quota.
- */
-async function resolveSaturation(
-  connectionId: string,
-  provider: string
-): Promise<HeadroomSaturation | undefined> {
-  if (_fetcherOverride) return _fetcherOverride(connectionId);
-
-  try {
-    const mod = await import("../../../src/lib/quota/saturationSignals");
-    const getSaturation = mod.getSaturation as (
-      connectionId: string,
-      provider: string,
-      dim: { unit: "percent"; window: "5h" | "weekly" }
-    ) => Promise<number>;
-
-    const [util5h, util7d] = await Promise.all([
-      getSaturation(connectionId, provider, { unit: "percent", window: "5h" }),
-      getSaturation(connectionId, provider, { unit: "percent", window: "weekly" }),
-    ]);
-    return { util5h, util7d };
-  } catch {
-    return undefined;
-  }
-}
-
 // ─── In-memory store ─────────────────────────────────────────────────────────
 
 /** messageHash → sticky entry */
 const stickyMap = new Map<string, StickyEntry>();
+let nextBindingRevision = 0;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -325,6 +309,43 @@ function scopeMessageHash(messageHash: string, namespace?: string): string {
   return opaqueTokenFingerprint(`${namespace}\0${messageHash}`, { length: 16 });
 }
 
+/**
+ * `extractSessionAffinityKey` falls back to `input:sha256:<hash of the first input>` when a
+ * request carries no session header. That value is content-derived, so two independent
+ * conversations with the same opening message produce the same string — the same collision
+ * the message fingerprint already has. Treat it as "no session identity" instead of hashing
+ * it a second time, so content-only clients keep exactly one key shape.
+ */
+const CONTENT_DERIVED_SESSION_KEY_PREFIX = "input:sha256:";
+
+export function isContentDerivedSessionKey(sessionKey: string | null | undefined): boolean {
+  return (
+    typeof sessionKey === "string" && sessionKey.startsWith(CONTENT_DERIVED_SESSION_KEY_PREFIX)
+  );
+}
+
+/**
+ * Base sticky key, before the combo namespace.
+ *
+ * An explicit client session identity wins: the same opening message in two independent
+ * sessions must not share a pin. The first-message fingerprint stays the fallback for
+ * requests that carry no session id (#6692 behaviour for those clients is unchanged).
+ */
+export function deriveStickyBaseKey(
+  messages: Array<{ role?: string; content?: unknown }> | null | undefined,
+  sessionKey?: string | null
+): string | null {
+  const explicit = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  if (explicit && !isContentDerivedSessionKey(explicit)) {
+    return opaqueTokenFingerprint(explicit, { length: 16 });
+  }
+  return deriveMessageHash(messages);
+}
+
+function scopedPinNamespace(namespace?: string, callerScope?: string | null): string | undefined {
+  return callerScope ? `${namespace ?? ""}\0${callerScope}` : namespace;
+}
+
 /** Evict expired entries and enforce the hard cap. */
 function evict(): void {
   const now = Date.now();
@@ -351,50 +372,55 @@ export function recordStickyBinding(
   messageHash: string,
   connectionId: string,
   namespace?: string,
-  modelStr?: string
+  modelStr?: string,
+  stepKey?: string | null
 ): void {
   const existing = stickyMap.get(messageHash);
   if (existing) {
+    existing.revision = ++nextBindingRevision;
     existing.connectionId = connectionId;
     existing.modelStr = modelStr;
     existing.lastUsedAt = Date.now();
     if (namespace) existing.namespace = namespace;
+    if (stepKey) existing.stepKey = stepKey;
   } else {
     evict();
     stickyMap.set(messageHash, {
+      revision: ++nextBindingRevision,
       connectionId,
       ...(modelStr ? { modelStr } : {}),
       createdAt: Date.now(),
       lastUsedAt: Date.now(),
       ...(namespace ? { namespace } : {}),
+      ...(stepKey ? { stepKey } : {}),
     });
   }
 }
 
 /**
- * Record the successful attempt's sticky binding. Every strategy except `jev` keeps the
- * pre-#15279 behavior exactly: bind the declared target connection, no namespace. `jev`
- * binds the account that actually served (the selected-connection header) together with
- * the model Jev chose, scoped to the combo, so the next turn stays on both.
+ * Record the successful attempt's sticky binding: the account that actually served, the model
+ * it served, and the combo that owns the pin. Binding the declared connection instead left
+ * provider-level targets (which declare no account) without any binding to read back, and it
+ * disagreed with the release path, which already used the served connection.
  */
 export function recordSuccessfulComboStickyBinding(
   context: {
     sticky: { messageHash: string | null };
     combo: { name: string };
-    strategy: string;
   },
   declaredConnectionId: string | null | undefined,
   effectiveConnectionId: string,
-  modelStr: string
+  modelStr: string,
+  stepKey?: string | null
 ): void {
   const { messageHash } = context.sticky;
   if (!messageHash) return;
-  if (context.strategy !== "jev") {
-    if (declaredConnectionId) recordStickyBinding(messageHash, declaredConnectionId);
-    return;
-  }
-  if (!effectiveConnectionId) return;
-  recordStickyBinding(messageHash, effectiveConnectionId, context.combo.name, modelStr);
+  // The pin must name the account that served the request: a provider-level target declares
+  // no account, and a declared account is not necessarily the one that answered. Recording
+  // the declared id left every shorthand combo without a usable binding.
+  const served = effectiveConnectionId || declaredConnectionId;
+  if (!served) return;
+  recordStickyBinding(messageHash, served, context.combo.name, modelStr, stepKey ?? null);
 }
 
 /** Remove a binding (e.g. after the connection is confirmed unhealthy). */
@@ -420,15 +446,20 @@ export function clearStickyBindingsForCombo(namespace: string): void {
   }
 }
 
-/**
- * Read-only peek at the connectionId currently bound to `messageHash`, without
- * mutating the store or checking TTL/health. Lets combo.ts's failure paths
- * confirm a just-failed target is the ACTUAL sticky-bound connection before
- * calling clearStickyBinding (#6692) — clearing on an unrelated target's
- * failure would drop a still-healthy pin.
- */
-export function peekStickyConnectionId(messageHash: string): string | null {
-  return stickyMap.get(messageHash)?.connectionId ?? null;
+/** Read-only peek at the whole binding, so a failure can be checked against account AND model. */
+export function peekStickyBinding(messageHash: string): {
+  connectionId: string;
+  modelStr: string | null;
+  stepKey: string | null;
+} | null {
+  const entry = stickyMap.get(messageHash);
+  return entry
+    ? {
+        connectionId: entry.connectionId,
+        modelStr: entry.modelStr ?? null,
+        stepKey: entry.stepKey ?? null,
+      }
+    : null;
 }
 
 /**
@@ -439,15 +470,23 @@ export function peekStickyConnectionId(messageHash: string): string | null {
  * daily-cap 200-body rejection never trips the lazy recheck's DB-backed
  * testStatus gate at all (the connection row itself isn't marked unhealthy).
  * Exported for the two failure branches in handleComboChat + handleRoundRobinCombo.
- * peekStickyConnectionId guards against clearing an unrelated pin when the
- * failing target isn't actually the currently sticky-bound connection.
+ * peekStickyBinding guards against clearing an unrelated pin when the
+ * failing target does not match the currently bound account and step/model.
  */
 export function releaseStickyPinOnFailure(
   messageHash: string | null | undefined,
-  failedConnectionId: string | null | undefined
+  failedConnectionId: string | null | undefined,
+  failedModelStr?: string | null,
+  failedStepKey?: string | null
 ): void {
   if (!messageHash || !failedConnectionId) return;
-  if (peekStickyConnectionId(messageHash) !== failedConnectionId) return;
+  const bound = peekStickyBinding(messageHash);
+  if (!bound || bound.connectionId !== failedConnectionId) return;
+  // One account can serve several steps of the same combo, sometimes with the same model. A
+  // failure on another step says nothing about the step this conversation is pinned to.
+  if (bound.stepKey && failedStepKey && bound.stepKey !== failedStepKey) return;
+  if (!bound.stepKey && bound.modelStr && failedModelStr && bound.modelStr !== failedModelStr)
+    return;
   clearStickyBinding(messageHash);
 }
 
@@ -459,18 +498,31 @@ export function releaseStickyPinOnFailure(
  */
 export function peekSessionStickinessBinding(
   messages: Array<{ role?: string; content?: unknown }> | null | undefined,
-  namespace?: string
-): { messageHash: string | null; connectionId: string | null; modelStr: string | null } {
-  const rawMessageHash = deriveMessageHash(messages);
-  if (!rawMessageHash) return { messageHash: null, connectionId: null, modelStr: null };
-  const messageHash = scopeMessageHash(rawMessageHash, namespace);
+  namespace?: string,
+  sessionKey?: string | null,
+  callerScope?: string | null
+): {
+  messageHash: string | null;
+  connectionId: string | null;
+  modelStr: string | null;
+  stepKey: string | null;
+} {
+  const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
+  if (!rawMessageHash)
+    return { messageHash: null, connectionId: null, modelStr: null, stepKey: null };
+  const messageHash = scopeMessageHash(rawMessageHash, scopedPinNamespace(namespace, callerScope));
   const entry = stickyMap.get(messageHash);
-  if (!entry) return { messageHash, connectionId: null, modelStr: null };
+  if (!entry) return { messageHash, connectionId: null, modelStr: null, stepKey: null };
   if (Date.now() - entry.lastUsedAt > TTL_MS) {
     stickyMap.delete(messageHash);
-    return { messageHash, connectionId: null, modelStr: null };
+    return { messageHash, connectionId: null, modelStr: null, stepKey: null };
   }
-  return { messageHash, connectionId: entry.connectionId, modelStr: entry.modelStr ?? null };
+  return {
+    messageHash,
+    connectionId: entry.connectionId,
+    modelStr: entry.modelStr ?? null,
+    stepKey: entry.stepKey ?? null,
+  };
 }
 
 /** Reset the entire store (for testing). */
@@ -517,19 +569,44 @@ export interface ApplyStickinessResult {
  */
 export interface ApplyStickinessOptions {
   respectDeclaredOrder?: boolean;
+  /**
+   * Request session identity (`relayOptions.occupancySessionKey`). An explicit session id
+   * scopes the pin to one conversation, so two sessions with the same opening message keep
+   * separate bindings. Content-derived keys are ignored (see deriveStickyBaseKey).
+   */
+  sessionKey?: string | null;
+  /**
+   * The strategy promised a different model for this turn (a deck). Honour that promise: the pin
+   * may reorder accounts of the chosen model but must not drag the previous model back.
+   */
+  respectModelDeck?: boolean;
+  /**
+   * Caller scope (API key id). A first-message fingerprint is shared by anyone whose opening text
+   * matches, so folding the caller in keeps one key from reading or extending another's pin.
+   */
+  callerScope?: string | null;
 }
 
 /**
  * #22553: the conversation continues on this account, so fresh-session admission must not
  * treat it as new. Only admission-aware targets are marked.
  */
-function markStickyContinuation(target: ResolvedComboTarget): void {
-  if (target.expandedConnection === true || target.pinnedSessionAdmission === true)
+function markStickyContinuation(target: ResolvedComboTarget, preferredForStickiness = false): void {
+  if (
+    preferredForStickiness ||
+    target.expandedConnection === true ||
+    target.pinnedSessionAdmission === true
+  )
     target.stickyConnection = true;
 }
 
-function canApplySessionStickiness(targets: ResolvedComboTarget[]): boolean {
-  return targets.length > 1 || targets[0]?.pinnedSessionAdmission === true;
+export function canApplySessionStickiness(targets: ResolvedComboTarget[]): boolean {
+  if (targets[0]?.pinnedSessionAdmission === true) return true;
+  if (targets.length > 1) return true;
+  // A one-step shorthand combo names a provider, not an account: its single target is
+  // provider-level (no connectionId) and stickiness is the only thing that can bind the
+  // account that served it. A sole concrete target has nothing to reorder.
+  return Boolean(targets[0] && !targets[0].connectionId);
 }
 
 /**
@@ -539,14 +616,12 @@ function canApplySessionStickiness(targets: ResolvedComboTarget[]): boolean {
  * 1. Derive the message hash from the first user message.
  * 2. Look up the sticky binding for that hash.
  * 3. If found, fetch saturation AND connection health for that connection.
- * 4. If headroom > threshold AND the connection is not durably unhealthy
- *    (#6692: terminal testStatus / still rate-limited) → move the matching
- *    target to index 0. Otherwise → clear the binding (rebind on next success).
+ * 4. If the connection is not durably unhealthy (#6692: terminal testStatus, rate limit still in
+ *    force, or its quota window exhausted) → move the matching target to index 0. Otherwise →
+ *    clear the binding (rebind on next success).
  * 5. On any error → fall through unchanged (fail-open).
  *
- * In production the saturation fetcher is resolved via dynamic import of
- * src/lib/quota/saturationSignals (same pattern as orderTargetsByHeadroom).
- * In tests, inject via __setStickinessHeadroomFetcherForTests.
+ * Utilisation is not consulted: it neither promotes nor releases a pin.
  *
  * @param orderedTargets  Targets already ordered by the combo strategy.
  * @param messages        Request body.messages.
@@ -555,6 +630,132 @@ function canApplySessionStickiness(targets: ResolvedComboTarget[]): boolean {
  *                        for strategies whose first target is operator-declared.
  * @returns               Result with (possibly reordered) targets.
  */
+/**
+ * Is the pinned account unusable right now? Terminal status, a cooldown still in force, or an
+ * exhausted quota window. Utilisation is deliberately absent: a busy account is not a broken one.
+ */
+async function isPinnedAccountUnusable(connectionId: string, provider: string): Promise<boolean> {
+  const [connHealth, quotaExhausted] = await Promise.all([
+    resolveConnectionHealth(connectionId, provider),
+    isStickyConnectionQuotaExhausted(connectionId),
+  ]);
+  return isStickyConnectionTerminallyUnhealthy(connHealth, Date.now()) || quotaExhausted;
+}
+
+/** A strategy-selected model is authoritative. On a model switch, the existing account may
+ * follow to that model, but never move the previous model ahead of the selected one. */
+function pinForChosenModel(chosen: ResolvedComboTarget, existing: StickyEntry): StickyEntry | null {
+  if (existing.modelStr === chosen.modelStr) return existing;
+  // With a provider-level step we can only carry the preference across models of the same
+  // provider. Explicit account targets also have to match the stored account in locatePinnedTarget.
+  const previousProvider = existing.modelStr?.split("/", 1)[0];
+  const chosenProvider = chosen.modelStr.split("/", 1)[0];
+  if (previousProvider !== chosenProvider && chosen.connectionId !== existing.connectionId) {
+    return null;
+  }
+  return {
+    ...existing,
+    modelStr: chosen.modelStr,
+    stepKey: stepKeyOf(chosen.executionKey, chosen.connectionId) ?? undefined,
+  };
+}
+
+/**
+ * Move the pinned target to the head, unless the operator declared the head (#15241) — in that case
+ * the pin stays recorded for the next turn and the order is untouched.
+ */
+function promotePinnedHead(
+  targets: ResolvedComboTarget[],
+  index: number,
+  options: ApplyStickinessOptions | undefined
+): { targets: ResolvedComboTarget[]; stuck: boolean } {
+  if (options?.respectDeclaredOrder && index > 0) {
+    const first = targets[0];
+    const pinned = targets[index];
+    if (
+      stepKeyOf(first.executionKey, first.connectionId) !==
+      stepKeyOf(pinned.executionKey, pinned.connectionId)
+    ) {
+      return { targets, stuck: false };
+    }
+  }
+  return {
+    targets: [targets[index], ...targets.slice(0, index), ...targets.slice(index + 1)],
+    stuck: true,
+  };
+}
+
+/**
+ * Resolve the sticky key for this request, or null when the request carries nothing that can own
+ * a pin. A provider-level combo has no account of its own, so only a real session identity may
+ * pin it; an `input:sha256:` fingerprint is content, not identity.
+ */
+function resolvePinKey(
+  orderedTargets: ResolvedComboTarget[],
+  messages: Array<{ role?: string; content?: unknown }> | null | undefined,
+  namespace: string | undefined,
+  options: ApplyStickinessOptions | undefined
+): string | null {
+  const requested = options?.sessionKey ?? null;
+  const sessionKey = requested && !isContentDerivedSessionKey(requested) ? requested : null;
+  const namesItsOwnAccount = orderedTargets.some((target) => target.connectionId);
+  if (!sessionKey && !namesItsOwnAccount) return null;
+  const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
+  if (!rawMessageHash) return null;
+  // Fold the caller into the namespace so a first-message fingerprint cannot cross callers: two API
+  // keys that open with the same text must not read or extend each other's pin.
+  return scopeMessageHash(rawMessageHash, scopedPinNamespace(namespace, options?.callerScope));
+}
+
+/**
+ * Read the live binding for this key: backfill the owning namespace (so combo-scoped eviction can
+ * find bindings recorded before that field existed) and drop an expired entry.
+ */
+function loadLiveBinding(messageHash: string, namespace: string | undefined): StickyEntry | null {
+  const entry = stickyMap.get(messageHash);
+  if (!entry) return null;
+  if (namespace && entry.namespace !== namespace) entry.namespace = namespace;
+  if (Date.now() - entry.lastUsedAt > TTL_MS) {
+    stickyMap.delete(messageHash);
+    return null;
+  }
+  return entry;
+}
+
+/**
+ * Locate the pinned target. A provider-level target names no account, so it can never match by id;
+ * it carries the pinned account as a preference instead and keeps its siblings as failover.
+ */
+function locatePinnedTarget(
+  orderedTargets: ResolvedComboTarget[],
+  existing: StickyEntry
+): { targets: ResolvedComboTarget[]; index: number; preferenceOnly: boolean } | null {
+  const matchesPin = (target: ResolvedComboTarget): boolean =>
+    target.connectionId === existing.connectionId &&
+    (!existing.modelStr || target.modelStr === existing.modelStr) &&
+    (!existing.stepKey || stepKeyOf(target.executionKey, target.connectionId) === existing.stepKey);
+
+  const exact = orderedTargets.findIndex(matchesPin);
+  if (exact !== -1) return { targets: orderedTargets, index: exact, preferenceOnly: false };
+
+  const providerIdx = findProviderLevelTarget(
+    orderedTargets,
+    existing.connectionId,
+    existing.modelStr ?? null,
+    existing.stepKey ?? null
+  );
+  if (providerIdx === -1) return null;
+  return {
+    targets: orderedTargets.map((target, index) =>
+      index === providerIdx
+        ? { ...target, stickyPreferredConnectionId: existing.connectionId }
+        : target
+    ),
+    index: providerIdx,
+    preferenceOnly: true,
+  };
+}
+
 export async function applySessionStickiness(
   orderedTargets: ResolvedComboTarget[],
   messages: Array<{ role?: string; content?: unknown }> | null | undefined,
@@ -562,82 +763,55 @@ export async function applySessionStickiness(
   options?: ApplyStickinessOptions
 ): Promise<ApplyStickinessResult> {
   const noOp: ApplyStickinessResult = { targets: orderedTargets, messageHash: null, stuck: false };
+  const keep = (messageHash: string): ApplyStickinessResult => ({
+    targets: orderedTargets,
+    messageHash,
+    stuck: false,
+  });
 
   try {
     if (!canApplySessionStickiness(orderedTargets)) return noOp;
 
-    const rawMessageHash = deriveMessageHash(messages);
-    if (!rawMessageHash) return noOp;
-    const messageHash = scopeMessageHash(rawMessageHash, namespace);
+    const messageHash = resolvePinKey(orderedTargets, messages, namespace, options);
+    if (!messageHash) return noOp;
 
-    const existing = stickyMap.get(messageHash);
-    if (!existing) return { targets: orderedTargets, messageHash, stuck: false };
+    const existing = loadLiveBinding(messageHash, namespace);
+    if (!existing) return keep(messageHash);
 
-    // Backfill the owning namespace so combo-scoped eviction (combo edit /
-    // stickiness disable) can find bindings recorded before this field existed.
-    if (namespace && existing.namespace !== namespace) existing.namespace = namespace;
+    const pin = options?.respectModelDeck
+      ? pinForChosenModel(orderedTargets[0], existing)
+      : existing;
+    if (!pin) return keep(messageHash);
 
-    // Check TTL
-    if (Date.now() - existing.lastUsedAt > TTL_MS) {
-      stickyMap.delete(messageHash);
-      return { targets: orderedTargets, messageHash, stuck: false };
-    }
+    const located = locatePinnedTarget(orderedTargets, pin);
+    // The candidate set cannot express this pin (model switched, scope narrowed, account expanded
+    // away). Keep the binding for its TTL instead of deleting it: a transient shape change must not
+    // cost the conversation its cache locality.
+    if (!located) return keep(messageHash);
 
-    const { connectionId } = existing;
-
-    // Find the target that matches the sticky connection
-    const stickyIdx = orderedTargets.findIndex(
-      (target) =>
-        target.connectionId === connectionId &&
-        (!existing.modelStr || target.modelStr === existing.modelStr)
-    );
-    if (stickyIdx === -1) {
-      // Connection gone from pool — clear binding, fall through
+    const { targets: workingTargets, index: stickyIdx, preferenceOnly } = located;
+    const stickyTarget = workingTargets[stickyIdx];
+    const checkedConnectionId = pin.connectionId;
+    const checkedRevision = existing.revision;
+    const unusable = await isPinnedAccountUnusable(checkedConnectionId, stickyTarget.provider);
+    // A successful concurrent turn may write the same account or return to it after another
+    // account. Neither outcome of an earlier health check owns that newer binding.
+    if (stickyMap.get(messageHash)?.revision !== checkedRevision) return keep(messageHash);
+    if (unusable) {
       clearStickyBinding(messageHash);
-      return { targets: orderedTargets, messageHash, stuck: false };
+      return keep(messageHash);
     }
 
-    // Gate: headroom must be above threshold AND the connection must not be
-    // durably unhealthy (#6692 — credits_exhausted/banned/expired/rate-limited
-    // accounts report healthy 5h/weekly utilization, so headroom alone never
-    // catches them).
-    const stickyTarget = orderedTargets[stickyIdx];
-    const [sat, connHealth, quotaExhausted] = await Promise.all([
-      resolveSaturation(connectionId, stickyTarget.provider),
-      resolveConnectionHealth(connectionId, stickyTarget.provider),
-      isStickyConnectionQuotaExhausted(connectionId),
-    ]);
-    const headroom = computeHeadroom(sat);
+    // The key is caller-scoped above (session id and/or API key id), so this continuation belongs
+    // to one caller and may lift it above the new-session ceiling.
+    markStickyContinuation(stickyTarget, preferenceOnly);
+    const promoted = promotePinnedHead(workingTargets, stickyIdx, options);
+    // The operator's declared head wins the order, but the pinned account still travels with its
+    // target: dropping it here would lose the preference the provider-level pin exists for.
+    if (!promoted.stuck) return { targets: promoted.targets, messageHash, stuck: false };
 
-    if (
-      headroom <= STICKINESS_HEADROOM_THRESHOLD ||
-      isStickyConnectionTerminallyUnhealthy(connHealth, Date.now()) ||
-      quotaExhausted
-    ) {
-      // Connection saturated or durably unhealthy — rebind on next success
-      clearStickyBinding(messageHash);
-      return { targets: orderedTargets, messageHash, stuck: false };
-    }
-
-    markStickyContinuation(stickyTarget);
-
-    // #15241: a caller preserving an operator-declared head keeps its order —
-    // a mid-list sticky connection stays mid-list.
-    if (options?.respectDeclaredOrder && stickyIdx > 0) {
-      return { targets: orderedTargets, messageHash, stuck: false };
-    }
-
-    // Promote the sticky target to position 0
-    const reordered = [
-      orderedTargets[stickyIdx],
-      ...orderedTargets.slice(0, stickyIdx),
-      ...orderedTargets.slice(stickyIdx + 1),
-    ];
-
-    // Refresh lastUsedAt
     existing.lastUsedAt = Date.now();
-
-    return { targets: reordered, messageHash, stuck: true };
+    return { targets: promoted.targets, messageHash, stuck: true };
   } catch {
     // Completely unexpected error — fail-open
     return noOp;
