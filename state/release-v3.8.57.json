@@ -3,23 +3,72 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b40",
+    "batchId": "b41",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b40-c63504615c61",
-    "candidateSha": "c63504615c612bb868085da8739d1bac99bc1af0",
-    "baseSha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
-    "treeSha": "61e4d5c81900d8d8be8377fc55ae9365ee11691b",
+    "candidateRef": "omni-queue/release-v3.8.57/b41-b3068827e7fc",
+    "candidateSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
+    "baseSha": "c63504615c612bb868085da8739d1bac99bc1af0",
+    "treeSha": "2f72b47c18f55628ff351b147db1bb24602ce716",
     "prs": [
       {
-        "n": 24080,
-        "head": "ee51bb428e72f2a85c6e043d16214a00bd78c8bb",
-        "title": "fix(sse): defer unknown tool name fallback so late SSE fragments backfill",
-        "author": "zhengqiuyang",
-        "labeledAt": "2026-12-26T02:59:11Z"
+        "n": 24147,
+        "head": "0ab91f01c1c1bb16779b38dd5934973c6cce2dca",
+        "title": "fix(oauth): keep a Kimi Coding refusal when its token is renewed",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:22:10Z"
+      },
+      {
+        "n": 24126,
+        "head": "79cfcc910f0380eff4846155356ddf8ff397be97",
+        "title": "fix(cli): show a revoked key as not active in the TUI Keys tab",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-26T03:22:18Z"
+      },
+      {
+        "n": 24130,
+        "head": "6a70a90ccae2b8c65780b095e69d8196cb9ae3d1",
+        "title": "fix(sse): log synthesized 401 no-credentials rejections to call logs",
+        "author": "b3nw",
+        "labeledAt": "2026-12-26T03:22:26Z"
+      },
+      {
+        "n": 24108,
+        "head": "733d612efc587b90172ee3778322f803c39fb1f8",
+        "title": "docs: lint the markdown we write and link providers by site name",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:22:34Z"
+      },
+      {
+        "n": 24112,
+        "head": "053ac4d0c903e1a68404f64fcf72042705e61531",
+        "title": "fix(api): accept every registered agent in the Agent Bridge detection routes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:22:41Z"
+      },
+      {
+        "n": 24090,
+        "head": "7fb650e1a66c56a1b7c15585903f9ec135d181cb",
+        "title": "fix(dashboard): label only unreported token counts in request logs",
+        "author": "b3nw",
+        "labeledAt": "2026-12-26T03:22:50Z"
+      },
+      {
+        "n": 22527,
+        "head": "f8efb3117a7c22c8ccc4e5384f6faf13a4f1b362",
+        "title": "feat(dashboard): select a subset of global combo models",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-26T03:22:58Z"
+      },
+      {
+        "n": 23180,
+        "head": "4efae4112ea5a898c06a8891f66fdb4dc5e4e28d",
+        "title": "feat(mcp): annotate core MCP tools so clients can tell read-only lookups apart",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-26T03:23:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T03:02:36.172Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T03:28:29.615Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
@@ -198,11 +247,24 @@
         "title": "fix(api): wait for a cold /v1/models build when there is no list to serve",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T02:39:21Z"
+      },
+      {
+        "n": 24080,
+        "head": "ee51bb428e72f2a85c6e043d16214a00bd78c8bb",
+        "title": "fix(sse): defer unknown tool name fallback so late SSE fragments backfill",
+        "author": "zhengqiuyang",
+        "labeledAt": "2026-12-26T02:59:11Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c63504615c612bb868085da8739d1bac99bc1af0",
+      "ref": "omni-queue/release-v3.8.57/b40-c63504615c61",
+      "status": "green",
+      "startedAt": "2026-12-26T03:02:36.172Z",
+      "signatures": []
+    },
     {
       "baseSha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
       "ref": "omni-queue/release-v3.8.57/b39-3e5da2c0d1b1",
@@ -265,13 +327,6 @@
       "status": "green",
       "startedAt": "2026-12-25T22:43:23.619Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
-      "ref": "omni-queue/release-v3.8.57/b24-7a72a81dceec",
-      "status": "green",
-      "startedAt": "2026-12-25T22:15:35.797Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -280,8 +335,8 @@
   "counters": {
     "batchSeq": 41,
     "ciRuns": 41,
-    "landedPrs": 135,
-    "landedBatches": 33,
+    "landedPrs": 136,
+    "landedBatches": 34,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2856,267 +2911,30 @@
       ],
       "sha": "c63504615c612bb868085da8739d1bac99bc1af0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890827201"
-    }
-  ],
-  "updatedAt": "2026-12-26T03:32:42.663Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T03:27:36.895Z",
-  "stack": [
+    },
     {
-      "batchId": "b41",
-      "candidateRef": "omni-queue/release-v3.8.57/b41-b3068827e7fc",
-      "candidateSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
-      "baseSha": "c63504615c612bb868085da8739d1bac99bc1af0",
-      "compareSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "treeSha": "2f72b47c18f55628ff351b147db1bb24602ce716",
+      "at": "2026-12-26T03:32:44.839Z",
+      "type": "land-blessed",
+      "batchId": "b40",
       "prs": [
-        {
-          "n": 24147,
-          "head": "0ab91f01c1c1bb16779b38dd5934973c6cce2dca",
-          "title": "fix(oauth): keep a Kimi Coding refusal when its token is renewed",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T03:22:10Z"
-        },
-        {
-          "n": 24126,
-          "head": "79cfcc910f0380eff4846155356ddf8ff397be97",
-          "title": "fix(cli): show a revoked key as not active in the TUI Keys tab",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-26T03:22:18Z"
-        },
-        {
-          "n": 24130,
-          "head": "6a70a90ccae2b8c65780b095e69d8196cb9ae3d1",
-          "title": "fix(sse): log synthesized 401 no-credentials rejections to call logs",
-          "author": "b3nw",
-          "labeledAt": "2026-12-26T03:22:26Z"
-        },
-        {
-          "n": 24108,
-          "head": "733d612efc587b90172ee3778322f803c39fb1f8",
-          "title": "docs: lint the markdown we write and link providers by site name",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T03:22:34Z"
-        },
-        {
-          "n": 24112,
-          "head": "053ac4d0c903e1a68404f64fcf72042705e61531",
-          "title": "fix(api): accept every registered agent in the Agent Bridge detection routes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T03:22:41Z"
-        },
-        {
-          "n": 24090,
-          "head": "7fb650e1a66c56a1b7c15585903f9ec135d181cb",
-          "title": "fix(dashboard): label only unreported token counts in request logs",
-          "author": "b3nw",
-          "labeledAt": "2026-12-26T03:22:50Z"
-        },
-        {
-          "n": 22527,
-          "head": "f8efb3117a7c22c8ccc4e5384f6faf13a4f1b362",
-          "title": "feat(dashboard): select a subset of global combo models",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-26T03:22:58Z"
-        },
-        {
-          "n": 23180,
-          "head": "4efae4112ea5a898c06a8891f66fdb4dc5e4e28d",
-          "title": "feat(mcp): annotate core MCP tools so clients can tell read-only lookups apart",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-26T03:23:07Z"
-        }
+        24080
       ],
-      "chainPrs": [
-        {
-          "n": 24142,
-          "head": "e908b22770a4fa818804fd11ae4f1d18b25e29ad",
-          "title": "fix(release): count people, not package names, in the changelog totals",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:48:06Z"
-        },
-        {
-          "n": 24159,
-          "head": "3bb50050dc0e225f37c218d33e41413d073366b5",
-          "title": "fix(routing): run priority video combo targets one at a time",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:50:09Z"
-        },
-        {
-          "n": 24148,
-          "head": "a291e4c8697acae718d067c48932968420f96c43",
-          "title": "fix(usage): wait the documented 5 seconds before the quota refresh that follows a request",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:55:49Z"
-        },
-        {
-          "n": 24149,
-          "head": "cdc4aa2490c7012de9bac91e9192e903ba9cb1da",
-          "title": "fix(audio): offer OpenAI's gpt-transcribe before whisper-1 retires",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:56:02Z"
-        },
-        {
-          "n": 24150,
-          "head": "53aac14850b5f61bc91a4fab6aed73527775d6b8",
-          "title": "fix(quality): refuse a lockfile address that belongs to another package",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:56:14Z"
-        },
-        {
-          "n": 24153,
-          "head": "83422e1ee075ceadc50de142746272118041733f",
-          "title": "test: wait for the signal instead of a fixed time in two tests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:56:26Z"
-        },
-        {
-          "n": 24158,
-          "head": "a0c636457c6e0ceaeeb02dc311dbe2fc795a18ba",
-          "title": "fix(skills): name the commands as the CLI does in the generated skills",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:56:47Z"
-        },
-        {
-          "n": 24154,
-          "head": "989786026c3182ba83c8835f7dc07823b5e44091",
-          "title": "fix(ci): leave the npm publish to the release event",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:56:59Z"
-        },
-        {
-          "n": 24156,
-          "head": "6efb936858dd11b9bd02d6e0cdca5ddaee9ace33",
-          "title": "docs(testing): load the shared test setup in the single-file command",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T23:57:12Z"
-        },
-        {
-          "n": 24135,
-          "head": "76f36077fd7871eafd6d2d951e006e846f6ac573",
-          "title": "fix(auth): refuse a new management password longer than the login accepts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:12:47Z"
-        },
-        {
-          "n": 24136,
-          "head": "43b50be46dfa166eb53421fcc415ce48028600e3",
-          "title": "fix(dashboard): show the refusal reason on five more screens",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:13:14Z"
-        },
-        {
-          "n": 24146,
-          "head": "9ebd4e7191e1268acabcf8a6f6ef4bcf5ba10ff8",
-          "title": "fix(sse): keep a Kimi Coding login when the 403 is a plan notice",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:13:25Z"
-        },
-        {
-          "n": 24137,
-          "head": "d58de21c5122c17e17d137b2cdd9e4eb758d3b02",
-          "title": "fix(dashboard): show the refusal reason on fifteen more screens",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:13:32Z"
-        },
-        {
-          "n": 23947,
-          "head": "362728d7bd446b9c5f61d0e8d4ecac3f079c38a1",
-          "title": "fix(providers): recognize current Gemini Web model menu labels",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-26T00:13:41Z"
-        },
-        {
-          "n": 24140,
-          "head": "a7934d48bb7af047b60f00b11d4a226b362f0f03",
-          "title": "fix(combo): keep a jev combo's order when there is no user text",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:13:55Z"
-        },
-        {
-          "n": 24115,
-          "head": "739ae82eef8e37b8c0e28d1b5346a95b6aa93dad",
-          "title": "fix(auth): let the local CLI use the routes behind isAuthenticated",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-26T00:17:39Z"
-        },
-        {
-          "n": 24107,
-          "head": "95ee36fa7271ae0211d22bb6691f1e4468d3447e",
-          "title": "fix(cli): list commands print their entries as table and csv instead of one empty row",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:44:14Z"
-        },
-        {
-          "n": 24105,
-          "head": "bb354a5ce0c64ba2673f1d0b566419217f232921",
-          "title": "fix(ci): re-home a PR only when GitHub will rebuild its test merge",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T00:44:29Z"
-        },
-        {
-          "n": 24164,
-          "head": "5e1100b9e2ecb5617bdc05c735ebde24d6e22075",
-          "title": "fix(cli): show the tokens, the eval suites and the export count that the server answers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T01:26:42Z"
-        },
-        {
-          "n": 24151,
-          "head": "0bd27d6b390a7779dd4283d9b6d186e871d53b76",
-          "title": "fix(cli): commands for another server no longer change this machine",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T01:40:45Z"
-        },
-        {
-          "n": 24157,
-          "head": "0d55bb26147fe41fedf3d6460051dd0532cce35e",
-          "title": "docs: point to dashboard pages that exist and to the current self-host files",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T01:52:21Z"
-        },
-        {
-          "n": 24161,
-          "head": "0c8d5249a5616455322ba1fb4c35c935cea51b95",
-          "title": "fix(providers): list the models Hetzner currently serves",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T01:52:31Z"
-        },
-        {
-          "n": 24138,
-          "head": "71891b048e8cfc057095f8ddb50527a6443a6240",
-          "title": "feat(search): add seven web search providers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T02:17:24Z"
-        },
-        {
-          "n": 24141,
-          "head": "3331bdbf62c748af9da5adeb7accc195706bfb82",
-          "title": "fix(models): record the OpenAI shutdown dates announced through June 2027",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T02:39:12Z"
-        },
-        {
-          "n": 24144,
-          "head": "491bc3e312b35d834aa26819cf1453640dfea77f",
-          "title": "fix(api): wait for a cold /v1/models build when there is no list to serve",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T02:39:21Z"
-        },
-        {
-          "n": 24080,
-          "head": "ee51bb428e72f2a85c6e043d16214a00bd78c8bb",
-          "title": "fix(sse): defer unknown tool name fallback so late SSE fragments backfill",
-          "author": "zhengqiuyang",
-          "labeledAt": "2026-12-26T02:59:11Z"
-        }
+      "sha": "c63504615c612bb868085da8739d1bac99bc1af0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890827201"
+    },
+    {
+      "at": "2026-12-26T03:32:46.709Z",
+      "type": "landed",
+      "batchId": "b40",
+      "prs": [
+        24080
       ],
-      "startedAt": "2026-12-26T03:28:29.615Z",
-      "status": "testing"
+      "sha": "c63504615c612bb868085da8739d1bac99bc1af0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890827201"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T03:32:42.663Z"
-  }
+  "updatedAt": "2026-12-26T03:32:59.758Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-26T03:32:51.948Z"
 }
