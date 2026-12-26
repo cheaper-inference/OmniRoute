@@ -818,8 +818,9 @@ omniroute providers remove <id|name> --yes
 the active local or remote context. Credential input should use
 `--credential-stdin` or `--credential-env`; `--dry-run --json` reports only
 redacted presence/shape. `providers available` reads the OmniRoute catalog;
-`providers list/test/test-all/validate` retain their local SQLite behavior and
-do not require the server to be running.
+`providers list/test/test-all/validate` read this machine's database and do not
+require the server to be running. For a remote server, see
+[Commands that stay on your machine](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 For a custom OpenAI-compatible or Anthropic-compatible node, attach credentials to
 the node ID returned by `omniroute nodes add`, using `omniroute keys add "$NODE_ID" --stdin`.

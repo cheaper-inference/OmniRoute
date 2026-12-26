@@ -176,6 +176,7 @@ import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFa
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
+import { kimiRefusalScope } from "@omniroute/open-sse/services/kimiRefusal.ts";
 import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
@@ -3741,6 +3742,12 @@ export async function markAccountUnavailable(
         });
         return { shouldFallback: true, cooldownMs };
       }
+    }
+
+    // Kimi: the request asked for more context than the plan allows. The account and the model
+    // serve a smaller one, so move to the next account and leave no lock behind.
+    if (kimiRefusalScope(provider, status, errorText) === "context") {
+      return { shouldFallback: true, cooldownMs: 0 };
     }
 
     // #16824: a verified ModelScope model-access refusal does not invalidate

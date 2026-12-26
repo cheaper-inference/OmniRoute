@@ -12,7 +12,7 @@ import type { AudioProvider } from "../config/audioRegistry.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { errorResponse } from "../utils/error.ts";
-import { upstreamErrorResponse } from "./audioTranscription.ts";
+import { upstreamErrorResponse } from "../utils/audioResponse.ts";
 
 /**
  * Resolve the audio container format OpenRouter's dedicated STT endpoint

@@ -81,6 +81,18 @@ test("CLI fallback sends the same id as x-session-id and envelope threadId", asy
   assert.equal(call.body.threadId, sessionId);
 });
 
+test("CLI fallback ignores a system message appended after the first user turn", async () => {
+  const first = await cliFallbackCall(conversation());
+  const later = await cliFallbackCall({
+    messages: [
+      ...conversation().messages,
+      { role: "developer", content: "Added after the conversation opened." },
+    ],
+  });
+  assert.equal(later.headers["x-session-id"], first.headers["x-session-id"]);
+  assert.equal(later.body.threadId, first.body.threadId);
+});
+
 test("CLI fallback keeps one session id across the turns of a conversation", async () => {
   const first = await cliFallbackCall(conversation());
   const second = await cliFallbackCall(

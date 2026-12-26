@@ -307,7 +307,13 @@ test("N2: provider deletion cleanup helpers run in parallel (#11396)", () => {
   assert.match(src, /Failed to clean up LKGP refs for deleted connections/);
 
   // side effects that followed the serially-awaited cleanups must still run
-  assert.match(src, /revokeNativeCodexTurnPinsForConnection\(id\)/);
+  // Native Codex turn pins are revoked via the extracted helper, which delegates
+  // to revokeNativeCodexTurnPinsForConnection, then connection health is cleared.
+  assert.match(
+    src,
+    /async function revokeNativeCodexPins\(connectionId: string\): Promise<void> \{[\s\S]*?loaded\.revokeNativeCodexTurnPinsForConnection[\s\S]*?revoke\(connectionId\);\s*\}/
+  );
+  assert.match(src, /revokeNativeCodexPins\(id\)/);
   assert.match(src, /removeConnectionHealth\(id\)/);
 
   // no serial awaits left behind
