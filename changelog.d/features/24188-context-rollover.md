@@ -1,0 +1,1 @@
+- **feat(compression)** Add opt-in context rollover for clients that advertise `omniroute_ccr_retrieve`. Older exchanges become ordered references while recent turns stay in the prompt. Requests that still exceed the input limit retain the final compaction guard. Disabled by default. ([#24188](https://github.com/cheaper-inference/OmniRoute/pull/24188)) — thanks @dstevens79
