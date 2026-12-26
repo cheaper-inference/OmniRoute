@@ -18,7 +18,8 @@
  * never turn into a second failure on the response path.
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
-import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { redactVideoOnLogCopy } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -92,7 +93,9 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
     requestBody:
-      noLog || requestBody == null ? null : redactVideoTranscriptFieldsForLog(requestBody),
+      noLog || requestBody == null
+        ? null
+        : redactVideoOnLogCopy(redactCredentialsForLog(requestBody)),
     noLog,
     comboName,
     comboStepId,

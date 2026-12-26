@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
 
 const CODEX_RESPONSES_WS_URL = "wss://chatgpt.com/backend-api/codex/responses";
 type JsonRecord = Record<string, unknown>;
@@ -141,10 +142,15 @@ function resolveOutcome(
 
 async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
-  const requestBody = getResponseCreateBody(body);
-  const terminalMessage = getTerminalMessage(body);
-  const responseBody = getTerminalResponseBody(body);
-  const usage = isRecord(responseBody?.usage) ? responseBody.usage : {};
+  // These three bodies are persisted; mask credential shapes before they leave the request.
+  const requestBody = redactCredentialsForLog(getResponseCreateBody(body));
+  const terminalMessage = redactCredentialsForLog(getTerminalMessage(body));
+  const originalResponseBody = getTerminalResponseBody(body);
+  const responseBody = redactCredentialsForLog(originalResponseBody);
+  // Accounting uses the original usage metadata, independently of the log body's budget.
+  const usage = isRecord(originalResponseBody?.usage)
+    ? redactCredentialsForLog(originalResponseBody.usage)
+    : {};
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
   const durationMs = Math.max(0, Math.round(toFiniteNumber(body.durationMs, 0)));
@@ -214,7 +220,9 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
     pipelinePayloads: {
       ...(isRecord(body.reasoningRouting) ? { routeDecision: body.reasoningRouting } : {}),
       clientRequest: context.requestBody,
-      providerRequest: isRecord(body.providerRequest) ? body.providerRequest : context.requestBody,
+      providerRequest: isRecord(body.providerRequest)
+        ? redactCredentialsForLog(body.providerRequest)
+        : context.requestBody,
       providerResponse: context.responseBody,
       clientResponse: context.terminalMessage,
     },
