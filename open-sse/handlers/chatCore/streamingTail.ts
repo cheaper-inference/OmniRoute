@@ -872,8 +872,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       requestToolIdentityMap,
       null,
       undefined,
-      pendingRequestOwner ?? pendingRequestId,
-      toolSearchToolNames
+      // Responses → Chat clients receive standard tool definitions, so leave
+      // `toolSearchToolNames` to `createSSEStream` callers below instead of growing
+      // `createSSETransformStreamWithLogger` arity.
+      pendingRequestOwner ?? pendingRequestId
     );
   } else if (needsTranslation(targetFormat, clientResponseFormat)) {
     // Standard translation for other providers

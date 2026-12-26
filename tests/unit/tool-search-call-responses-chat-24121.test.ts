@@ -12,19 +12,16 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-tool-search-241
 process.env.DATA_DIR = dataDir;
 
 await import("../../open-sse/translator/bootstrap.ts");
-const { openaiResponsesToOpenAIRequest } = await import(
-  "../../open-sse/translator/request/openai-responses.ts"
-);
-const { collectResponsesToolSearchToolNames } = await import(
-  "../../open-sse/translator/request/openai-responses/additionalTools.ts"
-);
-const { createSSETransformStreamWithLogger } = await import("../../open-sse/utils/stream.ts");
-const { createResponsesApiTransformStream } = await import(
-  "../../open-sse/transformer/responsesTransformer.ts"
-);
-const { translateNonStreamingClientResponse } = await import(
-  "../../open-sse/handlers/chatCore/nonStreamingClientTranslate.ts"
-);
+const { openaiResponsesToOpenAIRequest } =
+  await import("../../open-sse/translator/request/openai-responses.ts");
+const { collectResponsesToolSearchToolNames } =
+  await import("../../open-sse/translator/request/openai-responses/additionalTools.ts");
+const { createSSEStream, createSSETransformStreamWithLogger } =
+  await import("../../open-sse/utils/stream.ts");
+const { createResponsesApiTransformStream } =
+  await import("../../open-sse/transformer/responsesTransformer.ts");
+const { translateNonStreamingClientResponse } =
+  await import("../../open-sse/handlers/chatCore/nonStreamingClientTranslate.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 test.after(async () => {
@@ -81,7 +78,9 @@ async function runTransformStream(
 test("#24121: Chat tool_search call streams as native Responses tool_search_call without function_call_arguments events", async () => {
   const clientBody = {
     model: "claude/claude-opus-4-6",
-    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "find whatsapp" }] }],
+    input: [
+      { type: "message", role: "user", content: [{ type: "input_text", text: "find whatsapp" }] },
+    ],
     tools: [{ type: "tool_search", execution: "client" }],
     stream: true,
   };
@@ -241,15 +240,12 @@ test("#24121: createResponsesApiTransformStream emits tool_search_call without f
 });
 
 test("#24121: explicit user function named tool_search stays function_call when toolSearchToolNames is empty", async () => {
-  const transform = createSSETransformStreamWithLogger(
-    FORMATS.OPENAI,
-    FORMATS.OPENAI_RESPONSES,
-    "openai",
-    null,
-    null,
-    "gpt-4o",
-    null,
-    {
+  const transform = createSSEStream({
+    targetFormat: FORMATS.OPENAI,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    provider: "openai",
+    model: "gpt-4o",
+    body: {
       tools: [
         {
           type: "function",
@@ -257,19 +253,9 @@ test("#24121: explicit user function named tool_search stays function_call when 
         },
       ],
     },
-    null,
-    null,
-    null,
-    false,
-    false,
-    undefined,
-    new Set<string>(),
-    null,
-    null,
-    undefined,
-    null,
-    new Set<string>()
-  );
+    customToolNames: new Set<string>(),
+    toolSearchToolNames: new Set<string>(),
+  });
 
   const events = await runTransformStream(transform, [
     {
@@ -301,7 +287,9 @@ test("#24121: explicit user function named tool_search stays function_call when 
 test("#24121: non-streaming Chat->Responses translation converts tool_search function_call to tool_search_call", () => {
   const clientBody = {
     model: "claude/claude-opus-4-6",
-    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "find slack" }] }],
+    input: [
+      { type: "message", role: "user", content: [{ type: "input_text", text: "find slack" }] },
+    ],
     tools: [{ type: "tool_search", execution: "client" }],
     stream: false,
   };
@@ -407,7 +395,11 @@ test("#24121: replayed tool_search_call and tool_search_output/result preserve a
     }>;
     messages: Array<{
       role: string;
-      tool_calls?: Array<{ id: string; type: string; function: { name: string; arguments: string } }>;
+      tool_calls?: Array<{
+        id: string;
+        type: string;
+        function: { name: string; arguments: string };
+      }>;
       tool_call_id?: string;
       content: unknown;
     }>;
@@ -449,12 +441,13 @@ test("#24121: replayed tool_search_call and tool_search_output/result preserve a
 });
 
 test("#24121: createDisconnectAwareStream accepts a tool_search_call-only stream without empty-content error", async () => {
-  const { createDisconnectAwareStream, createStreamController } = await import(
-    "../../open-sse/utils/streamHandler.ts"
-  );
+  const { createDisconnectAwareStream, createStreamController } =
+    await import("../../open-sse/utils/streamHandler.ts");
   const clientBody = {
     model: "claude/claude-opus-4-6",
-    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "search tools" }] }],
+    input: [
+      { type: "message", role: "user", content: [{ type: "input_text", text: "search tools" }] },
+    ],
     tools: [{ type: "tool_search", execution: "client" }],
     stream: true,
   };
@@ -529,7 +522,10 @@ test("#24121: createDisconnectAwareStream accepts a tool_search_call-only stream
     clientResponseFormat: FORMATS.OPENAI_RESPONSES,
   });
   const clientStream = createDisconnectAwareStream(
-    { readable: upstream.pipeThrough(transform), writable: { getWriter: () => ({ abort: async () => {} }) } },
+    {
+      readable: upstream.pipeThrough(transform),
+      writable: { getWriter: () => ({ abort: async () => {} }) },
+    },
     sc
   );
   const reader = clientStream.getReader();
@@ -587,7 +583,9 @@ test("#24121: ID-less tool_search_output/result never steals an unrelated pendin
 test("#24121: malformed tool_search arguments emit response.failed instead of completing with empty {}", async () => {
   const clientBody = {
     model: "claude/claude-opus-4-6",
-    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "find slack" }] }],
+    input: [
+      { type: "message", role: "user", content: [{ type: "input_text", text: "find slack" }] },
+    ],
     tools: [{ type: "tool_search", execution: "client" }],
     stream: true,
   };
@@ -646,7 +644,7 @@ test("#24121: malformed tool_search arguments emit response.failed instead of co
   assert.ok(failed, "expected response.failed when tool_search arguments fail JSON parsing");
   const err = (failed.data.response as { error?: { code?: string; message?: string } }).error;
   assert.equal(err?.code, "502");
-  assert.match(String(err?.message || ""), /Invalid tool_search arguments JSON/i);
+  assert.match(String(err?.message || ""), /Invalid tool_search arguments/i);
   assert.equal(
     events.some((e) => e.data.type === "response.output_item.done"),
     false,
@@ -656,9 +654,8 @@ test("#24121: malformed tool_search arguments emit response.failed instead of co
 
 test("#24121: semantic cache and response validation recognize native tool_search_call items", async () => {
   const { responseCarriesToolCalls } = await import("../../src/lib/semanticCache.ts");
-  const { evaluateResponseValidation } = await import(
-    "../../open-sse/services/combo/responseValidation.ts"
-  );
+  const { evaluateResponseValidation } =
+    await import("../../open-sse/services/combo/responseValidation.ts");
   const sample = {
     object: "response",
     status: "completed",

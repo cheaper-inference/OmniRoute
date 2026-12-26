@@ -1,6 +1,5 @@
 export type ParsedToolSearchArgsResult =
-  | { ok: true; arguments: Record<string, unknown> }
-  | { ok: false; error: string };
+  { ok: true; arguments: Record<string, unknown> } | { ok: false; error: string };
 
 /** Parse model-emitted tool_search arguments into a plain object or return an explicit failure. */
 export function tryParseToolSearchArgumentsObject(rawArgs: unknown): ParsedToolSearchArgsResult {

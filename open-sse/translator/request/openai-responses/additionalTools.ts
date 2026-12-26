@@ -61,11 +61,10 @@ function collectInputToolSources(rootTools: unknown, inputItems: unknown[]): unk
   const sources: unknown[][] = [Array.isArray(rootTools) ? rootTools : []];
   for (const itemValue of inputItems) {
     const item = toRecord(itemValue);
-    const isToolCarrier =
-      item.type === "additional_tools" ||
-      item.type === "tool_search_output" ||
-      item.type === "tool_search_result";
-    if (isToolCarrier && Array.isArray(item.tools)) {
+    const hasSearchCallId = typeof item.call_id === "string" && item.call_id.trim().length > 0;
+    const isSearchResult =
+      (item.type === "tool_search_output" || item.type === "tool_search_result") && hasSearchCallId;
+    if ((item.type === "additional_tools" || isSearchResult) && Array.isArray(item.tools)) {
       sources.push(item.tools);
     }
   }

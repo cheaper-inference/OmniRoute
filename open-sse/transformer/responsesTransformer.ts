@@ -623,26 +623,45 @@ export function createResponsesApiTransformStream(
     return args;
   };
 
-  const buildCompletedToolItem = (controller, callId, normalizedIndex, selection, args) => {
-    if (selection.toolSearch) {
-      const parsed = tryParseToolSearchArgumentsObject(args);
-      if (!parsed.ok) {
-        state.upstreamError = {
-          code: "invalid_tool_search_arguments",
-          message: `Invalid tool_search arguments JSON: ${parsed.error}`,
-        };
-        return null;
-      }
-      return {
-        id: `tsc_${callId}`,
-        type: "tool_search_call",
-        call_id: callId,
-        execution: "client",
-        arguments: parsed.arguments,
-        status: "completed",
+  const closeToolSearchItem = (
+    controller,
+    idx,
+    normalizedIndex,
+    callId,
+    args,
+    recordAsCompleted
+  ) => {
+    const parsed = tryParseToolSearchArgumentsObject(args);
+    if (parsed.ok === false) {
+      state.upstreamError = {
+        code: "invalid_tool_search_arguments",
+        message: "Invalid tool_search arguments",
       };
+      state.funcItemDone[idx] = true;
+      state.funcArgsDone[idx] = true;
+      return;
     }
+    const item = {
+      id: `tsc_${callId}`,
+      type: "tool_search_call",
+      call_id: callId,
+      execution: "client",
+      arguments: parsed.arguments,
+      status: "completed",
+    };
+    emit(controller, "response.output_item.done", {
+      type: "response.output_item.done",
+      output_index: normalizedIndex,
+      item,
+    });
+    if (recordAsCompleted) {
+      recordCompletedItem(normalizedIndex, item);
+    }
+    state.funcItemDone[idx] = true;
+    state.funcArgsDone[idx] = true;
+  };
 
+  const buildStandardCompletedToolItem = (controller, callId, normalizedIndex, selection, args) => {
     if (selection.custom) {
       let rawInput = args;
       try {
@@ -716,12 +735,18 @@ export function createResponsesApiTransformStream(
 
       args = emitShimmedArguments(controller, idx, args, selection);
 
-      const funcItem = buildCompletedToolItem(controller, callId, normalizedIndex, selection, args);
-      if (!funcItem) {
-        state.funcItemDone[idx] = true;
-        state.funcArgsDone[idx] = true;
+      if (selection.toolSearch) {
+        closeToolSearchItem(controller, idx, normalizedIndex, callId, args, recordAsCompleted);
         return;
       }
+
+      const funcItem = buildStandardCompletedToolItem(
+        controller,
+        callId,
+        normalizedIndex,
+        selection,
+        args
+      );
 
       // Preserve the published identity when adding the collaboration plaintext marker.
       Object.assign(funcItem, plaintextCollaborationFields(funcItem.namespace, funcItem.name));

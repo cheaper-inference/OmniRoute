@@ -72,7 +72,6 @@ import {
   createTranslateCommentaryFilter,
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
-
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
@@ -4528,14 +4527,28 @@ export function createSSETransformStreamWithLogger(
   requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
   clientTools: unknown = null,
   streamBufferBytes: number = DEFAULT_STREAM_BUFFER_BYTES,
-  pendingRequestId: StreamPendingRequestIdentity | null = null,
-  toolSearchToolNames?: ReadonlySet<string>
+  pendingRequestId: StreamPendingRequestIdentity | null = null
 ) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
-    targetFormat, sourceFormat, provider, reqLogger, toolNameMap, model, connectionId, apiKeyInfo,
-    body, onComplete, onFailure, copilotCompatibleReasoning, suppressThinkClose, requestedThinking,
-    customToolNames, toolSearchToolNames, requestToolIdentityMap, streamBufferBytes, clientTools,
+    targetFormat,
+    sourceFormat,
+    provider,
+    reqLogger,
+    toolNameMap,
+    model,
+    connectionId,
+    apiKeyInfo,
+    body,
+    onComplete,
+    onFailure,
+    copilotCompatibleReasoning,
+    suppressThinkClose,
+    requestedThinking,
+    customToolNames,
+    requestToolIdentityMap,
+    streamBufferBytes,
+    clientTools,
     pendingRequestId,
   });
 }

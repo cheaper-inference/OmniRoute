@@ -94,7 +94,11 @@ function countedChatTools(
   requestBody: JsonRecord | null | undefined,
   targetFormat?: string | null
 ): unknown {
-  if (!targetFormat || targetFormat === FORMATS.OPENAI_RESPONSES || !Array.isArray(requestBody?.input)) {
+  if (
+    !targetFormat ||
+    targetFormat === FORMATS.OPENAI_RESPONSES ||
+    !Array.isArray(requestBody?.input)
+  ) {
     return rawTools;
   }
   const discovered = collectToolSearchLoadedTools(requestBody.input);

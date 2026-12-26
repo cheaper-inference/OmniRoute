@@ -95,7 +95,9 @@ export class ToolCallLifecycle {
 
   private isToolSearchCall(name: string, declared: string | null): boolean {
     if (this.toolSearchNames === null) return name === "tool_search";
-    return Boolean((declared && this.toolSearchNames.has(declared)) || this.toolSearchNames.has(name));
+    return Boolean(
+      (declared && this.toolSearchNames.has(declared)) || this.toolSearchNames.has(name)
+    );
   }
 
   private isCustomCall(declared: string | null, nativePatch: boolean): boolean {
