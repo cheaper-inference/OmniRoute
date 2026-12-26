@@ -1,1 +1,0 @@
-- **docs:** the contributor table in the roadmap and the two pull request templates now follow the release strategy for v3.8.55 to v3.8.59. A feature pull request can still merge into the active release branch, unless a maintainer holds it for v4 with the `v4-feature` label. A held pull request stays open.
