@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { Option } from "commander";
 import { apiFetch } from "../api.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
 import { emit, EXIT_CODES, maskSecret } from "../output.mjs";
@@ -32,6 +33,13 @@ const budgetSchema = [
   { key: "remaining", header: "Remaining", formatter: (v) => `$${Number(v).toFixed(2)}` },
   { key: "pct", header: "%", formatter: (v) => `${(Number(v) * 100).toFixed(1)}%` },
 ];
+
+/** The limit each `--period` value sets, by its name in the budget API. */
+const BUDGET_LIMIT_FIELDS = {
+  daily: "dailyLimitUsd",
+  weekly: "weeklyLimitUsd",
+  monthly: "monthlyLimitUsd",
+};
 
 const quotaSchema = [
   { key: "provider", header: "Provider", width: 20 },
@@ -131,13 +139,17 @@ export function registerUsage(program, { operatorAgyEnv } = {}) {
   // budget
   const budget = usage.command("budget").description(t("usage.budget.description"));
   budget.command("list").action(runBudgetList);
-  budget.command("get [scope]").action(runBudgetGet);
+  budget.command("get [key]").action(runBudgetGet);
   budget
     .command("set <amount>")
-    .option("--scope <s>", t("usage.budget.set.scope"), "global")
-    .option("--period <p>", t("usage.budget.set.period"), "monthly")
+    .requiredOption("--scope <key>", t("usage.budget.set.key"))
+    .addOption(
+      new Option("--period <p>", t("usage.budget.set.period"))
+        .choices(Object.keys(BUDGET_LIMIT_FIELDS))
+        .default("monthly")
+    )
     .action(runBudgetSet);
-  budget.command("reset [scope]").action(runBudgetReset);
+  budget.command("reset <key>").action(runBudgetReset);
 
   // quota
   usage
@@ -203,61 +215,64 @@ export async function runUsageAnalytics(opts, cmd) {
   emit(rows, globalOpts, analyticsSchema);
 }
 
+/** Lists every enforced limit of every API key. */
 export async function runBudgetList(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await fetchOrExit("/api/usage/budget", globalOpts);
-  const data = await res.json();
-  const rows = normalizeBudgetRows(data);
+  const keys = await fetchApiKeys(globalOpts);
+  const res = await fetchOrExit("/api/usage/budget/bulk", globalOpts);
+  const { budgets } = await res.json();
+  const rows = keys.flatMap((key) => toBudgetRows(key, budgets[key.id]));
   emit(rows, globalOpts, budgetSchema);
 }
 
 export async function runBudgetGet(scope, opts, cmd) {
+  if (!scope) return runBudgetList(opts, cmd);
   const globalOpts = cmd.optsWithGlobals();
-  const p = new URLSearchParams();
-  if (scope) p.set("scope", scope);
-  const res = await fetchOrExit(`/api/usage/budget?${p}`, globalOpts);
-  const data = await res.json();
-  const rows = normalizeBudgetRows(data);
-  emit(rows, globalOpts, budgetSchema);
+  const key = await findBudgetKey(scope, globalOpts);
+  if (!key) return;
+  emit(toBudgetRows(key, await fetchBudget(key.id, globalOpts)), globalOpts, budgetSchema);
 }
 
 export async function runBudgetSet(amount, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await apiFetch("/api/usage/budget", {
-    method: "POST",
-    body: {
-      amount: Number(amount),
-      scope: opts.scope ?? "global",
-      period: opts.period ?? "monthly",
-    },
-    timeout: globalOpts.timeout,
-    acceptNotOk: true,
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    process.stderr.write(`[error] HTTP ${res.status}: ${txt.slice(0, 200)}\n`);
-    process.exit(res.exitCode ?? 1);
+  const limitUsd = Number(amount);
+  // The server reads 0 as "no limit", which is what `reset` is for.
+  if (!Number.isFinite(limitUsd) || limitUsd <= 0) {
+    failInvalidArg(t("usage.budget.set.invalidAmount", { amount }));
+    return;
   }
+  const key = await findBudgetKey(opts.scope, globalOpts);
+  if (!key) return;
+
+  // A save replaces the whole budget, so send back the settings this command does not change.
+  const { budget } = await fetchBudget(key.id, globalOpts);
+  await saveBudget(
+    {
+      apiKeyId: key.id,
+      dailyLimitUsd: budget?.dailyLimitUsd,
+      weeklyLimitUsd: budget?.weeklyLimitUsd,
+      monthlyLimitUsd: budget?.monthlyLimitUsd,
+      warningThreshold: budget?.warningThreshold,
+      resetTime: budget?.resetTime,
+      resetInterval: opts.period,
+      [BUDGET_LIMIT_FIELDS[opts.period]]: limitUsd,
+    },
+    globalOpts
+  );
   if (!globalOpts.quiet)
-    process.stdout.write(
-      `Budget set: $${Number(amount).toFixed(2)} / ${opts.scope ?? "global"} / ${opts.period ?? "monthly"}\n`
-    );
+    process.stdout.write(`Budget set: $${limitUsd.toFixed(2)} / ${key.name} / ${opts.period}\n`);
 }
 
+/** Sets every limit of an API key to 0 (no limit). Its recorded spend stays. */
 export async function runBudgetReset(scope, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await apiFetch("/api/usage/budget", {
-    method: "DELETE",
-    body: { scope: scope ?? "global" },
-    timeout: globalOpts.timeout,
-    acceptNotOk: true,
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    process.stderr.write(`[error] HTTP ${res.status}: ${txt.slice(0, 200)}\n`);
-    process.exit(res.exitCode ?? 1);
-  }
-  if (!globalOpts.quiet) process.stdout.write(`Budget reset: ${scope ?? "global"}\n`);
+  const key = await findBudgetKey(scope, globalOpts);
+  if (!key) return;
+  await saveBudget(
+    { apiKeyId: key.id, dailyLimitUsd: 0, weeklyLimitUsd: 0, monthlyLimitUsd: 0 },
+    globalOpts
+  );
+  if (!globalOpts.quiet) process.stdout.write(`Budget reset: ${key.name}\n`);
 }
 
 function isOpenCodeGoQuotaRow(row) {
@@ -443,16 +458,64 @@ function toLogRows(items) {
   }));
 }
 
-function normalizeBudgetRows(data) {
-  const items = toArray(data.budgets ?? data.items ?? (Array.isArray(data) ? data : [data]));
-  return items.map((r) => ({
-    scope: r.scope ?? r.scopeId ?? "global",
-    period: r.period ?? "monthly",
-    limit: r.limit ?? r.amount ?? 0,
-    used: r.used ?? r.spent ?? 0,
-    remaining: r.remaining ?? Math.max(0, (r.limit ?? 0) - (r.used ?? 0)),
-    pct: r.pct ?? (r.limit > 0 ? (r.used ?? 0) / r.limit : 0),
+function toBudgetRows(key, summary) {
+  return toArray(summary?.budgetCheck?.limits).map(({ period, limitUsd, usedUsd }) => ({
+    scope: key.name,
+    apiKeyId: key.id,
+    period,
+    limit: limitUsd,
+    used: usedUsd,
+    remaining: Math.max(0, limitUsd - usedUsd),
+    pct: usedUsd / limitUsd,
   }));
+}
+
+function failInvalidArg(message) {
+  process.stderr.write(`${message}\n`);
+  process.exitCode = EXIT_CODES.INVALID_ARG;
+}
+
+async function fetchApiKeys(globalOpts) {
+  const res = await fetchOrExit("/api/keys", globalOpts);
+  return (await res.json()).keys;
+}
+
+/**
+ * Finds the API key a budget command names, by ID or by name. The server saves a budget
+ * for any ID, so an unknown one has to be refused here: its limit would never apply.
+ */
+async function findBudgetKey(scope, globalOpts) {
+  const keys = await fetchApiKeys(globalOpts);
+  const byId = keys.find((key) => key.id === scope);
+  if (byId) return byId;
+  const byName = keys.filter((key) => key.name === scope);
+  if (byName.length === 1) return byName[0];
+  failInvalidArg(
+    byName.length === 0
+      ? t("usage.budget.unknownKey", { scope })
+      : t("usage.budget.ambiguousKey", { scope, ids: byName.map((key) => key.id).join(", ") })
+  );
+  return null;
+}
+
+async function fetchBudget(apiKeyId, globalOpts) {
+  const params = new URLSearchParams({ apiKeyId });
+  const res = await fetchOrExit(`/api/usage/budget?${params}`, globalOpts);
+  return res.json();
+}
+
+async function saveBudget(body, globalOpts) {
+  const res = await apiFetch("/api/usage/budget", {
+    method: "POST",
+    body,
+    timeout: globalOpts.timeout,
+    acceptNotOk: true,
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    process.stderr.write(`[error] HTTP ${res.status}: ${txt.slice(0, 200)}\n`);
+    process.exit(res.exitCode ?? 1);
+  }
 }
 
 async function fetchOrExit(path, globalOpts) {
