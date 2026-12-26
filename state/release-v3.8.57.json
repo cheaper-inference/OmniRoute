@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b45",
+    "batchId": "b46",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b45-d9dd9c0cdea8",
-    "candidateSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
-    "baseSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-    "treeSha": "e664de2c0cdb02f80ea0eb41481ff2e3bf751769",
+    "candidateRef": "omni-queue/release-v3.8.57/b46-ab72be1bdaed",
+    "candidateSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+    "baseSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
+    "treeSha": "120ae45bc531271258fd0a5c143a47f9b3a0ad8b",
     "prs": [
+      {
+        "n": 24177,
+        "head": "236a485b6e28893b206310b6d6dc0da4f4041702",
+        "title": "fix(api): refuse a translator send to a provider without a known address",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T04:53:40Z"
+      },
+      {
+        "n": 24175,
+        "head": "d69d84d832e5d3f2f9e818e048ef5d0e68366041",
+        "title": "docs: match the roadmap table and pull request templates to the v4-feature rule",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T04:53:48Z"
+      },
+      {
+        "n": 24178,
+        "head": "0d355031924220db09d5a88dd5473a5f0e99f933",
+        "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T04:57:18Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T04:58:43.090Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
+    "chainPrs": [
       {
         "n": 24163,
         "head": "628dcb14c021a406ba9a401b4f2e7bca11acbd64",
@@ -31,14 +59,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T04:42:28Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T04:44:41.682Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
+      "ref": "omni-queue/release-v3.8.57/b45-d9dd9c0cdea8",
+      "status": "green",
+      "startedAt": "2026-12-26T04:44:41.682Z",
+      "signatures": []
+    },
     {
       "baseSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
       "ref": "omni-queue/release-v3.8.57/b44-20df5e293353",
@@ -101,23 +131,16 @@
       "status": "green",
       "startedAt": "2026-12-26T01:59:23.976Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
-      "ref": "omni-queue/release-v3.8.57/b34-ac5bdb9f46dc",
-      "status": "green",
-      "startedAt": "2026-12-26T00:39:28.384Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 46,
-    "ciRuns": 46,
-    "landedPrs": 158,
-    "landedBatches": 38,
+    "batchSeq": 47,
+    "ciRuns": 47,
+    "landedPrs": 161,
+    "landedBatches": 39,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -3023,40 +3046,85 @@
       ],
       "sha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51901295716"
+    },
+    {
+      "at": "2026-12-26T05:12:54.264Z",
+      "type": "land-blessed",
+      "batchId": "b45",
+      "prs": [
+        24163,
+        24171,
+        24123
+      ],
+      "sha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51901295716"
+    },
+    {
+      "at": "2026-12-26T05:12:57.693Z",
+      "type": "landed",
+      "batchId": "b45",
+      "prs": [
+        24163,
+        24171,
+        24123
+      ],
+      "sha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51901295716"
+    },
+    {
+      "at": "2026-12-26T05:14:31.240Z",
+      "type": "batch-started",
+      "batchId": "b47",
+      "prs": [
+        24111,
+        24109,
+        24119
+      ],
+      "sha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
+      "detail": "3 PR(s) on ab72be1bdaed; window 12; stacked on b46, compared with 20df5e293353",
+      "labeledAt": {
+        "24109": "2026-12-26T05:02:33Z",
+        "24111": "2026-12-26T05:01:03Z",
+        "24119": "2026-12-26T05:07:38Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51901295716"
     }
   ],
-  "updatedAt": "2026-12-26T05:12:52.255Z",
+  "updatedAt": "2026-12-26T05:14:32.599Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T04:58:03.042Z",
+  "lastFullReadAt": "2026-12-26T05:13:07.526Z",
   "stack": [
     {
-      "batchId": "b46",
-      "candidateRef": "omni-queue/release-v3.8.57/b46-ab72be1bdaed",
-      "candidateSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
-      "baseSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
+      "batchId": "b47",
+      "candidateRef": "omni-queue/release-v3.8.57/b47-d4b0bcd4b8f2",
+      "candidateSha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
+      "baseSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
       "compareSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-      "treeSha": "120ae45bc531271258fd0a5c143a47f9b3a0ad8b",
+      "treeSha": "1856098c04f2517e9c46b06ba9c15e700a25f349",
       "prs": [
         {
-          "n": 24177,
-          "head": "236a485b6e28893b206310b6d6dc0da4f4041702",
-          "title": "fix(api): refuse a translator send to a provider without a known address",
+          "n": 24111,
+          "head": "a623e14bbb6b5ddc1c8b0964d51d061790f7d26f",
+          "title": "fix(i18n): keep product names untranslated on the CLI tools page",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T04:53:40Z"
+          "labeledAt": "2026-12-26T05:01:03Z"
         },
         {
-          "n": 24175,
-          "head": "d69d84d832e5d3f2f9e818e048ef5d0e68366041",
-          "title": "docs: match the roadmap table and pull request templates to the v4-feature rule",
+          "n": 24109,
+          "head": "c6904c2833a1e67683ae09f3141ce8896ffeeb57",
+          "title": "fix(dashboard): keep old spend out of the Costs forecast",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T04:53:48Z"
+          "labeledAt": "2026-12-26T05:02:33Z"
         },
         {
-          "n": 24178,
-          "head": "0d355031924220db09d5a88dd5473a5f0e99f933",
-          "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
+          "n": 24119,
+          "head": "c94cf8a3f72c72f4094fe239ad9917f21199cfc6",
+          "title": "fix(dashboard): save the cooldown waits set in Settings > Resilience",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T04:57:18Z"
+          "labeledAt": "2026-12-26T05:07:38Z"
         }
       ],
       "chainPrs": [
@@ -3080,14 +3148,31 @@
           "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-26T04:42:28Z"
+        },
+        {
+          "n": 24177,
+          "head": "236a485b6e28893b206310b6d6dc0da4f4041702",
+          "title": "fix(api): refuse a translator send to a provider without a known address",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:53:40Z"
+        },
+        {
+          "n": 24175,
+          "head": "d69d84d832e5d3f2f9e818e048ef5d0e68366041",
+          "title": "docs: match the roadmap table and pull request templates to the v4-feature rule",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:53:48Z"
+        },
+        {
+          "n": 24178,
+          "head": "0d355031924220db09d5a88dd5473a5f0e99f933",
+          "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:57:18Z"
         }
       ],
-      "startedAt": "2026-12-26T04:58:43.090Z",
+      "startedAt": "2026-12-26T05:14:21.569Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T05:12:52.255Z"
-  }
+  ]
 }
