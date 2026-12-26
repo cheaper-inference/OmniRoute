@@ -10,7 +10,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const { backupDbFileAwaited, restoreDbBackup } = await import("../../src/lib/db/backup.ts");
-const { closeAuditDb, getAuditStats, logToolCall } =
+const { __setBetterSqliteLoaderForTests, closeAuditDb, getAuditStats, logToolCall } =
   await import("../../open-sse/mcp-server/audit.ts");
 
 const auditedTools = () =>
@@ -52,4 +52,20 @@ test("the audit connection stays closed while the files are being replaced", asy
 
   await logToolCall("after_swap", {}, {}, 1, true);
   assert.deepEqual(auditedTools(), ["after_restore", "after_swap"]);
+});
+
+test("a connection that was still opening when the swap began is not kept", async () => {
+  closeAuditDb();
+  // Without the better-sqlite3 binding, the audit log waits for node:sqlite before it opens the file.
+  __setBetterSqliteLoaderForTests(() => {
+    globalThis.__omnirouteDbSwapInProgress = true;
+    throw new Error("Could not locate the bindings file");
+  });
+  try {
+    await logToolCall("opened_late", {}, {}, 1, true);
+    assert.equal(globalThis.__omnirouteMcpAuditDb, undefined);
+  } finally {
+    __setBetterSqliteLoaderForTests(null);
+    globalThis.__omnirouteDbSwapInProgress = false;
+  }
 });

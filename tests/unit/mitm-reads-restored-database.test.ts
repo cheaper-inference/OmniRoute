@@ -2,7 +2,8 @@
  * #23817: the standalone AgentBridge proxy reads the model mappings from the OmniRoute database.
  * It must not keep the file open: a kept connection blocks a restore on Windows, and on the other
  * systems it keeps answering from the database that the restore replaced. This runs the real
- * server.cjs against a loopback router stub, so no provider is contacted.
+ * server.cjs against a loopback router stub. Without a mapping the proxy would forward the chat to
+ * the provider, so name resolution is closed in its process: the test then fails on this machine.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -19,6 +20,7 @@ const serverPath = path.resolve(import.meta.dirname, "../../src/mitm/server.cjs"
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-mitm-restore-"));
 const dbFile = path.join(dataDir, "storage.sqlite");
 const statsFile = path.join(dataDir, "mitm", "stats.json");
+const closedDnsFile = path.join(dataDir, "closed-dns.cjs");
 const TARGET_HOST = "daily-cloudcode-pa.googleapis.com";
 
 const routedModels: string[] = [];
@@ -62,7 +64,12 @@ async function startProxy(): Promise<number> {
   const routerPort = await listen(router);
   const port = await freePort();
   let failure = "";
-  child = spawn(process.execPath, [serverPath], {
+  fs.writeFileSync(
+    closedDnsFile,
+    `require("node:dns").Resolver.prototype.resolve4 = (_host, done) =>
+      done(Object.assign(new Error("closed by the test"), { code: "ECLOSEDBYTEST" }));`
+  );
+  child = spawn(process.execPath, ["--require", closedDnsFile, serverPath], {
     env: {
       ...process.env,
       DATA_DIR: dataDir,

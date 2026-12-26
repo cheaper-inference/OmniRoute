@@ -285,6 +285,12 @@ async function openFallbackAuditDb(
   }
 }
 
+// The fallback waits for node:sqlite before it opens the file, and a restore may start in that wait.
+function keepFallbackAuditDb(database: AuditDatabase | null): AuditDatabase | null {
+  setCachedAuditDb(database);
+  return globalThis.__omnirouteDbSwapInProgress && closeAuditDb() ? null : database;
+}
+
 /**
  * Lazy-load the database connection.
  * Uses the same SQLite database as the main OmniRoute app.
@@ -350,9 +356,7 @@ async function getDb(): Promise<AuditDatabase | null> {
         setCachedAuditDb(null);
         return null;
       }
-      const fallbackDb = await openFallbackAuditDb(dbPath, nativeMessage);
-      setCachedAuditDb(fallbackDb);
-      return fallbackDb;
+      return keepFallbackAuditDb(await openFallbackAuditDb(dbPath, nativeMessage));
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
