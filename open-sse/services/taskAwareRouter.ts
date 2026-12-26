@@ -520,6 +520,16 @@ function matchesModelScope(modelId: string, entry: string): boolean {
   );
 }
 
+/** Only `targetModels` when any is set, and never `excludedModels` (#20294). */
+function isModelInScope(
+  modelId: string,
+  { targetModels, excludedModels }: Pick<TaskRoutingConfig, "targetModels" | "excludedModels">
+): boolean {
+  const covers = (entries?: string[]) =>
+    Boolean(entries?.some((entry) => matchesModelScope(modelId, entry)));
+  return (!targetModels?.length || covers(targetModels)) && !covers(excludedModels);
+}
+
 // ── Complexity escalation ────────────────────────────────────────────────────
 
 /** Utility traffic stays cheap, and the escalation model may not accept images. */
@@ -600,21 +610,7 @@ export function applyTaskAwareRouting(originalModel: string, body: any): TaskRou
 
   const modelId = typeof originalModel === "string" ? originalModel : "";
 
-  // Target model filter: if specified, only intercept matching models (#20294)
-  if (
-    config.targetModels &&
-    config.targetModels.length > 0 &&
-    !config.targetModels.some((m) => matchesModelScope(modelId, m))
-  ) {
-    return { model: originalModel, taskType: "chat", wasRouted: false };
-  }
-
-  // Excluded model filter: models or combos that must never be overridden (#20294)
-  if (
-    config.excludedModels &&
-    config.excludedModels.length > 0 &&
-    config.excludedModels.some((m) => matchesModelScope(modelId, m))
-  ) {
+  if (!isModelInScope(modelId, config)) {
     return { model: originalModel, taskType: "chat", wasRouted: false };
   }
 
