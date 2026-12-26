@@ -868,9 +868,9 @@ Verzameld op 2026-12-23.
 | npm-downloads, afgelopen 30 dagen           |   249,000+ | `omniroute`, de 30 dagen vóór de verzameldatum                                                           |
 | Docker-pulls, beide images                  | 2,688,000+ | `diegosouzapw/omniroute` en `cheaperinference/omniroute`, sinds februari 2026                            |
 | Downloads van alle GitHub-release-assets    |   775,000+ | Installatieprogramma's plus updatemanifesten, bronarchieven, SBOM's en optionele pakketten               |
-| Discord-leden                               |      2,578 | Leden van de Discord-server van het project                                                              |
-| Telegram-leden                              |      2,414 | Leden van de Telegram-groep van het project                                                              |
-| WhatsApp-volgers                            |        379 | Volgers van het WhatsApp-kanaal van het project                                                          |
+| Discord-leden                               |      2,582 | Leden van de Discord-server van het project                                                              |
+| Telegram-leden                              |      2,419 | Leden van de Telegram-groep van het project                                                              |
+| WhatsApp-volgers                            |        378 | Volgers van het WhatsApp-kanaal van het project                                                          |
 | npm-downloads sinds eerste publicatie       | 1.450.000+ | `omniroute`, 14 februari – 15 november 2026                                                              |
 | Docker-pulls, historisch image              |  2.167.893 | `diegosouzapw/omniroute`, februari – 29 november 2026                                                    |
 | Docker-pulls, image van organisatie         |      7.906 | `cheaperinference/omniroute`, het officiële image, 16 – 29 november 2026                                 |
@@ -1428,12 +1428,12 @@ Titels en bijschriften van makers zijn van henzelf. Sommige beloven meer dan Omn
 
 | <img width="2000" height="0" alt=""> Platform |   Video's | Bekende weergaven |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,547 |        17,527,377 |
-| Instagram                                     |       680 |        18,210,203 |
-| TikTok                                        |       838 |        13,668,846 |
-| **Totaal**                                    | **4,065** |    **49,406,426** |
+| YouTube                                       |     2,567 |        17,527,377 |
+| Instagram                                     |       681 |        18,210,203 |
+| TikTok                                        |       846 |        13,668,846 |
+| **Totaal**                                    | **4,094** |    **49,406,426** |
 
-Momentopname van 2026-12-23: **4,065 unieke video's** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 bekende weergaven**, **2,505 kanalen en profielen**. Duplicaten worden samengevoegd op basis van de canonieke URL, waarbij het hoogste aantal wordt behouden; video's waarvoor nog geen weergaveaantal beschikbaar is, worden niet meegeteld. De verzameltijden verschillen per platform.
+Momentopname van 2026-12-23: **4,094 unieke video's** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 bekende weergaven**, **2,522 kanalen en profielen**. Duplicaten worden samengevoegd op basis van de canonieke URL, waarbij het hoogste aantal wordt behouden; video's waarvoor nog geen weergaveaantal beschikbaar is, worden niet meegeteld. De verzameltijden verschillen per platform.
 
 ### Als je een video hebt gemaakt
 

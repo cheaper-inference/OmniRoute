@@ -868,9 +868,9 @@ A szolgáltatói korlátok és a jogosultsági feltételek változhatnak; kvóta
 | npm-letöltések, az elmúlt 30 napban          |   249,000+ | `omniroute`, az adatgyűjtés dátuma előtti 30 nap                                                                |
 | Docker-letöltések, mindkét lemezkép esetében | 2,688,000+ | `diegosouzapw/omniroute` és `cheaperinference/omniroute`, 2026 februárja óta                                    |
 | Az összes GitHub-kiadási eszközletöltés      |   775,000+ | Telepítők, valamint frissítési jegyzékek, forrásarchívumok, SBOM-ok és opcionális csomagok                      |
-| Discord-tagok                                |      2,578 | A projekt Discord-szerverének tagjai                                                                            |
-| Telegram-tagok                               |      2,414 | A projekt Telegram-csoportjának tagjai                                                                          |
-| WhatsApp-követők                             |        379 | A projekt WhatsApp-csatornájának követői                                                                        |
+| Discord-tagok                                |      2,582 | A projekt Discord-szerverének tagjai                                                                            |
+| Telegram-tagok                               |      2,419 | A projekt Telegram-csoportjának tagjai                                                                          |
+| WhatsApp-követők                             |        378 | A projekt WhatsApp-csatornájának követői                                                                        |
 | npm-letöltések az első közzététel óta        | 1 450 000+ | `omniroute`, 2026. február 14. – november 15.                                                                   |
 | Docker-letöltések, korábbi image             |  2 167 893 | `diegosouzapw/omniroute`, 2026. február – november 29.                                                          |
 | Docker-letöltések, szervezeti image          |      7 906 | `cheaperinference/omniroute`, a hivatalos image, 2026. november 16–29.                                          |
@@ -1427,12 +1427,12 @@ Az alkotói címek és feliratok a szerzők sajátjai. Néhányuk többet ígér
 
 | <img width="2000" height="0" alt=""> Platform |    Videók | Ismert megtekintések |
 | --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,547 |           17,527,377 |
-| Instagram                                     |       680 |           18,210,203 |
-| TikTok                                        |       838 |           13,668,846 |
-| **Összesen**                                  | **4,065** |       **49,406,426** |
+| YouTube                                       |     2,567 |           17,527,377 |
+| Instagram                                     |       681 |           18,210,203 |
+| TikTok                                        |       846 |           13,668,846 |
+| **Összesen**                                  | **4,094** |       **49,406,426** |
 
-A 2026-12-23-i állapot: **4,065 egyedi videó** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ismert megtekintés**, **2,505 csatorna és profil**. A duplikátumokat kanonikus URL alapján egyesítjük, és a legmagasabb számlálót tartjuk meg; a még megtekintésszámmal nem rendelkező videók nem kerülnek beszámításra. A gyűjtési időpontok platformonként eltérnek.
+A 2026-12-23-i állapot: **4,094 egyedi videó** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 ismert megtekintés**, **2,522 csatorna és profil**. A duplikátumokat kanonikus URL alapján egyesítjük, és a legmagasabb számlálót tartjuk meg; a még megtekintésszámmal nem rendelkező videók nem kerülnek beszámításra. A gyűjtési időpontok platformonként eltérnek.
 
 ### Ha készítettél egy videót
 

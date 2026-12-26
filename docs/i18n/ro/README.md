@@ -868,9 +868,9 @@ Colectat la 2026-12-23.
 | descărcări npm, ultimele 30 de zile              |   249,000+ | `omniroute`, cele 30 de zile anterioare datei colectării                                                                 |
 | extrageri Docker, ambele imagini                 | 2,688,000+ | `diegosouzapw/omniroute` și `cheaperinference/omniroute`, din februarie 2026                                             |
 | toate descărcările resurselor versiunilor GitHub |   775,000+ | instalatoare plus manifeste de actualizare, arhive sursă, SBOM-uri și pachete opționale                                  |
-| Membri Discord                                   |      2,578 | Membrii serverului Discord al proiectului                                                                                |
-| Membri Telegram                                  |      2,414 | Membrii grupului Telegram al proiectului                                                                                 |
-| Urmăritori WhatsApp                              |        379 | Urmăritorii canalului WhatsApp al proiectului                                                                            |
+| Membri Discord                                   |      2,582 | Membrii serverului Discord al proiectului                                                                                |
+| Membri Telegram                                  |      2,419 | Membrii grupului Telegram al proiectului                                                                                 |
+| Urmăritori WhatsApp                              |        378 | Urmăritorii canalului WhatsApp al proiectului                                                                            |
 | descărcări npm de la prima publicare             | 1,450,000+ | `omniroute`, 14 februarie – 15 noiembrie 2026                                                                            |
 | extrageri Docker, imagine istorică               |  2,167,893 | `diegosouzapw/omniroute`, februarie – 29 noiembrie 2026                                                                  |
 | extrageri Docker, imaginea organizației          |      7,906 | `cheaperinference/omniroute`, imaginea oficială, 16 – 29 noiembrie 2026                                                  |
@@ -1428,12 +1428,12 @@ Titlurile și descrierile creatorilor le aparțin. Unele promit mai mult decât 
 
 | <img width="2000" height="0" alt=""> Platformă | Videoclipuri | Vizualizări cunoscute |
 | ---------------------------------------------- | -----------: | --------------------: |
-| YouTube                                        |        2,547 |            17,527,377 |
-| Instagram                                      |          680 |            18,210,203 |
-| TikTok                                         |          838 |            13,668,846 |
-| **Total**                                      |    **4,065** |        **49,406,426** |
+| YouTube                                        |        2,567 |            17,527,377 |
+| Instagram                                      |          681 |            18,210,203 |
+| TikTok                                         |          846 |            13,668,846 |
+| **Total**                                      |    **4,094** |        **49,406,426** |
 
-Instantaneu din 2026-12-23: **4,065 de videoclipuri unice** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 de vizualizări cunoscute**, **2,505 de canale și profiluri**. Duplicatele sunt reunite după URL-ul canonic, păstrând cel mai mare număr; videoclipurile fără un număr de vizualizări nu sunt încă numărate. Momentele colectării variază în funcție de platformă.
+Instantaneu din 2026-12-23: **4,094 de videoclipuri unice** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 de vizualizări cunoscute**, **2,522 de canale și profiluri**. Duplicatele sunt reunite după URL-ul canonic, păstrând cel mai mare număr; videoclipurile fără un număr de vizualizări nu sunt încă numărate. Momentele colectării variază în funcție de platformă.
 
 ### Dacă ați realizat un videoclip
 

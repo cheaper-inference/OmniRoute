@@ -819,16 +819,16 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-24.
+Collected on 2026-12-25.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
 | npm downloads, last 30 days        |   249,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,708,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   782,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
-| Discord members                    |      2,578 | Members of the project's Discord server                                                              |
-| Telegram members                   |      2,414 | Members of the project's Telegram group                                                              |
-| WhatsApp followers                 |        379 | Followers of the project's WhatsApp channel                                                          |
+| Docker pulls, both images          | 2,730,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   788,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,582 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,419 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        378 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -1360,12 +1360,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,547 |     17,620,262 |
-| Instagram                                     |       680 |     18,244,253 |
-| TikTok                                        |       838 |     13,850,645 |
-| **Total**                                     | **4,065** | **49,715,160** |
+| YouTube                                       |     2,567 |     17,762,671 |
+| Instagram                                     |       681 |     18,293,211 |
+| TikTok                                        |       846 |     14,047,729 |
+| **Total**                                     | **4,094** | **50,103,611** |
 
-Snapshot of 2026-12-24: **4,065 unique videos** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,715,160 known views**, **2,505 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-25: **4,094 unique videos** (YouTube 2,567 · TikTok 846 · Instagram 681), **50,103,611 known views**, **2,522 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 

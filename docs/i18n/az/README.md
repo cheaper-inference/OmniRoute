@@ -868,9 +868,9 @@ Provayder limitləri və uyğunluq şərtləri dəyişə bilər; kvotaya əsasla
 | Son 30 gündə npm yükləmələri                    |   249,000+ | `omniroute`, toplama tarixindən əvvəlki 30 gün                                                                 |
 | Hər iki Docker imicinin çəkilməsi               | 2,688,000+ | `diegosouzapw/omniroute` və `cheaperinference/omniroute`, 2026-cı ilin fevralından                             |
 | GitHub buraxılış aktivlərinin bütün yükləmələri |   775,000+ | Quraşdırıcılar, yeniləmə manifestləri, mənbə arxivləri, SBOM-lar və əlavə paketlər                             |
-| Discord üzvləri                                 |      2,578 | Layihənin Discord serverinin üzvləri                                                                           |
-| Telegram üzvləri                                |      2,414 | Layihənin Telegram qrupunun üzvləri                                                                            |
-| WhatsApp izləyiciləri                           |        379 | Layihənin WhatsApp kanalının izləyiciləri                                                                      |
+| Discord üzvləri                                 |      2,582 | Layihənin Discord serverinin üzvləri                                                                           |
+| Telegram üzvləri                                |      2,419 | Layihənin Telegram qrupunun üzvləri                                                                            |
+| WhatsApp izləyiciləri                           |        378 | Layihənin WhatsApp kanalının izləyiciləri                                                                      |
 | İlk yayımdan bəri npm yükləmələri               | 1,450,000+ | `omniroute`, 14 fevral – 15 noyabr 2026                                                                        |
 | Tarixi Docker imicinin çəkilməsi                |  2,167,893 | `diegosouzapw/omniroute`, fevral – 29 noyabr 2026                                                              |
 | Təşkilat imicinin Docker çəkilməsi              |      7,906 | `cheaperinference/omniroute`, rəsmi imic, 16 – 29 noyabr 2026                                                  |
@@ -1426,12 +1426,12 @@ Yaradıcı adları və başlıqları onlara məxsusdur. Bəziləri OmniRoute-un 
 
 | <img width="2000" height="0" alt=""> Platforma |  Videolar | Məlum baxışlar |
 | ---------------------------------------------- | --------: | -------------: |
-| YouTube                                        |     2,547 |     17,527,377 |
-| Instagram                                      |       680 |     18,210,203 |
-| TikTok                                         |       838 |     13,668,846 |
-| **Cəmi**                                       | **4,065** | **49,406,426** |
+| YouTube                                        |     2,567 |     17,527,377 |
+| Instagram                                      |       681 |     18,210,203 |
+| TikTok                                         |       846 |     13,668,846 |
+| **Cəmi**                                       | **4,094** | **49,406,426** |
 
-2026-12-23 tarixindəki vəziyyət: **4,065 unikal video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 məlum baxış**, **2,505 kanal və profil**. Dublikatlar kanonik URL-ə əsasən birləşdirilir və ən yüksək say saxlanılır; hələ baxış sayı olmayan videolar hesablanmır. Məlumatların toplanma vaxtları platformadan asılı olaraq dəyişir.
+2026-12-23 tarixindəki vəziyyət: **4,094 unikal video** (YouTube 2,567 · TikTok 846 · Instagram 681), **49,406,426 məlum baxış**, **2,522 kanal və profil**. Dublikatlar kanonik URL-ə əsasən birləşdirilir və ən yüksək say saxlanılır; hələ baxış sayı olmayan videolar hesablanmır. Məlumatların toplanma vaxtları platformadan asılı olaraq dəyişir.
 
 ### Video hazırlamısınızsa
 
