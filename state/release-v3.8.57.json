@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 45,
-    "ciRuns": 45,
+    "batchSeq": 46,
+    "ciRuns": 46,
     "landedPrs": 158,
     "landedBatches": 38,
     "redBatches": 4,
@@ -2990,9 +2990,87 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51898302896"
+    },
+    {
+      "at": "2026-12-26T04:58:46.555Z",
+      "type": "batch-started",
+      "batchId": "b46",
+      "prs": [
+        24177,
+        24175,
+        24178
+      ],
+      "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+      "detail": "3 PR(s) on d9dd9c0cdea8; window 12; stacked on b45, compared with 20df5e293353",
+      "labeledAt": {
+        "24175": "2026-12-26T04:53:48Z",
+        "24177": "2026-12-26T04:53:40Z",
+        "24178": "2026-12-26T04:57:18Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51899759368"
     }
   ],
-  "updatedAt": "2026-12-26T04:51:11.451Z",
+  "updatedAt": "2026-12-26T04:58:48.177Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T04:51:06.435Z"
+  "lastFullReadAt": "2026-12-26T04:58:03.042Z",
+  "stack": [
+    {
+      "batchId": "b46",
+      "candidateRef": "omni-queue/release-v3.8.57/b46-ab72be1bdaed",
+      "candidateSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+      "baseSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
+      "compareSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
+      "treeSha": "120ae45bc531271258fd0a5c143a47f9b3a0ad8b",
+      "prs": [
+        {
+          "n": 24177,
+          "head": "236a485b6e28893b206310b6d6dc0da4f4041702",
+          "title": "fix(api): refuse a translator send to a provider without a known address",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:53:40Z"
+        },
+        {
+          "n": 24175,
+          "head": "d69d84d832e5d3f2f9e818e048ef5d0e68366041",
+          "title": "docs: match the roadmap table and pull request templates to the v4-feature rule",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:53:48Z"
+        },
+        {
+          "n": 24178,
+          "head": "0d355031924220db09d5a88dd5473a5f0e99f933",
+          "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:57:18Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24163,
+          "head": "628dcb14c021a406ba9a401b4f2e7bca11acbd64",
+          "title": "fix(pii): mask streamed replies like normal ones",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:27:26Z"
+        },
+        {
+          "n": 24171,
+          "head": "841f1ecb23db8e5edb962a147f258677909aceab",
+          "title": "fix(i18n): keep \"Batch\" in German compound words",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:27:33Z"
+        },
+        {
+          "n": 24123,
+          "head": "e47cc48cfcc79b4527c2ece97f0b91489224a8c9",
+          "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:42:28Z"
+        }
+      ],
+      "startedAt": "2026-12-26T04:58:43.090Z",
+      "status": "testing"
+    }
+  ]
 }
