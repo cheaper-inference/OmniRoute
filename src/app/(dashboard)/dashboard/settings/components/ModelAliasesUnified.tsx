@@ -6,11 +6,7 @@ import { Button, Card, Collapsible, Input, SegmentedControl } from "@/shared/com
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
 import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
-
-interface WildcardAlias {
-  pattern: string;
-  target: string;
-}
+import { updateWildcardAliases, type WildcardAlias } from "./updateWildcardAliases";
 
 type AliasMode = "exact" | "wildcard";
 
@@ -114,22 +110,11 @@ export default function ModelAliasesUnified() {
     if (!fromValue.trim() || !toValue.trim()) return;
     setSaving(true);
     try {
-      const settingsRes = await fetch("/api/settings", { cache: "no-store" });
-      if (!settingsRes.ok) throw new Error("Failed to load current settings");
-      const settingsData = await settingsRes.json();
-      const revision =
-        typeof settingsData.settingsRevision === "number" ? settingsData.settingsRevision : 0;
-      const currentWildcards = Array.isArray(settingsData.wildcardAliases)
-        ? settingsData.wildcardAliases
-        : wildcardAliases;
-      const updated = [...currentWildcards, { pattern: fromValue.trim(), target: toValue.trim() }];
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wildcardAliases: updated, expectedRevision: revision }),
-      });
-      if (res.status === 409) throw new Error("Settings conflict — refresh and retry");
-      if (!res.ok) throw new Error("Failed to save wildcard alias");
+      const updated = await updateWildcardAliases(
+        wildcardAliases,
+        (current) => [...current, { pattern: fromValue.trim(), target: toValue.trim() }],
+        "Failed to save wildcard alias"
+      );
       setWildcardAliases(updated);
       setFromValue("");
       setToValue("");
@@ -145,22 +130,11 @@ export default function ModelAliasesUnified() {
   const removeWildcardAlias = async (index: number) => {
     setSaving(true);
     try {
-      const settingsRes = await fetch("/api/settings", { cache: "no-store" });
-      if (!settingsRes.ok) throw new Error("Failed to load current settings");
-      const settingsData = await settingsRes.json();
-      const revision =
-        typeof settingsData.settingsRevision === "number" ? settingsData.settingsRevision : 0;
-      const currentWildcards = Array.isArray(settingsData.wildcardAliases)
-        ? settingsData.wildcardAliases
-        : wildcardAliases;
-      const updated = currentWildcards.filter((_, currentIndex) => currentIndex !== index);
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wildcardAliases: updated, expectedRevision: revision }),
-      });
-      if (res.status === 409) throw new Error("Settings conflict — refresh and retry");
-      if (!res.ok) throw new Error("Failed to remove wildcard alias");
+      const updated = await updateWildcardAliases(
+        wildcardAliases,
+        (current) => current.filter((_, currentIndex) => currentIndex !== index),
+        "Failed to remove wildcard alias"
+      );
       setWildcardAliases(updated);
       showStatus("success", translateOrFallback(t, "saved", "Saved"));
     } catch (error) {
