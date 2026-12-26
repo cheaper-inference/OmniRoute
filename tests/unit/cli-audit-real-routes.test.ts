@@ -35,13 +35,21 @@ function serve(handler: Handler) {
 
 const cmdFor = (output: string) => ({ optsWithGlobals: () => ({ output }) });
 
+/** The command prints strings. The test runner reports in buffers on the same stream: let those by. */
+function capture(into: string[], original: typeof process.stdout.write) {
+  return ((chunk: string | Uint8Array) =>
+    typeof chunk === "string"
+      ? into.push(chunk) > 0
+      : original.call(process.stdout, chunk)) as typeof original;
+}
+
 /** Runs the command and returns what it printed and the exit code it asked for. */
 async function run(fn: () => Promise<unknown>) {
   const out: string[] = [];
   const err: string[] = [];
   const stdout = process.stdout.write;
   const stderr = process.stderr.write;
-  process.stdout.write = ((chunk: string) => out.push(String(chunk)) > 0) as typeof stdout;
+  process.stdout.write = capture(out, stdout);
   process.stderr.write = ((chunk: string) => err.push(String(chunk)) > 0) as typeof stderr;
   try {
     await fn();
@@ -114,10 +122,55 @@ for (const [name, start] of [
 test("the table shows the resource and the result of both logs", async () => {
   const { out } = await run(() => cli.runAuditTail({ source: "all", limit: 4 }, cmdFor("table")));
   const line = (text: string) => out.split("\n").find((l) => l.includes(text)) ?? "";
-  assert.match(line("openai-1202"), /✓/);
+  assert.match(line("openai-1202"), /✓.*\{"note":"comma/);
   assert.match(line("=1+1"), /failed/);
   assert.match(line("omniroute_ok"), /✓/);
   assert.match(line("omniroute_bad"), /failed.*timeout/);
+});
+
+test("tail --follow shows an MCP call logged before a compliance event it already showed", async (t) => {
+  const db = core.getDbInstance();
+  t.after(() => {
+    db.prepare("DELETE FROM mcp_tool_audit WHERE tool_name = 'omniroute_late'").run();
+    db.prepare("DELETE FROM audit_log WHERE action = 'late.event'").run();
+  });
+  let polls = 0;
+  serve((url) => {
+    const isPoll = url.searchParams.get("limit") === "50";
+    if (isPoll && url.pathname === "/api/compliance/audit-log" && ++polls === 1) {
+      db.prepare(
+        "INSERT INTO mcp_tool_audit (tool_name, success, created_at) VALUES ('omniroute_late', 1, '2026-06-03 11:00:01')"
+      ).run();
+      compliance.logAuditEvent({
+        action: "late.event",
+        actor: "admin",
+        createdAt: "2026-06-03T11:00:02.000Z",
+      });
+    }
+    // The loop has no end of its own: the third poll stops it.
+    if (polls === 3) throw new Error("stop");
+    return realRoutes(url);
+  });
+  const { out } = await run(() =>
+    assert.rejects(
+      cli.runAuditTail({ source: "all", limit: 5, follow: true }, cmdFor("jsonl")),
+      /stop/
+    )
+  );
+  const actions = out
+    .trimEnd()
+    .split("\n")
+    .map((l) => (JSON.parse(l) as Row).action);
+  // Each new entry once, after the five that were there.
+  assert.deepEqual(actions.slice(5), ["late.event", "omniroute_late"]);
+});
+
+test("search says that the MCP log ignores the filters", async () => {
+  const opts = { source: "all", limit: 5, since: "2026-06-01", action: "provider" };
+  const { err } = await run(() => cli.runAuditSearch("openai", opts, cmdFor("json")));
+  assert.match(err, /MCP log cannot be filtered: --since, --action ignored there/);
+  const alone = { ...opts, source: "compliance" };
+  assert.equal((await run(() => cli.runAuditSearch("openai", alone, cmdFor("json")))).err, "");
 });
 
 test("export writes every entry, one JSON object per line", async () => {
@@ -153,6 +206,40 @@ test("export --source mcp writes the MCP log", async () => {
       ["omniroute_ok", "true", ""],
     ]
   );
+});
+
+test("export keeps the period across pages", async () => {
+  const { text, exitCode } = await exportTo("period.jsonl", {
+    source: "compliance",
+    since: "2026-06-01T00:00:01Z",
+    until: "2026-06-01T00:10:00Z",
+  });
+  assert.equal((text ?? "").trimEnd().split("\n").length, 600);
+  assert.equal(exitCode, undefined);
+});
+
+test("export stops when the server keeps sending the same page", async () => {
+  const page = Array.from({ length: 500 }, (_, i) => ({ id: i + 1 }));
+  let requests = 0;
+  serve(() => {
+    if (++requests > 5) throw new Error("still asking");
+    return Response.json(page);
+  });
+  const { text, err, exitCode } = await exportTo("stuck.jsonl", { source: "compliance" });
+  assert.equal((text ?? "").trimEnd().split("\n").length, 500);
+  assert.match(err, /Incomplete export: 500 of an unknown number of entries/);
+  assert.equal(exitCode, 1);
+});
+
+test("an incomplete MCP export does not advise options that log ignores", async () => {
+  serve((url) => {
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    return Response.json({ entries: [{ id: 1 }], total: 3, limit: 500, offset });
+  });
+  const { err, exitCode } = await exportTo("mcp-cut.jsonl", { source: "mcp" });
+  assert.match(err, /Incomplete export: 1 of 3 entries\. Run the export again\./);
+  assert.doesNotMatch(err, /--since/);
+  assert.equal(exitCode, 1);
 });
 
 test("export says so and fails when the route cannot reach every entry", async () => {
