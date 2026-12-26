@@ -31,6 +31,7 @@ import {
   normalizeCredentialHealthCheckSettings,
   pruneResilienceSettingsToProvided,
 } from "./settings/normalize";
+import { applyComboCooldownWaitEnv, applyWaitForCooldownEnv } from "./settings/cooldownWaitEnv";
 
 export { pruneResilienceSettingsToProvided };
 
@@ -39,7 +40,7 @@ export { pruneResilienceSettingsToProvided };
 // the same object identity within its 5s window, so this cache is naturally
 // invalidated when settings are updated (the old object is evicted and a new one
 // is created). WeakMap avoids holding onto stale settings objects.
-// Env-derived defaults (RATE_LIMIT_*, PROVIDER_COOLDOWN_*, STREAM_RECOVERY_*) are read
+// Env-derived defaults (RATE_LIMIT_*, WAIT_FOR_COOLDOWN_*, COMBO_COOLDOWN_WAIT_*, PROVIDER_COOLDOWN_*, STREAM_RECOVERY_*) are read
 // once per settings object, so they stay frozen for that object's lifetime (bounded by the
 // 5s cache TTL). The returned object is shared across callers and must be treated as read-only.
 const resolvedSettingsCache = new WeakMap<Record<string, unknown>, ResilienceSettings>();
@@ -140,24 +141,26 @@ export const DEFAULT_RESILIENCE_SETTINGS: ResilienceSettings = {
   // that withEarlyStreamKeepalive gives streaming clients an immediate
   // synthetic keep-alive, eliminating the client-side first-byte-timeout risk
   // a long wait used to carry). Applies to direct (non-combo) model requests.
-  waitForCooldown: {
+  // WAIT_FOR_COOLDOWN_* env vars replace these defaults.
+  waitForCooldown: applyWaitForCooldownEnv({
     enabled: true,
     maxRetries: 5,
     maxRetryWaitSec: 90,
     maxRetryWaitMs: 90000,
     budgetMs: 300000,
-  },
+  }),
   // Wait at most 90s for a single short transient cooldown (covers Gemini-class
   // TPM/RPM windows, which report ~60s retry-after live — #7360), at most 5
   // redispatch cycles, never more than 300s (5 min) total. Active for every
   // combo strategy when enabled, and only for transient (non quota_exhausted)
   // reasons.
-  comboCooldownWait: {
+  // COMBO_COOLDOWN_WAIT_* env vars replace these defaults.
+  comboCooldownWait: applyComboCooldownWaitEnv({
     enabled: true,
     maxWaitMs: 90000,
     maxAttempts: 5,
     budgetMs: 300000,
-  },
+  }),
   // FASE 2.1: serialize concurrent quota-share requests per connection when the
   // connection sets a max_concurrent cap, so a subscription account is not
   // flooded past its concurrency ceiling. Kill-switch only (default on); the cap
@@ -351,7 +354,10 @@ function buildLegacyFallback(settings: JsonRecord): ResilienceSettings {
       },
     },
     waitForCooldown: {
-      enabled: waitMaxRetries > 0 && waitMaxRetrySec > 0,
+      enabled:
+        DEFAULT_RESILIENCE_SETTINGS.waitForCooldown.enabled &&
+        waitMaxRetries > 0 &&
+        waitMaxRetrySec > 0,
       maxRetries: waitMaxRetries,
       maxRetryWaitSec: waitMaxRetrySec,
       maxRetryWaitMs: waitMaxRetrySec * 1000,
