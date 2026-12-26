@@ -13,12 +13,7 @@ import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/inj
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
 import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
-import {
-  buildGdprPopiaRules,
-  buildRuPiiRules,
-  isValidGenericPhone,
-  precedingContext,
-} from "@/shared/utils/piiPatterns";
+import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
@@ -183,15 +178,20 @@ const PII_PATTERNS: InputPiiPattern[] = [
     replacement: rule.replacement,
     validate: rule.validate,
   })),
-  {
-    ...sharedRequestRule("phone_us"),
-    validate: isValidGenericPhone,
-  },
+  // Russia (RU) identifiers, strict opt-in: absent unless the operator selects them. They sit
+  // ahead of the generic phones for the same reason.
+  ...buildRuPiiRules().map((rule) => ({
+    name: rule.name,
+    pattern: rule.regex,
+    replacement: rule.replacement,
+    validate: rule.validate,
+    optIn: rule.optIn,
+  })),
+  sharedRequestRule("phone_us"),
   {
     name: "phone_br",
     pattern: /\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b/g,
     replacement: "[PHONE_REDACTED]",
-    validate: isValidGenericPhone,
   },
   {
     name: "ssn_us",
@@ -202,15 +202,6 @@ const PII_PATTERNS: InputPiiPattern[] = [
   sharedRequestRule("ipv6_address"),
   sharedRequestRule("aws_key"),
   sharedRequestRule("api_key_generic"),
-  // Russia (RU) identifiers, strict opt-in and placed after phone_br/cpf/cnpj so
-  // default US/BR priority is preserved even when all types are explicitly enabled.
-  ...buildRuPiiRules().map((rule) => ({
-    name: rule.name,
-    pattern: rule.regex,
-    replacement: rule.replacement,
-    validate: rule.validate,
-    optIn: rule.optIn,
-  })),
 ];
 
 // ─── Configuration ────────────────────────────────────────────────────

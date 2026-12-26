@@ -15,8 +15,7 @@ delete process.env.PII_RESPONSE_SANITIZATION;
 delete process.env.PII_RESPONSE_SANITIZATION_MODE;
 delete process.env.PII_REVERSIBLE_VAULT_ENABLED;
 
-const { RU_PII_PATTERNS, buildRuPiiRules } =
-  await import("../../src/shared/utils/piiPatterns.ts");
+const { RU_PII_PATTERNS, buildRuPiiRules } = await import("../../src/shared/utils/piiPatterns.ts");
 const {
   PII_BUILTIN_TYPES,
   PII_DEFAULT_BUILTIN_TYPES,
@@ -33,8 +32,7 @@ const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { sanitizePII } = await import("../../src/lib/piiSanitizer.ts");
 const { processPII } = await import("../../src/shared/utils/inputSanitizer.ts");
 const { PIIMaskerGuardrail } = await import("../../src/lib/guardrails/piiMasker.ts");
-const { runWithRequestTokenVault } =
-  await import("../../src/lib/pii/requestTokenVaultScope.ts");
+const { runWithRequestTokenVault } = await import("../../src/lib/pii/requestTokenVaultScope.ts");
 const { getActiveRequestTokenVault } = await import("../../src/lib/pii/tokenVault.ts");
 const { buildNonStreamingJsonResponse } =
   await import("../../open-sse/handlers/chatCore/nonStreamingJsonResponse.ts");
@@ -148,22 +146,32 @@ test("every RU pattern core is bounded, marked optIn, and compiles per call", ()
   }
 });
 
+// The generic US/BR phone patterns are not part of the Russian opt-in: with the default selection
+// they keep hiding any number of their shape, including these two Russian samples.
+const HIDDEN_AS_GENERIC_PHONE: Record<string, string> = {
+  "+79991234567": "+[PHONE_REDACTED]",
+  "7707083893": "[PHONE_REDACTED]",
+};
+
 test("Scenario A1: default enabledTypes=null leaves RU PII untouched and preserves US/BR priority", async () => {
   resetAll();
   process.env.PII_REDACTION_ENABLED = "true";
   process.env.PII_RESPONSE_SANITIZATION = "true";
   try {
-    // With phone_us/phone_br validators active, all RU samples (including bare 10/11-digit runs)
-    // remain byte-identical when RU types are disabled, and zero RU rules/labels fire.
+    // Zero RU rules or labels fire when RU types are disabled. Samples that do not have the shape
+    // of a US/BR phone number remain byte-identical.
     for (const entry of VALID) {
       const input = `${entry.context ?? "id: "}${entry.value} end`;
+      const generic = HIDDEN_AS_GENERIC_PHONE[entry.value];
+      const expected = generic ? input.replace(entry.value, generic) : input;
+      const expectedDetections = generic ? 1 : 0;
       const req = processPII(input, true);
-      assert.equal(req.text, input, `default request masker must not redact ${entry.name}`);
-      assert.equal(req.detections.length, 0, `default request masker must not detect ${entry.name}`);
+      assert.equal(req.text, expected, `default request masker: ${entry.name}`);
+      assert.equal(req.detections.length, expectedDetections, `request: ${entry.name}`);
 
       const res = sanitizePII(input);
-      assert.equal(res.text, input, `default response sanitizer must not redact ${entry.name}`);
-      assert.equal(res.detections.length, 0, `default response sanitizer must not detect ${entry.name}`);
+      assert.equal(res.text, expected, `default response sanitizer: ${entry.name}`);
+      assert.equal(res.detections.length, expectedDetections, `response: ${entry.name}`);
     }
 
     for (const entry of VALID) {
@@ -208,7 +216,7 @@ test("Scenario A1: default enabledTypes=null leaves RU PII untouched and preserv
     assert.ok(resUsBr.text.includes("[CPF_REDACTED]"));
     for (const label of RU_LABELS) assert.ok(!resUsBr.text.includes(label));
 
-    // When all 28 types ("full") are explicitly enabled, bare 10-digit INN is no longer stolen by phone_br.
+    // When all 28 types ("full") are explicitly enabled, a valid bare 10-digit INN keeps its own label.
     const fullSet = new Set<string>(PII_BUILTIN_TYPES);
     const reqFull = processPII("7707083893", true, { enabledTypes: fullSet });
     assert.equal(reqFull.text, "[RU_INN_REDACTED]");
@@ -282,8 +290,14 @@ test("Scenario A3: catalog split, schema, russian template, i18n, and PiiMasking
   assert.equal(PII_OPT_IN_TYPES.length, 5);
   assert.equal(PII_BUILTIN_TYPES.length, 28);
   for (const id of RU_IDS) {
-    assert.ok(!(PII_DEFAULT_BUILTIN_TYPES as readonly string[]).includes(id), `${id} must not be in default types`);
-    assert.ok((PII_OPT_IN_TYPES as readonly string[]).includes(id), `${id} missing from opt-in types`);
+    assert.ok(
+      !(PII_DEFAULT_BUILTIN_TYPES as readonly string[]).includes(id),
+      `${id} must not be in default types`
+    );
+    assert.ok(
+      (PII_OPT_IN_TYPES as readonly string[]).includes(id),
+      `${id} missing from opt-in types`
+    );
     assert.ok((PII_BUILTIN_TYPES as readonly string[]).includes(id), `${id} missing from catalog`);
   }
 
@@ -292,7 +306,14 @@ test("Scenario A3: catalog split, schema, russian template, i18n, and PiiMasking
 
   const russianTpl = PII_TEMPLATES.find((tpl) => tpl.id === "russian");
   assert.ok(russianTpl, "russian template exists");
-  assert.deepEqual(russianTpl.types, ["email", "passport_ru", "snils_ru", "inn_ru", "phone_ru", "vin"]);
+  assert.deepEqual(russianTpl.types, [
+    "email",
+    "passport_ru",
+    "snils_ru",
+    "inn_ru",
+    "phone_ru",
+    "vin",
+  ]);
 
   const messages = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), "src/i18n/messages/en.json"), "utf8")
@@ -313,10 +334,10 @@ test("Scenario A3: catalog split, schema, russian template, i18n, and PiiMasking
   assert.equal(serializePiiSelectionForSave(initial), null);
   assert.deepEqual(serializePiiSelectionForSave([...PII_BUILTIN_TYPES]), [...PII_BUILTIN_TYPES]);
   assert.deepEqual(serializePiiSelectionForSave(russianTpl.types), [...russianTpl.types]);
-  assert.deepEqual(
-    serializePiiSelectionForSave([...PII_DEFAULT_BUILTIN_TYPES, "phone_ru"]),
-    [...PII_DEFAULT_BUILTIN_TYPES, "phone_ru"]
-  );
+  assert.deepEqual(serializePiiSelectionForSave([...PII_DEFAULT_BUILTIN_TYPES, "phone_ru"]), [
+    ...PII_DEFAULT_BUILTIN_TYPES,
+    "phone_ru",
+  ]);
 
   // Per-type selection runs only the chosen RU type
   resetAll();
@@ -423,7 +444,7 @@ test("VIN supports Cyrillic context cues and lowercase values on both sanitizers
   }
 });
 
-test("phone_us and phone_br validators reject bare IDs, URLs, paths, and log filenames while keeping real phones", () => {
+test("Russian types reject bare IDs, URLs, paths, and log filenames while US/BR phones keep working", () => {
   resetAll();
   process.env.PII_RESPONSE_SANITIZATION = "true";
   try {
@@ -438,8 +459,10 @@ test("phone_us and phone_br validators reject bare IDs, URLs, paths, and log fil
       "/var/log/out-1764000000-123.log",
       "https://example.com/call/+1-415-555-0199",
     ];
+    setPiiSettings({ enabledTypes: [...RU_IDS], customPatterns: [] });
+    clearPiiSettingsCache();
     for (const sample of nonPhones) {
-      const req = processPII(sample, true);
+      const req = processPII(sample, true, { enabledTypes: RU_ENABLED_SET });
       assert.equal(req.text, sample, `request must not redact non-phone: ${sample}`);
       assert.equal(req.detections.length, 0, `request must not detect non-phone: ${sample}`);
 
@@ -449,6 +472,8 @@ test("phone_us and phone_br validators reject bare IDs, URLs, paths, and log fil
     }
 
     // Real formatted US/BR phones still redact as [PHONE_REDACTED]
+    setPiiSettings({ enabledTypes: null, customPatterns: [] });
+    clearPiiSettingsCache();
     const resUs = sanitizePII("Call +1 (415) 555-0199");
     assert.equal(resUs.text, "Call [PHONE_REDACTED]");
 
@@ -481,8 +506,73 @@ test("phone_us and phone_br validators reject bare IDs, URLs, paths, and log fil
 
     setPiiSettings({ enabledTypes: ["phone_ru"], customPatterns: [] });
     clearPiiSettingsCache();
-    assert.equal(processPII(ruPhone, true, { enabledTypes: new Set(["phone_ru"]) }).text, "[RU_PHONE_REDACTED]");
+    assert.equal(
+      processPII(ruPhone, true, { enabledTypes: new Set(["phone_ru"]) }).text,
+      "[RU_PHONE_REDACTED]"
+    );
     assert.equal(sanitizePII(ruPhone).text, "[RU_PHONE_REDACTED]");
+  } finally {
+    resetAll();
+  }
+});
+
+const GENERIC_PHONES = ["phone_us", "phone_br"];
+const UNFORMATTED_PHONES = [
+  "11987654321",
+  "telefone: 11987654321",
+  "celular 11987654321",
+  JSON.stringify({ phone: "11987654321" }),
+];
+
+test("US/BR phones stay hidden without a separator or a known cue, with or without Russian types", () => {
+  resetAll();
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    // Only the two phone types: the label is the phone one.
+    setPiiSettings({ enabledTypes: GENERIC_PHONES, customPatterns: [] });
+    clearPiiSettingsCache();
+    for (const sample of UNFORMATTED_PHONES) {
+      const expected = sample.replace("11987654321", "[PHONE_REDACTED]");
+      const req = processPII(sample, true, { enabledTypes: new Set(GENERIC_PHONES) });
+      assert.equal(req.text, expected, `request: ${sample}`);
+      assert.equal(sanitizePII(sample).text, expected, `response: ${sample}`);
+    }
+
+    // Default selection (no Russian type) and every type on. This number also passes the German
+    // tax ID checksum, so only the absence of the number is asserted here.
+    for (const enabledTypes of [null, [...PII_BUILTIN_TYPES]]) {
+      setPiiSettings({ enabledTypes, customPatterns: [] });
+      clearPiiSettingsCache();
+      const requestTypes = enabledTypes ? new Set<string>(enabledTypes) : null;
+      for (const sample of UNFORMATTED_PHONES) {
+        const req = processPII(sample, true, { enabledTypes: requestTypes });
+        assert.ok(!req.text.includes("11987654321"), `request leaked: ${req.text}`);
+        const res = sanitizePII(sample);
+        assert.ok(!res.text.includes("11987654321"), `response leaked: ${res.text}`);
+      }
+      const req = processPII("Tel/Fax:(11) 3456-7890", true, { enabledTypes: requestTypes });
+      assert.equal(req.text, "Tel/Fax:([PHONE_REDACTED]");
+      assert.equal(sanitizePII("Tel/Fax:(11) 3456-7890").text, "Tel/Fax:[PHONE_REDACTED]");
+    }
+  } finally {
+    resetAll();
+  }
+});
+
+test("overlapping matches keep their label unless a Russian type took part", () => {
+  resetAll();
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    // No Russian type: a phone inside an email address keeps the phone label, as before.
+    assert.equal(sanitizePII("a.415-555-0199@example.com").text, "[PHONE_REDACTED]");
+
+    // phone_br also matches the digits after "+". The Russian label wins once phone_ru is on.
+    const enabledTypes = ["phone_ru", "phone_br"];
+    setPiiSettings({ enabledTypes, customPatterns: [] });
+    clearPiiSettingsCache();
+    const req = processPII("+79991234567", true, { enabledTypes: new Set(enabledTypes) });
+    assert.equal(req.text, "[RU_PHONE_REDACTED]");
+    assert.equal(sanitizePII("+79991234567").text, "[RU_PHONE_REDACTED]");
   } finally {
     resetAll();
   }
