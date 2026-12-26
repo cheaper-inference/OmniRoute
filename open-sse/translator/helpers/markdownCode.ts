@@ -88,7 +88,7 @@ function trackLine(line: LineStart, text: string): void {
     tail = tail.slice(repeats);
   }
   if (tail) line.repeatsEnded = true;
-  if (tail.trim()) line.hasMoreText = true;
+  if (/[^ \t]/.test(tail)) line.hasMoreText = true;
   if (tail.includes("`")) line.hasMoreBackticks = true;
 }
 

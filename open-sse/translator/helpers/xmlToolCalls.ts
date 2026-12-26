@@ -136,13 +136,12 @@ function parseToolCallTag(rest: string, callIndex: number): Consumed | null {
   const length = endMatch.index! + "</tool_call>".length;
   try {
     const parsed = JSON.parse(innerJson) as Record<string, unknown>;
-    const name = parsed.name || parsed.tool_name || "";
-    // No tool can have such a name, so the block stays text.
-    if (typeof name !== "string") return { length, passthrough: rest.slice(0, length) };
+    const name = parsed.name || parsed.tool_name;
+    // Without a usable name it is not a call, so the block stays text.
+    if (!name || typeof name !== "string") return { length, passthrough: rest.slice(0, length) };
     const rawArgs = parsed.arguments || parsed.args || parsed.parameters || {};
     const args: Record<string, unknown> =
       typeof rawArgs === "string" ? JSON.parse(rawArgs) : (rawArgs as Record<string, unknown>);
-    if (!name) return { length };
     const id = `toolu_txt_${Date.now()}_${callIndex}`;
     return { length, toolCall: { id, name, args, typedArgs: true } };
   } catch {

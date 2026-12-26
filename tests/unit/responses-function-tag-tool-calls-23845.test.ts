@@ -360,6 +360,8 @@ for (const [label, source] of [
     "a span that goes on past a fence-like line",
     `See \`x\n    ${FENCE}\n    ${FENCE}\n${COMPACT}\``,
   ],
+  ["a fence that a marker with a non-breaking space does not close", `~~~\n~~~\u00a0\n${COMPACT}`],
+  ["a fence with a line separator in its first line", `~~~a\u2028b\n${COMPACT}\n~~~\n`],
   ["an inline code span", `Write \`${COMPACT}\` to call it.`],
   ["a span of two backticks", `Write \`\`${COMPACT}\`\` to call it.`],
   ["a span that holds a shorter run", `Write \`\` \` ${COMPACT} \`\` to call it.`],
@@ -819,14 +821,17 @@ test("a structured call or a refusal still follows the reasoning before it (#238
   ]);
 });
 
-test("a JSON call whose name is not a string stays text (#23845)", () => {
-  for (const name of ["1", "true", '{"a":1}', '["control_probe"]']) {
-    const markup = `<tool_call>{"name":${name},"arguments":{}}</tool_call>`;
+test("a JSON call without a usable name stays text (#23845)", () => {
+  const names = ["0", "1", "false", "true", "null", '""', '{"a":1}', '["control_probe"]'];
+  for (const body of [...names.map((name) => `{"name":${name},"arguments":{}}`), "{}"]) {
+    const markup = `<tool_call>${body}</tool_call>`;
     for (const finish of ["stop", "length", null]) {
       const ran = runInOrder([{ content: `Before ${markup} after` }], finish);
       assert.deepEqual(ran.items, [`text Before ${markup} after`]);
     }
   }
+  const other = '<tool_call>{"name":"","tool_name":"control_probe"}</tool_call>';
+  assert.deepEqual(runInOrder([{ content: other }]).items, ["call control_probe"]);
 });
 
 test("reasoning is not held without a textual call (#23845)", () => {

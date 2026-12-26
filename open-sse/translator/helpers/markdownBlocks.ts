@@ -44,14 +44,20 @@ export const NO_BLOCKS: BlockState = {
   emptyItem: false,
 };
 
-const FENCE_MARKER = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const FENCE_MARKER = /^ {0,3}(`{3,}|~{3,})(.*)$/s;
 const LIST_MARKER = /^([-*+]|(\d{1,9})[.)])( +|$)/;
 const THEMATIC_BREAK = /^ {0,3}(?:(?:\* *){3,}|(?:- *){3,}|(?:_ *){3,})$/;
 const HEADING = /^ {0,3}#{1,6}(?: |$)/;
 const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+) *$/;
 
+// Only spaces and tabs count, and expandTabs has replaced the tabs: any other white space, such as
+// a non-breaking space, is text. trim() would remove that too.
 function indentOf(text: string): number {
-  return text.length - text.trimStart().length;
+  return text.length - text.replace(/^ +/, "").length;
+}
+
+function isBlank(text: string): boolean {
+  return indentOf(text) === text.length;
 }
 
 function expandTabs(text: string): string {
@@ -62,11 +68,12 @@ function expandTabs(text: string): string {
 }
 
 function afterQuoteMarker(text: string): string {
-  return text.trimStart().slice(1).replace(/^ /, "");
+  return text.slice(indentOf(text) + 1).replace(/^ /, "");
 }
 
 function startsQuote(text: string): boolean {
-  return indentOf(text) <= 3 && text.trimStart().startsWith(">");
+  const indent = indentOf(text);
+  return indent <= 3 && text[indent] === ">";
 }
 
 /** Walk the open containers as long as the line is inside them. */
@@ -77,7 +84,7 @@ function matchContainers({ containers, emptyItem }: BlockState, line: string) {
     if (container === "quote") {
       if (!startsQuote(rest)) break;
       rest = afterQuoteMarker(rest);
-    } else if (!rest.trim()) {
+    } else if (isBlank(rest)) {
       rest = "";
       if (emptyItem && matched === containers.length - 1) break;
     } else if (indentOf(rest) >= container) {
@@ -144,14 +151,14 @@ function closesFence(fence: Fence, text: string, line: LineStart): boolean {
     marker !== null &&
     marker.char === fence.char &&
     marker.length >= fence.length &&
-    !marker.rest.trim() &&
+    isBlank(marker.rest) &&
     !line.hasMoreText
   );
 }
 
 /** Whether `text`, which opens no container, fence or underline, is paragraph text. */
 function isParagraphText(text: string, line: LineStart, inParagraph: boolean): boolean {
-  if (!text.trim() && !line.hasMoreText) return false;
+  if (isBlank(text) && !line.hasMoreText) return false;
   if (inParagraph && indentOf(text) > 3) return true;
   if (indentOf(text) > 3 || HEADING.test(text)) return false;
   if (line.hasMoreText) return true;
@@ -181,7 +188,7 @@ export function readLine(before: BlockState, line: LineStart): LineResult {
       containers: continuesParagraph ? before.containers : containers,
       fence,
       paragraph,
-      emptyItem: typeof opened[opened.length - 1] === "number" && !rest.trim(),
+      emptyItem: typeof opened[opened.length - 1] === "number" && isBlank(rest),
     },
     continuesParagraph,
   };
