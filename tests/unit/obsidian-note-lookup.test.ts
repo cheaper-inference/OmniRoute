@@ -18,6 +18,9 @@ test("get, update and delete use the first Markdown note with a matching frontma
       content: "original",
       metadata: {},
     });
+    const reader = new ObsidianBackend(vault);
+    assert.equal((await reader.get(memory.id))?.content.trim(), "original");
+    await reader.shutdown();
     const file = path.join(vault, "a-note.md");
     const original = (await fs.readFile(file, "utf8")).replace("---\n", "---\nkey: a-note\n");
     await fs.writeFile(file, original);
