@@ -1,30 +1,30 @@
 #!/usr/bin/env node
 // scripts/check/check-vuln-ratchet.mjs
-// Catraca de vulnerabilidades de dependências via osv-scanner (Task 7.2 — Fase 7).
+// Dependency vulnerability ratchet using osv-scanner (Task 7.2 — Phase 7).
 //
-// Saída (stdout):
-//   vulnCount=N         — total de vulnerabilidades encontradas (todos os severities)
-//   vulnCount=SKIP reason=<r>        — medição indisponível em modo advisory (exit 0)
-//   vulnCount=INCOMPLETE reason=<r>  — medição indisponível com --ratchet (exit 2);
+// Output (stdout):
+//   vulnCount=N         — total vulnerabilities found (all severities)
+//   vulnCount=SKIP reason=<r>        — measurement unavailable in advisory mode (exit 0)
+//   vulnCount=INCOMPLETE reason=<r>  — measurement unavailable with --ratchet (exit 2);
 //                                      <r> = binary-absent | invalid-report | parse-error | …
 //
 // Advisory mode reports findings without blocking. With --ratchet, exit 1 means
 // a measured regression and exit 2 means INCOMPLETE (tool/report/baseline missing).
 // An unavailable measurement never establishes zero vulnerabilities.
 //
-// NB (variância de CVE): osv mede contra um banco de CVEs que cresce de forma
-// contínua. Um PR que NÃO toca dependências pode subitamente medir vulnCount >
-// baseline porque um novo CVE foi divulgado nas deps existentes — isso é o
-// comportamento ESPERADO de um gate de CVE bloqueante, não uma regressão de
-// produto. O remédio é (a) bumpar a dep afetada (preferível) ou, se não houver
-// fix, (b) re-baseline metrics.vulnCount com justificativa + issue de tracking.
-// Ver docs/security/SUPPLY_CHAIN.md → "Variância de CVE".
+// NB (CVE variance): osv measures against a CVE database that keeps growing.
+// A PR that does NOT touch dependencies can suddenly measure vulnCount >
+// baseline because a new CVE was disclosed in the existing deps. That is the
+// EXPECTED behavior of a blocking CVE gate, not a product regression.
+// The remedy is (a) bump the affected dep (preferred) or, if there is no
+// fix, (b) re-baseline metrics.vulnCount with a justification + tracking issue.
+// See docs/security/SUPPLY_CHAIN.md → "CVE Variance".
 //
-// Uso:
+// Usage:
 //   node scripts/check/check-vuln-ratchet.mjs
-//   node scripts/check/check-vuln-ratchet.mjs --json    # imprime JSON bruto do osv-scanner
-//   node scripts/check/check-vuln-ratchet.mjs --quiet   # suprime logs de diagnóstico
-//   node scripts/check/check-vuln-ratchet.mjs --ratchet  # exit 1 numa regressão, exit 2 se INCOMPLETE
+//   node scripts/check/check-vuln-ratchet.mjs --json    # print the raw osv-scanner JSON
+//   node scripts/check/check-vuln-ratchet.mjs --quiet   # suppress diagnostic logs
+//   node scripts/check/check-vuln-ratchet.mjs --ratchet  # exit 1 on a regression, exit 2 if INCOMPLETE
 
 import fs from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -49,9 +49,9 @@ const BASELINE_PATH = path.join(ROOT, "config/quality/quality-baseline.json");
 // ---------------------------------------------------------------------------
 
 /**
- * Conta vulnerabilidades no JSON emitido por `osv-scanner --format json`.
+ * Counts vulnerabilities in the JSON emitted by `osv-scanner --format json`.
  *
- * Formato do osv-scanner v1+:
+ * osv-scanner v1+ format:
  * {
  *   results: [
  *     {
@@ -68,12 +68,12 @@ const BASELINE_PATH = path.join(ROOT, "config/quality/quality-baseline.json");
  *   ]
  * }
  *
- * Contagem: cada entrada em `vulnerabilities[]` de cada package conta como 1 vuln.
- * Se `groups` estiver presente e tiver menos entradas que `vulnerabilities`, usamos
- * `groups.length` para deduplificar (mesma vuln em múltiplos pacotes conta 1x por
- * grupo). Caso contrário, contamos `vulnerabilities.length`.
+ * Counting: each entry in a package's `vulnerabilities[]` counts as 1 vuln.
+ * If `groups` is present and not empty, we use `groups.length` to deduplicate
+ * (aliases of the same vuln share a group and count once). Otherwise we count
+ * `vulnerabilities.length`.
  *
- * @param {object|null} osvJson - Objeto JSON parseado do osv-scanner
+ * @param {object|null} osvJson - Parsed JSON object from osv-scanner
  * @returns {{ vulnCount: number, bySeverity: Record<string, number> }}
  */
 export function parseOsvJson(osvJson) {
@@ -110,10 +110,10 @@ export function parseOsvJson(osvJson) {
 }
 
 /**
- * Extrai a severidade de uma entrada de vulnerabilidade do osv-scanner.
- * Tenta database_specific.severity, depois severity[0].type, depois "UNKNOWN".
+ * Extracts the severity from an osv-scanner vulnerability entry.
+ * Tries database_specific.severity, then severity[0].type, then "UNKNOWN".
  *
- * @param {object} vuln - Entrada de vulnerabilidade do osv-scanner
+ * @param {object} vuln - osv-scanner vulnerability entry
  * @returns {string}
  */
 export function extractSeverity(vuln) {
@@ -141,11 +141,11 @@ export function extractSeverity(vuln) {
 // ---------------------------------------------------------------------------
 
 /**
- * Avalia a contagem MEDIDA de vulnerabilidades contra o baseline.
- * Direction: down (a contagem só pode CAIR — mais vulns = regressão).
+ * Evaluates the MEASURED vulnerability count against the baseline.
+ * Direction: down (the count may only DROP — more vulns = regression).
  *
- * @param {number} current  - Contagem de vulnerabilidades medida agora.
- * @param {number} baseline - Contagem congelada em quality-baseline.json.
+ * @param {number} current  - Vulnerability count measured now.
+ * @param {number} baseline - Count frozen in quality-baseline.json.
  * @returns {{ regressed: boolean, improved: boolean }}
  */
 export function evaluateVulnRatchet(current, baseline) {
@@ -156,9 +156,9 @@ export function evaluateVulnRatchet(current, baseline) {
 }
 
 /**
- * Lê metrics.vulnCount.value do quality-baseline.json.
- * Retorna null se o arquivo ou a métrica estiverem ausentes (sem baseline não há
- * ratchet possível — o caller trata como INCOMPLETE no modo obrigatório).
+ * Reads metrics.vulnCount.value from quality-baseline.json.
+ * Returns null if the file or the metric is missing (without a baseline no
+ * ratchet is possible — the caller treats it as INCOMPLETE in required mode).
  *
  * @param {string} baselinePath
  * @returns {number|null}
@@ -207,10 +207,10 @@ export function filterExceptedVulnerabilities(
 // ---------------------------------------------------------------------------
 
 /**
- * Detecta se o binário `osv-scanner` está disponível no PATH.
- * Usa `which` (Unix) sem interpolação de shell — Hard Rule #13.
+ * Detects whether the `osv-scanner` binary is available on the PATH.
+ * Uses `which` (Unix) without shell interpolation — Hard Rule #13.
  *
- * @returns {string|null} Caminho absoluto para o binário, ou null se ausente.
+ * @returns {string|null} Path or command name of the binary, or null if absent.
  */
 export function findOsvScanner() {
   try {
@@ -222,10 +222,10 @@ export function findOsvScanner() {
       return result.stdout.trim();
     }
   } catch {
-    // which não disponível — tentar command -v via sh
+    // `which` is not available — fall through to running the binary directly
   }
 
-  // Fallback: tentar executar diretamente para verificar ENOENT
+  // Fallback: try to run it directly to check for ENOENT
   try {
     const result = spawnSync("osv-scanner", ["--version"], {
       encoding: "utf8",
@@ -245,21 +245,21 @@ export function findOsvScanner() {
 // ---------------------------------------------------------------------------
 
 /**
- * Executa o osv-scanner sobre o lockfile/diretório.
- * Usa execFileSync sem shell interpolation (Hard Rule #13).
+ * Runs osv-scanner on the lockfile.
+ * Uses execFileSync without shell interpolation (Hard Rule #13).
  *
- * Falhas de execução ou formato retornam { skip: true, reason }; o modo obrigatório
- * as reporta como INCOMPLETE. Exit 1 do scanner é um resultado com findings;
- * 127/128 e sinais não são medições. Ver https://google.github.io/osv-scanner/output/.
+ * Execution or format failures return { skip: true, reason }; required mode
+ * reports them as INCOMPLETE. Scanner exit 1 is a result with findings;
+ * 127/128 and signals are not measurements. See https://google.github.io/osv-scanner/output/.
  *
- * @param {string} osvBin - Caminho para o binário osv-scanner
+ * @param {string} osvBin - Path to the osv-scanner binary
  * @returns {{ json: object } | { skip: true, reason: string }}
  */
 function runOsvScanner(osvBin) {
   const args = ["--format", "json", "--lockfile", path.join(ROOT, "package-lock.json")];
 
   if (!QUIET) {
-    process.stderr.write("[vuln-ratchet] Rodando osv-scanner --format json ...\n");
+    process.stderr.write("[vuln-ratchet] Running osv-scanner --format json ...\n");
   }
 
   let stdout;
@@ -271,11 +271,11 @@ function runOsvScanner(osvBin) {
       timeout: 120_000, // 2 min
     });
   } catch (err) {
-    // osv-scanner sai com código != 0 quando encontra vulnerabilidades;
-    // o JSON ainda vai no stdout.
+    // osv-scanner exits with a non-zero code when it finds vulnerabilities;
+    // the JSON still goes to stdout.
     stdout = err.stdout ? String(err.stdout) : "";
     if (err.status !== 1 || err.signal || err.killed || !stdout.trim()) {
-      process.stderr.write(`[vuln-ratchet] ERRO ao executar osv-scanner: ${err.message}\n`);
+      process.stderr.write(`[vuln-ratchet] ERROR running osv-scanner: ${err.message}\n`);
       return { skip: true, reason: "osv-error" };
     }
   }
@@ -298,10 +298,8 @@ function runOsvScanner(osvBin) {
     }
     return { json };
   } catch (parseErr) {
-    process.stderr.write(
-      `[vuln-ratchet] ERRO ao parsear JSON do osv-scanner: ${parseErr.message}\n`
-    );
-    process.stderr.write(`[vuln-ratchet] stdout (primeiros 500 chars): ${stdout.slice(0, 500)}\n`);
+    process.stderr.write(`[vuln-ratchet] ERROR parsing osv-scanner JSON: ${parseErr.message}\n`);
+    process.stderr.write(`[vuln-ratchet] stdout (first 500 chars): ${stdout.slice(0, 500)}\n`);
     return { skip: true, reason: "parse-error" };
   }
 }
@@ -358,35 +356,35 @@ function main() {
 
   const { vulnCount, bySeverity } = parseOsvJson(osvJson);
 
-  // Emitir em formato KEY=VALUE para o coletor de métricas (collect-metrics.mjs)
+  // Print as KEY=VALUE for the metrics collector (collect-metrics.mjs)
   console.log(`vulnCount=${vulnCount}`);
 
   if (!QUIET) {
     const severitySummary =
       Object.entries(bySeverity)
         .map(([k, v]) => `${k}=${v}`)
-        .join(", ") || "nenhuma";
+        .join(", ") || "none";
     process.stderr.write(
-      `[vuln-ratchet] Total de vulnerabilidades: ${vulnCount} (${severitySummary})\n`
+      `[vuln-ratchet] Total vulnerabilities: ${vulnCount} (${severitySummary})\n`
     );
   }
 
-  // Medição bem-sucedida → aplica o ratchet (bloqueante só com --ratchet).
+  // Successful measurement → apply the ratchet (blocking only with --ratchet).
   applyRatchet(vulnCount);
 }
 
 /**
- * Aplica o ratchet (direction:down) sobre a contagem medida vs o baseline.
- * Sem --ratchet: advisory (exit 0). Com --ratchet: exit 1 numa regressão real
- * (medida > baseline). Baseline ausente → INCOMPLETE (exit 2).
+ * Applies the ratchet (direction:down) to the measured count vs the baseline.
+ * Without --ratchet: advisory (exit 0). With --ratchet: exit 1 on a real regression
+ * (measured > baseline). Missing baseline → INCOMPLETE (exit 2).
  *
- * @param {number} vulnCount - Contagem MEDIDA (medição bem-sucedida).
+ * @param {number} vulnCount - MEASURED count (successful measurement).
  */
 function applyRatchet(vulnCount) {
   if (!RATCHET) {
     if (!QUIET) {
       process.stderr.write(
-        "[vuln-ratchet] ADVISORY — não falha pela contagem (passe --ratchet para bloquear regressão).\n"
+        "[vuln-ratchet] ADVISORY — the count does not fail the run (pass --ratchet to block regressions).\n"
       );
     }
     process.exitCode = 0;
@@ -402,10 +400,10 @@ function applyRatchet(vulnCount) {
   const { regressed } = evaluateVulnRatchet(vulnCount, baselineValue);
   if (regressed) {
     process.stderr.write(
-      `[vuln-ratchet] REGRESSÃO — ${vulnCount} vulnerabilidades > baseline ${baselineValue}\n` +
-        "  → Bumpe a(s) dep(s) afetada(s) (preferível). Se não houver fix, re-baseline\n" +
-        "    metrics.vulnCount em config/quality/quality-baseline.json com justificativa\n" +
-        "    + issue de tracking. Ver docs/security/SUPPLY_CHAIN.md → 'Variância de CVE'.\n"
+      `[vuln-ratchet] REGRESSION — ${vulnCount} vulnerabilities > baseline ${baselineValue}\n` +
+        "  → Bump the affected dep(s) (preferred). If there is no fix, re-baseline\n" +
+        "    metrics.vulnCount in config/quality/quality-baseline.json with a justification\n" +
+        "    + tracking issue. See docs/security/SUPPLY_CHAIN.md → 'CVE Variance'.\n"
     );
     process.exitCode = 1;
     return;
@@ -413,7 +411,7 @@ function applyRatchet(vulnCount) {
 
   if (!QUIET) {
     process.stderr.write(
-      `[vuln-ratchet] OK — sem regressão (${vulnCount} vulns, baseline ${baselineValue}).\n`
+      `[vuln-ratchet] OK — no regression (${vulnCount} vulns, baseline ${baselineValue}).\n`
     );
   }
   process.exitCode = 0;
