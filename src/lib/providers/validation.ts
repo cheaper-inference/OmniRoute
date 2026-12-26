@@ -359,6 +359,7 @@ async function dispatchProviderValidation({
     vidu: validateViduProvider,
     varosity: validateVarosityProvider,
     laya: validateLayaProvider,
+    "coze-cn": validateOcrWithoutKeyProbe,
     "fastgpt-cloud": validateOcrWithoutKeyProbe,
     iask: validateIaskProvider,
     akashml: validateAkashmlProvider,

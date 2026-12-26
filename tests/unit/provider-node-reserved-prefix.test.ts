@@ -314,7 +314,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
   // "clarifai" and "playht" were not reserved before (606 → 608).
   // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (608 → 613).
-  assert.equal(RESERVED_PREFIX_COUNT, 613);
+  // Coze China registers id == alias (613 → 614).
+  assert.equal(RESERVED_PREFIX_COUNT, 614);
   for (const id of [
     "clarifai",
     "lambda-ai",

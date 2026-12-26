@@ -23,6 +23,8 @@ function failureStatus({ status }: Response, text: string): number {
   return late ? JSON.parse(late[1]).error.status : status;
 }
 
+const GREETING: object[] = [{ role: "user", content: "Hello" }];
+
 /** Makes one account of the provider the only one, and returns ways to chat with it. */
 export async function connectForChat(provider: string, timeoutMs?: number) {
   await deleteProviderConnectionsByProvider(provider);
@@ -37,13 +39,13 @@ export async function connectForChat(provider: string, timeoutMs?: number) {
   });
   const { key } = await createApiKey(provider, "test-machine");
 
-  /** Sends a question through the chat route. */
-  const ask = (model: string, stream = false, signal?: AbortSignal) =>
+  /** Sends the messages through the chat route. */
+  const ask = (model: string, stream = false, signal?: AbortSignal, messages = GREETING) =>
     POST(
       new Request("http://localhost/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "user", content: "Hello" }], stream }),
+        body: JSON.stringify({ model, messages, stream }),
         signal,
       })
     );
@@ -61,7 +63,7 @@ export async function connectForChat(provider: string, timeoutMs?: number) {
  */
 export async function* chatWhileUpstreamFails(
   t: TestContext,
-  { provider, model, reply, timeoutMs }: FailingUpstream
+  { provider, model, reply, timeoutMs, messages }: FailingUpstream
 ) {
   const { id, ask, isReady } = await connectForChat(provider, timeoutMs);
   const combo = `only-${id}`;
@@ -72,7 +74,7 @@ export async function* chatWhileUpstreamFails(
       await updateProviderConnection(id, { testStatus: "active", rateLimitedUntil: null });
       clearAllModelLockouts();
       const calls = scriptUpstream(t, reply);
-      const response = await ask(name, stream);
+      const response = await ask(name, stream, undefined, messages);
       const text = await response.text();
       t.mock.restoreAll();
       const chat = `${name}${stream ? " streamed" : ""}: ${text}`;
@@ -88,4 +90,6 @@ interface FailingUpstream {
   reply: Reply;
   /** The time limit saved in the connection. */
   timeoutMs?: number;
+  /** What is asked, a greeting by default. */
+  messages?: object[];
 }

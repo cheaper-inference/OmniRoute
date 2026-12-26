@@ -28,6 +28,24 @@ export const APIKEY_PROVIDERS_COVERAGE_W12 = {
     authHint:
       "No API key needed. An AI SENSE Pro token is optional. Decisions only, on /v1/systemone. You cannot present it to your users as your own service.",
   },
+  "coze-cn": {
+    id: "coze-cn",
+    alias: "coze-cn",
+    name: "Coze China (TRAE Lite)",
+    icon: "router",
+    color: "#4D53E8",
+    textIcon: "CZ",
+    website: "https://code-lite.trae.cn/home",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    freeNote:
+      "500 free calls in total, once. A personal access token lasts up to 30 days (checked 2026-12-26). The terms allow personal, non-commercial use only and prohibit automated use.",
+    authHint:
+      "Access token with the chat permission from code-lite.trae.cn, since Coze China is now TRAE Lite. It lasts up to 30 days. Use coze-cn/<bot_id> as the model: the bot must be published as an API. 500 free calls for each account, once. The terms allow personal, non-commercial use only and prohibit automated use.",
+  },
   "fastgpt-cloud": {
     id: "fastgpt-cloud",
     alias: "fastgpt-cloud",

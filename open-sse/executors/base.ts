@@ -294,6 +294,8 @@ export type ExecuteInput = {
   validationDispatch?: StrictValidationDispatch;
   /** Request-scoped id for log attribution; absent off the chat path, never fabricated. */
   correlationId?: string | null;
+  /** The OmniRoute API key that sent the chat, null without one. Its ID never goes upstream as is. */
+  apiKeyId?: string | null;
   /** Delegated Context Editing (Claude only): when enabled, attach the
    * `context_management.clear_tool_uses` strategy so the provider clears stale
    * tool-use blocks server-side. Honored only on the genuine `claude` path. */
