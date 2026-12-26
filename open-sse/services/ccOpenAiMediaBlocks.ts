@@ -24,35 +24,36 @@ export function convertOpenAiMediaBlock(
     return claudeImageBlockFromUrl(record.image);
   }
 
-  if (record.type === "file") {
-    const file = readRecord(record.file);
-    const fileData = toNonEmptyString(file?.file_data) || toNonEmptyString(file?.data);
-    if (!fileData) return null;
-    const title = toNonEmptyString(file?.filename);
-    const parsed = parseBase64DataUrl(fileData);
-    if (parsed) {
-      const mediaType = parsed.mediaType;
-      const source = {
-        type: "base64",
-        media_type: mediaType,
-        data: stripBase64Whitespace(parsed.data),
-      };
-      if (mediaType === "application/pdf") {
-        return { type: "document", source, ...(title ? { title } : {}) };
-      }
-      if (mediaType.startsWith("image/")) {
-        return { type: "image", source };
-      }
-      return null;
+  return record.type === "file" ? claudeFileBlock(record.file) : null;
+}
+
+function claudeFileBlock(value: unknown): Record<string, unknown> | null {
+  const file = readRecord(value);
+  const fileData = toNonEmptyString(file?.file_data) || toNonEmptyString(file?.data);
+  if (!fileData) return null;
+  const title = toNonEmptyString(file?.filename);
+  const parsed = parseBase64DataUrl(fileData);
+  if (parsed) {
+    const mediaType = parsed.mediaType;
+    const source = {
+      type: "base64",
+      media_type: mediaType,
+      data: stripBase64Whitespace(parsed.data),
+    };
+    if (mediaType === "application/pdf") {
+      return { type: "document", source, ...(title ? { title } : {}) };
     }
-    if (/^https?:\/\//i.test(fileData)) {
-      return {
-        type: "document",
-        source: { type: "url", url: fileData },
-        ...(title ? { title } : {}),
-      };
+    if (mediaType.startsWith("image/")) {
+      return { type: "image", source };
     }
     return null;
+  }
+  if (/^https?:\/\//i.test(fileData)) {
+    return {
+      type: "document",
+      source: { type: "url", url: fileData },
+      ...(title ? { title } : {}),
+    };
   }
 
   return null;
