@@ -4,9 +4,7 @@
 
 ---
 
-ឯកសារនេះកត់ត្រាសេចក្តីសម្រេចនៃការអនុវត្តសម្រាប់
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854)។ ផលិតផលសាធារណៈត្រូវបាន
-តំណាងជាក្រុមគ្រួសារអ្នកផ្តល់សេវាចំនួនបួន។ តំបន់គឺជាទិន្នន័យនៃការតភ្ជាប់ មិនមែនជាផលិតផលដាច់ដោយឡែកទេ។
+ឯកសារនេះកត់ត្រាការសម្រេចចិត្តអនុវត្តសម្រាប់ [បញ្ហា #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) ។ ផលិតផលសាធារណៈត្រូវបានតំណាងជាគ្រួសារអ្នកផ្តល់សេវាចំនួនបួន។ តំបន់គឺជាទិន្នន័យនៃការតភ្ជាប់ មិនមែនជាផលិតផលដាច់ដោយឡែកនោះទេ។
 
 ## សេចក្តីសម្រេច
 
@@ -26,17 +24,16 @@ ID `alibaba-cn` ដែលមានស្រាប់ នៅតែជាឈ្ម
 គណនីតាមរយៈផ្ទៃផលិតផលផ្សេងៗគ្នា។ ផលិតផល Alibaba និង Qwen Cloud Token Plan ប្រើ
 ក្រុមគ្រួសារ endpoint ផ្សេងគ្នា ដូច្នេះផលិតផលទាំងបួននៅតែមាន ID អ្នកផ្តល់សេវាដាច់ដោយឡែកពីគ្នា។
 
-## ម៉ាទ្រីស endpoint
+## ម៉ាទ្រីសចំណុចបញ្ចប់
 
-| ក្រុមគ្រួសារអ្នកផ្តល់សេវា | `global-sg`                                                              | `china-beijing`                                                      | ទម្រង់ទិន្នន័យតាមបណ្តាញ |
-| ------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------- |
-| `alibaba`                 | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                  |
-| `bailian-coding-plan`     | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic               |
-| `qwen-cloud`              | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                  |
-| `qwen-cloud-token-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                  |
+| គ្រួសារអ្នកផ្តល់សេវា    | `global-sg`                                                              | `china-beijing`                                                      | ទម្រង់ខ្សែ |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-សោ API និង endpoint ត្រូវតែជារបស់ផលិតផល និងតំបន់ដូចគ្នា។ ការជ្រើសរើសតំបន់នឹងផ្លាស់ប្តូរ
-endpoint ដែលបានកំណត់ជាមុន និងប្រើដោយការផ្ទៀងផ្ទាត់ និងសំណើធម្មតា។
+គ្រាប់ចុច API និងចំណុចបញ្ចប់ត្រូវតែជារបស់ផលិតផល និងតំបន់ដូចគ្នា។ ការជ្រើសរើសតំបន់ផ្លាស់ប្តូរចំណុចបញ្ចប់ដែលបានកំណត់ជាមុនដែលប្រើដោយការបញ្ជាក់ និងសំណើធម្មតា។
 
 ## កិច្ចសន្យានៃការតភ្ជាប់
 

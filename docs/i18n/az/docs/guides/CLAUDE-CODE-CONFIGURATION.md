@@ -50,29 +50,29 @@ Entra ID SSO belə işləyir: `scripts/cli/omniroute-sso.mjs token` API açarı 
 
 ## İstifadə aidiyyəti: sessiyalar və layihələr
 
-OmniRoute hər API açarının sorğularını qruplaşdırır** agent seansları** və hansını qeyd edir** layihə** üzərində işlənmiş hər bir sessiya (`agent_sessions` cədvəli), buna görə də istifadə və xərclər komanda üzvü, layihə və sessiya üzrə hesabat verilə bilər.
+OmniRoute hər API açarının sorğularını qruplaşdırır** agent seansları** və hansını qeyd edir** layihə** üzərində işlənmiş hər bir sessiya (`agent_sessions` cədvəli), buna görə də istifadə və xərclər komanda üzvünə, layihəyə və sessiyaya görə bildirilə bilər.
 
 Heç bir müştəri quraşdırması olmadan nə qeydə alınır:
 
 | Sahə    | Mənbə                                                                                                                                                          |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sessiya | `x-claude-code-session-id` başlığı ( `metadata.user_id.session_id` ilə eyni dəyər), hər seans üçün sabitdir                                                    |
-| Layihə  | `Primary working directory:` line Claude Kodu öz mühit mesajında göndərir; `.claude/worktrees/` altında olan iş ağacı qovluqları repozitoriya adına uyğunlaşır |
+| Layihə  | `Primary working directory:` line Claude Kodu öz mühit mesajında göndərir; `.claude/worktrees/` altında olan worktree qovluqları repozitoriya adına uyğunlaşır |
 | Filial  | git statusundan `Current branch:` Claude Kodu ilk mesajla göndərilir                                                                                           |
 | Müştəri | `user-agent` (`claude-cli/<version>`)                                                                                                                          |
 
-Codex (`<environment_context><cwd>`) və OpenCode (`x-opencode-session`) eyni şəkildə tanınır. ilə açarları** qeydsiz** aktiv yalnız sessiya id-sini və başlıq ilə təchiz edilmiş layihə sahələrini saxlayır; sorğudan oxunan heç bir şey (yol, filial) saxlanılmır.
+Codex (`<environment_context><cwd>`) və OpenCode (`x-opencode-session`) eyni şəkildə tanınır. ilə açarları** qeydsiz** aktiv yalnız sessiya id və başlıq ilə təchiz edilmiş layihə sahələrini saxlayır; sorğudan oxunan heç bir şey (yol, filial) saxlanılmır.
 
 ### Layihənin açıq şəkildə adlandırılması (tövsiyə olunur)
 
-İş kataloqu maşınlar arasında fərqlənir, buna görə də eyni depo müxtəlif yollar altında görünə bilər. Bunun əvəzinə layihəni açıq şəkildə göndərin: Claude Code hər model sorğusuna `ANTHROPIC_CUSTOM_HEADERS` də sadalanan başlıqları əlavə edir və OmniRoute onlardan ikisini oxuyur:
+İş kataloqu maşınlar arasında fərqlənir, buna görə də eyni depo müxtəlif yollar altında görünə bilər. Bunun əvəzinə layihəni açıq şəkildə göndərin: Claude Kodu hər model sorğusuna `ANTHROPIC_CUSTOM_HEADERS` də sadalanan başlıqları əlavə edir və OmniRoute onlardan ikisini oxuyur:
 
-| Başlıq                     | Dəyər                                                                |
-| -------------------------- | -------------------------------------------------------------------- |
-| `x-omniroute-project`      | Layihə adı, məsələn `omniroute`                                      |
-| `x-omniroute-project-repo` | Normallaşdırılmış pult, məsələn, `github.com/diegosouzapw/OmniRoute` |
+| Başlıq                     | Dəyər                                                                     |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `x-omniroute-project`      | Layihə adı, məsələn `omniroute`                                           |
+| `x-omniroute-project-repo` | Normallaşdırılmış pult, məsələn, `github.com/cheaper-inference/OmniRoute` |
 
-Hər ikisi yalnız istinad üçün oxunur; onlar heç vaxt yuxarı axın provayderinə ötürülmür.
+Hər ikisi yalnız istinad üçün oxunur; onlar heç vaxt yuxarı provayderə ötürülmür.
 
 `ANTHROPIC_CUSTOM_HEADERS` başlanğıcda bir dəfə oxunur və parametrlər faylları hərfi dəyərləri saxlayır, ona görə də Claude Kodu işə salındıqda onu hesablayın. Bunu `~/.zshrc` və ya `~/.bashrc` a əlavə edin və `claude` layihə qovluğundan başlamağa davam edin:
 
@@ -154,35 +154,35 @@ olduqda yalnız Kimi modelləri göstərilir.
 
 ---
 
-## İdarəetmə panelində ilkin quraşdırma bloku
+## İdarəetmə panelindəki giriş bloku
 
-Claude alət kartı (**İdarəetmə paneli → CLI Code**) bu instansiya üçün dəqiq `settings.json` fraqmentini aşkarlama aliası məlumat düyməsinin yanında, kopyalama düyməsi ilə birlikdə göstərir:
+Claude alət kartı (** İdarə paneli → CLI kodu** ) bu nümunə üçün dəqiq `settings.json` fraqmentini, kəşf-ləqəb məlumat düyməsinin yanında, surət düyməsi ilə göstərir:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<OmniRoute ünvanınız>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<OmniRoute API açarınız>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Baza URL-i kart tərəfindən müəyyən edilən (yazdığınız fərdi əvəzləmə də daxil olmaqla) və artıq normallaşdırılmış ünvandır — `/v1` suffiksi və sonunda əyri xətt yoxdur. **Açar heç vaxt göstərilmir**: blokda yer tutucu təqdim olunur, buna görə ekran görüntüsü və ya yapışdırılmış fraqment açarı sızdıra bilməz. Açarınızı onun yerinə yapışdırın.
+Baza URL kart tərəfindən həll ediləndir (yazdığınız fərdi ləğvetmə daxil olmaqla), artıq normallaşdırılmış — `/v1` şəkilçisi yoxdur, arxada slash yoxdur.** Açar heç vaxt göstərilmir** : blok yertutanı göndərir, ona görə də skrinşot və ya yapışdırılmış fraqment birini sızdıra bilməz. Açarı üzərinə yapışdırın.
 
-Real kontekst pəncərəsi 200K olmayan istənilən model üçün eyni `env` blokuna `CLAUDE_CODE_AUTO_COMPACT_WINDOW` əlavə edin — Claude Code tanımadığı hər bir id üçün 200K nəzərdə tutur, buna görə əks halda avtomatik sıxlaşdırma yanlış nöqtədə işə düşür (əvvəlki bölmədəki xəbərdarlığa baxın). Fraqment qurucusu bu dəyəri də qəbul edir, beləliklə hədəf modelin pəncərəsini bilən çağıran tərəf onu birbaşa yarada bilər.
+Həqiqi kontekst pəncərəsi 200K olmayan hər hansı model üçün eyni `env` blokunun altına `CLAUDE_CODE_AUTO_COMPACT_WINDOW` əlavə edin — Claude Kod tanımadığı hər bir id üçün 200K qəbul edir, beləliklə, avtomatik sıxma əks halda səhv nöqtədə işə düşür (əvvəlki bölmədəki xəbərdarlığa baxın). Blokun sizin üçün yazması üçün doldurun** Avtomatik yığcam pəncərə (tokenlər, isteğe bağlı)** 0-dan yuxarı tam ədədlə; kopyalanan parça sonra dəyişəni ehtiva edir. Sahə boş başlayır və yalnız rəqəmləri götürür; 0 işarələnib və fraqmentdən kənarda qalıb.
 
-Mənbə: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (saf qurucu, vahid testlərdən keçirilib), `ClaudeGatewayOnboardingBlock` tərəfindən göstərilir.
+Mənbə: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (təmiz qurucu, vahid sınaqdan keçirilmiş) `ClaudeGatewayOnboardingBlock` tərəfindən göstərilmişdir.
 
-### Bir hesabı sabitləyin (ixtiyari)
+### Bir hesabı bağlayın (isteğe bağlı)
 
-Bütün Claude Code sorğularını müəyyən bir provayder hesabı vasitəsilə göndərmək üçün eyni `env` blokunda `ANTHROPIC_CUSTOM_HEADERS` vasitəsilə `x-omniroute-connection` başlığını əlavə edin:
+Hər bir Claude Kodu sorğusunu bir xüsusi provayder hesabı vasitəsilə göndərmək üçün eyni `env` blokunda `ANTHROPIC_CUSTOM_HEADERS` vasitəsilə `x-omniroute-connection` başlığını əlavə edin:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-ID-ni provayder səhifəsindəki bağlantı sətrində yerləşən `xxxxxxxx…` nişanından kopyalayın. Sabitləmə yalnız tək model ID-lərinə (`provider/model`) tətbiq olunur, kombinasiyalara deyil. Dəqiq geri dönüş davranışı üçün [Hər sorğu üzrə hesab sabitləməsi](../reference/API_REFERENCE.md#account-pinning-per-request) bölməsinə baxın.
+İd-ni provayder səhifəsinin əlaqə cərgəsindəki `xxxxxxxx…` çipindən kopyalayın. Sancaq kombinlərə deyil, yalnız tək model identifikatorlarına (`provider/model`) aiddir. Dəqiq geri dönüş davranışı üçün [hər sorğu üçün Hesabın bağlanmasına](../reference/API_REFERENCE.md#account-pinning-per-request) baxın.
 
 ---
 
@@ -276,28 +276,26 @@ avtomatik olaraq həmin uzaq serveri hədəfləyir və onun əhatə dairəsi mə
 
 ## Problemlərin aradan qaldırılması
 
-**Claude Code şlüzü nəzərə almır** — `ANTHROPIC_BASE_URL` dəyərində **`/v1`
-olmadığını** təsdiqləyin və `claude`-u yenidən başladın (env yalnız işə salınarkən bir dəfə oxunur). `omniroute launch`
-bunu sizin üçün idarə edir.
+### Təxirə salınmış alət tərifləri Anthropic tərəfindən rədd edildi
 
-**`/model` seçicisi boşdur / şlüz modelləri yoxdur** — Claude Code
-v2.1.219+ və `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` tələb olunur. Seçicidə yalnız `claude*` /
-`anthropic*` model ID-ləri görünür; istənilən digər modeli
-`ANTHROPIC_MODEL=<id>` ilə məcburi seçin (profillər də məhz bunu edir).
+Tam alət tərifini daşıyan orta söhbət `tool_addition` Anthropic-nin `inline-tools-2026-09-15` beta versiyası tələb olunur. OmniRoute həmin bloku rəsmi Anthropic Mesajlar son nöqtəsinə göndərdikdə, operator digər beta tokenlərini konfiqurasiya etdikdə belə, tələb olunan beta-nı son sorğuda saxlayır. Bu, birbaşa Anthropic-in rəsmi son nöqtəsini göstərən uyğun əlaqələrə də aiddir. Sorğuda artıq elan edilmiş alətə istinad əvəzinə müştəri ilə razılaşdırılmış `mid-conversation-tool-changes-2026-07-01` beta-nı saxlaya bilər, hansı ki, OmniRoute yalnız rəsmi Anthropic Mesajlar son nöqtəsinə yönləndirilir.
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code həmişə **prefikssiz**
-model ID-ləri (məsələn, `claude-opus-4-8`) göndərir, buna görə həm Claude Code (`cc/…`), həm də
-Claude (`claude/…`) provayderləri qoşulduqda prefikssiz ID iki marşruta uyğun gəlir və
-OmniRoute təxmin etməyi rədd edir. Bunu iki üsuldan biri ilə düzəldin: prefiksli ID-ni
-`ANTHROPIC_MODEL=cc/claude-opus-4-8` ilə sabitləyin və ya **Prefikssiz Claude modelləri üçün Claude Code-a üstünlük ver**
-seçimini aktivləşdirin — Claude provayderi səhifəsindəki keçid və ya
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standart olaraq deaktivdir;
-baxın: [Mühit](../reference/ENVIRONMENT.md)) — bu, prefikssiz `claude-*`
-ID-lərini əvəzinə Claude Code-a yönləndirir. Aydın şəkildə göstərilmiş provayder prefiksləri həmişə üstünlük təşkil edir.
+Üçüncü tərəfin Antropik uyğunluq nöqtələri üçün OmniRoute, `mid-conversation-tool-changes-2026-07-01` istisna olmaqla, müştəri ilə razılaşdırılan beta versiyaları dəstəkləyib və sorğudan daxili alətlər dəstəyindən nəticə çıxarmır. Mövcudluq və dəstəklənən formatlar üçün [Anthropic-nin orta söhbət aləti dəyişiklikləri bələdçisinə](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) baxın.
 
-**Autentifikasiya xətaları** — profildə token saxlanılmır. `omniroute launch --profile`
-istifadə edin (onu daxil edir) və ya `ANTHROPIC_AUTH_TOKEN` dəyişənini export edin.
+**Claude Kodu şlüzə məhəl qoymur** — təsdiq `ANTHROPIC_BASE_URL` var** yox `/v1`** və `claude` yenidən başladın (env başlanğıcda bir dəfə oxunur). `omniroute launch` bunu sizin üçün idarə edir.
 
-**Profillər bir-birindən təcrid edilmir** — hər profil ayrıca `CLAUDE_CONFIG_DIR` istifadə edir;
-sessiya daxilində `echo $CLAUDE_CONFIG_DIR` nəticəsinin
-`~/.claude/profiles/<name>` yolunu göstərdiyini yoxlayın.
+**`/model` seçicisi boşdur / şlüz modelləri yoxdur** — Claude Code v2.1.219 + və `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` tələb edir. Seçicidə yalnız `claude*` / `anthropic*` modeli IDs görünür; hər hansı digər modeli `ANTHROPIC_MODEL=<id>` ilə məcbur edin (profillər bunu edir).
+
+**`400 Ambiguous model 'claude-…'`** — Claude Kodu həmişə göndərir** prefikssiz** IDs modeli (məsələn, `claude-opus-4-8`), buna görə də həm Claude Kodu (`cc/…`) həm də Claude (`claude/…`) provayderləri birləşdirildikdə çılpaq id iki marşruta uyğun gəlir və OmniRoute təxmin etməkdən imtina edir. İstənilən şəkildə düzəldin: `ANTHROPIC_MODEL=cc/claude-opus-4-8` ilə prefiksli identifikatoru daxil edin və ya yandırın**Claude kodu default** Claude Code provayder səhifəsində — və ya `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (defolt deaktiv; [Ətraf Mühitə](../reference/ENVIRONMENT.md) baxın) — əvəzinə çılpaq `claude-*` IDs Claude Koduna yönləndirin. Açıq provayder prefiksləri həmişə qalib gəlir. Heç biri qoşulmadıqda, `claude-sonnet-4-6` kimi defisləşdirilmiş id digər provayderlər siyahısına (`claude-sonnet-4.6`) nöqtəli formada da uyğun gəlir: ona xidmət edən bir aktiv provayder sorğunu alır. Bir neçəsi bunu etdikdə, onlardan biri olarsa, Anthropic onu alır və əks halda ilk qoşulduğunuz provayder onu əldə edir, digərləri isə uğursuzluq hədəfləri kimi ( [çılpaq model id öz provayderini necə seçir](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Eyni millisaniyədə yaradılan əlaqələr kataloq sırasını saxlayır.
+
+**"avtomatik rejim ... bu sessiya uyğun deyil" (klassifikator sorğuları hesablanır)** avtomatik rejimdə — Claude Kod serverdən öz model sorğuları daxilində hərəkətləri nəzərdən keçirməyi xahiş edir ( [Anthropic sənədlər](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Bunun üçün `anthropic-beta` dəyəri `dangerous-tool-use-2026-09-03` və `safeguards` bədən sahəsi cüt olaraq Anthropic çatmaq üçün, `safeguard_results` üstəgəl dəyişməz geri qayıtmaq üçün yuxarı axın alətindən istifadə IDs lazımdır. OmniRoute bunu sorğu yerli `claude` provayderinə və ya `anthropic-compatible-*` qovşağına yönləndirildikdə, axın və ya yayımlanmadıqda edir (reqressiya qoruyucusu: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Digər hədəflər baxışı qaytara bilməz, ona görə də Claude Code öz təsnifatlandırıcı sorğularına qayıdır və bildiriş göstərir:
+
+- qeyri-antropik provayderdə model və ya birinə düşən kombinasiya;
+- sorğu orqanını yenidən quran və `safeguards` daşımayan Claude-Code uyğun relay node (`anthropic-compatible-cc-*`);
+- icazə verilmiş beta versiyalarından əvvəl olan köhnə OmniRoute və ya şlüz sessiyaları üçün Anthropic səhifəsinin siyahılarından aşağıda olan Claude Code versiyası.
+
+Claude kodunda `/status` işə salın: the** Avtomatik rejim serveri** serverin nəzərdən keçirilməsi aktiv olduqda sıra `Enabled` oxuyur. Bu sorğuların hesablanacağına Anthropic deyil, OmniRoute qərar verir.
+
+**Auth səhvləri** — profildə heç bir əlamət yoxdur. `omniroute launch --profile` istifadə edin (inyeksiya edir) və ya `ANTHROPIC_AUTH_TOKEN` ixrac edin.
+
+**Profillər təcrid olunmur** — hər profil fərqli `CLAUDE_CONFIG_DIR`; `~/.claude/profiles/<name>`-də sessiya nöqtələrində `echo $CLAUDE_CONFIG_DIR` yoxlayın.

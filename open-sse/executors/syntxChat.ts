@@ -5,7 +5,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { SYNTX_API_BASE, SYNTX_SSE_ORIGIN } from "../services/syntxAuth.ts";
 import type { SyntxCatalogModel } from "../services/syntxModels.ts";
-import { extractSyntxMessageText, type SyntxChatMessage } from "../services/syntxSessions.ts";
+import {
+  extractSyntxMessageText,
+  syntxMessageRole,
+  type SyntxChatMessage,
+} from "../services/syntxSessions.ts";
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -156,7 +160,7 @@ export function normalizeSyntxRequestMessages(body: JsonRecord): SyntxChatMessag
   const out: SyntxChatMessage[] = [];
   if (top) {
     const already = raw.some((message) => {
-      const role = (message?.role || "").toLowerCase();
+      const role = syntxMessageRole(message);
       if (role !== "system" && role !== "developer") return false;
       const text = extractSyntxMessageText(message.content);
       const sample = top.slice(0, Math.min(80, top.length));
@@ -194,7 +198,7 @@ function appendAssistantToolCalls(text: string, toolCalls: unknown): string {
 }
 
 function flattenOneSyntxMessage(rec: JsonRecord, dropClientSystem: boolean): string | null {
-  const role = typeof rec.role === "string" ? rec.role.toLowerCase() : "";
+  const role = syntxMessageRole(rec);
   if (role === "system" || role === "developer") {
     if (dropClientSystem) return null;
     return `<system>\n${extractSyntxMessageText(rec.content)}\n</system>`;
@@ -228,7 +232,7 @@ export function lastUserText(messages: unknown): string {
     const message = messages[i];
     if (!message || typeof message !== "object" || Array.isArray(message)) continue;
     const rec = message as JsonRecord;
-    if ((rec.role || "").toString().toLowerCase() === "user") {
+    if (syntxMessageRole(rec) === "user") {
       return extractSyntxMessageText(rec.content);
     }
   }
@@ -261,7 +265,7 @@ export function trailingSyntxToolResults(messages: unknown): string {
     const message = messages[i];
     if (!message || typeof message !== "object" || Array.isArray(message)) break;
     const rec = message as JsonRecord;
-    const role = (rec.role || "").toString().toLowerCase();
+    const role = syntxMessageRole(rec);
     if (role === "tool" || role === "function") {
       const name = toStringOrEmpty(rec.name) || toStringOrEmpty(rec.tool_call_id) || "tool";
       parts.unshift(
@@ -389,7 +393,7 @@ function capSyntxHandoffPart(text: string, max = SYNTX_ROLLOVER_TOOL_CHARS): str
 
 /** Conversation flatten for a new-thread handoff: drop catalogs, strip long tool dumps. */
 function flattenOneRolloverMessage(rec: JsonRecord): string | null {
-  const role = typeof rec.role === "string" ? rec.role.toLowerCase() : "";
+  const role = syntxMessageRole(rec);
   if (role === "system" || role === "developer") return null;
   if (role === "user") {
     const body = capSyntxHandoffPart(extractSyntxMessageText(rec.content));

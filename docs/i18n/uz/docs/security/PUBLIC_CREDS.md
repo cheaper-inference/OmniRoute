@@ -4,28 +4,24 @@
 
 ---
 
-> **Haqiqat manbasi:** `open-sse/utils/publicCreds.ts`
-> **Testlar:** `tests/unit/publicCreds.test.ts`
-> **Oxirgi yangilanish:** 2026-08-07 — v3.8.50
-> **Auditoriya:** Ommaviy CLI vositalarida ochiq OAuth client_id / client_secret / Firebase Web API kalitlarini taqdim etadigan provayderlarni integratsiya qiluvchi muhandislar.
-> **Holat:** Yuqori oqim identifikatorlarini joylashtiradigan barcha yangi kodlar uchun **MAJBURIY**.
+> **Haqiqat manbai:** `open-sse/utils/publicCreds.ts`** Testlar:** `tests/unit/publicCreds.test.ts`** Tomoshabinlar:** Ommaviy OAuth client_id / client_secret / Firebase Web API kalitlarini o'zlarining ommaviy CLIs jo'natuvchi provayderlarni birlashtirgan muhandislar.** Holati:****MANDATORY** yuqori oqim identifikatorlarini o'z ichiga olgan barcha yangi kodlar uchun.
 
-## Bu nima uchun mavjud
+## Nima uchun bu mavjud
 
-- [Mahalliy ilovalar uchun OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — o‘rnatilgan ilovalar uchun OAuth client_id / client_secret ochiq hisoblanadi; haqiqiy xavfsizlikni PKCE taʼminlaydi.
-- [Firebase API kalitlari](https://firebase.google.com/docs/projects/api-keys) — veb-mijoz identifikatorlari ataylab ochiq qilib yaratilgan.
+- [Mahalliy ilovalar uchun OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) oʻrnatilgan ilovalar uchun — OAuth client_id / client_secret ochiq; PKCE haqiqiy xavfsizlikni ta'minlaydi.
+- [Firebase API kalitlari](https://firebase.google.com/docs/projects/api-keys) — Veb-mijoz identifikatorlari dizayni bo'yicha ommaviydir.
 
-OmniRoute bu qiymatlarni ichiga joylashtirishi kerak, shunda `.env` faylini sozlamagan foydalanuvchilar ham hech qanday qo‘shimcha sozlashsiz ishlaydigan OAuth oqimiga ega bo‘ladi. Ichki zaxira qiymatisiz Gemini / Antigravity provayderlari “shunchaki klonlash va ishga tushirish” yo‘lidan foydalanadigan har qanday foydalanuvchi uchun ishlamay qoladi.
+OmniRoute ushbu qiymatlarni o'rnatishi kerak, shuning uchun `.env` sozlamagan foydalanuvchilar hali ham ishlaydigan OAuth oqimini qutidan chiqaradi. O'rnatilgan zaxirasiz, Gemini / Antigravity provayderlari "shunchaki klonlash va ishga tushirish" yo'lidan yuradigan har qanday foydalanuvchi uchun ishlashni to'xtatadi.
 
-Biroq, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` kabi literal qiymatlar **GitHub Secret Scanning**, **Semgrep** va shunga o‘xshash andoza skanerlari tomonidan aniqlanadi. Har bir reliz yolg‘on musbat natijalarning shovqinli oqimiga aylanadi, yuborish himoyasi qonuniy commitlarni bloklaydi va operatorlar ogohlantirishlar oqimiga ishonmay qo‘yadi.
+Biroq, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` kabi harfiy qiymatlar bilan mos keladi**GitHub maxfiy skanerlash** ,** Semgrep** , va shunga o'xshash naqsh skanerlari. Har bir reliz noto'g'ri pozitivlarning shovqinli oqimiga aylanadi, surish himoyasi qonuniy majburiyatlarni bloklaydi va operatorlar ogohlantirish tasmasiga ishonishni to'xtatadilar.
 
-`open-sse/utils/publicCreds.ts` yordamchisi ikkala cheklovni bir vaqtning o‘zida hal qiladi:
+`open-sse/utils/publicCreds.ts` yordamchisi ikkala cheklovni birdaniga hal qiladi:
 
-- Ochiq identifikatorni **XOR bilan niqoblangan baytlar ketma-ketligi** sifatida joylashtiradi (manba kodida skaner andozasi bo‘lmaydi).
-- Ishlash vaqtida `decodePublicCred` / `resolvePublicCred` orqali dekodlaydi.
-- Taniqli prefikslarga (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) mos keladigan xom qiymatlarni aniqlaydi va ularni o‘zgartirmasdan uzatadi, shu sababli mavjud `.env` fayllarida xom qiymatlardan foydalanadigan foydalanuvchilar **hech qanday migratsiyasiz** ishlashda davom etadi.
+- Umumiy identifikatorni a sifatida kiritadi** XOR-maskelangan bayt ketma-ketligi** (manbada skaner namunasi yo'q).
+- `decodePublicCred` / `resolvePublicCred` orqali ish vaqtida dekodlanadi.
+- Ma'lum bo'lgan prefikslarga (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ergashadigan xom qiymatlarni aniqlaydi va ularni o'zgarmagan holda o'tkazadi, shuning uchun mavjud `.env` da xom qiymatga ega foydalanuvchilar bilan ishlashda davom etadi.** nol migratsiya** .
 
-Bu **shifrlash emas, balki obfuskatsiyadir.** Manba kodini o‘qigan har kim qiymatni tiklay oladi — bu muammo emas, chunki qiymat ataylab ochiq qilingan. Yagona maqsad — skanerning muntazam ifoda andozalariga mos kelishdan qochish.
+Bu** shifrlash emas, balki chalkashlik.** Manbani o'qigan har bir kishi — qiymatini tiklashi mumkin, bu yaxshi, chunki qiymat dizayn bo'yicha ommaviydir. Yagona maqsad skanerning regex moslashuvidan qochishdir.
 
 ## Majburiy andoza
 

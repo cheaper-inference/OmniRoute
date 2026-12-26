@@ -125,6 +125,15 @@ test("Qoder generates two images through isolated sessions and returns signed UR
   );
 });
 
+test("Qoder selects the supported size closest to unsupported dimensions", async (t) => {
+  const calls = fakeCloud(t);
+  const result = await generate("pt-dimensions", { size: "800x1200" });
+  assert.equal(result.success, true, JSON.stringify(result));
+  const message = calls.find((call) => call.path.endsWith("/events") && call.method === "POST");
+  assert.ok(message);
+  assert.match(String(message.body), /ImageGen size: 1024x1536/);
+});
+
 test("Qoder edits a reference image, downloads the artifact without the PAT and deletes the upload", async (t) => {
   const calls = fakeCloud(t);
   setPinnedFetchTestOverride(async (input, init) => {

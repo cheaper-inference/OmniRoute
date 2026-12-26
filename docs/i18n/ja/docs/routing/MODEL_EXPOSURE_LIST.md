@@ -26,9 +26,9 @@
 
 ## チョークポイントは 1 つではなく 2 つ
 
-#6512 からの教訓 (コンボ候補プールが独立して構築されているため、 `hidePaidModels` -onlyカタログ フィルターにより`auto/*`有料モデルにルーティングされる) がここでも同様に当てはまります。一致する述語`isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) はBOTHから呼び出されます。
+#6512からの教訓 (コンボ候補プールが独立して構築されているため、 `hidePaidModels` -onlyカタログ フィルターによって`auto/*`有料モデルにルーティングされる) がここでも同様に当てはまります。一致する述語`isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) はBOTHから呼び出されます。
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models`リスト自体。同じソースごとの 5 つのチョークポイントで、 `shouldHidePaid()`すでにゲートしています (静的`PROVIDER_MODELS`、同期されたプロバイダー行、カスタム行、エイリアスバック行、マネージドフォールバック行)。
+- `src/app/api/v1/models/catalog.ts` — `/v1/models`リスト自体、同じソースごとの 5 つのチョークポイントで`shouldHidePaid()`すでにゲート (静的`PROVIDER_MODELS`、同期プロバイダー行、カスタム行、エイリアスバック行、マネージドフォールバック行) に加え、Codex ネイティブのベア ID ループ (`CODEX_NATIVE_UNPREFIXED_MODELS`) およびOpenRouterライブカタログチャット行 (#20970)。
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — 、同等の`filterPaidOnlyCandidates()`呼び出しの直後に`virtualFactory.ts::buildPreparedPool`から呼び出されるため、拒否されたモデルを`auto/*`候補プールに選択することもできません。
 
 ## NOTフィルターとは何ですか
@@ -48,3 +48,24 @@
 - 明示的な`provider/model` ID は引き続きディスパッチされ、 `GET /v1/models/{id}`引き続きそれを解決します。
 - ダッシュボード カタログ (`GET /api/models/catalog`、モデル ピッカーによって使用される) は絞り込まれません。
 - `auto/*`候補プールにはミラーリングされないため、 `auto/*`コンボは完全なプールを保持します。
+
+## 無駄のないカタログ (`leanCatalog`)
+
+合成バリアント (#9418、 #13562) でいっぱいの長い`/v1/models`リストで窒息するクライアント用のオプトイン ブール値 (デフォルトでは`false` )。 1 つのスイッチが公開リストにのみ適用されます。
+
+- `hideAutoCombos` —組み込みの`auto/*`コンボはアドバタイズされません。
+- `hideNoThinkVariants` — `no-think/*`ミラーはアドバタイズされません。
+- 努力サフィックスのバリアント (`-low` / `-medium` / `-high`) はありません。効果は`OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`と同じです。
+- canonical プレフィックスのみ—各モデルは実際のプロバイダー ID の下に 2 回ではなく 1 回リストされます (エイリアス+ canonical)。明示的な`?prefix=alias|canonical|dual`クエリが引き続き有効です。
+
+独自のコンボはリストに残ります。切り替えてください**設定→ルーティング→モデルAPIリスト**、または`PATCH /api/settings {"leanCatalog": true}`を使用します。
+
+このページの他のリストと同様に、アドバタイズメントのみが変更されます。すべての非表示 ID は明示的に送信された場合でもルーティングされ、ダッシュボード カタログ (`GET /api/models/catalog`) は絞り込まれません。
+
+## モデル名のプロバイダー (`catalogProviderInName`)
+
+モデルの`name`のみを表示するため、行がどのプロバイダーにルーティングされるか (#20369、 #4516) を判断できないクライアント用のオプトイン ブール値 (デフォルトでは`false` )。 `true`の場合、公開リスト内のすべてのプロバイダー行の`name` ` · <Provider>`で終わります (たとえば、 `Claude Haiku 5.5 · OpenRouter`)。このラベルでは、デフォルトである`MODEL_CATALOG_INCLUDE_NAMES`フラグを有効にする必要があります。このフラグが無効になっている場合、リストではすべての行から`name`が削除されるため、 `catalogProviderInName`が true の場合でもサフィックスは表示されません。
+
+切り替えてください**設定→ルーティング→モデルAPIリスト**、または`PATCH /api/settings {"catalogProviderInName": true}`を使用します。
+
+この設定により、モデルIDs、ルーティング、およびカタログ フィルターを維持しながら、表示名が変更されます。 `leanCatalog`とは独立して有効にすることができます。

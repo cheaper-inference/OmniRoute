@@ -48,7 +48,7 @@ Când o versiune este reconciliată, este deschisă o problemă de marcaj etiche
 Verificați dacă există o înghețare deschisă înainte de a presupune că ramura dorită este fuzionabilă:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 Mecanismele de îmbinare (proprietar `queue` label → Mergify) sunt documentate în [MERGE_TRAIN.md](./MERGE_TRAIN.md).

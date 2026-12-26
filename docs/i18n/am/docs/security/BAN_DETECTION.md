@@ -16,7 +16,7 @@ OmniRoute የአቅራቢው **መለያ በቋሚነት የማይሰራ** (የ�
 
 ## አብሮገነብ ቁልፍ ቃላት
 
-እነዚህ 7 ንዑስ ሕብረቁምፊዎች የተጠቃሚ ብጁ ዝርዝር ቢኖርም ባይኖርም፣ ሁልጊዜ ተግባራዊ ይሆናሉ (የፊደል መጠንን ሳይለዩ)፦
+ምንም አይነት ብጁ ዝርዝር ምንም ይሁን ምን እነዚህ 7 ንዑስ ሕብረቁምፊዎች ሁልጊዜ ይተገበራሉ (ጉዳይ-የማይታወቅ)፡
 
 ```
 account_deactivated
@@ -28,73 +28,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> አቅራቢዎች የእገዳ አገላለጻቸውን ሲቀይሩ ይህ ዝርዝርም ይሻሻላል። ሕጋዊው
-> ቅጂ `open-sse/services/accountFallback.ts` ውስጥ ያለው `ACCOUNT_DEACTIVATED_SIGNALS` ነው፤
-> ከላይ ያለውን ብሎክ እንደ ቅጽበታዊ ቅጂ ይቁጠሩት።
+> ይህ ዝርዝር አቅራቢዎች የእገዳቸውን ቃል ሲቀይሩ ይሻሻላል። ስልጣን ያለው ቅጂ `ACCOUNT_DEACTIVATED_SIGNALS` በ `open-sse/services/accountFallback.ts` ውስጥ ነው; ከላይ ያለውን ብሎክ እንደ ቅጽበተ-ፎቶ ያዙት።
 
-### እገዳ ያልሆነ፦ ኦፕሬተሩ እርምጃ ሊወስድባቸው የሚችሉ የማረጋገጫ ጥያቄዎች
+### እገዳ አይደለም፡ ከዋኝ-ተግባራዊ ማረጋገጫ ጥያቄዎች
 
-`verify your account to continue` **ከዚህ በፊት** ከላይ ባለው ዝርዝር ውስጥ ነበር። ይህ የእገዳ
-ምልክት አይደለም፤ አሁን ግን ግንኙነቱን ዘላቂ ከማቋረጥ ይልቅ እንደ ሊስተካከል የሚችል
-`PROJECT_ROUTE_ERROR` በሚመድበው `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ውስጥ ይገኛል።
+`verify your account to continue`** ነበር** ከላይ ባለው ዝርዝር ውስጥ. ይህ የእገዳ ምልክት አይደለም እና አሁን በ `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ውስጥ ይኖራል፣ ይህም ግንኙነቱን ከማጥፋት ይልቅ መልሶ ማግኘት የሚቻል `PROJECT_ROUTE_ERROR` በማለት ይመድባል።
 
-Google Cloud Code / Antigravity ይህንን እንደ `403 VALIDATION_REQUIRED` ይመልሱታል። ይህ
-**ጊዜያዊ ሲሆን ጤናማና ሙሉ ኮታ ባላቸው መለያዎች ላይም ይከሰታል** — በቀጥታ
-ዝርጋታ ላይ እንደተለካው (2026-09-25፣ `proxy_logs`)፦ አንድ የAntigravity ግንኙነት በ10 ደቂቃዎች
-ውስጥ ከእነዚህ 403ዎች 33ቱን መልሶ `active` ሆኖ ቆይቷል፤ በሁሉም 17 የጊዜ መስኮቶች
-100 % ኮታውን የያዘ ሌላ ጎን ለጎን ግንኙነት ግን በ**አንድ** ብቻ ምክንያት በቋሚነት ታግዷል።
-ብቸኛው ልዩነት የትኛው ሙከራ አገልግሎት እንዳገኘ ነበር።
+Google Cloud Code / Antigravity እንደ `403 VALIDATION_REQUIRED` ይመልሱት። ነው።** አላፊ እና በጤናማ፣ ሙሉ በሙሉ በኮታ የተያዙ ሂሳቦች ላይ ይቃጠላል።** — የሚለካው በቀጥታ ስርጭት ላይ ነው (2026-09-25፣ `proxy_logs`)፡ አንድ Antigravity ግንኙነት ከእነዚህ 403ዎች ውስጥ 33ቱን በ10 ደቂቃ ውስጥ መልሷል እና `active` ቆየ።** ነጠላ** አንድ። ልዩነቱ የትኛው ሙከራ እንደተከናወነ ብቻ ነበር።
 
-ልዩነቱ አስፈላጊ የሆነው፣ ዘላቂ ተዛማጅ `permanent: true` (የ1 ዓመት የመጠበቂያ ጊዜ፣
-በራሱ ፈጽሞ አያገግምም) ሲሆን፣ ኦፕሬተሩ ግን የማረጋገጫ ጥያቄን በአሳሽ ውስጥ ያስወግዳል።
-ሐረጉን በእገዳ ዝርዝሩ ውስጥ ማቆየት፣ `accountDeactivated` በቅድሚያ ስለሚገመገም፣
-በ`classifyProviderError` ውስጥ ያለውን ሊስተካከል የሚችል የcloud-code 403 ቅርንጫፍ ለዚህ አገላለጽ
-የማይደረስ አድርጎት ነበር — ስለዚህ ለGemini Code Assist በ
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) እና
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) የተጨመረው የፕሮጀክት-መስመር ማገገሚያ ፈጽሞ ሊሠራ አይችልም ነበር።
+ልዩነቱ አስፈላጊ የሆነው የተርሚናል ግጥሚያ `permanent: true` ስለሆነ (የ1 ዓመት ቀዝቀዝ፣ በራስ ሰር አያገግም)፣ ኦፕሬተሩ በአሳሽ ውስጥ የማረጋገጫ ጥያቄን ያጸዳል። ሐረጉን በእገዳው ዝርዝር ውስጥ ማቆየት እንዲሁ በ `classifyProviderError` ውስጥ የሚገኘውን የCloud-code 403 ቅርንጫፍ ለዚህ የቃላት አገባብ ተደራሽ እንዳይሆን አድርጎታል፣ ምክንያቱም `accountDeactivated` በመጀመሪያ — ስለሚገመገም የፕሮጀክት-መንገድ መልሶ ማግኛ ለ Gemini Code Assist በ [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) እና [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) በጭራሽ ሊሠራ አይችልም።
 
-ሦስት ተጎራባች፣ **የተለያዩ** የምልክት ሰንጠረዦች የታገዱ ቁልፍ ቃላትን የመለየት አካል _አይደሉም_፦
+ሶስት ጎን ለጎን,** መለያየት** የሲግናል ሠንጠረዦች የታገዱ ቁልፍ ቃል ማወቂያ አካል አይደሉም፡-
 
-- `CREDITS_EXHAUSTED_SIGNALS` — የክፍያ/ኮታ ሀብት አልቋል (`insufficient_quota`፣
-  `credit_balance_too_low`፣ `payment required`፣ …) → ዘላቂ `credits_exhausted`።
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **ዘላቂ ያልሆነ**፤ የቶከን እድሳት ሊያስተካክለው ይችላል።
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **ዘላቂ ያልሆነ**፤ ኦፕሬተሩ መለያውን
-  በዋናው አቅራቢ በኩል እንደገና ማረጋገጥ አለበት። `open-sse/services/errorClassifier.ts`
-  ውስጥ ይገኛል (ሌሎቹ ሁለቱ `accountFallback.ts` ውስጥ ይገኛሉ)። ከላይ ያለውን ክፍል ይመልከቱ።
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota ተሟጧል (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → ተርሚናል `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** ተርሚናል ያልሆነ** ; የማስመሰያ እድሳት መልሶ ማግኘት ይችላል።
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** ተርሚናል ያልሆነ** ; ኦፕሬተሩ መለያውን ወደላይ ማረጋገጥ አለበት። በ `open-sse/services/errorClassifier.ts` ይኖራል (ሌሎቹ ሁለቱ በ `accountFallback.ts` ይኖራሉ)። ከላይ ያለውን ክፍል ይመልከቱ።
 
-ማስታወሻ፦ እንደ **`rate limit`** / `429` ያሉ የተለመዱ ጊዜያዊ ሐረጎች በ
-የፍጥነት-ገደብ / የግንኙነት-መጠበቂያ-ጊዜ መንገድ ይስተናገዳሉ፣ እና **የእገዳ ምልክቶች አይደሉም**።
+ማሳሰቢያ፡ እንደ የተለመዱ አላፊ ሀረጎች**`rate limit`** / `429` የሚስተናገዱት በታሪፍ-ገደብ/በግንኙነት-ማቀዝቀዝ መንገድ እና ናቸው።** አይደለም** የመከልከል ምልክቶች.
 
 ## የማወቂያ ፍሰት
 
 ```
-ወደላይኛ የስህተት ምላሽ
-  → body ወደ ሕብረቁምፊ ተቀይሮ ወደ ንዑስ ፊደል ይለወጣል
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [የንዑስ ሕብረቁምፊ ማዛመድ]
-  → ተዛማጅ አለ?
-      → የግንኙነቱ testStatus = "banned"      (ቋሚ — የ1 ዓመት ማቀዝቀዣ፣ በራስ-ሰር ፈጽሞ አያገግምም)
-      → ቅንብሩ `autoDisableBannedAccounts` በርቶ ከሆነ እና `autoDisableBannedScope`
-        ይህን ግንኙነት የሚያካትት ከሆነ (`all`፣ ወይም ለ OAuth/cookie/session `subscription`)
-        → እንዲሁም isActive = false። ወሰኑ `subscription` ሲሆን ቅድመ ክፍያ API keys
-        ንቁ ሆነው ይቆያሉ።
-      → በመለያ ምርጫ ወቅት ግንኙነቱ ይዘለላል (የተጣመሩ QUOTA_BLOCKING ሁኔታዎች)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- ማዛመዱ በምላሹ **body** ላይ የሚደረግ **የፊደል አቢይነትን የማይለይ የንዑስ ሕብረቁምፊ**
-  ፍለጋ ነው (`isAccountDeactivated`, `accountFallback.ts`)።
-- ቋሚው የ`banned` መጨረሻዊ ማድረግ የታገደ ምልክት ያለበት body በ**ማንኛውም
-  HTTP status** ሲመጣ ይነሳል (በ`markAccountUnavailable` → `checkFallbackError` በኩል)።
-  ይበልጥ የተወሰነው **`deactivated`** መለያ (ግንኙነቱ ተጨማሪ API keys ከሌሉት
-  `isActive=false`) በመስመር ውስጥ ባለው `chatCore.ts` መንገድ በ**HTTP 401 / 403**
-  ላይ ይጻፋል (በ`classifyProviderError` → `ACCOUNT_DEACTIVATED` ይመደባል)።
-  የ`markAccountUnavailable()` መንገድ ለተመሳሳዩ `ACCOUNT_DEACTIVATED` ምልክት
-  (በ`resolveTerminalConnectionStatus` በኩል) _የተለየ_ መጨረሻዊ ሁኔታ — **`expired`** —
-  እንደሚጽፍ ያስተውሉ፤ ስለዚህ አንድ አይነት እገዳ ምላሹን በየትኛው መንገድ
-  እንደተስተናገደ በመመርኮዝ `deactivated` ወይም `expired` ሆኖ ሊታይ ይችላል።
-  (የቆየው የኮድ አስተያየት "የ401 body እነዚህን ሕብረቁምፊዎች ሲይዝ" ይላል — ይህም
-  የአሁኑን ባህሪ ሙሉ በሙሉ አይገልጽም።)
-- `banned` ግንኙነት መጨረሻዊ ሁኔታዎች በሚጣሩባቸው ቦታዎች ሁሉ ከምርጫ ይገለላል
-  (`isTerminalConnectionStatus`፣ የተጣመረ `QUOTA_BLOCKING_CONNECTION_STATUSES`)።
+- ግጥሚያው ሀ** ጉዳይ የማይሰማ ንዑስ ሕብረቁምፊ** መልሱን ይፈልጉ** አካል** (`isAccountDeactivated`, `accountFallback.ts`).
+- የቋሚ `banned` ማቋረጫ በማንኛውም HTTP ሁኔታ በታገደ ሲግናል አካል ላይ ይቃጠላል።** ከ 408, 429 እና 5xx በስተቀር** (የእገዳ ሐረግን ብቻ የሚጠቅስ ጊዜያዊ ሁኔታ እገዳ አይደለም)፣ በ `markAccountUnavailable` → `checkFallbackError` በኩል። ይበልጥ ጠባብ የሆነው**`deactivated`** መለያ (`isActive=false` ግንኙነቱ ምንም መለዋወጫ API ቁልፎች ከሌለው) የተፃፈው በመስመር ላይ ባለው `chatCore.ts` መንገድ ላይ ነው**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` በኩል የተመደበ)። የ `markAccountUnavailable()` መንገድ _የተለየ_ ተርሚናል ሁኔታ — እንደሚጽፍ ልብ ይበሉ**`expired`** — ለተመሳሳይ `ACCOUNT_DEACTIVATED` ምልክት (በ `resolveTerminalConnectionStatus` በኩል)፣ ስለዚህ ምላሹን በየትኛው መንገድ እንደያዘው ላይ በመመስረት ተመሳሳይ እገዳ እንደ `deactivated` ወይም `expired` ሊታይ ይችላል። (የቀድሞው ኮድ አስተያየት "የ 401 አካል እነዚህን ሕብረቁምፊዎች ሲይዝ" — የአሁኑን ባህሪ የሚያቃልል ይላል.)
+- `banned` ግንኙነት የተርሚናል ሁኔታዎች በተጣሩበት ቦታ ሁሉ ከመምረጥ ይገለላሉ (`isTerminalConnectionStatus`፣ combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)።
 
 ## ወሰን — የትኞቹ አቅራቢዎች ይቃኛሉ
 

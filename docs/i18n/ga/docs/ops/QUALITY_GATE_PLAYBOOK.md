@@ -93,71 +93,69 @@ ailínithe is láidre (níor chóipeálamar seicliosta; tháinig muid ar na clea
 
 ---
 
-## Cuid 3 — Catalóg Iomlán na Seicphointí Cáilíochta (iniompartha)
+## Cuid 3 — Catalóg Críochnaithe de Sheicphointí Cáilíochta (iniompartha)
 
-Is iad na 12 chatagóir thíos an "córas cáilíochta" i bhfoirm in-athúsáidte. Liostaítear i ngach ceann díobh an
-**cuspóir** (cad atá le cosaint), na **huirlisí a úsáidimid** agus an **choibhéis atá neamhspleách ar uirlisí**
-chun é a mhacasamhlú ar aon chruach.
+Is iad na 12 chatagóir thíos an "córas cáilíochta" i bhfoirm ath-inúsáidte. Gach liosta de na** cuspóir** (cad a chosaint), an** uirlisí a úsáidimid** agus an** coibhéis uirlis-agnostic** a mhacasamhlú ar aon chairn.
 
 ### 1. Stíl & formáidiú (cinntitheach, tapa)
 
-- **OmniRoute:** Prettier + ESLint trí lint-staged (roimh commit), 2 spás/comharthaí athfhriotail dúbailte/100 colún.
-- **Ginearálta:** formáiditheoir amháin is féidir a uathcheartú + línteoir amháin, á rith roimh commit ar chomhaid chéimnithe.
+- **OmniRoute:** Prettier + ESLint via lint-stage (réamh-tiomantas), 2-spaces/double-quotes/100col.
+- **cineálach:** formáidí uath- insocraithe amháin + línéar amháin, ag rith i réamhthiomantas ar chomhaid stáitse.
 
 ### 2. Cineálacha
 
-- **OmniRoute:** `typecheck:core` (blocála) + `typecheck:noimplicit:core` (comhairleach) + raicín `type-coverage` 92.17% + buiséad any in aghaidh an chomhaid.
-- **Ginearálta:** seiceáil dhian cineálacha in CI + méadracht raicínithe cumhdaigh cineálacha + buiséad `any`/éalaithe in aghaidh an chomhaid.
+- **OmniRoute:** `typecheck:core` (blocáil) + `typecheck:noimplicit:core` (comhairle) + `type-coverage` ratchet 92.17% + in aghaidh an chomhaid aon bhuiséid.
+- **cineálach:** clóscríobh docht i mbuiséad cineál-clúdach rátáilte CI + in aghaidh an chomhaid + `any` éalaithe.
 
 ### 3. Tástálacha (déine)
 
-- **OmniRoute:** 2 reathaí nach bhfuil forluí eatarthu (Node dúchasach + vitest), 8 mblúire, cumhdach domhanda 60/60/60/60 + raicín ~76% + **8 n-íosleibhéal in aghaidh an mhodúil do mhodúil chriticiúla** + tástálacha airíonna gach oíche + **tástáil sócháin** gach oíche.
-- **Ginearálta:** reathaí/reathaithe tástála + íosleibhéal cumhdaigh **absalóideach** (in aghaidh nialais) + **raicín** cumhdaigh (in aghaidh aischéimnithe) + **íosleibhéil in aghaidh an mhodúil do chód ardriosca** (in aghaidh Goodhart) + tástáil airíonna-bhunaithe le haghaidh loighic íon + **tástáil sócháin** gach oíche mar fhíorthomhas ar cháilíocht na dtástálacha.
+- **OmniRoute:** 2 rádala neamh-forluiteacha (Nód dúchais + vitest), 16 aonad shards, clúdach domhanda 60/60/60/60 + ratchet ~ 76% +** 8 urlár in aghaidh an mhodúil le haghaidh modúil ríthábhachtacha** + tástálacha maoine oíche +** tástáil sóchán** oíche.
+- **cineálach:** rádala tástála +** iomlán** urlár clúdach (frith-nialas) clúdach +** ratchet** (frith-aischéimniú) +** urláir in aghaidh an mhodúil le haghaidh cód ard-riosca** (frith-Goodhart) + bunaithe ar mhaoin le haghaidh loighic íon +** tástáil sóchán** oíche mar an tomhas fíor ar cháilíocht na tástála.
 
-### 4. Beartas tástála (in aghaidh cúblála)
+### 4. Beartas tástála (frith-chearrbhachas)
 
-- **OmniRoute:** `pr-test-policy` (teastaíonn tástáil ó chód táirgthe), `check-test-masking` (cuireann sé bac ar dhearbhuithe lagaithe), `pr-evidence` (teastaíonn bloc fianaise le haghaidh maíomh ratha), `test-discovery` (bailíonn reathaí gach tástáil).
-- **Ginearálta:** geata "cód nua ⇒ tástáil nua" + brathadóir dearbhuithe bainte/táiteolaíochta + riachtanas fianaise (TDD nó tástáil bheo) + ráthaíocht nach bhfuil aon tástáil dílleachta lasmuigh de na globs.
+- **OmniRoute:** `pr-test-policy` (tá tástáil ag teastáil ón gcód táirge), `check-test-masking` (bloic dearbhaithe lagaithe), `pr-evidence` (éilíonn éileamh ratha bloc fianaise), `test-discovery` (gach tástáil a bhailíonn rádala).
+- **cineálach:** "cód nua ⇒ tástáil nua" geata + brathadóir assert-removed/tautology + (TDD nó tástáil maireachtála) + ráthaíocht nach bhfuil aon tástáil dílleachta lasmuigh de na cruinneoga.
 
-### 5. Castacht & sláinte an chóid (raicíní)
+### 5. Castacht & sláinte cód (ratchets)
 
-- **OmniRoute:** rabhaidh ESLint (3769↓), dúbláil jscpd (5.72%↓), castacht chioglamatach+uaslíon línte (1800↓), castacht chognaíoch sonarjs (753↓), cód marbh/easpórtálacha neamhúsáidte knip (339↓), méid comhaid in aghaidh an chomhaid (reoite, laghdú amháin), spleáchais chiorclacha (Tarjan saincheaptha, blocála).
-- **Ginearálta:** cuir raicín i bhfeidhm ar gach méadracht sláinte (rabhaidh, dúbláil, castacht chioglamatach **agus** chognaíoch, cód marbh, méid comhaid, timthriallta iompórtála). Is é an treo i gcónaí "ná téigh in olcas".
+- **OmniRoute:** ESLint-rabhaidh (3769 ↓), dúbailt jscpd (5.72%↓), castacht cyclomatic + max-lines (1800 ↓), sonarjs castacht chognaíoch (753 ↓), dead-code/unused-exports knip (339 ↓), per-file-shsink-, tarr-chomhad, shnámh-chomhad blocáil).
+- **cineálach:** ratchet gach méadrach sláinte (rabhaidh, dúbailt, cyclomatic** agus** castacht chognaíoch, cód marbh, méid comhaid, timthriallta allmhairithe). Treo i gcónaí "ná cúlú".
 
-### 6. Slándáil statach (SAST + rúin)
+### 6. Slándáil statach (rúin SAST + )
 
-- **OmniRoute:** CodeQL (raicín foláireamh = 0), gitleaks (`[extend] useDefault=true` — ríthábhachtach!), SonarQube, rialacha slándála saincheaptha (public-creds, error-helper, route-guard-membership, route-validation).
-- **Ginearálta:** SAST (CodeQL/Sonar/semgrep) le raicín foláireamh + scanóir rún le **tacar rialacha réamhshocraithe oidhreachta** (cumraíocht shaincheaptha a sháraíonn an réamhshocrú = dall) + geataí slándála Rialacha Dochta a bhaineann go sonrach leis an tionscadal.
+- **OmniRoute:** CodeQL (foláirimh ratchet = 0), gitleaks (`[extend] useDefault=true` — criticiúil!), SonarQube, rialacha slándála saincheaptha (creidmheasanna poiblí, cúntóir earráide, comhaltacht garda bealaigh, bailíochtú bealaigh).
+- **cineálach:** SAST (CodeQL/Sonar/semgrep) le foláireamh ratchet + scanóir rúin le** tacar rialacha réamhshocraithe le hoidhreacht** (cumraíocht saincheaptha a sháraíonn an dall réamhshocraithe = ) geataí slándála Riail Crua atá sainiúil don tionscadal +.
 
 ### 7. Slabhra soláthair (spleáchais)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (liosta ceadaithe SPDX), lockfile-lint (HTTPS+sha512+clárlann), `check-deps` in aghaidh slopsquatting (liosta ceadaithe + aois ≥72h).
-- **Ginearálta:** SCA ó fhoinsí iomadúla + liosta ceadúnas ceadaithe + seiceáil sláine lockfile + liosta spleáchas ceadaithe le seiceáil aoise/typosquatting + bota nuashonruithe grúpáilte.
+- **OmniRoute:** osv-scanner + npm-iniúchadh + Trivy + Dependabot (SCA), seiceálaí ceadúnais (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (allowlist + age ≥ 72h).
+- **cineálach:** ilfhoinse SCA + ceadúnas allowlist + lockfile sláine seiceáil spleáchas + allowlist le age/typosquatting seiceáil + grúpáilte nuashonrú bot.
 
-### 8. Slabhra soláthair (tógáil & eisiúint)
+### 8. Slabhra soláthair (tógáil & scaoileadh)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), bunáitíocht SLSA (`--provenance`), OpenSSF Scorecard (go seachtainiúil), sreafaí oibre a chruachan (zizmor: artipacked→`persist-credentials:false`, nimhiú taisce, ceadanna comharthaí).
-- **Ginearálta:** gin SBOM tráth foilsithe + bunáitíocht shínithe (SLSA L2+) + Scorecard sceidealaithe + cruaigh gach sreabhadh oibre (comharthaí le híosphribhléid, gan aon dintiúir mharthanacha ar checkout nach ndéanann push, actions pionnáilte de réir SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA (`--provenance`), Scórchárta OpenSSF (seachtainiúil), hardening sreabhadh oibre (zizmor: artipacked → `persist-credentials:false`, taisce-nimhiú, ceadchomharthaí).
+- **cineálach:** SBOM a ghiniúint ar bhunáit shínithe + a fhoilsiú (SLSA L2 +) + Scórchárta sceidealta + gach sreabhadh oibre a chruasú (comharthaí pribhléid íosta, níl aon dintiúir fós ar an tseiceáil neamhbhrúiteora, gníomhartha pinn ag SHA).
 
 ### 9. Conarthaí & API
 
-- **OmniRoute:** oasdiff (athrú bristeach OpenAPI), schemathesis (doiléiriú conartha gach oíche), openapi-coverage (% de bhealaí doiciméadaithe, raicín 38.3%), openapi-security-tiers (sonraíocht vs route-guard).
-- **Ginearálta:** diff conartha le haghaidh athruithe bristeacha (oasdiff/buf) + doiléiriú airíonna-bhunaithe i gcoinne na sonraíochta (schemathesis) + cumhdach doiciméadúcháin raicínithe + comhsheasmhacht idir an tsonraíocht↔an cód.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), scéimre (conradh fuzz gach oíche), clúdach openapi (% bealaí doiciméadaithe, ratchet 38.3%), openapi-slándáil-sraitheanna (spec vs bealach-garda).
+- **cineálach:** Difríocht conartha briseadh-athrú (oasdiff/buf) + fuzz bunaithe ar mhaoin i gcoinne an tsonraíocht (sceimesis) clúdach doiciméadú ratcheted + + spec comhsheasmhacht cód ↔.
 
-### 10. Doiciméid & i18n (in aghaidh meatha)
+### 10. Docs & i18n (frith-lobhadh)
 
-- **OmniRoute:** docs-sync (leaganacha scáthánaithe), docs-counts-sync (uimhreacha sna doiciméid vs sa chód), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + raicín 80.1%).
-- **Ginearálta:** sioncronaigh leaganacha/comhairimh/athróga timpeallachta idir na doiciméid agus an cód (geata, ní muinín) + bailíochtaigh naisc inmheánacha + cumhdach i18n raicínithe.
+- **OmniRoute:** docs-sync (leaganacha scáthaithe), docs-counts-sync (uimhreacha i ndoiciméid vs cód), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **cineálach:** sync versions/counts/env-vars idir docs agus cód (geata, ní iontaobhas) + naisc inmheánacha a bhailíochtú clúdach + ratcheted i18n.
 
-### 11. In aghaidh siabhránachta / comhsheasmhacht (an chatagóir neamhchoitianta)
+### 11. Frithshamhlaíocht / comhsheasmhacht (an chatagóir annamh)
 
-- **OmniRoute:** known-symbols (seoladh de réir teaghráin ⇒ siombail bheo), provider-consistency, fetch-targets (fetch ón gcliant ⇒ bealach fíor), docs-symbols, db-rules (Rialacha Dochta #2/#5), uimhriú ascnaimh.
-- **Ginearálta:** i gcás gach "foinse fírinne dhúbláilte" (clárlann, seoladh de réir teaghráin, tagairtí trastuisce), geata a chruthaíonn go bhfuil an dá thaobh ag teacht le chéile. Aimsíonn sé an meath nach n-aimsíonn seiceáil cineálacha ná tástálacha.
+- **OmniRoute:** ar a dtugtar-siombailí (siombail beo seolta teaghrán ⇒ ), soláthraí-comhsheasmhacht, beir-spriocanna (beir cliant ⇒ fíorbhealach), docs-siombailí, db-rialacha (Rialacha crua #2/#5), imirce-uimhriú.
+- **cineálach:** do gach "foinse dúblach na fírinne" (clárlann, seoladh teaghrán, tagairtí tras-ciseal), geata a chruthaíonn go bhfuil an dá thaobh ag teacht le chéile. Gabhann sé an lobhadh typecheck/test ndéanann.
 
 ### 12. Athléimneacht & fearann (sonrach don táirge)
 
-- **OmniRoute:** anord (instealladh lochtanna), fás carn (sceitheadh), k6 (tástáil seasmhachta), promptfoo+garak (foireann dhearg LLM, OWASP LLM Top 10), na 3 dhlí athléimneachta (scoradán ciorcaid/tréimhse shuaimhnithe/frithdhúnadh).
-- **Ginearálta:** sainaithin modhanna teipe **d’fhearainn féin** agus bíodh geata agat do gach ceann acu (fiú más gach oíche é). Le haghaidh aipeanna AI: foireann dhearg in aghaidh insteallta. Le haghaidh córais dáilte: anord + sceitheadh + tástáil seasmhachta.
+- **OmniRoute:** chaos (locht-instealladh), carn-fás (sceitheadh), k6 (soak), promptfoo + garak (LLM red-team OWASP LLM Barr 10), na 3 dhlíthe athléimneacht (circuit-breaker/cooldown/lockout).
+- **cineálach:** modhanna teip a aithint** do** fearainn agus bíodh geata (fiú más oíche) do gach ceann acu. Le haghaidh apps AI : foireann dhearg instealladh. Do chórais dáilte: anord + sceitheadh + soak.
 
 ---
 

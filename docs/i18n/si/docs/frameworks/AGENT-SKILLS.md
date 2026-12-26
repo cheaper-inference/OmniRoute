@@ -4,21 +4,20 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/agentSkills/` (නාමාවලිය, ජනකය, විග්රහක) + `skills/` නාමාවලිය (SKILL.md ගොනු)
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-08-02 — v3.8.50
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/agentSkills/` (නාමාවලිය, උත්පාදක, විග්‍රහ කරන්නන්) + `skills/` නාමාවලිය (SKILL.md ගොනු)
 
-Agent Skills යනු OmniRoute හි REST API සහ CLI භාවිත කරන ආකාරය බාහිර නියෝජිතයන්ට, MCP සේවාලාභීන්ට සහ A2A සංවිධායකයන්ට උගන්වන ව්යුහගත SKILL.md ගොනු වේ. [Omni Skills](./SKILLS.md) (OmniRoute තුළ ක්රියාත්මක වන LLM මෙවලම් අර්ථදැක්වීම්) මෙන් නොව, Agent Skills යනු _ප්රලේඛන නාමාවලියකි_ — නියෝජිත සන්දර්භයට සෘජුවම ලබා දිය හැකි ස්ථිතික markdown වේ.
+නියෝජිත කුසලතා යනු බාහිර නියෝජිතයින්ට, MCP සේවාදායකයින්ට සහ A2A වාද්‍ය වෘන්දකයන්ට OmniRoute's REST API සහ CLI භාවිතා කරන ආකාරය උගන්වන ව්‍යුහගත SKILL.md ගොනු වේ. [Omni Skills](./SKILLS.md) මෙන් නොව ( OmniRoute තුළ ක්‍රියාත්මක වන LLM මෙවලම් නිර්වචන වේ), නියෝජිත කුසලතා යනු නියෝජිත සන්දර්භය වෙත සෘජුවම පෝෂණය කළ හැකි _ලේඛන නාමාවලිය_ — ස්ථිතික සලකුණුකරණයකි.
 
 ---
 
 ## දළ විශ්ලේෂණය
 
-නාමාවලියෙහි **Agent Skills 45ක්** (REST API 23ක් + CLI 21ක් + වින්යාස කාර්ය ප්රවාහයක් 1ක්) අඩංගු වේ. සෑම කුසලතාවකටම පහත දෑ ඇත:
+නාමාවලියෙහි අඩංගු වේ** 45 නියෝජිත කුසලතා** (23 REST API + 21 CLI + 1 වින්‍යාස කාර්ය ප්‍රවාහය). සෑම කුසලතාවයකටම ඇත්තේ:
 
-- **සම්මත ID එකක්** (`omni-auth`, `cli-serve`, ආදිය)
-- YAML ඉදිරි දත්ත (`name`, `description`) + සවිස්තරාත්මක markdown අන්තර්ගතයක් සහිත `skills/{id}/SKILL.md` හි **SKILL.md** ගොනුවක්
-- OpenAPI පිරිවිතරයෙන් සහ CLI ලේඛනයෙන් ව්යුත්පන්න කළ **REST අන්ත ලක්ෂ්ය** (API කුසලතා) හෝ **CLI උපවිධාන** (CLI කුසලතා)
-- සජීවීව ලබා ගැනීම සඳහා **GitHub raw URL එකක්**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ඒ** කැනොනිකල් ID** (`omni-auth`, `cli-serve`, ආදිය)
+- ඒ**SKILL.md** YAML frontmatter (`name`, `description`) + රිච් මාර්ක්ඩවුන් බොඩි සමඟ `skills/{id}/SKILL.md` හි ගොනු කරන්න
+- **REST අවසාන ලක්ෂ්‍ය** (API කුසලතා) හෝ**CLI උප විධාන** (CLI කුසලතා) OpenAPI පිරිවිතර සහ CLI රෙජිස්ට්‍රි වෙතින් ව්‍යුත්පන්න කර ඇත
+- ඒ**GitHub අමු URL** සජීවීව ලබා ගැනීම සඳහා: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ A2A කුසලතාව වන `list-capabilities`, කුසලතා 45ක �
 
 ---
 
-## නාමාවලිය — කුසලතා ID 45ක්
+## නාමාවලිය — 45 කුසලතා IDs
 
 ### API කුසලතා (23)
 
-| ID                     | ක්ෂේත්රය        | ප්රවේශ ලක්ෂ්යය                                 |
-| :--------------------- | :-------------- | :--------------------------------------------- |
-| `omni-auth`            | auth            | සත්යාපනය + සැසි කළමනාකරණය                      |
-| `omni-providers`       | providers       | සැපයුම්කරු සම්බන්ධතා කළමනාකරණය                 |
-| `omni-models`          | models          | ආකෘති නාමාවලිය සහ හැකියාවන්                    |
-| `omni-combos-routing`  | combos-routing  | සංයෝජන මාර්ගගත කිරීමේ උපායමාර්ග                |
-| `omni-api-keys`        | api-keys        | API යතුරු කළමනාකරණය                            |
-| `omni-usage-logs`      | usage-logs      | භාවිත සහ පිරිවැය ලොග්                          |
-| `omni-budget`          | budget          | අයවැය ආරක්ෂක                                   |
-| `omni-settings`        | settings        | ගෝලීය සැකසුම්                                  |
-| `omni-proxies`         | proxies         | ප්රොක්සි සංචිත කළමනාකරණය                       |
-| `omni-cache`           | cache           | අර්ථමය + ප්රේරක හැඹිලිය                        |
-| `omni-compression`     | compression     | සන්දර්භ සම්පීඩන යන්ත්ර                         |
-| `omni-context-rtk`     | context-rtk     | RTK සම්පීඩනය                                   |
-| `omni-resilience`      | resilience      | පරිපථ බිඳිනයන් + විරාම කාලයන්                  |
-| `omni-cli-tools`       | cli-tools       | CLI මෙවලම් REST ප්රොක්සිය                      |
-| `omni-tunnels`         | tunnels         | උමං කළමනාකරණය                                  |
-| `omni-sync-cloud`      | sync-cloud      | වලාකුළු සමමුහුර්තකරණය                          |
-| `omni-db-backups`      | db-backups      | දත්ත සමුදා උපස්ථ                               |
-| `omni-webhooks`        | webhooks        | Webhook සිදුවීම් බෙදාහරින්නා                   |
-| `omni-mcp`             | mcp             | MCP සේවාදායකය (මෙවලම් 110ක්, ප්රවාහන ක්රම 3ක්) |
-| `omni-agents-a2a`      | agents-a2a      | A2A නියෝජිත ප්රොටෝකෝලය                         |
-| `omni-version-manager` | version-manager | අනුවාද සහ යාවත්කාලීන කළමනාකරණය                 |
-| `omni-inference`       | inference       | සෘජු අනුමානය / සම්පූර්ණ කිරීම්                 |
+| ID                     | ප්රදේශය              | ඇතුල්වීමේ ස්ථානය                       |
+| :--------------------- | :------------------- | :------------------------------------- |
+| `omni-auth`            | auth                 | Auth + සැසි කළමනාකරණය                  |
+| `omni-providers`       | සපයන්නන්             | සැපයුම්කරු සම්බන්ධතා කළමනාකරණය         |
+| `omni-models`          | ආකෘති                | ආකෘති නාමාවලිය සහ හැකියාවන්            |
+| `omni-combos-routing`  | combos-routing       | Combo routing strategies               |
+| `omni-api-keys`        | api-keys             | API යතුරු කළමනාකරණය                    |
+| `omni-usage-logs`      | භාවිත ලඝු-සටහන්      | භාවිතය සහ පිරිවැය ලඝු-සටහන්            |
+| `omni-budget`          | අයවැය                | අයවැය ආරක්ෂකයින්                       |
+| `omni-settings`        | සැකසුම්              | ගෝලීය සැකසුම්                          |
+| `omni-proxies`         | ප්රොක්සි             | ප්‍රොක්සි තටාක කළමනාකරණය               |
+| `omni-cache`           | හැඹිලිය              | Semantic + prompt cache                |
+| `omni-compression`     | සම්පීඩනය             | සන්දර්භය සම්පීඩන එන්ජින්               |
+| `omni-context-rtk`     | සන්දර්භය-rtk         | RTK සම්පීඩනය                           |
+| `omni-resilience`      | ඔරොත්තු දීමේ හැකියාව | Circuit Breakers + cooldowns           |
+| `omni-cli-tools`       | ක්ලි-මෙවලම්          | CLI මෙවලම් REST ප්‍රොක්සි              |
+| `omni-tunnels`         | උමං මාර්ග            | උමං කළමනාකරණය                          |
+| `omni-sync-cloud`      | සමමුහුර්ත-වලාකුළු    | වලාකුළු සමමුහුර්තකරණය                  |
+| `omni-db-backups`      | db-backups           | දත්ත සමුදා උපස්ථ                       |
+| `omni-webhooks`        | webhooks             | Webhook සිදුවීම් ඩිස්පැචර්             |
+| `omni-mcp`             | mcp                  | MCP සේවාදායකය (මෙවලම් 110, ප්‍රවාහන 3) |
+| `omni-agents-a2a`      | agents-a2a           | A2A නියෝජිත ප්‍රොටෝකෝලය                |
+| `omni-version-manager` | අනුවාද කළමනාකරු      | අනුවාදය සහ යාවත්කාලීන කළමනාකරණය        |
+| `omni-inference`       | නිගමනය               | සෘජු අනුමාන / සම්පූර්ණ කිරීම්          |
 
 ### CLI කුසලතා (21)
 
-| ID                    | ක්ෂේත්රය           | CLI විධාන මූලය          |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | ප්රදේශය                 | CLI Command Root        |
+| :-------------------- | :---------------------- | :---------------------- |
+| `cli-serve`           | cli-serve               | `omniroute serve`       |
+| `cli-health`          | ක්ලි-සෞඛ්යය             | `omniroute health`      |
+| `cli-providers`       | ක්ලි-සපයන්නන්           | `omniroute providers`   |
+| `cli-keys`            | ක්ලික් යතුරු            | `omniroute keys`        |
+| `cli-models`          | ක්ලි-ආකෘති              | `omniroute models`      |
+| `cli-chat`            | cli-chat                | `omniroute chat`        |
+| `cli-routing`         | ක්ලි-මාර්ගගත කිරීම      | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience          | `omniroute resilience`  |
+| `cli-compression`     | ක්ලි-සම්පීඩනය           | `omniroute compression` |
+| `cli-contexts`        | ක්ලි-සන්දර්භ            | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-usage          | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                 | `omniroute a2a`         |
+| `cli-tunnel`          | ක්ලි-උමග                | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync         | `omniroute backup`      |
+| `cli-policy-audit`    | ක්ලි-ප්‍රතිපත්ති-විගණනය | `omniroute policy`      |
+| `cli-batches`         | ක්ලි-කාණ්ඩ              | `omniroute batches`     |
+| `cli-eval`            | cli-eval                | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills      | `omniroute plugin`      |
+| `cli-setup`           | ක්ලි-සැකසුම             | `omniroute setup`       |
+| `cli-skill-collector` | ක්ලි-සැකසුම             | `omniroute skills`      |
 
-### වින්යාස කාර්ය ප්රවාහය (1)
+### වින්‍යාස කාර්ය ප්‍රවාහය (1)
 
-| ID                 | ක්ෂේත්රය         | ආරම්භක ස්ථානය                          |
-| :----------------- | :--------------- | :------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI වින්යාස කිරීමේ කාර්ය ප්රවාහය |
+| ID                 | ප්රදේශය          | ඇතුල්වීමේ ස්ථානය                  |
+| :----------------- | :--------------- | :-------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI වින්‍යාස කාර්ය ප්‍රවාහය |
 
 ---
 
-## බාහිර නියෝජිතයන් කුසලතා භාවිත කරන ආකාරය
+## බාහිර නියෝජිතයන් කුසලතා පරිභෝජනය කරන ආකාරය
 
-### 1. REST හරහා සොයාගැනීම
+### 1. REST හරහා සොයා ගැනීම
 
 ```bash
-# සම්පූර්ණ නාමාවලිය ලබාගන්න
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# සන්දර්භය ඇතුළත් කිරීම සඳහා SKILL.md ලබාගන්න
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP හරහා සොයාගැනීම
+### 2. MCP හරහා සොයා ගැනීම
 
 ```typescript
-// Claude Desktop / Cursor MCP සේවාලාභියෙකු තුළ:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → එක් එක් අයිතමය සඳහා rawUrl සහිත AgentSkill අරාවකි
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A හරහා සොයාගැනීම
+### 3. A2A හරහා සොයා ගැනීම
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table යනු කුසලතා ID 45 ම සහ rawUrl තීරු සහිත markdown වගුවකි
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. සෘජු GitHub raw ලබාගැනීම (සේවාදායකයක් අවශ්ය නොවේ)
+### 4. සෘජු GitHub raw ලබා ගැනීම (සේවාදායකයක් අවශ්‍ය නොවේ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## ආවරණ API
+## ආවරණය API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

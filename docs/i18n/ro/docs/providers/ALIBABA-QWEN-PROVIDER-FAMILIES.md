@@ -4,9 +4,7 @@
 
 ---
 
-Acest document consemnează decizia de implementare pentru
-[Problema #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Produsele publice sunt
-reprezentate sub forma a patru familii de furnizori. Regiunea reprezintă date de conexiune, nu un produs separat.
+Acest document înregistrează decizia de implementare pentru [problema #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Produsele publice sunt reprezentate ca patru familii de furnizori. Regiunea sunt date de conectare, nu un produs separat.
 
 ## Decizie
 
@@ -26,17 +24,16 @@ compatibile cu DashScope, însă rămân identități de furnizor separate, deoa
 gestionează conturile prin interfețe de produs diferite. Produsele Alibaba și Qwen Cloud Token Plan utilizează
 familii diferite de endpoint-uri, astfel încât toate cele patru produse rămân ID-uri de furnizor separate.
 
-## Matricea endpoint-urilor
+## Matricea punctelor finale
 
-| Familie de furnizori    | `global-sg`                                                              | `china-beijing`                                                      | Format de transfer |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI             |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic          |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI             |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI             |
+| Familia furnizorului    | `global-sg`                                                              | `china-beijing`                                                      | Format fir |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-Cheia API și endpoint-ul trebuie să aparțină aceluiași produs și aceleiași regiuni. Selectarea unei regiuni modifică
-endpoint-ul prestabilit utilizat pentru validare și solicitările normale.
+Cheia API și punctul final trebuie să aparțină aceluiași produs și aceleași regiuni. Selectarea unei regiuni modifică punctul final prestabilit utilizat de validare și solicitările normale.
 
 ## Contractul conexiunii
 

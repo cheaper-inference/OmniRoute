@@ -78,38 +78,35 @@ See ei muuda pingutustaseme normaliseerimist Claude’i otseühenduste,
 Claude’iga ühilduvate ega Vertexi marsruutide puhul. Saadavus sõltub endiselt
 valitud Cursori konto kataloogist ja kasutusõigusest.
 
-## Cursor CLI läbipääs
+## Märkide kasutamine ja vahemällu salvestatud märgid
 
-Marsruut: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Prefiks `/api/cursor-cli/` on
-registreeritud failis `src/shared/constants/publicApiRoutes.ts`, sest töötleja
-jõustab oma autentimise:
+Cursor teatab täpsed žetoonide arvud, vahemälu loeb ja vahemälu kirjutab ainult `turn_ended` värskenduses, mis sulgeb pöörde ja see värskendus teeb kokku kogu jooksu. Segmendil, mis peatab `tool_calls` ja jätkab sama vooga, sellist värskendust pole, seega hindab OmniRoute selle kasutust: `usage.estimated` on `true`, viip loendatakse päringust ja `prompt_tokens_details.cached_tokens` on eelmise segmendi viip, mis on piiratud selle segmendi viibaga (esimene segment ei teata vahemällu salvestatud lubadest). Jätkatud pöörde viimast segmenti hinnatakse samamoodi: see eirab Cursor jooksu kogusummat ja teatab oma viipa (`buildCursorUsage` in `open-sse/executors/cursor.ts`). Käitamise kogusumma, millest on lahutatud varasemate segmentide teatatud summa, on arveldusjääk, mitte selle segmendi viipa suurus, ja kliendid valivad oma konteksti suuruse `prompt_tokens` järgi. Käsitle `cached_tokens` segmendil, mille `estimated: true` on hinnang, mitte Cursor enda arvuna.
 
-| Tee                                                                                                                        | CLI-lt oodatav autentimine   | Mida OmniRoute teeb                                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                         | `Bearer <OmniRoute API key>` | Valideerib võtme, väljastab 1-tunnise HS256 JWT (allkirjastatud muutujaga `JWT_SECRET`) ja tagastab selle                                                                     |
-| kõik muud teed (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <see JWT>`           | Kontrollib väljastajat, sihtrühma ja aegumisaega, valib aktiivse `cursor-api` ühenduse, asendab Authorization-päise vahetatud Cursor tokeniga ning voogedastab vastuse tagasi |
+## Cursor CLI läbilaskevõime
 
-CLI dekodeerib välja `exp` mis tahes saadud tokenist, seega läbipaistmatu tokeni
-andmisel vahetab see tokeni uuesti enne peaaegu iga päringut; väljastatud JWT
-väldib seda. OmniRoute'i vastus 401 paneb CLI tokenit uuesti vahetama.
+Marsruut: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Eesliide `/api/cursor-cli/` registreeritakse `src/shared/constants/publicApiRoutes.ts`, kuna töötleja jõustab oma autentimise:
+
+| Tee                                                                                                                          | CLI oodatakse autentimist    | Mida OmniRoute teeb                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API key>` | Kinnitab võtme, vermib 1h HS256 JWT (allkirjastatud `JWT_SECRET`) ja tagastab selle                                                                           |
+| kõik teised teed (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Kinnitab issuer/audience/expiry, valib aktiivse `cursor-api` -ühenduse, vahetab autoriseerimispäise vahetatud Cursor märgi vastu ja voogesitab vastuse tagasi |
+
+Ainult `/aiserver.v1.*`, `/agent.v1.*` ja `/v1/traces` edastatakse. Iga muu tee vastab 404 ja seda ei saadeta kunagi Cursor. Ühendus valitakse `cursor-api` ühenduste hulgast, mida OmniRoute API klahvil on lubatud kasutada (selle `allowedConnections` loend, nagu vestluse puhul); võti ilma selle loendita võib kasutada mõnda neist.
+
+CLI dekodeerib `exp` mis tahes vastuvõetud märgist, nii et läbipaistmatu märgi andmine muudab selle peaaegu iga taotluse eel uuesti vahetatud; vermitud JWT väldib seda. 401 alates OmniRoute teeb CLI vahetuse uuesti.
 
 ### Seadistamine
 
-1. Looge OmniRoute API-võti (Dashboard → API keys) ja `cursor-api`
-   ühendus.
-2. Määrake CLI kasutama agendi voo jaoks HTTP/1.1. Failis
-   `~/.cursor/cli-config.json`:
+1. Looge OmniRoute API klahv (armatuurlaua → API klahvid) ja `cursor-api` ühendus.
+2. Öelge CLI, et ta kasutaks agendivoo jaoks HTTP/1.1. `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Ilma selleta avab CLI agendi pöörde HTTP/2 kaudu eraldi
-   seadistatud agendi hosti suunas ning lõpp-punkti kaudu liiguvad ainult
-   juhtimistasandi RPC-d.
+   Ilma selleta avab CLI agendi pöörde HTTP/2 eraldi konfigureeritud agendi hostile ja lõpp-punkti läbib ainult juhttasand RPCs.
 
-3. Käivitage CLI OmniRoute'i vastu:
+3. Käivitage CLI OmniRoute vastu:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -117,19 +114,19 @@ väldib seda. OmniRoute'i vastus 401 paneb CLI tokenit uuesti vahetama.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Iga etapp jõuab logidesse teenusepakkujana `cursor-api`, päringutüübiga `cursor-cli`
-ja teega `/api/cursor-cli/<rpc>` ning seostatakse OmniRoute API-võtme ja
-seda teenindanud ühendusega.
+Iga hüpe jõuab logidesse pakkujana `cursor-api`, päringu tüübina `cursor-cli`, teena `/api/cursor-cli/<rpc>`, mis on omistatud OmniRoute API võtmele ja seda teenindanud ühendusele.
 
-### Tõrkerežiimid
+### Rikkerežiimid
 
-| Olukord                                             | Vastus CLI-le                                          |
-| --------------------------------------------------- | ------------------------------------------------------ |
-| Tundmatu OmniRoute'i võti ja `REQUIRE_API_KEY=true` | 401 `unauthenticated` vahetamisel                      |
-| `REQUIRE_API_KEY=false`                             | anonüümne seanss (järgib `/v1/*` käitumist)            |
-| Aegunud / võõras / muudetud seansi JWT              | 401, CLI vahetab tokeni uuesti                         |
-| OmniRoute API-võti tühistati pärast vahetamist      | 401 järgmisel RPC-l                                    |
-| Aktiivne `cursor-api` ühendus puudub                | 503 `unavailable`                                      |
-| Cursor lükkab ühenduse võtme tagasi                 | 401 `unauthenticated`, puhverdatud seanss kustutatakse |
-| Ülemteenus pole kättesaadav                         | 502 `unavailable` (puhastatud sõnum)                   |
-| `JWT_SECRET` on määramata                           | 503 vahetamisel                                        |
+| Olukord                                           | Vastus CLI-le                                                  |
+| ------------------------------------------------- | -------------------------------------------------------------- |
+| Tundmatu OmniRoute võti ja `REQUIRE_API_KEY=true` | Vahetuses 401 `unauthenticated`                                |
+| `REQUIRE_API_KEY=false`                           | anonüümne seanss (peegeldab `/v1/*` käitumist)                 |
+| Aegunud / võõras / rikutud seanss JWT             | 401, CLI vahetab uuesti                                        |
+| OmniRoute API võti tühistati pärast vahetamist    | 401 järgmisel RPC                                              |
+| Aktiivne `cursor-api` ühendus puudub              | 503 `unavailable`                                              |
+| Võti lubas ainult muid ühendusi                   | 403 `permission_denied`                                        |
+| Tee väljaspool edastatud eesliiteid               | 404 `unimplemented`                                            |
+| Cursor lükkab ühenduse võtme tagasi               | 401 `unauthenticated`, vahemällu salvestatud seanss katkestati |
+| Ülesvoolu kättesaamatu                            | 502 `unavailable` (puhastatud sõnum)                           |
+| `JWT_SECRET` unset                                | 503 vahetamisel                                                |

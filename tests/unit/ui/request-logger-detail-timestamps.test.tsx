@@ -303,3 +303,20 @@ describe("request detail timestamp semantics", () => {
     }
   );
 });
+
+it("the Logs drawer renders the optional 422 outbound structure from management detail", async () => {
+  const log = { ...baseLog, status: 422, error: "[422]: fixture rejection" };
+  const shape = "Outbound request shape: messages=2, tools=3, output token limit=present";
+  fixtures.persisted.mockImplementation(async (_id, includeShape) => ({
+    ...log,
+    error: includeShape
+      ? `${log.error}
+${shape}`
+      : log.error,
+  }));
+  const detail = await fetchDetail();
+  expect(fixtures.persisted).toHaveBeenCalledWith("preview", true);
+  await renderDetail(log, [log], detail);
+  expect(container.textContent).toContain(log.error);
+  expect(container.textContent).toContain(shape);
+});

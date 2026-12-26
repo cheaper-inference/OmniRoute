@@ -1,1 +1,0 @@
-- **fix(sse):** Recheck stale free-model entries, classify authenticated offers correctly, and preserve the published token totals.

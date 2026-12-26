@@ -56,7 +56,7 @@ export {
   isLaunchError,
 } from "./contract/errors.mjs";
 export { stripTrailingSlash, ensureV1, tempPath, statePath } from "./contract/paths.mjs";
-export { json } from "./contract/json.mjs";
+export { compareStringsByCodeUnit, json } from "./contract/json.mjs";
 export { tomlString, tomlKey, tomlValue, toml, tomlAssign } from "./contract/toml.mjs";
 export { yaml, dotenv, isValidEnvKey } from "./contract/yaml.mjs";
 export {

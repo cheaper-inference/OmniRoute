@@ -91,21 +91,10 @@ kiracı başına yönlendirme maliyetini sınırlar. #9654'ün 1. ölçütü ("b
 503 almasına neden olmaz"), sistem 1 tarafından koşulsuz olarak, sistem 2 tarafından ise isteğe bağlı özellik
 etkinleştirildiğinde uygulanır.
 
-## 4. Tek süreçte uzun `/v1/responses` (sağlıklı kapasite payı)
+## 4. Tek işlemli uzun `/v1/responses` (sağlıklı boşluk payı)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437), heap kullanımı
-`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` değerinin altındayken yapısal açıdan ağır ikinci bir isteğin
-kabul edilmesi için `tryAcquireHealthyHeadroom` işlevini ekledi. `admitChatRequest` tarafından kullanılan BYTE
-yolu (gövdeler ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-varsayılan 256 KiB; `POST /v1/responses` dâhil) **aynı** istisnayı kullanır.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` ekledi, böylece yığın `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` altında olduğunda ikinci bir yapısal olarak ağır istek kabul edildi. `admitChatRequest` tarafından kullanılan BYTE yolu ( ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES` gövdeleri, varsayılan 256 KiB, `POST /v1/responses` dahil) şunu kullanır:** Aynı** kaçmak.
 
-Bu, ikiden fazla eşzamanlı uzun SSE `/v1/responses` için desteklenen **tek süreçli**
-yöntemdir: birincil + sağlıklı kapasite payını yalnızca heap'in
-ve süreç genelindeki devam eden isteklerin bayt bütçesinin (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) izin verdiği ölçüde artırın. Onlarca uzun SSE istemcisi (40–50), katı bir
-“en fazla 2” ürün sınırı değil, bu bellek bütçesiyle ilgili bir konudur. Baskı altındaki bir heap, #7849'un
-yeniden ortaya çıkmaması için yeniden denenebilir `503` yanıtlarıyla yük azaltmayı sürdürür.
+Bu desteklenen** tek süreç** ikiden fazla eşzamanlı uzun SSE `/v1/responses` tarifi: birincil + sağlıklı boşluk payını yalnızca yığının ve süreç genelindeki uçuş bayt bütçesinin (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) izin verdiği ölçüde artırın. Onlarca uzun SSE istemcisi (40-50), zor bir "maksimum 2" ürün sınırı değil, bellek bütçesi sorunudur. Basınçlı bir yığın yeniden denenebilir `503` ile hala dökülüyor, dolayısıyla #7849 geri dönmüyor.
 
-**Heap sayısını artırmak** için N adet bağımsız `DATA_DIR` çalıştırın (#11024). Tek bir
-SQLite dosyasında asla `replicas > 1` kullanmayın (#10350). Bu bölüm,
-DATA_DIR ölçek genişletme yöntemini yeniden ele almamaktadır.
+İle** yığınları çoğalt** , N bağımsız `DATA_DIR` s'yi (#11024) çalıştırın. Asla bir SQLite dosyasında (#10350) `replicas > 1`. Bu bölüm DATA_DIR ölçek genişletme tarifinin yeniden açılması değildir.

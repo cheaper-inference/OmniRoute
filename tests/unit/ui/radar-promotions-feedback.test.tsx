@@ -19,16 +19,22 @@ const feedback = {
   reviewPending: true,
 };
 
-function mount(withFeedback = true) {
-  return render(
+function card(currentFeedback: typeof feedback | undefined) {
+  return (
     <NextIntlClientProvider
       locale="en-US"
       timeZone="UTC"
       messages={{ radarOffersPage: en.radarOffersPage, referralDisclosure: en.referralDisclosure }}
     >
-      <PromotionCard promotion={withFeedback ? { ...promotion, feedback } : promotion} />
+      <PromotionCard
+        promotion={currentFeedback ? { ...promotion, feedback: currentFeedback } : promotion}
+      />
     </NextIntlClientProvider>
   );
+}
+
+function mount(withFeedback = true) {
+  return render(card(withFeedback ? feedback : undefined));
 }
 
 afterEach(() => {
@@ -70,6 +76,88 @@ it("a vote marks the chosen button", async () => {
   expect(screen.getByRole("button", { name: "Ended (3)" }).getAttribute("aria-pressed")).toBe(
     "true"
   );
+});
+
+it("a saved vote updates the count right away", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ok: true }))
+  );
+  const { unmount } = mount();
+
+  fireEvent.click(screen.getByRole("button", { name: "Ended (3)" }));
+  expect(screen.getByRole("button", { name: "Ended (3)" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Ended (4)" })).toBeTruthy();
+
+  unmount();
+  mount();
+  const ended = screen.getByRole("button", { name: "Ended (3)" });
+  fireEvent.click(ended);
+  await waitFor(() => expect(ended.hasAttribute("disabled")).toBe(false));
+  expect(screen.queryByRole("button", { name: "Ended (4)" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Works (12)" }));
+  expect(await screen.findByRole("button", { name: "Works (13)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Ended (2)" })).toBeTruthy();
+});
+
+it("a failed vote keeps the count", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(null, { status: 204 }))
+  );
+  mount();
+
+  fireEvent.click(screen.getByRole("button", { name: "Ended (3)" }));
+
+  expect(await screen.findByText("Your vote didn't go through. Try again later.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Ended (3)" }).getAttribute("aria-pressed")).toBe(
+    "false"
+  );
+  expect(screen.getByRole("button", { name: "Works (12)" })).toBeTruthy();
+});
+
+it("uses fresh feed counts and treats a vote from an older since as new", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ok: true }))
+  );
+  const { rerender } = mount();
+  fireEvent.click(screen.getByRole("button", { name: "Ended (3)" }));
+  expect(await screen.findByRole("button", { name: "Ended (4)" })).toBeTruthy();
+
+  rerender(card({ ...feedback }));
+  expect(screen.getByRole("button", { name: "Ended (4)" })).toBeTruthy();
+
+  const refreshed = { ...feedback, works: 16 };
+  rerender(card(refreshed));
+  expect(screen.getByRole("button", { name: "Works (16)" })).toBeTruthy();
+  const ended = screen.getByRole("button", { name: "Ended (3)" });
+  fireEvent.click(ended);
+  await waitFor(() => expect(ended.hasAttribute("disabled")).toBe(false));
+  expect(screen.queryByRole("button", { name: "Ended (4)" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Works (16)" }));
+  expect(await screen.findByRole("button", { name: "Works (17)" })).toBeTruthy();
+
+  rerender(card({ ...refreshed, since: "2026-12-04T00:00:00Z" }));
+  expect(screen.getByRole("button", { name: "Ended (3)" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Works (16)" }));
+  expect(await screen.findByRole("button", { name: "Works (17)" })).toBeTruthy();
+});
+
+it("still shows a legacy saved choice and counts its next confirmed vote", async () => {
+  localStorage.setItem(`omniroute:radar:promotion-vote:${promotion.id}`, "ended");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ok: true }))
+  );
+  mount();
+
+  const ended = screen.getByRole("button", { name: "Ended (3)" });
+  expect(ended.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(ended);
+  expect(await screen.findByRole("button", { name: "Ended (4)" })).toBeTruthy();
 });
 
 it("409 shows the sync hint", async () => {

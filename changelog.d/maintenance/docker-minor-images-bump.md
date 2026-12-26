@@ -1,0 +1,1 @@
+- **chore(docker):** the compose files, the VPS compose and the DigitalOcean 1-Click kit run Redis 8.8.6 (`redis:8.8.6-alpine`), and the VNC login browser builds on `linuxserver/chromium` `version-4e17f678`

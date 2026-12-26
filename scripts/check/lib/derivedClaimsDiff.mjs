@@ -132,8 +132,8 @@ export function evaluatePrDiff({ checks, readBase, readHead, writerBranch = fals
 }
 
 /** Release-mode verdict of one check on one file (the per-file logic of tallyDrift). */
-export function evaluateCheckOnContent(check, content) {
-  if (check.validate) return check.validate(content);
+export function evaluateCheckOnContent(check, content, file) {
+  if (check.validate) return check.validate(content, file);
   const ok = content.includes(String(check.actual));
   return {
     ok,
@@ -197,7 +197,7 @@ export function planRewritesForChecks(checks, readFile) {
         continue;
       }
       if (!check.strict) continue;
-      const verdict = evaluateCheckOnContent(check, content);
+      const verdict = evaluateCheckOnContent(check, content, file);
       if (!verdict.ok) manual.push({ path: file, label: check.label, detail: verdict.detail });
     }
   }
@@ -240,7 +240,7 @@ export function planRewritesForChecks(checks, readFile) {
     for (const file of check.files) {
       const content = afterByPath.has(file) ? afterByPath.get(file) : read(file);
       if (content == null) continue;
-      const verdict = evaluateCheckOnContent(check, content);
+      const verdict = evaluateCheckOnContent(check, content, file);
       const already = manual.some((m) => m.path === file && m.label === check.label);
       if (!verdict.ok && !already) {
         manual.push({

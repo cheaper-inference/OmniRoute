@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const { parseRetryFromErrorText } = await import("../../open-sse/services/accountFallback.ts");
+const { googleDailyQuotaCooldownMs } = await import("../../open-sse/services/googleDailyQuota.ts");
 
 test("parseRetryFromErrorText reads nested ISO retryAfter from a 429 JSON body", () => {
   const futureIso = new Date(Date.now() + 120_000).toISOString();
@@ -133,4 +134,55 @@ test("RetryInfo still wins over ErrorInfo quota-reset metadata", () => {
 
 test("parseRetryFromErrorText honors ErrorInfo quotaResetDelay in a 429 JSON body", () => {
   assert.equal(parseRetryFromErrorText(errorInfoBody({ quotaResetDelay: "2h7m23s" })), 7_643_000);
+});
+
+test("cooldown reads the largest RetryInfo delay beyond eight details", () => {
+  const retryInfo = "type.googleapis.com/google.rpc.RetryInfo";
+  const body = JSON.stringify({
+    error: {
+      code: 429,
+      details: [
+        ...Array.from({ length: 8 }, () => ({ "@type": retryInfo, retryDelay: "1s" })),
+        { "@type": { toString: null } },
+        { "@type": retryInfo, retryDelay: { toString: null } },
+        { "@type": retryInfo, retryDelay: "45s" },
+      ],
+    },
+  });
+  assert.equal(parseRetryFromErrorText(body, "gemini"), 45_000);
+});
+
+test("cooldown reads the largest ErrorInfo delay beyond eight details", () => {
+  const details = Array.from({ length: 8 }, () => ({
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    metadata: { quotaResetDelay: "1s" },
+  }));
+  const body = errorInfoBody({ quotaResetDelay: "2h" }, [
+    ...details,
+    { "@type": "type.googleapis.com/google.rpc.ErrorInfo", metadata: { quotaResetDelay: {} } },
+  ]);
+  assert.equal(parseRetryFromErrorText(body), 7_200_000);
+});
+
+test("cooldown detects a daily quota beyond eight violations even if its ID is too long to store", () => {
+  const nowMs = Date.UTC(2026, 11, 1, 0, 0, 0);
+  const body = JSON.stringify({
+    error: {
+      code: 429,
+      details: [
+        {
+          "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+          violations: [
+            ...Array.from({ length: 8 }, () => ({ quotaId: "RequestsPerMinute" })),
+            { quotaId: `${"x".repeat(201)}PerDay` },
+          ],
+        },
+        { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "1s" },
+      ],
+    },
+  });
+  assert.equal(
+    parseRetryFromErrorText(body, "gemini", nowMs),
+    googleDailyQuotaCooldownMs({ nowMs })
+  );
 });

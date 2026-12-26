@@ -246,33 +246,41 @@ Modely: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Kombinace
+## 🎨 komba
 
-Karty kombinací můžete přeskupit přímo v části **Řídicí panel → Kombinace** přetažením úchytu na každé kartě. Pořadí se ukládá do SQLite a po opětovném načtení se obnoví.
+Kombinované karty si můžete doobjednat přímo v** Přístrojová deska → Combos** přetažením rukojeti na každé kartě. Objednávka je uložena v SQLite a obnovena při opětovném načtení.
 
-### Příklad 1: Maximální využití předplatného → Levná záloha
+### Najděte poskytovatele, model nebo účet
 
-```
-Řídicí panel → Kombinace → Vytvořit novou
+V nabídce Create or Edit Combo obsahuje podrobný výběr poskytovatele, modelu, účtu a combo reference pole místního vyhledávání. Hledejte podle zobrazeného názvu, identifikátoru, aliasu poskytovatele nebo zdroje modelu a poté klikněte na výsledek nebo použijte klávesy se šipkami a Enter. Více hledaných výrazů se musí všechny shodovat. Vymazáním vyhledávání nebo stisknutím klávesy Escape zůstane vybraná hodnota nezměněna.
 
-Název: premium-coding
-Modely:
-  1. cc/claude-opus-4-7 (Primární model z předplatného)
-  2. glm/glm-4.7 (Levná záloha, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Nejlevnější záložní varianta, $0.3/1M)
+Automatická volba účtu zůstane viditelná při vyhledávání. Jeho volitelný seznam omezení účtů má samostatný filtr: vybrané účty mimo viditelné výsledky zůstanou vybrané a počet je zahrnuje. Skryté fragmenty e-mailů nelze prohledávat, když je zapnuto soukromí e-mailů. Přidejte krok a uložte combo jako obvykle; zadáním dotazu se nic neuloží ani netestuje.
 
-Použití v CLI: premium-coding
-```
+Stejné místní vyhledávání je dostupné pro modely testů připojení, vlastní výchozí modely CLI a modely aliasů a volby uloženého proxy. Stávající akce uložení, použití a testování zůstávají oddělené.
 
-### Příklad 2: Pouze bezplatné modely (nulové náklady)
+### Příklad 1: Maximalizujte předplatné → Levné zálohování
 
 ```
-Název: free-combo
-Modely:
-  1. if/kimi-k2.7-code (uváděn s bezplatným přístupem; mohou platit omezení poskytovatele)
-  2. kr/qwen3-coder-next (bezplatná záložní varianta Kiro)
+Dashboard → Combos → Create New
 
-Cena: aktuálně uváděna jako $0; podmínky a dostupnost se mohou změnit
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### Příklad 2: Pouze zdarma (nulová cena)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -432,7 +440,7 @@ Když již nepotřebujete OmniRoute, nabízíme dva rychlé skripty pro čisté 
 ### Nasazení VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -514,8 +522,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -599,28 +607,29 @@ post_install() {
 
 ### Proměnné prostředí
 
-| Variabilní                              | Výchozí                      | Popis                                                                                                                                                       |
-| --------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(automaticky vygenerováno)_ | tajné podepisování JWT — automaticky vygenerováno při prvním spuštění a přetrvává do `server.env`; nastavte jej explicitně, když je datový adresář pomíjivý |
-| `INITIAL_PASSWORD`                      | _(nenastaveno)_              | První přihlašovací heslo. instalace npm/source začínají na `CHANGEME`: nahraďte jej. Nenastaveno: průvodce pro přihlášení                                   |
-| `DATA_DIR`                              | `~/.omniroute`               | Datový adresář (db, využití, protokoly)                                                                                                                     |
-| `PORT`                                  | výchozí nastavení rámce      | Port služby (v příkladech `20128` )                                                                                                                         |
-| `HOSTNAME`                              | výchozí nastavení rámce      | Svázat hostitele (Docker výchozí `0.0.0.0`)                                                                                                                 |
-| `NODE_ENV`                              | výchozí runtime              | Nastavte `production` pro nasazení                                                                                                                          |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`     | Veřejná základna URL se objevila na řídicím panelu a byla vystavena serveru (nahrazuje starší `BASE_URL`)                                                   |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`      | Cloud synchronizace koncového bodu základní URL (nahrazuje starší `CLOUD_URL`)                                                                              |
-| `API_KEY_SECRET`                        | _(automaticky vygenerováno)_ | HMAC secret pro vygenerované klíče API — se automaticky vygenerovalo při prvním spuštění a zůstalo zachováno do `server.env`                                |
-| `REQUIRE_API_KEY`                       | `false`                      | Vynutit Bearer API klíč na `/v1/*`                                                                                                                          |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                      | Umožněte ověřeným uživatelům řídicích panelů na vyžádání odhalit úplné uložené hodnoty klíče API                                                            |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                         | Obnovovací kadence na straně serveru pro data o limitech poskytovatelů uložená v mezipaměti; Tlačítka UI refresh stále spouštějí manuální synchronizaci     |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                      | Zakázat automatické snímky SQLite před writes/import/restore; ruční zálohování stále funguje                                                                |
-| `APP_LOG_TO_FILE`                       | `true`                       | Umožňuje výstup protokolu aplikace a auditu na disk                                                                                                         |
-| `AUTH_COOKIE_SECURE`                    | `false`                      | Vynutit `Secure` auth cookie (za HTTPS reverzní proxy)                                                                                                      |
-| `CLOUDFLARED_BIN`                       | odstaveno                    | Místo řízeného stahování použijte existující binární soubor `cloudflared`                                                                                   |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                      | Přeprava pro spravované rychlé tunely (`http2`, `quic` nebo `auto`)                                                                                         |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                        | limit haldy Node.js v MB                                                                                                                                    |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                         | Maximální počet položek mezipaměti                                                                                                                          |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                        | Maximální počet položek sémantické mezipaměti                                                                                                               |
+| Variabilní                                     | Výchozí                                               | Popis                                                                                                                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(automaticky vygenerováno)_                          | tajné podepisování JWT — automaticky vygenerováno při prvním spuštění a přetrvává do `server.env`; nastavte jej explicitně, když je datový adresář pomíjivý               |
+| `INITIAL_PASSWORD`                             | _(nenastaveno)_                                       | První přihlašovací heslo. Prázdné v `.env.example`, takže instalace npm/source začnou bez jednoho a průvodce registrací se na to zeptá                                    |
+| `DATA_DIR`                                     | `~/.omniroute`                                        | Datový adresář (db, využití, protokoly)                                                                                                                                   |
+| `PORT`                                         | výchozí nastavení rámce                               | Port služby (v příkladech `20128` )                                                                                                                                       |
+| `HOSTNAME`                                     | výchozí nastavení rámce                               | Svázat hostitele (Docker výchozí `0.0.0.0`)                                                                                                                               |
+| `NODE_ENV`                                     | výchozí runtime                                       | Nastavte `production` pro nasazení                                                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                              | Veřejná základna URL se objevila na řídicím panelu a byla vystavena serveru (nahrazuje starší `BASE_URL`)                                                                 |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                               | Cloud synchronizace koncového bodu základní URL (nahrazuje starší `CLOUD_URL`)                                                                                            |
+| `API_KEY_SECRET`                               | _(automaticky vygenerováno)_                          | HMAC secret pro vygenerované klíče API — se automaticky vygenerovalo při prvním spuštění a zůstalo zachováno do `server.env`                                              |
+| `REQUIRE_API_KEY`                              | `false`                                               | Vynutit Bearer API klíč na `/v1/*`                                                                                                                                        |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                               | Umožněte ověřeným uživatelům řídicích panelů na vyžádání odhalit úplné uložené hodnoty klíče API                                                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                  | Obnovovací kadence na straně serveru pro data o limitech poskytovatelů uložená v mezipaměti; Tlačítka UI refresh stále spouštějí manuální synchronizaci                   |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(následuje `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Kadence aktualizace na straně serveru pro poskytovatele uloženého v mezipaměti Omezuje data na připojení pomocí klíče API (bez OAuth); unset následuje po intervalu OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                               | Zakázat automatické snímky SQLite před writes/import/restore; ruční zálohování stále funguje                                                                              |
+| `APP_LOG_TO_FILE`                              | `true`                                                | Umožňuje výstup protokolu aplikace a auditu na disk                                                                                                                       |
+| `AUTH_COOKIE_SECURE`                           | `false`                                               | Vynutit `Secure` auth cookie (za HTTPS reverzní proxy)                                                                                                                    |
+| `CLOUDFLARED_BIN`                              | odstaveno                                             | Místo řízeného stahování použijte existující binární soubor `cloudflared`                                                                                                 |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                               | Přeprava pro spravované rychlé tunely (`http2`, `quic` nebo `auto`)                                                                                                       |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                 | limit haldy Node.js v MB                                                                                                                                                  |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                  | Maximální počet položek mezipaměti                                                                                                                                        |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                 | Maximální počet položek sémantické mezipaměti                                                                                                                             |
 
 Úplný odkaz na proměnné prostředí naleznete v souboru [README](../README.md).
 
@@ -631,55 +640,72 @@ post_install() {
 <details>
 <summary><b>Zobrazit všechny dostupné modely</b></summary>
 
-> Níže uvedený seznam je sestaven ze souboru `open-sse/config/providerRegistry.ts` pro v3.8.0. Cloudové katalogy (Gemini, OpenRouter atd.) se synchronizují dynamicky — úplný aktuální katalog otevřete v **Dashboard → Providers → [provider] → Available Models** nebo zavolejte `GET /api/models/catalog`.
+> Níže uvedený seznam je kurátorem `open-sse/config/providerRegistry.ts` pro v3.8.0. Cloudové katalogy (Gemini, OpenRouter atd.) jsou synchronizovány dynamicky — pro otevření plného živého katalogu** Ovládací panel → Poskytovatelé → [poskytovatel] → Dostupné modely** nebo zavolejte `GET /api/models/catalog`.
 >
-> Pokud se vestavěný seznam poskytovatele změnil, použijte na této stránce možnost **Import from /models** (nebo povolte **Auto-Sync**) a načtěte aktuální katalog upstreamu. Toto bylo ověřeno ve v3.8.50 pro LLM7.io (`gemini-3.1-flash-lite`) a UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); anonymní přístup Pollinations zůstal během stejného testovacího průchodu omezený ze strany upstreamu.
+> Pokud se vestavěný seznam poskytovatele posunul, použijte** Import z /models** na této stránce (nebo povolit** Automatická synchronizace** ), chcete-li stáhnout živý upstream katalog. To bylo ověřeno ve verzi 3.8.50 pro LLM7.io (`gemini-3.1-flash-lite`) a UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Anonymní přístup k opylování zůstal během stejného testu omezen.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude kód (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ úrovně úsilí: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` ( úrovně úsilí + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth ZDARMA: použijte aktuální katalog zobrazený v **Dashboard → Providers → Kiro → Available Models**. Dostupnost závisí na účtu a tarifu.
+**Kiro (`kr/`)** — FREE OAuth: použijte živý katalog uvedený pod** Dashboard → Poskytovatelé → Kiro → Dostupné modely** . Dostupnost závisí na účtu a plánu.
 
-**Qoder (`if/`)** — OAuth ZDARMA: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — 0,2–0,6 USD/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`, `minimax-cn/`)** — 0,2 USD/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — 9 USD/měsíc paušálně nebo podle využití: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo ploché nebo na použití: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — klíč API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API klíč: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — ultra rychlé: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Ultra-rychlé: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — nativní Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok nativní: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — hostované v EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — hostované v EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (odchází 2027-04-30; použijte `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral odejde Codestral 2026-12-31; OmniRoute to od tohoto data odmítá se 410)
 
-**Perplexity (`pplx/`)** — rozšířené vyhledáváním: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**zmatenost (`pplx/`)** — Rozšířené vyhledávání: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — open source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (zdarma), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Open-source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (zdarma), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — rychlá inference: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Rychlé vyvozování: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — v měřítku waferu: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
 **Cohere (`cohere/`)** — zaměřené na RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — pro podnikové použití: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: synchronizuje se aktuálně podle klíče API ze služby Google — žádný statický seznam. Připojte klíč v **Dashboard → Providers** a pomocí **Available Models** importujte aktuální katalog (např. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Živě synchronizováno na klíč API ze Google — žádný statický seznam. Připojte klíč** Poskytovatelé řídicího panelu →** pak použijte** Dostupné modely** pro import aktuálního katalogu (např. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Další kompatibilní poskytovatelé** (vybraní): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (prostřednictvím `aws-bedrock`), `azure-ai`, `openrouter` (katalog passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Každý z nich udržuje vlastní seznam modelů v `providerRegistry.ts` a lze jej automaticky synchronizovat, pokud poskytovatel zpřístupňuje koncový bod `/models`.
+#### Vertex AI s výchozími přihlašovacími údaji aplikace
 
-**Poznámka k ID modelů:** OmniRoute používá nativní ID poskytovatelů (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Některá ID obsahují verze s tečkami, protože právě tak je očekává upstreamové API. Pokud model není uveden výše, spusťte `omniroute models --search <term>` nebo zavolejte `GET /api/models/catalog` a ověřte jeho dostupnost.
+ADC je ve výchozím nastavení vypnuto. Nejprve nastavte `OMNIROUTE_VERTEX_ADC=true` na serveru: umožní to bezklíčovému připojení Vertex používat vlastní identitu Google Cloud hostitele OmniRoute.
+
+Pro lokální server OmniRoute spusťte tyto příkazy jako uživatel, který server spouští:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Spusťte OmniRoute s tímto prostředím. V** Poskytovatelé Dashboard →** , přidejte a** Vertex AI** nebo** Vertex AI Partners** spojení. Ponechte pole pověření prázdné, zadejte Google Cloudový projekt ID pokud chcete přepsat projekt serveru, a vyberte oblast. Výchozí oblast je `us-central1`. Použití** Kontrola** pro potvrzení, že server může před uložením získat token.
+
+Přednost má dodaný klíč API nebo pověření servisního účtu. Když je pole prázdné, OmniRoute zkontroluje `GOOGLE_APPLICATION_CREDENTIALS` pro servisní účet nebo soubor JSON oprávněného uživatele, poté místní soubor ADC vytvořený gcloud a poté připojený servisní účet na Google Cloud. Spusťte gcloud, kde proces OmniRoute může číst svůj soubor ADC. U vzdáleného serveru nebo kontejneru poskytněte pověření v daném prostředí.
+
+Projekt připojení má přednost před `GOOGLE_CLOUD_PROJECT` a `GCLOUD_PROJECT`. Pokud není nastaveno žádné, může svůj projekt dodat soubor servisního účtu nebo běhové prostředí Google Cloud. Soubor ADC uživatele gcloud může nastavit projekt kvót odděleně od projektu prostředku Vertex. Viz [průvodce nastavením ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) a [požadavky projektu kvóty REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Další kompatibilní poskytovatelé** (vybrané): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (přes `aws-bedrock`), `azure-ai`, `openrouter` (průchozí katalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21` `gigachat` Každý si udržuje svůj vlastní seznam modelů v `providerRegistry.ts` a může být automaticky synchronizován, když poskytovatel vystaví koncový bod `/models`.
+
+**Poznámka k modelu IDs:** OmniRoute používá IDs nativní poskytovatele (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Některé IDs obsahují tečkované verze, protože je tak očekává upstream API. Pokud model není uveden výše, spusťte `omniroute models --search <term>` nebo stiskněte `GET /api/models/catalog` a potvrďte dostupnost.
 
 </details>
 
@@ -705,8 +731,14 @@ Nebo použijte Dashboard:** Poskytovatelé → [Poskytovatel] → Vlastní model
 
 Poznámky:
 
-- Poskytovatelé OpenRouter a OpenAI/Anthropic-compatible jsou spravováni z** Dostupné modely** pouze. Ručně přidávejte, importujte a automaticky synchronizujte všechny pozemky ve stejném seznamu dostupných modelů, takže pro tyto poskytovatele neexistuje samostatná sekce Vlastní modely.
+- Poskytovatelé OpenRouter a OpenAI/Anthropic-compatible jsou spravováni z** Dostupné modely** pouze. Ručně přidávejte, importujte a automaticky synchronizujte všechny pozemky ve stejném seznamu dostupných modelů, takže pro tyto poskytovatele neexistuje žádná samostatná sekce Vlastní modely.
 - The** Vlastní modely** je určena pro poskytovatele, kteří nevystavují importy spravovaných dostupných modelů.
+
+### Vestavěná Anthropic s vlastním koncovým bodem zpráv
+
+Chcete-li odeslat vestavěný**Anthropic** Připojení pomocí klíče API přes bránu, upravte připojení, vyberte** Pokročilé: přepíše základní URL** a zadejte úplný koncový bod zpráv brány, například `https://gateway.example/v1/messages?deployment=blue`. OmniRoute používá toto URL pro požadavky a pro kontrolu připojení. `beta=true` přidá pouze v případě, že dotaz nemá žádný parametr `beta` a zbytek dotazu ponechá tak, jak byl zapsán, takže podepsané URL nadále funguje. URL, která neanalyzuje nebo která není `http` nebo `https`, selže v požadavku místo toho, aby se vrátila k `api.anthropic.com`.
+
+Koncový bod se vztahuje pouze na klíče API. Token Claude OAuth (`sk-ant-oat…`) na tomto připojení zachovává vlastní koncový bod Anthropic. Tokeny nastavení patří poskytovateli kódu Claude, viz [Kód Claude s tokenem `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Vlastní poskytovatelé kompatibilní s OpenAI
 
@@ -719,7 +751,7 @@ Jakoukoli bránu, která mluví OpenAI API (samostatně hostovaný proxy, vLLM, 
 5. **Základna URL** : kořen API až do `/v1` včetně (například `https://gateway.example.com/v1`), nikoli úplná cesta `/chat/completions`. Brány s nestandardními cestami je nastavte pod** Pokročilá nastavení** (cesta chatu, cesta modelů).
 6. The**API klíč (pro kontrolu)** pole pouze testuje připojení. Po vytvoření uzlu jej otevřete a použijte** Přidat připojení** k uložení klíče, který budou požadavky používat.
 
-Uzel získá interní id ve tvaru `openai-compatible-<apiType>-<uuid>`; nemusíte jej nikdy psát, předpona je veřejný název.
+Uzel získá interní id ve tvaru `openai-compatible-<apiType>-<uuid>`; nemusíte jej nikdy psát, předpona je veřejné jméno.
 
 #### Vyhrazené předpony
 
@@ -737,10 +769,12 @@ Tyto klíče jdou do `providerSpecificData` připojení (například přes `PUT 
 
 - `toolNameMaxLength` (celé číslo, 1–1024) — pro připojení kompatibilní s formátem chatu OpenAI, jejichž brána odmítá dlouhé názvy nástrojů. Delší názvy jsou odesílány jako krátké aliasy a obnoveny v odpovědi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go a Muse Code již aliasové názvy delší než 64 znaků bez nastavení. Hodnota připojení nahrazuje výchozí nastavení Azure OpenAI / Azure AI Foundry (připojení Azure za přísnější bránou) a nastavuje limit pro vlastní kompatibilní uzel; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go a Muse Code zachovávají svůj limit registru a ignorují ho.
 - `quotaEndpoint` — koncový bod quota/credits brány, přečtěte si pás kvót řídicího panelu a směrování s ohledem na kvóty. Funguje na připojení kompatibilních s OpenAI i Anthropic; plný tvar je dokumentován v `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: nastavte jej na `"openai-format"`, chcete-li zachovat klientské značky `cache_control` v požadavcích ve formátu OpenAI pro upstreamy, které je přijímají, jako jsou proxy kompatibilní se LiteLLM nebo Anthropic. Ve výchozím nastavení je vypnuto. Připojení kompatibilní s OpenAI to mají také na palubní desce, as** Průchod řízením mezipaměti** v dialogových oknech Přidat a Upravit připojení. Tato možnost sama o sobě nestačí. S** Řízení mezipaměti klienta** na automatice (výchozí nastavení) se značky uchovávají pouze pro požadavky kódu Claude a pouze tehdy, když připojení také nastaví `cache.supportsPromptCaching` na `true`, jako v příkladu níže. Chcete-li je zachovat pro každého klienta, vyberte si** Vždy zachovat** místo toho. `PUT` nahradí celý objekt `cache`, pošlete tedy oba klíče.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -773,7 +807,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Záhlaví `X-OmniRoute-Peer-Trace` obdrží pouze požadavky odeslané přímo uvedenému peer URL. Brána odmítne opakovanou instanci ID nebo vyčerpaný skokový rozpočet pomocí HTTP `508 Loop Detected`; běžní upstream poskytovatelé neobdrží žádná peer metadata.
 
-Zřetězení rovnocenných partnerů není replikace databáze nebo převzetí služeb při selhání hostitele. Každá brána udržuje nezávislý stav SQLite, mezipaměti, čítače rychlosti a relace. Pro dostupnost active/passive nebo active/active použijte reverzní proxy nebo klient s kontrolou stavu při selhání a nikdy nepřipojujte jednu databázi SQLite do více spuštěných instancí OmniRoute.
+Zřetězení rovnocenných partnerů není replikace databáze nebo převzetí služeb při selhání hostitele. Každá brána udržuje nezávislý stav SQLite, mezipaměti, čítače rychlosti a relace. Pro dostupnost active/passive nebo active/active použijte reverzní proxy s kontrolou stavu nebo převzetí služeb při selhání klienta a nikdy nepřipojujte jednu databázi SQLite do více spuštěných instancí OmniRoute.
 
 ### Vyhrazené trasy poskytovatelů
 
@@ -883,8 +917,8 @@ Konfigurovat přes** Ovládací panel → Nastavení → Směrování** . Přís
 - `least-used` a `cost-optimized`
 - `auto` — řízené skóre u všech kandidátů
 - `lkgp` (Last Known Good Provider) — připne k poslednímu úspěšnému poskytovateli a poté se vrátí k pravidlům
-- `context-optimized` — vybere model s největším volným kontextovým oknem
-- `context-relay` — řetězy modely s dlouhým kontextem pro následné zatáčky
+- `context-optimized` — nejprve zkouší model s největším známým kontextovým oknem
+- pořadí priority `context-relay` — plus shrnutí předání, když se konverzace přesune na jiný účet
 
 #### Externí Sticky Session Header
 
@@ -1000,7 +1034,6 @@ OmniRoute implementuje odolnost na úrovni poskytovatele s pěti komponentami:
    - **Base Cooldown** — Výchozí ochlazovací okno pro opakovatelné selhání upstreamu
    - **Použijte Upstream Retry Hints** — Oceňuje autoritativní `Retry-After` nebo resetovací rady, pokud jsou poskytovány
    - **Maximální kroky při ústupu** — Maximální exponenciální úroveň backoff pro opakované selhání
-
 3. **Jistič poskytovatele** — Sleduje selhání end-to-end poskytovatele, označí poskytovatele za degradovaného na nakonfigurovaném prahu varování a otevře jistič, když je dosaženo nakonfigurovaného prahu selhání:
    - **Prah degradace** — Po sobě jdoucí selhání poskytovatele před zadáním `DEGRADED`
    - **Práh selhání** — Po sobě jdoucí selhání poskytovatele před zadáním `OPEN`
@@ -1026,11 +1059,11 @@ OmniRoute implementuje odolnost na úrovni poskytovatele s pěti komponentami:
 
 Spravujte zálohy databáze v** Ovládací panel → Nastavení → Systém a úložiště** .
 
-| Akce                         | Popis                                                                                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Export databáze**          | Stáhne aktuální databázi SQLite jako soubor `.sqlite`                                                                                                |
-| **Exportovat vše (.tar.gz)** | Stáhne úplný záložní archiv včetně: databáze, nastavení, komba, připojení poskytovatele (bez přihlašovacích údajů), metadat klíče API                |
-| **Importovat databázi**      | Nahrajte soubor `.sqlite`, který nahradí aktuální databázi. Předimportní záloha se vytvoří automaticky, pokud není `DISABLE_SQLITE_AUTO_BACKUP=true` |
+| Akce                         | Popis                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Export databáze**          | Stáhne aktuální databázi SQLite jako soubor `.sqlite`                                                                                                 |
+| **Exportovat vše (.tar.gz)** | Stáhne úplný záložní archiv včetně: databáze, nastavení, kombinací, připojení poskytovatele (bez přihlašovacích údajů), metadat klíče API             |
+| **Importovat databázi**      | Nahrajte soubor `.sqlite`, který nahradí aktuální databázi. Automaticky se vytvoří záloha před importem, pokud není `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
 # API: Export database
@@ -1046,6 +1079,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Ověření importu:** Importovaný soubor je ověřen na integritu (kontrola SQLite pragma), požadované tabulky (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) a velikost (max 100 MB).
 
+**Systémové klávesy API :** obě stahování vynechávají tajemství API klíčů vlastněných systémem (klíče, které serverová funkce vytváří a používá pouze uvnitř serveru). Soubor `.sqlite` a archiv místo toho obsahují netajnou značku, takže po importu staženého souboru již tyto klíče nelze používat (`required_api_key_unavailable`) a funkce, která je vlastní, musí svázat nový klíč. Obnovení zálohy serveru pomocí id (`POST /api/db-backups`) je zachová. Běžné klíče API se exportují jako dříve.
+
 **Případy použití:**
 
 - Migrujte OmniRoute mezi počítači
@@ -1058,17 +1093,17 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 Stránka nastavení je uspořádána do** 7 karet** pro snadnou navigaci:
 
-| Tab             | Obsah                                                                                                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Generál**     | Nástroje systémového úložiště, výchozí chování, viditelnost tunelu koncového bodu                                                                                           |
-| **Vzhled**      | Ovládání motivu (light/dark/system), viditelnost postranního panelu, přepínání panelů pro karty tunelu Cloudflare/Tailscale/ngrok                                           |
-| **AI**          | Rozpočet myšlení (passthrough / auto-strip / custom / adaptive — viz [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globální systémová výzva, promptní statistiky mezipaměti |
-| **Zabezpečení** | Login/Password nastavení, IP Access Control, API auth for `/models`, Provider Blocking, prompt-injection guard                                                              |
-| **Směrování**   | Globální strategie směrování (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), zástupné aliasy modelu, záložní řetězce, výchozí kombinace            |
-| **Odolnost**    | Fronta požadavků, ochlazení připojení, konfigurace přerušovače poskytovatele a chování při čekání na ochlazení                                                              |
-| **Moderní**     | Globální konfigurace proxy (HTTP/SOCKS5), přepsání proxy podle poskytovatele                                                                                                |
+| Tab             | Obsah                                                                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Generál**     | Nástroje systémového úložiště, výchozí chování, viditelnost tunelu koncového bodu                                                                                                         |
+| **Vzhled**      | Ovládání motivu (light/dark/system), viditelnost postranního panelu, přepínání panelů pro karty tunelu Cloudflare/Tailscale/ngrok                                                         |
+| **AI**          | Rozpočet na přemýšlení (průchozí / automatické stahování / vlastní / adaptivní — viz [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), výzva globálního systému, rychlé statistiky mezipaměti |
+| **Zabezpečení** | Login/Password nastavení, IP Access Control, API auth for `/models`, Provider Blocking, prompt-injection guard                                                                            |
+| **Směrování**   | Globální strategie směrování (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), zástupné aliasy modelu, záložní řetězce, výchozí kombinace                          |
+| **Odolnost**    | Fronta požadavků, ochlazení připojení, konfigurace přerušovače poskytovatele a chování při čekání na ochlazení                                                                            |
+| **Moderní**     | Globální konfigurace proxy (HTTP/SOCKS5), přepsání proxy podle poskytovatele                                                                                                              |
 
-Obecné již neduplikuje protokolování pouze pro čtení a poznámky mezipaměti. Nastavení uchovávání databáze a optimalizace jsou zachována prostřednictvím `/api/settings/database`; ruční vymazání mezipaměti používá `DELETE /api/cache`. Omezení řádků protokolu požadavků a proxy jsou řízena `CALL_LOGS_TABLE_MAX_ROWS` a `PROXY_LOGS_TABLE_MAX_ROWS`.
+Obecné již neduplikuje protokolování pouze pro čtení a poznámky mezipaměti. Nastavení uchovávání databáze a optimalizace jsou zachována prostřednictvím `/api/settings/database`; ruční vymazání mezipaměti používá `DELETE /api/cache`. Omezení řádků protokolu požadavků a proxy se řídí pomocí `CALL_LOGS_TABLE_MAX_ROWS` a `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1091,7 +1126,7 @@ curl -X POST http://localhost:20128/api/usage/budget \
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Sledování nákladů:** Každý požadavek zaznamenává použití tokenu a vypočítává náklady pomocí cenové tabulky. Zobrazit rozdělení v** Dashboard → Použití** podle poskytovatele, modelu a klíče API.
+**Sledování nákladů:** Každý požadavek zaznamenává využití tokenu a vypočítává náklady pomocí cenové tabulky. Zobrazit rozdělení v** Dashboard → Použití** podle poskytovatele, modelu a klíče API.
 
 ---
 
@@ -1111,7 +1146,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` je nativní cesta Deepgramu a potřebuje klíč Deepgram API. Pokud je nakonfigurováno pouze OpenRouter, použijte `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` je nativní trasa Deepgramu a potřebuje klíč Deepgram API. Pokud je nakonfigurováno pouze OpenRouter, použijte `openrouter/deepgram/nova-3`.
 
 **Převod řeči na text (přepis)** poskytovatelé:
 
@@ -1125,7 +1160,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Převod textu na řeč (`POST /v1/audio/speech`)** poskytovatelé:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI vypne své modely řeči 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (aura)
 - `nvidia/` (straka TTS)
@@ -1159,7 +1194,7 @@ Nakonfigurujte vyvažování podle kombinace v** Dashboard → Combos → Create
 
 Lze nastavit globální výchozí hodnoty komba** Dashboard → Settings → Routing → Combo Defaults** . Časové limity kombinovaného cíle ve výchozím nastavení dědí aktuální časový limit požadavku. Použití** Cílový časový limit (v sekundách)** na výchozí hodnoty komba nebo jednotlivá komba pouze v případě, že by kratší limit na cíl měl spustit rychlejší návrat.
 
-Kombinovaná optimalizace s nulovou latencí je volitelná. Dovolená** Optimalizace s nulovou latencí** deaktivováno, aby se zabránilo těmto funkcím latence předhánět záložní cíle, přeskakovat cíle na základě historie TTFT nebo komprimovat záložní požadavky; umožňuje nakonfigurované hedging, prediktivní přeskakování TTFT a proaktivní záložní kompresi pro výměnu věrnosti routing/request za nižší latenci ocasu.
+Kombinovaná optimalizace s nulovou latencí je volitelná. Dovolená** Optimalizace s nulovou latencí** deaktivováno, aby se zabránilo těmto funkcím latence předhánět záložní cíle, přeskakovat cíle na základě historie TTFT nebo komprimovat záložní požadavky; umožňuje nakonfigurované zajištění, prediktivní přeskakování TTFT a proaktivní záložní kompresi pro výměnu věrnosti routing/request za nižší latenci ocasu.
 
 Zakázat** Vyrovnávací paměť důvodového tokenu** když upstream poskytovatelé vyžadují přísné limity `max_tokens` / `maxOutputTokens`. Je-li povoleno, kombinované směrování pouze přidává prostor pro model uvažování pro modely se známým limitem výstupu a ponechává limit klientského tokenu beze změny, pokud by bezpečná hodnota ve vyrovnávací paměti tento limit překročila. Pokud je klientský limit již nad známým limitem, OmniRoute ho před odesláním upstream požadavku upevní na tento limit.
 
@@ -1182,19 +1217,19 @@ Přístup přes** Dashboard → Health** . Přehled stavu systému v reálném �
 
 ---
 
-## 🤖 Automatické směrování (bez konfigurace)
+## 🤖 automatické směrování (nulová konfigurace)
 
-OmniRoute obsahuje **automatický směrovač řízený skóre**, který pro každý požadavek vybere nejlepší model napříč všemi připojenými poskytovateli — není třeba udržovat žádnou kombinaci. Stačí požadavek odeslat s jednou z předpon `auto/*` a OmniRoute za běhu sestaví virtuální kombinaci, přičemž kandidáty ohodnotí podle latence, nákladů, úspěšnosti, vhodnosti kontextu, vhodnosti modelu pro danou úlohu, nedávných selhání, kvóty a stavu jističe.
+OmniRoute lodě s a** skóre-řízený auto-router** který vybere nejlepší model pro každý požadavek v rámci každého připojeného poskytovatele — žádná kombinace k údržbě. Stačí odeslat požadavek s jednou z předpon `auto/*` a OmniRoute za běhu sestaví virtuální kombo, které bude vyhodnocovat kandidáty podle latence, ceny, míry úspěšnosti, přizpůsobení kontextu, vhodnosti modelu pro daný úkol, nedávných selhání, kvóty a stavu vypínače.
 
-| Předpona       | Optimalizuje pro                                                                                                  |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Vyvážené výchozí nastavení (latence × náklady × úspěšnost)                                                        |
-| `auto/coding`  | Programovací úlohy: upřednostňuje Claude, GPT-5, GLM, Kimi, Qwen Coder a modely DeepSeek pro programování         |
-| `auto/cheap`   | Nejnižší cena za token, akceptuje vyšší latenci                                                                   |
-| `auto/fast`    | Nejnižší latence, ignoruje náklady                                                                                |
-| `auto/offline` | Pouze lokální poskytovatelé (Ollama, vLLM, llama.cpp) — užitečné pro izolovaná prostředí                          |
-| `auto/smart`   | Prioritou je kvalita uvažování (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                         |
-| `auto/lkgp`    | „Poslední známý funkční poskytovatel“ — připne posledního úspěšného poskytovatele a poté použije záložní pravidla |
+| Předpona       | Optimalizuje pro                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Vyvážené výchozí nastavení (úspěšnost latence × cost × )                                                                                               |
+| `auto/coding`  | Úlohy kódování: preferuje Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek                                                                               |
+| `auto/cheap`   | Nejnižší $/token, akceptuje vyšší latenci                                                                                                              |
+| `auto/fast`    | Nejnižší latence, ignoruje náklady                                                                                                                     |
+| `auto/offline` | Upřednostňuje prostor pro kvóty a limity sazeb (balíček `offline-friendly` ). Ne pouze místní: požadavky stále chodí k vašim připojeným poskytovatelům |
+| `auto/smart`   | Nejprve kvalita zdůvodnění (Opus, GPT-5 xhigh, R1, GLM 5.1 zdůvodnění)                                                                                 |
+| `auto/lkgp`    | „Poslední známý dobrý poskytovatel“ — připne k poslednímu úspěšnému poskytovateli a poté se vrátí k pravidlům                                          |
 
 Příklad:
 
@@ -1209,7 +1244,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Automatický směrovač je podrobně popsán v dokumentu [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — včetně postupu, jak upravit váhy hodnocení, zařadit poskytovatele na černou listinu a zkontrolovat rozhodnutí o směrování v části **Řídicí panel → Automatická kombinace**.
+Auto-router je plně popsán v [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — včetně toho, jak vyladit váhy hodnocení, poskytovatele černé listiny a kontrolovat rozhodnutí o směrování v** Přístrojová deska → Auto Combo** .
 
 ---
 
@@ -1331,34 +1366,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 Interní CLI
+## 💻 Vnitřní CLI
 
-OmniRoute obsahuje interní CLI (`omniroute …`) pro nastavení, diagnostiku a řízení za běhu. Je **oddělené od stránky „Nástroje CLI“ v ovládacím panelu**, která konfiguruje CLI nástroje třetích stran (Claude Code, Cursor, Codex, Cline, …), aby mohly komunikovat s OmniRoute.
+OmniRoute dodává interní CLI (`omniroute …`) pro nastavení, diagnostiku a řízení běhu. Tohle je** odděleně od stránky „Nástroje CLI “ na řídicím panelu** , který konfiguruje CLIs třetích stran (Claude Code, Cursor, Codex, Cline, …), aby mohli mluvit se OmniRoute.
 
 ```bash
-omniroute setup                    # Interaktivní průvodce (heslo, poskytovatelé, kombinace)
-omniroute setup --non-interactive  # Vhodné pro CI
-omniroute doctor                   # Diagnostika stavu (datový adresář, DB, poskytovatelé, porty)
-omniroute providers available      # Výpis podporovaných poskytovatelů
-omniroute providers list           # Výpis nakonfigurovaných připojení
-omniroute providers test <id>      # Živý test připojení k poskytovateli
-omniroute combos list              # Výpis kombinací
-omniroute combos switch <name>     # Nastavení výchozí kombinace
-omniroute models                   # Výpis dostupných modelů (--json, --search)
-omniroute keys add | list | remove # Správa API klíčů z terminálu
-omniroute backup                   # Snímek konfigurace a DB
-omniroute restore [<timestamp>]    # Obnovení ze snímku
-omniroute health                   # Podrobný stav (jističe, mezipaměť, paměť)
-omniroute quota                    # Využití kvót poskytovatelů
-omniroute mcp status               # Stav serveru MCP
-omniroute a2a status               # Stav serveru A2A
-omniroute tunnel list|create|stop  # Tunely Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Resetování hesla správce
-omniroute --mcp                    # Spuštění serveru MCP přes stdio
-omniroute --port 3000              # Spuštění serveru na vlastním portu
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Tip: propojte `omniroute doctor --json` se svým monitorovacím nástrojem, abyste dostávali upozornění na nefunkční připojení k poskytovatelům.
+Tip: spárujte `omniroute doctor --json` se svým monitorovacím nástrojem, abyste upozornili na nefunkční místní instalaci. `doctor` netestuje připojení poskytovatele; použijte k tomu `omniroute providers test <id>`.
 
 ---
 

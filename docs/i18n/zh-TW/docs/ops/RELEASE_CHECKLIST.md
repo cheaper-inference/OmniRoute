@@ -4,12 +4,9 @@
 
 ---
 
-> **最後更新：** 2026-08-28 — v3.8.51
-> 運用 Claude Code 技能進行自動化的精簡發布流程。
+> 簡化的發布流程，利用Claude程式碼技能自動化。
 >
-> **在各次發布之間維持佇列／分支為綠燈狀態：**請參閱 [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> （`/green-prs` 系列 + `npm run check:release-green` + `/babysit` + 每夜執行）。定期執行
-> 此流程（尤其是在執行本檢查清單**之前**），可讓發布 PR 從綠燈狀態開始。
+> **在版本之間保持queue/branch綠色：**請參閱[RELEASE_GREEN.md](./RELEASE_GREEN.md) （`/green-prs`系列+ `npm run check:release-green` + `/babysit` +每晚）。定期運行—特別是**前**此清單—使發布PR開始綠色。
 
 ## 摘要
 
@@ -41,6 +38,8 @@ npm run test:e2e           # 選用，但建議執行
 
 **一次性設定（所有者）：** npmjs.com →套件`omniroute` →設定→ _Trusted Publisher_ → GitHub：擁有者`diegosouzapw`、儲存庫`OmniRoute`、工作流程`npm-publish.yml` （環境：無）。在此之前，自動步驟將失敗並顯示`ENEEDAUTH`：使用`publish_mode=staged` （如下）或`direct`重新調度。
 
+使用`dry_run=true`在候選引用上調度`npm-publish.yml`以驗證其 tarball 並安裝矩陣而不發布。運行摘要記錄SHA-256。
+
 ### 分階段發布（根據要求— `publish_mode=staged`）
 
 npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:pack-boot`)，然後執行`npm stage publish` —確切的位元組停放在註冊表中，**無法安裝**直到業主同意為止。人類 2FA 門移至AFTER證明，而不是之前。
@@ -60,7 +59,19 @@ npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:
 
 **Docker Hub `latest` （每個穩定的SemVer發布都需要）：** `docker-publish`工作流程必須標記**兩個都**`X.Y.Z`和，當`should-promote-latest.sh`同意時，這是最高穩定的SemVer， `:latest`與**相同的摘要**。作業完成後：Hub `latest`摘要等於新的SemVer摘要，且`last_updated`已移動。當發行說明談論僅存在於 git 上的修復時，不要將`:latest`保留在較舊的版本上。使用`:latest`編寫快速入門； GitOps應該繼續固定`X.Y.Z`。參見[Docker發布管道](../guides/DOCKER_GUIDE.md#release-channels)和#10317。
 
-**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker映像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`表示最高穩定版本）：它複製現有映像，無需重建。
+**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker映像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`為最高穩定版本）：它複製現有映像，無需重建。此儲存庫的Docker中心概述是手動設定的：編輯它的API拒絕組織存取權杖。貼上`deploy/dockerhub/README.md`的內容，與發布工作流程發送到`diegosouzapw/omniroute`文件相同。
+
+相同的工作流程還將每個版本複製到舊版GHCR包`ghcr.io/diegosouzapw/omniroute`直到 2027 年 6 月 30 日，因此安裝仍然固定在它不斷更新；其索引帶有「移至`ghcr.io/cheaper-inference/omniroute`」的描述。它需要`GHCR_LEGACY_TOKEN`秘密（ `diegosouzapw`和`write:packages`的經典個人存取權杖）；如果沒有它，作業將跳過並顯示「Legacy GHCR 」警告。
+
+### 凍結版本的候選圖像
+
+一旦發布分支不再是預設分支，`docker-publish`就會跳過推送到該發布分支。打標籤前，手動運行**Docker候選影像**將`ref`設定為凍結發布分支或完整提交SHA。此工作流程會建立映像、冒煙測試登入和金鑰，並且預設將映像保留為 3 天的運行工件而不發布它。
+
+### DigitalOcean市場影像
+
+一旦工作流程到達預設分支， [DigitalOcean Marketplace 鏡像工作流程](../../.github/workflows/digitalocean-marketplace.yml)就可以成功執行**發佈到Docker Hub**運行以獲得穩定的標籤。僅當未設定或`off`時，儲存庫變數`DO_MARKETPLACE_AUTO`預設為手動調度。使用`build`進行快照，使用HTTPS冒煙測試或`submit`發送測試快照以供審核。自動運行跳過具有現有快照的版本。
+
+手動調度發布版本以進行重建。預設的`submit=false`建置和冒煙測試； `submit=true`也提交。兩個觸發器都需要發布標籤和`cheaperinference/omniroute:latest`的匹配摘要。請參閱[圖像套件](../../deploy/digitalocean/README.md)以了解憑證和清單驗證。
 
 ## Hotfix 快速通道（標籤 `hotfix`）
 
@@ -92,7 +103,7 @@ quality-gate、quality-extended），並保留快速且高訊號的閘門：建�
 - [ ] 此版本的所有開放Linear/issue項目均已關閉或推送至下一個里程碑
 - [ ] `release/vX.Y.0`分支上的CI綠色
 - [ ] 程式碼中沒有`TODO(release)`標記： `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker基礎鏡像是最新的（目前是`node:24.15.0-trixie-slim`）
+- [ ] Docker `runtime-os`基礎鏡像是最新的（目前是`cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`）
 
 ### 版本和變更日誌
 
@@ -134,7 +145,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 
 - **預提交：** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
 - **預推：**快速確定性門— `npm run check:any-budget:t11 && npm run check:tracked-artifacts` （於 2026 年 6 月 13 日啟動）。有意排除`test:unit` （慢；由CI `test-unit`作業覆蓋）。
-  - 在推送發布分支之前手動運行`npm run test:unit` 。
+  - 在推送發布分支之前手動執行`npm run test:unit` 。
 
 如果掛鉤失敗：修復根本問題，不要使用`--no-verify`繞過。
 
@@ -151,7 +162,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 ### 文件
 
 - [ ] `npm run check:docs-sync`通過（透過預先提交自動運行）
-- [ ] `npm run check:docs-all`透過（總括：docs-sync + docs-counts + env-doc-sync +棄用版本+ doc-links）
+- [ ] `npm run check:docs-all`通過。其諮詢`check:deprecated-versions`標記明確歸因於OmniRoute （3.6.x 及更早版本）並忽略日期。
 - [ ] `npm run check:env-doc-sync`退出 0 —代碼↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env 合約完好無損
 - [ ] `npm run check:doc-links`退出 0 —重組後沒有損壞的內部 Markdown 引用
 - [ ] `docs/architecture/ARCHITECTURE.md`審查了storage/runtime漂移
@@ -276,7 +287,7 @@ NOT執行`npm run build` ，然後執行一個單獨的`npm run build:cli`來部
 Radar 公告是有意與`active: false`共同承諾的。激活是在以下每一項都得到證實後進行的單獨更改：
 
 - [ ] 所有堆疊的雷達PRs均已合併，釋放尖端CI為綠色
-- [ ] 部署並煙霧OSS雷達路線， `RADAR_ENABLED`預設仍處於關閉狀態
+- [ ] 部署並確認雷達螢幕預設可見，且來源同步保持空閒狀態，直到選擇加入
 - [ ] 在指定的 Radar 主機上煙霧`GET /planos`、 `/termos`、 `/privacidade`和`/reembolso`
 - [ ] 私人服務中的記錄運營商identity/contact/address和所有者批准的法律審查
 - [ ] 僅在測試模式下練習 Stripe Checkout 和簽署的 Webhook
@@ -399,11 +410,11 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-運行操作`npm ci`、 `npm run build:release`、 `npm run check:pack-artifact`，打包 tarball，運行`npm run check:pack-boot` （假秘密，臨時資料目錄），重新打包並失敗，除非摘要相同， `scripts/release/artifact-identity.mjs`記錄`artifact-identity.json` （頭SHA，基礎SHA，鎖定文件哈希，平台，arch，節點ABI，捆綁器，構建作業並在單獨的—作業中證明）。推廣預覽意味著安裝該 tarball：永遠不要從來源重建。
+運行操作`npm ci`、 `npm run build:release`、 `npm run check:pack-artifact`，打包 tarball，運行`npm run check:pack-boot` （假秘密，臨時資料目錄），重新打包並失敗，除非摘要相同， `scripts/release/artifact-identity.mjs`記錄`artifact-identity.json` （頭SHA，基礎SHA，鎖定文件哈希，平台，arch，節點ABI，捆綁器，構建作業並在單獨的—作業中證明）。推廣預覽意味著安裝該 tarball：永遠不要從原始程式碼重建。
 
 ### 剪切（3.9.0， GO之後）
 

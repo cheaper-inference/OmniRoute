@@ -59,19 +59,13 @@ ir oficiālas e-pasta adreses izmantošana, publicēšana oficiālā sociālo me
 kontā vai iecelta pārstāvja pienākumu pildīšana tiešsaistes vai klātienes
 pasākumā.
 
-## Īstenošana
+## Izpilde
 
-Par ļaunprātīgas, aizskarošas vai citādi nepieņemamas uzvedības gadījumiem var
-ziņot par īstenošanu atbildīgajiem kopienas vadītājiem, atverot privātu drošības
-ziņojumu vietnē
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-vai nosūtot e-pastu uzturētājam uz diegosouza.pw@outlook.com.
-Par drošības ziņā sensitīviem incidentiem skatiet
-[`SECURITY.md`](SECURITY.md).
-Visas sūdzības tiks nekavējoties un taisnīgi izskatītas un izmeklētas.
+Par ļaunprātīgas, uzmākšanās vai citādi nepieņemamas rīcības gadījumiem var ziņot kopienas vadītājiem, kas ir atbildīgi par izpildi, atverot privātu drošības ieteikumu vietnē
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+vai nosūtot e-pastu uzturētājam uz diegosouza.pw@outlook.com. Informāciju par incidentiem, kas saistīti ar drošību, skatiet [`SECURITY.md`](SECURITY.md). Visas sūdzības tiks izskatītas un izmeklētas ātri un godīgi.
 
-Visiem kopienas vadītājiem ir pienākums ievērot ziņotāja privātumu un drošību
-saistībā ar jebkuru incidentu.
+Visiem kopienas vadītājiem ir jāievēro jebkura incidenta ziņotāja privātums un drošība.
 
 ## Īstenošanas vadlīnijas
 

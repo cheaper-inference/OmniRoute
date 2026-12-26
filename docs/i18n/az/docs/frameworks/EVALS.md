@@ -4,19 +4,17 @@
 
 ---
 
-> **Əsas mənbə:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Son yenilənmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute, marşrutlaşdırma konfiqurasiyalarını, ayrı-ayrı provayderləri/modelləri və ya paketə daxil edilmiş "qızıl dəst" paketlərini müqayisəli qiymətləndirmək üçün istifadə edə biləcəyiniz ümumi qiymətləndirmə çərçivəsi ilə birlikdə təqdim olunur.
-İstehsal trafikinə keçirməzdən əvvəl marşrutlaşdırma dəyişikliklərini yoxlamaq, yeni provayderləri təsdiqləmək və buraxılışları nəzarətdən keçirmək üçün ondan istifadə edin.
+OmniRoute marşrutlaşdırma konfiqurasiyalarını, tək providers/models və ya birləşdirilmiş "qızıl dəst" dəstlərini müqayisə etmək üçün istifadə edə biləcəyiniz ümumi qiymətləndirmə çərçivəsini göndərir. Onları istehsal trafikinə təşviq etməzdən əvvəl marşrut dəyişikliklərini yoxlamaq, yeni provayderləri və qapı relizlərini doğrulamaq üçün istifadə edin.
 
-Çərçivə aşağıdakı kimi həyata keçirilib:
+Çərçivə aşağıdakı kimi həyata keçirilir:
 
-- Yaddaşdaxili daxili paketləri qeydiyyatdan keçirən, çıxışları gözlənilən meyarlar əsasında qiymətləndirən və nəticə kartlarını ümumiləşdirən xalis icra modulu (`src/lib/evals/evalRunner.ts`).
-- Fərdi (istifadəçi tərəfindən müəyyən edilmiş) paketlər və SQLite-da saxlanılan tarixi icralar üçün davamlılıq qatı (`src/lib/db/evals.ts`).
-- Hər bir halı `POST /v1/chat/completions` ünvanına real çağırışlar göndərərək icra edən, gecikmə müddətini və çıxışları qeydə alan və icranı saxlayan orkestrasiya qatı (`src/lib/evals/runtime.ts`).
-- `/api/evals/*` altında REST son nöqtələri (yalnız idarəetmə autentifikasiyası ilə).
-- `Dashboard → Usage → Evals` bölməsində idarəetmə paneli interfeysi (`EvalsTab.tsx`).
+- Yaddaşdaxili quraşdırılmış dəstləri qeydiyyatdan keçirən, nəticələri gözlənilən meyarlara uyğun qiymətləndirən və xal kartlarını birləşdirən təmiz qaçışçı (`src/lib/evals/evalRunner.ts`).
+- SQLite-də fərdi (istifadəçi tərəfindən müəyyən edilmiş) dəstlər və tarixi dövrələr üçün davamlılıq qatı (`src/lib/db/evals.ts`).
+- Həqiqi zəngləri `POST /v1/chat/completions`-ə göndərməklə hər işi icra edən, gecikmə və çıxışları tutan və işləməyə davam edən orkestrləşdirmə qatı (`src/lib/evals/runtime.ts`).
+- `/api/evals/*` altında REST son nöqtələri (yalnız idarəetmə-auth).
+- `Dashboard → Usage → Evals` (`EvalsTab.tsx`) nöqtəsində idarə paneli səthi.
 
 ## Anlayışlar
 

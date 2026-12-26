@@ -131,34 +131,34 @@ De eerste overeenkomst wordt gebruikt. Dit betekent dat u een globale proxy als 
 
 ---
 
-## Proxyregister (CRUD)
+## Proxy-register (CRUD)
 
-Het proxyregister is een SQLite-tabel (`proxy_registry`) waarin al uw proxy's worden opgeslagen. Elke proxy heeft:
+Het proxyregister is een SQLite tabel (`proxy_registry`) waarin al uw proxy's zijn opgeslagen. Elke proxy heeft:
 
-| Veld       | Type    | Beschrijving                                               |
-| ---------- | ------- | ---------------------------------------------------------- |
-| `id`       | UUID    | Unieke identificatie                                       |
-| `name`     | String  | Voor mensen leesbaar label                                 |
-| `type`     | String  | Protocol: `http`, `https`, `socks5`                        |
-| `host`     | String  | Hostnaam of IP-adres van de proxy                          |
-| `port`     | Integer | Poortnummer                                                |
-| `username` | String  | Gebruikersnaam voor authenticatie (versleuteld opgeslagen) |
-| `password` | String  | Wachtwoord voor authenticatie (versleuteld opgeslagen)     |
-| `region`   | String  | Label voor geografische regio                              |
-| `notes`    | String  | Vrije tekst voor opmerkingen                               |
-| `status`   | String  | `active` of `inactive`                                     |
-| `source`   | String  | `manual` of `oneproxy`                                     |
+| Veld       | Type         | Beschrijving                                |
+| ---------- | ------------ | ------------------------------------------- |
+| `id`       | UUID         | Unieke identificatie                        |
+| `name`     | Snaar        | Voor mensen leesbaar etiket                 |
+| `type`     | Snaar        | Protocol: `http`, `https`, `socks5`         |
+| `host`     | Snaar        | Proxy-hostnaam of IP                        |
+| `port`     | Geheel getal | Poortnummer                                 |
+| `username` | Snaar        | Auth-gebruikersnaam (versleuteld in rust)   |
+| `password` | Snaar        | Verificatiewachtwoord (versleuteld in rust) |
+| `region`   | Snaar        | Label voor geografische regio               |
+| `notes`    | Snaar        | Vrije tekst notities                        |
+| `status`   | Snaar        | `active` of `inactive`                      |
+| `source`   | Snaar        | `manual` of `oneproxy`                      |
 
-### Een proxy aanmaken
+### Een proxy maken
 
-**Via het dashboard:**
+**Via Dashboard:**
 
-1. Ga naar **Instellingen → Proxy**
-2. Klik op **Proxy toevoegen**
-3. Vul het type, de host, de poort en optioneel de authenticatiegegevens in
-4. Sla de proxy op
+1. Ga naar** Instellingen → Proxy**
+2. Klik** Proxy toevoegen**
+3. Vul het type, de host, de poort en optionele verificatiereferenties in
+4. Redden
 
-**Via de API:**
+**Via API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -186,44 +186,48 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Opmerking:** Inloggegevens blijven behouden, tenzij u expliciet niet-lege vervangende waarden verzendt. Als u lege tekenreeksen voor `username`/`password` verzendt, blijven de opgeslagen waarden behouden.
+Voor HTTP, HTTPS en SOCKS5 laat `username` en `password` weg om de opgeslagen referenties te behouden. Een expliciete lege tekenreeks wist dat veld.
+
+### Een relais bewerken
+
+Voor Cloudflare, Vercel en Deno wijzigt u de host alleen in een vertrouwd eindpunt voor dezelfde relay. OmniRoute verzendt de inloggegevens van dat relais naar de geconfigureerde host. Bij gewone bewerkingen blijft het behouden, inclusief de gecodeerde weergave ervan. Het dashboard bewerkt de opmerkingen van de operator afzonderlijk. Lege of null-notities wissen alleen die tekst. De limiet van 1000 tekens omvat alle privé-metagegevens. Als u van backend wilt wisselen, maakt u een afzonderlijk item aan.
 
 ### Een proxy verwijderen
 
 ```bash
-# Mislukt als de proxy aan een niveau is toegewezen
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Geforceerd verwijderen (verwijdert ook toewijzingen)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Proxy's weergeven
+### Volmachten vermelden
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Proxy's aan niveaus toewijzen
+### Proxy's toewijzen aan scopes
 
 ```bash
-# Toewijzen aan het globale niveau
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Toewijzen aan een specifieke provider
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Toewijzen aan een specifieke verbinding/sleutel
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### De effectieve proxy bepalen
+### Effectieve proxy oplossen
 
 Controleer welke proxy voor een bepaalde verbinding zou worden gebruikt:
 
@@ -231,11 +235,11 @@ Controleer welke proxy voor een bepaalde verbinding zou worden gebruikt:
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Retourneert de bepaalde proxy met het bijbehorende niveau (`account`, `provider` of `global`) en de bron.
+Retourneert de opgeloste proxy met zijn niveau (`account`, `provider` of `global`) en bron.
 
-### Bulksgewijze toewijzing
+### Bulktoewijzing
 
-Wijs één proxy tegelijk toe aan meerdere providers of verbindingen:
+Wijs één proxy toe aan meerdere providers of verbindingen tegelijk:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -247,172 +251,172 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importeren/exporteren
+### Import/Export
 
-Proxy's zijn opgenomen in het systeem voor **back-up/herstel**. Wanneer u uw OmniRoute-configuratie exporteert:
+Volmachten zijn opgenomen in de**Backup/Restore** systeem. Wanneer u uw OmniRoute configuratie exporteert:
 
-1. Ga naar **Dashboard → Instellingen → Back-up**
-2. Klik op **Exporteren** — het proxyregister en de toewijzingen worden meegenomen
-3. Klik om te herstellen op **Importeren** en upload het back-upbestand
+1. Ga naar** Dashboard → Instellingen → -up**
+2. Klik** Exporteren** — proxy register en opdrachten zijn inbegrepen
+3. Klik op om te herstellen** Importeren** en upload het back-upbestand
 
-Het proxyregister ondersteunt ook **upsert op basis van host+poort** — als u een proxy importeert die al bestaat (dezelfde host en poort), wordt deze bijgewerkt in plaats van dat er een duplicaat wordt aangemaakt.
+Het proxyregister ondersteunt ook** upsert door host + poort** — als u een proxy importeert die al bestaat (dezelfde host en poort), wordt deze bijgewerkt in plaats van een duplicaat te maken.
 
-### Migratie van verouderde configuraties
+### Verouderde migratie
 
-Als u proxy's hebt geconfigureerd in een oudere versie (vóór de registry), migreert OmniRoute deze automatisch:
+Als je proxy's in een oudere versie (pre-registratie) hebt geconfigureerd, migreert OmniRoute deze automatisch:
 
 ```
-Verouderde key_value-opslag → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dit gebeurt eenmalig bij de eerste keer opstarten na de upgrade. Gebruik `migrateLegacyProxyConfigToRegistry({ force: true })` om de migratie opnieuw uit te voeren.
+Dit gebeurt één keer bij de eerste keer opstarten na de upgrade. Gebruik `migrateLegacyProxyConfigToRegistry({ force: true })` om opnieuw uit te voeren.
 
 ---
 
-## 1proxy-marktplaats voor gratis proxy's
+## 1proxy Gratis proxymarktplaats
 
-> 🆕 **Bijgedragen door [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (Issue [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕** Bijgedragen door [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) (probleem [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788) )
 
-OmniRoute integreert met het **[1proxy](https://1proxy-api.aitradepulse.com)**-communityplatform om toegang te bieden tot **honderden gratis, gevalideerde proxy's** van over de hele wereld. Dit is ideaal voor gebruikers die geen eigen proxy-infrastructuur hebben.
+OmniRoute integreert met de** [1proxy](https://1proxy-api.aitradepulse.com)** communityplatform waartoe toegang kan worden verleend** honderden gratis, gevalideerde proxy's** van over de hele wereld. Dit is perfect voor gebruikers die niet over een eigen proxy-infrastructuur beschikken.
 
 ### Hoe het werkt
 
 ```
-┌─────────────┐  Synchroniseren ┌─────────────────┐   Roteren    ┌──────────┐
-│  1proxy API │ ───────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
-│  (extern)   │   tot maximaal  │  source=oneproxy │  op kwaliteit │   API    │
-└─────────────┘   500 proxy's   └─────────────────┘               └──────────┘
+┌─────────────┐     Sync      ┌─────────────────┐    Rotate     ┌──────────┐
+│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
+│  (external) │   up to 500   │  source=oneproxy │  by quality   │   API    │
+└─────────────┘    proxies    └─────────────────┘               └──────────┘
 ```
 
-1. **Synchroniseren** — OmniRoute haalt gevalideerde proxy's op via de 1proxy-API
-2. **Opslaan** — Proxy's worden opgeslagen in dezelfde `proxy_registry`-tabel met `source = 'oneproxy'`
-3. **Filteren** — Filter op protocol, land en kwaliteitsscore
-4. **Roteren** — Kies de beste proxy met een strategie op basis van kwaliteit, willekeur of volgorde
-5. **Automatisch verlagen** — Bij mislukte proxy's wordt de kwaliteitsscore verlaagd; onder de drempelwaarde → gemarkeerd als inactief
+1. **Synchroniseren** — OmniRoute haalt gevalideerde proxy's op van de 1proxy API
+2. **Winkel** — proxy's worden opgeslagen in dezelfde `proxy_registry` tabel met `source = 'oneproxy'`
+3. **Filter** — Filter op protocol, land, kwaliteitsscore
+4. **Draaien** — Kies de beste proxy met behulp van kwaliteits-, willekeurige of sequentiële strategieën
+5. **Automatische degradatie** — Mislukte proxy's krijgen een lagere kwaliteitsscore; onder drempelwaarde → gemarkeerd als inactief
 
 ### Proxy's synchroniseren
 
-**Via het dashboard:**
+**Via Dashboard:**
 
-1. Ga naar het tabblad **Instellingen → 1proxy**
-2. Klik op **"Nu synchroniseren"**
-3. Bekijk statistieken: totaal aantal proxy's, actief aantal, gemiddelde kwaliteit en uitsplitsing per land
+1. Ga naar** Instellingen → 1proxy** tabblad
+2. Klik** "Nu synchroniseren"**
+3. Bekijk statistieken: totaal aantal proxy's, actieve telling, gemiddelde kwaliteit, uitsplitsing per land
 
-**Via de API:**
+**Via API:**
 
 ```bash
-# Synchronisatie starten
+# Trigger sync
 curl -X POST http://localhost:20128/api/settings/oneproxy \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Antwoord:
+# Response:
 # { "success": true, "added": 127, "updated": 45, "failed": 2, "total": 172 }
 ```
 
 ### Proxy's filteren
 
 ```bash
-# Filteren op protocol
+# Filter by protocol
 curl "http://localhost:20128/api/settings/oneproxy?protocol=socks5"
 
-# Filteren op land
+# Filter by country
 curl "http://localhost:20128/api/settings/oneproxy?countryCode=US"
 
-# Filteren op minimale kwaliteitsscore
+# Filter by minimum quality score
 curl "http://localhost:20128/api/settings/oneproxy?minQuality=80"
 
-# Filters combineren
+# Combine filters
 curl "http://localhost:20128/api/settings/oneproxy?protocol=http&countryCode=DE&minQuality=70"
 ```
 
-### Kwaliteitsscores van proxy's
+### Proxykwaliteitsscores
 
-Elke 1proxy-proxy bevat metagegevens:
+Elke 1proxy-proxy wordt geleverd met metadata:
 
-| Veld            | Beschrijving                                        |
-| --------------- | --------------------------------------------------- |
-| `qualityScore`  | Beoordeling van 0-100 op basis van 1proxy-validatie |
-| `latencyMs`     | Gemeten netwerklatentie                             |
-| `anonymity`     | `transparent`, `anonymous` of `elite`               |
-| `googleAccess`  | Of de proxy toegang heeft tot Google-services       |
-| `countryCode`   | ISO-landcode van twee letters                       |
-| `lastValidated` | Tijdstempel van de laatste validatie                |
+| Veld            | Beschrijving                                   |
+| --------------- | ---------------------------------------------- |
+| `qualityScore`  | 0-100 beoordeling van 1proxy-validatie         |
+| `latencyMs`     | Gemeten netwerklatentie                        |
+| `anonymity`     | `transparent`, `anonymous` of `elite`          |
+| `googleAccess`  | Of de proxy toegang heeft tot Google -services |
+| `countryCode`   | Tweeletterige ISO landcode                     |
+| `lastValidated` | Tijdstempel van de laatste validatie           |
 
 Kwaliteitsscores worden dynamisch aangepast:
 
-- **Mislukte aanvragen** verlagen de score met 10 punten
-- **Score daalt tot ≤10** → proxy wordt gemarkeerd als `inactive`
-- Inactieve proxy's worden uitgesloten van rotatie
+- **Mislukte verzoeken** verlaag de score met 10 punten
+- **Score daalt naar ≤ 10** → proxy is gemarkeerd `inactive`
+- Inactieve proxy's zijn uitgesloten van rotatie
 
 ### Rotatiestrategieën
 
 ```bash
-# Roteren op kwaliteit (beste proxy eerst) — standaard
+# Rotate by quality (best proxy first) — default
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -H "Content-Type: application/json" \
   -d '{"strategy": "quality"}'
 
-# Willekeurige rotatie
+# Random rotation
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "random"}'
 
-# Opeenvolgend (minst recent gevalideerde proxy eerst)
+# Sequential (least recently validated first)
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "sequential"}'
 ```
 
-### Circuitonderbreker
+### Stroomonderbreker
 
-De synchronisatie met 1proxy heeft een ingebouwde circuitonderbreker:
+De 1proxy-synchronisatie heeft een ingebouwde stroomonderbreker:
 
-- Na **5 opeenvolgende mislukte synchronisaties** worden verdere synchronisatiepogingen geblokkeerd
-- Reset deze met: `resetOneproxyCircuitBreaker()` of start de server opnieuw
-- De synchronisatiestatus is beschikbaar via `GET /api/settings/oneproxy?action=status`
+- Na** 5 opeenvolgende synchronisatiefouten** , worden verdere synchronisatiepogingen geblokkeerd
+- Reset met: `resetOneproxyCircuitBreaker()` of start de server opnieuw op
+- De synchronisatiestatus is beschikbaar op `GET /api/settings/oneproxy?action=status`
 
 ### 1proxy-proxy's wissen
 
 ```bash
-# Eén 1proxy-proxy verwijderen
+# Delete a single 1proxy proxy
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?id=proxy-uuid"
 
-# ALLE 1proxy-proxy's wissen (handmatige proxy's blijven ongewijzigd)
+# Clear ALL 1proxy proxies (manual proxies are untouched)
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?clearAll=1"
 ```
 
 ---
 
-## Anti-detectie & stealth
+## Anti-detectie en stealth
 
-OmniRoute leidt verkeer niet alleen via een proxy — het laat het verkeer er ook legitiem uitzien:
+OmniRoute leidt niet alleen verkeer door een proxy — het zorgt ervoor dat het verkeer er legitiem uitziet:
 
-### TLS-fingerprintspoofing
+### TLS Vingerafdrukspoofing
 
-Gebruikt `wreq-js` om browserachtige TLS-fingerprints te genereren en zo botdetectiesystemen te omzeilen die TLS-handshakes van niet-browsers markeren.
+Gebruikt `wreq-js` om browserachtige TLS vingerafdrukken te genereren, waarbij botdetectiesystemen worden omzeild die niet-browser TLS handshakes markeren.
 
-### CLI-fingerprintmatching
+### CLI -vingerafdrukmatching
 
-De **CLI-fingerprintschakelaar** (`Instellingen → Beveiliging`) wijzigt de volgorde van HTTP-headers en velden in de JSON-body zodat deze overeenkomt met de exacte signatuur van native CLI-binaries (Claude Code, Codex, enz.). Dit werkt **boven op** de proxy:
+De**CLI Vingerafdrukschakelaar** (`Settings → Security`) herschikt HTTP headers en JSON body-velden zodat ze overeenkomen met de exacte handtekening van native CLI binaire bestanden (Claude Code, Codex, enz.). Dit werkt** bovenop** de proxy:
 
 ```
-Uw IP (geblokkeerd) → Proxy-IP (VS) → Provider-API
-                       + TLS-spoofing
-                       + CLI-fingerprint
+Your IP (blocked) → Proxy IP (US) → Provider API
+                    + TLS spoof
+                    + CLI fingerprint
 ```
 
-U krijgt tegelijkertijd zowel **IP-maskering** als **authenticiteit van verzoeken**.
+Je krijgt beide**IP maskeren** En** authenticiteit vragen** tegelijkertijd.
 
-### Behoud van het proxy-IP
+### Proxy IP
 
-Kleurgecodeerde badges in het dashboard geven aan welk proxyniveau actief is:
+Kleurgecodeerde badges in het dashboard laten zien welk proxyniveau actief is:
 
-| Badge | Niveau     | Betekenis                                           |
-| ----- | ---------- | --------------------------------------------------- |
-| 🟢    | Globaal    | Al het verkeer loopt via deze proxy                 |
-| 🟡    | Provider   | Alleen verkeer van deze provider wordt geproxyd     |
-| 🔵    | Verbinding | Deze specifieke sleutel/account gebruikt deze proxy |
+| Kenteken | Niveau     | Betekenis                                                |
+| -------- | ---------- | -------------------------------------------------------- |
+| 🟢       | Globaal    | Al het verkeer gaat via deze proxy                       |
+| 🟡       | Aanbieder  | Alleen het verkeer van deze provider wordt geproxyd      |
+| 🔵       | Verbinding | Deze specifieke key/account maakt gebruik van deze proxy |
 
-De badge toont ter verificatie ook het herleide proxy-IP.
+De badge toont ook de opgeloste proxy IP ter verificatie.
 
 ---
 
@@ -777,54 +781,28 @@ Gebruik `random`
 gelijkmatig)
 ```
 
-## Automatische uitsluiting van defecte eigen proxy's
+## Automatische uitsluiting van storingen voor uw eigen proxy's
 
-De marketplace-pool van 1proxy verlaagt de status van defecte proxy's al automatisch (zie
-[Proxykwaliteitsscores](#proxy-quality-scores)). Voor
-proxy's die **u** aan het register hebt toegevoegd, biedt de statusplanner op de achtergrond
-(`src/lib/proxyHealth/scheduler.ts`) hetzelfde gedrag om automatisch een defect lid uit
-de keten uit te sluiten, zonder iets te verwijderen:
+De 1proxy-marktplaatspool degradeert mislukte proxy's al automatisch (zie [Proxykwaliteitsscores](#proxy-quality-scores) ). Voor proxy's** Jij** toegevoegd aan het register, biedt de achtergrondgezondheidsplanner (`src/lib/proxyHealth/scheduler.ts`) hetzelfde gedrag "een dood lid automatisch uitsluiten van de keten", zonder iets te verwijderen:
 
 ```bash
-# .env — schakel een proxy tijdelijk uit na 3 opeenvolgende mislukte controles en schakel deze
-# automatisch weer in zodra de proxy opnieuw op controles reageert.
+# .env — soft-disable a proxy after 3 consecutive failed probes, re-enable it
+# automatically once it starts answering probes again.
 PROXY_AUTO_DISABLE=true
 PROXY_AUTO_REMOVE_AFTER=3
 ```
 
-Zo werkt dit binnen een keten met meerdere proxy's:
+Hoe het past in een keten met meerdere proxy's:
 
-1. De planner controleert elke geregistreerde proxy om de `PROXY_HEALTH_INTERVAL_MS`
-   (standaard 10 min; minimaal 1 min).
-2. Na `PROXY_AUTO_REMOVE_AFTER` opeenvolgende **doorslaggevende** mislukkingen (een echte
-   verbindingsfout — een time-out of een 5xx-respons van het controledoel zelf telt nooit mee; zie
-   [Statuscontrole van proxy's](#proxy-health-checking-v3816)), wordt de `status` van de proxy
-   ingesteld op `dead`.
-3. `dead` is een van de statussen die worden uitgesloten door het filter voor actieve statussen
-   dat wordt gebruikt bij het bepalen van pools/rotatie. Daardoor stopt de rotatie van een bereik
-   (round-robin / willekeurig / sticky /
-   latentie — zie [Beslisboom voor rotatiestrategieën](#rotation-strategy-decision-tree))
-   onmiddellijk met het toewijzen van die proxy aan nieuwe verzoeken. Andere proxy's in de
-   pool worden niet beïnvloed en de volledige pool valt nooit ongemerkt terug op een directe
-   verbinding — zie de fail-closed-beveiliging van het
-   [Proxysysteem met 4 niveaus](#4-level-proxy-system).
-4. De planner blijft `dead`-proxy's met hetzelfde interval controleren. Bij de volgende
-   geslaagde controle wordt de `status` weer ingesteld op `active` en neemt de proxy opnieuw
-   deel aan de rotatie — handmatig opnieuw toevoegen is niet nodig.
+1. De planner onderzoekt elke geregistreerde proxy elke `PROXY_HEALTH_INTERVAL_MS` (standaard 10 min; minimaal 1 min).
+2. Na `PROXY_AUTO_REMOVE_AFTER` opeenvolgend** overtuigend** fouten (een echte verbindingsfout — een time-out of de eigen 5xx van het probe-doel telt nooit, zie [Proxy Health Checking](#proxy-health-checking-v3816) ), de `status` van de proxy is ingesteld op `dead`.
+3. `dead` is een van de statussen die het levend-statusfilter dat wordt gebruikt door pool/rotation resolutie uitsluit, dus de rotatie van een scope (round-robin / willekeurig / plakkerig / latentie / sessie — zie [Rotatiestrategie Beslissingsboom](#rotation-strategy-decision-tree) ) stopt onmiddellijk met het overhandigen van die proxy aan nieuwe verzoeken. Er worden geen andere proxy's in de pool beïnvloed, en de hele pool valt nooit stilletjes terug naar een directe verbinding — de [4-niveau proxy-systeem](#4-level-proxy-system) fail-closed guard.
+4. De planner blijft `dead` proxy's op hetzelfde interval onderzoeken. De volgende succesvolle sonde draait `status` terug naar `active` en keert terug naar de rotatie — Handmatig opnieuw toevoegen is niet nodig.
 
-Dit is bewust **opt-in en niet-destructief**: standaard telt en registreert de planner alleen
-mislukkingen (zie beleid C in `decision.ts`) en `PROXY_AUTO_DISABLE`
-verwijdert nooit een rij — daarvoor dient de afzonderlijke, agressievere vlag
-`PROXY_AUTO_REMOVE`. Als beide op `true` zijn ingesteld, heeft `PROXY_AUTO_REMOVE`
-voorrang (een proxy die op het punt staat te worden verwijderd, hoeft niet eerst tijdelijk te
-worden uitgeschakeld). Raadpleeg de documentatie over
-[Omgevingsconfiguratie](../reference/ENVIRONMENT.md) voor de volledige lijst
-met variabelen.
+Dit is opzettelijk** opt-in en niet-destructief** : standaard telt en registreert de planner alleen fouten (zie beleid C in `decision.ts`), en `PROXY_AUTO_DISABLE` verwijdert nooit een rij — daar is de afzonderlijke, agressievere `PROXY_AUTO_REMOVE` vlag voor. Als beide zijn ingesteld op `true`, wint `PROXY_AUTO_REMOVE` (een proxy die op het punt staat te worden verwijderd heeft geen zin voor een zachte uitschakeling ertussen). Zie de [Environment Config-](../reference/ENVIRONMENT.md) referentie voor de volledige lijst met variabelen.
 
 ---
 
-> 📖 **Gerelateerde documentatie:**
+> 📖** Gerelateerde documentatie:**
 >
-> - [Gebruikershandleiding](../guides/USER_GUIDE.md) — Algemene installatie en configuratie
-> - [API-referentie](../reference/API_REFERENCE.md) — Volledige API-documentatie
-> - [Omgevingsconfiguratie](../reference/ENVIRONMENT.md) — Alle omgevingsvariabelen
+> - [Gebruikershandleiding](../guides/USER_GUIDE.md) — Algemene installatie en configuratie - [API Referentie](../reference/API_REFERENCE.md) — Volledige API documentatie - [Omgevingsconfiguratie](../reference/ENVIRONMENT.md) — Alle omgevingsvariabelen

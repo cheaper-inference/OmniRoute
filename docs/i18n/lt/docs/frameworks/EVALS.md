@@ -5,17 +5,16 @@
 ---
 
 > **Tiesos šaltinis:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
 
-„OmniRoute“ pateikiama su bendrąja vertinimo sistema, kurią galite naudoti maršruto parinkimo konfigūracijoms, atskiriems teikėjams ar modeliams arba pridedamiems „auksinio rinkinio“ rinkiniams palyginti. Naudokite ją maršruto parinkimo pakeitimams patikrinti, naujiems teikėjams patvirtinti ir leidimams kontroliuoti prieš nukreipdami į juos produkcinį srautą.
+OmniRoute pristato bendrą vertinimo sistemą, kurią galite naudoti maršruto konfigūracijų, vieno providers/models arba susietų „auksinių rinkinių“ palyginimui. Naudokite jį norėdami patikrinti maršruto pakeitimus, patvirtinti naujus teikėjus ir vartų leidimus prieš reklamuodami juos į gamybinį srautą.
 
-Sistemą sudaro:
+Sistema įgyvendinama taip:
 
-- Grynas vykdiklis (`src/lib/evals/evalRunner.ts`), kuris registruoja atmintyje laikomus integruotus rinkinius, vertina išvestis pagal numatytus kriterijus ir apibendrina rezultatų suvestines.
-- Išliekamumo sluoksnis (`src/lib/db/evals.ts`), skirtas pasirinktiniams (naudotojų apibrėžtiems) rinkiniams ir istoriniams vykdymams SQLite duomenų bazėje.
-- Orkestravimo sluoksnis (`src/lib/evals/runtime.ts`), kuris vykdo kiekvieną atvejį siųsdamas tikras užklausas į `POST /v1/chat/completions`, fiksuoja delsą bei išvestis ir išsaugo vykdymą.
-- REST galiniai taškai, pasiekiami adresu `/api/evals/*` (tik su valdymo autentifikavimu).
-- Ataskaitų srities rodinys `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Grynas bėgikas (`src/lib/evals/evalRunner.ts`), kuris registruoja atmintyje integruotus rinkinius, įvertina rezultatus pagal numatomus kriterijus ir kaupia rezultatų korteles.
+- Patvarumo sluoksnis (`src/lib/db/evals.ts`), skirtas pasirinktiniams (vartotojo apibrėžtiems) rinkiniams ir istoriniams paleidimams SQLite.
+- Orkestravimo sluoksnis (`src/lib/evals/runtime.ts`), kuris kiekvieną atvejį vykdo siųsdamas tikrus iškvietimus į `POST /v1/chat/completions`, fiksuoja delsą ir išvestis bei tęsia paleidimą.
+- REST galutiniai taškai pagal `/api/evals/*` (tik valdymo autentifikavimas).
+- Prietaisų skydelio paviršius ties `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Sąvokos
 

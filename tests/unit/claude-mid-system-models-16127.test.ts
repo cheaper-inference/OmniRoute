@@ -34,7 +34,7 @@ function agentBody(model: string) {
   return { model, system: "You are a careful assistant.", tools: [{ name: "Read" }] };
 }
 
-for (const model of ["claude-sonnet-5-5", "claude-haiku-5-5"]) {
+for (const model of ["claude-sonnet-5-5", "claude-sonnet-5-6", "claude-haiku-5-5"]) {
   for (const id of [model, `claude/${model}`, `${model}[1m]`, `claude/${model}[1m]`]) {
     test(`${id} supports mid-conversation system instructions (#16127)`, () => {
       assert.equal(shouldUseMidConversationSystem(agentBody(id)), true);

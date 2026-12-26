@@ -4,74 +4,74 @@
 
 ---
 
-> **ប្រភពយោងផ្លូវការ:** `src/lib/skills/` និង `src/app/api/skills/`
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ:** 2026-06-28 — v3.8.40
+> **ប្រភពនៃការពិត៖** `src/lib/skills/` និង `src/app/api/skills/`
 
-OmniRoute ផ្តល់នូវក្របខណ្ឌ Skills ដែលអាចពង្រីកបាន ហើយអនុញ្ញាតឱ្យម៉ូដែលភាសា (និងប្រតិបត្តិករ) ផ្សំសមត្ថភាពដែលអាចប្រើឡើងវិញបាន — ចាប់ពីការអានប្រព័ន្ធឯកសារ និងសំណើ HTTP រហូតដល់ការប្រតិបត្តិកូដក្នុងបរិស្ថានដាច់ដោយឡែក និងជំនាញដែលត្រូវបានជ្រើសរើសពីទីផ្សារ។
+OmniRoute លាតត្រដាងក្របខ័ណ្ឌជំនាញដែលអាចពង្រីកបានដែលអនុញ្ញាតឱ្យគំរូភាសា (និងប្រតិបត្តិករ) បង្កើតសមត្ថភាពដែលអាចប្រើឡើងវិញបាន — ពីការអានប្រព័ន្ធឯកសារ និងសំណើ HTTP ទៅនឹងការប្រតិបត្តិកូដ sandboxed និងជំនាញទីផ្សារដែលបានរៀបចំ។
 
-Skill គឺជាឯកតាការងារដែលមានកំណែ និងកំណត់ដោយ schema។ OmniRoute អាចបញ្ចូល skills ជានិយមន័យឧបករណ៍ទៅក្នុងសំណើចេញ ស្ទាក់ចាប់ការហៅឧបករណ៍ដែលត្រឡប់មកពីម៉ូដែល ដំណើរការ handler ដែលត្រូវគ្នា និងបញ្ជូនលទ្ធផលត្រឡប់ទៅម៉ូដែលវិញ ដើម្បីឱ្យការសន្ទនាអាចបន្តបាន។ ម៉ូដែលមិនដែលឃើញការអនុវត្តជាក់ស្តែងទេ — វាឃើញតែចំណុចប្រទាក់ឧបករណ៍ប៉ុណ្ណោះ។
-
----
-
-## Agent Skills និង Omni Skills
-
-OmniRoute មានប្រព័ន្ធ skill ពីរដាច់ដោយឡែកពីគ្នា ប៉ុន្តែបំពេញបន្ថែមគ្នា៖
-
-| ទិដ្ឋភាព         | **Omni Skills** (ឯកសារនេះ)                                      | **Agent Skills**                                                                             |
-| :--------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| គោលបំណង          | ការបញ្ចូលឧបករណ៍ LLM + ការប្រតិបត្តិក្នុងបរិស្ថានដាច់ដោយឡែក      | កាតាឡុក SKILL.md សម្រាប់ឱ្យ agent ខាងក្រៅស្វែងរក និងប្រើប្រាស់                               |
-| ប្រភពយោងផ្លូវការ | `src/lib/skills/` + ទីផ្សារ                                     | `src/lib/agentSkills/` + ថត `skills/`                                                        |
-| របៀបដំណើរការ     | បញ្ចូលទៅក្នុងសំណើចេញ និងប្រតិបត្តិនៅពេលមានព្រឹត្តិការណ៍ហៅឧបករណ៍ | កាតាឡុក markdown ឋិតិវន្ត + endpoint សម្រាប់ការស្វែងរកតាម REST/MCP/A2A                       |
-| អ្នកប្រើប្រាស់   | OmniRoute ខ្លួនឯង (ការកំណត់ផ្លូវបញ្ចូលគ្នា និងការហៅ LLM ចូល)    | agent ខាងក្រៅ កម្មវិធីភ្ញៀវ MCP និងកម្មវិធីសម្របសម្រួល A2A                                   |
-| ចំនួន            | អថេរ (កំណត់ដោយទីផ្សារ)                                          | ធាតុកាតាឡុក 45 (23 API + 21 CLI + 1 ការកំណត់រចនាសម្ព័ន្ធ)                                    |
-| ទម្រង់           | `SkillDefinition` ដែលមាន schema ឧបករណ៍ + handler                | frontmatter របស់ `SKILL.md` + ខ្លឹមសារ markdown                                              |
-| ការស្វែងរក       | REST `/api/skills/*` + ឧបករណ៍ MCP `omniroute_skills_*`          | REST `/api/agent-skills/*` + ឧបករណ៍ MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
-
-**Omni Skills** គឺជាម៉ាស៊ីនប្រតិបត្តិ — វាកំណត់អ្វីដែល OmniRoute _អាចធ្វើបាន_ នៅពេល LLM ហៅឧបករណ៍មួយ។
-
-**Agent Skills** គឺជាកាតាឡុកឯកសារ — វាពន្យល់ដល់ agent ខាងក្រៅអំពី _របៀបប្រើ_ REST API និង CLI របស់ OmniRoute ដោយប្រើឯកសារ SKILL.md ដែលមានរចនាសម្ព័ន្ធ និងអាចបញ្ចូលដោយផ្ទាល់ទៅក្នុង prompt របស់ agent។
-
-សម្រាប់កាតាឡុក Agent Skills កម្មវិធីបង្កើត ឧបករណ៍ MCP និង skill A2A សូមមើល [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)។
+ជំនាញគឺជាឯកតាការងារដែលបានកំណត់ដោយកំណែទម្រង់។ OmniRoute អាចបញ្ចូលជំនាញដូចជាការកំណត់ឧបករណ៍ទៅក្នុងសំណើខាងក្រៅ ស្ទាក់ចាប់ការហៅឧបករណ៍ត្រលប់មកវិញពីគំរូ ដំណើរការកម្មវិធីដោះស្រាយការផ្គូផ្គង ហើយនៅលើសំណើដែលមិនមែនជាស្ទ្រីមដោយបើករង្វិលជុំឧបករណ៍ដែលគ្រប់គ្រងដោយម៉ាស៊ីនមេ ផ្តល់លទ្ធផលត្រឡប់ទៅគំរូវិញ ដូច្នេះការសន្ទនាអាចបន្ត (សូមមើល [ការផ្សាយ និងរង្វិលជុំឧបករណ៍ដែលគ្រប់គ្រងដោយម៉ាស៊ីនមេ](#streaming-and-the-server-owned-tool-loop) )។ គំរូមិនដែលឃើញការអនុវត្ត — តែចំណុចប្រទាក់ឧបករណ៍ទេ។
 
 ---
 
-## គោលគំនិត
+## ជំនាញភ្នាក់ងារទល់នឹងជំនាញ Omni
 
-### ប្រភព Skill
+OmniRoute មានប្រព័ន្ធជំនាញពីរផ្សេងគ្នាប៉ុន្តែបំពេញបន្ថែម:
 
-ប្រភព skill ចំនួនបីប្រើប្រាស់ registry តែមួយរួមគ្នា៖
+| វិមាត្រ           | **ជំនាញ Omni** (ឯកសារនេះ)                                  | **ជំនាញភ្នាក់ងារ**                                                                    |
+| :---------------- | :--------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| គោលបំណង           | LLM ឧបករណ៍ចាក់ + ការប្រតិបត្តិប្រអប់ខ្សាច់                 | កាតាឡុក SKILL.md សម្រាប់ភ្នាក់ងារខាងក្រៅដើម្បីស្វែងរក និងប្រើប្រាស់                   |
+| ប្រភពនៃសេចក្តីពិត | ទីផ្សារ `src/lib/skills/` +                                | `src/lib/agentSkills/` + `skills/` ថត                                                 |
+| របៀបពេលដំណើរការ   | បញ្ចូលទៅក្នុងសំណើចេញក្រៅ ប្រតិបត្តិលើព្រឹត្តិការណ៍ហៅឧបករណ៍ | កាតាឡុក markdown ឋិតិវន្ត + REST/MCP/A2A រកឃើញចំណុចបញ្ចប់                             |
+| អ្នកណាប្រើវា។     | OmniRoute ខ្លួនវា (ការបញ្ជូនបន្ត ការហៅចូល LLM )            | ភ្នាក់ងារខាងក្រៅ អតិថិជន MCP, A2A orchestrator                                        |
+| រាប់              | អថេរ (ដើរដោយទីផ្សារ)                                       | 45 ធាតុកាតាឡុក (23 API + 21 CLI + 1 config)                                           |
+| ទម្រង់            | `SkillDefinition` ជាមួយឧបករណ៍ schema + handler             | `SKILL.md` frontmatter + markdown body                                                |
+| ការរកឃើញ          | `/api/skills/*` REST + `omniroute_skills_*` MCP ឧបករណ៍     | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-1. **Skills ដែលមានស្រាប់** (`src/lib/skills/builtins.ts`) — ភ្ជាប់មកជាមួយ OmniRoute។ គ្របដណ្តប់ករណីប្រើប្រាស់ទូទៅ៖
-   - `file_read`, `file_write` — workspace ដាច់ដោយឡែកតាម API key នីមួយៗ នៅក្រោម `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP ចេញតាមរយៈ `safeOutboundFetch` ដោយប្រើ `guard: "public-only"`
-   - `web_search` — អ្នកផ្តល់សេវាស្វែងរកដែលអាចប្តូរបាន ជាមួយ caching (`executeWebSearch`)
-   - `eval_code` — ការប្រតិបត្តិ `node` ឬ `python` ដែលដាក់ក្នុងបរិស្ថានដាច់ដោយឡែក Docker
-   - `execute_command` — ពាក្យបញ្ជា shell ដែលដាក់ក្នុងបរិស្ថានដាច់ដោយឡែក Docker
-   - `browser` — គ្រោងការងារដែលគាំទ្រដោយ Playwright និងត្រូវបានបិទតាមលំនាំដើម (`builtin/browser.ts`)
-2. **SkillsMP** (ទីផ្សារ OmniRoute) — ទាញយកពី `https://skillsmp.com/api/v1/skills/search`។ តម្រូវឱ្យមាន `skillsmpApiKey` ក្នុងការកំណត់។
-3. **SkillsSH** (កាតាឡុកសហគមន៍ `skills.sh`) — ទាញយកពី `https://skills.sh/api/search`។ មិនត្រូវការការផ្ទៀងផ្ទាត់ទេ; ខ្លឹមសារ SKILL.md ត្រូវបានទាញយកពី GitHub raw។
+**ជំនាញ Omni** គឺជាម៉ាស៊ីនប្រតិបត្តិ — ពួកគេកំណត់នូវអ្វីដែល OmniRoute _can do_ នៅពេលដែល LLM ហៅឧបករណ៍។
 
-"អ្នកផ្តល់សេវាសកម្ម" តែមួយគ្រប់គ្រងថាកាតាឡុកណាដែល dashboard ប្រើសម្រាប់ដំឡើង (`src/lib/skills/providerSettings.ts`)។ ប្តូរវានៅក្រោម **ការកំណត់ → អង្គចងចាំ និង Skills**។ លំនាំដើម៖ `skillsmp`។
+**ជំនាញភ្នាក់ងារ** គឺជាកាតាឡុកឯកសារ — ពួកគេពន្យល់ទៅភ្នាក់ងារខាងក្រៅ _how to use_ OmniRouteREST និង CLIAPI ឯកសារ SKILL.md ដែលមានរចនាសម្ព័ន្ធដែលអាចបញ្ចូលដោយផ្ទាល់ទៅក្នុងប្រអប់បញ្ចូលភ្នាក់ងារ។
 
-### អត្តសញ្ញាណ Skill
+សម្រាប់កាតាឡុកជំនាញភ្នាក់ងារ ម៉ាស៊ីនភ្លើង ឧបករណ៍ MCP និងជំនាញ A2A សូមមើល [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) ។
 
-Skills ត្រូវបានកំណត់ដោយ `name@version` នៅក្នុង registry ក្នុងអង្គចងចាំ (`src/lib/skills/registry.ts`)។ កំណែត្រូវតែជា semver (`^\d+\.\d+\.\d+$`)។ `resolveVersion()` អាចយល់អំពីលក្ខខណ្ឌ `^`, `~`, `>`, `>=`, `<`, `<=`, `==` និងការផ្គូផ្គងជាក់លាក់។
+---
 
-### របៀប Skill
+## គំនិត
 
-Skill នីមួយៗមានរបៀប runtime ដែលគ្រប់គ្រងពេលវាត្រូវបានបញ្ចូល៖
+### ប្រភពជំនាញ
 
-| របៀប   | ឥរិយាបថ                                                                                         |
-| ------ | ----------------------------------------------------------------------------------------------- |
-| `on`   | តែងតែត្រូវបានបញ្ចូលជានិយមន័យឧបករណ៍                                                              |
-| `off`  | មិនត្រូវបានបញ្ចូល និងមិនអាចប្រតិបត្តិបាន                                                        |
-| `auto` | ត្រូវបានដាក់ពិន្ទុដោយផ្អែកលើសំណើចូល; បញ្ចូលតែក្នុងករណីដែលពិន្ទុ ≥ `AUTO_MIN_SCORE` (លំនាំដើម 3) |
+ប្រភពនៃជំនាញចំនួនបីមាននៅក្នុងបញ្ជីឈ្មោះតែមួយ៖
 
-`auto` គឺជាលំនាំដើមសម្រាប់ skills ដែលបានដំឡើងពីទីផ្សារ។ `enabled=true` និង `mode="off"` រួមគ្នាមានន័យថា "បានចុះបញ្ជី ប៉ុន្តែមិនសកម្ម" — ការបិទបើក `enabled` តាមរយៈជួរឈរចាស់ ក៏ធ្វើបច្ចុប្បន្នភាព `mode` ផងដែរ ដើម្បីឱ្យ codepath ចាស់ៗនៅតែមានភាពស៊ីគ្នា (`src/app/api/skills/[id]/route.ts`)។
+1. **ជំនាញដែលមានស្រាប់** (`src/lib/skills/builtins.ts`) — ដឹកជញ្ជូនជាមួយ OmniRoute។ គ្របដណ្តប់ករណីទូទៅ៖
+   - `file_read`, `file_write` — per-API-key sandbox workspace ក្រោម `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — ចេញ HTTP តាមរយៈ `safeOutboundFetch` ជាមួយ `guard: "public-only"`
+   - `web_search` — pluggable search provider with caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` ឬ `python` ប្រតិបត្តិ
+   - `execute_command` — Docker-sandboxed ពាក្យបញ្ជាសែល
+2. **SkillsMP** (ទីផ្សារ OmniRoute ) — យកពី `https://skillsmp.com/api/v1/skills/search`។ ទាមទារ `skillsmpApiKey` នៅក្នុងការកំណត់។
+3. **SkillsSH** ( កាតាឡុកសហគមន៍`skills.sh` ) — ទាញយកពី `https://skills.sh/api/search`។ មិនត្រូវការការផ្ទៀងផ្ទាត់; មាតិកា SKILL.md ទាញពី GitHub ឆៅ។
+
+"អ្នកផ្តល់សេវាសកម្ម" តែមួយគ្រប់គ្រងដែលកាតាឡុកដែលផ្ទាំងគ្រប់គ្រងដំឡើងពី (`src/lib/skills/providerSettings.ts`) ។ ប្តូរវានៅក្រោម** ការកំណត់ → Memory & Skills** . លំនាំដើម៖ `skillsmp`។
+
+### អត្តសញ្ញាណជំនាញ
+
+ជំនាញត្រូវបានចាក់សោដោយ `name@version` នៅក្នុងបញ្ជីឈ្មោះក្នុងអង្គចងចាំ (`src/lib/skills/registry.ts`) ។ កំណែត្រូវតែជា semver (`^\d+\.\d+\.\d+$`) ។ `resolveVersion()` យល់ `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, និងការកំណត់ការផ្គូផ្គងពិតប្រាកដ។
+
+### របៀបជំនាញ
+
+ជំនាញនីមួយៗមានរបៀបពេលរត់ដែលគ្រប់គ្រងនៅពេលដែលវាត្រូវបានចាក់៖
+
+| របៀប   | ឥរិយាបទ                                                                   |
+| ------ | ------------------------------------------------------------------------- |
+| `on`   | តែងតែចាក់ជានិយមន័យឧបករណ៍                                                  |
+| `off`  | មិនដែលចាក់ មិនដែលអាចប្រតិបត្តិបាន។                                        |
+| `auto` | ពិន្ទុធៀបនឹងសំណើចូល; ចាក់តែប្រសិនបើពិន្ទុ ≥ `AUTO_MIN_SCORE` (លំនាំដើម 3) |
+
+`auto` គឺជាលំនាំដើមសម្រាប់ជំនាញដែលបានដំឡើងនៅលើទីផ្សារ។ `enabled=true` និង `mode="off"` រួមគ្នាមានន័យថា "បានចុះឈ្មោះ ប៉ុន្តែអសកម្ម" — បិទបើក `enabled` តាមរយៈជួរឈរកេរដំណែលក៏ធ្វើឱ្យខូច `mode` ដូច្នេះអ្នកសរសេរកូដចាស់ៗនៅជាប់គ្នា (`src/app/api/skills/[id]/route.ts`) ។
+
+ជំនាញត្រូវបានចាក់បញ្ចូលទៅក្នុងសំណើដែល OmniRoute ដំណើរការដោយមិនស្ទ្រីម ដូច្នេះសំណើជាមួយ `"stream": true` ជាធម្មតាមិនទទួលបានទេ មិនថារបៀបណាក៏ដោយ។ សូមមើល [ការផ្សាយ និងរង្វិលជុំឧបករណ៍ដែលគ្រប់គ្រងដោយម៉ាស៊ីនមេ](#streaming-and-the-server-owned-tool-loop) ។
 
 ### ស្ថានភាព (ការប្រតិបត្តិ)
 
-ការប្រតិបត្តិ skill ត្រូវបានតាមដានក្នុងតារាង `skill_executions` ដោយមានស្ថានភាពខាងក្រោម (`src/lib/skills/types.ts`)៖
+ការប្រតិបត្តិជំនាញត្រូវបានតាមដាននៅក្នុងតារាង `skill_executions` ជាមួយនឹងស្ថានភាពដូចខាងក្រោម (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -83,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache របស់ Registry
+### ឃ្លាំងសម្ងាត់ចុះបញ្ជី
 
-`SkillRegistry` គឺជា singleton ដែលមាន cache TTL រយៈពេល 60 វិនាទី (`registry.ts:14`)។ `loadFromDatabase()` គឺ idempotent និងលុបការហៅដំណាលគ្នាដែលស្ទួនតាមរយៈ `pendingLoad`។ រាល់ការសរសេរ (`register`/`unregister`/`unregisterById`) នឹងធ្វើឱ្យ cache អសុពលភាព។ ស្វែងរកកំណែតាមរយៈ `getSkillVersions(name)` និង `resolveVersion(name, constraint)`។
+`SkillRegistry` គឺជា singleton ដែលមានឃ្លាំងសម្ងាត់ TTL 60 វិនាទី (`registry.ts:14`) ។ `loadFromDatabase()` គឺ ideempotent និង dedupes ការហៅស្របគ្នាតាមរយៈ `pendingLoad`។ ការសរសេរណាមួយ (`register`/`unregister`/`unregisterById`) ធ្វើឱ្យឃ្លាំងសម្ងាត់មិនត្រឹមត្រូវ។ រកមើលកំណែតាមរយៈ `getSkillVersions(name)` និង `resolveVersion(name, constraint)`។
 
-### ការបញ្ចូលដែលយល់ដឹងអំពី Provider
+### ការចាក់ថ្នាំបង្ការអ្នកផ្តល់សេវា
 
-`injectSkills()` ក្នុង `src/lib/skills/injection.ts` គឺជាចំណុចចូលដែលបំប្លែង skills ដែលបានចុះបញ្ជីទៅជានិយមន័យឧបករណ៍ជាក់លាក់សម្រាប់ provider៖
+`injectSkills()` ក្នុង `src/lib/skills/injection.ts` គឺជាចំណុចចូលដែលបង្វែរជំនាញដែលបានចុះឈ្មោះទៅជានិយមន័យឧបករណ៍ជាក់លាក់របស់អ្នកផ្តល់សេវា៖
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-ឈ្មោះឧបករណ៍ត្រូវបានអ៊ិនកូដជា `name@version` ដើម្បីឱ្យ handler អាចជ្រើសរើសកំណែត្រឹមត្រូវ នៅពេលម៉ូដែលហៅវាត្រឡប់មកវិញ។
+ឈ្មោះឧបករណ៍ត្រូវបានអ៊ិនកូដជា `name@version` ដូច្នេះអ្នកដោះស្រាយអាចជ្រើសរើសកំណែត្រឹមត្រូវនៅពេលម៉ូដែលហៅវាមកវិញ។
 
-### ការដាក់ពិន្ទុ AUTO
+### AUTO ពិន្ទុ
 
-នៅពេល `mode="auto"` ជំនាញបេក្ខជននីមួយៗត្រូវបានដាក់ពិន្ទុធៀបនឹងបរិបទនៃសំណើ (`scoreAutoSkill()` ក្នុង `injection.ts`)៖
+នៅពេល `mode="auto"` ជំនាញបេក្ខជននីមួយៗត្រូវបានពិន្ទុធៀបនឹងបរិបទសំណើ (`scoreAutoSkill()` ក្នុង `injection.ts`):
 
-| សញ្ញា                                                   | ពិន្ទុ            |
-| ------------------------------------------------------- | ----------------- |
-| ឈ្មោះជំនាញបង្ហាញដូចដើមទាំងស្រុងក្នុងបរិបទ               | +6                |
-| token នីមួយៗនៃឈ្មោះត្រូវគ្នានឹង token ក្នុងបរិបទ        | +2                |
-| substring នីមួយៗរបស់ tag ត្រូវគ្នានឹងបរិបទ              | +3                |
-| token នីមួយៗនៃសេចក្តីពិពណ៌នាត្រូវគ្នានឹងបរិបទ           | +1                |
-| មូលហេតុផ្ទៃខាងក្រោយត្រូវគ្នានឹង token នៃឈ្មោះ           | +2 ក្នុងមួយ token |
-| មូលហេតុផ្ទៃខាងក្រោយត្រូវគ្នានឹង tag                     | +2 ក្នុងមួយ token |
-| គន្លឹះ provider ក្នុង tags ត្រូវគ្នានឹង provider នៃសំណើ | +2 / −2           |
+| សញ្ញា                                                                 | ពិន្ទុ                   |
+| --------------------------------------------------------------------- | ------------------------ |
+| ឈ្មោះជំនាញលេចឡើងពាក្យសំដីនៅក្នុងបរិបទ                                 | +6                       |
+| និមិត្តសញ្ញាឈ្មោះនីមួយៗត្រូវគ្នានឹងនិមិត្តសញ្ញាបរិបទ                  | +2                       |
+| ស្លាករងនីមួយៗត្រូវគ្នានឹងបរិបទ                                        | +3                       |
+| និមិត្តសញ្ញាពិពណ៌នានីមួយៗត្រូវគ្នានឹងបរិបទ                            | +1                       |
+| ហេតុផលផ្ទៃខាងក្រោយត្រូវគ្នានឹងសញ្ញាសម្គាល់ឈ្មោះ                       | + 2 ក្នុងមួយសញ្ញាសម្ងាត់ |
+| ហេតុផលផ្ទៃខាងក្រោយត្រូវគ្នានឹងស្លាកមួយ។                               | + 2 ក្នុងមួយសញ្ញាសម្ងាត់ |
+| ការណែនាំអំពីអ្នកផ្តល់សេវានៅក្នុងស្លាកត្រូវគ្នានឹងអ្នកផ្តល់សេវាស្នើសុំ | +2 / −2                  |
 
-ជំនាញកំពូលចំនួន `AUTO_MAX_SKILLS = 5` ដែលមាន `score >= AUTO_MIN_SCORE = 3` នឹងត្រូវបានបញ្ចូល។ ក្នុងករណីពិន្ទុស្មើគ្នា គេនឹងកាត់សេចក្តីដោយ `installCount` (តាមលំដាប់ចុះ) បន្ទាប់មកដោយឈ្មោះតាមលំដាប់អក្ខរក្រម (`injection.ts:225-235`)។
+ជំនាញ `AUTO_MAX_SKILLS = 5` កំពូលជាមួយ `score >= AUTO_MIN_SCORE = 3` ត្រូវបានចាក់។ ចំណងត្រូវបានបំបែកដោយ `installCount` (desc) បន្ទាប់មកឈ្មោះអក្ខរក្រម (`injection.ts:225-235`) ។
 
-### ការស្ទាក់ចាប់ Tool Call
+### ឧបករណ៍ស្ទាក់ចាប់ហៅ
 
-`handleToolCallExecution()` ក្នុង `src/lib/skills/interception.ts` ត្រូវបានហៅដោយ chat handler បន្ទាប់ពី upstream ត្រឡប់ response ដែលមានការហៅឧបករណ៍៖
+`handleToolCallExecution()` ក្នុង `src/lib/skills/interception.ts` ត្រូវបានហៅដោយអ្នកដោះស្រាយការជជែកបន្ទាប់ពីចរន្តត្រឡប់មកវិញការឆ្លើយតបការហៅឧបករណ៍៖
 
-1. `extractToolCalls()` អានទម្រង់ជាក់លាក់របស់ provider (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`)។
-2. alias របស់ឧបករណ៍ដែលមានស្រាប់ (ឧ. `omniroute_web_search` → `web_search`) ត្រូវបានដោះស្រាយជាមុន។ handler ដែលមានស្រាប់ដំណើរការ inline។
-3. អ្វីផ្សេងទៀតទាំងអស់ត្រូវបានបញ្ជូនតាម `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`។
-4. លទ្ធផលត្រូវបានបញ្ចូលត្រឡប់ទៅក្នុង response — ជា `tool_results`, ធាតុ `function_call_output` ឬ block `tool_result` របស់ Anthropic តាមភាពសមស្រប។
+1. `extractToolCalls()` អានរាងជាក់លាក់របស់អ្នកផ្តល់សេវា (OpenAI `tool_calls` / ការឆ្លើយតប `function_call`, Anthropic `tool_use`, Gemini `functionCalls`) ។
+2. ឈ្មោះក្លែងក្លាយឧបករណ៍ដែលភ្ជាប់មកជាមួយ (ឧទាហរណ៍ `omniroute_web_search` → `web_search`) ត្រូវបានដោះស្រាយជាមុនសិន។ ឧបករណ៍ដោះស្រាយដែលភ្ជាប់មកជាមួយដំណើរការក្នុងជួរ។
+3. អ្វីផ្សេងទៀតធ្វើដំណើរតាមរយៈ `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`។
+4. លទ្ធផលត្រូវបានបញ្ចូលទៅក្នុងការឆ្លើយតបវិញ៖ អារេ `tool_results` នៅលើការបំពេញការជជែក ធាតុ `function_call_output` នៅលើការឆ្លើយតប API និងប្លុកអត្ថបទជំនួយការធម្មតានៅលើសារ Anthropic ពីព្រោះ Anthropic ទទួលយកការទប់ស្កាត់ `tool_result` តែនៅក្នុងសារអ្នកប្រើប្រាស់ប៉ុណ្ណោះ។ ករណីលើកលែងគឺ `omniroute_web_search` ដែលក្លាយជាគូ `server_tool_use` + `web_search_tool_result` ។
 
-`customSkillExecutionEnabled` ក្នុងបរិបទនៃការប្រតិបត្តិអាចត្រូវបានកំណត់ជា `false` ដើម្បីអនុញ្ញាតតែការស្ទាក់ចាប់ដែលមានស្រាប់ប៉ុណ្ណោះ (ប្រើដោយ request path ដែលបិទ handler កំណត់ដោយអ្នកប្រើប្រាស់យ៉ាងជាក់លាក់)។
+`customSkillExecutionEnabled` នៅក្នុងបរិបទប្រតិបត្តិអាចត្រូវបានកំណត់ទៅ `false` ដើម្បីអនុញ្ញាតតែការស្ទាក់ចាប់ដែលភ្ជាប់មកជាមួយប៉ុណ្ណោះ (ប្រើដោយផ្លូវស្នើសុំដែលបិទឧបករណ៍ដោះស្រាយដែលកំណត់ដោយអ្នកប្រើប្រាស់យ៉ាងច្បាស់)។
+
+### ស្ទ្រីម និងរង្វិលជុំឧបករណ៍ដែលគ្រប់គ្រងដោយម៉ាស៊ីនមេ
+
+ជំនាញ និងឧបករណ៍អង្គចងចាំដែលភ្ជាប់មកជាមួយត្រូវបានបញ្ចូលទៅក្នុងសំណើដែល OmniRoute ដំណើរការមិនដំណើរការ (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) ។ OmniRoute intercepts tool calls only on non-streaming path, and a streaming clients runs its own tools, ដូច្នេះសំណើជាមួយ `"stream": true` មិនទទួលបាន injected tools និងមិនដែលត្រូវបានប្រគល់ឧបករណ៍ដែលវាមិនបានប្រកាស។ ករណីលើកលែងគឺម៉ាស៊ីនភ្ញៀវ API ឆ្លើយតប ឬម៉ាស៊ីនភ្ញៀវ Claude បញ្ជូនទៅកាន់ Cursor ដែលប្រកាសឧបករណ៍ `web_search` OmniRoute ជំនួសដោយការផ្លាស់ប្តូរផ្ទាល់ខ្លួនរបស់វា៖ OmniRoute ដំណើរការដែលស្នើសុំមិនស្ទ្រីម និងចាក់ឡើងវិញនូវចម្លើយចុងក្រោយជា SSE (`open-sse/handlers/chatCore.ts`) ដូច្នេះវាអនុវត្តតាមច្បាប់មិនស្ទ្រីមខាងក្រោម។ ភ្នាក់ងារស្ទ្រីមដែលត្រូវការជំនាញ ឬអង្គចងចាំអាចហៅពួកគេតាម MCP ជំនួសវិញដោយប្រើឧបករណ៍ `omniroute_skills_*` (សូមមើល [MCP Tools](#mcp-tools) ) និងឧបករណ៍ `omniroute_memory_*` ។
+
+នៅលើសំណើដែលមិនមានការផ្សាយ តើមានអ្វីកើតឡើងបន្ទាប់ពីម៉ូដែលហៅជំនាញដែលបានចាក់គឺអាស្រ័យលើទង់មុខងារ `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) ដែលបិទតាមលំនាំដើម៖
+
+- **បិទទង់ (លំនាំដើម) ។** OmniRoute ដំណើរការជំនាញ និងបន្ថែមលទ្ធផលទៅនឹងការឆ្លើយតប ដូចដែលបានពិពណ៌នានៅក្នុង [Tool Call Interception](#tool-call-interception) ប៉ុន្តែវាមិនហៅម៉ូដែលម្តងទៀតទេ ដូច្នេះគំរូមិនដែលឃើញលទ្ធផលទេ។ នៅលើការបញ្ចប់ការជជែក ការឆ្លើយតបនៅតែបញ្ចប់ដោយការហៅឧបករណ៍របស់ម៉ូដែល (`finish_reason: "tool_calls"`) ហើយផ្ទុកលទ្ធផលជា `tool_results`។ ដើម្បីបន្ត អតិថិជនត្រូវបញ្ជូនលទ្ធផលមកវិញដោយខ្លួនឯង។
+- **ដាក់ទង់។** សម្រាប់ការបញ្ចប់ការជជែក (`/v1/chat/completions`) និងសារ Anthropic (`/v1/messages`) OmniRoute ផ្ញើលទ្ធផលជំនាញត្រឡប់ទៅគំរូ ហើយត្រឡប់ចម្លើយបន្ទាប់របស់ម៉ូដែល (`src/lib/skills/serverOwnedToolLoop.ts`) ។ វាធ្វើការហៅតាមក្រោយច្រើនបំផុតចំនួន 3 ដង (`MAX_FOLLOW_UPS`) ក្នុងថវិកា 120 វិនាទី (`LOOP_BUDGET_MS`) ។ រង្វិលជុំឈប់លឿន ហើយការឆ្លើយតបនឹងនាំមកនូវលទ្ធផលជំនាញដែលប្រមូលបានមកទល់ពេលនេះ នៅពេលដែលគំរូក៏ហៅឧបករណ៍ដែលអតិថិជនបានប្រកាស នៅពេលដែលលទ្ធផលឧបករណ៍ឈានដល់ដែនកំណត់ទំហំរបស់វា ឬនៅពេលដែលចំនួនការតាមដាន ឬពេលវេលាអស់ថវិកា។
+
+រង្វិលជុំដំណើរការសម្រាប់តែ APIs ទាំងពីរនោះ។ វាមិនដំណើរការសម្រាប់សំណើស្ទ្រីម ឬសម្រាប់ការឆ្លើយតប API (`/v1/responses`) អ្វីក៏ដោយដែលទង់និយាយថា (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`) ។ ការដំណើរការវានៅលើសំណើស្ទ្រីមត្រូវបានតាមដាននៅក្នុង [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) ។
 
 ---
 
@@ -184,12 +195,6 @@ image ដែលត្រូវបានអនុញ្ញាតតាមលំ�
 
 ---
 
-## កម្មវិធីប្រតិបត្តិ Hybrid (មើលជាមុន)
-
-`src/lib/skills/hybrid.ts` កំណត់ `HybridExecutor` ដែលសម្រេចជ្រើសរើសរវាងការប្រតិបត្តិ `direct` (នៅក្នុងដំណើរការតែមួយ) និង `sandbox` សម្រាប់ការហៅនីមួយៗ ដោយមានផ្លូវសាកល្បងឡើងវិញ `autoUpgrade` នៅពេលមានកំហុសអស់ពេល ឬអង្គចងចាំ។ ការអនុវត្ត `directExecutor` / `sandboxRunner` ដែលបានភ្ជាប់មកជាមួយគឺជាគំរូបណ្ដោះអាសន្ន (`executeDirect`, `executeInSandbox` ត្រឡប់វត្ថុជំនួសបណ្ដោះអាសន្ន) — សូមចាត់ទុកម៉ូឌុលនេះជាកិច្ចសន្យាដែលកំពុងស្ថិតក្រោមការអភិវឌ្ឍ។ ការប្រតិបត្តិពិតប្រាកដនៅតែដំណើរការតាមរយៈ `skillExecutor` + `SandboxRunner`។
-
----
-
 ## ការផ្ទុកទិន្នន័យ
 
 Schema ស្ថិតនៅក្នុង migration ចំនួនពីរ៖
@@ -203,24 +208,24 @@ Schema ស្ថិតនៅក្នុង migration ចំនួនពីរ�
 
 ## REST API
 
-Endpoint ទាំងអស់ស្ថិតក្រោម `src/app/api/skills/`។ Endpoint សម្រាប់គ្រប់គ្រង (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ទាមទារ **ការផ្ទៀងផ្ទាត់សម្រាប់ការគ្រប់គ្រង** តាមរយៈ `requireManagementAuth()`។ លំហូរ marketplace/install ប្រើ `isAuthenticated()` ដែលស្រាលជាង (session ឬ API key)។
+ចំណុចបញ្ចប់ទាំងអស់រស់នៅក្រោម `src/app/api/skills/`។ ចំណុចបញ្ចប់នៃការគ្រប់គ្រង (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ទាមទារ** សិទ្ធិគ្រប់គ្រង** តាមរយៈ `requireManagementAuth()`។ លំហូរ marketplace/install ប្រើ `isAuthenticated()` ស្រាលជាងមុន (គ្រាប់ចុច វគ្គ ឬ API ) ។
 
-| Endpoint | Method | គោលបំណង |
+| ចំណុចបញ្ចប់ | វិធីសាស្រ្ត | គោលបំណង |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | រាយបញ្ជី skill ដែលបានចុះឈ្មោះ។ គាំទ្រ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, ការបែងចែកជាទំព័រ |
+| `/api/skills` | GET | រាយបញ្ជីជំនាញ។ គាំទ្រ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | ធ្វើបច្ចុប្បន្នភាព `enabled` ឬ `mode` |
-| `/api/skills/[id]` | DELETE | លុបការចុះឈ្មោះតាម id |
-| `/api/skills/install` | POST | ដំឡើង skill ផ្ទាល់ខ្លួន (កូដ handler + schema) |
-| `/api/skills/marketplace` | GET | ស្វែងរកកាតាឡុក SkillsMP (ត្រឡប់ជម្រើសពេញនិយមលំនាំដើម នៅពេល `q` ទទេ) |
-| `/api/skills/marketplace/install` | POST | ដំឡើង skill ពី SkillsMP (ទាមទារ provider សកម្ម = `skillsmp`) |
-| `/api/skills/skillssh` | GET | ស្វែងរកកាតាឡុក skills.sh (`?q=&limit=`, កំណត់អតិបរមាត្រឹម 100) |
-| `/api/skills/skillssh/install` | POST | ដំឡើង skill ពី skills.sh (ទាមទារ provider សកម្ម = `skillssh`) |
-| `/api/skills/executions` | GET | ប្រវត្តិការប្រតិបត្តិដែលបានបែងចែកជាទំព័រ (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | ប្រតិបត្តិ skill ដែលបានចុះឈ្មោះជាលក្ខណៈ ad-hoc |
+| `/api/skills/[id]` | DELETE | ឈប់ចុះឈ្មោះតាមលេខសម្គាល់ |
+| `/api/skills/install` | POST | ដំឡើងជំនាញផ្ទាល់ខ្លួន (កូដអ្នកដោះស្រាយ + គ្រោងការណ៍) |
+| `/api/skills/marketplace` | GET | ស្វែងរកកាតាឡុក SkillsMP (ត្រឡប់លំនាំដើមពេញនិយមនៅពេលដែល `q` ទទេ) |
+| `/api/skills/marketplace/install` | POST | ដំឡើងជំនាញ SkillsMP (ទាមទារអ្នកផ្តល់សេវាសកម្ម = `skillsmp`) |
+| `/api/skills/skillssh` | GET | ស្វែងរកកាតាឡុក skills.sh (`?q=&limit=`, capped at 100) |
+| `/api/skills/skillssh/install` | POST | ដំឡើងជំនាញ skills.sh (ទាមទារអ្នកផ្តល់សេវាសកម្ម = `skillssh`) |
+| `/api/skills/executions` | GET | ប្រវត្តិការប្រតិបត្តិតាមទំព័រ (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | អនុវត្តការផ្សព្វផ្សាយជំនាញដែលបានចុះឈ្មោះ |
 
-Endpoint `POST /api/skills/executions` ត្រឡប់ HTTP `503` ជាមួយ `{ error: "Skills execution is disabled..." }` នៅពេល `settings.skillsEnabled === false` (`executor.ts:42-45`)។ ប្រតិបត្តិករអាចបើក ឬបិទកុងតាក់មេពី **ការកំណត់ → AI**។
+ចំណុចបញ្ចប់ `POST /api/skills/executions` ត្រឡប់ `503` HTTP `{ error: "Skills execution is disabled..." }` នៅពេល `settings.skillsEnabled === false` (`executor.ts:42-45`) ។ ប្រតិបត្តិករអាចត្រឡប់ការផ្លាស់ប្តូរមេពី** ការកំណត់ → AI** .
 
-### ឧទាហរណ៍៖ ដំឡើង skill ផ្ទាល់ខ្លួន
+### ឧទាហរណ៍៖ ដំឡើងជំនាញផ្ទាល់ខ្លួន
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-ខ្សែអក្សរ `handlerCode` គឺជា **ការស្វែងរកតាមឈ្មោះ handler** — មិនមែនជាកូដដែលអាចប្រតិបត្តិបានទេ។ កម្មវិធីប្រតិបត្តិផ្គូផ្គងវាតាមរយៈ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`)។ ការដំឡើងពី Marketplace រក្សាទុកអត្ថបទ SKILL.md នៅក្នុងវាលនេះជាឯកសារពន្យល់ ហើយបញ្ជូនការប្រតិបត្តិតាមរយៈការហៅ tool ដែលបង្កើតដោយម៉ូដែល។ ប្រភពដែលផ្ដល់ដោយអ្នកប្រើប្រាស់តាមអំពើចិត្ត មិនត្រូវបាន eval ទេ។
+ខ្សែអក្សរ `handlerCode` គឺ a** រកមើលឈ្មោះអ្នកដោះស្រាយ** — មិនអាចប្រតិបត្តិកូដបានទេ។ អ្នកប្រតិបត្តិផែនទីវាតាមរយៈ `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) ។ Marketplace ដំឡើងការរក្សាទុកអត្ថបទ `SKILL.md` នៅក្នុងវាលនេះជំនួសវិញ៖ នៅពេលដែលគំរូហៅឧបករណ៍បែបនេះ OmniRoute ត្រឡប់អត្ថបទនោះជាលទ្ធផលឧបករណ៍ រហូតដល់ 32,000 តួអក្សរ ហើយជាមួយនឹងការជូនដំណឹងនៅពេលដែលវាត្រូវបានកាត់ខ្លី។ ប្រភពដែលផ្គត់ផ្គង់ដោយអ្នកប្រើប្រាស់ដោយបំពានគឺមិនត្រូវបាន eval'd ទេ ហើយគ្មានកូដពីទីផ្សារណាមួយត្រូវបានប្រតិបត្តិទេ។
 
 ---
 
@@ -258,21 +263,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## ការរួមបញ្ចូល A2A
+## ការបន្ថែមជំនាញដែលភ្ជាប់មកជាមួយថ្មី។
 
-`src/lib/skills/a2a.ts` នាំចេញសេចក្តីពិពណ៌នាសមត្ថភាព A2A `memory_aware_routing` និងកម្មវិធីជំនួយ `registerA2ASkill(registry)`។ សមត្ថភាព A2A ផ្ទាល់ខ្លួនស្ថិតនៅក្នុង `src/lib/a2a/skills/` ហើយត្រូវបានបញ្ជូនតាម `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`)។ សូមមើល [A2A-SERVER.md](./A2A-SERVER.md) សម្រាប់វដ្តជីវិតពេញលេញរបស់កិច្ចការ។
-
----
-
-## ការបន្ថែមសមត្ថភាពដែលភ្ជាប់មកជាមួយថ្មី
-
-1. **កំណត់ handler** នៅក្នុង `src/lib/skills/builtins.ts` (ឬឯកសារដែលនៅកម្រិតដូចគ្នាក្រោម `src/lib/skills/builtin/`)។ ទម្រង់ហត្ថលេខា៖ `(input, { apiKeyId, sessionId }) => Promise<output>`។
-2. **ផ្លូវកូដដែលដំណើរការក្នុង sandbox?** ហៅ `sandboxRunner.run(image, command, env, sandboxConfig({...}))`។ ប្រើ `normalizeImage()` ផ្ទៀងផ្ទាត់នឹងបញ្ជីអនុញ្ញាត។
-3. **ផ្លូវប្រព័ន្ធឯកសារ?** ត្រូវឆ្លងកាត់ `resolveWorkspacePath(input, context)` ជានិច្ច មុនពេលចូលប្រើថាស។
-4. **ការហៅបណ្តាញ?** ប្រើ `safeOutboundFetch` ជាមួយ `guard: "public-only"`; សម្អាត headers តាមរយៈ `sanitizeHeaders()`។
-5. **ចុះឈ្មោះ** ដោយបន្ថែមធាតុទៅ `builtinSkills` (ឬហៅតាមរចនាប័ទ្ម `registerBrowserSkill(executor)` នៅពេលចាប់ផ្តើមដំណើរការ)។
-6. **ភ្ជាប់ឈ្មោះហៅក្រៅរបស់ឧបករណ៍ដែលភ្ជាប់មកជាមួយ** (ជាជម្រើស) នៅក្នុង `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ប្រសិនបើម៉ូដែលខាងលើបញ្ចេញឈ្មោះផ្សេង។
-7. **ការធ្វើតេស្ត** នៅក្នុង `src/lib/skills/__tests__/` (Vitest)។
+1. **កំណត់អ្នកដោះស្រាយ** នៅ `src/lib/skills/builtins.ts`។ ហត្ថលេខា៖ `(input, { apiKeyId, sessionId }) => Promise<output>`។
+2. **ផ្លូវកូដ Sandbox?** ហៅ `sandboxRunner.run(image, command, env, sandboxConfig({...}))`។ ប្រើ `normalizeImage()` ប្រឆាំងនឹងបញ្ជីអនុញ្ញាត។
+3. **ផ្លូវប្រព័ន្ធឯកសារ?** តែងតែឆ្លងកាត់ `resolveWorkspacePath(input, context)` មុនពេលប៉ះថាស។
+4. **ការហៅតាមបណ្តាញ?** ប្រើ `safeOutboundFetch` ជាមួយ `guard: "public-only"`; សម្អាតបឋមកថាតាមរយៈ `sanitizeHeaders()`។
+5. **ចុះឈ្មោះ** ដោយបន្ថែមធាតុទៅ `builtinSkills`។
+6. **ឈ្មោះហៅក្រៅឧបករណ៍ដែលភ្ជាប់មកជាមួយខ្សែ** (ជាជម្រើស) ក្នុង `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ប្រសិនបើគំរូខាងលើបញ្ចេញឈ្មោះផ្សេង។
+7. **ការធ្វើតេស្ត** នៅក្នុង `src/lib/skills/__tests__/` (Vitest) ។
 
 ---
 
@@ -298,93 +297,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## វដ្តជីវិតនៃការប្រតិបត្តិ (v3.8.16+)
+## វដ្តជីវិតប្រតិបត្តិ (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) គឺជា **singleton** ដែលគ្រប់គ្រងរាល់ការហៅប្រើ skill។ ការយល់ដឹងអំពីវដ្តជីវិតរបស់វាមានសារៈសំខាន់ខ្លាំងសម្រាប់ការបំបាត់កំហុសទាក់ទងនឹងការអស់ពេលកំណត់ ការព្យាយាមឡើងវិញ និងស្ថានភាពប្រតិបត្តិការ។
+`SkillExecutor` (`src/lib/skills/executor.ts`) គឺ ក** លីវតុន** ដែលគ្រប់គ្រងរាល់ការហៅជំនាញ។ ការយល់ដឹងអំពីវដ្តជីវិតរបស់វាគឺមានសារៈសំខាន់សម្រាប់ការបំបាត់ការអស់ពេល ការព្យាយាមម្តងទៀត និងស្ថានភាពប្រតិបត្តិ។
 
 ### វដ្តជីវិត 5 ដំណាក់កាល
 
 ```
-   execute() ត្រូវបានហៅ
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← បានដាក់ក្នុងជួរ មិនទាន់ចាប់ផ្ដើម (បានបង្កើតជួរដេក DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ ចាប់ផ្ដើម handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← បានហៅ handler ជាមួយពេលកំណត់
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (គ្មានផ្លូវផ្សេងទៀតទេ — ត្រូវបានបញ្ឈប់ដោយ parent)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   ជួរដេក DB ត្រូវបានធ្វើបច្ចុប្បន្នភាពជាមួយ status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### ការកំណត់រចនាសម្ព័ន្ធលំនាំដើម
 
-| ការកំណត់     | លំនាំដើម            | អាចកំណត់រចនាសម្ព័ន្ធតាមរយៈ           |
-| ------------ | ------------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 វិនាទី) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                 | `skillExecutor.setMaxRetries(count)` |
+| ការកំណត់  | លំនាំដើម            | អាចកំណត់បានតាមរយៈ              |
+| --------- | ------------------- | ------------------------------ |
+| `timeout` | `30000` (30 វិនាទី) | `skillExecutor.setTimeout(ms)` |
 
-> **សំខាន់**៖ executor គឺជា singleton — ការហៅ `setTimeout()` ប៉ះពាល់ជាសកលដល់ការហៅប្រើទាំងអស់ជាបន្តបន្ទាប់។ ពេលកំណត់សម្រាប់ skill នីមួយៗបច្ចុប្បន្នមិនត្រូវបានគាំទ្រទេ។ ប្រសិនបើអ្នកត្រូវការពេលកំណត់ខុសៗគ្នាសម្រាប់ skill នីមួយៗ សូមដាក់ស្នើ process ដាច់ដោយឡែក ឬ fork executor។
+> **សំខាន់** ៖ ប្រតិបត្តិករគឺជា singleton — ហៅ `setTimeout()` ប៉ះពាល់ដល់ការហៅជាបន្តបន្ទាប់ទាំងអស់ជាសកល។ បច្ចុប្បន្ននេះការអស់ពេលមួយជំនាញមិនត្រូវបានគាំទ្រទេ។ ប្រសិនបើអ្នកត្រូវការពេលវេលាកំណត់ខុសៗគ្នាតាមជំនាញ បញ្ជូនដំណើរការដាច់ដោយឡែក ឬបំបែកអ្នកប្រតិបត្តិ។
 
 ### តម្លៃស្ថានភាព
 
-ពី `src/lib/skills/types.ts`៖
+ពី `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // បានដាក់ក្នុងជួរ មិនទាន់ចាប់ផ្ដើម
-  RUNNING = "running", // បានហៅ Handler
-  SUCCESS = "success", // Handler បានត្រឡប់ output ត្រឹមត្រូវ
-  ERROR = "error", // Handler បានបោះ exception
-  TIMEOUT = "timeout", // បានលើសពេលកំណត់របស់ executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **ចំណាំ**៖ ស្ថានភាព `TIMEOUT` ត្រូវបានកំណត់នៅក្នុង enum ប៉ុន្តែ **មិនត្រូវបានសរសេរទៅក្នុង DB ជាក់ស្ដែងទេ** ដោយការអនុវត្ត executor បច្ចុប្បន្ន — ការអស់ពេលកំណត់បង្ហាញជា `ERROR` ជាមួយសារ `"Skill execution timed out"`។ enum ស្ថានភាពនេះត្រូវបានរក្សាទុកសម្រាប់ការប្រើប្រាស់នាពេលអនាគត។
+> **ចំណាំ** ៖ ស្ថានភាព `TIMEOUT` ត្រូវបានកំណត់នៅក្នុង enum ប៉ុន្តែគឺ** តាមពិតមិនត្រូវបានសរសេរទៅ DB ទេ។** ដោយការអនុវត្តប្រតិបត្តិករបច្ចុប្បន្ន — អស់ពេលផ្ទៃដូច `ERROR` ជាមួយសារ `"Skill execution timed out"`។ enum ស្ថានភាពត្រូវបានបម្រុងទុកសម្រាប់ការប្រើប្រាស់នាពេលអនាគត។
 
 ### ការត្រួតពិនិត្យការប្រតិបត្តិ
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// ទទួលយកការប្រតិបត្តិជាក់លាក់មួយតាម ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// រាយបញ្ជីការប្រតិបត្តិថ្មីៗសម្រាប់ API key មួយ
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// រាប់ចំនួនការប្រតិបត្តិសរុប
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### ឥរិយាបថនៃការព្យាយាមឡើងវិញ
+### សាកល្បងឥរិយាបថម្តងទៀត
 
-ការកំណត់ `maxRetries` ត្រូវបានរក្សាទុក ប៉ុន្តែ **បច្ចុប្បន្នមិនត្រូវបានប្រើប្រាស់ទេ** ដោយ method `execute()` របស់ executor — វាធ្វើការព្យាយាមតែមួយដងប៉ុណ្ណោះ។ តម្លៃ `maxRetries` ត្រូវបានបង្ហាញសម្រាប់ការអនុវត្តនាពេលអនាគត និងសម្រាប់ hook ដែលចង់អានវា។
+ប្រតិបត្តិករមិនព្យាយាមម្តងទៀតទេ។ វិធីសាស្រ្ត `execute()` របស់វាធ្វើឱ្យមានការប៉ុនប៉ងតែមួយ។ `maxRetries` នៅតែជាវាលនៃការកំណត់រចនាសម្ព័ន្ធជំនាញ (`SkillConfigSchema` ក្នុង `src/lib/skills/schemas.ts` លំនាំដើម `3`) ប៉ុន្តែប្រតិបត្តិករមិនបានអានវាទេ។
 
-សម្រាប់ពេលនេះ ការព្យាយាមឡើងវិញត្រូវតែអនុវត្តនៅខាងក្នុង skill handler ផ្ទាល់។ skill
-ដែលមានស្រាប់ត្រូវបានចុះឈ្មោះជាមួយ executor (ឧ. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` នៅក្នុង `src/lib/skills/builtin/`)។ handler ណាមួយ
-ដែលអ្នកចុះឈ្មោះ អាចរុំ retry loop ផ្ទាល់ខ្លួនរបស់វា៖
+សម្រាប់ពេលនេះ ការព្យាយាមម្ដងទៀតត្រូវតែអនុវត្តនៅខាងក្នុងឧបករណ៍ដោះស្រាយជំនាញខ្លួនឯង។ ជំនាញដែលភ្ជាប់មកជាមួយត្រូវបានចុះឈ្មោះប្រឆាំងនឹងប្រតិបត្តិករ (ឧទាហរណ៍ `registerBuiltinSkills(executor)`); អ្នកដោះស្រាយណាមួយដែលអ្នកចុះឈ្មោះអាចរុំរង្វិលជុំឡើងវិញដោយខ្លួនឯងបាន៖
 
 ```ts
-// នៅខាងក្នុង skill handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -440,38 +435,23 @@ tool ដែលអាចហៅប្រើបាន ដោយភាពស្ម�
 
 ---
 
-## កាតាឡុក Skill ដែលភ្ជាប់មកជាមួយ
+## កាតាឡុកជំនាញដែលភ្ជាប់មកជាមួយ
 
-OmniRoute ផ្ដល់ជូនសំណុំ skill ដែលភ្ជាប់មកជាមួយ និងត្រូវបានជ្រើសរើសយ៉ាងយកចិត្តទុកដាក់ក្នុង `src/lib/skills/builtin/`។ Skill ដែលប្រើញឹកញាប់បំផុតរួមមាន៖
+OmniRoute ដឹកជញ្ជូនដោយមានសំណុំជំនាញដែលមានស្រាប់ (`src/lib/skills/builtins.ts`) ។ ទូទៅបំផុត:
 
-### Skill ស្វ័យប្រវត្តិកម្ម Browser
+### ប្រភេទដែលភ្ជាប់មកជាមួយផ្សេងទៀត។
 
-Skill សម្រាប់ browser (`src/lib/skills/builtin/browser.ts`) ផ្ដល់ស្វ័យប្រវត្តិកម្ម browser ដោយគ្មាន UI តាមរយៈ Playwright/Puppeteer។ **វាត្រូវបានអនុវត្តរួចហើយ ប៉ុន្តែមិនស្ថិតនៅក្នុងកាតាឡុក skill លំនាំដើមទេ** — ដើម្បីប្រើវា សូមដំឡើង plugin ផ្នែកបន្ថែម browser ដោយឡែក។
+| ប្រភេទ    | ជំនាញ                                              | របៀប   |
+| --------- | -------------------------------------------------- | ------ |
+| ឯកសារ I/O | `file_read`, `file_write`                          | AUTO   |
+| HTTP      | `http_request`                                     | AUTO   |
+| ស្វែងរក   | `web_search`                                       | AUTO   |
+| កូដ Exec  | `eval_code` (ប្រអប់ខ្សាច់ JavaScript/Python)       | HYBRID |
+| ប្រព័ន្ធ  | `execute_command` (ការប្រតិបត្តិ CLI ប្រអប់ខ្សាច់) | MANUAL |
 
-```ts
-// បើកដំណើរការក្នុង config របស់អ្នក
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // តម្រូវឱ្យហៅប្រើយ៉ាងជាក់លាក់ជានិច្ច
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s សម្រាប់ការផ្ទុកទំព័រ
-  maxRetries: 1,
-};
-```
+### ការបន្ថែមជំនាញផ្ទាល់ខ្លួន
 
-### ប្រភេទដែលភ្ជាប់មកជាមួយផ្សេងទៀត
-
-| ប្រភេទ             | Skill                                               | Mode   |
-| ------------------ | --------------------------------------------------- | ------ |
-| File I/O           | `file_read`, `file_write`                           | AUTO   |
-| HTTP               | `http_request`                                      | AUTO   |
-| ការស្វែងរក         | `web_search`                                        | AUTO   |
-| ការប្រតិបត្តិ Code | `eval_code` (JavaScript/Python ក្នុង sandbox)       | HYBRID |
-| System             | `execute_command` (ការប្រតិបត្តិ CLI ក្នុង sandbox) | MANUAL |
-
-### ការបន្ថែម Skill ផ្ទាល់ខ្លួន
-
-សូមមើល [Plugin SDK និងការរួមបញ្ចូល Skills](./PLUGIN_SDK.md) សម្រាប់របៀបបន្ថែម skill ផ្ទាល់ខ្លួនតាមរយៈប្រព័ន្ធ plugin។
+សូមមើល [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) សម្រាប់របៀបបន្ថែមជំនាញផ្ទាល់ខ្លួនតាមរយៈប្រព័ន្ធកម្មវិធីជំនួយ។
 
 ---
 

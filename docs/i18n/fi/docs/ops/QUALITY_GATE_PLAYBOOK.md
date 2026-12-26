@@ -93,71 +93,69 @@ yhdenmukaisuudesta (emme kopioineet tarkistuslistaa, vaan päädyimme samoihin o
 
 ---
 
-## Osa 3 — Kattava laatutarkistuspisteiden luettelo (siirrettävä)
+## Osa 3 — Täydellinen laaduntarkistuspisteiden luettelo (kannettava)
 
-Alla olevat 12 luokkaa muodostavat uudelleenkäytettävän "laatujärjestelmän". Kussakin luetellaan
-**tavoite** (mitä suojataan), **käyttämämme työkalut** ja **työkaluista riippumaton vastine**,
-jolla sama voidaan toteuttaa missä tahansa teknologiaympäristössä.
+Alla olevat 12 luokkaa ovat "laatujärjestelmä" uudelleenkäytettävässä muodossa. Jokainen listaa** tavoite** (mitä suojella),** käyttämiämme työkaluja** ja** työkalu-agnostinen vastine** kopioida mihin tahansa pinoon.
 
 ### 1. Tyyli ja muotoilu (deterministinen, nopea)
 
-- **OmniRoute:** Prettier + ESLint lint-staged-työkalun kautta (ennen committia), 2 välilyöntiä / lainausmerkit / 100 saraketta.
-- **Yleinen:** yksi automaattisesti korjaava muotoilutyökalu + yksi lintteri, jotka suoritetaan ennen committia valmistelluille tiedostoille.
+- **OmniRoute:** Prettier + ESLint nukkavaiheen kautta (ennakkomittaus), 2-spaces/double-quotes/100col.
+- **Yleinen:** yksi automaattisesti korjattava formatteri + yksi linteri, joka toimii esivahvistuksessa vaiheistetuissa tiedostoissa.
 
 ### 2. Tyypit
 
-- **OmniRoute:** `typecheck:core` (estävä) + `typecheck:noimplicit:core` (neuvoa-antava) + `type-coverage`-räikkä 92.17 % + tiedostokohtainen any-budjetti.
-- **Yleinen:** tiukka tyyppitarkistus CI:ssä + räikkäperiaatteella toimiva tyyppikattavuusmittari + tiedostokohtainen `any`-/kiertotiebudjetti.
+- **OmniRoute:** `typecheck:core` (esto) + `typecheck:noimplicit:core` (neuvoa-antava) + `type-coverage` räikkä 92,17 % + tiedostoa kohden, mikä tahansa budjetti.
+- **Yleinen:** tiukka typecheck in CI + räikkä tyyppi-peittometriikka + tiedostokohtainen `any`/escape-hatch budjetti.
 
 ### 3. Testit (intensiteetti)
 
-- **OmniRoute:** 2 päällekkäisyydetöntä testiajoympäristöä (natiivi Node + vitest), 8 ositusta, kokonaiskattavuus 60/60/60/60 + räikkä ~76 % + **8 moduulikohtaista vähimmäisrajaa kriittisille moduuleille** + öisin ajettavat ominaisuuspohjaiset testit + öisin ajettava **mutaatiotestaus**.
-- **Yleinen:** testiajoympäristö(t) + **absoluuttinen** kattavuuden vähimmäisraja (estää nollatason) + kattavuuden **räikkä** (estää heikentymisen) + **moduulikohtaiset vähimmäisrajat suuren riskin koodille** (Goodhartin lain vaikutusten torjumiseksi) + ominaisuuspohjainen testaus puhtaalle logiikalle + öisin ajettava **mutaatiotestaus** testien todellisena laatumittarina.
+- **OmniRoute:** 2 ei-päällekkäistä juoksijaa (Node natiivi + vitest), 16 yksikköä sirpaleita, globaali kattavuus 60/60/60/60 + räikkä ~ 76 % +** 8 kerrosta per moduuli kriittisille moduuleille** + yölliset omaisuustestit +** mutaatiotestaus** iltaisin.
+- **Yleinen:** koeajaja(t) +** ehdoton** peittolattia (anti-zero) + peitto** räikkä** (anti-regressio) +** moduulikohtaiset kerrokset korkean riskin koodia varten** (anti-Goodhart) + ominaisuuspohjainen puhdas logiikka +** mutaatiotestaus** iltaisin testin laadun todellisena mittana.
 
-### 4. Testauskäytäntö (manipuloinnin esto)
+### 4. Testauskäytäntö (pelaamisen esto)
 
-- **OmniRoute:** `pr-test-policy` (tuotantokoodi edellyttää testiä), `check-test-masking` (estää heikennetyt tarkistukset), `pr-evidence` (onnistumisväite edellyttää evidenssilohkoa), `test-discovery` (jokainen testi tulee jonkin testiajoympäristön keräämäksi).
-- **Yleinen:** "uusi koodi ⇒ uusi testi" -portti + poistettujen tarkistusten / tautologioiden tunnistin + näyttövaatimus (TDD tai elävä testi) + takuu siitä, ettei yksikään testi jää glob-kuvioiden ulkopuolelle orvoksi.
+- **OmniRoute:** `pr-test-policy` (tuotekoodi vaatii testin), `check-test-masking` (estää heikentyneet väitteet), `pr-evidence` (menestysvaatimus vaatii todisteet), `test-discovery` (jokainen juoksijan keräämä testi).
+- **Yleinen:** "uusi koodi ⇒ uusi testi" portti + assert-removed/tautology + todistevaatimus (TDD tai elävä testi) + takaa, että mikään testi ei jää orvoksi maapallon ulkopuolella.
 
-### 5. Monimutkaisuus ja koodin terveys (räikät)
+### 5. Monimutkaisuus ja koodin kunto (räikkä)
 
-- **OmniRoute:** ESLint-varoitukset (3769↓), jscpd-päällekkäisyydet (5.72 %↓), syklomaattinen monimutkaisuus + rivien enimmäismäärä (1800↓), sonarjs:n kognitiivinen monimutkaisuus (753↓), knipin kuollut koodi / käyttämättömät viennit (339↓), tiedostokohtainen tiedostokoko (jäädytetty, saa vain pienentyä), sykliset riippuvuudet (mukautettu Tarjan, estävä).
-- **Yleinen:** sovella räikkää jokaiseen koodin terveysmittariin (varoitukset, päällekkäisyydet, syklomaattinen **ja** kognitiivinen monimutkaisuus, kuollut koodi, tiedostokoko, tuontisyklit). Suunta on aina "älä heikennä".
+- **OmniRoute:** ESLint-varoitukset (3769 ↓), jscpd-kopiointi (5,72 %↓), syklomaattinen + max-rivien monimutkaisuus (1800 ↓), kognitiivisen monimutkaisuuden sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), perize-frozenon,-), perize-fiqle circular-deps (muokattu Tarjan, esto).
+- **Yleinen:** räikkä kaikki terveysmittarit (varoitukset, kopiointi, syklomaattinen** ja** kognitiivinen monimutkaisuus, kuollut koodi, tiedostokoko, tuontijaksot). Suunta on aina "älä taantu".
 
-### 6. Staattinen tietoturva (SAST + salaisuudet)
+### 6. Staattinen suojaus (SAST + secrets)
 
-- **OmniRoute:** CodeQL (hälytysten räikkä = 0), gitleaks (`[extend] useDefault=true` — kriittisen tärkeä!), SonarQube, mukautetut tietoturvasäännöt (public-creds, error-helper, route-guard-membership, route-validation).
-- **Yleinen:** SAST (CodeQL/Sonar/semgrep) hälytysten räikällä + salaisuuksien skanneri, jossa on **peritty oletussäännöstö** (oletuksen ohittava mukautettu määritys = sokea piste) + projektikohtaiset Hard Rule -tietoturvaportit.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kriittinen!), SonarQube, mukautetut turvallisuussäännöt (julkiset luottotiedot, virheapuohjelma, reittivartijan jäsenyys, reitin validointi).
+- **Yleinen:** SAST (CodeQL/Sonar/semgrep) hälytysräikkä + salaisuudet skanneri kanssa** peritty oletussääntöjoukko** (mukautettu konfiguraatio, joka ohittaa oletusarvoisen = blindin) + -projektikohtaiset Hard Rule -turvaportit.
 
 ### 7. Toimitusketju (riippuvuudet)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX-sallittujen luettelo), lockfile-lint (HTTPS+sha512+rekisteri), `check-deps` anti-slopsquatting-tarkistukseen (sallittujen luettelo + ikä ≥72 h).
-- **Yleinen:** useisiin lähteisiin perustuva SCA + sallittujen lisenssien luettelo + lukitustiedoston eheystarkistus + sallittujen riippuvuuksien luettelo sekä ikä-/typosquatting-tarkistus + päivitykset ryhmittelevä botti.
+- **OmniRoute:** osv-skanneri + npm-audit + Trivy + Dependabot (SCA), lisenssitarkistus (SPDX sallittulista), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (sallitut + ≥ ql).
+- **Yleinen:** usean lähdekoodin SCA + lisenssiluettelo + lukitustiedoston eheyden tarkistus + riippuvuuden sallittuluettelo age/typosquatting check + -ryhmitellyllä päivitysbotilla.
 
-### 8. Toimitusketju (koonti ja julkaisu)
+### 8. Toimitusketju (rakenna ja vapauta)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA-alkuperätiedot (`--provenance`), OpenSSF Scorecard (viikoittain), työnkulkujen vahvistaminen (zizmor: artipacked→`persist-credentials:false`, välimuistin myrkytys, tunnisteen käyttöoikeudet).
-- **Yleinen:** luo SBOM julkaisemisen yhteydessä + allekirjoitetut alkuperätiedot (SLSA L2+) + ajastettu Scorecard + vahvista kaikki työnkulut (vähimpien oikeuksien tunnisteet, ei säilytettyjä tunnistetietoja sellaisessa checkout-vaiheessa, josta ei työnnetä muutoksia, actionit kiinnitetty SHA-tunnisteella).
+- **OmniRoute:** SBOM (CycloneDX + syft ), SLSA alkuperä (`--provenance`), OpenSSF Scorecard ( viikoittain ), työnkulun karkaisu ( zizmor : artipacked → `persist-credentials:false`, välimuistin myrkytys , tunnusluvat ).
+- **Yleinen:** luo SBOM julkaisun yhteydessä + allekirjoitettu alkuperä (SLSA L2 +) + ajoitettu tuloskortti + vahvistaa kaikkia työnkulkuja (vähimmäisoikeustunnukset, ei pysyviä valtuustietoja ei-pusher checkoutissa, SHA:n kiinnittämät toimet).
 
-### 9. Sopimukset ja API
+### 9. Sopimukset & API
 
-- **OmniRoute:** oasdiff (rikkovat OpenAPI-muutokset), schemathesis (sopimusten öinen fuzz-testaus), openapi-coverage (dokumentoitu prosenttiosuus reiteistä, räikkä 38.3 %), openapi-security-tiers (määrittely vs. reittisuojaus).
-- **Yleinen:** rikkovien muutosten sopimusvertailu (oasdiff/buf) + ominaisuuspohjainen fuzz-testaus määrittelyä vasten (schemathesis) + dokumentaation räikällinen kattavuus + määrittelyn ja koodin yhdenmukaisuus.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), skeema (sopimus fuzz iltaisin), openapi-kattavuus (% dokumentoituja reittejä, räikkä 38,3 %), openapi-turvatasot (spec vs route-guard).
+- **Yleinen:** rikkova-muutossopimus ero (oasdiff/buf) + ominaisuuspohjainen sumu spesifikaatiota vastaan (kaavio) + räikkä dokumentaatio kattavuus + spec ↔-koodin johdonmukaisuus.
 
-### 10. Dokumentaatio ja i18n (rapautumisen esto)
+### 10. Docs & i18n (rotoitumisenesto)
 
-- **OmniRoute:** docs-sync (peilatut versiot), docs-counts-sync (dokumentaation luvut vs. koodi), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + räikkä 80.1 %).
-- **Yleinen:** synkronoi versiot, lukumäärät ja ympäristömuuttujat dokumentaation ja koodin välillä (portti, ei luottamusta) + validoi sisäiset linkit + räikällinen i18n-kattavuus.
+- **OmniRoute:** docs-sync (peilatut versiot), docs-counts-sync (numerot asiakirjoissa vs koodi), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Yleinen:** synkronoida versions/counts/env-vars asiakirjojen ja koodin välillä (portti, ei luottamus) + vahvistaa sisäiset linkit + ratcheted i18n-kattavuus.
 
-### 11. Hallusinaatioiden esto / yhdenmukaisuus (harvinainen luokka)
+### 11. Hallusinaatioiden vastainen / johdonmukaisuus (harvinainen luokka)
 
-- **OmniRoute:** known-symbols (merkkijonolähetys ⇒ elävä symboli), provider-consistency, fetch-targets (asiakkaan fetch ⇒ todellinen reitti), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Yleinen:** jokaiselle "monennetulle totuuden lähteelle" (rekisteri, merkkijonolähetys, kerrosten väliset viittaukset) portti, joka todistaa molempien puolien vastaavan toisiaan. Havaitsee rapautumisen, jota tyyppitarkistus ja testit eivät havaitse.
+- **OmniRoute:** Tunnetut-symbolit (merkkijonon lähetys ⇒ elävä symboli), palveluntarjoajan johdonmukaisuus, hae-kohteet (asiakas hae ⇒ todellinen reitti), docs-symbolit, db-säännöt (Hard Rules #2/#5), migraatio-numerointi.
+- **Yleinen:** jokaiselle "toistuneelle totuuden lähteelle" (rekisteri, merkkijonojen lähetys, tasojen väliset viittaukset) portti, joka todistaa, että molemmat osapuolet täsmäävät. Saa kiinni mädän, jota typecheck/test ei.
 
-### 12. Häiriönsietokyky ja toimialue (tuotekohtainen)
+### 12. Joustavuus ja verkkotunnus (tuotekohtainen)
 
-- **OmniRoute:** chaos (vikojen injektointi), heap-growth (vuoto), k6 (pitkäkestoinen kuormitus), promptfoo+garak (LLM-järjestelmien red team -testaus OWASP LLM Top 10 -luetteloa vasten), kolme häiriönsietolakia (circuit-breaker/cooldown/lockout).
-- **Yleinen:** tunnista **oman** toimialueesi vikatilat ja määritä kullekin portti, vaikka se suoritettaisiin vain öisin. Tekoälysovelluksille: injektiohyökkäysten red team -testaus. Hajautetuille järjestelmille: chaos + vuoto + pitkäkestoinen kuormitus.
+- **OmniRoute:** kaaos (vian lisääminen), kasan kasvu (vuoto), k6 (soak), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 sietokykylakia (circuit-breaker/cooldown/lockout).
+- **Yleinen:** tunnistaa vikatilat** sinun** verkkotunnus ja portti (vaikka iltaisin) jokaiselle. AI sovelluksille: Injection red-team. Hajautetut järjestelmät: chaos + leak + soak.
 
 ---
 

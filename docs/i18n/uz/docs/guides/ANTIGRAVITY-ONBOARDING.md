@@ -49,51 +49,61 @@ Har ikkala provayder ham **bir xil Google backend tizimidan** foydalanadi — OA
 
 ## 2. Google One AI Pro: Kvota tizimi
 
-> Rasmiy kvota tafsilotlari uchun [Antigravity hujjatlari: Tariflar](https://antigravity.google/docs/plans), narxlardagi soʻnggi yangilanishlar uchun esa [Antigravity tariflaridagi oʻzgarishlar](https://antigravity.google/blog/changes-to-antigravity-plans) sahifasiga qarang.
+> Rasmiy kvota tafsilotlari uchun [Antigravity Docs: Rejalar](https://antigravity.google/docs/plans) va narxlarning soʻnggi yangilanishlari uchun [Antigravity rejalariga oʻzgartirishlar](https://antigravity.google/blog/changes-to-antigravity-plans) boʻlimiga qarang.
 
-Google Antigravity xabarlar soniga emas, balki “Bajarilgan ish”ga (hisoblash ogʻirligiga) asoslangan **ikki qatlamli kvota**dan foydalanadi.
+Google Antigravity a dan foydalanadi** ikki qavatli kvota** xabarlar soni emas, balki "Bajarilgan ish" (hisoblash og'irligi) asosida.
+
+### Google One AI kreditlari
+
+In** Boshqaruv paneli → sozlamalari → Routing → Antigravity Google One AI Credits** , OmniRoute qachon Antigravity va Antigravity CLI uchun kreditlardan foydalanishini tanlang:
+
+- **Oʻchirilgan (standart)** (`off`): Google One AI kreditlaridan foydalanmang.
+- **Kvota tugashi bilan qayta urinib ko'ring** (`retry`): avval oddiy kvotani sinab ko'ring, so'ngra HTTP 429 kvota tugaganidan keyin kreditlar bilan qayta urinib ko'ring.
+- **Har doim (birinchi navbatda kredit)** (`always`): birinchi so'rov bo'yicha kredit so'rash. Bu to'langan kreditlarni darhol iste'mol qilishi mumkin, shu jumladan kredit balansini tekshirish paytida. Kreditdan foydalanishga ruxsat berishdan oldin Google shartlarini va hisobni qo'llash xavfini ko'rib chiqing.
+
+Saqlangan tanlov, shu jumladan** O'chirilgan** , qayta ishga tushirilmasdan amal qiladi va `ANTIGRAVITY_CREDITS` ni bekor qiladi. Tanlovni saqlashdan oldin asboblar paneli oʻsha muhit oʻzgaruvchisidan meros qilib olingan samarali qiymatni koʻrsatadi yoki** O'chirilgan** agar o'zgaruvchi etishmayotgan yoki noto'g'ri bo'lsa.
 
 ### Ikki qatlam
 
-| Qatlam                    | Bu nima                               | Yangilanish davri                                                                                   |
-| ------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **5 soatlik sprint**      | Bevosita “bajarilgan ish” jamgʻarmasi | Seansdagi birinchi soʻrovdan 5 soat oʻtgach qayta tiklanadi                                         |
-| **7 kunlik asosiy limit** | Haftalik qatʼiy cheklov               | Unga yetilsa, 5 soatlik yangilanishni bekor qiladi va keyingi 7 kunlik davrgacha kirishni bloklaydi |
+| Qatlam                    | Bu nima                      | Yangilash davri                                                                             |
+| ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
+| **5 soatlik sprint**      | Darhol "bajarilgan ish" puli | Seansdagi birinchi so'rovdan 5 soat o'tgach tiklanadi                                       |
+| **7 kunlik boshlang'ich** | Haftalik qattiq qopqoq       | Agar bosilsa, 5 soatlik yangilanishni bekor qiladi; keyingi 7 kunlik muddatgacha bloklanadi |
 
-**“Bajarilgan ish” qanday hisoblanadi**: Agentdan faol foydalanadigan vazifalar (masalan, “Bu butun repozitoriyni refaktor qiling”) kvotani oddiy vazifalarga (masalan, “Bu funksiyani tuzating”) qaraganda ancha tez sarflaydi. Sarfni koʻrsatadigan real vaqt boshqaruv paneli mavjud emas.
+**"Bajarilgan ish" qanday hisoblanadi** : Agent uchun og'ir vazifalar (masalan, "Bu butun omborni qayta tiklash") oddiy vazifalardan (masalan, "Ushbu funktsiyani tuzatish") ko'ra kvotani tezroq tugatadi. Iste'molni ko'rsatadigan real vaqtda boshqaruv paneli mavjud emas.
 
-### Tarif darajalari
+### Reja darajalari
 
-| Tarif        | Narx       | Kvota                                                    | Haftalik cheklov                                        |
-| ------------ | ---------- | -------------------------------------------------------- | ------------------------------------------------------- |
-| Free         | $0         | Yetarli kvota, har hafta yangilanadi                     | Ha                                                      |
-| AI Pro       | $19.99/oy  | Yuqori kvota, har 5 soatda bosqichma-bosqich yangilanadi | Ha (unga yetilsa, 5 soatlik yangilanishni bekor qiladi) |
-| AI Ultra 5x  | $99.99/oy  | Pro kvotasidan 5x koʻp                                   | Haftalik cheklov yoʻq                                   |
-| AI Ultra 20x | $199.99/oy | Pro kvotasidan 20x koʻp                                  | Haftalik cheklov yoʻq                                   |
+| Reja         | Narxi      | Kvota                                | Haftalik chegara                        |
+| ------------ | ---------- | ------------------------------------ | --------------------------------------- |
+| Bepul        | $0         | Ma'noli kvota, har hafta yangilanadi | Ha                                      |
+| AI Pro       | $19.99/mo  | Yuqori kvota, 5 soatlik yangilanish  | Ha (agar urilsa, 5 soatni bekor qiladi) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvotasi                       | Haftalik cheklov yo'q                   |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvotasi                      | Haftalik cheklov yo'q                   |
 
-### Gemini va Gemini boʻlmagan modellar
+### Gemini va egizaklar bo'lmagan modellar
 
-- **Gemini modellari** (Flash + Pro): API narxlari asosida sarflanadigan yagona tezlik cheklovini boʻlishadi. Agar Flash Pro’dan 8x arzon boʻlsa, siz 8x koʻproq Flash tokenlariga ega boʻlasiz.
-- **Gemini boʻlmagan modellar** (Claude, GPT-OSS): **Alohida** tezlik cheklovlariga ega. Hatto Gemini bloklanganida ham ulardan foydalanish mumkin boʻlishi mumkin.
+- **Gemini modellari** (Flash + Pro): API narxlari asosida tuzilgan yagona tarif chegarasini baham ko'ring. Agar Flash Pro-dan 8 baravar arzonroq bo'lsa, siz 8 baravar ko'proq Flash tokenlarini olasiz.
+- **Gemini bo'lmagan modellar** (Claude, GPT-OSS): bor** alohida** tarif chegaralari. Gemini bloklangan bo'lsa ham mavjud bo'lib qolishi mumkin.
 
-### AI kreditlari (Limitdan ortiq foydalanish)
+### AI kreditlari (ortiqcha)
 
-> Kreditlar qanday ishlashi haqida maʼlumot olish uchun [Google One AI kreditlari](https://support.google.com/googleone/answer/14534406) sahifasiga qarang.
+> Kreditlar qanday ishlashini [Google One AI kreditlariga](https://support.google.com/googleone/answer/14534406) qarang.
 
-Asosiy kvota tugaganda:
+Asosiy kvota tugagach:
 
-- **Hech qachon**: Kvota yangilanishini kutadi; “Asosiy model kvotasiga yetildi” xabarini koʻrsatadi
-- **Har doim**: AI kreditlaridan avtomatik foydalanadi; asosiy kvota yangilanganda unga qaytadi
+- **Hech qachon** : Kvota yangilanishini kuting; "Asosiy model kvotasiga erishildi" ko'rsatiladi
+- **Har doim** : AI kreditlaridan avtomatik foydalanish; yangilanganda asosiy holatga qaytadi
 
-Kreditlar alohida sotib olinadi va standart API narxlari boʻyicha yechib olinadi.
+Kreditlar alohida sotib olinadi va standart API narxida chegiriladi.
 
-### Muhim tafsilotlar
+### Asosiy tafsilotlar
 
-- Kvota **hisob darajasida umumiy** — Antigravity IDE, CLI va OmniRoute’da ayni bir Google hisobi bitta kvota jamgʻarmasidan foydalanadi
-- Har bir Google hisobi oʻzining mustaqil kvotasiga ega — bir nechta hisob = bir nechta kvota jamgʻarmasi
-- AI Pro foydalanuvchilari haftalik asosiy limitga yetganda 5 soatlik qayta tiklanish oʻrniga **7 kunlik bloklanishlar** haqida xabar berishgan (Google bu yuqori talab uchun ataylab shunday qilinganini tasdiqladi)
+- Kvota** hisob darajasida umumiy** — Antigravity IDE, CLI va OmniRoute da bir xil Google hisobi bitta kvota pulini taqsimlaydi
+- Har bir Google hisobining o'z mustaqil kvotasi — bir nechta hisob = bir nechta kvota pullari mavjud
+- Bu haqda AI Pro foydalanuvchilari xabar berishdi** 7 kunlik blokirovkalar** haftalik bazaviy chiziqqa erishilganda 5 soatlik qayta o'rnatish o'rniga (Google bu yuqori talab uchun dizayn bo'yicha ekanligini tasdiqladi)
 
-**Hisobingiz kvotasi tugaganda**: OmniRoute kombinatsiyalangan marshrutdagi keyingi mavjud hisob bilan soʻrovni avtomatik ravishda qayta yuboradi. Qoʻlda aralashish talab qilinmaydi.
+**Hisobingiz tugagach** : OmniRoute avtomatik ravishda kombinatsiyalangan marshrutdagi keyingi mavjud hisob bilan qayta urinib ko'radi. Qo'lda aralashuv kerak emas.
 
 ---
 
@@ -261,16 +271,12 @@ Hisob ishlamayaptimi?
 
 ---
 
-## Qisqacha maʼlumotnoma
+## Tezkor havola
 
-| Vazifa                            | Buyruq / URL                                                                            |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| Hisob hududini oʻzgartirish       | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| agy CLI tizimiga kirish           | `agy login`                                                                             |
-| DB ichida projectId ni tekshirish | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
-| Jurnallarni tekshirish            | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Tokenni yangilash                 | Dashboard → Providers → agy → Yangilash belgisini bosing                                |
-
----
-
-_Oxirgi yangilanish: 2026-07-31. OmniRoute v3.8.50 asosida._
+| Vazifa                        | Buyruq / URL                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Hisob hududini o'zgartirish   | [Google Country Association Shakl](https://policies.google.com/country-association-form) |
+| agy CLI login                 | `agy login`                                                                              |
+| DB-da projectId ni tekshiring | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                 |
+| Jurnallarni tekshiring        | `podman logs omniroute 2>&1 \| grep projectId`                                           |
+| Tokenni yangilash             | Boshqaruv paneli → Provayderlari → agy → Yangilash belgisini bosing                      |

@@ -32,6 +32,12 @@ export interface AlternateFormat {
    * Quando ausente, a URL continua sendo `baseUrl + chatPath + urlSuffix`.
    */
   urlBuilder?: (base: string, model: string, stream: boolean) => string;
+  /**
+   * When true on a `claude` alternate format, replayed signed thinking blocks
+   * keep their signatures unchanged in `prepareClaudeRequest` (for upstreams
+   * that validate HMAC-signed thinking blocks on native `/v1/messages`).
+   */
+  preserveThinkingSignatures?: boolean;
   label: string;
 }
 

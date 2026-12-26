@@ -26,9 +26,9 @@ Ustunlik: birinchi navbatda rad etilgan ro'yxat tekshiriladi (rad etilgan yozuv 
 
 ## Bir emas, ikkita tiqilish nuqtasi
 
-#6512-sonli dars ( `hidePaidModels` -only katalog filtri hali ham `auto/*` pullik modelga yo'naltirishga imkon beradi, chunki birlashgan nomzodlar puli mustaqil ravishda qurilgan) bu erda xuddi shunday qo'llaniladi. Mos keluvchi `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) predikati BOTH dan chaqiriladi:
+#6512 darsi ( `hidePaidModels` -only katalog filtri hali ham `auto/*` pullik modelga yo'naltirishga imkon beradi, chunki birlashtirilgan nomzodlar puli mustaqil ravishda yaratilgan) bu erda xuddi shunday qo'llaniladi. Mos keluvchi `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) predikati BOTH dan chaqiriladi:
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` roʻyxatining oʻzi, har bir manba uchun bir xil 5 ta chokepoints `shouldHidePaid()` allaqachon darvozalar (statik `PROVIDER_MODELS`, sinxronlangan provayder qatorlari, moslashtirilgan satrlar, taxallus bilan qoʻllab-quvvatlanadigan satrlar, boshqariladigan-qayta satrlar).
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` ro‘yxatining o‘zi, har bir manba uchun bir xil 5 ta bo‘g‘in nuqtasi `shouldHidePaid()` allaqachon darvozalar (statik `PROVIDER_MODELS`, sinxronlangan provayder qatorlari, maxsus satrlar, taxallus bilan qo‘llab-quvvatlanadigan satrlar, boshqariladigan-qayta satrlar), bundan tashqari OpenRouter -native yalang identifikatori (`CODEX_NATIVE_UNPREFIXED_MODELS`) va #20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — `virtualFactory.ts::buildPreparedPool` dan chaqiriladi, ekvivalent `filterPaidOnlyCandidates()` chaqiruvidan so'ng darhol chaqiriladi, shuning uchun rad etilgan modelni hech qachon `auto/*` nomzodlar hovuziga tanlab bo'lmaydi.
 
 ## NOT filtrlangan nima
@@ -48,3 +48,24 @@ Yuqoridagi ro'yxatlar singari, u faqat reklamani o'zgartiradi:
 - aniq `provider/model` identifikatori hali ham jo'natadi va `GET /v1/models/{id}` hali ham uni hal qiladi;
 - asboblar paneli katalogi (`GET /api/models/catalog`, modelni tanlovchilar tomonidan qo'llaniladi) toraytirilmagan;
 - u `auto/*` nomzod hovuzlarida aks ettirilmaydi, shuning uchun `auto/*` kombinatsiyalari o'zlarining to'liq hovuzini saqlaydi.
+
+## Yalang'och katalog (`leanCatalog`)
+
+Sintetik variantlarga (#9418, #13562) toʻla uzun `/v1/models` roʻyxatida boʻgʻilib qolgan mijozlar uchun sukut boʻyicha `false` boʻlgan mantiqiy parametr. Bitta o'zgartirish faqat ochiq ro'yxatga qo'llaniladi:
+
+- `hideAutoCombos` — o'rnatilgan `auto/*` kombinatsiyalari reklama qilinmaydi;
+- `hideNoThinkVariants` — `no-think/*` oynalari reklama qilinmaydi;
+- harakat-qo'shimchasi variantlari yo'q (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` bilan bir xil ta'sir;
+- kanonik prefikslar faqat — har bir model o'zining haqiqiy provayder identifikatori ostida ikki marta o'rniga bir marta ro'yxatga olinadi (taxallus + kanonik). Aniq `?prefix=alias|canonical|dual` so'rovi hali ham g'alaba qozonadi.
+
+O'zingizning kombinatsiyalaringiz ro'yxatda qoladi. Uni yoqing** Sozlamalar → Routing → Modellar API ro'yxati** , yoki `PATCH /api/settings {"leanCatalog": true}` bilan.
+
+Bu sahifadagi boshqa roʻyxatlar singari, u faqat reklamani oʻzgartiradi: har bir yashirin identifikator aniq yuborilganda yoʻnalishni davom ettiradi va asboblar paneli katalogi (`GET /api/models/catalog`) toraymaydi.
+
+## Model nomlaridagi provayder (`catalogProviderInName`)
+
+Faqat modelning `name` ko'rsatadigan va shu sababli qator qaysi provayderga (#20369, #4516) yo'nalishini ayta olmaydigan mijozlar uchun boolean, sukut bo'yicha `false`. `true` bo'lsa, ommaviy ro'yxatdagi har bir provayder qatori `name` ` · <Provider>` bilan tugaydi, masalan `Claude Haiku 5.5 · OpenRouter`. Bu yorliqni yoqish uchun `MODEL_CATALOG_INCLUDE_NAMES` bayrog‘i kerak bo‘ladi, bu birlamchi hisoblanadi. Ushbu bayroq o'chirilganda, ro'yxat har bir qatordan `name` olib tashlaydi, shuning uchun `catalogProviderInName` rost bo'lsa ham qo'shimcha ko'rinmaydi.
+
+Uni yoqing** Sozlamalar → Routing → Modellar API ro'yxati** , yoki `PATCH /api/settings {"catalogProviderInName": true}` bilan.
+
+Sozlama IDs modeli, marshrutlash va katalog filtrlarini saqlab qolgan holda ekran nomlarini o'zgartiradi. Uni `leanCatalog` dan mustaqil ravishda yoqish mumkin.

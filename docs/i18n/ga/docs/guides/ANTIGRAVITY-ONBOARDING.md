@@ -49,51 +49,61 @@
 
 ## 2. Google One AI Pro: Córas Cuóta
 
-> Féach ar [Doiciméid Antigravity: Pleananna](https://antigravity.google/docs/plans) le haghaidh sonraí oifigiúla faoin gcuóta agus ar [Athruithe ar Phleananna Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) le haghaidh na nuashonruithe praghsála is déanaí.
+> Féach [Antigravity Docs: Pleananna](https://antigravity.google/docs/plans) le haghaidh sonraí cuóta oifigiúla agus [Athruithe ar Phleananna Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) le haghaidh na nuashonruithe praghsála is déanaí.
 
-Úsáideann Google Antigravity **cuóta déshraitheach** atá bunaithe ar "Obair Déanta" (ualach ríomhaireachtúil), seachas ar líon na dteachtaireachtaí.
+úsáideann Google Antigravity a** cuóta déchiseal** bunaithe ar "Obair Déanta" (meáchan ríomhaireachtúil), ní comhaireamh na teachtaireachta.
 
-### An Dá Shraith
+### Google Creidmheasanna AI amháin
 
-| Sraith            | Cad atá ann                       | Timthriall athnuachana                                                                                               |
-| ----------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Rith 5 uair**   | Linn láithreach d’"obair déanta"  | Athshocraítear é 5 uair tar éis an chéad iarratais i seisiún                                                         |
-| **Bonnlíne 7 lá** | Uasteorainn sheachtainiúil dhocht | Sáraíonn sí an t-athnuachan 5 uair má bhaintear amach í; cuirtear bac ar rochtain go dtí an chéad tréimhse 7 lá eile |
+I** Socruithe Deais → → Ródú → Antigravity Google Creidmheasanna amháin AI** , roghnaigh nuair a úsáideann OmniRoute creidmheasanna le haghaidh Antigravity agus Antigravity CLI:
 
-**Conas a ríomhtar "Obair Déanta"**: Ídíonn tascanna a úsáideann gníomhairí go tréan (m.sh. "Athstruchtúraigh an stór iomlán seo") an cuóta i bhfad níos tapúla ná tascanna simplí (m.sh. "Deisigh an fheidhm seo"). Níl aon deais fíor-ama ann a thaispeánann an tomhaltas.
+- **Díchumasaithe (réamhshocraithe)** (`off`): ná húsáid creidmheasanna Google One AI.
+- **Bain triail eile as ídiú cuóta** (`retry`): bain triail as an ngnáth-chuóta ar dtús, agus ansin bain triail eile as le creidmheasanna ach amháin tar éis HTTP 429 ídithe cuóta incháilithe.
+- **I gcónaí (creidmheasanna ar dtús)** (`always`): iarr creidmheasanna ar an gcéad iarratas. Féadfaidh sé seo creidmheasanna íoctha a ithe láithreach, lena n-áirítear le linn seiceálacha iarmhéid creidmheasa. Déan athbhreithniú ar théarmaí Google agus ar an riosca a bhaineann le forghníomhú cuntas sula gceadaítear úsáid chreidmheasa.
+
+Rogha shábháil, lena n-áirítear** faoi mhíchumas** , tá feidhm aige gan atosú agus sáraíonn sé `ANTIGRAVITY_CREDITS`. Sula sábhálann tú rogha, taispeánann an painéal an luach éifeachtach a fuarthas ón athróg timpeallachta sin, nó** faoi mhíchumas** má tá an athróg in easnamh nó neamhbhailí.
+
+### An Dá Chiseal
+
+| Ciseal                      | Cad é                                 | Timthriall athnuachan                                                                            |
+| --------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **sprint 5 uair an chloig** | Comhthiomsú láithreach "obair déanta" | Athshocraigh 5 uair tar éis an chéad iarratas i seisiún                                          |
+| **Bunlíne 7 lá**            | Caipín crua seachtainiúil             | Sáraíonn sé athnuachan 5 uaire má bhuailtear é; glasáil amach go dtí an chéad tréimhse 7 lá eile |
+
+**Conas a ríomhtar "Obair Críochnaithe".** : Tascanna troma gníomhairí (m.sh. "Athchuir an stór iomlán seo") cuóta a dhraenáil i bhfad níos tapúla ná tascanna simplí (m.sh. "Deisigh an fheidhm seo"). Níl aon deais fíor-ama ann a thaispeánann tomhaltas.
 
 ### Sraitheanna Plean
 
-| Plean         | Praghas    | Cuóta                                      | Teorainn sheachtainiúil                               |
-| ------------- | ---------- | ------------------------------------------ | ----------------------------------------------------- |
-| Saor in aisce | $0         | Cuóta fiúntach, athnuaite go seachtainiúil | Tá                                                    |
-| AI Pro        | $19.99/mo  | Cuóta ard, athnuachan rollach 5 uair       | Tá (sáraíonn sí an ceann 5 uair má bhaintear amach í) |
-| AI Ultra 5x   | $99.99/mo  | 5x cuóta Pro                               | Gan teorainn sheachtainiúil                           |
-| AI Ultra 20x  | $199.99/mo | 20x cuóta Pro                              | Gan teorainn sheachtainiúil                           |
+| Plean        | Praghas    | Cuóta                                    | Teorainn sheachtainiúil                   |
+| ------------ | ---------- | ---------------------------------------- | ----------------------------------------- |
+| Saor         | $0         | Cuóta bríoch, athnuaite go seachtainiúil | Tá                                        |
+| AI Pro       | $19.99/mo  | Cuóta ard, athnuachan rollach 5 uaire    | Sea (sáraíonn sé 5 uaire má bhuailtear é) |
+| AI Ultra 5x  | $99.99/mo  | 5x cuóta Pro                             | Gan teorainn sheachtainiúil               |
+| AI Ultra 20x | $199.99/mo | 20x cuóta Pro                            | Gan teorainn sheachtainiúil               |
 
-### Samhlacha Gemini vs Samhlacha Neamh-Gemini
+### Gemini vs Múnlaí Neamh-Gemini
 
-- **Samhlacha Gemini** (Flash + Pro): Comhroinneann siad teorainn ráta amháin, a laghdaítear de réir phraghsáil an API. Má tá Flash 8x níos saoire ná Pro, gheobhaidh tú 8x níos mó comharthaí Flash.
-- **Samhlacha neamh-Gemini** (Claude, GPT-OSS): Tá teorainneacha ráta **ar leith** acu. D’fhéadfadh siad fanacht ar fáil fiú nuair a chuirtear bac ar Gemini.
+- **samhlacha Gemini** (Flash + Pro): Comhroinn teorainn ráta aonair, arna tharraingt anuas ag praghsáil API. Má tá Flash 8x níos saoire ná Pro, gheobhaidh tú 8x níos mó comharthaí Flash.
+- **Samhlacha Neamh-Gemini** (Claude, GPT-OSS): Bíodh** leithleach** teorainneacha rátaí. D’fhéadfadh sé fanacht ar fáil fiú nuair a bhíonn Gemini glasáilte amach.
 
-### Creidmheasanna AI (Ró-úsáid)
+### Creidmheasanna AI (Mórmhéid)
 
-> Féach ar [chreidmheasanna Google One AI](https://support.google.com/googleone/answer/14534406) chun a fháil amach conas a oibríonn creidmheasanna.
+> Féach [creidmheasanna Google One AI](https://support.google.com/googleone/answer/14534406) le haghaidh conas a oibríonn creidmheasanna.
 
-Nuair a ídítear cuóta na bonnlíne:
+Nuair a bhíonn cuóta bunlíne ídithe:
 
-- **Ná húsáid choíche**: Fan go n-athnuafar an cuóta; taispeántar "Cuóta samhla bonnlíne bainte amach"
-- **Úsáid i gcónaí**: Úsáid creidmheasanna AI go huathoibríoch; aistrítear ar ais go dtí an bhonnlíne nuair a athnuaitear í
+- **Riamh** : Fan le haghaidh cuóta a athnuachan; léiríonn "cuóta múnla bonnlíne bainte amach"
+- **I gcónaí** : Creidmheasanna AI uathúsáide; aistríonn sé ar ais go dtí an bhunlíne nuair a athnuachan
 
-Ceannaítear creidmheasanna ar leithligh agus asbhaintear iad de réir ghnáthphraghsáil an API.
+Ceannaítear creidmheasanna ar leithligh agus asbhaintear iad ar phraghsáil chaighdeánach API.
 
-### Príomhshonraí
+### Sonraí Eochair
 
-- Comhroinntear an cuóta **ar leibhéal an chuntais** — comhroinneann an cuntas Google céanna in Antigravity IDE, CLI, agus OmniRoute linn cuóta amháin
-- Tá a chuóta neamhspleách féin ag gach cuntas Google — cuntais iolracha = linnte cuóta iolracha
-- Thuairiscigh úsáideoirí AI Pro **bacanna 7 lá** in ionad athshocruithe 5 uair nuair a bhaintear an bhonnlíne sheachtainiúil amach (dheimhnigh Google go bhfuil sé seo de réir dearaidh i gcás éileamh ard)
+- Tá cuóta** leibhéal cuntais roinnte** — an cuntas Google céanna i Antigravity roinneann IDE, CLI, agus OmniRoute linn cuóta amháin
+- Tá a chuóta neamhspleách féin ag gach cuntas Google — il-chuntais = ilchuótaí
+- Tá thuairiscigh úsáideoirí AI Pro** Frithdhúnadh 7 lá** in ionad athshocraithe 5 uaire nuair a bhuailtear an bhunlíne sheachtainiúil (deimhnigh Google go bhfuil sé seo de réir dearadh don éileamh ard)
 
-**Nuair a bhíonn cuóta do chuntais ídithe**: Déanann OmniRoute iarracht eile go huathoibríoch leis an gcéad chuntas eile atá ar fáil sa chonair teaglama. Ní gá aon idirghabháil de láimh.
+**Nuair a bheidh do chuntas ídithe** : déanann OmniRoute iarracht go huathoibríoch leis an gcéad chuntas eile atá ar fáil sa bhealach teaglama. Níl gá le hidirghabháil láimhe.
 
 ---
 
@@ -263,14 +273,10 @@ An bhfuil an cuntas as feidhm?
 
 ## Tagairt Thapa
 
-| Tasc                         | Ordú / URL                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| Athraigh réigiún an chuntais | [Foirm Nascadh Tíre Google](https://policies.google.com/country-association-form) |
-| Logáil isteach agy CLI       | `agy login`                                                                       |
-| Seiceáil projectId sa DB     | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`          |
-| Seiceáil na logaí            | `podman logs omniroute 2>&1 \| grep projectId`                                    |
-| Athnuaigh an comhartha       | Deais → Soláthraithe → agy → Cliceáil an deilbhín athnuachana                     |
-
----
-
-_Nuashonrú is déanaí: 2026-07-31. Bunaithe ar OmniRoute v3.8.50._
+| Tasc                     | Ordú / URL                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| Athraigh réigiún cuntais | [Google Foirm Chumann na dTír](https://policies.google.com/country-association-form) |
+| agy CLI logáil isteach   | `agy login`                                                                          |
+| Seiceáil projectId i DB  | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`             |
+| Seiceáil logs            | `podman logs omniroute 2>&1 \| grep projectId`                                       |
+| Comhartha athnuachana    | Painéal na nIonstraimí → Soláthraithe → agy → Cliceáil athnuachan ar an deilbhín     |

@@ -4,12 +4,11 @@
 
 ---
 
-> **Haqiqiy manba:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Oxirgi yangilanish:** 2026-06-28 — v3.8.40
+> **Haqiqat manbai:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute maʼmuriy amallar, autentifikatsiya hodisalari, provayder hisob maʼlumotlarining hayotiy siklidagi oʻzgarishlar va MCP vositasi chaqiruvlarini SQLite asosidagi audit jadvallariga yozib boradi. Ushbu sahifada nimalar jurnalga yozilishi, ular qayerda saqlanishi, qancha vaqt saqlab turilishi, API kalitlari jurnalga yozilishdan qanday voz kechishi va maʼlumotlarni qanday soʻrash mumkinligi bayon etiladi.
+OmniRoute ma'muriy harakatlarni, autentifikatsiya hodisalarini, provayder hisob ma'lumotlarining hayot aylanishidagi o'zgarishlarni va SQLite tomonidan qo'llab-quvvatlangan audit jadvallariga MCP vositasi chaqiruvlarini qayd qiladi. Bu sahifada nimalar roʻyxatga olinishi, u qayerda yashashi, qancha vaqt saqlanishi, API tugmachalari qanday oʻchirib qoʻyilishi va maʼlumotlarni qanday soʻrash mumkinligi haqida maʼlumotlar berilgan.
 
-Amalga oshirish kodi `src/lib/compliance/index.ts` (T-43 — "Muvofiqlik nazorati") va `src/lib/compliance/providerAudit.ts` fayllarida joylashgan. Audit yozuvlari hech qachon istisno chiqarmaydi: har qanday nosozlik yuz berganda chaqiruv jimgina eʼtiborsiz qoldiriladi, shuning uchun audit jurnaliga yozish asosiy soʻrov oqimini buzmaydi.
+Amalga oshirish `src/lib/compliance/index.ts` (T-43 — "Muvofiqlik nazorati") va `src/lib/compliance/providerAudit.ts` da yashaydi. Audit yozuvlari hech qachon tashlanmaydi: har qanday nosozlikda qo'ng'iroq jimgina yutib yuboriladi, shuning uchun audit jurnali asosiy so'rovlar oqimini buzmaydi.
 
 ## Nimalar qayd etiladi
 
@@ -104,56 +103,50 @@ Indekslar `timestamp`, `action`, `actor`, `resource_type`, `status` va
 `request_id` ustunlarida yaratiladi. Eski maʼlumotlar bazalarida mavjud bo‘lmagan ustunlar zaruratga ko‘ra
 `ALTER TABLE` orqali qo‘shiladi.
 
-## Saqlash muddati va tozalash
+## Saqlash va tozalash
 
-Ikkita alohida saqlash muddati qo‘llanadi:
+Ikkita alohida saqlash oynasi hurmatga sazovor:
 
-| Muhit o‘zgaruvchisi         | Standart qiymat | Qo‘llaniladigan jadvallar                                         |
-| --------------------------- | --------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`             | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`             | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`        | `call_logs` uchun qatorlar sonini cheklash                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`        | `proxy_logs` uchun qatorlar sonini cheklash                       |
+| Env var                     | Standart | ga tegishli                                                       |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` uchun qator qalpoqli bezak                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` uchun qator qalpoqli bezak                           |
 
-`cleanupExpiredLogs()` saqlash muddati bo‘yicha tozalash jarayonini ishga tushiradi. U server ishga tushganda
-`src/instrumentation-node.ts` orqali chaqiriladi. Har bir ishga tushirishda
-har bir jadval bo‘yicha o‘chirilgan qatorlar soni bilan `compliance.cleanup` audit hodisasi
-qayd etiladi. Uzoq yozish bloklanishlarining oldini olish uchun proksi/chaqiruv
-jurnallarini qisqartirish paketlarga bo‘lib bajariladi (`BATCH_SIZE = 5000`).
+`cleanupExpiredLogs()` saqlash o'tishini boshqaradi. U serverni `src/instrumentation-node.ts` dan ishga tushirgandan so‘ng kutilmasdan rejalashtiriladi, shuning uchun ishga tushirish muddati o‘tgan katta `usage_history` qoldiqlari yig‘ilib o‘chirilishini kutmaydi. O'tish har bir bayonot uchun bir UTC kun fonda ishlaydi va kunlar oralig'ida hosil bo'ladi (har kunlik yig'ish va o'chirish SQLite da sinxron ravishda bajariladi) va rejalashtirilgan saqlash taloni bir-biriga mos kelishi o'rniga uning ortida ketma-ketlashadi. Har bir ishga tushirish `compliance.cleanup` audit hodisasini har bir jadvalni oʻchirish hisobiga yozib qoʻyadi va foydalanish tarixi oʻtkazmasi oʻchirilgan kun uchun bitta progress qatorini qayd qiladi. Uzoq yozish blokirovkalarini oldini olish uchun proksi jurnalini kesish to'plamli (`BATCH_SIZE = 5000`). Muddati o'tgan `call_logs` qatorlari va `call_logs` qopqog'i ustidagi qatorlar bir vaqtning o'zida 500 ta o'chiriladi. O'tish ushbu to'plamlarning har biridan so'ng voqea tsikliga keladi, shuning uchun so'rovlar o'rtasida taqdim etiladi.
 
-So‘rovlar tarixini qo‘lda tozalash saqlash muddati bo‘yicha tozalashdan alohida amalga oshiriladi. Request Logs
-sahifasi `POST /api/settings/purge-request-history` so‘rovini yuboradi; bu `call_logs`,
-eski `request_detail_logs` hamda `${DATA_DIR}/call_logs/` ichidagi mahalliy
-so‘rov artefaktlarini o‘chiradi.
+Qo'lda so'rovlar tarixini tozalash saqlashdan alohida. So'rov jurnallari sahifasi `${DATA_DIR}/call_logs/` ostidagi `call_logs`, eski `request_detail_logs` va mahalliy so'rov artefaktlarini o'chiradigan `POST /api/settings/purge-request-history` chaqiradi.
 
-Standart qiymatlar `src/lib/logEnv.ts` faylida belgilangan
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standart qiymatlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) da aniqlanadi.
 
-## `noLog` orqali rad etish (har bir API kaliti uchun)
+## `noLog` O'chirish (har bir API kaliti uchun)
 
-API kalitlari ularning quyi oqimdagi chaqiruv trafigi jurnalga yozilmasligi uchun belgilanishi mumkin.
-Belgi `api_keys` jadvalida (`no_log INTEGER DEFAULT 0`) saqlanadi va tezkor yo‘ldagi
-qidiruvlar uchun xotiradagi to‘plamga aks ettiriladi.
+API tugmachalarini bayroqlash mumkin, shuning uchun ularning quyi oqimdagi qo'ng'iroqlar trafigini qayd etilmaydi. Bayroq `api_keys` jadvalida (`no_log INTEGER DEFAULT 0`) yashaydi va tezkor qidiruvlar uchun xotirada aks ettiriladi.
 
 ```bash
-# Jurnalga yozilmaydigan kalit yarating (boshqaruv autentifikatsiyasi talab qilinadi)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Yordamchi funksiyalar (`src/lib/compliance/index.ts`):
+Yordamchilar (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — xotiradagi yozuvni yoqish yoki o‘chirish
-- `isNoLog(apiKeyId)` — so‘rov yo‘lida tekshiriladi; mavjud bo‘lmasa, `api_keys.no_log` dan
-  30 soniyaga keshlangan o‘qishdan foydalanadi
-- `NO_LOG_API_KEY_IDS` (muhit o‘zgaruvchisi, vergul bilan ajratilgan) — ishga tushishda xotiradagi
-  to‘plamga oldindan yuklanadi; ustunni bevosita o‘zgartira olmaganingizda foydali
+- `setNoLog(apiKeyId, true|false)` — xotiradagi yozuvni almashtirish
+- `isNoLog(apiKeyId)` — so'rov yo'lida tekshirildi; `api_keys.no_log` dan 30 s keshlangan o'qishga qaytadi
+- `NO_LOG_API_KEY_IDS` (env, vergul bilan ajratilgan) yuklashda xotira to'plamiga oldindan yuklangan — ; ustunni to'g'ridan-to'g'ri almashtira olmaganingizda foydalidir
 
-Maʼmuriy audit hodisalariga (tizimga kirish, provayder o‘zgarishlari, MCP vositasi chaqiruvlari va boshqalar)
-`noLog` **taʼsir qilmaydi** — faqat har bir so‘rovga tegishli trafikni jurnalga yozish
-rad etiladi.
+Ma'muriy audit hodisalari (login, provayder o'zgarishlari, MCP asbob qo'ng'iroqlari va boshqalar).** emas** `noLog` — ta'sirida faqat har bir so'rov bo'yicha trafik jurnali o'chiriladi.
+
+### Har bir so'rov bo'yicha rad etish (`x-omniroute-no-log`)
+
+Mijoz ajratilgan kalit yaratmasdan, foydali yuk doimiyligidan tashqari, bitta xulosa so'rovini tanlashi mumkin. So'rov bo'yicha `x-omniroute-no-log: true` yuboring (`1` va `yes` ham qabul qilinadi, katta-kichik harfdan farq qiladi). Bu chat boshqaruvchisi orqali o'tadigan har bir chat-oilaviy marshrutga taalluqlidir: Chatni yakunlash, javoblar, xabarlar, tugatishlar va Gemini-mos keladigan yo'l. Qo'ng'iroqlar jurnali qatori hali ham vaqt tamg'asi, modeli, provayderi, holati, davomiyligi va tokenlar soni bilan yoziladi, lekin `request_body`, `response_body`, so'rov xulosalari va quvur liniyasi artefaktlari o'tkazib yuborilgan.
+
+Sarlavha kalit bayrog'i bilan ORed : logsiz kalit sarlavhadan qat'iy nazar jurnalsiz qoladi va sarlavha jurnalsiz kalit uchun jurnalni qayta faollashtira olmaydi. So'rov yuqoriga yo'naltirilgunga qadar sarlavha o'chiriladi.
+
+Bu sarlavha shunday** emas** Xotirani chiqarish yoki semantik keshni o'chirib qo'ying. Agar so‘rov ushbu quyi tizimlarda ham davom etmasligi kerak bo‘lsa, uning yoniga `x-omniroute-no-memory: true` va `x-omniroute-no-cache: true` yuboring.
 
 ## REST API
 

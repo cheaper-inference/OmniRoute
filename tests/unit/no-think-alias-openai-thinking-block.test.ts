@@ -40,16 +40,16 @@ for (const [scenario, fields] of cases) {
     assert.equal(Object.hasOwn(body, "thinking"), false);
   });
 
-  test(`OpenAI to Claude translation omits thinking for a no-think alias ${scenario}`, () => {
+  test(`OpenAI to Claude translation sends thinking disabled for a no-think alias ${scenario}`, () => {
     const body = openAIRequest(fields);
     applyNoThinkingAlias(body, { claudeFormat: false });
 
     const translated = openaiToClaudeRequest(MODEL, body, false, { _provider: "claude" });
-    assert.equal(translated.thinking, undefined);
+    assert.deepEqual(translated.thinking, { type: "disabled" });
   });
 }
 
-test("OpenAI to Claude translation keeps thinking off with other client thinking options", () => {
+test("OpenAI to Claude translation sends thinking disabled with other client thinking options", () => {
   const body = openAIRequest({
     enable_thinking: true,
     chat_template_kwargs: { enable_thinking: true },
@@ -58,5 +58,5 @@ test("OpenAI to Claude translation keeps thinking off with other client thinking
   applyNoThinkingAlias(body, { claudeFormat: false });
 
   const translated = openaiToClaudeRequest(MODEL, body, false, { _provider: "claude" });
-  assert.equal(translated.thinking, undefined);
+  assert.deepEqual(translated.thinking, { type: "disabled" });
 });

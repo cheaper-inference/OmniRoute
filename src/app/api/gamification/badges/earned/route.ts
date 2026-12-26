@@ -1,6 +1,8 @@
 /**
  * GET /api/gamification/badges/earned — badges earned by a key, or the operator-wide
  * earned set (distinct across all keys) when no `apiKeyId` is supplied. (#3484)
+ * Seeds the built-in badge catalog first (idempotent INSERT OR IGNORE): the earned reads
+ * JOIN badge_definitions, so badges unlocked before the catalog was seeded were dropped.
  *
  * LOCAL_ONLY: not process-spawning; management-scoped via requireManagementAuth.
  */
@@ -8,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { getBadges, getAllEarnedBadges } from "@/lib/db/gamification";
+import { seedBuiltinBadges } from "@/lib/gamification/badges";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 export async function OPTIONS() {
@@ -17,6 +20,8 @@ export async function OPTIONS() {
 export async function GET(request: NextRequest) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
+
+  await seedBuiltinBadges();
 
   const apiKeyId = new URL(request.url).searchParams.get("apiKeyId");
   const badges = apiKeyId ? getBadges(apiKeyId) : getAllEarnedBadges();

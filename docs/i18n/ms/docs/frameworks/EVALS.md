@@ -4,18 +4,17 @@
 
 ---
 
-> **Sumber rujukan utama:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute disertakan dengan rangka kerja penilaian generik yang boleh anda gunakan untuk menanda aras konfigurasi penghalaan, penyedia/model tunggal, atau suit "set emas" yang disertakan. Gunakannya untuk mengesahkan perubahan penghalaan, mengesahkan penyedia baharu dan mengawal keluaran sebelum mengalihkannya kepada trafik pengeluaran.
+OmniRoute menghantar rangka kerja penilaian generik yang boleh anda gunakan untuk menanda aras konfigurasi penghalaan, providers/models tunggal atau suite "set emas" yang digabungkan. Gunakannya untuk mengesahkan perubahan laluan, mengesahkan penyedia baharu dan keluaran get sebelum mempromosikannya kepada trafik pengeluaran.
 
-Rangka kerja ini dilaksanakan sebagai:
+Rangka kerja dilaksanakan sebagai:
 
-- Pelaksana tulen (`src/lib/evals/evalRunner.ts`) yang mendaftarkan suit terbina dalam dalam memori, menilai output berdasarkan kriteria yang dijangkakan dan mengagregatkan kad skor.
-- Lapisan pengekalan (`src/lib/db/evals.ts`) untuk suit tersuai (ditakrifkan oleh pengguna) dan rekod pelaksanaan terdahulu dalam SQLite.
-- Lapisan pengorkestraan (`src/lib/evals/runtime.ts`) yang melaksanakan setiap kes dengan menghantar panggilan sebenar kepada `POST /v1/chat/completions`, merekodkan kependaman dan output serta mengekalkan pelaksanaan tersebut.
-- Titik akhir REST di bawah `/api/evals/*` (pengesahan pengurusan sahaja).
-- Paparan papan pemuka di `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Pelari tulen (`src/lib/evals/evalRunner.ts`) yang mendaftarkan suite terbina dalam memori, menilai output berdasarkan kriteria yang dijangkakan dan mengagregatkan kad skor.
+- Lapisan kegigihan (`src/lib/db/evals.ts`) untuk suite tersuai (ditentukan pengguna) dan larian sejarah dalam SQLite.
+- Lapisan orkestrasi (`src/lib/evals/runtime.ts`) yang melaksanakan setiap kes dengan menghantar panggilan sebenar ke `POST /v1/chat/completions`, menangkap kependaman dan output serta meneruskan larian.
+- titik akhir REST di bawah `/api/evals/*` (pengesahan-pengurusan sahaja).
+- Permukaan papan pemuka di `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Konsep
 

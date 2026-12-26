@@ -4,12 +4,9 @@
 
 ---
 
-> **Son güncelleme:** 2026-08-28 — v3.8.51
-> Otomasyon için Claude Code becerilerinden yararlanan, sadeleştirilmiş sürüm akışı.
+> Otomasyon için Claude Code becerilerinden yararlanan kolaylaştırılmış sürüm akışı.
 >
-> **Sürümler arasında kuyruğu/dalı sorunsuz tutun:** bkz. [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` ailesi + `npm run check:release-green` + `/babysit` + gecelik çalışma). Bunu düzenli olarak
-> ve özellikle bu kontrol listesinden **önce** çalıştırmak, sürüm PR'ının sorunsuz başlamasını sağlar.
+> **Sürümler arasında queue/branch yeşil tutun:** bkz [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` ailesi + `npm run check:release-green` + `/babysit` + her gece). Bunu periyodik olarak — çalıştırmak ve özellikle** önce** bu kontrol listesi — PR sürümünün yeşil renkte başlamasını sağlar.
 
 ## Kısaca
 
@@ -41,6 +38,8 @@ npm run test:e2e           # isteğe bağlıdır ancak önerilir
 
 **Tek seferlik kurulum (sahip):** npmjs.com → paketi `omniroute` → Ayarlar → _Güvenilen Yayımcı_ → GitHub: sahip `diegosouzapw`, repo `OmniRoute`, iş akışı `npm-publish.yml` (ortam: yok). Bu gerçekleşene kadar otomatik adım `ENEEDAUTH` ile başarısız olur: `publish_mode=staged` (aşağıda) veya `direct` ile yeniden gönderme.
 
+Tarball'ını doğrulamak ve matrisi yayınlamadan yüklemek için `dry_run=true` ile aday ref'e `npm-publish.yml` gönderin. Çalıştırma özeti SHA-256 kaydeder.
+
 ### Aşamalı yayınlama (talep üzerine — `publish_mode=staged`)
 
 Npm-publish iş akışı artık doğrudan yayınlamıyor: paketlenmiş tarball'ı (`check:pack-boot`) önyükliyor ve ardından kayıt defterine park edilen tam baytların `npm stage publish` — çalıştırıyor,** kurulamaz** Sahibi onaylayana kadar. İnsan 2FA kapısı, kanıtın önüne değil, AFTER taşındı.
@@ -48,19 +47,31 @@ Npm-publish iş akışı artık doğrudan yayınlamıyor: paketlenmiş tarball'�
 **İş akışı yeşile döndükten sonra sahip akışı:**
 
 1. `npm stage list omniroute` — aşama kimliğini bulur (ayrıca iş akışı özetinde de yazdırılır).
-2. Aşamalı baytları doğrulayın (önerilen): `npm stage download <id>`, ardından indirilen tarball'ı geçici bir öneke yükleyin ve önyükleyin (`npm run check:pack-boot` aynı paketi → install → önyükleme kararını CI otomatikleştirir).
+2. Aşamalı baytları doğrulayın (önerilen): `npm stage download <id>`, ardından indirilen tarball'ı geçici bir öneke yükleyin ve önyükleyin (`npm run check:pack-boot` CI aynı paketi → install → önyükleme kararını otomatikleştirir).
 3. `npm stage approve <id>` — 2FA istemi IS yayınlama. `npm stage reject <id>` atar.
 4. Yayınlama sonrası net: yayınlama sonrası doğrulayıcı (v3.8.49 planının WS1.4'ü), genel kayıt defterinden yayınlanan sürümü temiz bir konteynere yükler ve önyükler.
 
 **Acil durum geri dönüşü:** `publish_mode=direct` ile `workflow_dispatch` eski `npm publish` anında geri yükler (yalnızca hazırlamanın kendisi hatalı davranıyorsa kullanın; nedenini kaydedin).
 
-**Tek seferlik sağlamlaştırma (sahibi, npmjs.com):** `omniroute` için Güvenilir Yayımcı'yı yalnızca aşama modunda yapılandırın; böylece sızdırılan uzun ömürlü bir belirteç, — CI yalnızca aşamalandırabileceği herhangi bir yerden doğrudan `npm publish` yapamayacaktır; yalnızca sahibinin 2FA sürümleri.
+**Tek seferlik sağlamlaştırma (sahibi, npmjs.com):** `omniroute` için Güvenilir Yayımcı'yı yalnızca aşama modunda yapılandırın; böylece sızdırılan uzun ömürlü bir belirteç, — CI yalnızca aşamalandırabileceği herhangi bir yerden doğrudan `npm publish` yapamaz; yalnızca sahibinin 2FA sürümleri.
 
 **Kırık eser oyun kitabı (değişmedi):** varsayılan refleks olarak `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (dakika, geri döndürülebilir); `npm unpublish` yalnızca 72h/no-dependents penceresinin içinde kullanın ve asla ilk hamle olarak kullanmayın. Docker: asla bir sürüm etiketini yeniden yazmayın — geri alma, `latest` son iyi özete yeniden işaret ediyor.
 
 **Docker Hub `latest` (her kararlı SemVer yayını için gereklidir):** `docker-publish` iş akışı etiketlemelidir** ikisi birden** `X.Y.Z` ve `should-promote-latest.sh` bunun en yüksek kararlı SemVer olduğunu kabul ettiğinde, `:latest` ile** aynı özet** . İşten sonra: Hub `latest` özeti yeni SemVer özetine eşittir ve `last_updated` taşınır. Sürüm notları yalnızca git'te bulunan düzeltmelerden bahsederken `:latest` eski bir yapıda bırakmayın. Hızlı başlangıçlar oluşturmak için `:latest` kullanın; GitOps `X.Y.Z` sabitlemeye devam etmelidir. [Docker sürüm kanallarına](../guides/DOCKER_GUIDE.md#release-channels) ve #10317 bakın.
 
-**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez.
+**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez. Bu havuzun Docker Hub'a genel bakışı elle ayarlanır: onu düzenleyen API, Organizasyon Erişim Belirteçlerini reddeder. `deploy/dockerhub/README.md` içeriğini, yayınlama iş akışının `diegosouzapw/omniroute` gönderdiği dosyanın aynısını yapıştırın.
+
+Aynı iş akışı, 30.06.2027 tarihine kadar her sürümü eski GHCR paketi `ghcr.io/diegosouzapw/omniroute` kopyalar, böylece buna sabitlenmiş yüklemeler güncellenmeye devam eder; dizini " `ghcr.io/cheaper-inference/omniroute` taşındı" açıklamasını taşır. `GHCR_LEGACY_TOKEN` sırrına ( `write:packages` ile `diegosouzapw` klasik kişisel erişim belirteci) ihtiyacı vardır; o olmadan bu iş "Eski GHCR aynası atlandı" uyarısıyla atlanır.
+
+### Dondurulmuş sürüm için aday resmi
+
+`docker-publish` varsayılan dal olmayı bıraktığında yayın dalına yapılan gönderimleri atlar. Etiketlemeden önce manuel olarak çalıştırın**Docker aday görseli** `ref` dondurulmuş sürüm dalına veya tam taahhüt SHA ayarlıyken. İş akışı görüntüyü oluşturur, oturum açma bilgilerini ve geçiş anahtarlarını duman testinden geçirir ve varsayılan olarak görüntüyü yayınlamadan 3 günlük çalıştırma yapısı olarak saklar.
+
+### DigitalOcean Pazaryeri görseli
+
+İş akışı varsayılan dala ulaştığında [DigitalOcean Marketplace görüntü iş akışı](../../.github/workflows/digitalocean-marketplace.yml) başarılı bir süreci takip edebilir** Docker Hub'da yayınla** istikrarlı bir etiket için koşun. Depo değişkeni `DO_MARKETPLACE_AUTO` yalnızca unset veya `off` olduğunda manuel göndermeye varsayılan olarak ayarlanır. Anlık görüntü için `build` ve HTTPS duman testini veya ayrıca test edilen anlık görüntüyü incelemeye göndermek için `submit` kullanın. Otomatik çalıştırmalar, mevcut anlık görüntüye sahip sürümleri atlar.
+
+Yeniden oluşturmak için yayın sürümünü manuel olarak gönderin. Varsayılan `submit=false` yapıları ve duman testleri; `submit=true` de sunar. Her iki tetikleyici de sürüm etiketi ve `cheaperinference/omniroute:latest` için eşleşen özetler gerektirir. Kimlik bilgileri ve liste doğrulaması için [resim kitine](../../deploy/digitalocean/README.md) bakın.
 
 ## Hotfix Hızlı Hattı (`hotfix` etiketi)
 
@@ -92,7 +103,7 @@ E2E matrisini herhangi bir etiket olmadan otomatik olarak atlar.
 - [ ] Bu sürüm için tüm açık Linear/issue öğeleri kapatıldı veya bir sonraki aşamaya aktarıldı
 - [ ] `release/vX.Y.0` şubesinde CI yeşili
 - [ ] Kodda `TODO(release)` işaretçisi yok: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker temel görüntüsü güncel (şu anda `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` temel görüntüsü güncel (şu anda `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Sürüm ve Değişiklik Günlüğü
 
@@ -151,7 +162,7 @@ Son değişiklikler: kapsamdan sonra `BREAKING CHANGE:` altbilgisini veya `!` ek
 ### Dokümantasyon
 
 - [ ] `npm run check:docs-sync` geçişleri (ön işleme göre otomatik çalıştırma)
-- [ ] `npm run check:docs-all` geçişleri (şemsiye: docs-sync + docs-counts + env-doc-sync + kullanımdan kaldırılmış sürümler + doc-links)
+- [ ] `npm run check:docs-all` geçer. Tavsiye niteliğindeki `check:deprecated-versions` açıkça OmniRoute (3.6.x ve öncesi) atfedilen sürümleri işaretler ve tarihleri göz ardı eder.
 - [ ] `npm run check:env-doc-sync` 0'dan çıkar — kodu ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sözleşmesi sağlam
 - [ ] `npm run check:doc-links` 0'dan çıkıyor — yeniden yapılanma sonrasında bozuk dahili işaretleme referansı yok
 - [ ] `docs/architecture/ARCHITECTURE.md` storage/runtime drift için incelendi
@@ -167,7 +178,7 @@ Son değişiklikler: kapsamdan sonra `BREAKING CHANGE:` altbilgisini veya `!` ek
 - [ ] `npm run i18n:check` kaynak dokümanlarla senkronize olarak 0 — çeviri durumundan (`.i18n-state.json`) çıkar (katı modda sürüklenmiş kaynaklar yoktur; son dakika doküman rötuşları için uyarı modu tavsiyesi kabul edilebilir, ancak etiketlemeden önce 0 olmalıdır)
 - [ ] `npm run i18n:check-ui-coverage` %80 kapsama tabanında veya üzerindeki her UI yerel ayarından 0 — çıkar
 - [ ] `npm run i18n:sync-ui:dry` 66 hedef yerel ayarın tamamında ( `en` kaynağı dışındaki her yerel ayar) 0 eksik anahtar bildirdi
-- [ ] Kaynak İngilizce dokümanlar değiştiyse etiketlemeden önce `npm run i18n:run` çalıştırın ( `.env` `OMNIROUTE_TRANSLATION_API_KEY` gerekir)
+- [ ] Kaynak İngilizce dokümanlar değiştiyse etiketlemeden önce `npm run i18n:run` çalıştırın ( `.env` içinde `OMNIROUTE_TRANSLATION_API_KEY` gerektirir)
 - [ ] Çeviri katkıları, küçük olması durumunda bir sonraki sürüme ertelenebilir ( CHANGELOG takip edin)
 
 ### Veritabanı Geçişleri
@@ -276,15 +287,15 @@ Dağıtma becerileri hafif rsync akışını kullanır — no `npm pack`, no `np
 Radar duyurusu kasıtlı olarak `active: false` ile gerçekleştirilir. Etkinleştirme, aşağıdaki her öğe kanıtlandıktan sonra ayrı bir değişikliktir:
 
 - [ ] Yığılmış tüm Radar PRs birleştirilir ve serbest bırakma ucu CI yeşil olur
-- [ ] Varsayılan olarak `RADAR_ENABLED` hala kapalıyken OSS Radar rotalarını konuşlandırın ve dumanlayın
-- [ ] Adlandırılmış Radar ana bilgisayarında `GET /planos`, `/termos`, `/privacidade` ve `/reembolso` öğelerini dumanlayın
+- [ ] Radar ekranlarının varsayılan olarak görünür olduğunu ve yayın senkronizasyonunun etkinleştirilene kadar boşta kaldığını dağıtın ve onaylayın
+- [ ] Adlandırılmış Radar ana bilgisayarında `GET /planos`, `/termos`, `/privacidade` ve `/reembolso` dumanlayın
 - [ ] Özel hizmette kayıt operatörü identity/contact/address ve sahibi onaylı yasal inceleme
 - [ ] Stripe Checkout'u ve imzalı web kancasını yalnızca test modunda kullanın
 - [ ] Onaylanmış sender/domain ile şifrelenmiş bir işlemsel e-posta teslimatı gerçekleştirin
 - [ ] Yedekleme geri yüklemesini ve denetimli, bütçe sınırı olan bir araştırma çalışmasını kanıtlayın
 - [ ] Bağış kanıtlarını kabul etmeden önce BRL/PIX inceleme politikasını onaylayın
 - [ ] Genel Ödemeyi yalnızca önceki kapılardan sonra etkinleştirin, ardından yeni `news.json` ID etkinleştirin
-- [ ] Ana sayfa banner'ının yerelleştirilmiş kopya kullandığını ve eski bir ID kapatıldıktan sonra yeni bir ID yeniden göründüğünü doğrulayın
+- [ ] Ana banner'ın yerelleştirilmiş kopya kullandığını ve eski bir ID kapatıldıktan sonra yeni bir ID yeniden göründüğünü doğrulayın
 
 ## Gömülü Hizmetler smoke testi (v3.8.4+)
 
@@ -399,7 +410,7 @@ Geliştirme yükseltme taahhüdü git plumbing ile oluşturulmuştur (hiçbir ç
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 

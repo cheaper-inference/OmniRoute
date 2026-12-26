@@ -4,26 +4,13 @@
 
 ---
 
-> **Bron van waarheid:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` en
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Laatst bijgewerkt:** 2026-06-28 — v3.8.40
+> **Bron van waarheid:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` en `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute wordt geleverd met een pluginsysteem in WordPress-stijl. Plugins zijn zelfstandige
-mappen — elk met een `plugin.json`-manifest en een invoerbestand — die inhaken
-op de aanvraagpijplijn (`onRequest` / `onResponse` / `onError`) en op
-levenscyclusgebeurtenissen (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute levert een plug-insysteem in WordPress-stijl. Plug-ins zijn op zichzelf staande mappen — elk met een `plugin.json` manifest en een invoerbestand — die inhaken in de aanvraagpijplijn (`onRequest` / `onResponse` / `onError`) en in levenscyclusgebeurtenissen (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-De **Plugin Marketplace** is de ontdekkingslaag boven op dat systeem. Deze
-biedt een doorzoekbare catalogus met installeerbare plugins. Standaard bestaat de catalogus uit
-een klein ingebouwd basisregister; een beheerder kan een aangepaste externe
-register-URL instellen. In dat geval wordt het ophalen beveiligd met een DNS-gebaseerde SSRF-beveiliging
-(zie [Beveiliging](#security)).
+De** Plug-in marktplaats** is de ontdekkingslaag bovenop dat systeem. Het toont een doorzoekbare catalogus van installeerbare plug-ins. Standaard is de catalogus een klein, ingebouwd zaadregister; een operator kan het verwijzen naar een aangepast extern register URL, in welk geval het ophalen wordt versterkt door een DNS-omzettende SSRF guard (zie [Beveiliging](#security) ).
 
-Elke pluginroute is **uitsluitend via loopback bereikbaar** (niveau 1 — `LOCAL_ONLY`): plugins laden
-code en voeren deze uit in childprocessen, waardoor de routes niet bereikbaar zijn vanaf een
-niet-loopbackoorsprong, ongeacht de authenticatie. Zie
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Elke plug-inroute is dat wel** alleen loopback** (Tier 1 — `LOCAL_ONLY`): plug-ins laden en voeren code uit in onderliggende processen, zodat de routes onbereikbaar zijn vanaf een niet-loopback-oorsprong, ongeacht auth. Zie [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Hoe het past Together
 
@@ -82,18 +69,19 @@ inhoud retourneert, registreert `listMarketplacePlugins()` een waarschuwing en v
 
 Voor alle eindpunten is beheerauthenticatie vereist (`requireManagementAuth`)** En** zijn alleen loopback — `/api/plugins` en `/api/plugins/` worden vermeld in `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Eindpunt                         | Methode | Beschrijving                                                    |
-| -------------------------------- | ------- | --------------------------------------------------------------- |
-| `/api/plugins`                   | GET     | Lijst met geïnstalleerde plug-ins (optioneel `?status=` filter) |
-| `/api/plugins`                   | POST    | Installeer een plug-in vanuit de map met plug-inbronnen         |
-| `/api/plugins/scan`              | POST    | Scan de map met plug-ins en registreer nieuwe plug-ins          |
-| `/api/plugins/marketplace`       | GET     | Lijst met marktplaatscatalogusitems                             |
-| `/api/plugins/[name]`            | GET     | Ontvang geïnstalleerde plug-indetails                           |
-| `/api/plugins/[name]`            | DELETE  | Een plug-in verwijderen                                         |
-| `/api/plugins/[name]/activate`   | POST    | Activeren ( + registerhaken laden)                              |
-| `/api/plugins/[name]/deactivate` | POST    | Deactiveren ( `onDeactivate` afvuren, hooks afmelden)           |
-| `/api/plugins/[name]/config`     | GET     | Haal plug-inconfiguratie + -configuratieschema op               |
-| `/api/plugins/[name]/config`     | PUT     | Update plug-inconfiguratie (gevalideerd volgens schema)         |
+| Eindpunt                           | Methode | Beschrijving                                                    |
+| ---------------------------------- | ------- | --------------------------------------------------------------- |
+| `/api/plugins`                     | GET     | Lijst met geïnstalleerde plug-ins (optioneel `?status=` filter) |
+| `/api/plugins`                     | POST    | Installeer een plug-in vanuit de map met plug-inbronnen         |
+| `/api/plugins/scan`                | POST    | Scan de map met plug-ins en registreer nieuwe plug-ins          |
+| `/api/plugins/marketplace`         | GET     | Lijst met marktplaatscatalogusitems                             |
+| `/api/plugins/marketplace/install` | POST    | Installeer een marktplaatsplug-in op naam (+ -versie)           |
+| `/api/plugins/[name]`              | GET     | Ontvang geïnstalleerde plug-indetails                           |
+| `/api/plugins/[name]`              | DELETE  | Een plug-in verwijderen                                         |
+| `/api/plugins/[name]/activate`     | POST    | Activeren ( + registerhaken laden)                              |
+| `/api/plugins/[name]/deactivate`   | POST    | Deactiveren ( `onDeactivate` afvuren, hooks afmelden)           |
+| `/api/plugins/[name]/config`       | GET     | Haal plug-inconfiguratie + -configuratieschema op               |
+| `/api/plugins/[name]/config`       | PUT     | Update plug-inconfiguratie (gevalideerd volgens schema)         |
 
 Het `GET /api/plugins` `status` filter accepteert een van `installed` / `active` / `inactive` / `error`. Een ongeldige waarde retourneert `400`.
 
@@ -113,9 +101,9 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-De `path` moet een zijn** absoluut** pad naar een map** in de map met plug-inbronnen** : `plugin-sources` naast de root van de plug-in, dus standaard `~/.omniroute/plugin-sources/`, of `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` als die variabele is ingesteld (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Kopieer of kloon eerst de plug-in daar. De installatie wordt geweigerd met `400` als het pad `..` of een null-byte bevat, buiten die map ligt, daarbuiten wordt omgezet via een symlink, een symlink bevat waarvan het doel daarbuiten ligt, of als de map niet bestaat. De bronmap moet een geldige `plugin.json` bevatten (of een ouder ervan zijn). Bij succes is het antwoord `201` met de geïnstalleerde plug-inrij.
+De `path` moet een zijn** absoluut** pad naar een map** in de map met plug-inbronnen** : `plugin-sources` naast de root van de plug-in, dus standaard `~/.omniroute/plugin-sources/`, of `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` als die variabele is ingesteld (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Kopieer of kloon eerst de plug-in daar. De installatie wordt geweigerd met `400` als het pad `..` of een null-byte bevat, buiten die map ligt, daarbuiten wordt omgezet via een symlink, een symlink bevat waarvan het doel daarbuiten ligt, of als de map niet bestaat. De bronmap moet een geldige `plugin.json` bevatten (of een ouder daarvan zijn). Bij succes is het antwoord `201` met de geïnstalleerde plug-inrij.
 
-In tegenstelling tot de andere plug-inroutes vereist deze de beheerreferentie (een dashboardsessie of een API -sleutel met beheerbereik), zelfs als inloggen is uitgeschakeld (`requireLogin=false`): het installeren van code is nooit een anonieme actie.
+In tegenstelling tot de andere plug-inroutes vereist deze de beheerreferentie (een dashboardsessie of een API -sleutel met beheerbereik), zelfs als inloggen is uitgeschakeld (`requireLogin=false`): het installeren van code is nooit een anonieme actie. Hetzelfde geldt voor `POST /api/plugins/marketplace/install` (body `{ "name": "<plugin>" }`).
 
 ### Blader door de marktplaats
 
@@ -123,6 +111,41 @@ In tegenstelling tot de andere plug-inroutes vereist deze de beheerreferentie (e
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Ondertekende installatie (opt-in)
+
+Achter de `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` -functievlag (standaard uitgeschakeld), installeert `POST /api/plugins/marketplace/install` alleen vanaf de** officieel ondertekende index** . Met de vlag uit is er niets van toepassing en is het oorspronkelijke contract (inclusief een aangepast register URL) ongewijzigd.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+In deze modus is de `version` vereist. Stappen, allemaal in `src/lib/plugins/`:
+
+1. Haal de index en de bijbehorende handtekening op (`marketplace.ts`, via `safeOutboundFetch` met de `public-only` guard, time-outs en maatlimieten).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) controleert de Ed25519-handtekening via de** exacte bytes** ontvangen, met elke momenteel vertrouwde sleutel, en parseert ze vervolgens alleen met een gesloten Zod schema: HTTPS download URL, verplichte SHA-256 per pakket, unieke naam + versie en een `issuedAt` / `expiresAt` -venster dat de huidige tijd moet bevatten.
+3. Zoek de exacte `name` + `version` op in de geverifieerde index.
+4. Download het pakket en `verifyMarketplaceArchive()` vergelijkt de SHA-256 met de samenvatting van de ondertekende indexlijsten.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) pakt dezelfde bytes uit in een privé staging-directory. Het schrijft alleen reguliere bestanden en mappen, en weigert links, absolute of `..` -paden, backslashes, NUL bytes, dubbele paden, meer dan 2000 vermeldingen en meer dan 50 MiB uitgepakt. Het archief moet precies één `plugin.json` bevatten, in de hoofdmap of één map lager, waarvan `name` en `version` gelijk zijn aan de ondertekende invoer.
+6. Alleen dan wordt `pluginManager.install()` aangeroepen, met de uitgepakte map. Dit omvat het upgradepad van een reeds geïnstalleerde plug-in.
+
+Een fout in een verificatiestap veroorzaakt een `MarketplaceIntegrityError` voordat de manager wordt bereikt, zodat een geïnstalleerde plug-in en de geregistreerde versie ervan blijven zoals ze waren. Een door `pluginManager.install()` gegenereerde fout volgt het bestaande gedrag van de manager en kan de plug-in geregistreerd laten. Het antwoord op een verificatiefout is een vast bericht (`400` verificatiefout, `404` onbekende naam + versie, `502` index of pakket onbereikbaar, `503` niet geconfigureerd) met de falende stap in `error.reason`; stroomopwaartse hosts, paden en stacktraces worden nooit geretourneerd.** Een fout in de ondertekende modus maakt nooit een niet-ondertekende installatie mogelijk** : deze modus leest de `pluginMarketplaceUrl` -instelling helemaal niet.
+
+#### Wat de eigenaar verstrekt voordat hij de vlag aanzet
+
+Het vertrouwensanker is `OFFICIAL_MARKETPLACE_TRUST` in `src/lib/plugins/marketplaceIntegrity.ts`. Het wordt verzonden** leeg** :
+
+- `keys`: de officiële Ed25519 publieke sleutel(s), base64 SPKI-DER of PEM. Voeg voor een rotatie de nieuwe sleutel toe en geef de oude een `notAfter` voor het overlapvenster; verouderde en verkeerd opgemaakte sleutels worden overgeslagen. Alleen publieke sleutels horen in de repository.
+- `indexUrl` en `signatureUrl`: HTTPS URLs van de index JSON en van zijn vrijstaande signatuur (base64 Ed25519 over de exacte indexbytes).
+
+Hoewel een van deze leeg is, zorgt het inschakelen van de vlag ervoor dat elke installatie mislukt met `503` ("niet geconfigureerd"): de vlag kan niet worden gebruikt om iets te omzeilen.
+
+#### Aangepaste registers (toekomstige stap)
+
+Ondertekende verificatie heeft alleen betrekking op de officiële index. Een aangepast register dat is ondertekend met een door de operator gekozen sleutel is een aparte, latere stap: het zou een tweede `MarketplaceTrustSource` (index URL, handtekening URL, sleutels) toevoegen, geselecteerd door een expliciet veld van het installatieverzoek. Het uitbreidingspunt is gedocumenteerd in `marketplaceIntegrity.ts`; het is niet geïmplementeerd en de `pluginMarketplaceUrl` -instelling wordt nooit behandeld als een vertrouwensbron.
 
 ### Update plug-inconfiguratie
 
@@ -133,7 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` valideert elke opgegeven waarde tegen de `configSchema` van de plug-in (gedeclareerd in het manifest): `number` velden respecteren `min`/`max`, `select` -velden moeten overeenkomen met de gedeclareerde `enum`. Sleutels die niet in het schema aanwezig zijn, worden toegelaten.
+`PUT .../config` valideert de body tegen de `configSchema` van de plug-in (gedeclareerd in het manifest) met `validatePluginConfig()` van `src/lib/plugins/manifest.ts`: elke sleutel moet worden gedeclareerd in het schema, waarden moeten overeenkomen met het gedeclareerde type, `number` -velden respecteren `min`/`max` en `select` -velden moeten overeenkomen met de gedeclareerde `enum`. Elke overtreding retourneert `400` en er wordt niets opgeslagen. Een plug-in die geen `configSchema` declareert, heeft geen configureerbare sleutels, dus het verzoek wordt geweigerd met `400` ("Plug-in declareert geen configureerbare sleutels").
 
 ## Configuratie
 
@@ -213,7 +236,7 @@ Een URL die een van beide lagen faalt, breekt het verzoek niet af — De marktpl
 
 ### Isolatie van plug-inuitvoering
 
-> **Plug-ins zijn niet in een sandbox geplaatst.** Het kind is een gewoon Node.js proces dat wordt uitgevoerd als de OmniRoute gebruiker, zonder VM context en zonder Node.js toestemmingsvlaggen, dus de plug-incode kan elk bestand lezen en schrijven dat de gebruiker kan, programma's uitvoeren en het netwerk bereiken. `requires.permissions` beslist alleen welke omgevingsvariabelen het kind krijgt; de overige machtigingen worden niet afgedwongen. Installeer alleen plug-ins die u vertrouwt. De onderstaande procesgrens bevat crashes en vastlopen; het is geen veiligheidsgrens.
+> **Plug-ins worden standaard niet in een sandbox geplaatst.** Het kind is een gewoon Node.js proces dat wordt uitgevoerd als de OmniRoute gebruiker, zonder VM context en zonder Node.js toestemmingsvlaggen, dus de plug-incode kan elk bestand lezen en schrijven dat de gebruiker kan, programma's uitvoeren en het netwerk bereiken. `requires.permissions` beslist alleen welke omgevingsvariabelen het kind krijgt; de overige machtigingen worden niet afgedwongen. De opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` -functievlag (standaard uitgeschakeld) voert elke plug-in uit onder het Node.js -machtigingsmodel dat is opgebouwd op basis van die machtigingen, behalve `network`, die Node.js niet kan beperken (zie [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Installeer alleen plug-ins die u vertrouwt. De onderstaande procesgrens bevat crashes en vastlopen; het is geen veiligheidsgrens.
 
 - **Procesisolatie** — `loadPlugin()` (`src/lib/plugins/loader.ts`) brengt elke plug-in voort in een apart Node.js onderliggend proces en communiceert via IPC. Hook-oproepen hebben een time-out met `SIGTERM` → `SIGKILL` escalatie.
 - **Env-toelatingslijst** — het kind ontvangt alleen een reeks omgevingsvariabelen die op de toelatingslijst staan; de bredere set wordt alleen verleend als het manifest de `env` toestemming vraagt.

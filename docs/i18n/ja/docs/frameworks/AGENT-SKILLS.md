@@ -4,21 +4,20 @@
 
 ---
 
-> **信頼できる情報源:** `src/lib/agentSkills/`（カタログ、ジェネレーター、パーサー）+ `skills/` ディレクトリ（SKILL.md ファイル）
-> **最終更新:** 2026-08-02 — v3.8.50
+> **真実の情報源:** `src/lib/agentSkills/` (カタログ、ジェネレーター、パーサー) + `skills/`ディレクトリ (SKILL.mdファイル)
 
-Agent Skills は、外部エージェント、MCP クライアント、A2A オーケストレーターに OmniRoute の REST API と CLI の使用方法を教える、構造化された SKILL.md ファイルです。[Omni Skills](./SKILLS.md)（OmniRoute 内部で実行される LLM ツール定義）とは異なり、Agent Skills は_ドキュメントカタログ_であり、エージェントのコンテキストに静的な Markdown として直接提供できます。
+エージェント スキルは、外部エージェント、 MCPクライアント、 A2AオーケストレーターにOmniRouteのREST APIおよびCLIの使用方法を教える構造化されたSKILL.mdファイルです。[オムニ スキル](./SKILLS.md)( OmniRoute内で実行されるLLMツール定義) とは異なり、エージェント スキルは、エージェント コンテキストに直接入力できる _ドキュメント カタログ_ —静的マークダウンです。
 
 ---
 
 ## 概要
 
-このカタログには **45 個の Agent Skills**（REST API 23 個 + CLI 21 個 + 設定ワークフロー 1 個）が含まれています。各スキルには以下があります。
+カタログには以下の内容が含まれています**45 エージェントスキル**(23 REST API + 21 CLI + 1 構成ワークフロー)。各スキルには次のような特徴があります。
 
-- **正規 ID**（`omni-auth`、`cli-serve` など）
-- YAML フロントマター（`name`、`description`）と内容豊富な Markdown 本文を含む、`skills/{id}/SKILL.md` の **SKILL.md** ファイル
-- OpenAPI 仕様と CLI レジストリから派生した **REST エンドポイント**（API スキル）または **CLI サブコマンド**（CLI スキル）
-- ライブ取得用の **GitHub raw URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- あ**正規ID** (`omni-auth`、 `cli-serve`など)
+- あ**SKILL.md** YAMLフロントマッター (`name`、 `description`) +リッチ マークダウン ボディを使用した`skills/{id}/SKILL.md`内のファイル
+- **RESTエンドポイント**(APIスキル) または**CLIサブコマンド**(CLIスキル) OpenAPI仕様およびCLIレジストリから派生
+- あ**GitHub生URL**ライブフェッチの場合: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ A2A スキル `list-capabilities` は、全 45 スキルのカタログを Markd
 
 ---
 
-## カタログ — 45 個のスキル ID
+## カタログ— 45 スキルIDs
 
-### API スキル（23）
+### APIスキル (23)
 
-| ID                     | 領域            | エントリーポイント                             |
-| :--------------------- | :-------------- | :--------------------------------------------- |
-| `omni-auth`            | auth            | 認証とセッション管理                           |
-| `omni-providers`       | providers       | プロバイダー接続管理                           |
-| `omni-models`          | models          | モデルカタログと機能                           |
-| `omni-combos-routing`  | combos-routing  | コンボルーティング戦略                         |
-| `omni-api-keys`        | api-keys        | API キー管理                                   |
-| `omni-usage-logs`      | usage-logs      | 使用量とコストのログ                           |
-| `omni-budget`          | budget          | 予算ガード                                     |
-| `omni-settings`        | settings        | グローバル設定                                 |
-| `omni-proxies`         | proxies         | プロキシプール管理                             |
-| `omni-cache`           | cache           | セマンティックキャッシュとプロンプトキャッシュ |
-| `omni-compression`     | compression     | コンテキスト圧縮エンジン                       |
-| `omni-context-rtk`     | context-rtk     | RTK 圧縮                                       |
-| `omni-resilience`      | resilience      | サーキットブレーカーとクールダウン             |
-| `omni-cli-tools`       | cli-tools       | CLI ツールの REST プロキシ                     |
-| `omni-tunnels`         | tunnels         | トンネル管理                                   |
-| `omni-sync-cloud`      | sync-cloud      | クラウド同期                                   |
-| `omni-db-backups`      | db-backups      | データベースバックアップ                       |
-| `omni-webhooks`        | webhooks        | Webhook イベントディスパッチャー               |
-| `omni-mcp`             | mcp             | MCP サーバー（110 ツール、3 トランスポート）   |
-| `omni-agents-a2a`      | agents-a2a      | A2A エージェントプロトコル                     |
-| `omni-version-manager` | version-manager | バージョンと更新の管理                         |
-| `omni-inference`       | inference       | 直接推論 / 補完                                |
+| ID                     | エリア                     | エントリーポイント                         |
+| :--------------------- | :------------------------- | :----------------------------------------- |
+| `omni-auth`            | 認証                       | 認証+セッション管理                        |
+| `omni-providers`       | プロバイダー               | プロバイダー接続管理                       |
+| `omni-models`          | モデル                     | モデルのカタログと機能                     |
+| `omni-combos-routing`  | コンボルーティング         | コンボルーティング戦略                     |
+| `omni-api-keys`        | APIキー                    | APIキー管理                                |
+| `omni-usage-logs`      | 使用ログ                   | 使用量とコストのログ                       |
+| `omni-budget`          | 予算                       | 予算の守り手                               |
+| `omni-settings`        | 設定                       | グローバル設定                             |
+| `omni-proxies`         | プロキシ                   | プロキシプール管理                         |
+| `omni-cache`           | キャッシュ                 | セマンティック+プロンプト キャッシュ       |
+| `omni-compression`     | 圧縮                       | コンテキスト圧縮エンジン                   |
+| `omni-context-rtk`     | コンテキスト-rtk           | RTK圧縮                                    |
+| `omni-resilience`      | 回復力                     | サーキットブレーカー+クールダウン          |
+| `omni-cli-tools`       | クリツール                 | CLIツールRESTプロキシ                      |
+| `omni-tunnels`         | トンネル                   | トンネル管理                               |
+| `omni-sync-cloud`      | 同期クラウド               | クラウド同期                               |
+| `omni-db-backups`      | データベースのバックアップ | データベースのバックアップ                 |
+| `omni-webhooks`        | Webhook                    | Webhook イベント ディスパッチャー          |
+| `omni-mcp`             | mcp                        | MCPサーバー (110 ツール、3 トランスポート) |
+| `omni-agents-a2a`      | agents-a2a                 | A2Aエージェントプロトコル                  |
+| `omni-version-manager` | バージョンマネージャー     | バージョンとアップデートの管理             |
+| `omni-inference`       | 推論                       | 直接推論/補完                              |
 
-### CLI スキル（21）
+### CLIスキル (21)
 
-| ID                    | 領域               | CLI コマンドルート      |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | エリア                | CLIコマンドルート       |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | クリサーブ            | `omniroute serve`       |
+| `cli-health`          | クリヘルス            | `omniroute health`      |
+| `cli-providers`       | cliプロバイダー       | `omniroute providers`   |
+| `cli-keys`            | cliキー               | `omniroute keys`        |
+| `cli-models`          | cliモデル             | `omniroute models`      |
+| `cli-chat`            | クリチャット          | `omniroute chat`        |
+| `cli-routing`         | cli-ルーティング      | `omniroute combo`       |
+| `cli-resilience`      | cli レジリエンス      | `omniroute resilience`  |
+| `cli-compression`     | cli 圧縮              | `omniroute compression` |
+| `cli-contexts`        | cli コンテキスト      | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-コスト-使用量     | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cliトンネル           | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-バックアップ-同期 | `omniroute backup`      |
+| `cli-policy-audit`    | cli-ポリシー-監査     | `omniroute policy`      |
+| `cli-batches`         | cli バッチ            | `omniroute batches`     |
+| `cli-eval`            | cli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-プラグイン-スキル | `omniroute plugin`      |
+| `cli-setup`           | cli-セットアップ      | `omniroute setup`       |
+| `cli-skill-collector` | cli-セットアップ      | `omniroute skills`      |
 
-### 構成ワークフロー（1）
+### 設定ワークフロー (1)
 
-| ID                 | 領域             | エントリーポイント           |
-| :----------------- | :--------------- | :--------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI の設定ワークフロー |
+| ID                 | エリア                | エントリーポイント        |
+| :----------------- | :-------------------- | :------------------------ |
+| `config-codex-cli` | 構成-コーデックス-cli | Codex CLI構成ワークフロー |
 
 ---
 
-## 外部エージェントがスキルを利用する方法
+## 外部エージェントがスキルを消費する方法
 
-### 1. REST 経由での検出
+### 1. RESTによる検出
 
 ```bash
-# カタログ全体を取得
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# コンテキスト注入用の SKILL.md を取得
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP 経由での検出
+### 2. MCPによる検出
 
 ```typescript
-// Claude Desktop / Cursor MCP クライアント内:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → 各項目に rawUrl を含む AgentSkill の配列
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A 経由での検出
+### 3. A2Aによる検出
 
 ```python
 import requests
@@ -240,43 +237,43 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table は、45 個すべてのスキル ID と rawUrl 列を含む Markdown テーブル
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. GitHub raw からの直接取得（サーバー不要）
+### 4. GitHub直接フェッチ (サーバーは不要)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
 ---
 
-## ジェネレーター
+## ジェネレータ
 
-ジェネレーターは、キュレーションされたカタログ、OpenAPI 仕様、CLI レジストリを読み込み、各エントリの `skills/{id}/SKILL.md` を生成します。
+ジェネレーターは、厳選されたカタログ+ OpenAPI spec + CLIレジストリを読み取り、各エントリの`skills/{id}/SKILL.md`を書き込みます。
 
 ```bash
-# プレビュー（ドライラン、書き込みなし）
+# Preview (dry run, no writes)
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":true}'
 
-# 完全な再生成
+# Full regeneration
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"prune":false}'
 
-# 指定した ID を再生成
+# Regenerate specific IDs
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"onlyIds":["omni-providers","cli-serve"]}'
 ```
 
-ジェネレーターのレスポンスは `GeneratorReport` です。
+ジェネレーターの応答は`GeneratorReport`です。
 
 ```json
 {
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## カバレッジ API
+## 適用範囲API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

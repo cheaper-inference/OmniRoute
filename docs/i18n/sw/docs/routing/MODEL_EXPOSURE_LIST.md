@@ -24,12 +24,14 @@ Zote zinakubali hadi maingizo 500 ya hadi herufi 200 kila moja (Zod-iliyothibiti
 
 Utangulizi: orodha ya kunyimwa inakaguliwa kwanza (ingizo lililokataliwa hufichwa kila wakati, hata ikiwa pia linalingana na orodha ya vibali); wakati orodha ya viingilio haina tupu, ni maingizo tu yanayolingana na kuishi.
 
-## Vichocheo viwili, sio moja
+## Sehemu mbili za udhibiti, si moja
 
-Somo kutoka #6512 (kichujio cha katalogi cha `hidePaidModels` -only bado huruhusu `auto/*` njia hadi kwa muundo unaolipishwa, kwa kuwa kidimbwi cha wagombeaji wa mchanganyiko kilijengwa kivyake) kinatumika sawa hapa. Kivumishi kinacholingana `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kinaitwa kutoka BOTH:
+Somo kutoka #6512 (kichujio cha katalogi cha `hidePaidModels` pekee bado kiliruhusu `auto/*` kuelekeza kwenye
+modeli ya kulipia, kwa kuwa kundi la watahiniwa wa mchanganyiko lilijengwa bila kutegemea kichujio hicho) linatumika vivyo hivyo hapa.
+Kigezo cha ulinganishaji `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kinaitwa kutoka kwenye ZOTE:
 
-- `src/app/api/v1/models/catalog.ts` — uorodheshaji wa `/v1/models` wenyewe, katika sehemu zile zile 5 za chokepoints `shouldHidePaid()` tayari milango (tuli `PROVIDER_MODELS`, safu mlalo za watoa huduma zilizosawazishwa, safu mlalo maalum, safu mlalo zinazoungwa mkono na lakabu, safu mlalo-rudi nyuma).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — iliyoitwa kutoka `virtualFactory.ts::buildPreparedPool`, mara tu baada ya simu sawa `filterPaidOnlyCandidates()`, kwa hivyo mtindo uliokataliwa hauwezi kamwe kuchaguliwa kwenye dimbwi la mgombea wa `auto/*` pia.
+- `src/app/api/v1/models/catalog.ts` — uorodheshaji wenyewe wa `/v1/models`, kwenye vituo vilevile 5 vya udhibiti kwa kila chanzo ambavyo `shouldHidePaid()` tayari hudhibiti (static `PROVIDER_MODELS`, safu za mtoa huduma zilizosawazishwa, safu maalum, safu zinazotegemea lakabu, safu za urejeshaji wa kiotomatiki zinazodhibitiwa), pamoja na kitanzi cha vitambulisho tupu vya asili ya Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) na safu za mazungumzo za katalogi hai ya OpenRouter (#20970).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kinaitwa kutoka `virtualFactory.ts::buildPreparedPool`, mara tu baada ya mwito sawia wa `filterPaidOnlyCandidates()`, ili modeli iliyokataliwa isiwahi kuchaguliwa kwenye kundi la watahiniwa la `auto/*` pia.
 
 ## NOT imechujwa nini
 
@@ -48,3 +50,24 @@ Kama orodha zilizo hapo juu, inabadilisha tu tangazo:
 - kitambulisho cha wazi `provider/model` bado kinatuma, na `GET /v1/models/{id}` bado inasuluhisha;
 - orodha ya dashibodi (`GET /api/models/catalog`, inayotumiwa na wachukuaji wa mfano) haijapunguzwa;
 - haijaakisiwa katika madimbwi ya wagombea wa `auto/*`, kwa hivyo mchanganyiko wa `auto/*` huweka kundi lao kamili.
+
+## Katalogi konda (`leanCatalog`)
+
+boolean ya kuchagua kuingia, `false` kwa chaguo-msingi, kwa wateja wanaosonga kwenye orodha ndefu ya `/v1/models` iliyojaa vibadala vya sintetiki (#9418, #13562). Swichi moja inatumika, kwa uorodheshaji wa umma pekee:
+
+- `hideAutoCombos` — michanganyiko ya `auto/*` iliyojengewa ndani haijatangazwa;
+- `hideNoThinkVariants` — vioo vya `no-think/*` havitangazwi;
+- hakuna viambishi vya kiambishi cha juhudi (`-low` / `-medium` / `-high`), athari sawa na `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- viambishi awali vya kisheria tu — kila modeli imeorodheshwa mara moja chini ya kitambulisho chake halisi cha mtoa huduma badala ya mara mbili (pak + kisheria). Hoja ya wazi `?prefix=alias|canonical|dual` bado itashinda.
+
+Mchanganyiko wako mwenyewe hubaki kwenye orodha. Igeuze** Mipangilio → Uelekezaji wa Miundo ya → API uorodheshaji** , au na `PATCH /api/settings {"leanCatalog": true}`.
+
+Kama orodha zingine kwenye ukurasa huu inabadilisha tangazo pekee: kila kitambulisho kilichofichwa bado kinapitia kinapotumwa kwa uwazi, na katalogi ya dashibodi (`GET /api/models/catalog`) haijapunguzwa.
+
+## Mtoa huduma katika majina ya mifano (`catalogProviderInName`)
+
+boolean ya kujijumuisha, `false` kwa chaguo-msingi, kwa wateja wanaoonyesha `name` ya kielelezo pekee na kwa hivyo haiwezi kujua ni mtoa huduma gani ambaye njia za safu mlalo kwenda (#20369, #4516). Inapokuwa `true`, `name` ya kila safu ya mtoa huduma katika orodha ya umma huishia na ` · <Provider>`, kwa mfano `Claude Haiku 5.5 · OpenRouter`. Lebo hii inahitaji bendera `MODEL_CATALOG_INCLUDE_NAMES` kuwezeshwa, ambayo ndiyo chaguomsingi yake. Bendera hiyo inapozimwa, uorodheshaji huondoa `name` kutoka kwa kila safu, kwa hivyo kiambishi tamati hakionekani hata wakati `catalogProviderInName` ni kweli.
+
+Igeuze** Mipangilio → Uelekezaji wa Miundo ya → API uorodheshaji** , au na `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Mpangilio hubadilisha majina ya onyesho huku ukihifadhi modeli IDs, uelekezaji na vichujio vya katalogi. Inaweza kuwezeshwa kwa kujitegemea `leanCatalog`.

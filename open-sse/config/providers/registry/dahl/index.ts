@@ -8,7 +8,7 @@ import type { RegistryEntry } from "../../shared.ts";
  * avoid browser CORS). The response `{ available_tokens, token }` yields
  * the API key stored as connection authType "apikey".
  *
- * Models are hardcoded — MiniMax M2.7 and Kimi K2.6.
+ * The static model list follows Dahl's public /v1/models catalog.
  */
 export const dahlProvider: RegistryEntry = {
   id: "dahl",
@@ -23,6 +23,7 @@ export const dahlProvider: RegistryEntry = {
   defaultContextLength: 200000,
   models: [
     { id: "MiniMaxAI/MiniMax-M2.7", name: "MiniMax M2.7" },
-    { id: "moonshotai/Kimi-K2.6", name: "Kimi K2.6" },
+    { id: "deepseek-ai/DeepSeek-V4-Flash-0731", name: "DeepSeek V4 Flash" },
+    { id: "zai-org/GLM-5.3-Flash", name: "GLM 5.3 Flash" },
   ],
 };

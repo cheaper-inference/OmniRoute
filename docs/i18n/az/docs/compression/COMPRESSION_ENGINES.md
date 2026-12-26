@@ -51,178 +51,118 @@ daralda bilər, onu heç vaxt OmniRoute-un ölçülmüş nəticələrindən kən
 
 ## Mühərrik reyestri
 
-Reyestr `open-sse/services/compression/engines/registry.ts` faylında yerləşir. Mühərriklər ortaq
-bir müqavilə təqdim edir:
+Reyestr `open-sse/services/compression/engines/registry.ts` yaşayır. Mühərriklər ortaq müqaviləni ifşa edir:
 
-- `id`: `caveman` və ya `rtk` kimi sabit mühərrik identifikatoru
-- `apply(text, config)`: yığılmış konveyerlər tərəfindən istifadə edilən köhnə icra yolu
-- `compress(input, config)`: mətn + statistika qaytaran əsas icra yolu
-- `getConfigSchema()`: etibarlı konfiqurasiyanın JSON-Schema-ya bənzər strukturunu qaytarır
+- `id`: `caveman` və ya `rtk` kimi sabit mühərrik id
+- `apply(text, config)`: yığılmış boru kəmərləri tərəfindən istifadə edilən köhnə icra yolu
+- `compress(input, config)`: mətn + statistikasını qaytaran əsas icra yolu
+- `getConfigSchema()`: etibarlı konfiqurasiyanın JSON-Sxema kimi formasını qaytarır
 - `validateConfig(config)`: `{ valid, errors[] }` qaytarır
 
-Qeydiyyat üçün `registerCompressionEngine(engine)` (və ya mürəkkəb hallar üçün `registerEngine`)
-istifadə olunur və qəbul etməzdən əvvəl `assertValidEngine()` və `validateConfig(defaultConfig)` çağırılır.
-İcra zamanı mühərriki silmək üçün `unregisterCompressionEngine(id)` istifadə edin.
+Qeydiyyat qəbul etməzdən əvvəl `assertValidEngine()` və `validateConfig(defaultConfig)` çağıran `registerCompressionEngine(engine)` (və ya qabaqcıl hallar üçün `registerEngine` ) istifadə edir. Mühərriki iş vaxtında çıxarmaq üçün `unregisterCompressionEngine(id)` istifadə edin.
 
-`strategySelector.ts` sıxılma işə salınmazdan əvvəl daxili mühərrikləri qeydiyyata alır. Bu, önizləmə,
-icra zamanı sıxılma, yığılmış rejim, testlər və gələcək mühərriklər üçün eyni icra yolundan istifadə etməyə imkan verir.
+`strategySelector.ts` sıxılmadan əvvəl quraşdırılmış mühərrikləri qeyd edir. Bu, önizləmə, iş vaxtının sıxılması, yığılmış rejim, testlər və gələcək mühərriklərə eyni icra yolundan istifadə etməyə imkan verir.
 
-### MCP təsvirinin sıxılması (əlaqəli)
+### MCP təsviri sıxılma (əlaqəli)
 
-Ayrı bir reyestr MCP alət təsvirlərinin metadatasını reyestr səviyyəsində sıxır — baxın:
-`open-sse/mcp-server/descriptionCompressor.ts` və [MCP-SERVER.md](../frameworks/MCP-SERVER.md). O, Caveman
-qaydalarından təkrar istifadə edir, lakin sorğu faydalı yükü deyil, alət metadatası üzərində işləyir.
+Ayrı bir reyestr MCP alətinin təsviri metadatasını reyestr səviyyəsində — sıxışdırır, bax `open-sse/mcp-server/descriptionCompressor.ts` və [MCP-SERVER.md](../frameworks/MCP-SERVER.md). O, Caveman qaydalarını təkrar istifadə edir, lakin faydalı yükləri tələb etmir, alət metadatasında işləyir.
 
-### Əlavə daxili mühərriklər
+### Əlavə quraşdırılmış mühərriklər
 
-Caveman, RTK və LLMLingua-2 ilə yanaşı, reyestr bir neçə ixtisaslaşmış itkisiz /
-struktur mühərriklə təchiz olunur (yığılmış konveyerlər, sınaq mühiti və testlər tərəfindən istifadə edilir):
+Caveman, RTK və LLMLingua-2 dan başqa, reyestr bir neçə ixtisaslaşdırılmış itkisiz/struktur mühərrikləri (yığılmış boru kəmərləri, oyun meydançası və sınaqlar tərəfindən istifadə olunur) göndərir:
 
-| Mühərrik      | Id              | Nə edir                                                                                                                                                                                               |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): böyük bitişik mətn bloklarını məzmuna görə ünvanlanan istinadlarla əvəz edir, beləliklə təkrarlanan/böyük bloklar bir dəfə göndərilir və sonra onlara istinad edilir. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): homogen JSON massivi faydalı yüklərinin sütunşəkilli `[N rows]` formasına itkisiz cədvəl sıxlaşdırılması.                                                                     |
-| ionizer       | `ionizer`       | Çox böyük homogen bloklar üçün başlanğıc/orta/son sətir nümunələməsi; buraxılan orta hissəni CCR məzmuna görə ünvanlanan istinad kimi saxlayır.                                                       |
-| session-dedup | `session-dedup` | Məzmun ünvanlı, dialoqlar arası dublikatların aradan qaldırılması (TokenMizer-dən ilhamlanıb): eyni sessiyanın əvvəlki dialoqlarında artıq görülmüş mətni ixtisar edir.                               |
+| Mühərrik        | İd               | Nə edir                                                                                                                                                                              |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR             | `ccr`            | Content-Compress-Retrieve (H4): böyük bitişik mətn bloklarını məzmun ünvanlı istinadlarla əvəz edir, beləliklə, repeated/large blokları bir dəfə göndərilir və sonra istinad edilir. |
+| baş boşluğu     | `headroom`       | SmartCrusher (H3 + N5): homojen JSON massivinin faydalı yüklərinin sütunlu `[N rows]` formasına itkisiz cədvəl şəklində sıxlaşdırılması.                                             |
+| ionlaşdırıcı    | `ionizer`        | çox böyük homojen bloklar üçün Head/middle/tail sıra seçmə, CCR məzmun ünvanlı arayış kimi örtülmüş ortanı saxlayır.                                                                 |
+| sessiya-deup    | `session-dedup`  | Məzmun ünvanlı çarpaz növbəli təkmilləşdirmə (TokenMizer-dən ilhamlanmış): eyni sessiyanın əvvəlki növbələrində artıq görünən mətni silir.                                           |
+| oxu həyat dövrü | `read-lifecycle` | Daxil olun, defolt deaktiv. Daha sonra Read/Write eyni yola toxunduqda Oxu aləti-nəticəsini qısa stuba yığır. İtkili və semantik: daha əvvəl göndərilmiş bir mesajı yenidən yazır.   |
 
-**CCR əldəetmə protokolu təlimatı (#8033):** CCR sorğuda ilk dəfə ≥1 bloku əvəz etdikdə,
-mühərrik marker → alət müqaviləsini çağırana öyrədən, bir dəfə əlavə olunan və idempotent
-`system` mesajını (`[CCR protocol]` sentinel-i ilə başlayan) əvvələ əlavə edir:
-`[CCR retrieve hash=<24hex> chars=N]` markerinin nə demək olduğunu, heşin olduğu kimi
-(kopyalanmalı olduğunu (bütün 24 onaltılıq simvol — səhv kopyalanmış heşlər "blok tapılmadı"
-hallarının ehtimal olunan səbəbidir) və `[dedup:ref sha=...]` markerinin "tarixçəyə geri bax"
-mənasını verdiyini, "aləti çağır" demək olmadığını bildirir. Qeyd **yalnız çağıranın elan etdiyi `tools[]`
-onun həqiqətən `omniroute_ccr_retrieve`-ə çata bildiyini təsdiqlədikdə** əlavə edilir
-(`open-sse/services/compression/engines/ccr/protocolInstruction.ts` daxilindəki
-`callerSupportsCcrRetrieve()`) — bu aləti olmayan adi OpenAI-uyğun çağıran heç vaxt çata bilmədiyi
-bir şeyi çağırmaq üçün təlimat almır. İdempotentlik əlavə etməzdən əvvəl mesaj tarixçəsində sentinel-in
-axtarılması ilə təmin olunur, buna görə çoxgedişli sorğular (əvvəlki mesajları yenidən təqdim edənlər)
-qeydi hər gedişdə təkrar-təkrar əlavə etmir.
+**CCR retrieve-protocol təlimatı (#8033):** CCR sorğuda ilk dəfə ≥ 1 blokunu əvəz etdikdə, mühərrik zəng edənə marker → alət müqaviləsini öyrədən tək, idempotent `system` mesajını ( `[CCR protocol]` sentinel ilə aparır) əvvəldən hazırlayır: `[CCR retrieve hash=<24hex> chars=N]` markeri nə deməkdir, heş sözbəsöz kopyalanmalıdır (bütün 24 hexlock simvolu səhv səbəb ola bilər" tapılmadı" səhvləri) və — markerinin `[dedup:ref sha=...]` alətə zəng etmək" deyil, "tarixə nəzər salmaq" mənasını verir. Qeyd enjekte edilir** yalnız zəng edənin elan etdiyi `tools[]` həqiqətən `omniroute_ccr_retrieve` çata biləcəyini sübut etdikdə** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — sadə OpenAI-a uyğun gələn zəng edən, bu aləti olmayan heç vaxt çata bilmədiyi bir şeyə zəng etmək üçün göstəriş almır. Idempotency inyeksiyadan əvvəl gözətçi üçün mesaj tarixçəsini skan etməklə tətbiq edilir, beləliklə, çoxdövrəli sorğular (əvvəlki mesajları təkrarlayan) qeydi hər növbəyə bir dəfə yığmaz.
 
-## Caveman
+### Uyğunluq
 
-Caveman rejimi adi mətnin semantik sıxlaşdırılmasına yönəlib:
+`compressToolResults` addım parametri defolt olaraq deaktivdir. Bu itkili seçim yalnız mətndən ibarət olan OpenAI söhbəti və Anthropic alətinin mətnlə ən son istifadəçi növbəsinə qarşı ən azı 1000 simvoldan ibarət nəticələrini qiymətləndirir. O, səhvlər kimi qeyd edilmiş nəticələri və mənbə kodu kimi görünən çıxışı saxlayır. Boş sətirlər, Markdown başlıqları, daxili kod, hasarlanmış kod blokları və nömrələr, yollar, URLs, xəta prefiksləri, yığın çərçivələri və ya `key=value` cütləri olan sətirlər simvol büdcəsindən kənarda saxlanılır.
 
-- kod bloklarını, URL-ləri, JSON-u, yolları və strukturlaşdırılmış verilənləri qoruyur
-- artıq sözləri, qeyri-müəyyən ifadələri, təkrarlanan konteksti və həddindən artıq uzun bağlayıcı ifadələri silir
-- `open-sse/services/compression/rules/` daxilində dilə uyğun fayl qaydaları paketlərini dəstəkləyir
-- köhnə `standard`, `aggressive` və `ultra` rejimləri vasitəsilə əlçatan qalır
+## Mağara adamı
 
-İdarəetmə panelindəki bölmə `Dashboard -> Context & Cache -> Caveman` yolundadır.
+Caveman rejimi normal nəsrin semantik kondensasiyasına diqqət yetirir:
 
-Caveman-in yuxarı axın layihəsi çıxış tokenlərinin `~75%` azalmasını, müqayisəli testlərdə
-`22-87%` diapazonu ilə orta hesabla `65%` çıxış qənaətini və `~46%` giriş sıxlaşdırmasını bildirir.
-OmniRoute birləşdirilmiş sorğu/kontekst qənaətini sənədləşdirərkən Caveman-in giriş tərəfi üçün
-göstəricidən istifadə edir; Caveman çıxış rejimi isə ayrıca cavab davranışı funksiyası olaraq qalır.
+- hasarlanmış kod bloklarını, URLs, JSON, yolları və strukturlaşdırılmış məlumatları qoruyur; hasarsız çoxsətirli kod yalnız sətirlərinin böyük əksəriyyəti koda bənzədikdə qorunur (`caveman.ts:241`)
+- doldurucu, hedcinq, təkrar kontekst və ətraflı birləşdirici ifadələri silir
+- `open-sse/services/compression/rules/` da dildən xəbərdar olan fayl qaydaları paketlərini dəstəkləyir
+- köhnə `standard`, `aggressive` və `ultra` rejimləri vasitəsilə əlçatan olaraq qalır
+
+Tablosunun səthi `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream `~75%` daha az çıxış tokeni, `22-87%` diapazonu olan etalonlarda `65%` orta çıxış qənaəti və `~46%` giriş-sıxılma aləti haqqında məlumat verir. OmniRoute yığılmış prompt/context qənaətlərini sənədləşdirərkən Caveman giriş tərəfindəki nömrədən istifadə edir; Caveman çıxış rejimi ayrıca cavab-davranış xüsusiyyəti olaraq qalır.
 
 ## RTK
 
-RTK rejimi əmr və alət çıxışına yönəlib:
+RTK rejimi əmr və alət çıxışına diqqət yetirir:
 
-- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testləri,
-  TypeScript/Vite/Webpack yığımları, ESLint, npm audit/quraşdırmaları, Docker jurnalları,
-  shell `find`/`grep`, çağırış stekləri və ümumi jurnallar kimi çıxış siniflərini aşkarlayır
-- `open-sse/services/compression/engines/rtk/filters/` daxilindəki 49 JSON filtrini tətbiq edir
-- RTK üslublu deklarativ emal zəncirini dəstəkləyir: ANSI kodlarının silinməsi, əvəzləmə, çıxış uyğunlaşdıqda qısa qapanma,
-  sətirlərin silinməsi/saxlanması, hər sətir üzrə qısaltma, başlanğıc/son/maksimum sətir üzrə qısaltma və boş nəticə üçün ehtiyat variant
-- `.rtk/filters.json` daxilində etibar yoxlamasından keçən layihə filtrlərini və
-  `DATA_DIR/rtk/filters.json` daxilindəki qlobal filtrləri dəstəkləyir
-- ANSI ardıcıllıqlarını, gedişatla bağlı səs-küyü, təkrarlanan sətirləri və faydasız standart mətnləri silir
-- tədbir görülə bilən xətaları, xəbərdarlıqları, xülasələri, dəyişdirilmiş faylları və son hissədəki konteksti qoruyur
-- bərpa/sazlama üçün redaktə edilmiş xam çıxışı autentifikasiya olunmuş idarəetmə
-  marşrutları vasitəsilə istəyə bağlı olaraq saxlaya bilər
+- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testləri, TypeScript/Vite/Webpack qurmaları, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stack traces və generic logs kimi çıxış siniflərini aşkar edir
+- `open-sse/services/compression/engines/rtk/filters/` -dən daxili JSON filtrlərini tətbiq edir (hesab üçün `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` işə salın)
+- RTK tipli deklarativ boru kəmərini dəstəkləyir: ANSI soyulması, dəyişdirilməsi, uyğun çıxış qısaqapanması, strip/keep xətləri, hər sətirdə kəsilmə, head/tail/max-line kəsilməsi və boş geri qaytarma
+- `.rtk/filters.json` -da güvən qapalı layihə filtrlərini və `DATA_DIR/rtk/filters.json`-də qlobal filtrləri dəstəkləyir
+- zolaqlar ANSI ardıcıllığı, irəliləyiş səs-küyü, təkrarlanan xətlər və faydasız qazan lövhəsi
+- təsirli uğursuzluqları, xəbərdarlıqları, xülasələri, dəyişdirilmiş faylları və quyruq kontekstini qoruyur
+- xətt mərhələləri vasitəsilə nəticə xətlərini (`VET_OK`, `exit code 0`, `SUCCESS`, öz `[rtk:...]` markerlərini) qoruyur: əvvəllər yalnız `error`/`fail` stil diaqnostikası qorunurdu, ona görə də bir `warning:` xəttinə uyğun gələn daxiletmə siyahısı qaçışın keçdiyini göstərən yeganə sübutu sildi.
+- filtrin sətir silmə mərhələlərini (`includePatterns` / `dropPatterns` / `collapsePatterns`) yalnız əmr təsdiq edildikdə (detektorun etimadı `>= 0.5` və ya filtrin öz əmr nümunəsi uyğun gəlir) icra edir, çünki filtr seçimi də məzmun regexlərinə qayıdır və bir məzmun hiti `0.25` etimaddır: iki uyğun `git-branch` `* bullet` `cat README.md` geri qayıdırzqzq
+- hər bir fayl üçün bir neçə faylı birləşdirən alət nəticəsini (`--- path ---`, `=== path ===`, `<file path=...>`) elides edir, beləliklə ortadakı fayllar bir bütöv head/tail kəsilməsinin arxasında yox olmaq əvəzinə başlıqlarını və məzmununu saxlayır
+- isteğe bağlı olaraq təsdiqlənmiş idarəetmə marşrutları vasitəsilə recovery/debugging üçün redaktə edilmiş xam məhsulu saxlaya bilər
 
-İdarəetmə panelindəki bölmə `Dashboard -> Context & Cache -> RTK` yolundadır.
+Tablosunun səthi `Dashboard -> Context & Cache -> RTK`.
 
-Fərdi filtrlər, etibar, yoxlama və xam çıxışın bərpası ilə bağlı əməliyyat təfərrüatları
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) faylında verilib.
+Fərdi filtrlər üçün əməliyyat təfərrüatları, etibar, doğrulama və xammalın bərpası [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) -da canlıdır.
 
-RTK-nin yuxarı axın layihəsi əmr çıxışının sıxlaşdırılması üçün `60-90%` qənaət bildirir. Onun README nümunəsində
-30 dəqiqəlik Claude Code sessiyasının `~118,000` tokendən `~23,900` tokenə endiyi, yəni `79.7%` qənaət edildiyi göstərilir.
+RTK upstream, əmr-çıxış sıxışdırması üçün `60-90%` qənaətini bildirir. Onun README nümunəsi `~118,000` tokenlərindən `~23,900` və ya `79.7%` saxlanmasına gedən 30 dəqiqəlik Claude Kod sessiyasını göstərir.
 
-## LLMLingua-2 (Semantik budama)
+## LLMLingua-2 (Semantik Budama)
 
-LLMLingua-2 rejimi kiçik ONNX token təsnifatçısından istifadə edərək mətn üzərində
-**semantik token budaması** həyata keçirir və qaydalara əsaslanan Caveman və RTK mühərriklərini tamamlayır:
+LLMLingua-2 rejimi həyata keçirir** semantik işarə budaması** Qayda əsaslı Caveman və RTK mühərriklərini tamamlayan kiçik ONNX token klassifikatorundan istifadə edərək nəsrdə:
 
-- yalnız sistemə aid olmayan mesajlardakı mətni sıxlaşdırır; çəpərlənmiş kod blokları və digər qorunan
-  konstruksiyalar heç vaxt dəyişdirilmir
-- `@atjsh/llmlingua-2` arxa sistemini (`@huggingface/transformers` vasitəsilə ONNX) ayrıca
-  işçi axında işlədir, beləliklə model nəticə çıxarışı sorğunun hadisə dövrəsini heç vaxt bloklamır
-- **zəncirlənə bilir** (`stackPriority` 35): zəncirlənmiş emal xəttində struktur mühərriklərdən
-  (CCR, session-dedup, headroom, Caveman) sonra, lakin `ultra`-dan əvvəl işləyir, çünki
-  semantik budama əvvəlcədən struktur baxımından sıxlaşdırılmış mətn üzərində daha effektivdir — məsələn,
-  `rtk -> caveman -> llmlingua`
-- **istənilən xəta zamanı açıq rejimə keçir** (çatışmayan istəyə bağlı asılılıqlar, işçi axının başladılması, modelin yüklənməsi, nəticə çıxarışı
-  və ya vaxt aşımı) → xəta əvəzinə orijinal mətn dəyişdirilmədən qaytarılır
+- yalnız sistem olmayan mesajlarda nəsri sıxışdırır; hasarlanmış kod blokları və digər qorunan konstruksiyalar heç vaxt dəyişdirilmir
+- `@atjsh/llmlingua-2` backendini (ONNX via `@huggingface/transformers`) işçi ipdə işlədir, buna görə də model nəticəsi sorğu hadisəsi dövrəsini heç vaxt bloklamır.
+- edir** yığıla bilən** (`stackPriority` 35): yığılmış boru kəmərində o, struktur mühərriklərdən (CCR, session-dedup, headroom, Caveman) sonra, lakin `ultra` əvvəl işləyir, çünki semantik budama artıq struktur olaraq sıxılmış mətn — məsələn, `rtk -> caveman -> llmlingua` üzərində ən effektivdir.
+- **hər hansı bir səhvdə uğursuz açılır** (isteğe bağlı deps, işçi kürü, model yükü, nəticə və ya vaxt aşımı yoxdur) → orijinal mətn dəyişdirilmədən qaytarılır, heç vaxt xəta yoxdur
 
-Mühərrikin yerləşdiyi yer: `open-sse/services/compression/engines/llmlingua/`. İdarəetmə panelindəki bölmə
-`Dashboard -> Context & Cache -> LLMLingua` yolundadır.
+Mühərrik yeri: `open-sse/services/compression/engines/llmlingua/`. Tablosunun səthi `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modellər
 
-Standart model **TinyBERT**-dir (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-sürətli). Daha yüksək dəqiqliyə malik **BERT-base** modeli (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) mühərrik konfiqurasiyasındakı `model` sahəsi vasitəsilə əlçatandır. `@huggingface/transformers`
-seçilmiş modeli ilk çağırış zamanı HuggingFace Hub-dan
-`${DATA_DIR}/models/llmlingua` daxilinə tənbəl şəkildə endirir (`modelStore.ts`); `modelPath` konfiqurasiya
-əvəzləməsi isə onu yerli nüsxəyə yönəldir (oflayn / şəbəkədən təcrid olunmuş quraşdırmalar).
+Standart modeldir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, sürətli). Daha yüksək dəqiqlik** BERT bazası** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) mühərrik konfiqurasiyası `model` sahəsi vasitəsilə mövcuddur. `@huggingface/transformers` seçilmiş modeli tənbəlliklə HuggingFace Hub-dan ilk zəngdə `${DATA_DIR}/models/llmlingua` -a endirir (`modelStore.ts`); `modelPath` konfiqurasiyasının ləğvi onu yerli nüsxədə göstərir (oflayn / hava boşluqlu quraşdırmalar).
 
-### İstəyə bağlı asılılıqlar və tələb əsasında quraşdırma
+### Könüllü asılılıqlar və tələb üzrə quraşdırma
 
-Budana bilən LLMLingua icra mühitinin bərabərsəviyyəli asılılıqlar dəsti **istəyə bağlıdır**. İki paket
-`package.json` daxilində `optionalDependencies` kimi elan edilib və istehsal yığımı tərəfindən **xarici**
-saxlanılır (`scripts/build/prepublish.ts` onları paketə daxil etmir):
+Prunable LLMLingua runtime peer stack edir** isteğe bağlıdır** . İki paket `package.json` -də `optionalDependencies` olaraq elan edilir və saxlanılır** xarici** istehsal quruluşuna görə (`scripts/build/prepublish.ts` onları birləşdirmir):
 
-| Paket                | Versiya (sabitlənmiş) | Qeydlər                                                            |
-| -------------------- | --------------------- | ------------------------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`               | Giriş paketi; digərlərini bərabərsəviyyəli asılılıq kimi elan edir |
-| `js-tiktoken`        | `^1.0.20`             | Tokenləşdirici                                                     |
+| Paket                | Versiya (pin) | Qeydlər                                          |
+| -------------------- | ------------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Giriş paketi; digərlərini həmyaşıdları elan edir |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                        |
 
-`@huggingface/transformers` `^4.2.0` versiyasına sabitlənib (yerli daxiletmələr yolu ilə paylaşılır və
-həmçinin müstəqil paketdə izlənilir); `@atjsh/llmlingua-2@2.0.5` onun üçün
-`"^3.5.2 || ^4.0.0"` bərabərsəviyyəli asılılığını tələb edir, buna görə həm Transformers.js v3, həm də v4 dəstəklənir. 2.0.4-dən etibarən
-`@atjsh/llmlingua-2` artıq `@tensorflow/tfjs` tələb etmir; bununla SLM dəstinə ən böyük töhfə verən
-komponent (TensorFlow.js) çıxarılıb. Yalnız yuxarıdakı iki paket budana bilən SLM
-bərabərsəviyyəli asılılıqlarıdır. Standart `npm install` (inkişaf mühiti), istəyə bağlı
-asılılıqlar buraxılmadığı halda, bu dəsti avtomatik quraşdırır.
+`@huggingface/transformers` `^4.2.0` -də bərkidilir (yerli daxiletmə yolu ilə paylaşılır və həmçinin müstəqil paketdə izlənilir); `@atjsh/llmlingua-2@2.0.5` `"^3.5.2 || ^4.0.0"` ilə həmyaşıddır, ona görə də həm Transformers.js v3, həm də v4 dəstəklənir. 2.0.4-dən bəri, `@atjsh/llmlingua-2` artıq `@tensorflow/tfjs` tələb etmir, bu da ən böyük tək iştirakçını (TensorFlow.js) SLM yığınından çıxardı. Yalnız yuxarıdakı iki paket prunable SLM həmyaşıdlarıdır. Standart `npm install` (dev) isteğe bağlı asılılıqlar buraxılmadığı təqdirdə isteğe bağlı yığını avtomatik quraşdırır.
 
-**Niyə tələb əsasında:** npm-də dərc olunan paket, müstəqil paket və Docker obrazı
-kiçik qalmaq üçün bu asılılıqlar **olmadan** təqdim olunur. Onlar olmadıqda işçi axının asılılıq
-yoxlaması (`worker.ts` daxilində `@atjsh/llmlingua-2` həll etmə sınağı) uğursuz olur və mühərrik
-**səssizcə açıq rejimə keçir** — LLMLingua-nın seçilməsi heç bir əməliyyat icra etmir (mətn dəyişdirilmədən qaytarılır,
-heç bir xəta jurnala yazılmır). Onu budanmış mühitdə aktivləşdirmək üçün istəyə bağlı dəsti quraşdırın:
+**Niyə tələb üzrə:** npm tərəfindən nəşr olunan paket, müstəqil paket və Docker təsvir gəmisi** olmadan** bu deps incə qalmaq üçün. Onlar olmadıqda, işçinin asılılıq qapısı ( `worker.ts`-də `@atjsh/llmlingua-2` həll zondu) uğursuz olur və mühərrik** uğursuz-səssiz açılır** — seçilməsi LLMLingua qeyri-op olur (mətn dəyişdirilmədən qaytarılır, xəta qeydə alınmır). Onu budanmış mühitdə aktivləşdirmək üçün əlavə yığını quraşdırın:
 
 ```bash
-# package.json optionalDependencies daxilində elan edilmiş versiyalara sabitləyin
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` paketinin çıxarılması (2.0.4+) əvvəllər üstünlük təşkil edən ~800 MB-lıq
-komponenti aradan qaldırır — qalan həcm transformers.js + onnxruntime-node icra mühitlərindən,
-həmçinin ilk istifadə zamanı endirilən (npm vasitəsilə deyil) TinyBERT modelindən (~57 MB) ibarətdir.
+`@tensorflow/tfjs` silinməsi (2.0.4 +) əvvəllər dominant olan ~ 800 MB töhfəçini — aradan qaldırır, qalan iz transformers.js + onnxruntime-node işləmə müddətləri, üstəgəl TinyBERT modeli (~ 57 MB) atpm vasitəsilə endirilməmişdir.
 
-Hər mühit üzrə:
+Ətraf mühitə görə:
 
-- **Dev / `npm install`** — `--omit=optional` (və ya `--no-optional`) parametrini ötürmədiyiniz halda avtomatik quraşdırılır.
-  Heç bir əməliyyat tələb olunmur.
-- **Qlobal npm (`npm i -g omniroute`) / müstəqil paket** — yuxarıdakı quraşdırma əmrini
-  quraşdırılmış paket qovluğunda icra edin və ya optional asılılıqları kənarda saxlamadan yenidən quraşdırın.
-- **Docker** — quraşdırma əmrini törəmə image qatına əlavə edin; yayımlanmış image
-  məqsədli şəkildə minimaldır.
-- **VPS (PM2)** — tətbiqin `node_modules` qovluğuna quraşdırın, sonra worker-in yoxlama mexanizmini
-  yenidən sınaqdan keçirməsi üçün prosesi yenidən başladın.
-- **Xam Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — standalone
-  trace NƏ worker-i, NƏ DƏ optional asılılıqları ehtiva edir, buna görə də mühərrik səssizcə
-  fail-open rejiminə keçir. `scripts/build/colocate-standalone.mjs` hər ikisini yenidən tətbiq edir (worker üçün esbuild +
-  optional asılılıqların tam zəncirini standalone ağacına əlavə edir); o, hər build-dən sonra
-  `postbuild` npm hook-u vasitəsilə avtomatik işləyir. İdempotentdir, asılılıqlar olmadıqda xətanı yumşaq şəkildə idarə edir.
+- **Dev / `npm install`** `--omit=optional` (və ya `--no-optional`) keçmədiyiniz halda — avtomatik olaraq quraşdırılır. Fəaliyyətə ehtiyac yoxdur.
+- **Qlobal npm (`npm i -g omniroute`) / müstəqil** — quraşdırılmış paket qovluğunda yuxarıdakı quraşdırma əmrini işlədin və ya isteğe bağlı depsləri buraxmadan yenidən quraşdırın.
+- **Docker** — əldə edilmiş şəkil qatına quraşdırma əmrini əlavə edin; nəşr olunan təsvir dizayn baxımından incədir.
+- **VPS (PM2)** — tətbiqin `node_modules` ə quraşdırın, sonra prosesi yenidən başladın ki, işçi qapını yenidən yoxlasın.
+- **Next.js müstəqil (`npm run build` → `.build/next/standalone/server.js`)** . Komanda yerli asılılıqları yoxlayır, Next.js qurur, sonra qurma müvəffəqiyyətli olduqdan sonra `scripts/build/colocate-standalone.mjs` işə salır. Kolokasiya skripti işçini esbuild ilə birləşdirir və Next.js izi onları buraxdığı üçün onun isteğe bağlı asılılıqlarını müstəqil ağaca köçürür. Yerləşdirmə idempotentdir və asılılıqlar olmadıqda mühərrik açılmır.
 
-**Aktiv olduğunu yoxlayın:** LLMLingua seçildikdə real mətn həqiqətən qısalır (mühərrik
-fail-open rejiminə keçməyi dayandırır) və ilk sorğu modelin
-`${DATA_DIR}/models/llmlingua` qovluğuna endirilməsini başladır. Yoxlama mexanizmi qəsdən yalnız `@atjsh/llmlingua-2` paketini yoxlayır —
-digər peer-lər yalnız ESM üçündür və mövcud olsalar belə `require.resolve` onlar üçün xəta atır — buna görə də
-`import()` zamanı hər hansı peer həqiqətən çatışmırsa, worker yenə fail-open rejiminə keçir.
+**Aktiv olduğunu yoxlayın:** LLMLingua seçildikdə, real nəsr əslində kiçilir (mühərrik uğursuz açılışı dayandırır) və ilk sorğu modelin `${DATA_DIR}/models/llmlingua`-ə endirilməsini tetikler. Qapı qəsdən yalnız `@atjsh/llmlingua-2` — yoxlayır, digər həmyaşıdlar yalnız ESM-dir və `require.resolve` mövcud — olduqda belə onlara atır, beləliklə, `import()` vaxtında hər hansı həmyaşıd həqiqətən itkin olarsa, işçi hələ də uğursuz açılır.
 
 ## Ard-arda düzülmüş konveyerlər
 

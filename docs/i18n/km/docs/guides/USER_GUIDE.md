@@ -247,31 +247,39 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ## 🎨 បន្សំ
 
-អ្នកអាចរៀបលំដាប់កាតបន្សំឡើងវិញដោយផ្ទាល់នៅក្នុង **ផ្ទាំងគ្រប់គ្រង → បន្សំ** ដោយអូសចំណុចទាញនៅលើកាតនីមួយៗ។ លំដាប់នេះត្រូវបានរក្សាទុកក្នុង SQLite ហើយត្រូវបានស្ដារឡើងវិញនៅពេលផ្ទុកម្ដងទៀត។
+អ្នកអាចបញ្ជាទិញកាតបន្សំឡើងវិញដោយផ្ទាល់នៅក្នុង** ផ្ទាំងគ្រប់គ្រង → Combos** ដោយអូសចំណុចទាញនៅលើកាតនីមួយៗ។ ការបញ្ជាទិញត្រូវបានរក្សាទុកក្នុង SQLite ហើយបានស្ដារឡើងវិញនៅពេលផ្ទុកឡើងវិញ។
 
-### ឧទាហរណ៍ទី 1៖ ប្រើការជាវឱ្យបានអតិបរមា → ជម្រើសបម្រុងតម្លៃថោក
+### ស្វែងរកអ្នកផ្តល់សេវា ម៉ូដែល ឬគណនី
 
-```
-ផ្ទាំងគ្រប់គ្រង → បន្សំ → បង្កើតថ្មី
+នៅក្នុង បង្កើត ឬកែសម្រួលបន្សំ អ្នកផ្តល់សេវា គំរូ គណនី និងឧបករណ៍ជ្រើសរើសសេចក្តីយោងបន្សំមួយជំហានម្តង ៗ រួមមានវាលស្វែងរកក្នុងស្រុក។ ស្វែងរកតាមឈ្មោះដែលបានបង្ហាញ អ្នកកំណត់អត្តសញ្ញាណ ឈ្មោះក្លែងក្លាយរបស់អ្នកផ្តល់សេវា ឬប្រភពគំរូ បន្ទាប់មកចុចលទ្ធផល ឬប្រើគ្រាប់ចុចព្រួញ ហើយបញ្ចូល។ ពាក្យស្វែងរកច្រើនត្រូវតែផ្គូផ្គងទាំងអស់។ ការសម្អាតការស្វែងរក ឬចុច Escape ទុកតម្លៃដែលបានជ្រើសរើសមិនផ្លាស់ប្តូរ។
 
-ឈ្មោះ៖ premium-coding
-ម៉ូដែល៖
-  1. cc/claude-opus-4-7 (ការជាវជាជម្រើសចម្បង)
-  2. glm/glm-4.7 (ជម្រើសបម្រុងតម្លៃថោក, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (ជម្រើសបម្រុងចុងក្រោយដែលថោកបំផុត, $0.3/1M)
+ជម្រើសគណនីស្វ័យប្រវត្តិនៅតែអាចមើលឃើញនៅពេលកំពុងស្វែងរក។ បញ្ជីការដាក់កម្រិតគណនីស្រេចចិត្តរបស់វាមានតម្រងដាច់ដោយឡែកមួយ៖ គណនីដែលបានជ្រើសរើសនៅខាងក្រៅលទ្ធផលដែលមើលឃើញនៅតែត្រូវបានជ្រើសរើស ហើយចំនួនរាប់បញ្ចូលទាំងពួកគេ។ បំណែកអ៊ីមែលដែលលាក់មិនអាចស្វែងរកបានទេ ខណៈពេលដែលឯកជនភាពអ៊ីមែលត្រូវបានបើក។ បន្ថែមជំហាន និងរក្សាទុកបន្សំដូចធម្មតា; ការវាយសំណួរមិនរក្សាទុក ឬសាកល្បងអ្វីនោះទេ។
 
-ប្រើក្នុង CLI៖ premium-coding
-```
+ការស្វែងរកក្នុងស្រុកដូចគ្នាគឺអាចរកបានសម្រាប់ម៉ូដែលតេស្តការតភ្ជាប់ គំរូ CLI លំនាំដើមផ្ទាល់ខ្លួន និងគំរូឈ្មោះក្លែងក្លាយ និងជម្រើសប្រូកស៊ីដែលបានរក្សាទុក។ ការរក្សាទុក អនុវត្ត និងសកម្មភាពសាកល្បងដែលមានស្រាប់នៅតែដាច់ដោយឡែក។
 
-### ឧទាហរណ៍ទី 2៖ ឥតគិតថ្លៃតែប៉ុណ្ណោះ (គ្មានការចំណាយ)
+### ឧទាហរណ៍ 1: បង្កើនការជាវអតិបរមា → ការបម្រុងទុកថោក
 
 ```
-ឈ្មោះ៖ free-combo
-ម៉ូដែល៖
-  1. if/kimi-k2.7-code (បានរាយបញ្ជីថាអាចចូលប្រើដោយឥតគិតថ្លៃ; អាចមានដែនកំណត់ពីអ្នកផ្តល់សេវា)
-  2. kr/qwen3-coder-next (ជម្រើសបម្រុង Kiro ឥតគិតថ្លៃ)
+Dashboard → Combos → Create New
 
-តម្លៃ៖ បច្ចុប្បន្នត្រូវបានរាយបញ្ជីជា $0; លក្ខខណ្ឌ និងភាពអាចប្រើបានអាចផ្លាស់ប្តូរ
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### ឧទាហរណ៍ទី 2៖ Free-Only (តម្លៃសូន្យ)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -431,7 +439,7 @@ omniroute autostart disable
 ### ការដាក់ពង្រាយ VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -513,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -598,87 +606,105 @@ post_install() {
 
 ### អថេរបរិស្ថាន
 
-| អថេរ                                    | លំនាំដើម                   | ការពិពណ៌នា                                                                                                                                       |
-| --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | _(បង្កើតដោយស្វ័យប្រវត្តិ)_ | JWT ចុះហត្ថលេខាសម្ងាត់ — បង្កើតដោយស្វ័យប្រវត្តិនៅលើការរត់លើកដំបូង និងបន្តទៅ `server.env`; កំណត់វាឱ្យច្បាស់នៅពេលដែលថតទិន្នន័យមានលក្ខណៈមិនប្រក្រតី |
-| `INITIAL_PASSWORD`                      | _(មិនកំណត់)_               | ពាក្យសម្ងាត់ចូលដំបូង។ ការដំឡើង npm/source ចាប់ផ្តើមដោយ `CHANGEME`: ជំនួសវា។ មិនកំណត់៖ អ្នកជំនួយការបើកដំណើរការ                                    |
-| `DATA_DIR`                              | `~/.omniroute`             | ថតទិន្នន័យ (db, ការប្រើប្រាស់, កំណត់ហេតុ)                                                                                                        |
-| `PORT`                                  | គ្រោងការណ៍លំនាំដើម         | ច្រកសេវា (`20128` ជាឧទាហរណ៍)                                                                                                                     |
-| `HOSTNAME`                              | គ្រោងការណ៍លំនាំដើម         | ភ្ជាប់ម៉ាស៊ីន (Docker លំនាំដើមទៅ `0.0.0.0`)                                                                                                      |
-| `NODE_ENV`                              | ពេលវេលាដំណើរការលំនាំដើម    | កំណត់ `production` សម្រាប់ដាក់ពង្រាយ                                                                                                             |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`   | URL មូលដ្ឋានសាធារណៈបានលេចចេញនៅលើផ្ទាំងគ្រប់គ្រង និងលាតត្រដាងទៅកាន់ម៉ាស៊ីនមេ (ជំនួស `BASE_URL` កេរ្តិ៍ដំណែល)                                      |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`    | URL មូលដ្ឋានចំណុចបញ្ចប់សមកាលកម្មពពក (ជំនួស `CLOUD_URL` កេរ្តិ៍ដំណែល)                                                                             |
-| `API_KEY_SECRET`                        | _(បង្កើតដោយស្វ័យប្រវត្តិ)_ | HMAC សម្ងាត់សម្រាប់កូនសោ API ដែលបានបង្កើត — ដោយស្វ័យប្រវត្តិនៅពេលដំណើរការដំបូង និងបន្តទៅ `server.env`                                            |
-| `REQUIRE_API_KEY`                       | `false`                    | បង្ខំ Bearer API key នៅលើ `/v1/*`                                                                                                                |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                    | អនុញ្ញាតឱ្យអ្នកប្រើប្រាស់ផ្ទាំងគ្រប់គ្រងដែលផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវបង្ហាញតម្លៃគន្លឹះ API ដែលបានរក្សាទុកពេញលេញតាមតម្រូវការ                        |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                       | ការធ្វើឱ្យស្រស់ផ្នែកខាងម៉ាស៊ីនមេសម្រាប់ទិន្នន័យដែនកំណត់អ្នកផ្តល់ឃ្លាំងសម្ងាត់។ ប៊ូតុងធ្វើឱ្យស្រស់ UI នៅតែបង្កឱ្យមានការធ្វើសមកាលកម្មដោយដៃ         |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                    | បិទការថតរូប SQLite ដោយស្វ័យប្រវត្តិមុនពេល writes/import/restore; ការបម្រុងទុកដោយដៃនៅតែដំណើរការ                                                   |
-| `APP_LOG_TO_FILE`                       | `true`                     | បើកដំណើរការកម្មវិធី និងលទ្ធផលកំណត់ហេតុសវនកម្មទៅកាន់ថាស                                                                                           |
-| `AUTH_COOKIE_SECURE`                    | `false`                    | បង្ខំ `Secure` auth cookie (នៅពីក្រោយ HTTPS reverse proxy)                                                                                       |
-| `CLOUDFLARED_BIN`                       | មិនបានកំណត់                | ប្រើប្រព័ន្ធគោលពីរ `cloudflared` ដែលមានស្រាប់ជំនួសឱ្យការទាញយកដែលបានគ្រប់គ្រង                                                                     |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                    | ការដឹកជញ្ជូនសម្រាប់ផ្លូវរូងក្រោមដីរហ័សដែលបានគ្រប់គ្រង (`http2`, `quic`, ឬ `auto`)                                                                |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                      | Node.js heap limit ក្នុង MB                                                                                                                      |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                       | ធាតុឃ្លាំងសម្ងាត់ប្រអប់បញ្ចូលអតិបរមា                                                                                                             |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                      | ធាតុឃ្លាំងសម្ងាត់អត្ថន័យអតិបរមា                                                                                                                  |
+| អថេរ                                           | លំនាំដើម                                            | ការពិពណ៌នា                                                                                                                                                                 |
+| ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(បង្កើតដោយស្វ័យប្រវត្តិ)_                          | JWT ចុះហត្ថលេខាសម្ងាត់ — បង្កើតដោយស្វ័យប្រវត្តិនៅលើការរត់លើកដំបូង និងបន្តទៅ `server.env`; កំណត់វាឱ្យច្បាស់នៅពេលដែលថតទិន្នន័យមានលក្ខណៈមិនប្រក្រតី                           |
+| `INITIAL_PASSWORD`                             | _(មិនកំណត់)_                                        | ពាក្យសម្ងាត់ចូលដំបូង។ ទទេនៅក្នុង `.env.example` ដូច្នេះការដំឡើង npm/source ចាប់ផ្តើមដោយគ្មានមួយ ហើយអ្នកជំនួយការចាប់ផ្តើមសួររកវា                                            |
+| `DATA_DIR`                                     | `~/.omniroute`                                      | ថតទិន្នន័យ (db, ការប្រើប្រាស់, កំណត់ហេតុ)                                                                                                                                  |
+| `PORT`                                         | គ្រោងការណ៍លំនាំដើម                                  | ច្រកសេវា (`20128` ជាឧទាហរណ៍)                                                                                                                                               |
+| `HOSTNAME`                                     | គ្រោងការណ៍លំនាំដើម                                  | ភ្ជាប់ម៉ាស៊ីន (Docker លំនាំដើមទៅ `0.0.0.0`)                                                                                                                                |
+| `NODE_ENV`                                     | ពេលវេលាដំណើរការលំនាំដើម                             | កំណត់ `production` សម្រាប់ដាក់ពង្រាយ                                                                                                                                       |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | URL មូលដ្ឋានសាធារណៈបានលេចចេញនៅលើផ្ទាំងគ្រប់គ្រង និងលាតត្រដាងទៅកាន់ម៉ាស៊ីនមេ (ជំនួស `BASE_URL` កេរ្តិ៍ដំណែល)                                                                |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | URL មូលដ្ឋានចំណុចបញ្ចប់សមកាលកម្មពពក (ជំនួស `CLOUD_URL` កេរ្តិ៍ដំណែល)                                                                                                       |
+| `API_KEY_SECRET`                               | _(បង្កើតដោយស្វ័យប្រវត្តិ)_                          | HMAC សម្ងាត់សម្រាប់កូនសោ API ដែលបានបង្កើត — ដោយស្វ័យប្រវត្តិនៅពេលដំណើរការដំបូង និងបន្តទៅ `server.env`                                                                      |
+| `REQUIRE_API_KEY`                              | `false`                                             | បង្ខំ Bearer API key នៅលើ `/v1/*`                                                                                                                                          |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                             | អនុញ្ញាតឱ្យអ្នកប្រើប្រាស់ផ្ទាំងគ្រប់គ្រងដែលផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវបង្ហាញតម្លៃគន្លឹះ API ដែលបានរក្សាទុកពេញលេញតាមតម្រូវការ                                                  |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                | ការធ្វើឱ្យស្រស់ផ្នែកខាងម៉ាស៊ីនមេសម្រាប់ទិន្នន័យដែនកំណត់អ្នកផ្តល់ឃ្លាំងសម្ងាត់។ ប៊ូតុងធ្វើឱ្យស្រស់ UI នៅតែបង្កឱ្យមានការធ្វើសមកាលកម្មដោយដៃ                                   |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(ធ្វើតាម `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | ដំណាក់កាលនៃការធ្វើឱ្យស្រស់ផ្នែកខាងម៉ាស៊ីនមេសម្រាប់អ្នកផ្តល់សេវាដែលបានដាក់ក្នុងឃ្លាំងសម្ងាត់ទិន្នន័យដែនកំណត់លើការភ្ជាប់ API-key (មិនមែន OAuth) ។ មិនបានកំណត់តាមចន្លោះ OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                             | បិទការថតរូប SQLite ដោយស្វ័យប្រវត្តិមុនពេល writes/import/restore; ការបម្រុងទុកដោយដៃនៅតែដំណើរការ                                                                             |
+| `APP_LOG_TO_FILE`                              | `true`                                              | បើកដំណើរការកម្មវិធី និងលទ្ធផលកំណត់ហេតុសវនកម្មទៅកាន់ថាស                                                                                                                     |
+| `AUTH_COOKIE_SECURE`                           | `false`                                             | បង្ខំ `Secure` auth cookie (នៅពីក្រោយ HTTPS reverse proxy)                                                                                                                 |
+| `CLOUDFLARED_BIN`                              | មិនបានកំណត់                                         | ប្រើប្រព័ន្ធគោលពីរ `cloudflared` ដែលមានស្រាប់ជំនួសឱ្យការទាញយកដែលបានគ្រប់គ្រង                                                                                               |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                             | ការដឹកជញ្ជូនសម្រាប់ផ្លូវរូងក្រោមដីរហ័សដែលបានគ្រប់គ្រង (`http2`, `quic`, ឬ `auto`)                                                                                          |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                               | Node.js heap limit ក្នុង MB                                                                                                                                                |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                | ធាតុឃ្លាំងសម្ងាត់ប្រអប់បញ្ចូលអតិបរមា                                                                                                                                       |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                               | ធាតុឃ្លាំងសម្ងាត់អត្ថន័យអតិបរមា                                                                                                                                            |
 
 សម្រាប់សេចក្តីយោងអថេរបរិស្ថានពេញលេញ សូមមើល [README](../README.md) ។
 
 ---
 
-## 📊 ម៉ូដែលដែលអាចប្រើបាន
+## 📊 ម៉ូដែលដែលមាន
 
 <details>
-<summary><b>មើលម៉ូដែលដែលអាចប្រើបានទាំងអស់</b></summary>
+<summary><b>មើលម៉ូដែលដែលមានទាំងអស់។</b></summary>
 
-> បញ្ជីខាងក្រោមត្រូវបានរៀបចំពី `open-sse/config/providerRegistry.ts` សម្រាប់ v3.8.0។ កាតាឡុក Cloud (Gemini, OpenRouter ជាដើម) ត្រូវបានធ្វើសមកាលកម្មដោយថាមវន្ត — ដើម្បីមើលកាតាឡុកបន្តផ្ទាល់ពេញលេញ សូមបើក **ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់សេវា → [អ្នកផ្តល់សេវា] → ម៉ូដែលដែលអាចប្រើបាន** ឬហៅ `GET /api/models/catalog`។
+> បញ្ជីខាងក្រោមត្រូវបានជ្រើសរើសពី `open-sse/config/providerRegistry.ts` សម្រាប់ v3.8.0 ។ កាតាឡុកពពក (Gemini, OpenRouter, ល។ ) ត្រូវបានធ្វើសមកាលកម្ម — ថាមវន្តសម្រាប់កាតាឡុកបន្តផ្ទាល់ដែលបើកចំហ** ផ្ទាំងគ្រប់គ្រង → អ្នកផ្គត់ផ្គង់ → [អ្នកផ្តល់] → ម៉ូដែលដែលមាន** ឬទូរស័ព្ទទៅ `GET /api/models/catalog`។
 >
-> ប្រសិនបើបញ្ជីដែលភ្ជាប់មកជាមួយអ្នកផ្តល់សេវាមួយមិនទាន់ស្របគ្នា សូមប្រើ **នាំចូលពី /models** នៅទំព័រនោះ (ឬបើក **ធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិ**) ដើម្បីទាញយកកាតាឡុក upstream បន្តផ្ទាល់។ វាត្រូវបានផ្ទៀងផ្ទាត់ក្នុង v3.8.50 សម្រាប់ LLM7.io (`gemini-3.1-flash-lite`) និង UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)។ ការចូលប្រើដោយអនាមិករបស់ Pollinations នៅតែមានដែនកំណត់ពី upstream ក្នុងអំឡុងពេលធ្វើតេស្តដដែល។
+> ប្រសិនបើបញ្ជីភ្ជាប់មកជាមួយរបស់អ្នកផ្តល់សេវាបានរសាត់ សូមប្រើ** នាំចូលពី / ម៉ូដែល** នៅលើទំព័រនោះ (ឬបើក** ធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិ** ) ដើម្បីទាញកាតាឡុកបន្តផ្ទាល់។ នេះត្រូវបានផ្ទៀងផ្ទាត់នៅក្នុង v3.8.50 សម្រាប់ LLM7.io (`gemini-3.1-flash-lite`) និង UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); ការចូលប្រើប្រាស់ដោយអនាមិក ការបំពុលនៅមានកម្រិតនៅក្នុងអំឡុងពេលធ្វើតេស្តដូចគ្នា។
 
-**Claude Code (`cc/`)** — OAuth សម្រាប់ Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**កូដ Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth សម្រាប់ Plus/Pro: `cx/gpt-5.5` (+ កម្រិត effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ កិច្ចខិតខំប្រឹងប្រែង៖ `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth ឥតគិតថ្លៃ៖ ប្រើកាតាឡុកបន្តផ្ទាល់ដែលបង្ហាញនៅក្រោម **ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់សេវា → Kiro → ម៉ូដែលដែលអាចប្រើបាន**។ ភាពអាចប្រើបានអាស្រ័យលើគណនី និងគម្រោង។
+**Kiro (`kr/`)** — FREE OAuth: ប្រើកាតាឡុកបន្តផ្ទាល់ដែលបង្ហាញខាងក្រោម** ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់ → Kiro → ម៉ូដែលដែលមាន** . ភាពអាចរកបានអាស្រ័យលើគណនី និងគម្រោង។
 
-**Qoder (`if/`)** — OAuth ឥតគិតថ្លៃ៖ `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/ខែ ថ្លៃថេរ ឬគិតតាមការប្រើប្រាស់៖ `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo flat ឬ per-use: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — គ្រាប់ចុច API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API គន្លឹះ៖ `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — ល្បឿនលឿនខ្លាំង៖ `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — លឿនបំផុត៖ `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
 **xAI (`xai/`)** — Grok ដើម៖ `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — បង្ហោះនៅសហភាពអឺរ៉ុប៖ `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — ដែលរៀបចំដោយសហភាពអឺរ៉ុប៖ `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (ចូលនិវត្តន៍ 2027-04-30; ប្រើ `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral ចូលនិវត្តន៍ Codestral នៅថ្ងៃទី 2026-12-31; OmniRoute បដិសេធវាជាមួយនឹង 410 ចាប់ពីថ្ងៃនោះ)
 
-**Perplexity (`pplx/`)** — បន្ថែមសមត្ថភាពស្វែងរក៖ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**ភាពច្របូកច្របល់ (`pplx/`)** — ស្វែងរកបន្ថែម៖ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — ប្រភពកូដបើកចំហ៖ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ឥតគិតថ្លៃ), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — ប្រភពបើកចំហ៖ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ឥតគិតថ្លៃ), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — ការសន្និដ្ឋានលឿន៖ `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — ការសន្និដ្ឋានរហ័ស៖ `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — មាត្រដ្ឋាន wafer៖ `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale៖ `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — ផ្តោតលើ RAG៖ `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG ផ្តោតលើ៖ `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — សម្រាប់សហគ្រាស៖ `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — សហគ្រាស៖ `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**៖ `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama ពពក (`ollama-cloud/`)** ៖ `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**៖ ធ្វើសមកាលកម្មបន្តផ្ទាល់តាម API key ពី Google — មិនមានបញ្ជីថេរទេ។ ភ្ជាប់ key នៅ **ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់សេវា** បន្ទាប់មកប្រើ **ម៉ូដែលដែលអាចប្រើបាន** ដើម្បីនាំចូលកាតាឡុកបច្ចុប្បន្ន (ឧ. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)។
+**Gemini (Google Cloud `gemini/`)** ៖ បានធ្វើសមកាលកម្មផ្ទាល់ក្នុងមួយគ្រាប់ចុច API ពី Google — គ្មានបញ្ជីឋិតិវន្ត។ ភ្ជាប់សោចូល** ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់សេវា** បន្ទាប់មកប្រើ** ម៉ូដែលដែលមាន** ដើម្បីនាំចូលកាតាឡុកបច្ចុប្បន្ន (ឧទាហរណ៍ `gemini/gemini-3-pro`, `gemini/gemini-3-flash`) ។
 
-**អ្នកផ្តល់សេវាដែលត្រូវគ្នាផ្សេងទៀត** (ជ្រើសរើស)៖ `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (តាមរយៈ `aws-bedrock`), `azure-ai`, `openrouter` (កាតាឡុក passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`។ អ្នកផ្តល់សេវានីមួយៗរក្សាបញ្ជីម៉ូដែលផ្ទាល់ខ្លួននៅក្នុង `providerRegistry.ts` ហើយអាចធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិ នៅពេលអ្នកផ្តល់សេវាបង្ហាញ endpoint `/models`។
+#### Vertex AI ជាមួយកម្មវិធីកំណត់អត្តសញ្ញាណលំនាំដើម
 
-**ចំណាំអំពីអត្តសញ្ញាណម៉ូដែល**៖ OmniRoute ប្រើអត្តសញ្ញាណដើមរបស់អ្នកផ្តល់សេវា (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)។ អត្តសញ្ញាណមួយចំនួនមានកំណែដែលបំបែកដោយចំណុច ព្រោះនោះជាទម្រង់ដែល API upstream រំពឹងទុក។ ប្រសិនបើម៉ូដែលមួយមិនមានក្នុងបញ្ជីខាងលើ សូមដំណើរការ `omniroute models --search <term>` ឬហៅ `GET /api/models/catalog` ដើម្បីបញ្ជាក់ភាពអាចប្រើបាន។
+ADC ត្រូវបានបិទតាមលំនាំដើម។ កំណត់ `OMNIROUTE_VERTEX_ADC=true` នៅលើម៉ាស៊ីនមេជាមុនសិន៖ វាអនុញ្ញាតឱ្យការតភ្ជាប់ Vertex ដែលគ្មានគ្រាប់ចុចប្រើអត្តសញ្ញាណ Google Cloud ផ្ទាល់ខ្លួនរបស់ម៉ាស៊ីន OmniRoute ។
+
+សម្រាប់ម៉ាស៊ីនមេ OmniRoute មូលដ្ឋាន ដំណើរការពាក្យបញ្ជាទាំងនេះជាអ្នកប្រើប្រាស់ដែលដំណើរការម៉ាស៊ីនមេ៖
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+ចាប់ផ្តើម OmniRoute ជាមួយបរិស្ថាននោះ។ ក្នុង** ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់សេវា** , បន្ថែម a** Vertex AI** ឬ** Vertex AI ដៃគូ** ការតភ្ជាប់។ ទុកវាលបញ្ជាក់ឱ្យនៅទទេ បញ្ចូលគម្រោង Google Cloud ID ប្រសិនបើអ្នកចង់បដិសេធគម្រោងរបស់ម៉ាស៊ីនមេ ហើយជ្រើសរើសតំបន់មួយ។ តំបន់លំនាំដើមគឺ `us-central1`។ ប្រើ** ពិនិត្យ** ដើម្បីបញ្ជាក់ម៉ាស៊ីនមេអាចទទួលបានសញ្ញាសម្ងាត់មុនពេលរក្សាទុក។
+
+លេខសម្ងាត់ API ដែលបានផ្ដល់ឱ្យ ឬលិខិតសម្គាល់គណនីសេវាកម្មមានអាទិភាព។ នៅពេលដែលវាលទទេ OmniRoute ពិនិត្យ `GOOGLE_APPLICATION_CREDENTIALS` សម្រាប់គណនីសេវាកម្ម ឬឯកសារ JSON របស់អ្នកប្រើប្រាស់ដែលមានការអនុញ្ញាត បន្ទាប់មកឯកសារ ADC មូលដ្ឋានដែលបង្កើតឡើងដោយ gcloud បន្ទាប់មកគណនីសេវាកម្មដែលបានភ្ជាប់នៅលើ Google Cloud ។ ដំណើរការ gcloud ដែលដំណើរការ OmniRoute អាចអានឯកសារ ADC របស់វា។ សម្រាប់ម៉ាស៊ីនមេ ឬកុងតឺន័រពីចម្ងាយ ផ្តល់ព័ត៌មានសម្ងាត់នៅក្នុងបរិស្ថាននោះ។
+
+គម្រោងការតភ្ជាប់មានអាទិភាពជាង `GOOGLE_CLOUD_PROJECT` និង `GCLOUD_PROJECT`។ ប្រសិនបើមិនមានការកំណត់ទេ ឯកសារគណនីសេវាកម្ម ឬ Google Cloud runtime អាចផ្គត់ផ្គង់គម្រោងរបស់វា។ ឯកសារ ADC អ្នកប្រើប្រាស់ gcloud អាចកំណត់គម្រោងកូតាដាច់ដោយឡែកពីគម្រោងធនធាន Vertex ។ សូមមើល [ការណែនាំអំពីការដំឡើង ADC របស់Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) និង [តម្រូវការគម្រោងកូតាREST](https://docs.cloud.google.com/docs/authentication/rest) ។
+
+**អ្នកផ្តល់សេវាដែលត្រូវគ្នាផ្សេងទៀត។** (បានជ្រើសរើស): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (តាមរយៈ `aws-bedrock`), `azure-ai`, `openrouter` `nous-research` `friendliai` កាតាឡុក), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink` `volcengine` `reka`, `ai21` `gigachat` នីមួយៗរក្សាបញ្ជីគំរូរបស់ខ្លួននៅក្នុង `providerRegistry.ts` ហើយអាចធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិនៅពេលអ្នកផ្តល់សេវាបង្ហាញចំណុចបញ្ចប់ `/models` ។
+
+**ចំណាំនៅលើម៉ូដែល IDs:** OmniRoute ប្រើ IDs ដើមអ្នកផ្តល់សេវា (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ។ IDs ខ្លះរួមបញ្ចូលកំណែចំនុច ពីព្រោះនោះជារបៀបដែល API ខាងលើរំពឹងពួកគេ។ ប្រសិនបើម៉ូដែលមួយមិនត្រូវបានរាយក្នុងបញ្ជីខាងលើ សូមដំណើរការ `omniroute models --search <term>` ឬចុច `GET /api/models/catalog` ដើម្បីបញ្ជាក់ភាពអាចរកបាន។
 
 </details>
 
@@ -707,6 +733,12 @@ curl -X POST http://localhost:20128/api/provider-models \
 - អ្នកផ្តល់សេវាOpenRouter និង OpenAI/Anthropic-compatible ត្រូវបានគ្រប់គ្រងពី** ម៉ូដែលដែលមាន** តែប៉ុណ្ណោះ។ បន្ថែម នាំចូល និងធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិនូវដីទាំងអស់នៅក្នុងបញ្ជីគំរូដែលមានដូចគ្នា ដូច្នេះមិនមានផ្នែកគំរូផ្ទាល់ខ្លួនដាច់ដោយឡែកសម្រាប់អ្នកផ្តល់សេវាទាំងនោះទេ។
 - នេះ។** ម៉ូដែលផ្ទាល់ខ្លួន** ផ្នែកត្រូវបានបម្រុងទុកសម្រាប់អ្នកផ្តល់សេវាដែលមិនបង្ហាញការនាំចូលម៉ូដែលដែលមានការគ្រប់គ្រង។
 
+### Anthropic ភ្ជាប់មកជាមួយជាមួយនឹងចំណុចបញ្ចប់ Messages ផ្ទាល់ខ្លួន
+
+ដើម្បីផ្ញើការភ្ជាប់មកជាមួយ**Anthropic** ការតភ្ជាប់ API-key តាមរយៈច្រកចេញចូល កែសម្រួលការតភ្ជាប់ ជ្រើសរើស** កម្រិតខ្ពស់៖ បដិសេធមូលដ្ឋាន URL** ហើយបញ្ចូលចំណុចបញ្ចប់ Messages ពេញលេញរបស់ច្រកផ្លូវ ឧទាហរណ៍ `https://gateway.example/v1/messages?deployment=blue`។ OmniRoute ប្រើ URL នោះសម្រាប់សំណើ និងសម្រាប់ការត្រួតពិនិត្យការតភ្ជាប់។ វាបន្ថែម `beta=true` តែនៅពេលដែលសំណួរមិនមានប៉ារ៉ាម៉ែត្រ `beta` ហើយទុកសំណួរដែលនៅសល់ដូចដែលបានសរសេរ ដូច្នេះ URL ដែលបានចុះហត្ថលេខាបន្តដំណើរការ។ URL ដែលមិនញែក ឬមិនមែនជា `http` ឬ `https` បរាជ័យសំណើជំនួសឱ្យការត្រឡប់ទៅ `api.anthropic.com` វិញ។
+
+ចំណុចបញ្ចប់អនុវត្តចំពោះគ្រាប់ចុច API ប៉ុណ្ណោះ។ សញ្ញាសម្ងាត់ OAuth Claude (`sk-ant-oat…`) នៅលើការតភ្ជាប់នេះរក្សាចំណុចបញ្ចប់ផ្ទាល់ខ្លួនរបស់ Anthropic។ ដំឡើងថូខឹនជាកម្មសិទ្ធិរបស់អ្នកផ្តល់កូដ Claude សូមមើល [កូដ Claude ដែលមានសញ្ញាសម្ងាត់ `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ។
+
 ### អ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI ផ្ទាល់ខ្លួន
 
 ច្រកផ្លូវណាមួយដែលនិយាយ OpenAI API (ប្រូកស៊ីដែលបង្ហោះដោយខ្លួនឯង vLLM អ្នកប្រមូលផ្តុំភាគីទីបី) អាចត្រូវបានបន្ថែមជាថ្នាំងអ្នកផ្តល់សេវាផ្ទាល់ខ្លួនរបស់វា៖
@@ -722,7 +754,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 #### បុព្វបទដែលបានបម្រុងទុក
 
-បុព្វបទមិនអាចជាលេខសម្គាល់ ឬឈ្មោះក្លែងក្លាយរបស់អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយទេ (ឧទាហរណ៍ `openai`, `cf`) ឬលេខសម្គាល់របស់អ្នកផ្តល់សេវាចូលនិវត្តន៍។ អ្នកដោះស្រាយគំរូពិនិត្យលេខសម្គាល់ដែលភ្ជាប់មកជាមួយ និងឈ្មោះក្លែងក្លាយមុនថ្នាំងផ្ទាល់ខ្លួន ដូច្នេះថ្នាំងដែលប្រើបុព្វបទមួយក្នុងចំណោមបុព្វបទទាំងនោះនឹងមិនទទួលបានចរាចរណ៍ទេ៖ `<prefix>/model` នឹងទៅកាន់អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយជំនួសវិញ ឬបរាជ័យបិទប្រសិនបើអ្នកផ្តល់សេវានោះចូលនិវត្តន៍។ ការបង្កើត ឬកែសម្រួលថ្នាំងដែលមានបុព្វបទបែបនេះត្រូវបានបដិសេធដោយ៖
+បុព្វបទមិនអាចជាលេខសម្គាល់ ឬឈ្មោះក្លែងក្លាយរបស់អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយទេ (ឧទាហរណ៍ `openai`, `cf`) ឬលេខសម្គាល់របស់អ្នកផ្តល់សេវាចូលនិវត្តន៍។ កម្មវិធីដោះស្រាយគំរូពិនិត្យលេខសម្គាល់ដែលភ្ជាប់មកជាមួយ និងឈ្មោះក្លែងក្លាយមុនថ្នាំងផ្ទាល់ខ្លួន ដូច្នេះថ្នាំងដែលប្រើបុព្វបទមួយក្នុងចំណោមបុព្វបទទាំងនោះនឹងមិនទទួលបានចរាចរណ៍ទេ៖ `<prefix>/model` នឹងទៅកាន់អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយជំនួសវិញ ឬបរាជ័យបិទប្រសិនបើអ្នកផ្តល់សេវានោះចូលនិវត្តន៍។ ការបង្កើត ឬកែសម្រួលថ្នាំងដែលមានបុព្វបទបែបនេះត្រូវបានបដិសេធដោយ៖
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -736,10 +768,12 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (ចំនួនគត់, 1–1024) — សម្រាប់ការតភ្ជាប់ដែលត្រូវគ្នានឹងទម្រង់ការជជែក OpenAI ដែលច្រកផ្លូវបដិសេធឈ្មោះឧបករណ៍វែង។ ឈ្មោះវែងជាងត្រូវបានផ្ញើជាឈ្មោះក្លែងក្លាយខ្លី ហើយត្រូវបានស្ដារឡើងវិញក្នុងការឆ្លើយតប។ OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go និង Muse Code មានឈ្មោះក្លែងក្លាយរួចទៅហើយលើសពី 64 តួអក្សរដោយគ្មានការកំណត់។ តម្លៃនៃការតភ្ជាប់ជំនួសលំនាំដើម Azure OpenAI / Azure AI Foundry (ការតភ្ជាប់ Azure នៅពីក្រោយច្រកផ្លូវតឹងរ៉ឹង) និងកំណត់ដែនកំណត់សម្រាប់ថ្នាំងដែលត្រូវគ្នាតាមតម្រូវការ។ OpenAI, Mistral, NVIDIA, OpenCode Zen/Go និង Muse Code រក្សាដែនកំណត់ចុះបញ្ជីរបស់ពួកគេ ហើយមិនអើពើវា។
 - `quotaEndpoint` — ចំណុចបញ្ចប់ quota/credits របស់ច្រកចេញចូល អានសម្រាប់បន្ទះកូតានៃផ្ទាំងគ្រប់គ្រង និងការកំណត់ផ្លូវដែលដឹងអំពីកូតា។ ដំណើរការទាំងការភ្ជាប់ OpenAI- និង Anthropic-compatible; រូបរាងពេញលេញត្រូវបានចងក្រងជាឯកសារ `open-sse/services/usage/openaiCompatible.ts`។
+- `cache.cacheControlPassthrough`: កំណត់វាទៅ `"openai-format"` ដើម្បីរក្សាម៉ាស៊ីនភ្ញៀវ `cache_control` ក្នុងសំណើទ្រង់ទ្រាយ OpenAI សម្រាប់ចរន្តដែលទទួលយកពួកវាដូចជា LiteLLM ឬប្រូកស៊ីដែលឆបគ្នានឹង Anthropic ។ វាបិទតាមលំនាំដើម។ ការតភ្ជាប់ដែលត្រូវគ្នានឹង OpenAI ក៏មានវានៅក្នុងផ្ទាំងគ្រប់គ្រងផងដែរ។** ឆ្លងកាត់ការត្រួតពិនិត្យឃ្លាំងសម្ងាត់** នៅក្នុងប្រអប់បន្ថែម និងកែសម្រួលការតភ្ជាប់។ ជម្រើសនោះមិនគ្រប់គ្រាន់ដោយខ្លួនឯងទេ។ ជាមួយ** ការគ្រប់គ្រងឃ្លាំងសម្ងាត់របស់អតិថិជន** នៅលើស្វ័យប្រវត្តិ (លំនាំដើម) សញ្ញាសម្គាល់ត្រូវបានរក្សាទុកសម្រាប់តែសំណើកូដ Claude ហើយនៅពេលដែលការតភ្ជាប់ក៏កំណត់ `cache.supportsPromptCaching` ទៅ `true` ដូចក្នុងឧទាហរណ៍ខាងក្រោម។ ដើម្បីរក្សាពួកវាសម្រាប់អតិថិជនគ្រប់រូប សូមជ្រើសរើស** រក្សាជានិច្ច** ជំនួសវិញ។ `PUT` ជំនួសវត្ថុ `cache` ទាំងមូល ដូច្នេះសូមផ្ញើសោទាំងពីរ។
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -823,9 +857,9 @@ curl http://localhost:20128/api/models/catalog
 - មាននៅក្នុង** ផ្ទាំងគ្រប់គ្រង → ចំណុចបញ្ចប់** សម្រាប់ Docker និងការដាក់ពង្រាយដែលបង្ហោះដោយខ្លួនឯងផ្សេងទៀត។
 - បង្កើត `https://*.trycloudflare.com` URL បណ្តោះអាសន្នដែលបញ្ជូនបន្តទៅចំណុចបញ្ចប់ `/v1` ដែលត្រូវគ្នានឹង OpenAI បច្ចុប្បន្នរបស់អ្នក។
 - ដំបូងបើកការដំឡើង `cloudflared` តែនៅពេលចាំបាច់។ ចាប់ផ្តើមឡើងវិញនៅពេលក្រោយ ប្រើប្រព័ន្ធគោលពីរដែលបានគ្រប់គ្រងដូចគ្នា។
-- Quick Tunnels មិនត្រូវបានស្ដារឡើងវិញដោយស្វ័យប្រវត្តិបន្ទាប់ពីការចាប់ផ្តើម OmniRoute ឬកុងតឺន័រឡើងវិញ។ បើកពួកវាឡើងវិញពីផ្ទាំងគ្រប់គ្រងនៅពេលចាំបាច់
+- Quick Tunnels មិនត្រូវបានស្ដារឡើងវិញដោយស្វ័យប្រវត្តិបន្ទាប់ពីការចាប់ផ្ដើម OmniRoute ឬកុងតឺន័រឡើងវិញទេ។ បើកពួកវាឡើងវិញពីផ្ទាំងគ្រប់គ្រងនៅពេលចាំបាច់
 - ផ្លូវរូងក្រោមដី URLs មានភាពច្របូកច្របល់ និងផ្លាស់ប្តូររាល់ពេលដែលអ្នក stop/start ផ្លូវរូងក្រោមដី
-- Managed Quick Tunnels លំនាំដើមសម្រាប់ការដឹកជញ្ជូន HTTP/2 ដើម្បីជៀសវាងការព្រមានសតិបណ្ដោះអាសន្ន QUIC UDP ដែលគ្មានសំឡេងនៅក្នុងធុងផ្ទុក
+- Managed Quick Tunnels លំនាំដើមសម្រាប់ការដឹកជញ្ជូន HTTP/2 ដើម្បីជៀសវាងការព្រមានសតិបណ្ដោះអាសន្ន QUIC UDP ដែលគ្មានសំលេងរំខាននៅក្នុងធុងផ្ទុក
 - កំណត់ `CLOUDFLARED_PROTOCOL=quic` ឬ `auto` ប្រសិនបើអ្នកចង់បដិសេធជម្រើសដឹកជញ្ជូនដែលបានគ្រប់គ្រង
 - កំណត់ `CLOUDFLARED_BIN` ប្រសិនបើអ្នកចូលចិត្តប្រើប្រព័ន្ធគោលពីរ `cloudflared` ដែលបានដំឡើងជាមុនជំនួសឱ្យការទាញយកដែលបានគ្រប់គ្រង
 - Cloudflare Quick Tunnel, Tailscale Funnel, និង ngrok Tunnel អាចបង្ហាញ ឬលាក់នៅក្នុង** ការកំណត់ → រូបរាង** . ការលាក់បន្ទះមិនបញ្ឈប់ផ្លូវរូងក្រោមដីដែលកំពុងដំណើរការនោះទេ។
@@ -852,7 +886,7 @@ curl http://localhost:20128/api/models/catalog
 **ករណីប្រើប្រាស់៖**
 
 - បំបាត់កំហុសថាហេតុអ្វីបានជាការរួមបញ្ចូលគ្នា client/provider ជាក់លាក់មួយបរាជ័យ
-- ផ្ទៀងផ្ទាត់ថាការគិតស្លាក ការហៅឧបករណ៍ និងប្រព័ន្ធជំរុញឱ្យបកប្រែត្រឹមត្រូវ។
+- ផ្ទៀងផ្ទាត់ថាស្លាកការគិត ការហៅឧបករណ៍ និងប្រព័ន្ធជំរុញឱ្យបកប្រែត្រឹមត្រូវ។
 - ប្រៀបធៀបភាពខុសគ្នានៃទម្រង់រវាង OpenAI, Claude, Gemini, និងការឆ្លើយតប API formats
 
 ---
@@ -882,8 +916,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` និង `cost-optimized`
 - `auto` — ពិន្ទុជំរុញនៅទូទាំងបេក្ខជនទាំងអស់។
 - `lkgp` (អ្នកផ្តល់សេវាល្អដែលស្គាល់ចុងក្រោយ) — ម្ជុលទៅកាន់អ្នកផ្តល់សេវាដែលទទួលបានជោគជ័យចុងក្រោយ បន្ទាប់មកត្រឡប់ទៅរកច្បាប់វិញ
-- `context-optimized` — ជ្រើសរើសម៉ូដែលដែលមានបង្អួចបរិបទឥតគិតថ្លៃធំបំផុត
-- `context-relay` — ខ្សែសង្វាក់គំរូបរិបទវែងសម្រាប់វេនតាមដាន
+- `context-optimized` — សាកល្បងម៉ូដែលជាមួយនឹងបង្អួចបរិបទដែលគេស្គាល់ធំបំផុតជាមុនសិន
+- លំដាប់អាទិភាព `context-relay` — បូកនឹងការសង្ខេបការប្រគល់ជូន នៅពេលការសន្ទនាផ្លាស់ទីទៅគណនីផ្សេងទៀត។
 
 #### បឋមកថាសម័យស្អិតខាងក្រៅ
 
@@ -999,14 +1033,13 @@ OmniRoute អនុវត្តភាពធន់នឹងកម្រិតអ�
    - **មូលដ្ឋាន Cooldown** — បង្អួច cooldown លំនាំដើមសម្រាប់ការបរាជ័យខាងលើដែលអាចសាកល្បងបាន។
    - **ប្រើការណែនាំអំពីការព្យាយាមឡើងវិញនៅខាងលើ** — Honors authoritative `Retry-After` ឬកំណត់ការណែនាំឡើងវិញនៅពេលដែលបានផ្តល់
    - **ជំហានថយក្រោយអតិបរមា** — កម្រិត backoff អិចស្ប៉ូណង់ស្យែលអតិបរមាសម្រាប់ការបរាជ័យម្តងហើយម្តងទៀត
-
 3. **អ្នកផ្តល់សេវាបំបែកសៀគ្វី** — តាមដានការបរាជ័យរបស់អ្នកផ្តល់សេវាពីចុងដល់ចប់ សម្គាល់អ្នកផ្តល់សេវាមួយដែលត្រូវបានបន្ទាបបន្ថោកនៅកម្រិតព្រមានដែលបានកំណត់រចនាសម្ព័ន្ធ ហើយបើកឧបករណ៍បំបែកនៅពេលឈានដល់កម្រិតនៃការបរាជ័យដែលបានកំណត់រចនាសម្ព័ន្ធ៖
    - **កម្រិតនៃការរិចរិល** — ការបរាជ័យរបស់អ្នកផ្តល់សេវាជាប់គ្នាមុនពេលបញ្ចូល `DEGRADED`
    - **កម្រិតនៃការបរាជ័យ** — ការបរាជ័យរបស់អ្នកផ្តល់សេវាជាប់គ្នាមុនពេលបញ្ចូល `OPEN`
    - **កំណត់ការអស់ពេលឡើងវិញ** — Time window មុនពេលអ្នកផ្តល់សេវាត្រូវបានសាកល្បងម្តងទៀត
    - **CLOSED** (សុខភាព) — សំណើហូរជាធម្មតា
    - **DEGRADED** — សំណើនៅតែហូរខណៈពេលដែលការបរាជ័យកើនឡើងត្រូវបានតាមដាន
-   - **OPEN** អ្នកផ្តល់ — ត្រូវបានរារាំងជាបណ្តោះអាសន្នបន្ទាប់ពីការបរាជ័យម្តងហើយម្តងទៀត
+   - **OPEN** — អ្នកផ្តល់សេវាត្រូវបានរារាំងជាបណ្តោះអាសន្នបន្ទាប់ពីការបរាជ័យម្តងហើយម្តងទៀត
    - **HALF_OPEN** — ការធ្វើតេស្តប្រសិនបើអ្នកផ្តល់សេវាបានជាសះស្បើយ
 
    ដែនកំណត់អត្រា `429` ដែលមានវិសាលភាពនៃការតភ្ជាប់ស្ថិតនៅ** ការតភ្ជាប់ Cooldown** ហើយកុំរាប់បញ្ចូលអ្នកបំបែកអ្នកផ្តល់សេវា។
@@ -1017,7 +1050,7 @@ OmniRoute អនុវត្តភាពធន់នឹងកម្រិតអ�
 
 5. **កំណត់អត្រាការរកឃើញដោយស្វ័យប្រវត្តិ** — នៅពេលដែលអ្នកផ្តល់សេវាចរន្តទឹកត្រលប់មកវិញនូវបង្អួចរង់ចាំយ៉ាងច្បាស់លាស់ ការណែនាំទាំងនោះបដិសេធការចុះត្រជាក់នៃការតភ្ជាប់ក្នុងតំបន់ នៅពេលដែលការកំណត់ត្រូវបានបើក។
 
-**គន្លឹះគាំទ្រ៖** ប្រើ** សុខភាព** ទំព័រដើម្បីពិនិត្យមើល និងកំណត់អ្នកបំបែកអ្នកផ្តល់សេវាបន្តផ្ទាល់ឡើងវិញ បន្ទាប់ពីមានការដាច់ភ្លើង។ ទំព័រ Resilience ផ្លាស់ប្តូរតែការកំណត់រចនាសម្ព័ន្ធប៉ុណ្ណោះ។
+**គន្លឹះគាំទ្រ៖** ប្រើ** សុខភាព** ទំព័រដើម្បីពិនិត្យ និងកំណត់អ្នកបំបែកអ្នកផ្តល់សេវាបន្តផ្ទាល់ឡើងវិញ បន្ទាប់ពីមានការដាច់ភ្លើង។ ទំព័រ Resilience ផ្លាស់ប្តូរតែការកំណត់រចនាសម្ព័ន្ធប៉ុណ្ណោះ។
 
 ---
 
@@ -1045,6 +1078,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **សុពលភាពនាំចូល៖** ឯកសារដែលបាននាំចូលមានសុពលភាពសម្រាប់ភាពសុចរិត (SQLite pragma check) តារាងដែលត្រូវការ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) និងទំហំ (អតិបរមា 100MB)។
 
+**គ្រាប់ចុច API ប្រព័ន្ធ៖** ការទាញយកទាំងពីរទុកចោលនូវអាថ៌កំបាំងនៃគ្រាប់ចុច API ដែលគ្រប់គ្រងដោយប្រព័ន្ធ (កូនសោដែលមុខងារម៉ាស៊ីនមេបង្កើត និងប្រើតែខាងក្នុងម៉ាស៊ីនមេ)។ ឯកសារ `.sqlite` និងបណ្ណសារមានសញ្ញាសម្គាល់មិនសម្ងាត់ជំនួសវិញ ដូច្នេះបន្ទាប់ពីនាំចូលឯកសារដែលបានទាញយក សោទាំងនោះមិនអាចប្រើបានទៀតទេ (`required_api_key_unavailable`) ហើយមុខងារដែលជាម្ចាស់ត្រូវចងសោថ្មី។ ការស្ដារការបម្រុងទុកម៉ាស៊ីនមេដោយ id (`POST /api/db-backups`) រក្សាពួកគេ។ គ្រាប់ចុច API ធម្មតាត្រូវបាននាំចេញដូចពីមុន។
+
 **ករណីប្រើប្រាស់៖**
 
 - ផ្លាស់ទី OmniRoute រវាងម៉ាស៊ីន
@@ -1067,7 +1102,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | **ភាពធន់**      | ស្នើសុំជួរ ការចុះត្រជាក់នៃការតភ្ជាប់ ការកំណត់រចនាសម្ព័ន្ធបំបែកអ្នកផ្តល់សេវា និងឥរិយាបថរង់ចាំសម្រាប់ត្រជាក់                                                            |
 | **កម្រិតខ្ពស់** | ការកំណត់រចនាសម្ព័ន្ធប្រូកស៊ីសកល (HTTP/SOCKS5) ការបដិសេធប្រូកស៊ីតាមអ្នកផ្តល់សេវា                                                                                       |
 
-ទូទៅលែងចម្លងការកត់ត្រាបានតែអាន និងកំណត់ត្រាក្នុងឃ្លាំងសម្ងាត់ទៀតហើយ។ ការរក្សាទុកមូលដ្ឋានទិន្នន័យ និងការកំណត់ការបង្កើនប្រសិទ្ធភាពត្រូវបានបន្តតាមរយៈ `/api/settings/database`; ការសម្អាតឃ្លាំងសម្ងាត់ដោយដៃប្រើ `DELETE /api/cache`។ សំណើ និងប្រូកស៊ីជួរដេកជួរដេកត្រូវបានគ្រប់គ្រងដោយ `CALL_LOGS_TABLE_MAX_ROWS` និង `PROXY_LOGS_TABLE_MAX_ROWS`។
+ទូទៅលែងចម្លងការកត់ត្រាដែលបានតែអាន និងកំណត់ចំណាំក្នុងឃ្លាំងសម្ងាត់ទៀតហើយ។ ការរក្សាទុកមូលដ្ឋានទិន្នន័យ និងការកំណត់ការបង្កើនប្រសិទ្ធភាពត្រូវបានបន្តតាមរយៈ `/api/settings/database`; ការសម្អាតឃ្លាំងសម្ងាត់ដោយដៃប្រើ `DELETE /api/cache`។ សំណើ និងប្រូកស៊ី ជួរ ដេក លេខ កូដ ត្រូវ បាន គ្រប់គ្រង ដោយ `CALL_LOGS_TABLE_MAX_ROWS` និង `PROXY_LOGS_TABLE_MAX_ROWS`។
 
 ---
 
@@ -1124,7 +1159,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **អត្ថបទទៅការនិយាយ (`POST /v1/audio/speech`)** អ្នកផ្តល់សេវា៖
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI បិទម៉ូដែលសុន្ទរកថារបស់ខ្លួននៅថ្ងៃទី 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` ( Magpie TTS)
@@ -1147,16 +1182,16 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 កំណត់រចនាសម្ព័ន្ធសមតុល្យក្នុងមួយបន្សំក្នុង** ផ្ទាំងគ្រប់គ្រង → Combos → Create/Edit → យុទ្ធសាស្ត្រ** .
 
-| យុទ្ធសាស្ត្រ       | ការពិពណ៌នា                                                    |
-| ------------------ | ------------------------------------------------------------- |
-| **ជុំ-រ៉ូប៊ីន**    | បង្វិលតាមគំរូតាមលំដាប់លំដោយ                                   |
-| **អាទិភាព**        | តែងតែព្យាយាមម៉ូដែលដំបូង; ត្រឡប់មកវិញដោយសារតែកំហុស             |
-| **ចៃដន្យ**         | ជ្រើសរើសគំរូចៃដន្យពីបន្សំសម្រាប់សំណើនីមួយៗ                    |
-| **មានទម្ងន់**      | ផ្លូវតាមសមាមាត្រដោយផ្អែកលើទម្ងន់ដែលបានកំណត់ក្នុងមួយម៉ូដែល     |
-| **ប្រើតិចបំផុត។**  | ផ្លូវទៅកាន់គំរូជាមួយនឹងសំណើថ្មីៗតិចតួចបំផុត (ប្រើម៉ែត្របន្សំ) |
-| **ថ្លៃដើម ប្រសើរ** | ផ្លូវទៅកាន់ម៉ូដែលដែលមានតំលៃថោកបំផុត (ប្រើតារាងតម្លៃ)          |
+| យុទ្ធសាស្ត្រ                       | ការពិពណ៌នា                                                    |
+| ---------------------------------- | ------------------------------------------------------------- |
+| **ជុំ-រ៉ូប៊ីន**                    | បង្វិលតាមគំរូតាមលំដាប់លំដោយ                                   |
+| **អាទិភាព**                        | តែងតែព្យាយាមម៉ូដែលដំបូង; ត្រឡប់មកវិញដោយសារតែកំហុស             |
+| **ចៃដន្យ**                         | ជ្រើសរើសគំរូចៃដន្យពីបន្សំសម្រាប់សំណើនីមួយៗ                    |
+| **មានទម្ងន់**                      | ផ្លូវតាមសមាមាត្រដោយផ្អែកលើទម្ងន់ដែលបានកំណត់ក្នុងមួយម៉ូដែល     |
+| **ប្រើតិចបំផុត។**                  | ផ្លូវទៅកាន់គំរូជាមួយនឹងសំណើថ្មីៗតិចតួចបំផុត (ប្រើម៉ែត្របន្សំ) |
+| **ការចំណាយដែលបានធ្វើឱ្យប្រសើរឡើង** | ផ្លូវទៅកាន់ម៉ូដែលដែលមានតំលៃថោកបំផុត (ប្រើតារាងតម្លៃ)          |
 
-លំនាំដើមបន្សំសកលអាចត្រូវបានកំណត់** ផ្ទាំងគ្រប់គ្រង → ការកំណត់ → កំណត់ផ្លូវ → បន្សំលំនាំដើម** . ការអស់ពេលកំណត់គោលដៅបន្សំបានទទួលការអស់ពេលនៃសំណើបច្ចុប្បន្នតាមលំនាំដើម។ ប្រើ** អស់ពេលកំណត់គោលដៅ (វិនាទី)** តាមលំនាំដើមបន្សំ ឬបន្សំនីមួយៗ លុះត្រាតែដែនកំណត់ក្នុងមួយគោលដៅខ្លីជាង គួរតែបង្កឱ្យមានការថយក្រោយលឿនជាងមុន។
+លំនាំដើមបន្សំសកលអាចត្រូវបានកំណត់** ផ្ទាំងគ្រប់គ្រង → ការកំណត់ → កំណត់ផ្លូវ → បន្សំលំនាំដើម** . ការអស់ពេលកំណត់គោលដៅបន្សំបានទទួលការអស់ពេលនៃសំណើបច្ចុប្បន្នតាមលំនាំដើម។ ប្រើ** អស់ពេលកំណត់គោលដៅ (វិនាទី)** តាមលំនាំដើមបន្សំ ឬបន្សំនីមួយៗ លុះត្រាតែកម្រិតកំណត់ក្នុងមួយគោលដៅខ្លីជាង គួរតែធ្វើឱ្យថយក្រោយលឿនជាងមុន។
 
 ការបង្កើនប្រសិទ្ធភាពបន្សំភាពយឺតយ៉ាវសូន្យគឺត្រូវបានជ្រើសរើសចូល។ ចាកចេញ** ការបង្កើនប្រសិទ្ធភាពភាពយឺតយ៉ាវសូន្យ** បានបិទ ដើម្បីការពារលក្ខណៈនៃភាពយឺតយ៉ាវទាំងនេះពីការប្រណាំងគោលដៅធ្លាក់ចុះ រំលងគោលដៅដោយផ្អែកលើប្រវត្តិ TTFT ឬការបង្ហាប់សំណើធ្លាក់ចុះ។ ការបើកដំណើរការវាអនុញ្ញាតឱ្យមានការទប់ស្កាត់ដែលបានកំណត់រចនាសម្ព័ន្ធ ការរំលង TTFT ព្យាករណ៍ និងការបង្ហាប់ថយក្រោយយ៉ាងសកម្មដើម្បីជួញដូរ routing/request fidelity សម្រាប់ភាពយឺតនៃកន្ទុយទាប។
 
@@ -1173,27 +1208,27 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **ស្ថានភាពប្រព័ន្ធ**      | ពេលវេលាដំណើរការ កំណែ ការប្រើប្រាស់អង្គចងចាំ ថតទិន្នន័យ        |
 | **សុខភាពអ្នកផ្តល់សេវា**   | ស្ថានភាពនៃរយៈពេលរត់របស់អ្នកផ្តល់សេវាសាកល                      |
 | **ដែនកំណត់អត្រា**         | ការតភ្ជាប់សកម្ម cooldowns ក្នុងមួយគណនីជាមួយនឹងពេលវេលាដែលនៅសល់ |
-| **ការចាក់សោសកម្ម**        | ការចាក់សោរដែលមានវិសាលភាពគំរូសកម្ម និងការបដិសេធបណ្តោះអាសន្ន    |
+| **ការចាក់សោសកម្ម**        | ការចាក់សោរដែលមានវិសាលភាពតាមគំរូសកម្ម និងការបដិសេធបណ្ដោះអាសន្ន |
 | **ឃ្លាំងសម្ងាត់ហត្ថលេខា** | ស្ថិតិឃ្លាំងសម្ងាត់ផ្ដាច់ (គ្រាប់ចុចសកម្ម អត្រាបុក)           |
 | **Latency Telemetry**     | p50/p95/p99 សរុប latency ក្នុងមួយអ្នកផ្តល់សេវា                |
 
-**គន្លឹះគាំទ្រ៖** ទំព័រសុខភាពធ្វើឱ្យស្រស់ដោយស្វ័យប្រវត្តិរៀងរាល់ 10 វិនាទី។ ប្រើកាតបំបែកសៀគ្វីដើម្បីកំណត់អត្តសញ្ញាណអ្នកផ្តល់សេវាណាមួយដែលកំពុងជួបប្រទះបញ្ហា។
+**គន្លឹះគាំទ្រ៖** ទំព័រសុខភាពធ្វើឱ្យស្រស់ដោយស្វ័យប្រវត្តិរៀងរាល់ 10 វិនាទី។ ប្រើកាតបំបែកសៀគ្វីដើម្បីកំណត់អត្តសញ្ញាណអ្នកផ្តល់សេវាណាមួយកំពុងជួបប្រទះបញ្ហា។
 
 ---
 
-## 🤖 ការកំណត់ផ្លូវដោយស្វ័យប្រវត្តិ (មិនបាច់កំណត់រចនាសម្ព័ន្ធ)
+## 🤖 ការបញ្ជូនដោយស្វ័យប្រវត្តិ (កំណត់រចនាសម្ព័ន្ធសូន្យ)
 
-OmniRoute ភ្ជាប់មកជាមួយ **កម្មវិធីកំណត់ផ្លូវដោយស្វ័យប្រវត្តិផ្អែកលើពិន្ទុ** ដែលជ្រើសរើសម៉ូដែលល្អបំផុតសម្រាប់សំណើនីមួយៗ ក្នុងចំណោមគ្រប់អ្នកផ្តល់សេវាដែលបានភ្ជាប់ — មិនចាំបាច់ថែទាំបន្សំណាមួយឡើយ។ គ្រាន់តែផ្ញើសំណើដោយប្រើបុព្វបទ `auto/*` ណាមួយ ហើយ OmniRoute នឹងបង្កើតបន្សំនិម្មិតភ្លាមៗ ដោយដាក់ពិន្ទុបេក្ខភាពផ្អែកលើភាពយឺតយ៉ាវ តម្លៃ អត្រាជោគជ័យ ភាពសមស្របនៃបរិបទ ភាពស័ក្តិសមរបស់ម៉ូដែលសម្រាប់កិច្ចការ ការបរាជ័យថ្មីៗ កូតា និងស្ថានភាព circuit-breaker។
+OmniRoute នាវាជាមួយ a** រ៉ោតទ័រស្វ័យប្រវត្តិដែលជំរុញដោយពិន្ទុ** ដែលជ្រើសរើសគំរូល្អបំផុតសម្រាប់សំណើនីមួយៗនៅគ្រប់អ្នកផ្តល់សេវាដែលបានភ្ជាប់ — no combo ដើម្បីរក្សា។ គ្រាន់តែផ្ញើសំណើជាមួយបុព្វបទ `auto/*` មួយ ហើយ OmniRoute នឹងប្រមូលផ្តុំបន្សំនិម្មិតភ្លាមៗ ដោយដាក់ពិន្ទុបេក្ខជនលើភាពយឺតយ៉ាវ ថ្លៃដើម អត្រាជោគជ័យ បរិបទ សមភាពគំរូសម្រាប់កិច្ចការ ការបរាជ័យថ្មីៗ កូតា និងស្ថានភាពបំបែកសៀគ្វី។
 
-| បុព្វបទ        | បង្កើនប្រសិទ្ធភាពសម្រាប់                                                                                        |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `auto`         | លំនាំដើមមានតុល្យភាព (ភាពយឺតយ៉ាវ × តម្លៃ × អត្រាជោគជ័យ)                                                          |
-| `auto/coding`  | កិច្ចការសរសេរកូដ៖ ផ្តល់អាទិភាពដល់ Claude, GPT-5, GLM, Kimi, Qwen Coder និងអ្នកសរសេរកូដ DeepSeek                 |
-| `auto/cheap`   | តម្លៃទាបបំផុតក្នុងមួយ token និងទទួលយកភាពយឺតយ៉ាវខ្ពស់ជាងមុន                                                      |
-| `auto/fast`    | ភាពយឺតយ៉ាវទាបបំផុត ដោយមិនគិតពីតម្លៃ                                                                             |
-| `auto/offline` | អ្នកផ្តល់សេវាក្នុងម៉ាស៊ីនតែប៉ុណ្ណោះ (Ollama, vLLM, llama.cpp) — មានប្រយោជន៍សម្រាប់បរិស្ថានដែលផ្តាច់ចេញពីបណ្តាញ  |
-| `auto/smart`   | ផ្តល់អាទិភាពដល់គុណភាពនៃការវែកញែក (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                     |
-| `auto/lkgp`    | "អ្នកផ្តល់សេវាដែលដំណើរការល្អចុងក្រោយ" — ភ្ជាប់ទៅអ្នកផ្តល់សេវាដែលជោគជ័យចុងក្រោយ បន្ទាប់មកត្រឡប់ទៅប្រើច្បាប់ជំនួស |
+| បុព្វបទ        | ធ្វើឱ្យប្រសើរសម្រាប់                                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | លំនាំដើមដែលមានតុល្យភាព (ភាពយឺតយ៉ាវ × អត្រាជោគជ័យ × )                                                                                            |
+| `auto/coding`  | កិច្ចការសរសេរកូដ៖ ចូលចិត្ត Claude, GPT-5, GLM, Kimi, Qwen Coder , DeepSeek coders                                                               |
+| `auto/cheap`   | $/token ទាបបំផុត ទទួលយកភាពយឺតយ៉ាវខ្ពស់ជាង                                                                                                       |
+| `auto/fast`    | ភាពយឺតយ៉ាវទាបបំផុត មិនអើពើការចំណាយ                                                                                                              |
+| `auto/offline` | ពេញចិត្តកូតា និងកម្រិតអត្រាការប្រាក់ (កញ្ចប់`offline-friendly` )។ មិនមែនសម្រាប់តែក្នុងស្រុកទេ៖ សំណើនៅតែទៅកាន់អ្នកផ្តល់សេវាដែលបានភ្ជាប់របស់អ្នក។ |
+| `auto/smart`   | គុណភាពហេតុផលដំបូង (Opus, GPT-5 xhigh, R1, GLM 5.1 ហេតុផល)                                                                                       |
+| `auto/lkgp`    | "អ្នកផ្តល់សេវាល្អដែលស្គាល់ចុងក្រោយ" — ភ្ជាប់ទៅអ្នកផ្តល់សេវាដែលទទួលបានជោគជ័យចុងក្រោយ បន្ទាប់មកត្រឡប់ទៅរកច្បាប់វិញ។                               |
 
 ឧទាហរណ៍៖
 
@@ -1208,7 +1243,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-កម្មវិធីកំណត់ផ្លូវដោយស្វ័យប្រវត្តិត្រូវបានពិពណ៌នាយ៉ាងពេញលេញនៅក្នុង [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — រួមទាំងរបៀបកែសម្រួលទម្ងន់ពិន្ទុ ដាក់អ្នកផ្តល់សេវាក្នុងបញ្ជីខ្មៅ និងពិនិត្យមើលការសម្រេចចិត្តកំណត់ផ្លូវនៅក្នុង **ផ្ទាំងគ្រប់គ្រង → បន្សំស្វ័យប្រវត្តិ**។
+រ៉ោតទ័រស្វ័យប្រវត្តិត្រូវបានពិពណ៌នាយ៉ាងពេញលេញនៅក្នុង [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — រួមទាំងរបៀបកំណត់ទម្ងន់ពិន្ទុ អ្នកផ្តល់បញ្ជីខ្មៅ និងពិនិត្យមើលការសម្រេចចិត្តផ្លូវនៅក្នុង** ផ្ទាំងគ្រប់គ្រង → បន្សំស្វ័យប្រវត្តិ** .
 
 ---
 
@@ -1330,34 +1365,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 CLI ផ្ទៃក្នុង
+## 💻 ផ្ទៃក្នុង CLI
 
-OmniRoute ភ្ជាប់មកជាមួយ CLI ផ្ទៃក្នុង (`omniroute …`) សម្រាប់ការដំឡើង ការធ្វើរោគវិនិច្ឆ័យ និងការគ្រប់គ្រងពេលដំណើរការ។ វា**ដាច់ដោយឡែកពីទំព័រ "CLI Tools" នៅក្នុងផ្ទាំងគ្រប់គ្រង** ដែលកំណត់រចនាសម្ព័ន្ធ CLI របស់ភាគីទីបី (Claude Code, Cursor, Codex, Cline, …) ដើម្បីឱ្យពួកវាអាចទាក់ទងជាមួយ OmniRoute បាន។
+OmniRoute បញ្ជូន CLI ខាងក្នុង (`omniroute …`) សម្រាប់ការដំឡើង ការវិនិច្ឆ័យ និងការគ្រប់គ្រងពេលដំណើរការ។ នេះគឺ** ដាច់ដោយឡែកពីទំព័រ "CLI Tools" នៅក្នុងផ្ទាំងគ្រប់គ្រង** ដែលកំណត់រចនាសម្ព័ន្ធ CLIs ភាគីទីបី (Claude Code, Cursor, Codex, Cline, … ) ដូច្នេះពួកគេអាចនិយាយជាមួយ OmniRoute។
 
 ```bash
-omniroute setup                    # អ្នកជំនួយការអន្តរកម្ម (ពាក្យសម្ងាត់ អ្នកផ្តល់សេវា បន្សំ)
-omniroute setup --non-interactive  # សមស្របសម្រាប់ CI
-omniroute doctor                   # ការធ្វើរោគវិនិច្ឆ័យសុខភាព (ថតទិន្នន័យ DB អ្នកផ្តល់សេវា ច្រក)
-omniroute providers available      # រាយបញ្ជីអ្នកផ្តល់សេវាដែលគាំទ្រ
-omniroute providers list           # រាយបញ្ជីការតភ្ជាប់ដែលបានកំណត់រចនាសម្ព័ន្ធ
-omniroute providers test <id>      # សាកល្បងការតភ្ជាប់អ្នកផ្តល់សេវាដោយផ្ទាល់
-omniroute combos list              # រាយបញ្ជីបន្សំ
-omniroute combos switch <name>     # កំណត់បន្សំលំនាំដើម
-omniroute models                   # រាយបញ្ជីម៉ូដែលដែលមាន (--json, --search)
-omniroute keys add | list | remove # គ្រប់គ្រង API key ពីស្ថានីយ
-omniroute backup                   # ថតចម្លងស្ថានភាពរចនាសម្ព័ន្ធ + DB
-omniroute restore [<timestamp>]    # ស្ដារពីរូបថតចម្លងស្ថានភាព
-omniroute health                   # ព័ត៌មានសុខភាពលម្អិត (ឧបករណ៍ផ្ដាច់ cache អង្គចងចាំ)
-omniroute quota                    # ការប្រើប្រាស់កូតារបស់អ្នកផ្តល់សេវា
-omniroute mcp status               # ស្ថានភាពម៉ាស៊ីនមេ MCP
-omniroute a2a status               # ស្ថានភាពម៉ាស៊ីនមេ A2A
-omniroute tunnel list|create|stop  # ផ្លូវរូង Cloudflare/Tailscale/ngrok
-omniroute reset-password           # កំណត់ពាក្យសម្ងាត់អ្នកគ្រប់គ្រងឡើងវិញ
-omniroute --mcp                    # ចាប់ផ្ដើមម៉ាស៊ីនមេ MCP តាម stdio
-omniroute --port 3000              # ចាប់ផ្ដើមម៉ាស៊ីនមេលើច្រកផ្ទាល់ខ្លួន
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-គន្លឹះ៖ ប្រើ `omniroute doctor --json` ជាមួយឧបករណ៍ត្រួតពិនិត្យរបស់អ្នក ដើម្បីជូនដំណឹងអំពីការតភ្ជាប់អ្នកផ្តល់សេវាដែលមានបញ្ហា។
+គន្លឹះ៖ ផ្គូផ្គង `omniroute doctor --json` ជាមួយឧបករណ៍ត្រួតពិនិត្យរបស់អ្នក ដើម្បីជូនដំណឹងអំពីការដំឡើងមូលដ្ឋានដែលខូច។ `doctor` មិនសាកល្បងការតភ្ជាប់អ្នកផ្តល់សេវាទេ។ ប្រើ `omniroute providers test <id>` សម្រាប់នោះ។
 
 ---
 

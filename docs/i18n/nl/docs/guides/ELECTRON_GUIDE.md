@@ -4,9 +4,9 @@
 
 ---
 
-> **Bron van waarheid:** `electron/` werkruimte** Laatst bijgewerkt:** 28-06-2026 — v3.8.40
+> **Bron van waarheid:** `electron/` werkruimte
 
-OmniRoute levert een platformonafhankelijke desktop-app (Windows / macOS / Linux) waarop is gebouwd**Electron 41** +** elektronenbouwer 26.10** . De desktop-app brengt de Next.js standalone server voort als een onderliggend proces, wijst er een `BrowserWindow` naar toe en voegt een systeemvak, auto-updater, IPC bridge en zero-config geheime bootstrap toe.
+OmniRoute levert een platformonafhankelijke desktop-app (Windows / macOS / Linux) waarop is gebouwd**Electron 45** +** elektronenbouwer 26.18** . De desktop-app brengt de Next.js standalone server voort als een onderliggend proces, wijst er een `BrowserWindow` naar toe en voegt een systeemvak, auto-updater, IPC bridge en zero-config geheime bootstrap toe.
 
 ## Architectuur
 
@@ -35,11 +35,11 @@ Bevestigd door `electron/package.json`:
 
 | Pakket             | Versie                                                      |
 | ------------------ | ----------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                   |
-| `electron-builder` | `^26.15.3`                                                  |
-| `electron-updater` | `^6.8.9`                                                    |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — geen Electron rebuild) |
-| App-versie         | `3.8.0`                                                     |
+| `electron`         | `^45.8.2`                                                   |
+| `electron-builder` | `^26.18.0`                                                  |
+| `electron-updater` | `^6.8.11`                                                   |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — geen Electron rebuild) |
+| App-versie         | `3.8.56`                                                    |
 | App-ID             | `online.omniroute.desktop`                                  |
 | Productnaam        | `OmniRoute`                                                 |
 
@@ -149,6 +149,16 @@ Hoogtepunten:
 - `before-quit` wacht maximaal 5 seconden op sierlijke SIGTERM (WAL controlepunt) en verzendt vervolgens SIGKILL.
 - Poortschakelaar in de lade (`20128`, `3000`, `8080`) stopt en start de server opnieuw op, en laadt vervolgens de BrowserWindow opnieuw.
 
+### Volgende vrije poort (opt-in)
+
+Standaard vraagt de embedded server om poort `20128` en stopt daar. Met `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (een herstart-vereiste functievlag, standaard uitgeschakeld), zorgt een drukke `20128` ervoor dat de app `20129` naar `20133` probeert, één voor één, en de eerste gebruikt die het kan binden.
+
+- **Waar de vlag wordt gelezen.** Het hoofdproces Electron is CommonJS en start de server voordat er een database of dashboard bestaat, zodat het de vlag uit zijn omgeving leest: de procesomgeving, `<DATA_DIR>/.env` of `<DATA_DIR>/server.env`. Een dashboardoverschrijving van de vlag wordt niet door het hoofdproces gelezen; stel de omgevingsvariabele in en start de app opnieuw. De verpakte app heeft geen zod-afhankelijkheid, dus de vlagwaarde en de IPC gebeurtenissen worden met de hand gevalideerd in `electron/lib/localServerStartup.js` (strikt type, poortbereik, begrensde code, overeenkomend token).
+- **Alleen een bevestigde binding telt.** De serverwrapper (`server-ws.mjs`) rapporteert `listening` of de luisterfout aan de shell via een privé IPC kanaal, getagd met een token per poging dat de shell door de omgeving passeert (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). De schaal verplaatst zich pas naar de volgende poort na een `EADDRINUSE` gerapporteerd door het actieve kind en de uitgang van dat kind. Een ander programma dat `200` op `20128` beantwoordt, autoriseert nooit iets: het venster URL, tray, `port-changed`, `server-status`, `get-app-info` en de `PORT`/`OMNIROUTE_PORT` van de server volgen allemaal de poort die het actieve kind heeft bevestigd (en de gezondheidscontrole heeft doorstaan).
+- **Domein.** Lokale grafische modus met alleen de standaardpoort. Een expliciete `PORT` of `OMNIROUTE_PORT`, een gesplitste `API_PORT`/`DASHBOARD_PORT`, een externe server, dev-modus en headless-modus zorgen ervoor dat het opstarten met één poort behouden blijft. Opnieuw opstarten en de ladepoortschakelaar blijft de bevestigde poort gebruiken en hoeft nooit meer te zoeken. Er is geen fallback op willekeurige poorten.
+- **Als elke haven bezet is** (of de binding mislukt om een andere reden, zoals `EACCES`) de app toont een foutvenster en wordt afgesloten in plaats van een venster te openen.
+- **Legacy-bundels.** Een bundel waarvan `server-ws.mjs` zijn binding niet rapporteert (oudere builds of een kale `server.js`) kan een port niet bevestigen, dus de zoekopdracht blijft uitgeschakeld en de startup is de oude.
+
 ## Zero-config geheime bootstrap
 
 Bij de eerste keer opstarten genereert het hoofdproces automatisch ontbrekende geheimen en bewaart deze:
@@ -198,7 +208,7 @@ Instellen via `session.defaultSession.webRequest.onHeadersReceived`. Opmerkelijk
 
 ## Automatische update
 
-Gebruikt `electron-updater` met de GitHub provider (`diegosouzapw/OmniRoute`).
+Gebruikt `electron-updater` met de GitHub provider (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Gebeurtenissen doorgestuurd naar renderer via `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (met `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Gebruikt `electron-updater` met de GitHub provider (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → wordt opnieuw geënsceneerd in `.next/electron-standalone` en herschrijft absolute paden binnen `server.js` + `required-server-files.json`, zodat de bundel verplaatsbaar is.
 3. `electron-builder` -pakketten `main.js`, `preload.js`, `node_modules` en `extraResources: { ../.next/electron-standalone → app }`.
 
+### Installeer met levenscyclusscripts uitgeschakeld
+
+Voer `npm ci --ignore-scripts` uit in `electron/`. Het desktop-lockbestand heeft geen goedgekeurde installatiehaken. De release-workflow gebruikt dezelfde scriptvrije root-installatie voor de gedeelde standalone en de per-runner fallback, en hydrateert vervolgens platformopties voordat deze wordt verpakt.
+
+`prepare:bundle` vereist het gefaseerde `better-sqlite3` -pakket en de vooraf gebouwde Node-API voor de host. Voor cross-packaging stelt `ELECTRON_TARGET_PLATFORM` en `ELECTRON_TARGET_ARCHS` zo in dat ze overeenkomen met de installatiedoelen. De Linux release gebruikt `linux` en `x64,arm64` om beide glibc-prebuilds te controleren.
+
 ### Doelen bouwen
 
 | OS      | Doelstellingen                               |
@@ -220,6 +236,44 @@ Gebruikt `electron-updater` met de GitHub provider (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + arm64)                 |
 
 NSIS instellingen: `oneClick: false`, laat de gebruiker de installatiemap kiezen, maakt snelkoppelingen naar het bureaublad en het Startmenu.
+
+### Microsoft Store-editie
+
+Bouw de x64 MSIX op Windows. Nadat u de app in het Partnercentrum heeft gereserveerd, kopieert u de identiteitsnaam van het pakket, de DN-naam van de uitgever en de weergavenaam van de uitgever uit de identiteitsgegevens van de app. Met de root- en Electron afhankelijkheden geïnstalleerd, voert u deze opdrachten uit vanuit de repo root in PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+De Store-build faseert de zelfstandige bundel en schrijft de `.msix` naar `.build/electron-store/`. De Store ondertekent het ingediende pakket als er geen ondertekeningscertificaat is geleverd. Genereer de tegelafbeeldingen opnieuw nadat u het app-pictogram hebt gewijzigd met `node scripts/build/generate-appx-tiles.mjs`.
+
+Winkelpakketten schakelen deze editie automatisch in. Om Store-beperkingen uit te oefenen in een reguliere desktop-build, stelt `OMNIROUTE_STORE_EDITION=1` of `true` in de Electron -hoofdprocesomgeving in vóór de lancering. Het hoofdproces stelt de editie in voor de embedded server. Gebruik `.env` of `server.env` alleen voor deze vlag als de server zelfstandig draait.
+
+De Store-editie schakelt desktop autostart, MITM en verkeersonderscheppingscontroles, de beheerde cloudflared-tunnel (binair downloaden en starten) en het Tailscale installatieprogramma uit. ngrok en een Tailscale client die al is geïnstalleerd, blijven beschikbaar. Het blokkeert alle verzoeken aan ingebedde servicehandlers onder `/api/services`, slaat het automatisch starten van ingebedde services over en markeert hun opgeslagen modellen als niet beschikbaar. Het blokkeert ook mutaties onder `/api/local` (local service launchers), `/api/vnc-session` en `/api/system/version`.
+
+De Store-editie blokkeert plug-in-marktplaatsinstallaties via `POST /api/plugins/marketplace/install` en blokkeert de CLIProxyAPI updatezoekopdracht op `/api/version-manager/check-update` voor elke HTTP methode die wordt afgehandeld door het beheerbeleid, inclusief `GET`. Geïnstalleerde plug-ins en plug-ins uit lokale mappen blijven beschikbaar. Lokale statuslezingen voor cloudflared en AgentBridge blijven beschikbaar. De ingebouwde vaardigheden `eval_code` en `execute_command` wijzen verzoeken af voordat een sandboxcontainer wordt gestart.
+
+Als een besturingselement is uitgeschakeld, wordt op het dashboard 'Niet beschikbaar in de Microsoft Store-editie' weergegeven. in plaats van de actie te laten mislukken. De melding verschijnt op de Antigravity MITM kaart, de Cloudflare tunnel- en Tailscale -installatieacties, de Agent Bridge-, Traffic Inspector- en embedded services-pagina's, en de vaardigheden-sandbox.
+
+De Microsoft Store levert app-updates. Het dashboard slaat zoekopdrachten naar releases over en verbergt de updatebanner en downloadlink. [Microsoft Winkelbeleid](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Het dashboard verbergt ook de partnerkaarten op de startpagina (Kimi, Cheaper Inference en OmniCopilot) en de Kimi coderingsvoorinstelling op de Combos-pagina.
+
+In de Store-editie vereisen automatische versiezoekopdrachten voor Claude Code, GitHub Copilot CLI en Codex CLI een actieve verbinding voor de overeenkomstige provider. De statistieken van OpenRouter -provider worden op verzoek vernieuwd, en de opwarming van de opstartmodelcatalogus slaat de live AI Horde-vernieuwing over. De dashboard- en documentatietaalkiezers gebruiken verpakte vlaggen, en npm global-prefix-detectie schakelt de update-melding van npm uit.
+
+#### Het bouwen van de .msix
+
+Zodra de workflow zich in de standaardvertakking van de repository bevindt, opent u deze** Acties → Bouw Microsoft Opslaan MSIX → Werkstroom uitvoeren** . Kopieer de waarden uit uw app** Productbeheer → Productidentiteit** pagina in Partnercentrum.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Nadat de run is gelukt, downloadt `omniroute-store-msix` van** Artefacten** . Het bevat de niet-ondertekende x64 `.msix` en wordt drie dagen bewaard.
 
 ## Rooktest verpakte build
 
@@ -273,7 +327,7 @@ Artefacten landen in `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Releases worden gepubliceerd naar GitHub Releases (`diegosouzapw/OmniRoute`), waar `electron-updater` ook controleert op nieuwe versies.
+Releases worden gepubliceerd naar GitHub Releases (`cheaper-inference/OmniRoute`), waar `electron-updater` ook controleert op nieuwe versies.
 
 ## Problemen oplossen
 

@@ -47,53 +47,63 @@ Ndị na-eweta ọrụ abụọ a na-eji **otu Google backend ahụ** — otu OA
 
 ---
 
-## 2. Google One AI Pro: Usoro Oke Ojiji
+## 2. Google Otu AI Pro: Quota System
 
-> Lee [Antigravity Docs: Atụmatụ](https://antigravity.google/docs/plans) maka nkọwa gọọmentị gbasara oke ojiji yana [Mgbanwe na Atụmatụ Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) maka mmelite ọnụahịa kachasị ọhụrụ.
+> Hụ [Antigravity Docs: Atụmatụ](https://antigravity.google/docs/plans) maka nkọwa oke oke na [mgbanwe na atụmatụ Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) maka mmelite ọnụahịa kacha ọhụrụ.
 
-Google Antigravity na-eji **oke ojiji nwere ọkwa abụọ** nke dabere na "Ọrụ E Mere" (ibu mgbakọ), ọ bụghị ọnụọgụ ozi.
+Google Antigravity eji a** oke oyibo** dabere na "Arụ Ọrụ Elu" (arọ mgbakọ na mwepụ), ọ bụghị ọnụ ọgụgụ ozi.
 
-### Ọkwa Abụọ Ahụ
+### Google Otu AI Ebe E Si Nweta
 
-| Ọkwa                | Ihe ọ bụ                        | Usoro mmegharị                                                                             |
-| ------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Sprint awa 5**    | Nchịkọta "ọrụ e mere" dị ozugbo | Na-amalitegharị awa 5 ka arịrịọ mbụ n'ime nnọkọ gachara                                    |
-| **Ntọala ụbọchị 7** | Oke siri ike kwa izu            | Na-akagbu mmegharị awa 5 ma ọ bụrụ na e ruo ya; na-egbochi ojiji ruo oge ụbọchị 7 na-esote |
+N'ime** Dashboard → Settings → Routing → Antigravity Google Otu AI Nweta** , họrọ mgbe OmniRoute na-eji kredit maka Antigravity na Antigravity CLI:
 
-**Otu e si agbakọ "Ọrụ E Mere"**: Ọrụ ndị na-eji agent nke ukwuu (dịka "Hazigharịa repository a niile") na-eri oke ojiji ngwa ngwa karịa ọrụ ndị dị mfe (dịka "Dozie function a"). Enweghị dashboard ozugbo na-egosi oriri.
+- **Agbanyụrụ (nke ndabara)** (`off`): ejila Google Otu AI kredit.
+- **Gbalịa mee ike ọgwụgwụ oke** (`retry`): gbalịa buru ụzọ nwalee oke nkịtị, wee nwaa jiri kredit naanị mgbe oke oke ike gwụrụ HTTP 429.
+- **Mgbe niile (kredit mbụ)** (`always`): rịọ kredit na arịrịọ nke mbụ. Nke a nwere ike iri kredit akwụ ụgwọ ozugbo, gụnyere n'oge nlele nha nha kredit. Nyochaa usoro Google na ihe egwu dị na mmanye akaụntụ tupu ị nwee ike iji kredit.
 
-### Ọkwa Atụmatụ
+Nhọrọ echekwara, gụnyere** Agbanyụrụ** , na-emetụta na-enweghị ịmalitegharị ma mebie `ANTIGRAVITY_CREDITS`. Tupu ị chekwaa nhọrọ, dashboard ahụ na-egosi uru bara uru eketara na mgbanwe gburugburu ebe obibi ahụ, ma ọ bụ** Agbanyụrụ** ọ bụrụ na mgbanwe ahụ na-efu ma ọ bụ na-abaghị uru.
 
-| Atụmatụ      | Ọnụahịa    | Oke ojiji                                         | Oke kwa izu                          |
-| ------------ | ---------- | ------------------------------------------------- | ------------------------------------ |
-| N'efu        | $0         | Oke ojiji bara uru, a na-emegharị ya kwa izu      | Ee                                   |
-| AI Pro       | $19.99/mo  | Oke ojiji dị elu, mmegharị na-aga n'ihu kwa awa 5 | Ee (na-akagbu nke awa 5 ma e ruo ya) |
-| AI Ultra 5x  | $99.99/mo  | Oke ojiji Pro ji okpukpu 5                        | Enweghị oke kwa izu                  |
-| AI Ultra 20x | $199.99/mo | Oke ojiji Pro ji okpukpu 20                       | Enweghị oke kwa izu                  |
+### Abụọ Layers
 
-### Model Gemini na Ndị Na-abụghị Gemini
+| oyi akwa             | Kedu ihe ọ bụ                       | Weghachite okirikiri                                                                   |
+| -------------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
+| **5-hour sprint**    | Ọdọ mmiri ozugbo nke "arụchara ọrụ" | Na-atọgharịa awa 5 mgbe arịrịọ mbụ na nnọkọ                                            |
+| **7-ụbọchị ndabere** | Okpu siri ike kwa izu               | Na-ewepụ ume ọhụrụ nke awa 5 ma ọ bụrụ na a kụrụ ya; kpọchiri akpọchi ruo ụbọchị 7 ọzọ |
 
-- **Model Gemini** (Flash + Pro): Ha na-ekekọrịta otu oke ọnụego, nke ọnụahịa API na-ebelata. Ọ bụrụ na Flash dị ọnụ ala karịa Pro ugboro 8, ị ga-enweta token Flash ji okpukpu 8 karịa.
-- **Model ndị na-abụghị Gemini** (Claude, GPT-OSS): Ha nwere oke ọnụego **dị iche iche**. Ha nwere ike ịnọgide na-adị ọbụna mgbe egbochiri Gemini.
+**Otu esi agbakọ "Arụ Ọrụ".** Ọrụ ndị nnọchite anya dị arọ (dịka ọmụmaatụ, "Mgbanwe ebe nchekwa a dum") na-ewepu oke ngwa ngwa karịa ọrụ ndị dị mfe (dịka "Dezie ọrụ a"). Enweghị dashboard nke na-egosi oriri.
 
-### Kredit AI (Ojiji Gafere Oke)
+### Atụmatụ Tiers
 
-> Lee [Kredit Google One AI](https://support.google.com/googleone/answer/14534406) maka otu kredit si arụ ọrụ.
+| Atụmatụ      | Ọnụ ahịa   | Oke                                  | Oke kwa izu                            |
+| ------------ | ---------- | ------------------------------------ | -------------------------------------- |
+| N'efu        | $0         | Oke bara uru, nweta ume kwa izu      | Ee                                     |
+| AI Pro       | $19.99/mo  | Oke oke, ume ọhụrụ na-atụgharị awa 5 | Ee (gafere awa 5 ma ọ bụrụ na akụọ ya) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro oke                           | Enweghị oke kwa izu                    |
+| AI Ultra 20x | $199.99/mo | 20x Pro oke                          | Enweghị oke kwa izu                    |
 
-Mgbe oke ojiji ntọala gwụsịrị:
+### Gemini vs ụdị ndị na-abụghị Gemini
 
-- **Mgbe ọ bụla mba**: Chere ka oke ojiji malitegharị; ọ na-egosi "Eruola oke ojiji model ntọala"
-- **Mgbe niile**: Jiri kredit AI na-akpaghị aka; ọ na-alaghachi na ntọala mgbe ọ malitegharị
+- **ụdị Gemini** (Flash + Pro): Kekọrịta oke ọnụego, nke ọnụahịa API wedara. Ọ bụrụ na Flash dị 8x dị ọnụ ala karịa Pro, ị ga-enweta akara ngosi Flash 8x ọzọ.
+- **Ụdị ndị na-abụghị Gemini** (Claude, GPT-OSS): Nwere** kewapụ** oke ọnụego. Enwere ike ịdị adị ọbụlagodi mgbe akpọchiri Gemini.
 
-A na-azụta kredit iche, a na-ewepụkwa ya dịka ọnụahịa API ọkọlọtọ si dị.
+### Ebe kredit AI (oke)
 
-### Nkọwa Ndị Dị Mkpa
+> Hụ [Google One AI kredit](https://support.google.com/googleone/answer/14534406) maka otu kredit si arụ ọrụ.
 
-- Oke ojiji bụ nke **akaụntụ niile na-ekekọrịta** — otu akaụntụ Google ahụ n'ime Antigravity IDE, CLI, na OmniRoute na-ekekọrịta otu nchịkọta oke ojiji
-- Akaụntụ Google ọ bụla nwere oke ojiji nke ya — ọtụtụ akaụntụ = ọtụtụ nchịkọta oke ojiji
-- Ndị ọrụ AI Pro akọpụtala **mgbochi ụbọchị 7** kama mmalitegharị awa 5 mgbe e ruru oke ntọala kwa izu (Google kwadoro na e mere nke a n'ebumnuche maka nnukwu ọchịchọ)
+Mgbe oke ntọala agwụla:
 
-**Mgbe oke akaụntụ gị gwụsịrị**: OmniRoute na-anwale ọzọ na-akpaghị aka site na akaụntụ ọzọ dịnụ n'ime combo route. Enweghị mkpa itinye aka n'onwe gị.
+- **Ọ dịghị mgbe** : Chere ka oke ka ọ dị ọhụrụ; na-egosi "Erutere oke ihe nlereanya ntọala"
+- **Mgbe niile** : kredit AI eji akpaaka; na-atụgharị azụ na ntọala mgbe ọ dị ọhụrụ
+
+A na-azụta kredit iche iche wee wepụ ya na ọnụahịa API ọkọlọtọ.
+
+### Nkọwa igodo
+
+- Oke bụ** òkè akaụntụ-larịị** — otu akaụntụ Google dị na Antigravity IDE, CLI, na OmniRoute na-eketa otu ọdọ mmiri oke.
+- Akaụntụ Google ọ bụla nwere oke nke onwe ya — ọtụtụ akaụntụ = ọtụtụ ọdọ mmiri oke
+- AI Pro ndị ọrụ akọpụtala** Mkpọchi ụbọchị 7** kama nhazigharị elekere 5 mgbe a na-akụ usoro izu ụka (Google kwadoro na nke a bụ site na imewe maka nnukwu ọchịchọ)
+
+**Mgbe akaụntụ gị agwụla** : OmniRoute ga-eji akaụntụ na-esote dị n'ụzọ combo gaghachi ozugbo. Ọnweghị aka aka achọrọ.
 
 ---
 
@@ -261,16 +271,12 @@ Akaụntụ anaghị arụ ọrụ?
 
 ---
 
-## Ntụaka Ngwa Ngwa
+## Ntuziaka ngwa ngwa
 
-| Ọrụ                      | Iwu / URL                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| Gbanwee mpaghara akaụntụ | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| Nbanye agy CLI           | `agy login`                                                                             |
-| Lelee projectId na DB    | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
-| Lelee ndekọ              | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Mee ka token dị ọhụrụ    | Dashboard → Providers → agy → Pịa akara ngosi imegharị                                  |
-
----
-
-_Mmelite ikpeazụ: 2026-07-31. Dabere na OmniRoute v3.8.50._
+| Ọrụ                      | Iwu / URL                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| Gbanwee mpaghara akaụntụ | [Ụdị Njikọ Obodo Google](https://policies.google.com/country-association-form) |
+| agy CLI nbanye           | `agy login`                                                                    |
+| Lelee projectId na DB    | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`       |
+| Lelee ndekọ              | `podman logs omniroute 2>&1 \| grep projectId`                                 |
+| Weghachite akara ngosi   | Dashboard → Ndị na-enye → agy → Pịa akara ngosi ume ọhụrụ                      |

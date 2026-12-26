@@ -34,6 +34,18 @@ function uniquePatterns(patterns: string[]): string[] {
   return Array.from(new Set(patterns));
 }
 
+const CLAUDE_DOTTED_VERSION = /^(claude-[a-z]+-\d+)\.(\d+)$/i;
+const CLAUDE_DASHED_VERSION = /^(claude-[a-z]+-\d+)-(\d+)$/i;
+
+/** The other dotted/dashed spelling of a Claude model id segment, when one exists. */
+function claudeVersionVariant(modelId: string): string | null {
+  const dotted = CLAUDE_DOTTED_VERSION.exec(modelId);
+  if (dotted) return `${dotted[1]}-${dotted[2]}`;
+  const dashed = CLAUDE_DASHED_VERSION.exec(modelId);
+  if (dashed) return `${dashed[1]}.${dashed[2]}`;
+  return null;
+}
+
 function getModelMatchCandidates(modelId: string): string[] {
   const normalized = modelId.trim();
   if (!normalized) return [];
@@ -43,7 +55,16 @@ function getModelMatchCandidates(modelId: string): string[] {
   const rawModel =
     lastSlashIndex >= 0 ? withoutExtendedContext.slice(lastSlashIndex + 1) : withoutExtendedContext;
 
-  return Array.from(new Set([normalized, withoutExtendedContext, rawModel].filter(Boolean)));
+  const candidates = new Set<string>();
+  for (const candidate of [normalized, withoutExtendedContext, rawModel].filter(Boolean)) {
+    candidates.add(candidate);
+    const slashIndex = candidate.lastIndexOf("/");
+    const prefix = slashIndex >= 0 ? candidate.slice(0, slashIndex + 1) : "";
+    const segment = slashIndex >= 0 ? candidate.slice(slashIndex + 1) : candidate;
+    const variant = claudeVersionVariant(segment);
+    if (variant) candidates.add(`${prefix}${variant}`);
+  }
+  return Array.from(candidates);
 }
 
 export function normalizeExcludedModelPatterns(value: unknown): string[] {

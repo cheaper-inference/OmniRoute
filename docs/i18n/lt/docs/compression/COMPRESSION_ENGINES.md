@@ -48,175 +48,120 @@ OmniRoute niekada nedeleguoja sprendimo: adapteris priskiria modelio vartus prie
 griežčiausios apimties, todėl pagrindinės aplinkos nustatymai gali tik susiaurinti
 leidžiamųjų sąrašą, bet niekada jo neišplėsti už OmniRoute išmatuotų kvitų ribų.
 
-## Variklių registras
+## Variklio registras
 
-Registras yra faile `open-sse/services/compression/engines/registry.ts`. Varikliai įgyvendina bendrą
-sutartį:
+Registras gyvena `open-sse/services/compression/engines/registry.ts`. Varikliai sudaro bendrą sutartį:
 
-- `id`: nekintantis variklio ID, pvz., `caveman` arba `rtk`
-- `apply(text, config)`: senasis vykdymo kelias, naudojamas sudėtinėse konvejerinėse sekose
-- `compress(input, config)`: pagrindinis vykdymo kelias, grąžinantis tekstą ir statistiką
-- `getConfigSchema()`: grąžina JSON schemą primenančią galiojančios konfigūracijos struktūrą
+- `id`: stabilus variklio ID, pvz. `caveman` arba `rtk`
+- `apply(text, config)`: senas vykdymo kelias, naudojamas sukrautuose vamzdynuose
+- `compress(input, config)`: pirminis vykdymo kelias, grąžinantis tekstą + statistika
+- `getConfigSchema()`: grąžina į JSON schemą panašią galiojančios konfigūracijos formą
 - `validateConfig(config)`: grąžina `{ valid, errors[] }`
 
-Registracijai naudojama `registerCompressionEngine(engine)` (arba `registerEngine` sudėtingesniais atvejais),
-kuri prieš priimdama iškviečia `assertValidEngine()` ir `validateConfig(defaultConfig)`.
-Norėdami pašalinti variklį vykdymo metu, naudokite `unregisterCompressionEngine(id)`.
+Registruojantis naudojamas `registerCompressionEngine(engine)` (arba `registerEngine` išplėstiniams atvejams), kuris iškviečia `assertValidEngine()` ir `validateConfig(defaultConfig)` prieš priimant. Naudokite `unregisterCompressionEngine(id)`, kad pašalintumėte variklį veikimo metu.
 
-`strategySelector.ts` užregistruoja integruotuosius variklius prieš vykdant glaudinimą. Tai leidžia peržiūrai,
-vykdymo meto glaudinimui, sudėtiniam režimui, testams ir būsimiems varikliams naudoti tą patį vykdymo kelią.
+`strategySelector.ts` registruoja įmontuotus variklius prieš pradedant suspaudimą. Tai leidžia peržiūrai, vykdymo laiko glaudinimui, sudėtiniam režimui, bandymams ir būsimiems varikliams naudoti tą patį vykdymo kelią.
 
-### MCP aprašų glaudinimas (susiję)
+### MCP aprašymo suspaudimas (susijęs)
 
-Atskiras registras glaudina MCP įrankių aprašų metaduomenis registro lygmeniu — žr.
-`open-sse/mcp-server/descriptionCompressor.ts` ir [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Jis pakartotinai naudoja
-Caveman taisykles, tačiau apdoroja įrankių metaduomenis, o ne užklausų naudingąją apkrovą.
+Atskiras registras suglaudina MCP įrankio aprašo metaduomenis registro lygiu — žr. `open-sse/mcp-server/descriptionCompressor.ts` ir [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Jis pakartotinai naudoja „Caveman“ taisykles, bet naudoja įrankio metaduomenis, o ne prašo naudingų krovinių.
 
-### Papildomi integruotieji varikliai
+### Papildomi įmontuoti varikliai
 
-Be Caveman, RTK ir LLMLingua-2, registre pateikiami keli specializuoti nenuostolingi /
-struktūriniai varikliai (naudojami sudėtinėse konvejerinėse sekose, bandomojoje aplinkoje ir testuose):
+Be „Caveman“, RTK ir LLMLingua-2, registre pateikiami keli specializuoti be nuostolių / struktūriniai varikliai (naudojami vamzdynuose, žaidimų aikštelėje ir bandymuose):
 
-| Variklis      | ID              | Ką jis daro                                                                                                                                                                                                           |
-| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): didelius vientisus teksto blokus pakeičia turinio adresais pagrįstomis nuorodomis, todėl pasikartojantys / dideli blokai siunčiami vieną kartą, o vėliau į juos pateikiamos nuorodos. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): nenuostolingai lenteliniu būdu suglaudina vienalytes JSON masyvų naudingąsias apkrovas į stulpelinę `[N rows]` formą.                                                                         |
-| ionizer       | `ionizer`       | Labai dideliems vienalyčiams blokams atrenka pradžios / vidurio / pabaigos eilučių imtį, o praleistą vidurį išsaugo kaip CCR turinio adresu pagrįstą nuorodą.                                                         |
-| session-dedup | `session-dedup` | Turinio adresais pagrįstas pasikartojimų šalinimas tarp dialogo žingsnių (įkvėptas TokenMizer): pašalina tekstą, kuris jau buvo pateiktas ankstesniuose tos pačios sesijos žingsniuose.                               |
+| Variklis                 | Id               | Ką tai daro                                                                                                                                                                                                                 |
+| ------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                      | `ccr`            | Turinio suspaudimas ir gavimas (H4): pakeičia didelius gretimus teksto blokus į turinį adresuotomis nuorodomis, todėl repeated/large blokai siunčiami vieną kartą, o vėliau nurodomi.                                       |
+| aukštis                  | `headroom`       | SmartCrusher (H3 + N5): vienarūšių JSON masyvo naudingųjų apkrovų lentelinis sutankinimas be nuostolių į stulpelinę `[N rows]` formą.                                                                                       |
+| jonizatorius             | `ionizer`        | Head/middle/tail eilučių mėginių ėmimas labai dideliems vienarūšiams blokams, išsaugant eliduotą vidurį kaip CCR turinį adresuotą nuorodą.                                                                                  |
+| session-dedup            | `session-dedup`  | Su turiniu susijęs kryžminio posūkio dubliavimo panaikinimas (įkvėptas „TokenMizer“): panaikina tekstą, jau matytą ankstesniuose tos pačios sesijos posūkiuose.                                                             |
+| skaitymo gyvavimo ciklas | `read-lifecycle` | Pasirinkimas, numatytasis išjungtas. Sutraukia skaitymo įrankio rezultatą į trumpą stuburo dalį, kai griežtai vėliau Read/Write paliečia tą patį kelią. Praradimas ir semantinis: perrašo pranešimą, jau išsiųstą anksčiau. |
 
-**CCR gavimo protokolo instrukcija (#8033):** kai CCR pirmą kartą užklausoje pakeičia ≥1 bloką,
-variklis pradžioje prideda vieną idempotentišką `system` pranešimą (prasidedantį
-`[CCR protocol]` kontroliniu žymeniu), kuris skambinančiajai šaliai paaiškina žymeklio → įrankio sutartį: ką reiškia
-`[CCR retrieve hash=<24hex> chars=N]` žymeklis, kad maiša turi būti nukopijuota pažodžiui
-(visi 24 šešioliktainiai simboliai — neteisingai nukopijuotos maišos yra tikėtina „blokas nerastas“
-klaidų priežastis) ir kad `[dedup:ref sha=...]` žymeklis reiškia „ieškoti ankstesnėje istorijoje“, o ne „kviesti
-įrankį“. Pastaba įterpiama **tik tada, kai skambinančiosios šalies paskelbtas `tools[]` įrodo, kad ji
-iš tikrųjų gali pasiekti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` faile
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — įprasta
-su OpenAI suderinama skambinančioji šalis, neturinti šio įrankio, niekada negauna instrukcijos iškviesti to,
-ko negali pasiekti. Idempotentiškumas užtikrinamas prieš įterpiant patikrinant, ar pranešimų istorijoje yra kontrolinis žymuo,
-todėl kelių dialogo žingsnių užklausose (kurios pakartotinai perduoda ankstesnius pranešimus) ši
-pastaba nepridedama iš naujo kiekviename žingsnyje.
+**CCR atkūrimo protokolo instrukcija (#8033):** Kai pirmą kartą CCR užklausoje pakeičia ≥ 1 bloką, variklis pateikia vieną idempotentinį `system` pranešimą (pirmaujantis `[CCR protocol]` sentinel), mokydamas skambinantįjį žymeklį → įrankį susitarti: ką reiškia `[CCR retrieve hash=<24hex> chars=N]` žymeklis, kad maiša turi būti nukopijuota pažodžiui (visi 24 hex lock yra klaidingi simboliai) — nerasta“ praleidžia), o `[dedup:ref sha=...]` žymeklis reiškia „pažvelgti atgal į istoriją“, o ne „iškviesti įrankį“. Užrašas suleidžiamas** tik tada, kai skambinančiojo reklamuojamas `tools[]` įrodo, kad jis iš tikrųjų gali pasiekti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — paprastas su OpenAI suderinamas skambintuvas be šio įrankio niekada negauna nurodymo paskambinti tam, ko jis negali pasiekti. Idempotencija užtikrinama nuskaitant sargybinio pranešimų istoriją prieš įvedant, todėl kelių posūkių užklausos (kurios atkuria ankstesnius pranešimus) nededa raštelio vieną kartą per ėjimą.
 
-## Caveman
+### Aktualumas
 
-Caveman režimas skirtas semantiniam įprasto teksto glaudinimui:
+`compressToolResults` žingsnio nustatymas išjungtas pagal numatytuosius nustatymus. Šis nuostolingas pasirinkimas suteikia tik teksto OpenAI pokalbių ir Anthropic įrankio rezultatus mažiausiai 1 000 simbolių, palyginti su paskutiniu naudotojo posūkiu su tekstu. Rezultatai pažymėti kaip klaidos ir išvestis, kuri atrodo kaip šaltinio kodas, nepažeista. Tuščios eilutės, žymėjimo antraštės, eilutinis kodas, atskirti kodų blokai ir eilutės su skaičiais, keliais, URLs, klaidų priešdėliais, krūvos rėmeliais arba `key=value` poromis išlaikomi už simbolių biudžeto ribų.
 
-- išsaugo kodo blokus, URL, JSON, kelius ir struktūrinius duomenis
-- pašalina perteklinį tekstą, abejojimą išreiškiančias frazes, pasikartojantį kontekstą ir išplėstines jungiamąsias formuluotes
-- palaiko kalbai pritaikytus failų taisyklių rinkinius kataloge `open-sse/services/compression/rules/`
-- išlieka pasiekiamas per ankstesnius `standard`, `aggressive` ir `ultra` režimus
+## Urvinis žmogus
 
-Valdymo skydelyje ši funkcija pasiekiama per `Dashboard -> Context & Cache -> Caveman`.
+Urvinio žmogaus režimas orientuotas į normalios prozos semantinį kondensavimą:
 
-Caveman pirminio projekto duomenimis, išvesties žetonų skaičius sumažėja `~75%`, etalonuose vidutiniškai sutaupoma `65%` išvesties, o diapazonas siekia `22-87%`; įvesties glaudinimo priemonė sutaupo `~46%`. Dokumentuodama sudėtines užklausų ir konteksto santaupas, OmniRoute naudoja Caveman įvesties glaudinimo rodiklį; Caveman išvesties režimas išlieka atskira atsakymo elgsenos funkcija.
+- išsaugo aptvertus kodų blokus, URLs, JSON, kelius ir struktūrinius duomenis; neaptvertas kelių eilučių kodas yra apsaugotas tik tada, kai didžioji dalis jo eilučių atrodo kaip kodas (`caveman.ts:241`)
+- pašalina užpildą, apsidraudimą, pasikartojantį kontekstą ir daugžodžias jungiamąsias frazes
+- palaiko kalbos žinią failų taisyklių paketus `open-sse/services/compression/rules/`
+- išlieka pasiekiamas naudojant senus `standard`, `aggressive` ir `ultra` režimus
+
+Prietaisų skydelio paviršius yra `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman prieš srovę praneša apie `~75%` mažiau išvesties žetonų, `65%` vidutinį išvesties sutaupymą `22-87%` diapazone ir `~46%` įvesties glaudinimo įrankį. OmniRoute naudoja „Caveman“ įvesties numerį, kai dokumentuoja sukauptas prompt/context santaupas; Urvinio žmogaus išvesties režimas išlieka atskira atsako elgesio funkcija.
 
 ## RTK
 
-RTK režimas skirtas komandų ir įrankių išvesčiai:
+RTK režimas sutelktas į komandų ir įrankių išvestį:
 
-- aptinka tokias išvesties klases kaip `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testai, TypeScript/Vite/Webpack komponavimas, ESLint, npm auditas / diegimai, Docker žurnalai,
-  apvalkalo `find`/`grep`, dėklo pėdsakai ir bendrieji žurnalai
-- taiko 49 JSON filtrus iš `open-sse/services/compression/engines/rtk/filters/`
-- palaiko RTK stiliaus deklaratyvų konvejerį: ANSI šalinimą, keitimą, trumpojo jungimo veikseną sutapus išvesčiai,
-  eilučių šalinimą / išsaugojimą, kiekvienos eilutės trumpinimą, pradžios / pabaigos / maksimalaus eilučių skaičiaus ribojimą ir atsarginę veikseną tuščios išvesties atveju
-- palaiko pasitikėjimu apribotus projekto filtrus faile `.rtk/filters.json` ir visuotinius filtrus faile
-  `DATA_DIR/rtk/filters.json`
-- pašalina ANSI sekas, eigos triukšmą, pasikartojančias eilutes ir nenaudingą standartinį tekstą
-- išsaugo taisytinas triktis, įspėjimus, suvestines, pakeistus failus ir kontekstą iš išvesties pabaigos
-- pasirinktinai gali išsaugoti nuasmenintą neapdorotą išvestį, kad ją būtų galima atkurti ar derinti naudojant autentifikuotus valdymo maršrutus
+- aptinka išvesties klases, tokias kaip `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testai, TypeScript/Vite/Webpack versijos, ESLint, npm audit/installs, Docker žurnalai, apvalkalas `find`/`grep`, dėklo pėdsakai ir bendrieji žurnalai
+- taiko įtaisytuosius JSON filtrus iš `open-sse/services/compression/engines/rtk/filters/` (paleiskite `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` skaičiavimui)
+- palaiko RTK stiliaus deklaratyvųjį konvejerį: ANSI pašalinimas, keitimas, suderinimo išvesties trumpasis jungimas, strip/keep eilutės, eilutės sutrumpinimas, head/tail/max-line sutrumpinimas ir tuščias atsarginis
+- palaiko patikimus projektų filtrus `.rtk/filters.json` ir pasaulinius filtrus `DATA_DIR/rtk/filters.json`
+- pašalinamos ANSI sekos, progreso triukšmas, pasikartojančios eilutės ir nenaudinga generacija
+- išsaugo veiksmingus gedimus, įspėjimus, santraukas, pakeistus failus ir uodegos kontekstą
+- išsaugo vykdymo rezultatų eilutes (`VET_OK`, `exit code 0`, `SUCCESS`, savo `[rtk:...]` žymeklius) per eilutės etapus: anksčiau buvo apsaugota tik `error`/`fail` stiliaus diagnostika, todėl įtraukimo sąrašas, kuris atitiko vieną `warning:` eilutę, ištrynė vienintelį įrodymą, kad vykdymas buvo sėkmingas.
+- paleidžia filtro eilutės trynimo etapus (`includePatterns` / `dropPatterns` / `collapsePatterns`) tik tada, kai komanda patvirtinama (detektoriaus patikimumas `>= 0.5` arba atitiko paties filtro komandų šabloną), nes filtro pasirinkimas taip pat grįžta į turinio reguliariąsias išraiškas ir vienas turinio įvykis yra pasitikėjimo `0.25`: `cat README.md` grįžo kaip dvi eilutės, kurios atitiko `* bullet` filtrą `git-branch`
+- pašalina įrankio rezultatą, kuris sujungia kelis failus viename faile (`--- path ---`, `=== path ===`, `<file path=...>`), todėl viduryje esantys failai išlaiko savo antraštę ir turinį, o ne išnyksta už vieno viso blob head/tail iškirpimo
+- gali pasirinktinai išsaugoti redaguotą neapdorotą recovery/debugging išvestį naudodamas autentiškus valdymo maršrutus
 
-Valdymo skydelyje ši funkcija pasiekiama per `Dashboard -> Context & Cache -> RTK`.
+Prietaisų skydelio paviršius yra `Dashboard -> Context & Cache -> RTK`.
 
-Pasirinktinių filtrų, pasitikėjimo, tikrinimo ir neapdorotos išvesties atkūrimo naudojimo informacija pateikta
-faile [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Eksploatacinė informacija apie tinkintus filtrus, pasitikėjimą, patikrinimą ir neapdorotos išvesties atkūrimą veikia [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK pirminio projekto duomenimis, komandų išvesties glaudinimas sutaupo `60-90%`. README pavyzdyje parodyta, kaip per 30 minučių Claude Code seansą žetonų skaičius sumažėjo nuo `~118,000` iki `~23,900`, taigi sutaupyta `79.7%`.
+RTK prieš srovę praneša apie `60-90%` sutaupymus komandų išvesties glaudinimui. Jo README pavyzdyje parodyta 30 minučių Claude kodo sesija, pereinanti nuo `~118,000` žetonų iki `~23,900` arba `79.7%` išsaugoto.
 
-## LLMLingua-2 (semantinis retinimas)
+## LLMLingua-2 (semantinis genėjimas)
 
-LLMLingua-2 režimas atlieka prozos **semantinį žetonų retinimą**, naudodamas nedidelį ONNX žetonų
-klasifikatorių, ir papildo taisyklėmis pagrįstus Caveman bei RTK variklius:
+LLMLingua-2 režimas veikia** semantinis žetonų genėjimas** apie prozą, naudojant mažą ONNX žetonų klasifikatorių, papildantį taisyklėmis pagrįstus Caveman ir RTK variklius:
 
-- glaudina tik nesisteminių pranešimų tekstą; kodo blokai su aptvarais ir kitos išsaugomos
-  konstrukcijos niekada nekeičiamos
-- vykdo `@atjsh/llmlingua-2` posistemę (ONNX per `@huggingface/transformers`) darbinėje
-  gijoje, todėl modelio išvedimas niekada neblokuoja užklausų įvykių ciklo
-- yra **sudedamas** (`stackPriority` 35): sudėtiniame konvejeryje jis vykdomas po
-  struktūrinių variklių (CCR, session-dedup, headroom, Caveman), bet prieš `ultra`, nes
-  semantinis retinimas veiksmingiausias jau struktūriškai suglaudintam tekstui, pvz.,
-  `rtk -> caveman -> llmlingua`
-- įvykus **bet kokiai klaidai, netrikdo veikimo** (trūksta pasirinktinių priklausomybių, nepavyksta paleisti darbinio proceso, įkelti modelio, atlikti išvedimo
-  arba viršijamas skirtasis laikas) → pradinis tekstas grąžinamas nepakeistas, klaida niekada negrąžinama
+- suspaudžia prozą tik nesisteminiuose pranešimuose; aptverti kodų blokai ir kitos išsaugotos konstrukcijos niekada nekeičiamos
+- paleidžia `@atjsh/llmlingua-2` backend (ONNX per `@huggingface/transformers`) darbuotojo gijoje, todėl modelio išvada niekada neužblokuoja užklausos įvykio ciklo
+- yra** galima sukrauti** (`stackPriority` 35): sukrautame konvejeryje jis veikia po struktūrinių variklių (CCR, session-dedup, headroom, Caveman), bet prieš `ultra`, nes semantinis genėjimas yra efektyviausias jau struktūriškai suglaudintam tekstui — pvz `rtk -> caveman -> llmlingua`
+- **nesėkmingai atsidaro esant bet kokiai klaidai** (trūksta pasirenkamų deps, darbuotojo atsiradimo, modelio įkėlimo, išvados arba skirtojo laiko) → originalus tekstas grąžinamas nepakeistas, niekada nėra klaida
 
-Variklio vieta: `open-sse/services/compression/engines/llmlingua/`. Valdymo skydelyje ši funkcija
-pasiekiama per `Dashboard -> Context & Cache -> LLMLingua`.
+Variklio vieta: `open-sse/services/compression/engines/llmlingua/`. Prietaisų skydelio paviršius yra `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeliai
 
-Numatytasis modelis yra **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-spartus). Didesnio tikslumo **BERT-base** modelį (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) galima pasirinkti variklio konfigūracijos lauke `model`. `@huggingface/transformers`
-pirmojo iškvietimo metu atidėtai atsisiunčia pasirinktą modelį iš HuggingFace Hub į
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); konfigūracijos perrašymo lauku `modelPath`
-galima nurodyti vietinę kopiją (dieginiams be interneto ryšio / izoliuotuose tinkluose).
+Numatytasis modelis yra**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, greitas ). Didesnis tikslumas** BERT bazė** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) pasiekiamas variklio konfigūracijos `model` lauke. `@huggingface/transformers` tingiai atsisiunčia pasirinktą modelį iš HuggingFace Hub į `${DATA_DIR}/models/llmlingua` pirmojo skambučio metu (`modelStore.ts`); `modelPath` konfigūracijos nepaisymas nukreipia jį į vietinę kopiją (diegimai neprisijungus / su oro tarpais).
 
-### Pasirinktinės priklausomybės ir diegimas pagal poreikį
+### Pasirenkamos priklausomybės ir diegimas pagal pareikalavimą
 
-Pašalinamas LLMLingua vykdymo aplinkos lygiaverčių priklausomybių rinkinys yra **pasirinktinis**. Du paketai faile
-`package.json` deklaruoti kaip `optionalDependencies`, o produkciniame komponavime paliekami **išoriniai**
-(`scripts/build/prepublish.ts` jų neįtraukia):
+Apkarpomas LLMLingua vykdymo laiko lygiavertis dėklas yra** neprivaloma** . Dvi pakuotės `optionalDependencies` deklaruojamos kaip `package.json` ir saugomos** išorės** pagal gamybos versiją (`scripts/build/prepublish.ts` jų nesujungia):
 
-| Paketas              | Versija (fiksuota) | Pastabos                                                         |
-| -------------------- | ------------------ | ---------------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Įėjimo paketas; kitus deklaruoja kaip lygiavertes priklausomybes |
-| `js-tiktoken`        | `^1.0.20`          | Žetonų skaidytuvas                                               |
+| Paketas              | Versija (smeigtukas) | Pastabos                                    |
+| -------------------- | -------------------- | ------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`              | Įėjimo paketas; kitus skelbia bendraamžiais |
+| `js-tiktoken`        | `^1.0.20`            | Tokenizatorius                              |
 
-`@huggingface/transformers` versija fiksuota kaip `^4.2.0` (ji bendrinama su vietinių vektorinių reprezentacijų keliu ir
-taip pat įtraukiama į autonominio paketo priklausomybių sekimą); `@atjsh/llmlingua-2@2.0.5` kaip lygiavertės priklausomybės reikalauja
-`"^3.5.2 || ^4.0.0"`, todėl palaikomos ir Transformers.js v3, ir v4. Nuo 2.0.4 versijos
-`@atjsh/llmlingua-2` nebereikalauja `@tensorflow/tfjs`, todėl iš SLM rinkinio pašalintas didžiausias pavienis
-komponentas (TensorFlow.js). Pašalinamos SLM lygiavertės priklausomybės yra tik du pirmiau nurodyti paketai.
-Įprasta komanda `npm install` (kūrimo aplinkoje) pasirinktinį rinkinį įdiegia automatiškai, nebent pasirinktinių
-priklausomybių diegimas praleidžiamas.
+`@huggingface/transformers` prisegtas prie `^4.2.0` (bendrinamas su vietiniu įterpimo keliu ir taip pat atsekamas į atskirą rinkinį); `@atjsh/llmlingua-2@2.0.5` bendradarbiauja su `"^3.5.2 || ^4.0.0"`, todėl palaikomi ir Transformers.js v3, ir v4. Nuo 2.0.4 versijos `@atjsh/llmlingua-2` nebereikalauja `@tensorflow/tfjs`, todėl iš SLM krūvos buvo pašalintas didžiausias bendraautoris (TensorFlow.js). Tik du aukščiau pateikti paketai yra genėti SLM. Standartinis `npm install` (dev) pasirenkamą krūvą įdiegia automatiškai, nebent būtų praleistos pasirenkamos priklausomybės.
 
-**Kodėl diegiama pagal poreikį:** npm paskelbtas paketas, autonominis paketas ir Docker atvaizdis
-pateikiami **be** šių priklausomybių, kad išliktų nedideli. Kai jų nėra, darbinio proceso priklausomybių
-patikra (`@atjsh/llmlingua-2` aptikimo bandymas faile `worker.ts`) nepavyksta, o variklis
-**tyliai netrikdo veikimo** — pasirinkus LLMLingua neatliekamas joks veiksmas (tekstas grąžinamas nepakeistas,
-klaida neregistruojama). Norėdami jį aktyvinti apkarpytoje aplinkoje, įdiekite pasirinktinį rinkinį:
+**Kodėl pagal pareikalavimą:** npm paskelbtas paketas, atskiras paketas ir Docker vaizdo siuntimas** be** šie deps išlikti liekni. Kai jų nėra, sugenda darbuotojo priklausomybės vartai ( `@atjsh/llmlingua-2` sprendimo zondas `worker.ts`) ir variklis** nesėkmingai atsidaro tyliai** — pasirinkus LLMLingua tampa ne-oper (tekstas grąžinamas nepakeistas, klaida neužregistruota). Norėdami suaktyvinti jį apkarpytoje aplinkoje, įdiekite pasirenkamą krūvą:
 
 ```bash
-# fiksuokite package.json optionalDependencies deklaruotas versijas
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Pašalinus `@tensorflow/tfjs` (2.0.4+) nebeliko anksčiau dominavusio ~800 MB
-komponento — likusią apimtį sudaro transformers.js ir onnxruntime-node vykdymo aplinkos
-bei pirmą kartą naudojant atsisiunčiamas TinyBERT modelis (~57 MB) (ne per npm).
+Pašalinus `@tensorflow/tfjs` (2.0.4 +), pašalinamas anksčiau dominavęs ~ 800 MB bendradarbis — likęs pėdsakas yra transformers.js + onnxruntime-node vykdymo laikas ir TinyBERT modelis (~ 57 MB), atsisiųstas pirmą kartą naudojant (ne per npm).
 
 Pagal aplinką:
 
-- **Kūrimo aplinka / `npm install`** — įdiegiama automatiškai, nebent nurodėte `--omit=optional`
-  (arba `--no-optional`). Jokių veiksmų nereikia.
-- **Globalus npm (`npm i -g omniroute`) / autonominis diegimas** — paleiskite pirmiau pateiktą diegimo komandą
-  įdiegto paketo kataloge arba įdiekite iš naujo, nepraleisdami pasirenkamųjų priklausomybių.
-- **Docker** — įtraukite diegimo komandą į išvestinio atvaizdo sluoksnį; publikuojamas atvaizdas
-  specialiai pateikiamas sumažintas.
-- **VPS (PM2)** — įdiekite į programos `node_modules`, tada paleiskite procesą iš naujo, kad
-  darbinis procesas pakartotinai patikrintų užkardą.
-- **Neapdorotas Next autonominis paketas (`npm run build` → `.build/next/standalone/server.js`)** — į
-  autonominio paketo sekimo rezultatą NEĮTRAUKIAMAS nei darbinis procesas, nei pasirenkamosios priklausomybės, todėl variklis tyliai
-  persijungia į atvirą režimą. `scripts/build/colocate-standalone.mjs` iš naujo pritaiko abu elementus (darbinio proceso esbuild +
-  pasirenkamųjų priklausomybių uždarinį autonominio paketo medyje); po kiekvieno komponavimo jis automatiškai paleidžiamas naudojant
-  npm `postbuild` kablį. Idempotentiškas; jei priklausomybių nėra, klaidos apdorojamos netrikdant veikimo.
+- **Kūrėjas / `npm install`** — įdiegiamas automatiškai, nebent išlaikėte `--omit=optional` (arba `--no-optional`). Nereikia jokių veiksmų.
+- **Visuotinis npm (`npm i -g omniroute`) / atskiras** — paleiskite aukščiau esančią diegimo komandą įdiegtų paketų kataloge arba įdiekite iš naujo, nepraleisdami pasirenkamų deps.
+- **Docker** — pridėkite diegimo komandą išvestiniame vaizdo sluoksnyje; paskelbtas vaizdas yra plonas pagal dizainą.
+- **VPS (PM2)** — įdiekite į programos `node_modules`, tada paleiskite procesą iš naujo, kad darbuotojas iš naujo patikrintų vartus.
+- **Next.js atskiras (`npm run build` → `.build/next/standalone/server.js`)** . Komanda patikrina savąsias priklausomybes, sukuria Next.js, tada paleidžia `scripts/build/colocate-standalone.mjs` kai kūrimas sėkmingas. Kolokacijos scenarijus sujungia darbuotoją su esbuild ir nukopijuoja jo pasirenkamas priklausomybes į atskirą medį, nes Next.js pėdsakas jų praleidžia. Kolokacija yra idempotenta, o variklis atsidaro, kai nėra jo priklausomybių.
 
-**Patikrinkite, ar tai aktyvuota:** pasirinkus LLMLingua, tikras prozos tekstas iš tiesų sutrumpėja (variklis
-nustoja persijungti į atvirą režimą), o pirmoji užklausa inicijuoja modelio atsisiuntimą į
-`${DATA_DIR}/models/llmlingua`. Užkarda sąmoningai tikrina tik `@atjsh/llmlingua-2` —
-kiti lygiaverčiai paketai palaiko tik ESM, todėl `require.resolve` jiems pateikia klaidą net tada, kai jie įdiegti, — taigi
-darbinis procesas vis tiek persijungia į atvirą režimą, jei vykdant `import()` iš tiesų trūksta kurio nors lygiaverčio paketo.
+**Patikrinkite, ar jis aktyvus:** Pasirinkus LLMLingua, tikroji proza iš tikrųjų susitraukia (variklis nustoja atsidaryti), o pirmoji užklausa suaktyvina modelio atsisiuntimą į `${DATA_DIR}/models/llmlingua`. Vartai tyčia tikrina tik `@atjsh/llmlingua-2` — kiti bendraamžiai yra tik ESM ir `require.resolve` meta juos net tada, kai yra — todėl darbuotojas vis tiek atsidaro nesėkmingai, jei `import()` metu kurio nors bendraamžio tikrai trūksta.
 
 ## Sudėtinės grandinės
 
@@ -462,9 +407,9 @@ vertinimai, podėliui jautrūs prefiksai ir t. t.).
 - **Caveman kalbų paketai `de` / `fr` / `ja` yra daliniai.** Juose pateikiamos `context` + `filler` + `structural` taisyklės, tačiau nėra `dedup` / `ultra` paketų, todėl toms kalboms `ultra` intensyvumas nėra stipresnis už `full` (naudojamos tik jų pačių taisyklės — nėra nebylaus atsarginio perėjimo prie angliškų `dedup`/`ultra` taisyklių, kurios sugadintų tekstą užsienio kalba). `en` / `es` / `id` / `pt-BR` paketai yra išsamūs. Laukiami `dedup.json` + `ultra.json` papildymai daliniams paketams.
 - **Sudėtinės telemetrijos duomenyse pateikiami tik glaudinimą atlikę varikliai.** Sudėtinio konvejerio veiksmas, kurio variklis buvo paleistas, bet nesutaupė vietos (0 %), grąžina `stats:null`, todėl nėra rodomas `engineBreakdown` — jo neįmanoma atskirti nuo praleisto veiksmo. Norint atskirti „paleista, 0 %“ nuo „praleista“, reikėtų pakeisti išskaidymo modelį, todėl tai atidedama.
 
-## Validacija
+## Patvirtinimas
 
-Pagrindiniai šios srities vartai:
+Šios srities vartai yra šie:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

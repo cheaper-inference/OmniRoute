@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Abajade kio kan jẹ alemo pẹlu aaye ti o wa titi. `stream` nigbagbogbo tọju iye ti ibeere ti o gba pẹlu, nitorinaa kio ko le yipada ipe laarin ṣiṣanwọle ati ti kii ṣe ṣiṣanwọle. Ìkọ kan ti o yipada `model` jẹ ayẹwo lẹẹkansii lodi si awọn ofin awoṣe bọtini API : awoṣe ti bọtini le lo ni a lo, ati pe awoṣe kan le ma lo ohun amorindun ti ibeere naa pẹlu aami 403 `plugin_block` (laini log `plugin_body_patch_denied` ṣe igbasilẹ rẹ). Ibere ti ko si bọtini API, tabi bọtini kan ti ko si ofin awoṣe, ko ni ihamọ. Awọn ifiranṣẹ ati awọn aaye iṣapẹẹrẹ le tun yipada.
+
 ### `addMetadata(metadata): PluginResult`
 
 So metadata si ipo ibeere.
@@ -141,22 +143,32 @@ Tàbí gẹ́gẹ́ bí àwọn boolean rírọrùn (ipò àṣíwájú àìpé 
 }
 ```
 
-## Gbigbanilaaye System
+## Eto igbanilaaye
 
-Awọn afikun jẹ** ko sandboxed** . Ohun itanna kọọkan n ṣiṣẹ bi lọtọ, ilana ọmọ Node.js lasan (`loadPlugin()` ni `src/lib/plugins/loader.ts`) labẹ olumulo ẹrọ ṣiṣe kanna bi OmniRoute, laisi ipo VM ati ko si awọn asia igbanilaaye Node.js. Awọn koodu itanna le lo `node:fs`, `node:child_process`, `fetch` ati gbogbo Node.js API miiran: o le ka ati kọ faili eyikeyi ti olumulo OmniRoute le (pẹlu itọsọna data), ṣiṣe awọn eto ati de nẹtiwọki.
+Nipa aiyipada awọn afikun ni** ko sandboxed** . Ohun itanna kọọkan n ṣiṣẹ bi lọtọ, ilana ọmọ Node.js lasan (`loadPlugin()` ni `src/lib/plugins/loader.ts`) labẹ olumulo ẹrọ ṣiṣe kanna bi OmniRoute, laisi ipo VM ati ko si awọn asia igbanilaaye Node.js. Awọn koodu itanna le lo `node:fs`, `node:child_process`, `fetch` ati gbogbo Node.js API miiran: o le ka ati kọ faili eyikeyi ti olumulo OmniRoute le (pẹlu itọsọna data), ṣiṣe awọn eto ati de nẹtiwọki.
 
-`requires.permissions` ti ifihan gba `network`, `file-read`, `file-write`, `env` ati `exec`, ṣugbọn loni `env` nikan ni o ni ipa ni akoko asiko:
+`requires.permissions` farahan gba `network`, `file-read`, `file-write`, `env` ati `exec`. Pẹlu awọn eto aiyipada nikan `env` ni ipa ni akoko asiko.
 
-| Igbanilaaye                                  | Ipa loni                                                                                                                                                                                                                |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Ilana itanna tun gba `PORT`, `HOSTNAME`, `TZ` ati `TMPDIR`. Laisi rẹ, o gba `PATH` nikan, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ati `PLUGIN_NAME` (pẹlu `SystemRoot` ati `windir` lori Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Ko si. Wọn jẹ awọn ikede nikan: ko si ohun ti o dina mọ nigbati wọn nsọnu.                                                                                                                                              |
+### Awoṣe igbanilaaye ijade (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Fifi sori ẹrọ itanna kan dabi fifi sori ẹrọ eyikeyi eto miiran lori agbalejo naa. Fi sori ẹrọ awọn afikun nikan ti orisun wọn ti o gbẹkẹle.
+Asia ẹya `PLUGIN_PERMISSION_MODEL_ENABLED` (ẹka `security`,** pipa nipa aiyipada** ) bẹrẹ ilana itanna kọọkan pẹlu [awoṣe igbanilaaye Node.js](https://nodejs.org/api/permissions.html) (`--permission`, ti a gba nipasẹ gbogbo laini Node.js ti o ni atilẹyin: 22.22 +, 24 ati 26). Awọn asia ti wa ni itumọ ti lati ifihan nipasẹ `buildPermissionModelArgs()` ni `src/lib/plugins/permissionModel.ts`. Awọn asia ti wa ni ka nigbati ohun itanna wa ni mu ṣiṣẹ, ki o kan si awọn afikun mu ṣiṣẹ lẹhin ti awọn ayipada; mu maṣiṣẹ ati mu ohun itanna nṣiṣẹ ṣiṣẹ lati lo.
 
-## Schema Ìṣètò
+Itọsọna data itanna jẹ `plugin-data/<plugin-name>` lẹgbẹẹ gbongbo itanna (`~/.omniroute/plugin-data/<plugin-name>` nipasẹ aiyipada, `getPluginDataDir()`). Pẹlu asia ti wa ni titan, ọna rẹ ti kọja si ohun itanna bi `PLUGIN_DATA_DIR`.
 
-Ṣàlàyé àwọn ìṣètò tí a lè túnṣe nínú `configSchema`:
+| Igbanilaaye  | Pa asia (aiyipada)                                                                                                                                                                                                      | Flag lori                                                                                                                                                                                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ko si)      | Awọn anfani ni kikun ti olumulo OmniRoute.                                                                                                                                                                              | Faili ka nikan inu ilana itanna. Ko si faili ti o kọwe, ko si awọn ilana ọmọ, ko si awọn okun oṣiṣẹ, ko si awọn addons abinibi, ko si WASI.                                                                                                          |
+| `env`        | Ilana itanna tun gba `PORT`, `HOSTNAME`, `TZ` ati `TMPDIR`. Laisi rẹ, o gba `PATH` nikan, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ati `PLUGIN_NAME` (pẹlu `SystemRoot` ati `windir` lori Windows). | Kanna bi pẹlu pa asia.                                                                                                                                                                                                                               |
+| `file-read`  | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Itọsọna data itanna tun di kika (o ṣẹda ti o ba sonu).                                                                                                                                                                                               |
+| `file-write` | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Itọsọna data itanna naa di kika ati kikọ (`--allow-fs-write`). Ko si ohun miiran ni kikọ.                                                                                                                                                            |
+| `exec`       | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Awọn ilana ọmọde ni a gba laaye (`--allow-child-process`). Node.js gba awọn asia igbanilaaye si awọn ilana Node.js ọmọ nipasẹ `NODE_OPTIONS`, ṣugbọn eyikeyi eto miiran nṣiṣẹ laisi awọn ihamọ, nitorina `exec` gbe awọn opin-eto faili lọ daradara. |
+| `network`    | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Ko si. Awoṣe igbanilaaye Node.js ni ihamọ iraye si nẹtiwọọki ti njade, nitorinaa `network` duro ni ikede kan ko si fi agbara mu rara.                                                                                                                |
+
+Titan asia lori awọn afikun fifọ ti o ka awọn faili ni ita itọsọna tiwọn (fun apẹẹrẹ module ti o yanju lati ọdọ obi `node_modules`), kọ nibikibi ṣugbọn ilana data wọn, tabi awọn ilana spawn laisi ikede `exec`. Paapaa pẹlu asia lori ohun itanna ntọju iraye si nẹtiwọọki ati ṣiṣe bi olumulo OmniRoute, nitorinaa fi sori ẹrọ awọn afikun nikan ti orisun ti o gbẹkẹle.
+
+## Iṣeto atunto
+
+Ṣe alaye awọn eto atunto ni `configSchema`:
 
 ```json
 {
@@ -169,11 +181,15 @@ Fifi sori ẹrọ itanna kan dabi fifi sori ẹrọ eyikeyi eto miiran lori agba
 }
 ```
 
-Àwọn irú pápá: `string`, `number`, `boolean`, `select`
+Awọn iru aaye: `string`, `number`, `boolean`, `select`
 
-Àwọn àṣàyàn pápá: `default`, `min`, `max`, `enum`, `description`
+Awọn aṣayan aaye: `default`, `min`, `max`, `enum`, `description`
 
-Àwọn iye ìṣètò ni a ń tọ́jú sínú database, a sì lè ráyè sí wọn nípasẹ̀ ojú-ewé ìṣètò dashboard.
+Awọn iye atunto wa ni iduro ninu aaye data ati wiwọle nipasẹ oju-iwe atunto dasibodu.
+
+Ohun itanna ti a fi sori ẹrọ disiki gba atunto tirẹ bi `ctx.config` lori gbogbo kio: awọn aiyipada `configSchema` ti o bori nipasẹ awọn iye ti o fipamọ, ka ni akoko ipe. `onResponse` a npe ni `(ctx, response)` ati `onError` `(ctx, error)`, pelu `error` din si `{ name, message }`; awọn iye mejeeji tun wa bi `ctx.response` ati `ctx.error`.
+
+Ohun ti `onRequest` kọwe si `ctx.metadata`, pada tabi rara, han si `onResponse` ati `onError` ti ibeere alabara kanna, pẹlu igbiyanju ikuna ti o fo `onRequest`. Iṣẹlẹ-ipari ṣiṣan naa ko ni metadata: ṣe atunṣe nipasẹ `requestId`.
 
 ## Àwọn Ìṣẹ̀lẹ̀ Tí A Kọ́ Sínú Ètò
 

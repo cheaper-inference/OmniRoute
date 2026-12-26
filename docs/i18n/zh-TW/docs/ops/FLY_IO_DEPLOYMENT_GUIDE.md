@@ -1,4 +1,9 @@
+# OmniRoute Fly.io Deployment Guide (中文 (繁體))
+
+🌐 **Languages:** 🇺🇸 [English](../../../../ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇪🇹 [am](../../../am/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇦 [ar](../../../ar/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇦🇿 [az](../../../az/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇬 [bg](../../../bg/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇩 [bn](../../../bn/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇦 [bs](../../../bs/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇨🇿 [cs](../../../cs/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇩🇰 [da](../../../da/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇩🇪 [de](../../../de/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇬🇷 [el](../../../el/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇪🇸 [es](../../../es/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇪🇪 [et](../../../et/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇷 [fa](../../../fa/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇫🇮 [fi](../../../fi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇫🇷 [fr](../../../fr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇪 [ga](../../../ga/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [gu](../../../gu/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇬 [ha](../../../ha/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇱 [he](../../../he/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [hi](../../../hi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇭🇷 [hr](../../../hr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇭🇺 [hu](../../../hu/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇦🇲 [hy](../../../hy/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇩 [id](../../../id/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇬 [ig](../../../ig/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇹 [it](../../../it/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇯🇵 [ja](../../../ja/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇬🇪 [ka](../../../ka/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇰🇭 [km](../../../km/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [kn](../../../kn/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇰🇷 [ko](../../../ko/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇱🇹 [lt](../../../lt/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇱🇻 [lv](../../../lv/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [ml](../../../ml/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [mr](../../../mr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇲🇾 [ms](../../../ms/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇲🇹 [mt](../../../mt/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇲🇲 [my](../../../my/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇵 [ne](../../../ne/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇱 [nl](../../../nl/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇴 [no](../../../no/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [or](../../../or/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [pa](../../../pa/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇭 [phi](../../../phi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇱 [pl](../../../pl/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇹 [pt](../../../pt/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇷🇴 [ro](../../../ro/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇷🇺 [ru](../../../ru/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇱🇰 [si](../../../si/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇰 [sk](../../../sk/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇮 [sl](../../../sl/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇷🇸 [sr](../../../sr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇪 [sv](../../../sv/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇰🇪 [sw](../../../sw/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [ta](../../../ta/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [te](../../../te/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇹🇭 [th](../../../th/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇹🇷 [tr](../../../tr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇰 [ur](../../../ur/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇺🇿 [uz](../../../uz/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇻🇳 [vi](../../../vi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇬 [yo](../../../yo/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)
+
 ---
+
 title: "OmniRoute Fly.io 部署指南（繁體中文）"
 version: 3.8.40
 lastUpdated: 2026-06-28
@@ -88,37 +93,37 @@ flyctl version
 
 ---
 
-## 4. 首次部署目前專案
+## 4. 目前專案的首次部署
 
 ### 4.1 複製程式碼並進入目錄
 
 ```powershell
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 ```
 
 ### 4.2 確認應用程式名稱
 
-開啟 `fly.toml` 並確認以下行：
+開啟 `fly.toml`，並確認以下行：
 
 ```toml
 app = 'omniroute'
 ```
 
-如果您要部署到自己的新應用程式，可以將其變更為全域唯一的名稱，例如：
+如果您要部署至自己新建的應用程式，可以將其變更為全域唯一的名稱，例如：
 
 ```toml
 app = 'omniroute-yourname'
 ```
 
-注意事項：
+注意：
 
-- 請確保您在控制台中看到的應用程式與 `fly.toml` 中的 `app` 值相符
-- 如果您之前使用過不同的名稱（例如 `oroute`），請不要與 `omniroute` 混淆
+- 確認您在主控台中看到的應用程式與 `fly.toml` 中的 `app` 值相符
+- 如果您先前使用過不同的名稱，例如 `oroute`，請勿將其與 `omniroute` 混淆
 
 ### 4.3 建立應用程式
 
-如果應用程式尚未存在：
+如果應用程式尚不存在：
 
 ```powershell
 flyctl apps create omniroute
@@ -136,30 +141,30 @@ flyctl deploy
 
 ## 5. 必要參數
 
-本專案建議至少在 Fly.io 上配置以下參數。
+此專案建議在 Fly.io 上至少設定以下參數。
 
 ### 5.1 已驗證的參數
 
-以下參數已在目前 `omniroute` 應用程式的實際部署中使用：
+這些參數已在目前的 `omniroute` 應用程式實際部署中使用：
 
 - `API_KEY_SECRET`
 - `DATA_DIR`
 - `JWT_SECRET`
 - `MACHINE_ID_SALT`
 - `NEXT_PUBLIC_BASE_URL`
-- `OMNIROUTE_WS_BRIDGE_SECRET`（生產環境必填 — 用於 WebSocket 橋接認證）
+- `OMNIROUTE_WS_BRIDGE_SECRET`（正式環境必需 — 用於 WebSocket 橋接驗證）
 - `STORAGE_ENCRYPTION_KEY`
 
 ### 5.2 關於 `INITIAL_PASSWORD`
 
-目前專案未設定 `INITIAL_PASSWORD`，因為此部署不需要。
+目前的專案未設定 `INITIAL_PASSWORD`，因為此部署不需要它。
 
 如果未設定：
 
-- 啟動日誌會顯示預設密碼為 `CHANGEME`
-- 您應在部署後盡快在系統設定中變更登入密碼
+- 您會在第一次造訪時於初始設定精靈中建立儀表板密碼。請完成密碼步驟：略過此步驟會關閉儀表板登入功能，使任何能連線至應用程式 URL 的人都能開啟儀表板
+- Fly 的代理會從非迴路位址連線至應用程式，因此您提交密碼後，精靈會要求一次性 bootstrap token；應用程式會在該時刻將其輸出至日誌：`flyctl logs --no-tail -a omniroute | Select-String BOOTSTRAP`。如果該行已從日誌中捲動消失，請重新啟動應用程式並再次提交精靈，以輸出新的 token
 
-如果您想在無人值守的情況下初始化後端密碼，可以之後再新增：
+若要改為在無人值守的情況下設定密碼，請在第一次造訪儀表板前新增此參數（儲存密碼後，`INITIAL_PASSWORD` 會被忽略）：
 
 - `INITIAL_PASSWORD`
 
@@ -271,10 +276,10 @@ flyctl secrets set INITIAL_PASSWORD=your-strong-password -a omniroute
 flyctl secrets list -a omniroute
 ```
 
-如果控制台中的「Secrets」頁面未顯示預期的變數，請檢查：
+如果主控台中的 `Secrets` 頁面未顯示預期的變數，請檢查：
 
-- 您正在檢視的是 `omniroute` 應用程式
-- `fly.toml` 中的 `app` 值與控制台中的應用程式相符
+- 您目前檢視的是 `omniroute` 應用程式
+- `fly.toml` 中的 `app` 值與主控台中的應用程式相符
 
 ---
 
@@ -287,51 +292,51 @@ git pull
 flyctl deploy
 ```
 
-如果您只需要更新參數而不變更程式碼：
+如果只需要更新參數而不變更程式碼：
 
 ```powershell
 flyctl secrets set KEY=value -a omniroute
 ```
 
-Fly 會自動執行機器的滾動更新。
+Fly 會自動對機器執行滾動更新。
 
-### 9.1 追蹤上游儲存庫更新同時保留 Fork 的 `fly.toml`
+### 9.1 在保留您分支的 `fly.toml` 的同時追蹤上游儲存庫更新
 
-如果目前儲存庫是 fork，且您想同步上游 `https://github.com/diegosouzapw/OmniRoute` 的更新，請遵循以下工作流程。
+如果目前的儲存庫是分支，而您想要同步上游 `https://github.com/cheaper-inference/OmniRoute` 的更新，請遵循以下工作流程。
 
-首先，確認您的遠端倉庫：
+首先，確認您的遠端儲存庫：
 
 ```powershell
 git remote -v
 ```
 
-您應該會看到：
+您至少應該會看到：
 
-- `origin` 指向您自己的 fork
+- `origin` 指向您自己的分支
 - `upstream` 指向原始儲存庫
 
-如果未配置 `upstream`，請新增：
+如果尚未設定 `upstream`，請新增：
 
 ```powershell
-git remote add upstream https://github.com/diegosouzapw/OmniRoute.git
+git remote add upstream https://github.com/cheaper-inference/OmniRoute.git
 ```
 
-在與上游同步之前，請先擷取最新的提交和標籤：
+在與上游同步之前，擷取最新的提交與標籤：
 
 ```powershell
 git fetch upstream --tags
 ```
 
-檢查目前版本和上游標籤：
+檢查目前版本與上游標籤：
 
 ```powershell
 git describe --tags --always
 git show --no-patch --oneline v3.4.7
 ```
 
-> 注意：目前專案版本為 `v3.8.0`。以下 `v3.4.7` 的引用僅作為歷史範例保留。實際發布時，請使用 `:latest` 或目前版本標籤（例如 `:v3.8.0`）。
+> 注意：目前專案版本為 `v3.8.0`。以下的 `v3.4.7` 僅作為歷史範例保留。對於實際發布，請使用 `:latest` 或目前的版本標籤（例如 `:v3.8.0`）。
 
-如果您想合併最新的上游 `main`，同時強制保留您 fork 的 `fly.toml`，請遵循以下工作流程：
+如果您想要合併最新的上游 `main`，同時強制保留您分支的 `fly.toml`，請遵循以下工作流程：
 
 ```powershell
 git merge upstream/main
@@ -341,34 +346,34 @@ git commit -m "chore(deploy): keep fork fly.toml"
 git push origin main
 ```
 
-注意事項：
+注意：
 
 - `git merge upstream/main` 會同步原始儲存庫的最新程式碼
-- `git checkout HEAD~1 -- fly.toml` 會從合併前還原您 fork 自己的 `fly.toml`
+- `git checkout HEAD~1 -- fly.toml` 會還原合併前您分支自己的 `fly.toml`
 - 如果上游未修改 `fly.toml`，此步驟不會引入任何差異
-- 如果上游修改了 `fly.toml`，此步驟可確保您的 Fly 應用程式名稱、磁碟區掛載、地區和其他 fork 特定的部署配置不會被覆寫
+- 如果上游修改了 `fly.toml`，此步驟可確保您的 Fly 應用程式名稱、磁碟區掛載、區域及其他分支專用的部署設定不會被覆寫
 
-如果您想對齊特定的發布標籤（例如 `v3.4.7`），請先確認該標籤已包含在 `upstream/main` 中：
+如果您想要對齊特定的發布標籤（例如 `v3.4.7`），請先確認該標籤已包含在 `upstream/main` 中：
 
 ```powershell
 git merge-base --is-ancestor v3.4.7 upstream/main
 ```
 
-成功回傳表示 `upstream/main` 已包含該版本；您可以直接合併 `upstream/main`。
+成功返回表示 `upstream/main` 已包含該版本；您可以直接合併 `upstream/main`。
 
-### 9.2 同步上游後的標準發布順序
+### 9.2 與上游同步後的標準發布順序
 
-與原始儲存庫同步後，請遵循此建議的發布順序：
+與原始儲存庫同步後，請遵循以下建議的發布順序：
 
 1. `git fetch upstream --tags`
 2. `git merge upstream/main`
-3. 還原 fork 的 `fly.toml`
+3. 還原分支的 `fly.toml`
 4. `git push origin main`
 5. `flyctl deploy`
 6. `flyctl status -a omniroute`
 7. `flyctl logs --no-tail -a omniroute`
 
-這是升級目前專案至 `v3.4.7` 時使用的實際工作流程（範例引用的是舊版本；目前實際版本為 `v3.8.0`）。
+這是將目前專案升級至 `v3.4.7` 時實際採用的工作流程（此範例指的是歷史版本；目前的實際版本為 `v3.8.0`）。
 
 ---
 
@@ -380,7 +385,7 @@ git merge-base --is-ancestor v3.4.7 upstream/main
 flyctl status -a omniroute
 ```
 
-### 10.2 檢視啟動日誌
+### 10.2 檢視啟動記錄
 
 ```powershell
 flyctl logs --no-tail -a omniroute
@@ -400,7 +405,7 @@ try {
 }
 ```
 
-回傳值為 `200` 表示網站正常回應。
+傳回值為 `200` 表示網站回應正常。
 
 ---
 
@@ -424,12 +429,12 @@ try {
 
 ## 12. 常見問題
 
-### 12.1 「Secrets」頁面為空
+### 12.1 `Secrets` 頁面是空的
 
 通常有兩個原因：
 
 - 您尚未執行 `flyctl secrets set`
-- 您正在檢視不同的應用程式（例如 `oroute` 而非 `omniroute`）
+- 您正在查看其他應用程式（例如 `oroute` 而不是 `omniroute`）
 
 ### 12.2 `flyctl deploy` 回報 `app not found`
 
@@ -441,21 +446,21 @@ flyctl apps create omniroute
 
 ### 12.3 `fly.toml` 解析失敗
 
-請檢查以下項目：
+請檢查以下事項：
 
-- 註解中是否有亂碼字元
-- TOML 的引號和縮排是否正確
+- 註解中是否包含亂碼
+- TOML 的引號與縮排是否正確
 
-### 12.4 資料未持久化
+### 12.4 資料未持續保存
 
-請同時驗證以下兩項：
+請確認以下兩項：
 
 - `fly.toml` 包含 `destination = '/data'`
-- `DATA_DIR` 設定為 `/data`
+- `DATA_DIR` 已設定為 `/data`
 
-### 12.5 沒有 `INITIAL_PASSWORD` 可以執行嗎？
+### 12.5 沒有 `INITIAL_PASSWORD` 也能執行嗎？
 
-可以執行。它會回退到預設密碼 `CHANGEME`。建議在生產環境中盡快變更後端密碼。
+可以。未設定 `INITIAL_PASSWORD` 時，您可以在首次造訪時，於初始設定精靈中建立儀表板密碼（第 5.2 節涵蓋一次性 bootstrap token 與密碼步驟）。
 
 ---
 
@@ -473,9 +478,9 @@ flyctl apps create omniroute
 
 ---
 
-## 14. 目前專案的極簡發布檢查清單
+## 14. 目前專案的最小發布檢查清單
 
-後續發布最常用的命令：
+後續發布最常使用的命令如下：
 
 ```powershell
 flyctl auth whoami
@@ -485,13 +490,13 @@ flyctl deploy
 flyctl logs --no-tail -a omniroute
 ```
 
-對於一般發布，核心命令很簡單：
+對於一般發布，核心命令就是：
 
 ```powershell
 flyctl deploy
 ```
 
-對於新環境的首次部署，核心步驟為：
+若要在全新的環境中進行首次部署，核心步驟如下：
 
 1. `flyctl auth login`
 2. `flyctl apps create omniroute`

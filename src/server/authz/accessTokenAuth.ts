@@ -43,10 +43,17 @@ function safePathname(url: string): string {
  * Evaluate the request's access-token credential and required scope.
  * Pure w.r.t. the request (only side effect is `verifyAccessToken` stamping
  * `last_used_at`). Never throws — DB failures surface as `{ kind: "error" }`.
+ *
+ * `routePath` is the application route the scope is inferred from. The central
+ * policy passes the path it classified the request by: in the proxy, with a
+ * deploy base path, `request.url` still carries that prefix, and the scope
+ * lists only know application routes (`/api/...`). Route handlers receive a
+ * `request.url` without the prefix and can omit it.
  */
 export function evaluateAccessTokenAuth(
   request: Request,
-  requiredScope?: AccessScope
+  requiredScope?: AccessScope,
+  routePath?: string
 ): AccessTokenVerdict {
   const bearer = extractBearer(request);
   if (!bearer || !bearer.startsWith(ACCESS_TOKEN_PREFIX)) {
@@ -61,7 +68,8 @@ export function evaluateAccessTokenAuth(
   }
   if (!verified) return { kind: "invalid" };
 
-  const need = requiredScope ?? inferRequiredScope(request.method, safePathname(request.url));
+  const need =
+    requiredScope ?? inferRequiredScope(request.method, routePath ?? safePathname(request.url));
   if (!scopeSatisfies(verified.scope, need)) {
     return { kind: "insufficient", have: verified.scope, need };
   }

@@ -78,9 +78,11 @@ export function PlaygroundStudio() {
     <SegmentedTabs
       value={effectiveTab}
       onChange={(tab) => handleTabChange(tab as StudioTab)}
-      className="h-[calc(100vh-4rem)] gap-0 overflow-hidden"
+      className="h-[calc(100vh-4rem)] gap-0 overflow-hidden md:h-full"
     >
-      {/* Inside the fixed-height column: the studio below keeps what the title leaves. */}
+      {/* From md up the dashboard shell already reserves the header, breadcrumbs and padding, so
+          the studio fills what is left instead of subtracting a guessed header height from 100vh
+          (#22621). Below md the stacked config pane needs the extra height, so the old sizing stays. */}
       <PageHeader
         compact
         className="shrink-0 pb-4"
@@ -101,8 +103,8 @@ export function PlaygroundStudio() {
 
       {/* Main content area: tab content + config pane */}
       {/* Below md the pane stacks under the tab content (#18071): a side column at 390 px
-          left the chat ~100 px wide. Stacked, the tab content keeps a 10rem minimum (the pane
-          shrinks and scrolls instead) and scrolls itself, since ApiTab has no height of its own. */}
+          left the chat ~100 px wide. Stacked, the tab content keeps a 10rem minimum and
+          scrolls itself; from md up the column clips and every tab owns its own scroll. */}
       <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
         {/* Tab content */}
         <div className="min-h-40 flex-1 overflow-y-auto md:min-h-0 md:overflow-hidden">

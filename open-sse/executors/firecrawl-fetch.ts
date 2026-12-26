@@ -4,7 +4,8 @@
  * Fetches content from a URL using the Firecrawl scrape API.
  * POST https://api.firecrawl.dev/v2/scrape
  *
- * Free tier: 1,000 credits/month, no credit card required.
+ * Basic scrape costs 1 credit per page. Search and scrape share 1,000 free
+ * credits per month without a card. https://docs.firecrawl.dev/billing
  * Docs: https://docs.firecrawl.dev/api-reference/endpoint/scrape
  *
  * Self-hosted: set FIRECRAWL_BASE_URL to point at a self-hosted Firecrawl

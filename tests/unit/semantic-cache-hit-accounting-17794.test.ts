@@ -10,6 +10,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const { clearCache, generateSignature, getCacheStats, recordSemanticCacheHit, setCachedResponse } =
   await import("../../src/lib/semanticCache.ts");
+const { flushSemanticCacheMetrics } = await import("../../src/lib/semanticCacheMetrics.ts");
 
 function readEntries() {
   return core
@@ -51,6 +52,7 @@ test("#17794 a hit increments only the exact entry in a shared API-key namespace
   assert.ok(before.every((entry) => entry.hit_count === 0));
 
   recordSemanticCacheHit(signatures[0], 7);
+  flushSemanticCacheMetrics();
 
   assert.deepEqual(
     readEntries(),
@@ -70,6 +72,7 @@ test("#17794 an unnamespaced signature does not increment another row sharing it
   assert.equal(before[0].prompt_hash, before[1].prompt_hash);
 
   recordSemanticCacheHit(signature);
+  flushSemanticCacheMetrics();
 
   assert.deepEqual(
     readEntries(),
@@ -89,6 +92,7 @@ test("#17794 an unmatched Layer-1 hash changes no row but still increments globa
   assert.ok(before.some((entry) => entry.prompt_hash === target.slice(0, 16)));
 
   recordSemanticCacheHit(target, 11);
+  flushSemanticCacheMetrics();
 
   assert.deepEqual(readEntries(), before);
   assert.equal(getCacheStats().hits, 1);
@@ -106,7 +110,9 @@ test("#17794 the executed hit statement searches the signature index without sca
     return prepare(sql);
   });
   try {
+    // The hit is buffered; the flush runs the production hit_count statement.
     recordSemanticCacheHit(signature);
+    flushSemanticCacheMetrics();
   } finally {
     spy.mock.restore();
   }

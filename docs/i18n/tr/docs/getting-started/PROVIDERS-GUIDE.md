@@ -26,6 +26,23 @@ Bir sağlayıcıyı **telefon operatörü** gibi düşünün. Arama yapmak için
 Genel kurulum talimatları, sınırlamalar, sorun giderme ve sağlayıcıya özel kimlik doğrulama yönergeleri için **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** belgesine bakın.
 ---
 
+## Kimi API uyumluluğu
+
+Moonshot Açık Platform API ID sağlayıcısını ve `kimi` model önekini kullanır; örneğin `kimi/k3`. Mevcut `moonshot/...` istekleri hala çalışıyor. Kimi Code, Kimi Code API anahtarı ve Kimi Web ayrı entegrasyonlar olarak kalır.
+
+Kimi Code ve Kimi Code API anahtarı bağlantıları aynı zamanda Kimi Yanıtlar uç noktasını da kullanabilir. Bağlantıyı düzenleyin ve ayarlayın**API protokolü** ile** Yanıtlarla uyumlu** . Bu seçeneğin olmadığı bağlantılar mevcut protokollerini korur.
+
+Yükseltme sırasında `20261115232030_canonical_kimi_provider` geçişi, IDs bağlantısını, kimlik bilgilerini ve özel temel URLs korurken kayıtlı API sağlayıcı ayarlarını, yönlendirme hedeflerini, erişim kurallarını ve sağlayıcı bütçelerini birleştirir. Geçmiş kullanım ve çağrı kayıtları kayıtlı adlarını tutar. Açık Kimi ayarları sıradan çatışmaları kazanır; manuel model geçersiz kılma işlemleri önceliği korur. Sağlayıcı token bütçeleri, harcanan kullanımı ve daha sıkı etkinleştirilmiş sınırı korur. Model belirteç politikaları, tam kapsam dizelerini, IDs, sınırları, programları, sayaçları ve sıfırlama günlüklerini bağımsız olarak tutar. Uyumsuz etkin sağlayıcı sıfırlama programları, çakışan etkin Kimi kota pencereleri veya hesap seçimini genişletecek bir Kaos seçici çakışması, geçişi atomik olarak durdurur; Yükseltmeyi yeniden denemeden önce bu çakışmaları çözün. Okunamayan eski JSON korunmaya devam ediyor. `kimi` veya `moonshot` olarak adlandırılan depolanmış bir Kaos geçersiz kılma, bir ID bağlantısı bu adla eşleştiğinde ve başka bir yükseltme öncesi bağlantı, devre dışı bırakılan geçersiz kılmalar ve etkin olmayan bağlantılar da dahil olmak üzere aynı ham sağlayıcı adını kullandığında geçişi durdurur; Çakışan bağlantıyı yeniden adlandırın veya yeniden denemeden önce geçersiz kılmayı çözümleyin.
+
+Model bulma, CN uç noktaları da dahil olmak üzere seçilen bağlantının URL tabanını kullanır. Hem akış hem de akış dışı istemciler yukarı akış SSE kullanır; akış dışı istemciler arabelleğe alınmış JSON alır.
+
+## Önek tarafından kullanılan sağlayıcılar
+
+Bu sağlayıcılar API anahtar bağlantısı kullanıyor ve sohbet modellerinde sağlayıcı öneki gerekiyor:
+
+- **LunaRoute** (`lunaroute/` veya `lr/`) tek tuşla sohbeti, Yanıtları, Mesajları, yerleştirmeleri, yeniden sıralamayı, ses transkripsiyonunu, görüntü oluşturmayı ve görüntü düzenlemeyi kapsar. Örneğin `lunaroute/glm-5.3-flash`, `/v1/chat/completions` üzerinde çalışır. Resim düzenleme en fazla 4 referans resmi kabul eder. Karar modelleri [Tiplendirilmiş Kararlar](../reference/API_REFERENCE.md#typed-decisions) altında listelenmiştir.
+- **ScaleDown** (`scaledown/`), `/v1/chat/completions` üzerinde `scaledown/summarize` ve `scaledown/extract` sunar.
+
 ## Hızlı Başlangıç: İlk Sağlayıcınızı Bağlayın
 
 ### İsteğe bağlı ilk çalıştırmada ücretsiz sağlayıcı kurulumu

@@ -158,6 +158,67 @@ spustí seskupování. Jde o strukturální protějšek `deduplicateThreshold`: 
 zatímco seskupování zpracovává „stejný tvar s drobnými rozdíly“. Oba příznaky jsou součástí JSON objektu `rtkConfig`
 uloženého v tabulce `key_value` (viz Konfigurace výše), takže nastavení přetrvá i po restartu.
 
+## Strukturální vykreslovací moduly (přihlášení)
+
+Výsledek nástroje lze shrnout podle jeho formátu namísto oříznutí filtry. Toto je ve výchozím nastavení vypnuto a potřebuje všechny: příznak funkce `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (viz [příznaky funkcí](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` a požadavek, jehož politika komprese umožňuje RTK (požadavek `safe` nikdy nespustí RTK, takže nikdy nedosáhne této cesty). Když je kterýkoli z nich vypnutý, výstup je byte identický se starším kanálem. Příznak je přečten jednou za požadavek ve vstupním bodě komprese a putuje s požadavkem do memoizačního klíče a ke komprimačnímu pracovníkovi; nelze jej nastavit z `stepConfig`.
+
+První formát je sjednocený `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Uchovává každé záhlaví souboru, významná metadata (vytvořené, smazané, přejmenované, zkopírované soubory a soubory se změněným režimem), každé záhlaví bloku a každý změněný řádek, přidává počet `# +N -M` na soubor vypočítaný z celého vstupu a odstraňuje ID objektů blob a nezměněný kontext. Odeslání žije v `engines/rtk/renderers/structural.ts`:
+
+- Běží na původním výstupu, před jakýmkoli filtrem, odstraněním nebo zkrácením. Přijaté shrnutí jde přímo do účtování tokenů a zachování nezpracovaného výstupu.
+- Formát pochází z korelovaného příkazu shellu (`git diff` / `git show`), pokud existuje, jinak z podpisu rozdílu na prvním řádku. Nástroje bez shellu, pomocný text a bloky kódu sem nejsou nikdy směrovány, s jedinou výjimkou: nativní nástroj `Grep` (viz „Vyhledat shody“ níže), vybraný podle názvu nástroje; v těle odpovědí je pouze způsobilý `local_shell_call_output`. Anthropic `tool_result` bloky označené `is_error: true` nebo nesoucí `cache_control` se vrátí nedotčené, jako dříve.
+- Je vrácen rozpoznaný rozdíl, který nelze věrně shrnout** beze změny** : kombinované (slučovací) rozdíly, konfliktní značky, binární sekce (`Binary files … differ`, `GIT binary patch`), kusy, jejichž deklarované počty řádků se neshodují, výstup word-diff (`--word-diff`, `--color-words` nebo kus beze změny řádku), zkrácené sekce nebo koncový text. Totéž platí, když souhrn překročí `maxLinesPerResult` / `maxCharsPerResult` (po změně intenzity `effectiveMaxLines`, která nikdy neklesne pod jednu čáru, takže `maxLinesPerResult` `0` je zde jednořádkový rozpočet přesně jako na starší cestě) nebo není menší v tokenech.
+- Strop analýzy: vstup přes 512 KiB, 8 192 řádků nebo 16 KiB (UTF-8 bajtů) na jednom řádku přeskočí analyzátor a použije starší RTK; pravidlo `rtk:structural:over-budget` je zaznamenáno, takže lze měřit výskyt.
+- Projekt nebo globální filtr, který odpovídá příkazu, jakýkoli explicitně povolený filtr nebo odpovídající filtr, který je explicitně zakázán, zachovává původní cestu. Seznam povolených `rtkConfig.renderers` se shoduje s názvem formátu (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, název běžce pro testovací výstup a formáty výpisů níže).
+
+### Výpisy souborů
+
+`engines/rtk/renderers/fileListing.ts` shrnuje seznamy adresářů a souborů. Každé jméno a cesta jsou zachovány; jsou vynechány pouze sloupce, které nenesou žádné informace o cestě. Názvy seznamu povolených v závorkách.
+
+| Zdroj (název `rtkConfig.renderers` )                | Rozpoznáno podle                                                                                                                                                            | Shrnutí                                                                                                                                                                                                                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                | korelovaný příkaz s krátkým shlukem voleb obsahujícím `l`                                                                                                                   | řádek `total`, poté `mode size name` na položku (symlinky zachovávají `name -> target`). Počty a data odkazů jsou vynechány; identické owner/group na každém řádku se stane jedním řádkem `owner:group`, jinak zůstane u položky.                                   |
+| `find` (`shell-find`)                               | korelovaný příkaz                                                                                                                                                           | Cesty seskupené podle adresáře jako `dir/ (N)` plus N odsazená jména v pořadí prvního výskytu. Adresář s méně než 3 položkami si uchovává své úplné cesty.                                                                                                          |
+| `tree` (`shell-tree`)                               | korelovaný příkaz nebo (žádný příkaz) kořenový řádek, spojnice na řádku 2 a zápatí, jehož počty se shodují                                                                  | Dvě mezery na úroveň místo kreslených znaků (Unicode, ASCII a rozložení bez mezery), `/` za adresářem, který má potomky, zápatí doslovně.                                                                                                                           |
+| Nativní `Glob` a výpisy adresářů (`native-listing`) | název nástroje `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` nebo `dir` (v každém případě) | Jedna cesta na řádek, volitelně za hlavičkou `Found N files`, jejíž počet se musí shodovat. Seskupeno jako pro `find`, ale běh cest končí, když se adresář změní, protože pořadí výsledku Glob je smysluplné. Obálka zprávy `tool_result` / tool se nikdy nedotkne. |
+
+Je vrácen výpis** beze změny** když některý řádek není klasifikován: diagnostická (`find: …: Permission denied`, `ls: cannot open …`), poznámka o zkrácení, shody hledání (`path:12:text`), nesprávný počet `Found N` nebo zápatí stromu, smíšené konce CRLF/LF (samotné CR může být součástí názvu) nebo možnost, která mění rozložení (`ls -i` `-J` `-R`/`--full-time`, `find -exec` /`-printf` zq /`-print0`/`-ls` `tree -f`/`-F` `-s`). Výpisy CRLF se čtou a shrnují pomocí LF. `ls` bez `-l`, roura do čehokoli kromě `head`/`tail`/`sort`/`uniq`/`cat` a výsledek `find` nebo `ls` bez korelovaného příkazu zůstávají na původní cestě. Bez uložení v tokenech nebo nad limity RTK a počtu znaků je zachován i originál.
+
+### Hledat shody (`rg`, `grep`, `ag`, nativní `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, formát `shell-grep`) shrnuje výstup vyhledávání v režimu obsahu, kde každý řádek je `path:line:text` (`rg -n`, `grep -rn`). U každého souboru v pořadí podle prvního zobrazení uchovává cestu, celkový počet shod, prvních pět shod doslovně (včetně čísla řádku) a počet `(+N omitted)` ; jednořádkové `N matches in M files` záhlaví otevře souhrn. Příkaz je rozpoznán z korelovaného volání shellu (`rg`, `grep`, `ag`) a výstup se musí také otevřít jako seznam shody, jinak běží starší cesta. Pro `rg` a `grep` musí příkaz také požádat o čísla řádků (`-n`, `--line-number`, `--vimgrep`; vyhrává poslední `-n` / `-N` / `--no-line-number` ): bez nich je obsahem souboru číselná předpona, nikoli umístění, takže výstup se vrátí beze změny.
+
+Nativní nástroj `Grep` je směrován svým názvem nástroje (nerozlišují se malá a velká písmena) přes `NATIVE_TOOL_ROUTES` v `structural.ts`, protože RTK nikdy nespouští filtry shellu na nástrojích bez shellu. Výstup v režimu obsahu je shrnut stejným způsobem; volitelné záhlaví `Found N matches` a zápatí `[Showing results with pagination = …]` jsou zachovány doslovně, takže obálka přežije. Výstupy `files_with_matches`, count a "žádné shody" se neotevírají jako výpis shody a zůstávají na původní cestě.
+
+Vykreslovací modul ověří celý výpis a odmítne první řádek, který se nevejde: kontextový řádek (`path-12-text`) nebo oddělovač `--`, upozornění `Binary file … matches`, chyba I/O jako je `rg: … No such file or directory`, prázdný řádek, nečíselné pole řádku nebo cesta s dvojtečkou (cesta jednotky Windows ). Výpis, který začíná platný a končí neznámým řádkem, je tedy vrácen celý, nikdy ne s částečným počtem.
+
+### Stav Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, formát `git-status`) přijímá pouze textový tvar v1: volitelný řádek `## branch`, poté položky `XY path`. Vede doslovně větev a rozděluje položky na `staged`, `unstaged`, `unmerged`, `untracked` a `ignored`, každý se svým součtem. Soubor změněný na obou osách (`MM`) se objeví pod oběma s písmeny každé osy; přejmenování a kopie si ponechají obě strany (`R old.ts -> new.ts`). Inscenované, neinscenované a nesloučené záznamy jsou uvedeny v plném rozsahu; nesledované a ignorované soubory jsou seskupeny podle adresáře s celkem a jejich prvními třemi názvy. Cesty v uvozovkách (názvy s mezerami nebo speciálními bajty) jsou uvedeny jako zapsané, nikdy se nepřeskupují.
+
+Příkaz se musí zeptat na tento formát (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); člověkem čitelný `git status` zůstává na cestě dědictví. výstup `-z` (odděleno NUL ), porcelán v2, barevné kódy, neznámá stavová písmena, přejmenování bez obou stran, řádek `##` po prvním nebo libovolném zbloudilém řádku jsou vráceny celé: `-z` a v2 jsou rozpoznány pouze z příkazu, takže nikdy nedosáhnou ořezávacího filtru.
+
+### Výstup testovacího běžce (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) shrnuje testovací běh, který prokazatelně prošel. Formát je pojmenován korelovaným příkazem (`vitest`, `jest`, `pytest`, také za `npx`, `pnpm exec`, `yarn`, `python -m` a `uv run`); skript balíčku, jako je `npm test` směruje pouze tehdy, když samotný výstup identifikuje běžce. Bez příkazu se nic neuhádne. Názvy seznamů povolených `rtkConfig.renderers` jsou `test-vitest`, `test-jest` a `test-pytest` a přijatý souhrn je označen `rtk-render:test-summary`.
+
+- **Uchováno:** vlastní součty běžce (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` a poslední řádek `N passed, M skipped in Xs` ), za jednořádkovou poznámkou s počtem vynechaných řádků postupu. Procházející řádky na soubor, test a tečka průběhu jsou vynechány.
+- **Klasifikace je přísná.** Výstup je přečten s odstraněnými kódy ANSI (souhrn neobsahuje žádné) a každý neprázdný řádek musí být ten, který běžec vytiskne pro procházející běh. Počty běžců musí souhlasit mezi sebou (deklarované součty se rovnají výsledkům) a s čárami postupu (čáry pytestu a `PASSED` proti konečným počtům, řádky Vitest a Jest na soubor proti počtu souborů a sad) a musí být přítomen konečný souhrn. `failed: 0` / `0 failed` je přijato; jakékoli selhání nebo počet chyb nad nulou není. Ochrany proti selhání `renderTestGreen` (`hasFailureSignal`) běží přes vedení, která jsou zachována.
+- **Cokoli jiného se vrací celé** , které nebyly předány starším filtrům: selhání, snímek rozdílu nebo trasování zásobníku, konzola nebo blok `stdout |`, varování pytest, tabulky pokrytí, chybějící nebo zkrácené shrnutí, podrobné nadpisy Jest, výstup v režimu xdist nebo sledování, kódy překreslování terminálu (pohyb kurzoru, čára pro vymazání), smíšený formát běžců nebo počty, které se nesčítají.
+- Vstup přes strop analýzy výše stále používá starší RTK (testovací příkaz nad stropem zaznamenává `rtk:structural:over-budget`).
+
+**Opakované protokoly** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, název formátu `docker-logs`). Formát pochází pouze z korelovaného příkazu. Vykreslovací modul sbalí řadu řádků `>= 3`, které jsou bajtově identické, po sobě jdoucí a rutinní (úrovně `TRACE`, `DEBUG`, `INFO`, `NOTICE`, s volitelnou předponou skládání a časovým razítkem) do prvního řádku plus `[N repetições omitidas]`, kde `N` je počet vynechaných řádků. Počítá běhy se stejným pomocníkem, který používá starší deduplikátor (`identicalRunLength`), jehož výstup se nemění. Vše ostatní je zkopírováno doslovně a v pořadí: diagnostické úrovně (`WARN`, `ERROR`, `FATAL`, ...), i když se opakují, rutinní řádky, které zmiňují chybové slovo ze sdíleného slovníku závažnosti nebo nesou výsledek (`started`, `finished`, `listening`, ...), pokračovací řádky (rámce zásobníku, užitečné zatížení, rutinní záznamy, které vlastní prázdné řádky) a prázdné řádky. Dvě dávky oddělené jakýmkoli jiným řádkem se počítají samostatně. Vstup, který již obsahuje řádek ve tvaru značky vynechání, je nejednoznačný a je vrácen beze změny, stejně jako jakýkoli text bez spuštění ke sbalení.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) zkomprimuje jeden odsazený dokument JSON. Ověřuje celý text pomocí `JSON.parse` a poté odstraňuje pouze mezery mezi tokeny (mezera, tabulátor, CR, LF) pomocí lineárního skenování s vědomím řetězců, takže výstup není reserializací: pořadí klíčů, duplicitní klíče, číselné lexémy (`9007199254740993`, `1.50`, `1E+400`) a úniky řetězců jsou uvnitř zachovány byte-for-byte.
+
+- Směrování: korelovaný příkaz musí být `jq`, `cat <file>.json` nebo `aws` bez příznaku `--output` nebo `--output json` (jakýkoli jiný `--output` zůstává na původní cestě). Text musí začínat `{` nebo `[`. Hovor bez příkazu není nikdy směrován na JSON. Seznam povolených `rtkConfig.renderers` odpovídá `json-output` pro `jq`/`cat` a `aws` pro `aws`, což jsou stejná jména, která používá starší detektor.
+- Vrátí se již kompaktní JSON nebo dokument bez mezer k odstranění** beze změny** . Neexistuje žádný režim vzorkování nebo vynechání.
+- Text, který není přesně jedním platným dokumentem (zkrácený, koncová čárka, několik zřetězených dokumentů, koncová slova), je vrácen beze změny.
+- Zkomprimovaný dokument, který se nevejde `maxCharsPerResult` je vrácen beze změny, jako u jakéhokoli jiného formátu.
+- Vstup přes strop analýzy (512 KiB, 8 192 řádků, 16 KiB na jednom řádku) jde do staršího RTK, aniž by byl volán analyzátor (`rtk:structural:over-budget`).
+- Když je strukturovaná cesta zapnutá, volání směrované na JSON již nedosáhne staršího vykreslovacího modulu `structured-table` : pole objektů JSON je komprimováno s každým řádkem a sloupcem nebo je zachováno nedotčené místo toho, aby bylo oříznuto na tabulku. Vykreslovací modul tabulky je nezměněn a stále slouží v každém jiném případě (vypnutí příznaku, zadání překročení rozpočtu, jiný příkaz).
+
 ## Odstraňování komentářů z kódu (`stripCodeComments` / `preserveDocstrings`)
 
 Když je zapnuto `rtkConfig.applyToCodeBlocks`, může RTK také odstraňovat komentáře z ohraničených bloků kódu:
@@ -314,15 +375,15 @@ Před uložením jsou citlivé údaje redigovány, včetně běžných bearer to
 přístupových klíčů AWS a hodnot ve stylu přiřazení `token=...`, `secret=...`, `password=...`. Analytika
 ukládá pouze ID ukazatele, velikost a metadata hashe.
 
-## Verify Gate
+## Ověřte bránu
 
-Zaměřená verify gate spouští vestavěné inline testy filtrů bez volání externích příkazů:
+Zaměřená ověřovací brána spouští vestavěné testy inline filtrů bez ostřelování externími příkazy:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-verify.test.ts
 ```
 
-Širší RTK gate je:
+Širší brána RTK je:
 
 ```bash
 node --import tsx/esm --test \
@@ -331,7 +392,7 @@ node --import tsx/esm --test \
   tests/unit/compression/context-compression-api.test.ts
 ```
 
-Před vydáním spusťte širokou compression gate:
+Před uvolněním spusťte širokou kompresní bránu:
 
 ```bash
 node --import tsx/esm --test \
@@ -352,61 +413,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Úrovně intenzity (v3.8.16+)
+## Úrovně intenzity (v3.8.16 +)
 
-RTK podporuje **3 úrovně intenzity**, které představují kompromis mezi **agresivitou komprese** a **bezpečností**. Úroveň se nastavuje pomocí `config.intensity` v konfiguraci enginu.
+RTK podporuje** 3 stupně intenzity** které mezi sebou obchodují** kompresní agresivita** a** bezpečnost** . Úroveň se nastavuje pomocí `config.intensity` v konfiguraci motoru.
 
 ### 3 úrovně
 
-| Úroveň               | Práh zkrácení     | Úspora tokenů | Riziko      | Vhodné pro                      |
-| -------------------- | ----------------- | ------------- | ----------- | ------------------------------- |
-| `minimal`            | 24 řádků na sekci | ~20-40%       | Velmi nízké | Produkce s kritickým kontextem  |
-| `standard` (výchozí) | 24 řádků na sekci | ~50-70%       | Nízké       | Každodenní programování         |
-| `aggressive`         | 16 řádků na sekci | ~70-90%       | Střední     | Dlouhá sezení, maximální úspory |
+| Úroveň               | Řádkový rozpočet (`maxLinesPerResult` x) | Hlava/ocas zachována | Token úspory | Riziko      | Nejlepší pro                    |
+| -------------------- | ---------------------------------------- | -------------------- | ------------ | ----------- | ------------------------------- |
+| `minimal`            | x1,5 (180 řádků při výchozích 120)       | 24 / 24              | ~20-40%      | Velmi nízké | Produkce s kritickým kontextem  |
+| `standard` (výchozí) | x1 (120 řádků)                           | 24 / 24              | ~50-70%      | Nízký       | Denní programovací relace       |
+| `aggressive`         | x0,5 (60 řádků)                          | 16 / 16              | ~70-90%      | Střední     | Dlouhé sezení, maximální úspora |
 
-### Kde dochází ke zkracování
+Intenzita pouze škáluje** rozpočet line/char** . Není to bezpečnostní spínač: každý stupeň filtru běží na každé úrovni, takže `minimal` stále zahazuje řádky, které odpovídají `dropPatterns` filtru, a stále aplikuje své `includePatterns`.
 
-Práh zkrácení ovlivňuje `lineFilter.ts`:
+### Kde se děje zkrácení
+
+Rozpočet je vypočítán v `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), škálován na `maxLinesPerResult` / `maxCharsPerResult` na místě hovoru (`index.ts:369-374`) a vynucován pomocí `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Z open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Zachován je **začátek** i **konec** každé sekce; prostřední obsah se při zkrácení zahodí.
+Oba** hlava** a** ocas** z každého oddílu jsou zachovány; střední obsah je vynechán, když se spustí zkrácení. Řádky závažnosti a řádky odpovídající `preserve.*Patterns` filtru jsou ponechány mimo tyto řezy a značka `[rtk:truncated N lines]` je přepočítána po průchodu znakem, takže číslo v textu vždy odpovídá tomu, co chybí.
 
-### Co zůstává vs. co se odstraňuje
+### Co zůstane vs. Co se ořízne
 
-| Obsah                      | minimal      | standard     | aggressive   |
-| -------------------------- | ------------ | ------------ | ------------ |
-| Chyby / stack trace        | ✅ zachováno | ✅ zachováno | ✅ zachováno |
-| Selhání testů              | ✅ zachováno | ✅ zachováno | ✅ zachováno |
-| Chyby sestavení            | ✅ zachováno | ✅ zachováno | ✅ zachováno |
-| Úspěšné testy (podrobné)   | ✅ zachováno | 🟡 sbaleno   | 🟡 sbaleno   |
-| Rutinní výstup (info logy) | 🟡 sbaleno   | 🟡 sbaleno   | ❌ zahozeno  |
-| Indikátory průběhu         | 🟡 sbaleno   | ❌ zahozeno  | ❌ zahozeno  |
-| Bannery / ASCII art        | 🟡 sbaleno   | ❌ zahozeno  | ❌ zahozeno  |
+| Obsah                                 | minimální       | norma           | agresivní       |
+| ------------------------------------- | --------------- | --------------- | --------------- |
+| Chyby / trasování zásobníku           | ✅ zachována    | ✅ zachována    | ✅ zachována    |
+| Selhání testů                         | ✅ zachována    | ✅ zachována    | ✅ zachována    |
+| Chyby sestavení                       | ✅ zachována    | ✅ zachována    | ✅ zachována    |
+| Úspěšný test (podrobný)               | ✅ zachována    | 🟡 se zhroutila | 🟡 se zhroutila |
+| Rutinní výstup (informační protokoly) | 🟡 se zhroutila | 🟡 se zhroutila | ❌ klesla       |
+| Progress bary                         | 🟡 se zhroutila | ❌ klesla       | ❌ klesla       |
+| Banner / ASCII umění                  | 🟡 se zhroutila | ❌ klesla       | ❌ klesla       |
+
+### Garance etap linky
+
+- **Výsledné linie přežijí.** Řádek stavu ukončení (`exit code 0` / `exit code 1`), token stavu velkými písmeny, jako jsou ty, které se tisknou skripty při procházející kontrole, a vlastní značky `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` potrubí jsou vyjmuty ze `dropPatterns`, jsou vždy udržovány v `includePatterns` a nikdy nejsou sbaleny (`severityVocabulary.ts:isOutcomeLine`, volané z `lineFilter.ts`). Podrobné řádky na test (řádek na test končící na `ok` nebo řádek `PASS` pojmenující testovací soubor) lze stále přetahovat: k tomu slouží seznamy zahrnutí jest/cargo.
+- **Filtr může odstranit řádky pouze tehdy, když je jeho příkaz potvrzen.** Výběr filtru se také vrací zpět k vlastnímu `match.patterns` filtru a jeden obsahový zásah je spolehlivost `0.25`. Fáze mazání řádků (`includePatterns` / `dropPatterns` / `collapsePatterns`) proto vyžadují spolehlivost detektoru `>= 0.5` nebo vlastní vzor `commands` filtru odpovídající detekovanému příkazu (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Na slabších důkazech filtr stále přispívá svými vzory preserve/priority, prostě nemůže nic smazat.
+- **Vícesouborové výsledky jsou eliminovány na soubor.** Výsledek nástroje, který zřetězí několik souborů (`--- path ---`, `=== path ===`, `<file path=...>`), je rozdělen na segmenty a každý z nich si ponechává vlastní záhlaví plus část vlastního obsahu, každý s vlastním počtem kapek (`smartTruncate.ts:splitFileSegments`). Méně než dvě hlavičky neznamenají žádné rozdělení, takže čtení jednoho souboru se nikdy nezmění.
+- **Čtení bez shellu není omezeno na jeden přístup detektoru obsahu.** Pro nástroje stylu `read`/`glob`/`grep` potřebuje klasifikace dva zarovnané vzory obsahu, než se použije obecný limit line/char (`index.ts:isDocumentLikeRead`).
 
 ### Výběr správné intenzity
 
 ```
-                  Je ztráta kontextu katastrofální?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     ANO          NE         NEVÍM
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Jak kritická    Nejprve zkuste `standard`
-      │      je propustnost? (funguje v 80 % případů)
-      │           │
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    NÍZKÁ     VYSOKÁ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -416,7 +487,7 @@ Zachován je **začátek** i **konec** každé sekce; prostřední obsah se při
 
 ### Konfigurace intenzity
 
-**Na úrovni komba** (v konfiguraci komba):
+**Per-combo** (v kombinované konfiguraci):
 
 ```json
 {
@@ -429,11 +500,9 @@ Zachován je **začátek** i **konec** každé sekce; prostřední obsah se při
 }
 ```
 
-**Programově**:
+**Programově** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je
-`CompressionEngine` a nemá metodu `updateConfig`. Konfiguraci enginu místo toho
-aktualizujte pomocí pomocné funkce registru:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je `CompressionEngine` a nemá žádnou metodu `updateConfig`. Místo toho aktualizujte konfiguraci motoru pomocí pomocníka registru:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -441,9 +510,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Ověření účinku
+### Ověření efektu
 
-Pomocí **Verify Gate** (viz níže) ověřte, že je váš filtr při zvolené intenzitě bezpečný:
+Použijte** Ověřte bránu** (viz níže), abyste potvrdili, že je váš filtr bezpečný při zvolené intenzitě:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -456,63 +525,63 @@ if (!result.passed) {
 
 ---
 
-## Vývoj vlastních filtrů (v3.8.16+)
+## Vývoj vlastních filtrů (v3.8.16 +)
 
-Adresář `engines/rtk/filters/` obsahuje **více než 49 vestavěných souborů JSON s filtry**. Můžete přidat vlastní filtry pro kompresi výstupu z vlastních nástrojů, které výchozí filtry nepokrývají.
+Adresář `engines/rtk/filters/` obsahuje** 49 + vestavěný filtr JSON souborů** . Můžete přidat svůj vlastní a komprimovat výstup z vlastních nástrojů, na které se nevztahují výchozí hodnoty.
 
 ### Schéma filtru (Zod)
 
 ```ts
 {
-  "id": "string",                      // Povinné. Identifikátor filtru (kebab-case, např. "python-traceback")
-  "label": "string",                   // Povinné. Uživatelsky srozumitelný název filtru
-  "description": "string",             // Volitelné (výchozí: ""). Stručný popis funkce filtru
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Volitelné (0–100, výchozí: 50). Pořadí spuštění (vyšší = dříve)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Názvy příkazů, které se mají porovnávat (např. "python", "pytest")
-    "patterns": ["string"],            // Regulární výrazy pro porovnání výstupu
-    "outputTypes": ["string"]          // Detekované třídy výstupu (např. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Volitelné (výchozí: false). Odstraní barevné kódy ANSI
-    "replace": [                       // Pravidla pro vyhledání a nahrazení (výchozí: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Při shodě se vzorem okamžitě ukončí zpracování (výchozí: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Přeskočí, pokud se tento vzor shoduje
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Řádky, které se mají zachovat (regulární výrazy, výchozí: [])
-    "dropPatterns": ["string"],        // Řádky, které se mají odstranit (regulární výrazy, výchozí: [])
-    "collapsePatterns": ["string"],    // Řádky, které se mají sloučit do jediného výskytu (výchozí: [])
-    "deduplicate": boolean,            // Volitelné (výchozí: false). Odstraní duplicitní řádky
-    "truncateLineAt": number,          // Volitelné (výchozí: 0). Zkrátí řádky na maximální počet znaků
-    "maxLines": number,                // Volitelné (výchozí: 0). Pevný limit celkového počtu řádků
-    "headLines": number,               // Volitelné (výchozí: 20). Zachová prvních N řádků odpovídajícího výstupu
-    "tailLines": number,               // Volitelné (výchozí: 20). Zachová posledních N řádků odpovídajícího výstupu
-    "onEmpty": "string",               // Volitelné (výchozí: ""). Náhradní zpráva, pokud jsou odfiltrovány všechny řádky
-    "filterStderr": boolean            // Volitelné (výchozí: false). Filtruje také výstup stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Vzory, které musí být vždy zachovány (výchozí: [])
-    "summaryPatterns": ["string"]      // Vzory pro závěrečný souhrnný řádek (výchozí: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Vložené testy pro ověření (výchozí: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Povinné. Název testu
-      "input": "sample output",        // Povinné. Ukázkový vstupní text
-      "expected": "expected output",   // Povinné. Očekávaný komprimovaný výstup
-      "command": "optional command"    // Volitelné. Kontext příkazu
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Příklad: Filtr tracebacku Pythonu
+### Příklad: Python Traceback Filter
 
 ```json
 {
@@ -557,32 +626,32 @@ Adresář `engines/rtk/filters/` obsahuje **více než 49 vestavěných souborů
 
 ### Načítání vlastních filtrů
 
-Umístěte soubor do některého z rozpoznávaných umístění:
+Umístěte soubor na rozpoznané místo:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Uživatelská úroveň
-<project>/.rtk/filters/my-filter.json      # Úroveň projektu
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtry se při spuštění automaticky načtou pomocí `loadRtkFilters()` v souboru `open-sse/services/compression/engines/rtk/filterLoader.ts`. Načítací modul vyhledává filtry v následujících umístěních:
+Filtry se načítají automaticky při spuštění přes `loadRtkFilters()` v `open-sse/services/compression/engines/rtk/filterLoader.ts`. Zavaděč zjistí filtry z:
 
 - Vestavěný katalog: `open-sse/services/compression/engines/rtk/filters/`
 - Uživatelský adresář: `~/.omniroute/rtk/filters/`
 - Adresář projektu: `<project>/.rtk/filters/`
 
-Programové načtení filtrů:
+Chcete-li načíst filtry programově:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Možnosti: customFiltersEnabled (načítání uživatelských/projektových filtrů, ve výchozím nastavení zapnuto),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Ověřování
+### Validace
 
-Filtry jsou při načítání ověřovány vůči schématu Zod. Filtr s nesprávnou strukturou se nenačte a zaznamená se chyba:
+Filtry jsou při načítání ověřeny podle schématu Zod. Filtr se špatnou strukturou se nepodaří načíst a zaprotokolovat chybu:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -590,39 +659,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Chcete-li ověřit všechny nainstalované filtry, zavolejte `runRtkFilterTests()`, která je exportována ze souboru `open-sse/services/compression/engines/rtk/verify.ts`.
+Chcete-li ověřit všechny nainstalované filtry, zavolejte `runRtkFilterTests()`, který je exportován z `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Doporučené postupy
+### Nejlepší postupy
 
-1. **Vždy zahrňte `tests[]`** — dokazují, že váš filtr funguje, a zabraňují regresím
-2. **Pro předčasné ukončení použijte `matchOutput`** — pokud celý význam vystihuje jediný řádek, nahraďte jím celý blok
-3. **Upřednostňujte `keep` před `strip`** — explicitní pravidla „vždy zachovat“ jsou bezpečnější než „vždy odstranit“
-4. **Testujte na všech 3 úrovních intenzity** — `minimal` by neměla provádět žádné změny, `aggressive` by měla stále zachovávat chyby
-5. **Použijte pole `unless`** — chraňte předčasná ukončení podmínkou „nespouštět, pokud je přítomno X“
+1. **Vždy zahrňte `tests[]`** — dokazují, že váš filtr funguje a zabraňují regresi
+2. **Pro zkraty použijte `matchOutput`** — pokud příběh vypráví jeden řádek, nahraďte celý blok
+3. **Preferujte `keep` před `strip`** — explicitní pravidla „vždy zachovat“ jsou bezpečnější než „vždy odstranit“
+4. **Testujte na všech 3 úrovních intenzity** — `minimal` pouze rozšiřuje řádkový rozpočet, takže filtr, který odstraňuje příliš mnoho, je stejně viditelný i tam; `aggressive` by měl stále zachovat chyby
+5. **Použijte pole `unless`** Zkraty ochrany — s "nespouštět, pokud je přítomno X"
 
 ---
 
-## Obnovení nezpracovaného výstupu a ověřovací brána
+## Raw Output Recovery & Verify Gate
 
-Když RTK výstup agresivně komprimuje, můžete **obnovit původní text** pro ladění, audit nebo opětovné přehrání.
+Když RTK agresivně komprimuje výstup, můžete** obnovit původní text** pro ladění, audit nebo přehrávání.
 
-### Jak funguje obnovení nezpracovaného výstupu
+### Jak funguje obnova surového výstupu
 
 ```
-Původní výstup (10K tokenů)
+Original output (10K tokens)
         │
         ▼
-Komprese RTK (s rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Komprimovaný výstup (2K tokenů)  ──▶ do LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Původní výstup (10K tokenů)       ──▶ uložen v DB
-                                                     (propojen pomocí request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Povolení ukládání nezpracovaného výstupu
+### Povolení úložiště nezpracovaného výstupu
 
-**Pro jednotlivý požadavek** (v kombinované konfiguraci):
+**Na žádost** (v kombinované konfiguraci):
 
 ```json
 {
@@ -631,82 +700,81 @@ Komprese RTK (s rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // limit 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Výchozí nastavení**: `rawOutput.enabled: false` (šetří úložiště).
+**Výchozí** : `rawOutput.enabled: false` (šetří úložiště).
 
-### Nároky na úložiště
+### Náklady na skladování
 
-| Na požadavek                 | Limit 1 MB    | Limit 10 MB     |
-| ---------------------------- | ------------- | --------------- |
-| Průměrný komprimovaný výstup | ~5 KB         | ~5 KB           |
-| Uložený nezpracovaný výstup  | ~50–500 KB    | ~500 KB–5 MB    |
-| Při 1 000 požadavcích/den    | 50–500 MB/den | 500 MB–5 GB/den |
+| Na žádost                    | 1 MB limit   | 10 MB limit   |
+| ---------------------------- | ------------ | ------------- |
+| Průměrný komprimovaný výstup | ~ 5 kB       | ~ 5 kB        |
+| Surový výstup uložen         | ~ 50–500 kB  | ~ 500KB-5MB   |
+| S 1000 requests/day          | 50-500MB/day | 500MB-5GB/day |
 
-> **Doporučení**: Nezpracovaný výstup povolujte pouze pro **ladicí relace** nebo **výběrové audity**, nikoli trvale.
+> **Doporučení** : Povolit pouze nezpracovaný výstup pro** ladicí relace** nebo** auditování vzorků** , ne vždy zapnutý.
 
-### Obnovení původního výstupu
+### Obnovení originálu
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId ze statistik komprese
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
-  console.log("Původní výstup:", raw);
+  console.log("Original output:", raw);
 }
 ```
 
-Hodnota `pointerId` je po kompresi vrácena v `CompressionStats.rtkRawOutputPointers[]`.
-Signaturu funkce naleznete v `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` se po kompresi vrátí v `CompressionStats.rtkRawOutputPointers[]`. Viz `open-sse/services/compression/engines/rtk/rawOutput.ts:102` pro podpis funkce.
 
 ### Ověřovací brána
 
-**Ověření filtrů RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) ověřuje všechny filtry vůči jejich `tests[]` a zajišťuje správné chování na všech 3 úrovních intenzity.
+The** Ověření filtru RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) ověřuje všechny filtry proti jejich `tests[]` a zajišťuje správné chování na všech 3 úrovních intenzity.
 
-Ověření spustíte voláním **`runRtkFilterTests()`**:
+**Zavolejte `runRtkFilterTests()`** spustit ověření:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests();
-console.log(`Úspěšné: ${result.outcomes.filter((o) => o.passed).length}`);
-console.log(`Neúspěšné: ${result.outcomes.filter((o) => !o.passed).length}`);
+console.log(`Passed: ${result.outcomes.filter((o) => o.passed).length}`);
+console.log(`Failed: ${result.outcomes.filter((o) => !o.passed).length}`);
 if (!result.passed) {
-  console.error("Ověření filtrů selhalo");
+  console.error("Filters failed verification");
   result.outcomes
     .filter((o) => !o.passed)
     .forEach((o) => {
       console.error(
-        `  - ${o.filterId} / ${o.testName}: očekáváno „${o.expected}“, získáno „${o.actual}“`
+        `  - ${o.filterId} / ${o.testName}: expected "${o.expected}", got "${o.actual}"`
       );
     });
 }
 ```
 
-**Co ověřuje**:
+**Co to potvrzuje** :
 
-1. Každý filtr se načte a projde validací schématu
-2. Každá položka `tests[]` vytvoří očekávaný výstup
-3. Intenzita `minimal` neprovádí žádnou operaci (zachovává originál a používá pouze strukturální filtry)
+1. Každý filtr načte a projde ověřením schématu
+2. Každý záznam `tests[]` produkuje očekávaný výstup
+3. Intenzita `minimal` rozšiřuje řádkový rozpočet (x1,5), ale stále platí pro každou fázi filtru
 4. Intenzita `aggressive` zachovává chyby, selhání testů a trasování zásobníku
 5. Komprimovaný výstup není nikdy větší než původní vstup
 
-- Zdroj: `open-sse/services/compression/engines/rtk/` (63 souborů, ~70 KB)
+- Zdroj: `open-sse/services/compression/engines/rtk/` (moduly motoru plus `filters/`)
 
-- **Před sloučením změny filtru** — vždy se ujistěte, že testy projdou
-- **Po upgradu enginu RTK** — schéma se mohlo změnit
-- **Pravidelně v rámci monitorování** — chrání před odchylkami v testovacích datech
-- **Při přidání nové rodiny nástrojů/příkazů** — dokládá, že nový filtr funguje
+- **Před sloučením výměna filtru** — vždy zajistěte, aby testy prošly
+- **Po upgradu motoru RTK** schéma — se mohlo změnit
+- **Pravidelně ve sledování** — chrání před driftem v testovacích zařízeních
+- **Při přidávání nové rodiny tool/command** — dokazuje, že nový filtr funguje
 
 ---
 
 ## Viz také
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Úplný přehled procesu komprese
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registr enginů a vestavěné enginy
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Vlastní enginy, jazykové balíčky, zřetězené procesy
-- Zdroj: `open-sse/services/compression/engines/rtk/` (63 souborů, ~70 KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Kompletní přehled kompresního potrubí
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registr motorů a vestavěné motory
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Zakázkové motory, jazykové balíčky, naskládané potrubí
+- Zdroj: `open-sse/services/compression/engines/rtk/` (moduly motoru plus `filters/`)

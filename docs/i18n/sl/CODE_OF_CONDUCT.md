@@ -60,18 +60,13 @@ Primeri zastopanja naše skupnosti vključujejo uporabo uradnega e-poštnega nas
 objavljanje prek uradnega računa na družbenem omrežju ali delovanje v vlogi imenovanega
 predstavnika na spletnem ali dogodku v živo.
 
-## Uveljavljanje
+## Izvrševanje
 
-Primere zlorabljajočega, nadlegovalnega ali drugače nesprejemljivega vedenja je mogoče
-prijaviti vodjem skupnosti, odgovornim za uveljavljanje, tako da odprete
-zasebno varnostno obvestilo na
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-ali pošljete e-pošto vzdrževalcu na naslov diegosouza.pw@outlook.com.
-Za incidente, povezane z varnostjo, glejte [`SECURITY.md`](SECURITY.md).
-Vse pritožbe bodo pregledane in preiskane hitro ter pravično.
+Primere zlorabe, nadlegovanja ali kako drugače nesprejemljivega vedenja lahko prijavite vodjem skupnosti, ki so odgovorni za uveljavljanje, tako da odprete zasebno varnostno svetovanje na
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+ali tako, da vzdrževalcu pošljete e-pošto na diegosouza.pw@outlook.com. Za varnostno občutljive incidente glejte [`SECURITY.md`](SECURITY.md). Vse pritožbe bodo pregledane in preiskane hitro in pošteno.
 
-Vsi vodje skupnosti so dolžni spoštovati zasebnost in varnost
-prijavitelja vsakega incidenta.
+Vsi voditelji skupnosti so dolžni spoštovati zasebnost in varnost prijavitelja kakršnega koli incidenta.
 
 ## Smernice za uveljavljanje
 

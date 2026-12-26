@@ -3,9 +3,11 @@
  * Used by restore flows to clear prepared statement caches without cross-module imports.
  */
 
+import { getProcessStore } from "@/shared/utils/processSingleton";
+
 type DbStateResetter = () => void;
 
-const resetters = new Set<DbStateResetter>();
+const resetters = getProcessStore("db.stateResetters", () => new Set<DbStateResetter>());
 
 /**
  * Register a module-level state resetter.
@@ -27,4 +29,17 @@ export function resetAllDbModuleState() {
       console.warn("[DB] Failed to reset module state:", error);
     }
   }
+  bumpAvailabilityCacheVersion();
+}
+
+const availabilityCacheState = getProcessStore("db.availabilityCacheState", () => ({
+  version: 0,
+}));
+
+export function getAvailabilityCacheVersion(): number {
+  return availabilityCacheState.version;
+}
+
+export function bumpAvailabilityCacheVersion(): void {
+  availabilityCacheState.version++;
 }

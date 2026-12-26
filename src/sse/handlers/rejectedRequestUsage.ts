@@ -45,6 +45,8 @@ export interface RejectedRequestUsageInput {
    * dashboard log detail had no request to inspect — see #7360 follow-up.
    */
   requestBody?: unknown;
+  /** When true (per-key `no_log` or `x-omniroute-no-log` header), omit payload artifacts. */
+  noLog?: boolean;
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -65,6 +67,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     connectionId = undefined,
     startTime,
     requestBody = null,
+    noLog = false,
   } = input;
 
   const now = Date.now();
@@ -88,7 +91,9 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // never redacted the transcript. Redact defensively here — a no-op clone for
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
-    requestBody: requestBody == null ? requestBody : redactVideoTranscriptFieldsForLog(requestBody),
+    requestBody:
+      noLog || requestBody == null ? null : redactVideoTranscriptFieldsForLog(requestBody),
+    noLog,
     comboName,
     comboStepId,
     comboExecutionKey,

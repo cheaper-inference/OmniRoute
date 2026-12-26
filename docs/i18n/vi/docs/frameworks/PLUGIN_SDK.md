@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Kết quả hook là một bản vá có phạm vi cố định. `stream` luôn giữ giá trị mà yêu cầu được chấp nhận, do đó, hook không thể chuyển đổi cuộc gọi giữa phát trực tuyến và không phát trực tuyến. Một hook thay đổi `model` được kiểm tra lại theo quy tắc mô hình của khóa API : một mô hình mà khóa có thể sử dụng sẽ được áp dụng và một mô hình mà khóa có thể không sử dụng sẽ chặn yêu cầu có nhãn 403 `plugin_block` (dòng nhật ký `plugin_body_patch_denied` ghi lại nó). Yêu cầu không có khóa API hoặc khóa không có quy tắc mẫu sẽ không bị hạn chế. Các trường tin nhắn và mẫu vẫn có thể được thay đổi.
+
 ### `addMetadata(metadata): PluginResult`
 
 Đính kèm siêu dữ liệu vào ngữ cảnh yêu cầu.
@@ -143,25 +145,35 @@ Hoặc dưới dạng các giá trị boolean đơn giản (độ ưu tiên mặ
 
 ## Hệ thống cấp phép
 
-Plugin là** không có hộp cát** . Mỗi plugin hoạt động chạy như một quy trình con Node.js thông thường, riêng biệt (`loadPlugin()` trong `src/lib/plugins/loader.ts`) dưới cùng một người dùng hệ điều hành như OmniRoute, không có ngữ cảnh VM và không có cờ cấp phép Node.js. Mã plugin có thể sử dụng `node:fs`, `node:child_process`, `fetch` và mọi Node.js API khác : nó có thể đọc và ghi bất kỳ tệp nào mà người dùng OmniRoute có thể (bao gồm cả thư mục dữ liệu), chạy chương trình và truy cập mạng.
+Theo mặc định các plugin là** không có hộp cát** . Mỗi plugin hoạt động chạy như một quy trình con Node.js thông thường, riêng biệt (`loadPlugin()` trong `src/lib/plugins/loader.ts`) dưới cùng một người dùng hệ điều hành như OmniRoute, không có ngữ cảnh VM và không có cờ cấp phép Node.js. Mã plugin có thể sử dụng `node:fs`, `node:child_process`, `fetch` và mọi Node.js API khác : nó có thể đọc và ghi bất kỳ tệp nào mà người dùng OmniRoute có thể (bao gồm cả thư mục dữ liệu), chạy chương trình và truy cập mạng.
 
-`requires.permissions` của tệp kê khai chấp nhận `network`, `file-read`, `file-write`, `env` và `exec`, nhưng hôm nay chỉ `env` có hiệu lực trong thời gian chạy:
+`requires.permissions` của tệp kê khai chấp nhận `network`, `file-read`, `file-write`, `env` và `exec`. Với cài đặt mặc định, chỉ `env` có hiệu lực khi chạy.
 
-| Sự cho phép                                  | Có hiệu lực ngay hôm nay                                                                                                                                                                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Quá trình plugin cũng nhận được `PORT`, `HOSTNAME`, `TZ` và `TMPDIR`. Không có nó, nó chỉ nhận được `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` và `PLUGIN_NAME` (cộng với `SystemRoot` và `windir` trên Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Không có. Chúng chỉ là những lời khai báo: không có gì bị chặn khi chúng bị thiếu.                                                                                                                                                          |
+### Mô hình cấp phép chọn tham gia (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Cài đặt plugin cũng giống như cài đặt bất kỳ chương trình nào khác trên máy chủ. Chỉ cài đặt các plugin có nguồn mà bạn tin cậy.
+Cờ tính năng `PLUGIN_PERMISSION_MODEL_ENABLED` (danh mục `security`,** tắt theo mặc định** ) bắt đầu mỗi quy trình plugin với [mô hình cấp phép Node.js](https://nodejs.org/api/permissions.html) (`--permission`, được chấp nhận bởi mọi dòng Node.js được hỗ trợ: 22.22 +, 24 và 26). Các cờ được tạo từ tệp kê khai bởi `buildPermissionModelArgs()` trong `src/lib/plugins/permissionModel.ts`. Cờ được đọc khi plugin được kích hoạt, do đó, nó áp dụng cho các plugin được kích hoạt sau khi thay đổi; tắt và kích hoạt plugin đang chạy để áp dụng nó.
+
+Thư mục dữ liệu plugin là `plugin-data/<plugin-name>` bên cạnh root plugin (`~/.omniroute/plugin-data/<plugin-name>` theo mặc định, `getPluginDataDir()`). Khi cờ được bật, đường dẫn của nó được chuyển tới plugin dưới dạng `PLUGIN_DATA_DIR`.
+
+| Sự cho phép  | Tắt cờ (mặc định)                                                                                                                                                                                                                           | Gắn cờ                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (không có)   | Đặc quyền đầy đủ của người dùng OmniRoute.                                                                                                                                                                                                  | Tệp chỉ đọc bên trong thư mục plugin. Không ghi tập tin, không có tiến trình con, không có chuỗi công việc, không có addon gốc, không có WASI.                                                                                                                         |
+| `env`        | Quá trình plugin cũng nhận được `PORT`, `HOSTNAME`, `TZ` và `TMPDIR`. Không có nó, nó chỉ nhận được `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` và `PLUGIN_NAME` (cộng với `SystemRoot` và `windir` trên Windows). | Tương tự với việc tắt cờ.                                                                                                                                                                                                                                              |
+| `file-read`  | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Thư mục dữ liệu plugin cũng có thể đọc được (nó sẽ được tạo nếu thiếu).                                                                                                                                                                                                |
+| `file-write` | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Thư mục dữ liệu plugin trở nên có thể đọc và ghi được (`--allow-fs-write`). Không có gì khác có thể ghi được.                                                                                                                                                          |
+| `exec`       | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Quá trình con được phép (`--allow-child-process`). Node.js chuyển cờ cấp phép cho các tiến trình Node.js con thông qua `NODE_OPTIONS`, nhưng bất kỳ chương trình nào khác đều chạy mà không bị hạn chế, do đó `exec` nâng cao giới hạn hệ thống tệp một cách hiệu quả. |
+| `network`    | Không có (chỉ khai báo).                                                                                                                                                                                                                    | Không có. Mô hình quyền Node.js không hạn chế quyền truy cập mạng bên ngoài, vì vậy `network` vẫn là một tuyên bố và không bao giờ được thực thi.                                                                                                                      |
+
+Việc bật cờ sẽ ngắt các plugin đọc tệp bên ngoài thư mục riêng của chúng (ví dụ: mô-đun được phân giải từ cha mẹ `node_modules`), ghi ở bất kỳ đâu ngoại trừ thư mục dữ liệu của chúng hoặc tạo ra các quy trình mà không khai báo `exec`. Ngay cả khi có cờ trên plugin vẫn giữ quyền truy cập mạng và chạy với tư cách là người dùng OmniRoute, vì vậy chỉ cài đặt các plugin có nguồn mà bạn tin cậy.
 
 ## Lược đồ cấu hình
 
-Định nghĩa các thiết lập có thể cấu hình trong `configSchema`:
+Xác định cài đặt có thể định cấu hình trong `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Khóa API bên ngoài" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -169,11 +181,15 @@ Cài đặt plugin cũng giống như cài đặt bất kỳ chương trình nà
 }
 ```
 
-Các kiểu trường: `string`, `number`, `boolean`, `select`
+Các loại trường: `string`, `number`, `boolean`, `select`
 
-Các tùy chọn trường: `default`, `min`, `max`, `enum`, `description`
+Tùy chọn trường: `default`, `min`, `max`, `enum`, `description`
 
-Các giá trị cấu hình được lưu trữ trong cơ sở dữ liệu và có thể truy cập thông qua trang cấu hình của bảng điều khiển.
+Các giá trị cấu hình được lưu giữ trong cơ sở dữ liệu và có thể truy cập được thông qua trang cấu hình bảng điều khiển.
+
+Một plugin cài đặt trên đĩa sẽ nhận được cấu hình riêng của nó dưới dạng `ctx.config` trên mỗi hook: `configSchema` mặc định được ghi đè bởi các giá trị đã lưu, đọc tại thời điểm gọi. `onResponse` được gọi là `(ctx, response)` và `onError` gọi là `(ctx, error)`, với `error` được rút gọn thành `{ name, message }`; cả hai giá trị cũng có sẵn dưới dạng `ctx.response` và `ctx.error`.
+
+Những gì `onRequest` ghi vào `ctx.metadata`, dù được trả về hay không, đều hiển thị với `onResponse` và `onError` của cùng một yêu cầu khách hàng, bao gồm cả nỗ lực chuyển đổi dự phòng bỏ qua `onRequest`. Sự kiện hoàn thành luồng không mang siêu dữ liệu: tương quan với nó bằng `requestId`.
 
 ## Các sự kiện tích hợp sẵn
 

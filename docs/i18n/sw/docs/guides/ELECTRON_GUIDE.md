@@ -4,9 +4,9 @@
 
 ---
 
-> **Chanzo cha ukweli:** `electron/` nafasi ya kazi** Mara ya mwisho kusasishwa:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `electron/` nafasi ya kazi
 
-OmniRoute husafirisha programu ya kompyuta ya mezani (Windows / macOS / Linux) iliyojengwa juu yake**Electron 41** +** wajenzi wa elektroni 26.10** . Programu ya eneo-kazi hutoa seva ya Next.js inayojitegemea kama mchakato wa mtoto, inaelekeza `BrowserWindow` kwake, na kuongeza trei ya mfumo, kiboreshaji kiotomatiki, daraja la IPC, na mkanda wa siri wa kusanidi sifuri.
+OmniRoute husafirisha programu ya kompyuta ya mezani (Windows / macOS / Linux) iliyojengwa juu yake**Electron 45** +** wajenzi wa elektroni 26.18** . Programu ya eneo-kazi hutoa seva ya Next.js inayojitegemea kama mchakato wa mtoto, inaelekeza `BrowserWindow` kwake, na kuongeza trei ya mfumo, kiboreshaji kiotomatiki, daraja la IPC, na mkanda wa siri wa kusanidi sifuri.
 
 ## Usanifu
 
@@ -35,11 +35,11 @@ Imethibitishwa kutoka kwa `electron/package.json`:
 
 | Kifurushi                 | Toleo                                                       |
 | ------------------------- | ----------------------------------------------------------- |
-| `electron`                | `^43.4.1`                                                   |
-| `electron-builder`        | `^26.15.3`                                                  |
-| `electron-updater`        | `^6.8.9`                                                    |
-| `better-sqlite3`          | mzizi `^13.0.2` (Node-API inajenga upya — hakuna Electron ) |
-| Toleo la programu         | `3.8.0`                                                     |
+| `electron`                | `^45.8.2`                                                   |
+| `electron-builder`        | `^26.18.0`                                                  |
+| `electron-updater`        | `^6.8.11`                                                   |
+| `better-sqlite3`          | mzizi `^13.0.3` (Node-API inajenga upya — hakuna Electron ) |
+| Toleo la programu         | `3.8.56`                                                    |
 | Kitambulisho cha programu | `online.omniroute.desktop`                                  |
 | Jina la bidhaa            | `OmniRoute`                                                 |
 
@@ -132,7 +132,7 @@ Wasaidizi wanaopokea wanarudi a** kazi ya kutupa** badala ya kutegemea `removeAl
 
 ## Mzunguko wa Maisha ya Seva
 
-`main.js` huzalisha kifurushi cha Next.js kilichojitegemea moja kwa moja na wakati wa utekelezaji wa Njia Electron ili kuzuia kutolingana kwa moduli ya ABI na Njia ya mfumo:
+`main.js` huzalisha kifurushi cha Next.js kinachojitegemea moja kwa moja na wakati wa utekelezaji wa Njia Electron ili kuzuia kutolingana kwa moduli ya ABI na Njia ya mfumo:
 
 ```js
 spawn(process.execPath, [serverScript], {
@@ -148,6 +148,16 @@ Vivutio:
 - `stdio: "pipe"` inakamata stdout/stderr; vishazi tayari (`Ready` / `listening`) hutoa `server-status: running` juu ya IPC.
 - `before-quit` inasubiri hadi sekunde 5 kwa SIGTERM nzuri (WAL checkpoint) kisha kutuma SIGKILL.
 - Kibadilishaji cha mlango kwenye trei (`20128`, `3000`, `8080`) husimamisha na kuwasha tena seva, kisha hupakia upya BrowserWindow.
+
+### Mlango unaofuata wa bila malipo (chagua kuingia)
+
+Kwa chaguo-msingi seva iliyopachikwa huuliza port `20128` na ikome hapo. Na `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (alama ya kipengele kinachohitajika kuanzishwa upya, kuzima chaguo-msingi), `20128` yenye shughuli nyingi hufanya programu kujaribu `20129` hadi `20133`, moja kwa wakati, na kutumia ya kwanza inayoweza kuifunga.
+
+- **Ambapo bendera inasomwa.** Mchakato mkuu wa Electron ni CommonJS na huanzisha seva kabla ya hifadhidata au dashibodi yoyote kuwepo, kwa hivyo inasoma bendera kutoka kwa mazingira yake: mazingira ya mchakato, `<DATA_DIR>/.env`, au `<DATA_DIR>/server.env`. Ubatilishaji wa dashibodi wa bendera hausomwi na mchakato mkuu; weka utofauti wa mazingira na uanze upya programu. Programu iliyofungashwa haina utegemezi wa zod, kwa hivyo thamani ya bendera na matukio ya IPC huthibitishwa kwa mkono katika `electron/lib/localServerStartup.js` (aina kali, safu ya mlango, msimbo ulio na mipaka, tokeni inayolingana).
+- **Uunganisho uliothibitishwa pekee ndio unaohesabika.** Karatasi ya seva (`server-ws.mjs`) inaripoti `listening` au hitilafu ya usikilizaji kwa ganda juu ya chaneli ya kibinafsi IPC, iliyotambulishwa kwa ishara ya kila jaribio kwamba ganda hupitia mazingira (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Ganda husogezwa kwenye mlango unaofuata baada tu ya `EADDRINUSE` iliyoripotiwa na mtoto amilifu na kutoka kwa mtoto huyo. Programu nyingine inayojibu `200` kwenye `20128` kamwe haiidhinishi chochote: dirisha URL, tray, `port-changed`, `server-status`, `get-app-info` na `PORT`/`OMNIROUTE_PORT` ya seva zote hufuata bandari ambayo mtoto anayefanya kazi alithibitisha (na kupitisha ukaguzi wake wa afya).
+- **Upeo.** Hali ya mchoro ya ndani yenye mlango chaguomsingi pekee. `PORT` au `OMNIROUTE_PORT` wazi , mgawanyiko `API_PORT`/`DASHBOARD_PORT`, seva ya mbali, hali ya dev na hali isiyo na kichwa huweka uwashaji wa mlango mmoja. Huwasha tena na kibadilishaji mlango wa trei huendelea kutumia mlango uliothibitishwa na usitafute tena. Hakuna njia mbadala ya bandari bila mpangilio.
+- **Wakati kila bandari iko busy** (au bind inashindwa kwa sababu nyingine kama vile `EACCES`) programu inaonyesha kisanduku cha makosa na kuacha badala ya kufungua dirisha.
+- **Vifurushi vya urithi.** Kifurushi ambacho `server-ws.mjs` hairipoti kuunganishwa kwake (zaidi ya zamani, au `server.js` bare ) haiwezi kuthibitisha bandari, kwa hivyo utafutaji unakaa mbali na kuanzisha ni moja ya urithi.
 
 ## Siri ya Bootstrap ya Siri ya kusanidi sifuri
 
@@ -198,7 +208,7 @@ Weka kupitia `session.defaultSession.webRequest.onHeadersReceived`. Maagizo mash
 
 ## Sasisha kiotomatiki
 
-Hutumia `electron-updater` na mtoaji GitHub (`diegosouzapw/OmniRoute`).
+Hutumia `electron-updater` na mtoaji GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Matukio yanayotumwa kwa mtoaji kupitia `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (na `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Hutumia `electron-updater` na mtoaji GitHub (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → inaweka hatua tena kuwa `.next/electron-standalone` na kuandika upya njia kamili ndani ya `server.js` + `required-server-files.json` ili kifungu kiweze kuhamishwa.
 3. `electron-builder` vifurushi `main.js`, `preload.js`, `node_modules`, na `extraResources: { ../.next/electron-standalone → app }`.
 
+### Sakinisha na hati za mzunguko wa maisha zimezimwa
+
+Endesha `npm ci --ignore-scripts` kwa `electron/`. Faili ya kufuli ya eneo-kazi haina ndoano za kusakinisha zilizoidhinishwa. Mtiririko wa kazi wa toleo hutumia usakinishaji wa msingi usio na hati sawa na usakinishaji wa kujitegemea ulioshirikiwa na mfumo mbadala wa kila kiendeshaji, kisha hutia maji hiari za jukwaa kabla ya kusakinisha.
+
+`prepare:bundle` inahitaji kifurushi cha `better-sqlite3` kwa hatua na muundo wa awali wa Node-API kwa mwenyeji. Kwa ufungaji mtambuka, weka `ELECTRON_TARGET_PLATFORM` na `ELECTRON_TARGET_ARCHS` ili kufanana na malengo ya kisakinishi. Toleo la Linux hutumia `linux` na `x64,arm64` kuangalia miundo ya awali ya glibc.
+
 ### Jenga malengo
 
 | OS      | Malengo                                    |
@@ -220,6 +236,44 @@ Hutumia `electron-updater` na mtoaji GitHub (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 NSIS mipangilio: `oneClick: false`, huruhusu mtumiaji kuchagua saraka ya kusakinisha, huunda Desktop na njia za mkato za Menyu ya Anza.
+
+### Microsoft Toleo la Hifadhi
+
+Jenga x64 MSIX kwenye Windows. Baada ya kuhifadhi programu katika Kituo cha Washirika, nakili jina la utambulisho wa kifurushi, jina bainifu la mchapishaji na jina la onyesho la mchapishaji kutoka kwa maelezo ya utambulisho wa programu. Ukiwa na utegemezi wa mzizi na Electron umewekwa, endesha amri hizi kutoka kwa mzizi wa repo ndani PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Duka huunda hatua za kifungu cha pekee na huandika `.msix` hadi `.build/electron-store/`. Duka hutia sahihi kifurushi kilichowasilishwa wakati hakuna cheti cha kutia sahihi kilichotolewa. Tengeneza upya picha za vigae baada ya kubadilisha ikoni ya programu na `node scripts/build/generate-appx-tiles.mjs`.
+
+Hifadhi vifurushi huwezesha toleo hili kiotomatiki. Ili kutekeleza vizuizi vya Duka katika muundo wa kawaida wa eneo-kazi, weka `OMNIROUTE_STORE_EDITION=1` au `true` katika mazingira ya mchakato mkuu Electron kabla ya kuzinduliwa. Mchakato mkuu huweka toleo la seva yake iliyopachikwa. Tumia `.env` au `server.env` kwa bendera hii unapoendesha seva peke yake.
+
+Toleo la Duka huzima uanzishaji kiotomatiki wa eneo-kazi, MITM na vidhibiti vya kukatiza trafiki, handaki inayodhibitiwa na wingu (upakuaji na uzinduzi wa jozi), na kisakinishi cha Tailscale. ngrok na kiteja cha Tailscale ambacho tayari kimesakinishwa hukaa kinapatikana. Huzuia maombi yote kwa vidhibiti vya huduma vilivyopachikwa chini ya `/api/services`, ruka huduma iliyopachikwa kiotomatiki, na kuashiria miundo yao iliyohifadhiwa kuwa haipatikani. Pia huzuia mabadiliko chini ya `/api/local` (vizindua huduma za ndani), `/api/vnc-session`, na `/api/system/version`.
+
+Toleo la Store huzuia usakinishaji wa soko la programu-jalizi kupitia `POST /api/plugins/marketplace/install` na huzuia utafutaji wa sasisho CLIProxyAPI katika `/api/version-manager/check-update` kwa kila mbinu ya HTTP inayoshughulikiwa na sera ya usimamizi, ikiwa ni pamoja na `GET`. Programu-jalizi na programu-jalizi zilizosakinishwa kutoka kwa folda za karibu zitasalia zinapatikana. Usomaji wa hali ya eneo kwa cloudflared na AgentBridge unaendelea kupatikana. Ujuzi uliojengewa ndani `eval_code` na `execute_command` hukataa maombi kabla ya kuanzisha chombo cha kisanduku cha mchanga.
+
+Ambapo kidhibiti kimezimwa, dashibodi inaonyesha "Haipatikani katika toleo la Microsoft Store." badala ya kuruhusu kitendo kishindwe. Notisi inaonekana kwenye kadi Antigravity MITM, handaki Cloudflare na vitendo vya kusakinisha Tailscale, Daraja la Wakala, Kikaguzi cha Trafiki na kurasa za huduma zilizopachikwa, na sanduku la mchanga la ujuzi.
+
+Duka la Microsoft hutoa sasisho za programu. Dashibodi huruka ukaguzi wa matoleo na kuficha bango lake la sasisho na kiungo cha kupakua. [Sera za Hifadhi ya Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Dashibodi pia huficha kadi za washirika kwenye ukurasa wa nyumbani (Kimi, Maelekezo ya bei nafuu na OmniCopilot) na uwekaji wa awali wa Usimbaji Kimi kwenye ukurasa wa Combos.
+
+Katika toleo la Duka, utafutaji wa toleo otomatiki la Msimbo wa Claude, GitHub Copilot CLI, na Codex CLI unahitaji muunganisho amilifu kwa mtoa huduma husika. Takwimu za mtoa huduma wa OpenRouter huonyeshwa upya inapohitajika, na uboreshaji wa muundo wa orodha ya kuanzia huruka uonyeshaji wa moja kwa moja AI Horde. Dashibodi na viteuzi vya lugha ya hati hutumia alama zilizopakiwa, na utambuzi wa kiambishi awali cha npm huzima arifa ya sasisho ya npm.
+
+#### Ujenzi wa .msix
+
+Mara tu mtiririko wa kazi unapokuwa kwenye tawi la msingi la hazina, fungua** Vitendo → Jenga Duka la Microsoft MSIX → Endesha mtiririko wa kazi** . Nakili thamani kutoka kwa programu yako** Usimamizi wa bidhaa → Utambulisho wa bidhaa** ukurasa katika Kituo cha Washirika.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Baada ya kukimbia kufanikiwa, pakua `omniroute-store-msix` kutoka** Viunzi** . Ina x64 `.msix` ambayo haijasainiwa na inahifadhiwa kwa siku tatu.
 
 ## Jengo Lililofungashwa la Kupima Moshi
 
@@ -273,7 +327,7 @@ Vitu vya sanaa hutua `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Matoleo huchapishwa kwa Matoleo ya GitHub (`diegosouzapw/OmniRoute`), ambapo pia `electron-updater` hukagua matoleo mapya.
+Matoleo huchapishwa kwa Matoleo ya GitHub (`cheaper-inference/OmniRoute`), ambapo pia `electron-updater` hukagua matoleo mapya.
 
 ## Kutatua matatizo
 

@@ -4,10 +4,10 @@
 
 ---
 
-Radnja vlasnika. Primijenite putem Postavke → Grane → Dodaj pravilo ili:
+Radnja vlasnika. Prijavite se putem Postavke → Grane → Dodajte pravilo ili:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Podiže ocjenu Scorecard Branch-Protection s 0. `enforce_admins:false` omogućuje nastavak rada postojećeg
-tijeka spajanja prema naprijed; postavite na `true` nakon što se sustav stabilizira.
+Podiže Scorecard Branch-Protection s 0. `enforce_admins:false` održava postojeći tijek spajanja naprijed izvedivim; zategnite na `true` kada postane stabilan.

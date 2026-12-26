@@ -1,1 +1,0 @@
-- **feat(radar):** Vote "Works" or "Ended" on Radar promotions from the dashboard, with counts from the signed feed, a notice when people report an offer may have ended, and expired suggester referral links hidden (#22080).

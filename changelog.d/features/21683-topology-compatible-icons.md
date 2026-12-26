@@ -1,1 +1,0 @@
-- **feat(usage):** The topology shows compatible-provider icons and node state. (thanks @nguyenha935)

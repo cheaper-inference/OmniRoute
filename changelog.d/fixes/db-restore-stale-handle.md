@@ -1,1 +1,0 @@
-- fix(db): reopen the restored SQLite file across Next.js bundles so writes after a backup restore persist without a restart

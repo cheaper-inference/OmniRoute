@@ -11,6 +11,7 @@ type ValidateFormFields = {
   baseUrl: string;
   region: string;
   vertexProjectId?: string;
+  jamaibaseProjectId?: string;
   awsAccessKeyId: string;
   awsSessionToken: string;
   cx: string;
@@ -64,9 +65,11 @@ export function buildProviderValidateRequestBody(options: {
     baseUrl: trimmedOrUndefined(formData.baseUrl),
     region: validateRegion(formData, isAwsPolly, showsRegion, defaultRegion),
     projectId:
-      provider === "vertex" || provider === "vertex-partner"
-        ? formData.vertexProjectId?.trim() || undefined
-        : undefined,
+      provider === "jamaibase"
+        ? formData.jamaibaseProjectId?.trim() || undefined
+        : provider === "vertex" || provider === "vertex-partner"
+          ? formData.vertexProjectId?.trim() || undefined
+          : undefined,
     accessKeyId: family.accessKeyId,
     sessionToken: family.sessionToken,
     cx: trimmedOrUndefined(formData.cx),

@@ -78,6 +78,23 @@
   regexes = ['''^-----BEGIN RSA PRIVATE KEY-----\\n[A-Z_]*PLACEHOLDER[A-Z_]*\\n-----END RSA PRIVATE KEY-----$''']
 
 [[allowlists]]
+  description = "Deliberately fake Devin credential values in the cloud-agent credential repository fixtures (from 9cea3e93); they blocked the staged scan when an older branch merged the base"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = [
+    '''^tests[/\\]unit[/\\]db[/\\]cloud-agent-credential-characterization\.test\.ts$''',
+    '''^tests[/\\]unit[/\\]db[/\\]cloud-agent-credential-repository\.test\.ts$''',
+  ]
+  regexes = ['''^devin-secret-\d{4}$''']
+
+[[allowlists]]
+  description = "Deliberately fake API key in the stream-failure affinity eviction test (from ad14d504); it blocked the staged scan when an older branch merged the base"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]stream-failure-affinity-eviction-22014\.test\.ts$''']
+  regexes = ['''^sk-test-affinity-22014$''']
+
+[[allowlists]]
   description = "Public OAuth client identifiers in the sample env and public-credential test vectors"
   targetRules = ["generic-api-key"]
   condition = "AND"

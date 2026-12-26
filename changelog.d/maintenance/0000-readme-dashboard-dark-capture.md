@@ -1,1 +1,0 @@
-- **docs(readme):** the dashboard screenshot at the top of the README follows the reader's theme: a dark capture joins the light one, and both now show the v3.8.55 Usage page with the same sample data.

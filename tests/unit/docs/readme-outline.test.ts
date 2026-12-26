@@ -12,9 +12,8 @@ import {
   outlineSvg,
 } from "../../../scripts/docs/readme-outline.mjs";
 
-// The shared last step of every README diagram: Switzer becomes outlines (its licence forbids
-// embedding it in any form, packages/ui-kit/src/fonts/FFL.txt), code stays real text on the mono
-// subset, and every string stays in the file as invisible text.
+// The shared last step of every README diagram: Inter becomes outlines, code stays real text
+// on the mono subset, and every outlined string stays in the file as invisible text.
 
 const svgWith = (css: string, body: string) =>
   `<svg viewBox="0 0 400 100" xmlns="http://www.w3.org/2000/svg"><style>\n${css}\n</style>${body}</svg>\n`;
@@ -32,7 +31,7 @@ const close = (actual: number, expected: number, what: string) =>
 
 const ROLE = ".t{font-weight:500;font-size:20px;fill:var(--ink)}";
 
-test("a Switzer role becomes outlines; the string stays as invisible text and the fill as a class", async () => {
+test("an Inter role becomes outlines; the string stays as invisible text and the fill as a class", async () => {
   const doc = parse(
     await outlineSvg(svgWith(ROLE, `<text x="10" y="50" class="t">Route 380</text>`))
   );
@@ -211,14 +210,14 @@ test("the finished stylesheet carries no font declarations for drawn text", asyn
   assert.doesNotMatch(style, /font-|\.gone/);
 });
 
-test("the Switzer metrics are real, not a monospace guess", () => {
+test("the Inter metrics are real, not a monospace guess", () => {
   const i = measureText("iiii", { size: 20, weight: 500 });
   const w = measureText("wwww", { size: 20, weight: 500 });
   assert.ok(w > i * 2, `proportional: ${w} vs ${i}`);
   assert.ok(
     measureText("Route", { size: 20, weight: 600 }) >
       measureText("Route", { size: 20, weight: 400 }),
-    "the wght axis is applied"
+    "the selected weight changes the advance"
   );
   assert.equal(
     measureText("a  b", { size: 20, weight: 500 }),
@@ -250,8 +249,8 @@ test("it fails loudly on what it cannot draw faithfully", async () => {
   await assert.rejects(outlineSvg("<svg xmlns='http://www.w3.org/2000/svg'/>"), /no <style>/);
 });
 
-test("every symbol Switzer lacks is drawn, with spacing, in every weight the kit has", async () => {
-  assert.deepEqual([...DRAWN_SYMBOLS].sort(), [..."→←↔↑↓●○◒✓▮ⁿ"].sort());
+test("every custom symbol is drawn, with spacing, in every weight the kit has", async () => {
+  assert.deepEqual([...DRAWN_SYMBOLS].sort(), [..."→←↔↑↓●○◒✓▮ⁿ∞≠"].sort());
   for (const char of DRAWN_SYMBOLS) {
     for (const weight of [400, 500, 600]) {
       const { d, advance } = drawnSymbol(char, weight);
@@ -289,10 +288,10 @@ test("same input, same bytes", async () => {
 type Diagram = { name: string; out: string; render: () => Promise<string> };
 
 for (const { name, out, render } of README_DIAGRAMS as Diagram[]) {
-  test(`${name}: Switzer is outlines only, never a font in the file`, () => {
+  test(`${name}: Inter is only used for outlines`, () => {
     const svg = readFileSync(out, "utf8");
     const style = svg.slice(svg.indexOf("<style>"), svg.indexOf("</style>"));
-    assert.doesNotMatch(style, /Switzer/, "no rule may name Switzer: it is drawn, not embedded");
+    assert.doesNotMatch(style, /Inter|Switzer/, "no rule may name an outlined font");
     assert.doesNotMatch(style, /CI Serif|CI Sans/, "the old faces are gone");
     const faces = [...svg.matchAll(/@font-face\{font-family:"([^"]+)"/g)].map((m) => m[1]);
     assert.ok(faces.length <= 1, `at most the mono subset, got ${faces.join(", ")}`);

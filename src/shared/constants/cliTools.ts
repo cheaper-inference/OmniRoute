@@ -1,7 +1,9 @@
 // CLI Tools configuration
 import { getClaudeCodeDefaultModels } from "@omniroute/open-sse/config/providerRegistry";
+import { ANTIGRAVITY_PUBLIC_MODELS } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import type { CliCatalogEntry } from "@/shared/schemas/cliCatalog";
 import { GROK_BUILD_CLI_TOOL } from "@/shared/constants/cliToolsGrokBuild";
+import { MISTRAL_VIBE_CLI_TOOL } from "@/shared/constants/cliToolsMistralVibe";
 
 const _cc = getClaudeCodeDefaultModels();
 type CliModel = NonNullable<CliCatalogEntry["defaultModels"]>[number];
@@ -180,6 +182,15 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
     acpSpawnable: true,
     baseUrlSupport: "full",
     defaultCommand: "cline",
+    // Rendered by ClineToolCard, which is a custom card: DefaultToolCard never shows these steps.
+    guideSteps: [
+      {
+        step: 1,
+        title: "Cline CLI 3.x: set the provider with its own command",
+        desc: "Cline CLI 3.x keeps its provider in data/settings/providers.json (under ~/.cline by default). At start-up it imports the older globalState.json and secrets.json only for providers that providers.json does not have yet, so the settings above may not change the provider it uses. To set the provider in Cline's own file, run this command once. Set OMNIROUTE_API_KEY to your OmniRoute API key and replace MODEL_ID with a model id from OmniRoute.",
+        value: 'cline auth -p openai-compatible -k "$OMNIROUTE_API_KEY" -m MODEL_ID -b {{baseUrl}}',
+      },
+    ],
   },
   kilo: {
     id: "kilo",
@@ -234,46 +245,17 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
     color: "#4285F4",
     description: "Google Antigravity IDE — MITM intercept required (plan 11 backlog)",
     docsUrl: "/docs?section=cli-tools&tool=antigravity",
-    // configType:"mitm" — fluxo MITM; baseUrlSupport:"none" → excluído das listas,
-    // acessível só via legacy /[id] route após F8
+    // configType:"mitm" — MITM flow; baseUrlSupport:"none" → excluded from lists,
+    // reachable only via the legacy /[id] route after F8
     configType: "mitm",
     category: "code",
     vendor: "Google",
     acpSpawnable: false,
     baseUrlSupport: "none",
-    modelAliases: [
-      "gemini-3.8-flash-high",
-      "gemini-3.8-flash-medium",
-      "gemini-3.8-flash-low",
-      "claude-sonnet-5-5-low",
-      "claude-sonnet-5-5-medium",
-      "claude-sonnet-5-5-high",
-      "claude-opus-5-5-low",
-      "claude-opus-5-5-medium",
-      "claude-opus-5-5-high",
-      "claude-opus-4-6-thinking",
-      "claude-sonnet-4-6",
-      "gemini-pro-agent",
-      "gemini-3.1-pro-low",
-      "gpt-oss-120b-medium",
-    ],
-    defaultModels: [
-      createCliModel("gemini-3.8-flash-high", "Gemini 3.8 Flash High"),
-      createCliModel("gemini-3.8-flash-medium", "Gemini 3.8 Flash Medium"),
-      createCliModel("gemini-3.8-flash-low", "Gemini 3.8 Flash Low"),
-      createCliModel("gemini-pro-agent", "Gemini 3.1 Pro High"),
-      createCliModel("gemini-3.1-pro-low", "Gemini 3.1 Pro Low"),
-      // Antigravity serves Claude 5.5 as one upstream id per tier — no bare `claude-*-5-5`.
-      createCliModel("claude-sonnet-5-5-low", "Claude Sonnet 5.5 Low"),
-      createCliModel("claude-sonnet-5-5-medium", "Claude Sonnet 5.5 Medium"),
-      createCliModel("claude-sonnet-5-5-high", "Claude Sonnet 5.5 High"),
-      createCliModel("claude-opus-5-5-low", "Claude Opus 5.5 Low"),
-      createCliModel("claude-opus-5-5-medium", "Claude Opus 5.5 Medium"),
-      createCliModel("claude-opus-5-5-high", "Claude Opus 5.5 High"),
-      createCliModel("claude-sonnet-4-6", "Claude Sonnet 4.6"),
-      createCliModel("claude-opus-4-6-thinking", "Claude Opus 4.6 Thinking"),
-      createCliModel("gpt-oss-120b-medium", "GPT OSS 120B Medium"),
-    ],
+    // One mapping row per model the Antigravity backend serves. Derived from the shared
+    // catalog so this list cannot drift from it again.
+    modelAliases: ANTIGRAVITY_PUBLIC_MODELS.map((model) => model.id),
+    defaultModels: ANTIGRAVITY_PUBLIC_MODELS.map((model) => createCliModel(model.id, model.name)),
   },
   copilot: {
     id: "copilot",
@@ -314,18 +296,26 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
       },
       {
         type: "warning",
-        text: 'Thinking variant example: opencode run "implement this feature" --model omniroute/claude-sonnet-4-5-thinking --variant high',
+        text: 'Thinking variant example (OpenCode 2.x): opencode run "implement this feature" --model omniroute/claude-sonnet-4-5-thinking#high. OpenCode 1.x selects the variant with --variant high instead.',
       },
     ],
     guideSteps: [
-      { step: 1, title: "Install OpenCode", desc: "Install via npm: npm install -g opencode-ai" },
+      {
+        step: 1,
+        title: "Install OpenCode",
+        desc: "Install via npm: npm install -g @opencode/cli@latest",
+      },
       { step: 2, title: "API Key", type: "apiKeySelector" },
-      { step: 3, title: "Set Base URL", desc: "opencode config set baseUrl {{baseUrl}}" },
+      {
+        step: 3,
+        title: "Set Base URL",
+        desc: "Set provider.omniroute.options.baseURL to {{baseUrl}} in your OpenCode config file (the config below does this)",
+      },
       { step: 4, title: "Select Model", type: "modelSelector" },
       {
         step: 5,
         title: "Use Thinking Variant",
-        desc: "For thinking models, run with --variant high/low/max (example command below).",
+        desc: "For thinking models, add #high (or another variant) to the model name in OpenCode 2.x; OpenCode 1.x uses --variant high (example command below).",
       },
     ],
     codeBlock: {
@@ -421,8 +411,8 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
     color: "#FF6B35",
     description: "Amazon Kiro — AI-powered IDE with MITM intercept (plan 11 backlog)",
     docsUrl: "/docs?section=cli-tools&tool=kiro",
-    // configType:"mitm" — fluxo MITM; baseUrlSupport:"none" → excluído das listas,
-    // acessível só via legacy /[id] route após F8
+    // configType:"mitm" — MITM flow; baseUrlSupport:"none" → excluded from lists,
+    // reachable only via the legacy /[id] route after F8
     configType: "mitm",
     category: "code",
     vendor: "Amazon",
@@ -544,6 +534,7 @@ aider --openai-api-base "{{baseUrl}}" --model "{{model}}"`,
   },
 
   "grok-build": GROK_BUILD_CLI_TOOL,
+  "mistral-vibe": MISTRAL_VIBE_CLI_TOOL,
   // ── Code entries — cursor-cli ─────────────────────────────────────────────
   "cursor-cli": {
     id: "cursor-cli",
@@ -561,8 +552,30 @@ aider --openai-api-base "{{baseUrl}}" --model "{{model}}"`,
     guideSteps: [
       { step: 1, title: "Install Cursor CLI", desc: "Download cursor binary from cursor.com" },
       { step: 2, title: "API Key", type: "apiKeySelector" },
-      { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
-      { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 3,
+        title: "Use HTTP/1.1 for the agent stream",
+        desc: 'In ~/.cursor/cli-config.json add "network": { "useHttp1ForAgent": true } and keep your other settings (merge, do not replace the file). Without it the CLI opens the agent turn over HTTP/2 to a separate agent host, and only the control-plane calls reach OmniRoute.',
+      },
+      {
+        step: 4,
+        title: "Endpoint",
+        value: "http://localhost:20128/api/cursor-cli",
+        copyable: true,
+      },
+      { step: 5, title: "Select Model", type: "modelSelector" },
+    ],
+    codeBlock: {
+      language: "bash",
+      code: `export CURSOR_API_ENDPOINT="http://localhost:20128/api/cursor-cli"
+export CURSOR_API_KEY="{{apiKey}}"
+agent -p --trust "Reply with exactly OK"`,
+    },
+    notes: [
+      {
+        type: "info",
+        text: "The CLI endpoint is the OmniRoute root plus /api/cursor-cli, without /v1. Replace localhost:20128 with the address of your OmniRoute server. OmniRoute forwards the requests through a cursor-api connection, so create an OmniRoute API key and a cursor-api connection first (see docs/providers/CURSOR-API-KEY-AND-CLI.md).",
+      },
     ],
   },
 
@@ -757,7 +770,8 @@ openclaude --provider openai
     // to ~/.pi/agent and moves wholesale with PI_CODING_AGENT_DIR. See
     // src/shared/services/piConfig.ts.
     settingsFile: "~/.pi/agent/models.json",
-    // Hand-edit fallback shown by the guided card's manual-configuration block.
+    // Hand-edit fallback shown by the guided card's manual-configuration block. The compat keys make
+    // Pi send prompt_cache_key=<session id> and an x-session-id header (both read as the session key).
     codeBlock: {
       language: "json",
       code: [
@@ -767,6 +781,11 @@ openclaude --provider openai
         '      "baseUrl": "http://127.0.0.1:20128/v1",',
         '      "api": "openai-completions",',
         '      "apiKey": "sk_omniroute",',
+        '      "compat": {',
+        '        "promptCacheKeyMode": "enabled",',
+        '        "sendSessionAffinityHeaders": true,',
+        '        "sessionAffinityFormat": "openrouter"',
+        "      },",
         '      "models": [',
         '        { "id": "auto/best-coding", "name": "OmniRoute best-coding" }',
         "      ]",
@@ -791,6 +810,37 @@ openclaude --provider openai
     acpSpawnable: false,
     baseUrlSupport: "full",
     defaultCommand: "crush",
+    notes: [
+      {
+        type: "info",
+        text: "A Crush provider of type anthropic (or messages) appends /v1/messages to its base_url, so give it the OmniRoute root URL without /v1. A base_url that ends in /v1 makes Crush request /v1/v1/messages, which OmniRoute also serves. The openai-compat provider that setup-crush writes keeps /v1.",
+      },
+    ],
+    guideSteps: [
+      {
+        step: 1,
+        title: "Install Crush",
+        desc: "brew install charmbracelet/tap/crush, or npm install -g @charmland/crush",
+      },
+      {
+        step: 2,
+        title: "API Key",
+        desc: "Export the key as OMNIROUTE_API_KEY. The provider block refers to it as $OMNIROUTE_API_KEY, so the key stays out of crush.json.",
+        type: "apiKeySelector",
+      },
+      {
+        step: 3,
+        title: "Base URL",
+        desc: "The openai-compat provider uses this URL with /v1.",
+        value: "{{baseUrl}}",
+        copyable: true,
+      },
+      {
+        step: 4,
+        title: "Write the provider",
+        desc: "Run omniroute setup-crush. It adds an openai-compat provider named omniroute to ~/.config/crush/crush.json and keeps the rest of the file. Then start crush and pick an OmniRoute model.",
+      },
+    ],
   },
 
   /** Zed editor's built-in agent via an OpenAI-compatible provider (`omniroute setup-zed`). */
@@ -853,19 +903,45 @@ openclaude --provider openai
     baseUrlSupport: "full",
     defaultCommand: "goose",
     guideSteps: [
-      { step: 1, title: "Install Goose", desc: "pip install goose-ai or brew install goose" },
+      {
+        step: 1,
+        title: "Install Goose",
+        desc: "brew install block-goose-cli, or curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash",
+      },
       { step: 2, title: "API Key", type: "apiKeySelector" },
       { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 5,
+        title: "Create the provider file",
+        desc: "Save the JSON below as ~/.config/goose/custom_providers/custom_omniroute.json (Windows: %APPDATA%\\Block\\goose\\config\\custom_providers\\custom_omniroute.json). The shell lines export the key, pick the provider and start Goose.",
+      },
     ],
     codeBlock: {
-      language: "yaml",
-      code: `# ~/.config/goose/config.yaml
-GOOSE_PROVIDER: "openai"
-GOOSE_MODEL: "{{model}}"
-OPENAI_HOST: "{{baseUrl}}"
-OPENAI_API_KEY: "{{apiKey}}"`,
+      language: "bash",
+      code: `mkdir -p ~/.config/goose/custom_providers
+cat > ~/.config/goose/custom_providers/custom_omniroute.json <<'EOF'
+{
+  "name": "custom_omniroute",
+  "engine": "openai",
+  "display_name": "OmniRoute",
+  "api_key_env": "OMNIROUTE_API_KEY",
+  "base_url": "{{baseUrl}}",
+  "session_id_header_override": "x-session-id",
+  "models": [{ "name": "{{model}}", "context_limit": 200000 }]
+}
+EOF
+export OMNIROUTE_API_KEY="{{apiKey}}"
+export GOOSE_PROVIDER="custom_omniroute"
+export GOOSE_MODEL="{{model}}"
+goose`,
     },
+    notes: [
+      {
+        type: "warning",
+        text: "Goose assumes a 128000-token context window for a model it has no limit for, and compacts the session at 80% of it. Set context_limit for each model you use to its context_length from GET /v1/models (200000 above is an example). A model without an entry keeps the 128000 default. The key is read from OMNIROUTE_API_KEY (or the system keyring), never from the provider file.",
+      },
+    ],
   },
 
   /** ★ Added by plan 14 (CLI Pages Redesign) — 2026-05-27 */
@@ -874,8 +950,9 @@ OPENAI_API_KEY: "{{apiKey}}"`,
     name: "Open Interpreter",
     icon: "smart_toy",
     color: "#8B5CF6",
-    description: "Open Interpreter — autonomous coding agent CLI with --api_base flag",
-    docsUrl: "https://docs.openinterpreter.com/",
+    description:
+      "Open Interpreter — terminal coding agent CLI, configured in ~/.openinterpreter/config.toml",
+    docsUrl: "https://www.openinterpreter.com/docs/terminal",
     configType: "guide",
     category: "agent",
     vendor: "OSS",
@@ -883,14 +960,31 @@ OPENAI_API_KEY: "{{apiKey}}"`,
     baseUrlSupport: "full",
     defaultCommand: "interpreter",
     guideSteps: [
-      { step: 1, title: "Install", desc: "pip install open-interpreter" },
+      {
+        step: 1,
+        title: "Install",
+        desc: "curl -fsSL https://www.openinterpreter.com/install | sh (Windows PowerShell: irm https://www.openinterpreter.com/install.ps1 | iex)",
+      },
       { step: 2, title: "API Key", type: "apiKeySelector" },
       { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 5,
+        title: "Export the key and start",
+        desc: 'Add the block below to ~/.openinterpreter/config.toml (create the file if it is missing), run export OMNIROUTE_API_KEY="<your key>", then run interpreter.',
+      },
     ],
     codeBlock: {
-      language: "bash",
-      code: `interpreter --api_base "{{baseUrl}}" --api_key "{{apiKey}}" --model "{{model}}"`,
+      language: "toml",
+      code: `# ~/.openinterpreter/config.toml
+model_provider = "omniroute"
+model = "{{model}}"
+
+[model_providers.omniroute]
+name = "OmniRoute"
+base_url = "{{baseUrl}}"
+env_key = "OMNIROUTE_API_KEY"
+wire_api = "chat"`,
     },
   },
 
@@ -899,14 +993,16 @@ OPENAI_API_KEY: "{{apiKey}}"`,
     name: "Oh My Pi",
     image: "/providers/cli-generic.svg",
     color: "#111111",
-    docsUrl: "https://github.com/can1357/oh-my-pi",
     description: "Oh My Pi terminal coding agent via OmniRoute",
-    configType: "custom",
+    docsUrl: "https://github.com/can1357/oh-my-pi",
+    configType: "guide",
     category: "agent",
     vendor: "OSS",
     acpSpawnable: false,
     baseUrlSupport: "full",
     defaultCommand: "omp",
+    modelSelectionMode: "multiple",
+    hideComboModels: true,
     notes: [
       {
         type: "info",
@@ -914,9 +1010,49 @@ OPENAI_API_KEY: "{{apiKey}}"`,
       },
       {
         type: "warning",
-        text: "Config path: Linux/macOS ~/.omp/agent/models.yml • Windows %USERPROFILE%\\.omp\\agent\\models.yml",
+        text: "Config paths: ~/.omp/agent/models.yml (providers) and ~/.omp/agent/config.yml (model roles) on all platforms (Windows: %USERPROFILE%\\.omp\\agent\\models.yml and %USERPROFILE%\\.omp\\agent\\config.yml)",
+      },
+      {
+        type: "info",
+        text: "omp's /model picker mirrors OmniRoute's /v1/models one-to-one (combos and image/free-tier catalogs included). Narrow it with `omp models find <pattern>` or pin roles with `omniroute setup-omp --role <role>=<id>`.",
       },
     ],
+    guideSteps: [
+      {
+        step: 1,
+        title: "Install Oh My Pi",
+        desc: "Install via curl: curl -fsSL https://omp.sh/install | sh (or via bun: bun install -g @oh-my-pi/pi-coding-agent)",
+      },
+      { step: 2, title: "API Key", type: "apiKeySelector" },
+      {
+        step: 3,
+        title: "Configure OmniRoute",
+        desc: "Run: omniroute setup-omp — writes the omniroute provider into ~/.omp/agent/models.yml and model roles into ~/.omp/agent/config.yml.",
+      },
+      { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 5,
+        title: "Verify Setup",
+        desc: "List the models Oh My Pi discovered from OmniRoute: omp models omniroute",
+      },
+      {
+        step: 6,
+        title: "Run",
+        value: 'omniroute run omp --model <model> -- -p "reply with the single word OK"',
+        copyable: true,
+      },
+    ],
+    codeBlock: {
+      language: "yaml",
+      code: `providers:
+  omniroute:
+    baseUrl: {{baseUrl}}
+    api: openai-completions
+    apiKey: OMNIROUTE_API_KEY
+    authHeader: true
+    discovery:
+      type: openai-models-list`,
+    },
   },
 
   letta: {

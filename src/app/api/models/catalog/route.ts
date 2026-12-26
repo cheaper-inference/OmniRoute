@@ -4,7 +4,8 @@ import { INTERNAL_PROXY_ERROR, getCatalogDiagnosticsHeaders } from "@/lib/modelM
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getHiddenModelsByProvider } from "@/lib/db/models";
-import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { hasAnyHiddenModel } from "@/lib/db/models/hiddenModelPresence";
+import { getCachedProviderNodes, getModelCatalogCacheVersion } from "@/lib/db/readCache";
 import { createCatalogVisibilityAnnotator } from "@/lib/modelCatalogVisibility";
 
 type CatalogRow = Record<string, unknown>;
@@ -14,20 +15,29 @@ type VisibilityAnnotator = ReturnType<typeof createCatalogVisibilityAnnotator>;
  * `?includeHidden=1`: rebuild the catalog with operator-hidden models kept, and tag each
  * row with its visibility (`hidden`, plus the provider-models keys a toggle writes).
  * Returns null when the hidden-inclusive build fails, so the regular catalog is served.
+ *
+ * With nothing hidden both builds list the same rows, so `visibleRows` is reused. That holds
+ * only while the catalog version is still `visibleVersion`, the one read before `visibleRows`
+ * was built: after a write in between, the second build runs as usual.
  */
 async function loadHiddenInclusiveRows(
   request: Request,
-  visibleRows: CatalogRow[]
+  visibleRows: CatalogRow[],
+  visibleVersion: number
 ): Promise<{ rows: CatalogRow[]; annotate: VisibilityAnnotator } | null> {
-  // Same opt-out as the regular management build: the hide/show view needs provider
-  // rows even when /v1/models lists combos only.
-  const revealed = await getUnifiedModelsResponse(
-    request,
-    {},
-    { revealHidden: true, ignoreExposeCombosOnly: true }
-  );
-  if (!revealed.ok) return null;
-  const revealedBody = await revealed.json();
+  let rows = visibleRows;
+  if (hasAnyHiddenModel() || getModelCatalogCacheVersion() !== visibleVersion) {
+    // Same opt-out as the regular management build: the hide/show view needs provider
+    // rows even when /v1/models lists combos only.
+    const revealed = await getUnifiedModelsResponse(
+      request,
+      {},
+      { revealHidden: true, ignoreExposeCombosOnly: true }
+    );
+    if (!revealed.ok) return null;
+    const revealedBody = await revealed.json();
+    rows = revealedBody.data || [];
+  }
   let nodes: Awaited<ReturnType<typeof getCachedProviderNodes>> = [];
   try {
     nodes = await getCachedProviderNodes();
@@ -38,7 +48,7 @@ async function loadHiddenInclusiveRows(
     nodes,
     getHiddenModels: getHiddenModelsByProvider,
   });
-  return { rows: revealedBody.data || [], annotate };
+  return { rows, annotate };
 }
 
 /**
@@ -56,6 +66,7 @@ export async function GET(request: Request) {
     if (authError) return authError;
   }
   try {
+    const visibleVersion = getModelCatalogCacheVersion();
     // Dashboard model pickers need provider rows even when /v1/models lists combos only.
     const response = await getUnifiedModelsResponse(request, {}, { ignoreExposeCombosOnly: true });
     const body = await response.json();
@@ -77,7 +88,7 @@ export async function GET(request: Request) {
     let rows: CatalogRow[] = body.data || [];
     let annotate: VisibilityAnnotator | null = null;
     if (includeHidden) {
-      const revealed = await loadHiddenInclusiveRows(request, rows);
+      const revealed = await loadHiddenInclusiveRows(request, rows, visibleVersion);
       if (revealed) ({ rows, annotate } = revealed);
     }
 

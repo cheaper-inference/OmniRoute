@@ -1,1 +1,0 @@
-- **feat(embeddings):** Cloudflare Workers AI embedding models are available through `/v1/embeddings`. (thanks @heyramber)

@@ -74,45 +74,38 @@ Monitoring
 
 ---
 
-## Activity na Audit Log
+## Ọrụ vs Audit Log
 
-Ha abụọ dị iche ugbu a:
+Ihe abụọ a dị iche ugbu a:
 
-| Akụkụ                   | Activity (`/dashboard/activity`)                                        | Audit Log (`/dashboard/audit`)               |
-| ----------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| **Ebumnuche**           | Ndepụta ihe omume maka onye ọrụ ("gịnị mere n'oge na-adịbeghị anya")    | Ndekọ nrubeisi / nchekwa                     |
-| **Ebe data si**         | `GET /api/compliance/audit-log?level=high`                              | `GET /api/compliance/audit-log?level=all`    |
-| **Ụdị**                 | Usoro oge, ahaziri dịka ụbọchị, ngwaa mmadụ nwere ike ịgụ + akara ngosi | Tebụl juputara, kewara ibe, 50/ibe           |
-| **Ihe nzacha**          | Ụdị ihe omume                                                           | Omume, ogo ịdị njọ, onye mere ya, oke ụbọchị |
-| **Mbupụ**               | Adịghị                                                                  | Mbupụ JSON                                   |
-| **Nzacha onye mere ya** | Anaghị emetụta                                                          | Enwere ike iji onye mere ya zacha            |
-| **Ihe omume egosiri**   | Naanị omume ọkwa elu (ndepụta ndị anabatara)                            | Ihe omume audit niile                        |
+| Akụkụ                     | Ihe omume (`/dashboard/activity`)                                                  | Ndekọ nyocha (`/dashboard/audit`)                 |
+| ------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Ebumnuche**             | Ihe omume na-eche onye ọrụ ihu ("ihe mere na nso nso a")                           | Ndekọ nnabata / nchekwa                           |
+| **Ebe data**              | `GET /api/compliance/audit-log?level=high`                                         | `GET /api/compliance/audit-log?level=all`         |
+| **Usoro**                 | Usoro iheomume, nke achịkọtara kwa ụbọchị, ngwaa mmadụ nwere ike ịgụ + akara ngosi | Okpokoro paginaged, 50/page                       |
+| **Ihe nzacha**            | Ụdị mmemme                                                                         | Omume, ịdị njọ, onye na-eme ihe nkiri, oke ụbọchị |
+| **Mbupụ**                 | Adịghị                                                                             | JSON mbupụ                                        |
+| **Onye na-eme ihe nkiri** | Ọ metụtaghị                                                                        | Enwere ike nzacha site na onye omee               |
+| **Egosiri ihe omume**     | Naanị omume dị elu (ndepụta ikike)                                                 | Mmemme nyocha niile                               |
 
-### Ndepụta omume ọkwa elu ndị anabatara
+### Ndepụta ikike omume dị elu
 
-A kọwara ya na `src/lib/audit/highLevelActions.ts`. Ọ na-achịkwa ihe omume ndị
-ga-apụta na ndepụta Activity. Ndepụta ndị anabatara gụnyere:
+Akọwapụtara na `src/lib/audit/highLevelActions.ts`. Na-achịkwa mmemme ndị pụtara na ndepụta mmemme. Ndepụta ikike gụnyere:
 
-- Ihe omume ịgbakwunye/iwepụ/inwale provider
-- Ịmepụta/imelite/ihichapụ combo
-- Usoro ndụ API key (ịmepụta, ịkagbu, ịtụgharị)
-- Iru oke mmefu ego
-- Mbanye/ọpụpụ auth
-- Mmepụta session nke cloud agent
-- Ndebanye aha ngwa MCP
-- Ịmepụta/ihichapụ webhook
-- Mgbanwe ọdọ mmiri/plan quota (`quota.*` actions, Group B)
-- Ihe omume platform (mmelite, ibuga)
-- Ịwụnye/iwepụ skill
+- Asambodo onye na-eweta mebere, tinye n'ọrụ, emelitere, kagbuo, bubata ma ọ bụ bupu ya, ma gbochie mbọ SSRF
+- igodo API mepụtara, megharịa, ehichapụ, machibido, amachibidoghị ya, rụọ ọrụ ma ọ bụ gbanyụọ, yana mgbanwe n'ókè.
+- Combos furu efu ma ọ bụ ka na-eji ụdị hapụrụ katalọgụ onye na-eweta, nke ụdị mmekọrịta ahụ chọtara. Ịmepụta, dezie na ihichapụ mkpokọta ndekọ enweghị mmemme ọ bụla
+- Nbanye okwuntughe, mnwale kachasị ada na ọpụpụ. Ihe omume `auth.passkey.*`, `auth.mfa.*` na `cli.connect.*` dị naanị na Ndekọ nyocha
+- Mmelite ntọala, gụnyere ndị dara
+- Webhook create/update/delete
+- Ngbanwe ọdọ mmiri, atụmatụ na ụlọ ahịa (omume `quota.*`, Group B)
+- Token mmekọrịta emepụtara ma ọ bụ kagbuo, yana mkpughe nke igodo API ọrụ
 
-Ihe omume ndị na-adịghị na ndepụta a na-apụta naanị na Audit Log.
+Ihe omume adịghị na ndepụta a na-apụta naanị na Ndekọ nyocha.
 
-### Ịgbakwunye omume ọkwa elu ọhụrụ
+### Na-agbakwụnye ihe omume dị elu ọhụrụ
 
-Dezie `src/lib/audit/highLevelActions.ts` ma tinye eriri action ahụ na
-`HIGH_LEVEL_ACTIONS`. Nke a chọrọ PR (ndepụta ahụ bụ code, enweghị ike ịhazi ya
-site na DB). Enwere ike ịgbakwunye akara ngosi kwekọrọ na ya na
-`src/lib/audit/activityIcons.ts`.
+Dezie `src/lib/audit/highLevelActions.ts` ma tinye eriri ihe na `HIGH_LEVEL_ACTIONS`. Nke a chọrọ PR (ndepụta bụ koodu, ọ bụghị DB-configurable). Enwere ike ịgbakwunye akara ngosi kwekọrọ na `src/lib/audit/activityIcons.ts`.
 
 ---
 

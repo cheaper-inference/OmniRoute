@@ -4,9 +4,9 @@
 
 ---
 
-> **Isi mmalite nke eziokwu:** `electron/` ọrụ** Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `electron/` ọrụ
 
-OmniRoute na-ebunye ngwa desktọpụ cross-platform (Windows / macOS / Linux) arụnyere na ya**Electron 41** +** Onye nrụpụta elektrọn 26.10** . Ngwa desktọpụ ahụ na-eme ka ihe nkesa Next.js kwụ ọtọ dị ka usoro nwata, tụọ aka `BrowserWindow` na ya, wee gbakwunye tray sistemu, ihe na-emelite akpaaka, akwa IPC, yana bootstrap nzuzo efu.
+OmniRoute na-ebunye ngwa desktọpụ cross-platform (Windows / macOS / Linux) arụnyere na ya**Electron 45** +** Onye nrụpụta elektrọn 26.18** . Ngwa desktọpụ ahụ na-eme ka ihe nkesa Next.js kwụ ọtọ dị ka usoro nwata, tụọ aka `BrowserWindow` na ya, wee gbakwunye tray sistemu, ihe na-emelite akpaaka, akwa IPC, yana bootstrap nzuzo efu.
 
 ## Nhazi
 
@@ -35,11 +35,11 @@ Ekwenyere na `electron/package.json`:
 
 | ngwugwu            | Ụdị                                                            |
 | ------------------ | -------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                      |
-| `electron-builder` | `^26.15.3`                                                     |
-| `electron-updater` | `^6.8.9`                                                       |
-| `better-sqlite3`   | mgbọrọgwụ `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Ụdị ngwa           | `3.8.0`                                                        |
+| `electron`         | `^45.8.2`                                                      |
+| `electron-builder` | `^26.18.0`                                                     |
+| `electron-updater` | `^6.8.11`                                                      |
+| `better-sqlite3`   | mgbọrọgwụ `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Ụdị ngwa           | `3.8.56`                                                       |
 | Ngwa id            | `online.omniroute.desktop`                                     |
 | Aha ngwaahịa       | `OmniRoute`                                                    |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Ma `main.js` na `preload.js` bụ**CommonJS `.js` faịlụ** , ọ bụghị TypeScript. Mpịnye-n'akụkụ ihe na-ebi na `electron/types.d.ts`.
+Ma `main.js` na `preload.js` bụ**CommonJS `.js` faịlụ** , ọ bụghị TypeScript. Mpempe akwụkwọ-n'akụkụ na-ebi na `electron/types.d.ts`.
 
 ## IPC Bridge (`preload.js`)
 
@@ -149,6 +149,16 @@ Isi ihe:
 - `before-quit` chere ruo 5 s maka amara SIGTERM ( ebe nlele WAL ) wee zipu SIGKILL.
 - Ọdụ ụgbọ mmiri na tray (`20128`, `3000`, `8080`) kwụsịrị wee malitegharịa ihe nkesa, wee bugharịa BrowserWindow.
 
+### Ọdụ ụgbọ mmiri efu na-esote (nbanye)
+
+Site na ndabara ihe nkesa agbakwunyere na-arịọ maka ọdụ ụgbọ mmiri `20128` wee kwụsị ebe ahụ. N'iji `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (ọkọlọtọ njirimara malitegharia achọrọ, gbanyụọ ndabara), `20128` na-arụsi ọrụ ike na-eme ka ngwa ahụ nwaa `20129` ka ọ `20133`, otu n'otu oge, wee jiri nke mbụ ọ nwere ike kechie.
+
+- **Ebe a na-agụ ọkọlọtọ.** Usoro isi Electron bụ CommonJS wee malite ihe nkesa tupu nchekwa data ọ bụla ma ọ bụ dashboard dị, ya mere ọ na-agụ ọkọlọtọ site na gburugburu ya: usoro nhazi, `<DATA_DIR>/.env`, ma ọ bụ `<DATA_DIR>/server.env`. Agaghị agụ dashboard nke gafere ọkọlọtọ site na usoro bụ isi; tọọ mgbanwe gburugburu ebe obibi wee malitegharịa ngwa ahụ. Ngwa ekpokọtara enweghị ndabere zod, yabụ uru ọkọlọtọ na mmemme IPC ka ejiri aka kwado ya na `electron/lib/localServerStartup.js` (ụdị siri ike, oke ọdụ ụgbọ mmiri, bounded code, token dakọtara).
+- **Naanị njide enwetara ọnụ.** Ihe nkesa nkesa (`server-ws.mjs`) na-akọ `listening` ma ọ bụ njehie ege ntị na shei ahụ n'elu ọwa IPC nkeonwe, nke ejiri akara mbọ ọ bụla nke shei na-agafe gburugburu (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shei ahụ na-aga n'ọdụ ụgbọ mmiri na-esote naanị mgbe `EADDRINUSE` kọrọ site na nwata nọ n'ọrụ yana ọpụpụ nwata ahụ. Ihe omume ọzọ na-aza `200` na `20128` anaghị enye ikike ihe ọ bụla: windo URL, tray, `port-changed`, `server-status`, `get-app-info` na `PORT`/`OMNIROUTE_PORT` nkesa ihe niile na-eso ọdụ ụgbọ mmiri nwa na-arụsi ọrụ ike kwadoro (ma gafere nyocha ahụike ya).
+- **Oke.** Ụdị eserese mpaghara nwere naanị ọdụ ụgbọ mmiri ndabara. `PORT` ma ọ bụ `OMNIROUTE_PORT` pụtara ìhè, `API_PORT`/`DASHBOARD_PORT` kewara ekewa, sava dịpụrụ adịpụ, ọnọdụ dev na ọnọdụ enweghị isi na-edobe mmalite otu ọdụ ụgbọ mmiri. Malitegharịa ekwentị na tray ọdụ ụgbọ mmiri switcher na-eji ọdụ ụgbọ mmiri enwetara ma ghara ịchọkwa ọzọ. Enweghị ndaghachi azụ ọdụ ụgbọ mmiri enweghị usoro.
+- **Mgbe ọdụ ụgbọ mmiri ọ bụla na-arụ ọrụ** (ma ọ bụ njikọ ahụ ada ada n'ihi ihe ọzọ dị ka `EACCES`) ngwa ahụ gosipụtara igbe njehie wee kwụsị kama imepe windo.
+- **Ngwungwu ndị nketa.** Otu ngwugwu nke `server-ws.mjs` na-akọwaghị njikọ ya (ewu ụlọ ochie, ma ọ bụ `server.js` efu) enweghị ike ịkwado ọdụ ụgbọ mmiri, ya mere ọchụchọ ahụ na-akwụsị ma mmalite bụ ihe nketa.
+
 ## Bootstrap nzuzo efu-config
 
 Na mbido mbụ, usoro bụ isi na-ewepụta onwe ma na-aga n'ihu na-efu ihe nzuzo:
@@ -198,7 +208,7 @@ Tọọ site na `session.defaultSession.webRequest.onHeadersReceived`. Ntuziaka 
 
 ## Melite onwe ya
 
-Na-eji `electron-updater` na onye na-eweta GitHub (`diegosouzapw/OmniRoute`).
+Na-eji `electron-updater` na onye na-eweta GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Ihe omume ezigara onye nrụpụta site na `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (ya na `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Na-eji `electron-updater` na onye na-eweta GitHub (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → ga-abanyekwa n'ime `.next/electron-standalone` wee degharịa ụzọ zuru oke n'ime `server.js` + `required-server-files.json` ya mere enwere ike ibugharị ngwugwu ahụ.
 3. `electron-builder` packages `main.js`, `preload.js`, `node_modules`, and `extraResources: { ../.next/electron-standalone → app }`.
 
+### Wụnye na scripts okirikiri ndụ
+
+Gbaa `npm ci --ignore-scripts` na `electron/`. Mkpọchi desktọpụ enweghị nko nrụnye akwadoro. Ntọhapụ na-arụ ọrụ na-eji otu nrụnye mgbọrọgwụ na-enweghị script maka nkekọrịta standalone na onye ọ bụla na-agba ọsọ, wee hydrates n'elu ikpo okwu nhọrọ tupu nkwakọ.
+
+`prepare:bundle` chọrọ ngwungwu `better-sqlite3` a haziri ahazi yana ihe nrụpụta Node-API maka onye ọbịa. Maka nkwakọ obe, tọọ `ELECTRON_TARGET_PLATFORM` na `ELECTRON_TARGET_ARCHS` ka ọ dabara na ebumnuche installer. Ntọhapụ Linux na-eji `linux` na `x64,arm64` ịlele ma glibc prebuild.
+
 ### Wulite ebumnuche
 
 | OS      | Ezubere iche                      |
@@ -220,6 +236,44 @@ Na-eji `electron-updater` na onye na-eweta GitHub (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + aka64)      |
 
 ntọala NSIS : `oneClick: false`, na-ahapụ onye ọrụ ịhọrọ ndekọ nrụnye, mepụta Desktop na mkpirisi mmalite-Menu.
+
+### Microsoft Ụlọ ahịa mbipụta
+
+Mee x64 MSIX na Windows. Mgbe idobere ngwa ahụ na Center Partner, detuo aha njirimara ngwungwu, aha pụrụiche nke onye mbipụta, na aha ngosi onye mbipụta site na nkọwa njirimara ngwa ahụ. Na mgbọrọgwụ na ndabere Electron arụnyere, mee iwu ndị a site na mgbọrọgwụ repo na PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Ụlọ ahịa ahụ na-ewulite ùkwù nke kwụ ọtọ wee dee `.msix` na `.build/electron-store/`. Ụlọ ahịa ahụ bịanyere aka na ngwungwu etinyere mgbe ọnweghị asambodo mbinye aka. Megharịa onyonyo taịlị ka ị gbanwee akara ngosi ngwa na `node scripts/build/generate-appx-tiles.mjs`.
+
+Ngwunye ụlọ ahịa na-eme ka mbipụta a na-akpaghị aka. Iji mee ihe mgbochi ụlọ ahịa na-arụ ọrụ desktọpụ oge niile, tọọ `OMNIROUTE_STORE_EDITION=1` ma ọ bụ `true` na gburugburu usoro Electron tupu ịmalite. Usoro bụ isi na-edobe mbipụta maka ihe nkesa agbakwunyere ya. Jiri `.env` ma ọ bụ `server.env` maka ọkọlọtọ a naanị mgbe ị na-agba ọsọ nkesa n'onwe ya.
+
+Mbipụta ụlọ ahịa ahụ na-ewepụ autostart desktọpụ, MITM na njikwa nkwụchi okporo ụzọ, ọwara igwe ojii ejirila (nbudata na mmalite ọnụọgụ abụọ), yana ihe nrụnye Tailscale. ngrok na onye ahịa Tailscale arụnyerelarị nọrọ dị. Ọ na-egbochi arịrịọ niile agbakwunyere ndị na-ahụ maka ọrụ agbakwunyere n'okpuru `/api/services`, na-amafe autostart ọrụ agbakwunyere, ma na-egosi na ụdị ha echekwara adịghị. Ọ na-egbochikwa mmụgharị n'okpuru `/api/local` (ndị na-ebupute ọrụ mpaghara), `/api/vnc-session`, na `/api/system/version`.
+
+Mbipụta ụlọ ahịa ahụ na-egbochi ntinye ngwa ahịa n'ahịa site na `POST /api/plugins/marketplace/install` wee gbochie nleba anya CLIProxyAPI na `/api/version-manager/check-update` maka usoro HTTP ọ bụla nke amụma njikwa na-ejikwa, gụnyere `GET`. Ngwa mgbakwunye arụnyere na mgbakwunye sitere na folda mpaghara ka dị. Ọkwa mpaghara na-agụ maka Cloudflared na AgentBridge ka dị. Nka arụnyere `eval_code` na `execute_command` na-ajụ arịrịọ tupu ịmalite akpa igbe ájá.
+
+Ebe njikwa na-enwe nkwarụ, dashboard na-egosi "Ọ dịghị na mbipụta Ụlọ Ahịa Microsoft." kama ikwe ka omume ahụ daa. Ọkwa a na-egosi na kaadị MITM Antigravity, ọwara Cloudflare na Tailscale arụnyere omume, Agent Bridge, Traffic Inspector na agbakwunyere ibe ọrụ, yana igbe igbe nka.
+
+Ụlọ ahịa Microsoft na-ebuga mmelite ngwa. Dashboard ahụ na-awụpụ nleba anya ma zoo ọkọlọtọ mmelite ya na njikọ nbudata ya. [Microsoft Amụma ụlọ ahịa](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Dashboard ahụ na-ezokwa kaadị ndị mmekọ na ibe ụlọ (Kimi, ọnụ ala karịa na OmniCopilot) yana preset nke Kimi koodu na ibe Combos.
+
+Na mbipụta Ụlọ Ahịa, nyocha ụdị akpaka maka koodu Claude, GitHub Copilot CLI, na Codex CLI chọrọ njikọ na-arụ ọrụ maka ndị na-eweta kwekọrọ. ọnụ ọgụgụ ndị na-eweta OpenRouter na-enye ume ọhụrụ na ọchịchọ, na mmalite ụdị-katalọgụ okpomoku na-amafe ume ọhụrụ AI Horde. Ndị na-ahọpụta asụsụ dashboard na akwụkwọ na-eji ọkọlọtọ ngwugwu, yana npm nhụta prefix zuru ụwa ọnụ na-ewepụ ihe ngosi mmelite npm.
+
+#### Ime ihe .msix
+
+Ozugbo usoro ọrụ ahụ dị na ngalaba ndabara nke ebe nchekwa, mepee** Omume → Mee Microsoft Store MSIX → Gbaa usoro ọrụ** . Detuo ụkpụrụ site na ngwa gị** Njikwa ngwaahịa → njirimara ngwaahịa** ibe na Center Partner.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Mgbe ọsọ ahụ gachara, budata `omniroute-store-msix` si** Akụrụngwa** . Ọ nwere x64 `.msix` na-edebanyeghị aha ma debe ya ruo ụbọchị atọ.
 
 ## Nlele anwụrụ ọkụ na-ewu ewu
 
@@ -273,7 +327,7 @@ Ihe eji eme ihe na `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-A na-ebipụta mwepụta na GitHub Releases (`diegosouzapw/OmniRoute`), nke bụkwa ebe `electron-updater` na-enyocha nsụgharị ọhụrụ.
+A na-ebipụta mwepụta na GitHub Releases (`cheaper-inference/OmniRoute`), nke bụkwa ebe `electron-updater` na-enyocha nsụgharị ọhụrụ.
 
 ## Nchọpụta nsogbu
 

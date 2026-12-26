@@ -4,15 +4,15 @@
 
 ---
 
-> **ステータス:** 承認済み · **コンテキスト:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **コントラクト:** `domain/routing/routerBackends.ts`
-> （型付きレジストリ — コードは [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) で導入）
+> **ステータス:** 承認済み · **コンテキスト:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670)、
+> [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) · **契約:** `domain/routing/routerBackends.ts`
+> （型付きレジストリ — コードは [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) で追加）
 
-このADRでは、`ts`（ネイティブ）、`bifrost`、`cliproxy`、`9router`、および
-VibeProxy互換エンジン間の関係を明確に定め、コントリビューターがアーキテクチャ上
-異なる2つの概念を混同しないようにします。また、ルーターバックエンドレジストリの
-作業で導入された型付きレジストリを、このモデルにおける唯一の信頼できる情報源として
-文書化します。
+この ADR では、`ts`（ネイティブ）、`bifrost`、`cliproxy`、`9router`、および
+VibeProxy 互換エンジンが互いにどのような関係にあるかを明確に定め、貢献者が
+アーキテクチャ上異なる2つのものを混同しないようにします。
+router-backend-registry の作業で導入された型付きレジストリを、このモデルにおける
+唯一の信頼できる情報源として記録します。
 
 ## 中核となる区別 — 直交する2つの軸
 
@@ -38,30 +38,23 @@ VibeProxy互換エンジン間の関係を明確に定め、コントリビュ�
 
 ## レジストリ — 唯一の信頼できる情報源
 
-`domain/routing/routerBackends.ts`コントラクト（コードは
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) で導入）では、すべてのエンジンを
-一度だけ宣言し、そのライフサイクル、機能、サービスID、デフォルトポート、
-ヘルス設定、およびテレメトリサポートを定義します。コンシューマーは各サイドカーを
-個別に特別扱いする代わりに、`getRouterBackend(id)`、`listRouterBackends()`、
-`listRouterBackendsByCapability(cap)`を介してエンジンを検索します。
+`domain/routing/routerBackends.ts` のコントラクト（コードは
+[#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) とともに追加されます）では、すべてのエンジンをライフサイクル、機能、サービス ID、デフォルトポート、ヘルス設定、テレメトリ対応とともに一度だけ宣言します。利用側は、各サイドカーを個別に特別扱いするのではなく、`getRouterBackend(id)`、`listRouterBackends()`、`listRouterBackendsByCapability(cap)` を使用してエンジンを検索します。
 
-| バックエンド | ライフサイクル | サービス（軸A） | リレーバックエンド（軸B）   | ヘルス        | デフォルトポート |
-| ------------ | -------------- | --------------- | --------------------------- | ------------- | ---------------- |
-| `ts`         | `in-process`   | —               | `ts`（ネイティブ）          | —             | —                |
-| `bifrost`    | `external`¹    | —¹              | `bifrost` / `auto`          | `/health`     | —                |
-| `cliproxy`   | `supervised`   | `cliproxy`      | —（プロバイダー）           | `/v1/models`  | 8317             |
-| `9router`    | `supervised`   | `9router`       | —（プロバイダー）           | `/api/health` | 20130            |
-| `vibeproxy`  | `external`     | —               | —（プロバイダーアダプター） | `/v1/models`  | —                |
+| Backend     | ライフサイクル | サービス（軸 A） | リレーバックエンド（軸 B）  | ヘルス        | デフォルトポート |
+| ----------- | -------------- | ---------------- | --------------------------- | ------------- | ---------------- |
+| `ts`        | `in-process`   | —                | `ts`（ネイティブ）          | —             | —                |
+| `bifrost`   | `external`¹    | —¹               | `bifrost` / `auto`          | `/health`     | —                |
+| `cliproxy`  | `supervised`   | `cliproxy`       | —（プロバイダー）           | `/v1/models`  | 8317             |
+| `9router`   | `supervised`   | `9router`        | —（プロバイダー）           | `/api/health` | 20130            |
+| `vibeproxy` | `external`     | —                | —（プロバイダーアダプター） | `/v1/models`  | —                |
 
-¹ Bifrostを`supervised`の組み込みサービス（`/api/services/bifrost/`から
-インストールおよび起動可能）へ昇格させる作業は、
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) で追跡されています。マージされるまでは、
-Bifrostは`external`専用です（`BIFROST_BASE_URL`を介してのみアクセス可能）。
+¹ Bifrost を `supervised` の組み込みサービス（`/api/services/bifrost/` からインストールおよび起動可能）に昇格する作業は
+[#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) で追跡されています。マージされるまでは、
+Bifrost は `external` のみ（`BIFROST_BASE_URL` 経由でのみ到達可能）です。
 
 `capabilities`（`chat`、`responses`、`streaming`、`tools`、`vision`、
-`oauth-backed`、`dashboard-embed`、`model-sync`、`native-hot-path`）により、呼び出し側は
-IDごとの分岐をハードコードするのではなく、エンジンが実際に実行できる機能に基づいて
-フィルタリングできます。
+`oauth-backed`、`dashboard-embed`、`model-sync`、`native-hot-path`）を使用すると、ID ごとに分岐をハードコーディングするのではなく、エンジンが実際に実行できる機能に基づいて呼び出し側でフィルタリングできます。
 
 ## 軸 A — 組み込みサービス（監視対象プロセス側）
 
@@ -107,27 +100,24 @@ IDごとの分岐をハードコードするのではなく、エンジンが実
 （ハードルール 15 および 17）。パブリックトンネル経由でこれらにアクセスすると、
 設計どおり `403` になる。
 
-## 軸 B — リレーのルーティングバックエンド（ディスパッチ側）
+## Axis B — リレールーティングバックエンド（ディスパッチ側）
 
-ディスパッチバックエンドを選択するのは、リレープロキシパス
-`/api/v1/relay/chat/completions` のみである。メインの
-`/api/v1/chat/completions` サーフェスが `routingBackend.ts` を参照することはない。
+リレープロキシパス `/api/v1/relay/chat/completions` のみがディスパッチ
+バックエンドを選択します。メインの `/api/v1/chat/completions` サーフェスは
+`routingBackend.ts` を参照しません。
 
-- **選択**（`resolveRelayRoutingBackend`）: 単一のグローバル環境変数トグル —
+- **選択**（`resolveRelayRoutingBackend`）：単一のグローバル環境変数トグル —
   `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}。
-  未設定の場合、Bifrost が構成済みかつ有効なら `auto`、それ以外は `ts`。
+  未設定の場合、Bifrost が設定済みかつ有効なら `auto`、それ以外は `ts` です。
 - **動作:**
-  - `bifrost`（強制）: Bifrost の失敗 → ハード `502`。フォールバックなし。
-  - `auto`: Bifrost を試行し、失敗またはクールダウン中の場合は暗黙的にネイティブへフォールスルーする。
-  - `ts` / フォールバック後: ネイティブの `open-sse` トランスレーター／エグゼキューターパイプライン。
-- **クールダウン:** `bifrostCooldown.ts` における `baseUrl` ごとの失敗クールダウン。
+  - `bifrost`（強制）：Bifrost の失敗 → ハード `502`、フォールバックなし。
+  - `auto`：Bifrost を試行し、失敗またはクールダウン中の場合は、静かにネイティブへフォールスルーします。
+  - `ts` / フォールバック後：ネイティブの `open-sse` トランスレーター／エグゼキューターのパイプライン。
+- **クールダウン:** `bifrostCooldown.ts` による `baseUrl` 単位の失敗クールダウン。
 
-現時点では、選択は**リレーレベルで全体を一括して行う方式**であり、
-`release/v3.8.43` にはプロバイダー単位またはリクエスト単位のエンジン切り替えはない。
-リクエスト単位のゲートは、サイドカーマニフェストの作業によって追加中である
-（[#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) マニフェスト +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`）。
-これにより、`auto` はマニフェストで適格とされたプロバイダーのみを Bifrost 経由でルーティングできる。
+現在、選択は**リレーレベルで完全な一括処理**です — `release/v3.8.43` には、プロバイダー単位またはリクエスト単位でエンジンを切り替える機能はありません。サイドカー・マニフェストの作業によって、リクエスト単位のゲートが追加されています
+（[#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) マニフェスト +
+[#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`）。これにより、`auto` はマニフェストで対象となるプロバイダーのみを Bifrost 経由でルーティングできます。
 
 ## ダッシュボード統合
 

@@ -6,153 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` hutuma maombi ya gumzo ya muundo wa OpenAI kupitia kipindi cha kivinjari cha `claude.ai`
-kilichothibitishwa. Kitekelezaji husawazisha cookie iliyotolewa, hubaini shirika moja
-lililothibitishwa, huandaa hali ya mazungumzo, huchagua usafirishaji wa moja kwa moja au wa kivinjari, na
-hutafsiri kwa ukali jibu la SSE kutoka huduma ya juu. Uratibu unapatikana katika
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` hutuma maombi ya gumzo ya umbizo la OpenAI kupitia kipindi cha kivinjari `claude.ai` kilichothibitishwa. Mtekelezaji hurekebisha kidakuzi kilichotolewa, hutatua shirika moja lililothibitishwa, hutayarisha hali ya mazungumzo, huchagua usafiri wa moja kwa moja au wa kivinjari, na hutafsiri kwa ukali mwitikio SSE wa juu. Orchestration iko katika `open-sse/executors/claude-web.ts:320`.
 
-> **Je, wewe ni mgeni kwa watoa huduma wa Web Cookie?**
+> **Je, wewe ni mgeni kwa watoa huduma wa Vidakuzi vya Wavuti?**
 >
-> Soma **`docs/getting-started/WEB-COOKIE-GUIDE.md`** kwa mchakato wa jumla wa usanidi, mwongozo wa uthibitishaji, vikwazo, na utatuzi wa matatizo kabla ya kufuata mwongozo huu mahususi kwa mtoa huduma.
+> Soma**`docs/getting-started/WEB-COOKIE-GUIDE.md`** kwa mchakato wa jumla wa usanidi, mwongozo wa uthibitishaji, vikwazo, na utatuzi wa matatizo kabla ya kufuata mwongozo huu mahususi wa mtoa huduma.
 
-### Katalogi ya modeli
+### Katalogi ya mfano
 
-Sajili ya watoa huduma kwa sasa huonyesha vitambulisho hivi saba pekee vya modeli tuli
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Sajili ya mtoa huduma inafichua modeli hizi nne tuli IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| Kitambulisho cha modeli     | Jina la kuonyesha          |
-| --------------------------- | -------------------------- |
-| `claude-fable-5`            | Claude Fable 5 (wavuti)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (wavuti)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (wavuti)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (wavuti)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (wavuti)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (wavuti)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (wavuti) |
+| Mfano ID                 | Jina la kuonyesha           |
+| ------------------------ | --------------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (mtandao) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (mtandao)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (mtandao)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (mtandao)     |
 
-Ugunduzi badilifu wa modeli haujatekelezwa kwa mtoa huduma huyu. Orodha iliyo hapo juu ndiyo
-katalogi ya wakati wa utekelezaji.
+Mtindo mwingine wowote ID unakataliwa na 400 kabla ya kitu chochote kutumwa kwa `claude.ai`.
 
-### Vitambulisho na ubainishaji wa shirika
+> **Muundo uliostaafu:** `claude-sonnet-4-6` haitolewi tena na kiteuzi bila malipo cha claude.ai (iliorodheshwa kuwa itastaafu katika upigaji picha wa 2026-12-07 na kuondolewa ifikapo 2026-12-15), kwa hivyo haiko kwenye sajili. Maombi yaliyobandikwa kwa `cw/claude-sonnet-4-6` sasa yanarudisha 400; tumia mfano ulioorodheshwa badala yake (`claude-haiku-5-5` ndio chaguo msingi).
 
-Toa aidha kichwa kamili cha Cookie cha `claude.ai` au thamani ya kipindi pekee. Thamani pekee
-husawazishwa kuwa `sessionKey`; cookie nyingine huhifadhiwa zikitolewa. Kitekelezaji hukubali
-cookie kupitia `cookie` au `apiKey` na
-husoma thamani za hiari za `deviceId` na `orgId` kutoka kwenye data ya muunganisho
-(`open-sse/executors/claude-web.ts:72`).
+Ugunduzi wa muundo wa nguvu haujatekelezwa kwa mtoa huduma huyu. Orodha iliyo hapo juu ni katalogi ya wakati wa utekelezaji.
 
-Ikiwa `orgId` haipo, kitekelezaji huita `GET https://claude.ai/api/organizations` na kutumia
-shirika la kwanza linalorejeshwa na kipindi kilichothibitishwa cha Claude Web
-(`open-sse/executors/claude-web.ts:141`). Hukataa kuendelea ikiwa hakuna shirika halali
-linalorejeshwa, huripoti uidhinishaji wa kipindi uliokataliwa kama 401, na hutofautisha
-changamoto ya Cloudflare na hitilafu ya uthibitishaji.
+> [!WARNING]
+> **Claude Web ni njia ya watumiaji wa claude.ai bila malipo kufikia Claude, si njia ya watumiaji wanaolipwa.** Akaunti inayolipishwa inayoitumia ina uwezekano mkubwa wa kupigwa marufuku kabisa kwa kukiuka Sheria na Masharti. Kwa sababu hiyo orodha ya modeli ya mtoa huduma huyu inashikilia tu miundo ambayo akaunti isiyolipishwa inaweza kutumia, pamoja na Opus 3, ambayo Msimbo wa Claude hautoi.** Watumiaji wanaolipwa wanashauriwa sana kutumia Msimbo Claude au Anthropic API badala yake** , isipokuwa wanahitaji Opus 3.
 
-### Operesheni za mazungumzo
+### Vitambulisho na azimio la shirika
 
-Kipengee cha hiari cha kiwango cha juu `claude_web` ni madhubuti. Sehemu zisizojulikana
-hukataliwa. Sehemu zake zinazokubalika zimefafanuliwa katika `open-sse/executors/claude-web/session.ts:50`:
+Omba kichwa kamili `claude.ai` Cookie au thamani ya kipindi tupu. Thamani tupu zinasawazishwa kuwa `sessionKey`; vidakuzi vingine huhifadhiwa ikiwa hutolewa. Mtekelezaji hukubali kidakuzi kupitia `cookie` au `apiKey` na anasoma maadili ya hiari ya `deviceId` na `orgId` kutoka kwa data ya muunganisho (`open-sse/executors/claude-web.ts:72`).
 
-| Sehemu                | Maana                                                                   |
-| --------------------- | ----------------------------------------------------------------------- |
-| `operation`           | `completion` kwa chaguo-msingi; tumia `retry` kwa zamu ya kujaribu tena |
-| `conversation_id`     | UUID bayana ya mazungumzo yaliyopo                                      |
-| `parent_message_uuid` | UUID bayana ya ujumbe mzazi wa msaidizi                                 |
-| `timezone`            | Jina halali la eneo la saa la IANA                                      |
-| `locale`              | Lokali halali kimuundo                                                  |
-| `tool_states`         | Safu ya hiari ya hali za zana za akaunti, yenye kikomo cha vipengee 128 |
+Ikiwa `orgId` haipo, mtekelezaji huita `GET https://claude.ai/api/organizations` na kutumia shirika la kwanza lililorejeshwa na kipindi cha Wavuti Claude kilichothibitishwa (`open-sse/executors/claude-web.ts:141`). Hushindwa kufungwa wakati hakuna shirika halali linalorejeshwa, ripoti zimekataliwa uidhinishaji wa kipindi kama 401, na hutofautisha changamoto Cloudflare na kushindwa kwa uthibitishaji.
 
-Maombi yaliyoandaliwa hutumia mojawapo ya vituo viwili vya huduma ya juu
-(`open-sse/executors/claude-web.ts:203`):
+### Shughuli za mazungumzo
 
-- Zamu mpya au inayofuatia hutumwa kwa
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Jaribio la pili hutumwa kwa
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+Kitu cha hiari `claude_web` cha kiwango cha juu ni madhubuti. Sehemu zisizojulikana zimekataliwa. Sehemu zake zinazokubalika zimefafanuliwa katika `open-sse/executors/claude-web/session.ts:50`:
 
-Zamu mpya hujumuisha `create_conversation_params`. Zamu inayofuatia iliyohifadhiwa kwenye
-akiba au iliyounganishwa bayana hujumuisha `parent_message_uuid` na huacha
-`create_conversation_params`. Jaribio la pili huhitaji hali ya mazungumzo na ya ujumbe mzazi
-na halitumi kidokezo (`open-sse/executors/claude-web/session.ts:254`). Mazungumzo mapya
-hufungua UI iliyothibitishwa katika `/new`; zamu zinazofuatia zilizohifadhiwa kwenye akiba
-au zilizounganishwa bayana hufungua ukurasa halisi wa mazungumzo
-(`open-sse/executors/claude-web/session.ts:324`).
+| Shamba                | Maana                                                                    |
+| --------------------- | ------------------------------------------------------------------------ |
+| `operation`           | `completion` kwa chaguo-msingi; tumia `retry` kwa zamu ya kujaribu tena  |
+| `conversation_id`     | UUID wazi kwa mazungumzo yaliyopo                                        |
+| `parent_message_uuid` | UUID wazi kwa ujumbe wa mzazi msaidizi                                   |
+| `timezone`            | Jina sahihi la saa za eneo la IANA                                       |
+| `locale`              | Lugha halali ya kimuundo                                                 |
+| `tool_states`         | Safu ya hiari ya hali ya zana ya akaunti, iliyopunguzwa kwa maingizo 128 |
 
-Hali ya mazungumzo ni akiba ya ndani ya kumbukumbu iliyo na funguo kulingana na upeo wa akaunti
-wa SHA-256 na nakala sanifu ya mazungumzo ya mwitaji. Maingizo huisha baada ya dakika 30 na
-akiba ina kikomo cha maingizo 5,000 (`open-sse/executors/claude-web/session.ts:12`). Hali
-huthibitishwa tu baada ya kichanganuzi madhubuti cha mtiririko kutambua `message_stop`;
-kuwashwa upya kwa mchakato huitupa. Akiba inapokosa ingizo, ombi lenye jumbe nyingi
-hubadilishwa kuwa kidokezo kimoja cha urejeshaji badala ya kuacha jumbe za awali bila taarifa.
+Maombi yaliyotayarishwa hutumia mojawapo ya sehemu mbili za juu za mkondo (`open-sse/executors/claude-web.ts:203`):
 
-Lokali na eneo la saa hutumia mpangilio huu wa kipaumbele: thamani ya `claude_web` ya ombi,
-thamani ya muunganisho, thamani ya wakati wa utekelezaji, kisha `en-US` kwa lokali au `UTC`
-kwa eneo la saa (`open-sse/executors/claude-web/session.ts:218`).
+- Badilisha machapisho mapya au ya ufuatiliaji kwa `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Jaribu tena machapisho kwa `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Zana na mizigo ya maombi
+Zamu mpya inajumuisha `create_conversation_params`. Ufuatiliaji ulioakibishwa au uliounganishwa kwa uwazi ni pamoja na `parent_message_uuid` na huacha `create_conversation_params`. Kujaribu tena kunahitaji mazungumzo na hali ya ujumbe wa mzazi na haitumi kidokezo (`open-sse/executors/claude-web/session.ts:254`). Mazungumzo mapya hufungua UI iliyothibitishwa kwa `/new`; ufuatiliaji ulioakibishwa au uliounganishwa kwa njia dhahiri hufungua ukurasa halisi wa mazungumzo (`open-sse/executors/claude-web/session.ts:324`).
 
-Maombi ya moja kwa moja hubadilisha tu zana za vitendaji vya OpenAI zilizo halali kimuundo
-na zilizotolewa na mwitaji. Hakuna orodha tuli ya chaguo-msingi ya zana iliyobuniwa
-(`open-sse/executors/claude-web/payload.ts:102`).
+Hali ya mazungumzo ni akiba ya kumbukumbu iliyowekwa na upeo wa akaunti ya SHA-256 na manukuu ya mpigaji simu. Muda wa maingizo huisha baada ya dakika 30 na akiba hufungwa kwa maingizo 5,000 (`open-sse/executors/claude-web/session.ts:12`). Jimbo hujitolea tu baada ya mchanganuzi mkali wa mkondo kuona `message_stop`; mchakato unaanza tena uitupe. Akiba inapokosekana, ombi la ujumbe mwingi hupangwa katika kidokezo kimoja cha urejeshaji badala ya kudondosha ujumbe wa awali kimya kimya.
 
-Badala yake, maombi ya kivinjari hunasa ombi la UI iliyothibitishwa na kuhifadhi zana za
-akaunti, hali za zana, na mitindo iliyobinafsishwa. Sehemu za mazungumzo, modeli, uhojaji,
-kidokezo, na UUID za ujumbe zilizoandaliwa bado hubatilisha ombi lililonaswa
-(`open-sse/executors/claude-web/browserTransport.ts:175`). Violezo vya kivinjari huwekewa upeo
-kwa heshi ya akaunti, shirika, cookie, lokali, na eneo la saa na huisha baada ya dakika 30
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Wakati ombi la moja kwa moja halina
-zana za mwitaji, linaweza kutumia tena kiolezo hicho chenye upeo; zana bayana za mwitaji
-hupewa kipaumbele (`open-sse/executors/claude-web/browserTransport.ts:214`).
+Eneo na saa za eneo hutumia utangulizi huu: omba thamani ya `claude_web`, thamani ya muunganisho, thamani ya wakati wa utekelezaji, kisha `en-US` kwa lugha au `UTC` kwa eneo la saa (`open-sse/executors/claude-web/session.ts:218`).
 
-### Uteuzi wa usafirishaji
+### Zana na ombi la malipo
 
-Njia chaguo-msingi ni `sendClaudeWebDirect()`, ambayo huita `tlsFetchClaude()` kwa kutumia
-wasifu uliosanidiwa wa Chrome 146 na cookie iliyotolewa
-(`open-sse/services/claudeTlsClient.ts:23`). Haianzishi kisuluhishi wala kuunda cookie mbadala.
+Maombi ya moja kwa moja hubadilisha tu zana halali za kimuundo OpenAI utendaji kazi zinazotolewa na mpigaji simu. Hakuna orodha ya zana chaguo-msingi iliyoundwa (`open-sse/executors/claude-web/payload.ts:102`).
 
-Weka `WEB_COOKIE_USE_BROWSER` kuwa `1`, `true`, au `on` ili kufanya adapta ya kivinjari yenye upeo wa akaunti kuwa njia kuu ya usafirishaji. Weka `OMNIROUTE_BROWSER_POOL` kuwa mojawapo ya thamani hizo hizo ili kuruhusu changamoto inayotambulika ya Cloudflare 403 ibadilike kutoka usafirishaji wa moja kwa moja hadi adapta ya kivinjari (`open-sse/executors/claude-web.ts:195`). Hitilafu nyingine za HTTP hazianzishi ubadilishaji huo.
+Ombi la kivinjari badala yake linanasa ombi la UI lililothibitishwa na kuhifadhi zana zake za akaunti, hali za zana na mitindo iliyobinafsishwa. Mazungumzo yaliyotayarishwa, muundo, hoja, upesi na ujumbe sehemu za UUID bado zinabatilisha ombi lililonaswa (`open-sse/executors/claude-web/browserTransport.ts:175`). Violezo vya kivinjari husukumwa na heshi ya akaunti, shirika, kidakuzi, eneo, na saa za eneo na huisha muda baada ya dakika 30 (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Wakati ombi la moja kwa moja halina zana za mpigaji simu, linaweza kutumia tena kiolezo hicho cha upeo; zana za mpigaji simu za wazi huchukua nafasi ya kwanza (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-Adapta ya kivinjari huhifadhi vidakuzi ndani ya muktadha uleule wa Playwright uliowekwa kwenye bwawa, hutumia ufunguo wa hashi wenye upeo ulioelezwa hapo juu, na hutuma ukamilishaji kutoka kwenye muktadha huo (`open-sse/executors/claude-web/browserTransport.ts:444`). Kamwe haihamishi kidakuzi kilichotatuliwa na kivinjari kwenda kwenye kiteja cha moja kwa moja cha TLS. Majaribio ya kivinjari yanahitaji kiolezo cha UI ambacho muda wake haujaisha na ambacho kimefungamanishwa na muktadha huohuo halisi wa Playwright (`open-sse/executors/claude-web/browserTransport.ts:467`). Usomaji wa majibu ya kivinjari huendeshwa kwa hatua ndani ya ukurasa uliothibitishwa, huzingatia kughairiwa kwa ombi, na hughairi data ya juu mara tu inapozidi 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+### Uchaguzi wa usafiri
 
-Kitekelezaji hurejesha kwa kirekodi cha pamoja cha maombi mwonekano wa ukaguzi uliofichwa taarifa nyeti: UUID za shirika, mazungumzo na ujumbe, maandishi ya kidokezo, ufafanuzi wa zana, vidakuzi, na vitambulisho vya kifaa havijumuishwi (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Vighairi vya usafirishaji pia hurejesha hitilafu ya jumla ya muunganisho badala ya ujumbe uliotupwa.
+Njia chaguo-msingi ni `sendClaudeWebDirect()`, ambayo huita `tlsFetchClaude()` na wasifu uliosanidiwa wa Chrome 146 na kidakuzi kilichotolewa (`open-sse/services/claudeTlsClient.ts:23`). Haizindua kisuluhishi au kutengeneza kidakuzi mbadala.
 
-### Tabia ya SSE
+Weka `WEB_COOKIE_USE_BROWSER` kuwa `1`, `true`, au `on` ili kufanya adapta ya kivinjari yenye upeo wa akaunti kuwa usafiri msingi. Weka `OMNIROUTE_BROWSER_POOL` kwa mojawapo ya thamani zinazofanana ili kuruhusu changamoto inayotambulika Cloudflare 403 kurudi nyuma kutoka kwa usafiri wa moja kwa moja hadi kwa adapta ya kivinjari (`open-sse/executors/claude-web.ts:195`). Upungufu mwingine HTTP hauanzishi mrejesho huo.
 
-`createClaudeWebResponse()` hushughulikia uundaji wa fremu za LF au CRLF na sehemu za mistari mingi za `data:`. Hulinganisha mabadiliko ya maandishi na `content`, mabadiliko ya kufikiri na `reasoning_content`, na matukio ya metadata yanayojulikana na kiendelezi cha jibu cha `claude_web`. Kila tukio la metadata huchujwa kupitia orodha yake ya sehemu zinazoruhusiwa (`open-sse/executors/claude-web/stream.ts:37`). Metadata ya mazungumzo, ujumbe mzazi, ujumbe wa msaidizi, na operesheni pia hurejeshwa katika vichwa vya `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+Adapta ya kivinjari huweka vidakuzi ndani ya muktadha sawa Playwright, hutumia ufunguo wa heshi ulioelezewa hapo juu, na kutuma ukamilisho kutoka kwa muktadha huo (`open-sse/executors/claude-web/browserTransport.ts:444`). Kamwe haihamishi kidakuzi kilichotatuliwa na kivinjari kwenye mteja wa TLS wa moja kwa moja. Majaribio ya kivinjari tena yanahitaji kiolezo cha UI ambacho muda wake haujaisha na kufungwa kwa muktadha ule ule Playwright (`open-sse/executors/claude-web/browserTransport.ts:467`). Majibu ya kivinjari yanasomwa kwa kasi zaidi katika ukurasa ulioidhinishwa, kughairi ombi la heshima, na kughairi sehemu ya juu ya mkondo mara tu inapozidi 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Kichanganuzi husitisha kwa usalama kinapokumbana na JSON yenye hitilafu, matukio ya juu ya `error`, aina za matukio zisizojulikana, mpangilio batili, kutolingana kwa vizuizi vya maudhui, au EOF kabla ya `message_stop`. Toleo la kutiririsha hutoa kipande kimoja cha kumalizia na `[DONE]` moja; toleo lililohifadhiwa kwenye bafa hutumia kichanganuzi kilekile. Kichanganuzi huchukulia `message_stop` kuwa mwisho mara moja, hughairi data inayofuata kutoka juu, na hueneza ughairishaji wa chini hadi kwa kisomaji cha juu (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Mistari ya SSE isiyokamilishwa na matukio yaliyokusanywa yanawekewa kikomo cha 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Mtekelezaji hurejesha makadirio ya ukaguzi yaliyorekebishwa kwa kiandika ombi lililoshirikiwa: shirika, mazungumzo na ujumbe UUIDs, maandishi ya papo hapo, ufafanuzi wa zana, vidakuzi na vitambulishi vya kifaa havijajumuishwa (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Vighairi vya usafiri pia hurejesha hitilafu ya muunganisho wa kawaida badala ya ujumbe uliotupwa.
+
+### tabia SSE
+
+`createClaudeWebResponse()` hushughulikia LF au CRLF kutunga na uga za `data:` mistari mingi. Hupanga delta za maandishi hadi `content`, kufikiria delta hadi `reasoning_content`, na matukio ya metadata yanayojulikana kwa kiendelezi cha majibu `claude_web`. Kila tukio la metadata linakadiriwa kupitia orodha yake ya kibali cha uga (`open-sse/executors/claude-web/stream.ts:37`). Mazungumzo, ujumbe wa mzazi, ujumbe-msaidizi, na metadata ya uendeshaji pia hurejeshwa katika vichwa vya `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+
+Kichanganuzi kinashindwa kufungwa kwenye JSON mbovu, matukio ya `error` ya juu, aina za matukio zisizojulikana, upangaji batili, ulinganifu wa kizuizi cha maudhui, au EOF kabla ya `message_stop`. Pato la utiririshaji linatoa sehemu moja ya kumaliza na `[DONE]` moja; pato lililoakibishwa hutumia kichanganuzi sawa. Kichanganuzi huchukulia `message_stop` kama terminal mara moja, hughairi ufuatiliaji wa data ya juu, na kueneza kughairiwa kwa mkondo wa chini kwa kisomaji cha mkondo wa juu (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Mistari SSE isiyokwisha na matukio yaliyokusanywa yamewekwa katika MiB 1 (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Faili
 
-| Faili                                                    | Madhumuni                                      |
-| -------------------------------------------------------- | ---------------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Sajili tuli ya modeli za mtoa huduma           |
-| `open-sse/executors/claude-web.ts`                       | Uratibu wa kitekelezaji                        |
-| `open-sse/executors/claude-web/payload.ts`               | Ubadilishaji wa data na zana                   |
-| `open-sse/executors/claude-web/session.ts`               | Hali ya zamu na akiba ya nakala                |
-| `open-sse/executors/claude-web/transport.ts`             | Adapta ya usafirishaji wa moja kwa moja        |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Adapta ya kivinjari yenye upeo wa akaunti      |
-| `open-sse/executors/claude-web/stream.ts`                | Tafsiri madhubuti ya SSE                       |
-| `open-sse/services/claudeTlsClient.ts`                   | Usafirishaji asilia wa TLS                     |
-| `open-sse/services/browserPool.ts`                       | Miktadha ya Playwright iliyowekwa kwenye bwawa |
+| Faili                                                    | Kusudi                               |
+| -------------------------------------------------------- | ------------------------------------ |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Usajili tuli wa mfano wa mtoa huduma |
+| `open-sse/executors/claude-web.ts`                       | Orchestration ya mtekelezaji         |
+| `open-sse/executors/claude-web/payload.ts`               | Upakiaji na ubadilishaji wa zana     |
+| `open-sse/executors/claude-web/session.ts`               | Geuza hali na akiba ya manukuu       |
+| `open-sse/executors/claude-web/transport.ts`             | Adapta ya usafiri wa moja kwa moja   |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Adapta ya kivinjari iliyo na akaunti |
+| `open-sse/executors/claude-web/stream.ts`                | Tafsiri SSE                          |
+| `open-sse/services/claudeTlsClient.ts`                   | Usafiri wa TLS wa asili              |
+| `open-sse/services/browserPool.ts`                       | Miktadha Playwright iliyounganishwa  |
 
-### Majaribio
+### Kupima
 
-Endesha mkusanyiko wa majaribio bainifu wa Claude Web bila vitambulisho halisi:
+Endesha kitengo cha Wavuti Claude bila vitambulisho halisi:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Vipengele vinavyotegemea Playwright katika `tests/unit/claude-web-auto-refresh.test.ts` vimerukwa waziwazi. Hazina hii kwa sasa haifafanui hati ya majaribio hai ya Claude Web inayotumia vitambulisho, kwa hivyo vipengele hivyo vilivyorukwa si uthibitisho wa wakati wa utekelezaji.
+Kesi zinazotegemewa na mwandishi wa kucheza katika `tests/unit/claude-web-auto-refresh.test.ts` zimerukwa wazi. Hifadhi hii kwa sasa haifafanui hati iliyothibitishwa ya jaribio la moja kwa moja la Wavuti Claude, kwa hivyo kesi hizo zilizorukwa sio uthibitisho wa wakati wa utekelezaji.
 
-### Usanidi
+### Sanidi
 
-1. Anzisha OmniRoute kwa `npm run dev` au usakinishaji uliojengwa.
+1. Anza OmniRoute na `npm run dev` au usakinishaji uliojengwa.
 2. Fungua Dashibodi → Watoa Huduma → Ongeza Mtoa Huduma.
-3. Chagua kategoria ya Web Cookie na Claude Web.
-4. Bandika kichwa kizima cha Cookie kilichonakiliwa kutoka kwenye ombi la `claude.ai` lililothibitishwa.
+3. Chagua kategoria ya Vidakuzi vya Wavuti na Claude Web.
+4. Bandika kichwa kamili cha Kidakuzi kilichonakiliwa kutoka kwa ombi `claude.ai` lililothibitishwa.

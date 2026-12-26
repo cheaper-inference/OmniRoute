@@ -4,28 +4,24 @@
 
 ---
 
-> **સત્યનો અધિકૃત સ્રોત:** `open-sse/utils/publicCreds.ts`
-> **પરીક્ષણો:** `tests/unit/publicCreds.test.ts`
-> **છેલ્લે અપડેટ કરેલું:** 2026-08-07 — v3.8.50
-> **લક્ષિત વાચકો:** એવા પ્રદાતાઓને એકીકૃત કરતા એન્જિનિયરો, જેઓ તેમના જાહેર CLIsમાં જાહેર OAuth client_id / client_secret / Firebase Web API keys પ્રદાન કરે છે.
-> **સ્થિતિ:** upstream identifiers એમ્બેડ કરતા તમામ નવા કોડ માટે **ફરજિયાત**.
+> **સત્યનો સ્ત્રોત:** `open-sse/utils/publicCreds.ts`** પરીક્ષણો:** `tests/unit/publicCreds.test.ts`** પ્રેક્ષક:** પ્રદાતાઓને એકીકૃત કરતા એન્જિનિયરો જે જાહેર OAuth client_id / client_secret / Firebase વેબ API કીને તેમના સાર્વજનિક CLIs માં મોકલે છે.** સ્થિતિ:****MANDATORY** બધા નવા કોડ માટે કે જે અપસ્ટ્રીમ ઓળખકર્તાઓને એમ્બેડ કરે છે.
 
-## આ શા માટે અસ્તિત્વમાં છે
+## શા માટે આ અસ્તિત્વમાં છે
 
-- [નેટિવ એપ્સ માટે OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — ઇન્સ્ટોલ કરેલી એપ્સ માટે OAuth client_id / client_secret જાહેર હોય છે; વાસ્તવિક સુરક્ષા PKCE પૂરી પાડે છે.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Web client identifiers ડિઝાઇન મુજબ જાહેર હોય છે.
+- [મૂળ એપ્લિકેશન્સ માટેOAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / ઇન્સ્ટોલ કરેલ એપ્લિકેશન્સ માટે client_secret સાર્વજનિક છે; PKCE વાસ્તવિક સુરક્ષા પૂરી પાડે છે.
+- [ફાયરબેઝ API કીઝ](https://firebase.google.com/docs/projects/api-keys) — વેબ ક્લાયંટ ઓળખકર્તાઓ ડિઝાઇન દ્વારા સાર્વજનિક છે.
 
-OmniRouteએ આ મૂલ્યો એમ્બેડ કરવા જરૂરી છે, જેથી `.env` કૉન્ફિગર ન કરતા વપરાશકર્તાઓને પણ કોઈ વધારાના સેટઅપ વિના કાર્યરત OAuth flow મળે. એમ્બેડેડ fallback વિના, "માત્ર clone કરો અને ચલાવો" માર્ગ અનુસરતા કોઈપણ વપરાશકર્તા માટે Gemini / Antigravity providers કામ કરવાનું બંધ કરે છે.
+OmniRoute આ મૂલ્યોને એમ્બેડ કરવું આવશ્યક છે જેથી વપરાશકર્તાઓ કે જેઓ `.env` ને રૂપરેખાંકિત કરતા નથી તેઓ હજુ પણ કાર્યકારી OAuth ફ્લો બોક્સની બહાર મેળવી શકે છે. એમ્બેડેડ ફોલબેક વિના, Gemini / Antigravity પ્રદાતાઓ કોઈપણ વપરાશકર્તા માટે કામ કરવાનું બંધ કરે છે જે "માત્ર ક્લોન અને રન" પાથને અનુસરે છે.
 
-જોકે, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` જેવા literal મૂલ્યો **GitHub Secret Scanning**, **Semgrep** અને સમાન pattern scanners દ્વારા શોધાઈ જાય છે. દરેક release ખોટા positivesનો ઘોંઘાટભર્યો પ્રવાહ બની જાય છે, push protection માન્ય commitsને અવરોધે છે અને operators alert feed પર વિશ્વાસ કરવાનું બંધ કરે છે.
+જો કે, શાબ્દિક મૂલ્યો જેમ કે `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` દ્વારા મેળ ખાય છે**GitHub સિક્રેટ સ્કેનિંગ** ,** સેમગ્રેપ** , અને સમાન પેટર્ન સ્કેનર્સ. દરેક પ્રકાશન ખોટા સકારાત્મકતાનો ઘોંઘાટીયા પ્રવાહ બની જાય છે, કાયદેસર કમિટ્સને પુશ પ્રોટેક્શન બ્લોક કરે છે અને ઓપરેટરો ચેતવણી ફીડ પર વિશ્વાસ કરવાનું બંધ કરે છે.
 
-`open-sse/utils/publicCreds.ts` helper બંને મર્યાદાઓને એકસાથે ઉકેલે છે:
+`open-sse/utils/publicCreds.ts` હેલ્પર બંને અવરોધોને એકસાથે હલ કરે છે:
 
-- જાહેર identifierને **XOR-masked byte sequence** તરીકે એમ્બેડ કરે છે (sourceમાં કોઈ scanner pattern રહેતું નથી).
-- Runtime પર `decodePublicCred` / `resolvePublicCred` દ્વારા decode કરે છે.
-- પહેલેથી જ જાણીતા prefixes (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) અનુસરતા raw મૂલ્યોને ઓળખે છે અને તેમને કોઈ ફેરફાર વિના પસાર કરે છે, જેથી હાલની `.env`માં raw મૂલ્યો ધરાવતા વપરાશકર્તાઓ માટે **શૂન્ય migration** સાથે બધું કાર્યરત રહે.
+- જાહેર ઓળખકર્તાને a તરીકે એમ્બેડ કરે છે** XOR-માસ્ક્ડ બાઈટ ક્રમ** (સ્રોતમાં કોઈ સ્કેનર પેટર્ન નથી).
+- `decodePublicCred` / `resolvePublicCred` મારફતે રનટાઇમ પર ડીકોડ કરે છે.
+- પહેલેથી જાણીતા ઉપસર્ગ (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ને અનુસરતા કાચા મૂલ્યોને શોધે છે અને તેમને અપરિવર્તિતમાંથી પસાર કરે છે, તેથી તેમના હાલના `.env` માં કાચા મૂલ્યો ધરાવતા વપરાશકર્તાઓ સાથે કામ કરવાનું ચાલુ રાખે છે.** શૂન્ય સ્થળાંતર** .
 
-આ **obfuscation છે, encryption નથી.** Source વાંચનાર કોઈપણ વ્યક્તિ મૂલ્ય પુનઃપ્રાપ્ત કરી શકે છે — અને તે યોગ્ય છે, કારણ કે આ મૂલ્ય ડિઝાઇન મુજબ જાહેર છે. એકમાત્ર હેતુ scanner regex matches ટાળવાનો છે.
+આ છે** અસ્પષ્ટતા, એન્ક્રિપ્શન નહીં.** સ્ત્રોત વાંચનાર કોઈપણ વ્યક્તિ મૂલ્ય — પુનઃપ્રાપ્ત કરી શકે છે જે સારું છે કારણ કે મૂલ્ય ડિઝાઇન દ્વારા સાર્વજનિક છે. એકમાત્ર ધ્યેય સ્કેનર રેજેક્સ મેચોને ટાળવાનો છે.
 
 ## ફરજિયાત pattern
 

@@ -4,28 +4,24 @@
 
 ---
 
-> **Sanningskälla:** `open-sse/utils/publicCreds.ts`
-> **Tester:** `tests/unit/publicCreds.test.ts`
-> **Senast uppdaterad:** 2026-08-07 — v3.8.50
-> **Målgrupp:** Ingenjörer som integrerar leverantörer vars publika CLI:er innehåller offentliga OAuth client_id / client_secret / Firebase Web API-nycklar.
-> **Status:** **OBLIGATORISKT** för all ny kod som bäddar in identifierare från externa leverantörer.
+> **Sanningens källa:** `open-sse/utils/publicCreds.ts`** Tester:** `tests/unit/publicCreds.test.ts`** Publik:** Ingenjörer som integrerar leverantörer som skickar offentliga OAuth client_id/client_secret/Firebase Web API nycklar i sin offentliga CLIs.** Status:****MANDATORY** för all ny kod som bäddar in uppströmsidentifierare.
 
 ## Varför detta finns
 
-- [OAuth 2.0 för inbyggda appar (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret för installerade appar är offentliga; PKCE tillhandahåller den faktiska säkerheten.
-- [Firebase API-nycklar](https://firebase.google.com/docs/projects/api-keys) — Identifierare för webbklienter är offentliga avsiktligt.
+- [OAuth 2.0 för inbyggda appar (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret för installerade appar är offentliga; PKCE ger den faktiska säkerheten.
+- [Firebase API -nycklar](https://firebase.google.com/docs/projects/api-keys) — webbklientidentifierare är offentliga.
 
-OmniRoute måste bädda in dessa värden så att användare som inte konfigurerar `.env` ändå får ett fungerande OAuth-flöde direkt. Utan en inbäddad reservlösning slutar Gemini-/Antigravity-leverantörerna att fungera för alla användare som följer arbetsflödet ”klona bara och kör”.
+OmniRoute måste bädda in dessa värden så att användare som inte konfigurerar `.env` fortfarande får ett fungerande OAuth flöde ur lådan. Utan en inbäddad reserv, slutar Gemini / Antigravity -leverantörerna att fungera för alla användare som följer "bara klona och kör"-vägen.
 
-Literala värden som `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` matchas dock av **GitHub Secret Scanning**, **Semgrep** och liknande mönsterskannrar. Varje version ger upphov till en ström av falska positiva resultat, push-skydd blockerar legitima incheckningar och driftansvariga slutar lita på varningsflödet.
+Men bokstavliga värden som `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` matchas av**GitHub hemlig skanning** ,** Semgrep** , och liknande mönsterskannrar. Varje release blir en bullrig ström av falska positiva meddelanden, push-skydd blockerar legitima åtaganden och operatörer slutar lita på varningsflödet.
 
-Hjälpfunktionen `open-sse/utils/publicCreds.ts` löser båda begränsningarna samtidigt:
+`open-sse/utils/publicCreds.ts` hjälparen löser båda begränsningarna på en gång:
 
-- Bäddar in den offentliga identifieraren som en **XOR-maskerad bytesekvens** (inget skannermönster i källkoden).
+- Bäddar in den offentliga identifieraren som en** XOR-maskerad bytesekvens** (inget skannermönster i källan).
 - Avkodar vid körning via `decodePublicCred` / `resolvePublicCred`.
-- Identifierar råvärden som redan följer välkända prefix (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) och skickar dem vidare oförändrade, så att användare med råvärden i sin befintliga `.env` kan fortsätta använda dem med **noll migrering**.
+- Upptäcker råvärden som redan följer välkända prefix (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) och skickar igenom dem oförändrade så att användare med råvärden i sin befintliga `.env` fortsätter att arbeta med** noll migration** .
 
-Detta är **obfuskering, inte kryptering.** Alla som läser källkoden kan återskapa värdet — vilket är helt i sin ordning eftersom värdet avsiktligt är offentligt. Det enda målet är att undvika matchningar mot skannrarnas reguljära uttryck.
+Detta är** obfuskation, inte kryptering.** Alla som läser källan kan återställa värdet — vilket är bra eftersom värdet är offentligt av design. Det enda målet är att undvika skannerregex-matchningar.
 
 ## Det obligatoriska mönstret
 

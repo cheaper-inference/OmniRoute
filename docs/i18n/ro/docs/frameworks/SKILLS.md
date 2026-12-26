@@ -4,74 +4,74 @@
 
 ---
 
-> **Sursa de referință:** `src/lib/skills/` și `src/app/api/skills/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40
+> **Sursa adevărului:** `src/lib/skills/` și `src/app/api/skills/`
 
-OmniRoute oferă un cadru extensibil pentru Skills, care permite modelelor lingvistice (și operatorilor) să compună capabilități reutilizabile — de la citirea sistemului de fișiere și solicitări HTTP până la executarea codului într-un mediu izolat și utilizarea skill-urilor atent selecționate din marketplace.
+OmniRoute expune un cadru de competențe extensibil care permite modelelor de limbaj (și operatorilor) să compună capabilități reutilizabile — de la citirile sistemului de fișiere și solicitările HTTP până la execuția codului în sandbox și abilitățile de piață curate.
 
-Un skill este o unitate de lucru versionată, definită printr-o schemă. OmniRoute poate injecta skill-uri sub formă de definiții de instrumente în solicitările trimise, poate intercepta apelurile instrumentelor returnate de model, poate executa handler-ul corespunzător și poate transmite rezultatul înapoi modelului, astfel încât conversația să poată continua. Modelul nu vede niciodată implementarea — doar interfața instrumentului.
+O abilitate este o unitate de lucru versiunea, definită de schemă. OmniRoute poate injecta abilități ca definiții de instrumente în cererile de ieșire, intercepta apelurile de instrumente care revin de la model, poate rula handler-ul de potrivire și, în cazul cererilor care nu sunt transmise în flux, cu bucla de instrumente deținută de server activată, poate transmite rezultatul înapoi modelului, astfel încât conversația să poată continua (consultați [Streaming și bucla de instrumente deținută de server](#streaming-and-the-server-owned-tool-loop) ). Modelul nu vede niciodată implementarea — doar interfața instrumentului.
 
 ---
 
-## Agent Skills vs Omni Skills
+## Abilități de agent vs abilități omni
 
-OmniRoute are două sisteme de skill-uri distincte, dar complementare:
+OmniRoute are două sisteme de abilități distincte, dar complementare:
 
-| Dimensiune         | **Omni Skills** (acest document)                                                         | **Agent Skills**                                                                                    |
-| :----------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| Scop               | Injectarea instrumentelor LLM + execuție în mediu izolat                                 | Catalog SKILL.md pentru descoperire și utilizare de către agenți externi                            |
-| Sursa de referință | `src/lib/skills/` + marketplace                                                          | `src/lib/agentSkills/` + directorul `skills/`                                                       |
-| Mod de rulare      | Injectate în solicitările trimise, executate la evenimentele de apelare a instrumentelor | Catalog Markdown static + endpoint-uri REST/MCP/A2A pentru descoperire                              |
-| Cine le utilizează | OmniRoute însuși (rutare combo, apeluri LLM de intrare)                                  | Agenți externi, clienți MCP, orchestratoare A2A                                                     |
-| Număr              | Variabil (determinat de marketplace)                                                     | 45 de intrări în catalog (23 API + 21 CLI + 1 config)                                               |
-| Format             | `SkillDefinition` cu schema instrumentului + handler                                     | Frontmatter `SKILL.md` + corp Markdown                                                              |
-| Descoperire        | REST `/api/skills/*` + instrumentele MCP `omniroute_skills_*`                            | REST `/api/agent-skills/*` + instrumentele MCP `omniroute_agent_skills_*` + `list-capabilities` A2A |
+| Dimensiune       | **Abilități Omni** (acest document)                                           | **Abilități de agent**                                                                            |
+| :--------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| Scop             | LLM tool injection + sandboxed execution                                      | catalog SKILL.md pentru descoperirea și consumarea agenților externi                              |
+| Sursa adevărului | `src/lib/skills/` +                                                           | directorul `src/lib/agentSkills/` + `skills/`                                                     |
+| Modul de rulare  | Injectat în cererile de ieșire, executat pe evenimente de apelare instrumente | Catalog de reducere statică puncte finale de descoperire + REST/MCP/A2A                           |
+| Cine o folosește | OmniRoute în sine (rutare combinată, apeluri LLM de intrare)                  | Agenți externi, clienți MCP, orchestratori A2A                                                    |
+| Conta            | Variabilă (condusă de piață)                                                  | 45 de intrări în catalog (23 API + 21 CLI + 1 config)                                             |
+| Format           | `SkillDefinition` cu schemă de instrumente + handler                          | `SKILL.md` frontmatter + markdown body                                                            |
+| Descoperire      | `/api/skills/*` REST + `omniroute_skills_*` MCP instrumente                   | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP instrumente + A2A `list-capabilities` |
 
-**Omni Skills** reprezintă motorul de execuție — acestea definesc ce _poate face_ OmniRoute atunci când un LLM invocă un instrument.
+**Abilități Omni** sunt motorul de execuție — ei definesc ce OmniRoute _poate face_ atunci când un LLM invocă un instrument.
 
-**Agent Skills** reprezintă catalogul de documentație — acestea explică agenților externi _cum să utilizeze_ API-ul REST și CLI-ul OmniRoute, prin fișiere SKILL.md structurate care pot fi introduse direct în prompturile agenților.
+**Abilități de agent** sunt catalogul de documentație — pe care le explică agenților externi _cum să folosească_ OmniRouteREST API și CLI, cu fișiere SKILL.md structurate care pot fi introduse direct în solicitările agentului.
 
-Pentru catalogul Agent Skills, generator, instrumentele MCP și skill-ul A2A, consultați [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Pentru catalogul de abilități de agent, generator, instrumente MCP și abilitate A2A, consultați [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
 ## Concepte
 
-### Sursele skill-urilor
+### Surse de competențe
 
-Trei surse de skill-uri coexistă în același registru:
+Trei surse de competențe coexistă în același registru:
 
-1. **Skill-uri integrate** (`src/lib/skills/builtins.ts`) — livrate împreună cu OmniRoute. Acoperă cazurile uzuale:
-   - `file_read`, `file_write` — spațiu de lucru izolat per cheie API în `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — solicitări HTTP de ieșire prin `safeOutboundFetch` cu `guard: "public-only"`
-   - `web_search` — furnizor de căutare interschimbabil, cu stocare în cache (`executeWebSearch`)
-   - `eval_code` — execuție `node` sau `python` izolată prin Docker
-   - `execute_command` — comandă shell executată într-un mediu izolat prin Docker
-   - `browser` — structură de bază susținută de Playwright, dezactivată implicit (`builtin/browser.ts`)
-2. **SkillsMP** (marketplace-ul OmniRoute) — preluate de la `https://skillsmp.com/api/v1/skills/search`. Necesită `skillsmpApiKey` în Settings.
-3. **SkillsSH** (catalogul comunității `skills.sh`) — preluate de la `https://skills.sh/api/search`. Nu necesită autentificare; conținutul SKILL.md este preluat direct din GitHub raw.
+1. **Abilități încorporate** (`src/lib/skills/builtins.ts`) — livrat cu OmniRoute. Acoperiți cazurile comune:
+   - `file_read`, `file_write` — per-API-key spațiu de lucru sandbox sub `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — de ieșire HTTP prin `safeOutboundFetch` cu `guard: "public-only"`
+   - Furnizor de căutare conectabil `web_search` — cu stocare în cache (`executeWebSearch`)
+   - `eval_code` — Execuție `node` sau `python` în sandbox Docker
+   - `execute_command` — Comandă de shell Docker-sandbox
+2. **SkillsMP** (Piața OmniRoute ) — preluat de la `https://skillsmp.com/api/v1/skills/search`. Necesită `skillsmpApiKey` în Setări.
+3. **SkillsSH** ( catalogul comunității `skills.sh` ) — preluat de la `https://skills.sh/api/search`. Nu este nevoie de autorizare; conținut SKILL.md extras din GitHub brut.
 
-Un singur „furnizor activ” controlează catalogul din care dashboard-ul efectuează instalările (`src/lib/skills/providerSettings.ts`). Îl puteți schimba din **Settings → Memory & Skills**. Valoare implicită: `skillsmp`.
+Un singur „furnizor activ” controlează din ce catalog se instalează tabloul de bord (`src/lib/skills/providerSettings.ts`). Comutați-l sub** Setări → Memorie și abilități** . Implicit: `skillsmp`.
 
-### Identitatea skill-urilor
+### Identitatea aptitudinilor
 
-Skill-urile sunt indexate după `name@version` în registrul din memorie (`src/lib/skills/registry.ts`). Versiunea trebuie să respecte semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` înțelege constrângerile `^`, `~`, `>`, `>=`, `<`, `<=`, `==` și cele de corespondență exactă.
+Abilitățile sunt introduse de `name@version` în registrul din memorie (`src/lib/skills/registry.ts`). Versiunea trebuie să fie semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` înțelege `^`, `~`, `>`, `>=`, `<`, `<=`, `==` și constrângerile de potrivire exactă.
 
-### Modul skill-urilor
+### Modul Skill
 
-Fiecare skill are un mod de rulare care controlează momentul în care este injectat:
+Fiecare abilitate are un mod de rulare care controlează când este injectată:
 
-| Mod    | Comportament                                                                                                   |
-| ------ | -------------------------------------------------------------------------------------------------------------- |
-| `on`   | Este injectat întotdeauna ca definiție de instrument                                                           |
-| `off`  | Nu este injectat niciodată și nu poate fi executat                                                             |
-| `auto` | Este evaluat în raport cu solicitarea primită; este injectat numai dacă scorul ≥ `AUTO_MIN_SCORE` (implicit 3) |
+| Modul  | Comportament                                                                                  |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `on`   | Întotdeauna injectat ca definiție a instrumentului                                            |
+| `off`  | Niciodată injectat, niciodată executabil                                                      |
+| `auto` | Punctajul față de cererea primită; injectat numai dacă scorul ≥ `AUTO_MIN_SCORE` (implicit 3) |
 
-`auto` este valoarea implicită pentru skill-urile instalate din marketplace. `enabled=true` și `mode="off"` împreună înseamnă „înregistrat, dar inactiv” — comutarea valorii `enabled` prin coloana moștenită actualizează și `mode`, astfel încât fluxurile de cod mai vechi să rămână consecvente (`src/app/api/skills/[id]/route.ts`).
+`auto` este implicit pentru competențele instalate pe piață. `enabled=true` și `mode="off"` împreună înseamnă „înregistrat, dar inactiv” — comutarea `enabled` prin coloana moștenită crește și `mode` astfel încât căile de cod mai vechi rămân consecvente (`src/app/api/skills/[id]/route.ts`).
+
+Abilitățile sunt injectate numai în solicitările pe care OmniRoute rulează fără flux, așa că o solicitare cu `"stream": true` nu primește în mod normal niciuna, indiferent de modul. Consultați [Streaming și bucla de instrumente deținute de server](#streaming-and-the-server-owned-tool-loop).
 
 ### Stare (execuții)
 
-Execuțiile skill-urilor sunt urmărite în tabelul `skill_executions` folosind următoarele stări (`src/lib/skills/types.ts`):
+Execuțiile abilităților sunt urmărite în tabelul `skill_executions` cu următoarele stări (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -83,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache-ul registrului
+### Registry Cache
 
-`SkillRegistry` este un singleton cu un cache TTL de 60 de secunde (`registry.ts:14`). `loadFromDatabase()` este idempotent și deduplică apelurile concurente prin `pendingLoad`. Orice operație de scriere (`register`/`unregister`/`unregisterById`) invalidează cache-ul. Căutați versiunile prin `getSkillVersions(name)` și `resolveVersion(name, constraint)`.
+`SkillRegistry` este un singleton cu un cache TTL de 60 de secunde (`registry.ts:14`). `loadFromDatabase()` este idempotent și dedupește apelurile concurente prin `pendingLoad`. Orice scriere (`register`/`unregister`/`unregisterById`) invalidează memoria cache. Căutați versiuni prin `getSkillVersions(name)` și `resolveVersion(name, constraint)`.
 
-### Injectare adaptată furnizorului
+### Injecție conștientă de furnizor
 
-`injectSkills()` din `src/lib/skills/injection.ts` este punctul de intrare care transformă skill-urile înregistrate în definiții de instrumente specifice furnizorului:
+`injectSkills()` în `src/lib/skills/injection.ts` este punctul de intrare care transformă abilitățile înregistrate în definiții de instrumente specifice furnizorului:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Numele instrumentului este codificat ca `name@version`, astfel încât handlerul să poată selecta versiunea corectă atunci când modelul îl apelează.
+Numele instrumentului este codificat ca `name@version` astfel încât manipulatorul să poată alege versiunea potrivită atunci când modelul o solicită înapoi.
 
-### Punctajul AUTO
+### AUTO Scoring
 
-Când `mode="auto"`, fiecare abilitate candidată primește un punctaj în raport cu contextul solicitării (`scoreAutoSkill()` din `injection.ts`):
+Când `mode="auto"`, fiecare abilitate candidată este punctată în funcție de contextul cererii (`scoreAutoSkill()` în `injection.ts`):
 
-| Semnal                                                                    | Puncte       |
-| ------------------------------------------------------------------------- | ------------ |
-| Numele abilității apare textual în context                                | +6           |
-| Fiecare token din nume corespunde unui token din context                  | +2           |
-| Fiecare subșir din etichete corespunde contextului                        | +3           |
-| Fiecare token din descriere corespunde contextului                        | +1           |
-| Motivul de fundal corespunde unui token din nume                          | +2 per token |
-| Motivul de fundal corespunde unei etichete                                | +2 per token |
-| Indiciul despre furnizor din etichete corespunde furnizorului solicitării | +2 / −2      |
+| Semnal                                                                     | Puncte        |
+| -------------------------------------------------------------------------- | ------------- |
+| Numele aptitudinii apare literal în context                                | +6            |
+| Fiecare simbol de nume se potrivește cu un simbol de context               | +2            |
+| Fiecare subșir de etichetă se potrivește cu contextul                      | +3            |
+| Fiecare simbol de descriere se potrivește cu contextul                     | +1            |
+| Motivul de fundal se potrivește cu un simbol de nume                       | + 2 per jeton |
+| Motivul de fundal se potrivește cu o etichetă                              | + 2 per jeton |
+| Sfatul furnizorului din etichete se potrivește cu furnizorul de solicitare | +2 / −2       |
 
-Primele `AUTO_MAX_SKILLS = 5` abilități cu `score >= AUTO_MIN_SCORE = 3` sunt injectate. Egalitățile sunt departajate după `installCount` (descrescător), apoi după numele în ordine alfabetică (`injection.ts:225-235`).
+Cele mai bune abilități `AUTO_MAX_SKILLS = 5` cu `score >= AUTO_MIN_SCORE = 3` sunt injectate. Legăturile sunt rupte de `installCount` (desc), apoi de numele alfabetic (`injection.ts:225-235`).
 
-### Interceptarea apelurilor de instrumente
+### Instrument de interceptare a apelurilor
 
-`handleToolCallExecution()` din `src/lib/skills/interception.ts` este invocată de handlerul de chat după ce serviciul din amonte returnează un răspuns care apelează instrumente:
+`handleToolCallExecution()` în `src/lib/skills/interception.ts` este invocat de handler-ul de chat după ce în amonte returnează un răspuns de apelare a instrumentului:
 
-1. `extractToolCalls()` citește formatele specifice furnizorilor (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Aliasurile instrumentelor încorporate (de exemplu, `omniroute_web_search` → `web_search`) sunt rezolvate mai întâi. Handlerele încorporate rulează inline.
-3. Orice altceva este direcționat prin `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Rezultatele sunt inserate înapoi în răspuns — elemente `tool_results`, `function_call_output` sau blocuri Anthropic `tool_result`, după caz.
+1. `extractToolCalls()` citește forme specifice furnizorului (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Aliasurile de instrumente încorporate (de exemplu, `omniroute_web_search` → `web_search`) sunt rezolvate mai întâi. Manipulatoarele încorporate rulează în linie.
+3. Orice altceva trece prin `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Rezultatele sunt îmbinate înapoi în răspuns: o matrice `tool_results` pe Finalizările de chat, elemente `function_call_output` pe Răspunsuri API și blocuri de text simple ale asistentului pe Mesaje Anthropic, deoarece Anthropic acceptă blocurile `tool_result` numai în mesajele utilizatorului. Excepția este `omniroute_web_search`, care devine o pereche `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` din contextul de execuție poate fi setat la `false` pentru a permite doar interceptarea încorporată (utilizată de căile de solicitare care dezactivează explicit handlerele definite de utilizator).
+`customSkillExecutionEnabled` în contextul de execuție poate fi setat la `false` pentru a permite doar interceptarea încorporată (utilizată de căile de solicitare care dezactivează în mod explicit handlerele definite de utilizator).
+
+### Streaming și bucla de instrumente deținute de server
+
+Abilitățile și instrumentele de memorie încorporate sunt injectate numai în solicitările pe care OmniRoute le rulează fără flux (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute interceptează apelurile instrumentului numai pe calea non-streaming, iar un client de streaming își execută singur instrumentele, astfel încât o solicitare cu `"stream": true` nu primește instrumente injectate și nu primește niciodată un instrument pe care nu l-a declarat. Excepția este un client API de răspunsuri în flux sau un client Claude direcționat către Cursor, care declară un instrument `web_search` pe OmniRoute îl înlocuiește cu propria sa alternativă: OmniRoute rulează cererea de non-streaming și redă răspunsul final ca SSE (`open-sse/handlers/chatCore.ts`), deci urmează regulile de non-streaming de mai jos. Un agent de streaming care are nevoie de abilități sau memorie le poate apela prin MCP, cu instrumentele `omniroute_skills_*` (consultați [Instrumentele MCP](#mcp-tools) ) și instrumentele `omniroute_memory_*`.
+
+La o solicitare de non-streaming, ceea ce se întâmplă după ce modelul apelează o abilitate injectată depinde de indicatorul caracteristicii `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), care este dezactivat în mod implicit:
+
+- **Semnal dezactivat (implicit).** OmniRoute rulează skill-ul și adaugă rezultatul răspunsului, așa cum este descris în [Tool Call Interception](#tool-call-interception), dar nu apelează din nou modelul, astfel încât modelul nu vede niciodată rezultatul. La Finalizările de chat răspunsul se termină în continuare cu apelul instrumentului modelului (`finish_reason: "tool_calls"`) și poartă rezultatul în `tool_results`. Pentru a continua, clientul trebuie să trimită singur rezultatul înapoi.
+- **Steagul aprins.** Pentru Finalizările de chat (`/v1/chat/completions`) și Mesajele Anthropic (`/v1/messages`), OmniRoute trimite rezultatele abilității înapoi la model și returnează următorul răspuns al modelului (`src/lib/skills/serverOwnedToolLoop.ts`). Efectuează cel mult 3 apeluri ulterioare (`MAX_FOLLOW_UPS`) într-un buget de 120 de secunde (`LOOP_BUDGET_MS`). Bucla se oprește devreme, iar răspunsul poartă rezultatele abilităților adunate până acum, atunci când modelul apelează și un instrument pe care clientul a declarat-o, când rezultatul instrumentului atinge limita de dimensiune sau când numărul de urmărire sau bugetul de timp se epuizează.
+
+Bucla rulează numai pentru cele două APIs. Nu rulează niciodată pentru solicitările de streaming sau pentru răspunsurile API (`/v1/responses`), indiferent de ce spune steag-ul (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Rularea acestuia pe solicitările de streaming este urmărită în [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -184,12 +195,6 @@ Imaginile permise în mod implicit: `alpine:3.20`, `node:22-alpine`, `python:3.1
 
 ---
 
-## Executor hibrid (previzualizare)
-
-`src/lib/skills/hybrid.ts` definește un `HybridExecutor` care alege pentru fiecare apel între execuția `direct` (în cadrul procesului) și `sandbox`, cu o cale de reîncercare `autoUpgrade` în cazul erorilor de expirare a timpului sau de memorie. Implementările integrate `directExecutor` / `sandboxRunner` sunt provizorii (`executeDirect`, `executeInSandbox` returnează obiecte substitutive) — considerați acest modul drept un contract în curs de dezvoltare. Execuția reală se realizează în continuare prin `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Stocare
 
 Schema se află în două migrări:
@@ -201,26 +206,26 @@ Valoarea `skill_executions.status` este restricționată la nivelul bazei de dat
 
 ---
 
-## API REST
+## REST API
 
-Toate endpointurile se află în `src/app/api/skills/`. Endpointurile de administrare (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) necesită **autentificare de administrare** prin `requireManagementAuth()`. Fluxurile pentru marketplace/instalare utilizează varianta mai permisivă `isAuthenticated()` (sesiune sau cheie API).
+Toate punctele finale trăiesc sub `src/app/api/skills/`. Punctele finale de management (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) necesită** autentificare de management** prin `requireManagementAuth()`. Fluxurile marketplace/install folosesc `isAuthenticated()` mai ușor (sesiune sau cheie API ).
 
-| Endpoint | Metodă | Scop |
+| Punct final | Metodă | Scop |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Listează skill-urile înregistrate. Acceptă `?q=`, `?mode=on              | off | auto`, `?source=skillsmp | skillssh | local`, paginare |
-| `/api/skills/[id]` | PUT | Actualizează `enabled` sau `mode` |
-| `/api/skills/[id]` | DELETE | Anulează înregistrarea după ID |
-| `/api/skills/install` | POST | Instalează un skill personalizat (codul handlerului + schema) |
-| `/api/skills/marketplace` | GET | Caută în catalogul SkillsMP (returnează opțiunile populare implicite când `q` este gol) |
-| `/api/skills/marketplace/install` | POST | Instalează un skill SkillsMP (necesită furnizorul activ = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Caută în catalogul skills.sh (`?q=&limit=`, limitat la 100) |
-| `/api/skills/skillssh/install` | POST | Instalează un skill skills.sh (necesită furnizorul activ = `skillssh`) |
-| `/api/skills/executions` | GET | Istoric paginat al execuțiilor (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Execută ad-hoc un skill înregistrat |
+| `/api/skills` | GET | Listați abilitățile înregistrate. Suportă `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginare |
+| `/api/skills/[id]` | PUT | Actualizați `enabled` sau `mode` |
+| `/api/skills/[id]` | DELETE | Anulați înregistrarea după id |
+| `/api/skills/install` | POST | Instalați o abilitate personalizată (schema + cod de gestionar) |
+| `/api/skills/marketplace` | GET | Căutați în catalogul SkillsMP (returnează valorile implicite populare când `q` este gol) |
+| `/api/skills/marketplace/install` | POST | Instalați o abilitate SkillsMP (necesită furnizorul activ = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Căutați în catalogul skills.sh (`?q=&limit=`, limitat la 100) |
+| `/api/skills/skillssh/install` | POST | Instalați o abilitate skills.sh (necesită furnizorul activ = `skillssh`) |
+| `/api/skills/executions` | GET | Istoricul de execuție paginat (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Executați o abilitate înregistrată ad-hoc |
 
-Endpointul `POST /api/skills/executions` returnează HTTP `503` cu `{ error: "Skills execution is disabled..." }` când `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatorii pot comuta întrerupătorul principal din **Setări → AI**.
+Punctul final `POST /api/skills/executions` returnează HTTP `503` cu `{ error: "Skills execution is disabled..." }` când `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatorii pot opri comutatorul principal de la** Setări → AI** .
 
-### Exemplu: instalarea unui skill personalizat
+### Exemplu: instalați o abilitate personalizată
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Șirul `handlerCode` reprezintă o **căutare după numele handlerului** — nu cod executabil. Executorul îl mapează prin `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalările din marketplace stochează textul SKILL.md în acest câmp drept documentație și direcționează execuția prin apeluri de instrumente generate de model. Codul sursă arbitrar furnizat de utilizator nu este evaluat prin `eval`.
+`handlerCode` este a** căutarea numelui handlerului** — nu este un cod executabil. Executorul îl mapează prin `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Instalările Marketplace stochează textul `SKILL.md` în acest câmp: atunci când modelul apelează un astfel de instrument, OmniRoute returnează acel text ca rezultat al instrumentului, până la 32.000 de caractere și cu o notificare când a fost trunchiat. Sursa arbitrară furnizată de utilizator nu este evaluată și nu este executat niciun cod de la o piață.
 
 ---
 
@@ -258,20 +263,14 @@ Consultați [MCP-SERVER.md](./MCP-SERVER.md) pentru configurarea transportului �
 
 ---
 
-## Integrarea A2A
+## Adăugarea unei noi abilități încorporate
 
-`src/lib/skills/a2a.ts` exportă descriptorul skill-ului A2A `memory_aware_routing` și un helper `registerA2ASkill(registry)`. Skill-urile A2A personalizate se află în `src/lib/a2a/skills/` și sunt distribuite prin `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Consultați [A2A-SERVER.md](./A2A-SERVER.md) pentru ciclul de viață complet al sarcinii.
-
----
-
-## Adăugarea unui skill integrat nou
-
-1. **Definiți handlerul** în `src/lib/skills/builtins.ts` (sau într-un fișier alăturat din `src/lib/skills/builtin/`). Semnătură: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Cale de cod izolată?** Apelați `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilizați `normalizeImage()` în raport cu lista de permisiuni.
-3. **Cale din sistemul de fișiere?** Treceți-o întotdeauna prin `resolveWorkspacePath(input, context)` înainte de a accesa discul.
-4. **Apel de rețea?** Utilizați `safeOutboundFetch` cu `guard: "public-only"`; igienizați anteturile prin `sanitizeHeaders()`.
-5. **Înregistrați** prin adăugarea intrării în `builtinSkills` (sau prin apelarea unei funcții de tipul `registerBrowserSkill(executor)` la pornire).
-6. **Conectați aliasurile instrumentelor integrate** (opțional) în `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) dacă modelul din amonte emite un nume diferit.
+1. **Definiți handlerul** în `src/lib/skills/builtins.ts`. Semnătura: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Calea codului cu nisip?** Sună `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilizați `normalizeImage()` împotriva listei de permise.
+3. **Calea sistemului de fișiere?** Treceți întotdeauna prin `resolveWorkspacePath(input, context)` înainte de a atinge discul.
+4. **Apel de rețea?** Utilizați `safeOutboundFetch` cu `guard: "public-only"`; dezinfectează anteturile prin `sanitizeHeaders()`.
+5. **Registru** prin adăugarea intrării la `builtinSkills`.
+6. **Conectați aliasuri de instrumente încorporate** (opțional) în `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) dacă modelul din amonte emite un alt nume.
 7. **Teste** în `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -298,93 +297,89 @@ Consultați [MCP-SERVER.md](./MCP-SERVER.md) pentru configurarea transportului �
 
 ---
 
-## Ciclul de viață al execuției (v3.8.16+)
+## Ciclul de viață al execuției (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) este un **singleton** care gestionează fiecare invocare a unei abilități. Înțelegerea ciclului său de viață este esențială pentru depanarea expirărilor, reîncercărilor și stării execuției.
+`SkillExecutor` (`src/lib/skills/executor.ts`) este a** singleton** care gestionează fiecare invocare a aptitudinilor. Înțelegerea ciclului său de viață este esențială pentru depanare, reîncercări și stare de execuție.
 
 ### Ciclul de viață în 5 etape
 
 ```
-   execute() apelată
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← în coadă, neîncepută încă (rând creat în BD)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ pornirea gestionarului
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← gestionar invocat cu un timp-limită
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (nicio altă cale — oprită de procesul părinte)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Rândul din BD este actualizat cu starea, rezultatul, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Configurația implicită
+### Configurație implicită
 
-| Setare       | Valoare implicită | Configurabilă prin                   |
-| ------------ | ----------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s)     | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`               | `skillExecutor.setMaxRetries(count)` |
+| Setare    | Implicit            | Configurabil prin              |
+| --------- | ------------------- | ------------------------------ |
+| `timeout` | `30000` (30 de ani) | `skillExecutor.setTimeout(ms)` |
 
-> **Important**: Executorul este un singleton — apelarea `setTimeout()` afectează la nivel global toate invocările ulterioare. Timpii-limită individuali pentru fiecare abilitate nu sunt acceptați momentan; dacă aveți nevoie de timpi-limită diferiți pentru fiecare abilitate, trimiteți procese separate sau creați un fork al executorului.
+> **Important** : Executorul este un singleton — care apelează `setTimeout()` afectează toate invocările ulterioare la nivel global. Timeout-urile per abilitate nu sunt acceptate în prezent; dacă aveți nevoie de timeout-uri diferite pentru fiecare abilitate, trimiteți procese separate sau trimiteți executantului.
 
-### Valorile stării
+### Valori de stare
 
 Din `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // În coadă, neîncepută încă
-  RUNNING = "running", // Gestionar invocat
-  SUCCESS = "success", // Gestionarul a returnat un rezultat valid
-  ERROR = "error", // Gestionarul a generat o excepție
-  TIMEOUT = "timeout", // A depășit timpul-limită al executorului
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Notă**: Starea `TIMEOUT` este definită în enumerare, dar **nu este scrisă efectiv în BD** de implementarea actuală a executorului — expirările sunt raportate ca `ERROR`, cu mesajul `"Skill execution timed out"`. Enumerarea stărilor este rezervată pentru utilizare viitoare.
+> **Nota** : starea `TIMEOUT` este definită în enumerare, dar este** nu este de fapt scris la DB** de implementarea executorului curent — timeouts apare ca `ERROR` cu mesajul `"Skill execution timed out"`. Enumerarea stării este rezervată pentru utilizare ulterioară.
 
-### Inspectarea execuțiilor
+### Inspectarea Execuțiilor
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Obține o anumită execuție după ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Listează execuțiile recente pentru o cheie API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Numără toate execuțiile
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Comportamentul reîncercărilor
+### Reîncercați comportamentul
 
-Setarea `maxRetries` este stocată, dar **nu este utilizată momentan** de metoda `execute()` a executorului — aceasta efectuează o singură încercare. Valoarea `maxRetries` este expusă pentru implementări viitoare și pentru hook-urile care trebuie să o citească.
+Executorul nu mai încearcă. Metoda sa `execute()` face o singură încercare. `maxRetries` este încă un câmp al skill config (`SkillConfigSchema` în `src/lib/skills/schemas.ts`, implicit `3`), dar executorul nu îl citește.
 
-Deocamdată, reîncercările trebuie implementate în interiorul gestionarului abilității. Abilitățile
-încorporate sunt înregistrate în executor (de exemplu, `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` în `src/lib/skills/builtin/`); orice gestionar
-înregistrați poate include propria buclă de reîncercare:
+Deocamdată, reîncercările trebuie implementate în interiorul skill handler-ului însuși. Abilitățile încorporate sunt înregistrate împotriva executorului (ex. `registerBuiltinSkills(executor)`); oricare handler pe care îl înregistrați își poate încheia propria buclă de reîncercare:
 
 ```ts
-// în interiorul unui gestionar de abilitate
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -440,38 +435,23 @@ document; nu există niciun prag în virgulă mobilă de tip `0.6` și niciun ca
 
 ---
 
-## Catalogul skill-urilor încorporate
+## Catalog de competențe încorporat
 
-OmniRoute este livrat cu un set atent selecționat de skill-uri încorporate în `src/lib/skills/builtin/`. Cele mai comune sunt:
-
-### Skill pentru automatizarea browserului
-
-Skill-ul pentru browser (`src/lib/skills/builtin/browser.ts`) oferă automatizarea unui browser fără interfață grafică prin Playwright/Puppeteer. **Este implementat, dar nu este inclus în catalogul implicit de skill-uri** — pentru a-l utiliza, instalați separat pluginul extensiei pentru browser.
-
-```ts
-// Activați în configurație
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Necesită întotdeauna invocare explicită
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s pentru încărcarea paginilor
-  maxRetries: 1,
-};
-```
+OmniRoute este livrat cu un set organizat de abilități încorporate (`src/lib/skills/builtins.ts`). Cele mai comune:
 
 ### Alte categorii încorporate
 
-| Categorie    | Skill-uri                                   | Mod    |
-| ------------ | ------------------------------------------- | ------ |
-| I/O fișiere  | `file_read`, `file_write`                   | AUTO   |
-| HTTP         | `http_request`                              | AUTO   |
-| Căutare      | `web_search`                                | AUTO   |
-| Execuție cod | `eval_code` (JavaScript/Python în sandbox)  | HYBRID |
-| Sistem       | `execute_command` (execuție CLI în sandbox) | MANUAL |
+| Categorie    | Abilități                                 | Modul  |
+| ------------ | ----------------------------------------- | ------ |
+| Fișierul I/O | `file_read`, `file_write`                 | AUTO   |
+| HTTP         | `http_request`                            | AUTO   |
+| Căutare      | `web_search`                              | AUTO   |
+| Cod Exec     | `eval_code` ( JavaScript/Python cu nisip) | HYBRID |
+| Sistem       | `execute_command` (execuție CLI cu nisip) | MANUAL |
 
-### Adăugarea unui skill personalizat
+### Adăugarea unei aptitudini personalizate
 
-Consultați [SDK-ul pentru pluginuri și integrarea skill-urilor](./PLUGIN_SDK.md) pentru a afla cum să adăugați un skill personalizat prin sistemul de pluginuri.
+Consultați [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) pentru a afla cum să adăugați o abilitate personalizată prin sistemul de pluginuri.
 
 ---
 

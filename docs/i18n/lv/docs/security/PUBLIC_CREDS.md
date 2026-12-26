@@ -4,28 +4,24 @@
 
 ---
 
-> **Patiesības avots:** `open-sse/utils/publicCreds.ts`
-> **Testi:** `tests/unit/publicCreds.test.ts`
-> **Pēdējoreiz atjaunināts:** 2026-08-07 — v3.8.50
-> **Mērķauditorija:** Inženieri, kuri integrē pakalpojumu sniedzējus, kuru publiskajos CLI ir iekļauti publiski OAuth client_id / client_secret / Firebase Web API atslēgas.
-> **Statuss:** **OBLIGĀTS** visam jaunajam kodam, kurā tiek iegulti augšupstraumes identifikatori.
+> **Patiesības avots:** `open-sse/utils/publicCreds.ts`** Pārbaudes:** `tests/unit/publicCreds.test.ts`** Auditorija:** Inženieri, kas savā publiskajā CLIs integrē pakalpojumu sniedzējus, kuri piegādā publiskās OAuth client_id / client_secret / Firebase Web API atslēgas.** Statuss:****MANDATORY** visam jaunajam kodam, kurā ir iegulti augšupējie identifikatori.
 
 ## Kāpēc tas pastāv
 
-- [OAuth 2.0 vietējām lietotnēm (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — instalēto lietotņu OAuth client_id / client_secret ir publiski; faktisko drošību nodrošina PKCE.
-- [Firebase API atslēgas](https://firebase.google.com/docs/projects/api-keys) — tīmekļa klientu identifikatori pēc būtības ir publiski.
+- [OAuth 2.0 vietējām lietotnēm (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret instalētajām lietotnēm ir publiska; PKCE nodrošina faktisko drošību.
+- [Firebase API atslēgas](https://firebase.google.com/docs/projects/api-keys) — tīmekļa klientu identifikatori ir publiski pieejami.
 
-OmniRoute ir jāiegulst šīs vērtības, lai lietotāji, kuri nekonfigurē `.env`, uzreiz saņemtu funkcionējošu OAuth plūsmu. Bez iegultas rezerves vērtības Gemini / Antigravity pakalpojumu sniedzēji pārstāj darboties ikvienam lietotājam, kurš izvēlas pieeju „vienkārši klonē un palaid”.
+OmniRoute ir jāiekļauj šīs vērtības, lai lietotāji, kuri nekonfigurē `.env` joprojām saņemtu funkcionējošu OAuth plūsmu. Bez iegulta atkāpšanās Gemini / Antigravity nodrošinātāji pārstāj darboties jebkuram lietotājam, kurš izmanto ceļu "vienkārši klonējiet un palaidiet".
 
-Tomēr tādas literālas vērtības kā `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` atpazīst **GitHub Secret Scanning**, **Semgrep** un līdzīgi veidņu skeneri. Katrs laidiens rada trokšņainu kļūdaini pozitīvu rezultātu plūsmu, push aizsardzība bloķē leģitīmus komitus, un operatori pārstāj uzticēties brīdinājumu plūsmai.
+Tomēr burtiskās vērtības, piemēram, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` atbilst**GitHub slepenā skenēšana** ,** Semgrep** un līdzīgi rakstu skeneri. Katrs laidiens kļūst par trokšņainu viltus pozitīvu rezultātu plūsmu, nospiešanas aizsardzība bloķē likumīgas saistības, un operatori pārstāj uzticēties brīdinājumu plūsmai.
 
-`open-sse/utils/publicCreds.ts` palīgrīks vienlaikus atrisina abus ierobežojumus:
+`open-sse/utils/publicCreds.ts` palīgs vienlaikus atrisina abus ierobežojumus:
 
-- Iegulst publisko identifikatoru kā **ar XOR maskētu baitu secību** (avota kodā nav skenera atpazīstamas veidnes).
-- Izpildlaikā to dekodē, izmantojot `decodePublicCred` / `resolvePublicCred`.
-- Nosaka neapstrādātas vērtības, kas jau atbilst labi zināmiem prefiksiem (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), un nodod tās tālāk nemainītas, lai lietotāju esošajās `.env` datnēs saglabātās neapstrādātās vērtības turpinātu darboties bez **jebkādas migrācijas**.
+- Iegulst publisko identifikatoru kā a** XOR maskēta baitu secība** (avotā nav skenera raksta).
+- Atšifrē izpildlaikā, izmantojot `decodePublicCred` / `resolvePublicCred`.
+- Atklāj neapstrādātas vērtības, kas jau seko labi zināmiem prefiksiem (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), un nodod tās nemainītas, tāpēc lietotāji ar neapstrādātām vērtībām savā esošajā `.env` turpina strādāt ar** nulles migrācija** .
 
-Tā ir **obfuskācija, nevis šifrēšana.** Ikviens, kurš lasa avota kodu, var atgūt vērtību — tas ir pieņemami, jo vērtība pēc būtības ir publiska. Vienīgais mērķis ir izvairīties no skeneru regulāro izteiksmju atbilstībām.
+Tas ir** apmulsināšana, nevis šifrēšana.** Ikviens, kurš lasa avotu, var atgūt vērtību —, kas ir labi, jo vērtība ir publiski pieejama. Vienīgais mērķis ir izvairīties no skenera regulārās izteiksmes atbilstības.
 
 ## Obligātais modelis
 

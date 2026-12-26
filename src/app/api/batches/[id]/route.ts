@@ -3,12 +3,13 @@ export const dynamic = "force-dynamic";
 import { getBatch } from "@/lib/db/batches";
 import { getApiKeyRequestScope, canAccessOwnedRecord } from "@/app/api/v1/_helpers/apiKeyScope";
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const scope = await getApiKeyRequestScope(request);
   if (scope.rejection) return scope.rejection;
 
   try {
-    const batch = getBatch(params.id);
+    const { id } = await params;
+    const batch = getBatch(id);
     // Session = operator, key = own rows only, null owner = denied. Mirrors
     // /api/v1/batches/[id] (GHSA-2jm2-mpx8-6523) so this management sibling
     // cannot leak a foreign tenant's batch metadata to an unauthenticated

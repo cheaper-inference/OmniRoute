@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
 
 // Vazirmatn (self-hosted, @fontsource/vazirmatn) gives the Arabic-script RTL locales (fa, ar, ur)
 // a real typeface. Contract: the font may only ever be requested by an RTL document. Browsers
@@ -65,12 +66,12 @@ const mentionsVazirmatn = (d: Declaration) => /vazirmatn/i.test(d.text);
 test("globals.css self-hosts Vazirmatn through @fontsource (no Google Fonts / next/font)", () => {
   const imports = VAZIRMATN_WEIGHTS.map((w) => `@import "@fontsource/vazirmatn/${w}.css";`);
   for (const line of imports) assert.ok(css.includes(line), `globals.css has ${line}`);
-  const interImport = css.indexOf('@import "@fontsource/inter/700.css";');
+  const interImport = css.lastIndexOf('@import "@fontsource/inter/');
   const firstRule = css.indexOf(":root,");
   assert.ok(interImport > -1 && firstRule > -1);
   assert.ok(
     imports.every((line) => css.indexOf(line) > interImport && css.indexOf(line) < firstRule),
-    "Vazirmatn is imported after the Inter script fallback, ahead of the first style rule"
+    "Vazirmatn is imported after Inter, ahead of the first style rule"
   );
   assert.doesNotMatch(css, /fonts\.googleapis\.com/);
   assert.doesNotMatch(css, /next\/font/);
@@ -95,12 +96,42 @@ test("every reference to Vazirmatn in globals.css is scoped to html[dir=rtl]", (
         `"${selector}" (declaring "${ref.text}") must be scoped to ${RTL_SCOPE}`
       );
     }
-    // `:lang()` / `[lang=…]` would also match the language switcher's native names in LTR pages.
-    assert.doesNotMatch(ref.scopes.join(" "), /:lang\(|\[lang/);
   }
 });
 
-test("the RTL rule overrides the kit font token with Switzer, Inter, then Vazirmatn, at 0 tracking", () => {
+test("explicit Latin languages keep Inter in the dashboard; the RTL stack is direction-scoped", (t) => {
+  const fontRules = [read("packages/ui-kit/src/ci-tokens.css"), css]
+    .flatMap(declarations)
+    .filter(({ text }) => text.startsWith("--ci-font-ui:"))
+    .map(({ scopes, text }) => `${scopes.at(-1)} { ${text}; }`)
+    .join("\n");
+  const { window } = new JSDOM(`<!doctype html><html class="ci-theme" lang="en" dir="ltr">
+    <style>${fontRules}</style>
+    <main>
+      <p lang="vi-VN">Tiếng Việt</p><p lang="az-Latn">Azərbaycan dili</p>
+      <p lang="ar-EG">العربية</p><p lang="fa">فارسی</p>
+      <p lang="he">עברית</p><p lang="ur">اردو</p>
+    </main></html>`);
+  t.after(() => window.close());
+  const { document } = window;
+  const stackFor = (selector: string) => {
+    const element = document.querySelector(selector);
+    assert.ok(element);
+    return window.getComputedStyle(element).getPropertyValue("--ci-font-ui");
+  };
+  const latin = ['[lang="vi-VN"]', '[lang="az-Latn"]'];
+  const rtl = ['[lang="ar-EG"]', '[lang="fa"]', '[lang="he"]', '[lang="ur"]'];
+  for (const selector of [...latin, ...rtl]) {
+    assert.match(stackFor(selector), /^"Inter",/);
+    assert.doesNotMatch(stackFor(selector), /Vazirmatn/);
+  }
+
+  document.documentElement.dir = "rtl";
+  for (const selector of latin) assert.doesNotMatch(stackFor(selector), /Vazirmatn/);
+  for (const selector of rtl) assert.match(stackFor(selector), /^"Inter",\s*"Vazirmatn",/);
+});
+
+test("the RTL rule adds Vazirmatn after Inter and resets tracking", () => {
   const rtl = declarations(css).filter((d) => {
     const selectors = splitSelectors(d.scopes[d.scopes.length - 1] ?? "");
     return selectors.includes(RTL_SCOPE) && selectors.includes(`${RTL_SCOPE} .ci-theme`);
@@ -114,8 +145,8 @@ test("the RTL rule overrides the kit font token with Switzer, Inter, then Vazirm
   assert.ok(stack, "--ci-font-ui is redefined for html[dir=rtl] (the kit sets it on .ci-theme)");
   assert.match(
     stack,
-    /^"Switzer",\s*"Inter",\s*"Vazirmatn",/,
-    "Latin stays Switzer; Inter keeps its scripts; Arabic script falls to Vazirmatn"
+    /^"Inter",\s*"Vazirmatn",/,
+    "Inter covers its scripts and Arabic script falls to Vazirmatn"
   );
   assert.match(stack, /sans-serif$/);
   assert.equal(value("--font-sans"), "var(--ci-font-ui)");

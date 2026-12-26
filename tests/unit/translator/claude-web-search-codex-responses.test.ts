@@ -636,6 +636,78 @@ test("captured Codex stream: citation-only web_search_call becomes the Claude bl
   ]);
 });
 
+for (const resolution of ["done", "terminal snapshot"]) {
+  test(`a ${resolution} revokes page reads and keeps the batched search and its citation`, () => {
+    const search = {
+      ...webSearchCall(""),
+      action: { type: "search", queries: ["alpha", "beta"] },
+    };
+    const reads = [
+      { id: "ws_open", action: { type: "open_page", url: "https://read.example/" } },
+      {
+        id: "ws_find",
+        status: resolution === "terminal snapshot" ? "failed" : "completed",
+        action: { type: "find_in_page", url: "https://read.example/", pattern: "alpha" },
+      },
+    ].map((read) => ({ type: "web_search_call", status: "completed", ...read }));
+    const calls = [search, ...reads];
+    const url = "https://citation.example/";
+    const message = {
+      id: "msg_1",
+      type: "message",
+      role: "assistant",
+      status: "completed",
+      content: [{ type: "output_text", text: "Answer", annotations: [urlCitation(url, "A")] }],
+    };
+    const events = feed([
+      { type: "response.created", response: { id: "resp_1", model: "gpt-5.5", output: [] } },
+      ...calls.flatMap((item, output_index) => {
+        const added = {
+          type: "response.output_item.added",
+          output_index,
+          item: { id: item.id, type: item.type, status: "in_progress" },
+        };
+        const done = { type: "response.output_item.done", output_index, item };
+        return resolution === "done" || item === search ? [added, done] : [added];
+      }),
+      { type: "response.output_text.delta", item_id: message.id, delta: "Answer" },
+      {
+        type: "response.completed",
+        response: {
+          id: "resp_1",
+          status: "completed",
+          output: [...(resolution === "terminal snapshot" ? calls : []), message],
+        },
+      },
+    ]);
+
+    const searchBlocks = events
+      .filter((event) => event.type === "content_block_start")
+      .map((event) => event.content_block as Record<string, unknown>)
+      .filter((block) =>
+        ["server_tool_use", "web_search_tool_result"].includes(String(block.type))
+      );
+    assert.deepEqual(searchBlocks, [
+      { type: "server_tool_use", id: "srvtoolu_ws_1", name: "web_search", input: {} },
+      {
+        type: "web_search_tool_result",
+        tool_use_id: "srvtoolu_ws_1",
+        content: [
+          { type: "web_search_result", url, title: "A", encrypted_content: "", page_age: null },
+        ],
+      },
+    ]);
+    const queryDeltas = events
+      .filter((event) => event.type === "content_block_delta")
+      .map((event) => event.delta as Record<string, unknown>)
+      .filter((delta) => delta.type === "input_json_delta");
+    assert.deepEqual(
+      queryDeltas.map((delta) => JSON.parse(String(delta.partial_json))),
+      [{ query: "alpha; beta" }]
+    );
+  });
+}
+
 test("web_search_call with no hits at all still emits the pair with an empty content list", () => {
   const events = feed(responsesStream({ call: webSearchCall("q") }));
   const resultStart = events.find(

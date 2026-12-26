@@ -82,10 +82,10 @@ Combo (prednostno / krožno) in fusion razpršita N ciljnih modelov znotraj ene 
 
 Pasovi na ravni bajtov omejujejo pomnilniško zahtevno pot razčlenjevanja/stiskanja, prilagodljivi pasovi pa omejujejo stroške odpošiljanja za posameznega najemnika. Merilo 1 iz #9654 (»izbruh ene seje ne povzroči odziva 503 za drugo«) brezpogojno uveljavlja sistem 1, sistem 2 pa ga uveljavlja po omogočitvi te možnosti.
 
-## 4. Dolge zahteve `/v1/responses` v enem procesu (rezerva pri zdravem stanju)
+## 4. Enoprocesni dolgi `/v1/responses` (zdrava višina)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) je dodal `tryAcquireHealthyHeadroom`, tako da je druga strukturno zahtevna zahteva sprejeta, ko je kopica pod pragom `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Pot BYTE, ki jo uporablja `admitChatRequest` (telesa ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, privzeto 256 KiB, vključno s `POST /v1/responses`), uporablja **isti** izhod v sili.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) je dodal `tryAcquireHealthyHeadroom` tako da je druga strukturno težka zahteva sprejeta, ko je kopica pod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Pot BYTE ki jo uporablja `admitChatRequest` (telesa ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, privzeto 256 KiB, vključno z `POST /v1/responses`), uporablja** enako** pobegniti.
 
-To je podprt recept za izvajanje v **enem procesu** z več kot dvema sočasnima dolgima povezavama SSE `/v1/responses`: primarno omejitev in rezervo pri zdravem stanju povečajte le toliko, kolikor dopuščata kopica in proračun bajtov zahtev v obdelavi za celoten proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Več deset dolgih odjemalcev SSE (40–50) je vprašanje tega pomnilniškega proračuna, ne pa stroga omejitev izdelka na »največ 2«. Obremenjena kopica še vedno zavrača zahteve s ponovljivim odzivom `503`, da se težava #7849 ne ponovi.
+To je podprto** enoprocesni** recept za več kot dva hkratna dolga SSE `/v1/responses`: povečajte primarni + zdrav prostor le toliko, kolikor dovoljujeta kopica in proračun v bajtu za celoten proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Na desetine dolgih odjemalcev SSE (40–50) je tisto vprašanje proračuna pomnilnika, ne stroga omejitev izdelka »največ 2«. Kopica pod pritiskom se še vedno razprši z `503` ki ga je mogoče znova poskusiti, tako da se #7849 ne vrne.
 
-Za **pomnožitev kopic** zaženite N neodvisnih `DATA_DIR`-jev (#11024). Nikoli ne uporabljajte `replicas > 1` z eno datoteko SQLite (#10350). Ta razdelek ne pomeni ponovnega odpiranja recepta za horizontalno razširjanje z `DATA_DIR`.
+Za** množijo kupe** , zaženite N neodvisnih `DATA_DIR` s (#11024). Nikoli ne `replicas > 1` na eni datoteki SQLite (#10350). Ta razdelek ni ponovno odprtje recepta za razširitev DATA_DIR.

@@ -48,7 +48,13 @@
 
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { buildResponsesPii, RESPONSES_PII_BUNDLE } from "../dev/responses-pii.mjs";
+import {
+  isAntigravityGoTlsBinaryForHost,
+  resolveAntigravityGoTlsPaths,
+} from "./build-antigravity-go-tls.mjs";
 import { writePublicOpenApi } from "./publicOpenApi.mjs";
 import { colocateLlmlinguaOptionals, SEED_PACKAGES } from "./colocateOptionals.mjs";
 import { WREQ_JS_NATIVE_BINDINGS } from "./wreqJsNative.mjs";
@@ -344,6 +350,11 @@ export const EXTRA_MODULE_ENTRIES = [
     dest: ["peer-stamp.mjs"],
   },
   {
+    label: "responses PII loader (responses-ws-proxy.mjs dependency)",
+    src: ["scripts", "dev", "responses-pii.mjs"],
+    dest: ["responses-pii.mjs"],
+  },
+  {
     label: "main-server timeouts (server-ws.mjs dependency, #7003/#7065-class)",
     src: ["scripts", "dev", "main-server-timeouts.mjs"],
     dest: ["main-server-timeouts.mjs"],
@@ -589,6 +600,75 @@ async function syncNativeAssetsToDir(projectRoot, outDir, fsImpl, log) {
 }
 
 /**
+ * The PII loader compiles TypeScript in memory in a source checkout, but a packaged
+ * tree has no esbuild (devDependency). Emit the same bundle at build time so the
+ * shipped proxy loads it instead of compiling at boot.
+ *
+ * @returns {Promise<boolean>} true when a bundle was written
+ */
+async function writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log) {
+  if (typeof fsImpl.writeFile !== "function") return false;
+  const entry = path.join(projectRoot, "src", "lib", "ws", "responsesPii.ts");
+  if (!(await exists(entry))) return false;
+  const { bytes } = buildResponsesPii(projectRoot);
+  const destPath = path.join(outDir, RESPONSES_PII_BUNDLE);
+  await fsImpl.writeFile(destPath, bytes);
+  log.log("[assembleStandalone] Built responses-pii bundle");
+  return true;
+}
+
+/**
+ * Write `bin/reset-password.mjs` into the output as one self-contained file. It is the
+ * command that recovers a lost dashboard password (`docker exec -it omniroute node
+ * bin/reset-password.mjs`), and the image has no source tree for its imports to resolve
+ * against. Next never traces it, because the server does not import it.
+ *
+ * esbuild follows the project imports, so a new one is included without a list to maintain
+ * and a missing one fails the build. npm packages stay external and load from node_modules.
+ *
+ * The SQLite drivers test for the CommonJS `module` variable, which does not exist in this ES
+ * module. Defining it away is required: Bun, the runtime of the `-bun` images, reads a file that
+ * mentions it as CommonJS and rejects the file's imports.
+ *
+ * @param {string} projectRoot
+ * @param {string} outDir
+ * @param {Console|{log:Function}} log
+ * @returns {boolean} true when the command was written
+ */
+function writeResetPasswordCommand(projectRoot, outDir, log) {
+  const command = path.join("bin", "reset-password.mjs");
+  const src = path.join(projectRoot, command);
+  const dest = path.join(outDir, command);
+  if (!fsSync.existsSync(src) || resolvesToSamePath(src, dest)) return false;
+
+  const { buildSync } = createRequire(import.meta.url)("esbuild");
+  const built = buildSync({
+    absWorkingDir: projectRoot,
+    entryPoints: ["./bin/reset-password.mjs"],
+    platform: "node",
+    target: "node22",
+    format: "esm",
+    bundle: true,
+    packages: "external",
+    define: { module: "undefined" },
+    metafile: true,
+    write: false,
+  });
+  clearStaleDest(dest);
+  fsSync.mkdirSync(path.dirname(dest), { recursive: true });
+  fsSync.writeFileSync(dest, built.outputFiles[0].contents);
+
+  // bin/cli/i18n.mjs reads its messages from `locales/`, next to the file it runs from.
+  if (Object.keys(built.metafile.inputs).some((input) => input.endsWith("bin/cli/i18n.mjs"))) {
+    const messages = path.join(path.dirname(dest), "locales", "en.json");
+    fsSync.mkdirSync(path.dirname(messages), { recursive: true });
+    fsSync.copyFileSync(path.join(projectRoot, "bin", "cli", "locales", "en.json"), messages);
+  }
+  log.log("[assembleStandalone] Built the reset-password command");
+  return true;
+}
+
+/**
  * Internal: copy extra modules/sidecars to an arbitrary outDir.
  *
  * @param {string} projectRoot
@@ -615,6 +695,9 @@ async function syncExtraModulesToDir(projectRoot, outDir, fsImpl, log) {
     log.log(`[assembleStandalone] Synced standalone module: ${entry.label}`);
     changed = true;
   }
+
+  changed = (await writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log)) || changed;
+  changed = writeResetPasswordCommand(projectRoot, outDir, log) || changed;
 
   return changed;
 }
@@ -849,6 +932,14 @@ function copyNativeAssetsAndExtraModules(projectRoot, resolvedOutDir) {
     fsSync.cpSync(src, dest, { recursive: true, force: true });
     console.log(`[assembleStandalone] Synced module: ${mod.label}`);
   }
+
+  if (fsSync.existsSync(path.join(projectRoot, "src", "lib", "ws", "responsesPii.ts"))) {
+    const { bytes } = buildResponsesPii(projectRoot);
+    fsSync.writeFileSync(path.join(resolvedOutDir, RESPONSES_PII_BUNDLE), bytes);
+    console.log("[assembleStandalone] Built responses-pii bundle");
+  }
+
+  writeResetPasswordCommand(projectRoot, resolvedOutDir, console);
 }
 
 /**
@@ -1212,7 +1303,14 @@ export function assembleStandalone({
   // 1. Copy <distDir>/standalone -> outDir (skip when outDir IS the standalone dir — in-place mode)
   fsSync.mkdirSync(resolvedOutDir, { recursive: true });
   if (resolvedOutDir !== standaloneDir) {
-    fsSync.cpSync(standaloneDir, resolvedOutDir, { recursive: true });
+    const sidecar = resolveAntigravityGoTlsPaths(standaloneDir).outputPath;
+    const sidecarBuildDir = path.dirname(sidecar);
+    fsSync.cpSync(standaloneDir, resolvedOutDir, {
+      recursive: true,
+      filter: (source) =>
+        path.dirname(source) !== sidecarBuildDir ||
+        (source === sidecar && isAntigravityGoTlsBinaryForHost(source)),
+    });
   }
 
   // 1.5. Standalone server.js is CJS — strip "type":"module" from the copied package.json.

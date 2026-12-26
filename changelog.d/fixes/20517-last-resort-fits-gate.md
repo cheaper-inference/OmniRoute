@@ -1,1 +1,0 @@
-- **fix(sse):** last-resort compaction sizes messages from this request's live input cap, including system, instructions, and the calibration factor, instead of stopping after one `ceiling - tools` pass ([#20517](https://github.com/cheaper-inference/OmniRoute/pull/20517)) — thanks @RaviTharuma

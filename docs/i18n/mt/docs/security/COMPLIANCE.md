@@ -4,12 +4,11 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute jirreġistra azzjonijiet amministrattivi, avvenimenti ta’ awtentikazzjoni, bidliet fiċ-ċiklu tal-ħajja tal-kredenzjali tal-fornituri, u invokazzjonijiet tal-għodod MCP f’tabelli tal-awditjar appoġġjati minn SQLite. Din il-paġna tkopri x’jiġi rreġistrat, fejn jinżamm, għal kemm żmien jinżamm, kif iċ-ċwievet tal-API jistgħu jagħżlu li ma jipparteċipawx, u kif tikkonsulta d-data.
+OmniRoute jirreġistra azzjonijiet amministrattivi, avvenimenti ta’ awtentikazzjoni, bidliet fiċ-ċiklu tal-ħajja tal-kredenzjali tal-fornitur, u invokazzjonijiet tal-għodda MCP għal tabelli ta’ verifika sostnuti minn SQLite. Din il-paġna tkopri dak li jiġi illoggjat, fejn jgħix, kemm idum jinżamm, kif iċ-ċwievet API jistgħu jagħżlu barra, u kif tistaqsi d-dejta.
 
-L-implimentazzjoni tinsab f’`src/lib/compliance/index.ts` (T-43 — "Kontrolli tal-Konformità") u `src/lib/compliance/providerAudit.ts`. Il-kitbiet tal-awditjar qatt ma jiġġeneraw eċċezzjoni: jekk iseħħ xi falliment, is-sejħa tiġi injorata fis-skiet sabiex ir-reġistrazzjoni tal-awditjar ma tkunx tista’ tfixkel il-fluss ewlieni tat-talba.
+L-implimentazzjoni tgħix `src/lib/compliance/index.ts` (T-43 — "Kontrolli ta' Konformità") u `src/lib/compliance/providerAudit.ts`. Il-kitba tal-awditjar qatt ma tarmi: fuq kwalunkwe falliment is-sejħa tinbela’ fis-skiet sabiex il-logging tal-awditjar ma jkunx jista’ jkisser il-fluss tat-talba prinċipali.
 
 ## X’jiġi rreġistrat
 
@@ -105,56 +104,48 @@ Jinħolqu indiċijiet fuq `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Żamma u Tindif
 
-Jiġu osservati żewġ perjodi separati ta’ żamma:
+Żewġ twieqi separati taż-żamma huma onorati:
 
-| Varjabbli tal-ambjent       | Valur predefinit | Japplika għal                                                     |
-| --------------------------- | ---------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`              | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`              | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`         | Tnaqqis sal-limitu ta’ ringieli għal `call_logs`                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`         | Tnaqqis sal-limitu ta’ ringieli għal `proxy_logs`                 |
+| Env var                     | Default  | Japplika għal                                                     |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim for `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim for `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` iwettaq il-proċess taż-żamma. Dan jiġi invokat meta
-jistartja s-server minn `src/instrumentation-node.ts`. Kull eżekuzzjoni
-tirreġistra avveniment ta’ awditjar `compliance.cleanup` bl-għadd ta’ tħassir
-għal kull tabella. It-tnaqqis tar-reġistri tal-proxy/tas-sejħiet isir f’lottijiet
-(`BATCH_SIZE = 5000`) biex jiġu evitati imblukkar fit-tul tal-kitba.
+`cleanupExpiredLogs()` runs retention pass. Huwa skedat wara l-istartjar tas-server minn `src/instrumentation-node.ts` mingħajr ma jkun mistenni, għalhekk l-istartjar ma jistenna li `usage_history` backlog kbir skadut jiġi rrumblat u mħassar. Il-pass jimxi fl-isfond UTC jum għal kull dikjarazzjoni u jrendi bejn il-jiem (ir-rollup u t-tħassir ta 'kull jum għadhom jeżegwixxu b'mod sinkroniku fuq SQLite), u l-pass ta' żamma skedat jisserilizza warajh minflok ma jikkoinċidi. Kull ġirja tirreġistra avveniment ta' verifika `compliance.cleanup` bl-għadd tat-tħassir għal kull tabella, u l-pass tal-istorja tal-użu jirreġistra linja ta' progress għal kull jum imħassra. It-tirqim tal-log tal-prokura huwa miġbur (`BATCH_SIZE = 5000`) biex jiġu evitati serraturi tal-kitba fit-tul. Ringieli `call_logs` skaduti u ringieli fuq il-kappa `call_logs` jitħassru 500 kull darba. Il-pass iwassal għal-linja tal-avvenimenti wara kull wieħed minn dawn il-lottijiet, għalhekk it-talbiet jiġu moqdija bejniethom.
 
-It-tindif manwali tal-istorja tat-talbiet huwa separat miż-żamma. Il-paġna
-Request Logs issejjaħ `POST /api/settings/purge-request-history`, li jħassar
-`call_logs`, ir-`request_detail_logs` antiki, u l-artefatti lokali tat-talbiet
-taħt `${DATA_DIR}/call_logs/`.
+It-tindif manwali tal-istorja tat-talba huwa separat miż-żamma. Il-paġna Request Logs issejjaħ `POST /api/settings/purge-request-history`, li tħassar `call_logs`, legacy `request_detail_logs`, u artifacts ta' rikjesta lokali taħt `${DATA_DIR}/call_logs/`.
 
-Il-valuri predefiniti huma definiti f’`src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Id-defaults huma definiti `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Għażla ta’ Esklużjoni `noLog` (għal kull API key)
+## `noLog` Opt-Out (għal kull ċavetta API )
 
-L-API keys jistgħu jiġu mmarkati sabiex it-traffiku tas-sejħiet downstream
-tagħhom ma jiġix irreġistrat. Il-marka tinsab fit-tabella `api_keys`
-(`no_log INTEGER DEFAULT 0`) u tiġi riflessa f’sett fil-memorja għal
-tfittxijiet fil-perkors kritiku.
+API keys jistgħu jiġu mmarkati sabiex it-traffiku downstream tas-sejħa tagħhom ma jiġix irreġistrat. Il-bandiera tgħix fuq it-tabella `api_keys` (`no_log INTEGER DEFAULT 0`) u hija riflessa f'sett fil-memorja għal lookups hot-path.
 
 ```bash
-# Oħloq key mingħajr reġistrazzjoni (awtentikazzjoni tal-ġestjoni meħtieġa)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Funzjonijiet ta’ għajnuna (`src/lib/compliance/index.ts`):
+Helpers (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — taqleb l-entrata fil-memorja
-- `isNoLog(apiKeyId)` — tiġi ċċekkjata fil-perkors tat-talba; jekk meħtieġ,
-  taqa’ lura għal qari b’cache ta’ 30 s minn `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (varjabbli tal-ambjent, separati b’virgoli) — jitgħabbew
-  minn qabel fis-sett fil-memorja waqt l-istartjar; utli meta ma tkunx tista’
-  taqleb il-kolonna direttament
+- `setNoLog(apiKeyId, true|false)` — toggle l-entrata fil-memorja
+- `isNoLog(apiKeyId)` — iċċekkjat fuq il-mogħdija tat-talba; jaqa 'lura għal 30 s cached jinqara minn `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, comma-separated) — mgħobbi minn qabel fis-sett fil-memorja fuq il-boot; utli meta ma tistax taqleb il-kolonna direttament
 
-L-avvenimenti amministrattivi ta’ awditjar (login, bidliet fil-fornituri,
-sejħiet tal-għodod MCP, eċċ.) **mhumiex** affettwati minn `noLog` — l-għażla
-ta’ esklużjoni tapplika biss għar-reġistrazzjoni tat-traffiku għal kull talba.
+Avvenimenti ta 'awditjar amministrattiv (login, bidliet fil-fornitur, sejħiet għall-għodda MCP, eċċ.) huma** le** affettwati minn `noLog` — illoggjar tat-traffiku għal kull talba biss huwa opt out.
+
+### Opt-out għal kull talba (`x-omniroute-no-log`)
+
+Klijent jista' jagħżel talba ta' inferenza waħda mill-persistenza tat-tagħbija mingħajr ma joħloq ċavetta ddedikata. Ibgħat `x-omniroute-no-log: true` fuq it-talba (`1` u `yes` huma aċċettati wkoll, mhux sensittivi għall-każi). Japplika għal kull rotta tal-familja taċ-chat li tgħaddi mill-immaniġġjar taċ-chat: Tlestija taċ-Chat, Risposti, Messaġġi, Tlestiriet u l-mogħdija kompatibbli ma 'Gemini. Ir-ringiela tar-reġistru tas-sejħiet għadha miktuba bil-timestamp, il-mudell, il-fornitur, l-istatus, it-tul u l-għadd tat-tokens tagħha, iżda `request_body`, `response_body`, is-sommarji tat-talbiet u l-artifacts tal-pipeline jitħallew barra.
+
+L-header huwa ORed bil-bandiera taċ-ċavetta: ċavetta no-log tibqa 'no-log irrispettivament mill-header, u l-header ma jistax jerġa' jippermetti logging għal ċavetta no-log. L-intestatura hija mqaxxar qabel it-talba tintbagħat upstream.
+
+Dan header jagħmel** le** tiddiżattiva l-estrazzjoni tal-memorja jew il-cache semantiku. Ibgħat `x-omniroute-no-memory: true` u `x-omniroute-no-cache: true` maġenbu meta t-talba lanqas ma trid tippersisti kontenut f'dawk is-subsistemi.
 
 ## API REST
 

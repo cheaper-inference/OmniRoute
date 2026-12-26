@@ -5,9 +5,8 @@
 ---
 
 > **Vir:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Nazadnje posodobljeno:** 2026-06-28 — v3.8.40
 
-OmniRoute ponuja tri različne vmesnike, povezane z agenti. Na prvi pogled so si podobni, vendar rešujejo različne težave. Na tej strani lahko izberete pravega.
+OmniRoute izpostavi tri različne površine, povezane z agentom. Na prvi pogled so podobni, a rešujejo različne probleme. Uporabite to stran, da izberete pravega.
 
 ## Na kratko
 

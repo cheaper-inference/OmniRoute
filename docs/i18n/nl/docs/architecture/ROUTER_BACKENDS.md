@@ -4,15 +4,9 @@
 
 ---
 
-> **Status:** Geaccepteerd · **Context:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Contract:** `domain/routing/routerBackends.ts`
-> (getypeerd register — code wordt toegevoegd met [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Geaccepteerd ·** Context:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Contract:** `domain/routing/routerBackends.ts` (getypte — -registercode komt terecht bij [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Deze ADR legt vast hoe `ts` (native), `bifrost`, `cliproxy`, `9router` en
-VibeProxy-compatibele engines zich tot elkaar verhouden, zodat bijdragers niet
-langer twee architectonisch verschillende zaken door elkaar halen. Het documenteert het
-door het router-backend-registry-werk geïntroduceerde getypeerde register als de enige
-bron van waarheid voor dat model.
+Deze ADR legt vast hoe `ts` (native), `bifrost`, `cliproxy`, `9router` en VibeProxy-compatibele motoren zich tot elkaar verhouden, zodat bijdragers stoppen met het samenvoegen van twee dingen die architectonisch verschillend zijn. Het documenteert het getypte register dat door het router-backend-registerwerk is geïntroduceerd als de enige bron van waarheid voor dat model.
 
 ## Het fundamentele onderscheid — twee orthogonale assen
 
@@ -36,31 +30,21 @@ die door de native pipeline wordt gebruikt**, geen alternatieve backend voor rel
 `bifrost` is het omgekeerde — een backend voor relay-dispatch die (historisch gezien)
 uitsluitend `external` was.
 
-## Het register — de enige bron van waarheid
+## Het register — een enkele bron van waarheid
 
-Het contract `domain/routing/routerBackends.ts` (code wordt toegevoegd met
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) declareert elke engine één keer, met diens
-levenscyclus, mogelijkheden, service-identiteit, standaardpoort, gezondheidsconfiguratie en
-ondersteuning voor telemetrie. Consumers zoeken engines op via `getRouterBackend(id)`,
-`listRouterBackends()` en `listRouterBackendsByCapability(cap)`, in plaats van
-speciale logica voor elke sidecar te gebruiken.
+Het `domain/routing/routerBackends.ts` contract (de code komt terecht bij [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) declareert elke engine één keer, met zijn levenscyclus, mogelijkheden, service-identiteit, standaardpoort, gezondheidsconfiguratie en telemetrie-ondersteuning. Consumenten zoeken motoren op via `getRouterBackend(id)`, `listRouterBackends()` en `listRouterBackendsByCapability(cap)` in plaats van elk zijspan een speciale behuizing te geven.
 
-| Backend     | Levenscyclus | Service (as A) | Relay-backend (as B) | Gezondheidscontrole | Standaardpoort |
-| ----------- | ------------ | -------------- | -------------------- | ------------------- | -------------- |
-| `ts`        | `in-process` | —              | `ts` (native)        | —                   | —              |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`   | `/health`           | —              |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (provider)         | `/v1/models`        | 8317           |
-| `9router`   | `supervised` | `9router`      | — (provider)         | `/api/health`       | 20130          |
-| `vibeproxy` | `external`   | —              | — (provideradapter)  | `/v1/models`        | —              |
+| Achterkant  | Levenscyclus | Dienst (as A) | Relay-backend (as B) | Gezondheid    | Standaardpoort |
+| ----------- | ------------ | ------------- | -------------------- | ------------- | -------------- |
+| `ts`        | `in-process` | —             | `ts` (native)        | —             | —              |
+| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`   | `/health`     | —              |
+| `cliproxy`  | `supervised` | `cliproxy`    | — (aanbieder)        | `/v1/models`  | 8317           |
+| `9router`   | `supervised` | `9router`     | — (aanbieder)        | `/api/health` | 20130          |
+| `vibeproxy` | `external`   | —             | — (provideradapter)  | `/v1/models`  | —              |
 
-¹ De promotie van Bifrost tot een `supervised` ingebedde service (installeerbaar/startbaar
-vanuit `/api/services/bifrost/`) wordt bijgehouden in
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); totdat deze wordt samengevoegd,
-is Bifrost uitsluitend `external` (alleen bereikbaar via `BIFROST_BASE_URL`).
+¹ De promotie van Bifrost naar een ingebedde `supervised` -service (installable/startable van `/api/services/bifrost/`) wordt bijgehouden in [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; totdat het samenvoegt, is Bifrost `external` -only (uitsluitend bereikbaar via `BIFROST_BASE_URL`).
 
-Met `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) kunnen aanroepers
-filteren op wat een engine daadwerkelijk kan, in plaats van per id hardgecodeerde vertakkingen te gebruiken.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) laat bellers filteren op wat een engine feitelijk kan doen in plaats van per-id-vertakkingen hard te coderen.
 
 ## As A — ingebedde services (kant van het bewaakte proces)
 
@@ -105,27 +89,18 @@ de door machines verwerkbare discriminator is. Berichten worden vooraf opgeschoo
 **vóór authenticatie**, omdat deze routes childprocessen starten (Harde regels 15
 en 17). Ze via een openbare tunnel benaderen levert bewust een `403` op.
 
-## As B — backend voor relayroutering (dispatchkant)
+## Axis B — relaisrouteringsbackend (verzendingszijde)
 
-Alleen het relayproxypad `/api/v1/relay/chat/completions` selecteert een dispatchbackend;
-het hoofdoppervlak `/api/v1/chat/completions` raadpleegt
-`routingBackend.ts` nooit.
+Alleen het relay-proxypad `/api/v1/relay/chat/completions` selecteert een dispatch-backend; het hoofdoppervlak `/api/v1/chat/completions` raadpleegt nooit `routingBackend.ts`.
 
-- **Selectie** (`resolveRelayRoutingBackend`): één globale omgevingsschakelaar —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Indien niet ingesteld: `auto` wanneer Bifrost geconfigureerd+ingeschakeld is, anders `ts`.
+- **Selectie** (`resolveRelayRoutingBackend`): een enkele globale env-schakelaar — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Indien niet ingesteld, `auto` wanneer Bifrost is geconfigureerd + ingeschakeld, anders `ts`.
 - **Gedrag:**
-  - `bifrost` (afgedwongen): Bifrost-fout → harde `502`, geen fallback.
-  - `auto`: probeer Bifrost; ga bij een fout/cooldown stilzwijgend door naar de native implementatie.
-  - `ts` / na fallback: de native `open-sse`-translator-/executorpipeline.
-- **Cooldown:** cooldown per `baseUrl` na een fout in `bifrostCooldown.ts`.
+  - `bifrost` (geforceerd): Bifrost-fout → harde `502`, geen terugval.
+  - `auto`: probeer Bifrost, op failure/cooldown val je stilletjes door naar native.
+  - `ts` / post-fallback: de native `open-sse` translator/executor pijplijn.
+- **Afkoeling:** per `baseUrl` storing cooldown in `bifrostCooldown.ts`.
 
-De selectie is momenteel **alles-of-niets op relayniveau** — er is geen enginewissel per provider
-of per verzoek op `release/v3.8.43`. De gate per verzoek wordt toegevoegd
-door het sidecar-manifestwerk
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-waardoor `auto` alleen providers die volgens het manifest in aanmerking komen via Bifrost kan routeren.
+Selectie is** alles-of-niets op estafetteniveau vandaag** — er is geen engine swap per provider of per verzoek op `release/v3.8.43`. De per-request-poort wordt toegevoegd door het sidecar-manifestwerk ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), waardoor `auto` alleen providers die in aanmerking komen voor het manifest via Bifrost kan routeren.
 
 ## Dashboardintegratie
 

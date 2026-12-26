@@ -7,8 +7,8 @@
 //
 // Text roles (class → weight / size / tracking / fill). Nothing in a README diagram goes below 9px;
 // the 1200-wide canvases are drawn at this scale and nothing else. Everything except the code roles
-// is the kit's Switzer, drawn as vector outlines by scripts/docs/readme-outline.mjs from exactly
-// these declarations, so the rules carry no font-family: the licence forbids embedding it. The
+// is Inter, drawn as vector outlines by scripts/docs/readme-outline.mjs from these declarations.
+// The rules carry no font-family for outlined roles. The
 // tracking values are the kit's: display -0.05em, heading and metric -0.02em, caption and caps 0.01em.
 //   .kicker    500  12px  0.01em   --muted
 //   .headline  500  72px  -0.05em  --ink        the kit's display role
@@ -119,8 +119,8 @@ export function themeCss() {
   return `:root{${vars(KIT.light)}}\n@media (prefers-color-scheme: dark){:root{${vars(KIT.dark)}}}`;
 }
 
-// Switzer roles, as data: textRoleCss() writes them out, roleWidth() measures with them.
-export const SWITZER_ROLES = {
+// Outlined roles, as data: textRoleCss() writes them out, roleWidth() measures with them.
+export const OUTLINED_ROLES = {
   kicker: { weight: 500, size: 12, tracking: 0.01, fill: "muted" },
   headline: { weight: 500, size: 72, tracking: -0.05, fill: "ink" },
   sub: { weight: 400, size: 23, fill: "body" },
@@ -139,21 +139,21 @@ export const SWITZER_ROLES = {
   "label-xs": { weight: 500, size: 9, tracking: 0.01, fill: "muted" },
 };
 
-const switzerRule = (name) => {
-  const { weight, size, tracking, fill } = SWITZER_ROLES[name];
+const outlineRule = (name) => {
+  const { weight, size, tracking, fill } = OUTLINED_ROLES[name];
   const spacing = tracking ? `letter-spacing:${tracking}em;` : "";
   return `.${name}{font-weight:${weight};font-size:${size}px;${spacing}fill:var(--${fill})}`;
 };
 
 /**
- * Width in px of `text` drawn in a Switzer role, from the real metrics.
- * @param {keyof typeof SWITZER_ROLES} name
+ * Width in px of `text` drawn in an outlined role, from the real metrics.
+ * @param {keyof typeof OUTLINED_ROLES} name
  * @param {string} text
  * @param {{ weight?: number, size?: number }} [override] an inline run's own weight or size
  */
 export function roleWidth(name, text, override = {}) {
-  const role = SWITZER_ROLES[name];
-  if (!role) throw new Error(`unknown Switzer role: ${name}`);
+  const role = OUTLINED_ROLES[name];
+  if (!role) throw new Error(`unknown outlined role: ${name}`);
   const size = override.size ?? role.size;
   return measureText(text, {
     size,
@@ -167,30 +167,30 @@ export const afterKicker = (x, text, gap = 24) => Math.ceil(x + roleWidth("kicke
 
 export function textRoleCss() {
   return [
-    switzerRule("kicker"),
-    switzerRule("headline"),
-    switzerRule("sub"),
-    switzerRule("body"),
+    outlineRule("kicker"),
+    outlineRule("headline"),
+    outlineRule("sub"),
+    outlineRule("body"),
     `.mono{${fontStack("mono")};font-weight:500;font-size:13px;fill:var(--body)}`,
-    switzerRule("num"),
-    switzerRule("lbl"),
-    switzerRule("foot"),
+    outlineRule("num"),
+    outlineRule("lbl"),
+    outlineRule("foot"),
     `.cmd{${fontStack("mono")};font-weight:500;font-size:16px;fill:var(--accent-ink)}`,
     `.bg{fill:var(--bg)} .surface{fill:var(--surface);stroke:var(--border)} .accent{fill:var(--accent)} .rule{stroke:var(--border)} .grid{stroke:var(--grid)}`,
     // Diagram type scale (task 6.0) — shared by the eleven README diagrams.
-    switzerRule("h2"),
-    switzerRule("h3"),
-    switzerRule("h4"),
-    switzerRule("cell"),
-    switzerRule("small"),
-    switzerRule("num-sm"),
+    outlineRule("h2"),
+    outlineRule("h3"),
+    outlineRule("h4"),
+    outlineRule("cell"),
+    outlineRule("small"),
+    outlineRule("num-sm"),
     `.mono-sm{${fontStack("mono")};font-weight:500;font-size:11px;fill:var(--body)}`,
     `.mono-xs{${fontStack("mono")};font-weight:500;font-size:9px;letter-spacing:0.08em;fill:var(--muted)}`,
     `.term{${fontStack("mono")};font-weight:500;font-size:13px;fill:var(--inverse-text)}`,
     `.term-lg{${fontStack("mono")};font-weight:500;font-size:16px;fill:var(--inverse-text)}`,
-    switzerRule("label"),
-    switzerRule("label-sm"),
-    switzerRule("label-xs"),
+    outlineRule("label"),
+    outlineRule("label-sm"),
+    outlineRule("label-xs"),
     `.ok{fill:var(--ok)} .warn{fill:var(--warn)} .err{fill:var(--err)} .info{fill:var(--info)} .ok-bg{fill:var(--ok-bg)} .warn-bg{fill:var(--warn-bg)} .err-bg{fill:var(--err-bg)} .info-bg{fill:var(--info-bg)} .stroke-ok{stroke:var(--ok)} .stroke-warn{stroke:var(--warn)} .stroke-err{stroke:var(--err)} .stroke-info{stroke:var(--info)} .stroke-accent{stroke:var(--accent)} .stroke-ink{stroke:var(--ink)} .surface-subtle{fill:var(--surface-subtle)} .surface-muted{fill:var(--surface-muted)} .inverse{fill:var(--inverse-bg)} .track{fill:var(--track)} .accent-soft{fill:var(--accent-soft)} .ink{fill:var(--ink)} .body-fill{fill:var(--body)} .muted{fill:var(--muted)}`,
   ].join("\n");
 }

@@ -14,6 +14,7 @@ import {
 import { useTranslations } from "next-intl";
 import type { GeminiPromptCacheMode } from "@omniroute/open-sse/utils/cacheControlPolicy";
 import IconChip from "@/shared/components/IconChip";
+import { providersWithActiveConnection } from "./comboDefaultsProviders";
 
 const STRATEGY_LABEL_FALLBACKS: Record<string, string> = {
   "context-relay": "Context Relay",
@@ -169,21 +170,9 @@ export default function ComboDefaultsTab() {
       }),
       fetch("/api/providers")
         .then((res) => res.json())
-        .then((providers: any[]) => {
-          // Filter: include a provider only if at least one of its connections is active.
-          // Disabled providers (all connections inactive) are excluded.
-          const byProvider = new Map<string, any[]>();
-          for (const p of providers) {
-            if (!p.provider) continue;
-            const list = byProvider.get(p.provider) || [];
-            list.push(p);
-            byProvider.set(p.provider, list);
-          }
-          const activeProviders = Array.from(byProvider.entries())
-            .filter(([, conns]) => conns.some((c) => c.isActive !== false))
-            .map(([name]) => name)
-            .sort();
-          setAvailableProviders(activeProviders.map((p) => ({ id: p, provider: p })));
+        .then((data: unknown) => {
+          const active = providersWithActiveConnection(data);
+          setAvailableProviders(active.map((p) => ({ id: p, provider: p })));
         })
         .catch(() => {
           /* providers fetch is non-critical */
@@ -749,7 +738,7 @@ export default function ComboDefaultsTab() {
                 {translateOrFallback(
                   t,
                   "disableSessionStickinessDesc",
-                  "Round-robin and random combos rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Leave off to preserve prompt-cache hits for multi-turn chats. Per-combo overrides take precedence."
+                  "Session stickiness keeps a conversation on the account that served it, keyed by the request's session identity (or its first message when the client sends none). Turn this off to let each request choose freely. Per-combo overrides take precedence."
                 )}
               </p>
             </div>

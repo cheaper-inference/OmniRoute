@@ -4,9 +4,7 @@
 
 ---
 
-Questo documento registra la decisione di implementazione relativa alla
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). I prodotti pubblici sono
-rappresentati come quattro famiglie di provider. La regione è un dato della connessione, non un prodotto separato.
+Questo documento registra la decisione di attuazione della [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). I prodotti pubblici sono rappresentati da quattro famiglie di fornitori. La regione è costituita dai dati di connessione, non da un prodotto separato.
 
 ## Decisione
 
@@ -26,17 +24,16 @@ DashScope, ma rimangono identità di provider separate perché gli utenti otteng
 gli account attraverso interfacce di prodotto differenti. I prodotti Alibaba e Qwen Cloud Token Plan utilizzano
 famiglie di endpoint differenti, pertanto tutti e quattro i prodotti rimangono ID di provider separati.
 
-## Matrice degli endpoint
+## Matrice dei punti finali
 
-| Famiglia di provider    | `global-sg`                                                              | `china-beijing`                                                      | Formato di trasmissione |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                  |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic               |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                  |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                  |
+| Famiglia di fornitori   | `global-sg`                                                              | `china-beijing`                                                      | Formato filo |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-La chiave API e l'endpoint devono appartenere allo stesso prodotto e alla stessa regione. La selezione di una regione modifica
-l'endpoint preimpostato utilizzato dalla convalida e dalle richieste normali.
+La chiave API e l'endpoint devono appartenere allo stesso prodotto e alla stessa regione. La selezione di una regione modifica l'endpoint preimpostato utilizzato dalla convalida e dalle richieste normali.
 
 ## Contratto di connessione
 

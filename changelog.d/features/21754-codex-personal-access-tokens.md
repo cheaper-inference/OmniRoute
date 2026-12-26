@@ -1,1 +1,0 @@
-- **feat(codex):** Codex personal access tokens can be used directly. (thanks @AlejandroAkbal)

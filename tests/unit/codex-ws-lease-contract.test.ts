@@ -10,6 +10,7 @@
  *      prepare succeeds with a fresh leaseId.
  */
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -153,4 +154,43 @@ test("saturated account is excluded (503) instead of queued; eligible again afte
   );
   assert.equal(okBody.ok, true);
   assert.ok(okBody.leaseId, "a successful prepare must return a leaseId");
+});
+
+test("the sweep reclaims only slots that never attached", async () => {
+  const intent = {
+    ownerId: "owner-sweep",
+    generation: "gen-sweep",
+    operationId: randomUUID(),
+    provider: "codex" as const,
+    upstreamUrl: "wss://example.invalid/responses",
+    principal: "a".repeat(64),
+  };
+  const leaseId = await codexWsLease.acquireCodexWsLease("conn-sweep", 1, intent);
+  assert.ok(leaseId);
+  const binding = codexWsLease.reservedBinding(leaseId);
+  assert.ok(binding);
+  assert.equal(codexWsLease.transitionLease(binding, "permit").ok, true);
+  assert.equal(codexWsLease.transitionLease(binding, "attach").ok, true);
+  assert.equal(codexWsLease.isAttached(binding), true);
+
+  // The proxy and the API route share one process, so an attached slot cannot
+  // outlive its owner: the sweep must never take a live session's permit away,
+  // even well past the reconcile TTL.
+  codexWsLease.sweepCodexWsLeases(Date.now() + 7 * 60 * 60_000);
+  assert.equal(codexWsLease.isAttached(binding), true);
+
+  // A slot that never attached is reclaimed once the reconcile TTL passes, so a
+  // client that vanished mid-handshake cannot hold the account for the process.
+  const staleId = await codexWsLease.acquireCodexWsLease("conn-stale", 1, {
+    ...intent,
+    ownerId: "owner-stale",
+    generation: "gen-stale",
+    operationId: randomUUID(),
+  });
+  assert.ok(staleId);
+  const staleBinding = codexWsLease.reservedBinding(staleId);
+  assert.ok(staleBinding);
+  assert.equal(codexWsLease.transitionLease(staleBinding, "permit").ok, true);
+  codexWsLease.sweepCodexWsLeases(Date.now() + 11 * 60_000);
+  assert.equal(codexWsLease.transitionLease(staleBinding, "attach").ok, false);
 });

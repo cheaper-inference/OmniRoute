@@ -422,7 +422,7 @@ test("flag on: client x-opencode-* headers are relayed, x-opencode-org-id is not
     {
       synthesizeRequestId: true,
       cliDefaults: {
-        userAgent: "opencode/latest/2.0.26/cli",
+        userAgent: "opencode/latest/2.5.1/cli",
         client: "cli",
         project: "global",
       },

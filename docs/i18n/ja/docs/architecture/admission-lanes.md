@@ -87,21 +87,10 @@ combo（優先順位 / ラウンドロビン）と fusion は、1 つの親リ�
 テナントごとのディスパッチコストを制限します。#9654 の基準 1（「あるセッションのバーストによって
 別のセッションが 503 にならない」）は、システム 1 では無条件に適用され、システム 2 ではオプトインを有効にすると適用されます。
 
-## 4. 単一プロセスでの長時間 `/v1/responses`（正常時のヘッドルーム）
+## 4. 1 プロセスの長い`/v1/responses` (健全なヘッドルーム)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) では、
-ヒープが `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` を下回っている場合に、構造的負荷の高い
-2 つ目のリクエストを受け入れられるようにする `tryAcquireHealthyHeadroom` が追加されました。
-`admitChatRequest` が使用する BYTE パス（`OMNIROUTE_CHAT_LARGE_BODY_BYTES` 以上のボディ、
-デフォルトは 256 KiB、`POST /v1/responses` を含む）でも、**同じ**エスケープが使用されます。
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom`を追加したため、ヒープが`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`より下にある場合、構造的に重い 2 番目のリクエストが許可されます。 `admitChatRequest`によって使用されるBYTEパス (ボディ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`、デフォルトは 256 KiB、 `POST /v1/responses`を含む) は、**同じ**逃げる。
 
-これは、長時間の SSE `/v1/responses` を 2 件より多く同時実行するためにサポートされている
-**単一プロセス**構成です。プライマリと正常時のヘッドルームは、ヒープおよびプロセス全体の
-インフライトバイト予算（`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110）が許す範囲内でのみ引き上げてください。数十の長時間 SSE クライアント（40～50）は、
-メモリ予算上の問題であり、製品に「最大 2」という固定上限があるわけではありません。
-ヒープに負荷がかかった場合は、#7849 の問題が再発しないよう、引き続き再試行可能な `503` で負荷を遮断します。
+これがサポートされている**ワンプロセス**3 つ以上の同時 Long SSE `/v1/responses`のレシピ: ヒープとプロセス全体のインフライト バイト バジェット (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) が許す限り、プライマリ+の健全なヘッドルームを増やします。数十の長いSSEクライアント (40 ～ 50) はメモリ予算の問題であり、製品の厳密な「最大 2」制限ではありません。圧力をかけられたヒープは依然として再試行可能な`503`でシェッドされるため、 #7849戻りません。
 
-**ヒープを増やす**には、N 個の独立した `DATA_DIR` を実行します（#11024）。
-1 つの SQLite ファイルに対して `replicas > 1` にしてはいけません（#10350）。
-このセクションは、DATA_DIR のスケールアウト手順を再検討するものではありません。
+に**ヒープを乗算する**、N 個の独立した`DATA_DIR`(#11024) を実行します。 1 つのSQLiteファイル (#10350) では`replicas > 1`使用しないでください。このセクションは、 DATA_DIRスケールアウト レシピを再度公開するものではありません。

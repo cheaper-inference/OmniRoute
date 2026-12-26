@@ -6,8 +6,10 @@ import { ScopeChip } from "@omniroute/ui-kit/scope-chip";
 import { Button, Card, Collapsible, Input, ModelSelectField, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 
 export default function BackgroundDegradationTab() {
+  const { schedule } = useResetTimeout();
   const [config, setConfig] = useState({
     enabled: false,
     degradationMap: {},
@@ -48,7 +50,7 @@ export default function BackgroundDegradationTab() {
         const data = await res.json();
         setConfig(data);
         setStatus("saved");
-        setTimeout(() => setStatus(""), 2000);
+        schedule(() => setStatus(""), 2000);
       } else {
         setStatus("error");
       }

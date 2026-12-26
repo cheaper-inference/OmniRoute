@@ -32,33 +32,41 @@ const RETIRED_PUBLIC_MODELS = [
 ] as const;
 
 const EXPECTED_LEADING_MODEL_ORDER = [
-  "gemini-3.8-flash-high",
-  "gemini-3.8-flash-medium",
-  "gemini-3.8-flash-low",
-  "gemini-3.7-flash-tiered",
-  "gemini-pro-agent",
-  "gemini-3.1-pro-low",
-  "gemini-3.1-flash-lite",
-  "claude-opus-4-6-thinking",
-  "claude-sonnet-4-6",
-  "gpt-oss-120b-medium",
+  "gemini-4-carbon-high",
+  "gemini-4-carbon-medium",
+  "gemini-4-carbon-low",
+  "gemini-4-neon-xhigh",
+  "gemini-4-neon-high",
+  "gemini-4-neon-medium",
+  "gemini-4-neon-low",
+  "gemini-4-hydrogen-xhigh",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
+  "claude-opus-5-5-high",
+  "claude-opus-5-5-medium",
+  "claude-opus-5-5-low",
+  "claude-sonnet-5-5-high",
+  "claude-sonnet-5-5-medium",
+  "claude-sonnet-5-5-low",
 ] as const;
 
-const ACTIVE_FLASH_MODEL_IDS = [
-  "gemini-3.8-flash-high",
-  "gemini-3.8-flash-medium",
-  "gemini-3.8-flash-low",
+const ACTIVE_HYDROGEN_MODEL_IDS = [
+  "gemini-4-hydrogen-xhigh",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
 ] as const;
 
-test("Antigravity and AGY place their live Gemini Flash tiers first", () => {
+test("Antigravity and AGY place their live Gemini 4 and Claude 5.5 tiers in catalog order", () => {
   for (const [provider, models, expectedOrder] of [
     ["antigravity", ANTIGRAVITY_PUBLIC_MODELS, EXPECTED_LEADING_MODEL_ORDER],
     ["agy", AGY_PUBLIC_MODELS, EXPECTED_LEADING_MODEL_ORDER],
   ] as const) {
     assert.deepEqual(
-      models.slice(0, expectedOrder.length).map((model) => model.id),
+      models.map((model) => model.id),
       expectedOrder,
-      `${provider} public catalog must place its live Gemini Flash tiers first`
+      `${provider} public catalog must match the live 17-model consumer roster`
     );
   }
 });
@@ -85,7 +93,7 @@ test("AGY free-model metadata excludes unavailable Gemini 2.5 Pro", () => {
   );
 });
 
-test("Antigravity and AGY expose gemini-pro-agent and gemini-3.1-pro-high as callable Gemini 3.1 Pro High ids", () => {
+test("Antigravity and AGY omit legacy Gemini 3.1 Pro ids from static consumer catalogs while keeping Hydrogen live", () => {
   const antigravityModels = new Map(
     ANTIGRAVITY_PUBLIC_MODELS.map((model) => [model.id, model.name])
   );
@@ -94,7 +102,7 @@ test("Antigravity and AGY expose gemini-pro-agent and gemini-3.1-pro-high as cal
 
   assert.equal(antigravityModels.has("gemini-3.1-pro-high"), false);
   assert.equal(agyModels.has("gemini-3.1-pro-high"), false);
-  assert.equal(isUserCallableAntigravityModelId("gemini-3.1-pro-high"), true);
+  assert.equal(isUserCallableAntigravityModelId("gemini-3.1-pro-high"), false);
   assert.equal(isUserCallableAgyModelId("gemini-3.1-pro-high"), false);
   assert.deepEqual(getAntigravityModelFallbacks("gemini-3.1-pro-high"), []);
   assert.equal(
@@ -102,17 +110,17 @@ test("Antigravity and AGY expose gemini-pro-agent and gemini-3.1-pro-high as cal
     false
   );
 
-  assert.equal(antigravityModels.get("gemini-pro-agent"), "Gemini 3.1 Pro (High)");
-  assert.equal(agyModels.get("gemini-pro-agent"), "Gemini 3.1 Pro (High)");
-  assert.equal(isUserCallableAntigravityModelId("gemini-pro-agent"), true);
-  assert.equal(isUserCallableAgyModelId("gemini-pro-agent"), true);
+  assert.equal(antigravityModels.get("gemini-4-hydrogen-high"), "Gemini 4 Hydrogen (High)");
+  assert.equal(agyModels.get("gemini-4-hydrogen-high"), "Gemini 4 Hydrogen (High)");
+  assert.equal(isUserCallableAntigravityModelId("gemini-4-hydrogen-high"), true);
+  assert.equal(isUserCallableAgyModelId("gemini-4-hydrogen-high"), true);
   assert.equal(
-    agyFreeModels.find((model) => model.modelId === "gemini-pro-agent")?.displayName,
-    "Gemini 3.1 Pro (High)"
+    agyFreeModels.find((model) => model.modelId === "gemini-4-hydrogen-high")?.displayName,
+    "Gemini 4 Hydrogen (High)"
   );
 });
 
-test("Antigravity support catalogs expose every live Gemini 3.8 Flash tier", () => {
+test("Antigravity support catalogs expose every live Gemini 4 Hydrogen tier", () => {
   const antigravityModelIds = new Set(ANTIGRAVITY_PUBLIC_MODELS.map((model) => model.id));
   const agyModelIds = new Set(AGY_PUBLIC_MODELS.map((model) => model.id));
   const cliAliases = new Set(CLI_TOOLS.antigravity.modelAliases);
@@ -121,7 +129,7 @@ test("Antigravity support catalogs expose every live Gemini 3.8 Flash tier", () 
     FREE_MODEL_BUDGETS.filter((model) => model.provider === "agy").map((model) => model.modelId)
   );
 
-  for (const modelId of ACTIVE_FLASH_MODEL_IDS) {
+  for (const modelId of ACTIVE_HYDROGEN_MODEL_IDS) {
     assert.equal(antigravityModelIds.has(modelId), true, `${modelId} missing from Antigravity`);
     assert.equal(agyModelIds.has(modelId), true, `${modelId} missing from AGY`);
     assert.equal(cliAliases.has(modelId), true, `${modelId} missing from CLI aliases`);
@@ -135,7 +143,7 @@ test("Antigravity support catalogs no longer advertise or price the rejected Hig
   const pricing = getDefaultPricing().ag;
 
   assert.equal(cliModelIds.includes("gemini-3.1-pro-high"), false);
-  assert.equal(cliModelIds.includes("gemini-pro-agent"), true);
+  assert.equal(cliModelIds.includes("gemini-4-carbon-high"), true);
   assert.equal(pricing["gemini-3.1-pro-high"], undefined);
   assert.ok(pricing["gemini-pro-agent"]);
 });
@@ -154,7 +162,7 @@ test("Antigravity and AGY support metadata excludes retired Flash ids", () => {
   // Removed from static support metadata, but live discovery still admits it: keep it billable (#16570).
   assert.ok(pricing["gemini-3-flash"], "gemini-3-flash must retain Antigravity billing coverage");
 
-  for (const modelId of ACTIVE_FLASH_MODEL_IDS) {
+  for (const modelId of ACTIVE_HYDROGEN_MODEL_IDS) {
     assert.equal(cliAliases.includes(modelId), true, `${modelId} must remain selectable`);
     assert.equal(cliModelIds.includes(modelId), true, `${modelId} must remain a CLI default`);
     assert.equal(agyFreeModelIds.includes(modelId), true, `${modelId} must remain in AGY metadata`);

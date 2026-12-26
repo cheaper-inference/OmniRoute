@@ -18,23 +18,32 @@ import { lruMap } from "../utils/lruMap.ts";
 // clamp-and-retry round-trip to learn its ceiling again.
 const learnedCaps = lruMap<number>(1000);
 
-function capKey(provider: string | null | undefined, model: string | null | undefined): string {
-  return `${(provider || "").toLowerCase()}::${(model || "").toLowerCase()}`;
+// `connectionId` scopes a cap to one account: plans of one provider differ in their ceiling, so a
+// ceiling learned from one connection must not clamp another. Without it the key stays per model.
+function capKey(
+  provider: string | null | undefined,
+  model: string | null | undefined,
+  connectionId?: string | null
+): string {
+  const key = `${(provider || "").toLowerCase()}::${(model || "").toLowerCase()}`;
+  return connectionId ? `${key}::${connectionId}` : key;
 }
 
 export function getLearnedMaxTokensCap(
   provider: string | null | undefined,
-  model: string | null | undefined
+  model: string | null | undefined,
+  connectionId?: string | null
 ): number | null {
-  return learnedCaps.get(capKey(provider, model)) ?? null;
+  return learnedCaps.get(capKey(provider, model, connectionId)) ?? null;
 }
 
 export function recordLearnedMaxTokensCap(
   provider: string | null | undefined,
   model: string | null | undefined,
-  cap: number
+  cap: number,
+  connectionId?: string | null
 ): number {
-  const key = capKey(provider, model);
+  const key = capKey(provider, model, connectionId);
   const existing = learnedCaps.get(key);
   if (existing !== undefined && existing <= cap) {
     return existing; // already learned an equal-or-lower ceiling; keep it
@@ -61,12 +70,15 @@ function plausibleCeiling(value: number): number | null {
  *    value <= 131072, but got 178586 instead."            → 131072
  *   "The parameter `max_tokens` ... not valid: integer, expected a value
  *    < 8192"                                              → 8191 (exclusive bound)
+ *   "max_tokens: 100000 > 64000, which is the maximum allowed number of output tokens for <model>"
+ *                                                          → 64000 (Anthropic)
+ *   "Range of max_tokens should be [1, 32768]"             → 32768 (DashScope)
  * Only matches max_tokens errors (never thinking_budget / other params), and
  * ignores ceilings below MIN_PLAUSIBLE_MAX_TOKENS_CEILING.
  * Returns null for anything else.
  *
  * Some providers JSON-serialize the error body, escaping "<" as `\u003c` and
- * "=" as `\u003d` — the literal regexes would never match the escaped form,
+ * "=" as `\u003d` (and ">" as `\u003e`) — the literal regexes would never match the escaped form,
  * so normalize those (and `&`) before matching.
  */
 export function parseMaxTokensCeiling(errText: unknown): number | null {
@@ -74,6 +86,7 @@ export function parseMaxTokensCeiling(errText: unknown): number | null {
   const normalized = errText
     .replace(/\\u003[cC]/g, "<")
     .replace(/\\u003[dD]/g, "=")
+    .replace(/\\u003[eE]/g, ">")
     .replace(/\\u0026/g, "&");
   // Evaluate clause by clause (split on ";", newlines and sentence ends — but
   // not on "...") so another parameter's ceiling on the same line is never
@@ -84,6 +97,15 @@ export function parseMaxTokensCeiling(errText: unknown): number | null {
     if (inclusive) return plausibleCeiling(Number(inclusive[1]));
     const exclusive = /max_tokens[^\n]*?expected a value\s*<\s*(\d+)/i.exec(clause);
     if (exclusive) return plausibleCeiling(Number(exclusive[1]) - 1);
+    // Anthropic: "max_tokens: 100000 > 64000, which is the maximum allowed number of output tokens".
+    const anthropic =
+      /\bmax_tokens\s*:\s*\d+\s*>\s*(\d+)\s*,\s*which is the maximum allowed number of output tokens/i.exec(
+        clause
+      );
+    if (anthropic) return plausibleCeiling(Number(anthropic[1]));
+    // DashScope: "Range of max_tokens should be [1, 32768]".
+    const range = /Range of max_tokens should be\s*\[\s*\d+\s*,\s*(\d+)\s*\]/i.exec(clause);
+    if (range) return plausibleCeiling(Number(range[1]));
   }
   return null;
 }

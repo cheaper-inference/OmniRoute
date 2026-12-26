@@ -4,10 +4,10 @@
 
 ---
 
-Sahib tərəfindən icra edilməli əməliyyat. Settings → Branches → Add rule vasitəsilə və ya aşağıdakı əmrlə tətbiq edin:
+Sahibin hərəkəti. Parametrlər vasitəsilə müraciət edin → Filiallar → Qayda əlavə edin və ya:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Scorecard Branch-Protection göstəricisini 0-dan yuxarı qaldırır. `enforce_admins:false` mövcud
-irəli birləşdirmə axınının işlək qalmasını təmin edir; sabitləşdikdən sonra `true` olaraq sərtləşdirin.
+Lifts Scorecard Branch-Protection from 0. `enforce_admins:false` mövcud irəli birləşmə axınını işlək saxlayır; sabit bir dəfə `true` -ə qədər sıxın.

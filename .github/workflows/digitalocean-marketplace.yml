@@ -1,0 +1,172 @@
+name: DigitalOcean Marketplace image
+
+# The Packer kit pulls cheaperinference/omniroute:latest during the build. Check its digest
+# against the requested release first so a stale tag does not start a build for the wrong version.
+# A successful Docker publish for a stable tag can trigger the build and HTTPS smoke test.
+# workflow_run uses the workflow file and code on the default branch, which is the active
+# release/vX.Y.Z branch here, not main. DO_MARKETPLACE_AUTO is off by default; set it to build
+# to build and test or submit to also send the snapshot for review.
+
+on:
+  workflow_run:
+    workflows: ["Publish to Docker Hub"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Stable release to build (e.g. 3.8.55)"
+        required: true
+        type: string
+      submit:
+        description: "Submit the snapshot to DigitalOcean Marketplace for review"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace:
+    name: Build, test and submit the image
+    # Use a repository variable because job-level if cannot read environment variables.
+    # With automation off, the automatic job is skipped before the environment is created.
+    if: >-
+      github.repository == 'cheaper-inference/OmniRoute' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (contains(fromJSON('["build","submit"]'), vars.DO_MARKETPLACE_AUTO) &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.id == github.event.repository.id &&
+        contains(fromJSON('["push","release"]'), github.event.workflow_run.event) &&
+        startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
+    environment: digitalocean-marketplace
+    timeout-minutes: 90
+    concurrency:
+      group: digitalocean-marketplace
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check the published Docker tags
+        id: guard
+        env:
+          VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
+        run: node scripts/ci/digitalocean-marketplace.mjs guard
+
+      - name: Check the DigitalOcean credential
+        if: steps.guard.outputs.proceed == 'true'
+        env:
+          DIGITALOCEAN_API_TOKEN: ${{ secrets.DO_MARKETPLACE_TOKEN }}
+        run: |
+          if [ -z "$DIGITALOCEAN_API_TOKEN" ]; then
+            echo "::error::Set the DO_MARKETPLACE_TOKEN secret in the digitalocean-marketplace environment."
+            exit 1
+          fi
+
+      - name: List the team snapshots
+        id: snapshots
+        if: steps.guard.outputs.proceed == 'true'
+        env:
+          DIGITALOCEAN_API_TOKEN: ${{ secrets.DO_MARKETPLACE_TOKEN }}
+          VERSION: ${{ steps.guard.outputs.version }}
+          SKIP_EXISTING: ${{ github.event_name == 'workflow_run' }}
+        run: node scripts/ci/digitalocean-marketplace.mjs snapshots
+
+      - name: Set up Packer
+        if: steps.snapshots.outputs.proceed == 'true'
+        uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+        with:
+          version: "1.16.3"
+
+      - name: Install the DigitalOcean Packer plugin
+        if: steps.snapshots.outputs.proceed == 'true'
+        run: packer plugins install github.com/digitalocean/digitalocean v1.4.2
+
+      - name: Validate the Packer template
+        if: steps.snapshots.outputs.proceed == 'true'
+        working-directory: deploy/digitalocean
+        env:
+          # The template requires a non-empty token, and validate never calls the API.
+          DIGITALOCEAN_API_TOKEN: validate-only
+        run: packer validate template.json
+
+      - name: Build the snapshot
+        id: build
+        if: steps.snapshots.outputs.proceed == 'true'
+        working-directory: deploy/digitalocean
+        env:
+          DIGITALOCEAN_API_TOKEN: ${{ secrets.DO_MARKETPLACE_TOKEN }}
+          VERSION: ${{ steps.guard.outputs.version }}
+          MANIFEST_PATH: ${{ runner.temp }}/omniroute-packer-${{ github.run_id }}-${{ github.run_attempt }}.json
+          BUILD_LOG: ${{ runner.temp }}/omniroute-packer-${{ github.run_id }}-${{ github.run_attempt }}.log
+        run: |
+          set -o pipefail
+          packer build -color=false \
+            -var "image_name=omniroute-${VERSION}-${GITHUB_RUN_ID}" \
+            -var "manifest_path=${MANIFEST_PATH}" \
+            template.json | tee "$BUILD_LOG"
+          # Packer exits 0 once the snapshot exists, even when it could not delete its build
+          # Droplet or temporary SSH key (a token without delete permission). Stop here so the
+          # leftovers are removed and the token fixed before the smoke test creates another Droplet.
+          if grep -E -q 'Error (destroying droplet|cleaning up ssh key)' "$BUILD_LOG"; then
+            echo "::error::Packer left its build Droplet or temporary SSH key behind. Delete them in the DigitalOcean team and give the token delete permission."
+            exit 1
+          fi
+
+      - name: Read the snapshot ID
+        id: manifest
+        if: steps.snapshots.outputs.proceed == 'true'
+        env:
+          MANIFEST_PATH: ${{ runner.temp }}/omniroute-packer-${{ github.run_id }}-${{ github.run_attempt }}.json
+        run: node scripts/ci/digitalocean-marketplace.mjs manifest
+
+      - name: Smoke test the snapshot over HTTPS
+        id: smoke
+        if: steps.snapshots.outputs.proceed == 'true'
+        env:
+          DIGITALOCEAN_API_TOKEN: ${{ secrets.DO_MARKETPLACE_TOKEN }}
+          IMAGE_ID: ${{ steps.manifest.outputs.image_id }}
+        run: node scripts/ci/digitalocean-marketplace.mjs smoke
+
+      - name: Submit the snapshot or preview the request
+        id: submit
+        if: steps.snapshots.outputs.proceed == 'true'
+        env:
+          DIGITALOCEAN_API_TOKEN: ${{ secrets.DO_MARKETPLACE_TOKEN }}
+          DO_MARKETPLACE_APP_ID: ${{ vars.DO_MARKETPLACE_APP_ID }}
+          IMAGE_ID: ${{ steps.manifest.outputs.image_id }}
+          VERSION: ${{ steps.guard.outputs.version }}
+          DRY_RUN: ${{ ((github.event_name == 'workflow_dispatch' && inputs.submit) || (github.event_name == 'workflow_run' && vars.DO_MARKETPLACE_AUTO == 'submit')) && 'false' || 'true' }}
+        run: node scripts/ci/digitalocean-marketplace.mjs submit
+
+      - name: Read the Marketplace listing version
+        id: verify
+        if: ${{ !cancelled() && steps.guard.outputs.proceed == 'true' }}
+        env:
+          VERSION: ${{ steps.guard.outputs.version }}
+        run: node scripts/ci/digitalocean-marketplace.mjs verify
+
+      - name: Summarize the Marketplace run
+        if: ${{ !cancelled() && steps.guard.outputs.proceed == 'true' }}
+        env:
+          VERSION: ${{ steps.guard.outputs.version }}
+          IMAGE_ID: ${{ steps.manifest.outputs.image_id }}
+          BUILD: ${{ steps.build.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          SUBMISSION: ${{ steps.submit.outputs.status || steps.submit.outcome }}
+          TRIGGER: ${{ github.event_name }}
+          SNAPSHOT_SKIP: ${{ steps.snapshots.outputs.existing }}
+          SNAPSHOT_PROCEED: ${{ steps.snapshots.outputs.proceed }}
+          LISTING: ${{ steps.verify.outputs.listed_version }}
+        run: |
+          printf '\n### OmniRoute %s Marketplace image\n\n' "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Trigger: %s\n- Listing version: %s\n' "$TRIGGER" "${LISTING:-unavailable}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SNAPSHOT_PROCEED" = "false" ]; then
+            printf -- '- Build skipped because this snapshot already exists: %s\n' "$SNAPSHOT_SKIP" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf -- '- Snapshot ID: %s\n- Build: %s\n- HTTPS smoke and cleanup: %s\n- Submission: %s\n' \
+            "${IMAGE_ID:-unavailable}" "$BUILD" "$SMOKE" "$SUBMISSION" >> "$GITHUB_STEP_SUMMARY"

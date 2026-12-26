@@ -604,6 +604,16 @@ test("validateSceneDataResponse rejects WordPress '-1' CSRF sentinel", async () 
   assert.equal(payload.error.code, "authentication_required");
 });
 
+test("validateSceneDataResponse login error names the optional cookie connection", async () => {
+  const err = validateSceneDataResponse("<p>Please login to create videos</p>");
+  assert.ok(err, "Expected error response for an upstream login prompt");
+  assert.equal(err.status, 401);
+  const payload = await err.json();
+  assert.equal(payload.error.code, "authentication_required");
+  assert.match(payload.error.message, /wordpress_logged_in/i, "error must name the cookie");
+  assert.match(payload.error.message, /connection/i, "error must point to a connection");
+});
+
 test("VeoAIFreeWebExecutor fails fast on HTTP 403 + '-1' without polling or leaking cookies", async () => {
   globalThis.setTimeout = immediateButSafeTimeout as typeof setTimeout;
   const executor = new VeoAIFreeWebExecutor();

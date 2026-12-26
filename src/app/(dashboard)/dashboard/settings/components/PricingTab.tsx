@@ -20,6 +20,7 @@ import Notice from "@/shared/components/Notice";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import { FilterSelect, HeroStat, SyncMini } from "./PricingTabHelpers";
 import {
   fetchPricingBundle,
@@ -99,11 +100,15 @@ export default function PricingTab() {
   const t = useTranslations("settings");
   const tGlobal = useTranslations();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
+  const { schedule } = useResetTimeout();
 
-  const showStatus = useCallback((tone: "success" | "error" | "info", message: string) => {
-    setStatusMessage({ tone, message });
-    window.setTimeout(() => setStatusMessage(null), 4000);
-  }, []);
+  const showStatus = useCallback(
+    (tone: "success" | "error" | "info", message: string) => {
+      setStatusMessage({ tone, message });
+      schedule(() => setStatusMessage(null), 4000);
+    },
+    [schedule]
+  );
 
   const applyPricingBundle = useCallback((bundle: PricingBundle) => {
     if (bundle.catalog) setCatalog(bundle.catalog);
@@ -466,11 +471,10 @@ export default function PricingTab() {
       const payload = (await response.json().catch(() => ({}))) as {
         success?: boolean;
         modelCount?: number;
-        error?: string;
       };
 
       if (!response.ok || payload.success === false) {
-        throw new Error(payload.error || t("pricingSyncFailed"));
+        throw new Error(extractApiErrorMessage(payload, t("pricingSyncFailed")));
       }
 
       await loadData();
@@ -494,8 +498,8 @@ export default function PricingTab() {
     try {
       const response = await fetch("/api/pricing/sync", { method: "DELETE" });
       if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || t("clearSyncedPricingFailed"));
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(extractApiErrorMessage(payload, t("clearSyncedPricingFailed")));
       }
 
       await loadData();

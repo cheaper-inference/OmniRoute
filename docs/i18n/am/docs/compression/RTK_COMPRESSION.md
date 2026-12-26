@@ -147,6 +147,67 @@ RTK የተደጋገሙ መስመሮችን በሁለት እርስ በርሳቸው
 ማቧደን ደግሞ "ተመሳሳይ ቅርጽ ያላቸው ጥቃቅን ልዩነቶች" ያሉባቸውን ያስተናግዳል። ሁለቱም ማመልከቻዎች በ`key_value` ሰንጠረዥ ውስጥ የሚቀመጠው
 የ`rtkConfig` JSON አካል ናቸው (ከላይ ያለውን ውቅር ይመልከቱ)፤ ስለዚህ ቅንብሩ ዳግም ከተጀመረ በኋላም ይቆያል።
 
+## መዋቅራዊ አድራጊዎች (መርጦ መግባት)
+
+የመሳሪያ ውጤት በማጣሪያዎች ከመቁረጥ ይልቅ በቅርጸቱ ሊጠቃለል ይችላል. ይህ በነባሪነት ጠፍቷል እና ሁሉንም ይፈልጋል፡ የባህሪ ባንዲራ `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` ( [የባህሪ ባንዲራዎችን](../reference/FEATURE_FLAGS.md) ይመልከቱ)፣ `rtkConfig.enableRenderers: true`፣ `rtkConfig.applyToToolResults: true` እና የመጭመቂያ መመሪያው RTK የሚፈቅድ ጥያቄ (የ `safe` ጥያቄ RTK በጭራሽ አይሰራም፣ ስለዚህ እዚህ ዱካ ላይ በጭራሽ አይደርስም)። አንዳቸውም ሲጠፉ ውጤቱ ከውርስ የቧንቧ መስመር ባይት ጋር ተመሳሳይ ነው። ባንዲራ በጥያቄው አንድ ጊዜ በማመቅያው መግቢያ ነጥብ ላይ ይነበባል እና ጥያቄውን ወደ ማስታወሻ ቁልፍ እና ወደ መጭመቂያ ሰራተኛው ይጓዛል; ከ `stepConfig` ሊዘጋጅ አይችልም.
+
+የመጀመሪያው ቅርጸት የተዋሃደ `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`) ነው. እያንዳንዱን የፋይል ራስጌ፣ ጉልህ ሜታዳታ (የተፈጠሩ፣የተሰረዙ፣የተሰየሙ፣የተገለበጡ እና ሁነታ-የተቀየሩ ፋይሎች)፣ እያንዳንዱ hunk ራስጌ እና እያንዳንዱ የተለወጠ መስመር፣ በአንድ ፋይል `# +N -M` ቆጠራን ከጠቅላላው ግቤት ይሰላል እና የብሎብ መታወቂያዎችን እና ያልተለወጠ አውድ ያቆያል። መላኪያ በ `engines/rtk/renderers/structural.ts` ውስጥ ይኖራል
+
+- ከማንኛውም ማጣሪያ፣ መሟጠጥ ወይም መቆራረጥ በፊት በዋናው ውፅዓት ላይ ይሰራል። ተቀባይነት ያለው ማጠቃለያ በቀጥታ ወደ token ሒሳብ እና ጥሬ-ውጤት ማቆየት ይሄዳል።
+- ቅርጸቱ የሚመጣው ከተዛመደው የሼል ትዕዛዝ (`git diff` / `git show`) ሲሆን አንድ ሲኖር ነው, አለበለዚያ በመጀመሪያው መስመር ላይ ካለው ልዩነት ፊርማ. የሼል ያልሆኑ መሳሪያዎች፣ ረዳት ጽሁፍ እና ኮድ ብሎኮች በጭራሽ እዚህ አይተላለፉም፣ ከአንድ በስተቀር፡ የቤተኛ `Grep` መሳሪያ (ከዚህ በታች ያለውን “ተዛማጆች ፍለጋ” ይመልከቱ)፣ በመሳሪያ ስም ተመርጧል። በምላሾች አካል ውስጥ ብቁ የሆነ `local_shell_call_output` ብቻ ነው። Anthropic `tool_result` በ `is_error: true` ምልክት የተደረገባቸው ወይም `cache_control` የተሸከሙ ብሎኮች ሳይነኩ ይመለሳሉ፣ ልክ እንደበፊቱ።
+- በታማኝነት ሊጠቃለል የማይችል የታወቀ ልዩነት ይመለሳል** ያልተለወጠ** ጥምር (ማዋሃድ) ልዩነቶች፣ የግጭት ምልክቶች፣ ሁለትዮሽ ክፍሎች (`Binary files … differ`፣ `GIT binary patch`)፣ የታወጁ የመስመር ቆጠራቸው የማይዛመድ hunks፣ የቃላት-ልዩነት ውጤት (`--word-diff`፣ `--color-words`፣ ወይም hunk ያልተለወጠ መስመር)፣ የተቆራረጡ ክፍሎች ወይም ተከታይ ጽሑፍ። ማጠቃለያው `maxLinesPerResult` / `maxCharsPerResult` ሲያልፍም ተመሳሳይ ነው ( `effectiveMaxLines` የኃይለኛነት ልኬት በኋላ፣ከአንድ መስመር በታች ፈጽሞ የማይሄድ፣ስለዚህ `maxLinesPerResult` `0` አንድ መስመር ባጀት እዚህ ልክ እንደ ውርስ መንገድ ነው) ወይም በቶከኖች ያነሰ አይደለም።
+- የትንታኔ ጣሪያ፡ ግቤት ከ 512 KiB በላይ፣ 8,192 መስመሮች ወይም 16 KiB (UTF-8 bytes) በአንድ መስመር ላይ ተንታኙን በመዝለል የድሮውን RTK ይጠቀማል። ደንቡ `rtk:structural:over-budget` ተመዝግቧል ስለዚህ ክስተቱ ሊለካ ይችላል.
+- ከትእዛዙ ጋር የሚዛመድ ፕሮጀክት ወይም አለምአቀፍ ማጣሪያ፣ ማንኛውም በግልፅ የነቃ ማጣሪያ፣ ወይም የተዛመደው ማጣሪያ በግልፅ መጥፋቱ የቅርስ መንገዱን ይጠብቃል። `rtkConfig.renderers` ፈቃዱ ዝርዝር ከቅርጸት ስም (`git-diff`፣ `shell-grep`፣ `git-status`፣ `docker-logs`፣ `json-output`፣ `aws`፣ ለሙከራ ውፅዓት ሯጭ ስም እና ከታች ካሉት የዝርዝር ቅርጸቶች) ጋር ይዛመዳል።
+
+### የፋይል ዝርዝሮች
+
+`engines/rtk/renderers/fileListing.ts` የማውጫ እና የፋይል ዝርዝሮችን ያጠቃልላል። እያንዳንዱ ስም እና መንገድ ይጠበቃል; ምንም የመንገድ መረጃ የሌላቸው አምዶች ብቻ ናቸው የሚጣሉት። የፍቀድ ስሞች በቅንፍ ውስጥ።
+
+| ምንጭ (`rtkConfig.renderers` ስም)             | እውቅና ያገኘው በ                                                                                                                                                  | ማጠቃለያ                                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                       | ተዛማጅ ትዕዛዝ `l` ከያዘ አጭር አማራጭ ክላስተር ጋር                                                                                                                          | `total` መስመር፣ ከዚያ `mode size name` በእያንዳንዱ ግቤት (ሲምሊንኮች `name -> target` ያቆያሉ)። የአገናኝ ቆጠራዎች እና ቀኖች ተጥለዋል; በእያንዳንዱ መስመር ላይ ያለው ተመሳሳይ owner/group አንድ `owner:group` መስመር ይሆናል፣ አለበለዚያ በእያንዳንዱ መግቢያ ላይ ይቆያል።   |
+| `find` (`shell-find`)                      | ተዛማጅ ትእዛዝ                                                                                                                                                    | በመጀመሪያ መልክ በቅደም ተከተል እንደ `dir/ (N)` እና N የተገቡ ስሞች በማውጫ የተከፋፈሉ ዱካዎች። ከ3 ያነሱ ግቤቶች ያሉት ማውጫ ሙሉ መንገዶቹን ይጠብቃል።                                                                                                   |
+| `tree` (`shell-tree`)                      | ተዛማጅ ትእዛዝ፣ ወይም (ምንም ትዕዛዝ የለም) ስርወ መስመር፣ በመስመር 2 ላይ ያለ ማገናኛ እና ግርጌ ቁጥራቸው የሚዛመድ                                                                                | ቁምፊዎችን ከመሳል ይልቅ በየደረጃው ሁለት ቦታዎች (ዩኒኮድ፣ ASCII እና የማይሰበር-የቦታ አቀማመጥ)፣ `/` ልጆች ካሉት ማውጫ በኋላ ግርጌ በቃል ይቀመጥ ነበር።                                                                                                   |
+| ቤተኛ `Glob` እና ማውጫ ዝርዝሮች (`native-listing`) | የመሳሪያ ስም `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` or `dir` (ማንኛውም ጉዳይ) | በአንድ መስመር አንድ መንገድ፣ እንደአማራጭ ከ `Found N files` ራስጌ ጀርባ ቁጥሩ መመሳሰል አለበት። እንደ `find` ተመድቦ፣ ነገር ግን የማውጫው ሲቀየር የመንገዱ ሩጫ ያበቃል፣ ምክንያቱም የግሎብ ውጤት ቅደም ተከተል ትርጉም ያለው ነው። የ `tool_result` /የመሳሪያ መልእክት ፖስታ በጭራሽ አይነካም። |
+
+ዝርዝር ተመልሷል** ያልተለወጠ** የትኛውም መስመር ያልተከፋፈለ ሲሆን፡ የምርመራ (`find: …: Permission denied`፣ `ls: cannot open …`)፣ የመቁረጥ ማስታወሻ፣ የፍለጋ ግጥሚያዎች (`path:12:text`)፣ የተሳሳተ `Found N` ወይም የዛፍ ግርጌ ብዛት፣ የተቀላቀለ CRLF/LF መጨረሻዎች (ብቸኛ CR የስም አካል ሊሆን ይችላል) ወይም አቀማመጡን የሚቀይር አማራጭ (`ls -i` `-J` `-R`/`--full-time`፣ `find -exec` `tree -f` `-printf`/`-print0`/`-ls` `-F` `-s`። CRLF ዝርዝሮች ይነበባሉ እና በ LF ይጠቃለላሉ። `ls` ያለ `-l`፣ `head`/`tail`/`sort`/`uniq`/`cat` በስተቀር ወደ ማንኛውም ነገር የሚያስገባ ፓይፕ እና `find` ወይም `ls` ውጤት ያለ ምንም ተዛማጅ ትእዛዝ በውርስ መንገድ ላይ ይቆዩ። በቶከኖች ውስጥ ያለ ቁጠባ፣ ወይም ከ RTK መስመር እና የቁምፊ ወሰን በላይ፣ ዋናው እንዲሁ ይቀመጣል።
+
+### ግጥሚያዎችን ይፈልጉ (`rg`፣ `grep`፣ `ag`፣ ቤተኛ `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`፣ ቅርፀት `shell-grep`) የይዘት ሁነታ ፍለጋ ውፅዓትን ያጠቃልላል፣ እያንዳንዱ መስመር `path:line:text` (`rg -n`, `grep -rn`) የሆነበት። በፋይል ፣ በመጀመሪያ በሚታየው ቅደም ተከተል ፣ መንገዱን ፣ አጠቃላይ የግጥሚያዎች ብዛት ፣ የመጀመሪያዎቹ አምስት ግጥሚያዎች በቃል (የመስመር ቁጥር ተካትቷል) እና የ `(+N omitted)` ቆጠራን ያቆያል። ባለ አንድ መስመር `N matches in M files` ራስጌ ማጠቃለያውን ይከፍታል። ትዕዛዙ የሚታወቀው ከተዛማጅ የሼል ጥሪ (`rg`, `grep`, `ag`) ነው እና ውጤቱም እንደ ግጥሚያ ዝርዝር መከፈት አለበት፣ ይህ ካልሆነ ግን የድሮው መንገድ ይሄዳል። ለ `rg` እና `grep` ትዕዛዙም የመስመር ቁጥሮችን መጠየቅ አለበት (`-n`, `--line-number`, `--vimgrep`; የመጨረሻው `-n` / `-N` / `--no-line-number` ያሸንፋል): ያለ እነርሱ የቁጥር ቅድመ ቅጥያ የፋይል ይዘት እንጂ አካባቢ አይደለም, ስለዚህ ውጤቱ ሳይለወጥ ተመልሶ ይመጣል.
+
+ቤተኛ `Grep` መሳሪያ በመሳሪያው ስም (ጉዳይ-ኢንሰሲቲቭ) በ `NATIVE_TOOL_ROUTES` በ `structural.ts` ውስጥ ይመራል፣ ምክንያቱም RTK የሼል ባልሆኑ መሳሪያዎች ላይ የሼል ማጣሪያዎችን በጭራሽ አይሰራም። የይዘት-ሁነታ ውፅዓት በተመሳሳይ መንገድ ይጠቃለላል; አማራጭ `Found N matches` ራስጌ እና የ `[Showing results with pagination = …]` ግርጌ በቃል ይቀመጣሉ፣ ስለዚህ ፖስታው ይኖራል። `files_with_matches`, ቆጠራ እና "ምንም ተዛማጆች የሉም" ውጽዓቶች እንደ ግጥሚያ ዝርዝር አይከፈቱም እና በቀድሞው መንገድ ላይ ይቆያሉ.
+
+አቅራቢው ሙሉውን ዝርዝር ያጸድቃል እና የማይመጥነው በመጀመሪያው መስመር ላይ ውድቅ ያደርጋል፡ የአውድ መስመር (`path-12-text`) ወይም `--` መለያየት፣ `Binary file … matches` ማስታወቂያ፣ I/O እንደ `rg: … No such file or directory` ያለ ስህተት፣ ባዶ መስመር፣ ቁጥራዊ ያልሆነ የመስመር መስክ ወይም አሻሚ ኮሎን ያለው መንገድ (የ Windows ድራይቭ መንገድ)። ትክክለኛ ተጀምሮ ባልታወቀ መስመር የሚጨርስ ዝርዝር ስለዚህ ሙሉ በሙሉ ይመለሳል፣ ከፊል ቆጠራ በፍፁም።
+
+### Git ሁኔታ (`git status --porcelain`፣ `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`፣ ቅርጸት `git-status`) የሚቀበለው የጽሑፍ v1 ቅርፅን ብቻ ነው፡ አማራጭ `## branch` መስመር፣ ከዚያ `XY path` ግቤቶች። የቅርንጫፉን መስመር በቃላት ያስቀምጣል እና ግቤቶችን ወደ `staged`, `unstaged`, `unmerged`, `untracked` እና `ignored` ይከፍላል, እያንዳንዱም ከጠቅላላው ጋር. በሁለቱም ዘንጎች ላይ የተለወጠ ፋይል (`MM`) በሁለቱም ስር ይታያል, በእያንዳንዱ ዘንግ ፊደል; ዳግም ስሞች እና ቅጂዎች ሁለቱንም ጎኖች ያስቀምጣሉ (`R old.ts -> new.ts`). ደረጃ የተደረገ፣ ያልተደራጁ እና ያልተዋሃዱ ግቤቶች ሙሉ በሙሉ ተዘርዝረዋል። ያልተከታተሉ እና ችላ የተባሉ ፋይሎች በአጠቃላይ እና የመጀመሪያዎቹ ሶስት ስሞቻቸው በማውጫ ይመደባሉ. የተጠቀሱ ዱካዎች (ስሞች ከክፍተት ወይም ልዩ ባይት ጋር) እንደተፃፉ ተዘርዝረዋል እንጂ እንደገና አልተሰበሰቡም።
+
+ትዕዛዙ ለዚህ ቅርጸት መጠየቅ አለበት (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); በሰው የሚነበበው `git status` በቀድሞው መንገድ ላይ ይቆያል። `-z` ውፅዓት (NUL ተለያይቷል)፣ porcelain v2፣ የቀለም ኮዶች፣ ያልታወቁ የሁኔታ ፊደላት፣ ሁለቱም ወገኖች የሌሉበት ስም መቀየር፣ ከመጀመሪያው ወይም ማንኛውም የባዘነው መስመር በኋላ ያለው `##` መስመር ሙሉ በሙሉ ይመለሳሉ `-z` እና v2 ከትዕዛዙ ብቻ ይታወቃሉ ስለዚህም ወደ ቁርጥራጭ ማጣሪያ ፈጽሞ አይደርሱም።
+
+### የሩጫ ውፅዓትን ፈትኑ (Vitest፣ Jest ፣ pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) በተረጋገጠ ሁኔታ ያለፈውን የሙከራ ሩጫ ጠቅለል አድርጎ ይገልጻል። ቅርጸቱ የተሰየመው በተዛማጅ ትዕዛዝ (`vitest`, `jest`, `pytest`, እንዲሁም ከ `npx`, `pnpm exec`, `yarn`, `python -m` እና `uv run` በስተጀርባ ነው); እንደ `npm test` ያሉ የጥቅል ስክሪፕት መስመሮችን ብቻ ነው ውጤቱ ራሱ ሯጩን ሲለይ። ያለ ትዕዛዝ ምንም አይገመትም. የ `rtkConfig.renderers` የፈቃድ ዝርዝር ስሞች `test-vitest`፣ `test-jest` እና `test-pytest` ናቸው እና ተቀባይነት ያለው ማጠቃለያ `rtk-render:test-summary` ተሰጥቷል።
+
+- **ተቀምጧል፡** የሯጩ የራሱ ድምር (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` እና የመጨረሻው `N passed, M skipped in Xs` መስመር ) ከአንድ መስመር ማስታወሻ ጀርባ የተቀሩ የእድገት መስመሮች ብዛት። በፋይል ማለፍ፣ በሙከራ እና በሂደት-ነጥብ መስመሮች ተጥለዋል።
+- **ምደባ ጥብቅ ነው.** ውጤቱ የሚነበበው ANSI ኮዶች ሲወገዱ ነው (ማጠቃለያው ምንም አይይዝም) እና እያንዳንዱ ባዶ ያልሆነ መስመር ለማለፊያ ሩጫ ሯጭ ያትማል። የሯጮቹ ቆጠራዎች እርስበርስ መስማማት አለባቸው (የተገለጸው ድምር ውጤቱን እኩል ነው) እና ከሂደቱ መስመሮች ጋር (pytest dots እና `PASSED` መስመሮች ከመጨረሻው ቆጠራ ጋር፣ Vitest እና Jest per-file መስመሮች ከፋይሉ እና ከሱት ቆጠራ ጋር) እና የመጨረሻው ማጠቃለያ መኖር አለበት። `failed: 0` / `0 failed` ተቀባይነት አለው; ከዜሮ በላይ የሆነ ያልተሳካ ወይም የስህተት ቆጠራ የለም። የ `renderTestGreen` (`hasFailureSignal`) ውድቀት ጠባቂዎች በተቀመጡት መስመሮች ላይ ይሮጣሉ.
+- **ሌላ ማንኛውም ነገር ሙሉ በሙሉ ይመለሳል** , ለሌጋሲ ማጣሪያዎች ያልተሰጠ፡- አለመሳካት፣ ቅጽበተ-ፎቶ ልዩነት ወይም ቁልል ዱካ፣ ኮንሶል ወይም `stdout |` ብሎክ፣ ፓይትስት ማስጠንቀቂያዎች፣ የሽፋን ሠንጠረዦች፣ የጠፋ ወይም የተቆራረጡ ማጠቃለያ፣ የቃል የጄስት ርዕሶች፣ xdist ወይም የሰዓት ሁነታ ውፅዓት፣ ተርሚናል የመልሶ ማድረጊያ ኮዶች (የጠቋሚ እንቅስቃሴ፣ መስመር መደምሰስ)፣ የማይጨምር ወይም የማይጨምር ሯጭ።
+- ከላይ ባለው የትንታኔ ጣሪያ ላይ ግቤት አሁንም የድሮውን RTK ይጠቀማል (በጣራው ላይ ያለው የሙከራ ትዕዛዝ `rtk:structural:over-budget` ይመዘግባል)።
+
+**ተደጋጋሚ ምዝግብ ማስታወሻዎች** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, የቅርጸት ስም `docker-logs`). ቅርጸቱ የሚመጣው ከተዛመደው ትዕዛዝ ብቻ ነው። አቅራቢው ባይት ተመሳሳይ፣ ተከታታይ እና መደበኛ (ደረጃዎች `TRACE`፣ `DEBUG`፣ `INFO`፣ `NOTICE`፣ ከአማራጭ የቅንብር ቅድመ ቅጥያ እና የጊዜ ማህተም ጋር) `>= 3` መስመሮችን ሩጫ ወደ የመጀመሪያው መስመር እና `[N repetições omitidas]` ያፈርሳል፣ `N` የመስመሮች ብዛት ወደቀነሰበት። ከተመሳሳይ ረዳት ጋር ሩጫዎችን ይቆጥራል `identicalRunLength` የተቀረው ሁሉ በቃል እና በቅደም ተከተል ይገለበጣል፡ የምርመራ ደረጃዎች (`WARN`, `ERROR`, `FATAL`, ...) በሚደጋገሙበት ጊዜም ቢሆን, ከጋራ ከባድነት መዝገበ ቃላት ያልተሳካ ቃል የሚጠቅሱ የተለመዱ መስመሮች ወይም ውጤትን (`started`, `finished`, `listening`, ...), ቀጣይ መስመሮች (የተለመዱ ክፈፎችን, ሸክሞችን, ባዶ መስመሮችን በባለቤትነት ይይዛሉ). በማናቸውም መስመር የሚለያዩ ሁለት ፍንዳታዎች ለየብቻ ይቆጠራሉ። ቀደም ሲል የጠለፋ ምልክት ማድረጊያ መስመርን የያዘ ግብአት አሻሚ ነው እና ሳይለወጥ ይመለሳል፣ እንደማንኛውም ለመደርደር የማይሮጥ ጽሑፍ።
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) አንድ የተገባ JSON ሰነድ ያጠቃልላል። ሙሉውን ጽሑፍ በ `JSON.parse` ያጸድቃል ከዚያም በቶከኖች (space, tab, CR, LF) መካከል ያለውን ነጭ ቦታ ብቻ በመስመራዊ string-aware ቅኝት ያስወግዳል, ስለዚህ ውጤቱ እንደገና ተከታታይነት ያለው አይደለም: የቁልፍ ማዘዣ, የተባዙ ቁልፎች, የቁጥር ሌክሰሞች (`9007199254740993`, `1.50`, `1E+400`) እና ሕብረቁምፊ ከውስጥ ወጣ - እና በገመድ ተይዟል.
+
+- ማዘዋወር፡- ተዛማጅ ትዕዛዙ `jq`፣ `cat <file>.json` ወይም `aws` ከምንም `--output` ባንዲራ ወይም `--output json` ጋር መሆን አለበት (ሌላ ማንኛውም `--output` በቀሪው መንገድ ላይ ይቆያል)። ጽሑፉ በ `{` ወይም `[` መጀመር አለበት። ያለ ትእዛዝ ጥሪ ወደ JSON በጭራሽ አይተላለፍም። የ `rtkConfig.renderers` የፈቃድ ዝርዝሩ `json-output` ለ `jq`/`cat` እና `aws` ለ `aws` ይዛመዳል፣የቅርስ ፈላጊው የሚጠቀመው ተመሳሳይ ስሞች ናቸው።
+- ቀድሞውንም የታመቀ JSON ወይም የሚወገድበት ቦታ የሌለው ሰነድ ተመልሷል** ያልተለወጠ** . ምንም ናሙና ወይም መቅረት ሁነታ የለም.
+- በትክክል አንድ ትክክለኛ ሰነድ ያልሆነ ጽሑፍ (የተቆራረጠ፣ ተከታይ ነጠላ ሰረዝ፣ በርካታ የተጣመሩ ሰነዶች፣ ተከታይ ቃላት) ሳይለወጥ ይመለሳል።
+- `maxCharsPerResult` የማይመጥን የታመቀ ሰነድ ሳይለወጥ ይመለሳል፣ እንደማንኛውም ሌላ ቅርጸት።
+- በመተንተን ጣሪያ ላይ ግቤት (512 KiB፣ 8,192 መስመሮች፣ 16 KiB በአንድ መስመር) ተንታኙ (`rtk:structural:over-budget`) ሳይጠራ ወደ ውርስ RTK ይሄዳል።
+- መዋቅራዊው መንገድ በርቶ፣ ወደ JSON የሚተላለፈው ጥሪ ከአሁን በኋላ ወደ ውርስ `structured-table` አመልካች ላይ አይደርስም፡- JSON የነገሮች ድርድር በእያንዳንዱ ረድፍ እና አምድ የታመቀ ወይም ሳይበላሽ ይቀመጣል፣ ወደ ጠረጴዛ ከመቁረጥ ይልቅ። የሰንጠረዡ አቅራቢው አልተቀየረም እና አሁንም እያንዳንዱን ሌሎች ጉዳዮችን ያገለግላል (ባንዲራ ያጥፉ፣ ከበጀት በላይ ግብዓት፣ የተለየ ትዕዛዝ)።
+
 ## የኮድ አስተያየቶችን ማስወገድ (`stripCodeComments` / `preserveDocstrings`)
 
 `rtkConfig.applyToCodeBlocks` ሲነቃ፣ RTK በአጥር ከተከበቡ የኮድ ብሎኮች ውስጥ ያሉ አስተያየቶችንም ማስወገድ ይችላል፦
@@ -302,15 +363,15 @@ DATA_DIR/rtk/raw-output/
 AWS access keys፣ እና በምደባ ቅርጽ የተጻፉ `token=...`፣ `secret=...`፣ `password=...` እሴቶችን ያካትታል። ትንታኔዎች
 የማመሳከሪያ id፣ መጠን እና hash metadata ብቻ ያከማቻሉ።
 
-## የማረጋገጫ ጌት
+## በርን ያረጋግጡ
 
-የተወሰነው (focused) የማረጋገጫ ጌት ውስጣዊ የተገነቡ የውስጣዊ መስመር (inline) ማጣሪያ ሙከራዎችን ወደ ውጫዊ ትእዛዞች ሳይወጣ (shell out) ያስኬዳል፦
+ያተኮረው የማረጋገጫ በር አብሮገነብ የውስጠ-መስመር ማጣሪያ ሙከራዎችን ወደ ውጫዊ ትዕዛዞች ሳይሸሽ ይሰራል፡
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-verify.test.ts
 ```
 
-ሰፊው የ RTK ጌት ይህ ነው፦
+ሰፊው RTK በር፡-
 
 ```bash
 node --import tsx/esm --test \
@@ -319,7 +380,7 @@ node --import tsx/esm --test \
   tests/unit/compression/context-compression-api.test.ts
 ```
 
-ሰፊውን የማጽጃ (compression) ጌት ከመልቀቅ (release) በፊት ያስኬዱ፦
+ከመልቀቁ በፊት ሰፊውን የመጨመቂያ በር ያሂዱ፡-
 
 ```bash
 node --import tsx/esm --test \
@@ -340,61 +401,71 @@ node --import tsx/esm --test \
 
 ---
 
-## የጥንካሬ ደረጃዎች (v3.8.16+)
+## የጥንካሬ ደረጃዎች (v3.8.16 +)
 
-RTK በ**ኮምፕሬሽን ማጠናከር** እና በ**ደህንነት** መካከል ሚዛን የሚሰጡ **3 የጥንካሬ ደረጃዎችን** ይደግፋል። ደረጃው በእንጂኑ ኮንፊግ ውስጥ ባለው `config.intensity` ይወሰናል።
+RTK ይደግፋል** 3 የጥንካሬ ደረጃዎች** መካከል ያለውን የንግድ ልውውጥ** መጨናነቅ ጠበኝነት** እና** ደህንነት** . ደረጃው የሚዘጋጀው በሞተር ውቅረት ውስጥ በ `config.intensity` በኩል ነው።
 
-### 3ቱ ደረጃዎች
+### 3 ደረጃዎች
 
-| ደረጃ              | የማጭበርበር ገደብ   | የቶከን ቁጠባ | አደጋ      | ምርጥ የሚሆንለት              |
-| ---------------- | ------------- | -------- | -------- | ----------------------- |
-| `minimal`        | በክፍል 24 መስመሮች | ~20-40%  | በጣም ዝቅተኛ | ወሳኝ አውድ ያለው ምርት         |
-| `standard` (ነባሪ) | በክፍል 24 መስመሮች | ~50-70%  | ዝቅተኛ     | የዕለት ተዕለት ኮዲንግ ክፍለ ጊዜዎች |
-| `aggressive`     | በክፍል 16 መስመሮች | ~70-90%  | መካከለኛ    | ረጅም ክፍለ ጊዜዎች፣ ከፍተኛ ቁጠባ  |
+| ደረጃ              | የመስመር በጀት (`maxLinesPerResult` x) | ጭንቅላት / ጅራት ተጠብቆ ቆይቷል | የማስመሰያ ቁጠባዎች | ስጋት      | ምርጥ ለ                    |
+| ---------------- | --------------------------------- | --------------------- | ------------ | -------- | ------------------------ |
+| `minimal`        | x1.5 (180 መስመሮች በነባሪ 120)         | 24 / 24               | ~20-40%      | በጣም ዝቅተኛ | ወሳኝ አውድ ያለው ምርት          |
+| `standard` (ነባሪ) | x1 (120 መስመሮች)                    | 24 / 24               | ~50-70%      | ዝቅተኛ     | ዕለታዊ የኮድ ክፍለ ጊዜዎች        |
+| `aggressive`     | x0.5 (60 መስመሮች)                   | 16 / 16               | ~70-90%      | መካከለኛ    | ረጅም ክፍለ ጊዜዎች፣ ከፍተኛ ቁጠባዎች |
 
-### ማጭበርበሩ የሚሆንበት ቦታ
+ጥንካሬ የሚለካውን ብቻ ነው።**line/char በጀት** . የደህንነት መቀየሪያ አይደለም፡ እያንዳንዱ የማጣሪያ ደረጃ በየደረጃው ይሰራል፣ስለዚህ `minimal` አሁንም መስመሮቹን የማጣሪያ `dropPatterns` ግጥሚያ ይጥላል እና አሁንም `includePatterns` ውን ይተገበራል።
 
-የማጭበርበሩ ገደብ `lineFilter.ts` ላይ ተጽእኖ ይኖረዋል፦
+### መቆራረጡ በሚከሰትበት ቦታ
+
+በጀቱ በ `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) ይሰላል፣ ወደ `maxLinesPerResult` / `maxCharsPerResult` በጥሪው ቦታ (`index.ts:369-374`) ይሰላል እና በ `smartTruncate()` (`engines/rtk/smartTruncate.ts`) ተፈጻሚ ነው
 
 ```ts
-// ከ open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-የእያንዳንዱ ክፍል **መጀመሪያ** (head) እና **መጨረሻ** (tail) ሁለቱም ይቆያሉ፤ ማጭበርበር ሲጀምር መካከለኛው ይዘት ይጣላል።
+ሁለቱም** ጭንቅላት** እና** ጅራት** የእያንዳንዱ ክፍል ተጠብቀዋል; መቆራረጥ ሲጀምር መካከለኛ ይዘት ይቋረጣል። የክብደት መስመሮች እና የማጣሪያ `preserve.*Patterns` የሚዛመዱ መስመሮች ከእነዚያ ቁርጥራጮች ውጭ ይቀመጣሉ፣ እና የ `[rtk:truncated N lines]` ማርከር ከቻር ማለፊያ በኋላ ይደገማል፣ ስለዚህ በጽሁፉ ውስጥ ያለው ቁጥር ሁልጊዜ ከጎደለው ጋር ይዛመዳል።
 
-### ምን ይቆያል እና ምን ይቆረጣል
+### ምን ይቀራል እና ምን ይቆረጣል
 
-| ይዘት                     | minimal  | standard | aggressive |
-| ----------------------- | -------- | -------- | ---------- |
-| ስህተቶች / stack traces    | ✅ ቆይቷል  | ✅ ቆይቷል  | ✅ ቆይቷል    |
-| የሙከራ ውድቀቶች              | ✅ ቆይቷል  | ✅ ቆይቷል  | ✅ ቆይቷል    |
-| የbuild ስህተቶች            | ✅ ቆይቷል  | ✅ ቆይቷል  | ✅ ቆይቷል    |
-| የተሳኩ ሙከራዎች (ዝርዝር)       | ✅ ቆይቷል  | 🟡 ተጠምዟል | 🟡 ተጠምዟል   |
-| የተለመደ ውጤት (የመረጃ ምዝገባዎች) | 🟡 ተጠምዟል | 🟡 ተጠምዟል | ❌ ተጥሏል    |
-| የእድገት አሞሌዎች             | 🟡 ተጠምዟል | ❌ ተጥሏል  | ❌ ተጥሏል    |
-| ባነር / ASCII art         | 🟡 ተጠምዟል | ❌ ተጥሏል  | ❌ ተጥሏል    |
+| ይዘት                          | ዝቅተኛ     | መደበኛ     | ጠበኛ      |
+| ---------------------------- | -------- | -------- | -------- |
+| ስሕተቶች/መከታተያ ቁልል              | ✅ ተጠብቋል | ✅ ተጠብቋል | ✅ ተጠብቋል |
+| የሙከራ ውድቀቶች                   | ✅ ተጠብቋል | ✅ ተጠብቋል | ✅ ተጠብቋል |
+| ስህተቶችን ይገንቡ                  | ✅ ተጠብቋል | ✅ ተጠብቋል | ✅ ተጠብቋል |
+| የፍተሻ ማለፊያዎች (በቃል)            | ✅ ተጠብቋል | 🟡 ወደቀ   | 🟡 ወደቀ   |
+| መደበኛ ውጤት (የመረጃ ምዝግብ ማስታወሻዎች) | 🟡 ወደቀ   | 🟡 ወደቀ   | ❌ ወደቀ   |
+| የሂደት አሞሌዎች                   | 🟡 ወደቀ   | ❌ ወደቀ   | ❌ ወደቀ   |
+| ባነር / ASCII ጥበብ              | 🟡 ወደቀ   | ❌ ወደቀ   | ❌ ወደቀ   |
+
+### የመስመር ደረጃዎች ዋስትናዎች
+
+- **የውጤት መስመሮች ይተርፋሉ.** የመውጫ ሁኔታ መስመር (`exit code 0` / `exit code 1`)፣ አቢይ ሆሄያት ማስመሰያ ለምሳሌ በማለፊያ ቼክ ላይ የሚታተሙት ስክሪፕቶች፣ እና የቧንቧ መስመር የራሱ `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` ማርከሮች ከ `dropPatterns` ነፃ ናቸው፣ ሁል ጊዜ በ `includePatterns` የሚጠበቁ እና በጭራሽ አይወድቁም (`severityVocabulary.ts:isOutcomeLine`፣ ከ `lineFilter.ts` ይባላል)። የቃል በሙከራ መስመሮች (በየሙከራ በ `ok` የሚያልቅ ወይም `PASS` መስመር የሙከራ ፋይል የሚል ስያሜ) አሁንም ሊጣል የሚችል ነው፡ ለዛ ነው jest/cargo የሚያካትተው ዝርዝሮች።
+- **ማጣሪያ መስመሮችን መሰረዝ የሚችለው ትዕዛዙ ሲረጋገጥ ብቻ ነው።** የማጣሪያ ምርጫ እንዲሁ ወደ ማጣሪያው የራሱ `match.patterns` ይመለሳል፣ እና አንዱ ይዘት የሚመታ በራስ መተማመን `0.25` ነው። የመስመር መሰረዝ ደረጃዎች (`includePatterns` / `dropPatterns` / `collapsePatterns`) ስለዚህ የማወቂያ መተማመን `>= 0.5` ወይም የማጣሪያው የራሱ `commands` ንድፍ ከተገኘው ትዕዛዝ (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`) ጋር የሚዛመድ ያስፈልገዋል። በደካማ ማስረጃ ማጣሪያው አሁንም የ preserve/priority ንድፎችን ያበረክታል፣ ምንም ነገር መሰረዝ አይችልም።
+- **የብዝሃ-ፋይል ውጤቶች በአንድ ፋይል ተሽረዋል።** ብዙ ፋይሎችን (`--- path ---`, `=== path ===`, `<file path=...>`) የሚያገናኝ መሳሪያ ውጤት ወደ ክፍልፋዮች ተከፍሏል እና እያንዳንዱ የራሱን ራስጌ እና የእራሱን ይዘት ቁራጭ ይይዛል, እያንዳንዱም የራሱ ጠብታ ብዛት (`smartTruncate.ts:splitFileSegments`). ከሁለት ያነሱ ራስጌዎች አልተከፋፈሉም ማለት ነው፣ ስለዚህ አንድ ፋይል ንባብ በጭራሽ አይቀየርም።
+- **ሼል ያልሆነ ንባብ በአንድ የይዘት ፈላጊ መምታት ላይ አልተካተተም።** ለ `read`/`glob`/`grep` የቅጥ መሣሪያዎች አጠቃላይ line/char ካፕ ከመተግበሩ በፊት (`index.ts:isDocumentLikeRead`) ሁለት የተጣጣሙ የይዘት ቅጦችን ይፈልጋል።
 
 ### ትክክለኛውን ጥንካሬ መምረጥ
 
 ```
-                  አውድ ማጣት አደገኛ ነው?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     አዎ          አይ       እርግጠኛ አይደለሁም
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      አፈጻጸም ምን ያህል    መጀመሪያ `standard` ይሞክሩ
-      │      ወሳኝ ነው?         (ለ80% ጉዳዮች
-      │           │          ይሰራል)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     ዝቅተኛ      ከፍተኛ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -402,9 +473,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### ጥንካሬን ማዋቀር
+### ጥንካሬን በማዋቀር ላይ
 
-**በእያንዳንዱ ኮምቦ** (በኮምቦ ኮንፊግ ውስጥ)፦
+**በኮምቦ** (በጥምር ውቅር)
 
 ```json
 {
@@ -417,11 +488,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**በፕሮግራም አገባብ**፦
+**በፕሮግራም** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) አንድ
-`CompressionEngine` ነው እና `updateConfig` የሚባል ዘዴ የለውም። ስለዚህ የእንጂኑን ኮንፊግ
-ለማዘመን በregistry ረዳት ተግባር በኩል ይጠቀሙ፦
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) `CompressionEngine` ነው እና ምንም `updateConfig` ዘዴ የለውም። በምትኩ በመዝገቡ ረዳት በኩል የሞተርን ውቅረት ያዘምኑ፡-
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -431,7 +500,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### ውጤቱን ማረጋገጥ
 
-ማጣሪያዎ በመረጡት ጥንካሬ ደረጃ ደህና መሆኑን ለማረጋገጥ **Verify Gate** (ከታች ይመልከቱ) ይጠቀሙ፦
+የሚለውን ተጠቀም** በርን ያረጋግጡ** (ከዚህ በታች ይመልከቱ) ማጣሪያዎ በመረጡት ጥንካሬ ደህንነቱ የተጠበቀ መሆኑን ለማረጋገጥ፡
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -444,63 +513,63 @@ if (!result.passed) {
 
 ---
 
-## ብጁ ማጣሪያ ማበልጸግ (v3.8.16+)
+## ብጁ የማጣሪያ ልማት (v3.8.16 +)
 
-የ`engines/rtk/filters/` ማውጫ **49+ አብሮገነብ የማጣሪያ JSON ፋይሎችን** ይዟል። በነባሪዎቹ ያልተሸፈኑ ብጁ መሣሪያዎች ውጤትን ለመጭመቅ የራስዎን ማከል ይችላሉ።
+የ `engines/rtk/filters/` ማውጫ ይዟል** 49 + አብሮገነብ ማጣሪያ JSON ፋይሎች** . በነባሪው ካልተሸፈኑ ብጁ መሳሪያዎች ውፅዓትን ለመጭመቅ የራስዎን ማከል ይችላሉ።
 
-### የማጣሪያ መዋቅር (Zod)
+### የማጣሪያ ንድፍ (Zod)
 
 ```ts
 {
-  "id": "string",                      // ያስፈልጋል። የማጣሪያ መለያ (kebab-case፣ ለምሳሌ፦ "python-traceback")
-  "label": "string",                   // ያስፈልጋል። ለሰው በቀላሉ የሚነበብ የማጣሪያ ስም
-  "description": "string",             // አማራጭ (ነባሪ፦ "")። ማጣሪያው ምን እንደሚያደርግ አጭር መግለጫ
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // አማራጭ (0-100፣ ነባሪ፦ 50)። የአፈጻጸም ቅደም ተከተል (ከፍተኛው = መጀመሪያ)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // የሚዛመዱ የትዕዛዝ ስሞች (ለምሳሌ፦ "python"፣ "pytest")
-    "patterns": ["string"],            // ከውጤት ጋር የሚዛመዱ የRegex ስርዓተ ጥለቶች
-    "outputTypes": ["string"]          // የተገኙ የውጤት ክፍሎች (ለምሳሌ፦ "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // አማራጭ (ነባሪ፦ false)። የANSI ቀለም ኮዶችን ያስወግዳል
-    "replace": [                       // የፈልግና-ተካ ደንቦች (ነባሪ፦ [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // ስርዓተ ጥለቱ ሲዛመድ ወዲያውኑ ያቋርጣል (ነባሪ፦ [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // ይህ ስርዓተ ጥለት ከተዛመደ ይዝለለዋል
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // የሚቀመጡ መስመሮች (የRegex ስርዓተ ጥለቶች፣ ነባሪ፦ [])
-    "dropPatterns": ["string"],        // የሚወገዱ መስመሮች (የRegex ስርዓተ ጥለቶች፣ ነባሪ፦ [])
-    "collapsePatterns": ["string"],    // ወደ አንድ ጊዜ መከሰት የሚጠቃለሉ መስመሮች (ነባሪ፦ [])
-    "deduplicate": boolean,            // አማራጭ (ነባሪ፦ false)። የተደጋገሙ መስመሮችን ያስወግዳል
-    "truncateLineAt": number,          // አማራጭ (ነባሪ፦ 0)። መስመሮችን እስከ ከፍተኛው የቁምፊ ብዛት ይቆርጣል
-    "maxLines": number,                // አማራጭ (ነባሪ፦ 0)። በጠቅላላ የመስመሮች ብዛት ላይ ጥብቅ ገደብ
-    "headLines": number,               // አማራጭ (ነባሪ፦ 20)። ከተዛመደው ውጤት የመጀመሪያዎቹን N መስመሮች ያቆያል
-    "tailLines": number,               // አማራጭ (ነባሪ፦ 20)። ከተዛመደው ውጤት የመጨረሻዎቹን N መስመሮች ያቆያል
-    "onEmpty": "string",               // አማራጭ (ነባሪ፦ "")። ሁሉም መስመሮች ከተጣሩ የሚታይ ተተኪ መልዕክት
-    "filterStderr": boolean            // አማራጭ (ነባሪ፦ false)። የstderr ውጤትንም ያጣራል
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // ሁልጊዜ መቀመጥ ያለባቸው ስርዓተ ጥለቶች (ነባሪ፦ [])
-    "summaryPatterns": ["string"]      // ለመጨረሻው የማጠቃለያ መስመር የሚያገለግሉ ስርዓተ ጥለቶች (ነባሪ፦ [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // ለማረጋገጫ በውስጡ የተካተቱ ሙከራዎች (ነባሪ፦ [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // ያስፈልጋል። የሙከራ ስም
-      "input": "sample output",        // ያስፈልጋል። የናሙና ግቤት ጽሑፍ
-      "expected": "expected output",   // ያስፈልጋል። የሚጠበቀው የተጨመቀ ውጤት
-      "command": "optional command"    // አማራጭ። የትዕዛዝ አውድ
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### ምሳሌ፦ የPython Traceback ማጣሪያ
+### ምሳሌ፡ Python Traceback ማጣሪያ
 
 ```json
 {
@@ -543,74 +612,74 @@ if (!result.passed) {
 }
 ```
 
-### ብጁ ማጣሪያዎችን መጫን
+### ብጁ ማጣሪያዎችን በመጫን ላይ
 
-ፋይሉን በታወቀ አካባቢ ያስቀምጡ፦
+ፋይሉን በሚታወቅ ቦታ ያስቀምጡት፡-
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # የተጠቃሚ ደረጃ
-<project>/.rtk/filters/my-filter.json      # የፕሮጀክት ደረጃ
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-ማጣሪያዎች ሲጀመር በ`open-sse/services/compression/engines/rtk/filterLoader.ts` ውስጥ ባለው `loadRtkFilters()` በኩል በራስ-ሰር ይጫናሉ። ጫኚው ማጣሪያዎችን ከሚከተሉት ቦታዎች ያገኛል፦
+ማጣሪያዎች በሚነሳበት ጊዜ በ `loadRtkFilters()` በ `open-sse/services/compression/engines/rtk/filterLoader.ts` በኩል በራስ ሰር ይጫናሉ። ጫኚው ማጣሪያዎችን ያገኘው ከ፡-
 
-- አብሮገነብ ካታሎግ፦ `open-sse/services/compression/engines/rtk/filters/`
-- የተጠቃሚ ማውጫ፦ `~/.omniroute/rtk/filters/`
-- የፕሮጀክት ማውጫ፦ `<project>/.rtk/filters/`
+- አብሮ የተሰራ ካታሎግ `open-sse/services/compression/engines/rtk/filters/`
+- የተጠቃሚ ማውጫ `~/.omniroute/rtk/filters/`
+- የፕሮጀክት ማውጫ `<project>/.rtk/filters/`
 
-ማጣሪያዎችን በፕሮግራም ለመጫን፦
+ማጣሪያዎችን በፕሮግራም ለመጫን፡-
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// አማራጮች፦ customFiltersEnabled (የተጠቃሚ/ፕሮጀክት ማጣሪያዎችን ይጫናል፣ በነባሪ ክፍት ነው)፣
-// trustProjectFilters፣ refresh።
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### ማረጋገጫ
 
-ማጣሪያዎች በሚጫኑበት ጊዜ ከZod መዋቅር ጋር እንዲጣጣሙ ይረጋገጣሉ። መዋቅሩ የተሳሳተ ማጣሪያ መጫን ይሳነዋል እና ስህተት ይመዘገባል፦
+ማጣሪያዎች በጭነት ላይ ባለው Zod ንድፍ ላይ የተረጋገጡ ናቸው። መጥፎ መዋቅር ያለው ማጣሪያ መጫን እና ስህተት መመዝገብ ይሳነዋል፡-
 
 ```
-RTK_FILTER_LOADER: የ"my-filter" ማጣሪያ ማረጋገጫውን አላለፈም፦
-  - rules.replace.0.pattern: ልክ ያልሆነ regex
-  - match.commands: ባዶ መሆን የለበትም
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-ሁሉንም የተጫኑ ማጣሪያዎች ለማረጋገጥ፣ ከ`open-sse/services/compression/engines/rtk/verify.ts` የሚላከውን `runRtkFilterTests()` ይጥሩ።
+ሁሉንም የተጫኑ ማጣሪያዎችን ለማረጋገጥ ከ `open-sse/services/compression/engines/rtk/verify.ts` ወደ ውጭ የተላከውን `runRtkFilterTests()` ይደውሉ።
 
 ### ምርጥ ልምዶች
 
-1. **ሁልጊዜ `tests[]`ን ያካትቱ** — ማጣሪያዎ እንደሚሠራ ያረጋግጣሉ፣ የቀድሞ ችግሮች ዳግም እንዳይከሰቱም ይከላከላሉ
-2. **ለአጭር ማቋረጫዎች `matchOutput`ን ይጠቀሙ** — አንድ መስመር ብቻ ሁኔታውን በቂ ሁኔታ የሚገልጽ ከሆነ፣ ሙሉውን ብሎክ ይተኩ
-3. **ከ`strip` ይልቅ `keep`ን ይምረጡ** — ግልጽ የሆኑ “ሁልጊዜ አቆይ” ደንቦች ከ“ሁልጊዜ አስወግድ” ደንቦች የበለጠ ደኅንነታቸው የተጠበቀ ነው
-4. **በሁሉም 3 የጥንካሬ ደረጃዎች ይፈትሹ** — `minimal` ምንም ለውጥ ማድረግ የለበትም፤ `aggressive`ም አሁንም ስህተቶችን መጠበቅ አለበት
-5. **የ`unless` መስኩን ይጠቀሙ** — አጭር ማቋረጫዎችን “X ካለ እንዳይነሳሱ” በሚል ቅድመ ሁኔታ ይጠብቁ
+1. **ሁል ጊዜ `tests[]` ን ያካትቱ** — ማጣሪያዎ እንደሚሰራ ያረጋግጣሉ እና ዳግም መመለስን ይከላከላሉ
+2. **ለአጭር ጊዜ ዑደት `matchOutput` ይጠቀሙ** — አንድ መስመር ታሪኩን የሚናገር ከሆነ ሙሉውን ብሎክ ይተኩ
+3. **`keep` ከ `strip` ምረጥ** — ግልጽ "ሁልጊዜ ጠብቅ" ደንቦች "ሁልጊዜ ከማስወገድ" የበለጠ ደህንነታቸው የተጠበቀ ነው.
+4. **በሁሉም 3 የጥንካሬ ደረጃዎች ይሞክሩ** — `minimal` የመስመር በጀትን ብቻ ያሰፋዋል, ስለዚህ በጣም ብዙ የሚሰርዝ ማጣሪያ እዚያው እኩል ይታያል; `aggressive` አሁንም ስህተቶችን መጠበቅ አለበት።
+5. **`unless` መስኩን ተጠቀም** — ጠባቂ አጭር ወረዳዎች "X ካለ አትቀሰቅሱ"
 
 ---
 
-## ጥሬ ውጤትን መልሶ ማግኘት እና የማረጋገጫ በር
+## የጥሬ ውፅዓት መልሶ ማግኛ እና በርን ያረጋግጡ
 
-RTK ውጤትን በከፍተኛ ደረጃ ሲጨምቅ፣ ለማረም፣ ለኦዲት ወይም እንደገና ለማጫወት **ዋናውን ጽሑፍ መልሰው ማግኘት** ይችላሉ።
+RTK ውፅዓትን በኃይል ሲጨምቀው፣ ይችላሉ።** ዋናውን ጽሑፍ መልሰው ያግኙ** ለማረም፣ ለኦዲት ወይም እንደገና ለማጫወት።
 
-### ጥሬ ውጤትን መልሶ ማግኘት እንዴት እንደሚሠራ
+### የጥሬ ውፅዓት መልሶ ማግኛ እንዴት እንደሚሰራ
 
 ```
-ዋናው ውጤት (10K ቶከኖች)
+Original output (10K tokens)
         │
         ▼
-RTK መጭመቅ (rawOutput.enabled=true በማድረግ)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ የተጨመቀ ውጤት (2K ቶከኖች)  ──▶ ወደ LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ ዋናው ውጤት (10K ቶከኖች)   ──▶ በDB ውስጥ ይከማቻል
-                                                  (በrequest_id የተገናኘ)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### ጥሬ ውጤት ማከማቻን ማንቃት
+### ጥሬ የውጤት ማከማቻን ማንቃት
 
-**በእያንዳንዱ ጥያቄ** (በcombo ውቅር ውስጥ)፦
+**በጥያቄ** (በጥምር ውቅር)
 
 ```json
 {
@@ -619,43 +688,42 @@ RTK መጭመቅ (rawOutput.enabled=true በማድረግ)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // የ1MB ገደብ
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**ነባሪ**፦ `rawOutput.enabled: false` (የማከማቻ ቦታን ይቆጥባል)።
+**ነባሪ** `rawOutput.enabled: false` (ማከማቻ ይቆጥባል)።
 
-### የማከማቻ ወጪ
+### የማከማቻ ዋጋ
 
-| በእያንዳንዱ ጥያቄ        | የ1MB ገደብ    | የ10MB ገደብ    |
-| ------------------ | ----------- | ------------ |
-| አማካይ የተጨመቀ ውጤት     | ~5KB        | ~5KB         |
-| የተከማቸ ጥሬ ውጤት       | ~50-500KB   | ~500KB-5MB   |
-| በቀን 1000 ጥያቄዎች ሲኖሩ | 50-500MB/ቀን | 500MB-5GB/ቀን |
+| በጥያቄ                | 1 ሜባ ካፕ      | 10MB ካፕ       |
+| ------------------- | ------------ | ------------- |
+| አማካይ የታመቀ ውፅዓት      | ~ 5KB        | ~ 5KB         |
+| ጥሬ ውፅዓት ተከማችቷል።     | ~ 50-500 ኪባ  | ~ 500KB-5MB   |
+| በ 1000 requests/day | 50-500MB/day | 500MB-5GB/day |
 
-> **ምክር**፦ ጥሬ ውጤትን ሁልጊዜ ከማንቃት ይልቅ ለ**ማረሚያ ክፍለ ጊዜዎች** ወይም **በናሙና ለሚደረግ ኦዲት** ብቻ ያንቁት።
+> **ምክር** ጥሬ ምርትን ብቻ አንቃ ለ** የማረም ክፍለ ጊዜዎች** ወይም** ናሙና ኦዲት** , ሁልጊዜ-ላይ አይደለም.
 
-### ዋናውን ውጤት መልሶ ማግኘት
+### ዋናውን በማገገም ላይ
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // ከመጭመቂያ ስታቲስቲክስ የተገኘ pointerId
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` ከመጭመቅ በኋላ በ`CompressionStats.rtkRawOutputPointers[]` ውስጥ ይመለሳል።
-ለፈንክሽኑ ፊርማ `open-sse/services/compression/engines/rtk/rawOutput.ts:102`ን ይመልከቱ።
+`pointerId` ከታመቀ በኋላ በ `CompressionStats.rtkRawOutputPointers[]` ይመለሳል። ለተግባር ፊርማ `open-sse/services/compression/engines/rtk/rawOutput.ts:102` ይመልከቱ።
 
 ### የማረጋገጫ በር
 
-**የRTK ማጣሪያ ማረጋገጫ** (`open-sse/services/compression/engines/rtk/verify.ts`) ሁሉንም ማጣሪያዎች በ`tests[]` ላይ በመመርኮዝ ያረጋግጣል፣ እንዲሁም ባህሪያቸው በሁሉም 3 የጥንካሬ ደረጃዎች ትክክለኛ መሆኑን ያረጋግጣል።
+የ**RTK የማጣሪያ ማረጋገጫ** (`open-sse/services/compression/engines/rtk/verify.ts`) ሁሉንም ማጣሪያዎች `tests[]` ቸው ጋር ያፀድቃል እና ባህሪው በሁሉም የ 3 ጥንካሬ ደረጃዎች ላይ ትክክል መሆኑን ያረጋግጣል።
 
-ማረጋገጫውን ለማስኬድ **`runRtkFilterTests()`ን ይጥሩ**፦
+**`runRtkFilterTests()` ይደውሉ** ማረጋገጫን ለማስኬድ፡-
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -675,26 +743,26 @@ if (!result.passed) {
 }
 ```
 
-**የሚያረጋግጣቸው ነገሮች**፦
+**የሚያረጋግጠው** :
 
-1. እያንዳንዱ ማጣሪያ ይጫናል እና የschema ማረጋገጫውን ያልፋል
-2. እያንዳንዱ የ`tests[]` ግቤት የሚጠበቀውን ውጤት ያመነጫል
-3. የ`minimal` ጥንካሬ ምንም ለውጥ አያደርግም (ዋናውን ይጠብቃል፣ መዋቅራዊ ማጣሪያዎችን ብቻ ይተገብራል)
-4. የ`aggressive` ጥንካሬ ስህተቶችን፣ ያልተሳኩ ሙከራዎችን እና የstack traceዎችን ይጠብቃል
-5. የተጨመቀው ውጤት ከዋናው ግብዓት ፈጽሞ አይበልጥም
+1. እያንዳንዱ ማጣሪያ የሼማ ማረጋገጫን ይጭናል እና ያልፋል
+2. እያንዳንዱ `tests[]` ግቤት የሚጠበቀውን ውጤት ያስገኛል
+3. `minimal` ጥንካሬ የመስመሩን በጀት (x1.5) ያሰፋዋል ነገርግን አሁንም እያንዳንዱን የማጣሪያ ደረጃ ይተገበራል።
+4. `aggressive` ጥንካሬ ስህተቶችን ፣ ውድቀቶችን ይፈትናል እና ዱካዎችን ይቆጥባል
+5. የታመቀ ውፅዓት ከመጀመሪያው ግቤት ፈጽሞ አይበልጥም።
 
-- ምንጭ፦ `open-sse/services/compression/engines/rtk/` (63 ፋይሎች፣ ~70KB)
+- ምንጭ `open-sse/services/compression/engines/rtk/` (ሞተር ሞጁሎች እና `filters/`)
 
-- **የማጣሪያ ለውጥን ከማዋሃድዎ በፊት** — ሙከራዎቹ ሁልጊዜ ማለፋቸውን ያረጋግጡ
-- **የRTK engineን ካሻሻሉ በኋላ** — schemaው ተለውጦ ሊሆን ይችላል
-- **በክትትል ወቅት በየጊዜው** — በሙከራ መሣሪያዎች ላይ ከሚከሰት መዛባት ይከላከላል
-- **አዲስ የመሣሪያ/ትዕዛዝ ቤተሰብ ሲጨምሩ** — አዲሱ ማጣሪያ እንደሚሠራ ያረጋግጣል
+- **የማጣሪያ ለውጥ ከማዋሃድ በፊት** — ሁል ጊዜ ፈተናዎች ማለፋቸውን ያረጋግጡ
+- **RTK ሞተርን ካሻሻሉ በኋላ** — ንድፍ ተለውጦ ሊሆን ይችላል።
+- **በየጊዜው በክትትል ውስጥ** — በሙከራ መሳሪያዎች ውስጥ ከመንሸራተት ይከላከላል
+- **አዲስ tool/command ቤተሰብ ሲጨምር** — አዲሱ ማጣሪያ እንደሚሰራ ያረጋግጣል
 
 ---
 
-## በተጨማሪ ይመልከቱ
+## በተጨማሪም ተመልከት
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — የሙሉ የማመቅ ሂደት አጠቃላይ እይታ
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — የኤንጂን መዝገብ እና አብረው የተካተቱ ኤንጂኖች
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — ብጁ ኤንጂኖች፣ የቋንቋ ጥቅሎች፣ በተደራረቡ የሂደት መስመሮች
-- ምንጭ፦ `open-sse/services/compression/engines/rtk/` (63 ፋይሎች፣ ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — ሙሉ የማመቅ ቧንቧ መስመር አጠቃላይ እይታ
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — የሞተር መዝገብ ቤት እና አብሮገነብ ሞተሮች
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — ብጁ ሞተሮች፣ የቋንቋ ጥቅሎች፣ የተደረደሩ የቧንቧ መስመሮች
+- ምንጭ `open-sse/services/compression/engines/rtk/` (ሞተር ሞጁሎች እና `filters/`)

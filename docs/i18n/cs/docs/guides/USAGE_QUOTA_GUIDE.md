@@ -151,107 +151,138 @@ U modelů bez cenových dat OmniRoute přejde na **odhad nákladů** pomocí int
 
 ---
 
-## Agregace podle časového rozsahu
+## Agregace období
 
-Modul `usageAnalytics.ts` vypočítává widgety přehledu z nezpracovaných dat o využití. Podporuje 7 časových rozsahů:
+Modul `usageAnalytics.ts` počítá widgety řídicího panelu z nezpracovaných dat o používání. Podporuje 7 časových rozsahů:
 
-| Rozsah   | Období                                | Případ použití                        |
-| -------- | ------------------------------------- | ------------------------------------- |
-| `1d`     | Posledních 24 hodin                   | Detekce hodinových špiček v nákladech |
-| `7d`     | Posledních 7 dní                      | Týdenní kontrola                      |
-| `30d`    | Posledních 30 dní                     | Měsíční fakturace                     |
-| `90d`    | Posledních 90 dní                     | Čtvrtletní analýza                    |
-| `ytd`    | Od 1. ledna aktuálního roku           | Sledování ročního rozpočtu            |
-| `all`    | Celé období                           | Statistiky za celou dobu              |
-| `custom` | Uživatelem definovaný začátek a konec | Audity, dotazy ad hoc                 |
+| Rozsah   | Okno                             | Případ použití                    |
+| -------- | -------------------------------- | --------------------------------- |
+| `1d`     | Posledních 24 hodin              | Detekce cenových špiček za hodinu |
+| `7d`     | Posledních 7 dní                 | Týdenní přehled                   |
+| `30d`    | Posledních 30 dní                | Měsíční vyúčtování                |
+| `90d`    | Posledních 90 dní                | Čtvrtletní analýza                |
+| `ytd`    | Od 1. ledna běžného roku         | Roční sledování rozpočtu          |
+| `all`    | Celou dobu                       | Celoživotní statistiky            |
+| `custom` | Uživatelsky definované start/end | Audity, ad-hoc dotazy             |
 
-### Vypočítávané widgety přehledu
+### Vypočítané widgety řídicího panelu
 
-Pro libovolný časový rozsah analytická vrstva vypočítává:
+Pro jakékoli časové období počítá vrstva analýzy:
 
-| Widget                            | Popis                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| **Souhrnné karty**                | Celkový počet požadavků, celkové náklady, celkový počet tokenů, míra úspěšnosti |
-| **Graf denního vývoje**           | Náklady a tokeny za den, skládané podle modelu                                  |
-| **Teplotní mapa aktivity**        | Mřížka hodina dne × den v týdnu, barva = počet požadavků                        |
-| **Rozdělení podle modelu**        | Výsečový graf nákladů podle modelu                                              |
-| **Rozdělení podle poskytovatele** | Sloupcový graf požadavků podle poskytovatele                                    |
-| **Nejvýznamnější klíče API**      | Tabulka 10 klíčů s nejvyššími náklady                                           |
-| **Analýza chyb**                  | Míra chybovosti v čase, nejčastější třídy chyb                                  |
+| Widget                     | Popis                                                                     |
+| -------------------------- | ------------------------------------------------------------------------- |
+| **Souhrnné karty**         | Celkový počet požadavků, celkové náklady, celkový počet tokenů, úspěšnost |
+| **Denní trendový graf**    | Cena žetonů + za den, naskládané podle modelu                             |
+| **Teplotní mapa aktivity** | Mřížka hodin dne × dne v týdnu, počet barevných požadavků =               |
+| **Rozdělení modelu**       | Výsečový graf nákladů podle modelu                                        |
+| **Rozpad poskytovatele**   | Pruhový graf požadavků podle poskytovatele                                |
+| **Horní klávesy API**      | Tabulka 10 nejlepších klíčů podle ceny                                    |
+| **Analýza chyb**           | Chybovost v průběhu času, nejvyšší třídy chyb                             |
 
-### Programový přístup
+### Programatický přístup
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // záznamy historie využití
-  "7d",                 // časový rozsah: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // mapa připojení poskytovatelů (connectionId → název účtu)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // volitelné: pro rozsah "custom"
-    endDate: "2025-06-01",   // volitelné: pro rozsah "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centy)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Vynucování kvót
+## Quota Enforcement
 
-Kvóta pro jednotlivé klíče API se vynucuje na dvou místech:
+Per-API-key quota is enforced in two places:
 
-1. **Měkký limit** (`quotaWarnAt`): upozornění v přehledu, když využití překročí prahovou hodnotu
-2. **Tvrdý limit** (`quotaLimit`): při překročení je požadavek odmítnut se stavem HTTP 429
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfigurace
+### Configuration
 
 ```ts
-// Pro jednotlivý klíč API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — zobrazit upozornění
-  quotaLimit: 10_00,    // $10.00 — úplné zastavení
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Průběh vynucování
+### Tok vymáhání
 
 ```
-Požadavek ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── V rámci limitu?  ──▶ povolit
+              ├── Within limit?  ──▶ allow
               │
-              └── Nad limitem?  ──▶ 429 Too Many Requests
-                                   s hlavičkou Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
 ### Snímky kvót
 
-Tabulka `quotaSnapshots` ukládá **historický stav kvót** pro analýzu trendů:
+obchody se stoly `quotaSnapshots`** historický stav kvót** pro analýzu trendů:
 
 | Pole | Popis |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Sledovaný klíč |
-| `window` | "day" | "week" | "month" |
-| `used` | Náklady za toto období (centy) |
-| `limit` | Limit (centy) |
-| `resetAt` | Kdy se období obnoví |
-| `createdAt` | Kdy byl snímek pořízen |
+| `apiKeyId` | Klíč je sledován |
+| `window` | "den" | "týden" | "měsíc" |
+| `used` | Cena použitá v tomto okně (centy) |
+| `limit` | limit (centy) |
+| `resetAt` | Když se okno resetuje |
+| `createdAt` | Když byl pořízen snímek |
 
-Snímky se pořizují **při každém požadavku**, jehož náklady jsou > 0, a slouží k těmto účelům:
+Jsou pořízeny snímky** na každou žádost** který používá cenu > 0 a používá se k:
 
-- Vykreslení ukazatele čerpání kvóty v přehledu
-- Zobrazení grafů vývoje kvót za 30 dní
-- Spouštění upozornění, když se využití blíží limitu
+- Vykreslete ukazatel průběhu kvóty na řídicím panelu
+- Zobrazit grafy trendu kvót za 30 dní
+- Spustit upozornění, když se využití blíží limitu
+
+---
+
+## Kvóta tokenového plánu SenseNova
+
+Zůstatek plánu tokenů SenseNova je odhalen pouze konzolí SenseNova, která odmítne inferenční klíč API. K jeho přečtení potřebuje OmniRoute obnovovací token z přihlášení konzoly (`signin.sensecore.cn`) uloženého na připojení. Bez něj se pro připojení nezobrazí žádná kvóta.
+
+**Jaká spojení:** vestavěný poskytovatel `sensenova` a vlastní připojení kompatibilní s OpenAI nebo Anthropic, jejichž hostitelem `providerSpecificData.baseUrl` je `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Uložení tokenu:** není pro to žádné pole na palubní desce. Zapište jej prostřednictvím připojení poskytovatele API, které vyžaduje ověření správy ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) a sloučí `providerSpecificData` s již uloženými klíči:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` a `sensenovaAccessToken` jsou uvedeny v `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), takže jsou v klidu zašifrovány a odstraněny z odpovědí poskytovatele API.
+
+**Co bude dál** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Čtečka kvót vymění obnovovací token v `https://signin.sensecore.cn/oauth2/token` za přístupový token konzoly (asi 3 hodiny nebo `expires_in`, které konzola vrátí) a zapíše otočené `sensenovaRefreshToken`, `sensenovaAccessToken` a `sensenovaAccessTokenExpiresAt` zpět do připojení.
+- Konzole otočí obnovovací token při každé výměně a zruší platnost předchozího, takže neukládejte stejný token na dvě připojení nebo dvě instance OmniRoute.
+- Zůstatek pochází z `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; výchozí fond účtu je hlášen jako dvě okna, `5h` a `7d`.
+
+---
+
+## kvóta plánu OpenAdapter
+
+připojení OpenAdapter ukazují svou kvótu plánu v** Limity použití → poskytovatele** , čtěte z `https://api.openadapter.in/v1/usage` stejným klíčem API jako chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter uvádí procenta, nikoli počty požadavků, pro čtyři okna: 5hodinová, denní, týdenní a měsíční. Denní okno je pouze zobrazení a nikdy nevyřadí účet ze směrování. Připojení s vlastním základním URL na jiném hostiteli nevykazuje žádnou kvótu, protože jeho klíč není nikdy odeslán do OpenAdapter.
 
 ---
 
 ## REST API
 
-### Výpis záznamů o využití
+### Seznam záznamů o použití
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -283,7 +314,7 @@ Odpověď:
 }
 ```
 
-### Získání analytického souhrnu
+### Získejte přehled Analytics
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,26 +342,26 @@ Odpověď:
 }
 ```
 
-### Dotazování na analytiku využití
+### Analýza využití dotazů
 
-K datům o využití se přistupuje prostřednictvím řídicího panelu nebo nástrojů MCP, nikoli přímo přes exportní endpointy REST. Dostupná analytika:
+K údajům o využití se přistupuje prostřednictvím řídicího panelu nebo nástrojů MCP, nikoli prostřednictvím koncových bodů přímého exportu REST. Dostupné analýzy:
 
-- **`/api/usage/analytics`** — agregované metriky využití (seskupení podle modelu, poskytovatele, klíče)
-- **`/api/usage/quota`** — aktuální stav kvóty pro jednotlivé klíče API
-- **`/api/usage/history`** — protokoly historie požadavků
+- **`/api/usage/analytics`** agregované metriky využití — (skupina podle modelu, poskytovatele, klíče)
+- **`/api/usage/quota`** — aktuální stav kvóty na klíč API
+- **`/api/usage/history`** protokoly historie požadavků —
 
 ---
 
 ## Nástroje MCP
 
-Dva nástroje MCP zpřístupňují agentům data o využití (viz `open-sse/mcp-server/tools/`):
+Dva nástroje MCP zpřístupňují údaje o využití agentům (viz `open-sse/mcp-server/tools/`):
 
-| Nástroj                 | Popis                                               |
-| ----------------------- | --------------------------------------------------- |
-| `omniroute_cost_report` | Generuje přehled nákladů podle klíčů za dané období |
-| `omniroute_check_quota` | Vrací aktuální stav kvóty pro klíč API              |
+| Nástroj                 | Popis                                                |
+| ----------------------- | ---------------------------------------------------- |
+| `omniroute_cost_report` | Vygeneruje zprávu o nákladech na klíč za dané období |
+| `omniroute_check_quota` | Vrátí aktuální stav kvóty pro klíč API               |
 
-Příklad volání agentem:
+Příklad vyvolání agenta:
 
 ```json
 {
@@ -341,67 +372,70 @@ Příklad volání agentem:
 
 ---
 
-## Uchovávání a čištění dat
+## Uchovávání a čištění
 
-Objem dat o využití roste přibližně o 1–10 KB na požadavek. Při velkém provozu to může být významné.
+Údaje o využití rostou ~ o 1–10 kB na požadavek. V měřítku to může být významné.
 
-### Nastavení doby uchovávání
+### Nastavení uchování
 
-Doba uchovávání historie využití se nastavuje v Nastavení databáze v uživatelském rozhraní nebo prostřednictvím `/api/settings/database`.
+Uchovávání historie použití se konfiguruje prostřednictvím Nastavení databáze v UI nebo prostřednictvím `/api/settings/database`.
 
-Ve výchozím nastavení se historie využití uchovává po dobu **90 dnů**.
+Ve výchozím nastavení se historie použití uchovává pro** 90 dní** .
+
+Snímky kvóty poskytovatele jsou zametány samostatně, s vestavěnou hranicí 90 dnů. Uložená hodnota ji nahradí:** Snímky kvót (dny)** v Nastavení databáze přijímá 1 až 365 a `retention.quotaSnapshots` v API přijímá 1 až 3650. Jakékoli uložení na této stránce řídicího panelu také ukládá hodnotu zobrazenou v poli.
 
 ### Čištění
 
-Staré záznamy odstraňuje `src/lib/db/cleanup.ts`:
+Staré záznamy vyčistí `src/lib/db/cleanup.ts`:
 
-- Spouští se procesem cron na pozadí
-- Odstraňuje záznamy z `usage_history` starší než doba uchovávání nakonfigurovaná v nastavení `usageHistory`
+- Spuštěno procesem cron na pozadí
+- Odstraní záznamy ze `usage_history` starší než nakonfigurované nastavení uchování `usageHistory`
+- Udržuje řádky v průběžném týdenním limitu USD nebo limitu tokenů input/output na klíč, i když je nastavení uchování kratší než okno tohoto limitu
 
-### Odhad potřebného úložiště
+### Odhad úložiště
 
-| Počet požadavků       | Úložiště na 30 dnů | Úložiště na 90 dnů |
-| --------------------- | ------------------ | ------------------ |
-| 100 požadavků/den     | ~3MB               | ~9MB               |
-| 1 000 požadavků/den   | ~30MB              | ~90MB              |
-| 10 000 požadavků/den  | ~300MB             | ~900MB             |
-| 100 000 požadavků/den | ~3GB               | ~9GB               |
+| Sazba požadavku | 30denní skladování | 90denní skladování |
+| --------------- | ------------------ | ------------------ |
+| 100 req/day     | ~ 3 MB             | ~ 9 MB             |
+| 1,000 req/day   | ~ 30 MB            | ~ 90 MB            |
+| 10,000 req/day  | ~ 300 MB           | ~ 900 MB           |
+| 100,000 req/day | ~ 3 GB             | ~ 9 GB             |
 
-Při velmi vysokém provozu zvažte:
+V případě velmi vysokého provozu zvažte:
 
-- Zkrácení doby uchovávání v Nastavení databáze
-- Použití `aggregated_metrics` místo nezpracovaných záznamů (pouze pro analytiku)
+- Snížení doby uchování prostřednictvím Nastavení databáze
+- Použití `aggregated_metrics` místo nezpracovaných záznamů (pouze pro analýzu)
 
 ---
 
 ## Tipy pro optimalizaci nákladů
 
-### 1. Používejte vhodný model
+### 1. Použijte správný model
 
 ```bash
-# Rychlá odpověď — použijte levný a rychlý model
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Složitý úkol — použijte kvalitní model
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Povolte ukládání do mezipaměti
 
-Ukládání promptů do mezipaměti od Anthropic šetří **90 % nákladů na opakovaný kontext**:
+Anthropic rychlé ukládání do mezipaměti** 90 % při opakovaném kontextu** :
 
 ```ts
-// Ukládání do mezipaměti je automatické — stačí zahrnout stejný rozsáhlý systémový prompt
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Automaticky se uloží do mezipaměti
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Používejte kompresi
+### 3. Použijte kompresi
 
-Komprese RTK + Caveman šetří **15–95 % nákladů v relacích s intenzivním využitím nástrojů**:
+RTK + komprese Caveman ukládá** 15–95 % u relací náročných na nářadí** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Nastavte kvóty pro jednotlivé klíče
+### 4. Nastavte kvóty na klíč
 
-Vždy nastavte `quotaLimit`, abyste zabránili nekontrolovanému růstu nákladů:
+Vždy nastavujte `quotaLimit`, abyste předešli útěkovým nákladům:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Limit 10 $ měsíčně
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Prověřujte největší spotřebitele
+### 5. Audit top spotřebitelů
 
-Pomocí ovládacího panelu nebo **`/api/usage/analytics`** seskupte údaje podle klíče API a seřaďte je podle nákladů:
+Použijte palubní desku popř**`/api/usage/analytics`** seskupit podle klíče API a seřadit podle ceny:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Řešení problémů
+## Odstraňování problémů
 
 ### „Náklady jsou vyšší, než se očekávalo“
 
-1. Zkontrolujte **`/api/usage/analytics?groupBy=model`** — najděte nákladný model
-2. Zkontrolujte **`/api/usage/analytics?groupBy=apiKey`** — najděte největšího spotřebitele
-3. Ověřte aktuálnost cenových údajů: `POST /api/pricing/sync`
+1. Kontrola**`/api/usage/analytics?groupBy=model`** — najít drahý model
+2. Kontrola**`/api/usage/analytics?groupBy=apiKey`** — najít těžkého spotřebitele
+3. Ověřte, zda jsou údaje o cenách aktuální: `POST /api/pricing/sync`
 
-### „Chybějící záznamy“
+### "Chybí záznamy"
 
-- Zkontrolujte nastavení uchovávání dat v databázi v části Ovládací panel → Databáze → Čištění — staré záznamy odstraňuje pravidelná úloha čištění (`src/lib/db/cleanup.ts`)
-- Zkontrolujte chyby v `src/lib/db/usage*.ts` — selhání zápisu do databáze se zaznamenávají do protokolu, ale nezobrazují se uživateli
-- Ověřte, že požadavek skutečně dorazil do `chatCore` — zkontrolujte směrování kombinací
+- Zkontrolujte nastavení uchovávání DB pod řídicím panelem → Databáze → Vyčištění — staré záznamy jsou odstraněny úlohou pravidelného čištění (`src/lib/db/cleanup.ts`)
+- Zkontrolujte chyby v `src/lib/db/usage*.ts` — DB selhání zápisu jsou protokolována, ale nejsou odhalena
+- Ověřte, že požadavek skutečně dosáhl `chatCore` — check combo routing
 
-### „Kvóta se nevynucuje“
+### "Kvóta se nevymáhá"
 
-- Zkontrolujte nastavení `quotaLimit` daného klíče
-- Ověřte, že je `quotaWindow` správně nastaveno
-- Vyhledejte záznamy `quotaSnapshots` — měly by se vytvářet při každém požadavku
+- Zkontrolujte nastavení `quotaLimit` klíče
+- Ověřte, zda je správně nastaveno `quotaWindow`
+- Hledejte záznamy `quotaSnapshots` —, které by měly být vytvořeny při každém požadavku
 
 ---
 
 ## Viz také
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schéma tabulek využití
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Proměnné prostředí pro synchronizaci cen
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Jak `auto/fast`, `auto/cheap` snižují náklady
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Úplná referenční dokumentace k `/api/usage/*`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schéma pro tabulky použití
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — cenová synchronizace env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Jak `auto/fast`, `auto/cheap` snížit náklady
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Úplná reference `/api/usage/*`
 - Zdroj: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

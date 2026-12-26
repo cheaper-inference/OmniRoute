@@ -1,1 +1,0 @@
-- **fix(providers):** Route DigitalOcean `anthropic-claude-*` models through the native `/v1/messages` endpoint so `cache_control` reaches the upstream, and keep the client's own cache breakpoints for OpenAI-style clients.

@@ -31,6 +31,7 @@ import {
   toArgumentsString,
   stripRanges,
   getToolNonce,
+  isDsmlStringParameter,
   type OpenAIToolCall,
   type RequestedToolName,
 } from "./webTools.ts";
@@ -788,7 +789,7 @@ function parseJsonOrNull(raw: string): unknown {
 }
 
 /** Parse one `<invoke name="x"><parameter name="y">...</parameter></invoke>` block's args. */
-function collectDsmlInvokeParameters(body: string): {
+export function collectDsmlInvokeParameters(body: string): {
   args: Record<string, unknown>;
   found: boolean;
 } {
@@ -797,10 +798,11 @@ function collectDsmlInvokeParameters(body: string): {
   DSML_PARAMETER_RE.lastIndex = 0;
   let parameterMatch: RegExpExecArray | null;
   while ((parameterMatch = DSML_PARAMETER_RE.exec(body)) !== null) {
-    const parameterName = getAttr(parameterMatch[1] || "", "name");
+    const [, attributes, value] = parameterMatch;
+    const parameterName = getAttr(attributes, "name");
     if (!parameterName) continue;
-    const raw = parameterMatch[2].trim();
-    args[parameterName] = parseJsonOrNull(raw) ?? raw;
+    const raw = value.trim();
+    args[parameterName] = isDsmlStringParameter(attributes) ? raw : (parseJsonOrNull(raw) ?? raw);
     found = true;
   }
   return { args, found };
@@ -1064,14 +1066,15 @@ export function parseDeepSeekToolCalls(
  * in one response.
  */
 /** Parse a full-width-DSML invoke body's `<parameter>` children, falling back to bare JSON. */
-function extractFullWidthDsmlArgs(body: string): Record<string, unknown> {
+export function extractFullWidthDsmlArgs(body: string): Record<string, unknown> {
   const args: Record<string, unknown> = {};
   const paramRe =
-    /<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)(?:<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s*>|(?=<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=|<\/(?:｜｜DSML｜｜|\|DSML\|)\s*invoke\s*>))/g;
+    /<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=["']([^"']+)["']([^>]*)>([\s\S]*?)(?:<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s*>|(?=<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=|<\/(?:｜｜DSML｜｜|\|DSML\|)\s*invoke\s*>))/g;
   let param: RegExpExecArray | null;
   while ((param = paramRe.exec(body)) !== null) {
-    const raw = param[2].trim();
-    args[param[1]] = parseJsonOrNull(raw) ?? raw;
+    const [, parameterName, attributes, value] = param;
+    const raw = value.trim();
+    args[parameterName] = isDsmlStringParameter(attributes) ? raw : (parseJsonOrNull(raw) ?? raw);
   }
   if (Object.keys(args).length > 0) return args;
 

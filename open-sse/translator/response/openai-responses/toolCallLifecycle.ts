@@ -6,7 +6,7 @@ type ToolMetadata = {
   toolSchemas?: ReadonlyMap<string, unknown> | null;
   requestToolIdentityMap?: unknown;
 };
-type SelectedTool = { name: string; namespace?: string; custom: boolean };
+type SelectedTool = { name: string; namespace?: string; custom: boolean; wireName?: string };
 
 /** Per-response decisions: defer partial/unknown names, then freeze the published
  * identity and type. The caller buffers arguments and resets a replaced call ID. */
@@ -123,11 +123,27 @@ export class ToolCallLifecycle {
             explicitNames: this.metadata.toolSchemas?.keys(),
           }))
         : null;
+    const wireName = identity ? this.wireNameFor(identity, declared, name) : undefined;
     return {
       name: identity?.name ?? name,
       ...(identity ? { namespace: identity.namespace } : {}),
+      ...(wireName ? { wireName } : {}),
       custom,
     };
+  }
+
+  // The request's wire spelling of a namespaced tool: its leaf `name` alone can collide
+  // with a flat tool of the same name, so schema lookup must use the declared key.
+  private wireNameFor(
+    identity: { namespace: string; name: string },
+    declared: string | null,
+    name: string
+  ): string | undefined {
+    if (declared && this.identities.has(declared)) return declared;
+    for (const [wire, entry] of this.identities) {
+      if (entry.namespace === identity.namespace && entry.name === identity.name) return wire;
+    }
+    return this.metadata.toolSchemas?.has(name) ? name : undefined;
   }
 }
 

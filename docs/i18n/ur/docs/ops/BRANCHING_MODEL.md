@@ -50,7 +50,7 @@ flowchart LR
 یہ ماننے سے پہلے کہ آپ جو برانچ چاہتے ہیں اسے ضم کرنے کے قابل ہے، اوپن فریز کی جانچ کریں:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 ضم میکانکس (مالک `queue` لیبل → Mergify) کو [MERGE_TRAIN.md](./MERGE_TRAIN.md) میں دستاویز کیا گیا ہے۔

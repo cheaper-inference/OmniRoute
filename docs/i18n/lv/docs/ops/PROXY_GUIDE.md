@@ -133,34 +133,34 @@ Tiek izmantota pirmā atbilstība. Tas nozīmē, ka globālo starpniekserveri va
 
 ---
 
-## Starpniekserveru reģistrs (CRUD)
+## Starpniekservera reģistrs (CRUD)
 
-Starpniekserveru reģistrs ir SQLite tabula (`proxy_registry`), kurā tiek glabāti visi jūsu starpniekserveri. Katram starpniekserverim ir:
+Starpniekservera reģistrs ir SQLite tabula (`proxy_registry`), kurā tiek glabāti visi jūsu starpniekserveri. Katram starpniekserveram ir:
 
-| Lauks      | Tips            | Apraksts                                                  |
-| ---------- | --------------- | --------------------------------------------------------- |
-| `id`       | UUID            | Unikāls identifikators                                    |
-| `name`     | Virkne          | Cilvēkam saprotama etiķete                                |
-| `type`     | Virkne          | Protokols: `http`, `https`, `socks5`                      |
-| `host`     | Virkne          | Starpniekservera resursdatora nosaukums vai IP            |
-| `port`     | Vesels skaitlis | Porta numurs                                              |
-| `username` | Virkne          | Autentifikācijas lietotājvārds (šifrēts glabāšanas laikā) |
-| `password` | Virkne          | Autentifikācijas parole (šifrēta glabāšanas laikā)        |
-| `region`   | Virkne          | Ģeogrāfiskā reģiona etiķete                               |
-| `notes`    | Virkne          | Brīvas formas piezīmes                                    |
-| `status`   | Virkne          | `active` vai `inactive`                                   |
-| `source`   | Virkne          | `manual` vai `oneproxy`                                   |
+| Lauks      | Tips            | Apraksts                                         |
+| ---------- | --------------- | ------------------------------------------------ |
+| `id`       | UUID            | Unikāls identifikators                           |
+| `name`     | Stīga           | Cilvēkam salasāma etiķete                        |
+| `type`     | Stīga           | Protokols: `http`, `https`, `socks5`             |
+| `host`     | Stīga           | Starpniekservera saimniekdatora nosaukums vai IP |
+| `port`     | Vesels skaitlis | Porta numurs                                     |
+| `username` | Stīga           | Auth lietotājvārdu (šifrēts miera stāvoklī)      |
+| `password` | Stīga           | Auth parole (šifrēta miera stāvoklī)             |
+| `region`   | Stīga           | Ģeogrāfiskā reģiona etiķete                      |
+| `notes`    | Stīga           | Brīvā teksta piezīmes                            |
+| `status`   | Stīga           | `active` vai `inactive`                          |
+| `source`   | Stīga           | `manual` vai `oneproxy`                          |
 
 ### Starpniekservera izveide
 
 **Izmantojot informācijas paneli:**
 
-1. Dodieties uz **Iestatījumi → Starpniekserveris**
-2. Noklikšķiniet uz **Pievienot starpniekserveri**
-3. Norādiet tipu, resursdatoru, portu un, ja nepieciešams, autentifikācijas datus
-4. Saglabājiet
+1. Dodieties uz** Iestatījumi → starpniekserveris**
+2. Noklikšķiniet** Pievienojiet starpniekserveri**
+3. Ievadiet veidu, resursdatoru, portu un neobligātos autentifikācijas akreditācijas datus
+4. Saglabāt
 
-**Izmantojot API:**
+**Pa API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -188,54 +188,58 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Piezīme:** Akreditācijas dati tiek saglabāti, ja vien skaidri nenosūtāt aizstājošas vērtības, kas nav tukšas. Nosūtot tukšas virknes laukiem `username`/`password`, saglabātās vērtības netiks mainītas.
+Lai saglabātu saglabātos akreditācijas datus HTTP, HTTPS un SOCKS5 izlaidiet `username` un `password`. Skaidra tukša virkne notīra šo lauku.
+
+### Releja rediģēšana
+
+Attiecībā uz Cloudflare, Vercel un Deno mainiet resursdatoru tikai uz uzticamu galapunktu tam pašam relejam. OmniRoute nosūta šī releja akreditācijas datus konfigurētajam resursdatoram. Parastie labojumi to saglabā, ieskaitot šifrēto attēlojumu. Informācijas panelis atsevišķi rediģē operatora piezīmes. Tukšas vai nulles piezīmes notīra tikai šo tekstu. 1000 rakstzīmju ierobežojums ietver visus privātos metadatus. Lai pārslēgtu aizmugurprogrammas, izveidojiet atsevišķu ierakstu.
 
 ### Starpniekservera dzēšana
 
 ```bash
-# Neizdodas, ja starpniekserveris ir piešķirts kādam tvērumam
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Piespiedu dzēšana (noņem arī piešķīrumus)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Starpniekserveru uzskaitīšana
+### Sarakstu starpniekserveri
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Starpniekserveru piešķiršana tvērumiem
+### Starpniekserveru piešķiršana tvērumam
 
 ```bash
-# Piešķirt globālajam tvērumam
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Piešķirt konkrētam pakalpojumu sniedzējam
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Piešķirt konkrētam savienojumam/atslēgai
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Efektīvā starpniekservera noteikšana
+### Efektīva starpniekservera atrisināšana
 
-Pārbaudiet, kurš starpniekserveris tiktu izmantots konkrētam savienojumam:
+Pārbaudiet, kurš starpniekserveris tiks izmantots konkrētajam savienojumam:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Atgriež noteikto starpniekserveri kopā ar tā līmeni (`account`, `provider` vai `global`) un avotu.
+Atgriež atrisināto starpniekserveri ar tā līmeni (`account`, `provider` vai `global`) un avotu.
 
-### Lielapjoma piešķiršana
+### Lielapjoma uzdevums
 
 Piešķiriet vienu starpniekserveri vairākiem pakalpojumu sniedzējiem vai savienojumiem vienlaikus:
 
@@ -249,172 +253,172 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importēšana/eksportēšana
+### Import/Export
 
-Starpniekserveri ir iekļauti **dublēšanas/atjaunošanas** sistēmā. Eksportējot OmniRoute konfigurāciju:
+Starpniekserveri ir iekļauti**Backup/Restore** sistēma. Kad eksportējat savu OmniRoute konfigurāciju:
 
-1. Dodieties uz **Informācijas panelis → Iestatījumi → Dublēšana**
-2. Noklikšķiniet uz **Eksportēt** — tiks iekļauts starpniekserveru reģistrs un piešķīrumi
-3. Lai atjaunotu, noklikšķiniet uz **Importēt** un augšupielādējiet dublējuma failu
+1. Dodieties uz** Informācijas panelis → Iestatījumi → Dublēšana**
+2. Noklikšķiniet** Eksportēt** — starpniekservera reģistrs un uzdevumi ir iekļauti
+3. Lai atjaunotu, noklikšķiniet uz** Importēt** un augšupielādējiet dublējuma failu
 
-Starpniekserveru reģistrs atbalsta arī **ievietošanu vai atjaunināšanu pēc resursdatora+porta** — ja importējat jau esošu starpniekserveri (ar to pašu resursdatoru un portu), tas tiek atjaunināts, nevis izveidots dublikāts.
+Atbalsta arī starpniekservera reģistrs** upsert by uzņēmēja + ports** — ja importējat jau esošu starpniekserveri (tas pats resursdators un ports), tas tiek atjaunināts, nevis izveidots dublikāts.
 
-### Mantotās konfigurācijas migrācija
+### Mantotā migrācija
 
-Ja konfigurējāt starpniekserverus vecākā versijā (pirms reģistra ieviešanas), OmniRoute tos automātiski migrē:
+Ja starpniekserverus konfigurējāt vecākā versijā (iepriekšreģistrā), OmniRoute tos automātiski migrē:
 
 ```
-Mantotā key_value krātuve → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Tas notiek vienreiz, veicot pirmo palaišanu pēc jaunināšanas. Lai migrāciju palaistu atkārtoti, izmantojiet `migrateLegacyProxyConfigToRegistry({ force: true })`.
+Tas notiek vienu reizi, pirmo reizi startējot pēc jaunināšanas. Izmantojiet `migrateLegacyProxyConfigToRegistry({ force: true })`, lai atkārtoti palaistu.
 
 ---
 
-## 1proxy bezmaksas starpniekserveru tirgus
+## 1proxy Bezmaksas starpniekservera tirgus
 
-> 🆕 **Pievienoja [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (problēma [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕** Ieguldīja [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) (izdevums [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788) )
 
-OmniRoute integrējas ar **[1proxy](https://1proxy-api.aitradepulse.com)** kopienas platformu, lai nodrošinātu piekļuvi **simtiem bezmaksas, pārbaudītu starpniekserveru** no visas pasaules. Tas ir lieliski piemērots lietotājiem, kuriem nav savas starpniekserveru infrastruktūras.
+OmniRoute integrējas ar** [1 starpniekserveris](https://1proxy-api.aitradepulse.com)** kopienas platforma, kurai nodrošināt piekļuvi** simtiem bezmaksas, apstiprinātu starpniekserveru** no visas pasaules. Tas ir lieliski piemērots lietotājiem, kuriem nav savas starpniekservera infrastruktūras.
 
 ### Kā tas darbojas
 
 ```
-┌─────────────┐  Sinhronizācija ┌─────────────────┐   Rotācija    ┌──────────────────────┐
-│  1proxy API │ ───────────────▶ │  proxy_registry  │ ────────────▶ │ Pakalpojuma sniedzēja │
-│   (ārējs)    │    līdz 500     │  source=oneproxy │ pēc kvalitātes│         API           │
-└─────────────┘ starpniekserveru └─────────────────┘               └──────────────────────┘
+┌─────────────┐     Sync      ┌─────────────────┐    Rotate     ┌──────────┐
+│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
+│  (external) │   up to 500   │  source=oneproxy │  by quality   │   API    │
+└─────────────┘    proxies    └─────────────────┘               └──────────┘
 ```
 
-1. **Sinhronizācija** — OmniRoute iegūst pārbaudītus starpniekserverus no 1proxy API
-2. **Saglabāšana** — starpniekserveri tiek saglabāti tajā pašā `proxy_registry` tabulā ar `source = 'oneproxy'`
-3. **Filtrēšana** — filtrējiet pēc protokola, valsts un kvalitātes vērtējuma
-4. **Rotācija** — izvēlieties labāko starpniekserveri, izmantojot kvalitātes, nejaušas vai secīgas izvēles stratēģiju
-5. **Automātiska pazemināšana** — starpniekserveriem, kuru izmantošana neizdodas, tiek samazināts kvalitātes vērtējums; ja tas ir zem sliekšņa → tie tiek atzīmēti kā neaktīvi
+1. **Sinhronizēt** — OmniRoute ienes apstiprinātos starpniekserverus no 1proxy API
+2. **Veikals** — Starpniekserveri tiek saglabāti tajā pašā `proxy_registry` tabulā ar `source = 'oneproxy'`
+3. **Filtrs** — Filtrēt pēc protokola, valsts, kvalitātes rādītāja
+4. **Pagriezt** — Izvēlieties labāko starpniekserveri, izmantojot kvalitātes, nejaušības vai secīgas stratēģijas
+5. **Automātiska degradācija** — Neveiksmīgiem starpniekserveriem tiek samazināts kvalitātes rādītājs; zem sliekšņa → atzīmēts kā neaktīvs
 
 ### Starpniekserveru sinhronizēšana
 
 **Izmantojot informācijas paneli:**
 
-1. Atveriet cilni **Iestatījumi → 1proxy**
-2. Noklikšķiniet uz **„Sinhronizēt tagad”**
-3. Skatiet statistiku: kopējais starpniekserveru skaits, aktīvo serveru skaits, vidējā kvalitāte un sadalījums pa valstīm
+1. Dodieties uz** Iestatījumi → 1proxy** cilne
+2. Noklikšķiniet** "Sinhronizēt tūlīt"**
+3. Skatīt statistiku: kopējais starpniekserveru skaits, aktīvo skaits, vidējā kvalitāte, sadalījums pa valstīm
 
-**Izmantojot API:**
+**Pa API:**
 
 ```bash
-# Sākt sinhronizāciju
+# Trigger sync
 curl -X POST http://localhost:20128/api/settings/oneproxy \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Atbilde:
+# Response:
 # { "success": true, "added": 127, "updated": 45, "failed": 2, "total": 172 }
 ```
 
 ### Starpniekserveru filtrēšana
 
 ```bash
-# Filtrēt pēc protokola
+# Filter by protocol
 curl "http://localhost:20128/api/settings/oneproxy?protocol=socks5"
 
-# Filtrēt pēc valsts
+# Filter by country
 curl "http://localhost:20128/api/settings/oneproxy?countryCode=US"
 
-# Filtrēt pēc minimālā kvalitātes vērtējuma
+# Filter by minimum quality score
 curl "http://localhost:20128/api/settings/oneproxy?minQuality=80"
 
-# Apvienot filtrus
+# Combine filters
 curl "http://localhost:20128/api/settings/oneproxy?protocol=http&countryCode=DE&minQuality=70"
 ```
 
-### Starpniekserveru kvalitātes vērtējumi
+### Starpniekservera kvalitātes rādītāji
 
-Katram 1proxy starpniekserverim ir pievienoti metadati:
+Katram 1 starpniekserveram ir metadati:
 
 | Lauks           | Apraksts                                               |
 | --------------- | ------------------------------------------------------ |
-| `qualityScore`  | 1proxy validācijas vērtējums no 0 līdz 100             |
+| `qualityScore`  | Vērtējums 0–100 no 1 starpniekservera validācijas      |
 | `latencyMs`     | Izmērītais tīkla latentums                             |
 | `anonymity`     | `transparent`, `anonymous` vai `elite`                 |
 | `googleAccess`  | Vai starpniekserveris var piekļūt Google pakalpojumiem |
 | `countryCode`   | Divu burtu ISO valsts kods                             |
 | `lastValidated` | Pēdējās validācijas laikspiedols                       |
 
-Kvalitātes vērtējumi tiek dinamiski pielāgoti:
+Kvalitātes rādītāji tiek dinamiski pielāgoti:
 
-- **Neizdevušies pieprasījumi** samazina vērtējumu par 10 punktiem
-- **Vērtējums samazinās līdz ≤10** → starpniekserveris tiek atzīmēts kā `inactive`
+- **Neizdevušies pieprasījumi** samazināt rezultātu par 10 punktiem
+- **Rezultāts samazinās līdz ≤ 10** → starpniekserveris ir atzīmēts `inactive`
 - Neaktīvie starpniekserveri tiek izslēgti no rotācijas
 
 ### Rotācijas stratēģijas
 
 ```bash
-# Rotācija pēc kvalitātes (vispirms labākais starpniekserveris) — noklusējuma stratēģija
+# Rotate by quality (best proxy first) — default
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -H "Content-Type: application/json" \
   -d '{"strategy": "quality"}'
 
-# Nejauša rotācija
+# Random rotation
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "random"}'
 
-# Secīga rotācija (vispirms visilgāk nevalidētais)
+# Sequential (least recently validated first)
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "sequential"}'
 ```
 
-### Ķēdes pārtraucējs
+### Strāvas slēdzis
 
-1proxy sinhronizācijai ir iebūvēts ķēdes pārtraucējs:
+1 starpniekservera sinhronizācijai ir iebūvēts ķēdes pārtraucējs:
 
-- Pēc **5 secīgām sinhronizācijas kļūmēm** turpmākie sinhronizācijas mēģinājumi tiek bloķēti
-- Atiestatiet ar `resetOneproxyCircuitBreaker()` vai restartējiet serveri
-- Sinhronizācijas statuss ir pieejams adresē `GET /api/settings/oneproxy?action=status`
+- Pēc** 5 secīgas sinhronizācijas kļūmes** , turpmākie sinhronizācijas mēģinājumi ir bloķēti
+- Atiestatiet ar: `resetOneproxyCircuitBreaker()` vai restartējiet serveri
+- Sinhronizācijas statuss ir pieejams vietnē `GET /api/settings/oneproxy?action=status`
 
-### 1proxy starpniekserveru dzēšana
+### 1 starpniekservera starpniekserveru notīrīšana
 
 ```bash
-# Dzēst vienu 1proxy starpniekserveri
+# Delete a single 1proxy proxy
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?id=proxy-uuid"
 
-# Dzēst VISUS 1proxy starpniekserverus (manuāli pievienotie starpniekserveri netiek mainīti)
+# Clear ALL 1proxy proxies (manual proxies are untouched)
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?clearAll=1"
 ```
 
 ---
 
-## Aizsardzība pret noteikšanu un maskēšanās
+## Pretnoteikšana un slepenība
 
-OmniRoute ne tikai maršrutē datplūsmu caur starpniekserveri — tas liek datplūsmai izskatīties leģitīmai:
+OmniRoute ne tikai maršrutē satiksmi caur starpniekserveri — bet arī liek satiksmei izskatīties likumīgai:
 
-### TLS digitālā nospieduma imitēšana
+### TLS Pirkstu nospiedumu viltošana
 
-Izmanto `wreq-js`, lai ģenerētu pārlūkprogrammai līdzīgus TLS digitālos nospiedumus, apejot robotu noteikšanas sistēmas, kas atzīmē TLS rokasspiedienus, kuri nenāk no pārlūkprogrammas.
+Izmanto `wreq-js`, lai ģenerētu pārlūkprogrammai līdzīgus TLS pirkstu nospiedumus, apejot robotu noteikšanas sistēmas, kas atzīmē TLS rokasspiedienus, kas nav pārlūkprogrammas.
 
-### CLI digitālā nospieduma atbilstība
+### CLI pirkstu nospiedumu saskaņošana
 
-**CLI digitālā nospieduma pārslēgs** (`Iestatījumi → Drošība`) pārkārto HTTP galvenes un JSON pamatteksta laukus, lai tie precīzi atbilstu vietējo CLI bināro failu (Claude Code, Codex u.c.) signatūrai. Tas darbojas **papildus** starpniekserverim:
+The**CLI pirkstu nospiedumu pārslēgšana** (`Settings → Security`) pārkārto HTTP galvenes un JSON pamatteksta laukus, lai tie precīzi atbilstu vietējo CLI bināro failu parakstam (Claude kods, Codex utt.). Tas darbojas** virsū** starpniekserveris:
 
 ```
-Jūsu IP (bloķēta) → Starpniekservera IP (ASV) → Pakalpojumu sniedzēja API
-                    + TLS imitēšana
-                    + CLI digitālais nospiedums
+Your IP (blocked) → Proxy IP (US) → Provider API
+                    + TLS spoof
+                    + CLI fingerprint
 ```
 
-Jūs vienlaikus iegūstat gan **IP maskēšanu**, gan **pieprasījumu autentiskumu**.
+Jūs saņemat abus**IP maskēšana** un** pieprasīt autentiskumu** vienlaikus.
 
-### Starpniekservera IP saglabāšana
+### Proxy IP saglabāšana
 
-Krāsu kodiem atbilstošas emblēmas informācijas panelī parāda, kurš starpniekservera līmenis ir aktīvs:
+Informācijas paneļa krāsu kodētas emblēmas parāda, kurš starpniekservera līmenis ir aktīvs:
 
-| Emblēma | Līmenis     | Nozīme                                                     |
-| ------- | ----------- | ---------------------------------------------------------- |
-| 🟢      | Globāls     | Visa datplūsma tiek virzīta caur šo starpniekserveri       |
-| 🟡      | Sniedzējs   | Tiek starpniekota tikai šī pakalpojumu sniedzēja datplūsma |
-| 🔵      | Savienojums | Šī konkrētā atslēga/konts izmanto šo starpniekserveri      |
+| Žetons | Līmenis               | Nozīme                                                  |
+| ------ | --------------------- | ------------------------------------------------------- |
+| 🟢     | Globāli               | Visa satiksme notiek caur šo starpniekserveri           |
+| 🟡     | Pakalpojumu sniedzējs | Tiek nodrošināta tikai šī pakalpojumu sniedzēja trafika |
+| 🔵     | Savienojums           | Šis konkrētais key/account izmanto šo starpniekserveri  |
 
-Emblēma verifikācijai parāda arī atrisināto starpniekservera IP.
+Emblēma parāda arī pārbaudīto starpniekserveri IP verifikācijai.
 
 ---
 
@@ -778,51 +782,28 @@ Izmantojiet `random`
 vienmērīgi)
 ```
 
-## Automātiska nedarbojošos paša starpniekserveru izslēgšana
+## Automātiska kļūmju izslēgšana jūsu starpniekserveriem
 
-1proxy tirdzniecības vietas pūls jau pats automātiski pazemina nedarbojošos starpniekserveru prioritāti (skatiet
-[Starpniekserveru kvalitātes rādītāji](#proxy-quality-scores)). Jūsu reģistram pievienotajiem
-starpniekserveriem fona darbspējas plānotājs
-(`src/lib/proxyHealth/scheduler.ts`) nodrošina tādu pašu darbību — „automātiski
-izslēgt nedarbojošos dalībnieku no ķēdes”, neko nedzēšot:
+1 starpniekservera tirgus kopums jau pats automātiski degradē neizdevušos starpniekserverus (skatiet [Starpniekservera kvalitātes rādītājus](#proxy-quality-scores) ). Starpniekserveriem** tu** Pievienots reģistram, fona veselības plānotājs (`src/lib/proxyHealth/scheduler.ts`) nodrošina tādu pašu darbību "automātiski izslēgt mirušu dalībnieku no ķēdes", neko neizdzēšot:
 
 ```bash
-# .env — programmiski atspējot starpniekserveri pēc 3 secīgām neveiksmīgām pārbaudēm un
-# automātiski to atkārtoti iespējot, tiklīdz tas atkal sāk atbildēt uz pārbaudēm.
+# .env — soft-disable a proxy after 3 consecutive failed probes, re-enable it
+# automatically once it starts answering probes again.
 PROXY_AUTO_DISABLE=true
 PROXY_AUTO_REMOVE_AFTER=3
 ```
 
-Kā tas darbojas vairāku starpniekserveru ķēdē:
+Kā tas iekļaujas vairāku starpniekserveru ķēdē:
 
-1. Plānotājs pārbauda katru reģistrēto starpniekserveri ik pēc `PROXY_HEALTH_INTERVAL_MS`
-   (pēc noklusējuma — 10 min.; minimums — 1 min.).
-2. Pēc `PROXY_AUTO_REMOVE_AFTER` secīgām **pārliecinošām** neveiksmēm (reālas
-   savienojuma kļūmes — noildze vai paša pārbaudes mērķa 5xx atbilde nekad netiek ieskaitīta; skatiet
-   [Starpniekserveru darbspējas pārbaude](#proxy-health-checking-v3816)) starpniekservera `status` tiek
-   iestatīts uz `dead`.
-3. `dead` ir viens no statusiem, kurus izslēdz pūla/rotācijas
-   atrisināšanā izmantotais aktīvo statusu filtrs, tādēļ tvēruma rotācija (secīga / nejauša / piesaistīta /
-   pēc latentuma — skatiet [Rotācijas stratēģijas lēmumu koks](#rotation-strategy-decision-tree))
-   nekavējoties pārtrauc piešķirt šo starpniekserveri jauniem pieprasījumiem. Citi pūla
-   starpniekserveri netiek ietekmēti, un viss pūls nekad nemanāmi nepārslēdzas uz tiešu
-   savienojumu — skatiet [4 līmeņu starpniekserveru sistēmas](#4-level-proxy-system) kļūmes gadījumā savienojumu bloķējošo
-   aizsardzību.
-4. Plānotājs turpina pārbaudīt `dead` starpniekserverus ar to pašu intervālu. Nākamā
-   veiksmīgā pārbaude maina `status` atpakaļ uz `active`, un starpniekserveris atgriežas rotācijā —
-   manuāla atkārtota pievienošana nav nepieciešama.
+1. Plānotājs pārbauda katru reģistrēto starpniekserveri ik pēc `PROXY_HEALTH_INTERVAL_MS` (noklusējuma 10 min; vismaz 1 min).
+2. Pēc `PROXY_AUTO_REMOVE_AFTER` pēc kārtas** pārliecinošs** kļūmes (reāla savienojuma kļūme — noildze vai paša zondes mērķa 5xx nekad netiek skaitītas, skatiet [sadaļu Starpniekservera stāvokļa pārbaude](#proxy-health-checking-v3816) ), starpniekservera `status` ir iestatīts uz `dead`.
+3. `dead` ir viens no statusiem, ko izslēdz dzīvā statusa filtrs, ko izmanto pool/rotation izšķirtspēja, tāpēc tvēruma rotācija (apkārtējā darbība / nejaušs / lipīgs / latentums / sesija — skatiet [Rotācijas stratēģijas lēmumu koku](#rotation-strategy-decision-tree) ) nekavējoties pārtrauc šī starpniekservera nodošanu jauniem pieprasījumiem. Netiek ietekmēti nekādi citi baseina starpniekserveri, un viss baseins nekad klusībā neatgriežas tiešā savienojumā — Skatiet [4 līmeņu starpniekservera sistēmas](#4-level-proxy-system) atteices aizvēršanas aizsargu.
+4. Plānotājs turpina pārbaudīt `dead` starpniekserverus tajā pašā intervālā. Nākamā veiksmīgā zonde pārvērš `status` atpakaļ uz `active`, un tā atkārtoti ieslēdzas — rotācijā, nav nepieciešama manuāla atkārtota pievienošana.
 
-Šī funkcija ir apzināti **brīvprātīgi iespējojama un nedestruktīva**: pēc noklusējuma plānotājs tikai
-uzskaita un reģistrē žurnālā neveiksmes (skatiet politiku C failā `decision.ts`), un `PROXY_AUTO_DISABLE`
-nekad nedzēš rindu — tam ir paredzēts atsevišķais, agresīvākais
-`PROXY_AUTO_REMOVE` karodziņš. Ja abi ir iestatīti uz `true`, prioritāte ir `PROXY_AUTO_REMOVE`
-(starpniekserverim, kuru tūlīt dzēsīs, starpposmā nav jēgas to programmiski atspējot). Pilnu
-mainīgo sarakstu skatiet [Vides konfigurācijas](../reference/ENVIRONMENT.md) uzziņā.
+Tas ir apzināti** izvēles un nesagraujošas** : pēc noklusējuma plānotājs tikai uzskaita un reģistrē kļūmes (skatiet politiku C `decision.ts`), un `PROXY_AUTO_DISABLE` nekad neizdzēš rindu — un tam ir paredzēts atsevišķs, agresīvāks `PROXY_AUTO_REMOVE` karodziņš. Ja abi ir iestatīti uz `true`, uzvar `PROXY_AUTO_REMOVE` (starpniekserveris, kuru drīzumā paredzēts dzēst, nav izmantojams mīkstajai atspējošanai starp tām). Pilnu mainīgo sarakstu skatiet sadaļā [Environment Config](../reference/ENVIRONMENT.md).
 
 ---
 
-> 📖 **Saistītā dokumentācija:**
+> 📖** Saistītā dokumentācija:**
 >
-> - [Lietotāja rokasgrāmata](../guides/USER_GUIDE.md) — Vispārīga iestatīšana un konfigurēšana
-> - [API uzziņa](../reference/API_REFERENCE.md) — Pilna API dokumentācija
-> - [Vides konfigurācija](../reference/ENVIRONMENT.md) — Visi vides mainīgie
+> - [Lietotāja rokasgrāmata](../guides/USER_GUIDE.md) — Vispārīga iestatīšana un konfigurācija - [API Atsauce](../reference/API_REFERENCE.md) — Pilna API dokumentācija - [Vides konfigurācija](../reference/ENVIRONMENT.md) — Visi vides mainīgie

@@ -24,7 +24,7 @@ la branche 403 qui l’utilise.
 
 ## Mots-clés intégrés
 
-Ces 7 sous-chaînes s’appliquent toujours (sans distinction de casse), indépendamment de toute liste personnalisée :
+Ces 7 sous-chaînes s'appliquent toujours (insensible à la casse), quelle que soit la liste personnalisée :
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Cette liste évolue à mesure que les fournisseurs modifient la formulation de leurs bannissements. La copie
-> faisant autorité est `ACCOUNT_DEACTIVATED_SIGNALS` dans `open-sse/services/accountFallback.ts` ;
-> considérez le bloc ci-dessus comme un instantané.
+> Cette liste évolue à mesure que les fournisseurs modifient la formulation de leur interdiction. La copie faisant autorité est `ACCOUNT_DEACTIVATED_SIGNALS` dans `open-sse/services/accountFallback.ts`; traitez le bloc ci-dessus comme un instantané.
 
-### Pas un bannissement : invites de vérification nécessitant l’intervention de l’opérateur
+### Ce n'est pas une interdiction : des invites de vérification exploitables par l'opérateur
 
-`verify your account to continue` **figurait auparavant** dans la liste ci-dessus. Ce n’est pas un
-signal de bannissement et cette phrase se trouve désormais dans `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, qui la classe comme
-une erreur récupérable `PROJECT_ROUTE_ERROR` plutôt que de rendre la connexion terminale.
+`verify your account to continue`** était** dans la liste ci-dessus. Ce n'est pas un signal d'interdiction et réside désormais dans `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, qui est classé comme `PROJECT_ROUTE_ERROR` récupérable plutôt que de terminaliser la connexion.
 
-Google Cloud Code / Antigravity la renvoient sous la forme `403 VALIDATION_REQUIRED`. Elle est
-**transitoire et se produit sur des comptes sains disposant de l’intégralité de leur quota** — constaté sur un
-déploiement réel (2026-09-25, `proxy_logs`) : une connexion Antigravity a renvoyé 33 de ces
-erreurs 403 en 10 minutes et est restée `active`, tandis qu’une connexion associée disposant de 100 % de
-son quota sur les 17 fenêtres a été définitivement bannie après **une seule** occurrence. La seule
-différence était la tentative qui avait été traitée.
+Google Cloud Code / Antigravity le renvoie sous la forme `403 VALIDATION_REQUIRED`. C'est** transitoires et incendies sur des comptes sains et entièrement quotaés** — mesuré sur un déploiement en direct (2026-09-25, `proxy_logs`) : une connexion Antigravity a renvoyé 33 de ces 403 en 10 minutes et est restée `active`, tandis qu'une connexion frère détenant 100 % de son quota sur les 17 fenêtres a été définitivement bannie par un** célibataire** un. La seule différence était quelle tentative avait été servie.
 
-Cette distinction est importante, car une correspondance terminale est `permanent: true` (délai de récupération d’un an,
-aucune récupération automatique), tandis que l’opérateur peut résoudre une invite de vérification dans un navigateur.
-Le maintien de cette phrase dans la liste de bannissement rendait également inaccessible, pour cette formulation, la branche récupérable des erreurs 403 de cloud-code dans
-`classifyProviderError`, car `accountDeactivated` est
-évalué en premier — la récupération de la route de projet ajoutée pour Gemini Code Assist dans
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) et
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) ne pouvait donc jamais s’exécuter.
+La distinction est importante car une correspondance de terminal est `permanent: true` (temps de recharge d'un an, jamais de récupération automatique), tandis que l'opérateur efface une invite de vérification dans un navigateur. Le fait de conserver la phrase dans la liste d'interdiction a également rendu la branche récupérable du code cloud 403 dans `classifyProviderError` inaccessible pour cette formulation, car `accountDeactivated` est évalué en premier — de sorte que la récupération de route de projet ajoutée pour Gemini Code Assist dans [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) et [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) ne pourrait jamais s'exécuter.
 
-Trois tables de signaux adjacentes et **distinctes** ne font _pas_ partie de la détection des mots-clés de bannissement :
+Trois adjacents,** séparé** les tables de signaux ne font _pas_ partie de la détection des mots clés interdits :
 
-- `CREDITS_EXHAUSTED_SIGNALS` — facturation/crédit épuisé (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → état terminal `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **non terminal** ; un actualisation du jeton peut permettre la récupération.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **non terminal** ; l’opérateur doit
-  vérifier à nouveau le compte auprès du fournisseur en amont. Se trouve dans `open-sse/services/errorClassifier.ts`
-  (les deux autres se trouvent dans `accountFallback.ts`). Consultez la section ci-dessus.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota épuisé (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** non terminal** ; une actualisation du jeton peut récupérer.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** non terminal** ; l'opérateur doit revérifier le compte en amont. Vit à `open-sse/services/errorClassifier.ts` (les deux autres vivent à `accountFallback.ts`). Voir la section ci-dessus.
 
-Remarque : les expressions transitoires courantes comme **`rate limit`** / `429` sont gérées par le
-mécanisme de limitation de débit / délai de récupération de la connexion et ne sont **pas** des signaux de bannissement.
+Remarque : expressions transitoires courantes telles que**`rate limit`** / `429` sont gérés par le chemin rate-limit / connection-cooldown et sont** pas** interdire les signaux.
 
 ## Flux de détection
 
 ```
-réponse d’erreur en amont
-  → corps converti en chaîne + en minuscules
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [correspondance de sous-chaîne]
-  → correspondance ?
-      → connection testStatus = "banned"      (permanent — délai de récupération d’un an, aucune récupération automatique)
-      → si le paramètre `autoDisableBannedAccounts` est activé et que `autoDisableBannedScope`
-        inclut cette connexion (`all`, ou `subscription` pour OAuth/cookie/session)
-        → alors isActive = false également. Les clés API prépayées restent actives lorsque la portée est
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → la connexion est ignorée lors de la sélection du compte (statuts QUOTA_BLOCKING du combo)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- La correspondance est une recherche de **sous-chaîne sans distinction entre majuscules et minuscules** dans le **corps**
-  de la réponse (`isAccountDeactivated`, `accountFallback.ts`).
-- La transition terminale permanente vers `banned` se déclenche lorsque le corps contient un signal de bannissement, quel que soit
-  le **statut HTTP** (via `markAccountUnavailable` → `checkFallbackError`). Le libellé
-  **`deactivated`**, plus restrictif (`isActive=false` lorsque la connexion ne possède aucune
-  clé API de secours), est écrit par le chemin intégré de `chatCore.ts` pour les statuts **HTTP 401 / 403**
-  (classés via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Notez que le
-  chemin `markAccountUnavailable()` écrit un état terminal _différent_ —
-  **`expired`** — pour le même signal `ACCOUNT_DEACTIVATED` (via
-  `resolveTerminalConnectionStatus`). Un même bannissement peut donc apparaître comme
-  `deactivated` ou `expired` selon le chemin ayant traité la réponse. (L’ancien
-  commentaire du code indique « lorsqu’un corps de réponse 401 contient ces chaînes » — cela
-  minimise le comportement actuel.)
-- Une connexion `banned` est exclue de la sélection partout où les états terminaux
-  sont filtrés (`isTerminalConnectionStatus`, `QUOTA_BLOCKING_CONNECTION_STATUSES` du combo).
+- Le match est un** sous-chaîne insensible à la casse** recherche sur la réponse** corps** (`isAccountDeactivated`, `accountFallback.ts`).
+- La terminalisation permanente `banned` se déclenche sur un corps de signal interdit à n'importe quel statut HTTP** sauf 408, 429 et 5xx** (un statut transitoire qui cite uniquement une phrase d'interdiction n'est pas une interdiction), via `markAccountUnavailable` → `checkFallbackError`. Le plus étroit**`deactivated`** l'étiquette (`isActive=false` lorsque la connexion n'a pas de clés API de rechange) est écrite par le chemin `chatCore.ts` en ligne sur**HTTP 401/403** (classé via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Notez que le chemin `markAccountUnavailable()` écrit un statut de terminal _différent_ —**`expired`** — pour le même signal `ACCOUNT_DEACTIVATED` (via `resolveTerminalConnectionStatus`), de sorte que la même interdiction peut apparaître sous la forme `deactivated` ou `expired` selon le chemin qui a traité la réponse. (L'ancien commentaire de code dit "quand un corps 401 contient ces chaînes" — qui sous-estime le comportement actuel.)
+- Une connexion `banned` est exclue de la sélection partout où les statuts des terminaux sont filtrés (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Périmètre — quels fournisseurs sont analysés
 

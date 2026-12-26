@@ -242,7 +242,7 @@ Tõmbepäringu ja ühendamisjärjekorra käitamisel võrdleb `npm run check:migr
 
 Kommutatsioonikontrolli üks käitamine hõlmab korrast ära, redigeeritud ja ümbernimetatud failid koos.
 
-Kommutatsioonikontroll (`scripts/check/migration-commutation.ts`) loob kaks ajutist andmebaasi tegeliku installiteega: an** täiendatud** üks (käivitage põhimigratsioonidega, seejärel käivitage uuesti samast failist koos tõmbepäringu migreerimisega) ja** värske** üks (üks buut koos tõmbepäringu migreerimisega). See võrdleb saadud skeeme: tabeleid ja veerge (eirates veergude järjekorda), UNIQUE / PRIMARY KEY ja FOREIGN KEY piiranguid, iga tabeli normaliseeritud `CREATE TABLE` teksti (mis hõlmab CHECK piiranguid, võrdlusi, genereeritud veerge ja tabelivalikuid), indekseid, päästikuid ja vaateid. Rea andmeid ei võrrelda. Kui need ühtivad, prindib värav, et fail on korrast ära, kuid liigub tööle ja läheb edasi. Kui need erinevad, siis värav ebaõnnestub koos erinevuse ja vihjega: korrast ära faili puhul genereerige selle nimi `npm run db:new-migration` abil, mis on ohutu, kuna fail pole veel ühendatud; redigeeritud põhifaili puhul taastage põhisisu ja asetage muudatus uude migratsiooni; ümbernimetatud faili puhul võtke ümbernimetamine tagasi või valige selle edasi-tagasi liikumise kohta uus ajatempel, mitte kunagi sama ajatempel teise nimega. Kui kontroll ise ei käivitu, siis värav CI ebaõnnestub ja hoiatab ainult lokaalselt. Redigeeritud baasfaili puhul koostatakse täiendatud andmebaas selle faili baasi sisuga ja teine alglaadimine jätab selle vahele, kuna selle versioon on juba salvestatud. Ümbernimetatud faili puhul luuakse täiendatud andmebaas failiga selle vana nime all ja teine alglaadimine liigutab selle uuesti käivitamise asemel selle `_omniroute_migrations` rea läbi ühilduvuskirje; värav edastab uue nime koodiga `--must-not-apply`, nii et kontroll nurjub, kui teine alglaadimine seda rakendab. Kui tõmbepäringu migreerimine ei rakendu uuendatud teele, st pärast iga baasmigreerimist (olenemata sellest, kas see ka uuel installimisel ebaõnnestub või mitte), teatab värav `migration do PR não aplica` ja palub teil SQL baasi praeguse skeemi alusel parandada; kui fail sõltub teisest hilisema ajatempliga tõmbepäringu migratsioonist, genereerige selle nimi käsuga `npm run db:new-migration`.
+Kommutatsioonikontroll (`scripts/check/migration-commutation.ts`) loob kaks ajutist andmebaasi tegeliku installiteega: an** täiendatud** üks (käivitage põhimigratsioonidega, seejärel käivitage uuesti samast failist koos tõmbepäringu migreerimisega) ja** värske** üks (üks buut koos tõmbepäringu migreerimisega). See võrdleb saadud skeeme: tabeleid ja veerge (eirates veergude järjekorda), UNIQUE / PRIMARY KEY ja FOREIGN KEY piiranguid, iga tabeli normaliseeritud `CREATE TABLE` teksti (mis hõlmab CHECK piiranguid, võrdlusi, genereeritud veerge ja tabelivalikuid), indekseid, päästikuid ja vaateid. Rea andmeid ei võrrelda. Kui need ühtivad, prindib värav, et fail on korrast ära, kuid liigub tööle ja läheb mööda. Kui need erinevad, siis värav ebaõnnestub koos erinevuse ja vihjega: korrast ära faili puhul genereerige selle nimi `npm run db:new-migration` abil, mis on ohutu, kuna fail pole veel ühendatud; redigeeritud põhifaili puhul taastage põhisisu ja asetage muudatus uude migratsiooni; ümbernimetatud faili puhul võtke ümbernimetamine tagasi või valige selle edasi-tagasi liikumise kohta uus ajatempel, mitte kunagi sama ajatempel teise nimega. Kui kontroll ise ei käivitu, siis värav CI ebaõnnestub ja hoiatab ainult lokaalselt. Redigeeritud baasfaili puhul koostatakse täiendatud andmebaas selle faili baasi sisuga ja teine alglaadimine jätab selle vahele, kuna selle versioon on juba salvestatud. Ümbernimetatud faili puhul luuakse täiendatud andmebaas failiga selle vana nime all ja teine alglaadimine liigutab selle uuesti käivitamise asemel selle `_omniroute_migrations` rea läbi ühilduvuskirje; värav edastab uue nime koodiga `--must-not-apply`, nii et kontroll nurjub, kui teine alglaadimine seda rakendab. Kui tõmbepäringu migreerimine ei rakendu uuendatud teele, st pärast iga baasmigreerimist (olenemata sellest, kas see ka uuel installimisel ebaõnnestub või mitte), teatab värav `migration do PR não aplica` ja palub teil SQL baasi praeguse skeemi alusel parandada; kui fail sõltub teisest hilisema ajatempliga tõmbepäringu migratsioonist, genereerige selle nimi käsuga `npm run db:new-migration`.
 
 Sama võrdluse lokaalseks käivitamiseks edastage otse põhi, näiteks `npm run check:migration-numbering -- --base origin/<base-branch>` või `npm run check:migration-numbering -- --base-latest-tag` et võrrelda uusima versiooniga.
 
@@ -307,7 +307,7 @@ Kasutage `IF NOT EXISTS`, `IF EXISTS` ja `OR IGNORE` / `OR REPLACE` klausleid.
 1. **Looge fail generaatoriga** : `npm run db:new-migration -- <description>` (näiteks `npm run db:new-migration -- add combo priority`). See kirjutab `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` praeguse UTC ajaga ja kommentaari päisega, liigub ühe sekundi edasi, kui see ajatempel võetakse, ega kirjuta kunagi faili üle. Ära vali numbrit käsitsi.
 2. **Kasutage turvalist DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Täitke andmed hoolikalt** : kasutage `UPDATE ... WHERE ...` olemasolevate ridade käsitlemiseks
-4. **Kontrolli järjekorda ja nimesid** : `npm run test:migrations:fresh` (kõik migratsioonid tühjas andmebaasis) ja `npm run check:migration-numbering`
+4. **Kontrolli järjekorda ja nimesid** : `npm run test:migrations:fresh` (kõik migratsioonid tühjas andmebaasis) ja `npm run check:migration-numbering`. Husky pre-commit hook käivitab `check:migration-numbering` iseseisvalt, kui sisseviimine etapib faili `src/lib/db/migrations/` all, nii et käsitsi valitud või halvasti moodustatud nimi (näiteks `242_x.sql`) nurjub kohapeal kinnistamine sama sõnumiga, mille CI prindib. Konks kontrollib ainult nimesid, duplikaate ja külmutatud `001`–`241` seeriaid; võrdlus PR baasiga (eemaldatud, ümbernimetatud või korrast ära migratsioonid) käib endiselt CI
 5. **Test koopia peal** : ärge kunagi käivitage tootmises testimata migratsioone
 6. **Ka koodist loodud tabel vajab migreerimist** : kui moodul loob tabeli ka laisalt (`CREATE TABLE IF NOT EXISTS`, hoitakse eneseparandusteena), peab migratsioon selle looma sama DDL. Vastasel juhul lõpeb puhas installimine ja täiendatud installimine erinevate skeemidega, olenevalt sellest, kas see kooditee jooksis. `tests/unit/db/lazy-table-migration-guard.test.ts` skannib `src/` ja `open-sse/` ning ebaõnnestub laisal `CREATE` ilma migratsioonita (#20557). Näide: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Puhkeolekus andmete krüpteerimine
+## Krüpteerimine puhkeolekus
 
-Tundlikud väljad (API-võtmed, OAuthi pääsutõendid, ühendusstringid) krüpteeritakse puhkeolekus algoritmiga **AES-256-GCM**.
+Tundlikud väljad (API võtmed, OAuth märgid, ühendusstringid) krüpteeritakse puhkeolekus kasutades**AES-256-GCM** .
 
-### Kuidas see toimib
+### Kuidas see töötab
 
 ```ts
-// src/lib/db/encryption.ts (lihtsustatud)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Kus seda kasutatakse
 
-- `provider_connections.api_key` — krüpteeritud rakenduse tasemel
-- `provider_connections.access_token`, `refresh_token`, `id_token` — krüpteeritud rakenduse tasemel
-- `key_value` kirjed, mille puhul `namespace = "secrets"` — krüpteeritud rakenduse tasemel
-- `proxy_registry.auth` — krüpteeritud rakenduse tasemel (kui see on olemas)
+- `provider_connections.api_key` — krüptitud rakenduse tasemel
+- `provider_connections.access_token`, `refresh_token`, `id_token` — krüptitud rakenduse tasemel
+- `key_value` kirjed, mille `namespace = "secrets"` — on krüpteeritud rakenduse tasemel
+- `proxy_registry.password` — krüptitud rakenduse tasemel
+- `webhooks.secret` — krüptitud rakenduse tasemel (võti, millega veebihaagi allkiri tehakse)
+
+Puhverserveri paroolid ja veebihaagi saladused krüpteeritakse, kui need salvestatakse `STORAGE_ENCRYPTION_KEY` komplektiga. Enne võtme määramist salvestatud ridu käivitamisel ümber ei kirjutata: need jäävad lihttekstina seni, kuni neid redigeeritakse ja uuesti salvestatakse, ning jätkavad vahepeal töötamist. Vana rea krüptimiseks avage armatuurlaual puhverserver või veebihaak ja salvestage see uuesti.
 
 ### Krüpteerimisvõti
 
-Krüpteerimisvõti tuletatakse **paroolifraasist** (määratakse keskkonnamuutuja `STORAGE_ENCRYPTION_KEY` kaudu) ja **soolast** (salvestatakse andmebaasi). Andmete dekrüpteerimiseks on vaja mõlemat.
+Krüpteerimisvõti on tuletatud a** paroolifraas** (seadistatud `STORAGE_ENCRYPTION_KEY` env var kaudu) ja a** soola** (salvestatud DB). Mõlemad on vajalikud andmete dekrüpteerimiseks.
 
 ```bash
-# Genereerige turvaline paroolifraas
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Määrake failis .env
-STORAGE_ENCRYPTION_KEY=<teie-võti>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kriitiline**: krüpteerimisvõtme kaotamine tähendab juurdepääsu kaotamist kõigile krüpteeritud andmetele. **Varundage võti andmebaasist eraldi**.
+> **Kriitiline** : krüpteerimisvõtme kaotamine tähendab juurdepääsu kaotamist kõigile krüptitud andmetele.** Varundage võti andmebaasist eraldi** .
 
-### Mida EI krüpteerita
+### Mis on NOT krüptitud
 
-Jõudluse huvides salvestatakse järgmine teave avatekstina:
+Toimivuse huvides salvestatakse lihttekstina järgmised andmed:
 
-- Teenusepakkujate kuvatavad nimed
-- Mudelite definitsioonid (juba avalikud)
-- Marsruutimisreeglid
-- Kasutusandmed (isikuandmed puuduvad)
+- Pakkuja kuvatavad nimed
+- Mudeli määratlused (juba avalikud)
+- Marsruutimise reeglid
+- Kasutuskirjed (ilma PII)
 
 ---
 

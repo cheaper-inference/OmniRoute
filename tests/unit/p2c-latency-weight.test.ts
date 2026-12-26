@@ -62,8 +62,14 @@ test.after(async () => {
 });
 
 test("p2c latency weight defaults to 0 (off)", () => {
-  assert.deepEqual(resilience.DEFAULT_RESILIENCE_SETTINGS.p2cLatency, { weight: 0 });
-  assert.deepEqual(resilience.resolveResilienceSettings({}).p2cLatency, { weight: 0 });
+  assert.deepEqual(resilience.DEFAULT_RESILIENCE_SETTINGS.p2cLatency, {
+    weight: 0,
+    oneSidedFloorMs: 0,
+  });
+  assert.deepEqual(resilience.resolveResilienceSettings({}).p2cLatency, {
+    weight: 0,
+    oneSidedFloorMs: 0,
+  });
 });
 
 test("p2c latency weight resolves, merges and clamps to 0..20", () => {
@@ -135,6 +141,75 @@ test("with a positive weight, a connection without enough samples is not penaliz
   const selected = await auth.getProviderCredentials("openai");
 
   assert.equal(selected.connectionId, unproven.id);
+});
+
+test("p2c one-sided floor resolves, keeps a stored value missing the key at 0, and clamps", () => {
+  const stored = resilience.resolveResilienceSettings({
+    resilienceSettings: { p2cLatency: { weight: 10, oneSidedFloorMs: 20_000 } },
+  });
+  assert.deepEqual(stored.p2cLatency, { weight: 10, oneSidedFloorMs: 20_000 });
+  const legacy = resilience.resolveResilienceSettings({
+    resilienceSettings: { p2cLatency: { weight: 10 } },
+  });
+  assert.equal(legacy.p2cLatency.oneSidedFloorMs, 0);
+  const clamped = resilience.resolveResilienceSettings({
+    resilienceSettings: { p2cLatency: { oneSidedFloorMs: 9_999_999 } },
+  });
+  assert.equal(clamped.p2cLatency.oneSidedFloorMs, 600_000);
+
+  const merged = resilience.mergeResilienceSettings(stored, { p2cLatency: { weight: 5 } });
+  assert.deepEqual(merged.p2cLatency, { weight: 5, oneSidedFloorMs: 20_000 });
+});
+
+test("PATCH /api/resilience schema accepts oneSidedFloorMs within 0..600000", () => {
+  const schema = schemas.updateResilienceSchema;
+  assert.equal(schema.safeParse({ p2cLatency: { oneSidedFloorMs: 20_000 } }).success, true);
+  assert.equal(schema.safeParse({ p2cLatency: { weight: 10, oneSidedFloorMs: 0 } }).success, true);
+  assert.equal(schema.safeParse({ p2cLatency: { oneSidedFloorMs: 600_001 } }).success, false);
+  assert.equal(schema.safeParse({ p2cLatency: { oneSidedFloorMs: -1 } }).success, false);
+  assert.equal(schema.safeParse({ p2cLatency: { oneSidedFloorMs: 1.5 } }).success, false);
+});
+
+test("without a one-sided floor, a slow proven connection keeps its pick over an untried one", async () => {
+  await settingsDb.updateSettings({
+    fallbackStrategy: "p2c",
+    resilienceSettings: { p2cLatency: { weight: 10 } },
+  });
+  const slow = await seedConnection("p2c-slow-proven-primary", 1);
+  await seedConnection("p2c-untried-secondary", 2);
+  seedLatency(slow.id, 40_000);
+
+  const selected = await auth.getProviderCredentials("openai");
+
+  assert.equal(selected.connectionId, slow.id);
+});
+
+test("with a one-sided floor, a proven connection above it loses to an untried one (#20445)", async () => {
+  await settingsDb.updateSettings({
+    fallbackStrategy: "p2c",
+    resilienceSettings: { p2cLatency: { weight: 10, oneSidedFloorMs: 20_000 } },
+  });
+  const slow = await seedConnection("p2c-slow-proven-primary", 1);
+  const untried = await seedConnection("p2c-untried-secondary", 2);
+  seedLatency(slow.id, 40_000);
+
+  const selected = await auth.getProviderCredentials("openai");
+
+  assert.equal(selected.connectionId, untried.id);
+});
+
+test("with a one-sided floor, a proven connection under it keeps its pick over an untried one", async () => {
+  await settingsDb.updateSettings({
+    fallbackStrategy: "p2c",
+    resilienceSettings: { p2cLatency: { weight: 10, oneSidedFloorMs: 20_000 } },
+  });
+  const proven = await seedConnection("p2c-proven-primary", 1);
+  await seedConnection("p2c-untried-secondary", 2);
+  seedLatency(proven.id, 400);
+
+  const selected = await auth.getProviderCredentials("openai");
+
+  assert.equal(selected.connectionId, proven.id);
 });
 
 test("safeLogEvents records the attempt TTFB and outcome for the serving connection", async () => {

@@ -1,0 +1,8 @@
+{
+  // Read by `npm run lint:md`, the CI step and the editor extensions alike.
+  "ignores": [
+    // Written by scripts/release/* from changelog.d/. Released bullets are compared as exact
+    // strings (check:changelog-integrity), so a lint fix there would count as a lost entry.
+    "CHANGELOG.md",
+  ],
+}

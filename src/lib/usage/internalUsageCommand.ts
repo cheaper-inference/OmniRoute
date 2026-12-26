@@ -10,6 +10,7 @@ import {
   requiredApiKeyUnavailable,
   resolveRequiredApiKey,
 } from "@/shared/utils/requiredApiKeyContext";
+import { extractGoogApiKeyHeader } from "@/sse/services/googApiKeyAuth";
 
 export const INTERNAL_USAGE_COMMAND = "@@om-usage";
 export const USAGE_COMMAND_DISABLED_MESSAGE = "Usage command is disabled for this API key.";
@@ -176,7 +177,7 @@ function extractUsageCommandApiKey(request: Request): string | null {
     if (xApiKey?.trim()) return xApiKey.trim();
   }
 
-  return readPathScopedToken(request);
+  return extractGoogApiKeyHeader(request.headers)?.trim() || readPathScopedToken(request);
 }
 
 function toNumber(value: unknown, fallback = Number.NaN): number {

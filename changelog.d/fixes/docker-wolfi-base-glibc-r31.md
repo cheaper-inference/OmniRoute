@@ -1,1 +1,0 @@
-- **fix(docker):** the Wolfi runtime base of the Node and Bun images moves to a digest with glibc 2.44-r31, which fixes CVE-2026-124024 (iconv out-of-bounds read, medium) and CVE-2026-126765 (glob double free, low) reported by the image scan on glibc 2.44-r25

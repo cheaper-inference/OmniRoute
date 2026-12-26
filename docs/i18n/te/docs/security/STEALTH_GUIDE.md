@@ -4,11 +4,9 @@
 
 ---
 
-> **ప్రామాణిక మూలం:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **చివరిగా నవీకరించబడింది:** 2026-09-02 — v3.8.51
-> **లక్ష్య పాఠకులు:** ప్రొవైడర్-నిర్దిష్ట స్టెల్త్ ఇంటిగ్రేషన్లను నిర్వహించే ఇంజినీర్లు.
+> **సత్యానికి మూలం:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** ప్రేక్షకులు:** ప్రొవైడర్-నిర్దిష్ట స్టెల్త్ ఇంటిగ్రేషన్లను నిర్వహిస్తున్న ఇంజనీర్లు.
 
-అధికారికం కాని క్లయింట్లను క్రియాశీలంగా ఫింగర్ప్రింట్ చేసే ఎడ్జ్లను కలిగిన ప్రొవైడర్లతో OmniRoute అనుసంధానమవుతుంది (TLS JA3/JA4, హెడర్ క్రమం, JSON బాడీ ఆకృతి, సమగ్రత టోకెన్లు). OmniRoute అందుబాటులో ఉంచే స్టెల్త్ ఉపరితలాలను, అవి ఎక్కడ అమలు చేయబడ్డాయో ఈ పేజీ డాక్యుమెంట్ చేస్తుంది.
+OmniRoute ప్రొవైడర్లతో అనుసంధానం అవుతుంది, దీని అంచులు నాన్-అఫీషియల్ క్లయింట్లను (TLS JA3/JA4, హెడర్ ఆర్డరింగ్, JSON బాడీ షేప్, ఇంటిగ్రిటీ టోకెన్లు) చురుకుగా వేలిముద్ర వేస్తాయి. ఈ పేజీ స్టెల్త్ ఉపరితలాలను OmniRoute బహిర్గతం చేస్తుంది మరియు అవి ఎక్కడ అమలు చేయబడతాయో డాక్యుమెంట్ చేస్తుంది.
 
 ## చట్టపరమైన మరియు నైతిక గమనిక
 
@@ -77,71 +75,74 @@ Cloudflare వెనుక ఉన్న అప్స్ట్రీమ్ల క
 
 ---
 
-## Claude Code స్టెల్త్ బండిల్
+## Claude కోడ్ స్టీల్త్ బండిల్
 
-`cliCompatMode` ఆన్లో ఉన్నప్పుడు, అవి `claude-cli` ట్రాఫిక్ నుండి వేరు చేసి గుర్తించలేని విధంగా OmniRoute అవుట్గోయింగ్ Claude అభ్యర్థనలను పునర్రూపకల్పన చేస్తుంది. మూడు మాడ్యూల్లు కలిసి పనిచేస్తాయి:
+`cliCompatMode` ఆన్లో ఉన్నప్పుడు, OmniRoute అవుట్గోయింగ్ Claude అభ్యర్థనలను పునర్నిర్మిస్తుంది కాబట్టి అవి `claude-cli` ట్రాఫిక్ నుండి వేరు చేయలేవు. మూడు మాడ్యూల్స్ సహకరిస్తాయి:
 
 ### `claudeCodeFingerprint.ts`
 
-బిల్లింగ్ హెడర్లో పొందుపరిచిన 3-అక్షరాల `cc_version` ఫింగర్ప్రింట్ను గణిస్తుంది:
+బిల్లింగ్ హెడర్లో పొందుపరిచిన 3-చార్ `cc_version` వేలిముద్రను గణిస్తుంది:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (హార్డ్కోడ్ చేయబడింది; అధికారిక క్లయింట్తో సరిపోలుతుంది)
-- ఇన్పుట్లు: మొదటి వినియోగదారు సందేశంలోని టెక్స్ట్లో ఇండెక్స్ 4, 7, 20 వద్ద ఉన్న అక్షరాలు + వెర్షన్ స్ట్రింగ్
-- అవుట్పుట్: 3-అక్షరాల హెక్స్ ప్రిఫిక్స్
+- `FINGERPRINT_SALT = "59cf53e54c78"` (హార్డ్కోడ్; అధికారిక క్లయింట్తో సరిపోలుతుంది)
+- ఇన్పుట్లు: మొదటి వినియోగదారు సందేశ టెక్స్ట్ + వెర్షన్ స్ట్రింగ్లోని సూచిక 4, 7, 20 వద్ద అక్షరాలు
+- అవుట్పుట్: 3-చార్ హెక్స్ ఉపసర్గ
 
-### `claudeCodeCCH.ts` (క్లయింట్ కంటెంట్ హ్యాష్)
+### `claudeCodeCCH.ts` (క్లయింట్ కంటెంట్ హాష్)
 
-అధికారిక Claude Code CLI, Bun/Zig ద్వారా గణించే సర్వర్-సైడ్ సమగ్రత తనిఖీ. OmniRoute దీన్ని `xxhash-wasm`తో తిరిగి అమలు చేస్తుంది:
+`xxhash-wasm` తో Bun/Zig. OmniRoute రీఇంప్లిమెంట్ల ద్వారా అధికారిక Claude కోడ్ CLI కంప్యూట్లను సర్వర్ వైపు సమగ్రతను తనిఖీ చేయండి:
 
-1. బాడీని `cch=00000;` ప్లేస్హోల్డర్తో సీరియలైజ్ చేయండి
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. సున్నాలతో ప్యాడ్ చేసిన 5-అక్షరాల లోయర్కేస్ హెక్స్
-4. `cch=00000;`ను గణించిన టోకెన్తో భర్తీ చేయండి
+1. `cch=00000;` ప్లేస్హోల్డర్తో బాడీని సీరియలైజ్ చేయండి
+2. ఈ క్రమంలో (`hashView()`) రెండు సాదా-వచన రీప్లేస్మెంట్లతో హాష్ వీక్షణను రూపొందించండి:
+   - `/"model":"[^"]*"/g` యొక్క ప్రతి సరిపోలిక `"model":""` — అవుతుంది, మ్యాచ్ మొదటి `"` వద్ద ఆగిపోతుంది, కాబట్టి క్లయింట్ చేసినట్లుగా, తప్పించుకున్న కోట్ (`"model":"a\"b"`) ఉన్న విలువ ఆ కోట్ వరకు మాత్రమే ఖాళీ చేయబడుతుంది.
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` యొక్క ప్రతి సరిపోలిక — మాత్రమే సంఖ్యా విలువలు, ఏ లోతులో అయినా తీసివేయబడుతుంది
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. జీరో-ప్యాడెడ్ 5-చార్ చిన్న అక్షరం హెక్స్
+5. `cch=00000;` కంప్యూటెడ్ టోకెన్తో భర్తీ చేయండి
 
 స్థిరాంకాలు:
 
-- సీడ్: `0x6e52736ac806831e`
-- ప్యాటర్న్: `/\bcch=([0-9a-f]{5});/`
+- సీడ్: `0x4d659218e32a3268` ( Claude కోడ్ 2.1.252 మరియు 2.1.322 యొక్క లూప్బ్యాక్ క్యాప్చర్లను సరిపోల్చుతుంది)
+- నమూనా: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-అప్స్ట్రీమ్ ఫిల్టర్లు వాటిని grep చేయకుండా ఉండేందుకు, "సున్నితమైన" క్లయింట్ పేర్లలోని మొదటి అక్షరం తర్వాత Unicode **zero-width joiner** (`U+200D`)ను చొప్పిస్తుంది. డిఫాల్ట్ పదాల జాబితా:
+యూనికోడ్ని ఇన్సర్ట్ చేస్తుంది** సున్నా-వెడల్పు జాయినర్** (`U+200D`) "సెన్సిటివ్" క్లయింట్ పేర్ల యొక్క మొదటి అక్షరం తర్వాత అప్స్ట్రీమ్ ఫిల్టర్లు వాటిని grep చేయవు. డిఫాల్ట్ పదాల జాబితా:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-వర్తించే చోటులు: `system` బ్లాక్లు, అన్ని `messages[].content`, అలాగే `tools[].description` / `tools[].function.description`. ఆపరేటర్ `setSensitiveWords()` ద్వారా దీన్ని ఓవర్రైడ్ చేయవచ్చు.
+దీనికి వర్తింపజేయబడింది: `system` బ్లాక్లు, అన్ని `messages[].content`, మరియు `tools[].description` / `tools[].function.description`. `setSensitiveWords()` ద్వారా ఆపరేటర్-ఓవర్రిడబుల్.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` ప్రొవైడర్లు
 
-"నిజమైన Claude Code" ట్రాఫిక్ను మాత్రమే అంగీకరించే థర్డ్-పార్టీ Anthropic రిలేల కోసం:
+"నిజమైన Claude కోడ్" ట్రాఫిక్ను మాత్రమే ఆమోదించే మూడవ పక్షం Anthropic రిలేల కోసం:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- డిఫాల్ట్గా `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- ప్రతి కనెక్షన్కు ఉన్న "Enable redact-thinking beta" టాగుల్, ఒక CC Compatible అప్స్ట్రీమ్కు ప్రత్యేకంగా రీడాక్ట్ చేసిన థింకింగ్ స్ట్రీమ్లు అవసరమైనప్పుడు `redact-thinking-2026-02-12`ను జోడిస్తుంది
-- ప్రతి కనెక్షన్కు ఉన్న "Enable summarized thinking display" టాగుల్ `providerSpecificData.requestDefaults.summarizeThinking`ను నిల్వ చేస్తుంది మరియు ఇప్పటికే డిస్ప్లే మోడ్ సెట్ చేయని CC Compatible థింకింగ్ అభ్యర్థనలకు `display: "summarized"`ను జోడిస్తుంది
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- డిఫాల్ట్గా`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- CC అనుకూలమైన అప్స్ట్రీమ్కు ప్రత్యేకంగా సవరించిన ఆలోచనా ప్రవాహాలు అవసరమైనప్పుడు ప్రతి-కనెక్షన్ "రీడక్ట్-థింకింగ్ బీటాను ప్రారంభించు" టోగుల్ `redact-thinking-2026-02-12` జోడిస్తుంది
+- ప్రతి-కనెక్షన్ "సంగ్రహీకరించిన ఆలోచన ప్రదర్శనను ప్రారంభించు" టోగుల్ `providerSpecificData.requestDefaults.summarizeThinking` ని నిల్వ చేస్తుంది మరియు ఇప్పటికే డిస్ప్లే మోడ్ను సెట్ చేయని అనుకూల ఆలోచన అభ్యర్థనలను `display: "summarized"` CC జోడిస్తుంది
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x కుటుంబం)
-- డిఫాల్ట్ పాత్: `/v1/messages?beta=true`
+- డిఫాల్ట్ మార్గం: `/v1/messages?beta=true`
 
-అదే బండిల్లోని అనుబంధ మాడ్యూల్లు:
+ఒకే బండిల్లోని సోదరి మాడ్యూల్స్:
 
-- `claudeCodeConstraints.ts` — టెంపరేచర్ + cache-control నియమాలు
-- `claudeCodeToolRemapper.ts` — టూల్ పేరు రీమ్యాపింగ్
+- `claudeCodeConstraints.ts` — ఉష్ణోగ్రత + కాష్-నియంత్రణ నియమాలు
+- `claudeCodeToolRemapper.ts` — సాధనం-పేరు రీమాపింగ్
 - `claudeCodeExtraRemap.ts` — అదనపు పేలోడ్ సాధారణీకరణ
 
 ---
 
 ## Antigravity స్టీల్త్
 
-Antigravity అభ్యర్థనలు కాలర్ టెక్స్ట్ బైట్-ఫర్-బైట్ను భద్రపరుస్తాయి. OmniRoute IDE క్లయింట్ను అనుకరించడానికి ప్రాంప్ట్లు లేదా rename/inject సాధనాల్లో సున్నా-వెడల్పు అక్షరాలను చొప్పించదు.
+Antigravity అభ్యర్థనలు కాలర్ టెక్స్ట్ బైట్-ఫర్-బైట్ను భద్రపరుస్తాయి. OmniRoute IDE క్లయింట్ని అనుకరించడానికి ప్రాంప్ట్లు లేదా rename/inject సాధనాల్లో జీరో-వెడల్పు అక్షరాలను చొప్పించదు.
 
 ### `antigravityHeaderScrub.ts`
 
@@ -195,7 +196,31 @@ Please submit an appeal to continue using this product.
 
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` అని చదువుతుంది
 - `src/lib/oauth/providers/antigravity.ts` — క్రెడెన్షియల్ ప్లంబింగ్
-- అసలైన సంఘటన నివేదిక: చర్చ [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- అసలైన సంఘటన నివేదిక: చర్చ [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` ప్రొఫైల్ కోసం ఐచ్ఛికం Go TLS సైడ్కార్
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` ఫీచర్ ఫ్లాగ్ (డిఫాల్ట్ `false`) `antigravity` మరియు `agy` ప్రొవైడర్ల యొక్క `cli` క్లయింట్ ప్రొఫైల్ యొక్క అవుట్బౌండ్ HTTP అభ్యర్థనలను ఒక చిన్న Go హెల్పర్ ద్వారా పంపుతుంది, కాబట్టి TLS హ్యాండ్షేక్ మరియు HTTP/1.1 ఫ్రేమ్లు Antigravity CLI కోసం చేసినట్లే Go యొక్క ప్రామాణిక లైబ్రరీ నుండి వస్తాయి. ఇతర క్లయింట్ ప్రొఫైల్లు మరియు ఇతర ప్రొవైడర్లు దీన్ని ఎప్పుడూ ఉపయోగించరు. ఇది ఆప్ట్-ఇన్ ట్రాన్స్పోర్ట్గా #21477 లో షిప్పింగ్ చేయబడింది (సపోర్ట్ రివ్యూ: #22565), మరియు ఇది పైన ఉన్న ఖాతా-రిస్క్ నోట్లను మార్చదు.
+
+**మద్దతు ఉన్న పరిసరాలు**
+
+- హెల్పర్ అనేది `open-sse/native/antigravity-go-tls/` నుండి Go 1.22 లేదా అంతకంటే కొత్తది, బిల్డ్ హోస్ట్ ప్లాట్ఫారమ్ కోసం Linux, macOS లేదా Windows x64 లేదా arm64లో నిర్మించబడిన ప్రత్యేక బైనరీ. `npm run build` PATH పై ఉన్నప్పుడు `go` దాన్ని నిర్మిస్తుంది మరియు దానిని స్వతంత్ర బండిల్లోకి కాపీ చేస్తుంది; గో లేకుండా, బిల్డ్ లాగ్స్ `Antigravity Go TLS sidecar skipped` మరియు కొనసాగుతుంది. సోర్స్ చెక్అవుట్లో, `npm run build:native:antigravity-go-tls` దానిని స్థానంలో నిర్మిస్తుంది.
+- ప్రారంభంలో, OmniRoute యాప్ రూట్ కింద `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows లో`antigravity-go-tls.exe` ) కోసం చూస్తుంది: ప్రాజెక్ట్ రూట్ `next.config.mjs` లో సెట్ చేయబడింది లేదా స్వతంత్ర బిల్డ్లోని `server.js` డైరెక్టరీ.
+- రిపోజిటరీ `Dockerfile` నుండి నిర్మించబడిన ఇమేజ్లు హెల్పర్ని కలిగి ఉండవు, ఎందుకంటే బిల్డ్ స్టేజ్లో Go టూల్చెయిన్ లేదు. అక్కడ జెండా ప్రభావం ఉండదు.
+
+**తెలిసిన పరిమితులు**
+
+- సర్వర్ బూట్ అయినప్పుడు మాత్రమే హెల్పర్ ప్రారంభమవుతుంది, కాబట్టి ఫ్లాగ్ని ఆన్ చేయడానికి రీస్టార్ట్ చేయాలి.
+- బైనరీ తప్పిపోయినట్లయితే, 5 సెకన్లలోపు సిద్ధంగా ఉన్నట్లు నివేదించకపోతే లేదా తర్వాత నిష్క్రమిస్తే, అభ్యర్థనలు ప్రామాణిక `fetch` మార్గాన్ని ఉపయోగిస్తాయి. సర్వర్ పునఃప్రారంభించే వరకు OmniRoute సహాయకాన్ని పునఃప్రారంభించదు.
+- రిలే ప్రాక్సీ లేదా `http`, `https`, `socks5` లేదా `socks5h` లేని స్కీమ్ ద్వారా వెళ్లినప్పుడు, దాని శరీరం స్ట్రీమ్ లేదా `FormData` అయినప్పుడు లేదా దానికి అనుకూల డిస్పాచర్ లేదా DNS పిన్నింగ్ అవసరమైనప్పుడు అభ్యర్థన ప్రామాణిక `fetch` మార్గాన్ని కూడా ఉపయోగిస్తుంది.
+- అభ్యర్థన సహాయకునికి చేరుకోనప్పుడు లేదా అప్స్ట్రీమ్లో ఏమీ పంపబడలేదని సహాయకుడు నివేదించినప్పుడు అది ప్రామాణిక `fetch` మార్గానికి తిరిగి వస్తుంది: కనెక్షన్ నిరాకరించబడింది, హోస్ట్ కనుగొనబడలేదు, తిరస్కరించబడిన TLS ప్రమాణపత్రం, ఉపయోగించలేని ప్రాక్సీ సెట్టింగ్ లేదా అది చదవలేని మెటాడేటా అభ్యర్థన. కాలర్ రద్దు చేసిన అభ్యర్థన, అవుట్బౌండ్ గార్డు ద్వారా గమ్యం బ్లాక్ చేయబడింది మరియు అభ్యర్థన విఫలమవ్వడాన్ని అనుమతించదు. ఏదైనా ఇతర లోపం తర్వాత, గడువు ముగిసిన తర్వాత, `GET`, `HEAD` మరియు `OPTIONS` అభ్యర్థనలు మాత్రమే మళ్లీ ప్రయత్నించబడతాయి; చాట్ `POST` వంటి ఏదైనా ఇతర అభ్యర్థన రెండుసార్లు పంపబడటానికి బదులుగా విఫలమవుతుంది.
+- సహాయకుడు `127.0.0.1` లో మాత్రమే వింటాడు, OS కేటాయించిన పోర్ట్లో మరియు స్టార్టప్లో దానికి టోకెన్ OmniRoute పాస్లను అందించే అభ్యర్థనలను మాత్రమే అంగీకరిస్తాడు.
+
+టచ్ పాయింట్లు:
+
+- `open-sse/utils/antigravityGoFetch.ts` — సహాయకుడిని ఉపయోగించమని అభ్యర్థిస్తుంది మరియు ఫాల్బ్యాక్ నియమాలు
+- `open-sse/utils/antigravityGoTlsStartup.ts` — బైనరీ లుక్అప్ మరియు స్టార్టప్
+- `scripts/build/build-antigravity-go-tls.mjs` — ఐచ్ఛిక బిల్డ్
 
 ---
 
@@ -268,14 +293,16 @@ env ద్వారా ప్రతి ప్రొవైడర్కు టా�
 
 | వేరియబుల్           | డిఫాల్ట్                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(సెట్ చేయబడలేదు; దిగువ గమనికను చూడండి)_      |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 డైనమిక్ లుక్అప్ ద్వారా `open-sse/executors/base.ts::buildHeaders()` ద్వారా వినియోగించబడుతుంది.** ప్రొవైడర్లు కొత్త CLI వెర్షన్లను విడుదల చేసినప్పుడు వీటిని బంప్ చేయండి** — పాత UA స్ట్రింగ్లు పాత క్లయింట్లుగా తిరస్కరించబడటం ప్రారంభిస్తాయి.
+
+Kiro దాని గుర్తింపును `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ఖాతా ఐడెంటిఫైయర్ యొక్క machineId a హాష్)లో నిర్మిస్తుంది మరియు పిన్ కంటే కొత్త Kiro IDE వెర్షన్కి పేరు పెట్టినప్పుడు మాత్రమే `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` లో వర్తింపజేస్తుంది. Kiro వెర్షన్-ఫ్లోర్ బంప్ని అనుసరించడానికి, బదులుగా `KIRO_IDE_VERSION` సెట్ చేయండి.
 
 ## CLI అనుకూలత మోడ్ టాగిళ్లు (`.env.example` విభాగం 13)
 

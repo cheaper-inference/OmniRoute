@@ -4,11 +4,21 @@
 
 ---
 
-Relays (Vercel, Deno, Cloudflare) na-akwụsị njikọ upstream na backend
-serverless ka OmniRoute nwee ike isi na mpaghara kwụsiri ike zipụ okporoụzọ, ma na-edobe
-igodo API nke provider n'akụkụ sava. Akwụkwọ a na-akọwa ụdị ọdịda abụọ
-ndị ọrụ na-ahụ na production na ụzọ mgbake OmniRoute na-enye maka
-nke ọ bụla.
+Relays (Vercel, Deno, Cloudflare) kwụsị njikọ dị n'elu na azụ azụ na-enweghị ihe nkesa ka OmniRoute nwee ike isi na mpaghara kwụsiri ike ma na-edobe onye na-eweta API igodo-akụkụ. Akwụkwọ a na-ekpuchi nkwenye nzere mpaghara, nyocha ihe ịma aka Cloudflare na ụzọ mgbake.
+
+## Lelee ahịrị ahọpụtara nke mbụ
+
+N'ime** Ntọala → Pool Proxy** , chọta ebe njedebe nke ọrụ gị na-eji wee pịa** Nwalee** (`POST /api/settings/proxy/test` na `proxyId`). Mgbe enyere `proxyId`, nyocha ahụ na-edozi nnabata echekwara, ụdị, na nzere n'akụkụ nkesa site na nchekwa data kama ikwe ka mpaghara ndị ọkpụkpọ na-eweta gabiga ebe a na-aga.
+
+| Ịchọta                                | Pụtara / `authStatus`                                                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Auth na-efu ma ọ bụ kpuchie           | Ihe efu ma ọ bụ megharịa (`***`) uru — `authStatus: "missing"` tupu ịkpọtụrụ relay.                                               |
+| Enweghị ike ibelata nzuzo na mpaghara | Enweghị ike iji `relayAuthEnc` `STORAGE_ENCRYPTION_KEY` — mebie `authStatus: "undecryptable"` echekwara tupu ịkpọtụrụ relay.      |
+| Relay jụrụ nzere ya                   | Onye ọrụ Cloudflare jụrụ ihe ịma aka na-enweghị ebumnuche (`x-omniroute-relay-check`) na `401` — `authStatus: "rejected"`.        |
+| Relay nabatara nzere ya               | Cloudflare Onye ọrụ gafere ihe ịma aka ozugbo (`204`) — `authStatus: "accepted"` (401/403 sitere na nnabata nnabata ma ọ bụ elu). |
+| Amaghị ebe 401 ma ọ bụ 403 si pụta    | Ọnweghị ihe ịma aka eweghachiri (dịka onye ọrụ okenye, Deno, Vercel) — `authStatus: "unknown"`.                                   |
+
+Ndị ọrụ Cloudflare emelitere na-ekekọta ihe nzuzo a na-agbagharị agbagharị site na onye ọrụ `secret_text` na-ekekọta `OMNIROUTE_RELAY_AUTH` kama itinye akara n'ime ahụ ederede ebugoro, wee zaa nyocha `GET` na-enweghị ebumnuche na-ebu `x-omniroute-relay-check`.
 
 ## Otu esi echekwa relay auth
 
@@ -23,45 +33,29 @@ nke proxy:
 N'oge arịrịọ, `extractRelayAuth(notes)` na-eweghachi ụdị ọ bụla dị,
 ya mere relay ahụ na-aga n'ihu ịrụ ọrụ mgbe ebidoghachiri sistemụ.
 
-## Ụdị ọdịda 1 — enweghị ike ịkọpụ izo token mgbe agbanwechara igodo
+## Ụdị ọdịda 1 — enweghị ike ikpughe akara mgbe ntụgharị igodo gachara
 
-**Mgbaàmà:** relays ndị na-arụbu ọrụ na-eweghachi njehie upstream `401`/auth
-mgbe agbanwechara `STORAGE_ENCRYPTION_KEY` na environment ma ọ bụ
-secret-manager. Enweghịzi ike ịkọpụ izo blob `relayAuthEnc` echekwara,
-ya mere `extractRelayAuth` na-eweghachi eriri efu, relay ahụ anaghịkwa eziga
-auth ọ bụla.
+**Akara:** relays ndị na-arụbu ọrụ ugbu a na-eweghachite njehie `401`/auth elu mgbe gburugburu ma ọ bụ onye njikwa nzuzo nke `STORAGE_ENCRYPTION_KEY`. Enwekwaghị ike ibelata blob `relayAuthEnc` echekwara ọzọ, yabụ `extractRelayAuth` weghachi eriri efu na relay anaghị eziga ọnweghị nyocha.
 
-**Mgbake — rụzie ya ebe ọ dị (enweghị mbubata ọzọ):**
+**Nrụkwa — mgbake na ebe (enweghị ibugharị):**
 
-1. Mepee **Ntọala → Proxy Pool**.
-2. Ahịrị relay ndị auth ha na-efu na-egosi baajị odo `auth na-efu` na
-   bọtịnụ **Rụzie**.
-3. Pịa **Rụzie**. OmniRoute na-akpọ
-   `POST /api/settings/proxies/[id]/repair-relay`, nke na-eme ihe ndị a:
-   - jiri igodo **dị ugbu a** kọpụ izo `relayAuthEnc`,
-   - deghachi plaintext `relayAuth` n'ime `notes`,
-   - weghachite `{ repaired: true, mode: "recovered" }`.
+1. Mepee** Ntọala → Pool Proxy** .
+2. Ahịrị mgbagharị nke nyocha ya na-efu na-egosi baajị `auth missing` edo edo na a** Mmezi** bọtịnụ.
+3. Pịa** Mmezi** . OmniRoute na-akpọ `POST /api/settings/proxies/[id]/repair-relay` ka ịlele agụmagụ mpaghara:
+   - ọ bụrụ na ederede doro anya ma ọ bụ nzere ezoro ezo enwere ike ịgụ, ọ na-eweghachi `200 { repaired: false, mode: "noop" }` na-agbanweghị ndetu echekwara;
+   - Ọ bụrụ na nzere na-efu ma ọ bụ enweghị ike ịkọwapụta (`STORAGE_ENCRYPTION_KEY` mismatch ma ọ bụ ọnwụ), ọ na-eweghachi `409` na `error.details.mode: "redeploy"` na `error.details.authState` ka mgbake wee nwee ike ịmegharị ya n'ụzọ doro anya.
 
-Relay ahụ na-amaliteghachi inye ọrụ na-enweghị itinyeghachi ozi nzere mbubata ọ bụla.
+Nke a na-arụ ọrụ naanị ma ọ bụrụ na `STORAGE_ENCRYPTION_KEY` dị ugbu a ka nwere ike mebie blob ahụ. Ọ bụrụ na ị tụgharịrị igodo** na-enweghị** a Mbugharị, na blob bụ unrecoverable.
 
-Nke a na-arụ ọrụ naanị ma ọ bụrụ na `STORAGE_ENCRYPTION_KEY` dị ugbu a ka nwere ike
-ịkọpụ izo blob ahụ. Ọ bụrụ na ị gbanwere igodo ahụ **na-enweghị** migration,
-enweghị ike iweghachite blob ahụ.
+## Ụdị ọdịda 2 — akara enweghị mgbake (igodo tụgharịrị)
 
-## Ụdị ọdịda 2 — token a na-apụghị iweghachite (ewepụla igodo ochie)
+**Akara:** ị pịrị** Mmezi** wee nweta `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-**Mgbaàmà:** ị pịrị **Rụzie** wee nweta
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+**weghachite — weghachite:**
 
-**Mgbake — bubatagharịa:**
+Enweghị ike iji igodo dị ugbu a nwetaghachi akara ngosi echekwara. Megharịa relay site na otu modal ahụ ị jiri na mbụ (** Nyefee Relay** menu → Vercel / Deno / Cloudflare). Usoro mbugharị ahụ na-ede akara ọhụrụ (jiri igodo dị ugbu a ezoro ezo) yana baajị `auth missing` nke ahịrị ahụ kpochapụ.
 
-Enweghị ike iji igodo dị ugbu a weghachite token echekwara. Bubatagharịa relay ahụ
-site n'otu modal ahụ i jiri na mbụ (**menu Bubata Relay** → Vercel / Deno
-/ Cloudflare). Usoro mbubata ahụ na-ede token ọhụrụ (nke e ji igodo dị ugbu a
-zoo), baajị `auth na-efu` dị n'ahịrị ahụ ga-apụkwa.
-
-N'ime UI, bọtịnụ **Rụzie** n'onwe ya na-emepe modal mbubata ọzọ mgbe
-a na-apụghị iweghachite token ahụ, ya mere ị gaghị achọgharị ya n'onwe gị.
+Na UI, na** Mmezi** bọtịnụ n'onwe ya na-akpalite modal redeploy mgbe akara ngosi ahụ enweghị ike ị nwetaghachi, yabụ na ị gaghị eji aka chọgharị ya.
 
 ## Ụdị ọdịda 3 — enwere ike iru relay mana ọnọdụ ya adịghị mma
 
@@ -81,12 +75,10 @@ Lelee headers ngosipụta ọnọdụ relay nke probe auto-test OmniRoute weghac
 sidecar adịghị mma; ị kwesịrị ịrụzi ya ma ọ bụ gbanwee atụmatụ backend relay
 ka ọ bụrụ `ts` (lee `RELAY_BACKEND_STRATEGY.md`).
 
-## Ntụaka API
+## API
 
-| Method | Path                                      | Body                    | Ọganiihu                                                                                                                            | Ọdịda                                                                                          |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` mgbe ewepụtaghachiri ya; `200 { repaired: false, mode: "noop" }` mgbe plaintext adịlarị | `409 { mode: "redeploy" }` enweghị ike iweghachite ya; `400` abụghị ụdị relay; `404` ahụghị ya |
+| Usoro  | Ụzọ                                       | Ahụ                     | Ihe ịga nke ọma                                                                                             | Ọdịda                                                                                                      |
+| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` mgbe enwere ike ịgụ ederede doro anya ma ọ bụ ezoro ezo na mpaghara | `409 { mode: "redeploy", details: { authState } }` enweghị mgbake; `400` abụghị ụdị relay; achọtaghị `404` |
 
-Route ndepụta `GET /api/settings/proxies` na-agbakwunye
-`relayInfo: { isRelay, authMissing, repairMode }` nke na-enweghị secret na item ọ bụla,
-ka dashboard nwee ike igosi nhọrọ nrụzi na-enweghị ikpughe token ahụ ma ọlị.
+Ụzọ ndepụta `GET /api/settings/proxies` na-ejikọta `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` na-enweghị nzuzo na ihe ọ bụla ka dashboard nwee ike ịrụzi ego ma dezie ndetu onye ọrụ na-enweghị ikpughe akara ngosi ahụ.

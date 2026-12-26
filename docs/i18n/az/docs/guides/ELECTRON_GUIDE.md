@@ -4,9 +4,9 @@
 
 ---
 
-> **Həqiqətin mənbəyi:** `electron/` iş sahəsi** Son yeniləmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `electron/` iş sahəsi
 
-OmniRoute üzərində qurulmuş çarpaz platformalı masaüstü proqramı (Windows / macOS / Linux) göndərir**Electron 41** +** elektron qurucusu 26.10** . İş masası proqramı Next.js müstəqil serverini uşaq proses kimi yaradır, ona `BrowserWindow` işarəsi verir və sistem tepsisi, avtomatik yeniləyici, IPC körpüsü və sıfır konfiqurasiyalı məxfi açılış kəməri əlavə edir.
+OmniRoute üzərində qurulmuş çarpaz platformalı masaüstü proqramı (Windows / macOS / Linux) göndərir**Electron 45** +** elektron qurucusu 26.18** . İş masası proqramı Next.js müstəqil serverini uşaq proses kimi yaradır, ona `BrowserWindow` işarəsi verir və sistem tepsisi, avtomatik yeniləyici, IPC körpüsü və sıfır konfiqurasiyalı gizli yükləmə xətti əlavə edir.
 
 ## Memarlıq
 
@@ -35,11 +35,11 @@ OmniRoute üzərində qurulmuş çarpaz platformalı masaüstü proqramı (Windo
 
 | Paket              | Versiya                                                               |
 | ------------------ | --------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                             |
-| `electron-builder` | `^26.15.3`                                                            |
-| `electron-updater` | `^6.8.9`                                                              |
-| `better-sqlite3`   | kök `^13.0.2` (Node-API əvvəlcədən qurur — Electron yenidən qurulmur) |
-| Proqram versiyası  | `3.8.0`                                                               |
+| `electron`         | `^45.8.2`                                                             |
+| `electron-builder` | `^26.18.0`                                                            |
+| `electron-updater` | `^6.8.11`                                                             |
+| `better-sqlite3`   | kök `^13.0.3` (Node-API əvvəlcədən qurur — Electron yenidən qurulmur) |
+| Proqram versiyası  | `3.8.56`                                                              |
 | Tətbiq id          | `online.omniroute.desktop`                                            |
 | Məhsulun adı       | `OmniRoute`                                                           |
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` zərif SIGTERM (WAL yoxlama məntəqəsi) üçün 5 saniyəyə qədər gözləyir, sonra SIGKILL göndərir.
 - Tepsidəki port dəyişdiricisi (`20128`, `3000`, `8080`) serveri dayandırır və yenidən işə salır, sonra BrowserWindow ni yenidən yükləyir.
 
+### Növbəti pulsuz port (daxil olmaq)
+
+Varsayılan olaraq, quraşdırılmış server `20128` portunu tələb edir və orada dayanır. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (yenidən başladılmaq üçün tələb olunan funksiya bayrağı, defolt sönülü) ilə məşğul `20128` tətbiqi bir-bir `20129` -ni `20133`-yə sınamağa və bağlaya biləcəyi birincisini istifadə etməyə məcbur edir.
+
+- **Bayrağın oxunduğu yerdə.** Electron əsas prosesi CommonJS dir və serveri hər hansı verilənlər bazası və ya tablosundan əvvəl işə salır, ona görə də o, bayrağı öz mühitindən oxuyur: proses mühiti, `<DATA_DIR>/.env` və ya `<DATA_DIR>/server.env`. Bayrağın idarə panelinin ləğvi əsas proses tərəfindən oxunmur; mühit dəyişənini təyin edin və proqramı yenidən başladın. Paketlənmiş proqramın zoddan asılılığı yoxdur, ona görə də bayraq dəyəri və IPC hadisələri `electron/lib/localServerStartup.js` də əl ilə təsdiqlənir (ciddi tip, port diapazonu, məhdud kod, uyğun nişan).
+- **Yalnız təsdiqlənmiş bağlama sayılır.** Server sarğısı (`server-ws.mjs`) `listening` və ya qabığın ətraf mühitdən keçdiyi (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) hər cəhd nişanı ilə işarələnmiş şəxsi IPC kanalı üzərindən qabığa qulaq asma xətası haqqında məlumat verir. Qabıq yalnız aktiv uşaq tərəfindən bildirilən `EADDRINUSE` və həmin uşağın çıxışından sonra növbəti porta keçir. `20128` -də `200` cavab verən başqa bir proqram heç vaxt heç nəyə icazə vermir: pəncərə URL, tray, `port-changed`, `server-status`, `get-app-info` və serverin `PORT`/`OMNIROUTE_PORT` hamısı aktiv uşağın təsdiq etdiyi portu izləyir (və sağlamlıq yoxlamasından keçir).
+- **Əhatə dairəsi.** Yalnız standart port ilə yerli qrafik rejimi. Açıq `PORT` və ya `OMNIROUTE_PORT`, split `API_PORT`/`DASHBOARD_PORT`, uzaq server, inkişaf rejimi və başsız rejim tək portlu başlanğıcı saxlayır. Yenidən işə salınır və tray port dəyişdiricisi təsdiqlənmiş portdan istifadə etməyə davam edir və bir daha axtarmayın. Təsadüfi port geri dönüşü yoxdur.
+- **Hər liman məşğul olduqda** (və ya bağlama `EACCES` kimi başqa səbəbə görə uğursuz olur) proqram xəta qutusunu göstərir və pəncərəni açmaq əvəzinə dayanır.
+- **Köhnə paketlər.** `server-ws.mjs` bağlaması barədə məlumat verməyən paket (köhnə quruluşlar və ya çılpaq `server.js`) portu təsdiq edə bilməz, ona görə də axtarış dayandırılır və başlanğıc mirasdır.
+
 ## Sıfır konfiqurasiyalı Gizli Bootstrap
 
 İlk işə salındıqda, əsas proses çatışmayan sirləri avtomatik olaraq yaradır və saxlayır:
@@ -198,18 +208,24 @@ Tətbiq işə salındıqda proses mühiti ələ keçirilir, ona görə də proqr
 
 ## Avtomatik yeniləmə
 
-GitHub provayderi (`diegosouzapw/OmniRoute`) ilə `electron-updater` istifadə edir.
+GitHub provayderi (`cheaper-inference/OmniRoute`) ilə `electron-updater` istifadə edir.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Tədbirlər `update-status` IPC vasitəsilə rendererə yönləndirildi: `checking`, `available`, `not-available`, `downloading` ( `percent` ilə), `downloaded`, `error`
 - `installUpdate()` serveri öldürür, sonra `autoUpdater.quitAndInstall()` çağırır
-- Dev rejimində atlandı (`!app.isPackaged`)
+- İnkişaf rejimində atlandı (`!app.isPackaged`)
 
 ## Boru kəməri tikmək
 
 1. `npm run build` → Next.js `.next/standalone` də müstəqil .
 2. `prepare-electron-standalone.mjs` → yenidən `.next/electron-standalone` -ə mərhələlərlə keçir və `server.js` + `required-server-files.json` daxilində mütləq yolları yenidən yazır, beləliklə paketin yerini dəyişdirmək olar.
 3. `electron-builder` paketləri `main.js`, `preload.js`, `node_modules` və `extraResources: { ../.next/electron-standalone → app }`.
+
+### Həyat dövrü skriptləri deaktiv edilməklə quraşdırın
+
+`npm ci --ignore-scripts` nı `electron/`-də işlədin. İş masası kilid faylında təsdiqlənmiş quraşdırma qarmaqları yoxdur. Buraxılış iş axını paylaşılan müstəqil və hər qaçışçı üçün ehtiyat üçün eyni skriptsiz kök quraşdırmadan istifadə edir, sonra qablaşdırmadan əvvəl platforma seçimlərini nəmləndirir.
+
+`prepare:bundle` ev sahibi üçün mərhələli `better-sqlite3` paketi və Node-API əvvəlcədən qurulmasını tələb edir. Çarpaz qablaşdırma üçün `ELECTRON_TARGET_PLATFORM` və `ELECTRON_TARGET_ARCHS` parametrlərini quraşdırıcı hədəflərinə uyğunlaşdırın. Linux buraxılışı hər iki glibc prebuildlərini yoxlamaq üçün `linux` və `x64,arm64` istifadə edir.
 
 ### Hədəflər qurun
 
@@ -220,6 +236,44 @@ GitHub provayderi (`diegosouzapw/OmniRoute`) ilə `electron-updater` istifadə e
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 NSIS parametrləri: `oneClick: false`, istifadəçiyə quraşdırma kataloqunu seçməyə imkan verir, Masaüstü və Başlat-Menyu qısa yollarını yaradır.
+
+### Microsoft Store nəşri
+
+Windows-də x64 MSIX qurun. Tətbiqi Partnyor Mərkəzində rezervasiya etdikdən sonra proqramın identifikasiya təfərrüatlarından paketin identifikatorunun adını, naşirin seçilən adını və naşirin ekran adını kopyalayın. Kök və Electron asılılıqları quraşdırıldıqda, bu əmrləri PowerShell də repo kökündən icra edin.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Mağaza qurması müstəqil paketi mərhələləşdirir və `.msix` nı `.build/electron-store/`-ə yazır. İmza sertifikatı təqdim edilmədikdə Mağaza təqdim edilmiş paketi imzalayır. Tətbiq ikonasını `node scripts/build/generate-appx-tiles.mjs` ilə dəyişdikdən sonra kafel şəkillərini bərpa edin.
+
+Mağaza paketləri bu nəşri avtomatik aktivləşdirir. Daimi iş masası quruluşunda Mağaza məhdudiyyətlərini həyata keçirmək üçün işə başlamazdan əvvəl Electron əsas proses mühitində `OMNIROUTE_STORE_EDITION=1` və ya `true` təyin edin. Əsas proses onun quraşdırılmış serveri üçün nəşri təyin edir. Bu bayraq üçün `.env` və ya `server.env` dən yalnız serveri təkbaşına işlədərkən istifadə edin.
+
+Mağaza nəşri iş masasının avtomatik başlamasını, MITM və trafikin qarşısının alınmasına nəzarəti, idarə olunan buludlu tuneli (ikili yükləmə və işə salma) və Tailscale quraşdırıcısını söndürür. ngrok və artıq quraşdırılmış Tailscale müştəri mövcud qalır. O, `/api/services` altında quraşdırılmış xidmət işləyicilərinə edilən bütün sorğuları bloklayır, quraşdırılmış xidmətin avtomatik başlamasını atlayır və onların saxlanmış modellərini əlçatmaz qeyd edir. O, həmçinin `/api/local` (yerli xidmət başlatma qurğuları), `/api/vnc-session` və `/api/system/version` altında mutasiyaları bloklayır.
+
+Mağaza nəşri `POST /api/plugins/marketplace/install` vasitəsilə plagin bazarının quraşdırılmasını bloklayır və `GET` daxil olmaqla idarəetmə siyasəti ilə idarə olunan hər bir HTTP metodu üçün `/api/version-manager/check-update` -də CLIProxyAPI yeniləmə axtarışını bloklayır. Yerli qovluqlardan quraşdırılmış plaginlər və plaginlər əlçatan qalır. Cloudflared üçün yerli status oxunur və AgentBridge əlçatan qalır. Daxili bacarıqlar `eval_code` və `execute_command` sandbox konteynerinə başlamazdan əvvəl sorğuları rədd edir.
+
+Nəzarət söndürüldükdə, tablosunda " Microsoft Mağaza buraxılışında əlçatan deyil" görünür. hərəkətin uğursuz olmasına imkan vermək əvəzinə. Bildiriş Antigravity MITM kartında, Cloudflare tunelində və Tailscale quraşdırma hərəkətlərində, Agent Körpüsündə, Traffic Inspector və daxil edilmiş xidmətlər səhifələrində və bacarıq sandboxunda görünür.
+
+Microsoft Mağazası proqram yeniləmələrini təqdim edir. İdarə paneli buraxılış axtarışlarını atlayır və yeniləmə bannerini və yükləmə linkini gizlədir. [Microsoft Mağaza siyasətləri](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Panel həm də ana səhifədəki partnyor kartlarını (Kimi, Cheaper Inference və OmniCopilot) və Combos səhifəsindəki Kimi Kodlaşdırma əvvəlcədən təyinini gizlədir.
+
+Mağaza buraxılışında Claude Kodu, GitHub Copilot CLI və Codex CLI üçün avtomatik versiya axtarışları müvafiq provayder üçün aktiv əlaqə tələb edir. OpenRouter provayder statistikası tələb olunduqda yenilənir və başlanğıc model-kataloqun istiləşməsi canlı AI Horde yeniləməsini atlayır. İdarə paneli və sənədləşdirmə dili seçiciləri paketlənmiş bayraqlardan istifadə edir və npm qlobal prefiks aşkarlanması npm-in yeniləmə bildirişini deaktiv edir.
+
+#### .msix-in qurulması
+
+İş axını deponun standart filialında olduqdan sonra açın** Fəaliyyətlər → Yarat Microsoft Mağaza MSIX → İş axınını işə salın** . Tətbiqinizdən dəyərləri kopyalayın** Məhsulun idarə edilməsi → Məhsulun şəxsiyyəti** Tərəfdaş Mərkəzində səhifə.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Qaçış uğurla başa çatdıqdan sonra `omniroute-store-msix` buradan endirin** Artefaktlar** . O, imzasız x64 `.msix` ehtiva edir və üç gün saxlanılır.
 
 ## Tüstü Testi Paketli Quraşdırma
 
@@ -273,7 +327,7 @@ Artefaktlar `electron/dist-electron/` enir:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Buraxılışlar GitHub Releases (`diegosouzapw/OmniRoute`) üzərində dərc olunur, bu da `electron-updater` yeni versiyaları yoxladığı yerdir.
+Buraxılışlar GitHub Releases-də (`cheaper-inference/OmniRoute`) dərc olunur, bu da `electron-updater` yeni versiyaları yoxladığı yerdir.
 
 ## Problemlərin aradan qaldırılması
 

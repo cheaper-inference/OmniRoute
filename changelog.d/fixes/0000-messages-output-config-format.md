@@ -1,1 +1,0 @@
-- **fix(api):** Honor Anthropic `/v1/messages` structured output via `output_config.format` and legacy `output_format` when routing to OpenAI, Gemini, or native Claude.

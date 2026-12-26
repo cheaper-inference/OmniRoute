@@ -4,9 +4,9 @@
 
 ---
 
-> **진실의 출처:** `electron/` 작업 공간** 마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `electron/` 작업 공간
 
-OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱(Windows / macOS / Linux)을 제공합니다.**Electron** +** 전자 빌더 26.10** . 데스크탑 앱은 Next.js 독립형 서버를 하위 프로세스로 생성하고 `BrowserWindow` 를 가리키며 시스템 트레이, 자동 업데이트, IPC 브리지 및 제로 구성 비밀 부트스트랩을 추가합니다.
+OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱(Windows / macOS / Linux)을 제공합니다.**Electron** +** 전자 빌더 26.18** . 데스크탑 앱은 Next.js 독립형 서버를 하위 프로세스로 생성하고 `BrowserWindow` 를 가리키며 시스템 트레이, 자동 업데이트, IPC 브리지 및 제로 구성 비밀 부트스트랩을 추가합니다.
 
 ## 건축학
 
@@ -35,11 +35,11 @@ OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱
 
 | 패키지             | 버전                                                                    |
 | ------------------ | ----------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                               |
-| `electron-builder` | `^26.15.3`                                                              |
-| `electron-updater` | `^6.8.9`                                                                |
-| `better-sqlite3`   | 루트 `^13.0.2` (Node-API는 — 사전 빌드하고 Electron 다시 빌드하지 않음) |
-| 앱 버전            | `3.8.0`                                                                 |
+| `electron`         | `^45.8.2`                                                               |
+| `electron-builder` | `^26.18.0`                                                              |
+| `electron-updater` | `^6.8.11`                                                               |
+| `better-sqlite3`   | 루트 `^13.0.3` (Node-API는 — 사전 빌드하고 Electron 다시 빌드하지 않음) |
+| 앱 버전            | `3.8.56`                                                                |
 | 앱 ID              | `online.omniroute.desktop`                                              |
 | 제품명             | `OmniRoute`                                                             |
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` 우아한 SIGTERM (WAL 체크포인트)를 위해 최대 5초를 기다린 다음 SIGKILL 보냅니다.
 - 트레이의 포트 전환기(`20128`, `3000`, `8080`)는 서버를 중지하고 다시 시작한 다음 BrowserWindow 를 다시 로드합니다.
 
+### 다음 무료 포트(선택)
+
+기본적으로 임베디드 서버는 포트 `20128` 요청하고 거기서 중지합니다. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (다시 시작해야 하는 기능 플래그, 기본값은 꺼짐)를 사용하면 사용 중인 `20128` 앱이 한 번에 하나씩 `20133` 에서 `20129` 로 시도하고 바인딩할 수 있는 첫 번째 항목을 사용하도록 합니다.
+
+- **깃발을 읽는 곳.** Electron 기본 프로세스는 CommonJS 이며 데이터베이스나 대시보드가 존재하기 전에 서버를 시작하므로 해당 환경(프로세스 환경, `<DATA_DIR>/.env` 또는 `<DATA_DIR>/server.env` 에서 플래그를 읽습니다. 플래그의 대시보드 재정의는 기본 프로세스에서 읽혀지지 않습니다. 환경 변수를 설정하고 앱을 다시 시작하세요. 패키지된 앱에는 zod 종속성이 없으므로 플래그 값과 IPC 이벤트는 `electron/lib/localServerStartup.js` (엄격한 유형, 포트 범위, 제한된 코드, 일치하는 토큰)에서 직접 검증됩니다.
+- **확인된 바인드만 계산됩니다.** 서버 래퍼(`server-ws.mjs`)는 쉘이 환경(`OMNIROUTE_EMBEDDED_BIND_TOKEN`)을 통과하는 시도별 토큰이 태그된 개인 IPC 채널을 통해 쉘에 `listening` 또는 수신 오류를 보고합니다. 쉘은 활성 하위 항목이 보고한 `EADDRINUSE` 와 해당 하위 항목이 종료된 후에만 다음 포트로 이동합니다. `20128` 에서 `200` 에 응답하는 또 다른 프로그램은 아무것도 승인하지 않습니다. 창 URL, 트레이, `port-changed`, `server-status`, `get-app-info` 및 서버의 `PORT`/`OMNIROUTE_PORT` 은 모두 활성 하위 항목이 확인한(그리고 상태 확인을 통과한) 포트를 따릅니다.
+- **범위.** 기본 포트만 있는 로컬 그래픽 모드입니다. 명시적인 `PORT` 또는 `OMNIROUTE_PORT`, 분할 `API_PORT`/`DASHBOARD_PORT`, 원격 서버, 개발 모드 및 헤드리스 모드는 단일 포트 시작을 유지합니다. 다시 시작하면 트레이 포트 전환기가 확인된 포트를 계속 사용하고 다시는 검색하지 않습니다. 임의 포트 대체는 없습니다.
+- **모든 포트가 사용 중일 때** (또는 `EACCES` 와 같은 다른 이유로 바인딩이 실패함) 앱이 오류 상자를 표시하고 창을 여는 대신 종료됩니다.
+- **레거시 번들.** `server-ws.mjs` 가 바인드를 보고하지 않는 번들(이전 빌드 또는 기본 `server.js`)은 포트를 확인할 수 없으므로 검색이 중단되고 시작은 레거시입니다.
+
 ## 구성이 필요 없는 비밀 부트스트랩
 
 처음 실행 시 기본 프로세스는 누락된 비밀을 자동 생성하고 유지합니다.
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## 자동 업데이트
 
-GitHub 공급자(`diegosouzapw/OmniRoute`)와 함께 `electron-updater` 사용합니다.
+GitHub 공급자(`cheaper-inference/OmniRoute`)와 함께 `electron-updater` 사용합니다.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC 통해 렌더러로 전달되는 이벤트: `checking`, `available`, `not-available`, `downloading` ( `percent` 사용 ), `downloaded`, `error`
@@ -211,6 +221,12 @@ GitHub 공급자(`diegosouzapw/OmniRoute`)와 함께 `electron-updater` 사용�
 2. `prepare-electron-standalone.mjs` → 는 `.next/electron-standalone` 로 다시 준비하고 `server.js` + `required-server-files.json` 내부의 절대 경로를 다시 작성하여 번들이 재배치 가능하도록 합니다.
 3. `electron-builder` 패키지 `main.js`, `preload.js`, `node_modules` 및 `extraResources: { ../.next/electron-standalone → app }`.
 
+### 수명주기 스크립트를 비활성화한 상태로 설치
+
+`electron/` 에서 `npm ci --ignore-scripts` 실행합니다. 데스크탑 잠금 파일에는 승인된 설치 후크가 없습니다. 릴리스 워크플로는 공유 독립형 및 실행자별 폴백에 대해 동일한 스크립트 없는 루트 설치를 사용한 다음 패키징하기 전에 플랫폼 옵션을 수화합니다.
+
+`prepare:bundle` 단계적 `better-sqlite3` 패키지와 호스트용 Node-API 사전 빌드가 필요합니다. 교차 패키징의 경우 설치 프로그램 대상과 일치하도록 `ELECTRON_TARGET_PLATFORM` 및 `ELECTRON_TARGET_ARCHS` 설정하십시오. Linux 릴리스에서는 `linux` 및 `x64,arm64` 사용하여 두 glibc 사전 빌드를 모두 확인합니다.
+
 ### 빌드 타겟
 
 | OS      | 대상                                         |
@@ -220,6 +236,44 @@ GitHub 공급자(`diegosouzapw/OmniRoute`)와 함께 `electron-updater` 사용�
 | Linux   | AppImage + DEB (x64 + arm64)                 |
 
 NSIS 설정: `oneClick: false`, 사용자가 설치 디렉터리를 선택하고 바탕 화면 및 시작 메뉴 바로 가기를 만들 수 있습니다.
+
+### Microsoft 스토어 에디션
+
+Windows 에 x64 MSIX 빌드합니다. 파트너 센터에서 앱을 예약한 후 앱의 ID 세부 정보에서 패키지 ID 이름, 게시자 고유 이름 및 게시자 표시 이름을 복사합니다. 루트 및 Electron 종속성이 설치된 상태에서 PowerShell 의 repo 루트에서 다음 명령을 실행합니다.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store 빌드는 독립형 번들을 준비하고 `.msix` 를 `.build/electron-store/` 에 씁니다. 서명 인증서가 제공되지 않은 경우 저장소는 제출된 패키지에 서명합니다. `node scripts/build/generate-appx-tiles.mjs` 사용하여 앱 아이콘을 변경한 후 타일 이미지를 다시 생성합니다.
+
+스토어 패키지는 이 버전을 자동으로 활성화합니다. 일반 데스크탑 빌드에서 스토어 제한을 적용하려면 시작하기 전에 Electron 기본 프로세스 환경에서 `OMNIROUTE_STORE_EDITION=1` 또는 `true` 설정하십시오. 기본 프로세스는 임베디드 서버의 버전을 설정합니다. 서버를 자체적으로 실행할 때만 이 플래그에 `.env` 또는 `server.env` 사용하십시오.
+
+Store 에디션은 데스크톱 자동 시작, MITM 및 트래픽 차단 제어, 관리형 cloudflared 터널(바이너리 다운로드 및 실행), Tailscale 설치 프로그램을 비활성화합니다. 이미 설치된 ngrok 및 Tailscale 클라이언트는 계속 사용할 수 있습니다. `/api/services` 아래의 임베디드 서비스 핸들러에 대한 모든 요청을 차단하고, 임베디드 서비스 자동 시작을 건너뛰고, 저장된 모델을 사용할 수 없도록 표시합니다. 또한 `/api/local` (로컬 서비스 실행 프로그램), `/api/vnc-session` 및 `/api/system/version` 아래의 변형을 차단합니다.
+
+Store 에디션은 `POST /api/plugins/marketplace/install` 통한 플러그인 마켓플레이스 설치를 차단하고 `GET` 포함하여 관리 정책에 의해 처리되는 모든 HTTP 메소드에 대해 `/api/version-manager/check-update` 에서 CLIProxyAPI 업데이트 조회를 차단합니다. 설치된 플러그인과 로컬 폴더의 플러그인은 계속 사용할 수 있습니다. cloudflared 및 AgentBridge 에 대한 로컬 상태 읽기는 계속 사용 가능합니다. 내장 기술 `eval_code` 및 `execute_command` 샌드박스 컨테이너를 시작하기 전에 요청을 거부합니다.
+
+컨트롤이 비활성화된 경우 대시보드에 " Microsoft Store 에디션에서는 사용할 수 없음"이 표시됩니다. 작업이 실패하도록 두는 대신. 알림은 Antigravity MITM 카드, Cloudflare 터널 및 Tailscale 설치 작업, 에이전트 브리지, 트래픽 검사기 및 내장 서비스 페이지, 기술 샌드박스에 표시됩니다.
+
+Microsoft Store는 앱 업데이트를 제공합니다. 대시보드는 릴리스 조회를 건너뛰고 업데이트 배너와 다운로드 링크를 숨깁니다. [Microsoft 스토어 정책](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+또한 대시보드는 홈 페이지의 파트너 카드(Kimi, Cheaper Inference 및 OmniCopilot)와 콤보 페이지의 Kimi Coding 사전 설정을 숨깁니다.
+
+Store 에디션에서 Claude Code, GitHub Copilot CLI 및 Codex CLI 에 대한 자동 버전 조회에는 해당 공급자에 대한 활성 연결이 필요합니다. OpenRouter 공급자 통계는 요청 시 새로 고쳐지고 시작 모델-카탈로그 준비는 실시간 AI Horde 새로 고침을 건너뜁니다. 대시보드 및 문서 언어 선택기는 패키지된 플래그를 사용하며 npm 전역 접두사 감지는 npm의 업데이트 알리미를 비활성화합니다.
+
+#### .msix 빌드
+
+워크플로가 저장소의 기본 분기에 있으면 다음을 엽니다.** 작업 → 빌드 Microsoft 저장 MSIX → 워크플로 실행** . 앱의 값을 복사하세요.** 제품 관리 → 제품 아이덴티티** 파트너 센터의 페이지입니다.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+실행이 성공하면 다음에서 `omniroute-store-msix` 다운로드합니다.** 아티팩트** . 여기에는 서명되지 않은 x64 `.msix` 포함되어 있으며 3일 동안 보관됩니다.
 
 ## 연기 테스트 패키지 빌드
 
@@ -273,7 +327,7 @@ AppImage 서명은 선택 사항입니다. — 서명하는 경우 `LINUX_GPG_KE
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-릴리스는 GitHub 릴리스(`diegosouzapw/OmniRoute`)에 게시되며 `electron-updater` 새 버전을 확인하는 곳이기도 합니다.
+릴리스는 GitHub 릴리스(`cheaper-inference/OmniRoute`)에 게시되며, 여기서도 `electron-updater` 는 새 버전을 확인합니다.
 
 ## 문제 해결
 

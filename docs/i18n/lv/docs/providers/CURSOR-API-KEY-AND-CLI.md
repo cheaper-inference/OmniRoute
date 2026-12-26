@@ -76,38 +76,35 @@ Tas nemaina piepūles līmeņa normalizēšanu tiešajiem Claude, ar Claude sade
 vai Vertex maršrutiem. Pieejamība joprojām ir atkarīga no atlasītā Cursor konta
 kataloga un piekļuves tiesībām.
 
+## Tokenu lietojums un kešatmiņā saglabātie marķieri
+
+Cursor ziņo par precīzu marķieru skaitu, kešatmiņas lasīšanu un ierakstu kešatmiņā tikai `turn_ended` atjauninājumā, kas aizver pagriezienu, un šis atjauninājums apkopo visu darbību. Segmentam, kas aptur `tool_calls` un atsāk tajā pašā straumē, šāda atjauninājuma nav, tāpēc OmniRoute novērtē tā lietojumu: `usage.estimated` ir `true`, uzvedne tiek skaitīta no pieprasījuma, un `prompt_tokens_details.cached_tokens` ir iepriekšējā segmenta uzvedne, kas ir ierobežota ar šī segmenta uzvedni (pirmajā segmentā netiek ziņots par kešatmiņas marķieriem). Atsāktā pagrieziena pēdējais segments tiek aprēķināts tādā pašā veidā: tas ignorē Cursor izpildes kopējo summu un ziņo par savu uzvedni (`buildCursorUsage` in `open-sse/executors/cursor.ts`). Kopējais izpildes rādītājs, no kura atskaitīti iepriekšējo segmentu ziņojumi, ir norēķinu atlikums, nevis šī segmenta uzvednes lielums, un klienti savu kontekstu nosaka no `prompt_tokens`. Uztveriet `cached_tokens` segmentā ar `estimated: true` kā aptuvenu, nevis kā paša Cursor skaitli.
+
 ## Cursor CLI caurlaide
 
-Maršruts: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Prefikss `/api/cursor-cli/` ir
-reģistrēts failā `src/shared/constants/publicApiRoutes.ts`, jo apdarinātājs
-pats nodrošina autentifikāciju:
+Maršruts: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Prefikss `/api/cursor-cli/` ir reģistrēts `src/shared/constants/publicApiRoutes.ts`, jo apstrādātājs īsteno savu autentifikāciju:
 
-| Ceļš                                                                                                                          | CLI sagaidītā autentifikācija | OmniRoute darbība                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                            | `Bearer <OmniRoute API key>`  | Validē atslēgu, izveido 1 stundu derīgu HS256 JWT (parakstītu ar `JWT_SECRET`) un atgriež to                                                                                  |
-| visi pārējie ceļi (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <šo JWT>`             | Pārbauda izdevēju/auditoriju/derīguma termiņu, izvēlas aktīvu `cursor-api` savienojumu, aizstāj Authorization galveni ar apmainīto Cursor pilnvaru un straumē atbildi atpakaļ |
+| Ceļš                                                                                                                       | Auth gaidīts no CLI          | Ko dara OmniRoute                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                         | `Bearer <OmniRoute API key>` | Validē atslēgu, izkal 1h HS256 JWT (parakstīts ar `JWT_SECRET`) un atdod to                                                                                       |
+| katrs cits ceļš (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`,…) | `Bearer <that JWT>`          | Pārbauda issuer/audience/expiry, izvēlas aktīvu `cursor-api` savienojumu, apmaina autorizācijas galveni pret apmainīto Cursor pilnvaru un straumē atbildi atpakaļ |
 
-CLI dekodē `exp` no jebkuras saņemtās pilnvaras, tāpēc, piešķirot tam necaurspīdīgu
-pilnvaru, tas veic atkārtotu apmaiņu pirms gandrīz katra pieprasījuma; izveidotais JWT to
-novērš. OmniRoute atbilde 401 liek CLI vēlreiz veikt apmaiņu.
+Tiek pārsūtīti tikai `/aiserver.v1.*`, `/agent.v1.*` un `/v1/traces`. Jebkurš cits ceļš atbild uz 404 un nekad netiek nosūtīts uz Cursor. Savienojums tiek izvēlēts no `cursor-api` savienojumiem, ko atļauts izmantot OmniRoute API taustiņam (tā `allowedConnections` saraksts, tāpat kā tērzēšanai); atslēga bez šī saraksta var izmantot jebkuru no tām.
+
+CLI atkodē `exp` no jebkura saņemtā marķiera, tāpēc, nododot to necaurspīdīgu marķieri, tas tiek atkārtoti apmainīts gandrīz pirms katra pieprasījuma; kaltais JWT no tā izvairās. 401 no OmniRoute atkal veic CLI apmaiņu.
 
 ### Iestatīšana
 
-1. Izveidojiet OmniRoute API atslēgu (Informācijas panelis → API atslēgas) un `cursor-api`
-   savienojumu.
-2. Norādiet CLI izmantot HTTP/1.1 aģenta straumei. Failā
-   `~/.cursor/cli-config.json`:
+1. Izveidojiet OmniRoute API taustiņu (Informācijas paneļa → API taustiņi) un `cursor-api` savienojumu.
+2. Pastāstiet CLI izmantot HTTP/1.1 aģenta straumei. `~/.cursor/cli-config.json` formātā:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Bez šī iestatījuma CLI atver aģenta mijiedarbību, izmantojot HTTP/2 un atsevišķi
-   konfigurētu aģenta resursdatoru, un tikai vadības plaknes RPC tiek sūtīti caur
-   galapunktu.
+   Bez tā CLI atver aģenta pārvēršanu HTTP/2 atsevišķi konfigurētam aģenta resursdatoram, un tikai vadības plakne RPCs iet caur galapunktu.
 
-3. Palaidiet CLI, izmantojot OmniRoute:
+3. Palaidiet CLI pret OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -115,19 +112,19 @@ novērš. OmniRoute atbilde 401 liek CLI vēlreiz veikt apmaiņu.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Katrs posms tiek reģistrēts žurnālos ar nodrošinātāju `cursor-api`, pieprasījuma tipu `cursor-cli`,
-ceļu `/api/cursor-cli/<rpc>` un tiek attiecināts uz OmniRoute API atslēgu un
-savienojumu, kas to apkalpoja.
+Katrs lēciens žurnālos nonāk kā nodrošinātājs `cursor-api`, pieprasījuma veids `cursor-cli`, ceļš `/api/cursor-cli/<rpc>`, kas tiek attiecināts uz OmniRoute API taustiņu un savienojumu, kas to apkalpoja.
 
-### Kļūmju scenāriji
+### Kļūmes režīmi
 
-| Situācija                                            | Atbilde CLI                                      |
-| ---------------------------------------------------- | ------------------------------------------------ |
-| Nezināma OmniRoute atslēga un `REQUIRE_API_KEY=true` | 401 `unauthenticated` apmaiņas laikā             |
-| `REQUIRE_API_KEY=false`                              | anonīma sesija (atbilst `/v1/*` darbībai)        |
-| Sesijas JWT ir beidzies, svešs vai pārveidots        | 401, CLI atkārtoti veic apmaiņu                  |
-| OmniRoute API atslēga atsaukta pēc apmaiņas          | 401 nākamajā RPC                                 |
-| Nav aktīva `cursor-api` savienojuma                  | 503 `unavailable`                                |
-| Cursor noraida savienojuma atslēgu                   | 401 `unauthenticated`, kešotā sesija tiek dzēsta |
-| Augšupējais pakalpojums nav sasniedzams              | 502 `unavailable` (sanitizēts ziņojums)          |
-| `JWT_SECRET` nav iestatīts                           | 503 apmaiņas laikā                               |
+| Situācija                                            | Atbilde uz CLI                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------- |
+| Nezināma OmniRoute atslēga un `REQUIRE_API_KEY=true` | 401 `unauthenticated` maiņā                                     |
+| `REQUIRE_API_KEY=false`                              | anonīma sesija (atspoguļo `/v1/*` uzvedību)                     |
+| Beidzies / ārzemju / manipulēta sesija JWT           | 401, CLI nomaina atkārtoti                                      |
+| OmniRoute API atslēga pēc apmaiņas atsaukta          | 401 uz nākamo RPC                                               |
+| Nav aktīva `cursor-api` savienojuma                  | 503 `unavailable`                                               |
+| Atslēga atļauta tikai citiem savienojumiem           | 403 `permission_denied`                                         |
+| Ceļš ārpus pārsūtītajiem prefiksiem                  | 404 `unimplemented`                                             |
+| Cursor noraida savienojuma atslēgu                   | 401 `unauthenticated`, kešatmiņā saglabātā sesija ir pārtraukta |
+| Nav sasniedzams augštecē                             | 502 `unavailable` (sanitizēts ziņojums)                         |
+| `JWT_SECRET` atiestatīts                             | 503 apmaiņā                                                     |

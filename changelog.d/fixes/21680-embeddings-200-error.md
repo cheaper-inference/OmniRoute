@@ -1,1 +1,0 @@
-- **fix(embeddings):** Embedding errors returned with HTTP 200 now fail over instead of returning broken results. (thanks @nguyenha935)

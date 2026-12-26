@@ -17,11 +17,14 @@ import {
 
 import type { PolicyEditorFormState } from "../keyTemplatePolicyUtils";
 import { useKeyPolicyEditor } from "./KeyPolicyEditorContext";
+import EffectiveBudgetCard from "../../costs/budget-rules/EffectiveBudgetCard";
 
 export default function KeyPolicyLimitsTab() {
-  const { formState } = useKeyPolicyEditor();
+  const { formState, keyId } = useKeyPolicyEditor();
   return (
     <div className="flex flex-col gap-4">
+      {keyId && <EffectiveBudgetCard keyId={keyId} />}
+
       <SessionAndRequestLimits />
 
       {/* Custom Rate Limits */}

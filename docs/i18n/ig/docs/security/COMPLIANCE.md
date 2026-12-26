@@ -4,12 +4,11 @@
 
 ---
 
-> **Isi iyi nke eziokwu:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute na-edekọ omume nchịkwa, ihe omume nyocha njirimara, mgbanwe n’usoro ndụ nke nzere ndị na-eweta ọrụ, na oku ngwaọrụ MCP n’ime tebụl nyocha SQLite na-akwado. Ibe a na-akọwa ihe ndị a na-edekọ, ebe ha dị, ogologo oge a na-edowe ha, otu igodo API nwere ike isi họrọ ịghara isonye, na otu esi ajụ data ahụ ajụjụ.
+OmniRoute na-edekọ omume nhazi, mmemme nyocha, mgbanwe okirikiri ndụ onye na-eweta, yana arịrịọ MCP na tebụl nyocha nke SQLite kwadoro. Ibe a na-ekpuchi ihe a na-abanye, ebe ọ dị ndụ, ogologo oge ọ na-ejigide, ka igodo API nwere ike isi pụọ, yana otu esi ajụ data ahụ.
 
-Mmejuputa ya dị na `src/lib/compliance/index.ts` (T-43 — "Njikwa Nrubeisi") na `src/lib/compliance/providerAudit.ts`. Ide ndekọ nyocha anaghị atụpụ njehie ma ọlị: mgbe ọdịda ọ bụla mere, a na-eleghara oku ahụ anya na nzuzo ka ndekọ nyocha ghara imebi usoro arịrịọ bụ isi.
+Mmejuputa a na-ebi na `src/lib/compliance/index.ts` (T-43 — "Njikwa Nkwekọrịta") na `src/lib/compliance/providerAudit.ts`. Audit na-ede, ọ dịghị mgbe ị ga-atụfu: na ọdịda ọ bụla a na-eloda oku a n'ime jụụ ka ndekọ nyocha enweghị ike imebi isi arịrịọ.
 
 ## Ihe A Na-edekọ
 
@@ -103,38 +102,29 @@ A na-emepụta ndeksi na `timestamp`, `action`, `actor`, `resource_type`,
 `status`, na `request_id`. A na-agbakwunye kọlụm ndị na-adịghị na DB ochie site na
 `ALTER TABLE` mgbe ọ dị mkpa.
 
-## Ndobe & Nhichapụ
+## Ndobe & Nhicha
 
-A na-asọpụrụ oge ndobe abụọ dị iche iche:
+A na-asọpụrụ windo njigide abụọ dị iche iche:
 
-| Env var                     | Ndabara  | Metụtara                                                          |
+| Env var                     | Ọdabara  | Na-emetụta                                                        |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Mbelata oke ahịrị maka `call_logs`                                |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Mbelata oke ahịrị maka `proxy_logs`                               |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Mkpụbelata okpu ahịrị maka `call_logs`                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Mkpụbelata okpu ahịrị maka `proxy_logs`                           |
 
-`cleanupExpiredLogs()` na-eme usoro ndobe ahụ. A na-akpọ ya mgbe sava na-amalite
-site na `src/instrumentation-node.ts`. Oge ọ bụla ọ na-arụ ọrụ, ọ na-edekọ mmemme nyocha
-`compliance.cleanup` yana ọnụọgụ nhichapụ nke tebụl ọ bụla. A na-eme mbelata ndekọ proxy/oku
-n'ìgwè (`BATCH_SIZE = 5000`) iji zere mkpọchi ide ihe na-adịte aka.
+`cleanupExpiredLogs()` na-agba ngafe njide. A na-ahazi ya ka ịmalitere ihe nkesa site na `src/instrumentation-node.ts` na-echeghị ya, yabụ mmalite anaghị echere ka atụgharị ma ihichapụ nnukwu azụ azụ `usage_history` kubiela. Nfefe ahụ na-agba n'azụ otu ụbọchị UTC kwa nkwupụta wee na-amịpụta n'etiti ụbọchị (mkpokọta na ihichapụ ụbọchị ọ bụla ka na-arụ ọrụ synchronously na SQLite), na ngafe njide akwadoro na-aga n'azụ ya kama ịgbakọta. Ọsọ ọ bụla na-edekọ mmemme nyocha `compliance.cleanup` yana ọnụ ọgụgụ ihichapụ tebụl kwa, yana ngafe akụkọ ihe mere eme na-edekọ otu ahịrị agamnihu kwa ụbọchị ehichapụ. A na-akpụkọta ihe ndekọ aha proxy (`BATCH_SIZE = 5000`) iji zere mkpọchi ide ogologo. Ahịrị na ahịrị `call_logs` kubiela n'elu okpu `call_logs` na-ehichapụ 500 n'otu oge. Nfefe ahụ na-enye aka na akaghị mmemme mgbe nke ọ bụla n'ime ihe ndị a gasịrị, ya mere a na-enye arịrịọ n'etiti.
 
-Nhichapụ akụkọ arịrịọ nke aka dị iche na ndobe. Ihu Request Logs
-na-akpọ `POST /api/settings/purge-request-history`, nke na-ehichapụ `call_logs`,
-`request_detail_logs` ochie, na faịlụ arịrịọ mpaghara dị n'okpuru
-`${DATA_DIR}/call_logs/`.
+Arịrịọ akwụkwọ anamachọihe-nhicha akụkọ ihe mere eme dị iche na njigide. Ibe ndekọ arịrịọ a na-akpọ `POST /api/settings/purge-request-history`, nke na-ehichapụ `call_logs`, ihe nketa `request_detail_logs`, na ihe arịa mpaghara arịrịọ n'okpuru `${DATA_DIR}/call_logs/`.
 
-A kọwapụtara ndabara na `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+A kọwapụtara ndapụta na `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Ọpụpụ `noLog` (maka API key ọ bụla)
+## `noLog` Nwepu (kwa igodo API )
 
-Enwere ike itinye akara na API key ka a ghara idekọ okporo ụzọ oku ha na-aga n'ihu. Akara ahụ
-dị na tebụl `api_keys` (`no_log INTEGER DEFAULT 0`) ma a na-edepụtaghachi ya
-n'ime set dị na ebe nchekwa maka nchọpụta ụzọ ngwa ngwa.
+Enwere ike ịdeba igodo API ka abanyeghị na okporo ụzọ oku ala ha. Ọkọlọtọ na-ebi na tebụl `api_keys` (`no_log INTEGER DEFAULT 0`) ma na-egosipụta ya n'ime ebe nchekwa edobere maka nlele ụzọ ọkụ.
 
 ```bash
-# Mepụta key anaghị edekọ ndekọ (achọrọ ikike njikwa)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
@@ -143,14 +133,19 @@ curl -X POST http://localhost:20128/api/keys \
 
 Ndị enyemaka (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — gbanye ma ọ bụ gbanyụọ ntinye dị na ebe nchekwa
-- `isNoLog(apiKeyId)` — a na-enyocha ya n'ụzọ arịrịọ; ọ bụrụ na nke ahụ agaghị ekwe omume, ọ na-eji ọgụgụ echekwara nke sekọnd 30
-  sitere na `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (env, ndị rikoma kewara) — a na-ebubata ha n'ime set dị na ebe nchekwa
-  mgbe sistemụ na-amalite; ọ bara uru mgbe ị na-enweghị ike ịgbanwe kọlụm ahụ ozugbo
+- `setNoLog(apiKeyId, true|false)` — tụgharịa ntinye ebe nchekwa
+- `isNoLog(apiKeyId)` — enyocha na ụzọ arịrịọ; daa azụ na skịta 30 echekwara na `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, rikoma-kewapụrụ) — ebugoro n'ime ebe nchekwa edobere na buut; bara uru mgbe ị nweghị ike ịgbanwuo kọlụm ozugbo
 
-`noLog` **anaghị** emetụta mmemme nyocha nchịkwa (nbanye, mgbanwe ndị na-enye ọrụ, oku ngwa MCP, wdg.)
-— ọ bụ naanị idekọ okporo ụzọ nke arịrịọ ọ bụla ka a na-ahapụ.
+Ihe omume nyocha nchịkwa (nbanye, mgbanwe ndị na-eweta, oku ngwá ọrụ MCP, wdg) bụ** ọ bụghị** nke `noLog` — metụtara bụ naanị ndenye okporo ụzọ ọ bụla ka a na-ewepụ.
+
+### Mpụpụ maka arịrịọ ọ bụla (`x-omniroute-no-log`)
+
+Onye ahịa nwere ike ịhọrọ otu arịrịọ ntinye aka na nkwụsi ike n'ịkwụ ụgwọ na-emepụtaghị igodo raara onwe ya nye. Ziga `x-omniroute-no-log: true` na arịrịọ (`1` na `yes` na-anabatakwa, ikpe enweghị mmetụta). Ọ na-emetụta ụzọ nkata-ezinaụlọ ọ bụla na-aga site na onye na-ahụ maka nkata: Mmecha nkata, nzaghachi, ozi, mmecha na ụzọ Gemini dakọtara. A ka na-ede ahịrị ndekọ oku na akara oge ya, ihe nlere anya, onye na-eweta ya, ọkwa ya, ogologo oge na ọnụ ọgụgụ akara ya, mana `request_body`, `response_body`, nchịkọta arịrịọ na ihe arụrụ arụ ọrụ pipeline ka ewepụrụ.
+
+Ihe nkụnye eji isi mee bụ ORed nwere ọkọlọtọ igodo: igodo enweghị ndekọ na-adịgide na-enweghị ndekọ n'agbanyeghị nkụnye eji isi mee, na nkụnye eji isi mee enweghị ike ịmeghachi ndekọ ndekọ maka igodo enweghị ndekọ. A na-ewepụ nkụnye eji isi mee tupu ebuga arịrịọ a n'elu mmiri.
+
+nkụnye eji isi mee** ọ bụghị** gbanyụọ mmịpụta ebe nchekwa ma ọ bụ cache semantic. Ziga `x-omniroute-no-memory: true` na `x-omniroute-no-cache: true` n'akụkụ ya mgbe arịrịọ ahụ agaghị adịgide n'ime ọdịnaya na sistemụ ndị ahụ.
 
 ## REST API
 

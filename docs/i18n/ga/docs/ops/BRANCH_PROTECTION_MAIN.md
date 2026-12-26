@@ -4,10 +4,10 @@
 
 ---
 
-Gníomh an úinéara. Cuir i bhfeidhm é trí Settings → Branches → Add rule, nó:
+Gníomh úinéara. Déan iarratas trí Riail Cuir leis Socruithe → Branches →, nó:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Ardaíonn sé seo Scorecard Branch-Protection ó 0. Coinníonn `enforce_admins:false` an sreabhadh cumaisc ar aghaidh atá ann cheana inoibrithe; athraigh go `true` é nuair a bheidh sé cobhsaí.
+Brainse Scórchárta Ardaitheoirí-Cosaint ó 0. Coinníonn `enforce_admins:false` an sreabhadh chun cinn atá ann cheana féin inoibrithe; níos doichte go `true` uair amháin cobhsaí.

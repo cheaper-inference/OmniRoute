@@ -46,40 +46,35 @@ vaš prenosnik                            oddaljeni OmniRoute (VPS)
 
 ## Povezovanje
 
-### Z geslom za upravljanje (zagon)
+### Z geslom za upravljanje (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Geslo za upravljanje za http://192.168.0.15:20128: ********
-# ✔ Povezava z http://192.168.0.15:20128 — kontekst '192.168.0.15' (obseg: skrbnik)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tok z geslom privzeto ustvari žeton **admin** (geslo imate, zato že imate
-popoln nadzor). Obseg omejite z `--scope`:
+Pretok gesel kuje an** admin** privzeto žeton (geslo imate, tako da že imate popoln nadzor). Downscope z `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Možnosti: `--port <p>` (kadar gostitelj nima vrat), `--name <ctx>` (ime
-konteksta), `--scope read|write|admin`. Polni URL se upošteva nespremenjen:
-`omniroute connect https://omni.example.com`.
+Možnosti: `--port <p>` (če jih gostitelj nima), `--name <ctx>` (ime konteksta), `--scope read|write|admin`. Celoten URL je spoštovan tak, kot je: `omniroute connect https://omni.example.com`.
 
-Ko je v nadzorni plošči omogočeno dvostopenjsko preverjanje pristnosti (Nastavitve →
-Varnost), samo geslo ni sprejeto: CLI nato zahteva kodo iz aplikacije za
-preverjanje pristnosti (ali obnovitveno kodo). Za neinteraktivno uporabo jo
-podajte vnaprej z `--totp <code>`.
+Ko ima strežnik omogočeno dvostopenjsko preverjanje pristnosti na nadzorni plošči (Nastavitve → Varnost), je samo geslo zavrnjeno: CLI nato zahteva kodo iz aplikacije za preverjanje pristnosti (ali obnovitveno kodo). Predajte ga z `--totp <code>` za neinteraktivno uporabo.
+
+Tok gesla sledi politiki prijave na nadzorni plošči. Ko je OIDC edina prijavna pot ali je vklopljena prijava samo z geslom, je `omniroute connect` zavrnjen z `403` na enak način kot prijava z geslom na nadzorni plošči; v načinu samo z geslom še vedno deluje iz samega gostitelja. Namesto tega uporabite vnaprej ustvarjen žeton (naslednji razdelek).
 
 ### Z vnaprej ustvarjenim žetonom
 
-Ustvarite žeton z določenim obsegom v nadzorni plošči (ali z
-`omniroute tokens create`) in ga prilepite — geslo ni potrebno:
+Ustvarite žeton z obsegom na nadzorni plošči (ali z `omniroute tokens create`) in ga prilepite — ni potrebno geslo:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI ga preveri prek `GET /api/cli/whoami` in shrani kot aktivni kontekst.
+CLI ga potrdi prek `GET /api/cli/whoami` in shrani kot aktivni kontekst.
 
 ---
 
@@ -198,37 +193,36 @@ plošče, zato vam ni treba tunelirati dodatnih vrat, specifičnih za ponudnika.
 
 ---
 
-## Povezovanje Codexa / Groka pri oddaljeni namestitvi (ponudniki s fiksno povratno zanko)
+## Povezovanje Codex / Grok pri oddaljeni namestitvi (ponudniki s fiksno povratno zanko)
 
-Codex, xAI (`xai-oauth`) in Grok CLI (`grok-cli`) pri svoji nadrejeni aplikaciji OAuth registrirajo **fiksen** naslov povratne zanke
-`redirect_uri`. OmniRoute ga ne more spremeniti — ponudnik brskalnik vedno preusmeri nazaj na isti, vnaprej določen naslov:
+Codex, xAI (`xai-oauth`) in Grok CLI (`grok-cli`) registrirajo** fiksno** loopback `redirect_uri` z njihovo navzgornjo aplikacijo OAuth. OmniRoute ga ne more spremeniti — ponudnik vedno pošlje brskalnik nazaj na isti trdo kodirani naslov:
 
-| Ponudnik    | Fiksni povratni naslov, na katerega preusmeri ponudnik |
-| ----------- | ------------------------------------------------------ |
-| `codex`     | `http://localhost:1455/auth/callback`                  |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                      |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                      |
+| Ponudnik    | Popravljen povratni klic, na katerega ponudnik preusmeri |
+| ----------- | -------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                    |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
 
-`localhost` tukaj pomeni **računalnik, na katerem se izvaja brskalnik**, medtem ko povratni strežnik PKCE storitve OmniRoute posluša na povratni zanki **strežnika**. Če nadzorno ploščo odprete na naslovu LAN, kot je `http://192.168.0.15:20128`, se povezavi nikoli ne srečata: avtorizacijska koda je dostavljena na `localhost:1455` vašega prenosnika, kjer nič ne posluša, zato ponudnik prijave ne izvede, ne da bi prikazal napako.
+`localhost` there means **the machine running the browser**, while OmniRoute's PKCE callback server listens on the **server's** loopback. Open the dashboard at a LAN address like `http://192.168.0.15:20128` and the two never meet: the authorization code is delivered to your own laptop's `localhost:1455`, where nothing is listening, and the provider fails the sign-in without surfacing an error.
 
-Nadzorna plošča to zazna, preden odpre pojavno okno, in namesto tihega neuspeha prijave prikaže ukaz za tunel (#8046).
+Nadzorna plošča to zazna, preden odpre pojavno okno, in prikaže ukaz tunel, namesto da dovoli, da prijava tiho spodleti (#8046).
 
-### Rešitev — posredujte **obe** vrati
+### Popravi — naprej** oboje** pristanišča
 
 ```bash
-# Na računalniku, na katerem se izvaja BRSKALNIK:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# nato odprite http://localhost:20128 in od tam povežite Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Potrebni sta dve posredovanji; tudi posredovanje samo enih vrat ne deluje:
+Zahtevani sta dve posredovanji in posredovanje samo enega še vedno ne uspe:
 
-- **`20128`** (vrata nadzorne plošče) zagotovi, da je izvor resnično lokalni `localhost`, zaradi česar OmniRoute sploh zažene povratni strežnik PKCE — izvor LAN nikoli ne doseže te veje.
-- **`1455`** (fiksna povratna vrata ponudnika) so vrata, na katera je brskalnik preusmerjen; prek tunela morajo biti povezana s povratno zanko strežnika.
+- **`20128`** (vrata nadzorne plošče) naredi izvor pravi lokalni gostitelj, zaradi česar OmniRoute sploh zažene strežnik za povratne klice PKCE — izvor LAN nikoli ne doseže te veje.
+- **`1455`** (ponudnikova fiksna vrata za povratni klic) je mesto, kamor je brskalnik poslan nazaj; prenesti se mora skozi povratno zanko strežnika.
 
-Pri povezovanju z xAI ali Grok CLI zamenjajte `1455` z `56121`/`56122`, `20128` pa z dejanskimi vrati svoje nadzorne plošče. Tunel pustite odprt, dokler povezava ni prikazana kot aktivna.
+Zamenjajte `1455` za `56121`/`56122`, ko povezujete xAI ali Grok CLI, in `20128` za vaša dejanska vrata na armaturni plošči. Pustite tunel odprt, dokler se povezava ne prikaže kot aktivna.
 
-> **Nimate dostopa SSH?** Codex in Grok CLI sprejemata tudi prilepljen žeton — zavihek **Prilepi ključ API** / **Uvozi auth.json** v pogovornem oknu za povezovanje. Ta način ne uporablja povratnega klica prek povratne zanke, zato deluje iz katerega koli izvora. Codex dodatno sprejema samostojen žeton za dostop ali sejni objekt iz `~/.codex/auth.json`.
+> **Ni dostopa SSH ?** Codex in Grok CLI sprejmeta tudi prilepljeni žeton — the** Prilepite ključ API** /** Uvoz auth.json** v pogovornem oknu za povezavo. Ta pot nima povratne zanke, zato deluje iz katerega koli izvora. Codex poleg tega sprejme žeton golega dostopa ali blob seje `~/.codex/auth.json`. Neprozoren osebni dostopni žeton Codex (`at-...`) gre v** Žeton za dostop** zavihek. Račun se preveri, preden se žeton shrani. Žeton ima omejeno življenjsko dobo in ga je treba zamenjati, tudi če izdajatelj ne ponuja poteka. Brisanje lokalne povezave ne prekliče žetona navzgor. Prekliči ga pri https://chatgpt.com/admin/access-tokens. To je združljivost z uradno poverilnico za zaupanja vredno zasebno uvedbo in ne potrditev. Namenska stran z žetonom za dostop trenutno opisuje delovna prostora Business in Enterprise; generični dokumenti za preverjanje pristnosti Codex še vedno opisujejo Enterprise.
 
 ---
 

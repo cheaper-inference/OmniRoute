@@ -25,7 +25,7 @@ import {
 } from "../utils/proxyRefusalMemory.ts";
 import { maskAccountId, type RotatableAccount } from "./accountRotation.ts";
 import { runWithProxyContext } from "../utils/proxyFetch.ts";
-import { noteResilienceAction } from "@/lib/usage/resilienceActionsContext.ts";
+import { noteResilienceAction } from "../utils/resilienceActionsContext.ts";
 import type { ExecuteInput, ExecutorExecuteResult } from "./base.ts";
 
 /** Consecutive transient 429s before a request parks. */

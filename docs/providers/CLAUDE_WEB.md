@@ -20,21 +20,32 @@ strictly translates the upstream SSE response. The orchestration is in
 
 ### Model catalog
 
-The provider registry currently exposes exactly these seven static model IDs
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+The provider registry exposes exactly these four static model IDs
+(`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| Model ID                    | Display name            |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Model ID                 | Display name            |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
+
+Any other model ID is refused with a 400 before anything is sent to `claude.ai`.
+
+> **Retired model:** `claude-sonnet-4-6` is no longer offered by the free claude.ai
+> picker (it was listed as retiring in the 2026-12-07 capture and removed by 2026-12-15),
+> so it is not in the registry. Requests pinned to `cw/claude-sonnet-4-6` now return a
+> 400; use a listed model instead (`claude-haiku-5-5` is the default).
 
 Dynamic model discovery is not implemented for this provider. The list above is the
 runtime catalog.
+
+> [!WARNING]
+> **Claude Web is a way for free claude.ai users to reach Claude, not a way for paid users.**
+> A paid account that uses it is very likely to be permanently banned for violating the Terms of
+> Service. For that reason this provider's model list holds only the models a free account can
+> use, plus Opus 3, which Claude Code does not offer. **Paid users are very strongly advised to
+> use Claude Code or the Anthropic API instead**, unless they need Opus 3.
 
 ### Credentials and organization resolution
 

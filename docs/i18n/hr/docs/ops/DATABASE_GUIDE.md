@@ -259,7 +259,7 @@ Zahtjev za povlačenjem otvoren prije preklopnika još uvijek može sadržavati 
 
 ### Povratak na grane prije preklopnika
 
-Nikada ne birajte ili vraćajte `YYYYMMDDHHMMSS_` datoteku u ogranak koji je prethodio prebacivanju (na primjer, stariji ogranak `release/v*` ). Tamošnji pokretač razvrstava nazive datoteka kao tekst, tako da bi se datoteka s vremenskom oznakom izvodila između `201_` i `202_` na novoj bazi podataka, a stara vrata tamo ne razumiju 14-znamenkasti prefikse. Na takvu granu, zapišite promjenu kao vlastitu sljedeću `NNN_` datoteku te grane, idempotentnu, tako da je bez operacije kada verzija s vremenskom oznakom stigne kasnije.
+Nikada ne birajte ili vraćajte `YYYYMMDDHHMMSS_` datoteku u ogranak koji je prethodio prebacivanju (na primjer, stariji ogranak `release/v*` ). Tamošnji pokretač razvrstava nazive datoteka kao tekst, tako da bi se datoteka s vremenskom oznakom izvodila između `201_` i `202_` na novoj bazi podataka, a stara vrata tamo ne razumiju 14-znamenkasti prefikse. Na takvoj grani zapišite promjenu kao vlastitu sljedeću `NNN_` datoteku te grane, idempotentnu, tako da je bez operacije kada verzija s vremenskom oznakom stigne kasnije.
 
 ### Kako se odvijaju migracije
 
@@ -307,7 +307,7 @@ Koristite klauzule `IF NOT EXISTS`, `IF EXISTS` i `OR IGNORE` / `OR REPLACE` slo
 1. **Stvorite datoteku s generatorom** : `npm run db:new-migration -- <description>` (na primjer `npm run db:new-migration -- add combo priority`). Zapisuje `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` s trenutnim UTC vremenom i zaglavljem komentara, pomiče se jednu sekundu naprijed ako se ta vremenska oznaka uzme i nikada ne prepisuje datoteku. Ne birajte broj rukom.
 2. **Koristite siguran DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Pažljivo ispunite podatke** : koristite `UPDATE ... WHERE ...` za rukovanje postojećim redovima
-4. **Provjerite redoslijed i imenovanje** : `npm run test:migrations:fresh` (sve migracije na praznoj bazi podataka) i `npm run check:migration-numbering`
+4. **Provjerite redoslijed i imenovanje** : `npm run test:migrations:fresh` (sve migracije na praznoj bazi podataka) i `npm run check:migration-numbering`. Husky pre-commit hook samostalno pokreće `check:migration-numbering` kada commit postavlja datoteku pod `src/lib/db/migrations/`, tako da ručno odabrano ili loše oblikovano ime (na primjer `242_x.sql`) ne uspije u commitu lokalno s istom porukom koju CI ispisuje. Udica provjerava samo imena, duplikate i smrznutu seriju `001`–`241` ; usporedba s bazom PR (uklonjene, preimenovane ili migracije izvan redoslijeda) i dalje se izvodi u CI
 5. **Test na kopiji** : nikada ne izvodite neprovjerene migracije na proizvodnju
 6. **Tablica stvorena iz koda također treba migraciju** : ako modul također stvara tablicu lijeno (`CREATE TABLE IF NOT EXISTS`, čuva se kao staza samoiscjeljivanja), migracija je mora kreirati s istim DDL. U suprotnom čista instalacija i nadograđena instalacija završe s različitim shemama, ovisno o tome je li se ta staza koda izvodila. `tests/unit/db/lazy-table-migration-guard.test.ts` skenira `src/` i `open-sse/` i ne uspijeva na lijenom `CREATE` bez migracije (#20557). Primjer: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Enkripcija pohranjenih podataka
+## Šifriranje u mirovanju
 
-Osjetljiva polja (API ključevi, OAuth tokeni, nizovi za povezivanje) šifriraju se pri pohrani pomoću algoritma **AES-256-GCM**.
+Osjetljiva polja (ključevi API, tokeni OAuth, nizovi veze) šifriraju se u mirovanju pomoću**AES-256-GCM** .
 
-### Kako funkcionira
+### Kako to radi
 
 ```ts
-// src/lib/db/encryption.ts (pojednostavljeno)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Gdje se koristi
 
-- `provider_connections.api_key` — šifrira se na razini aplikacije
-- `provider_connections.access_token`, `refresh_token`, `id_token` — šifriraju se na razini aplikacije
-- Unosi `key_value` s `namespace = "secrets"` — šifriraju se na razini aplikacije
-- `proxy_registry.auth` — šifrira se na razini aplikacije (ako postoji)
+- `provider_connections.api_key` — šifriran na razini aplikacije
+- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrirano na razini aplikacije
+- `key_value` unosi sa `namespace = "secrets"` — šifriranim na razini aplikacije
+- `proxy_registry.password` — šifriran na razini aplikacije
+- `webhooks.secret` — šifriran na razini aplikacije (ključ s kojim je napravljen potpis webhooka)
 
-### Ključ za šifriranje
+Proxy lozinke i tajne web-dojavnika šifriraju se kada se spremaju pomoću `STORAGE_ENCRYPTION_KEY` skupa. Redovi spremljeni prije postavljanja ključa ne prepisuju se pri pokretanju: oni ostaju čisti tekst dok se ponovno ne urede i spreme, au međuvremenu nastavljaju raditi. Za šifriranje starog retka otvorite proxy ili webhook na nadzornoj ploči i ponovno ga spremite.
 
-Ključ za šifriranje izvodi se iz **pristupne fraze** (postavljene putem varijable okruženja `STORAGE_ENCRYPTION_KEY`) i **soli** (pohranjene u bazi podataka). Oboje je potrebno za dešifriranje podataka.
+### Ključ šifriranja
+
+Ključ za šifriranje je izveden iz a** lozinka** (postavljeno putem `STORAGE_ENCRYPTION_KEY` env var) i a** sol** (pohranjeno u DB). Oba su potrebna za dešifriranje podataka.
 
 ```bash
-# Generirajte sigurnu pristupnu frazu
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Postavite u .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritično**: Gubitak ključa za šifriranje znači gubitak pristupa svim šifriranim podacima. **Izradite sigurnosnu kopiju ključa odvojeno od baze podataka**.
+> **Kritično** : Gubitak ključa za šifriranje znači gubitak pristupa svim šifriranim podacima.** Sigurnosno kopirajte ključ odvojeno od baze podataka** .
 
-### Što NIJE šifrirano
+### Što je NOT šifrirano
 
-Zbog performansi se sljedeće stavke pohranjuju kao čisti tekst:
+Zbog izvedbe, sljedeće se pohranjuje u otvorenom tekstu:
 
-- Prikazni nazivi pružatelja usluga
-- Definicije modela (već su javne)
+- Imena za prikaz davatelja usluga
+- Definicije modela (već javno)
 - Pravila usmjeravanja
-- Zapisi o korištenju (bez osobnih podataka)
+- Evidencija korištenja (bez PII)
 
 ---
 

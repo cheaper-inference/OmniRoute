@@ -49,51 +49,61 @@ Abu teikėjai naudoja **tą pačią Google infrastruktūrą** — identišką OA
 
 ## 2. Google One AI Pro: kvotų sistema
 
-> Oficialią informaciją apie kvotas rasite [Antigravity dokumentacijoje: planai](https://antigravity.google/docs/plans), o naujausius kainodaros pakeitimus – straipsnyje [Antigravity planų pakeitimai](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Žr. [Antigravity Docs“: planus](https://antigravity.google/docs/plans), kad gautumėte oficialią informaciją apie kvotą, ir [Antigravity planų pakeitimus,](https://antigravity.google/blog/changes-to-antigravity-plans) kad gautumėte naujausius kainodaros atnaujinimus.
 
-Google Antigravity naudoja **dviejų lygių kvotą**, pagrįstą „atliktu darbu“ (skaičiavimo apkrova), o ne pranešimų skaičiumi.
+Google Antigravity naudoja a** dviejų sluoksnių kvota** remiantis „Darbas atliktas“ (skaičiuojamasis svoris), o ne pranešimų skaičiumi.
 
-### Du lygiai
+### Google Vienas AI kreditai
 
-| Lygis                       | Kas tai yra                         | Atnaujinimo ciklas                                                                                |
-| --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **5 valandų etapas**        | Momentinis „atlikto darbo“ rezervas | Atkuriamas praėjus 5 valandoms nuo pirmosios užklausos seanso metu                                |
-| **7 dienų bazinis limitas** | Griežtas savaitinis limitas         | Pasiekus jį, 5 valandų atnaujinimas nebetaikomas; prieiga blokuojama iki kito 7 dienų laikotarpio |
+Į** Prietaisų skydelis → nustatymai → maršrutas → Antigravity Google One AI kreditai** , pasirinkite, kada OmniRoute naudoja kreditus Antigravity ir Antigravity CLI:
 
-**Kaip apskaičiuojamas „atliktas darbas“**: daug agento veiksmų reikalaujančios užduotys (pvz., „Pertvarkyk visą šią saugyklą“) kvotą išeikvoja daug greičiau nei paprastos užduotys (pvz., „Pataisyk šią funkciją“). Nėra realiuoju laiku kvotos naudojimą rodančio valdymo skydelio.
+- **Išjungta (numatytasis)** (`off`): nenaudokite Google One AI kreditų.
+- **Bandykite dar kartą išnaudoti kvotą** (`retry`): pirmiausia išbandykite įprastą kvotą, tada bandykite dar kartą naudodami kreditus tik tada, kai išeikvota tinkama kvota HTTP 429.
+- **Visada (pirmiausia kreditai)** (`always`): prašykite kreditų pirmą kartą. Tai gali iš karto sunaudoti sumokėtus kreditus, įskaitant kredito balanso patikrinimus. Prieš leisdami naudoti kreditą, peržiūrėkite Google sąlygas ir sąskaitos vykdymo riziką.
 
-### Planų lygiai
+Išsaugotas pasirinkimas, įskaitant** Išjungta** , taikomas nepaleidžiant iš naujo ir nepaiso `ANTIGRAVITY_CREDITS`. Prieš išsaugant pasirinkimą, prietaisų skydelyje rodoma efektyvi reikšmė, paveldėta iš to aplinkos kintamojo arba** Išjungta** jei kintamojo trūksta arba jis neteisingas.
 
-| Planas       | Kaina        | Kvota                                           | Savaitinis limitas                                      |
-| ------------ | ------------ | ----------------------------------------------- | ------------------------------------------------------- |
-| Free         | $0           | Reikšminga kvota, atnaujinama kas savaitę       | Taip                                                    |
-| AI Pro       | $19.99/mėn.  | Didelė kvota, slenkantis 5 valandų atnaujinimas | Taip (pasiekus jį, 5 valandų atnaujinimas nebetaikomas) |
-| AI Ultra 5x  | $99.99/mėn.  | 5x didesnė nei Pro kvota                        | Savaitinio limito nėra                                  |
-| AI Ultra 20x | $199.99/mėn. | 20x didesnė nei Pro kvota                       | Savaitinio limito nėra                                  |
+### Du sluoksniai
 
-### Gemini ir ne Gemini modeliai
+| Sluoksnis                  | Kas tai yra                      | Atnaujinimo ciklas                                                                     |
+| -------------------------- | -------------------------------- | -------------------------------------------------------------------------------------- |
+| **5 valandų sprintas**     | Greitas „atliktų darbų“ baseinas | Iš naujo nustatoma praėjus 5 valandoms po pirmos sesijos užklausos                     |
+| **7 dienų pradinis lygis** | Savaitinė kieta kepuraitė        | Nepaiso 5 valandų atnaujinimo, jei nukentėjo; užrakinamas iki kito 7 dienų laikotarpio |
 
-- **Gemini modeliai** (Flash + Pro): naudoja bendrą dažnio limitą, kuris mažėja pagal API kainodarą. Jei Flash yra 8x pigesnis nei Pro, gaunate 8x daugiau Flash prieigos raktų.
-- **Ne Gemini modeliai** (Claude, GPT-OSS): turi **atskirus** dažnio limitus. Jie gali likti pasiekiami net tada, kai prieiga prie Gemini užblokuota.
+**Kaip apskaičiuojamas „Atliktas darbas“.** : Agentų reikalaujančios užduotys (pvz., „Refaktorizuoti visą šią saugyklą“) išeikvoja kvotą daug greičiau nei paprastos užduotys (pvz., „Pataisyti šią funkciją“). Nėra realiojo laiko prietaisų skydelio, rodančio suvartojimą.
 
-### AI kreditai (viršijus kvotą)
+### Planuoti pakopos
 
-> Kaip veikia kreditai, žr. [Google One AI kreditai](https://support.google.com/googleone/answer/14534406).
+| Planuoti     | Kaina      | Kvota                                           | Savaitės limitas                          |
+| ------------ | ---------- | ----------------------------------------------- | ----------------------------------------- |
+| Nemokama     | $0         | Prasminga kvota, atnaujinama kas savaitę        | Taip                                      |
+| AI Pro       | $19.99/mo  | Didelė kvota, 5 valandų nuolatinis atnaujinimas | Taip (nepaisoma 5 valandų, jei nukentėjo) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvota                                    | Nėra savaitės limito                      |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvota                                   | Nėra savaitės limito                      |
 
-Kai bazinė kvota išnaudojama:
+### Gemini vs Ne Dvynių modeliai
 
-- **Niekada**: laukiama, kol kvota bus atnaujinta; rodomas pranešimas „Pasiekta bazinė modelio kvota“
-- **Visada**: automatiškai naudojami AI kreditai; atnaujinus bazinę kvotą, vėl pereinama prie jos
+- **Gemini modeliai** („Flash + Pro“): bendrinkite vieną tarifo limitą, sumažintą pagal API kainodarą. Jei „Flash“ yra 8 kartus pigesnis nei „Pro“, gausite 8 kartus daugiau „Flash“ žetonų.
+- **Ne Dvynių modeliai** (Claude, GPT-OSS): Turi** atskiras** tarifų ribos. Gali likti pasiekiamas net tada, kai Gemini užrakintas.
 
-Kreditai perkami atskirai ir nuskaičiuojami pagal standartinę API kainodarą.
+### AI kreditai (perviršis)
 
-### Svarbi informacija
+> Žr. [Google One AI kreditus,](https://support.google.com/googleone/answer/14534406) kad sužinotumėte, kaip veikia kreditai.
 
-- Kvota yra **bendra visai paskyrai** — ta pati Google paskyra, naudojama Antigravity IDE, CLI ir OmniRoute, dalijasi vienu kvotos rezervu
-- Kiekviena Google paskyra turi atskirą, nepriklausomą kvotą — kelios paskyros reiškia kelis kvotų rezervus
-- AI Pro naudotojai pranešė apie **7 dienų blokavimą** vietoje atnaujinimo po 5 valandų, kai pasiekiamas savaitinis bazinis limitas (Google patvirtino, kad esant didelei paklausai taip numatyta)
+Kai pradinė kvota yra išnaudota:
 
-**Kai jūsų paskyros kvota išnaudojama**: OmniRoute automatiškai pakartoja užklausą naudodama kitą pasiekiamą kombinuotojo maršruto paskyrą. Rankiniu būdu nieko daryti nereikia.
+- **Niekada** : Palaukite, kol kvota bus atnaujinta; rodo "Pasiekta bazinio modelio kvota"
+- **Visada** : AI kreditų naudojimas automatiškai; atnaujinus, grįžta į pradinę padėtį
+
+Kreditai perkami atskirai ir išskaičiuojami pagal standartinę API kainodarą.
+
+### Pagrindinės detalės
+
+- Kvota yra** bendrinamas paskyros lygiu** — ta pati Google paskyra Antigravity IDE, CLI ir OmniRoute dalijasi vienu kvotų fondu
+- Kiekviena Google paskyra turi savo nepriklausomą kvotą — kelias paskyras = kelis kvotų fondus
+- AI Pro“ vartotojai pranešė** 7 dienų lokautas** vietoj 5 valandų atstatymo, kai pasiekiama savaitinė bazinė padėtis (Google patvirtino, kad tai sukurta atsižvelgiant į didelę paklausą)
+
+**Kai jūsų sąskaita yra išnaudota** : OmniRoute automatiškai bando dar kartą su kita galimybe kombinuotame maršrute. Nereikia rankinio įsikišimo.
 
 ---
 
@@ -261,16 +271,12 @@ Paskyra neveikia?
 
 ---
 
-## Trumpa atmintinė
+## Greita nuoroda
 
-| Užduotis                  | Komanda / URL                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| Pakeisti paskyros regioną | [Google šalies susiejimo forma](https://policies.google.com/country-association-form) |
-| Prisijungti per agy CLI   | `agy login`                                                                           |
-| Patikrinti projectId DB   | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`              |
-| Patikrinti žurnalus       | `podman logs omniroute 2>&1 \| grep projectId`                                        |
-| Atnaujinti prieigos raktą | Valdymo skydelis → Teikėjai → agy → Spustelėkite atnaujinimo piktogramą               |
-
----
-
-_Paskutinį kartą atnaujinta: 2026-07-31. Parengta pagal OmniRoute v3.8.50._
+| Užduotis                  | Komanda / URL                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| Keisti paskyros regioną   | [Google šalies asociacijos forma](https://policies.google.com/country-association-form) |
+| agy CLI prisijungimas     | `agy login`                                                                             |
+| Patikrinkite projectId DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
+| Patikrinkite žurnalus     | `podman logs omniroute 2>&1 \| grep projectId`                                          |
+| Atnaujinti prieigos raktą | Prietaisų skydelis → Teikėjai → agy → Spustelėkite atnaujinimo piktogramą               |

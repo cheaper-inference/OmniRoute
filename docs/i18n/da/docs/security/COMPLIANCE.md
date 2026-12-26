@@ -4,12 +4,11 @@
 
 ---
 
-> **Sandhedskilde:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Senest opdateret:** 2026-06-28 — v3.8.40
+> **Sandhedens kilde:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute registrerer administrative handlinger, godkendelseshændelser, ændringer i livscyklussen for udbyderlegitimationsoplysninger og kald af MCP-værktøjer i SQLite-baserede revisionstabeller. Denne side beskriver, hvad der logges, hvor det gemmes, hvor længe det opbevares, hvordan API-nøgler kan fravælge logning, og hvordan dataene kan forespørges.
+OmniRoute registrerer administrative handlinger, godkendelseshændelser, ændringer i livscyklus for udbyderens legitimationsoplysninger og MCP værktøjsankaldelser til SQLite-understøttede revisionstabeller. Denne side dækker, hvad der bliver logget, hvor det bor, hvor længe det opbevares, hvordan API nøgler kan fravælges, og hvordan man forespørger dataene.
 
-Implementeringen findes i `src/lib/compliance/index.ts` (T-43 — "Overholdelseskontroller") og `src/lib/compliance/providerAudit.ts`. Revisionsskrivninger kaster aldrig fejl: Ved enhver fejl ignoreres kaldet lydløst, så revisionslogning ikke kan afbryde hovedflowet for anmodningen.
+Implementeringen lever i `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") og `src/lib/compliance/providerAudit.ts`. Audit skriver aldrig kaste: ved enhver fejl sluges opkaldet lydløst, så revisionslogning ikke kan bryde hovedanmodningsstrømmen.
 
 ## Hvad bliver logget
 
@@ -103,55 +102,50 @@ Der oprettes indekser på `timestamp`, `action`, `actor`, `resource_type`,
 `status` og `request_id`. Manglende kolonner i ældre databaser tilføjes efter
 behov via `ALTER TABLE`.
 
-## Opbevaring og oprydning
+## Fastholdelse og oprydning
 
-To separate opbevaringsperioder overholdes:
+To separate opbevaringsvinduer overholdes:
 
-| Miljøvariabel               | Standard | Gælder for                                                        |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Begrænsning af antal rækker i `call_logs`                         |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Begrænsning af antal rækker i `proxy_logs`                        |
+| Env var                     | Misligholdelse | Gælder for                                                        |
+| --------------------------- | -------------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`            | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`            | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`       | Row-cap trim til `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`       | Row-cap trim til `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` udfører oprydningen i henhold til opbevaringsperioderne. Den kaldes ved serverstart
-fra `src/instrumentation-node.ts`. Hver kørsel logger en
-`compliance.cleanup`-revisionshændelse med antallet af slettede rækker pr. tabel. Beskæring af proxy-/kaldslogfiler
-udføres i batches (`BATCH_SIZE = 5000`) for at undgå langvarige skrivelåse.
+`cleanupExpiredLogs()` kører tilbageholdelsespasset. Det er planlagt efter serverstart fra `src/instrumentation-node.ts` uden at blive afventet, så opstart venter ikke på, at en stor udløbet `usage_history` backlog bliver rullet op og slettet. Passet kører i baggrunden en UTC dag pr. erklæring og giver mellem dage (hver dags opsamling og sletning udføres stadig synkront på SQLite), og det planlagte tilbageholdelseskort serialiseres bag det i stedet for at overlappe. Hver kørsel logger en `compliance.cleanup` revisionsbegivenhed med antallet af sletninger pr. tabel, og brugshistorikpasset logger én fremskridtslinje pr. slettet dag. Trimning af proxy-log er batchet (`BATCH_SIZE = 5000`) for at undgå lange skrivelåse. Udløbne `call_logs` rækker og rækker over `call_logs` cap slettes 500 ad gangen. Passet giver efter for begivenhedsløkken efter hver af disse batches, så anmodninger serveres ind imellem.
 
-Manuel oprydning af anmodningshistorik er adskilt fra den automatiske opbevaring. Siden Request Logs
-kalder `POST /api/settings/purge-request-history`, som sletter `call_logs`,
-ældre `request_detail_logs` og lokale anmodningsartefakter under
-`${DATA_DIR}/call_logs/`.
+Manuel oprydning i anmodningshistorik er adskilt fra opbevaring. Siden Request Logs kalder `POST /api/settings/purge-request-history`, som sletter `call_logs`, legacy `request_detail_logs` og lokale anmodningsartefakter under `${DATA_DIR}/call_logs/`.
 
-Standardværdier er defineret i `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standarder er defineret i `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Fravalg med `noLog` (pr. API-nøgle)
+## `noLog` Opt-Out (pr. API nøgle)
 
-API-nøgler kan markeres, så deres efterfølgende kaldstrafik ikke logges.
-Flaget findes i tabellen `api_keys` (`no_log INTEGER DEFAULT 0`) og afspejles
-i et sæt i hukommelsen til hurtige opslag.
+API nøgler kan markeres, så deres downstream-opkaldstrafik ikke logges. Flaget lever på `api_keys` bordet (`no_log INTEGER DEFAULT 0`) og spejles i et sæt i hukommelsen til hot-path-opslag.
 
 ```bash
-# Opret en nøgle uden logning (administrationsgodkendelse påkrævet)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Hjælpefunktioner (`src/lib/compliance/index.ts`):
+Hjælpere (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — aktiver eller deaktiver posten i hukommelsen
-- `isNoLog(apiKeyId)` — kontrolleres på anmodningsstien; falder tilbage til en 30 sekunders
-  cachelagret læsning fra `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (miljøvariabel, kommasepareret) — indlæses på forhånd i sættet i hukommelsen
-  ved opstart; nyttigt, når du ikke kan ændre kolonnen direkte
+- `setNoLog(apiKeyId, true|false)` — skifter indgangen i hukommelsen
+- `isNoLog(apiKeyId)` — kontrolleret på anmodningsstien; falder tilbage til en 30 s cached læsning fra `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, kommasepareret) — forudindlæst i hukommelsessættet ved opstart; nyttig, når du ikke kan skifte kolonnen direkte
 
-Administrative revisionshændelser (login, leverandørændringer, MCP-værktøjskald osv.)
-påvirkes **ikke** af `noLog` — det er kun trafiklogning pr. anmodning, der
-fravælges.
+Administrative revisionsbegivenheder (login, udbyderændringer, MCP værktøjsopkald osv.) er** ikke** påvirket af `noLog` — kun pr-anmodning trafiklogning er fravalgt.
+
+### Fravalg pr. anmodning (`x-omniroute-no-log`)
+
+En klient kan fravælge en enkelt inferensanmodning fra payload persistens uden at oprette en dedikeret nøgle. Send `x-omniroute-no-log: true` på anmodningen (`1` og `yes` accepteres også, der skelnes mellem store og små bogstaver). Det gælder for alle chatfamilieruter, der løber gennem chatbehandleren: Chatafslutninger, svar, meddelelser, fuldførelser og den Gemini-kompatible sti. Call-log-rækken er stadig skrevet med dens tidsstempel, model, udbyder, status, varighed og token-antal, men `request_body`, `response_body`, anmodningsresuméer og pipeline-artefakter er udeladt.
+
+Headeren er ORed med nøgleflaget: en no-log nøgle forbliver no-log uanset headeren, og headeren kan ikke genaktivere logning for en no-log nøgle. Overskriften fjernes, før anmodningen videresendes opstrøms.
+
+Det gør denne overskrift** ikke** deaktiver hukommelsesudtrækning eller den semantiske cache. Send `x-omniroute-no-memory: true` og `x-omniroute-no-cache: true` ved siden af, når anmodningen heller ikke må fortsætte med indhold i disse undersystemer.
 
 ## REST API
 

@@ -93,71 +93,69 @@ nke ndakọrịta (anyị edepụtaghị ndepụta nyocha; anyị ji aka anyị 
 
 ---
 
-## Akụkụ 3 — Katalọgụ Zuru Ezu nke Ebe Nnyocha Ogo (nwere ike ibugharị)
+## Nkebi nke 3 — Katalọgụ zuru oke nke ebe nyocha ịdị mma (nwere ike ibugharị)
 
-Ụdị 12 dị n'okpuru bụ "usoro ogo" n'ụdị enwere ike iji ọzọ. Nke ọ bụla depụtara
-**ebumnuche** (ihe a ga-echekwa), **ngwaọrụ anyị na-eji** na **ihe dakọtara na ya nke na-adabereghị na ngwaọrụ**
-iji megharịa ya na stack ọ bụla.
+Nkeji iri na abụọ dị n'okpuru bụ "usoro ịdịmma" n'ụdị enwere ike ijikwa ya. Onye ọ bụla depụtara** ebumnobi** (ihe iji chebe), na** ngwá ọrụ anyị na-eji** na nke** ngwá ọrụ-agnostic nhata** iji megharia n'elu ikpo okwu ọ bụla.
 
-### 1. Ụdị & nhazi (a kapịrị ọnụ, ngwa ngwa)
+### 1. Ụdị & nhazi (deterministic, ngwa ngwa)
 
-- **OmniRoute:** Prettier + ESLint site na lint-staged (pre-commit), oghere 2/akara nhota abụọ/100col.
-- **Izugbe:** otu formatter nwere ike idozi ihe na-akpaghị aka + otu linter, na-arụ ọrụ na pre-commit n'elu faịlụ ndị e tinyere na staged.
+- **OmniRoute:** Prettier + ESLint site na lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **N'ozuzu:** otu auto-fixable formatter + one linter, na-agba ọsọ na tupu-eme na haziri faịlụ.
 
-### 2. Ụdị data
+### 2. Ụdị
 
-- **OmniRoute:** `typecheck:core` (na-egbochi) + `typecheck:noimplicit:core` (ndụmọdụ) + ratchet `type-coverage` 92.17% + oke any nke faịlụ ọ bụla.
-- **Izugbe:** typecheck siri ike na CI + metrik type-coverage nwere ratchet + oke `any`/ụzọ mgbapụ nke faịlụ ọ bụla.
+- **OmniRoute:** `typecheck:core` (ngbochi) + `typecheck:noimplicit:core` (ndụmọdụ) + `type-coverage` ratchet 92.17% + kwa faịlụ ọ bụla-mmefu ego.
+- **N'ozuzu:** Mpempe akwụkwọ mpempe akwụkwọ siri ike na CI + nwere ụdị mkpuchi metric + kwa faịlụ `any`/ mmefu ego mgbapụ-hatch.
 
 ### 3. Nnwale (ike)
 
-- **OmniRoute:** runners 2 ndị na-adịghị ekpuchi ibe ha (Node native + vitest), shards 8, coverage zuru ụwa ọnụ 60/60/60/60 + ratchet ~76% + **oke ala 8 n'otu modul maka modul ndị dị oke mkpa** + nnwale property kwa abalị + **nnwale mutation** kwa abalị.
-- **Izugbe:** test runner(s) + oke ala coverage **zuru oke** (mgbochi efu) + **ratchet** coverage (mgbochi nlọghachi azụ) + **oke ala n'otu modul maka koodu nwere nnukwu ihe ize ndụ** (mgbochi Goodhart) + nnwale dabere na property maka mgbagha dị ọcha + **nnwale mutation** kwa abalị dịka ezigbo ihe atụ ogo nnwale.
+- **OmniRoute:** 2 ndị na-agba ọsọ na-adịghị agafe agafe (Node nwa afọ + vitest), 16 unit shards, mkpuchi zuru ụwa ọnụ 60/60/60/60 + ratchet ~ 76% +** 8 kwa modul ala maka modul dị oke egwu** + ihe onwunwe abalị +** mutation ule** abalị.
+- **N'ozuzu:** nwale oso(s) +** zuru oke** mkpuchi ala (mgbochi efu) mkpuchi +** oke** (mgbochi azụ) +** ala kwa modul maka koodu ihe egwu dị elu** (mgbochi Goodhart) + ihe onwunwe dabere maka ezi uche +** mutation ule** abalị dị ka ezigbo ihe nke ule àgwà.
 
-### 4. Iwu nnwale (mgbochi aghụghọ)
+### 4. Usoro nnwale (mgbochi egwuregwu)
 
-- **OmniRoute:** `pr-test-policy` (koodu prod chọrọ nnwale), `check-test-masking` (na-egbochi asserts ndị e mere ka ha ghara isi ike), `pr-evidence` (nkwupụta ihe ịga nke ọma chọrọ blọk ihe akaebe), `test-discovery` (runner na-anakọta nnwale ọ bụla).
-- **Izugbe:** ọnụ ụzọ "koodu ọhụrụ ⇒ nnwale ọhụrụ" + onye nchọpụta assert e wepụrụ/tautology + ihe achọrọ maka ihe akaebe (TDD ma ọ bụ nnwale dị ndụ) + nkwa na ọ dịghị nnwale a hapụrụ n'èzí globs.
+- **OmniRoute:** `pr-test-policy` (koodu prod chọrọ ule), `check-test-masking` (na-egbochi nkwupụta adịghị ike), `pr-evidence` (nkwupụta ihe ịga nke ọma chọrọ ngọngọ ihe akaebe), `test-discovery` (nnwale ọ bụla nke onye na-agba ọsọ na-anakọta).
+- **N'ozuzu:** "koodu ọhụrụ ⇒ ule ọhụrụ" ọnụ ụzọ + assert-removed/tautology detector + ihe akaebe chọrọ (TDD ma ọ bụ ule ndụ) + na-ekwe nkwa na ọ dịghị ule a na-enwe nwa mgbei na-abụghị globs.
 
-### 5. Mgbagwoju anya & ahụike koodu (ratchets)
+### 5. Mgbagwoju anya na ahụike koodu (ratchets)
 
-- **OmniRoute:** ịdọ aka ná ntị ESLint (3769↓), mmegharị jscpd (5.72%↓), mgbagwoju anya cyclomatic+max-lines (1800↓), mgbagwoju anya cognitive sonarjs (753↓), koodu nwụrụ anwụ/exports anaghị eji knip (339↓), nha faịlụ n'otu faịlụ (akpọchiri, naanị ibelata), circular-deps (Tarjan omenala, na-egbochi).
-- **Izugbe:** tinye ratchet na metrik ahụike ọ bụla (ịdọ aka ná ntị, mmegharị, mgbagwoju anya cyclomatic **na** cognitive, koodu nwụrụ anwụ, nha faịlụ, okirikiri import). Ntuziaka bụ mgbe niile "ekwela ka ọ laghachi azụ".
+- **OmniRoute:** ESLint-ịdọ aka ná ntị (3769 ↓), jscpd mbiputegharị (5.72%↓), cyclomatic + max-line complexity (1800 ↓), cognitive complexity sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), kwa-file faịlụ, gburugburu-psize (size-file-frozen). Tarjan, igbochi).
+- **N'ozuzu:** ratchet ọ bụla metric ahụike (ịdọ aka ná ntị, mbiputegharị, cyclomatic** na** mgbagwoju anya nghọta, koodu nwụrụ anwụ, nha faịlụ, okirikiri mbubata). Ntuziaka mgbe niile "adịghị alọghachi azụ".
 
-### 6. Nche static (SAST + ihe nzuzo)
+### 6. Nchekwa static (SAST + nzuzo)
 
-- **OmniRoute:** CodeQL (ọkwa ọkwa ratchet = 0), gitleaks (`[extend] useDefault=true` — dị oke mkpa!), SonarQube, iwu nche omenala (public-creds, error-helper, route-guard-membership, route-validation).
-- **Izugbe:** SAST (CodeQL/Sonar/semgrep) nwere ratchet ọkwa ọkwa + ihe nyocha ihe nzuzo nwere **ruleset ndabara e ketara** (nhazi omenala nke na-anọchi ndabara = ikpu ìsì) + ọnụ ụzọ nche Hard Rule nke metụtara kpọmkwem ọrụ ahụ.
+- **OmniRoute:** CodeQL ( ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — dị egwu!), SonarQube, iwu nchekwa omenala (kredit ọha, onye enyemaka njehie, otu onye nche ụzọ, nkwado ụzọ).
+- **N'ozuzu:** SAST (CodeQL/Sonar/semgrep) na njikere ratchet + nzuzo nyocha nwere** ketara ndabara ụkpụrụ** (Nhazi omenala nke na-ewepụ ndabara = kpuru ìsì) + ọnụ ụzọ nchekwa Hard Rule kpọmkwem.
 
-### 7. Agbụ ọkọnọ (dependencies)
+### 7. Agbụ ọkọnọ (ndabere)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` mgbochi slopsquatting (allowlist + afọ ≥72h).
-- **Izugbe:** SCA sitere n'ọtụtụ ebe + allowlist ikike + nyocha iguzosi ike n'ezi ihe lockfile + allowlist dependency nwere nyocha afọ/typosquatting + bot mmelite e kekọtara n'ìgwè.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), onye na-enyocha ikike (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + ndekọ), `check-deps` mgbochi slopsquatting (allowlist + afọ ≥ 72h).
+- **N'ozuzu:** ọtụtụ ebe SCA + ikike ndepụta + lockfile iguzosi ike n'ezi ihe nlele + adabere na ya na age/typosquatting nlele + nwelite bot.
 
-### 8. Agbụ ọkọnọ (build & release)
+### 8. Agbụ-ebunye (ewu na ntọhapụ)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), provenance SLSA (`--provenance`), OpenSSF Scorecard (kwa izu), ime ka workflow sie ike (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Izugbe:** mepụta SBOM mgbe a na-ebipụta + provenance e binyere aka (SLSA L2+) + Scorecard a haziri oge ya + mee ka workflow niile sie ike (token nwere ikike kacha nta, enweghị credentials echekwara na checkout nke onye na-abụghị pusher, actions e ji SHA kpọchie).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (kwa izu), ike ịrụ ọrụ ike (zizmor: artipacked → `persist-credentials:false`, cache-nsi, ikike-token).
+- **N'ozuzu:** mepụta SBOM na mbipụta + bịanyere aka n'akwụkwọ nkwado (SLSA L2 +) + akwadoro Scorecard + na-eme ka usoro ọrụ niile sie ike (ihe nrịbama kacha nta, enweghị nzere na-aga n'ihu na ndenye ọpụpụ anaghị ebugharị, omume nke SHA kwadoro).
 
 ### 9. Nkwekọrịta & API
 
-- **OmniRoute:** oasdiff (mgbanwe OpenAPI na-emebi ihe), schemathesis (contract fuzz kwa abalị), openapi-coverage (% nke routes e dere akwụkwọ maka ha, ratchet 38.3%), openapi-security-tiers (spec megide route-guard).
-- **Izugbe:** contract diff nke mgbanwe na-emebi ihe (oasdiff/buf) + fuzz dabere na property megide spec (schemathesis) + coverage akwụkwọ nwere ratchet + nkwekọrịta spec↔code.
+- **OmniRoute:** oasdiff (ngbanwe-mgbanwe OpenAPI), schemathesis (nkwekọrịta fuzz abalị), mkpuchi openapi (% ụzọ ederede, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
+- **N'ozuzu:** ngbanwe nkwekọrịta mgbanwe mgbanwe (oasdiff/buf) + fuzz ihe onwunwe megide ụdịdị (atụmatụ) + akwụkwọ mkpuchi mkpuchi + spec ↔ ngbanwe koodu.
 
-### 10. Akwụkwọ & i18n (mgbochi ire ere)
+### 10. Docs & i18n (mgbochi ire ere)
 
-- **OmniRoute:** docs-sync (ụdị e mere ka ha yiri ibe ha), docs-counts-sync (ọnụọgụ dị na docs megide koodu), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Izugbe:** mekọrịta ụdị/ọnụọgụ/env-vars n'etiti docs na koodu (ọnụ ụzọ, ọ bụghị ntụkwasị obi) + nyochaa njikọ ime + coverage i18n nwere ratchet.
+- **OmniRoute:** docs-sync (ụdị enyo), docs-counts-sync (nọmba na docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **N'ozuzu:** mekọrịta versions/counts/env-vars n'etiti docs na koodu (ọnụ ụzọ, enweghị ntụkwasị obi) + kwadoro njikọ dị n'ime + kwadoro mkpuchi i18n.
 
-### 11. Mgbochi hallucination / nkwekọrịta (ụdị a na-adịghị ahụkarị)
+### 11. Anti-hallucination / agbanwe agbanwe (ụdị obere)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ symbol dị ndụ), provider-consistency, fetch-targets (client fetch ⇒ route dị adị), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Izugbe:** maka "isi mmalite eziokwu e megharịrị" ọ bụla (registry, string dispatch, ntụaka gafere layer), ọnụ ụzọ na-egosi na akụkụ abụọ ahụ kwekọrọ. Ọ na-ejide ire ere nke typecheck/nnwale anaghị ejide.
+- **OmniRoute:** akara ngosi (eriri na-eziga ⇒ akara ndụ), onye na-eweta-agbanwe agbanwe, ebubata (onye ahịa butere ⇒ ezigbo ụzọ), docs-akara, db-rules (Iwu siri ike #2/#5), migration-numbering.
+- **N'ozuzu:** maka "isi iyi eziokwu nke oyiri" ọ bụla (ndebanye aha, izipu eriri, ntụnye aka n'okirikiri), ọnụ ụzọ na-egosi na akụkụ abụọ ahụ dabara. Na-ejide ire ere nke typecheck/test adịghị.
 
-### 12. Nkwụsi ike & ngalaba (kpọmkwem maka ngwaahịa)
+### 12. Resilience & ngalaba (ngwaahịa-kpọmkwem)
 
-- **OmniRoute:** chaos (ịtinye mmejọ), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), iwu nkwụsi ike 3 (circuit-breaker/cooldown/lockout).
-- **Izugbe:** chọpụta ụzọ ọdịda nke ngalaba **gị** ma nwee ọnụ ụzọ (ọbụlagodi ma ọ bụrụ kwa abalị) maka nke ọ bụla. Maka ngwa AI: red-team injection. Maka distributed systems: chaos + leak + soak.
+- **OmniRoute:** ọgba aghara (njehie mmejọ), mmụba obo (ntupu), k6 (soak), promptfoo + garak (LLM red-otu OWASP LLM Top 10), iwu 3 resilience (circuit-breaker/cooldown/lockout).
+- **N'ozuzu:** chọpụta ụdị ọdịda nke** nke gị** ngalaba ma nwee ọnụ ụzọ (ọbụlagodi ma ọ bụrụ na abalị) maka nke ọ bụla. Maka ngwa AI : otu-acha uhie uhie injection. Maka sistemu ekesa: ogbaaghara + leak + soak.
 
 ---
 

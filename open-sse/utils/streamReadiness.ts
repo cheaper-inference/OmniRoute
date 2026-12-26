@@ -6,7 +6,14 @@ import {
 import { normalizeStreamFailurePayload, type StreamFailurePayload } from "./streamErrorFormat.ts";
 import { HTTP_STATUS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
+import { MAX_PENDING_SSE_LINE_BYTES } from "./streamSummaryHelpers.ts";
 import { classifyProviderSafetyError, type ProviderSafetyInput } from "./providerSafety.ts";
+import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "../handlers/chatCore/malformedToolCallArguments.ts";
 import {
   CODEX_REASONING_REPLAY_ERROR_CODE,
   matchesReasoningReplayRejectionMessage,
@@ -225,14 +232,25 @@ const CONTENT_BEARING_KEYS = [
 
 function isErrorOnlyStructuredPayload(payload: Record<string, unknown>): boolean {
   if (!("error" in payload)) return false;
-  return !CONTENT_BEARING_KEYS.some((key) => key in payload);
+  // A relay forwarding a dead downstream sends `{choices: [], error}`: no completion in it.
+  const emptyChoices =
+    Array.isArray(payload.choices) && payload.choices.length === 0 && payload.error;
+  return !CONTENT_BEARING_KEYS.some(
+    (key) => key in payload && !(key === "choices" && emptyChoices)
+  );
+}
+
+function isNonOutputLifecycle(payload: unknown, eventType: string): boolean {
+  return (
+    NON_OUTPUT_LIFECYCLE_TYPES.has(eventType) ||
+    NON_OUTPUT_LIFECYCLE_TYPES.has(getPayloadType(payload, eventType))
+  );
 }
 
 function hasNonPingStructuredPayload(payload: unknown, eventType = ""): boolean {
   const type = getPayloadType(payload, eventType);
   if (isPingEventType(eventType) || isPingEventType(type)) return false;
-  if (NON_OUTPUT_LIFECYCLE_TYPES.has(eventType) || NON_OUTPUT_LIFECYCLE_TYPES.has(type))
-    return false;
+  if (isNonOutputLifecycle(payload, eventType)) return false;
   if (Array.isArray(payload)) return payload.length > 0;
   if (isRecord(payload)) {
     if (Object.keys(payload).length === 0) return false;
@@ -601,6 +619,11 @@ export function createStreamContentWatcher(
   };
 }
 
+// Executors that write a classified failure (mapped status, code, type) as the first frame of a
+// 200 stream. The gate returns that status instead of the STREAM_EARLY_EOF 502, so a throttled
+// account is not retried on the same connection. Kiro maps its AWS exception frames this way.
+const CLASSIFIED_FAILURE_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "kiro", "amazon-q"]);
+
 type StreamReadinessSignalState = {
   currentEvent: string;
   dataLines: string[];
@@ -609,6 +632,8 @@ type StreamReadinessSignalState = {
   cursorFailure?: StreamFailurePayload | null;
   /** #17049: protocol fields of the first error-only frame, classified once at EOF. */
   upstreamErrorFields: ProviderSafetyInput | null;
+  /** Data bytes of finished `response.queued` / `response.metadata` events (not readiness signals). */
+  lifecycleBytes: number;
 };
 
 function resetCurrentEvent(state: StreamReadinessSignalState): void {
@@ -662,6 +687,7 @@ function processStreamReadinessEvent(state: StreamReadinessSignalState): boolean
     if (!state.upstreamDiagnostic && isRecord(payload) && isErrorOnlyStructuredPayload(payload)) {
       recordErrorOnlyFrame(state, payload);
     }
+    if (isNonOutputLifecycle(payload, eventType)) state.lifecycleBytes += Buffer.byteLength(data);
     return hasNonPingStructuredPayload(payload, eventType);
   } catch {
     // A non-JSON payload under data: (a proxy error page, a raw log line, a
@@ -734,6 +760,7 @@ export function hasStreamReadinessSignal(text: string): boolean {
     pendingLine: "",
     upstreamDiagnostic: null,
     upstreamErrorFields: null,
+    lifecycleBytes: 0,
   };
   if (appendStreamReadinessSignal(state, text)) return true;
   return finishStreamReadinessSignal(state);
@@ -871,6 +898,50 @@ function isDeadlineAbortReason(reason: unknown): boolean {
   );
 }
 
+// Ceiling on the bytes of finished events held before the first readiness signal. Comment-only
+// or non-JSON bodies never signal readiness, so without it they grow with upstream rate x
+// deadline. The readiness signal is only read at the blank line that ends an event, so the
+// event that is still arriving is not counted here: one large first event (an inline base64
+// image) must pass, as it does on the stream path. That event has its own limit,
+// MAX_PENDING_SSE_LINE_BYTES. Finished `response.queued` / `response.metadata` events are left
+// out of this count: a Responses provider can send one above 1 MiB before its first output
+// event, and that request must not fail on every attempt. Their bytes have the same
+// MAX_PENDING_SSE_LINE_BYTES limit, so the body stays bounded.
+const PRE_SIGNAL_MAX_BYTES = 1024 * 1024;
+
+type OpenEvent = { bytes: number; tail: string };
+
+/**
+ * Bytes of the event that is still arriving: everything after the last blank line seen so far.
+ * `tail` keeps the last characters, so a blank line split across two chunks is still found.
+ */
+function advanceOpenEvent(open: OpenEvent, chunk: string): OpenEvent {
+  const joined = open.tail + chunk;
+  let boundaryEnd = -1;
+  for (const match of joined.matchAll(/\r?\n\r?\n/g)) boundaryEnd = match.index + match[0].length;
+  return {
+    bytes:
+      boundaryEnd === -1
+        ? open.bytes + Buffer.byteLength(chunk)
+        : Buffer.byteLength(joined.slice(boundaryEnd)),
+    tail: joined.slice(-3),
+  };
+}
+
+/** The limit a body with no readiness signal has passed, as a 504 reason, or null. */
+function preSignalOverflow(finished: number, open: number, lifecycle: number): string | null {
+  if (finished > PRE_SIGNAL_MAX_BYTES) {
+    return `Stream sent ${finished} bytes of events without a non-ping SSE event (limit=${PRE_SIGNAL_MAX_BYTES})`;
+  }
+  if (open > MAX_PENDING_SSE_LINE_BYTES) {
+    return `Stream sent an SSE event of ${open} bytes without ending it (limit=${MAX_PENDING_SSE_LINE_BYTES})`;
+  }
+  if (lifecycle > MAX_PENDING_SSE_LINE_BYTES) {
+    return `Stream sent ${lifecycle} bytes of response.queued or response.metadata events without output (limit=${MAX_PENDING_SSE_LINE_BYTES})`;
+  }
+  return null;
+}
+
 class StreamReadinessReadTimeout extends Error {
   constructor() {
     super("STREAM_READINESS_TIMEOUT");
@@ -922,8 +993,11 @@ export async function ensureStreamReadiness(
     dataLines: [],
     pendingLine: "",
     upstreamDiagnostic: null,
-    ...(options.provider === "cursor" ? { cursorFailure: null } : {}),
+    ...(options.provider && CLASSIFIED_FAILURE_PROVIDERS.has(options.provider)
+      ? { cursorFailure: null }
+      : {}),
     upstreamErrorFields: null,
+    lifecycleBytes: 0,
   };
   const startedAt = Date.now();
   // Arrival moment of the most recent RAW upstream chunk (keepalive pings
@@ -949,6 +1023,7 @@ export async function ensureStreamReadiness(
     : null;
   let contentProbeDeadline = 0;
   let bufferedBytes = 0;
+  let openEvent: OpenEvent = { bytes: 0, tail: "" };
   let pendingRead: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
   // Parked streams honor the parked state: the stall deadline is suspended
   // (frozen) on heartbeat comment frames instead of merely extended, so a
@@ -1061,6 +1136,25 @@ export async function ensureStreamReadiness(
               reason,
               "client_disconnected",
               "client_disconnected"
+            ),
+          };
+        }
+        // A tool call the executor could not turn into an object ends a finished, unusable
+        // reply, not a stall: the same content-free, request-scoped 502 as the non-streaming
+        // path, with no stall code and no readiness retry (upstreamFailure).
+        if (error instanceof MalformedToolCallArgumentsError) {
+          return {
+            ok: false,
+            reason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            classificationReason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+            type: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+            upstreamFailure: true,
+            response: createErrorResponse(
+              HTTP_STATUS.BAD_GATEWAY,
+              MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
             ),
           };
         }
@@ -1214,6 +1308,7 @@ export async function ensureStreamReadiness(
       lastChunkAt = Date.now();
       const decodedChunk = decoder.decode(readResult.value, { stream: true });
       bufferedBytes += readResult.value.byteLength;
+      openEvent = advanceOpenEvent(openEvent, decodedChunk);
       contentWatcher?.note(decodedChunk);
       if (contentProbeDeadline) {
         if (
@@ -1258,7 +1353,14 @@ export async function ensureStreamReadiness(
       if (appendStreamReadinessSignal(readinessState, decodedChunk)) {
         const failure = readinessState.cursorFailure;
         if (failure) {
-          void reader.cancel(failure.message).catch(() => {});
+          // cancel() throws synchronously on a terminated TransformStream that still queues a
+          // chunk (Kiro queues the error frame and [DONE] before it terminates); the classified
+          // failure below must not depend on it.
+          try {
+            void reader.cancel(failure.message).catch(() => {});
+          } catch {
+            /* the stream is already finished */
+          }
           const code = failure.code || "upstream_error";
           const type = failure.type || "api_error";
           return {
@@ -1289,6 +1391,35 @@ export async function ensureStreamReadiness(
         return {
           ok: true,
           response: buildReadyResponse(),
+        };
+      }
+
+      const reason = preSignalOverflow(
+        bufferedBytes - openEvent.bytes - readinessState.lifecycleBytes,
+        openEvent.bytes,
+        readinessState.lifecycleBytes
+      );
+      if (reason) {
+        options.log?.warn?.(
+          "STREAM",
+          `${reason} (${options.provider || "provider"}/${options.model || "unknown"})`
+        );
+        void reader.cancel(reason).catch(() => {});
+        return {
+          ok: false,
+          reason,
+          classificationReason: reason,
+          code: "STREAM_READINESS_TIMEOUT",
+          type: "stream_timeout",
+          anyByteAt: lastChunkAt,
+          response: createErrorResponse(
+            HTTP_STATUS.GATEWAY_TIMEOUT,
+            reason,
+            "STREAM_READINESS_TIMEOUT",
+            "stream_timeout",
+            undefined,
+            buildAnyByteAtHeader(lastChunkAt)
+          ),
         };
       }
     }

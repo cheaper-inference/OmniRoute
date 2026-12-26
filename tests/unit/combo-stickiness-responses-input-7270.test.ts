@@ -69,7 +69,7 @@ function rrCombo(name: string) {
 
 // Responses-API shape: turns live in `.input` (array of message items with
 // input_text content parts), and `.messages` is absent.
-function responsesBody(combo: Record<string, unknown>, firstMessage: string) {
+function responsesBody(combo: ReturnType<typeof rrCombo>, firstMessage: string) {
   return {
     model: combo.name,
     input: [{ role: "user", content: [{ type: "input_text", text: firstMessage }] }],
@@ -78,7 +78,7 @@ function responsesBody(combo: Record<string, unknown>, firstMessage: string) {
 }
 
 async function dispatchConnection(
-  combo: Record<string, unknown>,
+  combo: ReturnType<typeof rrCombo>,
   body: Record<string, unknown>
 ): Promise<string> {
   let conn = "?";
@@ -91,12 +91,8 @@ async function dispatchConnection(
     signal: undefined,
     settings: {},
     log: makeLog(),
-    handleSingleModel: async (
-      _b: unknown,
-      modelStr: string,
-      target?: { connectionId?: string | null }
-    ) => {
-      conn = target?.connectionId ?? "?";
+    handleSingleModel: async (_body, modelStr, target) => {
+      conn = target && "connectionId" in target ? (target.connectionId ?? "?") : "?";
       return Response.json({ choices: [{ message: { role: "assistant", content: modelStr } }] });
     },
   });
@@ -105,13 +101,9 @@ async function dispatchConnection(
 
 test.beforeEach(() => {
   stick.clearAllStickyBindings();
-  // Fail-open saturation (unknown → full headroom) so we exercise the stickiness
-  // MECHANISM, not the headroom gate.
-  stick.__setStickinessHeadroomFetcherForTests(async () => undefined);
 });
 
 test.after(() => {
-  stick.__setStickinessHeadroomFetcherForTests(null);
   dbCore.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (ORIGINAL_DATA_DIR === undefined) delete process.env.DATA_DIR;
@@ -175,7 +167,7 @@ test("an .input-shaped Responses body yields a stable, non-null stickiness key",
   const body = responsesBody(rrCombo("k"), "First turn of the conversation");
   // Old behavior: deriveMessageHash(body.messages) is null (bug).
   assert.equal(
-    stick.deriveMessageHash(body.messages as never),
+    stick.deriveMessageHash(Reflect.get(body, "messages")),
     null,
     "body.messages is absent on the Responses API — the old key source is null"
   );

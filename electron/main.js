@@ -32,7 +32,9 @@ const {
 const path = require("path");
 const { spawn } = require("child_process");
 const fs = require("fs");
-const { autoUpdater } = require("electron-updater");
+const { isStoreEdition } = require("./lib/storeEdition");
+const storeEdition = isStoreEdition();
+const { autoUpdater } = storeEdition ? {} : require("electron-updater");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
@@ -54,6 +56,7 @@ const {
   startLocalEmbeddedServer,
 } = require("./lib/localServerStartup");
 const { shouldStartHidden, showOrCreateWindow } = require("./lib/windowLifecycle");
+const { navigationDecision, isTrustedAppSender, isSenderWindow } = require("./lib/rendererTrust");
 const {
   CLOSE_BEHAVIOR_KEEP_LOADED,
   CLOSE_BEHAVIOR_UNLOAD,
@@ -124,8 +127,21 @@ let remoteServerUrl = resolveRemoteServerUrl({
   prefsPath: REMOTE_SERVER_PREFS_PATH,
 });
 
+// The window and the browser stay on localhost: the dashboard's auth_token cookie and
+// localStorage belong to that origin. The app's own network stack resolves localhost to IPv4
+// loopback only (LOCALHOST_RESOLVER_RULE below), where the embedded server listens.
 const getServerUrl = () => remoteServerUrl || `http://localhost:${serverPort}`;
-const getServerReadinessUrl = () => buildReadinessUrl(getServerUrl());
+// Probes go to IPv4 loopback (127.0.0.1) to match HOSTNAME: "127.0.0.1" below and avoid
+// Windows IPv6 ::1 -> IPv4 fallback delays (~2s) on "localhost" that previously caused
+// readiness probes and health checks to time out.
+const getProbeBaseUrl = () => remoteServerUrl || `http://127.0.0.1:${serverPort}`;
+const getServerReadinessUrl = () => buildReadinessUrl(getProbeBaseUrl());
+
+// The embedded server is pinned to 127.0.0.1 (HOSTNAME below). Chromium resolves "localhost" to
+// ::1 as well and may try it first, so without this rule the window could connect to another
+// listener on IPv6 loopback at the same port. Command-line switches only apply before "ready".
+const LOCALHOST_RESOLVER_RULE = "MAP localhost 127.0.0.1";
+app.commandLine.appendSwitch("host-resolver-rules", LOCALHOST_RESOLVER_RULE);
 
 function isHeadlessMode() {
   return (
@@ -304,9 +320,12 @@ function getPreferredEnvFilePath(env = process.env) {
 }
 
 // ── Auto-Updater Configuration ──────────────────────────────
-autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = true;
-autoUpdater.logger = console;
+const STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store.";
+if (!storeEdition) {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = console;
+}
 
 // ── Helper: Send IPC event to renderer (#5) ────────────────
 function sendToRenderer(channel, data) {
@@ -337,6 +356,7 @@ async function waitForServerExit(proc, timeoutMs = 5000) {
 
 // ── Auto-Updater Event Handlers ─────────────────────────────
 function setupAutoUpdater() {
+  if (storeEdition) return;
   autoUpdater.on("checking-for-update", () => {
     sendToRenderer("update-status", { status: "checking" });
     console.log("[Electron] Checking for updates...");
@@ -384,6 +404,13 @@ function setupAutoUpdater() {
 }
 
 async function checkForUpdates(silent = false) {
+  if (storeEdition) {
+    console.info(`[Electron] ${STORE_UPDATE_MESSAGE}`);
+    if (!silent) {
+      sendToRenderer("update-status", { status: "error", message: STORE_UPDATE_MESSAGE });
+    }
+    return;
+  }
   if (isDev) {
     console.log("[Electron] Dev mode — skipping auto-update");
     if (!silent) {
@@ -406,10 +433,12 @@ async function checkForUpdates(silent = false) {
 }
 
 async function downloadUpdate() {
+  if (storeEdition) throw new Error(STORE_UPDATE_MESSAGE);
   await autoUpdater.downloadUpdate();
 }
 
 function installUpdate() {
+  if (storeEdition) return;
   if (nextServer) {
     // #3347: tree-kill before quitAndInstall — a surviving server child (and its
     // grandchildren) keeps omniroute.exe locked and the updater fails with "file in use".
@@ -525,6 +554,23 @@ function createWindow({ showWhenReady = true } = {}) {
     }
     return { action: "deny" };
   });
+
+  // Keep the dashboard window on the app origin: another http(s) origin opens in the system
+  // browser, any other scheme is dropped. Subframes are left alone; IPC answers top frames only.
+  const guardNavigation = (event, url, _isInPlace, isMainFrame) => {
+    if ((event?.isMainFrame ?? isMainFrame) === false) return;
+    const target = event?.url || url;
+    const decision = navigationDecision(target, getServerUrl());
+    if (decision === "allow") return;
+    event.preventDefault();
+    if (decision === "external") {
+      void shell.openExternal(target);
+    } else {
+      console.warn("[Electron] Blocked navigation to an unsupported URL");
+    }
+  };
+  window.webContents.on("will-navigate", guardNavigation);
+  window.webContents.on("will-redirect", guardNavigation);
 
   // Keep the server alive while either hiding the renderer for a fast reopen or
   // unloading it to reclaim memory, according to the persisted tray preference.
@@ -843,6 +889,10 @@ function startNextServer() {
   tightenServerEnv(dataDir, serverEnvPath);
   const persisted = parseEnvFile(serverEnvPath);
   const serverEnv = { ...persisted, ...preferredEnv, ...process.env };
+  // Only the main process selects the child's edition. Windows env keys are case-insensitive.
+  for (const key of Object.keys(serverEnv)) {
+    if (key.toUpperCase() === "OMNIROUTE_STORE_EDITION") delete serverEnv[key];
+  }
   let changed = false;
 
   if (!serverEnv.JWT_SECRET) {
@@ -924,6 +974,8 @@ function startNextServer() {
   // startup environment stays exactly what it was.
   const buildChildEnv = (port) => ({
     ...serverEnv,
+    // Always explicit, so an env file the server loads by itself cannot flip the edition.
+    OMNIROUTE_STORE_EDITION: storeEdition ? "1" : "0",
     DATA_DIR: dataDir,
     PORT: String(port),
     ...(portDiscoveryEngaged ? { OMNIROUTE_PORT: String(port) } : {}),
@@ -1066,7 +1118,7 @@ function startEmbeddedWithPortSearch({ nodeExecutable, serverScript, buildChildE
       }
     },
     waitUntilReady: (port, timeoutMs) =>
-      waitForServer(buildReadinessUrl(`http://localhost:${port}`), timeoutMs),
+      waitForServer(buildReadinessUrl(`http://127.0.0.1:${port}`), timeoutMs),
     publish: (port) => {
       const previousPort = serverPort;
       serverPort = port;
@@ -1155,6 +1207,11 @@ function startHealthWatchdog() {
   }, HEALTH_WATCHDOG_INTERVAL_MS);
 }
 
+function reportStoreAutostartUnavailable() {
+  console.info("[Electron] Autostart is unavailable in the Microsoft Store edition.");
+  return false;
+}
+
 // Linux-specific autostart helpers using standard .desktop entry placement
 function enableLinuxDesktopAutostart() {
   try {
@@ -1222,8 +1279,38 @@ function isLinuxDesktopAutostartEnabled() {
 }
 
 // ── IPC Handlers ───────────────────────────────────────────
+// Dashboard channels answer only a top-level frame on the app origin; the remote-server prompt
+// channels answer only the prompt window. Anything else is refused and logged.
+function refuseIpc(channel) {
+  console.warn(`[Electron] Refused IPC "${channel}" from an untrusted sender`);
+}
+
+function onlyFrom(isTrusted, channel, fn, onRefuse) {
+  return (event, ...args) => {
+    if (isTrusted(event)) return fn(event, ...args);
+    refuseIpc(channel);
+    return onRefuse();
+  };
+}
+
+const fromApp = (event) => isTrustedAppSender(event, getServerUrl());
+const fromPrompt = (event) => isSenderWindow(event, remoteServerPromptWindow);
+const rejectInvoke = () => {
+  throw new Error("Untrusted IPC sender");
+};
+const ignoreSend = () => undefined;
+
+const appHandle = (channel, handler) =>
+  ipcMain.handle(channel, onlyFrom(fromApp, channel, handler, rejectInvoke));
+const appOn = (channel, listener) =>
+  ipcMain.on(channel, onlyFrom(fromApp, channel, listener, ignoreSend));
+const promptHandle = (channel, handler) =>
+  ipcMain.handle(channel, onlyFrom(fromPrompt, channel, handler, rejectInvoke));
+const promptOn = (channel, listener) =>
+  ipcMain.on(channel, onlyFrom(fromPrompt, channel, listener, ignoreSend));
+
 function setupIpcHandlers() {
-  ipcMain.handle("get-app-info", () => ({
+  appHandle("get-app-info", () => ({
     name: app.getName(),
     version: app.getVersion(),
     platform: process.platform,
@@ -1234,18 +1321,18 @@ function setupIpcHandlers() {
 
   // ── Remote Server Mode: prompt window IPC (main-process-only trust
   // boundary — this window never loads remote/untrusted content) ──
-  ipcMain.handle("remote-server-prompt:get-initial-url", () => remoteServerUrl || "");
+  promptHandle("remote-server-prompt:get-initial-url", () => remoteServerUrl || "");
 
-  ipcMain.on("remote-server-prompt:submit", (_event, url) => {
+  promptOn("remote-server-prompt:submit", (_event, url) => {
     remoteServerPromptWindow?.close();
     void setRemoteServerUrl(url);
   });
 
-  ipcMain.on("remote-server-prompt:cancel", () => {
+  promptOn("remote-server-prompt:cancel", () => {
     remoteServerPromptWindow?.close();
   });
 
-  ipcMain.handle("open-external", (_event, url) => {
+  appHandle("open-external", (_event, url) => {
     try {
       const parsedUrl = new URL(url);
       if (["http:", "https:"].includes(parsedUrl.protocol)) {
@@ -1256,10 +1343,10 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("get-data-dir", () => app.getPath("userData"));
+  appHandle("get-data-dir", () => app.getPath("userData"));
 
   // Fix #2: Add timeout to restart
-  ipcMain.handle("restart-server", async () => {
+  appHandle("restart-server", async () => {
     const serverToStop = nextServer;
     stopNextServer();
     await waitForServerExit(serverToStop);
@@ -1269,18 +1356,18 @@ function setupIpcHandlers() {
   });
 
   // Window controls
-  ipcMain.on("window-minimize", () => mainWindow?.minimize());
+  appOn("window-minimize", () => mainWindow?.minimize());
 
-  ipcMain.on("window-maximize", () => {
+  appOn("window-maximize", () => {
     if (mainWindow) {
       mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     }
   });
 
-  ipcMain.on("window-close", () => mainWindow?.close());
+  appOn("window-close", () => mainWindow?.close());
 
   // Auto-update IPC handlers
-  ipcMain.handle("check-for-updates", async () => {
+  appHandle("check-for-updates", async () => {
     try {
       await checkForUpdates(false);
       return { success: true };
@@ -1291,7 +1378,7 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("download-update", async () => {
+  appHandle("download-update", async () => {
     try {
       await downloadUpdate();
       return { success: true };
@@ -1302,22 +1389,24 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("install-update", () => {
+  appHandle("install-update", () => {
     installUpdate();
     // No return value — app will quit and restart
   });
 
-  ipcMain.handle("get-app-version", () => app.getVersion());
+  appHandle("get-app-version", () => app.getVersion());
 
   // Autostart management handlers
-  ipcMain.handle("get-autostart-status", () => {
+  appHandle("get-autostart-status", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return isLinuxDesktopAutostartEnabled();
     }
     return app.getLoginItemSettings().openAtLogin;
   });
 
-  ipcMain.handle("enable-autostart", () => {
+  appHandle("enable-autostart", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return enableLinuxDesktopAutostart();
     }
@@ -1333,7 +1422,8 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("disable-autostart", () => {
+  appHandle("disable-autostart", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return disableLinuxDesktopAutostart();
     }
@@ -1433,7 +1523,7 @@ app.whenReady().then(async () => {
   }
 
   // Check for updates after a short delay (don't block startup)
-  if (!isDev) {
+  if (!isDev && !storeEdition) {
     setTimeout(() => {
       checkForUpdates(true);
     }, 3000);

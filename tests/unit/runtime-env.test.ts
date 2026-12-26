@@ -13,6 +13,7 @@ const originalSpawn = childProcess.spawn;
 const originalProcessOn = process.on;
 const originalProcessExit = process.exit;
 const originalProcessKill = process.kill;
+const originalConsoleError = console.error;
 
 async function loadRuntimeEnv(label) {
   return import(`${pathToFileURL(modulePath).href}?case=${label}-${Date.now()}`);
@@ -23,6 +24,7 @@ test.afterEach(() => {
   process.on = originalProcessOn;
   process.exit = originalProcessExit;
   process.kill = originalProcessKill;
+  console.error = originalConsoleError;
   syncBuiltinESMExports();
 });
 
@@ -103,4 +105,38 @@ test("spawnWithForwardedSignals forwards process signals and exit status", async
 
   assert.deepEqual(processExits, [3]);
   assert.deepEqual(processKills, [{ pid: process.pid, signal: "SIGTERM" }]);
+});
+
+test("spawnWithForwardedSignals exits 128+signal when re-raising it is denied", async () => {
+  const processExits: number[] = [];
+  const errors: string[] = [];
+  let child: EventEmitter;
+
+  childProcess.spawn = () => {
+    child = new EventEmitter();
+    child.kill = () => {};
+    return child;
+  };
+  process.on = () => process;
+  process.exit = (code) => {
+    processExits.push(Number(code));
+  };
+  process.kill = () => {
+    const error = new Error("kill EACCES") as NodeJS.ErrnoException;
+    error.code = "EACCES";
+    throw error;
+  };
+  console.error = (...args: unknown[]) => {
+    errors.push(args.map(String).join(" "));
+  };
+  syncBuiltinESMExports();
+
+  const runtimeEnv = await loadRuntimeEnv("spawn-eacces");
+  runtimeEnv.spawnWithForwardedSignals("node", ["server.js"], { stdio: "inherit" });
+  child!.emit("exit", null, "SIGTERM");
+
+  assert.deepEqual(processExits, [143], "SIGTERM must map to 128 + 15");
+  assert.equal(errors.length, 1, "one diagnostic line, no uncaught exception");
+  assert.match(errors[0], /could not re-raise SIGTERM/);
+  assert.match(errors[0], /EACCES/);
 });

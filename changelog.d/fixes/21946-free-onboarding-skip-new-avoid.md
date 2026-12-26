@@ -1,1 +1,0 @@
-- **fix(onboarding):** one-click free setup no longer offers a newly added keyless provider rated `tos: "avoid"` on its own; the channels it already offered stay, and a new avoid-rated provider needs its id added to `GRANDFATHERED_AVOID_ONBOARDING_IDS` with the owner's approval (#21946)

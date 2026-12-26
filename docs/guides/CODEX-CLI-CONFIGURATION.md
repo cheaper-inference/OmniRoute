@@ -279,7 +279,7 @@ codex -p chat     # cx/gpt-5.5, no effort set (server default)
 If you run OmniRoute on a VPS, you can auto-generate profile files from the live model catalog:
 
 ```bash
-# From a VPS (uses local OmniRoute on port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
 # From any machine — point at your VPS
@@ -492,6 +492,8 @@ Related discussions: [#7126](https://github.com/cheaper-inference/OmniRoute/disc
 - Or PATCH settings with `sessionAffinityTtlMs` in **milliseconds** (Zod range `0`–`86_400_000`, i.e. up to 24 hours)
 
 > Renamed in #7274 from the Codex-only `codexSessionAffinityTtlMs`. The legacy key is still accepted as a read-only alias; new configs should use `sessionAffinityTtlMs`. Affinity now applies to **any** provider once the TTL is above `0`, not only Codex — see [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinity.
+
+> **Qoder and other providers.** The setting is global and the pin is kept per provider, so a TTL above `0` also keeps one Qoder account for one session. OmniRoute takes the session key from a session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), from the body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), or else from a hash of the first user message. With the TTL at `0` (the default), a combo can send each turn to a different Qoder account, and a turn that moves to another account loses the prompt cache of the first one. On the PAT transport OmniRoute starts a new `qodercli` process for each request, so affinity keeps the account but not a Qoder client session. See [Qoder in the Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **What breaks when it stays at 0**
 

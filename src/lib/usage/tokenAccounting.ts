@@ -1,4 +1,4 @@
-import { readUsageEvidence, usableTokenCounter } from "./usageEvidence";
+import { readCacheReadCounter, readUsageEvidence, usableTokenCounter } from "./usageEvidence";
 type JsonRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): JsonRecord {
@@ -22,25 +22,7 @@ function getPromptTokenDetails(tokens: unknown): JsonRecord {
 }
 
 export function getPromptCacheReadTokens(tokens: unknown): number {
-  const tokenRecord = asRecord(tokens);
-  const promptDetails = getPromptTokenDetails(tokenRecord);
-  // Compatibility aliases may contain zero while a later field reports a cache hit.
-  const firstPositive = [
-    tokenRecord.cacheRead,
-    tokenRecord.cache_read_input_tokens,
-    tokenRecord.cached_tokens,
-    promptDetails.cached_tokens,
-  ]
-    .map(toFiniteNumber)
-    .find((value) => value > 0);
-  if (firstPositive !== undefined) return firstPositive;
-
-  return toFiniteNumber(
-    tokenRecord.cacheRead ??
-      tokenRecord.cache_read_input_tokens ??
-      tokenRecord.cached_tokens ??
-      promptDetails.cached_tokens
-  );
+  return getPromptCacheReadTokensOrNull(tokens) ?? 0;
 }
 
 /**
@@ -226,20 +208,10 @@ function hasAnyKey(record: JsonRecord, keys: string[]): boolean {
 }
 
 /**
- * Return prompt cache-read tokens, or `null` if the provider didn't
- * report any cache-read field at all.
+ * Return a measured count, or `null` when cache reads are unknown.
  */
 export function getPromptCacheReadTokensOrNull(tokens: unknown): number | null {
-  if (readUsageEvidence(tokens)?.cacheRead.source === "unknown") return null;
-  const tokenRecord = asRecord(tokens);
-  const promptDetails = getPromptTokenDetails(tokenRecord);
-  if (
-    hasAnyKey(tokenRecord, ["cacheRead", "cache_read_input_tokens", "cached_tokens"]) ||
-    hasAnyKey(promptDetails, ["cached_tokens"])
-  ) {
-    return getPromptCacheReadTokens(tokens);
-  }
-  return null;
+  return readCacheReadCounter(tokens);
 }
 
 /**

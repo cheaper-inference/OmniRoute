@@ -4,9 +4,9 @@
 
 ---
 
-> **事實來源：** `electron/`工作區**最後更新：** 2026-06-28 — v3.8.40
+> **事實來源：** `electron/` workspace
 
-OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**Electron 41** +**電子建構器 26.10** 。桌面應用程式將Next.js獨立伺服器作為子進程生成，將`BrowserWindow`指向它，並添加系統托盤、自動更新程式、 IPC橋和零配置秘密引導程式。
+OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**Electron 45** +** electron-builder 26.18** 。桌面应用程序将Next.js独立服务器作为子进程生成，将`BrowserWindow`指向它，并添加系统托盘、自动更新程序、 IPC桥和零配置秘密引导程序。
 
 ## 建築學
 
@@ -35,11 +35,11 @@ OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**E
 
 | 包裹               | 版本                                                |
 | ------------------ | --------------------------------------------------- |
-| `electron`         | `^43.4.1`                                           |
-| `electron-builder` | `^26.15.3`                                          |
-| `electron-updater` | `^6.8.9`                                            |
-| `better-sqlite3`   | root `^13.0.2` （Node-API 預先建置—無Electron重建） |
-| 應用程式版本       | `3.8.0`                                             |
+| `electron`         | `^45.8.2`                                           |
+| `electron-builder` | `^26.18.0`                                          |
+| `electron-updater` | `^6.8.11`                                           |
+| `better-sqlite3`   | root `^13.0.3` （Node-API 預先建置—無Electron重建） |
+| 應用程式版本       | `3.8.56`                                            |
 | 應用程式編號       | `online.omniroute.desktop`                          |
 | 產品名稱           | `OmniRoute`                                         |
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit`等待最多 5 秒以取得正常的SIGTERM （WAL檢查點），然後發送SIGKILL。
 - 托盤中的連接埠切換器（`20128`、 `3000`、 `8080`）停止並重新啟動伺服器，然後重新載入BrowserWindow。
 
+### 下一個免費連接埠（選擇加入）
+
+預設情況下，嵌入式伺服器請求連接埠`20128`並停止在那裡。使用`ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` （需要重新啟動的功能標誌，預設為關閉），繁忙的`20128`使應用程式嘗試`20129`到`20133`，一次一個，並使用它可以綁定的第一個。
+
+- **讀取標誌的地方。** Electron主程序是CommonJS並在任何資料庫或儀表板存在之前啟動伺服器，因此它從其環境中讀取標誌：進程環境`<DATA_DIR>/.env`或`<DATA_DIR>/server.env`。主進程不會讀取儀表板覆蓋的標誌；設定環境變數並重新啟動應用程式。打包的應用程式沒有 zod 依賴項，因此標誌值和IPC事件在`electron/lib/localServerStartup.js`中手動驗證（嚴格類型、連接埠範圍、有界代碼、匹配令牌）。
+- **只有確認的綁定才算數。**伺服器包裝器 (`server-ws.mjs`) 透過專用IPC通道向 shell 報告`listening`或偵聽錯誤，並使用 shell 透過環境 (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) 傳遞的每次嘗試令牌進行標記。只有在活動子程序報告`EADDRINUSE`並且該子程序退出後，shell 才會移動到下一個連接埠。另一個在`20128`上回答`200`程式從不授權任何東西：視窗URL、托盤、 `port-changed`、 `server-status`、 `get-app-info`和伺服器的`PORT`/`OMNIROUTE_PORT`都遵循活動子進程確認的連接埠（並通過了其健康檢查）。
+- **範圍。**僅具有預設連接埠的本機圖形模式。明確`PORT`或`OMNIROUTE_PORT`、分割`API_PORT`/`DASHBOARD_PORT`、遠端伺服器、開發模式和無頭模式保持單一連接埠啟動。重新啟動，托盤端口切換器將繼續使用已確認的端口，不再搜尋。沒有隨機連接埠回退。
+- **當每個港口都繁忙時**（或綁定因其他原因（例如`EACCES`）失敗）應用程式顯示錯誤框並退出而不是開啟視窗。
+- **舊版捆綁包。** `server-ws.mjs`不報告其綁定的包（較舊的版本或裸`server.js`）無法確認端口，因此搜索保持關閉狀態，並且啟動是舊版本。
+
 ## 零配置秘密引導程式
 
 首次啟動時，主進程會自動產生並保留遺失的秘密：
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## 自動更新
 
-`electron-updater`與GitHub提供者 (`diegosouzapw/OmniRoute`) 結合使用。
+`electron-updater`與GitHub提供者 (`cheaper-inference/OmniRoute`) 結合使用。
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - 透過`update-status` IPC轉發到渲染器的事件： `checking`、 `available`、 `not-available`、 `downloading` （使用`percent`）、 `downloaded`、 `error`
@@ -208,8 +218,14 @@ spawn(process.execPath, [serverScript], {
 ## 建設管道
 
 1. `npm run build` → Next.js獨立於`.next/standalone`中。
-2. `prepare-electron-standalone.mjs` →重新階段到`.next/electron-standalone`中並重寫`server.js` + `required-server-files.json`內的絕對路徑，以便捆綁包可重新定位。
+2. `prepare-electron-standalone.mjs` →重新進入`.next/electron-standalone`並重寫`server.js` + `required-server-files.json`內的絕對路徑，以便捆綁包可重新定位。
 3. `electron-builder`包`main.js`、 `preload.js`、 `node_modules`和`extraResources: { ../.next/electron-standalone → app }`。
+
+### 在停用生命週期腳本的情況下安裝
+
+在`electron/`中運行`npm ci --ignore-scripts` 。桌面鎖定檔案沒有核准的安裝掛鉤。發布工作流程使用相同的無腳本根安裝來進行共享獨立和每個運行程序的回退，然後在打包之前水化平台選項。
+
+`prepare:bundle`需要暫存的`better-sqlite3`套件和主機的 Node-API 預先建置。對於交叉打包，設定`ELECTRON_TARGET_PLATFORM`和`ELECTRON_TARGET_ARCHS`以符合安裝程式目標。 Linux版本使用`linux`和`x64,arm64`來檢查 glibc 預先建置。
 
 ### 建立目標
 
@@ -220,6 +236,44 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB （x64 + arm64）        |
 
 NSIS設定： `oneClick: false`，讓使用者選擇安裝目錄，建立桌面和開始功能表捷徑。
+
+### Microsoft商店版
+
+在Windows上建構 x64 MSIX 。在合作夥伴中心預留應用程式後，從應用程式的身分詳細資料複製程式包身分名稱、發布者可分辨名稱和發布者顯示名稱。安裝 root 和Electron依賴項後，從PowerShell中的儲存庫根執行這些命令。
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store 建置暫存獨立套件並將`.msix`寫入`.build/electron-store/`。當未提供簽名證書時，商店對提交的包進行簽名。使用`node scripts/build/generate-appx-tiles.mjs`更改應用程式圖示後重新產生圖塊圖像。
+
+商店包會自動啟用此版本。若要在常規桌面建置中行使儲存限制，請在啟動前在Electron主流程環境中設定`OMNIROUTE_STORE_EDITION=1`或`true` 。主進程為其嵌入式伺服器設定版本。僅當伺服器單獨運行時，才使用`.env`或`server.env`作為此標誌。
+
+商店版本停用桌面自動啟動、 MITM和流量攔截控制、託管 cloudflared 隧道（二進位下載和啟動）以及Tailscale安裝程式。已安裝的ngrok和Tailscale客戶端保持可用。它阻止對`/api/services`下的嵌入式服務處理程序的所有請求，跳過嵌入式服務自動啟動，並將其儲存的模型標記為不可用。它還阻止`/api/local` （本地服務啟動器）、 `/api/vnc-session`和`/api/system/version`下的突變。
+
+Store 版本阻止外掛程式市場透過`POST /api/plugins/marketplace/install`安裝，並阻止管理策略處理的每個HTTP方法（包括`GET`在`/api/version-manager/check-update`上進行CLIProxyAPI更新查找。已安裝的插件和本機資料夾中的插件仍然可用。 cloudflared 和AgentBridge的本地狀態讀取仍然可用。內建技能`eval_code`和`execute_command`在啟動沙箱容器之前拒絕請求。
+
+如果控制項已停用，儀表板將顯示「在Microsoft Store 版本中不可用」。而不是讓行動失敗。該通知顯示在Antigravity MITM卡、 Cloudflare隧道和Tailscale安裝操作、代理橋接器、流量檢查器和嵌入式服務頁面以及技能沙箱上。
+
+Microsoft商店提供應用程式更新。儀表板跳過版本查找並隱藏其更新橫幅和下載連結。 [Microsoft店家政策](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+儀表板還隱藏了主頁上的合作夥伴卡（Kimi、 Cheaper Inference 和OmniCopilot）以及組合頁面上的Kimi編碼預設。
+
+在 Store 版本中， Claude Code、 GitHub Copilot CLI和Codex CLI的自動版本尋找需要對應提供者的活動連線。 OpenRouter提供者統計資料按需刷新，啟動模型目錄預熱會跳過即時AI Horde 刷新。儀表板和文件語言選擇器使用打包標誌，並且 npm 全域前綴會偵測禁用 npm 的更新通知程式。
+
+#### 建置 .msix
+
+一旦工作流程位於儲存庫的預設分支上，請打開**操作→建置Microsoft儲存MSIX →運行工作流程**。從您的應用程式複製值**產品管理→產品標識**合作夥伴中心頁面。
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+運行成功後，從以下地址下載`omniroute-store-msix`**文物**。它包含未簽名的 x64 `.msix`並保留三天。
 
 ## 煙霧測試打包構建
 
@@ -273,7 +327,7 @@ AppImage簽名是可選的—如果簽章則設定`LINUX_GPG_KEY` 。
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-版本發佈到GitHub版本 (`diegosouzapw/OmniRoute`)，這也是`electron-updater`檢查新版本的地方。
+版本發佈到GitHub版本 (`cheaper-inference/OmniRoute`)，這也是`electron-updater`檢查新版本的地方。
 
 ## 故障排除
 

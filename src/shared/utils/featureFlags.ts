@@ -1,4 +1,4 @@
-import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
+import { getFeatureFlagOverrideValue } from "@/shared/utils/featureFlagOverrideBridge";
 import {
   FEATURE_FLAG_DEFINITIONS,
   type FeatureFlagDefinition,
@@ -11,13 +11,18 @@ import { isRequireApiKeyValueEnabled } from "@/shared/utils/requireApiKeyValue.m
  * Priority: DB override > process.env > definition.defaultValue
  */
 export function resolveFeatureFlag(key: string): string {
-  const dbOverride = getFeatureFlagOverride(key);
-  if (dbOverride !== undefined) return dbOverride;
+  const definition = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === key);
+  // Env-only flags are read straight from the environment by their consumers,
+  // so honouring a dashboard override here would report a value the runtime
+  // never uses (#20778).
+  if (!definition?.envOnly) {
+    const dbOverride = getFeatureFlagOverrideValue(key);
+    if (dbOverride !== undefined) return dbOverride;
+  }
 
   const envValue = process.env[key];
   if (envValue !== undefined && envValue !== "") return envValue;
 
-  const definition = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === key);
   return definition?.defaultValue ?? "false";
 }
 
@@ -49,7 +54,7 @@ export function resolveAllFeatureFlags(): Array<{
     if (definition.key === "UNPRICED_USAGE_BUDGET_POLICY") {
       return { key: definition.key, ...resolveUnpricedUsageBudgetPolicy(), definition };
     }
-    const dbOverride = getFeatureFlagOverride(definition.key);
+    const dbOverride = definition.envOnly ? undefined : getFeatureFlagOverrideValue(definition.key);
     if (dbOverride !== undefined) {
       return { key: definition.key, effectiveValue: dbOverride, source: "db", definition };
     }
@@ -66,15 +71,37 @@ export function resolveAllFeatureFlags(): Array<{
   });
 }
 
+let lastWarnedRequireApiKeyDbOverride: string | null = null;
+
 // Backward-compatible wrappers
 /**
  * REQUIRE_API_KEY ignores case and surrounding whitespace, unlike the generic
  * `isFeatureFlagEnabled`, so the gate agrees with the startup exposure warnings
  * that read the same value (see requireApiKeyValue.mjs).
+ *
+ * #21014: if `process.env.REQUIRE_API_KEY` is enabled (e.g. Docker/K8s default)
+ * while a DB feature-flag override disables it, emit a deduplicated `[SECURITY]`
+ * warning so the silent downgrade is always observable in server logs.
  */
 export function isRequireApiKeyEnabled(): boolean {
   try {
-    return isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
+    const dbOverride = getFeatureFlagOverrideValue("REQUIRE_API_KEY");
+    const enabled = isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
+    if (
+      dbOverride !== undefined &&
+      !enabled &&
+      isRequireApiKeyValueEnabled(process.env.REQUIRE_API_KEY)
+    ) {
+      if (lastWarnedRequireApiKeyDbOverride !== dbOverride) {
+        lastWarnedRequireApiKeyDbOverride = dbOverride;
+        console.warn(
+          `[SECURITY] REQUIRE_API_KEY is enabled in the environment, but a database feature-flag override (${JSON.stringify(dbOverride)}) has disabled API-key enforcement on /v1/* endpoints. Remove or re-enable the REQUIRE_API_KEY database override unless anonymous inference access is intentional.`
+        );
+      }
+    } else {
+      lastWarnedRequireApiKeyDbOverride = null;
+    }
+    return enabled;
   } catch (error) {
     console.error(
       "[featureFlags] Failed to resolve REQUIRE_API_KEY, defaulting to required:",
@@ -159,7 +186,7 @@ export function resolveUnpricedUsageBudgetPolicy(): {
   sourceKey: string;
 } {
   const key = "UNPRICED_USAGE_BUDGET_POLICY";
-  const dbPolicy = getFeatureFlagOverride(key);
+  const dbPolicy = getFeatureFlagOverrideValue(key);
   const explicitPolicy = dbPolicy ?? (process.env[key] || undefined);
   if (explicitPolicy !== undefined) {
     const source = dbPolicy !== undefined ? "db" : "env";
@@ -173,7 +200,7 @@ export function resolveUnpricedUsageBudgetPolicy(): {
   const sourceKey = "USAGE_LIMIT_IGNORE_UNPRICED";
   const effectiveValue = isFeatureFlagEnabled(sourceKey) ? "count_as_zero" : "fail_closed";
   const source =
-    getFeatureFlagOverride(sourceKey) !== undefined
+    getFeatureFlagOverrideValue(sourceKey) !== undefined
       ? "db"
       : process.env[sourceKey]
         ? "env"
@@ -571,6 +598,11 @@ export function isSystemOneOllamaLocalBackendEnabled(): boolean {
   return isDefaultOffFlagEnabled("SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED");
 }
 
+/** SYSTEMONE_GEMINI_BACKEND_ENABLED (default off): /v1/systemone serves gemini/gemini-decision-1|2. */
+export function isSystemOneGeminiBackendEnabled(): boolean {
+  return isDefaultOffFlagEnabled("SYSTEMONE_GEMINI_BACKEND_ENABLED");
+}
+
 /** OPENCODE_FREE_TIER_EGRESS_PROBE (default off): probe one other proxy after a FreeTierError. */
 export function isOpencodeFreeTierEgressProbeEnabled(): boolean {
   try {
@@ -683,6 +715,16 @@ export function isQuotaWindowBoundedParkEnabled(): boolean {
     return false;
   }
 }
+
+export function isAntigravityFamilyAggregateAdvisoryEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
+}
+
+/** ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED (default off): a capacity 503 moves to another account. */
+export function isAntigravityCapacityAccountFailoverEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED");
+}
+
 /**
  * Image generation long jobs (#16260). Opt-in: off keeps the fixed image fetch budget, no
  * caller cancellation (499) and no Playground SSE wrapping.

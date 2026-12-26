@@ -5,17 +5,16 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Nuashonrú is déanaí:** 2026-06-28 — v3.8.40
 
-Tagann creat cineálach meastóireachta le OmniRoute ar féidir leat é a úsáid chun cumraíochtaí ródaithe, soláthraithe/samhlacha aonair, nó na tacair chuachta "golden set" a thagarmharcáil. Úsáid é chun athruithe ródaithe a fhíorú, soláthraithe nua a bhailíochtú, agus eisiúintí a rialú sula gcuirtear chun cinn iad chuig trácht táirgeachta.
+Cuireann OmniRoute creat meastóireachta cineálach ar fáil ar féidir leat é a úsáid chun cumraíochtaí ródaithe, providers/models singil , nó na seomraí cuachta “tacar órga” a thagarmharcáil. Úsáid é chun athruithe ródaithe a fhíorú, soláthraithe nua a bhailíochtú, agus scaoileadh geataí sula gcuirtear chun cinn iad chuig trácht táirgeachta.
 
-Cuirtear an creat i bhfeidhm mar seo a leanas:
+Cuirtear an creat i bhfeidhm mar:
 
-- Riteoir íon (`src/lib/evals/evalRunner.ts`) a chláraíonn tacair ionsuite sa chuimhne, a dhéanann aschuir a mheas de réir na gcritéar a bhfuiltear ag súil leo, agus a chomhiomlánaíonn scórchártaí.
-- Sraith mharthanachta (`src/lib/db/evals.ts`) le haghaidh tacair shaincheaptha (arna sainiú ag an úsáideoir) agus rití stairiúla in SQLite.
-- Sraith cheolfhoirneoireachta (`src/lib/evals/runtime.ts`) a ritheann gach cás trí fhíorghlaonna a sheoladh chuig `POST /v1/chat/completions`, a ghabhann aga folaigh agus aschuir, agus a bhuanaíonn an rith.
-- Críochphointí REST faoi `/api/evals/*` (fíordheimhniú bainistíochta amháin).
-- Comhéadan deaise ag `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Rádala glan (`src/lib/evals/evalRunner.ts`) a chláraíonn seomraí ionsuite i gcuimhne, a dhéanann measúnú ar aschuir i gcoinne na gcritéar a bhfuiltear ag súil leis, agus a chomhiomlánaíonn scórchártaí.
+- Sraith marthanachta (`src/lib/db/evals.ts`) le haghaidh seomraí saincheaptha (sainmhínithe ag an úsáideoir) agus ritheann stairiúla i SQLite.
+- Ciseal ceolfhoirne (`src/lib/evals/runtime.ts`) a fhorghníomhaíonn gach cás trí fhíorghlaonna a sheoladh chuig `POST /v1/chat/completions`, a ghlacann latency agus aschuir, agus a leanann an rith.
+- críochphointí REST faoi `/api/evals/*` (bainistíocht-údar amháin).
+- Dromchla painéal ag `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Coincheapa
 

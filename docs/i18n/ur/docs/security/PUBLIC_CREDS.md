@@ -4,28 +4,24 @@
 
 ---
 
-> **حتمی ماخذ:** `open-sse/utils/publicCreds.ts`
-> **ٹیسٹس:** `tests/unit/publicCreds.test.ts`
-> **آخری بار اپ ڈیٹ کیا گیا:** 2026-08-07 — v3.8.50
-> **ہدف قارئین:** وہ انجینئرز جو ایسے فراہم کنندگان کو انٹیگریٹ کر رہے ہیں جو اپنے عوامی CLIs میں عوامی OAuth client_id / client_secret / Firebase Web API keys فراہم کرتے ہیں۔
-> **حیثیت:** upstream identifiers شامل کرنے والے تمام نئے کوڈ کے لیے **لازمی**۔
+> **سچائی کا ماخذ:** `open-sse/utils/publicCreds.ts`** ٹیسٹ:** `tests/unit/publicCreds.test.ts`** سامعین:** فراہم کنندگان کو مربوط کرنے والے انجینئرز جو عوامی OAuth client_id / client_secret / Firebase Web API کیز کو اپنے عوامی CLIs میں بھیجتے ہیں۔** حیثیت:****MANDATORY** تمام نئے کوڈ کے لیے جو اپ اسٹریم شناخت کنندگان کو سرایت کرتا ہے۔
 
-## یہ کیوں موجود ہے
+## یہ کیوں موجود ہے۔
 
-- [مقامی ایپس کے لیے OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — انسٹال شدہ ایپس کے OAuth client_id / client_secret عوامی ہوتے ہیں؛ اصل سیکیورٹی PKCE فراہم کرتا ہے۔
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Web client identifiers کو دانستہ طور پر عوامی رکھا جاتا ہے۔
+- [مقامی ایپس کے لیے OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / انسٹال کردہ ایپس کے لیے client_secret عوامی ہیں۔ PKCE اصل سیکیورٹی فراہم کرتا ہے۔
+- [Firebase API کیز](https://firebase.google.com/docs/projects/api-keys) — ویب کلائنٹ شناخت کنندگان ڈیزائن کے لحاظ سے عوامی ہیں۔
 
-OmniRoute کو یہ اقدار شامل کرنا ضروری ہے تاکہ `.env` کنفیگر نہ کرنے والے صارفین کو بھی بغیر کسی اضافی ترتیب کے ایک فعال OAuth flow مل سکے۔ شامل شدہ fallback کے بغیر، "بس clone کریں اور چلائیں" والا طریقہ اپنانے والے کسی بھی صارف کے لیے Gemini / Antigravity providers کام کرنا بند کر دیتے ہیں۔
+OmniRoute ان اقدار کو سرایت کرنا ضروری ہے تاکہ وہ صارف جو `.env` کو ترتیب نہیں دیتے ہیں پھر بھی باکس سے باہر کام کرنے والے OAuth کا بہاؤ حاصل کریں۔ ایمبیڈڈ فال بیک کے بغیر، Gemini / Antigravity فراہم کرنے والے کسی بھی صارف کے لیے کام کرنا بند کر دیتے ہیں جو "صرف کلون اور رن" کے راستے پر چلتا ہے۔
 
-تاہم، `AIzaSy…`، `GOCSPX-…`، `…apps.googleusercontent.com` جیسی صریح اقدار کی **GitHub Secret Scanning**، **Semgrep** اور اسی نوعیت کے دیگر pattern scanners کے ذریعے مطابقت تلاش کی جاتی ہے۔ ہر release بے فائدہ false positives کا شور بن جاتی ہے، push protection جائز commits کو روک دیتا ہے، اور operators alert feed پر اعتماد کرنا چھوڑ دیتے ہیں۔
+تاہم، `AIzaSy…`، `GOCSPX-…`، `…apps.googleusercontent.com` جیسی لغوی قدریں مماثل ہیں۔**GitHub خفیہ اسکیننگ** ,** Semgrep** ، اور اسی طرح کے پیٹرن سکینر۔ ہر ریلیز جھوٹے مثبتات کا ایک شور والا سلسلہ بن جاتا ہے، پروٹیکشن کو جائز کمٹ کو روکتا ہے، اور آپریٹرز الرٹ فیڈ پر بھروسہ کرنا چھوڑ دیتے ہیں۔
 
-`open-sse/utils/publicCreds.ts` helper دونوں پابندیوں کو بیک وقت حل کرتا ہے:
+`open-sse/utils/publicCreds.ts` مددگار دونوں رکاوٹوں کو ایک ساتھ حل کرتا ہے:
 
-- عوامی identifier کو **XOR-masked byte sequence** کے طور پر شامل کرتا ہے (source میں کوئی scanner pattern نہیں ہوتا)۔
-- runtime پر `decodePublicCred` / `resolvePublicCred` کے ذریعے decode کرتا ہے۔
-- ان raw values کا پتہ لگاتا ہے جو پہلے ہی معروف prefixes (`AIza`، `GOCSPX-`، `<digits>-<32hex>.apps.googleusercontent.com`، `Iv1.<hex>`) کی پیروی کرتی ہیں اور انہیں بغیر تبدیلی کے آگے بھیج دیتا ہے، لہٰذا اپنی موجودہ `.env` میں raw values رکھنے والے صارفین کے لیے **کسی migration کی ضرورت نہیں**۔
+- عوامی شناخت کنندہ کو بطور a ایمبیڈ کرتا ہے۔** XOR ماسک شدہ بائٹ کی ترتیب** (ماخذ میں کوئی سکینر پیٹرن نہیں ہے)۔
+- رن ٹائم پر `decodePublicCred` / `resolvePublicCred` کے ذریعے ڈی کوڈ کرتا ہے۔
+- خام قدروں کا پتہ لگاتا ہے جو پہلے سے ہی معروف سابقہ جات (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) کی پیروی کرتے ہیں اور انہیں بغیر کسی تبدیلی کے گزرتے ہیں، لہذا اپنے موجودہ `.env` میں خام اقدار کے حامل صارفین کام کرتے رہتے ہیں۔** صفر منتقلی** .
 
-یہ **obfuscation ہے، encryption نہیں۔** source پڑھنے والا کوئی بھی شخص value بازیافت کر سکتا ہے — اور یہ قابل قبول ہے کیونکہ value کو دانستہ طور پر عوامی رکھا گیا ہے۔ واحد مقصد scanner regex matches سے بچنا ہے۔
+یہ ہے** مبہم، خفیہ کاری نہیں۔** ماخذ کو پڑھنے والا کوئی بھی قیمت — بازیافت کرسکتا ہے جو ٹھیک ہے کیونکہ قیمت ڈیزائن کے لحاظ سے عوامی ہے۔ واحد مقصد سکینر ریجیکس میچوں سے بچنا ہے۔
 
 ## لازمی طریقۂ کار
 

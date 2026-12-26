@@ -4,11 +4,21 @@
 
 ---
 
-Àwọn relay (Vercel, Deno, Cloudflare) máa ń fòpin sí ìsopọ̀ upstream lórí backend
-serverless, kí OmniRoute lè jáde láti ẹkùn kan tó dúró ṣinṣin, nígbà tó sì ń pa
-kọ́kọ́rọ́ API olupèsè mọ́ sí ẹ̀gbẹ́ server. Ìwé yìí ṣàlàyé àwọn ọ̀nà ìkùnà méjì
-tí àwọn olùdarí máa ń bá pàdé ní production àti àwọn ọ̀nà ìmúpadàbọ̀sípò tí
-OmniRoute pèsè fún ọ̀kọ̀ọ̀kan.
+Relays (Vercel, Deno, Cloudflare) fopin si asopọ ti o wa ni oke lori ẹhin olupin ti ko ni olupin ki OmniRoute le jade lati agbegbe iduroṣinṣin lakoko ti o tọju olupese bọtini API -ẹgbẹ olupin. Iwe yii ni wiwa ijẹrisi ijẹrisi agbegbe, iwadii ipenija Cloudflare taara, ati awọn ọna imularada.
+
+## Ṣayẹwo ila ti o yan ni akọkọ
+
+Ninu** Eto → Aṣoju Pool** , wa aaye ipari ti o lo nipasẹ iṣẹ iyansilẹ rẹ ki o tẹ** Idanwo** (`POST /api/settings/proxy/test` pẹlu `proxyId`). Nigbati `proxyId` ba ti pese, iwadii yoo yanju agbalejo ti o fipamọ, oriṣi, ati ijẹrisi ẹgbẹ olupin papọ lati ibi ipamọ data dipo jijẹ ki awọn aaye ti olupe ti pese bori opin irin ajo naa.
+
+| Wiwa                         | Itumo / `authStatus`                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Auth sonu tabi boju          | Ofo tabi tunṣe (`***`) iye — `authStatus: "missing"` ṣaaju kikan si isọdọtun.                                                     |
+| Ko le ṣe idinku ni agbegbe   | `relayAuthEnc` ti a fipamọ ko le ṣe idinku pẹlu `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` ṣaaju kikan si isọdọtun. |
+| Relay kọ iwe-ẹri rẹ          | Osise Cloudflare taara, ipenija ti ko ni ibi-afẹde (`x-omniroute-relay-check`) pẹlu `401` — `authStatus: "rejected"`.             |
+| Relay gba iwe-ẹri rẹ         | Cloudflare Osise koja ipenija taara (`204`) — `authStatus: "accepted"` (401/403 wa lati eto gbigbalejo tabi oke).                 |
+| Ipilẹṣẹ aimọ ti 401 tabi 403 | Ko si ẹri ipenija ti o pada (fun apẹẹrẹ agbalagba Osise, Deno, Vercel) — `authStatus: "unknown"`.                                 |
+
+Awọn oṣiṣẹ Cloudflare ti a ṣe imudojuiwọn di aṣiri yii nipasẹ Osise `secret_text` abuda `OMNIROUTE_RELAY_AUTH` dipo ti ifibọ ami si inu ara iwe afọwọkọ ti a gbejade, ki o dahun ibeere `GET` ti ko ni ibi-afẹde taara ti o gbe `x-omniroute-relay-check`.
 
 ## Bí a ṣe ń tọ́jú ìfàṣẹsí relay
 
@@ -23,31 +33,19 @@ proxy náà:
 Ní àkókò request, `extractRelayAuth(notes)` máa ń dá èyíkéyìí tó wà padà,
 nítorí náà relay náà yóò máa ṣiṣẹ́ nìṣó lẹ́yìn àwọn restart.
 
-## Ọ̀nà ìkùnà 1 — token tí kò ṣeé decrypt lẹ́yìn yíyí kọ́kọ́rọ́ padà
+## Ipo ikuna 1 — undecryptable tokini lẹhin yiyi bọtini
 
-**Àmì:** àwọn relay tó ti ń ṣiṣẹ́ tẹ́lẹ̀ ń dá àwọn àṣìṣe upstream `401`/ìfàṣẹsí
-padà lẹ́yìn yíyí `STORAGE_ENCRYPTION_KEY` padà nínú environment tàbí
-secret-manager. A kò lè decrypt blob `relayAuthEnc` tí a tọ́jú mọ́, nítorí náà
-`extractRelayAuth` máa ń dá string òfo padà, relay náà kò sì fi ìfàṣẹsí kankan
-ránṣẹ́.
+**Àmì:** relays ti o ti ṣiṣẹ tẹlẹ ni bayi pada si oke awọn aṣiṣe `401`/auth lẹhin agbegbe tabi yiyi oluṣakoso aṣiri ti `STORAGE_ENCRYPTION_KEY`. Blob `relayAuthEnc` ti o fipamọ ko le ṣe idinku mọ, nitorinaa `extractRelayAuth` da okun ti o ṣofo pada ati pe iṣipopada ko firanṣẹ auth.
 
-**Ìmúpadàbọ̀sípò — tún un ṣe níbi tó wà (láì deploy lẹ́ẹ̀kan sí i):**
+**Atunṣe — imularada ni aaye (ko si atunṣe):**
 
-1. Ṣí **Settings → Proxy Pool**.
-2. Àwọn row relay tí ìfàṣẹsí wọn kò sí máa ń fi badge `auth missing` aláwọ̀
-   ọ̀wọ̀ hàn pẹ̀lú bọ́tìnì **Repair**.
-3. Tẹ **Repair**. OmniRoute máa ń pe
-   `POST /api/settings/proxies/[id]/repair-relay`, èyí tí yóò:
-   - decrypt `relayAuthEnc` pẹ̀lú kọ́kọ́rọ́ **lọ́wọ́lọ́wọ́**,
-   - kọ plaintext `relayAuth` padà sínú `notes`,
-   - dá `{ repaired: true, mode: "recovered" }` padà.
+1. Ṣii** Eto → Aṣoju Pool** .
+2. Yiyi awọn ori ila ti auth wọn nsọnu fihan baaji `auth missing` ofeefee kan ati a** Tunṣe** bọtini.
+3. Tẹ** Tunṣe** . OmniRoute pe `POST /api/settings/proxies/[id]/repair-relay` lati ṣayẹwo kika agbegbe:
+   - ti ọrọ itele ti o le ka tabi iwe-ẹri ti paroko wa, yoo da `200 { repaired: false, mode: "noop" }` pada laisi iyipada awọn akọsilẹ ti o fipamọ;
+   - ti iwe-ẹri naa ba nsọnu tabi ti ko ṣee ṣe (`STORAGE_ENCRYPTION_KEY` mismatch tabi pipadanu), yoo da `409` pada pẹlu `error.details.mode: "redeploy"` ati `error.details.authState` ki imularada le tun gbejade ni gbangba.
 
-Relay náà yóò bẹ̀rẹ̀ sí í ṣiṣẹ́ padà láìsí pé o tún tẹ àwọn ẹ̀rí ìdánimọ̀ deploy
-kankan wọlé.
-
-Èyí máa ṣiṣẹ́ nìkan tí `STORAGE_ENCRYPTION_KEY` lọ́wọ́lọ́wọ́ bá ṣì lè decrypt
-blob náà. Tí o bá yí kọ́kọ́rọ́ náà padà **láì ṣe** migration, kò ṣeé gba blob
-náà padà mọ́.
+Eyi n ṣiṣẹ nikan ti `STORAGE_ENCRYPTION_KEY` lọwọlọwọ tun le ṣe idinku blob naa. Ti o ba yi bọtini** laisi** a ijira, awọn blob ni unrecoverable.
 
 ## Ọ̀nà ìkùnà 2 — token tí kò ṣeé gba padà (a ti yí kọ́kọ́rọ́ àtijọ́ kúrò)
 
@@ -84,12 +82,10 @@ Oṣùwọ̀n `x-relay-fallback` tó ga pẹ̀lú `relayAlive` tó kéré túm�
 sidecar náà kò ní ìlera, o sì yẹ kí o tún un ṣe tàbí kí o yí strategy backend
 relay padà sí `ts` (wo `RELAY_BACKEND_STRATEGY.md`).
 
-## Ìtọ́kasí API
+## API itọkasi
 
-| Method | Path                                      | Body                    | Àṣeyọrí                                                                                                                                | Ìkùnà                                                                            |
-| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` nígbà tí a tún rí i; `200 { repaired: false, mode: "noop" }` nígbà tí plaintext ti wà tẹ́lẹ̀ | `409 { mode: "redeploy" }` kò ṣeé gba padà; `400` kì í ṣe irú relay; `404` kò sí |
+| Ọna    | Ona                                       | Ara                     | Aseyori                                                                                                  | Ikuna                                                                                               |
+| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` nigbati ọrọ pẹtẹlẹ tabi auth fifi ẹnọ kọ nkan jẹ kika ni agbegbe | `409 { mode: "redeploy", details: { authState } }` unrecoverable; `400` kii ṣe iru yii; `404` ko ri |
 
-Route àtòjọ `GET /api/settings/proxies` máa ń so
-`relayInfo: { isRelay, authMissing, repairMode }` tí kò ní secret mọ́
-ọ̀kọ̀ọ̀kan, kí dashboard lè fi ọ̀nà àtúnṣe hàn láì fi token náà hàn rárá.
+Ọna atokọ `GET /api/settings/proxies` so `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` ti ko ni aṣiri mọ ohun kọọkan ki dasibodu le ṣe awọn anfani atunṣe ati ṣatunkọ awọn akọsilẹ olumulo laisi ṣiṣafihan ami naa lailai.

@@ -1,0 +1,66 @@
+name: Antigravity Go TLS sidecar CI
+
+# go vet and go test for the native Antigravity sidecar. No other workflow installs Go, so
+# without this job the sidecar's Go tests never run. The job does nothing until the sidecar
+# module exists on the tested commit.
+on:
+  push:
+    branches: [main, "release/**"]
+    paths:
+      - "open-sse/native/antigravity-go-tls/**"
+      - ".github/workflows/antigravity-go-tls-ci.yml"
+  pull_request:
+    branches: [main, "release/**"]
+    paths:
+      - "open-sse/native/antigravity-go-tls/**"
+      - ".github/workflows/antigravity-go-tls-ci.yml"
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go vet and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SIDECAR_DIR: open-sse/native/antigravity-go-tls
+      # Same constraints as scripts/build/build-antigravity-go-tls.mjs: the module has no
+      # dependencies, so nothing is downloaded and the toolchain is the one installed here.
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOPROXY: "off"
+      GOWORK: "off"
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Find the sidecar module
+        id: module
+        run: |
+          if [ -f "$SIDECAR_DIR/go.mod" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No $SIDECAR_DIR/go.mod on this commit: nothing to test."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.module.outputs.present == 'true'
+        with:
+          go-version-file: open-sse/native/antigravity-go-tls/go.mod
+          cache: false
+      - name: go vet
+        if: steps.module.outputs.present == 'true'
+        working-directory: open-sse/native/antigravity-go-tls
+        run: go vet ./...
+      - name: go test
+        if: steps.module.outputs.present == 'true'
+        working-directory: open-sse/native/antigravity-go-tls
+        run: go test -count=1 ./...

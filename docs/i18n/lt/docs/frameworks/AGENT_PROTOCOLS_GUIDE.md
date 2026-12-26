@@ -5,9 +5,8 @@
 ---
 
 > **Šaltinis:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
 
-OmniRoute suteikia tris skirtingas su agentais susijusias sąsajas. Iš pirmo žvilgsnio jos atrodo panašios, tačiau sprendžia skirtingas problemas. Šiame puslapyje rasite pagalbos pasirenkant tinkamą sąsają.
+OmniRoute atskleidžia tris skirtingus su agentais susijusius paviršius. Iš pirmo žvilgsnio jie atrodo panašūs, tačiau išsprendžia skirtingas problemas. Norėdami pasirinkti tinkamą, naudokite šį puslapį.
 
 ## Trumpai
 

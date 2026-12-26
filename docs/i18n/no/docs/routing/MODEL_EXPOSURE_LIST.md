@@ -26,9 +26,9 @@ Forrang: denylisten sjekkes først (en avvist oppføring er alltid skjult, selv 
 
 ## To chokepoints, ikke ett
 
-Leksjonen fra #6512 (et `hidePaidModels` -only -katalogfilter lar fortsatt `auto/*` rute til en betalt modell, siden kombinasjonskandidatpoolen ble bygget uavhengig) gjelder identisk her. Det matchende predikatet `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kalles fra BOTH:
+Lærdommen fra #6512 (et `hidePaidModels` -only -katalogfilter lar fortsatt `auto/*` rute til en betalt modell, siden kombinasjonskandidatpoolen ble bygget uavhengig) gjelder identisk her. Det matchende predikatet `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kalles fra BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — selve `/v1/models` listen, ved de samme 5 per-kilde chokepoints `shouldHidePaid()` allerede porter (statisk `PROVIDER_MODELS`, synkroniserte leverandørrader, egendefinerte rader, aliasstøttede rader, administrerte reserverader).
+- `src/app/api/v1/models/catalog.ts` — selve `/v1/models` oppføringen, ved de samme 5 per-kilde chokepoints `shouldHidePaid()` allerede porter (statisk `PROVIDER_MODELS`, synkroniserte leverandørrader, egendefinerte rader, aliasstøttede rader, administrerte reserverader), pluss Codex-native bare-id-løkken (`CODEX_NATIVE_UNPREFIXED_MODELS`) og OpenRouter -katalogen (#20970 live-catalog).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kalt fra `virtualFactory.ts::buildPreparedPool`, umiddelbart etter det tilsvarende `filterPaidOnlyCandidates()` -kallet, så en nektet modell kan heller aldri velges inn i en `auto/*` kandidatpool.
 
 ## Hva er NOT filtrert
@@ -48,3 +48,24 @@ I likhet med listene ovenfor, endrer den bare annonse:
 - en eksplisitt `provider/model` -id sendes fortsatt, og `GET /v1/models/{id}` løser den fortsatt;
 - dashbordkatalogen (`GET /api/models/catalog`, brukt av modellvelgerne) er ikke begrenset;
 - den speiles ikke inn i `auto/*` kandidatpoolene, så `auto/*` kombinasjoner beholder sin fulle pool.
+
+## Lean katalog (`leanCatalog`)
+
+En opt-in boolean, `false` som standard, for klienter som kveler på en lang `/v1/models` liste full av syntetiske varianter (#9418, #13562). Én bryter gjelder kun for den offentlige oppføringen:
+
+- `hideAutoCombos` — de innebygde `auto/*` kombinasjonene annonseres ikke;
+- `hideNoThinkVariants` — `no-think/*` -speilene er ikke annonsert;
+- ingen innsats-suffiksvarianter (`-low` / `-medium` / `-high`), samme effekt som `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniske prefikser bare — hver modell er oppført én gang under sin virkelige leverandør-ID i stedet for to ganger (alias + canonical). En eksplisitt `?prefix=alias|canonical|dual` -spørring vinner fortsatt.
+
+Dine egne kombinasjoner forblir på listen. Slå den inn** Innstillinger → Ruting → Modeller API -oppføring** , eller med `PATCH /api/settings {"leanCatalog": true}`.
+
+I likhet med de andre listene på denne siden endrer den bare reklame: hver skjult id rutes fortsatt når den sendes eksplisitt, og dashboardkatalogen (`GET /api/models/catalog`) er ikke begrenset.
+
+## Leverandør i modellnavn (`catalogProviderInName`)
+
+En opt-in boolean, `false` som standard, for klienter som bare viser en modells `name` og derfor ikke kan fortelle hvilken leverandør en rad ruter til (#20369, #4516). Når det er `true`, slutter hver leverandørrads `name` i den offentlige oppføringen med ` · <Provider>`, for eksempel `Claude Haiku 5.5 · OpenRouter`. Denne etiketten trenger `MODEL_CATALOG_INCLUDE_NAMES` flagget for å være aktivert, som er standard. Når det flagget er deaktivert, fjerner oppføringen `name` fra hver rad, slik at suffikset ikke vises selv når `catalogProviderInName` er sant.
+
+Slå den inn** Innstillinger → Ruting → Modeller API -oppføring** , eller med `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Innstillingen endrer visningsnavn samtidig som modellen IDs, ruting og katalogfiltre bevares. Den kan aktiveres uavhengig av `leanCatalog`.

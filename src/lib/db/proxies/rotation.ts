@@ -8,6 +8,7 @@
 // setScopeRotationStrategy) stay in ../proxies.ts and import the pure helpers here.
 import { randomInt } from "crypto";
 import { getDbInstance } from "../core";
+import { decryptSecretColumn } from "../secretColumns";
 import { pickByLatency } from "../proxyLatency";
 import {
   hasProxyRefusals,
@@ -832,14 +833,13 @@ function fetchAlivePoolRows(
     "SELECT p.id, p.name, p.type, p.host, p.port, p.username, p.password, p.notes, p.family, p.rotating_egress, a.position AS __pos, a.id AS __aid " +
     "FROM proxy_assignments a JOIN proxy_registry p ON p.id = a.proxy_id WHERE a.scope = ? ";
   const order = " ORDER BY a.position ASC, a.id ASC";
-  if (matchAnyScopeId) {
-    return db
-      .prepare(`${baseSelect}AND ${PROXY_ALIVE_PREDICATE}${order}`)
-      .all(scope) as JsonRecord[];
-  }
-  return db
-    .prepare(`${baseSelect}AND a.scope_id IS ? AND ${PROXY_ALIVE_PREDICATE}${order}`)
-    .all(scope, scopeIdFilter) as JsonRecord[];
+  const rows = matchAnyScopeId
+    ? (db.prepare(`${baseSelect}AND ${PROXY_ALIVE_PREDICATE}${order}`).all(scope) as JsonRecord[])
+    : (db
+        .prepare(`${baseSelect}AND a.scope_id IS ? AND ${PROXY_ALIVE_PREDICATE}${order}`)
+        .all(scope, scopeIdFilter) as JsonRecord[]);
+  // Every pool consumer (dispatch, probe URL, status view) gets the plaintext password.
+  return rows.map((row) => ({ ...row, password: decryptSecretColumn(row.password) ?? "" }));
 }
 
 // Read-only view of a scope pool's alive candidate rows (same joined source as the
@@ -848,6 +848,7 @@ function fetchAlivePoolRows(
 // selector ranks, without embedding SQL in a route (Hard Rule #5).
 export function getScopePoolEgressRows(scope: string, scopeIdFilter: string | null): JsonRecord[] {
   const db = getDbInstance();
+  if (scope === "provider") scopeIdFilter = normalizeAssignmentScopeId("provider", scopeIdFilter);
   return fetchAlivePoolRows(db, scope, scopeIdFilter, scopeIdFilter === null);
 }
 
@@ -940,9 +941,10 @@ export async function resolveProxyForConnectionFromRegistry(connectionId: string
       .get(connectionId) as { provider?: string } | undefined;
 
     if (connection?.provider) {
-      const provider = resolveScopePoolInternal(db, "provider", connection.provider, {
-        rotationScopeId: connection.provider,
-        scopeIdFilter: connection.provider,
+      const providerId = normalizeAssignmentScopeId("provider", connection.provider)!;
+      const provider = resolveScopePoolInternal(db, "provider", providerId, {
+        rotationScopeId: providerId,
+        scopeIdFilter: providerId,
       });
       if (provider) return provider;
     }
@@ -979,7 +981,7 @@ export async function resolveProxyForScopeFromRegistry(
       });
     }
 
-    const normalizedScopeId = scopeId || null;
+    const normalizedScopeId = normalizeAssignmentScopeId(normalizedScope, scopeId);
     if (!normalizedScopeId) return null;
 
     return resolveScopePoolInternal(db, normalizedScope, normalizedScopeId, {

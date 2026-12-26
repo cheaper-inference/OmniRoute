@@ -4,14 +4,9 @@
 
 ---
 
-> **Orísun òtítọ́ kan ṣoṣo:** gbogbo àwọn òfin iṣẹ́ àkànṣe fún àwọn olùrànlọ́wọ́ AI wà nínú
-> [`AGENTS.md`](AGENTS.md). Ka gbogbo rẹ̀ kí o tó ṣe ìyípadà èyíkéyìí — ó ní àwọn Òfin Líle 23,
-> àwọn àyè ìdánilójú ànímọ́, àwọn àṣà kóòdù, àwọn òfin ìtọ́jú ibi-fáìlì / gbòǹgbò-repo, àwòrán ibi-ìpamọ́ náà
-> àti àwọn àkọsílẹ̀ ìráyè sí àyíká ìdàgbàsókè àdúgbò tí ó ti máa ń wà nínú fáìlì yìí tẹ́lẹ̀.
+> Ka [AGENTS.md](../../../AGENTS.md) ṣaaju ki o to ṣe awọn ayipada. O ni awọn ofin ti o pin nipasẹ gbogbo awọn oluranlọwọ: awọn ofin lile 23, awọn ẹnubode didara, awọn apejọ koodu, nibiti faili kọọkan n lọ, maapu ti ibi ipamọ ati bii o ṣe le wọle si agbegbe idagbasoke agbegbe.
 
-Àwọn àkọsílẹ̀ pàtó sí Gemini:
+Awọn akọsilẹ ti o kan si Gemini nikan:
 
-- Àwọn ọgbọ́n máa ń ṣiṣẹ́ nípasẹ̀ irinṣẹ́ `activate_skill` (a máa ń ṣàkójọ metadata ọgbọ́n ní ìbẹ̀rẹ̀ session,
-  a sì máa ń mú àkóónú rẹ̀ ní kíkún ṣiṣẹ́ nígbà tí a bá nílò rẹ̀).
-- Kò sí àwọn òfin mìíràn tí ó jẹ́ ti Gemini nìkan lónìí. Má ṣe tún fi àwọn òfin iṣẹ́ àkànṣe síbí — ṣàtúnṣe
-  `AGENTS.md` dípò bẹ́ẹ̀, kí gbogbo olùrànlọ́wọ́ lè rí àwọn ìtọ́sọ́nà kan náà.
+- Awọn ogbon ti mu ṣiṣẹ pẹlu ọpa `activate_skill` (metadata ti awọn ọgbọn ti kojọpọ nigbati igba ba bẹrẹ, ati pe akoonu ni kikun ti mu ṣiṣẹ lori ibeere).
+- Loni ko si awọn ofin miiran ti o kan si Gemini nikan. Maṣe ṣafikun awọn ofin iṣẹ akanṣe si faili yii lẹẹkansi. Ṣatunkọ faili `AGENTS.md` dipo, ki gbogbo oluranlọwọ wo awọn ilana kanna.

@@ -307,9 +307,9 @@ Gunakan klausa `IF NOT EXISTS`, `IF EXISTS` dan `OR IGNORE` / `OR REPLACE` secar
 1. **Buat fail dengan penjana** : `npm run db:new-migration -- <description>` (contohnya `npm run db:new-migration -- add combo priority`). Ia menulis `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` dengan masa UTC semasa dan pengepala ulasan, bergerak ke hadapan satu saat jika cap masa itu diambil dan tidak pernah menimpa fail. Jangan pilih nombor dengan tangan.
 2. **Gunakan DDL yang selamat** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Isi semula data dengan teliti** : gunakan `UPDATE ... WHERE ...` untuk mengendalikan baris sedia ada
-4. **Semak pesanan dan penamaan** : `npm run test:migrations:fresh` (semua migrasi pada pangkalan data kosong) dan `npm run check:migration-numbering`
+4. **Semak pesanan dan penamaan** : `npm run test:migrations:fresh` (semua migrasi pada pangkalan data kosong) dan `npm run check:migration-numbering`. Cangkuk prakomit husky menjalankan `check:migration-numbering` sendiri apabila komit mementaskan fail di bawah `src/lib/db/migrations/`, jadi nama yang dipilih sendiri atau dibentuk dengan teruk (contohnya `242_x.sql`) gagal komit secara setempat dengan mesej CI yang sama dicetak. Cangkuk menyemak nama, pendua dan siri `001`–`241` beku sahaja; perbandingan dengan pangkalan PR (dialih keluar, dinamakan semula atau penghijrahan yang tidak tertib) masih berjalan dalam CI
 5. **Uji pada salinan** : tidak pernah menjalankan migrasi yang belum teruji pada pengeluaran
-6. **Jadual yang dibuat daripada kod memerlukan penghijrahan juga** : jika modul juga membuat jadual dengan malas (`CREATE TABLE IF NOT EXISTS`, disimpan sebagai laluan penyembuhan diri), penghijrahan mesti menciptanya dengan DDL yang sama. Jika tidak, pemasangan bersih dan pemasangan yang dinaik taraf berakhir dengan skema yang berbeza, bergantung pada sama ada laluan kod tersebut berjalan. `tests/unit/db/lazy-table-migration-guard.test.ts` mengimbas `src/` dan `open-sse/` dan gagal pada `CREATE` malas tanpa penghijrahan (#20557). Contoh: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
+6. **Jadual yang dibuat daripada kod memerlukan penghijrahan juga** : jika modul juga membuat jadual dengan malas (`CREATE TABLE IF NOT EXISTS`, disimpan sebagai laluan penyembuhan diri), penghijrahan mesti menciptanya dengan DDL yang sama. Jika tidak, pemasangan yang bersih dan pemasangan yang dinaik taraf berakhir dengan skema yang berbeza, bergantung pada sama ada laluan kod tersebut berjalan. `tests/unit/db/lazy-table-migration-guard.test.ts` mengimbas `src/` dan `open-sse/` dan gagal pada `CREATE` malas tanpa penghijrahan (#20557). Contoh: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
 Contoh:
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Penyulitan Data Tersimpan
+## Penyulitan di Rehat
 
-Medan sensitif (kunci API, token OAuth, rentetan sambungan) disulitkan semasa disimpan menggunakan **AES-256-GCM**.
+Medan sensitif ( kunci API, token OAuth, rentetan sambungan) disulitkan semasa rehat menggunakan**AES-256-GCM** .
 
-### Cara Ia Berfungsi
+### Bagaimana Ia Berfungsi
 
 ```ts
-// src/lib/db/encryption.ts (dipermudahkan)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,34 +340,37 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Tempat Ia Digunakan
+### Di mana Ia Digunakan
 
 - `provider_connections.api_key` — disulitkan pada peringkat aplikasi
 - `provider_connections.access_token`, `refresh_token`, `id_token` — disulitkan pada peringkat aplikasi
-- Entri `key_value` dengan `namespace = "secrets"` — disulitkan pada peringkat aplikasi
-- `proxy_registry.auth` — disulitkan pada peringkat aplikasi (jika ada)
+- entri `key_value` dengan `namespace = "secrets"` — disulitkan pada peringkat aplikasi
+- `proxy_registry.password` — disulitkan pada peringkat aplikasi
+- `webhooks.secret` — disulitkan pada peringkat aplikasi (kunci yang digunakan untuk tandatangan webhook)
+
+Kata laluan proksi dan rahsia webhook disulitkan apabila ia disimpan dengan set `STORAGE_ENCRYPTION_KEY`. Baris yang disimpan sebelum kunci ditetapkan tidak ditulis semula pada permulaan: ia kekal sebagai teks biasa sehingga ia diedit dan disimpan semula, dan ia terus berfungsi sementara itu. Untuk menyulitkan baris lama, buka proksi atau webhook dalam papan pemuka dan simpan semula.
 
 ### Kunci Penyulitan
 
-Kunci penyulitan diperoleh daripada **frasa laluan** (ditetapkan melalui pemboleh ubah persekitaran `STORAGE_ENCRYPTION_KEY`) dan **salt** (disimpan dalam DB). Kedua-duanya diperlukan untuk menyahsulit data.
+Kunci penyulitan diperoleh daripada a** frasa laluan** (ditetapkan melalui `STORAGE_ENCRYPTION_KEY` env var) dan a** garam** (disimpan dalam DB). Kedua-duanya diperlukan untuk menyahsulit data.
 
 ```bash
-# Jana frasa laluan yang selamat
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Tetapkan dalam .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritikal**: Kehilangan kunci penyulitan bermakna kehilangan akses kepada semua data yang disulitkan. **Sandarkan kunci secara berasingan daripada pangkalan data**.
+> **kritikal** : Kehilangan kunci penyulitan bermakna kehilangan akses kepada semua data yang disulitkan.** Sandarkan kunci secara berasingan daripada pangkalan data** .
 
-### Perkara yang TIDAK Disulitkan
+### Apa itu NOT Disulitkan
 
-Atas sebab prestasi, perkara berikut disimpan dalam bentuk teks biasa:
+Atas sebab prestasi, perkara berikut disimpan dalam teks biasa:
 
-- Nama paparan penyedia
-- Takrifan model (sememangnya tersedia secara umum)
-- Peraturan penghalaan
+- Nama paparan pembekal
+- Takrif model (sudah umum)
+- Peraturan laluan
 - Rekod penggunaan (tiada PII)
 
 ---

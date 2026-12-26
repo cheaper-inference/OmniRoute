@@ -4,10 +4,10 @@
 
 ---
 
-Dejanje lastnika. Uporabite prek Nastavitve → Veje → Dodaj pravilo ali:
+Ukrep lastnika. Prijavite se prek Nastavitve → Veje → Dodaj pravilo ali:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Dvigne oceno Scorecard Branch-Protection z 0. Nastavitev `enforce_admins:false` ohranja obstoječi
-potek združevanja naprej izvedljiv; ko bo stabilen, jo poostrite na `true`.
+Dvigne Scorecard Branch-Protection z 0. `enforce_admins:false` ohranja delujoč obstoječi potek združevanja naprej; zategnite na `true`, ko je stabilen.

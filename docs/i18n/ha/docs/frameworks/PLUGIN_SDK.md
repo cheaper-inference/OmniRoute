@@ -29,7 +29,7 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Aikin masana'anta wanda ke haifar da abin toshewa tare da gazawa.
+Ayyukan masana'anta wanda ke haifar da abin toshewa tare da gazawa.
 
 **Siga:**
 
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Sakamakon ƙugiya shine faci mai tsayayyen iyaka. `stream` koyaushe yana kiyaye ƙimar da aka shigar da buƙatar da ita, don haka ƙugiya ba zai iya canza kira tsakanin yawo da rashin yawo ba. Ana sake duba ƙugiya da ke canza `model` a kan ƙa'idodin ƙirar maɓalli na API : ana amfani da samfurin maɓalli na iya amfani da shi, kuma ƙirar maɓalli bazai yi amfani da shi yana toshe buƙatun tare da alamar 403 `plugin_block` (layin log ɗin `plugin_body_patch_denied` ya rubuta shi). Buƙatun da babu maɓallin API, ko maɓalli mara ƙa'idar ƙira, ba a iyakance shi ba. Har yanzu ana iya canza saƙonni da filayen samfur.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -143,20 +145,30 @@ Ko kuma a matsayin booleans masu sauƙi (tsohon fifiko 100):
 
 ## Tsarin izini
 
-Plugins su ne** ba sandboxed** . Kowane plugin mai aiki yana gudana azaman keɓanta, tsarin tsarin yara na Node.js na yau da kullun (`loadPlugin()` a `src/lib/plugins/loader.ts`) ƙarƙashin mai amfani da tsarin aiki ɗaya kamar OmniRoute, ba tare da mahallin VM ba kuma babu tutocin izinin Node.js. Plugin code na iya amfani da `node:fs`, `node:child_process`, `fetch` da kowane Node.js API: yana iya karantawa da rubuta kowane fayil da mai amfani da OmniRoute zai iya (ciki har da kundin bayanan bayanai), gudanar da shirye-shirye kuma isa ga hanyar sadarwa.
+Ta hanyar tsoho plugins sune** ba sandboxed** . Kowane plugin mai aiki yana gudana azaman keɓanta, tsarin tsarin yara na Node.js na yau da kullun (`loadPlugin()` a `src/lib/plugins/loader.ts`) ƙarƙashin mai amfani da tsarin aiki ɗaya kamar OmniRoute, ba tare da mahallin VM ba kuma babu tutocin izinin Node.js. Plugin code na iya amfani da `node:fs`, `node:child_process`, `fetch` da kowane Node.js API: yana iya karantawa da rubuta kowane fayil da mai amfani da OmniRoute zai iya (ciki har da kundin bayanan bayanai), gudanar da shirye-shirye kuma isa ga hanyar sadarwa.
 
-`requires.permissions` mai bayyanawa yana karɓar `network`, `file-read`, `file-write`, `env` da `exec`, amma a yau kawai `env` yana da tasiri a lokacin aiki:
+`requires.permissions` mai bayyanawa yana karɓar `network`, `file-read`, `file-write`, `env` da `exec`. Tare da saitunan tsoho kawai `env` yana da tasiri a lokacin aiki.
 
-| Izini                                        | Tasiri a yau                                                                                                                                                                                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Tsarin plugin ɗin kuma yana karɓar `PORT`, `HOSTNAME`, `TZ` da `TMPDIR`. Ba tare da shi ba, yana karɓar `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` da `PLUGIN_NAME` (da `SystemRoot` da `windir` akan Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Babu. Sanarwa ne kawai: babu abin da ke toshe lokacin da suka ɓace.                                                                                                                                                                       |
+### Samfurin izinin shiga (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Shigar da plugin yana kama da shigar da kowane shirin akan mai watsa shiri. Shigar da plugins kawai waɗanda kuka amince da tushen su.
+Tutar fasalin `PLUGIN_PERMISSION_MODEL_ENABLED` (class `security`,** kashe ta tsohuwa** ) yana farawa kowane tsarin plugin tare da [ƙirar izinin Node.js](https://nodejs.org/api/permissions.html) (`--permission`, karɓa ta kowane layin Node.js mai goyan baya: 22.22 +, 24 da 26). An gina tutoci daga bayyani ta `buildPermissionModelArgs()` a cikin `src/lib/plugins/permissionModel.ts`. Ana karanta tutar lokacin da aka kunna plugin, don haka ya shafi plugins da aka kunna bayan canji; kashe kuma kunna plugin mai gudana don amfani da shi.
 
-## Tsarin Config
+Jagorar bayanan plugin ɗin shine `plugin-data/<plugin-name>` kusa da tushen plugin (`~/.omniroute/plugin-data/<plugin-name>` ta tsohuwa, `getPluginDataDir()`). Tare da tuta a kunne, an wuce hanyarta zuwa plugin azaman `PLUGIN_DATA_DIR`.
 
-Ƙayyade saitunan da za a iya daidaitawa a cikin `configSchema`:
+| Izini        | A kashe tuta (tsoho)                                                                                                                                                                                                                      | A kunna tuta                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| (babu)       | Cikakken gata na mai amfani da OmniRoute.                                                                                                                                                                                                 | Fayil yana karantawa kawai a cikin kundin adireshi. Babu fayil da ya rubuta, babu tsarin yaro, babu zaren ma'aikaci, babu addons na asali, babu WASI.                                                                                                                    |
+| `env`        | Tsarin plugin ɗin kuma yana karɓar `PORT`, `HOSTNAME`, `TZ` da `TMPDIR`. Ba tare da shi ba, yana karɓar `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` da `PLUGIN_NAME` (da `SystemRoot` da `windir` akan Windows). | Daidai da a kashe tuta.                                                                                                                                                                                                                                                  |
+| `file-read`  | Babu (bayani kawai).                                                                                                                                                                                                                      | Kundin bayanan bayanan plugin ɗin kuma ya zama abin karantawa (an ƙirƙira shi idan ya ɓace).                                                                                                                                                                             |
+| `file-write` | Babu (bayani kawai).                                                                                                                                                                                                                      | Kundin bayanan bayanan plugin ɗin ya zama abin karantawa kuma ana iya rubutawa (`--allow-fs-write`). Babu wani abu kuma da aka rubuta.                                                                                                                                   |
+| `exec`       | Babu (bayani kawai).                                                                                                                                                                                                                      | Ana ba da izinin tsarin yara (`--allow-child-process`). Node.js yana ƙaddamar da tutocin izini ga tsarin Node.js na yaro ta hanyar `NODE_OPTIONS`, amma duk wani shirin yana gudana ba tare da hani ba, don haka `exec` yana ɗaga iyakokin tsarin fayil yadda ya kamata. |
+| `network`    | Babu (bayani kawai).                                                                                                                                                                                                                      | Babu. Samfurin izini Node.js baya hana shiga cibiyar sadarwa mai fita, don haka `network` yana tsayawa sanarwa kuma ba a taɓa aiwatar da shi ba.                                                                                                                         |
+
+Juya tuta akan fasfo ɗin karya waɗanda ke karanta fayiloli a waje da nasu kundin adireshi (misali tsarin da aka warware daga iyaye `node_modules`), rubuta a ko'ina sai tarihin bayanan su, ko aiwatar da spawn ba tare da bayyana `exec` ba. Ko da tare da tuta a kan plugin ɗin yana kiyaye damar hanyar sadarwa kuma yana aiki azaman mai amfani da OmniRoute, don haka shigar da plugins kawai waɗanda kuka dogara da tushen su.
+
+## Sanya Tsarin tsari
+
+Ƙayyade saituna masu daidaitawa a cikin `configSchema`:
 
 ```json
 {
@@ -169,11 +181,15 @@ Shigar da plugin yana kama da shigar da kowane shirin akan mai watsa shiri. Shig
 }
 ```
 
-Nau'ikan filaye: `string`, `number`, `boolean`, `select`
+Nau'in filin: `string`, `number`, `boolean`, `select`
 
-Zaɓuɓɓukan filaye: `default`, `min`, `max`, `enum`, `description`
+Zaɓuɓɓukan filin: `default`, `min`, `max`, `enum`, `description`
 
-Ana adana ƙimomin config a cikin ma'ajiyar bayanai kuma ana iya samun damar su ta shafin config na dashboard.
+Ana ci gaba da ƙididdige ƙididdiga masu ƙima a cikin bayanan bayanai kuma ana samun dama ta shafin saitin dashboard.
+
+Filogi da aka shigar da diski yana karɓar tsarin kansa azaman `ctx.config` akan kowane ƙugiya: abubuwan da aka adana `configSchema` sun mamaye su, karanta a lokacin kira. ana kiran `onResponse` da `(ctx, response)` da `onError` a matsayin `(ctx, error)`, tare da rage `error` zuwa `{ name, message }`; duka dabi'u kuma suna samuwa kamar `ctx.response` da `ctx.error`.
+
+Abin da `onRequest` ke rubutawa zuwa `ctx.metadata`, dawo ko a'a, ana iya gani ga `onResponse` da `onError` na buƙatun abokin ciniki iri ɗaya, gami da ƙoƙarin gazawar da ya tsallake `onRequest`. Lamarin kammala rafi ba ya ɗaukar metadata: daidaita shi ta hanyar `requestId`.
 
 ## Abubuwan da aka Gina a Ciki
 

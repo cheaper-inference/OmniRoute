@@ -4,10 +4,10 @@
 
 ---
 
-擁有者操作。請透過「設定」→「分支」→「新增規則」套用，或執行：
+業主行動。透過設定→分支→新增規則應用，或：
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-將 Scorecard 的分支保護評分從 0 提升。`enforce_admins:false` 可讓現有的向前合併流程維持運作；待穩定後再收緊為 `true`。
+將記分卡分支保護從 0 提升`enforce_admins:false`維持現有的前向合併流程可行；穩定後鎖緊至`true` 。

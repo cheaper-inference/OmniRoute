@@ -1,26 +1,21 @@
 import http from "http";
+import net from "net";
 import { URL } from "url";
 
+const LOOPBACK_HOST = "127.0.0.1";
+
 /**
- * Start a local HTTP server to receive OAuth callback
- * @param {Function} onCallback - Called with query params when callback received
- * @param {number} fixedPort - Optional fixed port number (default: random)
- * @returns {Promise<{server: http.Server, port: number, close: Function}>}
+ * Interface the OAuth callback server binds to: loopback, unless the operator names another
+ * address in OAUTH_CALLBACK_BIND_HOST (a container that publishes the callback port needs
+ * 0.0.0.0). A value that is not an IP address is ignored.
  */
-export function startLocalServer(
-  onCallback: (params: Record<string, string>) => void,
-  fixedPort: number | null = null
-): Promise<{ server: any; port: number; close: () => void }> {
-  return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const url = new URL(req.url || "/", `http://localhost`);
+export function resolveCallbackBindHost(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.OAUTH_CALLBACK_BIND_HOST?.trim();
+  return configured && net.isIP(configured) ? configured : LOOPBACK_HOST;
+}
 
-      if (url.pathname === "/callback" || url.pathname === "/auth/callback") {
-        const params = Object.fromEntries(url.searchParams);
-
-        // Send success response to browser with auto-close attempt
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(`<!DOCTYPE html>
+/** Page shown in the browser after the provider redirects back; it tries to close itself. */
+const CALLBACK_SUCCESS_HTML = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
@@ -57,7 +52,42 @@ export function startLocalServer(
     }, 1000);
   </script>
 </body>
-</html>`);
+</html>`;
+
+/** The request URL, or null when the URL parser rejects the request target. */
+function parseRequestUrl(target: string | undefined): URL | null {
+  try {
+    return new URL(target || "/", "http://localhost");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Start a local HTTP server to receive OAuth callback
+ * @param {Function} onCallback - Called with query params when callback received
+ * @param {number} fixedPort - Optional fixed port number (default: random)
+ * @returns {Promise<{server: http.Server, port: number, close: Function}>}
+ */
+export function startLocalServer(
+  onCallback: (params: Record<string, string>) => void,
+  fixedPort: number | null = null
+): Promise<{ server: any; port: number; close: () => void }> {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const url = parseRequestUrl(req.url);
+      if (!url) {
+        res.writeHead(400);
+        res.end("Bad request");
+        return;
+      }
+
+      if (url.pathname === "/callback" || url.pathname === "/auth/callback") {
+        const params = Object.fromEntries(url.searchParams);
+
+        // Send success response to browser with auto-close attempt
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(CALLBACK_SUCCESS_HTML);
 
         // Call callback with params
         onCallback(params);
@@ -69,7 +99,7 @@ export function startLocalServer(
 
     // Listen on fixed port or find available port
     const portToUse = fixedPort || 0;
-    server.listen(portToUse, "0.0.0.0", () => {
+    server.listen(portToUse, resolveCallbackBindHost(), () => {
       const addr = server.address() as { port: number };
       resolve({
         server,

@@ -4,9 +4,9 @@
 
 ---
 
-> **Vir resnice:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Zadnja posodobitev:** 2026-06-28 — v3.8.40
+> **Vir resnice:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute zajame pomočnika `reasoning_content` ki ga ustvarijo modeli načina razmišljanja, in ga pregledno predvaja na zahtevah z več obrati, ko to zahteva ponudnik navzgor. To odpravlja napake HTTP 400, ki jih sprožijo strogi ponudniki, ko v zgodovini odjemalčevih pogovorov manjka obrazložitev predhodnega obrata.
+OmniRoute zajame pomočnika `reasoning_content` ki ga ustvarijo modeli načina razmišljanja, in ga pregledno ponovno predvaja na zahtevah z več obrati, ko to zahteva ponudnik navzgor. To odpravlja napake HTTP 400, ki jih sprožijo strogi ponudniki, ko v zgodovini odjemalčevih pogovorov manjka obrazložitev predhodnega obrata.
 
 ## Zakaj to obstaja
 
@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Zajem poteka v `open-sse/handlers/chatCore.ts` (dve mesti, na dveh klicnih mestih `cacheReasoningFromAssistantMessage` ). Ponovno predvajanje se zgodi v `open-sse/translator/index.ts` po prisili sheme, vendar pred pošiljanjem.
 
-Vnosi klica orodja so shranjeni pod `buildToolCallCacheKey()`, povzetkom obsega zahteve in ID-ja klica orodja, tako da isti ID, ki ga uporablja drug ključ API ali seja, ne izbere vnosa. Obseg izvira iz `buildReasoningCacheScope()`: ID ključa API in ključ seje, če ga ima zahteva. Stolpec `tool_call_id` in nadzorna plošča torej prikazujeta ta izvleček za te vnose.
+Vnosi klica orodja so shranjeni pod `buildToolCallCacheKey()`, povzetkom obsega zahteve, ponudnika in modela ter ID-ja klica orodja, tako da isti ID, ki ga uporablja drug ključ, seja ali cilj API, ne izbere ali prepiše vnosa. Obseg izvira iz `buildReasoningCacheScope()`: ID ključa API in ključ seje, če ga ima zahteva. Stolpec `tool_call_id` in nadzorna plošča torej prikazujeta ta izvleček za te vnose. Zajem in ponovno predvajanje uporabljata zahtevano identiteto provider/model, preden vzdevki življenjskega cikla ali normalizacija različice napora spremenijo navzgornji model, tako da obe strani vneseta in potrdita isti vnos.
 
-Navadni (brez klica orodja) zavoji pomočnika so vneseni drugače: `buildAssistantMessageCacheKey()` prebavi obseg seje in normaliziran prepis v formatu OpenAI do tega zavoja, ker DeepSeek zahteva obrazložitev _vsakega_ prejšnjega zavoja, ko je `tools` prisoten. Za cilje Responses-API (na primer `opencode-go/deepseek-v4-flash`, usmerjen v `/responses`) telo navzgor nosi `input`, ne `messages`, tako da `translateRequest()` (`open-sse/translator/index.ts`) poroča o vrtilnem prepisu, ki ga je prebavil prek možnosti povratnega klica, in mesta za zajemanje prebavijo ta isti prepis. Prepustnica za predvajanje odgovorov se izvaja na vrtišču OpenAI za vsako izvorno obliko, tako da se ponovno predvajajo tudi odjemalci sporočil Anthropic (odzivi Claude → OpenAI → ).
+Navadni (brez klica orodja) zavoji pomočnika so vneseni drugače: `buildAssistantMessageCacheKey()` prebavi obseg seje, ponudnika in model ter normaliziran prepis v formatu OpenAI do tega zavoja, ker DeepSeek zahteva obrazložitev _vsakega_ prejšnjega zavoja, ko je `tools` prisoten. Za cilje Responses-API (na primer `opencode-go/deepseek-v4-flash`, usmerjen v `/responses`) telo navzgor nosi `input`, ne `messages`, tako da `translateRequest()` (`open-sse/translator/index.ts`) poroča o vrtilnem prepisu, ki ga je prebavil prek možnosti povratnega klica, in mesta za zajemanje prebavijo ta isti prepis. Prepustnica za predvajanje odgovorov se izvaja na vrtišču OpenAI za vsako izvorno obliko, tako da se ponovno predvajajo tudi odjemalci sporočil Anthropic (odzivi Claude → OpenAI → ).
 
 ## Hibridni pomnilnik — + SQLite
 
@@ -158,6 +158,7 @@ Predpomnilnik izpostavi dve končni točki pod `src/app/api/cache/reasoning/rout
 
 - **Čiščenje:** `cleanupReasoningCache()` očisti potekle vnose v pomnilnik in zažene `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Delavci zdravstvenega pregleda to občasno kličejo.
 - **Obnovitev po zrušitvi:** Po ponovnem zagonu je pomnilnik prazen, vendar DB še vedno vsebuje nepotečene vnose. Prvo iskanje za dani `tool_call_id` je zadetek DB ; nadaljnja iskanja so spominski zadetki.
+- **Opomba nadgradnje:** vnosi, ki so obstajali pred spremembo imenskega prostora provider/model uporabljajo prejšnji izvleček in se ne ujemajo več; ostanejo v SQLite dokler jim ne poteče 2 h TTL, nato pa se očistijo.
 - **Brez obrazložitve, brez predpomnilnika:** `cacheReasoningFromAssistantMessage` vrne `0`, ko sporočilo pomočnika nima polja `reasoning_content` / `reasoning`, tako da odgovori brez razmišljanja ne stanejo nič.
 - **Tudi pisanje je zaprto:** obe klicni mesti v `chatCore.ts` (nepretočno in pretočno) kličeta samo `cacheReasoningFromAssistantMessage()`, ko je `requiresReasoningReplay(provider, model)` `true` — isti predikat preverja stran za branje. Namestitve, ki se nikoli ne dotaknejo ponudnika ponovnega predvajanja, nehajo plačevati za pisanje, posodobitev indeksa in try/catch za vsak razumni odgovor.
 - **Nestriktni ponudniki:** Ko je `requiresReasoningReplay` `false` in je ciljni format OpenAI, prevajalnik** trakovi** katero koli polje `reasoning_content` iz odhodnih sporočil — OpenAI Dokončanje klepeta ga ne sprejme.
@@ -177,6 +178,22 @@ Muse (`muse-code`) vrne neprozorno razmišljanje, vezano na klicatelja (`encrypt
 - Vse zahteve `muse-code` obidejo branje in pisanje semantičnega predpomnilnika, vključno s pretočnim pisanjem, zato predpomnjeni neprozorni izhod ne more pridobiti drugega lastnika seje.
 
 Regresijska varovala: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` in `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Nadaljevanje izrezanega toka pri naslednjem cilju (priglasitev)
+
+Kombinacija zaveže cilj pretakanja takoj, ko proizvede izhod, tako da se izrez, ki pride pozneje, uporabi za doseganje odjemalca kot napaka. Pri kombinacijah, ki se vključijo, lahko kombinacija sama nadaljuje z odgovorom pri naslednjem cilju. To je ločeno od zgornjega predpomnilnika sklepanja (nikoli ne piše vanj) in od obnovitve istega cilja v `open-sse/services/streamRecovery.ts`.
+
+- **Omogoči:** zastavica funkcije `COMBO_STREAM_CHECKPOINT_ENABLED` (privzeto** izklopljeno** ) in v kombinacijah** lasten** config, `resumeStreamFromCheckpoint: true` in neprazen `reasoningCheckpointProviders`. Nastavitve → Combo privzete vrednosti nikoli ne odobrijo nobenega.
+- **Področje uporabe:** pretočna zahteva za dokončanje klepeta z eno izbiro z zgodovino navadnega besedila (brez orodij, rezultatov orodij ali medijev), brez vezane seje ali pripetega modela, zaporednega odpošiljanja (brez varovanja pred tveganjem, brez zaščitenega prednostnega cilja) in kasnejšim ciljem, katerega ponudnik je naveden. Karkoli drugega ohranja današnje vedenje. Odzivi, sporočila in izvorni tokovi Gemini se ne nadaljujejo.
+- **Kontrolna točka:** medtem ko tok teče, se vsak celoten dogodek posreduje nespremenjen, njegovo besedilo in preprosto sklepanje pa se hranijo v pomnilniku (največ** 64 KiB** , nikoli zabeležen). Podpisano, šifrirano ali skrito sklepanje označi kontrolno točko kot nedokončano in nepopolna kontrolna točka ni nikoli posredovana.
+- **Rez:** okvir `stream_error` prehoda, napaka pri transportu ali telo, ki se konča brez terminala. Ta napaka je zadržana, dokler kombinacija ne izve, ali je nadaljevanje delovalo. Klic orodja, zavrnitev, več možnosti, zakonit terminal, prekinitev povezave z odjemalcem ali kateri koli okvir, ki ga kombinacija ne prepozna, konča zahtevek: tok se nadaljuje nedotaknjen.
+- **Zamenjava:** eno pošiljanje, do naslednjega navedenega cilja, ki ga običajna vrata kombinacije dopuščajo, z uporabo ene reže skupnega proračuna za poskus in brez ponovnega poskusa kombinacije, družine ali prevoza. Prejme dostavljeno besedilo in obrazložitev kot citirane nezaupljive podatke v vodilnem sistemskem sporočilu (redigirani nizi v obliki poverilnice) in natančen** sidro** : zadnjih 64 kodnih točk dostavljenega besedila. Če besedilo ni bilo dostavljeno, zamenjava preprosto odgovori iz obrazložitve.
+- **Šiv:** najprej se prebere celotna zamenjava (največ** 64 KiB** in** 30 s** od reza) in mora imeti znan terminal (`stop` ali `length`), brez klica orodja in eno izbiro. Ko je bilo besedilo dostavljeno, morajo biti njegovi prvi znaki natančno enaki sidru (brez Unicode ali normalizacije presledkov); odmev se enkrat odstrani. Odjemalec nato prejme le besede za sidrom, v identiteti (`id`, `model`, `created`) toka, ki ga je že bral, en kos terminala, napovednik uporabe zamenjave, če ga je poslal, in en sam `[DONE]`. Utemeljitev zamenjave ni posredovana.
+- **Ko ne deluje:** ni navedene tarče, manjkajoče sidro, neuspešna ali prevelika zamenjava ali nepopolna kontrolna točka. Odjemalec obdrži predpono, ki jo že ima, in prejme prvotno, že sanirano napako.
+- **Prednost:** če je obnovitev istega cilja že razrešila rez, kombinacija ne vidi nobenega reza in ne naredi ničesar. Pri izrezu, ko se kombinacija lahko nadaljuje, ima nadaljevanje kombinacije prednost pred nadaljevanjem srednjega toka z istim ciljem (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinacija označi pošiljanje z notranjim telesnim poljem, ki je odstranjeno pred zahtevo navzgor, in upravljavec navzgor to nadaljevanje preskoči (ponovni poskus, preden noben izhod ni prizadet).
+- **Računovodstvo:** vsak resnični poskus, vključno z zamenjavo, ki odjemalcu ne prinese ničesar, se pošlje po običajni poti enega modela in zabeleži kot kombinirana zahteva.
+
+Varovalo za regresijo: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Glej tudi
 

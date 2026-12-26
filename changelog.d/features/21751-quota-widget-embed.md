@@ -1,1 +1,0 @@
-- **feat(quota):** The quota tracker can be embedded in an iframe from allowlisted origins. (thanks @Horyzonal)

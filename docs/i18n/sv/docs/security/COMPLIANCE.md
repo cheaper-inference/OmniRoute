@@ -4,12 +4,11 @@
 
 ---
 
-> **Tillförlitlig källa:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Senast uppdaterad:** 2026-06-28 — v3.8.40
+> **Sanningens källa:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute registrerar administrativa åtgärder, autentiseringshändelser, ändringar i livscykeln för leverantörsautentiseringsuppgifter och anrop av MCP-verktyg i SQLite-baserade granskningstabeller. Den här sidan beskriver vad som loggas, var det lagras, hur länge det bevaras, hur API-nycklar kan välja bort loggning och hur data kan hämtas.
+OmniRoute registrerar administrativa åtgärder, autentiseringshändelser, förändringar av leverantörsuppgifternas livscykel och MCP verktygsanrop till SQLite-stödda granskningstabeller. Den här sidan täcker vad som loggas, var den bor, hur länge den behålls, hur API nycklar kan väljas bort och hur man frågar efter data.
 
-Implementationen finns i `src/lib/compliance/index.ts` (T-43 — ”Efterlevnadskontroller”) och `src/lib/compliance/providerAudit.ts`. Skrivningar till granskningsloggen genererar aldrig undantag: vid alla fel ignoreras anropet utan meddelande, så att granskningsloggningen inte kan störa huvudflödet för begäran.
+Implementeringen lever i `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") och `src/lib/compliance/providerAudit.ts`. Granskning skriver aldrig kasta: vid något fel sväljs samtalet tyst så granskningsloggning inte kan bryta huvudförfrågningsflödet.
 
 ## Vad som loggas
 
@@ -103,55 +102,50 @@ Index skapas för `timestamp`, `action`, `actor`, `resource_type`,
 `status` och `request_id`. Kolumner som saknas i äldre databaser läggs till via
 `ALTER TABLE` vid behov.
 
-## Lagringstid och rensning
+## Retention & Rengöring
 
-Två separata lagringsperioder används:
+Två separata retentionsfönster uppfylls:
 
-| Miljövariabel               | Standard | Gäller för                                                        |
+| Env var                     | Standard | Gäller                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Begränsning av antalet rader i `call_logs`                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Begränsning av antalet rader i `proxy_logs`                       |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim för `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim för `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` kör lagringsrensningen. Den anropas när servern startas
-från `src/instrumentation-node.ts`. Varje körning loggar en
-`compliance.cleanup`-granskningshändelse med antalet borttagna poster per tabell. Rensning av proxy- och anropsloggar
-görs i batchar (`BATCH_SIZE = 5000`) för att undvika långvariga skrivlås.
+`cleanupExpiredLogs()` kör retentionspasset. Det är schemalagt efter serverstart från `src/instrumentation-node.ts` utan att inväntas, så start väntar inte på att en stor förfallen `usage_history` backlog ska rullas upp och raderas. Passet körs i bakgrunden en UTC dag per uttalande och ger mellan dagar (varje dags sammanställning och borttagning körs fortfarande synkront på SQLite), och det schemalagda retentionspasset serialiseras bakom det istället för att överlappa. Varje körning loggar en `compliance.cleanup` revisionshändelse med antalet raderingar per tabell, och användningshistorikpasset loggar en förloppsrad per raderad dag. Trimning av proxylogg är batchad (`BATCH_SIZE = 5000`) för att undvika långa skrivlås. Utgångna `call_logs` rader och rader över `call_logs` locket raderas 500 åt gången. Passet ger efter för händelseslingan efter var och en av dessa batcher, så förfrågningar serveras däremellan.
 
-Manuell rensning av begärandehistorik är separat från lagringsrensningen. Sidan Request Logs
-anropar `POST /api/settings/purge-request-history`, vilket tar bort `call_logs`,
-äldre `request_detail_logs` och lokala begärandeartefakter under
-`${DATA_DIR}/call_logs/`.
+Manuell rensning av förfrågningshistorik är separat från lagring. Sidan Request Logs anropar `POST /api/settings/purge-request-history`, vilket tar bort `call_logs`, äldre `request_detail_logs` och lokala begärande artefakter under `${DATA_DIR}/call_logs/`.
 
-Standardvärden definieras i `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standardinställningarna definieras i `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Frånsägning med `noLog` (per API-nyckel)
+## `noLog` Opt-Out (per API nyckel)
 
-API-nycklar kan flaggas så att deras efterföljande anropstrafik inte loggas. Flaggan
-finns i tabellen `api_keys` (`no_log INTEGER DEFAULT 0`) och speglas
-i en minnesresident mängd för snabba uppslagningar.
+API nycklar kan flaggas så att deras nedströms samtalstrafik inte loggas. Flaggan lever på `api_keys` bordet (`no_log INTEGER DEFAULT 0`) och speglas i en minnesuppsättning för hot-path-uppslagningar.
 
 ```bash
-# Skapa en nyckel utan loggning (administrativ autentisering krävs)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Hjälpfunktioner (`src/lib/compliance/index.ts`):
+Hjälpare (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — växla den minnesresidenta posten
-- `isNoLog(apiKeyId)` — kontrolleras i begärandesökvägen; använder som reserv en cachelagrad läsning från `api_keys.no_log`
-  med 30 s giltighetstid
-- `NO_LOG_API_KEY_IDS` (miljövariabel, kommaseparerad) — förladdas i den minnesresidenta
-  mängden vid uppstart; användbart när du inte kan ändra kolumnen direkt
+- `setNoLog(apiKeyId, true|false)` — växla mellan posten i minnet
+- `isNoLog(apiKeyId)` — kontrolleras på begäran sökväg; faller tillbaka till en 30 s cachad läsning från `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, kommaseparerad) — förladdad i minnesuppsättningen vid uppstart; användbart när du inte kan växla mellan kolumnen direkt
 
-Administrativa granskningshändelser (inloggning, leverantörsändringar, MCP-verktygsanrop osv.)
-påverkas **inte** av `noLog` — endast trafikloggning per begäran
-väljs bort.
+Administrativa revisionshändelser (inloggning, leverantörsändringar, MCP verktygsanrop, etc.) är** inte** påverkas av `noLog` — endast trafikloggning per begäran är bortvald.
+
+### Att välja bort per begäran (`x-omniroute-no-log`)
+
+En klient kan välja bort en enda slutledningsbegäran från beständighet i nyttolasten utan att skapa en dedikerad nyckel. Skicka `x-omniroute-no-log: true` på begäran (`1` och `yes` accepteras också, skiftlägeskänsligt). Den gäller för varje chattfamiljsrutt som går genom chatthanteraren: Chattavslut, svar, meddelanden, slutföranden och den Gemini-kompatibla sökvägen. Call-log-raden skrivs fortfarande med dess tidsstämpel, modell, leverantör, status, varaktighet och antal token, men `request_body`, `response_body`, begäranssammanfattningar och pipeline-artefakter utelämnas.
+
+Rubriken är ORed med nyckelflaggan: en no-log-nyckel förblir no-log oavsett rubrik, och rubriken kan inte återaktivera loggning för en no-log-nyckel. Rubriken tas bort innan begäran vidarebefordras uppströms.
+
+Det gör den här rubriken** inte** inaktivera minnesextrahering eller den semantiska cachen. Skicka `x-omniroute-no-memory: true` och `x-omniroute-no-cache: true` bredvid den när begäran inte heller får kvarstå innehåll i dessa delsystem.
 
 ## REST API
 

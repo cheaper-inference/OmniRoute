@@ -1,1 +1,0 @@
-- fix(db): block concurrent database opens during backup restore so requests use the restored SQLite file after the swap

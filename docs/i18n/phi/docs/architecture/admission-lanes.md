@@ -92,24 +92,10 @@ Ang criterion 1 ng #9654 ("hindi nagdudulot ng 503 sa isa pa ang bugso ng isang 
 ay ipinapatupad nang walang kondisyon ng system 1 at ng system 2 kapag pinagana na ang
 opt-in.
 
-## 4. Mahabang `/v1/responses` sa iisang proseso (healthy-headroom)
+## 4. Isang proseso na mahabang `/v1/responses` (healthy-headroom)
 
-Idinagdag ng [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) ang
-`tryAcquireHealthyHeadroom` upang tanggapin ang pangalawang request na mabigat sa
-estruktura kapag mas mababa ang heap sa `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`.
-Ginagamit ng BYTE path na ginagamit ng `admitChatRequest` (mga body na ≥
-`OMNIROUTE_CHAT_LARGE_BODY_BYTES`, default na 256 KiB, kabilang ang
-`POST /v1/responses`) ang **parehong** palugit.
+idinagdag [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` kaya tinatanggap ang pangalawang structurally-heavy na kahilingan kapag ang heap ay nasa ibaba `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ang BYTE path na ginagamit ng `admitChatRequest` (mga katawan ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, default na 256 KiB, kabilang ang `POST /v1/responses`) ay gumagamit ng** pareho** tumakas.
 
-Ito ang sinusuportahang recipe para sa **iisang proseso** upang magkaroon ng higit
-sa dalawang sabay-sabay na mahabang SSE `/v1/responses`: itaas lamang ang primary +
-healthy-headroom hanggang sa limitasyong pinahihintulutan ng heap at ng
-process-wide inflight-byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110).
-Ang sampu-sampung mahahabang SSE client (40–50) ay usapin ng memory budget na iyon,
-hindi isang mahigpit na limitasyon ng produkto na “max 2.” Patuloy pa ring
-nagse-shed ang heap na nasa ilalim ng pressure gamit ang retryable na `503` upang
-hindi bumalik ang #7849.
+Ito ang suportado** isang proseso** recipe para sa higit sa dalawang magkasabay na mahabang SSE `/v1/responses`: itaas ang pangunahing + healthy-headroom lamang hangga't pinapayagan ang heap at ang buong proseso ng inflight-byte na badyet (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Sampu-sampung mahabang SSE na kliyente (40–50) ang tanong na iyon sa badyet ng memorya, hindi isang mahirap na limitasyon ng produkto na "max 2". Ang isang pressured heap ay nahuhulog pa rin na may retryable `503` kaya #7849 ay hindi bumalik.
 
-Upang **paramihin ang mga heap**, magpatakbo ng N magkakahiwalay na `DATA_DIR`
-(#11024). Huwag kailanman gumamit ng `replicas > 1` sa iisang SQLite file (#10350).
-Ang seksyong ito ay hindi muling pagbubukas ng DATA_DIR scale-out recipe.
+Upang** multiply tambak** , tumakbo N independiyenteng `DATA_DIR` s (#11024). Huwag kailanman `replicas > 1` sa isang SQLite file (#10350). Ang seksyong ito ay hindi muling pagbubukas ng DATA_DIR scale-out na recipe.

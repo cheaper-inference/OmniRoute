@@ -147,6 +147,67 @@ groepering wordt geactiveerd. Dit is de structurele tegenhanger van `deduplicate
 terwijl groepering „dezelfde vorm met kleine verschillen” verwerkt. Beide vlaggen maken deel uit van de `rtkConfig`-JSON
 die in de tabel `key_value` wordt opgeslagen (zie Configuratie hierboven), zodat de instelling behouden blijft na herstarts.
 
+## Structurele renderers (opt-in)
+
+Een toolresultaat kan worden samengevat op basis van het formaat in plaats van te worden geknipt door de filters. Dit staat standaard uit en heeft alles nodig: de feature flag `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (zie [Feature Flags](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` en een verzoek waarvan het compressiebeleid RTK toestaat (een `safe` request voert nooit RTK uit, dus het bereikt nooit dit pad). Als een van deze is uitgeschakeld, is de uitvoer byte-identiek aan de bestaande pijplijn. De vlag wordt één keer per verzoek gelezen op het compressie-ingangspunt en gaat met het verzoek mee naar de memoisatiesleutel en naar de compressiewerker; het kan niet worden ingesteld vanuit `stepConfig`.
+
+Het eerste formaat is een verenigde `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Het bewaart elke bestandskop, belangrijke metagegevens (aangemaakte, verwijderde, hernoemde, gekopieerde en in modus gewijzigde bestanden), elke hunk-header en elke gewijzigde regel, voegt een `# +N -M` telling toe per bestand berekend op basis van de hele invoer, en verwijdert blob-ID's en ongewijzigde context. Verzending woont in `engines/rtk/renderers/structural.ts`:
+
+- Het draait op de originele uitvoer, vóór enige filter, ontdubbeling of afkapping. Een geaccepteerde samenvatting gaat rechtstreeks naar token-accounting en het bewaren van onbewerkte output.
+- Het formaat komt van het gecorreleerde shell-commando (`git diff` / `git show`) als dat er is, anders van een diff-handtekening op de eerste regel. Niet-shell-tools, assistent-tekst- en codeblokken worden hier nooit naartoe gerouteerd, met één uitzondering: de native `Grep` tool (zie "Zoekovereenkomsten" hieronder), geselecteerd op toolnaam; in een Responses-body is alleen een in aanmerking komende `local_shell_call_output`. Anthropic `tool_result` blokken gemarkeerd met `is_error: true` of met `cache_control` worden onaangeroerd geretourneerd, zoals voorheen.
+- Een herkend verschil dat niet getrouw kan worden samengevat, wordt geretourneerd** onveranderd** : gecombineerde (samenvoeg) diffs, conflictmarkeringen, binaire secties (`Binary files … differ`, `GIT binary patch`), hunks waarvan de gedeclareerde regelaantallen niet overeenkomen, word-diff-uitvoer (`--word-diff`, `--color-words` of een hunk zonder gewijzigde regels), afgekapte secties of volgtekst. Hetzelfde geldt wanneer de samenvatting `maxLinesPerResult` / `maxCharsPerResult` overschrijdt (na de intensiteitsschaling van `effectiveMaxLines`, die nooit onder één regel gaat, dus een `maxLinesPerResult` van `0` is hier een budget van één regel, precies zoals op het oude pad) of niet kleiner is in tokens.
+- Analyseplafond: invoer van meer dan 512 KiB, 8.192 regels of 16 KiB (UTF-8 bytes) op één regel slaat de parser over en gebruikt de oudere RTK; de regel `rtk:structural:over-budget` wordt vastgelegd zodat de incidentie kan worden gemeten.
+- Een project- of globaal filter dat overeenkomt met de opdracht, een expliciet ingeschakeld filter of een overeenkomend filter dat expliciet is uitgeschakeld, behoudt het oude pad. De `rtkConfig.renderers` toelatingslijst wordt vergeleken met de indelingsnaam (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, een runnernaam voor testuitvoer en de onderstaande lijstindelingen).
+
+### Bestandsvermeldingen
+
+`engines/rtk/renderers/fileListing.ts` vat de directory- en bestandsvermeldingen samen. Elke naam en pad wordt bewaard; alleen kolommen die geen padinformatie bevatten, worden verwijderd. Namen op de toelatingslijst tussen haakjes.
+
+| Bron (`rtkConfig.renderers` naam)                         | Erkend door                                                                                                                                                          | Samenvatting                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                      | gecorreleerd commando met een kort optiecluster dat `l` bevat                                                                                                        | `total` regel, dan `mode size name` per invoer (symlinks behouden `name -> target`). Het aantal links en datums vallen weg; een identieke owner/group op elke regel wordt één `owner:group` regel, anders blijft deze per invoer staan.                                                                              |
+| `find` (`shell-find`)                                     | gecorreleerd commando                                                                                                                                                | Paden gegroepeerd per map als `dir/ (N)` plus de N ingesprongen namen, in volgorde van eerste verschijning. Een map met minder dan 3 vermeldingen behoudt de volledige paden.                                                                                                                                        |
+| `tree` (`shell-tree`)                                     | gecorreleerd commando, of (geen commando) een hoofdregel, een connector op regel 2 en een voettekst waarvan de tellingen overeenkomen                                | Twee spaties per niveau in plaats van tekens te tekenen (Unicode-, ASCII en niet-afbrekende spaties), `/` na een directory met onderliggende elementen, voettekst woordelijk behouden.                                                                                                                               |
+| Native `Glob` en directoryvermeldingen (`native-listing`) | gereedschapsnaam `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` of `dir` (elk geval) | Eén pad per regel, optioneel achter een `Found N files` header waarvan de telling moet overeenkomen. Gegroepeerd zoals voor `find`, maar een reeks paden eindigt wanneer de map verandert, omdat de volgorde van een Glob-resultaat betekenisvol is. De `tool_result` /tool-berichtenenvelop wordt nooit aangeraakt. |
+
+Er wordt een vermelding geretourneerd** onveranderd** wanneer een regel niet is geclassificeerd: een diagnose (`find: …: Permission denied`, `ls: cannot open …`), een afknottingsnoot, zoekovereenkomsten (`path:12:text`), een verkeerd aantal `Found N` of boomvoetteksten, gemengde CRLF/LF uitgangen (een enkele CR kan deel uitmaken van een naam), of een optie die de lay-out verandert (`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). CRLF -lijsten worden gelezen en samengevat met LF. `ls` zonder `-l`, een pijp naar alles behalve `head`/`tail`/`sort`/`uniq`/`cat` en een `find` of `ls` -resultaat zonder gecorreleerd commando blijven op het oude pad. Zonder een besparing in tokens, of boven de RTK regel- en tekenlimieten, blijft het origineel ook behouden.
+
+### Zoekovereenkomsten (`rg`, `grep`, `ag`, native `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) vat de zoekuitvoer in de inhoudsmodus samen, waarbij elke regel `path:line:text` (`rg -n`, `grep -rn`) is. Per bestand, in volgorde van het eerst gezien, houdt het het pad bij, het totale aantal overeenkomsten, de eerste vijf overeenkomsten woordelijk (inclusief regelnummer) en een `(+N omitted)` telling; een `N matches in M files` koptekst van één regel opent de samenvatting. De opdracht wordt herkend door de gecorreleerde shell-aanroep (`rg`, `grep`, `ag`) en de uitvoer moet ook worden geopend als een matchlijst, anders wordt het oude pad uitgevoerd. Voor `rg` en `grep` moet het commando ook om regelnummers vragen (`-n`, `--line-number`, `--vimgrep`; de laatste van `-n` / `-N` / `--no-line-number` wint): zonder hen is een numeriek voorvoegsel de bestandsinhoud, niet een locatie, dus de uitvoer komt onveranderd terug.
+
+Het eigen `Grep` gereedschap wordt op basis van de gereedschapsnaam (hoofdlettergevoelig) door `NATIVE_TOOL_ROUTES` in `structural.ts` geleid, omdat RTK nooit shell-filters uitvoert op niet-shell-gereedschappen. De uitvoer in de inhoudsmodus wordt op dezelfde manier samengevat; een optionele `Found N matches` header en een `[Showing results with pagination = …]` footer worden woordelijk bewaard, zodat de envelop blijft bestaan. `files_with_matches`, count en "no matches" uitgangen worden niet geopend als een matchlijst en blijven op het oude pad.
+
+De renderer valideert de hele lijst en weigert de eerste regel die niet past: een contextregel (`path-12-text`) of `--` scheidingsteken, een `Binary file … matches` melding, een I/O fout zoals `rg: … No such file or directory`, een lege regel, een niet-numeriek regelveld of een pad met een dubbelzinnige dubbele punt (een Windows -schijfpad). Een vermelding die geldig begint en eindigt met een onbekende regel, wordt daarom volledig geretourneerd, nooit met een gedeeltelijke telling.
+
+### Git-status (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, formaat `git-status`) accepteert alleen de tekstuele v1-vorm: een optionele `## branch` regel, daarna `XY path` invoer. Het houdt de aftakking woordelijk en splitst de vermeldingen op in `staged`, `unstaged`, `unmerged`, `untracked` en `ignored`, elk met zijn totaal. Onder beide assen verschijnt een bestand dat op beide assen is gewijzigd (`MM`), met de letter van elke as; hernoemen en kopiëren behouden beide zijden (`R old.ts -> new.ts`). Geënsceneerde, niet-geënsceneerde en niet-samengevoegde inzendingen worden volledig vermeld; niet-bijgehouden en genegeerde bestanden worden gegroepeerd per map met een totaal en hun eerste drie namen. Geciteerde paden (namen met spaties of speciale bytes) worden weergegeven als geschreven en nooit opnieuw gegroepeerd.
+
+Het commando moet om dit formaat vragen (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); de voor mensen leesbare `git status` blijft op het oude pad. `-z` -uitvoer (NUL gescheiden), porselein v2, kleurcodes, onbekende statusletters, een hernoeming zonder beide zijden, een `##` -regel na de eerste of een willekeurige regel worden volledig geretourneerd: `-z` en v2 worden alleen door het commando herkend, zodat ze nooit een afknottingsfilter bereiken.
+
+### Testrunner-uitvoer (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) vat een testrun samen die aantoonbaar is geslaagd. Het formaat wordt genoemd door het gecorreleerde commando (`vitest`, `jest`, `pytest`, ook achter `npx`, `pnpm exec`, `yarn`, `python -m` en `uv run`); een pakketscript zoals `npm test` routeert alleen wanneer de uitvoer zelf de runner identificeert. Zonder commando wordt niets geraden. De `rtkConfig.renderers` -namen op de toelatingslijst zijn `test-vitest`, `test-jest` en `test-pytest`, en een geaccepteerde samenvatting heeft de tag `rtk-render:test-summary`.
+
+- **Bewaard:** de eigen totalen van de loper (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` en de laatste `N passed, M skipped in Xs` regel), achter een notitie van één regel met het aantal weggelaten voortgangsregels. Passende regels per bestand, per test en voortgangspunt vallen weg.
+- **De classificatie is streng.** De uitvoer wordt gelezen zonder dat ANSI -codes zijn verwijderd (de samenvatting bevat er geen), en elke niet-lege regel moet er een zijn die de loper afdrukt voor een passerende run. De tellingen van de loper moeten overeenkomen met elkaar (de aangegeven totalen zijn gelijk aan de uitkomsten) en met de voortgangslijnen (pytest dots en `PASSED` lijnen tegen de eindtellingen, Vitest en Jest-regels per bestand tegen de dossier- en suitetellingen), en de definitieve samenvatting moet aanwezig zijn. `failed: 0` / `0 failed` wordt geaccepteerd; elke mislukte of fouttelling boven nul is dat niet. De faalwachten van `renderTestGreen` (`hasFailureSignal`) lopen over de lijnen die worden bijgehouden.
+- **Al het overige wordt in zijn geheel geretourneerd** , niet doorgegeven aan de oudere filters: een storing, snapshot diff of stacktrace, een console- of `stdout |` blok, pytest-waarschuwingen, dekkingstabellen, een ontbrekende of ingekorte samenvatting, uitgebreide Jest-koppen, xdist- of watch-modus-uitvoer, terminal-hertekencodes (cursorbeweging, wislijn), een gemengd runner-formaat of tellingen die niet kloppen.
+- Invoer via het bovenstaande analyseplafond gebruikt nog steeds de oude RTK (een testopdracht over de plafondrecords `rtk:structural:over-budget`).
+
+**Herhaalde logboeken** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, formaatnaam `docker-logs`). Het formaat is alleen afkomstig van de gecorreleerde opdracht. De renderer vouwt een reeks `>= 3` regels samen die byte-identiek, opeenvolgend en routinematig zijn (niveaus `TRACE`, `DEBUG`, `INFO`, `NOTICE`, met een optioneel opstelvoorvoegsel en tijdstempel) in de eerste regel plus `[N repetições omitidas]`, waarbij `N` het aantal verwijderde regels is. Het telt uitvoeringen met dezelfde helper die de oudere deduplicator gebruikt (`identicalRunLength`), waarvan de uitvoer ongewijzigd blijft. Al het andere wordt woordelijk en in de juiste volgorde gekopieerd: diagnostische niveaus (`WARN`, `ERROR`, `FATAL`, ...) zelfs als ze worden herhaald, routineregels die een foutwoord uit het gedeelde ernstvocabulaire vermelden of een resultaat bevatten (`started`, `finished`, `listening`, ...), vervolgregels (stapelframes, payloads, lege regels) en een routinerecord dat vervolgregels bezit. Twee bursts gescheiden door een andere lijn worden afzonderlijk geteld. Een invoer die al een regel bevat in de vorm van een weglatingsmarkering is dubbelzinnig en wordt onveranderd geretourneerd, net als elke tekst die niet kan worden samengevouwen.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) comprimeert één ingesprongen JSON document. Het valideert de hele tekst met `JSON.parse` en verwijdert vervolgens alleen de witruimte tussen tokens (spatie, tab, CR, LF) met een lineaire tekenreeksbewuste scan, zodat de uitvoer geen herserialisatie is: sleutelvolgorde, dubbele sleutels, nummerlexemen (`9007199254740993`, `1.50`, `1E+400`) en tekenreeksontsnappingen komen byte-voor-byte naar buiten terwijl ze binnenkomen, en witruimte binnen tekenreeksen blijft behouden.
+
+- Routering: het gecorreleerde commando moet `jq`, `cat <file>.json` of `aws` zijn zonder `--output` vlag of `--output json` (elke andere `--output` blijft op het oude pad). De tekst moet beginnen met `{` of `[`. Een oproep zonder opdracht wordt nooit naar JSON gerouteerd. De `rtkConfig.renderers` toelatingslijst komt overeen met `json-output` voor `jq`/`cat` en `aws` voor `aws`, dezelfde namen die de oudere detector gebruikt.
+- Reeds compacte JSON, of een document zonder witruimte om te verwijderen, wordt geretourneerd** onveranderd** . Er is geen bemonsterings- of weglatingsmodus.
+- Tekst die niet precies één geldig document is (afgekapt, komma aan het einde, meerdere aaneengeschakelde documenten, woorden aan het einde) wordt ongewijzigd geretourneerd.
+- Een gecomprimeerd document dat niet in `maxCharsPerResult` past, wordt ongewijzigd geretourneerd, net als bij elk ander formaat.
+- Invoer boven het analyseplafond (512 KiB, 8.192 regels, 16 KiB op één regel) gaat naar de oude RTK zonder dat de parser wordt aangeroepen (`rtk:structural:over-budget`).
+- Als het structurele pad is ingeschakeld, bereikt een oproep die naar JSON wordt gerouteerd niet langer de oudere `structured-table` renderer: een JSON array van objecten wordt gecomprimeerd met elke rij en kolom, of intact gehouden, in plaats van in een tabel te worden geknipt. De tabelrenderer is ongewijzigd en bedient nog steeds alle andere gevallen (vlag uit, invoer boven budget, een andere opdracht).
+
 ## Codecommentaar verwijderen (`stripCodeComments` / `preserveDocstrings`)
 
 Wanneer `rtkConfig.applyToCodeBlocks` is ingeschakeld, kan RTK ook commentaar uit afgebakende codeblokken verwijderen:
@@ -342,43 +403,53 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensiteitsniveaus (v3.8.16+)
+## Intensiteitsniveaus (v3.8.16 +)
 
-RTK ondersteunt **3 intensiteitsniveaus** die een afweging maken tussen **agressiviteit van de compressie** en **veiligheid**. Het niveau wordt ingesteld via `config.intensity` in de engine-configuratie.
+RTK ondersteunt** 3 intensiteitsniveaus** die afweging tussen** compressie agressiviteit** En** veiligheid** . Het niveau wordt ingesteld via `config.intensity` in de engine-configuratie.
 
 ### De 3 niveaus
 
-| Niveau                 | Afkapdrempel         | Tokenbesparing | Risico    | Geschikt voor                     |
-| ---------------------- | -------------------- | -------------- | --------- | --------------------------------- |
-| `minimal`              | 24 regels per sectie | ~20-40%        | Zeer laag | Productie met kritieke context    |
-| `standard` (standaard) | 24 regels per sectie | ~50-70%        | Laag      | Dagelijkse codeersessies          |
-| `aggressive`           | 16 regels per sectie | ~70-90%        | Gemiddeld | Lange sessies, maximale besparing |
+| Niveau                 | Lijnbudget (`maxLinesPerResult` x)  | Kop/staart behouden | Tokenbesparingen | Risico    | Beste voor                        |
+| ---------------------- | ----------------------------------- | ------------------- | ---------------- | --------- | --------------------------------- |
+| `minimal`              | x1,5 (180 regels bij standaard 120) | 24 / 24             | ~20-40%          | Zeer laag | Productie met kritische context   |
+| `standard` (standaard) | x1 (120 regels)                     | 24 / 24             | ~50-70%          | Laag      | Dagelijkse codeersessies          |
+| `aggressive`           | x0,5 (60 regels)                    | 16 / 16             | ~70-90%          | Medium    | Lange sessies, maximale besparing |
+
+Intensiteit schaalt alleen de**line/char budget** . Het is geen veiligheidsschakelaar: elke filterfase loopt op elk niveau, dus `minimal` laat nog steeds de `dropPatterns` match van een filter vallen en past nog steeds de `includePatterns` toe.
 
 ### Waar de afkapping plaatsvindt
 
-De afkapdrempel beïnvloedt `lineFilter.ts`:
+Het budget wordt berekend in `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), geschaald naar `maxLinesPerResult` / `maxCharsPerResult` op de call-site (`index.ts:369-374`), en afgedwongen door `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Uit open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Zowel de **kop** als de **staart** van elke sectie blijft behouden; de middelste inhoud wordt weggelaten zodra de afkapping ingrijpt.
+Zowel de** hoofd** En** staart** van elke sectie blijven behouden; de middelste inhoud wordt verwijderd wanneer de afkapping in werking treedt. Ernstlijnen en lijnen die overeenkomen met de `preserve.*Patterns` van een filter worden buiten die segmenten gehouden, en de `[rtk:truncated N lines]` markering wordt na het passeren van de char opnieuw geteld, zodat het getal in de tekst altijd overeenkomt met wat er ontbreekt.
 
-### Wat blijft vs. wat wordt weggesneden
+### Wat blijft versus wat er wordt afgesneden
 
-| Inhoud                      | minimal          | standard         | aggressive       |
-| --------------------------- | ---------------- | ---------------- | ---------------- |
-| Fouten / stacktraces        | ✅ behouden      | ✅ behouden      | ✅ behouden      |
-| Mislukte tests              | ✅ behouden      | ✅ behouden      | ✅ behouden      |
-| Bouwfouten                  | ✅ behouden      | ✅ behouden      | ✅ behouden      |
-| Geslaagde tests (verbose)   | ✅ behouden      | 🟡 samengevouwen | 🟡 samengevouwen |
-| Routine-uitvoer (info-logs) | 🟡 samengevouwen | 🟡 samengevouwen | ❌ weggelaten    |
-| Voortgangsbalken            | 🟡 samengevouwen | ❌ weggelaten    | ❌ weggelaten    |
-| Banner / ASCII-art          | 🟡 samengevouwen | ❌ weggelaten    | ❌ weggelaten    |
+| Inhoud                          | minimaal      | standaard     | agressief     |
+| ------------------------------- | ------------- | ------------- | ------------- |
+| Fouten / stacktraces            | ✅ behouden   | ✅ behouden   | ✅ behouden   |
+| Testmislukkingen                | ✅ behouden   | ✅ behouden   | ✅ behouden   |
+| Bouwfouten                      | ✅ behouden   | ✅ behouden   | ✅ behouden   |
+| Testresultaten (uitgebreid)     | ✅ behouden   | 🟡 stortte in | 🟡 stortte in |
+| Routine-uitvoer (infologboeken) | 🟡 stortte in | 🟡 stortte in | ❌ viel       |
+| Voortgangsbalken                | 🟡 stortte in | ❌ viel       | ❌ viel       |
+| Banner / ASCII kunst            | 🟡 stortte in | ❌ viel       | ❌ viel       |
 
-### De juiste intensiteit kiezen
+### Garanties van de lijntrappen
+
+- **Uitkomstlijnen blijven bestaan.** Een exit-statusregel (`exit code 0` / `exit code 1`), een statustoken in hoofdletters, zoals de scripts die worden afgedrukt bij een geslaagde cheque, en de eigen `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` -markeringen van de pijplijn zijn vrijgesteld van `dropPatterns`, worden altijd bewaard door `includePatterns` en zijn nooit samengevouwen (`severityVocabulary.ts:isOutcomeLine`, aangeroepen vanuit `lineFilter.ts`). Uitgebreide per-test-regels (een per-test-regel die eindigt op `ok`, of een `PASS` -regel die een testbestand een naam geeft) kunnen nog steeds worden weggegooid: daar zijn de jest/cargo include-lijsten voor.
+- **Een filter kan alleen regels verwijderen als zijn opdracht is bevestigd.** De filterselectie valt ook terug op de eigen `match.patterns` van het filter, en één inhoudshit is vertrouwen `0.25`. De regelverwijderingsfasen (`includePatterns` / `dropPatterns` / `collapsePatterns`) vereisen daarom detectorbetrouwbaarheid `>= 0.5` of het eigen `commands` patroon van het filter dat overeenkomt met het gedetecteerde commando (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Op zwakker bewijsmateriaal draagt het filter nog steeds zijn preserve/priority patronen bij, maar het kan gewoon niets verwijderen.
+- **Resultaten met meerdere bestanden worden per bestand weggelaten.** Een toolresultaat dat verschillende bestanden (`--- path ---`, `=== path ===`, `<file path=...>`) aaneenschakelt, wordt opgesplitst in segmenten en elk behoudt zijn eigen header plus een deel van zijn eigen inhoud, elk met zijn eigen drop-count (`smartTruncate.ts:splitFileSegments`). Minder dan twee headers betekent dat er geen splitsing plaatsvindt, zodat het lezen van één bestand nooit wordt gewijzigd.
+- **Een niet-shell-lezing is niet beperkt tot één inhoudsdetectorhit.** Voor `read`/`glob`/`grep` -stijltools heeft een classificatie twee uitgelijnde inhoudspatronen nodig voordat de generieke line/char limiet van toepassing is (`index.ts:isDocumentLikeRead`).
+
+### Het kiezen van de juiste intensiteit
 
 ```
                   Is losing context catastrophic?
@@ -406,7 +477,7 @@ Zowel de **kop** als de **staart** van elke sectie blijft behouden; de middelste
 
 ### Intensiteit configureren
 
-**Per combo** (in de comboconfiguratie):
+**Per combo** (in combo-configuratie):
 
 ```json
 {
@@ -419,11 +490,9 @@ Zowel de **kop** als de **staart** van elke sectie blijft behouden; de middelste
 }
 ```
 
-**Programmatisch**:
+**Programmatisch** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) is een
-`CompressionEngine` en heeft geen `updateConfig`-methode. Werk de configuratie
-van een engine in plaats daarvan bij via de registry-helper:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) is een `CompressionEngine` en heeft geen `updateConfig` methode. Update in plaats daarvan de configuratie van een engine via de registerhelper:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -433,7 +502,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Het effect verifiëren
 
-Gebruik de **Verify Gate** (zie hieronder) om te bevestigen dat je filter veilig is bij de gekozen intensiteit:
+Gebruik de** Controleer poort** (zie hieronder) om te bevestigen dat uw filter veilig is bij de door u gekozen intensiteit:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -446,63 +515,63 @@ if (!result.passed) {
 
 ---
 
-## Aangepaste filters ontwikkelen (v3.8.16+)
+## Ontwikkeling van aangepaste filters (v3.8.16 +)
 
-De map `engines/rtk/filters/` bevat **meer dan 49 ingebouwde JSON-filterbestanden**. U kunt uw eigen filters toevoegen om uitvoer te comprimeren van aangepaste tools die niet door de standaardfilters worden ondersteund.
+De `engines/rtk/filters/` map bevat** 49 + ingebouwde filter JSON bestanden** . U kunt uw eigen tools toevoegen om de uitvoer van aangepaste tools te comprimeren die niet onder de standaardinstellingen vallen.
 
 ### Filterschema (Zod)
 
 ```ts
 {
-  "id": "string",                      // Verplicht. Filter-ID (kebab-case, bijvoorbeeld "python-traceback")
-  "label": "string",                   // Verplicht. Voor mensen leesbare filternaam
-  "description": "string",             // Optioneel (standaard: ""). Korte beschrijving van wat het filter doet
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Optioneel (0-100, standaard: 50). Uitvoeringsvolgorde (hoger = eerst)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Namen van opdrachten die moeten overeenkomen (bijvoorbeeld "python", "pytest")
-    "patterns": ["string"],            // Reguliere expressies die met de uitvoer moeten overeenkomen
-    "outputTypes": ["string"]          // Gedetecteerde uitvoerklassen (bijvoorbeeld "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Optioneel (standaard: false). ANSI-kleurcodes verwijderen
-    "replace": [                       // Zoek-en-vervangregels (standaard: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Direct stoppen bij een patroonovereenkomst (standaard: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Overslaan als dit patroon overeenkomt
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Regels die behouden moeten blijven (reguliere expressies, standaard: [])
-    "dropPatterns": ["string"],        // Regels die moeten worden verwijderd (reguliere expressies, standaard: [])
-    "collapsePatterns": ["string"],    // Regels die tot één exemplaar moeten worden samengevoegd (standaard: [])
-    "deduplicate": boolean,            // Optioneel (standaard: false). Dubbele regels verwijderen
-    "truncateLineAt": number,          // Optioneel (standaard: 0). Regels tot het maximale aantal tekens afkappen
-    "maxLines": number,                // Optioneel (standaard: 0). Harde limiet voor het totale aantal regels
-    "headLines": number,               // Optioneel (standaard: 20). De eerste N regels van overeenkomende uitvoer behouden
-    "tailLines": number,               // Optioneel (standaard: 20). De laatste N regels van overeenkomende uitvoer behouden
-    "onEmpty": "string",               // Optioneel (standaard: ""). Terugvalbericht als alle regels zijn uitgefilterd
-    "filterStderr": boolean            // Optioneel (standaard: false). Ook stderr-uitvoer filteren
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Patronen die altijd behouden moeten blijven (standaard: [])
-    "summaryPatterns": ["string"]      // Patronen voor de laatste samenvattingsregel (standaard: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Ingebouwde tests voor verificatie (standaard: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Verplicht. Testnaam
-      "input": "sample output",        // Verplicht. Voorbeeld van invoertekst
-      "expected": "expected output",   // Verplicht. Verwachte gecomprimeerde uitvoer
-      "command": "optional command"    // Optioneel. Opdrachtcontext
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Voorbeeld: Python-tracebackfilter
+### Voorbeeld: Python Traceback-filter
 
 ```json
 {
@@ -547,32 +616,32 @@ De map `engines/rtk/filters/` bevat **meer dan 49 ingebouwde JSON-filterbestande
 
 ### Aangepaste filters laden
 
-Plaats het bestand op een herkende locatie:
+Plaats het bestand op een erkende locatie:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Gebruikersniveau
-<project>/.rtk/filters/my-filter.json      # Projectniveau
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filters worden bij het opstarten automatisch geladen via `loadRtkFilters()` in `open-sse/services/compression/engines/rtk/filterLoader.ts`. De loader zoekt naar filters in:
+Filters worden automatisch geladen bij het opstarten via `loadRtkFilters()` in `open-sse/services/compression/engines/rtk/filterLoader.ts`. De lader ontdekt filters van:
 
 - Ingebouwde catalogus: `open-sse/services/compression/engines/rtk/filters/`
 - Gebruikersmap: `~/.omniroute/rtk/filters/`
-- Projectmap: `<project>/.rtk/filters/`
+- Projectdirectory: `<project>/.rtk/filters/`
 
 Om filters programmatisch te laden:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Opties: customFiltersEnabled (gebruikers-/projectfilters laden, standaard ingeschakeld),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Validatie
+### Geldigmaking
 
-Filters worden tijdens het laden gevalideerd aan de hand van het Zod-schema. Een filter met een onjuiste structuur kan niet worden geladen en er wordt een fout geregistreerd:
+Filters worden tijdens het laden gevalideerd op basis van het Zod schema. Een filter met een slechte structuur kan niet worden geladen en er wordt een fout geregistreerd:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -582,37 +651,37 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
 
 Om alle geïnstalleerde filters te valideren, roept u `runRtkFilterTests()` aan, dat wordt geëxporteerd vanuit `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Aanbevolen werkwijzen
+### Beste praktijken
 
-1. **Neem altijd `tests[]` op** — hiermee bewijs je dat je filter werkt en voorkom je regressies
-2. **Gebruik `matchOutput` voor kortsluitingen** — als één regel het hele verhaal vertelt, vervang dan het volledige blok
-3. **Geef de voorkeur aan `keep` boven `strip`** — expliciete regels voor "altijd behouden" zijn veiliger dan regels voor "altijd verwijderen"
-4. **Test op alle 3 intensiteitsniveaus** — `minimal` hoort niets te wijzigen, terwijl `aggressive` fouten nog steeds moet behouden
-5. **Gebruik het veld `unless`** — scherm kortsluitingen af met "niet activeren als X aanwezig is"
+1. **Voeg altijd `tests[]`** — ze bewijzen dat uw filter werkt en voorkomen regressies
+2. **Gebruik `matchOutput` bij kortsluiting** — als een enkele regel het verhaal vertelt, vervang dan het hele blok
+3. **Geef de voorkeur aan `keep` boven `strip`** — expliciete "altijd behouden"-regels zijn veiliger dan "altijd verwijderen"
+4. **Test op alle 3 de intensiteitsniveaus** — `minimal` verbreedt alleen het lijnbudget, dus een filter dat te veel verwijdert, is daar ook zichtbaar; `aggressive` zou nog steeds fouten moeten behouden
+5. **Gebruik het `unless` veld** — bewaakt kortsluitingen met "trigger niet als X aanwezig is"
 
 ---
 
-## Herstel van ruwe uitvoer & verificatiepoort
+## Herstel van onbewerkte uitvoer en poort verifiëren
 
-Wanneer RTK uitvoer agressief comprimeert, kunt u **de oorspronkelijke tekst herstellen** voor foutopsporing, audits of herhaling.
+Wanneer RTK de uitvoer agressief comprimeert, kan dat** de originele tekst herstellen** voor foutopsporing, audit of opnieuw afspelen.
 
 ### Hoe herstel van ruwe uitvoer werkt
 
 ```
-Oorspronkelijke uitvoer (10K tokens)
+Original output (10K tokens)
         │
         ▼
-RTK-compressie (met rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Gecomprimeerde uitvoer (2K tokens)  ──▶ naar LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Oorspronkelijke uitvoer (10K tokens) ──▶ opgeslagen in DB
-                                                   (gekoppeld via request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Opslag van ruwe uitvoer inschakelen
+### Opslag van onbewerkte uitvoer inschakelen
 
-**Per aanvraag** (in de combo-configuratie):
+**Per aanvraag** (in combo-configuratie):
 
 ```json
 {
@@ -621,82 +690,81 @@ RTK-compressie (met rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Limiet van 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Standaard**: `rawOutput.enabled: false` (bespaart opslagruimte).
+**Standaard** : `rawOutput.enabled: false` (bespaart opslagruimte).
 
 ### Opslagkosten
 
-| Per aanvraag                      | Limiet van 1 MB | Limiet van 10 MB |
-| --------------------------------- | --------------- | ---------------- |
-| Gemiddelde gecomprimeerde uitvoer | ~5KB            | ~5KB             |
-| Opgeslagen ruwe uitvoer           | ~50-500KB       | ~500KB-5MB       |
-| Bij 1000 aanvragen per dag        | 50-500MB/dag    | 500MB-5GB/dag    |
+| Per aanvraag                      | 1MB cap      | Maximaal 10 MB |
+| --------------------------------- | ------------ | -------------- |
+| Gemiddelde gecomprimeerde uitvoer | ~ 5KB        | ~ 5KB          |
+| Ruwe uitvoer opgeslagen           | ~ 50-500 KB  | ~ 500KB-5MB    |
+| Met 1000 requests/day             | 50-500MB/day | 500MB-5GB/day  |
 
-> **Aanbeveling**: Schakel ruwe uitvoer alleen in voor **foutopsporingssessies** of **steekproefsgewijze audits**, niet permanent.
+> **Aanbeveling** : Schakel alleen onbewerkte uitvoer in voor** foutopsporingssessies** of** steekproefsgewijs auditeren** , niet altijd aan.
 
-### Het origineel herstellen
+### Het origineel terugvinden
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId uit compressiestatistieken
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
-  console.log("Oorspronkelijke uitvoer:", raw);
+  console.log("Original output:", raw);
 }
 ```
 
-De `pointerId` wordt na compressie geretourneerd in `CompressionStats.rtkRawOutputPointers[]`.
-Zie `open-sse/services/compression/engines/rtk/rawOutput.ts:102` voor de functiesignatuur.
+De `pointerId` wordt na compressie geretourneerd in `CompressionStats.rtkRawOutputPointers[]`. Zie `open-sse/services/compression/engines/rtk/rawOutput.ts:102` voor de functiehandtekening.
 
 ### De verificatiepoort
 
-De **RTK-filterverificatie** (`open-sse/services/compression/engines/rtk/verify.ts`) valideert alle filters aan de hand van hun `tests[]` en zorgt ervoor dat het gedrag correct is op alle 3 intensiteitsniveaus.
+De**RTK -filterverificatie** (`open-sse/services/compression/engines/rtk/verify.ts`) valideert alle filters op basis van hun `tests[]` en zorgt ervoor dat het gedrag correct is op alle drie de intensiteitsniveaus.
 
-**Roep `runRtkFilterTests()` aan** om de verificatie uit te voeren:
+**`runRtkFilterTests()`** verificatie uitvoeren:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests();
-console.log(`Geslaagd: ${result.outcomes.filter((o) => o.passed).length}`);
-console.log(`Mislukt: ${result.outcomes.filter((o) => !o.passed).length}`);
+console.log(`Passed: ${result.outcomes.filter((o) => o.passed).length}`);
+console.log(`Failed: ${result.outcomes.filter((o) => !o.passed).length}`);
 if (!result.passed) {
-  console.error("Filters zijn niet door de verificatie gekomen");
+  console.error("Filters failed verification");
   result.outcomes
     .filter((o) => !o.passed)
     .forEach((o) => {
       console.error(
-        `  - ${o.filterId} / ${o.testName}: verwachtte "${o.expected}", kreeg "${o.actual}"`
+        `  - ${o.filterId} / ${o.testName}: expected "${o.expected}", got "${o.actual}"`
       );
     });
 }
 ```
 
-**Wat wordt gevalideerd**:
+**Wat het valideert** :
 
-1. Elk filter wordt geladen en doorstaat de schemavalidatie
-2. Elke `tests[]`-vermelding produceert de verwachte uitvoer
-3. De intensiteit `minimal` voert geen bewerkingen uit (behoudt het origineel en past alleen structurele filters toe)
-4. De intensiteit `aggressive` behoudt fouten, mislukte tests en stacktraces
-5. Gecomprimeerde uitvoer is nooit groter dan de oorspronkelijke invoer
+1. Elk filter laadt en passeert schemavalidatie
+2. Elke `tests[]` invoer levert de verwachte output op
+3. `minimal` intensiteit vergroot het lijnbudget (x1,5), maar past nog steeds elke filterfase toe
+4. `aggressive` intensiteit behoudt fouten, testfouten en stacktraces
+5. Gecomprimeerde uitvoer is nooit groter dan de originele invoer
 
-- Bron: `open-sse/services/compression/engines/rtk/` (63 bestanden, ~70KB)
+- Bron: `open-sse/services/compression/engines/rtk/` (motormodules plus `filters/`)
 
-- **Voordat u een filterwijziging samenvoegt** — zorg er altijd voor dat de tests slagen
-- **Na het upgraden van de RTK-engine** — het schema kan zijn gewijzigd
-- **Periodiek tijdens monitoring** — beschermt tegen afwijkingen in testfixtures
-- **Bij het toevoegen van een nieuwe tool- of opdrachtfamilie** — bewijst dat het nieuwe filter werkt
+- **Voordat u een filterwissel samenvoegt** — zorgt er altijd voor dat de tests slagen
+- **Na het upgraden RTK engine** — schema is mogelijk gewijzigd
+- **Periodiek in monitoring** — beschermt tegen drift in testopstellingen
+- **Bij het toevoegen van een nieuwe tool/command familie** — bewijst dat het nieuwe filter werkt
 
 ---
 
 ## Zie ook
 
 - [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Volledig overzicht van de compressiepijplijn
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engineregister en ingebouwde engines
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Aangepaste engines, taalpakketten, gestapelde pijplijnen
-- Bron: `open-sse/services/compression/engines/rtk/` (63 bestanden, ~70 KB)
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Motorregister en ingebouwde motoren
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Aangepaste motoren, taalpakketten, gestapelde pijplijnen
+- Bron: `open-sse/services/compression/engines/rtk/` (motormodules plus `filters/`)

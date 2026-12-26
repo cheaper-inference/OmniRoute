@@ -4,21 +4,20 @@
 
 ---
 
-> **事实来源：** `src/lib/agentSkills/`（目录、生成器、解析器）+ `skills/` 目录（SKILL.md 文件）
-> **最后更新：** 2026-08-02 — v3.8.50
+> **事实来源：** `src/lib/agentSkills/` （目录、生成器、解析器） + `skills/`目录（SKILL.md文件）
 
-Agent Skills 是结构化的 SKILL.md 文件，用于指导外部智能体、MCP 客户端和 A2A 编排器如何使用 OmniRoute 的 REST API 和 CLI。与 [Omni Skills](./SKILLS.md)（在 OmniRoute 内部执行的 LLM 工具定义）不同，Agent Skills 是一个_文档目录_——可直接注入智能体上下文的静态 Markdown。
+代理技能是结构化的SKILL.md文件，用于教授外部代理、 MCP客户端和A2A协调器如何使用OmniRoute的REST API和CLI。与[Omni Skills](./SKILLS.md) （在OmniRoute内执行的LLM工具定义）不同，Agent Skills 是一个_文档目录_ —静态标记，可以直接输入到代理上下文中。
 
 ---
 
 ## 概述
 
-该目录包含 **45 个 Agent Skills**（23 个 REST API 技能 + 21 个 CLI 技能 + 1 个配置工作流）。每个技能都包含：
+目录包含**45 特工技能**（23 REST API + 21 CLI + 1 配置工作流程）。每个技能有：
 
-- 一个**规范 ID**（`omni-auth`、`cli-serve` 等）
-- 位于 `skills/{id}/SKILL.md` 的 **SKILL.md** 文件，其中包含 YAML 前置元数据（`name`、`description`）和内容丰富的 Markdown 正文
-- 从 OpenAPI 规范和 CLI 注册表派生的 **REST 端点**（API 技能）或 **CLI 子命令**（CLI 技能）
-- 用于实时获取的 **GitHub 原始文件 URL**：`https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- 一个**规范ID** （`omni-auth`、 `cli-serve`等）
+- 一个**SKILL.md** `skills/{id}/SKILL.md`中的文件，带有YAML frontmatter (`name`, `description`) +丰富的 Markdown 正文
+- **REST端点**（API技能）或**CLI命令**（CLI技能）源自OpenAPI规范和CLI注册表
+- 一个**GitHub原始URL**对于实时获取： `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ A2A 技能 `list-capabilities` 以 markdown 表格构件的形式返回完整的
 
 ---
 
-## 目录 — 45 个技能 ID
+## 目录— 45 技能IDs
 
-### API 技能（23）
+### API技能 (23)
 
-| ID                     | 领域            | 入口点                             |
-| :--------------------- | :-------------- | :--------------------------------- |
-| `omni-auth`            | auth            | 认证和会话管理                     |
-| `omni-providers`       | providers       | 提供者连接管理                     |
-| `omni-models`          | models          | 模型目录和功能                     |
-| `omni-combos-routing`  | combos-routing  | 组合路由策略                       |
-| `omni-api-keys`        | api-keys        | API 密钥管理                       |
-| `omni-usage-logs`      | usage-logs      | 使用量和成本日志                   |
-| `omni-budget`          | budget          | 预算防护                           |
-| `omni-settings`        | settings        | 全局设置                           |
-| `omni-proxies`         | proxies         | 代理池管理                         |
-| `omni-cache`           | cache           | 语义缓存和提示词缓存               |
-| `omni-compression`     | compression     | 上下文压缩引擎                     |
-| `omni-context-rtk`     | context-rtk     | RTK 压缩                           |
-| `omni-resilience`      | resilience      | 断路器和冷却机制                   |
-| `omni-cli-tools`       | cli-tools       | CLI 工具 REST 代理                 |
-| `omni-tunnels`         | tunnels         | 隧道管理                           |
-| `omni-sync-cloud`      | sync-cloud      | 云同步                             |
-| `omni-db-backups`      | db-backups      | 数据库备份                         |
-| `omni-webhooks`        | webhooks        | Webhook 事件分派器                 |
-| `omni-mcp`             | mcp             | MCP 服务器（110 个工具，3 种传输） |
-| `omni-agents-a2a`      | agents-a2a      | A2A 代理协议                       |
-| `omni-version-manager` | version-manager | 版本和更新管理                     |
-| `omni-inference`       | inference       | 直接推理/补全                      |
+| ID                     | 区域       | 切入点                            |
+| :--------------------- | :--------- | :-------------------------------- |
+| `omni-auth`            | 授权       | Auth +会话管理                    |
+| `omni-providers`       | 提供者     | 提供者连接管理                    |
+| `omni-models`          | 型号       | 型号目录和功能                    |
+| `omni-combos-routing`  | 组合路由   | 组合路由策略                      |
+| `omni-api-keys`        | API 密钥   | API密钥管理                       |
+| `omni-usage-logs`      | 使用日志   | 使用和成本日志                    |
+| `omni-budget`          | 预算       | 预算卫士                          |
+| `omni-settings`        | 设置       | 全局设置                          |
+| `omni-proxies`         | 代理       | 代理池管理                        |
+| `omni-cache`           | 缓存       | 语义+提示缓存                     |
+| `omni-compression`     | 压缩       | 上下文压缩引擎                    |
+| `omni-context-rtk`     | 上下文RTK  | RTK压缩                           |
+| `omni-resilience`      | 弹力       | 断路器+冷却时间                   |
+| `omni-cli-tools`       | cli工具    | CLI工具REST代理                   |
+| `omni-tunnels`         | 隧道       | 隧道管理                          |
+| `omni-sync-cloud`      | 同步云     | 云同步                            |
+| `omni-db-backups`      | 数据库备份 | 数据库备份                        |
+| `omni-webhooks`        | 网络钩子   | Webhook 事件调度程序              |
+| `omni-mcp`             | MCP        | MCP服务器（110 个工具，3 个传输） |
+| `omni-agents-a2a`      | agents-a2a | A2A代理协议                       |
+| `omni-version-manager` | 版本管理器 | 版本和更新管理                    |
+| `omni-inference`       | 推理       | 直接推理/完成                     |
 
-### CLI 技能（21）
+### CLI技能 (21)
 
-| ID                    | 领域               | CLI 命令根              |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | 区域          | CLI命令根               |
+| :-------------------- | :------------ | :---------------------- |
+| `cli-serve`           | 命令行服务    | `omniroute serve`       |
+| `cli-health`          | 气候健康      | `omniroute health`      |
+| `cli-providers`       | cli 提供者    | `omniroute providers`   |
+| `cli-keys`            | CLI键         | `omniroute keys`        |
+| `cli-models`          | 气候模型      | `omniroute models`      |
+| `cli-chat`            | cli聊天       | `omniroute chat`        |
+| `cli-routing`         | cli 路由      | `omniroute combo`       |
+| `cli-resilience`      | 气候弹性      | `omniroute resilience`  |
+| `cli-compression`     | CLI压缩       | `omniroute compression` |
+| `cli-contexts`        | cli 上下文    | `omniroute contexts`    |
+| `cli-cost-usage`      | cli 成本使用  | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp       | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a       | `omniroute a2a`         |
+| `cli-tunnel`          | 气候隧道      | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli 备份同步  | `omniroute backup`      |
+| `cli-policy-audit`    | cli-策略-审计 | `omniroute policy`      |
+| `cli-batches`         | cli 批次      | `omniroute batches`     |
+| `cli-eval`            | cli-评估      | `omniroute eval`        |
+| `cli-plugins-skills`  | cli 插件技能  | `omniroute plugin`      |
+| `cli-setup`           | cli 设置      | `omniroute setup`       |
+| `cli-skill-collector` | cli 设置      | `omniroute skills`      |
 
-### 配置工作流（1）
+### 配置工作流程 (1)
 
-| ID                 | 区域             | 入口点               |
-| :----------------- | :--------------- | :------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI 配置工作流 |
+| ID                 | 区域           | 切入点                |
+| :----------------- | :------------- | :-------------------- |
+| `config-codex-cli` | 配置-codex-cli | Codex CLI配置工作流程 |
 
 ---
 
-## 外部智能体如何使用技能
+## 外部代理如何使用技能
 
-### 1. 通过 REST 发现
+### 1.通过REST发现
 
 ```bash
-# 获取完整目录
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# 获取 SKILL.md 以注入上下文
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. 通过 MCP 发现
+### 2.通过MCP发现
 
 ```typescript
-// 在 Claude Desktop / Cursor MCP 客户端中：
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill 数组，每项都包含 rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. 通过 A2A 发现
+### 3.通过A2A发现
 
 ```python
 import requests
@@ -240,43 +237,43 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table 是一个 markdown 表格，包含全部 45 个技能 ID 及其 rawUrl 列
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. 直接获取 GitHub 原始文件（无需服务器）
+### 4.直接GitHub原始获取（不需要服务器）
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
 ---
 
-## 生成器
+## 发电机
 
-生成器会读取精选目录、OpenAPI 规范和 CLI 注册表，并为每个条目写入 `skills/{id}/SKILL.md`：
+生成器读取策划目录+ OpenAPI spec + CLI注册表并为每个条目写入`skills/{id}/SKILL.md` ：
 
 ```bash
-# 预览（试运行，不写入）
+# Preview (dry run, no writes)
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":true}'
 
-# 完整重新生成
+# Full regeneration
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"prune":false}'
 
-# 重新生成指定 ID
+# Regenerate specific IDs
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"onlyIds":["omni-providers","cli-serve"]}'
 ```
 
-生成器响应是一个 `GeneratorReport`：
+生成器响应是`GeneratorReport`：
 
 ```json
 {
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## 覆盖率 API
+## 覆盖范围API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

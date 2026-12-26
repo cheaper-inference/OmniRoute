@@ -7,6 +7,7 @@ import { Slider } from "@omniroute/ui-kit/slider";
 import { Card } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 
 // Dedicated i18n keys — do NOT reuse settings.auto / autoDesc (those are routing
 // "Auto Combo" strings and previously made Thinking Budget look like a routing mode).
@@ -45,6 +46,7 @@ const EFFORTS = [
 ];
 
 export default function ThinkingBudgetTab() {
+  const { schedule } = useResetTimeout();
   const [config, setConfig] = useState({
     mode: "passthrough",
     customBudget: 10240,
@@ -78,7 +80,7 @@ export default function ThinkingBudgetTab() {
       });
       if (res.ok) {
         setStatus("saved");
-        setTimeout(() => setStatus(""), 2000);
+        schedule(() => setStatus(""), 2000);
       } else {
         setStatus("error");
       }

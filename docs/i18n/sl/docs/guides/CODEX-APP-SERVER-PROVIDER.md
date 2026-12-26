@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute ponuja **dva** načina uporabe OpenAI Codex:
+OmniRoute razkriva** dva** načini uporabe OpenAI Codex:
 
-| Ponudnik               | Kako komunicira z OpenAI                                                                                                                                                                         | Opozorilo glede uporabe                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| **`codex`**            | Vaš žeton OAuth za ChatGPT/OpenAI neposredno posreduje API-ju Responses                                                                                                                          | **Da** — uradna seja ni pooblaščena za uporabo prek posredniškega strežnika/usmerjevalnika |
-| **`codex-app-server`** | Upravlja **lastni `codex app-server` orodja Codex CLI** prek JSON-RPC/WebSocket; CLI upravlja in samodejno osvežuje svoj OAuth (`~/.codex/auth.json`) povsem enako kot interaktivna seja `codex` | **Ne** — OmniRoute žetona nikoli ne posreduje API-ju                                       |
+| Ponudnik               | Kako se pogovarja z OpenAI                                                                                                                                                          | Opozorilo pri uporabi                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **`codex`**            | Ponovno predvaja vaš žeton ChatGPT/OpenAI OAuth neposredno v odzive API                                                                                                             | **ja** — uradna seja ni dovoljena za uporabo proxy/router |
+| **`codex-app-server`** | Poganja**Codex CLI lasten `codex app-server`** nad JSON-RPC/WebSocket; CLI ima v lasti in samoosvežuje svoj OAuth (`~/.codex/auth.json`) natanko tako kot interaktivna seja `codex` | **št** — OmniRoute nikoli ne predvaja žetona v API        |
 
-Ker `codex-app-server` nikoli ne posreduje žetona, zanj ne velja
-opozorilo glede uporabe zaradi posredovanja seje. Zahteva pa, da je **Codex CLI
-dosegljiv na konfiguriranem URL-ju app-serverja** in da je ta CLI **prijavljen**.
+Ker `codex-app-server` nikoli ne predvaja žetona, ne vsebuje opozorila glede uporabe ponovnega predvajanja seje. Zahteva a**Codex CLI dosegljiv na konfiguriranem strežniku aplikacij URL** , in da CLI mora biti** prijavljeni** .
 
 ---
 
 ## 1. Arhitektura
 
 ```
-┌─ Aplikacija OmniRoute ───────────┐        ┌─ Spremljevalni vsebnik codex-app-server ┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                       │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456             │
-│  (+ žeton zmogljivosti)          │  JSON  │  --ws-auth capability-token             │
-│                                  │  RPC   │  samostojno upravlja OpenAI OAuth        │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, samodejno osveževanje) │
-        │ souporablja (nosilci compose)      └─────────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → žeton zmogljivosti WS (priklopljen v oba)
-  codex-appserver-home    → ~/.codex (auth.json zapiše nadzorna plošča,
-                             prebere pa ga codex app-server v spremljevalnem vsebniku)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Spremljevalni vsebnik posluša **samo** v notranjem omrežju compose
-  (`ws://codex-app-server:1456`), zaščiten z žetonom zmogljivosti. **Nikoli** ni
-  objavljen gostitelju ali internetu.
-- Codex CLI je vključen v `omniroute:base`, zato ob zagonu spremljevalnega
-  vsebnika namestitev codex v gostitelju ali uporabnikovem računalniku ni potrebna.
+- Stranska prikolica posluša** samo** v notranjem omrežju za sestavljanje (`ws://codex-app-server:1456`) za žetonom zmogljivosti. Je** nikoli** objavljeno gostitelju ali internetu.
+- Stranska prikolica uporablja `omniroute:cli-no-docker`, zgrajeno iz cilja `runner-cli-no-docker`, ki vključuje Codex CLI.
 
 ## 2. Zagon
 
@@ -52,38 +47,47 @@ nosilcu v skupni rabi `codex-appserver-token`), aplikacija pa isti žeton preber
 prek `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Ročno povezovanje žetona ni
 potrebno.
 
-## 3. Povezava in prijava
+## 3. Connect + prijava
 
-1. Na nadzorni plošči dodajte povezavo za **OpenAI Codex (App-Server)**. Ključ
-   API ali žeton ni potreben (to je ponudnik brez lastnega preverjanja
-   pristnosti — za preverjanje pristnosti skrbi spremljevalni vsebnik).
-2. Če Codex CLI spremljevalnega vsebnika **še ni prijavljen**, preverjanje
-   zdravja povezave prikaže _»izvaja se, vendar ni prijavljen«_ (in ne rdeče
-   napake preverjanja pristnosti). Uporabite **Prijava s ChatGPT**: s tem se v
-   brskalniku izvede standardni OAuth naprave za Codex, nato pa možnost
-   **Uporabi podatke za preverjanje pristnosti** zapiše `~/.codex/auth.json` v
-   nosilec v skupni rabi (ista prijava se uporablja za ponudnika `codex` in
-   `codex-app-server`).
-3. Po prijavi preverjanje zdravja postane zeleno (preveri tako `/readyz` **kot**
-   `account/read` — torej, ali se storitev izvaja _in_ ali je prijavljena) in
-   začne delovati.
+1. Na nadzorni plošči dodajte povezavo za**OpenAI Codex (App-Server)** . Ključ ali žeton API ni potreben (to je ponudnik brez avtorizacije — ki si lasti avtorizacijo).
+2. Če je stranska prikolica Codex CLI** še ni prijavljen** , preverjanje stanja povezave poroča _"teče, vendar ni vpisan"_ (ni rdeča napaka pri preverjanju). Uporaba** Prijavite se z ChatGPT** : to zažene standardni Codex device-OAuth v vašem brskalniku in nato zapiše `~/.codex/auth.json` v skupni nosilec prek** Uporabi avt** (ista prijava služi ponudnikom `codex` in `codex-app-server` ).
+3. Po prijavi zaženite preizkus povezave. Zahteva, da `/readyz` vrne HTTP 200 in da je na voljo prenos WebSocket OmniRoute Preiskuje `account/read` in poroča o zahtevi za prijavo, če je znano, da je CLI odjavljen. Neuspešna preiskava računa lahko še vedno pusti test zeleno.
 
-Nadzorna plošča nikoli ne prepiše zdrave obstoječe datoteke
-`~/.codex/auth.json` — zapisuje samo, kadar datoteka manjka ali je njen žeton
-zastarel (vedno se ustvari varnostna kopija).
+Nadzorna plošča nikoli ne zabriše zdravega obstoječega `~/.codex/auth.json` —, piše le, če datoteke ni ali je njen žeton zastarel (vedno se naredi varnostna kopija).
 
-## 4. Scenariji uvedbe
+### Uporaba računa in krediti
 
-- **Upravljavec z že prijavljenim Codex CLI** — priklopite gostiteljski
-  `~/.codex` v spremljevalni vsebnik (`codex-appserver-home`) in preskočite
-  korak prijave.
-- **Javni uporabnik brez lokalno nameščenega codex** — to ni pomembno:
-  spremljevalni vsebnik vsebuje CLI. Uporabnik preverjanje pristnosti opravi
-  samo prek nadzorne plošče.
-- **OmniRoute neposredno na strojni opremi (brez spremljevalnega vsebnika, codex
-  v gostitelju)** — nastavite `OMNIROUTE_CODEX_APPSERVER_WS` na svoj
-  `codex app-server` in zagotovite, da je codex v gostitelju prijavljen; če
-  izvršilna datoteka manjka, se prikaže namig »codex ni nameščen«.
+Odpri** Omejitve ponudnika uporabe →** da si ogledate okna uporabe vpisanega računa Codex App Server, stanje plačanega dobroimetja in kredite za ponastavitev v banki, če jih zagotovi Codex. To deluje tudi za povezave Codex, ki so izrecno konfigurirane za uporabo transporta App Server. Prijavite se na nadzorno ploščo, nato izberite in potrdite bančno dobroimetje v izbirniku kreditov, da ponastavite omejitve uporabe računa App Server. Stranke API potrebujejo poverilnico za upravljanje za seznam ali unovčenje bančnih kreditov. Različice aplikacijskega strežnika ali računi, ki izpustijo podrobnosti o ponastavitvi kredita, lahko prikažejo štetje, ne da bi ponudili ponastavitev.
+
+Potrjena ponastavitev privzeto ne počisti lokalnega ohlajanja kvote OmniRoute za povezavo: ohlajanje teče do konca. Vklopite zastavico funkcije `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`, da jo počistite, in zaklepanje modela Codex kvote družine povezave, takoj ko novo branje iz istega demona in računa sporoči, da je običajna uporaba ponovno dovoljena.
+
+### Vztrajni način
+
+Pošljite `persistent_mode: true` (ali `reasoning.effort: "persistent"`) na `POST /v1/responses`, da pustite, da obrat teče do 24 ur. Strežnik aplikacij mora izvajati Codex CLI 0.178.0 ali novejši, mora biti prijavljen in navesti `persistent` med podprtimi poskusi modela. V nasprotnem primeru zahteva ne uspe s kodo napake `persistent_*` preden se začne vrsta.
+
+Pri zahtevi brez pretakanja dodajte `background: true`, da dobite ID odgovora nazaj, medtem ko vrstica teče. Uporabite ta ID za branje stanja, preklic zavoja ali krmiljenje. Glejte [odzive v ozadju in trajne odzive](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Scenariji uvajanja
+
+- **Operater z že overjenim Codex CLI** — namestite gostitelja `~/.codex` v prikolico (`codex-appserver-home`) in preskočite korak prijave.
+- **Javni uporabnik, kodeks ni nameščen lokalno** — nepomembno: prikolica ima CLI. Uporabnik se avtentificira le prek nadzorne plošče.
+- **Bare-metal OmniRoute (brez prikolice, gostiteljski kodeks)** — usmerite `OMNIROUTE_CODEX_APPSERVER_WS` na svoj `codex app-server` in zagotovite, da je kodeks gostitelja prijavljen; če manjka dvojiška datoteka, se pojavi namig "kodeks ni nameščen".
+
+### Obnovite, ko novejši model odpove
+
+Najprej določite prevoz na prizadeti povezavi. Lokalni Codex CLI konfiguriran za pošiljanje zahtev OmniRoute, je a** stranka** ; preverite njegovo različico na računalniku, kjer ga zaženete. Ponudnik `codex-app-server` (ali povezava `codex`, ki uporablja transport strežnika aplikacij) namesto tega uporablja CLI za konfiguriranim strežnikom aplikacij URL. Preverite ta čas izvajanja, ne drugega `codex` na vaši delovni postaji ali v vsebniku aplikacije OmniRoute. Navadna povezava `codex` z uporabo HTTP ali Responses WebSocket ne uporablja gostitelja CLI za zahteve navzgor.
+
+- **Poslana stranska prikolica Compose:** v imeniku projekta Compose preverite CLI, nameščen v prikolici:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Vaš lasten strežnik aplikacij:** zaženite `codex --version` na svojem gostitelju pod istim uporabnikom in okoljem, ki zažene storitev. Če njegov ukaz za zagon uporablja eksplicitno izvedljivo pot, namesto tega zaženite to izvršljivo datoteko z `--version`.
+
+Če potrdite, da je izvajalno okolje zastarelo, ga posodobite z obstoječim načinom namestitve. Poslana prikolica podeduje natančen zatič `@openai/codex` iz datoteke [Dockerfile](../../Dockerfile), tako da vnovična izdelava istega vira ohrani isto različico CLI. Znova ustvarite stransko prikolico iz združljive slike, ki že vsebuje novejši CLI, ali znova zgradite iz vira z novejšim zatičem, preden jo znova ustvarite. Za gostiteljsko namestitev po posodobitvi izvršljive datoteke znova zaženite storitev strežnika aplikacij. Ponovno preverite različico, preizkusite isto povezavo OmniRoute in znova poskusite isti model.
+
+Zeleni preizkus povezave potrjuje pripravljenost, ni nujno prijava ali dostop do modela. Če isti model še vedno ne deluje, preverite, ali je CLI vpisan in ali je model na voljo tej povezavi in računu, preden domnevate, da je CLI zastarel.
 
 ## 5. Stanovanjski izhod / izhod UDP (dodatek upravljavca, ni priložen)
 

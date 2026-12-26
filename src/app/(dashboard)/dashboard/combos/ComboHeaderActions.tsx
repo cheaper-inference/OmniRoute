@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { z } from "zod";
 import Button from "@/shared/components/Button";
 import { FileTrigger } from "@/shared/components/FileInput";
 import Modal from "@/shared/components/Modal";
@@ -9,8 +10,18 @@ import { useNotificationStore } from "@/store/notificationStore";
 
 type ImportMode = "merge" | "replace";
 
+const importPreviewFileSchema = z.object({
+  _meta: z.unknown().optional(),
+  combos: z.array(z.unknown()).min(1),
+});
+const comboListSchema = z.object({
+  // Legacy restores preserve this value; Replace all treats only literal true as hidden.
+  combos: z.array(z.object({ name: z.string(), isHidden: z.unknown().optional() })),
+});
+type ImportPreviewFile = z.infer<typeof importPreviewFileSchema>;
+
 interface PendingImport {
-  file: { _meta?: unknown; combos: unknown[] };
+  file: ImportPreviewFile;
   total: number;
   fresh: number;
   conflicting: number;
@@ -45,12 +56,11 @@ async function downloadCombosExport(): Promise<void> {
 }
 
 /** Counts shown in the confirmation: entries in the file vs the visible combos already saved. */
-async function summarizeImport(parsed: { _meta?: unknown; combos: unknown[] }) {
+async function summarizeImport(parsed: ImportPreviewFile) {
   const res = await fetch("/api/combos");
-  const data = res.ok ? await res.json() : { combos: [] };
-  const visible = (Array.isArray(data.combos) ? data.combos : []).filter(
-    (combo: { isHidden?: boolean }) => combo.isHidden !== true
-  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { combos } = comboListSchema.parse(await res.json());
+  const visible = combos.filter((combo) => combo.isHidden !== true);
   const existingNames = new Set(visible.map(comboName));
   const names = parsed.combos.map(comboName);
   const conflicting = names.filter((name: string) => existingNames.has(name)).length;
@@ -68,20 +78,39 @@ function useComboImport(onImported: () => void | Promise<void>) {
   const notify = useNotificationStore();
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [importing, setImporting] = useState(false);
+  const previewRevision = useRef(0);
+
+  const clearPreview = () => {
+    setPending(null);
+    return ++previewRevision.current;
+  };
+
+  const rejectFiles = () => {
+    clearPreview();
+    notify.error(t("importCombosInvalidFile"));
+  };
 
   const handleFiles = async (files: File[]) => {
     const file = files[0];
     if (!file) return;
+    const revision = clearPreview();
+    let parsed: ImportPreviewFile;
     try {
-      const parsed = JSON.parse(await file.text());
-      if (!parsed || !Array.isArray(parsed.combos) || parsed.combos.length === 0) {
-        notify.error(t("importCombosInvalidFile"));
-        return;
-      }
-      setPending(await summarizeImport(parsed));
+      parsed = importPreviewFileSchema.parse(JSON.parse(await file.text()));
     } catch (error) {
+      if (revision !== previewRevision.current) return;
       console.log("Error reading combos import file:", error);
       notify.error(t("importCombosInvalidFile"));
+      return;
+    }
+    if (revision !== previewRevision.current) return;
+    try {
+      const preview = await summarizeImport(parsed);
+      if (revision === previewRevision.current) setPending(preview);
+    } catch (error) {
+      if (revision !== previewRevision.current) return;
+      console.log("Error loading combos for import preview:", error);
+      notify.error(t("importCombosFailed"));
     }
   };
 
@@ -118,7 +147,7 @@ function useComboImport(onImported: () => void | Promise<void>) {
     }
   };
 
-  return { pending, setPending, importing, handleFiles, runImport };
+  return { pending, importing, clearPreview, handleFiles, rejectFiles, runImport };
 }
 
 function ImportConfirmModal({
@@ -180,7 +209,8 @@ function ImportConfirmModal({
 export default function ComboHeaderActions({ onCreate, onImported }: ComboHeaderActionsProps) {
   const t = useTranslations("combos");
   const notify = useNotificationStore();
-  const { pending, setPending, importing, handleFiles, runImport } = useComboImport(onImported);
+  const { pending, importing, clearPreview, handleFiles, rejectFiles, runImport } =
+    useComboImport(onImported);
 
   const handleExport = async () => {
     try {
@@ -196,11 +226,11 @@ export default function ComboHeaderActions({ onCreate, onImported }: ComboHeader
       <Button size="sm" variant="secondary" icon="download" onClick={handleExport}>
         {t("exportCombos")}
       </Button>
-      {/* The pick opens the confirm modal at once; a file that is not JSON is reported, not ignored. */}
+      {/* A valid file and a current combo list are both required for confirmation. */}
       <FileTrigger
         accept="application/json,.json"
         onFilesChange={(files) => void handleFiles(files)}
-        onFilesRejected={() => notify.error(t("importCombosInvalidFile"))}
+        onFilesRejected={rejectFiles}
       >
         <Button size="sm" variant="secondary" icon="upload">
           {t("importCombos")}
@@ -212,7 +242,7 @@ export default function ComboHeaderActions({ onCreate, onImported }: ComboHeader
       <ImportConfirmModal
         pending={pending}
         importing={importing}
-        onCancel={() => setPending(null)}
+        onCancel={clearPreview}
         onImport={(mode) => void runImport(mode)}
       />
     </>

@@ -5,7 +5,7 @@
  * vendor/codex-chatgpt-web/bridge.ts — and not silently as "completed", which
  * gives a caller no signal that the output was cut off mid-generation rather
  * than the model actually finishing. An upstream error is a harder failure and
- * still wins: with `hasUpstreamError` emit the failure terminal.
+ * still wins: with `hasUpstreamError`, or a finish_reason "error", emit the failure terminal.
  *
  * Mutates `response` in place and returns the terminal SSE event type to emit.
  */
@@ -15,6 +15,14 @@ export function finalizeResponsesTerminalStatus(
   hasUpstreamError = false
 ): "response.completed" | "response.incomplete" | "response.failed" {
   if (hasUpstreamError) return "response.failed";
+  // A Chat finish_reason "error" with no error object (a bare terminal chunk) is still a failure.
+  if (finishReason === "error") {
+    response.status = "failed";
+    if (!response.error) {
+      response.error = { code: "upstream_error", message: "Upstream finished with an error" };
+    }
+    return "response.failed";
+  }
   const reason =
     finishReason === "length"
       ? "max_output_tokens"

@@ -28,6 +28,8 @@ const {
 } = emptyTurnRetry;
 const { runEmptyTurnRetryLoop } =
   await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
+const { getEmptyTurnsByModel, resetEmptyTurnStats } =
+  await import("../../open-sse/utils/emptyTurnStats.ts");
 const { markEmptyTurnExecution } = await import("../../open-sse/utils/emptyTurnPolicy.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
@@ -305,6 +307,23 @@ function baseDeps(overrides: Partial<LoopDeps>): LoopDeps {
   } as LoopDeps;
 }
 
+test("the replay loop records an empty turn for the stream model at budget exhaustion", async () => {
+  await runEmptyTurnRetryLoop(
+    baseDeps({ model: "m-stream", currentModel: "m-fallback", maxRetries: 0 })
+  );
+
+  const snapshot = getEmptyTurnsByModel();
+  assert.deepEqual(Object.keys(snapshot), ["m-stream"]);
+  assert.equal(snapshot["m-stream"].total, 1);
+  assert.equal(snapshot["m-stream"].bufferedRetry, 1);
+  assert.equal(snapshot["m-stream"].emptyStream, 0);
+});
+
+test("the replay loop records nothing for a turn with usable content", async () => {
+  await runEmptyTurnRetryLoop(baseDeps({ providerResponse: sseResponse(CONTENT_UPSTREAM_TURN) }));
+  assert.deepEqual(getEmptyTurnsByModel(), {});
+});
+
 test("the direct replay loop stops at the existing retry budget", async () => {
   let executions = 0;
   await runEmptyTurnRetryLoop(
@@ -317,6 +336,7 @@ test("the direct replay loop stops at the existing retry budget", async () => {
     })
   );
   assert.equal(executions, 4, "the existing retry budget is not widened");
+  assert.equal(getEmptyTurnsByModel()["gpt-4.1"]?.bufferedRetry, 5);
 });
 
 test("the direct replay loop adopts the turn that carries content", async () => {
@@ -464,6 +484,7 @@ function stubFetch(dispatches: string[], handler: (callIndex: number) => Respons
 }
 
 test.beforeEach(async () => {
+  resetEmptyTurnStats();
   globalThis.fetch = originalFetch;
   setFlag(true);
   await resetStorage();
