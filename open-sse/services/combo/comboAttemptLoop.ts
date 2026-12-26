@@ -46,7 +46,6 @@ import {
   resolveComboCooldownWaitDecision,
   resolveCircuitOpenWaitDecision,
   isTransientComboCooldownReason,
-  type ResolveComboCooldownDecisionResult,
 } from "./comboCooldownRetry.ts";
 import {
   computeClosestRetryAfter,
@@ -72,6 +71,7 @@ import { buildComboDiag } from "./executeTargetClassify.ts";
 import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
+import { noteModelLock, resolveWaitWithFreedModels } from "./observedModelLocks.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
 
@@ -247,6 +247,7 @@ export async function dispatchWithCooldownRetry(opts: {
     setTry = 0;
     state.lastError = null;
     state.earliestRetryAfter = null;
+    state.observedModelLocks = undefined;
     state.lastStatus = null;
     state.skippedForCircuitOpen = false;
     state.earliestCircuitOpenRetryMs = 0;
@@ -506,6 +507,7 @@ export async function dispatchWithCooldownRetry(opts: {
               }
               return;
             }
+            noteModelLock(state, state.orderedTargets[i], lookupComboModelLockout);
             if (res && !anySuccess) {
               if (res.ok) {
                 anySuccess = true;
@@ -1006,7 +1008,7 @@ export async function dispatchWithCooldownRetry(opts: {
         extra.comboCooldownWaitEnabled &&
         state.earliestRetryAfter
       ) {
-        const decision: ResolveComboCooldownDecisionResult = resolveComboCooldownWaitDecision({
+        const decision = resolveWaitWithFreedModels(state, lookupComboModelLockout, {
           targets: state.orderedTargets,
           earliestRetryAfter: state.earliestRetryAfter,
           attempt: extra.comboCooldownAttempt.current,

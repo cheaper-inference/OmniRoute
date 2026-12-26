@@ -180,6 +180,8 @@ export interface ResolveComboCooldownDecisionInput {
   ) => ComboCooldownLockInfo | null;
   /** Derives the wait (ms) from the retry-after hint (computeClosestRetryAfter). */
   computeWaitMs: (retryAfter: unknown) => number | null;
+  /** Reason of a target whose lock already ran out (findFreedModel). */
+  freedReason?: string | null;
 }
 
 export interface ResolveComboCooldownDecisionResult extends ShouldWaitForComboCooldownResult {
@@ -204,7 +206,8 @@ export const COMBO_COOLDOWN_WAIT_MARGIN_MS = 50;
  * remaining time is authoritative (it already folds in a longer upstream hint
  * via selectLockoutCooldownMs), and we honor an even longer hint if present. The
  * ceiling check in shouldWaitForComboCooldown then gates on that real duration,
- * so only genuinely SHORT cooldowns are waited. Pure given the injected
+ * so only genuinely SHORT cooldowns are waited. A target that already came back
+ * (`freedReason`) needs only the margin, whatever the others still ask for. Pure given the injected
  * `lookupLock`/`computeWaitMs` — no I/O, no clock — so it is unit-testable.
  */
 export function resolveComboCooldownWaitDecision(
@@ -218,10 +221,23 @@ export function resolveComboCooldownWaitDecision(
     settings,
     lookupLock,
     computeWaitMs,
+    freedReason,
   } = input;
 
   // Short-circuit before any lookup when the feature is off.
   if (!settings.enabled) return { wait: false, waitMs: 0, reason: null };
+
+  if (freedReason) {
+    const waitMs = COMBO_COOLDOWN_WAIT_MARGIN_MS;
+    const decision = shouldWaitForComboCooldown({
+      reason: freedReason,
+      waitMs,
+      attempt,
+      budgetLeftMs,
+      settings,
+    });
+    return { ...decision, reason: freedReason };
+  }
 
   let best: { reason: unknown; remainingMs: number } | null = null;
   for (const target of targets) {

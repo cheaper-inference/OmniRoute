@@ -645,6 +645,10 @@ rate limit. Bounded by `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts
 wait that cannot finish before that deadline does not start (#18998): the combo
 answers at once with its terminal response instead of a `COMBO_TIMEOUT` 504.
 
+A target whose lock ran out while a slower target was still refusing is already free,
+so the combo tries it at once instead of waiting for the slower one. If that target
+refuses again, the next wait is for the other targets.
+
 A combo can opt out with `config.comboCooldownWaitEnabled: false`. Only literal
 `false` disables these shared combo waits (post-dispatch cooldown and pre-dispatch
 circuit-open/model-lock waits) and their wait-budget timeout-floor extension.

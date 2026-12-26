@@ -1,0 +1,1 @@
+- **fix(combo):** a combo no longer waits for the slowest model when another one is already free. If a model's short pause ended while the next model was still refusing, the combo sat out the longer pause (up to 90 seconds) before trying anything. It now tries the free model at once, and if that model refuses again it goes back to waiting for the others.

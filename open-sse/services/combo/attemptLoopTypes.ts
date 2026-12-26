@@ -43,6 +43,10 @@ export type AttemptLoopState = {
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
+  /** Temporary model locks seen since the last fresh dispatch, by execution key. */
+  observedModelLocks?: Map<string, import("./observedModelLocks.ts").ObservedModelLock>;
+  /** Targets tried right after their lock ran out; kept until the combo waits for another one. */
+  freedModelsTried?: Set<string>;
   /** Deadline from a target skipped by the credential availability gate. */
   skippedConnectionCooldownUntil?: number;
   comboExpired: boolean;
