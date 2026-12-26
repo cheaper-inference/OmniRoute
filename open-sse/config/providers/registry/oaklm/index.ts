@@ -13,12 +13,19 @@ const EFFORTS: readonly string[] = [
   "ultra",
 ];
 
+// OakLM ends a reply at 16,384 output tokens on these models and at 8,192 on the others.
+const LONG_REPLIES: ReadonlySet<string> = new Set([
+  "deepseek-flash-4.1-cyber",
+  "deepseek-v4.1-flash-1214",
+  "nemotron-3-super-120b",
+]);
+
 function model(id: string, name: string, contextLength = 1000000): RegistryModel {
   return {
     id,
     name,
     contextLength,
-    maxOutputTokens: 8192,
+    maxOutputTokens: LONG_REPLIES.has(id) ? 16384 : 8192,
     toolCalling: true,
     supportsVision: false,
     supportsReasoning: true,
@@ -35,8 +42,8 @@ function model(id: string, name: string, contextLength = 1000000): RegistryModel
  * `GET https://api.oaklm.com/v1/models` needs the API key (401 without one), so `modelsUrl` drives
  * dashboard discovery once a key is saved. The seed is the full list on sale on 2026-12-24.
  *
- * Every model returns at most 8,192 output tokens per reply and the API lowers a higher request to that.
- * PROVIDER_MAX_TOKENS does the same here, so a client sees the limit that really applies.
+ * A reply has at most 8,192 or 16,384 output tokens, depending on the model, and the API lowers a higher
+ * request to that. PROVIDER_MAX_TOKENS holds the higher of the two.
  *
  * Some ids are other vendors' model names, so OakLM is reached only by explicit prefix
  * (`oaklm/<model>`), as modapi and lightning-ai do.

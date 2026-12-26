@@ -67,7 +67,11 @@ test("oaklm seeds text-only chat models with their own windows and accepts other
   );
   for (const model of models) {
     assert.equal(model.contextLength, SEED[model.id][0], model.id);
-    assert.equal(model.maxOutputTokens, 8192, model.id);
+    const long =
+      /^(deepseek-flash-4\.1-cyber|deepseek-v4\.1-flash-1214|nemotron-3-super-120b)$/.test(
+        model.id
+      );
+    assert.equal(model.maxOutputTokens, long ? 16384 : 8192, model.id);
     assert.equal(model.toolCalling, true, model.id);
     assert.equal(model.supportsVision, false, model.id);
     assert.equal(model.supportsReasoning, model.id !== "nemotron-3-super-120b", model.id);
@@ -90,7 +94,7 @@ test("a higher client output limit is lowered to what oaklm accepts", () => {
     return body.max_tokens ?? body.max_completion_tokens;
   };
   for (const field of ["max_tokens", "max_completion_tokens"]) {
-    assert.equal(limitFor(field, 32000), 8192, field);
+    assert.equal(limitFor(field, 32000), 16384, field);
     assert.equal(limitFor(field, 500), 500, field);
   }
 });
