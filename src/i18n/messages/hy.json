@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck բազմագործակալային համակարգող",
       "5dive": "5dive — ինքնուրույն հոսթավորվող կոդավորման գործակալների խումբ․ նույնականացման մեկ պրոֆիլը բոլորին ուղղորդում է դեպի OmniRoute",
       "whycodes": "WhyCodes ինքնավար CLI գործակալ՝ OpenAI-համատեղելի հիմնական URL-ով",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp կոդավորման գործակալ — մաքսային մատակարար ~/-ի միջոցով:vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp կոդավորման գործակալ — հատուկ մատակարար ~/.vibe/config.toml ֆայլի միջոցով",
       "zed": "Zed կոդի խմբագիր — ներկառուցված գործակալ OpenAI-համատեղելի մատակարարի միջոցով"
     },
     "guides": {

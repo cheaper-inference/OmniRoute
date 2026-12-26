@@ -1,0 +1,1 @@
+- **fix(proxy):** while the proxy assigned to a combo is disabled or failing, requests such as chat are now refused for every account of the providers that combo uses, also outside the combo. Enable the proxy, remove the assignment, or set `PROXY_FAIL_OPEN=true` to let them through ([#24179](https://github.com/cheaper-inference/OmniRoute/pull/24179))

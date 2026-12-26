@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck အေးဂျင့်မျိုးစုံ စီမံညှိနှိုင်းရေးကိရိယာ",
       "5dive": "5dive — ကိုယ်တိုင် host လုပ်ထားသော ကုဒ်ရေးအေးဂျင့်အုပ်စု၊ auth profile တစ်ခုတည်းဖြင့် ၎င်းတို့အားလုံးကို OmniRoute သို့ ချိတ်ဆက်ပေးသည်",
       "whycodes": "OpenAI နှင့် ကိုက်ညီသော base URL ပါသည့် WhyCodes အလိုအလျောက် လုပ်ဆောင်နိုင်သော CLI အေးဂျင့်",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding အေးဂျင့ — စိတ်ကြိုက်ဝန်ဆောင်မှုပေးသူ ~/ မှတဆင့်။vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ကုဒ်ရေးအေးဂျင့် — ~/.vibe/config.toml မှတဆင့် စိတ်ကြိုက် provider",
       "zed": "Zed ကုဒ်တည်းဖြတ်ကိရိယာ — OpenAI နှင့် ကိုက်ညီသော ပံ့ပိုးသူမှတစ်ဆင့် ပါဝင်ပြီးသား အေးဂျင့်"
     },
     "guides": {
