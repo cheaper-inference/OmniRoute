@@ -1,0 +1,1 @@
+- **fix(quality):** the lockfile policy gate now refuses a package whose address in a `package-lock.json` belongs to another package. ([#24150](https://github.com/cheaper-inference/OmniRoute/pull/24150))
