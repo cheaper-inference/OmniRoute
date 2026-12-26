@@ -1,0 +1,7 @@
+{
+  "name": "omniroute-delegation",
+  "version": "1.0.0",
+  "author": { "name": "OmniRoute contributors" },
+  "network": { "hosts": [] },
+  "description": "Run independent read-only analyses and resolve their questions in this Claude Code session."
+}

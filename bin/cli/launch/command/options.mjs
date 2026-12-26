@@ -35,6 +35,14 @@ const LAUNCH_OPTIONS = [
   ["--tag <name>", "session tag for logs and cost"],
   ["--no-summary", "skip the usage/cost summary on exit (OMNIROUTE_LAUNCH_SUMMARY=0)"],
   ["--set-default", "save the chosen model as this tool's default"],
+  [
+    "--max-delegation",
+    "Max + delegation for Claude Code (optional read-only agents use extra tokens)",
+  ],
+  [
+    "--delegation-profile <id@revision>",
+    "Use an observed native executor profile with --max-delegation",
+  ],
   ["--private", "also turn off the tool's telemetry and nonessential traffic"],
   ["--list", "list launchable tools: installed, version, tier"],
 ];

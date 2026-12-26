@@ -331,6 +331,45 @@ function modelNote(modelId, settingsJson) {
   return "No model chosen: Claude Code starts on its default; pick an OmniRoute model in /model.";
 }
 
+function applyDelegation(ctx, version, plan) {
+  const directory = ctx.settings.delegationPlugin;
+  if (!directory) return;
+  if (ctx.settings.taskPlugin) {
+    throw new LaunchError(
+      "ConfigConflict",
+      "Max + delegation cannot share a launch with persistent tasks. Use --no-persistent-tasks for this session or launch without --max-delegation."
+    );
+  }
+  if (!version || semverLess(version, [2, 1, 346])) {
+    throw new LaunchError(
+      "ToolVersionTooOld",
+      "Max + delegation requires Claude Code 2.1.346 or newer with mods enabled."
+    );
+  }
+  if (ctx.model?.kind !== "model" || !ctx.model.id) {
+    throw new LaunchError(
+      "ConfigConflict",
+      "Select one direct model. Gateway orchestration keeps control of combos."
+    );
+  }
+  const conflict = ctx.passthroughArgs.find((arg) =>
+    /^(?:--(?:bare|safe-mode|print|model|effort|agent|agents|plugin-dir)|-p)(?:=|$)/.test(arg)
+  );
+  const settings = userSettings(ctx);
+  if (conflict || settings?.disableAllHooks || settings?.allowManagedHooksOnly) {
+    throw new LaunchError(
+      "ConfigConflict",
+      "Max + delegation needs an interactive session with one model, effort and delegation owner."
+    );
+  }
+  plan.notes.push(
+    "Max + delegation requests native max effort. Actual effort depends on the model. Use /omni-delegate to confirm extra token use. If the command is missing, check the local mod policy."
+  );
+  // Keep user arguments, including a literal --, after launch options.
+  const offset = plan.argv.length - ctx.passthroughArgs.length;
+  plan.argv.splice(offset, 0, "--effort", "max", "--plugin-dir", directory);
+}
+
 function managedSettingsPreflight(platform) {
   return {
     kind: "file-json-key",
@@ -387,6 +426,7 @@ function plan(ctx) {
     postExitChecks: [savedModelCheck(settingsJson)],
     modelList: injectModelList(ctx, injected),
   });
+  applyDelegation(ctx, version, result);
   return withTokenSites(result);
 }
 
