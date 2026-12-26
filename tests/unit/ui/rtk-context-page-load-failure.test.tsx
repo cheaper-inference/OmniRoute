@@ -166,6 +166,12 @@ describe("RtkContextPageClient imports (#18074)", () => {
     );
     expect(src).not.toMatch(/from "@\/shared\/components"/);
     expect(src).toContain('from "@/shared/components/Collapsible"');
-    expect(src).toContain('from "@/shared/components/SegmentedControl"');
+    expect(src).toContain('from "../ContextViewMode"');
+    const control = fs.readFileSync(
+      path.join(process.cwd(), "src/app/(dashboard)/dashboard/context/ContextViewMode.tsx"),
+      "utf8"
+    );
+    expect(control).not.toContain('from "@/shared/components"');
+    expect(control).toContain('from "@/shared/components/SegmentedControl"');
   });
 });

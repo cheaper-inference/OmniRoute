@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { PageHeader, SectionHeader } from "@omniroute/ui-kit/page-header";
 import Collapsible from "@/shared/components/Collapsible";
-import SegmentedControl from "@/shared/components/SegmentedControl";
+import ContextViewMode from "../ContextViewMode";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Checkbox from "@/shared/components/Checkbox";
@@ -437,18 +437,7 @@ export default function RtkContextPageClient() {
         icon={<Icon name="filter_alt" className="text-primary" />}
         title={t("title")}
         description={t("description")}
-        actions={
-          <SegmentedControl
-            semantics="radio"
-            aria-label={t("viewMode")}
-            value={viewMode}
-            onChange={(v) => setViewMode(v as "simple" | "advanced")}
-            options={[
-              { value: "simple", label: t("simpleMode") || "Simple" },
-              { value: "advanced", label: t("advancedMode") || "Advanced" },
-            ]}
-          />
-        }
+        actions={<ContextViewMode t={t} value={viewMode} onChange={setViewMode} />}
       />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
