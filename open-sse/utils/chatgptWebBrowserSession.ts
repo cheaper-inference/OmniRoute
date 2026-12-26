@@ -67,8 +67,24 @@ const ASSISTANT_NODE_SELECTORS = [
   'section[data-turn="assistant"]',
 ];
 
+/** ChatGPT sends a session it no longer accepts to its own login page. */
+function isChatGptWebLoginUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.hostname === "auth.openai.com" || url.pathname.startsWith("/auth/");
+  } catch {
+    return false;
+  }
+}
+
+export type ChatGptWebBrowserCookie = Awaited<
+  ReturnType<import("playwright").BrowserContext["cookies"]>
+>[number];
+
 export interface ChatGptWebBrowserSession {
   url(): string;
+  /** The browser's cookies after a turn, or null when the page is signed out. */
+  readCookies?(): Promise<ChatGptWebBrowserCookie[] | null>;
   start(handlers: ChatGptWebBrowserSessionHandlers): Promise<() => Promise<void>>;
   submitPrompt(request: ChatGptWebBrowserSubmission): Promise<string | void>;
   readRenderedAssistantText?(timeoutMs?: number): Promise<string | null>;
@@ -737,6 +753,19 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     }
   }
 
+  async readCookies(): Promise<ChatGptWebBrowserCookie[] | null> {
+    if (isChatGptWebLoginUrl(this.page.url())) return null;
+    return this.page.context().cookies();
+  }
+
+  private assertSignedIn(): void {
+    if (!isChatGptWebLoginUrl(this.page.url())) return;
+    throw new Error(
+      "ChatGPT Web is signed out: ChatGPT no longer accepts the stored credentials. " +
+        "Save a new login for this connection."
+    );
+  }
+
   async submitPrompt(request: ChatGptWebBrowserSubmission): Promise<string> {
     if (!this.selection) throw new Error("ChatGPT Web direct request requires a model selection");
     requireFirstPartyUrl(this.page.url());
@@ -928,8 +957,15 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     await this.page.waitForTimeout(COMPOSER_SETTLE_MS);
     const afterReload = await visibleNow();
     if (afterReload) return afterReload;
+    this.assertSignedIn();
     const retry = this.page.locator(combinedSelector).first();
-    await retry.waitFor({ state: "visible", timeout: COMPOSER_WAIT_TIMEOUT_MS });
+    try {
+      await retry.waitFor({ state: "visible", timeout: COMPOSER_WAIT_TIMEOUT_MS });
+    } catch (error) {
+      // The redirect to the login page can come after the page has loaded.
+      this.assertSignedIn();
+      throw error;
+    }
     return retry;
   }
 
