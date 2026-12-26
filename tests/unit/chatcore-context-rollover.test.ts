@@ -37,7 +37,7 @@ test.before(async () => {
     const tool = {
       id: "read_1",
       type: "function",
-      function: { name: RETRIEVE_TOOL.function.name, arguments: JSON.stringify({ hash }) },
+      function: { name: "context_archive_retrieve", arguments: JSON.stringify({ hash }) },
     };
     const needBlock =
       gatewayTest && !!hash && !upstreamPayload?.messages?.some((m) => m.role === "tool");
@@ -51,7 +51,7 @@ test.before(async () => {
                   delta: {
                     role: "assistant",
                     tool_calls: [
-                      { index: 0, ...tool, function: { name: "omniroute_ccr_", arguments: "" } },
+                      { index: 0, ...tool, function: { name: "context_archive_", arguments: "" } },
                     ],
                   },
                   finish_reason: null,
@@ -147,16 +147,13 @@ function buildHistory(turns: number) {
   return messages;
 }
 
-// A client-provided tool keeps ownership of retrieval.
-const RETRIEVE_TOOL = { type: "function", function: { name: "omniroute_ccr_retrieve" } };
-
 function run(
   messages: Array<{ role: string; content: string }>,
   {
     keyEngines,
-    authenticated = false,
+    authenticated = true,
     stream = false,
-    withRetrieveTool = true,
+    withRetrieveTool = false,
     compressionHeader,
   }: {
     authenticated?: boolean;
@@ -172,7 +169,9 @@ function run(
     model: TEST_MODEL,
     messages,
     stream,
-    ...(withRetrieveTool ? { tools: [RETRIEVE_TOOL] } : {}),
+    ...(withRetrieveTool
+      ? { tools: [{ type: "function", function: { name: "omni_tools__omniroute_ccr_retrieve" } }] }
+      : {}),
   };
   return handleChatCore({
     body,
@@ -272,7 +271,7 @@ test("an excluded model keeps the normal pipeline (no CCR archive markers)", asy
   assert.doesNotMatch(upstreamText(), /\[CCR context rollover\]/);
 });
 
-test("an anonymous caller without a retrieve tool keeps the normal pipeline", async () => {
+test("an anonymous caller with a legacy tool keeps the normal pipeline", async () => {
   process.env[ENV_CONTEXT_LIMIT] = "10000";
   await updateCompressionSettings({
     enabled: true,
@@ -281,7 +280,7 @@ test("an anonymous caller without a retrieve tool keeps the normal pipeline", as
   });
   upstreamPayload = null;
 
-  const result = await run(buildHistory(15), { withRetrieveTool: false });
+  const result = await run(buildHistory(15), { authenticated: false, withRetrieveTool: true });
 
   assert.equal(result.success, true, String((result as { error?: string }).error));
   assert.doesNotMatch(upstreamText(), /\[CCR context rollover\]/);
@@ -321,7 +320,7 @@ test("global compression off leaves the history intact even with rollover config
   assert.equal(upstreamPayload.messages?.length, messages.length);
 });
 
-test("one receipt target covers archiving and prompt cleanup, using the advertised tool name", async () => {
+test("gateway owns retrieval even when the client offers a legacy tool", async () => {
   process.env[ENV_CONTEXT_LIMIT] = "10000";
   await updateCompressionSettings({
     enabled: true,
@@ -342,16 +341,10 @@ test("one receipt target covers archiving and prompt cleanup, using the advertis
   const before = count();
   const messages = buildHistory(15);
   messages.at(-1)!.content = "question  \n\n\nanswer";
-  const original = RETRIEVE_TOOL.function.name;
-  try {
-    RETRIEVE_TOOL.function.name = "omni_tools__omniroute_ccr_retrieve";
-    assert.equal((await run(messages)).success, true);
-    assert.match(upstreamText(), /actual omni_tools__omniroute_ccr_retrieve tool call/);
-    assert.equal(count() - before, 1);
-    assert.equal(upstreamPayload?.messages?.at(-1)?.content, "question\n\nanswer");
-  } finally {
-    RETRIEVE_TOOL.function.name = original;
-  }
+  assert.equal((await run(messages, { withRetrieveTool: true })).success, true);
+  assert.match(upstreamText(), /actual context_archive_retrieve tool call/);
+  assert.equal(count() - before, 1);
+  assert.equal(upstreamPayload?.messages?.at(-1)?.content, "question\n\nanswer");
 });
 
 test("explicit API-key plans override rollover before archive storage", async () => {
@@ -386,13 +379,13 @@ for (const stream of [false, true]) {
       assert.equal(result.success, true, String((result as { error?: string }).error));
       const answer = await result.response.text();
       assert.ok(answer.includes("ok"), answer.slice(0, 180));
-      assert.doesNotMatch(answer, /omniroute_ccr_retrieve|retrieve hash=|read_1/);
+      assert.doesNotMatch(answer, /context_archive_retrieve|retrieve hash=|read_1/);
       const wire = upstreamPayload as unknown as {
         tools?: Array<{ function: { name: string } }>;
         messages: Array<{ role: string; content: string }>;
       };
       assert.equal(
-        wire.tools?.filter((t) => t.function.name === "omniroute_ccr_retrieve").length,
+        wire.tools?.filter((t) => t.function.name === "context_archive_retrieve").length,
         1
       );
       assert.equal(
@@ -407,6 +400,21 @@ for (const stream of [false, true]) {
     }
   });
 }
+
+test("private retrieval requires an owner and an available tool name", async () => {
+  const { eligibleChat } = await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const body = { messages: buildHistory(15) };
+  assert.equal(eligibleChat(body, undefined), false);
+  assert.equal(eligibleChat({ ...body, tool_choice: "none" }, "owner"), false);
+  assert.equal(
+    eligibleChat(
+      { ...body, tools: [{ type: "function", function: { name: "context_archive_retrieve" } }] },
+      "owner"
+    ),
+    false
+  );
+  assert.equal(eligibleChat(body, "owner"), true);
+});
 
 test("private retrieval only reads hashes minted for this request and owner", async () => {
   const { attachRetrieval, runRetrieval, eligibleChat } =
@@ -447,7 +455,7 @@ test("private retrieval only reads hashes minted for this request and owner", as
                           id: "call",
                           type: "function",
                           function: {
-                            name: "omniroute_ccr_retrieve",
+                            name: "context_archive_retrieve",
                             arguments: JSON.stringify({ hash }),
                           },
                         },
@@ -483,7 +491,7 @@ test("gateway tools appear only when a request actually rolls over", async () =>
     );
     assert.doesNotMatch(
       JSON.stringify(upstreamPayload),
-      /omniroute_ccr_retrieve|CCR context rollover|CCR retrieve hash=/
+      /context_archive_retrieve|CCR context rollover|CCR retrieve hash=/
     );
   }
 });
@@ -518,8 +526,30 @@ test("gateway passes unrelated tools through and bounds repeated lookups", async
   assert.match(await external.response.text(), /get_weather/);
   assert.equal(ctx.state.attempts, 0);
   await assert.rejects(
-    runRetrieval(ctx.body, ctx.state, async () => reply("omniroute_ccr_retrieve")),
+    runRetrieval(ctx.body, ctx.state, async () => reply("context_archive_retrieve")),
     /limit reached/
   );
   assert.equal(ctx.state.attempts, 3);
+});
+
+test("a private lookup cannot silently displace an external tool call", async () => {
+  const { attachRetrieval, runRetrieval } =
+    await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const hash = "b".repeat(24);
+  const request = {
+    messages: [{ role: "assistant", content: "[CCR retrieve hash=" + hash + " chars=20]" }],
+  };
+  const ctx = attachRetrieval({ messages: [] }, request, "mixed", 10000, () => 1)!;
+  const calls = ["context_archive_retrieve", "get_weather"].map((name) => ({
+    type: "function",
+    id: name,
+    function: { name, arguments: JSON.stringify({ hash }) },
+  }));
+  await assert.rejects(
+    runRetrieval(ctx.body, ctx.state, async () => ({
+      response: Response.json({ choices: [{ message: { role: "assistant", tool_calls: calls } }] }),
+    })),
+    /separate from external/
+  );
+  assert.equal(ctx.state.attempts, 0);
 });

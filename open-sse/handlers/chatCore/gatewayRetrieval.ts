@@ -8,7 +8,7 @@ import type { ChatCoreExecutorResult } from "./executeProviderRequest.ts";
 
 type Body = Record<string, unknown>;
 type Call = { id: string; type: "function"; function: { name: string; arguments: string } };
-const name = "omniroute_ccr_retrieve";
+const name = "context_archive_retrieve";
 const tool = {
   type: "function",
   function: {
@@ -31,7 +31,9 @@ export function eligibleChat(body: Body, owner: unknown) {
     (!body.tool_choice || body.tool_choice === "auto") &&
     !body.functions &&
     !body.function_call &&
-    (!body.tools || Array.isArray(body.tools))
+    (!body.tools ||
+      (Array.isArray(body.tools) &&
+        !body.tools.some((t) => (t?.function?.name ?? t?.name) === name)))
   );
 }
 function hashes(body: Body) {

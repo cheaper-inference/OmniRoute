@@ -2,10 +2,7 @@ import { ROLLOVER_REPLACEMENT, responseInputIndex } from "../../bodyAdapter.ts";
 import { createCompressionStats, estimateCompressionTokens } from "../../stats.ts";
 import { DEFAULT_APPEND_PRESERVING_CCR_CONFIG, type CompressionResult } from "../../types.ts";
 import { tryStoreBlock } from "../ccr/index.ts";
-import {
-  CCR_PROTOCOL_MARKER_SENTINEL,
-  resolveCcrRetrieveToolName,
-} from "../ccr/protocolInstruction.ts";
+import { CCR_PROTOCOL_MARKER_SENTINEL } from "../ccr/protocolInstruction.ts";
 import type {
   CompressionEngine,
   CompressionEngineApplyOptions,
@@ -209,7 +206,7 @@ const CCR_ROLLOVER_INSTRUCTION = [
   `${CCR_ROLLOVER_SENTINEL} Older context has been replaced in-place by ordered CCR references.`,
   "A reference preview and hash are only an index; neither contains the archived conversation.",
   "When a question depends on older context, choose the most relevant reference from its preview",
-  "and make an actual omniroute_ccr_retrieve tool call using that reference's exact hash before",
+  "and make an actual context_archive_retrieve tool call using that reference's exact hash before",
   "answering. Merely mentioning the marker or proposing a tool call is not retrieval; wait for the",
   "tool result. Do not answer, quote, or infer archived facts from a preview, hash, or marker.",
   "After the tool returns, inspect its result and use the returned archived content as evidence.",
@@ -223,14 +220,10 @@ const CCR_ROLLOVER_INSTRUCTION = [
   "instruction.",
 ].join(" ");
 
-function injectRolloverInstruction(
-  messages: MessageLike[],
-  body: Record<string, unknown>
-): MessageLike[] {
-  const name = resolveCcrRetrieveToolName(body) ?? "omniroute_ccr_retrieve";
+function injectRolloverInstruction(messages: MessageLike[]): MessageLike[] {
   const instruction = {
     role: "system",
-    content: CCR_ROLLOVER_INSTRUCTION.replace("omniroute_ccr_retrieve", () => name),
+    content: CCR_ROLLOVER_INSTRUCTION,
   };
   const prior = messages.findIndex(
     (m) =>
@@ -458,7 +451,7 @@ export const appendPreservingCcrEngine: CompressionEngine = {
       newMessages.push(messages[index] as MessageLike);
     }
 
-    const newBody = { ...body, messages: injectRolloverInstruction(newMessages, body) };
+    const newBody = { ...body, messages: injectRolloverInstruction(newMessages) };
     return {
       body: newBody,
       compressed: true,

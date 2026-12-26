@@ -4,7 +4,7 @@
  * When `compression.contextRollover.enabled` is on, the `append-preserving-ccr` engine owns
  * context handling for every target except the excluded models: once the request reaches its
  * trigger share of the model input budget, old history is archived into ordered CCR markers
- * (retrievable with `omniroute_ccr_retrieve`) while the recent tail stays direct. Because the
+ * (retrievable with `context_archive_retrieve`) while the recent tail stays direct. Because the
  * archive is deterministic, the replayed prefix stays byte-stable between turns, which keeps the
  * provider's KV/prompt cache warm. The optional `currentPromptPipeline` runs regular engines
  * on the newest user prompt only, never on the replayed prefix.
@@ -15,8 +15,8 @@
  * after the rollover (e.g. a retained tail larger than the window) is compacted like any other
  * request instead of being rejected or forwarded oversized.
  *
- * Client-advertised tools stay client-owned. Authenticated OpenAI chat requests can
- * instead use gateway retrieval only when the engine creates references.
+ * Authenticated OpenAI chat requests can
+ * use gateway retrieval only when the engine creates references.
  *
  * The engine is resolved through the compression engine registry, like every other engine.
  */
@@ -24,7 +24,7 @@
 import { registerBuiltinCompressionEngines } from "../../services/compression/engines/index.ts";
 import { getCompressionEngine } from "../../services/compression/engines/registry.ts";
 import { adaptBodyForCompression } from "../../services/compression/bodyAdapter.ts";
-import { callerSupportsCcrRetrieve } from "../../services/compression/engines/ccr/protocolInstruction.ts";
+
 import { applyCurrentPromptPipeline } from "../../services/compression/contextRollover/currentPrompt.ts";
 import { isContextRolloverTarget } from "../../services/compression/contextRollover/scope.ts";
 import type {
@@ -53,13 +53,12 @@ export function resolveContextRolloverActivation(input: {
   apiKeyCompressionEnabled: boolean;
   compressionHeader: string | null | undefined;
   body: Record<string, unknown> | null | undefined;
-  gatewayCapable?: boolean;
+  gatewayCapable: boolean;
 }): boolean {
   if (!input.settings?.enabled || input.compressionExcluded || !input.apiKeyCompressionEnabled)
     return false;
   if (input.compressionHeader?.trim().toLowerCase() === "off") return false;
-  if (!input.body || (!input.gatewayCapable && !callerSupportsCcrRetrieve(input.body)))
-    return false;
+  if (!input.body || !input.gatewayCapable) return false;
   return isContextRolloverTarget(input.settings?.contextRollover, {
     provider: input.provider,
     model: input.model,

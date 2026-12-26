@@ -1710,6 +1710,7 @@ async function handleChatCoreInner({
   // concrete last-resort budget guard enabled for requests that still exceed the window.
   let contextRolloverActive = false;
   let gatewayRetrieval: GatewayRetrieval | undefined;
+  let rolloverDuration = 0;
   let preparedRollover: Awaited<ReturnType<typeof applyContextRollover>> | undefined;
   // Keep the LiveZone prefix intact during the proactive pass.
   // Last-resort compaction at the concrete context ceiling remains enabled.
@@ -2030,23 +2031,9 @@ async function handleChatCoreInner({
       // An explicit key selection (including []) replaces the global prompt plan.
       // Decide before rollover can store a single block.
       const inheritsPromptPlan = apiKeyInfo?.compressionEngines == null;
-      contextRolloverActive =
-        inheritsPromptPlan &&
-        resolveContextRolloverActivation({
-          settings: compressionSettings,
-          provider,
-          model: effectiveModel,
-          compressionExcluded,
-          apiKeyCompressionEnabled,
-          compressionHeader,
-          body: body as Record<string, unknown> | null,
-        });
-      // A private tool belongs only to a real archive. Probe before taking over
-      // compression so short chats and clients with their own CCR keep the original path.
       const ownerId = (apiKeyInfo as { id?: string } | null)?.id;
       if (
         inheritsPromptPlan &&
-        !contextRolloverActive &&
         compressionSettings?.contextRollover?.enabled &&
         contextLimitEnforced &&
         targetFormat === FORMATS.OPENAI &&
@@ -2070,6 +2057,7 @@ async function handleChatCoreInner({
           modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
           provider,
         });
+        const rolloverStarted = performance.now();
         const probe = await applyContextRollover({
           body,
           config: compressionSettings.contextRollover,
@@ -2081,6 +2069,7 @@ async function handleChatCoreInner({
           requestMaxTokens: reserve,
           log,
         });
+        rolloverDuration = Math.round(performance.now() - rolloverStarted);
         if (probe.archiveStats) {
           const attached = attachRetrieval(
             body,
@@ -2238,20 +2227,8 @@ async function handleChatCoreInner({
         modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
         provider,
       });
-      if (contextRolloverActive && compressionSettings?.contextRollover) {
-        const rolloverStarted = performance.now();
-        const rollover =
-          preparedRollover ??
-          (await applyContextRollover({
-            body: compressionInputBody,
-            config: compressionSettings.contextRollover,
-            provider,
-            model: effectiveModel,
-            principalId: apiKeyInfo?.id ? String(apiKeyInfo.id) : undefined,
-            modelContextLimit: contextLimitEnforced ? contextLimit : null,
-            requestMaxTokens,
-            log,
-          }));
+      if (preparedRollover && compressionSettings?.contextRollover) {
+        const rollover = preparedRollover;
         if (rollover.changed) {
           body = rollover.body as typeof body;
           estimatedTokens = estimateTokens(body?.messages ?? body?.input ?? []);
@@ -2265,7 +2242,7 @@ async function handleChatCoreInner({
               ...(rollover.currentPromptStats?.techniquesUsed ?? []),
             ],
             undefined,
-            Math.round(performance.now() - rolloverStarted)
+            rolloverDuration
           );
           stats.engine = rollover.archiveStats ? "append-preserving-ccr" : "current-prompt";
           const saved = Math.max(0, stats.originalTokens - stats.compressedTokens);
