@@ -18,7 +18,12 @@ import {
 import { abortedVideoResult } from "./abort.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { parseBase64DataUrl } from "../../utils/dataUrl.ts";
-import { fetchUntrustedRemoteImage } from "../../utils/remoteMediaFetch.ts";
+import {
+  UPSTREAM_MEDIA_LIMITS,
+  downloadUpstreamMedia,
+  fetchUntrustedRemoteImage,
+  upstreamMediaErrorText,
+} from "../../utils/remoteMediaFetch.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
   type FetchWithDispatcherOptions,
@@ -122,6 +127,25 @@ function parseVideoDataUri(raw: string): { data: string; mimeType: string } | nu
   return { mimeType, data: parsed.data };
 }
 
+/**
+ * Inputs the interaction would drop. Refusing them before the submit keeps the caller from paying
+ * for a video made without them. Returns the 400 message, or null when every input can be sent.
+ */
+function findUnsupportedInput(body: Body): string | null {
+  const videos = VIDEO_KEYS.map((key) => body[key]).filter((v) => v != null && v !== "");
+  if (videos.some((v) => typeof v !== "string" || !parseVideoDataUri(v.trim()))) {
+    return "Gemini Omni accepts an input video only as a base64 data URI (data:video/mp4;base64,...), not as a link";
+  }
+  const refs = Array.isArray(body.reference_images) ? body.reference_images.length : 0;
+  if (refs > MAX_REFERENCE_IMAGES) {
+    return `Gemini Omni accepts up to ${MAX_REFERENCE_IMAGES} reference_images, got ${refs}`;
+  }
+  if (refs > 0 && firstString(body, [...START_IMAGE_KEYS, ...END_IMAGE_KEYS])) {
+    return "Gemini Omni cannot combine reference_images with a start or end image; send one or the other";
+  }
+  return null;
+}
+
 function assertValidMp4(buf: Buffer): void {
   if (buf.length < 12 || buf.subarray(4, 8).toString("ascii") !== "ftyp") {
     throw new Error("Gemini Omni video payload is not a valid MP4 (missing ftyp header)");
@@ -141,10 +165,7 @@ function nonEmptyString(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
 }
 
-function resolveInteractionsImageMime(img: {
-  buffer?: Buffer;
-  contentType?: string;
-}): string {
+function resolveInteractionsImageMime(img: { buffer?: Buffer; contentType?: string }): string {
   const declared = typeof img.contentType === "string" ? img.contentType.trim().toLowerCase() : "";
   if (INTERACTIONS_IMAGE_MIMES.has(declared)) return declared;
   return img.buffer ? sniffImageMime(img.buffer) : "image/png";
@@ -201,7 +222,7 @@ async function appendReferenceImages(
   signal: AbortSignal | null
 ): Promise<number> {
   let refCount = 0;
-  for (const item of rawRefs.slice(0, MAX_REFERENCE_IMAGES)) {
+  for (const item of rawRefs) {
     const { src, label } = extractRefEntry(item);
     if (!src) continue;
     if (label) input.push({ type: "text", text: label });
@@ -258,6 +279,62 @@ function isTrustedGeminiDownloadOrigin(url: URL, baseUrl: string): boolean {
   return host === "generativelanguage.googleapis.com" || host.endsWith(".googleapis.com");
 }
 
+/** Read a download from Google's own hosts, refusing it once it passes the shared video cap. */
+async function readCappedVideo(res: Response): Promise<Buffer> {
+  const { maxBytes } = UPSTREAM_MEDIA_LIMITS.video;
+  const tooLarge = `Remote media exceeds ${maxBytes} byte limit`;
+  if (Number(res.headers.get("content-length")) > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error(tooLarge);
+  }
+  const reader = res.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
+    total += part.value.byteLength;
+    if (total > maxBytes) {
+      await reader?.cancel().catch(() => {});
+      throw new Error(tooLarge);
+    }
+    chunks.push(part.value);
+  }
+  return Buffer.concat(chunks, total);
+}
+
+/**
+ * Files on Google's own hosts need the API key, which downloadUpstreamMedia never sends, so those
+ * hops are fetched here. The first hop to any other host goes through downloadUpstreamMedia, which
+ * sends no key and allows only public HTTPS addresses.
+ */
+async function fetchGeminiOmniVideo(
+  uri: string,
+  baseUrl: string,
+  apiKey: string,
+  signal: AbortSignal | null
+): Promise<Buffer> {
+  let url = new URL(uri);
+  for (let hop = 0; isTrustedGeminiDownloadOrigin(url, baseUrl); hop += 1) {
+    const res = await fetch(url.toString(), {
+      method: "GET",
+      headers: { "x-goog-api-key": apiKey },
+      redirect: "manual",
+      signal: signal ?? undefined,
+    });
+    if (!REDIRECT_STATUSES.has(res.status)) {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return readCappedVideo(res);
+    }
+    const location = res.headers.get("location");
+    if (!location || hop >= MAX_DOWNLOAD_REDIRECTS) throw new Error("redirect failed");
+    url = new URL(location, url);
+  }
+  const { buffer } = await downloadUpstreamMedia(url.toString(), {
+    ...UPSTREAM_MEDIA_LIMITS.video,
+    signal,
+  });
+  return buffer;
+}
+
 async function downloadGeminiOmniVideo({
   uri,
   baseUrl,
@@ -269,55 +346,16 @@ async function downloadGeminiOmniVideo({
   apiKey: string;
   signal: AbortSignal | null;
 }): Promise<{ buf: Buffer } | { result: VideoJobResult }> {
-  let currentUrl: URL;
   try {
-    currentUrl = new URL(uri);
-  } catch {
+    return { buf: await fetchGeminiOmniVideo(uri, baseUrl, apiKey, signal) };
+  } catch (err) {
+    // An abort or the generation deadline keeps its own status (499 / 504).
+    if (signal?.aborted) throw err;
+    const reason = flattenErrorText(upstreamMediaErrorText(err), "unknown error");
     return {
-      result: { success: false, status: 502, error: "Gemini Omni returned invalid video URI" },
+      result: { success: false, status: 502, error: `Gemini Omni download failed: ${reason}` },
     };
   }
-
-  for (let hop = 0; hop <= MAX_DOWNLOAD_REDIRECTS; hop += 1) {
-    if (currentUrl.protocol !== "https:") {
-      return {
-        result: { success: false, status: 502, error: "Gemini Omni video URI must use HTTPS" },
-      };
-    }
-    const headers: Record<string, string> = isTrustedGeminiDownloadOrigin(currentUrl, baseUrl)
-      ? { "x-goog-api-key": apiKey }
-      : {};
-    const dlRes = await fetch(currentUrl.toString(), {
-      method: "GET",
-      headers,
-      redirect: "manual",
-      signal: signal ?? undefined,
-    });
-    if (REDIRECT_STATUSES.has(dlRes.status)) {
-      const location = dlRes.headers.get("location");
-      if (!location || hop === MAX_DOWNLOAD_REDIRECTS) {
-        return {
-          result: { success: false, status: 502, error: "Gemini Omni download redirect failed" },
-        };
-      }
-      currentUrl = new URL(location, currentUrl);
-      continue;
-    }
-    if (!dlRes.ok) {
-      return {
-        result: {
-          success: false,
-          status: 502,
-          error: `Gemini Omni download failed (HTTP ${dlRes.status})`,
-        },
-      };
-    }
-    return { buf: Buffer.from(await dlRes.arrayBuffer()) };
-  }
-
-  return {
-    result: { success: false, status: 502, error: "Gemini Omni download redirect limit exceeded" },
-  };
 }
 
 function collectVideoItems(
@@ -533,7 +571,9 @@ async function resolveVideoBuffer({
 }): Promise<{ buf: Buffer } | { result: VideoJobResult }> {
   if (b64) return { buf: Buffer.from(b64, "base64") };
   if (uri) return downloadGeminiOmniVideo({ uri, baseUrl, apiKey, signal });
-  return { result: { success: false, status: 502, error: "Gemini Omni completed without video output" } };
+  return {
+    result: { success: false, status: 502, error: "Gemini Omni completed without video output" },
+  };
 }
 
 function buildInteractionsPayload(
@@ -576,6 +616,8 @@ async function runGeminiOmni({
 }): Promise<VideoJobResult> {
   const apiKey = resolveGeminiApiKey(credentials);
   if (!apiKey) return { success: false, status: 401, error: "Gemini API key is missing" };
+  const unsupported = findUnsupportedInput(body);
+  if (unsupported) return { success: false, status: 400, error: unsupported };
 
   const baseUrl = (providerConfig.baseUrl || DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, "");
   const scope = createDeadlineScope(clampPollTimeoutMs(body.timeout_ms, 360_000), signal);
