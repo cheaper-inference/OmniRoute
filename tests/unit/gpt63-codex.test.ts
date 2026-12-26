@@ -508,7 +508,10 @@ test("a refused client version is reported only when a newer client would help",
   assert.equal(leg.status, 404);
   const { error } = await leg.json();
   assert.equal(error.message, refusal);
-  assert.equal(isRequestScopedUpstreamFailure({ code: error.code, status: 404 }), true);
+  const { code, type } = error;
+  assert.equal(isRequestScopedUpstreamFailure({ code, type, status: 404 }), true);
+  // The code alone proves nothing: a provider can send it for an account that it refuses.
+  assert.equal(isRequestScopedUpstreamFailure({ code, type: "server_error", status: 403 }), false);
 });
 
 test("discovery keeps a model active for a prerelease client that meets its minimum", () => {

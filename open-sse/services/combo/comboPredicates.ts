@@ -461,9 +461,6 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // restricted key then parked the lane for every unrestricted key during a
   // quota-wall window. Request-scoped: the combo only skips this one target.
   blocked_by_key_policy: true,
-  // The caller's Codex client is too old for the model (handleNoCredentials). Decided locally
-  // from this request's version header: other clients can still use the same accounts.
-  client_version_unsupported: true,
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
