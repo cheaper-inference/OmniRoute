@@ -12,19 +12,66 @@ export function usesCatalogPricing(providerId: string | undefined): boolean {
   return Boolean(REGISTRY[providerId].catalogPricing);
 }
 
-/** Accounts can see different prices for one model. Keep the higher one, so spend is not hidden. */
-function isHigherPrice(next: CatalogModelPricing, current: CatalogModelPricing | undefined) {
-  if (!current) return true;
-  return next.input !== current.input ? next.input > current.input : next.output > current.output;
+/**
+ * The names a provider's prices can be saved under, the one the pricing page uses first. Only
+ * providers with catalog prices have two: for them a table under one name would hide the other.
+ */
+export function pricingKeysOf(provider: string): string[] {
+  for (const { id, alias, catalogPricing } of Object.values(REGISTRY)) {
+    if (catalogPricing && alias && (provider === id || provider === alias)) return [alias, id];
+  }
+  return [provider];
+}
+
+/** Move prices saved under a provider id to the alias, where the catalog prices are. */
+export function withPricingAliases<T extends object>(layer: Record<string, T>): Record<string, T> {
+  const result = { ...layer };
+  for (const key of Object.keys(layer)) {
+    const [alias] = pricingKeysOf(key);
+    if (alias === key) continue;
+    result[alias] = { ...layer[key], ...layer[alias] };
+    delete result[key];
+  }
+  return result;
+}
+
+/** Tokens without a rate of their own are charged at the input rate, so compare with that. */
+function highestOptionalRate(
+  field: "cached" | "cache_creation",
+  a: CatalogModelPricing,
+  b: CatalogModelPricing
+) {
+  if (a[field] === undefined && b[field] === undefined) return {};
+  return { [field]: Math.max(a[field] ?? a.input, b[field] ?? b.input) };
+}
+
+/** Accounts can see different prices for one model. Keep each highest rate: no spend is hidden. */
+function highestRates(a: CatalogModelPricing, b: CatalogModelPricing | undefined) {
+  if (!b) return a;
+  return {
+    input: Math.max(a.input, b.input),
+    output: Math.max(a.output, b.output),
+    ...highestOptionalRate("cached", a, b),
+    ...highestOptionalRate("cache_creation", a, b),
+  };
+}
+
+/** Model ids come from the provider, so the table has no inherited keys such as `constructor`. */
+function emptyTable<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>;
 }
 
 function readProviderPrices(providerId: string): Record<string, CatalogModelPricing> {
+  // A sync that ends after its connection was deleted leaves a row; it must not set a price.
   const rows = getDbInstance()
     .prepare(
-      "SELECT value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key >= ? AND key < ? ORDER BY key"
+      `SELECT value FROM key_value
+       WHERE namespace = 'syncedAvailableModels' AND key >= ? AND key < ?
+         AND substr(key, ?) IN (SELECT id FROM provider_connections)
+       ORDER BY key`
     )
-    .all(`${providerId}:`, `${providerId};`) as Array<{ value?: unknown }>;
-  const prices: Record<string, CatalogModelPricing> = {};
+    .all(`${providerId}:`, `${providerId};`, providerId.length + 2) as Array<{ value?: unknown }>;
+  const prices = emptyTable<CatalogModelPricing>();
   for (const row of rows) {
     let models: unknown;
     try {
@@ -36,7 +83,7 @@ function readProviderPrices(providerId: string): Record<string, CatalogModelPric
     for (const model of models as Array<{ id?: unknown; catalogPricing?: unknown } | null>) {
       if (typeof model?.id !== "string") continue;
       const price = readStoredCatalogPricing(model.catalogPricing);
-      if (price && isHigherPrice(price, prices[model.id])) prices[model.id] = price;
+      if (price) prices[model.id] = highestRates(price, prices[model.id]);
     }
   }
   return prices;
@@ -47,10 +94,7 @@ export function getSyncedCatalogModelPricing(
   provider: string,
   modelId: string
 ): CatalogModelPricing | undefined {
-  const pricing = getSyncedCatalogPricing();
-  const alias = Object.hasOwn(REGISTRY, provider) ? REGISTRY[provider].alias : undefined;
-  const prices = pricing[provider] ?? (alias ? pricing[alias] : undefined);
-  return prices && Object.hasOwn(prices, modelId) ? prices[modelId] : undefined;
+  return getSyncedCatalogPricing()[pricingKeysOf(provider)[0]]?.[modelId];
 }
 
 let memo: { version: number; value: CatalogPricingByProvider } | null = null;
@@ -62,7 +106,7 @@ let memo: { version: number; value: CatalogPricingByProvider } | null = null;
 export function getSyncedCatalogPricing(): CatalogPricingByProvider {
   const version = getModelCatalogCacheVersion();
   if (memo?.version === version) return memo.value;
-  const value: CatalogPricingByProvider = {};
+  const value: CatalogPricingByProvider = emptyTable();
   for (const entry of Object.values(REGISTRY)) {
     if (!entry.catalogPricing) continue;
     const prices = readProviderPrices(entry.id);

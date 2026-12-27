@@ -9,7 +9,7 @@ import {
   getResolvedModelContextOverride,
   isNonChatCatalogSurface,
 } from "@/lib/modelCapabilities";
-import { getSyncedCatalogModelPricing } from "@/lib/db/models/syncedCatalogPricing";
+import { getSyncedCatalogModelPricing, pricingKeysOf } from "@/lib/db/models/syncedCatalogPricing";
 import { getModelCapabilityOverride } from "@/lib/db/modelCapabilityOverrides";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import {
@@ -414,12 +414,12 @@ function resolveCatalogPricing(
   if (!provider || !model) return null;
   const base = resolveBaseCatalogPricing(provider, model, snapshot);
   // #15528: user overrides win per-field over models.dev / LiteLLM / defaults.
-  const user = lookupUserCatalogPricing(
-    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized(),
-    provider,
-    model,
-    findInsensitive
-  );
+  const userPricing =
+    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized();
+  let user: Record<string, number> | null = null;
+  for (const key of pricingKeysOf(provider)) {
+    user ??= lookupUserCatalogPricing(userPricing, key, model, findInsensitive);
+  }
   return user ? { ...(base || {}), ...user } : base;
 }
 

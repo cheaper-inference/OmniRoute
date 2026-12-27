@@ -52,7 +52,7 @@ in this order of precedence (**highest first**):
    `/v1/models`, stored with the model list when it is imported or synced. Only
    for providers whose registry entry sets `catalogPricing`, because catalogs do
    not agree on the unit. Today that is FreeTheAi. When accounts see different
-   prices for a model, the higher one is used.
+   prices for a model, the highest rate of each kind is used.
 3. **models.dev sync** — pricing fetched from `https://models.dev/api.json`
    (the `models_dev_pricing` namespace).
 4. **LiteLLM sync** — prices fetched from LiteLLM's public

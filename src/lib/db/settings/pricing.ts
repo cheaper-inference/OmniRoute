@@ -8,7 +8,11 @@ import { mergeKimiPricingTables, normalizeKimiPricingLayer } from "../../kimiPri
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
 import { invalidateDbCache, pricingCache, registerDbReadCacheLoaders } from "../cacheInvalidation";
-import { getSyncedCatalogPricing } from "../models/syncedCatalogPricing";
+import {
+  getSyncedCatalogPricing,
+  pricingKeysOf,
+  withPricingAliases,
+} from "../models/syncedCatalogPricing";
 import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
@@ -16,6 +20,7 @@ import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
 import { type JsonRecord, toRecord } from "./shared";
 import {
   notifyTierCacheClear,
+  registerTierCatalogPricingFn,
   registerTierDbPricingFn,
 } from "@omniroute/open-sse/services/tierPricingBridge.ts";
 
@@ -131,14 +136,17 @@ async function getPricingLayers(): Promise<PricingLayers> {
   remapHistoricalLitellmRows(litellm);
   return {
     defaults: normalizeKimiPricingLayer(getDefaultPricing()),
-    litellm: normalizeKimiPricingLayer(litellm),
-    modelsDev: normalizeKimiPricingLayer(readPricingNamespace(db, "models_dev_pricing")),
+    litellm: withPricingAliases(normalizeKimiPricingLayer(litellm)),
+    modelsDev: withPricingAliases(
+      normalizeKimiPricingLayer(readPricingNamespace(db, "models_dev_pricing"))
+    ),
     catalog: getSyncedCatalogPricing() as unknown as PricingByProvider,
-    user: normalizeKimiPricingLayer(readPricingNamespace(db, "pricing")),
+    user: withPricingAliases(normalizeKimiPricingLayer(readPricingNamespace(db, "pricing"))),
   };
 }
 
 registerTierDbPricingFn((provider, model) => getPricingForModel(provider, model));
+registerTierCatalogPricingFn(getSyncedCatalogPricing);
 registerDbReadCacheLoaders({
   getPricing: () => getPricing(),
 });
@@ -270,7 +278,7 @@ export async function updatePricing(pricingData: PricingByProvider) {
 
   const nativeUpdate = Object.hasOwn(pricingData, "kimi") || Object.hasOwn(pricingData, "moonshot");
   const previous = nativeUpdate ? normalizeKimiPricingLayer(existing) : existing;
-  const incoming = normalizeKimiPricingLayer(pricingData);
+  const incoming = withPricingAliases(normalizeKimiPricingLayer(pricingData));
   const tx = db.transaction(() => {
     for (const [provider, models] of Object.entries(incoming)) {
       insert.run(provider, JSON.stringify({ ...(previous[provider] || {}), ...models }));
@@ -297,7 +305,8 @@ export async function updatePricing(pricingData: PricingByProvider) {
 export async function resetPricing(provider: string, model?: string) {
   const db = getDbInstance();
 
-  const providers = canonicalKimiProvider(provider) === "kimi" ? ["kimi", "moonshot"] : [provider];
+  const providers =
+    canonicalKimiProvider(provider) === "kimi" ? ["kimi", "moonshot"] : pricingKeysOf(provider);
   db.transaction(() => {
     for (const targetProvider of providers) {
       if (model) {
