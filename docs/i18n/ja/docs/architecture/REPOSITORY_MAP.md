@@ -269,7 +269,7 @@ APIルートは`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 移行ランナー                                                                                                      |
 | `db/adapters/`        | SQLiteドライバー アダプター (better-sqlite3、node:sqlite、bun:sqlite、 sql.js)                                    |
 | `db/repositories/`    | SQLiteリポジトリの実装 (コンボ、プレイグラウンド プリセット、ルーティング設定)                                    |
-| `db/<domain>.ts`      | 約 175 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
+| `db/<domain>.ts`      | 約 213 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint`によって適用される凍結されたESLint抑制                                                    |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs`によってゲートマニフェストがチェックされました                       |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts`の隔離インベントリ                                                         |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs`によってチェックされた正規のSKILL.mdテンプレート              |
 | `quality/release-acceptance.schema.json` | リリース受諾証拠スキーマ— [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)を参照            |
 | `release/`                               | 変更ログの調整と wreq-js ネイティブ マニフェスト、ライセンス インベントリ、および通知                   |
 

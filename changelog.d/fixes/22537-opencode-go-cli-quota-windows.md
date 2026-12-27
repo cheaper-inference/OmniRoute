@@ -1,1 +1,0 @@
-- Show cached OpenCode Go subscription windows in `omniroute usage quota`, preserving zero remaining and renewal times without conflating them with learned rate limits.

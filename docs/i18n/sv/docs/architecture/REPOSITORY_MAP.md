@@ -269,7 +269,7 @@ Moduler på toppnivå värda att veta:
 | `db/migrationRunner/` | Migrationslöpare                                                                                                             |
 | `db/adapters/`        | SQLite drivrutinsadaptrar (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                  |
 | `db/repositories/`    | SQLite -förvarsimplementeringar (kombinationer, förinställningar för lekplats, routingkonfiguration)                         |
-| `db/<domain>.ts`      | Cirka 175 domänmoduler (leverantörer, kombinationer, apiKeys, inställningar, användning, …) — importerar alltid dessa direkt |
+| `db/<domain>.ts`      | Cirka 213 domänmoduler (leverantörer, kombinationer, apiKeys, inställningar, användning, …) — importerar alltid dessa direkt |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Gateinventering och policyer: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frysta ESLint -undertryckningar tillämpas av `npm run lint`                                                          |
 | `quality/gate-manifest.json`             | Gatemanifest kontrollerat av `scripts/quality/gate-manifest.mjs`                                                     |
 | `quality/vitest-exclusions.json`         | Karantäninventering för `vitest.quarantine.config.ts`                                                                |
-| `quality/skill-templates/`               | Kanoniska SKILL.md mallar kontrolleras av `scripts/quality/check-skill-contract.mjs`                                 |
 | `quality/release-acceptance.schema.json` | Bevisschema för release-acceptans — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Ändringsloggavstämningar och wreq-js inbyggda manifest, licensinventering och meddelanden                            |
 

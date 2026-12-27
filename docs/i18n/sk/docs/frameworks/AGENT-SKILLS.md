@@ -143,58 +143,58 @@ Podrobnosti o protokole nájdete v dokumente [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalóg — 45 ID zručností
+## Katalóg — 45 Skill IDs
 
-### Zručnosti API (23)
+### API zručnosti (23)
 
-| ID                     | Oblasť          | Vstupný bod                                                 |
-| :--------------------- | :-------------- | :---------------------------------------------------------- |
-| `omni-auth`            | auth            | Správa autentifikácie a relácií                             |
-| `omni-providers`       | providers       | Správa pripojení poskytovateľov                             |
-| `omni-models`          | models          | Katalóg modelov a ich funkcie                               |
-| `omni-combos-routing`  | combos-routing  | Stratégie kombinovaného smerovania                          |
-| `omni-api-keys`        | api-keys        | Správa kľúčov API                                           |
-| `omni-usage-logs`      | usage-logs      | Záznamy používania a nákladov                               |
-| `omni-budget`          | budget          | Rozpočtové obmedzenia                                       |
-| `omni-settings`        | settings        | Globálne nastavenia                                         |
-| `omni-proxies`         | proxies         | Správa fondu proxy serverov                                 |
-| `omni-cache`           | cache           | Sémantická vyrovnávacia pamäť a vyrovnávacia pamäť promptov |
-| `omni-compression`     | compression     | Mechanizmy kompresie kontextu                               |
-| `omni-context-rtk`     | context-rtk     | Kompresia RTK                                               |
-| `omni-resilience`      | resilience      | Ističe a intervaly obnovenia                                |
-| `omni-cli-tools`       | cli-tools       | REST proxy pre nástroje CLI                                 |
-| `omni-tunnels`         | tunnels         | Správa tunelov                                              |
-| `omni-sync-cloud`      | sync-cloud      | Synchronizácia s cloudom                                    |
-| `omni-db-backups`      | db-backups      | Zálohy databázy                                             |
-| `omni-webhooks`        | webhooks        | Dispečer udalostí webhookov                                 |
-| `omni-mcp`             | mcp             | Server MCP (110 nástrojov, 3 prenosy)                       |
-| `omni-agents-a2a`      | agents-a2a      | Protokol agenta A2A                                         |
-| `omni-version-manager` | version-manager | Správa verzií a aktualizácií                                |
-| `omni-inference`       | inference       | Priama inferencia / dokončovanie                            |
+| ID                     | Oblasť               | Vstupný bod                              |
+| :--------------------- | :------------------- | :--------------------------------------- |
+| `omni-auth`            | auth                 | Správa relácie Auth +                    |
+| `omni-providers`       | poskytovateľov       | Správa pripojenia poskytovateľa          |
+| `omni-models`          | modelov              | Katalóg modelov a možnosti               |
+| `omni-combos-routing`  | kombá-smerovanie     | Kombinované stratégie smerovania         |
+| `omni-api-keys`        | api-keys             | správa kľúčov API                        |
+| `omni-usage-logs`      | denníky používania   | Denníky používania a nákladov            |
+| `omni-budget`          | rozpočtu             | Strážcovia rozpočtu                      |
+| `omni-settings`        | nastavenia           | Globálne nastavenia                      |
+| `omni-proxies`         | proxy                | Správa proxy bazéna                      |
+| `omni-cache`           | cache                | Sémantická vyrovnávacia pamäť príkazov + |
+| `omni-compression`     | kompresia            | Motory na kompresiu kontextu             |
+| `omni-context-rtk`     | kontext-rtk          | RTK kompresia                            |
+| `omni-resilience`      | odolnosť             | Ističe + cooldowny                       |
+| `omni-cli-tools`       | cli-tools            | nástroje CLI REST proxy                  |
+| `omni-tunnels`         | tunely               | Správa tunelov                           |
+| `omni-sync-cloud`      | synchronizačný cloud | Cloud synchronizácia                     |
+| `omni-db-backups`      | db-backups           | Zálohy databázy                          |
+| `omni-webhooks`        | webhooky             | Dispečer udalostí webhooku               |
+| `omni-mcp`             | mcp                  | MCP server (110 nástrojov, 3 transporty) |
+| `omni-agents-a2a`      | agents-a2a           | protokol agenta A2A                      |
+| `omni-version-manager` | správca verzií       | Správa verzií a aktualizácií             |
+| `omni-inference`       | záver                | Priama inferencia / dokončenie           |
 
-### Zručnosti CLI (21)
+### CLI zručnosti (21)
 
-| ID                    | Oblasť             | Koreňový príkaz CLI     |
+| ID                    | Oblasť             | CLI príkazový koreň     |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-serve`           | cli-servis         | `omniroute serve`       |
+| `cli-health`          | cli-zdravie        | `omniroute health`      |
+| `cli-providers`       | cli-poskytovatelia | `omniroute providers`   |
+| `cli-keys`            | klikacie klávesy   | `omniroute keys`        |
+| `cli-models`          | cli-modely         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
+| `cli-resilience`      | cli-odolnosť       | `omniroute resilience`  |
+| `cli-compression`     | cli-kompresia      | `omniroute compression` |
+| `cli-contexts`        | cli-kontexty       | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-použitie  | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-tunel          | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-dávky          | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
@@ -202,7 +202,7 @@ Podrobnosti o protokole nájdete v dokumente [A2A-SERVER.md](./A2A-SERVER.md).
 
 | ID                 | Oblasť           | Vstupný bod                            |
 | :----------------- | :--------------- | :------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Pracovný postup konfigurácie Codex CLI |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfiguračný pracovný postup |
 
 ---
 

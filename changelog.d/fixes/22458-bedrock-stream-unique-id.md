@@ -1,1 +1,0 @@
-- **fix(providers):** native Bedrock streaming now gives each streamed response one unique chunk id, shared by all of its chunks, instead of the same `chatcmpl-bedrock-<model>` id on every reply ([#22458](https://github.com/cheaper-inference/OmniRoute/pull/22458)) — thanks @mynotwo

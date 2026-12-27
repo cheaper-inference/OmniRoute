@@ -298,7 +298,7 @@ Importați întotdeauna datele, sincronizarea, OAuth, competențele, memoria etc
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `services/`       | Cadru pentru servicii încorporate: `ServiceSupervisor.ts` (supervizor generic pentru procese copil, cu blocare a operațiunilor, buffer circular și verificator de stare), `bootstrap.ts` (înregistrare la nivel de proces și pornire automată), `registry.ts` (mapare instrument → supervizor), `apiKey.ts` (depozit de chei AES-256-GCM), `modelSync.ts` (sincronizare periodică a modelelor), `ringBuffer.ts` (buffer circular de loguri de 5 MB), `healthCheck.ts` (sondă HTTP pentru verificarea stării), `types.ts`, `embedWsProxy.ts` (proxy WebSocket), `installers/{ninerouter,cliproxy}.ts`. Consultați `docs/frameworks/EMBEDDED-SERVICES.md`                                                        |
 | `agentSkills/`    | Catalog și generator pentru Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → scrie `skills/{id}/SKILL.md`), `openapiParser.ts` (extrage endpointuri REST din specificația OpenAPI), `cliRegistryParser.ts` (extrage subcomenzi CLI din bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Utilizat de rutele REST (`/api/agent-skills/*`), instrumentele MCP (`omniroute_agent_skills_*`) și abilitatea A2A `list-capabilities`. Consultați [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Cadru pentru abilități: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, precum și `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `skills/`         | Cadrul de aptitudini: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `spend/`          | `batchWriter.ts` (buffer cu scriere ulterioară)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Sincronizare în cloud)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `system/`         | Ajutoare la nivel de sistem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -455,18 +455,18 @@ procesarea solicitărilor, executori, translatori, servicii, transformator și s
 
 ```
 open-sse/
-├── index.ts                Exporturi publice
-├── package.json            Manifestul spațiului de lucru
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Registre de furnizori, profiluri de antet, identitate, …
-├── handlers/               Gestionare solicitări (chat, embeddings, audio, imagine, …)
-├── executors/              170 de module de executori pentru furnizori (clase de executori + ajutoare per furnizor)
-├── translator/             Conversia formatelor (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Transformator de flux pentru Responses API ↔ Chat Completions
-├── services/               Peste 80 de module de servicii (combinații, fallback, cote, identitate, …)
-├── utils/                  Ajutoare pentru streaming, client TLS, AWS SigV4, fetch prin proxy, …
-└── mcp-server/             Server MCP (3 transporturi, 33 de domenii, 110 instrumente)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -491,19 +491,12 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 de module de executori de nivel superior (`*.ts`, cu excepția `base.ts`, `index.ts` și a testelor — numărul este măsurat de
-`npm run check:docs-counts`). Fiecare clasă de executor extinde `BaseExecutor` (`base.ts`),
-direct sau prin `DefaultExecutor` ori un alt executor; modulele rămase sunt
-ajutoare per furnizor (scheme pentru instrumente, adaptoare fetch/TTS, gestionarea particularităților). Executorii includ:
+170 de module de executare de nivel superior (`*.ts` minus `base.ts`, `index.ts` și teste — numărul de măsuri `npm run check:docs-counts` ). Fiecare clasă de executant extinde `BaseExecutor` (`base.ts`), direct sau prin `DefaultExecutor` sau alt executant; modulele rămase sunt ajutoare pentru fiecare furnizor (scheme de instrumente, adaptoare fetch/TTS, gestionare de ciudatenii). Executorii includ:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
-`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
-`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, plus
-`claudeIdentity.ts`
-(ajutor partajat pentru identitate) și `index.ts` (registru).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop` plus `claudeIdentity.ts` (asistent de identitate partajată) și `index.ts` (registru).
 
-> Notă: furnizorii care nu sunt enumerați aici sunt deserviți de `default.ts`, folosind executorul generic compatibil cu OpenAI. Catalogul complet al furnizorilor (541 furnizori) se află în
+> Notă: furnizorii care nu sunt enumerați aici sunt deserviți de `default.ts` folosind genericul
+> Executor compatibil cu OpenAI. Catalogul complet de furnizori (541 de furnizori) locuiește în
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
@@ -551,11 +544,9 @@ Aspecte importante (lista completă se află în `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 instrumente unice** conectate în `server.ts` (45 canonice în `schemas/tools.ts` +
-  module pentru memorie, competențe, competențe GitHub, grupuri, gamificare, pluginuri, Notion, Obsidian,
-  corpus local și compresie — uniunea numărată de `countUniqueMcpTools`).
+- **Instrumente** cablat în `server.ts`: setul canonic în `schemas/tools.ts` plus modulele de memorie, abilități, abilități de agent, abilități GitHub, pool, gamification, plugin, Notion, Obsidian, corpus local, compresie și Rosebud. `countUniqueMcpTools` numără fiecare nume de instrument o dată.
 - **3 transporturi**: stdio, HTTP Streamable, SSE.
-- **33 de domenii de aplicare** impuse în timpul execuției — lista de bază se află în `src/shared/constants/mcpScopes.ts`, iar setul complet este uniunea domeniilor declarate de fiecare modul de instrumente.
+- **Domenii de aplicare** aplicat în timpul execuției: lista de bază este în `src/shared/constants/mcpScopes.ts`, iar setul complet este uniunea scopurilor declarate de fiecare modul de instrumente.
 - Tabel de audit: `mcp_tool_audit` (populat de `audit.ts`).
 - Fișiere: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,

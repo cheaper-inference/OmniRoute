@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { GuardrailContext } from "../../src/lib/guardrails/base.ts";
+import type { GuardrailContext, GuardrailToolCall } from "../../src/lib/guardrails/base.ts";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("inbound-scope");
@@ -128,6 +128,53 @@ test("native disabled and off requests remain off after a flag flip", async () =
     }),
     expected
   );
+});
+
+test("the tool stage sees original arguments before pre-call rewriting", async () => {
+  const previous = guardrailRegistry.list();
+  const seen: string[] = [];
+  class Recorder extends BaseGuardrail {
+    async onToolCall(calls: readonly GuardrailToolCall[]) {
+      seen.push("tool:" + JSON.stringify(calls[0].input));
+      return { block: false };
+    }
+    async preCall() {
+      seen.push("pre");
+      return { block: true, message: "stop after inspection" };
+    }
+  }
+  guardrailRegistry.register(new Recorder("tool-order", { priority: 0 }));
+  try {
+    const body = {
+      model: "openai/gpt-4.1",
+      stream: false,
+      messages: [
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: "order-1",
+              type: "function",
+              function: {
+                name: "lookup",
+                arguments: JSON.stringify({ query: "original" }),
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const response = await harness.handleChat(
+      harness.buildRequest({ url: "http://localhost/v1/chat/completions", body })
+    );
+    assert.equal(response.status, 400);
+    assert.match(await response.text(), /stop after inspection/);
+    assert.deepEqual(seen, ['tool:{"query":"original"}', "pre"]);
+  } finally {
+    guardrailRegistry.clear();
+    for (const guard of previous) guardrailRegistry.register(guard);
+  }
 });
 
 test("a request whose tool call is refused stops before any provider", async () => {

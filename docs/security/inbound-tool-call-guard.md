@@ -5,9 +5,9 @@ title: "Inbound tool-call guardrail"
 # Inbound tool-call guardrail
 
 This change adds the policy evaluator, the request-scoped mode and workspace hint, and one production
-caller: the tool stage of a chat request judges the calls the client replays before dispatch, and a
-refused call with no result yet refuses the turn with a 400. A call whose result is already in the
-payload has run and is not judged. `neutralize` has no separate meaning here yet, the response-side
+caller. The chat handler checks pending calls before the pre-call hooks can mask their arguments.
+It returns HTTP 400 for a refused call and omits the unmasked body from the rejection log.
+It skips calls that already have a result in the payload. `neutralize` has no separate meaning here yet, the response-side
 rewrite is not connected, and a client that never puts the command in the body is outside what any
 lexical check can see.
 
@@ -17,6 +17,8 @@ lexical check can see.
 database override before the environment value. The tool-stage evaluator reports
 policy hits in monitor mode and rejects matching calls in block and neutralize
 modes. Neutralizing a tool call on a client wire still requires transport wiring.
+The existing guardrail disable list also applies to this stage. A caller can
+opt out. Do not use this check to enforce access across users.
 
 ## What the evaluator checks
 

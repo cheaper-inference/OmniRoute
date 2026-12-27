@@ -10,7 +10,7 @@ OmniRoute npm + Docker শিল্পকর্ম প্রকাশ করে�
 | -------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------- | ---------------------------------------------------------- |
 | SLSA উদ্ভব (npm)           | `npm --provenance` (OIDC)                                                                    | `npm-publish.yml`                           | শুধুমাত্র প্রকাশ ব্যর্থ হলে  | ব্যাজ npmjs/ `npm audit signatures`                        |
 | SBOM npm                   | `@cyclonedx/cyclonedx-npm`                                                                   | `npm-publish.yml`                           | শুধুমাত্র প্রজন্ম ব্যর্থ হলে | রিলিজ সম্পদ + আর্টিফ্যাক্ট                                 |
-| SBOM ইমেজ                  | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (একত্রীকরণ)            | উপদেশ                        | CycloneDX শিল্পকর্ম                                        |
+| SBOM ইমেজ                  | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (একত্রীকরণ)            | উপদেশ                        | CycloneDX ওয়ার্কফ্লো রান আর্টিফ্যাক্ট                     |
 | SBOM ইমেজ প্রত্যয়ন        | BuildKit এর মাধ্যমে `docker/build-push-action` (`sbom: generator=…`, পিন করা সিফট স্ক্যানার) | `docker-publish.yml` (বিল্ড, সমস্ত 4টি রূপ) | শুধুমাত্র বিল্ড ব্যর্থ হলে   | SPDX SBOM রেজিস্ট্রিতে ইমেজ ইনডেক্সের সাথে সংযুক্ত         |
 | প্রোভেনেন্স ইমেজ প্রত্যয়ন | BuildKit মাধ্যমে `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (বিল্ড, সমস্ত 4টি রূপ) | শুধুমাত্র বিল্ড ব্যর্থ হলে   | রেজিস্ট্রিতে ইমেজ ইনডেক্সের সাথেSLSA প্রোভেন্যান্স সংযুক্ত |
 | Trivy CVE (SARIF)          | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (একত্রীকরণ)            | উপদেশ                        | SARIF (HIGH+CRITICAL) → নিরাপত্তা ট্যাব                    |
@@ -20,11 +20,11 @@ OmniRoute npm + Docker শিল্পকর্ম প্রকাশ করে�
 
 `audit:deps` এবং `check:vuln-ratchet` উভয়ই `config/quality/dependency-audit-exceptions.json` তে একটি পর্যালোচনা করা, মেয়াদ শেষ হওয়া এন্ট্রি দ্বারা আচ্ছাদিত পরামর্শগুলি এড়িয়ে যায় (শুধুমাত্র দেব-পাথ, তালিকাভুক্ত এবং অ-গুরুত্বপূর্ণ পরামর্শ)। `docs/architecture/QUALITY_GATES.md` → "নির্ভরতা উপদেষ্টা ব্যতিক্রম" দেখুন।
 
-ইমেজ CVE ratchet ব্যবহার করে** দুই ধাপ** `docker-publish.yml` এ: SARIF পদক্ষেপ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL ব্লক না করে সিকিউরিটি ট্যাবে দৃশ্যমান রাখে; _CRITICAL গেট_ পদক্ষেপ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) একটি CRITICAL CVE এ রিলিজ ব্যর্থ করে** একটি ফিক্স উপলব্ধ সঙ্গে** . `ignore-unfixed` একটি আপস্ট্রিম প্যাচ ছাড়া একটি বেস-ইমেজ CVE এর রিলিজ ব্লক করা প্রতিরোধ করে।
+ইমেজ CVE ratchet ব্যবহার করে** দুই ধাপ** `docker-publish.yml` এ: SARIF পদক্ষেপ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL ব্লক না করে সিকিউরিটি ট্যাবে দৃশ্যমান রাখে; _CRITICAL গেট_ পদক্ষেপ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) একটি CRITICAL CVE এ রিলিজ ব্যর্থ করে** উপলব্ধ একটি ফিক্স সঙ্গে** . `ignore-unfixed` একটি আপস্ট্রিম প্যাচ ছাড়া একটি বেস-ইমেজ CVE এর রিলিজ ব্লক করা প্রতিরোধ করে।
 
 ## ইমেজ প্রত্যয়ন যাচাই করা হচ্ছে
 
-সত্যায়িত SPDX SBOM চূড়ান্ত চিত্রের পর্যায়কে কভার করে, যা BuildKit ডিফল্ট। `merge` জব এখনও `main` ছাড়া অন্য সংস্করণের জন্য ওয়ার্কফ্লো রান আর্টিফ্যাক্ট হিসাবে একটি পরিপূরক CycloneDX SBOM প্রকাশ করতে `anchore/sbom-action` ব্যবহার করে।
+সত্যায়িত SPDX SBOM চূড়ান্ত চিত্রের পর্যায়কে কভার করে, যা BuildKit ডিফল্ট। `merge` জব এখনও `main` ছাড়া অন্য সংস্করণের জন্য ওয়ার্কফ্লো রান আর্টিফ্যাক্ট হিসাবে একটি পরিপূরক CycloneDX SBOM প্রকাশ করতে `anchore/sbom-action` ব্যবহার করে। এটি GitHub রিলিজের সাথে সংযুক্ত নয়: কাজটিতে শুধুমাত্র `contents: read` আছে, তাই অ্যাকশনের রিলিজ আপলোড বন্ধ করা হয়েছে।
 
 `<version>` একটি প্রকাশিত সংস্করণ দিয়ে প্রতিস্থাপন করুন যাতে সত্যায়ন অন্তর্ভুক্ত থাকে এবং এই কমান্ডগুলি চালান।
 

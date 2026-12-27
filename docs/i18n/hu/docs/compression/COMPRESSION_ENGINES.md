@@ -48,97 +48,75 @@ Az OmniRoute soha nem delegálja a döntést: az adapter a modellkaput a csomag 
 hatóköréhez rögzíti, így a gazdakörnyezet beállításai csak szűkíthetik az engedélyezési
 listát, soha nem szélesíthetik azt az OmniRoute által mért nyugtákon túl.
 
-## Motorregiszter
+## Motornyilvántartás
 
-A regiszter az `open-sse/services/compression/engines/registry.ts` fájlban található. A motorok közös
-szerződést valósítanak meg:
+A rendszerleíró adatbázis `open-sse/services/compression/engines/registry.ts` ban található. A motorok közös szerződést kötnek:
 
 - `id`: stabil motorazonosító, például `caveman` vagy `rtk`
-- `apply(text, config)`: az egymásra épülő folyamatok által használt örökölt végrehajtási útvonal
-- `compress(input, config)`: az elsődleges végrehajtási útvonal, amely szöveget és statisztikákat ad vissza
-- `getConfigSchema()`: visszaadja az érvényes konfiguráció JSON-Schema-szerű szerkezetét
-- `validateConfig(config)`: visszaadja a következőt: `{ valid, errors[] }`
+- `apply(text, config)`: a halmozott folyamatok által használt örökölt végrehajtási útvonal
+- `compress(input, config)`: elsődleges végrehajtási útvonal, amely szöveget ad vissza + stats
+- `getConfigSchema()`: az érvényes konfiguráció JSON-sémaszerű alakját adja vissza
+- `validateConfig(config)`: `{ valid, errors[] }` adja vissza
 
-A regisztráció a `registerCompressionEngine(engine)` függvényt (speciális esetekben pedig a `registerEngine`
-függvényt) használja, amely az elfogadás előtt meghívja az `assertValidEngine()` és a
-`validateConfig(defaultConfig)` függvényt. Egy motor futásidejű eltávolításához használja az
-`unregisterCompressionEngine(id)` függvényt.
+A regisztráció `registerCompressionEngine(engine)` (vagy haladó esetekben `registerEngine` ) használja, amely meghívja `assertValidEngine()` és `validateConfig(defaultConfig)` az elfogadás előtt. `unregisterCompressionEngine(id)` segítségével távolítsa el a motort futás közben.
 
-A `strategySelector.ts` a tömörítés futtatása előtt regisztrálja a beépített motorokat. Így az előnézet,
-a futásidejű tömörítés, az egymásra épülő mód, a tesztek és a jövőbeli motorok ugyanazt a végrehajtási útvonalat használhatják.
+`strategySelector.ts` a sűrítés megkezdése előtt regisztrálja a beépített motorokat. Ez lehetővé teszi, hogy az előnézet, a futásidejű tömörítés, a halmozott mód, a tesztek és a jövőbeli motorok ugyanazt a végrehajtási útvonalat használják.
 
-### MCP-leírások tömörítése (kapcsolódó)
+### MCP leírás tömörítése (kapcsolódó)
 
-Egy különálló regiszter regiszterszinten tömöríti az MCP-eszközök leíró metaadatait — lásd:
-`open-sse/mcp-server/descriptionCompressor.ts` és [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Újra felhasználja
-a Caveman szabályait, de nem a kérések hasznos adatain, hanem az eszközök metaadatain működik.
+Egy külön beállításjegyzék tömöríti MCP eszközleíró metaadatokat — rendszerleíró adatbázis szintjén, lásd `open-sse/mcp-server/descriptionCompressor.ts` és [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Újra felhasználja a Caveman-szabályokat, de az eszközök metaadatai alapján működik, nem pedig a hasznos terheket kéri.
 
 ### További beépített motorok
 
-A Caveman, az RTK és az LLMLingua-2 mellett a regiszter több speciális veszteségmentes /
-strukturális motort is tartalmaz (ezeket az egymásra épülő folyamatok, a játszótér és a tesztek használják):
+A Caveman, RTK és LLMLingua-2 mellett a nyilvántartó több speciális veszteségmentes / szerkezeti motort szállít (halmozott csővezetékekhez, játszótérhez és tesztekhez):
 
-| Motor         | Azonosító       | Funkció                                                                                                                                                                                                             |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): a nagy, összefüggő szövegblokkokat tartalomcímzett hivatkozásokkal helyettesíti, így az ismétlődő/nagy blokkok elküldése egyszer történik meg, később pedig hivatkozás mutat rájuk. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): homogén JSON-tömbök hasznos adatainak veszteségmentes, táblázatos tömörítése oszlopalapú `[N rows]` formába.                                                                                |
-| ionizer       | `ionizer`       | A nagy méretű homogén blokkok elejéről/közepéről/végéről vesz mintát, a kihagyott középső részt pedig CCR-alapú, tartalomcímzett hivatkozásként tárolja.                                                            |
-| session-dedup | `session-dedup` | Tartalomcímzett, fordulókon átívelő deduplikáció (a TokenMizer ihlette): kihagyja az ugyanazon munkamenet korábbi fordulóiban már látott szöveget.                                                                  |
+| Motor               | Id               | Mit csinál                                                                                                                                                                                                                           |
+| ------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): a nagy összefüggő szövegblokkokat tartalom-címzett hivatkozásokra cseréli, így repeated/large blokkokat egyszer küldi el, majd hivatkozik rájuk.                                                     |
+| fejtér              | `headroom`       | SmartCrusher (H3 + N5): homogén JSON-tömb hasznos terhek veszteségmentes táblázatos tömörítése oszlopos `[N rows]` formába.                                                                                                          |
+| ionizáló            | `ionizer`        | Head/middle/tail sor mintavételezés nagyon nagy homogén blokkokhoz, az elided közepét CCR tartalom-címzett referenciaként tárolva.                                                                                                   |
+| session-dedup       | `session-dedup`  | Tartalomközpontú körök közötti deduplikáció (TokenMizer által inspirált): kiküszöböli a munkamenet korábbi fordulóiban már látott szöveget.                                                                                          |
+| olvasási életciklus | `read-lifecycle` | Feliratkozás, alapértelmezés szerint ki. Összecsukja az olvasási eszköz eredményét egy rövid csonkba, ha egy szigorúan későbbi Read/Write ugyanazt az utat érinti. Veszteséges és szemantikus: átírja a korábban elküldött üzenetet. |
 
-**CCR-lekérési protokollra vonatkozó utasítás (#8033):** amikor a CCR először cserél le ≥1 blokkot egy
-kérésben, a motor egyetlen, idempotens `system` üzenetet szúr be az elejére (amely a
-`[CCR protocol]` őrjelzővel kezdődik), hogy megtanítsa a hívónak a jelölő → eszköz szerződést: mit jelent egy
-`[CCR retrieve hash=<24hex> chars=N]` jelölő, hogy a hash értékét szó szerint kell átmásolni
-(mind a 24 hexadecimális karaktert — a hibásan másolt hash értékek okozzák nagy valószínűséggel a „blokk nem található”
-hibákat), valamint hogy a `[dedup:ref sha=...]` jelölő jelentése „keresd meg az előzményekben”, nem pedig „hívd meg az
-eszközt”. A megjegyzés beszúrása **csak akkor történik meg, ha a hívó által meghirdetett `tools[]` bizonyítja, hogy
-ténylegesen el tudja érni az `omniroute_ccr_retrieve` eszközt** (`callerSupportsCcrRetrieve()` az
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts` fájlban) — egy egyszerű,
-OpenAI-kompatibilis hívó, amely nem rendelkezik ezzel az eszközzel, soha nem kap utasítást egy számára
-elérhetetlen elem meghívására. Az idempotenciát a rendszer úgy biztosítja, hogy a beszúrás előtt megkeresi az
-őrjelzőt az üzenetelőzményekben, így a többfordulós kéréseknél (amelyek újrajátsszák a korábbi üzeneteket) a
-megjegyzés nem halmozódik fel fordulónként.
+**CCR retrieve-protocol utasítás (#8033):** Amikor először CCR lecseréli ≥ 1 blokkot egy kérésben, a motor egyetlen, idempotens `system` üzenetet fűz (a `[CCR protocol]` őrzővel vezet), amely megtanítja a hívónak a jelölőt → tool kontraktus: mit jelent a `[CCR retrieve hash=<24hex> chars=N]` marker, hogy a hash-t szó szerint kell másolni (mind a 24 hexa zárolás oka valószínűleg nem található" hiányzik), és a — `[dedup:ref sha=...]` azt jelenti, hogy "nézz vissza a történelembe", nem pedig "hívd a szerszámot". A jegyzet be van fecskendezve** csak akkor, ha a hívó által hirdetett `tools[]` bizonyítja, hogy valóban elérheti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — egy egyszerű OpenAI-kompatibilis hívó az eszköz nélkül soha nem kap utasítást arra, hogy olyat hívjon meg, amit nem tud elérni. Az idempotenciát úgy kényszerítik ki, hogy a beadás előtt átvizsgálják az üzenetelőzményeket az őrszem után, így a többfordulós kérések (amelyek a korábbi üzeneteket játsszák le) nem halmozzák fel körönként egyszer a jegyzetet.
 
-## Caveman
+### Relevancia
 
-A Caveman mód a normál próza szemantikai tömörítésére összpontosít:
+A `compressToolResults` lépés beállítása alapértelmezés szerint ki van kapcsolva. Ez a veszteséges feliratkozás a csak szöveges OpenAI csevegés és Anthropic eszköz legalább 1000 karakteres eredményeit a legutóbbi, szöveges felhasználói körhöz képest. A hibaként megjelölt eredményeket és a forráskódnak tűnő kimenetet érintetlenül hagyja. Az üres sorok, a Markdown címsorok, a soron belüli kódok, az elkerített kódblokkok és a számokat, útvonalakat, URLs, hibaelőtagokat, veremkereteket vagy `key=value` párokat tartalmazó sorok a karakter-költségvetésen kívül maradnak.
 
-- megőrzi a kódblokkokat, URL-eket, JSON-adatokat, elérési utakat és strukturált adatokat
-- eltávolítja a töltelékszöveget, a bizonytalankodó megfogalmazásokat, az ismételt kontextust és a terjengős kötőelemeket
-- támogatja a nyelvspecifikus fájlszabálycsomagokat az `open-sse/services/compression/rules/` könyvtárban
-- továbbra is elérhető a korábbi `standard`, `aggressive` és `ultra` módokon keresztül
+## Barlanglakó ősember
 
-A vezérlőpult felülete: `Dashboard -> Context & Cache -> Caveman`.
+A Caveman mód a normál próza szemantikai sűrítésére összpontosít:
 
-A Caveman upstream jelentése szerint a kimeneti tokenek száma `~75%`-kal alacsonyabb, a benchmarkokban az átlagos kimeneti megtakarítás `65%`,
-`22-87%` közötti tartománnyal, a bemenettömörítés pedig `~46%`. Az OmniRoute a Caveman bemeneti
-értékét használja a halmozott prompt-/kontextusmegtakarítások dokumentálásakor; a Caveman kimeneti mód továbbra is különálló,
-a válasz viselkedését befolyásoló funkció.
+- megőrzi az elkerített kódblokkokat, URLs, JSON, útvonalakat és strukturált adatokat; a bekerítetlen többsoros kód csak akkor védett, ha sorainak túlnyomó többsége kódnak (`caveman.ts:241`) hasonlít
+- eltávolítja a kitöltést, a fedezetet, az ismétlődő kontextust és a bőbeszédű összekötő kifejezéseket
+- támogatja a nyelvtudatos fájlszabálycsomagokat a `open-sse/services/compression/rules/`
+- elérhető marad a régi `standard`, `aggressive` és `ultra` módokon keresztül
+
+A műszerfal felülete `Dashboard -> Context & Cache -> Caveman`.
+
+A Caveman upstream `~75%` kevesebb kimeneti tokenről, `65%` átlagos kimeneti megtakarításról számol be a `22-87%` tartománnyal rendelkező benchmarkokban és egy `~46%` bemenet-tömörítő eszközről. OmniRoute a Caveman bemeneti oldali számát használja a halmozott prompt/context megtakarítások dokumentálásakor; A Caveman kimeneti mód külön válasz-viselkedési funkció marad.
 
 ## RTK
 
-Az RTK mód a parancsok és eszközök kimenetére összpontosít:
+RTK mód a parancs- és eszközkimenetre összpontosít:
 
-- felismeri többek között a `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go tesztek, TypeScript/Vite/Webpack buildek, ESLint, npm audit/telepítések, Docker-naplók,
-  shell `find`/`grep`, veremkövetések és általános naplók kimeneti osztályait
-- 49 JSON-szűrőt alkalmaz az `open-sse/services/compression/engines/rtk/filters/` könyvtárból
-- támogatja az RTK-stílusú deklaratív feldolgozási láncot: ANSI-eltávolítás, csere, egyező kimenet esetén rövidzár,
-  sorok eltávolítása/megtartása, soronkénti csonkolás, eleje/vége/maximális sorszám szerinti csonkolás és üres eredmény esetén tartalékérték
-- támogatja a bizalmi ellenőrzéshez kötött projektszűrőket a `.rtk/filters.json`, a globális szűrőket pedig a
-  `DATA_DIR/rtk/filters.json` fájlban
-- eltávolítja az ANSI-szekvenciákat, a folyamatjelző zajt, az ismétlődő sorokat és a haszontalan sablonszöveget
-- megőrzi a beavatkozást igénylő hibákat, figyelmeztetéseket, összegzéseket, módosított fájlokat és a kimenet végének kontextusát
-- opcionálisan megőrizheti a kitakart nyers kimenetet helyreállításhoz/hibakereséshez, hitelesített felügyeleti
-  útvonalakon keresztül
+- olyan kimeneti osztályokat észlel, mint `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tesztek, TypeScript/Vite/Webpack buildek, ESLint, npm audit/installs, Docker naplók, shell `find`/`grep`, veremnyomok és általános naplók
+- alkalmazza a `open-sse/services/compression/engines/rtk/filters/` beépített JSON szűrőit (futtassa `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` a számláláshoz)
+- támogatja az RTK-stílusú deklaratív folyamatot: ANSI lehúzás, csere, egyeztető kimenet rövidzárlat, strip/keep sorok, soronkénti csonkítás, head/tail/max-line csonkítás és on-empty tartalék
+- Támogatja a bizalmi projektszűrőket `.rtk/filters.json` ban és a globális szűrőket `DATA_DIR/rtk/filters.json` ben
+- ANSI szekvenciák, folyamatzaj, ismétlődő sorok és nem hasznos kazánok kivágása
+- megőrzi a végrehajtható hibákat, a figyelmeztetéseket, az összefoglalókat, a módosított fájlokat és a kontextust
+- megőrzi a futás eredménysorait (`VET_OK`, `exit code 0`, `SUCCESS`, saját `[rtk:...]` jelölői) a sorszakaszokon keresztül: korábban csak `error`/`fail` stílusú diagnosztika volt védve, így az egy `warning:` sornak megfelelő beillesztési lista törölte az egyetlen bizonyítékot, hogy a futás sikeres volt
+- csak akkor futja le a szűrő sortörlési szakaszait (`includePatterns` / `dropPatterns` / `collapsePatterns`), ha a parancsot megerősítették (detektor konfidencia `>= 0.5`, vagy a szűrő saját parancsmintája megegyezik), mert a szűrő kiválasztása szintén visszaesik a tartalom regexeire, és egy tartalomlekérés a bizalmi `0.25`: `cat README.md` visszatért, mint a két `* bullet` `git-branch` megfelelő sor
+- kiiktat egy olyan eszközeredményt, amely fájlonként több fájlt is összefűz (`--- path ---`, `=== path ===`, `<file path=...>`), így a középen lévő fájlok megtartják fejlécüket és tartalmukat ahelyett, hogy eltűnnének egy egész blob head/tail vágás mögé.
+- opcionálisan megőrizheti a redaktált nyers kimenetet recovery/debugging számára hitelesített felügyeleti útvonalakon keresztül
 
-A vezérlőpult felülete: `Dashboard -> Context & Cache -> RTK`.
+A műszerfal felülete `Dashboard -> Context & Cache -> RTK`.
 
-Az egyéni szűrők, a megbízhatóság, az ellenőrzés és a nyers kimenet helyreállításának működési részletei az
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) dokumentumban találhatók.
+Az egyéni szűrők, a bizalom, az ellenőrzés és a nyers kimenet helyreállításának működési részletei [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) ban.
 
-Az RTK upstream jelentése szerint a parancskimenetek tömörítésével `60-90%`-os megtakarítás érhető el. A README példája egy
-30 perces Claude Code-munkamenetet mutat be, amelyben a tokenszám `~118,000`-ről `~23,900`-ra csökkent, ami `79.7%`-os megtakarítás.
+RTK upstream `60-90%` megtakarításokat jelent a parancs-kimeneti tömörítéshez. A README példája egy 30 perces Claude Code munkamenetet mutat be, amely `~118,000` tokentől `~23,900`-ig vagy `79.7%` elmentettig megy.
 
 ## LLMLingua-2 (szemantikus metszés)
 

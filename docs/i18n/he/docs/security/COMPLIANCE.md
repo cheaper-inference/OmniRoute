@@ -100,29 +100,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status` ו-`request_id`. עמודות חסרות במסדי נתונים ישנים מתווספות לפי הצורך באמצעות
 `ALTER TABLE`.
 
-## שמירה וניקוי
+## שימור וניקוי
 
-נשמרים שני חלונות שמירה נפרדים:
+שני חלונות שמירה נפרדים מתכבדים:
 
-| משתנה סביבה                 | ברירת מחדל | חל על                                                             |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | צמצום לפי מגבלת שורות עבור `call_logs`                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | צמצום לפי מגבלת שורות עבור `proxy_logs`                           |
+| Env var                     | בְּרִירַת מֶחדָל | חל על                                                             |
+| --------------------------- | ---------------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`              | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`              | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`         | עיטור כובע שורה עבור `call_logs`                                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`         | עיטור כובע שורה עבור `proxy_logs`                                 |
 
-`cleanupExpiredLogs()` מפעילה את תהליך השמירה. היא נקראת בעת הפעלת השרת
-מתוך `src/instrumentation-node.ts`. כל הרצה מתעדת אירוע ביקורת
-`compliance.cleanup` עם מספר המחיקות לכל טבלה. צמצום יומני הפרוקסי/קריאות
-מתבצע באצוות (`BATCH_SIZE = 5000`) כדי להימנע מנעילות כתיבה ממושכות.
+`cleanupExpiredLogs()` מפעיל את מעבר השמירה. זה מתוכנן לאחר אתחול השרת מ- `src/instrumentation-node.ts` מבלי להמתין, כך שההפעלה לא ממתינה ל- `usage_history` צבר גדול שפג תוקף כדי להתגלגל ולמחוק. המעבר פועל ברקע יום UTC אחד להצהרה ומניב בין ימים (האוסף והמחיקה של כל יום עדיין מתבצעים באופן סינכרוני ב- SQLite), ומעבר השמירה המתוכנן מסתובב מאחוריו במקום לחפוף. כל הפעלה מתעדת אירוע ביקורת `compliance.cleanup` עם ספירות המחיקה לכל טבלה, והמעבר להיסטוריית השימוש רושם שורת התקדמות אחת ליום שנמחק. חיתוך יומן פרוקסי מתבצע באצווה (`BATCH_SIZE = 5000`) כדי למנוע נעילות כתיבה ארוכות. שורות `call_logs` שפג תוקפן ושורות מעל מכסת `call_logs` נמחקות 500 בכל פעם. הכרטיס נכנע ללופ האירוע לאחר כל אחת מהקבוצות הללו, כך שבקשות מוגשות בין לבין.
 
-ניקוי ידני של היסטוריית הבקשות נפרד מתהליך השמירה. הדף Request Logs
-קורא ל-`POST /api/settings/purge-request-history`, שמוחק את `call_logs`,
-את `request_detail_logs` הישן, ופריטי בקשות מקומיים תחת
-`${DATA_DIR}/call_logs/`.
+ניקוי ידני של היסטוריית בקשות נפרד משמירה. דף יומני הבקשות קורא ל- `POST /api/settings/purge-request-history`, שמוחק `call_logs`, `request_detail_logs` מדור קודם וחפצי בקשות מקומיות תחת `${DATA_DIR}/call_logs/`.
 
-ערכי ברירת המחדל מוגדרים ב-`src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+ברירות מחדל מוגדרות ב- `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## ביטול הסכמה של `noLog` (לכל מפתח API )
 

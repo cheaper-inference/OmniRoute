@@ -239,8 +239,8 @@ completes — indistinguishable from a hung request.
 
 The overlay ships **one** Ingress, which puts the dashboard on the same host and
 behind the same authentication as `/v1`. On a private cluster that is fine. On a
-reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`
-— and the published image defaults that to `CHANGEME`.
+reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`.
+The published image sets no default for it, so put a strong value in the Secret.
 
 Two audiences that differ this much do not fit in one Ingress resource, because
 they need different authentication. `deploy/kubernetes/overlays/k8s/ingress-split-example.yaml`
@@ -393,13 +393,17 @@ these points before the upgrade:
   a read-only root and the pod exits. Build the image with
   `--build-arg OMNIROUTE_BASE_PATH=/your-subpath`, or keep `readOnlyRootFilesystem: false`
   (Helm: `--set containerSecurityContext.readOnlyRootFilesystem=false`; Kustomize: a patch
-  in your overlay).
+  in your overlay). That second option needs an image built without a subpath, like the
+  published one. An image built for a different subpath exits on start even with a writable
+  root, so rebuild it.
 - **Values you already set.** The ConfigMap now sets `npm_config_cache`,
   `OMNIROUTE_SKILLS_OUTPUT_DIR`, `OMNIROUTE_PLUGINS_DIR`, `CLI_CONFIG_HOME` and
   `MINIMAX_CODE_PROFILE_DIR`. Your own value wins when it comes from the Secret, from
   `extraEnvFrom` or `extraEnv` in Helm, or from a Kustomize patch of `omniroute-config`; it must
   point to a mounted volume. A patch keeps the other keys. If you replace the whole ConfigMap
-  with your own, these five are gone: add them to it.
+  with your own, these five are gone: add them to it. If you set `MINIMAX_CODE_AUTH_FILE`, it
+  wins over `MINIMAX_CODE_PROFILE_DIR`: point it to a file in a writable folder on a mounted
+  volume.
 - **A different `DATA_DIR` in Kustomize.** The four folders under `/app/data` in that ConfigMap
   are fixed paths. If you patch `DATA_DIR`, patch them and the volume's `mountPath` too. In
   Helm, the chart derives all of them from `config.dataDir`.
@@ -409,6 +413,12 @@ these points before the upgrade:
   `CLI_CONFIG_HOME=/home/node` (the parent of `.codex`, not `.codex` itself) or
   `MINIMAX_CODE_PROFILE_DIR=/home/node/.minimax`. With that `CLI_CONFIG_HOME`, only the tools
   whose folder is on a mounted volume can save.
+- **MiniMax Code requests that fail with `401` after the upgrade.** If the error says
+  `MiniMax Code auth profile not found`, there is no sign-in at the new path. Sign in again
+  from the MiniMax Code page in the dashboard. If the old folder is on a volume that is still
+  mounted, you can set `MINIMAX_CODE_PROFILE_DIR` to it instead, as above. If you move to the
+  new path, delete the old `.minimax` folder once requests work and nothing else uses it: it
+  still holds tokens in plain text.
 - **`DATA_DIR` on a path without a volume.** With a read-only root the app cannot create that
   folder, and the pod is expected to fail on start. Mount a volume there first. In Helm,
   `config.dataDir` moves the mount too.
@@ -441,7 +451,12 @@ these points before the upgrade:
   written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`, and
   `<DATA_DIR>/minimax` holds the MiniMax Code sign-in. They contain API keys and OAuth tokens
   in plain text: `STORAGE_ENCRYPTION_KEY` covers the database, not these files. Restrict access
-  to the volume and its snapshots as you do for the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
+  to the volume and its snapshots as you do for the Secret. To remove the MiniMax Code sign-in,
+  delete `<DATA_DIR>/minimax`, its default place. If you set `MINIMAX_CODE_PROFILE_DIR` or
+  `MINIMAX_CODE_AUTH_FILE`, delete the folder or file it points to instead (the file wins when
+  both are set). Deleting the connection in the dashboard leaves the sign-in in place.
+  OmniRoute does not revoke the token at MiniMax: do that in your MiniMax account, if it
+  offers the option. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
   first request after a start: to remove a plugin, uninstall it. Restarting the pod is not
   enough.
 - **The `-web` image.** It was not tested with these manifests. The `/tmp` volume hides the
@@ -511,6 +526,11 @@ can return `401` even when `REQUIRE_API_KEY` is `"false"`.
 | Managed k8s    | Cluster default (EBS/PD/etc.) | Must be RWO block storage                                              |
 
 Never put `DATA_DIR` on NFS or CIFS. SQLite WAL journaling corrupts there.
+
+Do not mount the data volume in another pod.
+[`ReadWriteOnce`](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
+limits it to one node, not to one pod, so a second pod on the same node can still mount it. A
+second writer can corrupt the database, and the volume also holds tokens in plain text.
 
 **Size the volume for telemetry growth, not just for configuration.** The control
 plane is small — provider connections, keys, combos are hundreds of rows — but

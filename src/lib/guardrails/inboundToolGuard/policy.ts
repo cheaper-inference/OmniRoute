@@ -74,14 +74,9 @@ function isSensitive(target: string): boolean {
   return sensitiveFilePatterns.some((pattern) => pattern.test(name));
 }
 
-/**
- * At most two percent-decoding layers, with the literal form still checked afterwards. A target
- * that needs a third layer to reveal traversal is refused rather than guessed at.
- */
+/** Decode up to six layers. The caller checks for remaining encoded path separators and dots. */
 function decodeForInspection(raw: string): { value: string; malformed: boolean } {
   let current = raw;
-  // Percent layers stack: each pass unwraps one. Six is far past any real client encoding, so a
-  // value still encoded after that is refused rather than normalised into something benign.
   for (let pass = 0; pass < 6; pass++) {
     if (!/%[0-9A-Fa-f]{2}/.test(current)) break;
     try {

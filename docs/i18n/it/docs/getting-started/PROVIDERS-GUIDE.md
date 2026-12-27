@@ -26,6 +26,23 @@ Pensa a un provider come a un **operatore telefonico**. Proprio come hai bisogno
 Consulta **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** per istruzioni generali sulla configurazione, limitazioni, risoluzione dei problemi e indicazioni di autenticazione specifiche per ciascun provider.
 ---
 
+## compatibilità Kimi API
+
+La piattaforma aperta Moonshot API utilizza il provider ID e il prefisso del modello `kimi`, ad esempio `kimi/k3`. Le richieste `moonshot/...` esistenti funzionano ancora. Kimi Code, Kimi Code API-key e Kimi Web rimangono integrazioni separate.
+
+Le connessioni con chiave API Kimi Code e Kimi Code possono anche utilizzare l'endpoint Responses di Kimi. Modifica la connessione e imposta** protocollo API** A** Compatibile con le risposte** . Le connessioni senza tale scelta mantengono il protocollo corrente.
+
+Durante l'aggiornamento, la migrazione `20261115232030_canonical_kimi_provider` preserva la connessione IDs, le credenziali e la base personalizzata URLs unendo le impostazioni salvate del provider API, gli obiettivi di instradamento, le regole di accesso e i budget dei provider. L'utilizzo storico e i registri delle chiamate mantengono i nomi registrati. Le impostazioni esplicite Kimi vincono i conflitti ordinari; le sostituzioni manuali del modello mantengono la priorità. I budget dei token del fornitore mantengono l'utilizzo speso e il limite abilitato più rigoroso. Le policy dei token del modello mantengono le stringhe di ambito esatte, IDs, limiti, pianificazioni, contatori e reimpostano i log in modo indipendente. Pianificazioni di reimpostazione del provider abilitato incompatibili, finestre di quota Kimi attive in conflitto o un conflitto di selettore caos che amplierebbe la selezione dell'account interrompendo la migrazione in modo atomico; risolvere tali conflitti prima di ritentare l'aggiornamento. L'eredità illeggibile JSON rimane preservata. Un override Chaos memorizzato denominato `kimi` o `moonshot` interrompe inoltre la migrazione quando una connessione ID corrisponde a quel nome e un'altra connessione pre-aggiornamento utilizza lo stesso nome grezzo del provider, inclusi override disabilitati e connessioni inattive; rinominare la connessione in collisione o risolvere l'override prima di riprovare.
+
+L'individuazione del modello utilizza la base URL della connessione selezionata, inclusi gli endpoint CN. Sia i client stream che quelli non stream utilizzano SSE upstream; i client non stream ricevono JSON bufferizzato.
+
+## Provider utilizzati dal prefisso
+
+Questi provider utilizzano una connessione con chiave API e i loro modelli di chat necessitano del prefisso del provider:
+
+- **LunaRoute** (`lunaroute/` o `lr/`) copre chat, risposte, messaggi, incorporamenti, riclassificazione, trascrizione audio, generazione di immagini e modifica di immagini con un solo tasto. Ad esempio, `lunaroute/glm-5.3-flash` funziona su `/v1/chat/completions`. La modifica delle immagini accetta fino a 4 immagini di riferimento. I suoi modelli decisionali sono elencati sotto [Decisioni tipizzate](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) offre `scaledown/summarize` e `scaledown/extract` su `/v1/chat/completions`.
+
 ## Avvio rapido: collega il tuo primo provider
 
 ### Configurazione facoltativa dei provider gratuiti al primo avvio

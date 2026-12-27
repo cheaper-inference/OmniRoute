@@ -1,11 +1,25 @@
 import type { getProviderCredentialsWithQuotaPreflight } from "../../services/auth";
 import { getComboCredentialAvailability } from "../comboCredentialAvailability.ts";
 
-type PreflightTarget = {
+/** The combo target fields the availability check reads. */
+export type ComboAvailabilityTarget = {
+  allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
   connectionId?: string | null;
-  executionKey?: string | null;
+  expandedConnection?: boolean;
   pinnedSessionAdmission?: boolean;
+  stickyConnection?: boolean;
+  stickyPreferredConnectionId?: string | null;
+  allowedConnectionIds?: string[] | null;
+  executionKey?: string | null;
+  providerId?: string | null;
+  trafficType?: "production" | "shadow";
 };
+
+type PreflightTarget = Pick<
+  ComboAvailabilityTarget,
+  "connectionId" | "executionKey" | "pinnedSessionAdmission"
+>;
 
 /** Non-OAuth combo preflight credentials are cached only when no affinity binding is pending. */
 const canCacheComboCredentials = (creds: object, affinityBindingPending: boolean) =>

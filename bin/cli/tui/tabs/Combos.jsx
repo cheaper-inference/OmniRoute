@@ -30,7 +30,7 @@ export default function Combos({ baseUrl, apiKey }) {
               rows={rows.map((c) => ({
                 name: c.name,
                 strategy: c.strategy,
-                targets: c.targets?.length ?? 0,
+                targets: c.models?.length ?? 0,
                 enabled: c.isActive !== false,
               }))}
               schema={SCHEMA}

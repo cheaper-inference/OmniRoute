@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { handleChat } from "@/sse/handlers/chat";
 import { dispatchWithPersistentLifecycle } from "@/lib/responses/persistentLifecycle";
-import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaRecoveryEnqueue";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";

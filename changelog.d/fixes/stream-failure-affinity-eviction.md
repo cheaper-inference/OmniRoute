@@ -1,1 +1,0 @@
-- **fix(sse):** A stream that fails after its 200 reached the client (no terminal marker, or a mid-stream cut) now drops the session pin to the failed connection, so the client's retry can move to another account instead of looping on the same one (#22014)

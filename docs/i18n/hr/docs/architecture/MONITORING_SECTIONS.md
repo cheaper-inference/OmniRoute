@@ -26,21 +26,19 @@ Nadzor         ← REORGANIZIRANO (Grupa B, plan 16)
 
 ---
 
-## Odjeljak Troškovi (novi, 1. razina)
+## Odjeljak Troškovi (novo, razina 1)
 
-Prefiks putanje: `/dashboard/costs/`
+Prefiks staze: `/dashboard/costs/`
 
-| Stavka              | URL                                  | Opis                                                           |
-| ------------------- | ------------------------------------ | -------------------------------------------------------------- |
-| Pregled             | `/dashboard/costs`                   | Objedinjena nadzorna ploča troškova (premještena iz Analitike) |
-| Cijene              | `/dashboard/costs/pricing`           | Tablica cijena po modelu                                       |
-| Proračun            | `/dashboard/costs/budget`            | Pragovi proračuna + upozorenja                                 |
-| Dijeljenje kvote    | `/dashboard/costs/quota-share`       | Skupovi za dijeljenje kvote + upotreba                         |
-| Konfiguracija plana | `/dashboard/costs/quota-share/plans` | Prilagođavanja plana po pružatelju usluga                      |
+| Artikal          | URL                                  | Opis                                                        |
+| ---------------- | ------------------------------------ | ----------------------------------------------------------- |
+| Pregled          | `/dashboard/costs`                   | Nadzorna ploča skupnih troškova (premješteno iz Analyticsa) |
+| Cijene           | `/dashboard/costs/pricing`           | Tablica cijena po modelu                                    |
+| Proračun         | `/dashboard/costs/budget`            | Pragovi proračuna + upozorenja                              |
+| Dijeljenje kvota | `/dashboard/costs/quota-share`       | Kvota Dijeljenje bazena korištenje +                        |
+| Plan Config      | `/dashboard/costs/quota-share/plans` | Nadjačavanja plana po pružatelju                            |
 
-**Obrazloženje**: Cijene, Proračun i Dijeljenje kvote prethodno su se nalazili pod
-`Nadzor > Parametri troškova`. Premještanjem u zaseban odjeljak najviše razine
-postaju dostupni bez potrebe za navigacijom kroz alate za opservabilnost.
+**Obrazloženje** : Cijene, proračun i dijeljenje kvota prethodno su bili pod `Monitoring > Costs Parameters`. Premještanje u namjenski odjeljak najviše razine čini ih vidljivima bez navigacije kroz alate za vidljivost.
 
 ---
 
@@ -74,45 +72,38 @@ Nadzor
 
 ---
 
-## Aktivnost i Revizijski zapisnik
+## Aktivnost u odnosu na Dnevnik revizije
 
-To su sada dvije različite značajke:
+Ovo dvoje se sada razlikuje:
 
-| Dimenzija              | Aktivnost (`/dashboard/activity`)                           | Revizijski zapisnik (`/dashboard/audit`)      |
-| ---------------------- | ----------------------------------------------------------- | --------------------------------------------- |
-| **Svrha**              | Sažetak događaja za korisnike („što se nedavno dogodilo”)   | Zapisnik za usklađenost / sigurnost           |
-| **Izvor podataka**     | `GET /api/compliance/audit-log?level=high`                  | `GET /api/compliance/audit-log?level=all`     |
-| **Format**             | Vremenska crta, grupirana po danu, čitljivi glagoli + ikone | Zbijena tablica s paginacijom, 50 po stranici |
-| **Filtri**             | Kategorija vrste događaja                                   | Radnja, ozbiljnost, izvršitelj, raspon datuma |
-| **Izvoz**              | Nije dostupan                                               | Izvoz u JSON formatu                          |
-| **Filtar izvršitelja** | Nije primjenjivo                                            | Moguće filtriranje prema izvršitelju          |
-| **Prikazani događaji** | Samo radnje visoke razine (popis dopuštenih radnji)         | Svi revizijski događaji                       |
+| Dimenzija              | Aktivnost (`/dashboard/activity`)                              | Dnevnik revizije (`/dashboard/audit`)       |
+| ---------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| **Svrha**              | Sažetak događaja okrenut korisniku ("što se nedavno dogodilo") | Dnevnik usklađenosti/sigurnosti             |
+| **Izvor podataka**     | `GET /api/compliance/audit-log?level=high`                     | `GET /api/compliance/audit-log?level=all`   |
+| **Format**             | Vremenska traka, grupiran po danu, ikone glagola + čitljive    | Gusta paginirana tablica, 50/page           |
+| **Filteri**            | Kategorija vrste događaja                                      | Radnja, ozbiljnost, glumac, datumski raspon |
+| **Izvoz**              | Nije dostupno                                                  | JSON izvoz                                  |
+| **Filter glumaca**     | Nije primjenjivo                                               | Može se filtrirati prema glumcu             |
+| **Prikazani događaji** | Samo radnje visoke razine (popis dopuštenih)                   | Svi revizijski događaji                     |
 
 ### Popis dopuštenih radnji visoke razine
 
-Definiran je u `src/lib/audit/highLevelActions.ts`. Određuje koji će se događaji
-pojaviti u sažetku Aktivnosti. Popis dopuštenih radnji uključuje:
+Definirano u `src/lib/audit/highLevelActions.ts`. Kontrolira koji se događaji pojavljuju u feedu aktivnosti. Popis dopuštenih uključuje:
 
-- Događaje dodavanja/uklanjanja/testiranja pružatelja usluga
-- Stvaranje/ažuriranje/brisanje kombinacija
-- Životni ciklus API ključa (stvaranje, opoziv, rotacija)
-- Dosegnut prag proračuna
-- Prijavu/odjavu autentifikacije
-- Stvaranje sesije agenta u oblaku
-- Registraciju MCP alata
-- Stvaranje/brisanje webhooka
-- Promjene skupova/planova kvota (radnje `quota.*`, Grupa B)
-- Događaje platforme (ažuriranje, implementacija)
-- Instalaciju/uklanjanje vještine
+- Izrađene, primijenjene, ažurirane, opozvane, uvezene ili izvezene vjerodajnice davatelja i blokirani SSRF pokušaji
+- API ključevi stvoreni, ponovno generirani, izbrisani, zabranjeni, poništeni, aktivirani ili deaktivirani i promjene opsega
+- Kombinacije koje su izgubile ili još uvijek koriste model koji je napustio katalog pružatelja, pronađene sinkronizacijom modela. Stvaranje, uređivanje i brisanje kombinacije ne bilježi događaj
+- Prijave lozinkom, većina neuspjelih pokušaja i odjava. Događaji `auth.passkey.*`, `auth.mfa.*` i `cli.connect.*` nalaze se samo u Dnevniku revizije
+- Ažuriranja postavki, uključujući ona koja nisu uspjela
+- Webhook create/update/delete
+- Promjene skupa kvota, plana i pohrane (`quota.*` akcije, Grupa B)
+- Izrađeni ili opozvani tokeni za sinkronizaciju i otkrivaju API ključ usluge
 
-Događaji koji nisu na ovom popisu pojavljuju se samo u Revizijskom zapisniku.
+Događaji koji nisu na ovom popisu pojavljuju se samo u Dnevniku revizije.
 
 ### Dodavanje nove radnje visoke razine
 
-Uredite `src/lib/audit/highLevelActions.ts` i dodajte niz radnje u
-`HIGH_LEVEL_ACTIONS`. Za to je potreban PR (popis je dio kôda i ne može se
-konfigurirati putem baze podataka). Odgovarajuća ikona može se dodati u
-`src/lib/audit/activityIcons.ts`.
+Uredite `src/lib/audit/highLevelActions.ts` i dodajte akcijski niz u `HIGH_LEVEL_ACTIONS`. Ovo zahtijeva PR (popis je kod, ne može se konfigurirati u DB-u). Odgovarajuća ikona može se dodati u `src/lib/audit/activityIcons.ts`.
 
 ---
 

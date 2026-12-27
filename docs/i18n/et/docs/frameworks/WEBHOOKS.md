@@ -23,12 +23,36 @@ Tüüp `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) määratleb toet
 | `proxy.pool.exhausted`    | Iga puhverserveri kogumi liige on kõrvale jäetud                                                                      |
 | `provider.reset_redeemed` | Panga lähtestamise automaatne rakendamine, mis on lunastatud lähtestamiskrediidi või Claude nädalaseansi lähtestamine |
 | `provider.exhausted`      | Iga teenusepakkuja konto jahtub (maksimaalselt üks kord iga 10 minuti järel)                                          |
+| `connection.auth_failed`  | Ühe konto autentimine ebaõnnestus või vajab uuesti autentimist (vajalik selgesõnaline tellimus)                       |
 | `token.refresh_failed`    | OAuth märgi värskendamine teenusepakkuja ühenduse puhul ebaõnnestub (vajalik on selgesõnaline tellimus)               |
 | `test.ping`               | Testi lõpp-punktis kasutatav sünteetiline sündmus                                                                     |
 
 Tellimused aktsepteerivad tavaürituste jaoks `"*"`. Lisage `"token.refresh_failed"` selgesõnaliselt, et saada OAuth värskendusmärguandeid, sealhulgas `"*"` ga tellimisel. Värskendamismärguannetel on teenusepakkuja, ühenduse ID ja fikseeritud `refresh_failed` klassifikatsioon. Mandaadid ja ülesvoolu vea üksikasjad on välistatud.
 
 > Märkus: dispetšeri API on juhtmega, kuid mõnede mitte-`test.ping` -sündmuste tootmiskõnekohad maanduvad endiselt. Kontrollige `grep dispatchEvent` et näha, millised teed teie versioonis praegu dispetšerit kutsuvad.
+
+### `connection.auth_failed`
+
+Nimetab pakkuja kogumi ühe konto (ühenduse), mille autentimine ebaõnnestus, nii et operaator saab teada tühistatud sisselogimisest, samal ajal kui ruuter teenindab kliente teistelt kontodelt. Kaks allikat saadavad selle:
+
+- `stage: "request"`: reaalajas päring sai selle konto jaoks 401/403 autentimisotsuse ja ruuter liikus edasi. Kõige rohkem üks kord konto kohta iga 10 minuti järel. Taotlus, mille luba värskendati õigeaegselt ja mille uuesti proovimine õnnestus, ei saada midagi.
+- `needsReauth: true`: konto olek teisaldati `expired` -sse (tagasi lükatud värskendusluba, puuduv värskendusluba, tühistatud sisselogimine). Saadetud üks kord episoodi kohta, kunagi ei eemaldatud; `stage` on `"request"`, kui reaalajas päring pargis konto ja `"refresh"` taustavärskenduste ja tervisekontrollide jaoks. Pensionile jäänud teenusepakkujast ei teatata.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` on ühenduse kuvatav nimi või selle maskeeritud e-posti aadress. `code` on lühike masinkood (ülesvoolu veakood või OmniRoute veaklass); vaba tekst jäetakse välja. Kasulik koormus ei kanna kunagi märke, värskendusmärke ega ülesvoolu vastusekehi.
+
+Sarnaselt `token.refresh_failed` ei kata seda sündmust `*` tellimus: veebihaak võtab selle vastu ainult siis, kui selle sündmuste loendi nimi on `connection.auth_failed`.
 
 ## Arhitektuur
 

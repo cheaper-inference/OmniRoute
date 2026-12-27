@@ -58,9 +58,10 @@ test("runPreCallHooks has exactly two production callers: the chat handler and t
   assert.equal(read("src/sse/handlers/chat.ts").match(/\.runPreCallHooks\s*\(/g)?.length, 1);
 });
 
-test("runPostCallHooks has exactly one production caller: the non-streaming response leaf", () => {
+test("runPostCallHooks has exactly two production callers: the non-streaming response leaf and the cache check", () => {
   assert.deepEqual(filesMatching(/\.runPostCallHooks\s*\(/), [
     "open-sse/handlers/chatCore/nonStreamingResponse.ts",
+    "open-sse/handlers/chatCore/postCallGuardrailContext.ts",
   ]);
   for (const streamingLeaf of [
     "open-sse/handlers/chatCore/streamingResponse.ts",
@@ -111,16 +112,41 @@ test("image, embeddings and audio routes never reach the guardrail registry", ()
 
 test("chat.ts feeds the pre-call pass all disable channels and maps a block to HTTP 400", () => {
   const chat = read("src/sse/handlers/chat.ts");
-  const call = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {");
-  const window = chat.slice(call, call + 1500);
+  const resolve = indexOrFail(chat, "const disabledGuardrails = resolveDisabledGuardrails({");
+  const seal = indexOrFail(chat, "sealInboundScope(disabledGuardrails,", resolve);
+  const call = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {", seal);
   assert.match(
-    window,
-    /resolveDisabledGuardrails\(\{\s*apiKeyInfo:[^}]*body,\s*headers: request\.headers,\s*\}\)/
+    chat.slice(resolve, seal),
+    /apiKeyInfo:[^}]*body,\s*headers: request\.headers,\s*\}\)/
   );
+  const window = chat.slice(call, call + 1500);
+  assert.match(window, /disabledGuardrails,/);
   assert.match(window, /stream: body\?\.stream === true/);
   assert.match(window, /if \(preCallGuardrails\.blocked\)[\s\S]*HTTP_STATUS\.BAD_REQUEST/);
   // The guarded payload replaces the request body for everything downstream.
   assert.match(window, /body = preCallGuardrails\.payload;/);
+});
+
+test("a refused inbound tool call stops dispatch and logs the rejected turn", () => {
+  const chat = read("src/sse/handlers/chat.ts");
+  const seal = indexOrFail(chat, "sealInboundScope(disabledGuardrails,");
+  const judge = indexOrFail(
+    chat,
+    "const toolCallGuard = await judgeInboundToolCalls(body, {",
+    seal
+  );
+  const call = chat.slice(judge, indexOrFail(chat, "if (toolCallGuard.blocked)", judge));
+  assert.match(call, /\n\s+disabledGuardrails,/);
+  assert.doesNotMatch(call, /resolveDisabledGuardrails\(/);
+  const blocked = indexOrFail(chat, "if (toolCallGuard.blocked)", judge);
+  const next = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {", blocked);
+  assert.match(chat.slice(blocked, next), /requestBody: null,/);
+  assert.match(chat.slice(blocked, next), /return rejectInboundToolCall\(toolCallGuard, \{/);
+  const reject = read("src/sse/handlers/chat/rejectInboundToolCall.ts");
+  assert.match(
+    reject,
+    /return logHandlerRejection\(\s*errorResponse\(\s*HTTP_STATUS\.BAD_REQUEST,/
+  );
 });
 
 test("post-call runs only on the non-streaming branch of handleChatCore", () => {

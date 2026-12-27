@@ -1,1 +1,0 @@
-- **chore(plugin):** align the OpenCode plugin with the 2.3.0 SDK, list the valid keys when a plugin option is invalid, and release host registrations on reload ([#20367](https://github.com/cheaper-inference/OmniRoute/pull/20367)) — thanks @maxmad64bis

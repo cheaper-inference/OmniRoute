@@ -81,7 +81,7 @@ OmniRoute ପ୍ରଦାନକାରୀଙ୍କ ସହିତ ଏକୀଭୂ�
 
 ### `claudeCodeFingerprint.ts`
 
-ବିଲିଂ ହେଡର୍ ରେ ଏମ୍ବେଡ୍ ହୋଇଥିବା 3-char `cc_version` ଫିଙ୍ଗର ପ୍ରିଣ୍ଟ ଗଣନା କରେ:
+ବିଲିଂ ହେଡର୍ ରେ ଏମ୍ବେଡ୍ ହୋଇଥିବା 3-ଚାର୍ `cc_version` ଫିଙ୍ଗର ପ୍ରିଣ୍ଟ୍ ଗଣନା କରେ:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
@@ -123,9 +123,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 ତୃତୀୟ-ପକ୍ଷ Anthropic ରିଲେ ପାଇଁ ଯାହା କେବଳ "ପ୍ରକୃତ Claude କୋଡ୍" ଟ୍ରାଫିକ୍ ଗ୍ରହଣ କରେ:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - ଡିଫଲ୍ଟ ଭାବରେ`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - ପ୍ରତି-ସଂଯୋଗ "ରେଡାକ୍ଟ-ଚିନ୍ତାଧାରା ବିଟା ସକ୍ଷମ" ଟୋଗଲ୍ `redact-thinking-2026-02-12` ଯୋଗ କରେ ଯେତେବେଳେ ଏକ CC ସୁସଙ୍ଗତ ଅପଷ୍ଟ୍ରିମ୍ ନିର୍ଦ୍ଦିଷ୍ଟ ଭାବରେ ରିଡାକ୍ଟ ଚିନ୍ତାଧାରା ଆବଶ୍ୟକ କରେ।
 - ପ୍ରତି-ସଂଯୋଗ "ସଂକ୍ଷିପ୍ତ ଚିନ୍ତାଧାରା ପ୍ରଦର୍ଶନକୁ ସକ୍ଷମ କର" `providerSpecificData.requestDefaults.summarizeThinking` ଷ୍ଟୋର୍ଗୁଡ଼ିକୁ ଟୋଗଲ୍ କରେ ଏବଂ `display: "summarized"` କୁ CC ରେ ସୁସଙ୍ଗତ ଚିନ୍ତାଧାରା ଅନୁରୋଧ ଯୋଗ କରେ ଯାହା ଏକ ପ୍ରଦର୍ଶନ ମୋଡ୍ ସେଟ୍ କରିନାହିଁ।
@@ -150,7 +150,7 @@ Antigravity କଲର୍ ଟେକ୍ସଟ୍ ବାଇଟ୍-ଫର୍-ବା�
 
 ### ⚠️ ବିପଦ: `ANTIGRAVITY_CREDITS=always` (ଆକାଉଣ୍ଟ-ବ୍ୟାନ୍ ହଟ ସ୍ପଟ୍)
 
-`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` ଦ୍ୱାରା ଖିଆଯାଏ) ମାର୍ଗଗୁଡ଼ିକ।** ପ୍ରତ୍ୟେକ** Google ର ମାଗଣା ସ୍ତର କୋଟା ଗେଟ୍ ଜିନିଷ ଦେବା ପରିବର୍ତ୍ତେ Antigravity AI କ୍ରେଡିଟ୍ ଓଭରଜେଜ୍ (ପେଡ୍ Google କ୍ରେଡିଟ୍) ମାଧ୍ୟମରେ ଅନୁରୋଧ। ଏହା ଏକ ବ feature ଶିଷ୍ଟ୍ୟ ଭାବରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଛି, କିନ୍ତୁ ଏହା ହେଉଛି।** ଆମେ ଦେଖୁଥିବା ଏକକ ସାଧାରଣ ToS- ଉଲ୍ଲଂଘନ ରିପୋର୍ଟ।** — ଏକାଧିକ Google ଅଲଟ୍ରା ଆକାଉଣ୍ଟଗୁଡିକ `=always` ସହିତ କିଛି ଘଣ୍ଟା ଚାଲିବା ପରେ `403 / "service disabled for ToS violation" / insufficient_quota` ସହିତ ନିଷେଧ କରାଯାଇଛି।
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` ଦ୍ୱାରା ଖିଆଯାଏ) ମାର୍ଗଗୁଡ଼ିକ।** ପ୍ରତ୍ୟେକ** Google ର ମାଗଣା ସ୍ତରୀୟ କୋଟା ଗେଟ୍ ଜିନିଷ ଦେବା ପରିବର୍ତ୍ତେ Antigravity AI କ୍ରେଡିଟ୍ ଓଭରଜେଜ୍ (ପେଡ୍ Google କ୍ରେଡିଟ୍) ମାଧ୍ୟମରେ ଅନୁରୋଧ। ଏହା ଏକ ବ feature ଶିଷ୍ଟ୍ୟ ଭାବରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଛି, କିନ୍ତୁ ଏହା ହେଉଛି।** ଆମେ ଦେଖୁଥିବା ଏକକ ସାଧାରଣ ToS- ଉଲ୍ଲଂଘନ ରିପୋର୍ଟ।** — ଏକାଧିକ Google ଅଲଟ୍ରା ଆକାଉଣ୍ଟଗୁଡିକ `=always` ସହିତ କିଛି ଘଣ୍ଟା ଚାଲିବା ପରେ `403 / "service disabled for ToS violation" / insufficient_quota` ସହିତ ନିଷେଧ କରାଯାଇଛି।
 
 ଅପଷ୍ଟ୍ରିମ କାର୍ଯ୍ୟକାରିତା ଚାଲିଛି।**Google ର ପାର୍ଶ୍ୱ।** , OmniRoute କିଛି ପ୍ରତିରୋଧ କରିପାରିବ ନାହିଁ। Env var ନାମ ଏବଂ ବିଦ୍ୟମାନ ଡକସ୍ ଏହାକୁ ଫ୍ଲିପ୍ କରିବା ପାଇଁ ଏକ ସୁରକ୍ଷିତ ନବା ଭଳି ଶବ୍ଦ କରେ। ଏହା ନୁହେଁ।
 
@@ -197,6 +197,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — ପ read `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — ପରିଚୟ ପତ୍ର
 - ମୂଳ ଘଟଣା ରିପୋର୍ଟ: ଆଲୋଚନା [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` ପ୍ରୋଫାଇଲ୍ ପାଇଁ ଇଚ୍ଛାଧୀନ Go TLS ସାଇଡେକାର୍।
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` feature ଶିଷ୍ଟ୍ୟ ପତାକା (ଡିଫଲ୍ଟ `false`) `antigravity` ଏବଂ `agy` ପ୍ରଦାନକାରୀଙ୍କ `cli` କ୍ଲାଏଣ୍ଟ ପ୍ରୋଫାଇଲର ଆଉଟବାଉଣ୍ଡ HTTP ଅନୁରୋଧକୁ ଏକ ଛୋଟ ଗୋ ହେଲପର ମାଧ୍ୟମରେ ପଠାଇଥାଏ, ତେଣୁ TLS ହ୍ୟାଣ୍ଡସେକ ଏବଂ HTTP/1.1 ଫ୍ରେମିଙ୍ଗ ଗୋ ଷ୍ଟାଣ୍ଡାର୍ଡ ଲାଇବ୍ରେରୀରୁ ଆସିଥାଏ, ଯେପରି ସେମାନେ Antigravity CLI ପାଇଁ କରନ୍ତି। ଅନ୍ୟ କ୍ଲାଏଣ୍ଟ ପ୍ରୋଫାଇଲ୍ ଏବଂ ଅନ୍ୟ ପ୍ରଦାନକାରୀ ଏହାକୁ କେବେବି ବ୍ୟବହାର କରନ୍ତି ନାହିଁ। ଏହା #21477 ରେ ଏକ ଅପ୍ଟ-ଇନ୍ ପରିବହନ (ସମର୍ଥନ ସମୀକ୍ଷା: #22565) ଭାବରେ ପଠାଗଲା, ଏବଂ ଏହା ଉପରୋକ୍ତ ଆକାଉଣ୍ଟ୍-ରିସ୍କ ନୋଟ୍ ପରିବର୍ତ୍ତନ କରେ ନାହିଁ।
+
+**ସମର୍ଥିତ ପରିବେଶ।**
+
+- ହେଲପର ହେଉଛି ଏକ ଅଲଗା ବାଇନାରୀ ଯାହାକି `open-sse/native/antigravity-go-tls/` ରୁ Go 1.22 କିମ୍ବା ନୂତନ ସହିତ ନିର୍ମିତ, ବିଲ୍ଡ ହୋଷ୍ଟର ପ୍ଲାଟଫର୍ମ ପାଇଁ ଯେତେବେଳେ x64 କିମ୍ବା arm64 ରେ Linux, macOS କିମ୍ବା Windows ଥାଏ। `go` PATH ଉପରେ ଥିବାବେଳେ `npm run build` ଏହାକୁ ନିର୍ମାଣ କରେ ଏବଂ ଏହାକୁ ସ୍ୱତନ୍ତ୍ର ବଣ୍ଡଲରେ କପି କରେ। ଗୋ ବିନା, ବିଲ୍ଡ ଲଗ୍ `Antigravity Go TLS sidecar skipped` ଏବଂ ଚାଲିଥାଏ। ଏକ ଉତ୍ସ ଚେକଆଉଟ୍ ରେ, `npm run build:native:antigravity-go-tls` ଏହାକୁ ସ୍ଥାନରେ ନିର୍ମାଣ କରେ।
+- ପ୍ରାରମ୍ଭ ସମୟରେ, OmniRoute ଆପ୍ ରୁଟ ତଳେ `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` ଉପରେ Windows) ଖୋଜେ: `next.config.mjs` ରେ ପ୍ରୋଜେକ୍ଟ ରୁଟ୍ ସେଟ୍, କିମ୍ବା ସ୍ୱତନ୍ତ୍ର ବିଲ୍ଡରେ `server.js` ର ଡିରେକ୍ଟୋରୀ।
+- ରେପୋଜିଟୋରୀ `Dockerfile` ରୁ ନିର୍ମିତ ପ୍ରତିଛବିଗୁଡିକ ହେଲପର୍ ଧାରଣ କରେ ନାହିଁ, କାରଣ ନିର୍ମାଣ ପର୍ଯ୍ୟାୟରେ କ Go ଣସି ଟୁଲ୍ ଚେନ୍ ନାହିଁ। ସେଠାରେ ପତାକାର କ effect ଣସି ପ୍ରଭାବ ପଡ଼ିବ ନାହିଁ।
+
+**ଜଣାଶୁଣା ସୀମା**
+
+- ସର୍ଭର ବୁଟ ହେଲେ ହେଲପର ଆରମ୍ଭ ହୁଏ, ତେଣୁ ପତାକା ଅନ୍ କରିବା ପୁନ rest ଆରମ୍ଭ ଆବଶ୍ୟକ କରେ।
+- ଯଦି ବାଇନାରୀ ଅନୁପସ୍ଥିତ ଅଛି, 5 ସେକେଣ୍ଡ ମଧ୍ୟରେ ପ୍ରସ୍ତୁତ ରିପୋର୍ଟ କରେ ନାହିଁ, କିମ୍ବା ପରେ ବାହାରକୁ ଯାଏ, ଅନୁରୋଧ ମାନକ `fetch` ପଥ ବ୍ୟବହାର କରନ୍ତୁ। ସର୍ଭର ପୁନ art ଆରମ୍ଭ ନହେବା ପର୍ଯ୍ୟନ୍ତ OmniRoute ସାହାଯ୍ୟକାରୀକୁ ପୁନ rest ଆରମ୍ଭ କରେ ନାହିଁ।
+- ଏକ ଅନୁରୋଧ ଷ୍ଟାଣ୍ଡାର୍ଡ `fetch` ପଥ ମଧ୍ୟ ବ୍ୟବହାର କରେ ଯେତେବେଳେ ଏହା ଏକ ରିଲେ ପ୍ରକ୍ସି କିମ୍ବା ପ୍ରକ୍ସି ଦେଇ ଯାଏ ଯାହାର ସ୍କିମ୍ `http`, `https`, `socks5` କିମ୍ବା `socks5h` ନୁହେଁ, ଯେତେବେଳେ ଏହାର ଶରୀର ଏକ ଷ୍ଟ୍ରିମ୍ କିମ୍ବା `FormData`, କିମ୍ବା ଯେତେବେଳେ ଏହା କଷ୍ଟମ୍ ଡିସପେକ୍ଟର କିମ୍ବା DNS ପିନିଂ ଆବଶ୍ୟକ କରେ।
+- ଏକ ଅନୁରୋଧ ଷ୍ଟାଣ୍ଡାର୍ଡ `fetch` ପଥକୁ ଫେରିଯାଏ ଯେତେବେଳେ ଏହା କେବେ ହେଲପରଙ୍କ ପାଖରେ ପହଂଚି ନଥାଏ, କିମ୍ବା ଯେତେବେଳେ ହେଲପର ଏକ ତ୍ରୁଟି ରିପୋର୍ଟ କରେ ଯାହା କିଛି ଅପଷ୍ଟ୍ରିମକୁ ପଠାଯାଇ ନଥାଏ: ସଂଯୋଗ ମନା, ହୋଷ୍ଟ ମିଳିଲା ନାହିଁ, ପ୍ରତ୍ୟାଖ୍ୟାନ TLS ସାର୍ଟିଫିକେଟ୍, ଏକ ଅବ୍ୟବହୃତ ପ୍ରକ୍ସି ସେଟିଂ, କିମ୍ବା ମେଟାଡାଟା ଅନୁରୋଧ ଯାହା ପ read ି ପାରିବ ନାହିଁ। କଲର୍ ବାତିଲ୍ ହୋଇଥିବା ଏକ ଅନୁରୋଧ, ଆଉଟବାଉଣ୍ଡ୍ ଗାର୍ଡ ଦ୍ୱାରା ଅବରୋଧିତ ଏକ ଗନ୍ତବ୍ୟସ୍ଥଳ, ଏବଂ ଅନୁରୋଧ ଏକ ପୁନ ir ନିର୍ଦ୍ଦେଶ ବଦଳରେ ବିଫଳ ହେବାକୁ ଅନୁମତି ଦିଏ ନାହିଁ। ଅନ୍ୟ କ error ଣସି ତ୍ରୁଟି ପରେ, ସମୟ ସମାପ୍ତ ହୋଇଛି, କେବଳ `GET`, `HEAD` ଏବଂ `OPTIONS` ଅନୁରୋଧଗୁଡ଼ିକ ପୁନ ry ଚେଷ୍ଟା କରାଯାଏ; ଅନ୍ୟ କ request ଣସି ଅନୁରୋଧ, ଯେପରିକି ଚାଟ୍ `POST`, ଦୁଇଥର ପଠାଇବା ପରିବର୍ତ୍ତେ ବିଫଳ ହୁଏ।
+- ହେଲପର କେବଳ `127.0.0.1` ରେ, OS ନ୍ୟସ୍ତ ହୋଇଥିବା ଏକ ପୋର୍ଟରେ ଶୁଣେ, ଏବଂ ଷ୍ଟକଅପ୍ ସମୟରେ ଟୋକେନ୍ OmniRoute ପାସ୍ ବହନ କରୁଥିବା ଅନୁରୋଧଗୁଡ଼ିକୁ କେବଳ ଗ୍ରହଣ କରେ।
+
+ସ୍ପର୍ଶ ପଏଣ୍ଟଗୁଡିକ:
+
+- `open-sse/utils/antigravityGoFetch.ts` — ଯାହା ସାହାଯ୍ୟକାରୀ ବ୍ୟବହାର କରିବାକୁ ଅନୁରୋଧ କରେ, ଏବଂ ଫଲବ୍ୟାକ୍ ନିୟମ।
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ବାଇନାରୀ ସନ୍ଧାନ ଏବଂ ଷ୍ଟାର୍ଟଅପ୍।
+- `scripts/build/build-antigravity-go-tls.mjs` — ଇଚ୍ଛାଧୀନ ନିର୍ମାଣ।
 
 ---
 
@@ -269,14 +293,16 @@ interface CliFingerprint {
 
 | ଭେରିଏବଲ୍            | ଡିଫଲ୍ଟ।                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _ (ଅସନ୍ତୁଷ୍ଟ; ନିମ୍ନରେ ନୋଟ୍ ଦେଖନ୍ତୁ) _         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 `open-sse/executors/base.ts::buildHeaders()` ଦ୍ dynam ାରା ଗତିଶୀଳ ସନ୍ଧାନ ମାଧ୍ୟମରେ ଖିଆଯାଏ।** ଯେତେବେଳେ ପ୍ରଦାନକାରୀମାନେ ନୂତନ CLI ସଂସ୍କରଣ ପ୍ରକାଶ କରନ୍ତି, ସେତେବେଳେ ଏହାକୁ ବମ୍ କରନ୍ତୁ।** — stale UA ଷ୍ଟ୍ରିଙ୍ଗଗୁଡିକ ପୁରୁଣା ଗ୍ରାହକ ଭାବରେ ପ୍ରତ୍ୟାଖ୍ୟାନ ହେବା ଆରମ୍ଭ କରେ।
+
+Kiro `open-sse/shared/kiroIdentity.ts` `KiroIDE-<version>-<machineId>` machineId `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` Kiro IDE ଏକ Kiro ସଂସ୍କରଣ-ଫ୍ଲୋର ବମ୍ ଅନୁସରଣ କରିବାକୁ, ଏହା ପରିବର୍ତ୍ତେ `KIRO_IDE_VERSION` ସେଟ୍ କରନ୍ତୁ।
 
 ## CLI ସୁସଙ୍ଗତତା ମୋଡ୍ ଟଗଲ୍ଗୁଡ଼ିକ (`.env.example` ଅନୁଚ୍ଛେଦ 13)
 

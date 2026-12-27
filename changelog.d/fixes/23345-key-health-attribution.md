@@ -1,1 +1,0 @@
-- **fix(sse):** a failure behind the Dario proxy is no longer charged to the native connection's API key, and key health is saved as a patch on the current stored row in one transaction, so a sibling key's health or any other field saved since the request started is not overwritten. ([#23345](https://github.com/cheaper-inference/OmniRoute/pull/23345))

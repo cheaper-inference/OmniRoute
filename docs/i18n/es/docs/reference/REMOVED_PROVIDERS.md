@@ -17,31 +17,12 @@ operador nombrado en la solicitud, y ese permiso debe estar vinculado desde la e
 
 ## Política
 
-1. **Una solicitud de eliminación de un operador de servicio se respeta, no se negocia.**
-   OmniRoute no está afiliado a ningún servicio ascendente. Cuando el operador de un servicio
-   solicita que la integración se elimine, se elimina, ya sea que la integración utilizara una
-   API oficial o no.
-2. **"Eliminado" significa cada superficie que OmniRoute controla.** Ejecutor, entrada de
-   registro, ID y alias de proveedor, lista de modelos, puntos finales, variables de entorno,
-   icono, tarjetas de panel, la referencia de proveedor generada, `FREE_TIERS.md`, la referencia
-   de entorno, recuentos de README, espejos `llm.txt`, pruebas dedicadas y instantáneas doradas,
-   comentarios de código, viñetas de CHANGELOG (con una conciliación registrada, ver
-   `config/release/changelog-reconciliations.json`), notas de GitHub Releases, la wiki y los
-   problemas, discusiones y solicitudes de extracción de GitHub cuyo tema era ese proveedor
-   (problemas y discusiones eliminados; solicitudes de extracción retituladas, su descripción
-   reemplazada y el hilo bloqueado, porque GitHub no puede eliminar solicitudes de extracción).
-3. **Nunca reintroduzca una entrada en esta página sin permiso por escrito.** Esto incluye
-   volver a agregar la ID o el alias a cualquier catálogo de proveedores, agregar los dominios a
-   un ejecutor, aceptar una PR de colaborador que lo "restaure", agregarlo al catálogo de
-   modelos gratuitos o documentar una forma manual de acceder a él a través de OmniRoute. Cierre
-   dichas PRs y problemas con un enlace a esta página.
-4. **Mantenga la entrada mínima.** Registre solo lo que un revisor necesita para reconocer una
-   reintroducción: identificadores, dominios, fechas y la solicitud de extracción que realizó la
-   eliminación. No describa cómo funcionó la integración.
-5. **El guardián de regresión es `tests/unit/removed-providers-blocklist.test.ts`.** Falla
-   cuando cualquier identificador o dominio a continuación aparece nuevamente en los catálogos
-   de proveedores, el mapa del ejecutor o las fuentes del registro de proveedores. Agregue los
-   nuevos identificadores a esa prueba en la misma PR que agrega una fila aquí.
+1. **Una solicitud de eliminación de un operador de servicios se acepta, no se negocia.** OmniRoute no está afiliado a ningún servicio ascendente. Cuando el operador de un servicio solicita la integración, lo hace, ya sea que la integración haya utilizado un API oficial o no.
+2. **"Eliminado" significa toda superficie que controle OmniRoute.** Ejecutor, entrada de registro, ID y alias de proveedor, lista de modelos, puntos finales, variables de entorno, icono, tarjetas de panel, referencia de proveedor generada, `FREE_TIERS.md`, referencia de entorno, recuentos README, espejos `llm.txt`, pruebas dedicadas e instantáneas doradas, comentarios de código, viñetas CHANGELOG (con una conciliación contable, consulte `config/release/changelog-reconciliations.json`), notas de lanzamiento de GitHub, la wiki y los problemas, discusiones y solicitudes de extracción GitHub cuyo tema era ese proveedor (problemas). y discusiones eliminadas; solicitudes de extracción retituladas, su descripción reemplazada y el hilo bloqueado, porque GitHub no puede eliminar solicitudes de extracción).
+3. **Nunca reintroduzcas una entrada en esta página sin permiso por escrito.** Eso incluye volver a agregar la identificación o el alias a cualquier catálogo de proveedores, agregar los dominios a un ejecutor, aceptar un colaborador PR que lo "restaure", agregarlo al catálogo de modelo gratuito o documentar una forma manual de acceder a él a través de OmniRoute. Cierre dichos PRs y problemas con un enlace a esta página.
+4. **Mantenga la entrada mínima.** Registre solo lo que un revisor necesita para reconocer una reintroducción: identificadores, dominios, fechas y la solicitud de extracción que realizó la eliminación. No describa cómo funcionó la integración.
+5. **La guardia de regresión es `tests/unit/removed-providers-blocklist.test.ts`.** Falla cuando cualquier identificador o dominio a continuación aparece nuevamente en los catálogos de proveedores, el mapa de ejecutores o las fuentes de registro de proveedores. Agregue los nuevos identificadores a esa prueba en el mismo PR que agrega una fila aquí.
+6. **Señalar el cliente o sitio oficial de un servicio eliminado no es una reintroducción.** Una nota puede informar a los usuarios que un servicio eliminado ofrece algo dentro de su propio cliente oficial, por ejemplo una tarjeta de ofertas de Radar informativa, si dice que OmniRoute no lo enruta y enlaza solo al sitio oficial del operador. La nota no debe incluir la identificación del proveedor, el alias o un dominio API del registro a continuación, no debe incluirse en cada recuento y total de tokens, y no debe describir una forma de acceder al servicio a través de OmniRoute.
 
 ## Registro
 
@@ -52,6 +33,8 @@ operador nombrado en la solicitud, y ese permiso debe estar vinculado desde la e
 | 2026-09-21   | `gemini-business`            | `gembiz` | `business.gemini.google`                                                  | Decisión del propietario del proyecto (tema [#14217](https://github.com/cheaper-inference/OmniRoute/issues/14217) )                                                                   | [#14467](https://github.com/cheaper-inference/OmniRoute/pull/14467) | Proveedor web basado en cookies. Google retiró el punto final `BardFrontendService/StreamGenerate` al que apuntaba el ejecutor; el reemplazo (`biz-discoveryengine.googleapis.com` `widgetStreamAssist`, Bearer JWT arrancado desde `__Secure-C_SES`/`csesidx`) no se puede crear ni validar sin una cuenta Gemini Enterprise/Workspace activa, que el proyecto no tiene. Retirado en lugar de reescrito sin verificar. |
 | 2026-09-21   | `suno`                       | `suno`   | `studio-api.suno.ai`, `studio-api-prod.suno.com`                          | Decisión del propietario del proyecto (`#14224`)                                                                                                                                      | [#14468](https://github.com/cheaper-inference/OmniRoute/pull/14468) | Proveedor de autenticación de cookies, no eliminación de un operador. `studio-api.suno.ai` fue suspendida (503); el anfitrión en vivo requiere un intercambio Clerk JWT más una dependencia paga de resolución de hCaptcha que OmniRoute decidió no agregar para un proveedor de música. `kie/suno-v4.0` y `kie/suno-v3.5` (alojados en kie.ai) no se ven afectados y siguen siendo compatibles.                        |
 | 2026-10-10   | `opencode`                   | `oc`     | `opencode.ai/zen/v1` (nivel gratuito; host compartido con `opencode-zen`) | Eliminación preventiva (decisión del propietario del proyecto), cumpliendo con la solicitud de eliminación pública del operador OpenCode del proyecto 9router ascendente (2026-09-19) | [#16310](https://github.com/cheaper-inference/OmniRoute/pull/16310) | Sólo se elimina el proveedor sin llave "OpenCode Free". `opencode-zen` y `opencode-go` autenticados, todos los modelos del catálogo Zen y sus contratos de solicitud, las integraciones del cliente OpenCode y `@omniroute/opencode-plugin*` permanecen. La migración `207_remove_opencode_free_provider.sql` mueve las conexiones heredadas que llevan una clave API a Zen y limpia la configuración sin clave.        |
+| 2026-12-18   | `tencent-aistudio-web`       | `tasw`   | `aistudio.tencent.ai`                                                     | Decisión del propietario del proyecto (tema [#21021](https://github.com/cheaper-inference/OmniRoute/issues/21021) )                                                                   | [#23599](https://github.com/cheaper-inference/OmniRoute/pull/23599) | Proveedor web basado en cookies, no eliminación de un operador. El punto final del chat al que se dirigió el ejecutor en `aistudio.tencent.ai` responde a HTTP 405 con una página HTML, y el proyecto no tiene cuenta para encontrar y validar un reemplazo. Retirado en lugar de reescrito sin verificar.                                                                                                              |
+| 2026-12-21   | `tinycms-web`                | `tcw`    | `gov.freegpt.win`, `site.tinycms.xyz`                                     | Decisión del propietario del proyecto (tema [#23000](https://github.com/cheaper-inference/OmniRoute/issues/23000) )                                                                   | [#23716](https://github.com/cheaper-inference/OmniRoute/pull/23716) | Proveedor web, no un operador de eliminación. El upstream pasó a un nuevo esquema de firma de solicitudes y rechaza todas las solicitudes enviadas por el ejecutor, y el proyecto no tiene una cuenta para crear y validar un reemplazo. Retirado en lugar de reescrito sin verificar. Migration `20261221123643_retire_tinycms_web.sql` deshabilita las conexiones almacenadas sin eliminarlas.                        |
 
 ## Agregar una entrada
 

@@ -84,7 +84,8 @@ export type JevOrderOutcome<T extends JevOrderableTarget = ResolvedComboTarget> 
    */
   protectHead: boolean;
   fellOpen: boolean;
-  fallbackReason: "low_confidence" | "jev_unavailable" | null;
+  /** `no_user_text`: the request carried nothing to judge, so Jev was not asked. */
+  fallbackReason: JudgeJevResult["fallbackReason"] | "no_user_text";
   /** True when the ask port reported a missing TypeSafe key. */
   missingApiKey: boolean;
 };
@@ -170,6 +171,18 @@ export async function orderJevComboTargets<T extends JevOrderableTarget>(
     userRank: index,
     label: target.label || target.modelStr,
   }));
+  // The excerpt is empty for a search, a page fetch, a rerank or an image with no text. A choice
+  // made on it is a blind paid call, and it can hold the targets the operator listed as fallback.
+  if (state.trim().length === 0) {
+    const judged = judgeJev(candidates, null);
+    return toOutcome(
+      targets,
+      candidates,
+      { ...judged, fallbackReason: "no_user_text" },
+      false,
+      null
+    );
+  }
   const { answer, missingApiKey } = await requestJevAnswer(candidates, state, ports.ask);
 
   return toOutcome(
@@ -186,7 +199,7 @@ function formatAdmittedDetail(
   probability: number | null,
   confidence: number | null,
   fellOpen: boolean,
-  fallbackReason: JudgeJevResult["fallbackReason"],
+  fallbackReason: JevOrderOutcome["fallbackReason"],
   missingApiKey: boolean
 ): string {
   const parts = [`verdict=admitted`, `rank=${userRank}`];
@@ -212,7 +225,7 @@ function formatHoldDetail(
 function toOutcome<T extends JevOrderableTarget>(
   targets: readonly T[],
   candidates: readonly JevCandidate[],
-  judged: JudgeJevResult,
+  judged: Omit<JudgeJevResult, "fallbackReason"> & Pick<JevOrderOutcome, "fallbackReason">,
   missingApiKey: boolean,
   confidence: number | null
 ): JevOrderOutcome<T> {

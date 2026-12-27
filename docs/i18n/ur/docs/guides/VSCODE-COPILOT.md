@@ -6,15 +6,15 @@
 
 **OmniCopilot** آپ کے OmniRoute چیٹ ماڈلز اور کومبوز کو مقامی Copilot چیٹ ماڈل چننے والے میں شامل کرتا ہے۔ ایڈیٹر کی موجودہ چیٹ اور ایجنٹ کے ورک فلوز کا استعمال کریں، جب منتخب ماڈل کے ذریعے تعاون کیا جائے تو ٹول کالنگ اور وژن کے ساتھ۔
 
-|                               |                                                                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **انسٹال کریں (VS کوڈ)**      | [بازار → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                |
-| **انسٹال کریں ( VSX کھولیں)** | [اوپن VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — مطابقت پذیر زبان ماڈل فراہم کنندہ اور چیٹ APIs کی ضرورت ہے۔ |
-| **ماخذ / مسائل**              | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                |
-| **کی ضرورت ہے۔**              | VS کوڈ 1.104 + ( GitHub سائن ان یا Copilot پلان کے بغیر اسے استعمال کرنے کے لیے 1.122 + )                                         |
-| **موجودہ ریلیز**              | دونوں اسٹورز پر OmniCopilot v1.5.3 (ریلیز 2026-11-29)                                                                             |
+|                               |                                                                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **انسٹال کریں (VS کوڈ)**      | [بازار → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                       |
+| **انسٹال کریں ( VSX کھولیں)** | [اوپن VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — کے لیے مطابقت پذیر زبان ماڈل فراہم کنندہ اور چیٹ APIs کی ضرورت ہے۔ |
+| **ماخذ / مسائل**              | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                       |
+| **کی ضرورت ہے۔**              | VS کوڈ 1.104 + ( GitHub سائن ان یا Copilot پلان کے بغیر اسے استعمال کرنے کے لیے 1.122 + )                                                |
+| **موجودہ ریلیز**              | دونوں اسٹورز پر OmniCopilot v1.5.5 (ریلیز 2026-12-13)                                                                                    |
 
-اسنیپ شاٹ کو آن کریں۔** 2026-12-02 (13:25 UTC)** موجودہ ریلیز:** 54,469 مارکیٹ پلیس انسٹال** اور** 23,856 VSX ڈاؤن لوڈز کھولیں۔** . یہ مختلف اسٹور میٹرکس ہیں، نہ کہ مشترکہ صارف کی تعداد۔ ذرائع: [مارکیٹ پلیس](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) اور [اوپن VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) ۔
+اسنیپ شاٹ کو آن کریں۔** 2026-12-02 (13:25 UTC)** موجودہ ریلیز:** 54,469 مارکیٹ پلیس انسٹال** اور** 23,856 VSX ڈاؤن لوڈز کھولیں۔** . یہ مختلف اسٹور میٹرکس ہیں، مشترکہ صارف کی تعداد نہیں۔ ذرائع: [مارکیٹ پلیس](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) اور [اوپن VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) ۔
 
 کھلی VSX دستیابی بذات خود اس رجسٹری کا استعمال کرنے والے ہر ایڈیٹر کے ساتھ مطابقت قائم نہیں کرتی ہے۔ ایڈیٹر کی چیٹ اور لینگویج ماڈل API سپورٹ چیک کریں۔
 

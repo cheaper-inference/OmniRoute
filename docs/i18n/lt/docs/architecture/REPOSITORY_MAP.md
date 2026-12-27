@@ -269,7 +269,7 @@ Aukščiausio lygio moduliai, kuriuos verta žinoti:
 | `db/migrationRunner/` | Migracijos bėgikas                                                                                                         |
 | `db/adapters/`        | SQLite tvarkyklės adapteriai (better-sqlite3, mazgas:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | SQLite saugyklos diegimas (kombinacijos, žaidimų aikštelės išankstiniai nustatymai, maršruto parinkimo konfigūracija)      |
-| `db/<domain>.ts`      | Apie 175 domeno moduliai (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai  |
+| `db/<domain>.ts`      | Apie 213 domeno moduliai (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Vartų inventorius ir taisyklės: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Užšaldyti ESLint slopinimai, taikomi `npm run lint`                                                                                   |
 | `quality/gate-manifest.json`             | Vartų manifestą patikrino `scripts/quality/gate-manifest.mjs`                                                                         |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karantino inventorius                                                                                   |
-| `quality/skill-templates/`               | Kanoninius SKILL.md šablonus patikrino `scripts/quality/check-skill-contract.mjs`                                                     |
 | `quality/release-acceptance.schema.json` | Išleidimo-priėmimo įrodymų schema — žr. [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                  |
 | `release/`                               | Pakeitimų žurnalo suderinimai ir wreq-js vietinis manifestas, licencijų inventorius ir pranešimai                                     |
 

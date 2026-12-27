@@ -125,49 +125,46 @@ Au kupitia dashboard: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` hutumia **SDK ya `@ngrok/ngrok`** (ndani ya mchakato, bila mchakato mdogo wa CLI). Moduli asilia huingizwa kwa kucheleweshwa wakati wa uanzishaji wa kwanza ili majukwaa yasiyo na faili jozi zilizoundwa mapema yasisababishe programu ishindwe wakati wa kuwashwa.
+`src/lib/ngrokTunnel.ts` hutumia**`@ngrok/ngrok` SDK** (katika mchakato, hakuna mchakato mdogo CLI ). Moduli asili huletwa kwa uvivu wakati wa kuanza kwa mara ya kwanza ili mifumo isiyo na jozi zilizoundwa awali zisivunje programu ikiwa imewashwa.
 
-### Mahitaji ya awali
+### Masharti
 
-1. Jisajili kwenye <https://ngrok.com>.
-2. Nakili authtoken yako kutoka kwenye dashibodi ya ngrok.
-3. Itoe kupitia mojawapo ya njia hizi:
+1. Jisajili kwa <https://ngrok.com>.
+2. Nakili kibali chako kutoka kwa dashibodi ngrok.
+3. Ipe ama kupitia:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, au
-   - Dashibodi: **Mipangilio → Tunnels → ngrok**, au
-   - Mwili wa REST (mara moja): `{"action":"enable","authToken":"<token>"}`.
+   - Dashibodi:** Mipangilio → Vichuguu → ngrok** , au
+   - REST body (risasi moja): `{"action":"enable","authToken":"<token>"}`, inakubaliwa tu kutoka kwa mashine hii au mtandao wake wa ndani (loopback au ya faragha LAN, kamwe kupitia proksi ya kinyume). Dashibodi ya mbali huwezesha kichuguu na seva `NGROK_AUTHTOKEN`.
 
-Ikiwa hakuna iliyosanidiwa, hali hurudisha `phase: "needs_auth"`.
+Ikiwa hakuna hata moja iliyosanidiwa, hali inarudi `phase: "needs_auth"`.
 
-### Kuwasha / kuzima kupitia REST
+### Washa / zima kupitia REST
 
 ```bash
-# Washa (hutumia NGROK_AUTHTOKEN kutoka env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Washa kwa token iliyowekwa moja kwa moja
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Hali
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Zima
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Jibu linajumuisha `publicUrl` iliyotolewa (k.m.
-`https://abcd-1234.ngrok-free.app`). Vikoa maalum, maeneo, na kanuni za sera
-lazima zisanidiwe kwenye dashibodi ya ngrok — OmniRoute yenyewe hupeleka tu URL
-lengwa ya ndani kwenye SDK.
+Jibu ni pamoja na `publicUrl` iliyokabidhiwa (km `https://abcd-1234.ngrok-free.app`). Vikoa maalum, maeneo, na sheria za sera lazima zisanidiwe katika dashibodi ya ngrok — OmniRoute yenyewe inapeleka tu lengo la ndani URL hadi SDK.
 
 ## 3. Tailscale Funnel
 
@@ -228,23 +225,25 @@ Ikiwa Funnel haijawashwa katika dashibodi ya msimamizi, jibu linajumuisha
 | --------------- | ------------------------------------------- |
 | `TAILSCALE_BIN` | Badilisha njia ya faili jozi ya `tailscale` |
 
-## Muhtasari wa endpoint
+## Muhtasari wa ncha
 
-| Endpoint                              | Mbinu  | Mwili                               | Uthibitishaji |
-| ------------------------------------- | ------ | ----------------------------------- | ------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | usimamizi     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | usimamizi     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | usimamizi     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | usimamizi     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | usimamizi     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | usimamizi     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | usimamizi     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | usimamizi     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | usimamizi     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | usimamizi     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | usimamizi     |
+| Mwisho                                | Mbinu  | Mwili                               | Auth      |
+| ------------------------------------- | ------ | ----------------------------------- | --------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | usimamizi |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | usimamizi |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | usimamizi |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | usimamizi |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | usimamizi |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | usimamizi |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | usimamizi |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | usimamizi |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | usimamizi |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | usimamizi |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | usimamizi |
 
-Hakuna endpoint kuu ya `/api/settings/tunnels` — kila backend inajitegemea.
+Hakuna mwisho wa `/api/settings/tunnels` — kila sehemu ya nyuma ni huru.
+
+ngrok `POST` inakubali `authToken` katika mwili tu kutoka kwa kitanzi au LAN ya kibinafsi; mpigaji simu wa mbali hupata `403` na kuwezesha kichuguu na seva `NGROK_AUTHTOKEN`.
 
 ## Mambo ya kuzingatia kuhusu callback ya OAuth
 
@@ -283,37 +282,29 @@ Kwa ufuatiliaji wa kiprogramu, fanya polling ya endpoint za `GET` za kila backen
 Kuendesha zaidi ya backend moja kwa wakati mmoja kunaruhusiwa; OmniRoute itafuatilia kila
 moja kivyake.
 
-## Utatuzi wa matatizo
+## Kutatua matatizo
 
-### "cloudflared binary not found"
+### "cloudflared binary haipatikani"
 
-OmniRoute hujaribu kusakinisha kiotomatiki inapotumiwa kwa mara ya kwanza. Ikiwa usakinishaji
-umezuiwa (mtandao wenye vikwazo, hakuna ufikiaji wa GitHub), pakua `cloudflared` mwenyewe kutoka
-<https://github.com/cloudflare/cloudflared/releases> na uweke
+OmniRoute inajaribu kusakinisha kiotomatiki kwa matumizi ya kwanza. Ikiwa usakinishaji umezuiwa (mtandao uliozuiliwa, hakuna ufikiaji wa GitHub ), pakua `cloudflared` mwenyewe kutoka
+<https://github.com/cloudflare/cloudflared/releases> na kuweka
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken required"
+### "ngrok: uthibitisho unahitajika"
 
-`phase: "needs_auth"` inamaanisha hakuna authtoken iliyopatikana. Weka `NGROK_AUTHTOKEN` katika
-`.env`, isanidi kupitia dashibodi, au pitisha `authToken` katika mwili wa ombi la POST la
-kuwasha.
+`phase: "needs_auth"` inamaanisha hakuna uthibitisho uliopatikana. Weka `NGROK_AUTHTOKEN` katika `.env`, isanidi kupitia dashibodi, au, kutoka kwa mashine hii au mtandao wake wa ndani, pitisha `authToken` katika kuwezesha mwili POST.
 
-### "tailscale: funnel not enabled"
+### "tailscale: faneli haijawashwa"
 
-Jibu la kuwasha linapojumuisha `funnelNotEnabled: true`, Funnel imezimwa
-kwa tailnet yako. Fungua `enableUrl` iliyorejeshwa (au ukurasa wa kipengele katika dashibodi
-ya msimamizi) na uwashe Funnel.
+Wakati jibu la kuwasha linajumuisha `funnelNotEnabled: true`, Funnel imezimwa kwa tailnet yako. Fungua `enableUrl` iliyorejeshwa (au ukurasa wa kipengele cha kiweko cha msimamizi) na uwashe Funnel.
 
-### Mabadiliko ya URL ya tunnel huharibu OAuth
+### Tunnel URL mabadiliko break OAuth
 
-Tumia ngrok yenye domain iliyohifadhiwa au Tailscale Funnel (zote ni thabiti kwa kila node).
-Cloudflare Quick Tunnels ni za muda mfupi kimakusudi na hazipendekezwi kwa callback za OAuth
-za muda mrefu.
+Tumia ngrok iliyo na kikoa kilichohifadhiwa au Funeli Tailscale (zote ni thabiti kwa kila nodi). Cloudflare Quick Tunnels ni za kipekee kwa muundo na hazipendekezwi kwa simu za muda mrefu OAuth.
 
-### Ruhusa imekataliwa kwenye Linux/macOS kwa Tailscale
+### Ruhusa imekataliwa kwa Linux/macOS kwa Tailscale
 
-`tailscaled` inahitaji ruhusa za root. Toa `sudoPassword` kwa endpoint husika ya POST,
-au endesha daemon mwenyewe (`sudo systemctl start tailscaled`).
+`tailscaled` inahitaji mzizi. Toa `sudoPassword` kwa mwisho wa POST husika, au endesha daemon mwenyewe (`sudo systemctl start tailscaled`).
 
 ## Tazama pia
 

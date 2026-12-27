@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Hanyoyi na gida, ƙirƙira ko masu zaman kansu (duk waɗanda ba a san su ba, ba a taɓa yin su ba, ba a fayyace su ba):
+Hanyoyi na gida, da aka ƙirƙira ko masu zaman kansu (duk waɗanda ba a san su ba, ba a taɓa yin su ba, ba a fayyace su ba):
 
 ```
 node_modules/            # npm dependencies
@@ -269,7 +269,7 @@ Manyan kayayyaki masu daraja da ya kamata a sani:
 | `db/migrationRunner/` | Mai gudun hijira                                                                                                               |
 | `db/adapters/`        | adaftar direban SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                       |
 | `db/repositories/`    | aiwatar da ma'ajiyar SQLite (combos, saitattun filin wasa, saiti na hanya)                                                     |
-| `db/<domain>.ts`      | Kimanin nau'ikan yanki guda 175 (masu samarwa, combos, apiKeys, saituna, amfani,…) — koyaushe suna shigo da waɗannan kai tsaye |
+| `db/<domain>.ts`      | Kimanin nau'ikan yanki guda 213 (masu samarwa, combos, apiKeys, saituna, amfani,…) — koyaushe suna shigo da waɗannan kai tsaye |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -489,9 +489,8 @@ Wuraren shigarwa da ake yawan amfani da su:
 | `quality/*-baseline.json`                | Daskararrun tushen ƙofofin guda ɗaya (haɗuwa, kwafi, girman fayil, yankan rubutu, gano gwaji,…) |
 | `quality/*-allowlist.json`               | Lissafin izini na Ƙofar (dogara, lasisi, halayen AI, gwajin ƴan uwan da aka manta,…)            |
 | `quality/eslint-suppressions.json`       | Daskararrun daskararrun ESLint da `npm run lint` ke yi                                          |
-| `quality/gate-manifest.json`             | Ƙofar bayyanuwar `scripts/quality/gate-manifest.mjs` ta duba                                    |
+| `quality/gate-manifest.json`             | Zaki ya duba `scripts/quality/gate-manifest.mjs`                                                |
 | `quality/vitest-exclusions.json`         | Keɓe kayan ƙira don `vitest.quarantine.config.ts`                                               |
-| `quality/skill-templates/`               | Samfurin SKILL.md canonical wanda `scripts/quality/check-skill-contract.mjs` ya duba            |
 | `quality/release-acceptance.schema.json` | Tsarin shaidar yarda-karɓar — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)      |
 | `release/`                               | Canje-canjen sulhu da bayyanar wreq-js na asali, lissafin lasisi da sanarwa                     |
 

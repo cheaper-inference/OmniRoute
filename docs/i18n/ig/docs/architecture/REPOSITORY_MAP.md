@@ -269,7 +269,7 @@ Modul dị elu kwesịrị ịma:
 | `db/migrationRunner/` | Onye na-agba ọsọ mbata                                                                                         |
 | `db/adapters/`        | ihe nkwụnye ọkụ SQLite (better-sqlite3, ọnụ:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | Mmejuputa nchekwa SQLite (combos, presets presets, nhazi nhazi)                                                |
-| `db/<domain>.ts`      | Ihe dị ka modul ngalaba 175 (ndị na-eweta, combos, apiKeys, ntọala, ojiji,…) — na-ebubata ndị a ozugbo.        |
+| `db/<domain>.ts`      | Ihe dị ka modul ngalaba 213 (ndị na-eweta, combos, apiKeys, ntọala, ojiji,…) — na-ebubata ndị a ozugbo.        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Ndepụta ọnụ ụzọ ámá na amụma: [QUALITY_GATES.md](QUALITY_GATES.md)
 | `quality/eslint-suppressions.json`       | Mbelata ESLint oyi kpọnwụrụ site na `npm run lint` etinyere                                                                           |
 | `quality/gate-manifest.json`             | Ọnụ ụzọ ámá nke `scripts/quality/gate-manifest.mjs` na-enyocha                                                                        |
 | `quality/vitest-exclusions.json`         | Ndepụta aha iche iche maka `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Ndebiri SKILL.md canonical nke `scripts/quality/check-skill-contract.mjs` enyochala                                                   |
 | `quality/release-acceptance.schema.json` | Ntọhapụ-nnabata schema — hụ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                              |
 | `release/`                               | Mgbanwe mgbanwe na ihe ngosi nwa afọ wreq-js, ngwa ahịa ikike na ọkwa                                                                 |
 

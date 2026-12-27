@@ -16,6 +16,7 @@ import { Spinner } from "@/shared/components/Loading";
 import { cn } from "@/shared/utils/cn";
 import { useDisplayBaseUrl } from "@/shared/hooks";
 import { DEFAULT_PLACEHOLDER_PASSWORD } from "@/shared/constants/insecureDefaultPasswords";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { FreeProviderOnboardingCard } from "./steps/FreeProviderOnboardingCard";
 import { TierTour } from "./steps/TierTour";
 
@@ -25,7 +26,7 @@ const STEP_ICONS = ["waving_hand", "layers", "lock", "dns", "play_circle", "chec
 const COMMON_PROVIDERS = [
   { id: "openai", name: "OpenAI", color: "#10A37F" },
   { id: "anthropic", name: "Anthropic", color: "#D97757" },
-  { id: "google", name: "Google AI", color: "#4285F4" },
+  { id: "gemini", name: "Google AI", color: "#4285F4" },
   { id: "openrouter", name: "OpenRouter", color: "#6B21A8" },
   { id: "groq", name: "Groq", color: "#F55036" },
   { id: "mistral", name: "Mistral", color: "#FF7000" },
@@ -193,7 +194,7 @@ export default function OnboardingWizard() {
       if (!res.ok) {
         if (handleBootstrapAuthFailure(res)) return;
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.error || t("failedSetPassword"));
+        setErrorMessage(extractApiErrorMessage(data, t("failedSetPassword")));
         return;
       }
       // The password exists from here on: going Back must not offer to set it again (#19211).
@@ -205,7 +206,7 @@ export default function OnboardingWizard() {
       });
       if (!loginRes.ok) {
         const data = await loginRes.json().catch(() => ({}));
-        setErrorMessage(data.error || t("connectionError"));
+        setErrorMessage(extractApiErrorMessage(data, t("connectionError")));
         return;
       }
       handleNext();
@@ -222,7 +223,7 @@ export default function OnboardingWizard() {
       const defaultUrls = {
         openai: "https://api.openai.com",
         anthropic: "https://api.anthropic.com",
-        google: "https://generativelanguage.googleapis.com",
+        gemini: "https://generativelanguage.googleapis.com",
         openrouter: "https://openrouter.ai/api",
         groq: "https://api.groq.com/openai",
         mistral: "https://api.mistral.ai",
@@ -240,7 +241,7 @@ export default function OnboardingWizard() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.error || t("failedAddProvider"));
+        setErrorMessage(extractApiErrorMessage(data, t("failedAddProvider")));
         return;
       }
       handleNext();
@@ -271,7 +272,7 @@ export default function OnboardingWizard() {
         setTestMessage(t("connectionSuccessful"));
       } else {
         setTestStatus("error");
-        setTestMessage(result.error || t("testFailed"));
+        setTestMessage(extractApiErrorMessage(result, t("testFailed")));
       }
     } catch {
       setTestStatus("error");

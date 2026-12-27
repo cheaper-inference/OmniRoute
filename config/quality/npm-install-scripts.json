@@ -9,9 +9,7 @@
         "integrity": "sha512-7hMytuYIMoXOq24yRulgIxthE9YmggZIOHCyPTTuJcu6EU54tYD+4G39cUb28kxC6jMf/AbPfWGLQtgPTdh3xw==",
         "resolved": "https://registry.npmjs.org/tree-sitter-bash/-/tree-sitter-bash-0.25.1.tgz",
         "decision": "deny",
-        "profiles": [
-          "all"
-        ],
+        "profiles": ["all"],
         "reason": "Only the shipped tree-sitter-bash.wasm is loaded. The install script's node-gyp-build step builds or downloads a native .node addon this guard never loads, so it is denied."
       },
       {
@@ -21,15 +19,13 @@
         "integrity": "sha512-SBd9kag4k16bwomKQ/vMEEAZGsgJkIGaDErvOrCPgRM9W1pPe5C3YOnmQnvEWovAEGEVccm+qgdt3rWkD8Q0pA==",
         "resolved": "https://registry.npmjs.org/web-tree-sitter/-/web-tree-sitter-0.27.3.tgz",
         "decision": "deny",
-        "profiles": [
-          "all"
-        ],
+        "profiles": ["all"],
         "reason": "Pure JS/WASM loader; no native build is needed and its install script is denied."
       },
       {
         "path": "",
         "name": "omniroute",
-        "version": "3.8.56",
+        "version": "3.8.57",
         "integrity": null,
         "resolved": null,
         "decision": "deny",

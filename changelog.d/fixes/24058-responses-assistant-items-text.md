@@ -1,0 +1,1 @@
+- Two assistant messages in a row in a `/v1/responses` input now keep their text when one has plain string content. Before, the model did not get the text of these earlier answers. ([#24058](https://github.com/cheaper-inference/OmniRoute/pull/24058))

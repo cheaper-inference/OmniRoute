@@ -674,8 +674,7 @@ function callLabel(call: GuardrailToolCall): string {
  */
 export class InboundToolGuard extends BaseGuardrail {
   constructor() {
-    // Ahead of the credential and PII maskers: tool arguments are judged on the bytes the client
-    // sent, before any masking rewrites them.
+    // Priority orders tool hooks. The chat handler runs this stage before pre-call masking.
     super(inboundGuardName, { priority: 8 });
   }
 

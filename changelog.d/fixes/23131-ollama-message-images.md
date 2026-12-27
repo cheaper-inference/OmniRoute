@@ -1,1 +1,0 @@
-- **fix(sse):** Images in Ollama `/api/chat` messages (`messages[].images`) reach the model as image content parts instead of being dropped ([#23131](https://github.com/cheaper-inference/OmniRoute/pull/23131)) — thanks @nurlanmnn

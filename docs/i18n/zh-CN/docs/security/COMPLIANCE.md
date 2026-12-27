@@ -98,22 +98,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 系统会为 `timestamp`、`action`、`actor`、`resource_type`、`status` 和 `request_id` 创建索引。旧版数据库中缺失的列会根据需要通过 `ALTER TABLE` 添加。
 
-## 保留与清理
+## 保留和清理
 
-系统遵循两个独立的保留期限：
+有两个单独的保留窗口：
 
-| 环境变量                    | 默认值   | 适用于                                                            |
+| 环境变量                    | 默认     | 适用于                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`、`mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`、`call_logs`、`proxy_logs`、`request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` 的行数上限裁剪                                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` 的行数上限裁剪                                       |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`的行帽装饰                                             |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`的行帽装饰                                            |
 
-`cleanupExpiredLogs()` 会执行保留期限清理。服务器启动时，`src/instrumentation-node.ts` 会调用该函数。每次运行都会记录一条 `compliance.cleanup` 审计事件，其中包含各个表的删除数量。代理/调用日志的裁剪会分批执行（`BATCH_SIZE = 5000`），以避免长时间的写锁。
+`cleanupExpiredLogs()`运行保留通行证。它是在服务器从`src/instrumentation-node.ts`启动后安排的，无需等待，因此启动不会等待大量过期的`usage_history`积压被汇总和删除。该传递在每个语句UTC天的后台运行，并在几天之间产生（每天的汇总和删除仍然在SQLite上同步执行），并且计划的保留传递在其后面序列化而不是重叠。每次运行都会记录一个`compliance.cleanup`审核事件以及每个表的删除计数，并且使用历史记录会在每个删除的日子记录一个进度行。代理日志修剪是批量的（`BATCH_SIZE = 5000`）以避免长时间写入锁定。过期的`call_logs`行和超过`call_logs`上限的行一次删除 500 个。在每个批次之后，传递都会产生事件循环，因此请求会在批次之间得到处理。
 
-手动清理请求历史记录与保留期限清理相互独立。“请求日志”页面会调用 `POST /api/settings/purge-request-history`，该接口会删除 `call_logs`、旧版 `request_detail_logs`，以及 `${DATA_DIR}/call_logs/` 下的本地请求产物。
+手动请求历史记录清理与保留是分开的。请求日志页面调用`POST /api/settings/purge-request-history`，这会删除`call_logs`、旧版`request_detail_logs`和`${DATA_DIR}/call_logs/`下的本地请求工件。
 
-默认值在 `src/lib/logEnv.ts` 中定义（`DEFAULT_APP_LOG_RETENTION_DAYS = 7`、`DEFAULT_CALL_LOG_RETENTION_DAYS = 7`）。
+默认值在`src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) 中定义。
 
 ## `noLog`选择退出（每个API密钥）
 

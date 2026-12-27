@@ -1,0 +1,1 @@
+- **feat(guardrails):** Inspect pending tool calls in request history before dispatch when the inbound tool guard is enabled. ([#23167](https://github.com/cheaper-inference/OmniRoute/pull/23167)) — thanks @HouMinXi

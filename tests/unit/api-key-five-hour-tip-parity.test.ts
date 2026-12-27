@@ -299,7 +299,9 @@ test("a key limited only by its 5h budget counts as limited in the unpriced-usag
   const limited = await makeKey({ fiveHourUsageLimitUsd: 5 });
   await spendUnpriced(limited.id);
 
-  const [group] = getSuccessfulUsageModelGroupsSince(new Date(Date.now() - HOUR_MS).toISOString());
+  const [group] = await getSuccessfulUsageModelGroupsSince(
+    new Date(Date.now() - HOUR_MS).toISOString()
+  );
 
   assert.equal(group.provider, UNPRICED_PROVIDER);
   assert.equal(group.limitedApiKeys, 1);

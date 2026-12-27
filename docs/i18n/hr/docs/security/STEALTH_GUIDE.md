@@ -129,9 +129,9 @@ Primijenjeno na: `system` blokove, sve `messages[].content` i `tools[].descripti
 
 Za Anthropic releje treće strane koji prihvaćaju samo promet "stvarnog Claude koda":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` prema zadanim postavkama
 - Prekidač za svaku vezu "Omogući redact-thinking beta" dodaje `redact-thinking-2026-02-12` kada CC kompatibilan uzvodno zahtijeva posebno redigirane streamove razmišljanja
 - Prekidač "Omogući prikaz sažetog razmišljanja" po vezi pohranjuje `providerSpecificData.requestDefaults.summarizeThinking` i dodaje `display: "summarized"` u CC kompatibilne zahtjeve za razmišljanje koji već nisu postavili način prikaza
@@ -168,7 +168,7 @@ Provedba uzvodno je uključena**Google strana** , ništa OmniRoute ne može spri
 
 **Preporučeno držanje:**
 
-1. Zadržite zadani `ANTIGRAVITY_CREDITS=off` osim ako operater izričito ne prihvati rizik plaćenog kredita i ovrhe na računu. `retry` prvo šalje normalan zahtjev i ubacuje kredite najviše jednom nakon prihvatljive kvote 429; `always` ubacuje kredite na prvi zahtjev.
+1. Zadržite zadani `ANTIGRAVITY_CREDITS=off` osim ako operater izričito ne prihvati rizik plaćanja kredita i ovrhe na računu. `retry` prvo šalje normalan zahtjev i ubacuje kredite najviše jednom nakon prihvatljive kvote 429; `always` ubacuje kredite na prvi zahtjev.
 2. **Rasporedite teret između pružatelja putem Auto-Combo-a** (`model: "auto"` ili `kr/glm/etc` -combo) umjesto zasićenja jednog Antigravity računa.
 3. **Postavite RPM ograničenja po povezivanju** na stranici za uređivanje pružatelja Antigravity (Nadzorna ploča → pružatelji → Antigravity → ograničenje brzine veze → ). 30–60 RPM je obranjiva gornja granica za trajnu upotrebu.
 4. **Koristite stabilno uzvodno umrežavanje koje kontrolira operater** i izbjegavajte dijeljenje jednog računa između nepovezanih korisnika ili radnih opterećenja.
@@ -203,6 +203,30 @@ Dodirne točke:
 - `open-sse/executors/antigravity.ts` — čita `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — credential vodovod
 - Izvorno izvješće o incidentu: Rasprava [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Dodatna Go TLS prikolica za `cli` profil
+
+Oznaka značajke `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (zadano `false`) šalje izlazne HTTP zahtjeve `cli` klijentskog profila pružatelja `antigravity` i `agy` putem malog Go pomoćnika, tako da TLS rukovanje i HTTP/1.1 okvir dolaze iz Go standardne biblioteke, kao i za sam Antigravity CLI. Drugi profili klijenata i drugi pružatelji usluga nikada ga ne koriste. Otpremljeno je u #21477 kao opt-in transport (pregled podrške: #22565), i ne mijenja gornje bilješke o riziku računa.
+
+**Podržana okruženja**
+
+- Pomoćnik je zasebna binarna datoteka izgrađena od `open-sse/native/antigravity-go-tls/` s Go 1.22 ili novijim, za platformu glavnog računala kada je to Linux, macOS ili Windows na x64 ili arm64. `npm run build` ga gradi kada je `go` na PATH i kopira ga u samostalni paket; bez Go-a, izgradnja zapisuje `Antigravity Go TLS sidecar skipped` i ide dalje. U provjeri izvora, `npm run build:native:antigravity-go-tls` ga gradi na mjestu.
+- Prilikom pokretanja, OmniRoute traži `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` na Windows) ispod korijena aplikacije: korijen projekta postavljen u `next.config.mjs` ili direktorij `server.js` u samostalnoj verziji.
+- Slike izgrađene iz repozitorija `Dockerfile` ne sadrže pomoćnik jer faza izgradnje nema Go toolchain. Tamo zastava nema učinka.
+
+**Poznata ograničenja**
+
+- Pomoćnik se pokreće samo kada se poslužitelj podigne, tako da je za uključivanje oznake potrebno ponovno pokretanje.
+- Ako binarna datoteka nedostaje, ne javlja se spremna u roku od 5 sekundi ili izlazi kasnije, zahtjevi koriste standardni `fetch` put. OmniRoute ne pokreće ponovno pomagača dok se poslužitelj ponovno ne pokrene.
+- Zahtjev također koristi standardni `fetch` put kada prolazi kroz relejni proxy ili proxy čija shema nije `http`, `https`, `socks5` ili `socks5h`, kada je njegovo tijelo tok ili `FormData`, ili kada treba prilagođeni dispečer ili DNS pričvršćivanje.
+- Zahtjev se vraća na standardnu `fetch` putanju kada nikada nije stigao do pomoćnika ili kada pomoćnik prijavi pogrešku koja pokazuje da ništa nije poslano uzvodno: veza odbijena, host nije pronađen, odbijen TLS certifikat, neupotrebljiva proxy postavka ili metapodaci zahtjeva koje ne može pročitati. Zahtjev koji je pozivatelj otkazao, odredište koje je blokirao izlazni čuvar i preusmjeravanje koje zahtjev ne dopušta ne uspijevaju. Nakon bilo koje druge pogreške, uključujući vremensko ograničenje, samo `GET`, `HEAD` i `OPTIONS` zahtjevi pokušavaju ponovno; bilo koji drugi zahtjev, kao što je chat `POST`, ne uspijeva umjesto da bude poslan dvaput.
+- Pomoćnik sluša samo na `127.0.0.1`, na portu koji OS dodjeljuje, i prihvaća samo zahtjeve koji nose token koji mu OmniRoute prosljeđuje pri pokretanju.
+
+Dodirne točke:
+
+- `open-sse/utils/antigravityGoFetch.ts` — koji zahtjevi koriste pomoćnika i zamjenska pravila
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binarno traženje i pokretanje
+- `scripts/build/build-antigravity-go-tls.mjs` — izborna verzija
 
 ---
 
@@ -271,16 +295,18 @@ Sve MITM krajnje točke zahtijevaju autentifikaciju za upravljanje (`requireCliT
 
 ## User-Agent nadjačava — env vars (`.env.example` odjeljak 12)
 
-| Varijabilna         | Zadano                                        |
-| ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
-| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| Varijabilna         | Zadano                                         |
+| ------------------- | ---------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`           |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)`  |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                    |
+| `KIRO_USER_AGENT`   | _(nije postavljeno; vidi napomenu u nastavku)_ |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                    |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                               |
 
 Konzumira `open-sse/executors/base.ts::buildHeaders()` putem dinamičkog pretraživanja.** Uklonite ih kada pružatelji izdaju nove CLI verzije** — stale UA nizovi počinju se odbijati kao zastarjeli klijenti.
+
+Kiro gradi svoj identitet u `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId hash identifikatora računa) i primjenjuje `KIRO_USER_AGENT` u `open-sse/executors/kiro.ts` samo kada imenuje Kiro IDE verziju noviju od pina. Za praćenje Kiro verzije-poda, postavite `KIRO_IDE_VERSION` umjesto toga.
 
 ## Prekidači načina kompatibilnosti CLI-ja (`.env.example`, odjeljak 13)
 
