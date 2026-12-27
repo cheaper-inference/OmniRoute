@@ -431,6 +431,16 @@ export function resolveCodexAdvertisedVersion(
   );
 }
 
+/**
+ * The x.y.z part of a Codex version, for comparing it with a model's minimum version. The Codex
+ * desktop app ships prerelease builds such as 0.180.0-alpha.5.1. Returns null when the value is
+ * not a version. The caller's full version still goes upstream.
+ */
+export function getCodexVersionTriple(version: string): string | null {
+  const pattern = /^(\d{1,9}\.\d{1,9}\.\d{1,9})(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?$/;
+  return pattern.exec(version)?.[1] ?? null;
+}
+
 const CODEX_STRICT_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /**

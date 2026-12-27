@@ -7,7 +7,11 @@ import { mergeTierConfig, DEFAULT_TIER_CONFIG } from "./tierConfig";
 import { createRequire } from "node:module";
 import { PROVIDER_ID_TO_ALIAS } from "../config/providerModels.ts";
 import { getDefaultPricing } from "@/shared/constants/pricing";
-import { getTierDbPricingFn, registerTierCacheClearer } from "./tierPricingBridge.ts";
+import {
+  getTierCatalogPricing,
+  getTierDbPricingFn,
+  registerTierCacheClearer,
+} from "./tierPricingBridge.ts";
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -48,14 +52,24 @@ function refreshTierPricingSnapshot(): void {
     const merged: Record<string, Record<string, unknown>> = {
       ...(getDefaultPricing() as Record<string, Record<string, unknown>>),
     };
-    // Layer order mirrors getPricingLayers: user rows win over synced layers.
+    // Layer order mirrors getPricingLayers: user rows win over the providers' own catalog
+    // prices, and those over the synced layers.
+    const catalog = getTierCatalogPricing();
     for (const ns of ["pricing_synced", "models_dev_pricing", "pricing"]) {
+      if (ns === "pricing") {
+        for (const [provider, models] of Object.entries(catalog)) {
+          merged[provider] = { ...(merged[provider] || {}), ...models };
+        }
+      }
       for (const row of db
         .prepare("SELECT key, value FROM key_value WHERE namespace = ?")
         .all(ns)) {
         try {
           const models = JSON.parse(row.value) as Record<string, unknown>;
-          merged[row.key] = { ...(merged[row.key] || {}), ...models };
+          // Catalog prices are kept by alias; a row saved by provider id belongs to the same table.
+          const alias = PROVIDER_ID_TO_ALIAS[row.key];
+          const key = alias && catalog[alias] ? alias : row.key;
+          merged[key] = { ...(merged[key] || {}), ...models };
         } catch {
           // Corrupted row: skip, lower layers survive.
         }
