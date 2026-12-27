@@ -176,8 +176,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 92,
-    "ciRuns": 95,
+    "batchSeq": 93,
+    "ciRuns": 96,
     "landedPrs": 286,
     "landedBatches": 80,
     "redBatches": 14,
@@ -185,25 +185,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T04:25:31.806Z",
-      "type": "land-blessed",
-      "batchId": "b43",
-      "prs": [
-        23456,
-        23463,
-        23470,
-        23417,
-        23495,
-        23396,
-        23410,
-        23790,
-        20366
-      ],
-      "sha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51896349783"
-    },
     {
       "at": "2026-12-26T04:25:35.013Z",
       "type": "landed",
@@ -3164,8 +3145,141 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52150647080"
+    },
+    {
+      "at": "2026-12-27T18:23:21.151Z",
+      "type": "batch-started",
+      "batchId": "b93",
+      "prs": [
+        23509,
+        23510
+      ],
+      "sha": "09fa6212557890b542c66153725993f5d65611cd",
+      "detail": "2 PR(s) on adf407f0649c; window 12; stacked on b92, compared with 9fb15cc9e97b",
+      "labeledAt": {
+        "23509": "2026-12-27T18:14:04Z",
+        "23510": "2026-12-27T18:14:14Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52151744328"
     }
   ],
-  "updatedAt": "2026-12-27T18:14:54.207Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-27T18:23:22.892Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-27T18:22:34.618Z",
+  "stack": [
+    {
+      "batchId": "b93",
+      "candidateRef": "omni-queue/release-v3.8.57/b93-09fa62125578",
+      "candidateSha": "09fa6212557890b542c66153725993f5d65611cd",
+      "baseSha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+      "compareSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
+      "treeSha": "6ec59bca50c521ad2fc51578d6afc23f3ed5f4bd",
+      "prs": [
+        {
+          "n": 23509,
+          "head": "cabeba1b00c06fb1483bbf63a1bb0d1dc7f56075",
+          "title": "refactor: remove unused cookie expiry data interface",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:14:04Z"
+        },
+        {
+          "n": 23510,
+          "head": "3112c23e65112e11c4b91df8d8a8babed6c912dc",
+          "title": "refactor(dashboard): share wildcard alias revision handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:14:14Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23492,
+          "head": "fd29c652180eba13cd343a0c20d3c02050bf6adb",
+          "title": "refactor(sse): simplify multipart text extraction for embeddings",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:12:24Z"
+        },
+        {
+          "n": 23493,
+          "head": "51219cff8061b6a73fb84735618c67b07599359a",
+          "title": "refactor(api): share cache and compression JSON parsing",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:12:32Z"
+        },
+        {
+          "n": 23494,
+          "head": "eb75034c07e604a666e3e677382128e8d34d08c5",
+          "title": "refactor(sse): isolate handoff output text selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:12:39Z"
+        },
+        {
+          "n": 23496,
+          "head": "4c4f33c5a5d211c53b9b56f6d9406f50f9e44539",
+          "title": "refactor(sse): isolate text selection for chaos SSE frames",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:12:43Z"
+        },
+        {
+          "n": 23497,
+          "head": "fb7611d295a001d47dcbde7f767ec5010f2f7c8c",
+          "title": "refactor(dashboard): share audio and vision bridge state updates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:12:51Z"
+        },
+        {
+          "n": 23499,
+          "head": "8a7cfbb12b3e8406e9832fa62abd790380f94471",
+          "title": "refactor(api): share gamification request validation responses",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:12:59Z"
+        },
+        {
+          "n": 23500,
+          "head": "806125d2fec51fc2e15394685fcde01b2b0c3786",
+          "title": "refactor(api): simplify batch validation and response formatting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:13:08Z"
+        },
+        {
+          "n": 23501,
+          "head": "f3a9605ada419c56220cd2799ac8c7fc48bd9d95",
+          "title": "refactor(dashboard): share combos and settings error panel",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:13:21Z"
+        },
+        {
+          "n": 23502,
+          "head": "547c8122058dfb8f7f168234700e3f20fd06b1c3",
+          "title": "refactor(sse): simplify model selection and pipeline stage updates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:13:29Z"
+        },
+        {
+          "n": 23505,
+          "head": "df2f3751f11b066996f2b175ad50b0656c0838f1",
+          "title": "refactor(sse): simplify LLMLingua multipart message processing",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:13:41Z"
+        },
+        {
+          "n": 23506,
+          "head": "89116f040ed3d213f319c2f5a9c457791a299b4e",
+          "title": "refactor(dashboard): preserve quota preflight response types",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:13:49Z"
+        },
+        {
+          "n": 23508,
+          "head": "772212fe702ca813c8688933f5cc45fcb46b663a",
+          "title": "refactor: remove unused Volcengine Plan request type aliases",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:13:55Z"
+        }
+      ],
+      "startedAt": "2026-12-27T18:23:17.106Z",
+      "status": "testing"
+    }
+  ]
 }
