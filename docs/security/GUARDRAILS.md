@@ -118,9 +118,12 @@ the route (`free`, `subscription`, `thrifty`, `cheap`, `floor`).
   inline-only, so a URL-capable fallback can answer. Anthropic's own API receives the URL.
 - **The models of the route read only text**, as in `auto/qwen` with a single text-only Qwen:
   a vision model that passes the same rules describes the images, and the route answers. The
-  model in `modalityBridgeVisionModel` goes first when the rules allow it. Up to three
-  attempts are spread over the models and the accounts, and each one stays on the account
-  chosen for it. The describer does not have to match the category or the family of the route.
+  model in `modalityBridgeVisionModel` goes first when the rules allow it, then the models in
+  `PREFERRED_IMAGE_DESCRIBERS`, then the other providers in the order of the route, and last
+  the other models of a listed provider. On a route with a cost tier, the free models and those
+  of a subscription go right after the configured one. Up to three attempts are spread over the
+  models and the accounts, and each one stays on the account chosen for it. The describer does
+  not have to match the category or the family of the route.
 - **No permitted model reads images:** nothing else takes them. The request goes on unchanged,
   with meta `{ skipped: true, reason: "no_permitted_vision_model" }`.
 
@@ -129,6 +132,27 @@ the route (`free`, `subscription`, `thrifty`, `cheap`, `floor`).
 permitted vision models instead of its own. The route keeps its name, and with it the accounts
 and the permissions the key has there. In `reroute` mode, a route with no permitted vision
 model refuses the request with HTTP 400.
+
+#### Describe model choice (`visionBridgeDescribers.ts`)
+
+The configured model (`modalityBridgeVisionModel`, or the default) is called first
+when its provider has a usable connection. When it has none, the bridge picks a
+model by itself: OpenAI and Anthropic offer the models listed for them in
+`PREFERRED_IMAGE_DESCRIBERS`, cheapest first, and any other provider offers all its
+vision models. An OpenAI or Anthropic account with access to none of the listed
+models offers all its vision models too. Video frames follow the same choice. A
+reroute does not, because there the model answers the whole request.
+
+When a call fails, the bridge tries the models listed for that provider, then the
+other listed provider if it is connected, and stops there: three calls per image at
+most. A listed model counts as failing after two failed calls in a row; a refused
+image or a request that the client cancelled does not count. The calls of an API key
+limited to some connections count for that key alone. While everything a
+listed provider offers is failing, images go to any other connected provider. A
+provider that needs no account, such as a local CLI, gets an image only if the
+operator connected it or if no listed provider is connected. A connection whose key
+was refused does not count as connected. A failing model gets its place back when it
+answers, or five minutes later.
 
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
@@ -285,7 +309,8 @@ links Image-to-Text and Speech-to-Text workflows to the corresponding Modality
 Bridge tabs without removing the existing Speech-to-Text playground.
 
 **Self-loop admission bypass:** when the describe call routes through OmniRoute's
-own `/v1` self-loop (non-standard provider model), the sub-request sends
+own `/v1` self-loop (a non-standard provider model, or an OpenAI or Anthropic model
+with no key in the environment), the sub-request sends
 `x-omniroute-admission-bypass: internal` and is authenticated with the resolved
 self-loop credential — the local `sk_omniroute` sentinel in local mode, or the
 operator-configured `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env key (#1350) so

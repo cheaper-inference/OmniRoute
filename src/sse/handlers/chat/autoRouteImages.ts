@@ -6,8 +6,15 @@
 import { isVisionCategoryAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import type { AutoTier } from "@omniroute/open-sse/services/autoCombo/suffixComposition.ts";
 import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
+import {
+  assignRung,
+  rungIndex,
+} from "@omniroute/open-sse/services/autoCombo/subscriptionLadder.ts";
+import { classifyTier } from "@omniroute/open-sse/services/tierResolver.ts";
+import { preferredPlace } from "@/lib/guardrails/visionBridgeDescribers";
 import type { VisionDescriber } from "@/lib/guardrails/visionBridgeHelpers";
 import { getProviderNodeIdByPrefixSync } from "@/lib/db/providers/nodePrefix";
+import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { supportsNativeVision } from "@/lib/providerModels/nativeVision";
 import { resolveProviderId } from "@/shared/constants/providers";
 import * as log from "../../utils/logger";
@@ -138,14 +145,60 @@ function spreadAttempts(readers: ImageReader[]): VisionDescriber[] {
   return [...attempts.values()];
 }
 
+const LAST_FREE_RUNG = rungIndex("free");
+
+/** The models that add no cost: the free ones, and those of a plan the operator already pays. */
+async function modelsWithoutExtraCost(models: RouteModel[]): Promise<Set<RouteModel>> {
+  const accounts = await getCachedProviderConnections({ isActive: true });
+  const authTypes = new Map(accounts.map(({ id, authType }) => [String(id), authType as string]));
+  const resolveEconomicTier = (provider: string, model: string) =>
+    classifyTier(provider, model).tier;
+  return new Set(
+    models.filter(({ providerId: provider, connectionId, allowedConnectionIds, model }) => {
+      const candidate = { provider, model: model.slice(model.indexOf("/") + 1) };
+      return (allowedConnectionIds ?? [connectionId]).every((account) => {
+        const connection = { provider, connectionId: account, authType: authTypes.get(account) };
+        return (
+          rungIndex(assignRung(candidate, connection, { resolveEconomicTier })) <= LAST_FREE_RUNG
+        );
+      });
+    })
+  );
+}
+
+/**
+ * The model in the settings goes first, then the listed describers, then the other providers, and
+ * last the dearer models of a listed provider. The weight of the route settles the rest: it tells a
+ * free model from a paid one and stops there, so a flagship weighs as much as a cheap model. A
+ * route with a cost tier starts with what adds no cost.
+ */
+async function orderDescribers(
+  models: RouteModel[],
+  configured: string | null,
+  hasCostTier: boolean
+): Promise<RouteModel[]> {
+  const noExtraCost = hasCostTier ? await modelsWithoutExtraCost(models) : new Set<RouteModel>();
+  const isListed = ({ model }: RouteModel) => preferredPlace(model) >= 0;
+  const listedProviders = new Set(models.filter(isListed).map(({ providerId }) => providerId));
+  const groupOf = (entry: RouteModel): number => {
+    if (entry.model === configured) return 0;
+    if (noExtraCost.has(entry)) return 1;
+    if (isListed(entry)) return 2;
+    return listedProviders.has(entry.providerId) ? 4 : 3;
+  };
+  const placeOf = (entry: RouteModel) => (groupOf(entry) === 2 ? preferredPlace(entry.model) : 0);
+  return [...models].sort(
+    (a, b) => groupOf(a) - groupOf(b) || placeOf(a) - placeOf(b) || b.weight - a.weight
+  );
+}
+
 async function findDescribers(
   state: AutoRoutingState,
   query: AutoRouteImagesQuery
 ): Promise<VisionDescriber[]> {
   const { models } = await buildAutoRoute(withVisionModels(state), query.key);
-  const preferred = query.preferredModel ? routeModelName(query.preferredModel) : null;
-  const rank = ({ model, weight }: RouteModel) => (model === preferred ? Infinity : weight);
-  const ordered = [...models].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)));
+  const configured = query.preferredModel ? routeModelName(query.preferredModel) : null;
+  const ordered = await orderDescribers(models, configured, costTierOf(state) !== undefined);
   return spreadAttempts(await findImageReaders(ordered, query, MAX_DESCRIBE_ATTEMPTS));
 }
 
