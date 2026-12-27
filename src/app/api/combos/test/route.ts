@@ -4,6 +4,7 @@ import { getComboByName, getCombos } from "@/lib/db/combos";
 import { pickApiKeyForInternalUse } from "@/lib/db/apiKeys";
 import { buildComboTestRequestBody } from "@/lib/combos/testHealth";
 import {
+  createModelTestTimeoutError,
   extractModelTestResponseText,
   extractProviderErrorMessage,
   resolveModelTestTimeoutMs,
@@ -233,6 +234,8 @@ async function testComboTarget(
       if (isChatProbeRefusal(errBody)) return skippedTarget(target);
       errorMsg = extractProviderErrorMessage(errBody, res.statusText);
     } catch {
+      // A body that stalled past the deadline aborts here, not in the outer catch.
+      if (timedOut) throw createModelTestTimeoutError(timeoutMs);
       errorMsg = res.statusText;
     }
 
