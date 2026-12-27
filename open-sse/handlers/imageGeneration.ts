@@ -428,6 +428,7 @@ export async function handleImageGeneration({
   prepareFalInput = null,
   onCredentialsRefreshed = undefined,
   logPath = "/v1/images/generations",
+  requestApiKeyId = null as string | null,
 }) {
   body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
@@ -577,6 +578,7 @@ export async function handleImageGeneration({
           signal,
           clientHeaders,
           peerLocality,
+          requestApiKeyId,
         }),
     });
   }
@@ -920,6 +922,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      requestApiKeyId,
     });
   }
   if (providerConfig.format === "ideogram-image") {

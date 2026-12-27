@@ -3,6 +3,7 @@
 // Ref: see open-sse/handlers/imageGeneration.ts top-of-file comment for split rationale
 
 import { saveCallLog } from "../../imageResult.ts";
+import { issueLeonardoImageReference } from "../leonardoImageReference.ts";
 import { sleep } from "../../../utils/sleep.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import {
@@ -93,23 +94,32 @@ export async function handleLeonardoImageGeneration({
   credentials,
   log,
   pollIntervalMs = 5000,
+  // Trusted internal ID passed by per-attempt accounting; never taken from the request body.
+  requestApiKeyId = null as string | null,
   // An edit reference (/v1/images/edits): the generation becomes image-to-image.
   initImage = null,
+  initGenerationImageId = null as string | null,
 }) {
   const startTime = Date.now();
-  const logPath = initImage ? "/v1/images/edits" : "/v1/images/generations";
+  const logPath =
+    initImage || initGenerationImageId ? "/v1/images/edits" : "/v1/images/generations";
   const token = credentials?.apiKey || "";
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
   if (log) {
     log.info("IMAGE", `${provider}/${model} (leonardo) | prompt: "${prompt.slice(0, 60)}..."`);
   }
   try {
-    const initFields = initImage
+    const initFields = initGenerationImageId
       ? {
-          init_image_id: await uploadLeonardoInitImage(providerConfig.baseUrl, token, initImage),
+          init_generation_image_id: initGenerationImageId,
           init_strength: LEONARDO_EDIT_INIT_STRENGTH,
         }
-      : {};
+      : initImage
+        ? {
+            init_image_id: await uploadLeonardoInitImage(providerConfig.baseUrl, token, initImage),
+            init_strength: LEONARDO_EDIT_INIT_STRENGTH,
+          }
+        : {};
     const res = await fetch(providerConfig.baseUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -122,7 +132,12 @@ export async function handleLeonardoImageGeneration({
       }),
     });
     if (!res.ok) {
-      const errorText = await res.text();
+      // An upstream error may contain the reference ID. Keep it out of logs and responses.
+      const errorText = initGenerationImageId
+        ? [400, 404, 410, 422].includes(res.status)
+          ? "Leonardo could not use image_ref. It may have expired or be unavailable for this model."
+          : `Leonardo reference edit failed (HTTP ${res.status})`
+        : await res.text();
       saveCallLog({
         method: "POST",
         path: logPath,
@@ -157,7 +172,8 @@ export async function handleLeonardoImageGeneration({
       const status = await statusRes.json();
       const gen = status.generations_by_pk || status;
       if (gen.status === "COMPLETE") {
-        const imgUrl = gen.generated_images?.[0]?.url;
+        const image = gen.generated_images?.[0];
+        const imgUrl = image?.url;
         if (imgUrl) {
           let buf: Buffer;
           try {
@@ -177,11 +193,21 @@ export async function handleLeonardoImageGeneration({
             provider,
             duration: Date.now() - startTime,
           }).catch(() => {});
+          const reference = requestApiKeyId
+            ? await issueLeonardoImageReference(image.id, credentials, requestApiKeyId).catch(
+                () => null
+              )
+            : null;
           return {
             success: true,
             data: {
               created: Math.floor(Date.now() / 1000),
-              data: [{ b64_json: buf.toString("base64") }],
+              data: [
+                {
+                  b64_json: buf.toString("base64"),
+                  ...(reference ? { omniroute_image_ref: reference } : {}),
+                },
+              ],
             },
           };
         }
