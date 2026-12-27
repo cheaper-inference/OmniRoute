@@ -204,6 +204,7 @@ test("stateless handler: mcpCallTool without connection options reaches the tool
   try {
     await withServer(statelessHandler(invocations), async (calls) => {
       await mcpCallTool("omniroute_skills_enable", { skillId: "sk_pdf", enabled: true });
+      assert.equal(invocations.length, 1);
       assert.ok(!rpcSequence(calls).includes("DELETE"));
     });
   } finally {

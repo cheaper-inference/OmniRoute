@@ -115,6 +115,34 @@ test("runSkillsGet finds the skill in the list", async () => {
   assert.equal(parsed.id, "sk_pdf");
 });
 
+test("runSkillsEnable and runSkillsDisable send a PUT for the skill", async () => {
+  const requests: { path: string; method?: string; body: unknown }[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = ((url: string, init: RequestInit) => {
+    const path = new URL(url).pathname;
+    requests.push({ path, method: init.method, body: JSON.parse(String(init.body)) });
+    return Promise.resolve(makeResp({ success: true }));
+  }) as typeof fetch;
+
+  try {
+    const { runSkillsEnable, runSkillsDisable } = await import("../../bin/cli/commands/skills.mjs");
+    const enabled = await captureStdout(() => runSkillsEnable("sk_pdf", {}, makeCmd()));
+    assert.equal(enabled, "Enabled: sk_pdf\n");
+    const disabled = await captureStdout(() => runSkillsDisable("a/b", { yes: true }, makeCmd()));
+    assert.equal(disabled, "Disabled: a/b\n");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].path, "/api/skills/sk_pdf");
+  assert.equal(requests[0].method, "PUT");
+  assert.deepEqual(requests[0].body, { enabled: true });
+  assert.equal(requests[1].path, "/api/skills/a%2Fb");
+  assert.equal(requests[1].method, "PUT");
+  assert.deepEqual(requests[1].body, { enabled: false });
+});
+
 test("runSkillsExecute usa JSON-RPC tools/call", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;

@@ -114,7 +114,10 @@ export async function runSkillsInstall(opts, cmd) {
 }
 
 async function setSkillEnabled(id, enabled) {
-  const res = await apiFetch(`/api/skills/${id}`, { method: "PUT", body: { enabled } });
+  const res = await apiFetch(`/api/skills/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: { enabled },
+  });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
