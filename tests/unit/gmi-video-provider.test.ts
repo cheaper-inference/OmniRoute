@@ -152,6 +152,20 @@ test("keeps HappyHorse duration numeric and reads the other documented result sh
   }
 });
 
+test("keeps a duration sent as text", async () => {
+  const done = { status: "success", outcome: { video_url: "https://cdn.invalid/d.mp4" } };
+  for (const [model, expected] of [
+    ["kling-3.0-turbo-t2v", "10"],
+    ["happyhorse-1.1-t2v", 10],
+  ] as const) {
+    await generate([done], { model: `gmi-serving/${model}`, duration: "10" });
+    assert.deepEqual(seen[0].body, {
+      model,
+      payload: { prompt: "a heron over a lake", duration: expected },
+    });
+  }
+});
+
 test("reports failed and cancelled jobs", async () => {
   for (const status of ["failed", "cancelled"]) {
     const result = await generate([{ status }]);

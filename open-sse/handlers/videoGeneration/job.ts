@@ -565,6 +565,14 @@ export async function handleVideoJobGeneration({
   return result;
 }
 
+/** `duration` may arrive as text (`"10"`); presets take it as a number. */
+function readDuration(value: unknown): number | undefined {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const seconds = Number(value);
+  return Number.isFinite(seconds) ? seconds : undefined;
+}
+
 async function runVideoJobGeneration({
   model,
   presetName,
@@ -606,7 +614,7 @@ async function runVideoJobGeneration({
   const bodyForPreset = preset.submit.buildBody({
     model: model,
     prompt: typeof body.prompt === "string" ? body.prompt : undefined,
-    duration: typeof body.duration === "number" ? body.duration : undefined,
+    duration: readDuration(body.duration),
     // passthrough of the remainder — the API keeps catchall extras
     extras: Object.fromEntries(
       Object.entries(body ?? {}).filter(
