@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b83",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b83-cff96651e3c0",
+    "candidateSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
+    "baseSha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
+    "treeSha": "5788b245a10d8dccad6d84eabbf28fa551345d23",
+    "prs": [
+      {
+        "n": 24276,
+        "head": "40531095eb98c4c2726803c6f7331d0035b11794",
+        "title": "fix(api): keep a finished media result when the write after it fails",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-27T14:53:56Z"
+      },
+      {
+        "n": 24281,
+        "head": "e1fe7b3736678f173decb000bb79d83b6ef62580",
+        "title": "feat(dashboard): say once that the login session ended",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-27T14:53:59Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-27T15:00:31.199Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 82,
-    "ciRuns": 84,
+    "batchSeq": 83,
+    "ciRuns": 85,
     "landedPrs": 220,
     "landedBatches": 72,
     "redBatches": 13,
@@ -88,28 +115,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T01:36:27.291Z",
-      "type": "checks-red",
-      "batchId": "b35",
-      "prs": [
-        24123
-      ],
-      "sha": "08e537d86545b8d104744725933f252159aafaaf",
-      "detail": "Gate / CI, Unit Tests (7/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51878404795"
-    },
     {
       "at": "2026-12-26T01:36:27.291Z",
       "type": "flaky-rerun",
@@ -2974,8 +2979,26 @@
       ],
       "sha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52123454734"
+    },
+    {
+      "at": "2026-12-27T15:00:35.155Z",
+      "type": "batch-started",
+      "batchId": "b83",
+      "prs": [
+        24276,
+        24281
+      ],
+      "sha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
+      "detail": "2 PR(s) on 0f4f2e2c7518; window 11",
+      "labeledAt": {
+        "24276": "2026-12-27T14:53:56Z",
+        "24281": "2026-12-27T14:53:59Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52126633698"
     }
   ],
-  "updatedAt": "2026-12-27T14:34:34.987Z",
+  "updatedAt": "2026-12-27T15:00:36.752Z",
   "batchWindow": 11
 }
