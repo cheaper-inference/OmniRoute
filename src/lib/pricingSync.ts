@@ -11,6 +11,7 @@
  */
 
 import { z } from "zod";
+import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import type { SyncedPricingRepository } from "@/domain/persistence/syncedPricingRepository";
 import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
@@ -254,8 +255,12 @@ export async function fetchFreeTheAiPrices(): Promise<unknown> {
   }
 }
 
+// Synced rows are keyed by the registry alias (`fta`), the same bucket the catalog
+// prices and user overrides use, so a user price always wins in every read path.
+const FREETHEAI_PRICING_PROVIDER = PROVIDER_ID_TO_ALIAS.freetheai;
+
 /**
- * Validate the FreeTheAi price list and map it to `freetheai/<slug>` rows.
+ * Validate the FreeTheAi price list and map it to `fta/<slug>` rows, unrounded.
  * Rows without finite, non-negative input and output prices are skipped:
  * a price is never guessed. FreeTheAi publishes no cache price, so none is set.
  * Sub-provider ids (`freetheai/<sub>/<model>`) resolve to the slug through the
@@ -270,15 +275,15 @@ export function transformFreeTheAiPrices(raw: unknown): PricingByProvider {
   for (const row of parsed.data.models) {
     const price = freeTheAiPriceRowSchema.safeParse(row);
     if (!price.success) continue;
-    models[price.data.slug] = {
-      input: Math.round(price.data.input_usd_per_mtok * 1000) / 1000,
-      output: Math.round(price.data.output_usd_per_mtok * 1000) / 1000,
-    };
+    const { input_usd_per_mtok: input, output_usd_per_mtok: output } = price.data;
+    // 0/0 is how the catalog lists models billed per request: leave them unpriced.
+    if (input === 0 && output === 0) continue;
+    models[price.data.slug] = { input, output };
   }
   if (Object.keys(models).length === 0) {
     throw new Error("FreeTheAi returned no valid prices");
   }
-  return { freetheai: models };
+  return { [FREETHEAI_PRICING_PROVIDER]: models };
 }
 
 // ─── DB: Synced pricing namespace ────────────────────────
@@ -332,13 +337,24 @@ function countPricingModels(map: PricingByProvider): number {
   return Object.values(map).reduce((sum, models) => sum + Object.keys(models).length, 0);
 }
 
+/** Stored rows a run with these sources replaces; carried-over rows are not at risk. */
+function countReplacedStoredRows(stored: PricingByProvider, sources: SupportedSource[]): number {
+  const ftaCount = Object.keys(stored[FREETHEAI_PRICING_PROVIDER] ?? {}).length;
+  const total = countPricingModels(stored);
+  if (sources.includes("litellm") && sources.includes("freetheai")) return total;
+  return sources.includes("freetheai") ? ftaCount : total - ftaCount;
+}
+
 /**
  * A truncated upstream file must not replace a good map: saveSyncedPricing() is a full
  * replace. Half the stored size still passes, so real removals sync. The stored side is
  * counted before the historical-alias remap, which would list some models twice.
  */
-function assertFetchedPriceMapNotTruncated(modelCount: number): void {
-  const storedCount = countPricingModels(readStoredPricingRows());
+function assertFetchedPriceMapNotTruncated(
+  modelCount: number,
+  sources: SupportedSource[] = ["litellm"]
+): void {
+  const storedCount = countReplacedStoredRows(readStoredPricingRows(), sources);
   if (modelCount === 0 || modelCount * 2 < storedCount) {
     throw new Error(
       `Fetched price map rejected: ${modelCount} models, stored map has ${storedCount}`
@@ -389,7 +405,7 @@ function writePersistedSyncStatus(lastSync: string, modelCount: number): void {
 /**
  * saveSyncedPricing() is a full replace, so rows this run did not refresh must be carried
  * over: a freetheai-only run keeps every stored row, a run without freetheai keeps the
- * stored `freetheai` bucket. A run with litellm still drops providers LiteLLM removed.
+ * stored `fta` bucket. A run with litellm still drops providers LiteLLM removed.
  */
 function carryOverUnrefreshedRows(
   fetched: PricingByProvider,
@@ -397,8 +413,9 @@ function carryOverUnrefreshedRows(
 ): PricingByProvider {
   const stored = readStoredPricingRows();
   if (!sources.includes("litellm")) return { ...stored, ...fetched };
-  if (sources.includes("freetheai") || !stored.freetheai) return fetched;
-  return { freetheai: stored.freetheai, ...fetched };
+  const storedFta = stored[FREETHEAI_PRICING_PROVIDER];
+  if (sources.includes("freetheai") || !storedFta) return fetched;
+  return { [FREETHEAI_PRICING_PROVIDER]: storedFta, ...fetched };
 }
 
 async function fetchAndTransformSource(source: SupportedSource): Promise<PricingByProvider> {
@@ -451,7 +468,7 @@ export async function syncPricingFromSources(opts?: {
     const providerCount = Object.keys(aggregated).length;
 
     if (!dryRun) {
-      assertFetchedPriceMapNotTruncated(modelCount);
+      assertFetchedPriceMapNotTruncated(modelCount, validSources);
       saveSyncedPricing(carryOverUnrefreshedRows(aggregated, validSources));
       lastSyncTime = new Date().toISOString();
       lastSyncModelCount = modelCount;

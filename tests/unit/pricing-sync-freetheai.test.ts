@@ -34,7 +34,7 @@ function fixture() {
         below_official_pct: 40,
         providers: 3,
       },
-      { slug: "free-model", input_usd_per_mtok: 0, output_usd_per_mtok: 0 },
+      { slug: "free-model", input_usd_per_mtok: 0, output_usd_per_mtok: 0.5 },
       // Malformed rows must be skipped, never turned into invented prices.
       { slug: "negative", input_usd_per_mtok: -1, output_usd_per_mtok: 2 },
       { slug: "missing-output", input_usd_per_mtok: 1 },
@@ -58,10 +58,10 @@ test("freetheai is an accepted sync source in the request schema", () => {
 
 test("transformFreeTheAiPrices keeps only valid rows, USD per 1M tokens, no invented cache price", () => {
   const out = pricingSync.transformFreeTheAiPrices(fixture());
-  assert.deepEqual(Object.keys(out), ["freetheai"]);
-  assert.deepEqual(out.freetheai, {
+  assert.deepEqual(Object.keys(out), ["fta"]);
+  assert.deepEqual(out.fta, {
     "glm-5.3": { input: 0.6, output: 2.2 },
-    "free-model": { input: 0, output: 0 },
+    "free-model": { input: 0, output: 0.5 },
   });
 });
 
@@ -123,7 +123,7 @@ test("litellm + freetheai in one sync keeps both sources' rows", async () => {
   });
   assert.equal(result.success, true, result.error);
   assert.equal(result.data?.openai?.["gpt-4o"]?.input, 2.5);
-  assert.equal(result.data?.freetheai?.["glm-5.3"]?.input, 0.6);
+  assert.equal(result.data?.fta?.["glm-5.3"]?.input, 0.6);
 });
 
 test("user price saved under the fta alias still wins over the synced freetheai row (CodeRabbit #1)", async () => {
@@ -160,7 +160,7 @@ test("a freetheai-only sync keeps previously synced litellm rows (CodeRabbit #2)
 
   const stored = await pricingSync.getSyncedPricing();
   assert.equal(stored.openai?.["gpt-4o"]?.input, 2.5, "litellm rows must survive");
-  assert.equal(stored.freetheai?.["glm-5.3"]?.input, 0.6);
+  assert.equal(stored.fta?.["glm-5.3"]?.input, 0.6);
 });
 
 test("an empty or all-invalid freetheai list is rejected and keeps stored prices (CodeRabbit #3)", async () => {
@@ -190,7 +190,7 @@ test("an empty or all-invalid freetheai list is rejected and keeps stored prices
   const result = await pricingSync.syncPricingFromSources({ sources: ["litellm", "freetheai"] });
   assert.equal(result.success, false);
   assert.match(String(result.error), /FreeTheAi/);
-  assert.deepEqual(pricingSync.getSyncedPricing().freetheai, before.freetheai);
+  assert.deepEqual(pricingSync.getSyncedPricing().fta, before.fta);
 });
 
 test("freetheai fetch failure and invalid JSON surface as a failed sync, not a partial write", async () => {
