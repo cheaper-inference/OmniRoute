@@ -2,57 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b82",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b82-0f4f2e2c7518",
-    "candidateSha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
-    "baseSha": "63e4ddf8de46469ab769b74ef1c09aa3f3d7c979",
-    "treeSha": "8582d7acb358fc7b3dea3c486ef9620feeddc646",
-    "prs": [
-      {
-        "n": 24279,
-        "head": "e79980e204c8ed44507e07cb07f80de182a8b9dd",
-        "title": "test(images): compare the whole host in the image combo tests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-27T14:01:35Z"
-      },
-      {
-        "n": 24258,
-        "head": "2d5b3a067b371560f7f986d01c21c6e312fc488f",
-        "title": "fix(i18n): correct German provider page texts",
-        "author": "sbaerlocher",
-        "labeledAt": "2026-12-27T14:01:38Z"
-      },
-      {
-        "n": 24250,
-        "head": "92929e3e88f4f5f07b4d1032d785a3496597ae0e",
-        "title": "fix(mitm): apply the model mappings saved for every Agent Bridge agent",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-27T14:01:42Z"
-      },
-      {
-        "n": 24274,
-        "head": "5b8295726663be8b53761975b3c3657fec85dfb6",
-        "title": "fix(vision-bridge): apply the account and cost settings of an auto route to its images",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-27T14:01:45Z"
-      },
-      {
-        "n": 24280,
-        "head": "51bddfd499a7a59a4b7f717d0dc5be4e8884bf2b",
-        "title": "fix(usage): keep both rows when two video requests end in the same millisecond",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-27T14:05:52Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T14:06:58.224Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
+      "ref": "omni-queue/release-v3.8.57/b82-0f4f2e2c7518",
+      "status": "green",
+      "startedAt": "2026-12-27T14:06:58.224Z",
+      "signatures": []
+    },
     {
       "baseSha": "63e4ddf8de46469ab769b74ef1c09aa3f3d7c979",
       "ref": "omni-queue/release-v3.8.57/b81-63e4ddf8de46",
@@ -115,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-26T21:13:44.717Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f754dab4c416e2af0087ae184ebec73cec85ecf3",
-      "ref": "omni-queue/release-v3.8.57/b72-f754dab4c416",
-      "status": "green",
-      "startedAt": "2026-12-26T21:11:04.750Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -130,40 +81,13 @@
   "counters": {
     "batchSeq": 82,
     "ciRuns": 84,
-    "landedPrs": 215,
-    "landedBatches": 71,
+    "landedPrs": 220,
+    "landedBatches": 72,
     "redBatches": 13,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T01:07:27.413Z",
-      "type": "landed",
-      "batchId": "b34",
-      "prs": [
-        23927,
-        24100
-      ],
-      "sha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
-    },
-    {
-      "at": "2026-12-26T01:07:57.459Z",
-      "type": "batch-started",
-      "batchId": "b35",
-      "prs": [
-        24123
-      ],
-      "sha": "08e537d86545b8d104744725933f252159aafaaf",
-      "detail": "bisect of b29: 1 PR(s) on ac5bdb9f46dc",
-      "labeledAt": {
-        "24123": "2026-12-25T22:58:57Z"
-      },
-      "kind": "segment",
-      "root": "b29",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51875165064"
-    },
     {
       "at": "2026-12-26T01:36:27.291Z",
       "type": "checks-red",
@@ -3021,13 +2945,37 @@
       ],
       "sha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52123454734"
+    },
+    {
+      "at": "2026-12-27T14:34:13.055Z",
+      "type": "land-blessed",
+      "batchId": "b82",
+      "prs": [
+        24279,
+        24258,
+        24250,
+        24274,
+        24280
+      ],
+      "sha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52123454734"
+    },
+    {
+      "at": "2026-12-27T14:34:16.922Z",
+      "type": "landed",
+      "batchId": "b82",
+      "prs": [
+        24279,
+        24258,
+        24250,
+        24274,
+        24280
+      ],
+      "sha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52123454734"
     }
   ],
-  "updatedAt": "2026-12-27T14:34:11.186Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-27T14:26:48.078Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T14:34:11.186Z"
-  }
+  "updatedAt": "2026-12-27T14:34:34.987Z",
+  "batchWindow": 11
 }
