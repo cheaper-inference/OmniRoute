@@ -83,7 +83,12 @@ test("oneproxy commands print the JSON of the tool, not the MCP envelope", async
     globalThis.fetch = makeMcpStreamFetch({ toolJson });
     let stdout = "";
     const { write } = process.stdout;
-    process.stdout.write = ((chunk: string) => ((stdout += chunk), true)) as typeof write;
+    // the test runner reports over stdout too, in binary chunks
+    process.stdout.write = ((chunk: string | Uint8Array) => {
+      if (typeof chunk !== "string") return write.call(process.stdout, chunk);
+      stdout += chunk;
+      return true;
+    }) as typeof write;
     try {
       await program.parseAsync(["--output", "json", "oneproxy", command], { from: "user" });
     } finally {
