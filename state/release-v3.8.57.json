@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-27T18:13:55Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-27T18:14:48.033Z",
     "attempts": 0,
     "bisect": null,
@@ -110,7 +110,8 @@
         "Gate / CI",
         "Unit Tests (2/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -197,17 +198,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T04:44:08.432Z",
-      "type": "land-blessed",
-      "batchId": "b44",
-      "prs": [
-        24152
-      ],
-      "sha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51898302896"
-    },
     {
       "at": "2026-12-26T04:44:10.391Z",
       "type": "landed",
@@ -3202,9 +3192,36 @@
       "sha": "adf407f0649c0854e67050856b0b5dd51a5defda",
       "detail": "re-running the failed jobs of b92 once (Gate / CI, Unit Tests (2/16)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52153907007"
+    },
+    {
+      "at": "2026-12-27T19:07:11.438Z",
+      "type": "checks-green",
+      "batchId": "b92",
+      "prs": [
+        23492,
+        23493,
+        23494,
+        23496,
+        23497,
+        23499,
+        23500,
+        23501,
+        23502,
+        23505,
+        23506,
+        23508
+      ],
+      "sha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+      "detail": "green after re-running Gate / CI, Unit Tests (2/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52157157177"
     }
   ],
-  "updatedAt": "2026-12-27T18:53:46.701Z",
+  "updatedAt": "2026-12-27T19:07:51.226Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-27T18:22:34.618Z",
   "stack": [
@@ -3320,5 +3337,9 @@
       "startedAt": "2026-12-27T18:23:17.106Z",
       "status": "green"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-27T19:07:51.226Z"
+  }
 }
