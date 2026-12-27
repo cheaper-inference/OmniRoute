@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi lê fornecedores personalizados compatíveis com OpenAI de ~/.omp/agent/models.yml. OmniRoute adiciona-se como um fornecedor com modelos — de descoberta automática que aparecem automaticamente no menu /modelo do omp.",
+          "0": "Oh My Pi lê fornecedores personalizados compatíveis com OpenAI de ~/.omp/agent/models.yml. OmniRoute adiciona-se como um fornecedor com modelos — de descoberta automática que aparecem automaticamente no menu /model do omp.",
           "1": "Caminhos de configuração: ~/.omp/agent/models.yml (fornecedores) e ~/.omp/agent/config.yml (funções modelo).",
           "2": "O selector /model do omp espelha o /v1/models OmniRoute um a um (combos e catálogos image/free-tier incluídos). Limite-o com `omp models find PATTERN` ou fixe funções com `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
@@ -4064,7 +4064,7 @@
     "copilotPasteInto": "Cole em:",
     "copilotReloadInstruction": "Depois, recarregue o VS Code e defina a chave de API no prompt de entrada.",
     "wireApiChatCompletions": "Conclusões de bate-papo (/chat/completions)",
-    "wireApiResponses": "API de respostas (/respostas)",
+    "wireApiResponses": "API de respostas (/responses)",
     "codexModelCatalog": "Listar os modelos do OmniRoute no seletor /model do Codex",
     "codexModelCatalogHint": "Escreve ~/.codex/omniroute-models.json a partir do catálogo de modelos do próprio Codex instalado (cerca de 60 KB por modelo). Volte a aplicar depois de atualizar o Codex.",
     "codexCatalogWarning": "O seletor /model do Codex não foi atualizado: o OmniRoute não conseguiu ler o catálogo de modelos do Codex instalado.",
@@ -6730,7 +6730,7 @@
     "imagesGenerations": "Gerações de Imagens",
     "chatCompletions": "Conclusões de bate-papo",
     "importingModels": "Importando...",
-    "importFromModels": "Importar de /modelos",
+    "importFromModels": "Importar de /models",
     "fetchModelsForImport": "Procurar modelos",
     "importSelectedModels": "Importar selecionado ({count})",
     "alreadyRegisteredModel": "Já registado",
@@ -12592,7 +12592,7 @@
     "type": "Tipo",
     "troubleshootingModelRouting": "Se o cliente falhar com o encaminhamento do modelo, use fornecedor/modelo explícito (por exemplo: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Se Tu receber erros de modelo ambíguos, escolha um prefixo de fornecedor em vez de um ID de modelo simples.",
-    "troubleshootingCodexFamily": "Para modelos da família GitHub Codex, mantenha o modelo como gh/codex-model; encaminhador seleciona /respostas automaticamente.",
+    "troubleshootingCodexFamily": "Para modelos da família GitHub Codex, mantenha o modelo como gh/codex-model; encaminhador seleciona /responses automaticamente.",
     "troubleshootingTestConnection": "Use Painel > fornecedores > Testar ligação antes de testar em IDEs ou clientes externos.",
     "troubleshootingCircuitBreaker": "Se um fornecedor mostrar o disjuntor aberto, aguarde o resfriamento ou verifique a página de integridade para obter detalhes.",
     "troubleshootingOAuth": "Para fornecedores OAuth, autentique novamente se os tokens expirarem. Verifique o indicador de status do cartão do fornecedor.",
