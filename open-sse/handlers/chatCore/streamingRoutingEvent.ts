@@ -13,8 +13,8 @@ import {
   emitRoutingEvent,
   outcomeFromStatus,
 } from "../../services/routing/index.ts";
+import { routingUsageDetails } from "../../utils/usageTracking.ts";
 import { routingFinishReason } from "./routingFinishReason.ts";
-import { routingUsageDetails } from "./routingUsageDetails.ts";
 
 type CostResult = number | { costUsd: number };
 

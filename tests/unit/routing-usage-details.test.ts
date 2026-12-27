@@ -9,8 +9,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 process.env.APP_LOG_TO_FILE = "false";
 
 const h = await createChatPipelineHarness("routing-usage-details");
-const { routingUsageDetails } =
-  await import("../../open-sse/handlers/chatCore/routingUsageDetails.ts");
+const { routingUsageDetails } = await import("../../open-sse/utils/usageTracking.ts");
 const { buildOtlpTracesPayload } = await import("../../open-sse/services/routing/otel.ts");
 const { buildOtlpPayload, otlpHttpConfigSchema } =
   await import("../../src/lib/logExport/destinations/otlpHttp.ts");
