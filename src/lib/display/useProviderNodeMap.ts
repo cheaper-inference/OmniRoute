@@ -18,7 +18,11 @@
 import { useEffect, useState } from "react";
 import { getProviderDisplayName, type ProviderNodeLike } from "./names";
 
-export type ProviderNodeEntry = { name?: string | null; prefix?: string | null };
+export type ProviderNodeEntry = {
+  name?: string | null;
+  prefix?: string | null;
+  iconUrl?: string | null;
+};
 
 /**
  * Pure resolver — usable in tests without React.
@@ -53,7 +57,11 @@ export function useProviderNodeMap(enabled = true): Map<string, ProviderNodeEntr
         const map = new Map<string, ProviderNodeEntry>();
         for (const node of data.nodes) {
           if (typeof node.id === "string") {
-            map.set(node.id, { name: node.name ?? null, prefix: node.prefix ?? null });
+            map.set(node.id, {
+              name: node.name ?? null,
+              prefix: node.prefix ?? null,
+              iconUrl: node.iconUrl ?? null,
+            });
           }
         }
         setNodeMap(map);

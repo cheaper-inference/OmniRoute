@@ -183,6 +183,7 @@ function QuotaCreditRow({
 }: {
   quota: {
     name: string;
+    displayName?: string | null;
     remainingPercentage?: number | null;
     currency?: string | null;
     creditCount?: number | null;
@@ -194,14 +195,16 @@ function QuotaCreditRow({
   const colors = getBarColor(quota.remainingPercentage ?? 0);
   const currency = quota.currency ?? "";
   const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
-  const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
+  const rawAmount = quota.creditCount ?? quota.remaining ?? 0;
+  const sign = rawAmount < 0 ? "-" : "";
+  const amount = Math.abs(rawAmount).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const label =
     typeof quota.monthlySpendReported === "boolean"
       ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
-      : formatQuotaLabel(quota.name) || t("creditsLabel");
+      : quota.displayName || formatQuotaLabel(quota.name) || t("creditsLabel");
   const value =
     quota.monthlySpendReported === false
       ? {
@@ -212,7 +215,7 @@ function QuotaCreditRow({
             "Requires a reported monthly cap and amount used."
           ),
         }
-      : { text: `${symbol}${amount}`, style: { color: colors.text } };
+      : { text: `${sign}${symbol}${amount}`, style: { color: colors.text } };
 
   return (
     <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">

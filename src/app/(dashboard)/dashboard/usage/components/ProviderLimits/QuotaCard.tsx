@@ -59,6 +59,7 @@ interface QuotaCardProps {
   refreshedAt?: string;
   emailsVisible: boolean;
   providerLabel: string;
+  providerIconUrl?: string;
   /** Shared page clock (epoch ms); the page advances it on every manual refresh. */
   now: number;
   onRefresh: () => void;
@@ -82,6 +83,7 @@ export default function QuotaCard({
   refreshedAt,
   emailsVisible,
   providerLabel,
+  providerIconUrl,
   now,
   onRefresh,
   onOpenCutoff,
@@ -166,6 +168,7 @@ export default function QuotaCard({
       <QuotaCardHeader
         connection={connection}
         providerLabel={providerLabel}
+        providerIconUrl={providerIconUrl}
         cardStatus={cardStatus}
         tierMeta={tierMeta}
         resolvedPlan={resolvedPlan}

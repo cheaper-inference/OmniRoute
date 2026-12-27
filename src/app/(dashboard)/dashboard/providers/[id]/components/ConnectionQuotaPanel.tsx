@@ -51,6 +51,7 @@ interface QuotaRowLike {
   isPercentageOnly?: boolean;
   staleAfterReset?: boolean;
   creditCount?: number;
+  currency?: string;
   unlimited?: boolean;
   message?: string;
 }
@@ -163,8 +164,19 @@ export default function ConnectionQuotaPanel({
 
   function renderUsedText(row: QuotaRowLike): string {
     if (row.isCredits || row.isResetCredits) {
+      const amount = Number(row.creditCount ?? row.remaining ?? 0);
+      if (row.currency) {
+        try {
+          return new Intl.NumberFormat(locale, {
+            style: "currency",
+            currency: row.currency,
+          }).format(amount);
+        } catch {
+          // Fall through to plain credits label for non-ISO currency tokens.
+        }
+      }
       return t("quotaCredits", {
-        count: numberFmt.format(Number(row.creditCount ?? row.remaining ?? 0)),
+        count: numberFmt.format(amount),
       });
     }
     if (row.unlimited) return t("quotaUnlimited");

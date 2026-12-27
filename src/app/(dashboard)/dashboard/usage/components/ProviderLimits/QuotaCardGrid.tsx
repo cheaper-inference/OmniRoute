@@ -31,6 +31,7 @@ interface Props {
   lastRefreshedAt: Record<string, string | undefined>;
   emailsVisible: boolean;
   providerLabels: Record<string, string>;
+  providerIconUrls?: Record<string, string>;
   /** Shared page clock (epoch ms) so every card countdown follows one refreshed clock. */
   now: number;
   renderInlineQuotaSummary?: (quota: any) => ReactNode;
@@ -233,6 +234,7 @@ function ProviderQuotaSection({
   lastRefreshedAt,
   emailsVisible,
   providerLabels,
+  providerIconUrls,
   now,
   onRefresh,
   onOpenCutoff,
@@ -281,6 +283,7 @@ function ProviderQuotaSection({
               refreshedAt={lastRefreshedAt[conn.id]}
               emailsVisible={emailsVisible}
               providerLabel={providerLabels[conn.provider] || conn.provider}
+              providerIconUrl={providerIconUrls?.[conn.provider]}
               now={now}
               onRefresh={() => onRefresh(conn.id, conn.provider)}
               onOpenCutoff={() => onOpenCutoff(conn)}
@@ -308,6 +311,7 @@ export default function QuotaCardGrid({
   lastRefreshedAt,
   emailsVisible,
   providerLabels,
+  providerIconUrls,
   now,
   renderInlineQuotaSummary: _renderInlineQuotaSummary,
   onRefresh,
@@ -346,6 +350,7 @@ export default function QuotaCardGrid({
       refreshedAt={lastRefreshedAt[conn.id]}
       emailsVisible={emailsVisible}
       providerLabel={providerLabels[conn.provider] || conn.provider}
+      providerIconUrl={providerIconUrls?.[conn.provider]}
       now={now}
       onRefresh={() => onRefresh(conn.id, conn.provider)}
       onOpenCutoff={() => onOpenCutoff(conn)}
@@ -432,6 +437,7 @@ export default function QuotaCardGrid({
                 lastRefreshedAt={lastRefreshedAt}
                 emailsVisible={emailsVisible}
                 providerLabels={providerLabels}
+                providerIconUrls={providerIconUrls}
                 now={now}
                 onRefresh={onRefresh}
                 onOpenCutoff={onOpenCutoff}

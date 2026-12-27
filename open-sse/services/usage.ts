@@ -56,6 +56,7 @@ import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
 import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
 import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
+import { getUmansUsage, isUmansQuotaConnection } from "./usage/umans.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -187,6 +188,12 @@ export async function getUsageForProvider(
     typeof provider === "string" &&
     (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
   ) {
+    if (
+      !providerSpecificData?.quotaEndpoint &&
+      isUmansQuotaConnection({ provider, providerSpecificData })
+    ) {
+      return await getUmansUsage(apiKey);
+    }
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
 
