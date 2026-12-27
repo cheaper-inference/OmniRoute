@@ -250,7 +250,13 @@ func shouldDelegateChatToFallback(r *http.Request, auth *AuthContext, body map[s
 		}
 	}
 
-	if os.Getenv("CREDENTIAL_REDACTION_ENABLED") == "true" {
+	if os.Getenv("CREDENTIAL_REDACTION_ENABLED") == "true" ||
+		os.Getenv("PII_REDACTION_ENABLED") == "true" ||
+		os.Getenv("PII_RESPONSE_SANITIZATION") == "true" {
+		return true
+	}
+
+	if settings != nil && (settings.PIIRedactionEnabled || settings.PIIResponseSanitization) {
 		return true
 	}
 
@@ -269,7 +275,9 @@ func shouldDelegateChatToFallback(r *http.Request, auth *AuthContext, body map[s
 		}
 		if isSettingTruthy(settings.RawSettings["guardrailsEnabled"]) ||
 			isSettingTruthy(settings.RawSettings["promptInjectionGuardEnabled"]) ||
-			isSettingTruthy(settings.RawSettings["credentialRedactionEnabled"]) {
+			isSettingTruthy(settings.RawSettings["credentialRedactionEnabled"]) ||
+			isSettingTruthy(settings.RawSettings["piiRedactionEnabled"]) ||
+			isSettingTruthy(settings.RawSettings["piiResponseSanitization"]) {
 			return true
 		}
 	}

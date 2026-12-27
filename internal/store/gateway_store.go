@@ -1092,6 +1092,7 @@ type GatewayAPIKey struct {
 	ID                              string
 	Name                            string
 	AllowedModels                   []string
+	BlockedModels                   []string
 	AllowedCombos                   []string
 	AllowedConnections              []string
 	AllowedEndpoints                []string
@@ -1354,7 +1355,7 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 		return nil, err
 	}
 	orderedCols := []string{
-		"id", "name", "allowed_models", "allowed_combos", "allowed_connections",
+		"id", "name", "allowed_models", "blocked_models", "allowed_combos", "allowed_connections",
 		"allowed_endpoints", "model_access_mode", "no_log", "is_active", "is_banned",
 		"revoked_at", "expires_at", "forced_model", "stream_default_mode",
 		"cache_default_mode", "disable_non_public_models", "scopes",
@@ -1377,7 +1378,8 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 	queryOne := func(whereClause, arg string) (*GatewayAPIKey, error) {
 		var (
 			id, name                                         sql.Null[string]
-			allowedModels, allowedCombos, allowedConnections sql.Null[string]
+			allowedModels, blockedModels                     sql.Null[string]
+			allowedCombos, allowedConnections                sql.Null[string]
 			allowedEndpoints                                 sql.Null[string]
 			modelAccessMode                                  sql.Null[string]
 			noLog, isActive, isBanned                        sql.Null[int64]
@@ -1394,7 +1396,7 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 			throttleDelayMs, maxSessions                     sql.Null[int64]
 		)
 		err := s.db.QueryRowContext(ctx, baseSQL+whereClause+" LIMIT 1", arg).Scan(
-			&id, &name, &allowedModels, &allowedCombos, &allowedConnections,
+			&id, &name, &allowedModels, &blockedModels, &allowedCombos, &allowedConnections,
 			&allowedEndpoints, &modelAccessMode, &noLog, &isActive, &isBanned,
 			&revokedAt, &expiresAt, &forcedModel, &streamDefaultMode,
 			&cacheDefaultMode, &disableNonPublicModels, &scopes,
@@ -1411,6 +1413,7 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 			ID:                     id.V,
 			Name:                   name.V,
 			AllowedModels:          parseJSONStringSlice(allowedModels.V),
+			BlockedModels:          parseJSONStringSlice(blockedModels.V),
 			AllowedConnections:     parseJSONStringSlice(allowedConnections.V),
 			AllowedEndpoints:       parseJSONStringSlice(allowedEndpoints.V),
 			ModelAccessMode:        strings.TrimSpace(modelAccessMode.V),
@@ -1561,6 +1564,8 @@ type GatewaySettings struct {
 	RequireAPIKey             *bool
 	InjectionGuardMode        string
 	ModelsCatalogPrefixMode   string
+	PIIRedactionEnabled       bool
+	PIIResponseSanitization   bool
 	CustomSystemPromptEnabled bool
 	CustomSystemPrompt        string
 	HidePaidModels            bool
@@ -1663,6 +1668,10 @@ func (s *GatewayStore) GetGatewaySettings(ctx context.Context) (*GatewaySettings
 				gs.InjectionGuardMode = strings.Trim(strings.TrimSpace(r.value), `"`)
 			case "MODELS_CATALOG_PREFIX_MODE":
 				gs.ModelsCatalogPrefixMode = strings.Trim(strings.TrimSpace(r.value), `"`)
+			case "PII_REDACTION_ENABLED":
+				gs.PIIRedactionEnabled = parseRequireAPIKeyRaw(r.value)
+			case "PII_RESPONSE_SANITIZATION":
+				gs.PIIResponseSanitization = parseRequireAPIKeyRaw(r.value)
 			}
 		case "settings":
 			var decoded any

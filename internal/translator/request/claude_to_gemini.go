@@ -181,22 +181,35 @@ func claudeToGeminiRequest(
 								} else if s, ok := input.(string); ok {
 									helpers.SafeParseJSON(s, &argsMap)
 								}
-								parts = append(parts, map[string]any{
+								fnCallPart := map[string]any{
 									"functionCall": map[string]any{
 										"name": name,
 										"args": argsMap,
 									},
-								})
+								}
+								sig, _ := partMap["thoughtSignature"].(string)
+								if sig == "" {
+									sig, _ = partMap["thought_signature"].(string)
+								}
+								if sig != "" {
+									fnCallPart["thoughtSignature"] = sig
+								}
+								parts = append(parts, fnCallPart)
 							} else if partType == "tool_result" {
 								toolUseID := ""
 								if id, ok := partMap["tool_use_id"].(string); ok {
 									toolUseID = id
 								}
+								isErr, _ := partMap["is_error"].(bool)
+								resultKey := "result"
+								if isErr {
+									resultKey = "error"
+								}
 								resultContent := partMap["content"]
 								resultData := map[string]any{}
 								mediaParts := []any{}
 								if s, ok := resultContent.(string); ok {
-									resultData["result"] = s
+									resultData[resultKey] = s
 								} else if m, ok := resultContent.(map[string]any); ok {
 									resultData = m
 								} else if arr, ok := resultContent.([]any); ok {
@@ -230,13 +243,13 @@ func claudeToGeminiRequest(
 										}
 									}
 									if len(texts) > 0 {
-										resultData["result"] = strings.Join(texts, "\n")
+										resultData[resultKey] = strings.Join(texts, "\n")
 									} else if hasImage {
-										resultData["result"] = "[tool returned an image; see attached]"
+										resultData[resultKey] = "[tool returned an image; see attached]"
 									} else if hasDocument {
-										resultData["result"] = "[tool returned a document; see attached]"
+										resultData[resultKey] = "[tool returned a document; see attached]"
 									} else {
-										resultData["result"] = ""
+										resultData[resultKey] = ""
 									}
 								}
 								parts = append(parts, map[string]any{

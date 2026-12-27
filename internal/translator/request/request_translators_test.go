@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"omniroute/internal/translator"
@@ -1843,6 +1844,118 @@ func TestOpenAIToGemini_SchemaNormalizationToolsAndResponseSchema(t *testing.T) 
 		}
 		if idProp["type"] != "string" {
 			t.Fatalf("expected resolved id type=string, got %#v", idProp)
+		}
+	})
+
+	t.Run("claudeToGemini retains thoughtSignature and tool_result is_error", func(t *testing.T) {
+		res, err := claudeToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": []any{
+				map[string]any{
+					"role": "assistant",
+					"content": []any{
+						map[string]any{
+							"type":             "tool_use",
+							"id":               "tu_1",
+							"name":             "lookup",
+							"input":            map[string]any{"q": "hi"},
+							"thoughtSignature": "sig_abc",
+						},
+					},
+				},
+				map[string]any{
+					"role": "user",
+					"content": []any{
+						map[string]any{"type": "tool_result", "tool_use_id": "tu_1", "content": "boom", "is_error": true},
+					},
+				},
+			},
+		}, false, nil)
+		if err != nil {
+			t.Fatalf("claudeToGeminiRequest error: %v", err)
+		}
+		contents := res["contents"].([]any)
+		fnPart := contents[0].(map[string]any)["parts"].([]any)[0].(map[string]any)
+		if fnPart["thoughtSignature"] != "sig_abc" {
+			t.Fatalf("expected thoughtSignature preserved, got %#v", fnPart)
+		}
+		respObj := contents[1].(map[string]any)["parts"].([]any)[0].(map[string]any)["functionResponse"].(map[string]any)["response"].(map[string]any)
+		if respObj["error"] != "boom" {
+			t.Fatalf("expected response.error=boom, got %#v", respObj)
+		}
+		if _, has := respObj["result"]; has {
+			t.Fatalf("did not expect response.result when is_error=true: %#v", respObj)
+		}
+	})
+
+	t.Run("openaiToGemini skips unused $defs, intersects enums in order, keeps multimodal tool results and reused call IDs", func(t *testing.T) {
+		// 1. Reused call_1 across turns + multimodal tool result (text + image_url).
+		res, err := openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": []any{
+				map[string]any{"role": "user", "content": "start"},
+				map[string]any{
+					"role": "assistant",
+					"tool_calls": []any{
+						map[string]any{"id": "call_1", "type": "function", "function": map[string]any{"name": "lookup", "arguments": "{}"}},
+					},
+				},
+				map[string]any{"role": "tool", "tool_call_id": "call_1", "content": "first"},
+				map[string]any{
+					"role": "assistant",
+					"tool_calls": []any{
+						map[string]any{"id": "call_1", "type": "function", "function": map[string]any{"name": "save", "arguments": "{}"}},
+					},
+				},
+				map[string]any{
+					"role":         "tool",
+					"tool_call_id": "call_1",
+					"content": []any{
+						map[string]any{"type": "text", "text": "second"},
+						map[string]any{"type": "image_url", "image_url": map[string]any{"url": "data:image/png;base64,AAAA"}},
+					},
+				},
+			},
+		}, false, nil)
+		if err != nil {
+			t.Fatalf("openaiToGeminiRequest error: %v", err)
+		}
+		rawContents, _ := json.Marshal(res["contents"])
+		s := string(rawContents)
+		if !strings.Contains(s, `source=\"lookup\"`) || !strings.Contains(s, "first") ||
+			!strings.Contains(s, `source=\"save\"`) || !strings.Contains(s, "second") ||
+			!strings.Contains(s, `"inlineData"`) {
+			t.Fatalf("expected both turns and image preserved, got %s", s)
+		}
+
+		// 2. Enum intersection preserves order + unused $defs with conflicting types does not fail.
+		schemaRes, err := openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": baseMsgs,
+			"response_format": map[string]any{
+				"type": "json_schema",
+				"json_schema": map[string]any{
+					"schema": map[string]any{
+						"type": "object",
+						"$defs": map[string]any{
+							"UnusedBad": map[string]any{
+								"allOf": []any{map[string]any{"type": "string"}, map[string]any{"type": "number"}},
+							},
+						},
+						"properties": map[string]any{
+							"color": map[string]any{
+								"type":  "string",
+								"enum":  []any{"red", "green", "blue"},
+								"allOf": []any{map[string]any{"enum": []any{"blue", "red", "yellow"}}},
+							},
+						},
+					},
+				},
+			},
+		}, false, nil)
+		if err != nil {
+			t.Fatalf("expected unused $defs skipped, got error: %v", err)
+		}
+		colorEnum := schemaRes["generationConfig"].(map[string]any)["responseSchema"].(map[string]any)["properties"].(map[string]any)["color"].(map[string]any)["enum"].([]any)
+		if len(colorEnum) != 2 || colorEnum[0] != "red" || colorEnum[1] != "blue" {
+			t.Fatalf("expected ordered enum [red blue], got %#v", colorEnum)
 		}
 	})
 }

@@ -549,6 +549,10 @@ func EnforceModelPolicy(r *http.Request, auth *AuthContext, modelStr string, com
 		return nil
 	}
 
+	if len(ak.BlockedModels) > 0 && isModelBlockedForKey(ak.BlockedModels, modelStr) {
+		return buildAuthRejection(r, http.StatusForbidden, "permission_error", "Model \""+modelStr+"\" is blocked for this API key")
+	}
+
 	if ak.ModelAccessMode == "restricted" || len(ak.AllowedModels) > 0 {
 		if !isModelAllowedForKey(ak.AllowedModels, modelStr) {
 			return buildAuthRejection(r, http.StatusForbidden, "permission_error", "Model \""+modelStr+"\" is not allowed for this API key")
@@ -585,6 +589,10 @@ func isComboAllowedForKey(allowedCombos []string, comboName, requestedModel stri
 		}
 	}
 	return false
+}
+
+func isModelBlockedForKey(blockedModels []string, modelStr string) bool {
+	return isModelAllowedForKey(blockedModels, modelStr)
 }
 
 func isModelAllowedForKey(allowedModels []string, modelStr string) bool {

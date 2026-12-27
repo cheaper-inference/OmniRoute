@@ -96,7 +96,7 @@ func (g *Gateway) writeWithEarlyJSONKeepalive(
 		g.writeDispatchError(w, reqCtx, err)
 	}
 
-	if threshold <= 0 {
+	if threshold <= 0 || g.mayDelegateOAuthFallback(r, reqCtx) {
 		payload, err := run(r.Context())
 		if err != nil {
 			writeErr(err)
@@ -280,6 +280,8 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 	var eventData []byte
 	var ttftMs int64
 	var lastUsage map[string]any
+	var streamServiceTier string
+	var sawUpstreamError bool
 	needsTranslation := attempt.target.format != reqCtx.clientFormat
 	trailingFlushed := false
 
@@ -377,6 +379,12 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 			if _, has := chunk["type"]; !has {
 				chunk["type"] = eventType
 			}
+		}
+		if chunk["error"] != nil || chunk["type"] == "error" {
+			sawUpstreamError = true
+		}
+		if tier, ok := chunk["service_tier"].(string); ok && strings.TrimSpace(tier) != "" {
+			streamServiceTier = strings.TrimSpace(tier)
 		}
 		lastUsage = g.usageExtractor.MergeUsageFromRaw(lastUsage, chunk, attempt.target.providerID)
 
@@ -487,14 +495,18 @@ streamLoop:
 		}
 	}
 
-	if streamErr != nil || r.Context().Err() != nil {
+	if streamErr != nil || r.Context().Err() != nil || sawUpstreamError {
 		return nil
 	}
 
+	var tierResp map[string]any
+	if streamServiceTier != "" {
+		tierResp = map[string]any{"service_tier": streamServiceTier}
+	}
 	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
 	g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
 	g.recordComboTargetSuccess(reqCtx, attempt)
-	g.recordUsageAsync(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, lastUsage, ttftMs, "")
+	g.recordUsageAsyncWithTier(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, lastUsage, ttftMs, "", resolveEffectiveServiceTier(tierResp, reqCtx))
 	return nil
 }
 
@@ -516,12 +528,18 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 	}
 
 	var parsedResp map[string]any
+	collectedFormat := attempt.target.format
 	ct := strings.ToLower(attempt.resp.Header.Get("Content-Type"))
 	if strings.Contains(ct, "text/event-stream") || bytes.HasPrefix(bytes.TrimSpace(rawResp), []byte("data:")) {
-		parsedResp, err = sse.ParseSSEToOpenAIResponse(string(rawResp), attempt.target.model)
+		sseText := string(rawResp)
+		if attempt.target.format != translator.FormatOpenAI {
+			sseText = translateSSEToOpenAIText(rawResp, attempt.target.format, attempt.toolNameMap)
+		}
+		parsedResp, err = sse.ParseSSEToOpenAIResponse(sseText, attempt.target.model)
 		if err != nil || parsedResp == nil {
 			return nil, &httpDispatchError{statusCode: 502, message: "Failed to parse upstream SSE response"}
 		}
+		collectedFormat = translator.FormatOpenAI
 	} else {
 		if err := json.Unmarshal(rawResp, &parsedResp); err != nil || parsedResp == nil {
 			return nil, &httpDispatchError{statusCode: 502, message: "Invalid JSON from upstream"}
@@ -530,8 +548,8 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 
 	usage := g.usageExtractor.ExtractUsageFromResponse(parsedResp, attempt.target.providerID)
 	outResp := parsedResp
-	if attempt.target.format != reqCtx.clientFormat {
-		outResp = translateNonStreamResponseWithToolMap(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model, attempt.toolNameMap)
+	if collectedFormat != reqCtx.clientFormat {
+		outResp = translateNonStreamResponseWithToolMap(parsedResp, collectedFormat, reqCtx.clientFormat, attempt.target.model, attempt.toolNameMap)
 	}
 	if reqCtx.clientFormat == translator.FormatOpenAI {
 		outResp = g.sanitizer.SanitizeOpenAIResponse(outResp, sse.SanitizeOptions{})
@@ -569,13 +587,103 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
 	g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
 	g.recordComboTargetSuccess(reqCtx, attempt)
-	g.recordUsageAsync(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, usage, 0, "")
+	g.recordUsageAsyncWithTier(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, usage, 0, "", resolveEffectiveServiceTier(parsedResp, reqCtx))
 
 	return &nonStreamDispatchPayload{
 		statusCode: attempt.resp.StatusCode,
 		headers:    hdrs,
 		body:       encoded,
 	}, nil
+}
+
+func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[string]string) string {
+	txState := make(map[string]any)
+	if len(toolNameMap) > 0 {
+		txState["toolNameMap"] = maps.Clone(toolNameMap)
+	}
+	var sb strings.Builder
+	var eventType string
+	var eventData []byte
+	flushEvent := func() {
+		if len(eventData) == 0 {
+			return
+		}
+		trimmed := bytes.TrimSpace(eventData)
+		eventData = eventData[:0]
+		if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("[DONE]")) {
+			return
+		}
+		var chunk map[string]any
+		if json.Unmarshal(trimmed, &chunk) != nil || chunk == nil {
+			return
+		}
+		if eventType != "" {
+			if _, has := chunk["type"]; !has {
+				chunk["type"] = eventType
+			}
+		}
+		events, err := response.TranslateResponseEvents(fromFmt, translator.FormatOpenAI, chunk, txState)
+		if err != nil {
+			return
+		}
+		for _, ev := range events {
+			if b, mErr := json.Marshal(ev); mErr == nil {
+				sb.WriteString("data: ")
+				sb.Write(b)
+				sb.WriteString("\n\n")
+			}
+		}
+	}
+	for _, line := range bytes.Split(rawResp, []byte{'\n'}) {
+		line = bytes.TrimSuffix(line, []byte{'\r'})
+		if len(bytes.TrimSpace(line)) == 0 {
+			flushEvent()
+			eventType = ""
+			continue
+		}
+		if bytes.HasPrefix(line, []byte(":")) {
+			continue
+		}
+		field, val, found := bytes.Cut(line, []byte(":"))
+		if found && len(val) > 0 && val[0] == ' ' {
+			val = val[1:]
+		}
+		switch string(field) {
+		case "event":
+			eventType = string(val)
+		case "data":
+			if len(eventData) > 0 {
+				eventData = append(eventData, '\n')
+			}
+			eventData = append(eventData, val...)
+		}
+	}
+	flushEvent()
+	if trailing, err := response.TranslateResponseEvents(fromFmt, translator.FormatOpenAI, nil, txState); err == nil {
+		for _, ev := range trailing {
+			if b, mErr := json.Marshal(ev); mErr == nil {
+				sb.WriteString("data: ")
+				sb.Write(b)
+				sb.WriteString("\n\n")
+			}
+		}
+	}
+	sb.WriteString("data: [DONE]\n\n")
+	return sb.String()
+}
+
+func resolveEffectiveServiceTier(resp map[string]any, reqCtx *chatRequestContext) string {
+	if resp != nil {
+		if tier, ok := resp["service_tier"].(string); ok && strings.TrimSpace(tier) != "" {
+			return strings.TrimSpace(tier)
+		}
+	}
+	if reqCtx != nil && reqCtx.body != nil {
+		if tier, ok := reqCtx.body["service_tier"].(string); ok && strings.TrimSpace(tier) != "" {
+			return strings.TrimSpace(tier)
+		}
+	}
+	return "standard"
 }
 
 func (g *Gateway) recordUsageAsync(
@@ -587,6 +695,20 @@ func (g *Gateway) recordUsageAsync(
 	usage map[string]any,
 	ttftMs int64,
 	errSummary string,
+) {
+	g.recordUsageAsyncWithTier(r, reqCtx, attempt, reqID, statusCode, usage, ttftMs, errSummary, resolveEffectiveServiceTier(nil, reqCtx))
+}
+
+func (g *Gateway) recordUsageAsyncWithTier(
+	r *http.Request,
+	reqCtx *chatRequestContext,
+	attempt *upstreamAttempt,
+	reqID string,
+	statusCode int,
+	usage map[string]any,
+	ttftMs int64,
+	errSummary string,
+	serviceTier string,
 ) {
 	if g.usageWriter == nil || attempt == nil {
 		return
@@ -635,7 +757,7 @@ func (g *Gateway) recordUsageAsync(
 		TokensCacheRead:     cacheRead,
 		TokensCacheCreation: cacheCreate,
 		TokensReasoning:     reasoning,
-		ServiceTier:         "standard",
+		ServiceTier:         serviceTier,
 		Status:              strconv.Itoa(statusCode) + " OK",
 		Success:             statusCode >= 200 && statusCode < 300,
 		LatencyMs:           latencyMs,
@@ -796,6 +918,10 @@ func translateNonStreamResponseWithToolMap(body map[string]any, fromFmt, toFmt, 
 		}
 	} else if fromFmt == translator.FormatOpenAIResponses {
 		intermediate = openAIResponsesToChatCompletion(body, fallbackModel)
+	} else if fromFmt == translator.FormatGemini {
+		if converted := geminiToChatCompletion(body, fallbackModel, toolNameMap); converted != nil {
+			intermediate = converted
+		}
 	}
 
 	if toFmt == translator.FormatClaude {
@@ -853,6 +979,102 @@ func translateNonStreamResponseWithToolMap(body map[string]any, fromFmt, toFmt, 
 		}
 	}
 	return intermediate
+}
+
+// geminiToChatCompletion normalizes a non-streaming Gemini generateContent
+// response into an OpenAI chat.completion shape before target-format conversion.
+func geminiToChatCompletion(body map[string]any, fallbackModel string, toolNameMap map[string]string) map[string]any {
+	candidates, ok := body["candidates"].([]any)
+	if !ok || len(candidates) == 0 {
+		return nil
+	}
+	cand, _ := candidates[0].(map[string]any)
+	if cand == nil {
+		return nil
+	}
+	contentObj, _ := cand["content"].(map[string]any)
+	parts, _ := contentObj["parts"].([]any)
+	var textBuf, thinkBuf strings.Builder
+	var toolCalls []any
+	for idx, rawPart := range parts {
+		pm, _ := rawPart.(map[string]any)
+		if pm == nil {
+			continue
+		}
+		if txt, ok := pm["text"].(string); ok && txt != "" {
+			if isThought, _ := pm["thought"].(bool); isThought {
+				thinkBuf.WriteString(txt)
+			} else {
+				textBuf.WriteString(txt)
+			}
+		}
+		if fc, ok := pm["functionCall"].(map[string]any); ok {
+			name, _ := fc["name"].(string)
+			if mapped, ok := toolNameMap[name]; ok {
+				name = mapped
+			}
+			argsBytes, _ := json.Marshal(fc["args"])
+			if len(argsBytes) == 0 || string(argsBytes) == "null" {
+				argsBytes = []byte("{}")
+			}
+			callID, _ := fc["id"].(string)
+			if callID == "" {
+				callID = fmt.Sprintf("call_%d", idx)
+			}
+			toolCalls = append(toolCalls, map[string]any{
+				"id":   callID,
+				"type": "function",
+				"function": map[string]any{
+					"name":      name,
+					"arguments": string(argsBytes),
+				},
+			})
+		}
+	}
+	msg := map[string]any{"role": "assistant", "content": textBuf.String()}
+	if thinkBuf.Len() > 0 {
+		msg["reasoning_content"] = thinkBuf.String()
+	}
+	if len(toolCalls) > 0 {
+		msg["tool_calls"] = toolCalls
+	}
+	finishReason := "stop"
+	switch strings.ToUpper(fmt.Sprint(cand["finishReason"])) {
+	case "MAX_TOKENS":
+		finishReason = "length"
+	case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
+		finishReason = "content_filter"
+	}
+	if len(toolCalls) > 0 && finishReason == "stop" {
+		finishReason = "tool_calls"
+	}
+	model, _ := body["modelVersion"].(string)
+	if model == "" {
+		model = fallbackModel
+	}
+	out := map[string]any{
+		"id":      "chatcmpl-" + newCorrelationID(),
+		"object":  "chat.completion",
+		"created": time.Now().Unix(),
+		"model":   model,
+		"choices": []any{map[string]any{"index": 0, "message": msg, "finish_reason": finishReason}},
+	}
+	if um, ok := body["usageMetadata"].(map[string]any); ok {
+		inTok := intFromAny(um["promptTokenCount"])
+		candTok := intFromAny(um["candidatesTokenCount"])
+		thinkTok := intFromAny(um["thoughtsTokenCount"])
+		outTok := candTok + thinkTok
+		totalTok := intFromAny(um["totalTokenCount"])
+		if totalTok == 0 {
+			totalTok = inTok + outTok
+		}
+		out["usage"] = map[string]any{
+			"prompt_tokens":     inTok,
+			"completion_tokens": outTok,
+			"total_tokens":      totalTok,
+		}
+	}
+	return out
 }
 
 // openAIResponsesToChatCompletion normalizes a non-streaming OpenAI Responses

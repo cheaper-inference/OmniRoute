@@ -596,10 +596,22 @@ func (g *Gateway) buildModelsCatalog(
 			}
 		}
 
-		// 5. Model aliases
+		// 5. Model aliases (only expose aliases whose target provider is eligible and active)
 		for aliasName, target := range settings.ModelAliases {
 			if aliasName == "" || target == "" {
 				continue
+			}
+			if slashIdx := strings.IndexByte(target, '/'); slashIdx > 0 {
+				prefix := target[:slashIdx]
+				canon := g.resolveCanonicalProvider(prefix)
+				al := g.getProviderAlias(canon)
+				_, isNode := nodeByID[prefix]
+				if !eligibleProviders[prefix] && !eligibleProviders[canon] && (al == "" || !eligibleProviders[al]) {
+					continue
+				}
+				if !isNode && isProviderBlocked(settings, canon, al) {
+					continue
+				}
 			}
 			addRow(map[string]any{
 				"id":         aliasName,

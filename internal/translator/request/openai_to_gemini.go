@@ -84,17 +84,26 @@ func openaiToGeminiRequest(
 	}
 	result["generationConfig"] = genConfig
 
-	toolCallNames := map[string]string{}
-	toolResponses := map[string]any{}
+	type toolCallTurnKey struct {
+		msgIdx  int
+		callIdx int
+	}
+	type pendingToolCall struct {
+		key  toolCallTurnKey
+		name string
+	}
+	pairedToolCallNames := map[toolCallTurnKey]string{}
+	pairedToolResponses := map[toolCallTurnKey]any{}
+	pendingByID := map[string][]pendingToolCall{}
 	if messages, ok := body["messages"].([]any); ok {
-		for _, value := range messages {
+		for msgIdx, value := range messages {
 			msg, ok := value.(map[string]any)
 			if !ok {
 				continue
 			}
 			if msg["role"] == "assistant" {
 				if calls, ok := msg["tool_calls"].([]any); ok {
-					for _, value := range calls {
+					for callIdx, value := range calls {
 						call, ok := value.(map[string]any)
 						if !ok || call["type"] != "function" {
 							continue
@@ -102,14 +111,20 @@ func openaiToGeminiRequest(
 						id, _ := call["id"].(string)
 						function, _ := call["function"].(map[string]any)
 						name, _ := function["name"].(string)
-						if id != "" && name != "" {
-							toolCallNames[id] = name
+						key := toolCallTurnKey{msgIdx: msgIdx, callIdx: callIdx}
+						if name != "" {
+							pairedToolCallNames[key] = name
+						}
+						if id != "" {
+							pendingByID[id] = append(pendingByID[id], pendingToolCall{key: key, name: name})
 						}
 					}
 				}
 			} else if msg["role"] == "tool" {
-				if id, ok := msg["tool_call_id"].(string); ok {
-					toolResponses[id] = msg["content"]
+				if id, ok := msg["tool_call_id"].(string); ok && len(pendingByID[id]) > 0 {
+					entry := pendingByID[id][0]
+					pendingByID[id] = pendingByID[id][1:]
+					pairedToolResponses[entry.key] = msg["content"]
 				}
 			}
 		}
@@ -155,7 +170,7 @@ func openaiToGeminiRequest(
 
 	// Process messages
 	if msgs, ok := body["messages"].([]any); ok {
-		for _, msg := range msgs {
+		for msgIdx, msg := range msgs {
 			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
@@ -196,50 +211,8 @@ func openaiToGeminiRequest(
 									parts = append(parts, map[string]any{"text": text})
 								}
 							} else if partType == "image_url" || partType == "image" {
-								imageURL := ""
-								if iu, ok := partMap["image_url"].(map[string]any); ok {
-									if url, ok := iu["url"].(string); ok {
-										imageURL = url
-									}
-								} else if partType == "image" {
-									if source, ok := partMap["source"].(map[string]any); ok {
-										if source["type"] == "base64" {
-											mediaType := ""
-											if mt, ok := source["media_type"].(string); ok {
-												mediaType = mt
-											} else {
-												mediaType = "image/jpeg"
-											}
-											data := ""
-											if d, ok := source["data"].(string); ok {
-												data = d
-											}
-											imageURL = "data:" + mediaType + ";base64," + data
-										}
-									}
-								}
-								if imageURL != "" {
-									if strings.HasPrefix(imageURL, "data:") {
-										// Parse data URL
-										if idx := strings.Index(imageURL, ";base64,"); idx > 0 {
-											mediaType := imageURL[5:idx]
-											data := imageURL[idx+8:]
-											parts = append(parts, map[string]any{
-												"inlineData": map[string]any{
-													"mimeType": mediaType,
-													"data":     data,
-												},
-											})
-										}
-									} else if lowerURL := strings.ToLower(imageURL); strings.HasPrefix(lowerURL, "https://") || strings.HasPrefix(lowerURL, "http://") {
-										// Gemini accepts remote HTTP/HTTPS images via fileData with a concrete MIME type.
-										parts = append(parts, map[string]any{
-											"fileData": map[string]any{
-												"fileUri":  imageURL,
-												"mimeType": inferMediaMimeTypeFromURL(imageURL),
-											},
-										})
-									}
+								if imgPart := openaiImagePartToGemini(partMap); imgPart != nil {
+									parts = append(parts, imgPart)
 								}
 							} else if partType == "tool_result" {
 								// Tool results are handled as functionResponse
@@ -271,7 +244,7 @@ func openaiToGeminiRequest(
 				toolHistoryParts := []any{}
 				if role == "assistant" {
 					if toolCalls, ok := msgMap["tool_calls"].([]any); ok {
-						for _, tc := range toolCalls {
+						for callIdx, tc := range toolCalls {
 							if tcMap, ok := tc.(map[string]any); ok {
 								if tcMap["type"] == "function" {
 									fn := tcMap["function"]
@@ -280,13 +253,17 @@ func openaiToGeminiRequest(
 										if n, ok := fnMap["name"].(string); ok {
 											name = n
 										}
-										id, _ := tcMap["id"].(string)
-										if response, hasResponse := toolResponses[id]; hasResponse && id != "" {
-											if responseText, ok := geminiToolResponseText(response); ok {
-												toolHistoryParts = append(toolHistoryParts, map[string]any{
-													"text": buildGeminiHistoricalToolResultContext(toolCallNames[id], responseText),
-												})
+										key := toolCallTurnKey{msgIdx: msgIdx, callIdx: callIdx}
+										if response, hasResponse := pairedToolResponses[key]; hasResponse {
+											callName := pairedToolCallNames[key]
+											if callName == "" {
+												callName = name
 											}
+											histParts, ok := buildGeminiToolHistoryParts(callName, response)
+											if !ok {
+												return nil, newSchemaPrepError("unsupported_tool_result", "messages", "Unsupported content part in tool result history")
+											}
+											toolHistoryParts = append(toolHistoryParts, histParts...)
 											continue
 										}
 										args := fnMap["arguments"]
@@ -1045,7 +1022,7 @@ func inlineLocalSchemaRefs(
 
 func forEachGeminiSubschema(record map[string]any, fn func(any) error) error {
 	for k, v := range record {
-		if geminiDataKeys[k] || v == nil {
+		if geminiDataKeys[k] || k == "$defs" || k == "definitions" || v == nil {
 			continue
 		}
 		if geminiSchemaMapKeys[k] {
@@ -1607,12 +1584,7 @@ func intersectGeminiPropertySchemas(existing, incoming map[string]any, preserveN
 	}
 	if bEnum, ok := incoming["enum"].([]any); ok {
 		if rEnum, ok := out["enum"].([]any); ok {
-			intersected := make([]any, 0, len(rEnum))
-			for _, rv := range rEnum {
-				if slices.Contains(bEnum, rv) {
-					intersected = append(intersected, rv)
-				}
-			}
+			intersected := intersectGeminiEnums(rEnum, bEnum)
 			if len(intersected) == 0 {
 				return nil, newSchemaPrepError("schema_conflict", location, "Conflicting enum constraints in allOf")
 			}
@@ -1996,12 +1968,7 @@ func mergeGeminiAllOf(obj any, preserveNullable bool, location string) error {
 			}
 			if bEnum, ok := branch["enum"].([]any); ok {
 				if rEnum, ok := rec["enum"].([]any); ok {
-					intersected := make([]any, 0, len(rEnum))
-					for _, rv := range rEnum {
-						if slices.Contains(bEnum, rv) {
-							intersected = append(intersected, rv)
-						}
-					}
+					intersected := intersectGeminiEnums(rEnum, bEnum)
 					if len(intersected) == 0 {
 						return newSchemaPrepError("schema_conflict", location, "Conflicting enum constraints in allOf")
 					}
@@ -2483,6 +2450,116 @@ func defaultGeminiThinkingConfig(model string, maxOutputTokens any) map[string]a
 		}
 	}
 	return map[string]any{"thinkingBudget": budget, "includeThoughts": true}
+}
+
+func intersectGeminiEnums(existing, incoming []any) []any {
+	index := make(map[string]struct{}, len(incoming))
+	for _, iv := range incoming {
+		if b, err := json.Marshal(iv); err == nil {
+			index[string(b)] = struct{}{}
+		}
+	}
+	intersected := make([]any, 0, len(existing))
+	for _, rv := range existing {
+		if b, err := json.Marshal(rv); err == nil {
+			if _, ok := index[string(b)]; ok {
+				intersected = append(intersected, rv)
+			}
+		}
+	}
+	return intersected
+}
+
+func openaiImagePartToGemini(partMap map[string]any) map[string]any {
+	partType, _ := partMap["type"].(string)
+	imageURL := ""
+	if iu, ok := partMap["image_url"].(map[string]any); ok {
+		if url, ok := iu["url"].(string); ok {
+			imageURL = url
+		}
+	} else if partType == "image" {
+		if source, ok := partMap["source"].(map[string]any); ok {
+			if source["type"] == "base64" {
+				mediaType := "image/jpeg"
+				if mt, ok := source["media_type"].(string); ok && mt != "" {
+					mediaType = mt
+				}
+				data, _ := source["data"].(string)
+				imageURL = "data:" + mediaType + ";base64," + data
+			}
+		}
+	}
+	if imageURL == "" {
+		return nil
+	}
+	if strings.HasPrefix(imageURL, "data:") {
+		if idx := strings.Index(imageURL, ";base64,"); idx > 0 {
+			return map[string]any{
+				"inlineData": map[string]any{
+					"mimeType": imageURL[5:idx],
+					"data":     imageURL[idx+8:],
+				},
+			}
+		}
+		return nil
+	}
+	if lowerURL := strings.ToLower(imageURL); strings.HasPrefix(lowerURL, "https://") || strings.HasPrefix(lowerURL, "http://") {
+		return map[string]any{
+			"fileData": map[string]any{
+				"fileUri":  imageURL,
+				"mimeType": inferMediaMimeTypeFromURL(imageURL),
+			},
+		}
+	}
+	return nil
+}
+
+func buildGeminiToolHistoryParts(name string, response any) ([]any, bool) {
+	if responseText, ok := geminiToolResponseText(response); ok {
+		return []any{map[string]any{
+			"text": buildGeminiHistoricalToolResultContext(name, responseText),
+		}}, true
+	}
+	arr, ok := response.([]any)
+	if !ok {
+		return nil, false
+	}
+	var texts []string
+	var mediaParts []any
+	for _, raw := range arr {
+		pm, ok := raw.(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		switch pm["type"] {
+		case "text":
+			txt, ok := pm["text"].(string)
+			if !ok {
+				return nil, false
+			}
+			texts = append(texts, txt)
+		case "image_url", "image":
+			img := openaiImagePartToGemini(pm)
+			if img == nil {
+				return nil, false
+			}
+			mediaParts = append(mediaParts, img)
+		default:
+			return nil, false
+		}
+	}
+	var out []any
+	if len(texts) > 0 {
+		out = append(out, map[string]any{
+			"text": buildGeminiHistoricalToolResultContext(name, strings.Join(texts, "\n")),
+		})
+	} else if len(mediaParts) > 0 {
+		out = append(out, map[string]any{
+			"text": buildGeminiHistoricalToolResultContext(name, "[tool returned an image; see attached]"),
+		})
+	}
+	out = append(out, mediaParts...)
+	return out, len(out) > 0
 }
 
 func geminiToolResponseText(value any) (string, bool) {

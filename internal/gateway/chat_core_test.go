@@ -27,6 +27,7 @@ import (
 	"golang.org/x/crypto/scrypt"
 
 	"omniroute/internal/resilience"
+	"omniroute/internal/sse"
 	"omniroute/internal/store"
 	"omniroute/internal/translator"
 	"omniroute/internal/translator/helpers"
@@ -3511,6 +3512,266 @@ func TestAccessSchedule_FixedOffsetAndBifrostAliasRewrite(t *testing.T) {
 		}
 		if gw.cooldowns.IsProviderInCooldown("gemini", "conn-g1", nil) || gw.cooldowns.IsProviderInCooldown("gemini", "conn-g2", nil) {
 			t.Fatal("expected zero provider cooldown on SchemaPreparationError")
+		}
+	})
+}
+
+func TestGateway_BlockedModelsBifrostGuardsPIIServiceTierAndGeminiBuffered(t *testing.T) {
+	t.Run("EnforceModelPolicy rejects blocked_models patterns", func(t *testing.T) {
+		auth := &AuthContext{
+			APIKey: &store.GatewayAPIKey{
+				ID:            "ak-blk",
+				BlockedModels: []string{"openai/gpt-4*", "anthropic/claude-opus"},
+			},
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		if rej := EnforceModelPolicy(req, auth, "openai/gpt-4o", nil); rej == nil || rej.StatusCode != http.StatusForbidden {
+			t.Fatalf("expected 403 for blocked glob openai/gpt-4o, got %+v", rej)
+		}
+		if rej := EnforceModelPolicy(req, auth, "openai/gpt-3.5-turbo", nil); rej != nil {
+			t.Fatalf("expected allowed model openai/gpt-3.5-turbo, got %+v", rej)
+		}
+	})
+
+	t.Run("shouldDelegateChatToFallback honors standalone PII flags and env vars", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		if shouldDelegateChatToFallback(req, nil, nil, &store.GatewaySettings{}) {
+			t.Fatal("expected false when PII flags are off")
+		}
+		if !shouldDelegateChatToFallback(req, nil, nil, &store.GatewaySettings{PIIRedactionEnabled: true}) {
+			t.Fatal("expected true when PIIRedactionEnabled is on")
+		}
+		if !shouldDelegateChatToFallback(req, nil, nil, &store.GatewaySettings{PIIResponseSanitization: true}) {
+			t.Fatal("expected true when PIIResponseSanitization is on")
+		}
+		t.Setenv("PII_REDACTION_ENABLED", "true")
+		if !shouldDelegateChatToFallback(req, nil, nil, nil) {
+			t.Fatal("expected true when env PII_REDACTION_ENABLED=true")
+		}
+		t.Setenv("PII_REDACTION_ENABLED", "")
+		t.Setenv("PII_RESPONSE_SANITIZATION", "true")
+		if !shouldDelegateChatToFallback(req, nil, nil, nil) {
+			t.Fatal("expected true when env PII_RESPONSE_SANITIZATION=true")
+		}
+	})
+
+	t.Run("allowedConnections and custom system prompt skip Bifrost sidecar", func(t *testing.T) {
+		for _, tc := range []struct {
+			name        string
+			allowedConn string
+			sysPrompt   string
+			body        string
+		}{
+			{"allowed_connections", `["conn-1"]`, "", `{"model":"ncb/gpt-4o","messages":[{"role":"user","content":"hi"}]}`},
+			{"custom_system_prompt", "", "Always be brief.", `{"model":"ncb/gpt-4o","messages":[{"role":"user","content":"hi"}]}`},
+			{"prompt_normalized", "", "", `{"model":"ncb/gpt-4o","prompt":"hi"}`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				var bifrostHits, upstreamHits atomic.Int32
+				bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					bifrostHits.Add(1)
+					w.WriteHeader(http.StatusOK)
+				}))
+				defer bifrostSrv.Close()
+
+				db, _ := openGatewayTestDB(t)
+				defer db.Close()
+				insertNodeWithBaseURL(t, db, "node-cb", "openai-compatible", "ncb", "chat", "https://mock.local/v1", "conn-1", "sk-1", 1)
+				if tc.sysPrompt != "" {
+					if _, err := db.ExecContext(t.Context(), `
+						INSERT INTO key_value (namespace, key, value) VALUES
+						('settings', 'customSystemPromptEnabled', 'true'),
+						('settings', 'customSystemPrompt', ?)
+					`, tc.sysPrompt); err != nil {
+						t.Fatalf("insert sysPrompt: %v", err)
+					}
+				}
+				var authHdr string
+				if tc.allowedConn != "" {
+					addExtendedAPIKeyPolicyColumnsForTest(t, db)
+					if _, err := db.ExecContext(t.Context(), `
+						INSERT INTO api_keys (id, name, key, key_hash, is_active, allowed_connections, created_at)
+						VALUES ('ak-cb', 'CB', 'sk-cb', ?, 1, ?, '2026-01-01T00:00:00Z')
+					`, HashAPIKeySHA256("sk-cb"), tc.allowedConn); err != nil {
+						t.Fatalf("insert key: %v", err)
+					}
+					authHdr = "Bearer sk-cb"
+				}
+
+				gw := NewGateway(GatewayDeps{
+					DB:                   db,
+					Store:                store.NewGatewayStore(db),
+					DisableFallbackProxy: true,
+					OwnsRateLimiter:      true,
+					Bifrost:              NewBifrostClient(BifrostConfig{BaseURL: bifrostSrv.URL, Enabled: true, Backend: "bifrost"}),
+					HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+						upstreamHits.Add(1)
+						return jsonHTTPResponse(200, map[string]any{
+							"id":      "ok",
+							"object":  "chat.completion",
+							"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "hi"}, "finish_reason": "stop"}},
+						}), nil
+					})},
+				})
+				defer gw.Close()
+				defer gw.bifrost.client.CloseIdleConnections()
+
+				req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(tc.body))
+				req.Header.Set("Content-Type", "application/json")
+				if authHdr != "" {
+					req.Header.Set("Authorization", authHdr)
+				}
+				rec := httptest.NewRecorder()
+				NewRouter(gw).ServeHTTP(rec, req)
+
+				if rec.Code != http.StatusOK {
+					t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+				}
+				if bifrostHits.Load() != 0 {
+					t.Fatalf("expected 0 Bifrost hits for %s, got %d", tc.name, bifrostHits.Load())
+				}
+				if upstreamHits.Load() != 1 {
+					t.Fatalf("expected 1 upstream hit for %s, got %d", tc.name, upstreamHits.Load())
+				}
+			})
+		}
+	})
+
+	t.Run("resolveEffectiveServiceTier prefers upstream then request then standard", func(t *testing.T) {
+		reqCtx := &chatRequestContext{body: map[string]any{"service_tier": "priority"}}
+		if got := resolveEffectiveServiceTier(map[string]any{"service_tier": "flex"}, reqCtx); got != "flex" {
+			t.Fatalf("got %q, want flex", got)
+		}
+		if got := resolveEffectiveServiceTier(map[string]any{}, reqCtx); got != "priority" {
+			t.Fatalf("got %q, want priority", got)
+		}
+		if got := resolveEffectiveServiceTier(nil, &chatRequestContext{}); got != "standard" {
+			t.Fatalf("got %q, want standard", got)
+		}
+	})
+
+	t.Run("gemini buffered response converts candidates to OpenAI and Claude formats", func(t *testing.T) {
+		gemResp := map[string]any{
+			"modelVersion": "gemini-2.5-pro",
+			"candidates": []any{
+				map[string]any{
+					"content": map[string]any{
+						"parts": []any{
+							map[string]any{"text": "thinking...", "thought": true},
+							map[string]any{"text": "hello"},
+							map[string]any{"functionCall": map[string]any{"name": "prefixed_lookup", "args": map[string]any{"q": "go"}}},
+						},
+					},
+					"finishReason": "STOP",
+				},
+			},
+			"usageMetadata": map[string]any{"promptTokenCount": 10, "candidatesTokenCount": 5, "thoughtsTokenCount": 3},
+		}
+		oai := translateNonStreamResponseWithToolMap(gemResp, translator.FormatGemini, translator.FormatOpenAI, "gemini-2.5-pro", map[string]string{"prefixed_lookup": "lookup"})
+		choices, _ := oai["choices"].([]any)
+		if len(choices) != 1 {
+			t.Fatalf("expected 1 choice, got %#v", oai)
+		}
+		c0 := choices[0].(map[string]any)
+		if c0["finish_reason"] != "tool_calls" {
+			t.Fatalf("finish_reason = %#v, want tool_calls", c0["finish_reason"])
+		}
+		msg := c0["message"].(map[string]any)
+		if msg["content"] != "hello" || msg["reasoning_content"] != "thinking..." {
+			t.Fatalf("unexpected msg: %#v", msg)
+		}
+		tcs := msg["tool_calls"].([]any)
+		if tcs[0].(map[string]any)["function"].(map[string]any)["name"] != "lookup" {
+			t.Fatalf("expected restored tool name lookup, got %#v", tcs[0])
+		}
+	})
+
+	t.Run("keepalive disabled when candidate pool contains expiring OAuth connection", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		insertNodeWithBaseURL(t, db, "node-oa", "openai-compatible", "noa", "chat", "https://mock.local/v1", "conn-1", "sk-1", 1)
+		expSoon := time.Now().UTC().Add(30 * time.Second).Format(time.RFC3339)
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO provider_connections (id, provider, auth_type, name, access_token, token_expires_at, priority, is_active, created_at, updated_at)
+			VALUES ('conn-2', 'node-oa', 'oauth', 'conn-2', 'tok', ?, 2, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+		`, expSoon); err != nil {
+			t.Fatalf("insert oauth conn: %v", err)
+		}
+		gw := NewGateway(GatewayDeps{DB: db, Store: store.NewGatewayStore(db), DisableFallbackProxy: true, OwnsRateLimiter: true})
+		defer gw.Close()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		reqCtx := &chatRequestContext{modelStr: "noa/gpt-4o", clientFormat: translator.FormatOpenAI}
+		if !gw.mayDelegateOAuthFallback(req, reqCtx) {
+			t.Fatal("expected mayDelegateOAuthFallback=true when expiring OAuth connection exists in pool")
+		}
+	})
+
+	t.Run("in-band upstream SSE error skips RecordProviderSuccess and usage_history", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(time.Hour))
+		defer writer.Close()
+		gw := NewGateway(GatewayDeps{DB: db, Store: store.NewGatewayStore(db), UsageWriter: writer, DisableFallbackProxy: true, OwnsRateLimiter: true})
+		defer gw.Close()
+		gw.cooldowns.RecordProviderCooldown("prov-inband", "conn-inband", nil)
+
+		attempt := &upstreamAttempt{
+			target: resolvedTarget{providerID: "prov-inband", model: "gpt-4o", format: translator.FormatOpenAI},
+			conn:   &store.GatewayProviderConnection{ID: "conn-inband"},
+			resp: &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       io.NopCloser(strings.NewReader("data: {\"error\":{\"message\":\"upstream boom\"}}\n\ndata: [DONE]\n\n")),
+			},
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		reqCtx := &chatRequestContext{clientFormat: translator.FormatOpenAI, modelStr: "gpt-4o", stream: true, startTime: time.Now()}
+		rec := httptest.NewRecorder()
+		if err := gw.streamUpstreamAttempt(rec, req, reqCtx, attempt); err != nil {
+			t.Fatalf("streamUpstreamAttempt: %v", err)
+		}
+		if !gw.cooldowns.IsProviderInCooldown("prov-inband", "conn-inband", nil) {
+			t.Fatal("expected cooldown NOT cleared on in-band upstream SSE error")
+		}
+		if err := writer.Flush(t.Context()); err != nil {
+			t.Fatalf("writer.Flush: %v", err)
+		}
+		var usageCount int
+		if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM usage_history`).Scan(&usageCount); err != nil {
+			t.Fatalf("count usage_history: %v", err)
+		}
+		if usageCount != 0 {
+			t.Fatalf("usage_history count = %d, want 0 after in-band SSE error", usageCount)
+		}
+	})
+
+	t.Run("translateSSEToOpenAIText collects native Claude SSE for buffered response", func(t *testing.T) {
+		claudeSSE := strings.Join([]string{
+			"event: message_start",
+			`data: {"type":"message_start","message":{"id":"msg_1","model":"claude-3-5-sonnet","usage":{"input_tokens":7,"output_tokens":0}}}`,
+			"",
+			"event: content_block_delta",
+			`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi from claude"}}`,
+			"",
+			"event: message_delta",
+			`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":3}}`,
+			"",
+			"event: message_stop",
+			`data: {"type":"message_stop"}`,
+			"",
+		}, "\n")
+		oaiSSE := translateSSEToOpenAIText([]byte(claudeSSE), translator.FormatClaude, nil)
+		parsed, err := sse.ParseSSEToOpenAIResponse(oaiSSE, "claude-3-5-sonnet")
+		if err != nil || parsed == nil {
+			t.Fatalf("ParseSSEToOpenAIResponse failed: err=%v parsed=%#v sse=%q", err, parsed, oaiSSE)
+		}
+		choices, _ := parsed["choices"].([]any)
+		if len(choices) != 1 {
+			t.Fatalf("expected 1 choice, got %#v", parsed)
+		}
+		content, _ := choices[0].(map[string]any)["message"].(map[string]any)["content"].(string)
+		if content != "hi from claude" {
+			t.Fatalf("content = %q, want %q", content, "hi from claude")
 		}
 	})
 }

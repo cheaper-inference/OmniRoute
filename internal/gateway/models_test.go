@@ -1233,4 +1233,40 @@ func TestModels_PrefixCacheKeyEligibilityAndOverlays(t *testing.T) {
 			t.Fatal("expected restricted AllowedConnections=['conn-only'] to exclude no-auth provider models")
 		}
 	})
+
+	t.Run("model aliases only emitted for eligible active providers", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		insertNodeWithBaseURL(t, db, "node-act", "openai-compatible", "nact", "chat", "https://mock.local/v1", "conn-act", "sk-act", 1)
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO key_value (namespace, key, value) VALUES
+			('modelAliases', 'active-alias', 'nact/gpt-4o'),
+			('modelAliases', 'inactive-alias', 'nonexistent-provider/gpt-4o')
+		`); err != nil {
+			t.Fatalf("insert aliases: %v", err)
+		}
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+		})
+		defer gw.Close()
+		settings, err := gw.store.GetGatewaySettings(t.Context())
+		if err != nil {
+			t.Fatalf("GetGatewaySettings: %v", err)
+		}
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+		rows, err := gw.buildModelsCatalog(req, nil, settings, url.Values{})
+		if err != nil {
+			t.Fatalf("buildModelsCatalog: %v", err)
+		}
+		indexed := indexModelsByID(rows)
+		if _, ok := indexed["active-alias"]; !ok {
+			t.Fatal("expected active-alias to be emitted")
+		}
+		if _, ok := indexed["inactive-alias"]; ok {
+			t.Fatal("expected inactive-alias to be filtered out")
+		}
+	})
 }

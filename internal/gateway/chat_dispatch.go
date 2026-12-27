@@ -69,6 +69,47 @@ func (a *upstreamAttempt) release() {
 	}
 }
 
+func (g *Gateway) mayDelegateOAuthFallback(r *http.Request, reqCtx *chatRequestContext) bool {
+	if g == nil || g.store == nil || reqCtx == nil {
+		return false
+	}
+	ctx := r.Context()
+	targets, err := g.resolveTargetsForRequest(ctx, reqCtx)
+	if err != nil {
+		return false
+	}
+	pinnedConnID := strings.TrimSpace(r.Header.Get(HeaderConnection))
+	for _, target := range targets {
+		conns, err := g.store.ListActiveProviderConnections(ctx, target.providerID)
+		if err != nil || len(conns) == 0 {
+			if target.regEntry.Alias != "" && target.regEntry.Alias != target.providerID {
+				conns, _ = g.store.ListActiveProviderConnections(ctx, target.regEntry.Alias)
+			}
+		}
+		for _, conn := range conns {
+			if !conn.IsActive {
+				continue
+			}
+			if reqCtx.auth != nil && reqCtx.auth.APIKey != nil && !IsConnectionAllowedForKey(reqCtx.auth.APIKey, conn.ID) {
+				continue
+			}
+			if pinnedConnID != "" && conn.ID != pinnedConnID {
+				continue
+			}
+			if target.connectionID != "" && conn.ID != target.connectionID {
+				continue
+			}
+			if len(target.allowedConnectionIDs) > 0 && !slices.Contains(target.allowedConnectionIDs, conn.ID) {
+				continue
+			}
+			if strings.EqualFold(conn.AuthType, "oauth") && g.isOAuthExpiringWithoutRefresher(conn, target.providerID) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (g *Gateway) executeWithFailover(r *http.Request, reqCtx *chatRequestContext) (*upstreamAttempt, error) {
 	ctx := r.Context()
 	targets, err := g.resolveTargetsForRequest(ctx, reqCtx)

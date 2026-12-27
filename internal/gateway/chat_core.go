@@ -140,11 +140,15 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		return
 	}
 
+	promptNormalized := false
 	if clientFormat == translator.FormatOpenAI {
+		_, hadPrompt := body["prompt"]
+		_, hadMsgs := body["messages"]
 		if msg := normalizeChatPromptField(body); msg != "" {
 			writeJSONError(w, http.StatusBadRequest, msg, nil)
 			return
 		}
+		promptNormalized = hadPrompt && !hadMsgs
 	}
 
 	if msg := validateChatRequestBody(body, clientFormat); msg != "" {
@@ -193,8 +197,10 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		return
 	}
 
+	customSystemPromptApplied := false
 	if settings != nil && settings.CustomSystemPromptEnabled && settings.CustomSystemPrompt != "" {
 		applyCustomSystemPrompt(body, settings.CustomSystemPrompt, clientFormat)
+		customSystemPromptApplied = true
 	}
 
 	// Per-API-key explicit rate limits (honored whenever the key defines limits)
@@ -220,10 +226,16 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		bifrostTargetPath = bifrostAnthropicMessagesPath
 	}
 	hasForcedModel := authCtx != nil && authCtx.APIKey != nil && strings.TrimSpace(authCtx.APIKey.ForcedModel) != ""
+	hasConnRestriction := authCtx != nil && authCtx.APIKey != nil &&
+		len(authCtx.APIKey.AllowedConnections) > 0 &&
+		!slices.Contains(authCtx.APIKey.AllowedConnections, "*")
 	modelRewritten := rawRequestModel != "" && rawRequestModel != modelStr
 	bifrostIneligible := combo != nil ||
 		hasForcedModel ||
+		hasConnRestriction ||
 		modelRewritten ||
+		promptNormalized ||
+		customSystemPromptApplied ||
 		strings.TrimSpace(r.Header.Get(HeaderRouteModel)) != "" ||
 		strings.TrimSpace(r.Header.Get(HeaderConnection)) != ""
 	handled, fbHeader, fbReason := gw.bifrost.TryForward(w, r, rawBody, bifrostTargetPath, correlationID, bifrostIneligible)

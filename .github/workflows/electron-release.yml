@@ -136,12 +136,18 @@ jobs:
               tar -xzf "$RUNNER_TEMP/next-build/e2e-build.tar.gz" -C .
               rm -rf "$RUNNER_TEMP/next-build"
               if [ -f .build/next/standalone/server.js ]; then
-                echo "reused=true" >> "$GITHUB_OUTPUT"
-                echo "✓ reused next-build from CI run $candidate"
-                exit 0
+                if find .build/next \( -name 'route.native.json' -o -name 'go-routes-*' \) -print -quit | grep -q .; then
+                  echo "  run $candidate contains Turbopack Go route artifacts — skipping for cross-target Electron bundle"
+                  rm -rf .build/next
+                else
+                  echo "reused=true" >> "$GITHUB_OUTPUT"
+                  echo "✓ reused webpack next-build from CI run $candidate"
+                  exit 0
+                fi
+              else
+                echo "  run $candidate unpacked without .build/next/standalone/server.js — trying the next"
+                rm -rf .build/next
               fi
-              echo "  run $candidate unpacked without .build/next/standalone/server.js — trying the next"
-              rm -rf .build/next
             else
               echo "  run $candidate carries no usable next-build — trying the next"
             fi
