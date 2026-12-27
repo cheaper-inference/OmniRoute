@@ -100,7 +100,7 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     id: "renderhour",
     alias: "renderhour",
     domains: ["renderhour.com"],
-    removalPr: null,
+    removalPr: 24313,
   },
 ];
 

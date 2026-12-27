@@ -1,0 +1,1 @@
+- **feat(providers):** the RenderHour provider (`renderhour`) is removed at its operator's request. Stored connections are disabled, not deleted ([#24313](https://github.com/cheaper-inference/OmniRoute/pull/24313)).
