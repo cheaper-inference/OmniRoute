@@ -26,10 +26,10 @@ Complete guide for configuring providers, creating combos, integrating CLI tools
 - [Skills System](#-skills-system)
 - [Memory System](#-memory-system)
 - [Webhooks](#-webhooks)
-- [Cloud Agents](#-cloud-agents)
-- [Programmatic Management](#-programmatic-management)
+- [Cloud Agents](#️-cloud-agents)
+- [Programmatic Management](#️-programmatic-management)
 - [Internal CLI](#-internal-cli)
-- [Desktop Application (Electron)](#-desktop-application-electron)
+- [Desktop Application (Electron)](#️-desktop-application-electron)
 
 ---
 
