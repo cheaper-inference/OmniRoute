@@ -235,6 +235,24 @@ test("resolve: picks the soonest-to-recover locked target across many", () => {
   assert.equal(r.waitMs, 2000 + M);
 });
 
+test("resolve: ignores invalid durations and keeps the first target on a tie", () => {
+  const result = resolveComboCooldownWaitDecision({
+    ...decisionInput(),
+    targets: ["invalid", "first", "second"].map((connectionId) => ({
+      provider: "openai",
+      connectionId,
+    })),
+    lookupLock: (_, id) => ({
+      remainingMs: id === "invalid" ? Number.NaN : 1200,
+      reason: id === "first" ? "rate_limit" : "quota_exhausted",
+    }),
+    computeWaitMs: () => null,
+  });
+  assert.equal(result.reason, "rate_limit");
+  assert.equal(result.wait, true);
+  assert.equal(result.waitMs, 1200 + M);
+});
+
 test("resolve: uses lock remainingMs (+margin) when the retry-after hint yields nothing", () => {
   const r = resolveComboCooldownWaitDecision(
     decisionInput({

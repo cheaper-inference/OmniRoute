@@ -1,0 +1,2 @@
+- **fix(i18n):** commands to type are no longer translated. In 57 languages the privacy page told people to run a command that does not exist to delete their Radar data, and the install and setup commands on the CLI tools page had the same problem. ([#24191](https://github.com/cheaper-inference/OmniRoute/pull/24191))
+- **fix(i18n):** 11 Bulgarian texts show the command or the route again instead of an internal marker. ([#24191](https://github.com/cheaper-inference/OmniRoute/pull/24191))

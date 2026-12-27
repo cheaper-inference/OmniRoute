@@ -32,6 +32,7 @@ import { orderTargetsByEvalScores } from "../evalRouting.ts";
 import { parseModel } from "../model.ts";
 import { getRemainingCooldownMs, isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { orderAccountPreferences } from "./accountPreferences.ts";
+import { placeFamilyFirst } from "./familyPreference.ts";
 import { parseAutoConfig } from "./autoConfig.ts";
 import {
   classifyTask,
@@ -1133,11 +1134,18 @@ export async function resolveComboTargetPipeline(
       parseAutoConfig(combo, orderedTargets).accountPreferences,
       continuity.sticky.stuck
     );
+    const { primaryTierKeys } = ordering;
+    const lookupConnectionId = deps.relayOptions?.lookupSessionAffinityConnectionId;
     orderedTargets = await preferSessionAccountTarget(
       orderedTargets,
-      ordering.primaryTierKeys,
-      deps.relayOptions?.lookupSessionAffinityConnectionId
+      primaryTierKeys,
+      lookupConnectionId
     );
+    orderedTargets = await placeFamilyFirst(combo, orderedTargets, {
+      body,
+      primaryTierKeys,
+      lookupConnectionId,
+    });
   }
 
   quotaShareRelease = transferInflightReservation(

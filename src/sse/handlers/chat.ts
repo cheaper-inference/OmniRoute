@@ -214,6 +214,7 @@ import {
   markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
 import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { readSpentClaudeAccount } from "./chat/spentClaudeAccount.ts";
 import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
@@ -234,6 +235,7 @@ import {
   getSpecialtyOnlyChatRejection,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
+import { describeCallLimits, readImageRouting } from "./chat/autoRouteImages.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
 import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
@@ -1100,9 +1102,9 @@ async function handleAdmittedChat(
   // guardrail transformed the payload (describe path) — stamped on the main
   // success exits below via withModalityBridgeHeader().
   const modalityBridgeHeader = buildModalityBridgeResponseHeaders(preCallGuardrails.results);
-  const requireNativeVision = preCallGuardrails.results.some(
-    (result) => result.guardrail === "vision-bridge" && result.meta?.requireNativeVision === true
-  );
+  const imageRouting = readImageRouting(preCallGuardrails.results);
+  const { requireNativeVision } = imageRouting;
+  const describeCall = describeCallLimits(internalSelfHop, requestedConnectionId);
   // #12150 P1b: video-bridge log/Memory shadow — undefined on every
   // non-video request. Threaded through handleSingleModelChat's
   // runtimeOptions -> executeChatWithBreaker -> handleChatCore.
@@ -1195,7 +1197,7 @@ async function handleAdmittedChat(
   // T05 — Task-Aware Smart Routing
   // Detect the semantic task type and optionally route to the optimal model
   let resolvedModelStr = modelStr;
-  if (getTaskRoutingConfig().enabled) {
+  if (getTaskRoutingConfig().enabled && !describeCall) {
     telemetry.startPhase("task-route");
     const taskRoute = await resolveTaskAwareRoute(modelStr, body, apiKeyInfo);
     ({ modelStr: resolvedModelStr, body } = taskRoute);
@@ -1247,7 +1249,7 @@ async function handleAdmittedChat(
     request,
     apiKeyInfo,
     autoRouting,
-    reasoningRouting,
+    { ...reasoningRouting, signal, ...imageRouting, isDirect: describeCall !== null },
     reqId
   );
   if (comboRouting instanceof Response) return comboRouting;
@@ -1734,7 +1736,8 @@ async function handleAdmittedChat(
           reasoningRequestTags: requestRoutingTags.tags,
           managedLease,
           videoBridgeLog,
-          requireNativeVision,
+          ...imageRouting,
+          ...describeCall,
           previousResponseResumed:
             (body as { _omniroutePreviousResponseResumed?: unknown })
               ._omniroutePreviousResponseResumed === true || undefined,
@@ -1889,6 +1892,7 @@ async function handleSingleModelChat(
     videoBridgeLog?: VideoBridgeLog;
     /** The bridge retained images for the native auto/vision route. */
     requireNativeVision?: boolean;
+    useVisionModels?: boolean;
     /**
      * rehydrated-continuation flag; noted under the attempt store in
      * handleChatCore. Optional plumbing, no semantics.
@@ -1932,15 +1936,15 @@ async function handleSingleModelChat(
   const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
 
   // 1. Resolve model → provider/model
+  const asked = { body, signal: clientRawRequest?.signal };
   const resolved = await resolveModelOrError(
     antigravityEffort?.address ??
       (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers,
-    isCombo
-      ? null
-      : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, body, runtimeOptions.correlationId)
+    isCombo ? null : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, asked, runtimeOptions),
+    apiKeyInfo
   );
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(
@@ -3587,8 +3591,16 @@ async function handleSingleModelChat(
         ((credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? []).length >
           0 || connectionHasExtraKeys(credentials.connectionId);
       const is401 = result.status === 401;
+      const spentClaudeAccount = readSpentClaudeAccount({
+        provider,
+        status: result.status,
+        errorText: errorStr,
+        connectionId: servedConnectionId,
+        providerSpecificData: (refreshedCredentials ?? credentials).providerSpecificData,
+      });
       const skipConnectionDisable =
-        isRefusalReplay || shouldSkipConnDisable(result, is401, hasExtraKeys, provider);
+        isRefusalReplay ||
+        (!spentClaudeAccount && shouldSkipConnDisable(result, is401, hasExtraKeys, provider));
 
       // Anti-Avalanche Guard (opt-in): detect TPM / context-overflow rejections to suppress domino failover
       const avalancheRisk =
@@ -3627,6 +3639,7 @@ async function handleSingleModelChat(
                 structuredError: { code: result.errorCode, type: result.errorType },
                 upstreamErrorBody: result.upstreamErrorBody,
                 callerHeaders: clientRawRequest?.headers ?? null,
+                spentClaudeAccount,
               })
             )
           );

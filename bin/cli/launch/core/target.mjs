@@ -75,16 +75,23 @@ function isRemoteContext(ctx) {
   return Boolean(ctx) && !isBlank(ctx.baseUrl) && !isLoopbackUrl(ctx.baseUrl);
 }
 
-/** Root URL, kind and local port: flags > active context > local default. */
-function resolveRoot(flags, env, loadContext) {
+/** A context asked for by name, on a port of this machine that is not the gateway's: a tunnel. */
+function isTunnel(ctx, contextName, env) {
+  if (!contextName || contextName === "default" || isBlank(ctx?.baseUrl)) return false;
+  const { port, protocol } = new URL(ctx.baseUrl);
+  return Number(port || (protocol === "https:" ? 443 : 80)) !== parsePort(undefined, env);
+}
+
+/** Root URL, kind and local port: --remote > --context > --port > active context > local default. */
+function resolveRoot(flags, env, loadContext, contextName) {
   const explicit = flags.remote ?? flags.baseUrl;
   if (!isBlank(explicit)) {
     const flag = flags.remote !== undefined ? "--remote" : "--base-url";
     parseUrl(String(explicit).trim(), flag);
     return { rootUrl: normalizeRootUrl(explicit), kind: "remote", port: undefined };
   }
-  const ctx = isBlank(flags.port) ? loadContext() : null;
-  if (isRemoteContext(ctx)) {
+  const ctx = isBlank(flags.port) || !isBlank(flags.context) ? loadContext() : null;
+  if (isRemoteContext(ctx) || isTunnel(ctx, contextName, env)) {
     parseUrl(String(ctx.baseUrl), "context baseUrl");
     return { rootUrl: normalizeRootUrl(ctx.baseUrl), kind: "remote", port: undefined };
   }
@@ -131,7 +138,7 @@ function resolveCredential(flags, env, url, loadContext, credentialFor) {
 /**
  * @typedef {object} LaunchTarget
  * @property {string} rootUrl gateway root URL
- * @property {"local" | "remote"} kind remote = explicit URL or non-loopback context; no lifecycle
+ * @property {"local" | "remote"} kind remote = explicit URL, non-loopback context or tunnel; no lifecycle
  * @property {number | undefined} port local port (local kind only)
  * @property {string | undefined} contextName
  * @property {{ value: string | undefined, source: "option" | "env" | "context" | "none" }} credential
@@ -148,9 +155,9 @@ function resolveCredential(flags, env, url, loadContext, credentialFor) {
 export function resolveTarget(flags = {}, deps = {}) {
   const env = deps.env ?? process.env;
   const credentialFor = deps.credentialFor ?? contextCredentialFor;
-  const contextName = flags.context ?? env.OMNIROUTE_CONTEXT ?? undefined;
+  const contextName = (flags.context ?? env.OMNIROUTE_CONTEXT)?.trim();
   const loadContext = contextLoader(deps.resolveContext ?? resolveActiveContext, contextName);
-  const { rootUrl, kind, port } = resolveRoot(flags, env, loadContext);
+  const { rootUrl, kind, port } = resolveRoot(flags, env, loadContext, contextName);
   const credential = resolveCredential(flags, env, rootUrl, loadContext, credentialFor);
   return { rootUrl, kind, port, contextName, credential };
 }

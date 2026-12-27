@@ -148,7 +148,7 @@ function selectScopedVideoVisionModel(
   const concrete =
     fixedModel === "auto" || fixedModel?.startsWith("auto/") ? undefined : fixedModel;
   return getBestVisionModel(
-    { fixedModel: concrete, cacheScope: keyScope.cacheScope },
+    { fixedModel: concrete, purpose: "describe", cacheScope: keyScope.cacheScope },
     { hasUsableCredentials }
   );
 }
@@ -233,7 +233,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
           ((fixedModel?: string) =>
             keyScope && scopedCheck
               ? selectScopedVideoVisionModel(fixedModel, keyScope, scopedCheck)
-              : getBestVisionModel({ fixedModel }));
+              : getBestVisionModel({ fixedModel, purpose: "describe" }));
         selectedModelPromise = select(configuredModel || undefined);
       }
       return selectedModelPromise;

@@ -1,0 +1,1 @@
+- **fix(i18n):** The German provider pages show real headings, labels and setup help instead of translated key names such as `Überschrift für Audioanbieter`, the free-budget card says `Ausweisprüfung` instead of `ID Scheck`, and the batch details say `ID kopieren` instead of `Ausweis kopieren`

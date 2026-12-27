@@ -55,6 +55,7 @@ describe.each([
     await renderWithSettings(Page, { [flag]: true });
 
     const toggle = screen.getByRole("switch", { name: `Disable ${label}` });
+    expect(toggle.title).toBe(`Disable ${label}`);
     expect((toggle as HTMLInputElement).checked).toBe(true);
     expectNoStateText();
   });
@@ -63,6 +64,7 @@ describe.each([
     await renderWithSettings(Page, { [flag]: false });
 
     const toggle = screen.getByRole("switch", { name: `Enable ${label}` });
+    expect(toggle.title).toBe(`Enable ${label}`);
     expect((toggle as HTMLInputElement).checked).toBe(false);
     expectNoStateText();
   });

@@ -88,21 +88,6 @@ test("the short tool names are the same in every locale, letter case aside", () 
   assert.deepEqual(violations, []);
 });
 
-// Keys whose path is still broken in some locale. Fix the strings, then drop the key from here.
-const PATH_STILL_BROKEN = new Set([
-  "cliTools.guides.cline.steps.1.desc",
-  "cliTools.guides.crush.steps.4.desc",
-  "cliTools.guides.omp.notes.0",
-  "cliTools.guides.omp.notes.1",
-  "cliTools.guides.omp.steps.3.desc",
-  "cliTools.ompSaveDescription",
-  "oauthModal.mistralVibePasteDescription",
-  "providers.agyImportLocalSourceCli",
-  "providers.mistralVibeHomePlaceholder",
-  "providers.onboardingProviderDescriptions.mistral-vibe",
-  "quotaSelf.onboardingSettingsHelp",
-]);
-
 function flatten(node: unknown, prefix = "", out = new Map<string, string>()) {
   if (typeof node === "string") out.set(prefix, node);
   else if (node && typeof node === "object") {
@@ -116,9 +101,7 @@ function flatten(node: unknown, prefix = "", out = new Map<string, string>()) {
 // Translation used to split a path at "~/" and move the rest to the end of the sentence.
 test("a file path under the home directory is the same in every locale", () => {
   const paths = [...flatten(load("en"))].flatMap(([key, value]) =>
-    PATH_STILL_BROKEN.has(key)
-      ? []
-      : [...new Set(value.match(/~\/[.\w][\w./-]*\w/g) ?? [])].map((path) => ({ key, path }))
+    [...new Set(value.match(/~\/[.\w][\w./-]*\w/g) ?? [])].map((path) => ({ key, path }))
   );
   assert.ok(
     paths.some(({ key }) => key === "cliTools.toolDescriptions.mistral-vibe"),
@@ -130,6 +113,126 @@ test("a file path under the home directory is the same in every locale", () => {
     for (const { key, path: filePath } of paths) {
       const value = messages.get(key);
       if (value && !value.includes(filePath)) violations.push(`${locale} ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+// A path that starts with "/" and stands on its own. URLs, "and/or" and "image/free-tier" are not routes.
+const ROUTE = /(?<![\w./<>:~}*)\]-])\/[A-Za-z][\w.{}[\]:*-]*(?:\/[\w.{}[\]:*-]+)*\/?/g;
+
+// This one shows a regular expression, not a route.
+const NOT_A_ROUTE = new Set(["combos.agentFeaturesToolFilterRegex"]);
+
+// "/modelo" and "/v1/models" both contain "/model", and neither of them is the route "/model".
+// In the same way, "/v1/v1/messages" does not name "/v1/messages".
+function names(value: string, route: string): boolean {
+  const literal = route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<!/[\\w.-]*)${literal}(?![\\w/])`).test(value);
+}
+
+function slashesLeft(value: string, routes: string[]): number {
+  let rest = value.replace(/https?:\/\/[^\s),;،]+/g, "");
+  for (const route of routes) rest = rest.replaceAll(route, "");
+  return rest.split("/").length - 1;
+}
+
+// Translation used to turn "/v1/models" into "/v1/modelos", an address that does not exist.
+test("an API route is the same in every locale", () => {
+  const routesByKey = [...flatten(load("en"))]
+    .filter(([key]) => !NOT_A_ROUTE.has(key))
+    .map(([key, value]) => {
+      const found = (value.match(ROUTE) ?? []).map((route) => route.replace(/[.:]+$/, ""));
+      const routes = [...new Set(found)].sort((a, b) => b.length - a.length);
+      return { key, routes, slashes: slashesLeft(value, routes) };
+    })
+    .filter(({ routes }) => routes.length > 0);
+  assert.ok(routesByKey.length > 100, "expected the English catalog to name many routes");
+  const violations: string[] = [];
+  for (const locale of locales) {
+    const messages = flatten(load(locale));
+    for (const { key, routes, slashes } of routesByKey) {
+      const value = messages.get(key);
+      if (!value || routes.every((route) => names(value, route))) continue;
+      // Some older translations do not name the route at all. A slash left over means it was changed.
+      const kept = routes.filter((route) => names(value, route));
+      if (slashesLeft(value, kept) > slashes) violations.push(`${locale} ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+// Translation left markers such as @@PH0@@ where a code span belongs. @@om-usage is a real command.
+test("no locale shows an internal translation marker", () => {
+  const violations: string[] = [];
+  for (const locale of locales) {
+    for (const [key, value] of flatten(load(locale))) {
+      if (/@@\s*PH\s*\d/i.test(value)) violations.push(`${locale} ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+// Commands the reader types, and other literals shown as code. Translation had turned "npm install" and "setup-crush" into words of
+// the language, and the privacy page told people to run a command that does not exist.
+const COMMANDS: Record<string, string[]> = {
+  "cliTools.guides.opencode.steps.1.desc": ["npm install -g @opencode/cli@latest"],
+  "cliTools.guides.crush.steps.1.desc": [
+    "brew install charmbracelet/tap/crush",
+    "npm install -g @charmland/crush",
+  ],
+  "cliTools.guides.crush.steps.4.desc": ["omniroute setup-crush"],
+  "cliTools.guides.omp.steps.1.desc": [
+    "curl -fsSL https://omp.sh/install | sh",
+    "bun install -g @oh-my-pi/pi-coding-agent",
+  ],
+  "cliTools.guides.omp.steps.3.desc": ["omniroute setup-omp"],
+  "cliTools.guides.omp.notes.2": [
+    "omp models find PATTERN",
+    "omniroute setup-omp --role ROLE=MODEL_ID",
+  ],
+  "cliTools.toolUseCases.mistral-vibe": ["`vibe`", "`vibe-acp`"],
+  "cliTools.mistralVibeInstallHint": ["`vibe`", "`vibe-acp`"],
+  "cliTools.piInstallCommand": ["npm install -g --ignore-scripts @earendil-works/pi-coding-agent"],
+  "endpoint.cloudWorkerUnreachable": ["npm run dev", "/cloud"],
+  "endpoint.mcpQuickStartStep1": ["omniroute --mcp"],
+  "docs.protocolMcpStep1": ["omniroute --mcp"],
+  "mcpDashboard.transportStdioDesc": ["omniroute --mcp"],
+  "memory.engine.vectorStoreInstallHint": ["npm install sqlite-vec"],
+  "settings.redisLauncherHint": ["omniroute redis up"],
+  "contextRtk.learnCommandPlaceholder": ["npm install"],
+  "legal.privacyRadarStarForget": ["omniroute radar star --forget"],
+  "oauthModal.devinPasteDescription": ["devin auth login"],
+  "oauthModal.claudeSetupTokenDescription": ["claude setup-token"],
+  "oauthModal.step2Hint": ["<code>code#state</code>"],
+  "docs.clientWindsurfBullet2": ["/v1/chat/completions", "/v1/responses"],
+  "omniglyph.enableDescription": ["<code>omniglyph</code>"],
+  "agentSkills.catalog.cli-health.description": [
+    "`health`",
+    "`health components`",
+    "`health watch`",
+  ],
+};
+
+// This translation leaves the subcommands out of the sentence.
+const COMMANDS_LEFT_OUT = new Set(["pt agentSkills.catalog.cli-health.description"]);
+
+test("a command to type is the same in every locale", () => {
+  const english = flatten(load("en"));
+  for (const [key, commands] of Object.entries(COMMANDS)) {
+    for (const command of commands) {
+      assert.ok(english.get(key)?.includes(command), `en ${key} no longer has: ${command}`);
+    }
+  }
+  const violations: string[] = [];
+  for (const locale of locales) {
+    const messages = flatten(load(locale));
+    for (const [key, commands] of Object.entries(COMMANDS)) {
+      const value = messages.get(key);
+      if (!value || COMMANDS_LEFT_OUT.has(`${locale} ${key}`)) continue;
+      if (commands.some((command) => !value.includes(command))) {
+        violations.push(`${locale} ${key}: ${value}`);
+      }
     }
   }
   assert.deepEqual(violations, []);

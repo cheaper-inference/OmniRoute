@@ -223,6 +223,30 @@ async function executeStage(
   }
 }
 
+function updateStageContext(
+  context: Record<string, string>,
+  stage: PipelineStage,
+  text: string,
+  verdict: PipelineResult["reflectVerdict"]
+): PipelineResult["reflectVerdict"] {
+  if (stage.name === "plan") {
+    context.plan_context = text;
+  } else if (stage.name === "execute") {
+    context.execution_response = text;
+  } else if (stage.name === "reflect") {
+    context.reflection_response = text;
+    const parsed = parseReflectJson(text);
+    if (parsed === null) return "fail";
+    if (parsed.status === "fail" && parsed.corrected) {
+      context.execution_response = parsed.corrected;
+    }
+    return parsed.status;
+  } else if (stage.name === "fix") {
+    context.execution_response = text;
+  }
+  return verdict;
+}
+
 /**
  * Execute a multi-stage pipeline.
  *
@@ -241,7 +265,7 @@ export async function executePipeline(
   const results: StageResult[] = [];
   let fallback = false;
   let reflectVerdict: "pass" | "fail" | null = null;
-  let context: Record<string, string> = {};
+  const context: Record<string, string> = {};
 
   for (let i = 0; i < stages.length; i++) {
     const stage = stages[i];
@@ -266,26 +290,7 @@ export async function executePipeline(
       break;
     }
 
-    // Thread context forward
-    if (stage.name === "plan") {
-      context.plan_context = result.text;
-    } else if (stage.name === "execute") {
-      context.execution_response = result.text;
-    } else if (stage.name === "reflect") {
-      context.reflection_response = result.text;
-      const parsed = parseReflectJson(result.text);
-      if (parsed === null) {
-        // Parse failure → conservative fail
-        reflectVerdict = "fail";
-      } else {
-        reflectVerdict = parsed.status;
-        if (parsed.status === "fail" && parsed.corrected) {
-          context.execution_response = parsed.corrected;
-        }
-      }
-    } else if (stage.name === "fix") {
-      context.execution_response = result.text;
-    }
+    reflectVerdict = updateStageContext(context, stage, result.text, reflectVerdict);
   }
 
   // Pick best available output: fix > reflect-corrected > execute > last successful
