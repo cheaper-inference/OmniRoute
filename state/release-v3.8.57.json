@@ -3,100 +3,44 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b94",
+    "batchId": "b95",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b94-6f70d3adc2a4",
-    "candidateSha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
-    "baseSha": "09fa6212557890b542c66153725993f5d65611cd",
-    "treeSha": "9b6419d447bd7d0ea53d889ede19ef677ad5259f",
+    "candidateRef": "omni-queue/release-v3.8.57/b95-f47d69a2df73",
+    "candidateSha": "f47d69a2df73f08ed35e2364d39ff3f18b6c0464",
+    "baseSha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+    "treeSha": "0c558d84d13f352c6a3e9d7c5639f863e93b5296",
     "prs": [
       {
-        "n": 23466,
-        "head": "7706ad65152b64d21ba182a4c3fd6324f4da5968",
-        "title": "refactor(sse): separate minimum context fallback from combo filtering",
+        "n": 23465,
+        "head": "d17e8aa81fa70a385930dc4b4e6480535923a828",
+        "title": "refactor(api): share service auto-start and restart flag handling",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:24:38Z"
+        "labeledAt": "2026-12-27T18:42:22Z"
       },
       {
-        "n": 23468,
-        "head": "893d055cdf0008b1155fdf35dccceaf32d24cad8",
-        "title": "refactor(api): reuse validated JSON handling for settings writes",
+        "n": 23472,
+        "head": "a2ec4eadfb4080cef620a1791dfb25e788b9587c",
+        "title": "refactor(api): share quota validation and usage field normalization",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:24:48Z"
+        "labeledAt": "2026-12-27T18:42:28Z"
       },
       {
-        "n": 23469,
-        "head": "b1f6fcd7e89f1b97fdb6728c6dea1924e37ae8ea",
-        "title": "refactor(sse): simplify quota window exclusion diagnostics",
+        "n": 23503,
+        "head": "70114c982b96883a76cbe4dc6aeb20858c3e6c17",
+        "title": "refactor(dashboard): reuse the API key permission toggle layout",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:25:00Z"
+        "labeledAt": "2026-12-27T18:43:36Z"
       },
       {
-        "n": 23471,
-        "head": "d3cf97f73e3deb3d5b713eebee8330e11f0ca900",
-        "title": "refactor(sse): separate RTK line filters and truncation stages",
+        "n": 23479,
+        "head": "b3f899eb1ef5975b44844206efc0be6a17b9bca1",
+        "title": "refactor(dashboard): share logging preference state and rollback",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:25:10Z"
-      },
-      {
-        "n": 23474,
-        "head": "8fa6bdaf9a24fe5bff02b9a7a84817107b10aaba",
-        "title": "refactor(sse): share aggressive compression fallback scoring",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:25:29Z"
-      },
-      {
-        "n": 23477,
-        "head": "d9d3aa18639ebf3f75ae990cc08bce363a0710c0",
-        "title": "refactor(sse): isolate cooldown lock selection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:25:40Z"
-      },
-      {
-        "n": 23478,
-        "head": "85c808c881d1e1685521445797021d1c9f9bb01f",
-        "title": "refactor(dashboard): share audio and vision bridge self-test controls",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:25:50Z"
-      },
-      {
-        "n": 23480,
-        "head": "04f532d1ccf826d73e626920c6ea5f8057dbeaf6",
-        "title": "refactor(sse): isolate OmniGlyph character accounting",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:25:59Z"
-      },
-      {
-        "n": 23481,
-        "head": "366d72e1c54b788d40cf6d514bb1a393c9cb18ea",
-        "title": "refactor(dashboard): inline provider selection checkboxes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:26:09Z"
-      },
-      {
-        "n": 23482,
-        "head": "7d75de496eccaf2b3bc9ab2e27e38714ecf107f4",
-        "title": "refactor(sse): separate Command Code usage enrichment from credit accounting",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:26:18Z"
-      },
-      {
-        "n": 23490,
-        "head": "fb9966b0ee0632aea08eb50c477d11ca00dd720e",
-        "title": "refactor(sse): separate rule pattern and replacement validation",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:26:28Z"
-      },
-      {
-        "n": 23491,
-        "head": "8bee329531bc83b8e11bb93861b1af7423ce42f4",
-        "title": "refactor(api): share fallback chain JSON parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T18:26:36Z"
+        "labeledAt": "2026-12-27T18:43:44Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T19:09:15.636Z",
+    "stage": "testing",
+    "startedAt": "2026-12-27T19:11:24.297Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
@@ -198,11 +142,101 @@
         "title": "refactor(dashboard): share wildcard alias revision handling",
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T18:14:14Z"
+      },
+      {
+        "n": 23466,
+        "head": "7706ad65152b64d21ba182a4c3fd6324f4da5968",
+        "title": "refactor(sse): separate minimum context fallback from combo filtering",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:24:38Z"
+      },
+      {
+        "n": 23468,
+        "head": "893d055cdf0008b1155fdf35dccceaf32d24cad8",
+        "title": "refactor(api): reuse validated JSON handling for settings writes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:24:48Z"
+      },
+      {
+        "n": 23469,
+        "head": "b1f6fcd7e89f1b97fdb6728c6dea1924e37ae8ea",
+        "title": "refactor(sse): simplify quota window exclusion diagnostics",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:25:00Z"
+      },
+      {
+        "n": 23471,
+        "head": "d3cf97f73e3deb3d5b713eebee8330e11f0ca900",
+        "title": "refactor(sse): separate RTK line filters and truncation stages",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:25:10Z"
+      },
+      {
+        "n": 23474,
+        "head": "8fa6bdaf9a24fe5bff02b9a7a84817107b10aaba",
+        "title": "refactor(sse): share aggressive compression fallback scoring",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:25:29Z"
+      },
+      {
+        "n": 23477,
+        "head": "d9d3aa18639ebf3f75ae990cc08bce363a0710c0",
+        "title": "refactor(sse): isolate cooldown lock selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:25:40Z"
+      },
+      {
+        "n": 23478,
+        "head": "85c808c881d1e1685521445797021d1c9f9bb01f",
+        "title": "refactor(dashboard): share audio and vision bridge self-test controls",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:25:50Z"
+      },
+      {
+        "n": 23480,
+        "head": "04f532d1ccf826d73e626920c6ea5f8057dbeaf6",
+        "title": "refactor(sse): isolate OmniGlyph character accounting",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:25:59Z"
+      },
+      {
+        "n": 23481,
+        "head": "366d72e1c54b788d40cf6d514bb1a393c9cb18ea",
+        "title": "refactor(dashboard): inline provider selection checkboxes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:26:09Z"
+      },
+      {
+        "n": 23482,
+        "head": "7d75de496eccaf2b3bc9ab2e27e38714ecf107f4",
+        "title": "refactor(sse): separate Command Code usage enrichment from credit accounting",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:26:18Z"
+      },
+      {
+        "n": 23490,
+        "head": "fb9966b0ee0632aea08eb50c477d11ca00dd720e",
+        "title": "refactor(sse): separate rule pattern and replacement validation",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:26:28Z"
+      },
+      {
+        "n": 23491,
+        "head": "8bee329531bc83b8e11bb93861b1af7423ce42f4",
+        "title": "refactor(api): share fallback chain JSON parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:26:36Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+      "ref": "omni-queue/release-v3.8.57/b94-6f70d3adc2a4",
+      "status": "green",
+      "startedAt": "2026-12-27T19:09:15.636Z",
+      "signatures": []
+    },
     {
       "baseSha": "09fa6212557890b542c66153725993f5d65611cd",
       "ref": "omni-queue/release-v3.8.57/b93-09fa62125578",
@@ -265,69 +299,21 @@
       "status": "green",
       "startedAt": "2026-12-27T15:45:31.758Z",
       "signatures": []
-    },
-    {
-      "baseSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-      "ref": "omni-queue/release-v3.8.57/b83-cff96651e3c0",
-      "status": "green",
-      "startedAt": "2026-12-27T15:00:31.199Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 95,
-    "ciRuns": 98,
-    "landedPrs": 300,
-    "landedBatches": 82,
+    "batchSeq": 96,
+    "ciRuns": 99,
+    "landedPrs": 312,
+    "landedBatches": 83,
     "redBatches": 15,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T05:27:03.330Z",
-      "type": "land-blessed",
-      "batchId": "b46",
-      "prs": [
-        24177,
-        24175,
-        24178
-      ],
-      "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
-    },
-    {
-      "at": "2026-12-26T05:27:06.882Z",
-      "type": "landed",
-      "batchId": "b46",
-      "prs": [
-        24177,
-        24175,
-        24178
-      ],
-      "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
-    },
-    {
-      "at": "2026-12-26T05:28:05.483Z",
-      "type": "batch-started",
-      "batchId": "b48",
-      "prs": [
-        24179
-      ],
-      "sha": "8ca84ced792c1d3dc9db83f3957c465ca79af084",
-      "detail": "1 PR(s) on d4b0bcd4b8f2; window 12; stacked on b47, compared with 20df5e293353",
-      "labeledAt": {
-        "24179": "2026-12-26T05:24:11Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
-    },
     {
       "at": "2026-12-26T05:41:46.288Z",
       "type": "checks-red",
@@ -3347,47 +3333,103 @@
       ],
       "sha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52160689236"
+    },
+    {
+      "at": "2026-12-27T19:37:06.192Z",
+      "type": "land-blessed",
+      "batchId": "b94",
+      "prs": [
+        23466,
+        23468,
+        23469,
+        23471,
+        23474,
+        23477,
+        23478,
+        23480,
+        23481,
+        23482,
+        23490,
+        23491
+      ],
+      "sha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52160689236"
+    },
+    {
+      "at": "2026-12-27T19:37:09.739Z",
+      "type": "landed",
+      "batchId": "b94",
+      "prs": [
+        23466,
+        23468,
+        23469,
+        23471,
+        23474,
+        23477,
+        23478,
+        23480,
+        23481,
+        23482,
+        23490,
+        23491
+      ],
+      "sha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52160689236"
+    },
+    {
+      "at": "2026-12-27T19:38:38.164Z",
+      "type": "batch-started",
+      "batchId": "b96",
+      "prs": [
+        24294,
+        24262,
+        24249
+      ],
+      "sha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
+      "detail": "3 PR(s) on f47d69a2df73; window 12; stacked on b95, compared with 9fb15cc9e97b",
+      "labeledAt": {
+        "24249": "2026-12-27T19:33:50Z",
+        "24262": "2026-12-27T19:24:03Z",
+        "24294": "2026-12-27T19:22:28Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52160689236"
     }
   ],
-  "updatedAt": "2026-12-27T19:37:04.037Z",
+  "updatedAt": "2026-12-27T19:38:39.631Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T19:10:27.142Z",
+  "lastFullReadAt": "2026-12-27T19:37:40.855Z",
   "stack": [
     {
-      "batchId": "b95",
-      "candidateRef": "omni-queue/release-v3.8.57/b95-f47d69a2df73",
-      "candidateSha": "f47d69a2df73f08ed35e2364d39ff3f18b6c0464",
-      "baseSha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+      "batchId": "b96",
+      "candidateRef": "omni-queue/release-v3.8.57/b96-b3a495d36d7e",
+      "candidateSha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
+      "baseSha": "f47d69a2df73f08ed35e2364d39ff3f18b6c0464",
       "compareSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-      "treeSha": "0c558d84d13f352c6a3e9d7c5639f863e93b5296",
+      "treeSha": "a0c116e23628087d86205955fa4c9629fa472366",
       "prs": [
         {
-          "n": 23465,
-          "head": "d17e8aa81fa70a385930dc4b4e6480535923a828",
-          "title": "refactor(api): share service auto-start and restart flag handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T18:42:22Z"
+          "n": 24294,
+          "head": "c51fc2506a5a7f95eb38a3d4bd204092d72803cc",
+          "title": "docs: fix broken guide link fragments",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-27T19:22:28Z"
         },
         {
-          "n": 23472,
-          "head": "a2ec4eadfb4080cef620a1791dfb25e788b9587c",
-          "title": "refactor(api): share quota validation and usage field normalization",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T18:42:28Z"
+          "n": 24262,
+          "head": "1305039ae915d0a0aaaf66ecb5196520d95b430d",
+          "title": "fix(sse): pin new sessions on the nearest deadline with expiry-first",
+          "author": "FabioHX3",
+          "labeledAt": "2026-12-27T19:24:03Z"
         },
         {
-          "n": 23503,
-          "head": "70114c982b96883a76cbe4dc6aeb20858c3e6c17",
-          "title": "refactor(dashboard): reuse the API key permission toggle layout",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T18:43:36Z"
-        },
-        {
-          "n": 23479,
-          "head": "b3f899eb1ef5975b44844206efc0be6a17b9bca1",
-          "title": "refactor(dashboard): share logging preference state and rollback",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T18:43:44Z"
+          "n": 24249,
+          "head": "1ff4a8e14b9ae28f88d7496187ff16aca8d2b171",
+          "title": "fix(codex): preserve GPT-6.3 Astra Persistent effort on Responses Lite",
+          "author": "ivkhokhlov",
+          "labeledAt": "2026-12-27T19:33:50Z"
         }
       ],
       "chainPrs": [
@@ -3572,14 +3614,38 @@
           "title": "refactor(api): share fallback chain JSON parsing",
           "author": "JxnLexn",
           "labeledAt": "2026-12-27T18:26:36Z"
+        },
+        {
+          "n": 23465,
+          "head": "d17e8aa81fa70a385930dc4b4e6480535923a828",
+          "title": "refactor(api): share service auto-start and restart flag handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:42:22Z"
+        },
+        {
+          "n": 23472,
+          "head": "a2ec4eadfb4080cef620a1791dfb25e788b9587c",
+          "title": "refactor(api): share quota validation and usage field normalization",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:42:28Z"
+        },
+        {
+          "n": 23503,
+          "head": "70114c982b96883a76cbe4dc6aeb20858c3e6c17",
+          "title": "refactor(dashboard): reuse the API key permission toggle layout",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:43:36Z"
+        },
+        {
+          "n": 23479,
+          "head": "b3f899eb1ef5975b44844206efc0be6a17b9bca1",
+          "title": "refactor(dashboard): share logging preference state and rollback",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:43:44Z"
         }
       ],
-      "startedAt": "2026-12-27T19:11:24.297Z",
+      "startedAt": "2026-12-27T19:38:32.419Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T19:37:04.036Z"
-  }
+  ]
 }
