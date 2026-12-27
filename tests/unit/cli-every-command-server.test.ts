@@ -42,7 +42,6 @@ const NO_SERVER: Record<string, string> = {
   open: `opens the browser; ${OTHER_TEST}`,
   packs: "manages local files",
   plugin: "manages local packages",
-  "policy evaluate": "always ends in 'required option': the program takes its --api-key",
   provider: "prints a fixed help text",
   "providers available": "prints the catalog",
   "providers list": "reads the local database",

@@ -2471,14 +2471,6 @@
       "count": 1
     }
   },
-  "tests/unit/cli-policy-commands.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 20
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
   "tests/unit/cli-pricing-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 16
