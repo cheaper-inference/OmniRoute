@@ -31,6 +31,11 @@ import {
   supportsProviderQuota,
   isProviderQuotaVisible,
 } from "@/shared/utils/providerQuotaVisibility";
+import {
+  isAnthropicCompatibleProvider,
+  isOpenAICompatibleProvider,
+} from "@/shared/constants/providers";
+import { useProviderNodeMap } from "@/lib/display/useProviderNodeMap";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 
@@ -49,15 +54,17 @@ import {
 import { useAvailability } from "./useAvailability";
 import {
   useConfirmedAvailabilityChange,
+  useReenableQuotaChecks,
   useSaveQuotaWindowThresholds,
 } from "./useConfirmedAvailabilityChange";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 import { useCachedQuotaPolling } from "./useCachedQuotaPolling";
 import { useQuotaClock } from "./useQuotaClock";
 import { useAutomaticQuotaRequests } from "./useAutomaticQuotaRequests";
 import CodexResetCreditsModal from "./CodexResetCreditsModal";
 import { useVisibleQuotaData } from "./useVisibleQuotaData";
 import { useCodexResetCreditRedemption } from "./useCodexResetCreditRedemption";
-import { PROVIDER_LABEL, PROVIDER_ORDER, TIER_FILTERS } from "./constants";
+import { buildQuotaProviderLabels, PROVIDER_ORDER, TIER_FILTERS } from "./constants";
 import { formatAutoRefreshCountdown } from "./formatters";
 import { translateUsageOrFallback, type UsageTranslationValues } from "./i18nFallback";
 import { compareTr } from "@/shared/utils/turkishText";
@@ -285,7 +292,7 @@ export default function ProviderLimits({
   providerFilterFromUrl,
   onProviderFilterChange,
 }: ProviderLimitsProps) {
-  const clockNow = useQuotaClock();
+  const { now: clockNow, refresh: refreshClock } = useQuotaClock();
   const t = useTranslations("usage");
   const tr = useCallback(
     (key: string, fallback: string, values?: UsageTranslationValues) =>
@@ -346,6 +353,20 @@ export default function ProviderLimits({
     Record<string, Record<string, number>>
   >({});
   const [globalThresholdDefault, setGlobalThresholdDefault] = useState<number>(98);
+  // Only a custom (compatible) provider needs a node name; skip the request otherwise.
+  const hasCustomProvider = connections.some(
+    ({ provider }) =>
+      isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)
+  );
+  const nodeMap = useProviderNodeMap(hasCustomProvider);
+  const providerLabels = useMemo(
+    () =>
+      buildQuotaProviderLabels(
+        connections.map(({ provider }) => provider),
+        nodeMap
+      ),
+    [connections, nodeMap]
+  );
 
   useEffect(() => {
     let alive = true;
@@ -392,6 +413,7 @@ export default function ProviderLimits({
     refreshAvailability
   );
   const saveQuotaWindowThresholds = useSaveQuotaWindowThresholds(confirmAvailabilityChange);
+  const reenableQuotaChecks = useReenableQuotaChecks(confirmAvailabilityChange);
   const beginAppServerReset = useCallback(
     (connectionId: string) =>
       beginAppServerResetObservation(appServerCacheFloorsRef.current, connectionId),
@@ -565,10 +587,11 @@ export default function ProviderLimits({
 
   const refreshProvider = useCallback(
     async (connectionId: string, provider: string) => {
+      refreshClock();
       await fetchQuota(connectionId, provider, { force: true });
       await Promise.all([fetchConnections(), refreshAvailability()]);
     },
-    [fetchQuota, fetchConnections, refreshAvailability]
+    [fetchQuota, fetchConnections, refreshAvailability, refreshClock]
   );
 
   const refreshingAllRef = useRef(false);
@@ -577,6 +600,7 @@ export default function ProviderLimits({
       if (automatic && !canRequestLive()) return;
       if (refreshingAllRef.current) return;
       refreshingAllRef.current = true;
+      refreshClock();
       const now = Date.now();
       lastRefreshAllAtRef.current = now;
       setAutoRefreshClock(now);
@@ -600,7 +624,7 @@ export default function ProviderLimits({
         setRefreshingAll(false);
       }
     },
-    [applyCachedQuotaState, fetchConnections, refreshAvailability, canRequestLive]
+    [applyCachedQuotaState, fetchConnections, refreshAvailability, canRequestLive, refreshClock]
   );
 
   useEffect(() => {
@@ -660,11 +684,11 @@ export default function ProviderLimits({
     return [...filteredConnections].sort((a, b) =>
       compareQuotaConnections(a, b, {
         providerOrder: PROVIDER_ORDER,
-        providerLabels: PROVIDER_LABEL,
+        providerLabels,
         compare: compareTr,
       })
     );
-  }, [filteredConnections]);
+  }, [filteredConnections, providerLabels]);
   const visibleQuotaData = useVisibleQuotaData(sortedConnections, quotaData);
 
   const resolvedPlanByConnection = useMemo(
@@ -788,7 +812,7 @@ export default function ProviderLimits({
     return [...filtered].sort((a, b) =>
       compareQuotaConnections(a, b, {
         providerOrder: PROVIDER_ORDER,
-        providerLabels: PROVIDER_LABEL,
+        providerLabels,
         compare: compareTr,
         accountCompare: (x, y) => {
           const sx = statusRank[statusByConnection[x.id] || "empty"];
@@ -802,6 +826,7 @@ export default function ProviderLimits({
     );
   }, [
     sortedConnections,
+    providerLabels,
     tierByConnection,
     tierFilter,
     purchaseTypeFilter,
@@ -917,6 +942,10 @@ export default function ProviderLimits({
       </Card>
     );
   }
+
+  const cutoffOptOut = cutoffModalConn
+    ? getQuotaCheckOptOutState(cutoffModalConn.providerSpecificData)
+    : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -1041,7 +1070,7 @@ export default function ProviderLimits({
                 <option value="all">{tr("filterProviderAll", "All providers")}</option>
                 {providerOptions.map((provider) => (
                   <option key={provider} value={provider}>
-                    {PROVIDER_LABEL[provider] || provider}
+                    {providerLabels[provider] || provider}
                   </option>
                 ))}
               </Select>
@@ -1098,7 +1127,8 @@ export default function ProviderLimits({
           errors={errors}
           lastRefreshedAt={lastRefreshedAt}
           emailsVisible={emailsVisible}
-          providerLabels={PROVIDER_LABEL}
+          providerLabels={providerLabels}
+          now={clockNow}
           renderInlineQuotaSummary={(quota) => renderInlineQuotaSummary(quota.quotas)}
           onRefresh={refreshProvider}
           onOpenCutoff={(conn) => {
@@ -1156,19 +1186,49 @@ export default function ProviderLimits({
           current={cutoffModalConn.quotaWindowThresholds || null}
           providerDefaults={providerWindowDefaults[cutoffModalConn.provider] || {}}
           globalDefaultPercent={globalThresholdDefault}
+          quotaPreflightDisabled={cutoffOptOut?.quotaPreflightDisabled}
+          limitPolicyDisabled={cutoffOptOut?.limitPolicyDisabled}
+          onReenableQuotaChecks={
+            cutoffOptOut?.hasAnyOptOut
+              ? async () => {
+                  const connId = cutoffModalConn.id;
+                  const patch = cutoffOptOut.reenablePatch;
+                  await reenableQuotaChecks(connId, patch);
+                  setCutoffModalConn((prev: any) => {
+                    if (!prev || prev.id !== connId) return prev;
+                    const nextPsd = { ...(prev.providerSpecificData || {}) };
+                    for (const [key, value] of Object.entries(patch)) {
+                      if (value === null) delete nextPsd[key];
+                      else nextPsd[key] = value;
+                    }
+                    return { ...prev, providerSpecificData: nextPsd };
+                  });
+                }
+              : undefined
+          }
           onSave={async (patch) => {
-            await saveQuotaWindowThresholds(cutoffModalConn.id, patch);
+            const connId = cutoffModalConn.id;
+            await saveQuotaWindowThresholds(connId, patch);
             setCutoffModalConn((prev: any) => {
-              if (!prev) return prev;
+              if (!prev || prev.id !== connId) return prev;
               if (patch === null) return { ...prev, quotaWindowThresholds: null };
               const next = { ...(prev.quotaWindowThresholds || {}) };
               for (const [k, v] of Object.entries(patch)) {
                 if (v === null) delete next[k];
                 else next[k] = v;
               }
+              const nextPsd = { ...(prev.providerSpecificData || {}) };
+              if (
+                Object.values(patch).some((v) => typeof v === "number") &&
+                Object.keys(next).length > 0 &&
+                nextPsd.quotaPreflightEnabled === false
+              ) {
+                delete nextPsd.quotaPreflightEnabled;
+              }
               return {
                 ...prev,
                 quotaWindowThresholds: Object.keys(next).length === 0 ? null : next,
+                providerSpecificData: nextPsd,
               };
             });
           }}

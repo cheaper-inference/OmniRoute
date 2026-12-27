@@ -14,11 +14,22 @@ Standardpolitikken på tværs af udbydere tillader op til tre udbyderforsøg, ge
 
 - **Combos** mislykkes mellem deres mål i henhold til comboens egen strategi og indstillinger.
 - **Et blottet model-id** (ingen `provider/` præfiks), som flere aktive udbydere tjener, uden kombination af det nøjagtige navn, sendes først til udbyderens konklusioner. Hvis dette forsøg mislykkes på en måde, som politikken mislykkes, sendes den samme anmodning til den næste aktive udbyder, der betjener id'et. Svaret bærer `x-omniroute-fallback-attempts` med antallet af prøvede udbydere før den, der svarede.
-  - Hver suppleant er autoriseret nøjagtigt, som om slutningen havde valgt den. Et mål, som API nøglen blokerer eller ikke indrømmer, springes over uden et opstrømskald, og klienten får den rigtige upstream-fejl, ikke en politikafvisning for et mål, den aldrig har navngivet.
+  - Hver suppleant er autoriseret nøjagtigt, som om slutningen havde valgt den. Et mål, som API nøglen blokerer eller ikke indrømmer, springes over uden et upstream-kald, og klienten får den rigtige upstream-fejl, ikke en politikafvisning for et mål, den aldrig har navngivet.
   - Kun et mislykket svar fortsætter: intet fejler efter den første streamede byte.
   - Nødudskiftning af reservemodel gælder kun, efter at hver udbyder af den anmodede model har fejlet.
   - En anmodning fastgjort til en forbindelse (`x-omniroute-connection`) forbliver på den.
   - Et præfikset id (`provider/model`) omdirigeres aldrig til en anden udbyder.
+
+## Hvordan et bar model-id vælger sin udbyder
+
+Et model-id uden et `provider/` præfiks går til modellens egen leverandør, hvor OmniRoute kan fortælle det. Reglerne lever i `resolveModelByProviderInference` (`open-sse/services/model.ts`), og de navngiver kun Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic og Gemini. Ingen regel navngiver en sponsorudbyder; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` fejler, hvis man gør det.
+
+- Et id i OpenAI katalog, såsom `gpt-5.5`, går til OpenAI selv når du ikke har nogen OpenAI forbindelse. Undtagelsen er Codex. Med en Codex -forbindelse aktiv, går Codex CLI's standardmodeller, såsom `gpt-5.5`, til Codex selv når OpenAI også er tilsluttet, og andre id'er, som begge kataloger deler, går til Codex når OpenAI ikke er forbundet.
+- Claude Code får kun `claude-*` id'er, når du tænder for**Claude kode standard** slå til på Claude kodeudbydersiden. Den er slået fra som standard.
+- Claude Codes bindestreger-id'er, såsom `claude-sonnet-4-6`, matcher også den stiplede form, som andre kataloger bruger (`claude-sonnet-4.6`). Hvis én aktiv udbyder serverer den stiplede formular, modtager den anmodningen. Hvis flere gør og Anthropic er en af dem, får Anthropic det. Ellers får den udbyder, du tilsluttede først, det, og de andre bliver failover-mål. Forbindelser oprettet i samme millisekund bevarer katalogrækkefølgen. Når ingen er aktiv, er id'et tvetydigt og har brug for et præfiks.
+- Når ingen regel gælder, serverer den første aktive udbyder i katalogrækkefølge id'et: rækkefølgen af OmniRoute indbyggede modelkatalog, derefter udbydere, hvis synkroniserede modelliste har id'et. De andre aktive udbydere, der betjener det, bliver failover-mål (se ovenfor). Med flere kandidater og ingen aktive, mislykkes anmodningen som tvetydig.
+- Udbydere, der kun angiver id'et i deres synkroniserede eller tilpassede modelliste, er sorteret efter din ældste aktive forbindelse til hver, så den udbyder, du tilsluttede først, leder.
+- Et `provider/model` præfiks vinder altid.
 
 Kredsløbstilstande er `closed`, `open` og `half_open`. En nedkøling planlægger en afgrænset sonde; en vellykket sonde lukker kredsløbet, og en fejlbehæftet sonde genåbner det.
 

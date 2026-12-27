@@ -45,8 +45,8 @@ test.afterEach(() => {
 
 for (const profile of ["ide", "cli"] as const) {
   test(`the ${profile} profile's content request arrives with the client's header set`, async () => {
-    seedAntigravityIdeVersionCache("2.38.0");
-    seedAntigravityCliVersionCache("1.5.25");
+    seedAntigravityIdeVersionCache("2.41.0");
+    seedAntigravityCliVersionCache("1.5.31");
     const server = await startRecordingServer();
     try {
       const credentials = {
@@ -77,8 +77,8 @@ for (const profile of ["ide", "cli"] as const) {
       assert.match(
         wire["user-agent"] ?? "",
         profile === "cli"
-          ? /^antigravity\/cli\/1\.5\.25 \(aidev_client; os_type=[^;]+; arch=[^;]+; cl=1036773067; auth_method=consumer\)$/
-          : /^antigravity\/hub\/2\.38\.0 \(aidev_client; os_type=darwin; arch=arm64; cl=1036773067\)$/
+          ? /^antigravity\/cli\/1\.5\.31 \(aidev_client; os_type=[^;]+; arch=[^;]+; cl=1044443475; auth_method=consumer\)$/
+          : /^antigravity\/hub\/2\.41\.0 \(aidev_client; os_type=darwin; arch=arm64; cl=1044351596\)$/
       );
       assert.equal(wire["accept-encoding"], "gzip");
       assert.equal(wire["content-type"], "application/json");

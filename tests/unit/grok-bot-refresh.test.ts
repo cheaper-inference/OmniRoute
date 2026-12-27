@@ -7,10 +7,10 @@ import { resolvePublicCred } from "../../open-sse/utils/publicCreds.ts";
 type FakeResponse = { status: number; body: unknown };
 
 function fakeFetch(responses: FakeResponse[]) {
-  const calls: { url: string; body: unknown }[] = [];
+  const calls: { url: string; body: unknown; redirect?: RequestRedirect }[] = [];
   let i = 0;
-  const impl = async (url: string, init: { body?: string }) => {
-    calls.push({ url, body: init.body ? JSON.parse(init.body) : null });
+  const impl = async (url: string, init: { body?: string; redirect?: RequestRedirect }) => {
+    calls.push({ url, body: init.body ? JSON.parse(init.body) : null, redirect: init.redirect });
     const r = responses[Math.min(i, responses.length - 1)];
     i += 1;
     return new Response(JSON.stringify(r.body), { status: r.status });
@@ -94,6 +94,7 @@ describe("refreshGrokBotToken", () => {
     });
     assert.equal(result.accessToken, "new-access");
     assert.equal(calls[0].url, "https://api2.cursor.sh/oauth/token");
+    assert.equal(calls[0].redirect, "error");
     assert.deepEqual(calls[0].body, {
       client_id: resolvePublicCred("cursor_id"),
       grant_type: "refresh_token",

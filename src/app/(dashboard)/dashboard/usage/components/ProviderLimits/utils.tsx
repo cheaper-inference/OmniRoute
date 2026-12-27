@@ -1,5 +1,6 @@
 export { parseQuotaData } from "./quotaParsing";
 import { hasFixedQuotaOrder, hasCanonicalWindowOrder, sortQuotasByWindow } from "./quotaParsing";
+import { canonicalQuotaProviderGroup } from "./constants";
 
 const PROVIDER_PLAN_FALLBACKS = new Set([
   "claude code",
@@ -37,6 +38,8 @@ const QUOTA_LABEL_MAP: Record<string, string> = {
   banked_reset_credits: "Banked Reset Credits",
   gemini_weekly: "Gemini Weekly",
   claude_gpt_weekly: "Claude Weekly",
+  code_5h: "Code · 5h",
+  code_7d: "Code · 7d",
 };
 
 function toRecord(value: unknown): Record<string, unknown> {
@@ -154,6 +157,24 @@ export function calculatePercentage(used, total) {
   return Math.round(((total - used) / total) * 100);
 }
 
+const MISTRAL_VIBE_PLAN_LABELS: Record<string, string> = {
+  FREE: "Free",
+  INDIVIDUAL: "Pro",
+  EDU: "Student",
+  TEAM: "Team",
+  API: "Studio",
+};
+
+function resolveMistralVibePersistedPlan(psd: Record<string, unknown>): string | null {
+  const planType =
+    typeof psd.vibePlanType === "string" ? psd.vibePlanType.trim().toLowerCase() : "";
+  if (planType === "api") return MISTRAL_VIBE_PLAN_LABELS.API;
+  const planName =
+    typeof psd.vibePlanName === "string" ? psd.vibePlanName.trim().toUpperCase() : "";
+  if (!planName) return null;
+  return MISTRAL_VIBE_PLAN_LABELS[planName] ?? normalizePlanCandidate(psd.vibePlanName);
+}
+
 /**
  * Resolve the best available plan label using live usage first, then persisted
  * provider-specific connection metadata.
@@ -181,6 +202,7 @@ export function resolvePlanValue(plan, providerSpecificData, providerId) {
     // usage service then reports the literal string "unknown" — see
     // open-sse/services/usage/codex.ts).
     psd.chatgptPlanType,
+    resolveMistralVibePersistedPlan(psd),
   ];
 
   if (livePlan && normalizePlanTier(livePlan).key !== "free") {
@@ -875,7 +897,10 @@ export function matchesProviderFilter(
 ): boolean {
   if (!providerFilter || providerFilter === "all") return true;
   if (!connection || typeof connection.provider !== "string") return false;
-  return connection.provider === providerFilter;
+  return (
+    connection.provider === providerFilter ||
+    canonicalQuotaProviderGroup(connection.provider) === canonicalQuotaProviderGroup(providerFilter)
+  );
 }
 
 /**
@@ -891,7 +916,7 @@ export function buildProviderOptions(
   const seen = new Set<string>();
   for (const conn of connections) {
     if (conn && typeof conn.provider === "string" && conn.provider) {
-      seen.add(conn.provider);
+      seen.add(canonicalQuotaProviderGroup(conn.provider));
     }
   }
   return Array.from(seen).sort(compare);

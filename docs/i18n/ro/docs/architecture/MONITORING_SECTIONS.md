@@ -26,21 +26,19 @@ Monitorizare     ← REORGANIZAT (Grupa B, planul 16)
 
 ---
 
-## Secțiunea Costuri (nouă, nivelul 1)
+## Secțiunea costuri (nouă, nivelul 1)
 
 Prefixul căii: `/dashboard/costs/`
 
-| Element               | URL                                  | Descriere                                         |
-| --------------------- | ------------------------------------ | ------------------------------------------------- |
-| Prezentare generală   | `/dashboard/costs`                   | Panou agregat al costurilor (mutat din Analiză)   |
-| Tarife                | `/dashboard/costs/pricing`           | Tabel cu tarifele pentru fiecare model            |
-| Buget                 | `/dashboard/costs/budget`            | Praguri bugetare + alerte                         |
-| Partajarea cotei      | `/dashboard/costs/quota-share`       | Grupuri de partajare a cotei + utilizare          |
-| Configurarea planului | `/dashboard/costs/quota-share/plans` | Suprascrieri ale planului pentru fiecare furnizor |
+| Articol             | URL                                  | Descriere                                                     |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Prezentare generală | `/dashboard/costs`                   | Tabloul de bord pentru costuri agregate (mutat din Analytics) |
+| Prețuri             | `/dashboard/costs/pricing`           | Tabel de prețuri pe model                                     |
+| Buget               | `/dashboard/costs/budget`            | Praguri bugetare alerte +                                     |
+| Partajarea cotelor  | `/dashboard/costs/quota-share`       | Cotă Share pools + usage                                      |
+| Configurare plan    | `/dashboard/costs/quota-share/plans` | Planul pentru fiecare furnizor se anulează                    |
 
-**Motivație**: Tarifele, Bugetul și Partajarea cotei se aflau anterior în
-`Monitorizare > Parametri de cost`. Mutarea lor într-o secțiune dedicată de nivel superior
-le face mai ușor de găsit, fără navigarea prin instrumentele de observabilitate.
+**Motivație** : Prețurile, bugetul și Partajarea cotelor erau anterior sub `Monitoring > Costs Parameters`. Mutarea lor într-o secțiune dedicată de nivel superior le face descoperibile fără a naviga prin instrumentele de observabilitate.
 
 ---
 
@@ -74,44 +72,38 @@ Monitorizare
 
 ---
 
-## Activitate comparativ cu Jurnalul de audit
+## Activitate vs. Jurnal de audit
 
-Acestea sunt acum distincte:
+Acestea două sunt acum distincte:
 
-| Dimensiune             | Activitate (`/dashboard/activity`)                                | Jurnal de audit (`/dashboard/audit`)         |
-| ---------------------- | ----------------------------------------------------------------- | -------------------------------------------- |
-| **Scop**               | Flux de evenimente pentru utilizatori („ce s-a întâmplat recent”) | Jurnal de conformitate/securitate            |
-| **Sursă de date**      | `GET /api/compliance/audit-log?level=high`                        | `GET /api/compliance/audit-log?level=all`    |
-| **Format**             | Cronologie, grupată pe zile, verbe ușor de înțeles + pictograme   | Tabel dens paginat, 50/pagină                |
-| **Filtre**             | Categoria tipului de eveniment                                    | Acțiune, severitate, actor, interval de date |
-| **Export**             | Indisponibil                                                      | Export JSON                                  |
-| **Filtru după actor**  | Nu se aplică                                                      | Se poate filtra după actor                   |
-| **Evenimente afișate** | Numai acțiuni de nivel înalt (listă de permisiuni)                | Toate evenimentele de audit                  |
+| Dimensiune             | Activitate (`/dashboard/activity`)                                        | Jurnal de audit (`/dashboard/audit`)         |
+| ---------------------- | ------------------------------------------------------------------------- | -------------------------------------------- |
+| **Scop**               | Flux de evenimente orientat către utilizatori („ce s-a întâmplat recent”) | Jurnal de conformitate/securitate            |
+| **Sursa datelor**      | `GET /api/compliance/audit-log?level=high`                                | `GET /api/compliance/audit-log?level=all`    |
+| **Format**             | Cronologie, grupate după zi, pictograme + verbe lizibile de om            | Tabel dens paginat, 50/page                  |
+| **Filtre**             | Categorie de tip de eveniment                                             | Acțiune, severitate, actor, interval de date |
+| **Export**             | Nu este disponibil                                                        | JSON export                                  |
+| **Filtru de actor**    | Nu se aplică                                                              | Filtrabil după actor                         |
+| **Evenimente afișate** | Numai acțiuni la nivel înalt (listă permisă)                              | Toate evenimentele de audit                  |
 
-### Lista de permisiuni pentru acțiunile de nivel înalt
+### Lista permisă de acțiuni la nivel înalt
 
-Definită în `src/lib/audit/highLevelActions.ts`. Controlează ce evenimente apar în
-fluxul Activitate. Lista de permisiuni include:
+Definit în `src/lib/audit/highLevelActions.ts`. Controlează ce evenimente apar în feedul de activitate. Lista permisă include:
 
-- Evenimente de adăugare/eliminare/testare a furnizorilor
-- Crearea/actualizarea/ștergerea combinațiilor
-- Ciclul de viață al cheilor API (creare, revocare, rotire)
-- Atingerea pragului bugetar
-- Autentificare/deconectare
-- Crearea sesiunilor agenților cloud
-- Înregistrarea instrumentelor MCP
-- Crearea/ștergerea webhookurilor
-- Modificări ale grupurilor/planurilor de cote (acțiuni `quota.*`, Grupa B)
-- Evenimente de platformă (actualizare, implementare)
-- Instalarea/eliminarea abilităților
+- Acreditări ale furnizorului create, aplicate, actualizate, revocate, importate sau exportate și încercări SSRF blocate
+- cheile API create, regenerate, șterse, interzise, nebandate, activate sau dezactivate și modificări ale domeniului de aplicare
+- Combo care au pierdut sau folosesc încă un model care a părăsit catalogul furnizorului, găsit de sincronizarea modelului. Crearea, editarea și ștergerea unui combo nu înregistrează niciun eveniment
+- Conectări cu parolă, cele mai multe încercări eșuate și deconectare. Evenimentele `auth.passkey.*`, `auth.mfa.*` și `cli.connect.*` sunt doar în jurnalul de audit
+- Actualizări de setări, inclusiv cele care nu au reușit
+- Webhook create/update/delete
+- Schimb de cote, modificări de plan și magazin (acțiuni `quota.*`, grupa B)
+- Jetoane de sincronizare create sau revocate și dezvăluie o cheie de serviciu API
 
-Evenimentele care nu se află în această listă apar numai în Jurnalul de audit.
+Evenimentele care nu apar în această listă apar numai în jurnalul de audit.
 
-### Adăugarea unei noi acțiuni de nivel înalt
+### Adăugarea unei noi acțiuni la nivel înalt
 
-Editați `src/lib/audit/highLevelActions.ts` și adăugați șirul acțiunii în
-`HIGH_LEVEL_ACTIONS`. Aceasta necesită un PR (lista este definită în cod, nu poate fi
-configurată prin baza de date). Pictograma corespunzătoare poate fi adăugată în `src/lib/audit/activityIcons.ts`.
+Editați `src/lib/audit/highLevelActions.ts` și adăugați șirul de acțiuni la `HIGH_LEVEL_ACTIONS`. Acest lucru necesită un PR (lista este cod, nu configurabilă DB). Pictograma corespunzătoare poate fi adăugată la `src/lib/audit/activityIcons.ts`.
 
 ---
 

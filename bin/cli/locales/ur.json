@@ -184,7 +184,9 @@
     "quota": {
       "description": "فراہم کنندہ کے کوٹے کا استعمال دکھائیں",
       "provider": "فراہم کنندہ ID کے لحاظ سے فلٹر کریں",
-      "check": "دکھائیں کہ آیا نئی درخواست کے لیے کوٹا دستیاب ہے"
+      "check": "دکھائیں کہ آیا نئی درخواست کے لیے کوٹا دستیاب ہے",
+      "subscriptionWindows": "کیش شدہ سبسکرپشن Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} کو دوبارہ ترتیب دیں)"
     },
     "agy": {
       "description": "مقامی طور پر سائن ان Antigravity CLI اکاؤنٹ کے لیے کوٹہ دکھائیں۔",

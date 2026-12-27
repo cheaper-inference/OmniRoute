@@ -23,6 +23,8 @@
  * @module lib/usage/creditMeteredProviders
  */
 
+import { isFlatRateProvider } from "./flatRateProviders";
+
 /**
  * Provider ids billed by credit rather than by token. Kept explicit (not derived)
  * because these providers sit in the oauth category next to genuinely
@@ -69,6 +71,11 @@ export function readReportedCost(
   let providerCostUsd: number | null = null;
   if (isNonNegativeNumber(ticks)) providerCostUsd = ticks / 1e10;
   else if (isNonNegativeNumber(costUsd)) providerCostUsd = costUsd;
+  // #22760: a flat-rate subscription reports `usage.cost = 0` to mean "not billed
+  // per call", not "this call was free". Storing that 0 pins `usage_history` at $0
+  // forever and keeps the pricing table from ever applying, so drop only the zero —
+  // a positive reported cost (xAI ticks, OpenRouter) is still authoritative.
+  if (providerCostUsd === 0 && isFlatRateProvider(providerId)) providerCostUsd = null;
   return {
     providerCredits:
       isCreditMeteredProvider(providerId) && isNonNegativeNumber(credits) ? credits : null,

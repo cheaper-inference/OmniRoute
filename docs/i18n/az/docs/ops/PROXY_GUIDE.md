@@ -132,32 +132,32 @@ OmniRoute yuxarı səviyyəli provayderə sorğu göndərərkən hər səviyyən
 
 ---
 
-## Proksi Reyestri (CRUD)
+## Proksi Qeydiyyatı (CRUD)
 
-Proksi reyestri bütün proksilərinizi saxlayan SQLite cədvəlidir (`proxy_registry`). Hər proksinin aşağıdakı sahələri var:
+Proksi reyestri bütün proksilərinizi saxlayan SQLite cədvəlidir (`proxy_registry`). Hər bir proxy var:
 
-| Sahə       | Növ      | Təsvir                                            |
-| ---------- | -------- | ------------------------------------------------- |
-| `id`       | UUID     | Unikal identifikator                              |
-| `name`     | Sətir    | İnsan tərəfindən oxuna bilən etiket               |
-| `type`     | Sətir    | Protokol: `http`, `https`, `socks5`               |
-| `host`     | Sətir    | Proksi host adı və ya IP ünvanı                   |
-| `port`     | Tam ədəd | Port nömrəsi                                      |
-| `username` | Sətir    | Doğrulama istifadəçi adı (saxlanarkən şifrələnir) |
-| `password` | Sətir    | Doğrulama parolu (saxlanarkən şifrələnir)         |
-| `region`   | Sətir    | Coğrafi region etiketi                            |
-| `notes`    | Sətir    | Sərbəst mətn qeydləri                             |
-| `status`   | Sətir    | `active` və ya `inactive`                         |
-| `source`   | Sətir    | `manual` və ya `oneproxy`                         |
+| Sahə       | Növ      | Təsvir                                       |
+| ---------- | -------- | -------------------------------------------- |
+| `id`       | UUID     | Unikal identifikator                         |
+| `name`     | Simli    | İnsan tərəfindən oxuna bilən etiket          |
+| `type`     | Simli    | Protokol: `http`, `https`, `socks5`          |
+| `host`     | Simli    | Proksi host adı və ya IP                     |
+| `port`     | Tam ədəd | Port nömrəsi                                 |
+| `username` | Simli    | Auth istifadəçi adı (istirahətdə şifrələnir) |
+| `password` | Simli    | Doğrulama parolu (istirahətdə şifrələnir)    |
+| `region`   | Simli    | Coğrafi bölgə etiketi                        |
+| `notes`    | Simli    | Pulsuz mətn qeydləri                         |
+| `status`   | Simli    | `active` və ya `inactive`                    |
+| `source`   | Simli    | `manual` və ya `oneproxy`                    |
 
-### Proksinin Yaradılması
+### Proksi yaradılması
 
-**İdarəetmə paneli vasitəsilə:**
+**İdarə Paneli vasitəsilə:**
 
-1. **Parametrlər → Proksi** bölməsinə keçin
-2. **Proksi əlavə et** düyməsinə klikləyin
-3. Növü, hostu, portu və istəyə bağlı doğrulama məlumatlarını doldurun
-4. Yadda saxlayın
+1. gedin** Parametrlər → Proxy**
+2. basın** Proksi əlavə edin**
+3. Növ, host, port və isteğe bağlı auth etimadnaməsini doldurun
+4. Saxla
 
 **API vasitəsilə:**
 
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Proksinin Yenilənməsi
+### Proksi yenilənir
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Qeyd:** Açıq şəkildə boş olmayan əvəzləyici dəyərlər göndərmədiyiniz halda giriş məlumatları qorunur. `username`/`password` üçün boş sətirlər göndərildikdə saxlanılan dəyərlər dəyişməz qalır.
+HTTP, HTTPS və SOCKS5 üçün saxlanılan etimadnamələri saxlamaq üçün `username` və `password` buraxın. Açıq boş sətir həmin sahəni təmizləyir.
 
-### Proksinin Silinməsi
+### Relenin redaktə edilməsi
+
+Cloudflare, Vercel və Deno üçün hostu yalnız eyni relay üçün etibarlı son nöqtəyə dəyişin. OmniRoute həmin relenin etimadnaməsini konfiqurasiya edilmiş hosta göndərir. Adi redaktələr şifrələnmiş təqdimatı da daxil olmaqla onu qoruyur. İdarə paneli operator qeydlərini ayrıca redaktə edir. Boş və ya boş qeydlər yalnız həmin mətni təmizləyir. 1000 simvol limitinə istənilən şəxsi metadata daxildir. Arxa uçları dəyişmək üçün ayrıca giriş yaradın.
+
+### Proksinin silinməsi
 
 ```bash
-# Proksi hər hansı əhatə dairəsinə təyin edilibsə, uğursuz olur
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Məcburi silmə (təyinatları da silir)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Proksilərin Siyahılanması
+### Proksilərin siyahısı
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Proksilərin Əhatə Dairələrinə Təyin Edilməsi
+### Əhatə dairələrinə Proksilərin Təyin edilməsi
 
 ```bash
-# Qlobal əhatə dairəsinə təyin et
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Konkret provayderə təyin et
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Konkret bağlantıya/açara təyin et
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Effektiv Proksinin Müəyyən Edilməsi
+### Effektiv Proksi həlli
 
-Verilmiş bağlantı üçün hansı proksidən istifadə ediləcəyini yoxlayın:
+Verilmiş əlaqə üçün hansı proksinin istifadə olunacağını yoxlayın:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Müəyyən edilmiş proksini onun səviyyəsi (`account`, `provider` və ya `global`) və mənbəyi ilə birlikdə qaytarır.
+Səviyyəsi (`account`, `provider` və ya `global`) və mənbəyi ilə həll edilmiş proksi qaytarır.
 
-### Kütləvi Təyinat
+### Toplu Təyinat
 
-Bir proksini eyni anda bir neçə provayderə və ya bağlantıya təyin edin:
+Birdən çox provayderə və ya əlaqəyə bir proksi təyin edin:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### İdxal/İxrac
+### Import/Export
 
-Proksilər **Ehtiyat Nüsxələmə/Bərpa** sisteminə daxildir. OmniRoute konfiqurasiyanızı ixrac etdikdə:
+Proksilər daxildir**Backup/Restore** sistemi. OmniRoute konfiqurasiyanızı ixrac edərkən:
 
-1. **İdarəetmə paneli → Parametrlər → Ehtiyat nüsxə** bölməsinə keçin
-2. **İxrac et** düyməsinə klikləyin — proksi reyestri və təyinatlar daxil edilir
-3. Bərpa etmək üçün **İdxal et** düyməsinə klikləyin və ehtiyat nüsxə faylını yükləyin
+1. gedin** İdarə paneli → Parametrləri → Yedəkləmə**
+2. basın** İxrac** — proxy reyestri və tapşırıqlar daxildir
+3. Bərpa etmək üçün vurun** İdxal** və ehtiyat faylı yükləyin
 
-Proksi reyestri həmçinin **host+port üzrə upsert** əməliyyatını dəstəkləyir — artıq mövcud olan proksini (eyni host və portla) idxal etsəniz, dublikat yaratmaq əvəzinə mövcud proksi yenilənir.
+Proksi reyestr də dəstəkləyir** host + portu ilə upsert** — artıq mövcud olan bir proksi (eyni host və port) idxal etsəniz, o, dublikat yaratmaq əvəzinə yenilənir.
 
-### Köhnə Versiyadan Miqrasiya
+### Legacy Miqrasiya
 
-Əgər proksiləri köhnə versiyada (reyestrdən əvvəlki) konfiqurasiya etmisinizsə, OmniRoute onları avtomatik miqrasiya edir:
+Əgər proksiləri köhnə versiyada (əvvəlcədən qeydiyyat) konfiqurasiya etmisinizsə, OmniRoute onları avtomatik köçürür:
 
 ```
-Köhnə key_value yaddaşı → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Bu, təkmilləşdirmədən sonra ilk işə salınma zamanı bir dəfə baş verir. Yenidən icra etmək üçün `migrateLegacyProxyConfigToRegistry({ force: true })` istifadə edin.
+Bu, təkmilləşdirmədən sonra ilk işə salındıqda bir dəfə baş verir. Yenidən işləmək üçün `migrateLegacyProxyConfigToRegistry({ force: true })` istifadə edin.
 
 ---
 

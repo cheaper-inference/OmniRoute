@@ -24,6 +24,7 @@ interface SegmentedCommonProps {
 interface SegmentedRadioProps extends SegmentedCommonProps {
   /** One value out of a set, over content that stays the same (period, density, a form field). */
   semantics: "radio";
+  disabled?: boolean;
   value?: string;
   onChange?: (value: string) => void;
   /** The id of a hint that describes the group. */
@@ -147,6 +148,7 @@ export default function SegmentedControl(props: SegmentedControlProps) {
   return (
     <KitSegmentedControl
       {...name}
+      disabled={props.disabled}
       options={options.map((option) => ({
         value: option.value,
         label: option.label,

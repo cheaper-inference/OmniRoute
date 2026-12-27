@@ -184,7 +184,9 @@
     "quota": {
       "description": "Rādīt pakalpojuma sniedzēja kvotas izmantojumu",
       "provider": "Filtrēt pēc pakalpojuma sniedzēja ID",
-      "check": "Rādīt, vai kvota ir pieejama jaunam pieprasījumam"
+      "check": "Rādīt, vai kvota ir pieejama jaunam pieprasījumam",
+      "subscriptionWindows": "Kešatmiņā saglabāts abonements Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (atiestatīt {resetAt})"
     },
     "agy": {
       "description": "Rādīt kvotu lokāli pierakstītam Antigravity CLI kontam",

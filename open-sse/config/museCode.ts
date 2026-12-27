@@ -11,13 +11,15 @@ import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
 
 export const MUSE_CODE_USER_AGENT = "muse-code/1.0.2";
 /**
- * The Muse Code client inference identity, as sent by Muse Code 1.4.14-R7309.1 on
- * /v1/responses (auth still uses muse-code/1.0.2). Subscription keys serve requests from the
- * Muse Code client; the retired muse-build/1.3.0 fingerprint was refused with
- * client_attestation_denied. Session headers are added per request by the executor.
+ * The Muse Code client inference identity on /v1/responses (auth still uses muse-code/1.0.2).
+ * The header shape was captured from Muse Code 1.4.14-R7309.1; the version and build below are
+ * read from the 1.4.28-R10562.1 release binary, where the User-Agent template is unchanged.
+ * Subscription keys serve requests from the Muse Code client; the retired muse-build/1.3.0
+ * fingerprint was refused with client_attestation_denied. Session headers are added per request
+ * by the executor.
  */
-export const MUSE_CODE_CLIENT_VERSION = "1.4.14";
-export const MUSE_CODE_CLIENT_BUILD = "dec7d7497fecdad135ec5835a8161dbc92e55b58";
+export const MUSE_CODE_CLIENT_VERSION = "1.4.28";
+export const MUSE_CODE_CLIENT_BUILD = "6e0a20b82fdab9e08ea5fa21cb894d1ef1d7e14c";
 /** `X-Client-Id` of the headless (`muse exec`) surface. */
 export const MUSE_CODE_CLIENT_SURFACE = "tbh:exec";
 

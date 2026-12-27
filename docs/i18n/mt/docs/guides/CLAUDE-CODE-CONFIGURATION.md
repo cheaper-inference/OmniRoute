@@ -154,47 +154,35 @@ provider Kimi mixgħul jesponi biss il-mudelli ta' Kimi.
 
 ---
 
-## Blokka ta’ onboarding fid-dashboard
+## Blokk ta 'l-onboarding fuq id-dashboard
 
-Il-kard tal-għodda Claude (**Dashboard → CLI Code**) turi l-framment eżatt ta’ `settings.json`
-għal din l-istanza, ħdejn il-buttuna tal-informazzjoni dwar l-alias tal-iskoperta, flimkien ma’ buttuna għall-ikkupjar:
+Il-karta tal-għodda Claude (** Dashboard → CLI Kodiċi** ) tirrendi l-framment `settings.json` eżatt għal din l-istanza, ħdejn il-buttuna info tal-iskoperta-alias, b'buttuna ta' kopja:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<OmniRoute tiegħek>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<iċ-ċavetta API ta’ OmniRoute tiegħek>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Il-URL bażi huwa dak riżolt mill-kard (inkluża sovrascrittura personalizzata li daħħalt), diġà
-normalizzat — mingħajr is-suffiss `/v1` u mingħajr slash finali. **Iċ-ċavetta qatt ma tintwera**: il-blokka tinkludi
-placeholder, sabiex screenshot jew snippet imwaħħal ma jkunux jistgħu jiżvelawha. Issostitwixxih biċ-ċavetta tiegħek.
+Il-bażi URL hija dik solvuta mill-karta (inkluż custom override inti ittajpjat), diġà normalizzat — ebda suffiss `/v1`, l-ebda trailing slash.** Iċ-ċavetta qatt ma tingħata** : il-blokka tibgħat placeholder, għalhekk screenshot jew snippet pasted ma jistgħux iħallu waħda. Paste ċ-ċavetta tiegħek fuqha.
 
-Żid `CLAUDE_CODE_AUTO_COMPACT_WINDOW` taħt l-istess blokka `env` għal kwalunkwe mudell li t-tieqa
-tal-kuntest reali tiegħu mhijiex 200K — Claude Code jassumi 200K għal kull id li ma jagħrafx, għalhekk
-il-kompattazzjoni awtomatika inkella tibda fil-punt żbaljat (ara t-twissija fit-taqsima preċedenti).
-Il-bennej tas-snippet jaċċetta wkoll dak il-valur, sabiex min isejjaħ u jaf id-daqs tat-tieqa tal-mudell fil-mira
-jkun jista’ joħorġu direttament.
+Żid `CLAUDE_CODE_AUTO_COMPACT_WINDOW` taħt l-istess blokk `env` għal kwalunkwe mudell li t-tieqa tal-kuntest reali tiegħu mhix 200K — Claude Code jassumi 200K għal kull id li ma jagħrafx, għalhekk l-awtokompattazzjoni inkella tispara fil-punt ħażin (ara t-twissija fit-taqsima preċedenti). Biex il-blokka tiktebha għalik, imla** Tieqa awto-kompatta (tokens, mhux obbligatorju)** b'numru sħiħ 'il fuq minn 0; is-snippet ikkupjat imbagħad jinkludi l-varjabbli. Il-field jibda vojt u jieħu biss ċifri; 0 huwa mmarkat u jitħalla barra mis-snippet.
 
-Sors: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (bennej
-pur, ittestjat b’testijiet tal-unità) muri minn `ClaudeGatewayOnboardingBlock`.
+Sors: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (bennej pur, ittestjat bl-unità) mogħtija minn `ClaudeGatewayOnboardingBlock`.
 
-### Waħħal kont wieħed (mhux obbligatorju)
+### Pin kont wieħed (mhux obbligatorju)
 
-Biex tibgħat kull talba ta’ Claude Code permezz ta’ kont speċifiku wieħed ta’ fornitur, żid il-header
-`x-omniroute-connection` permezz ta’ `ANTHROPIC_CUSTOM_HEADERS` fl-istess blokka `env`:
+Biex tibgħat kull talba tal-Kodiċi Claude permezz ta' kont wieħed ta' fornitur speċifiku, żid l-intestatura `x-omniroute-connection` permezz ta' `ANTHROPIC_CUSTOM_HEADERS` fl-istess blokk `env` :
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Ikkopja l-id miċ-ċippa `xxxxxxxx…` fir-ringiela tal-konnessjoni fil-paġna tal-fornitur. L-iffissar japplika biss
-għal ids ta’ mudell wieħed (`provider/model`), mhux għal kombinazzjonijiet. Ara
-[It-twaħħil ta’ kont għal kull talba](../reference/API_REFERENCE.md#account-pinning-per-request) għall-imġiba
-eżatta ta’ fallback.
+Ikkopja l-id miċ-ċippa `xxxxxxxx…` fuq ir-ringiela tal-konnessjoni tal-paġna tal-fornitur. Il-pin japplika biss għal ids ta 'mudell wieħed (`provider/model`), mhux għal combos. Ara [Pinning tal-Kont għal kull talba](../reference/API_REFERENCE.md#account-pinning-per-request) għall-imġieba eżatta ta' riżerva.
 
 ---
 
@@ -287,11 +275,17 @@ meħtieġa ebda flags addizzjonali. Issostitwixxi dan għal kull eżekuzzjoni pe
 
 ## Issolvi l-problemi
 
+### Definizzjonijiet ta' għodda differiti miċħuda minn Anthropic
+
+`tool_addition` ta' nofs il-konversazzjoni li ġġorr definizzjoni sħiħa ta' għodda teħtieġ Anthropic `inline-tools-2026-09-15` beta. Meta OmniRoute jibgħat dik il-blokka lill-endpoint uffiċjali tal-Messaġġi Anthropic, iżomm il-beta meħtieġa fuq it-talba finali anki meta operatur jikkonfigura tokens beta oħra. Dan japplika wkoll għal konnessjonijiet kompatibbli li jippuntaw direttament lejn l-endpoint uffiċjali ta' Anthropic. Referenza għal għodda diġà ddikjarata fit-talba tista' minflok iżżomm `mid-conversation-tool-changes-2026-07-01` beta negozjat mill-klijent, li OmniRoute jgħaddi biss lill-endpoint uffiċjali Anthropic Messages.
+
+Għal endpoints ta' partijiet terzi li huma kompatibbli mal-Antropiku, OmniRoute tgħaddi l-betas negozjati mill-klijent appoġġjati ħlief `mid-conversation-tool-changes-2026-07-01`, u ma jiddeduċix appoġġ ta' għodod inline mit-talba. Ara [l-gwida tal-bidliet tal-għodda ta' nofs il-konversazzjoni ta'Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) għad-disponibbiltà u l-formati appoġġjati.
+
 **Claude Code jinjora l-gateway** — jikkonferma `ANTHROPIC_BASE_URL` għandu** ebda `/v1`** u jerġa 'jibda `claude` (env jinqara darba fl-istartjar). `omniroute launch` jimmaniġġja dan għalik.
 
 **`/model` picker huwa vojt / nieqes mudelli ta' gateway** — jeħtieġ Claude Kodiċi v2.1.219 + u `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Biss `claude*` / `anthropic*` mudell IDs jidhru fil-picker; seħħ kwalunkwe mudell ieħor `ANTHROPIC_MODEL=<id>` (dan huwa dak li jagħmlu l-profili).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kodiċi dejjem jibgħat** bla prefiss** mudell IDs (eż. `claude-opus-4-8`), allura meta kemm il-fornituri tal-Kodiċi Claude (`cc/…`) kif ukoll Claude (`claude/…`) huma konnessi l-bare id jaqbel ma’ żewġ rotot u OmniRoute jirrifjuta li raden. Waħħalha jew il-mod: pin id prefissat `ANTHROPIC_MODEL=cc/claude-opus-4-8`, jew abilita** Ippreferi l-Kodiċi Claude għal mudelli Claude mingħajr prefiss** — it-toggle fuq il-paġna tal-fornitur Claude, jew `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; ara [Ambjent](../reference/ENVIRONMENT.md) ) — li jmur `claude-*` IDs vojt għal Claude Code minflok. Il-prefissi espliċiti tal-fornitur dejjem jirbħu.
+**`400 Ambiguous model 'claude-…'`** — Claude Kodiċi dejjem jibgħat** bla prefiss** mudell IDs (eż. `claude-opus-4-8`), allura meta kemm il-fornituri tal-Kodiċi Claude (`cc/…`) kif ukoll Claude (`claude/…`) huma konnessi l-bare id jaqbel ma’ żewġ rotot u OmniRoute jirrifjuta li raden. Waħħalha jew il-mod: pin id prefissat `ANTHROPIC_MODEL=cc/claude-opus-4-8`, jew ixgħel** default Kodiċi Claude** — il-toggle fuq il-paġna tal-fornitur tal-Kodiċi Claude, jew `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; ara [Ambjent](../reference/ENVIRONMENT.md) ) — li jmur `claude-*` IDs għal Claude Kodiċi minflok. Il-prefissi espliċiti tal-fornitur dejjem jirbħu. Bl-ebda waħda mqabbda, id b'sing bħal `claude-sonnet-4-6` taqbel ukoll mal-lista ta' fornituri oħra bil-tikek (`claude-sonnet-4.6`): fornitur attiv wieħed li jaqdih jirċievi t-talba. Meta diversi jagħmlu, Anthropic iġibha jekk ikun wieħed minnhom, u inkella l-fornitur li konnessi l-ewwel iġibha, bl-oħrajn bħala miri ta' failover ( [kif id-mudell vojt jagħżel il-fornitur tiegħu](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Konnessjonijiet maħluqa fl-istess millisekonda jżommu l-ordni tal-katalgu.
 
 **"modalità awtomatika... din is-sessjoni mhix eliġibbli" (talbiet ta' klassifikatur ikfatturati)** — fil-modalità awtomatika Claude Code jitlob lis-server biex jirrevedi l-azzjonijiet ġewwa t-talbiet tal-mudell tiegħu stess ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Li jeħtieġ il-valur `anthropic-beta` `dangerous-tool-use-2026-09-03` u l-qasam tal-ġisem `safeguards` biex jilħqu Anthropic bħala par, u `safeguard_results` flimkien mal-għodda upstream użu IDs biex jiġu lura mhux mibdula. OmniRoute jagħmel dan meta t-talba tiġi mgħoddija lill-fornitur `claude` nattiv jew lil node `anthropic-compatible-*`, streamed jew le (gwardja tar-rigressjoni: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Miri oħra ma jistgħux jirritornaw ir-reviżjoni, għalhekk il-Kodiċi Claude jaqa' lura għat-talbiet tal-klassifikatur tiegħu stess u juri l-avviż:
 

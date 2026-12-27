@@ -151,6 +151,10 @@ configured the way you want, `omniroute deploy k8s` prints the equivalent
 manifests with those settings filled in, so you do not transcribe ports, origins
 and flags by hand.
 
+One difference: these manifests set the same `DATA_DIR` paths for plugins, agent skills, CLI
+tool configs and the MiniMax Code sign-in, but keep a writable root filesystem and mount only
+the data volume.
+
 It writes to stdout and touches nothing:
 
 ```bash
@@ -235,8 +239,8 @@ completes — indistinguishable from a hung request.
 
 The overlay ships **one** Ingress, which puts the dashboard on the same host and
 behind the same authentication as `/v1`. On a private cluster that is fine. On a
-reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`
-— and the published image defaults that to `CHANGEME`.
+reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`.
+The published image sets no default for it, so put a strong value in the Secret.
 
 Two audiences that differ this much do not fit in one Ingress resource, because
 they need different authentication. `deploy/kubernetes/overlays/k8s/ingress-split-example.yaml`
@@ -353,13 +357,126 @@ Helm:
 ## 5. Upgrades
 
 ```bash
-# Kustomize: pin a real tag rather than relying on :latest
-kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.54
+# Kustomize: pin a real tag rather than relying on :latest. This changes only the image
+kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.56
 
-# Helm
+# Helm (--reuse-values keeps your prior values and does NOT merge new chart defaults)
 helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
-  --set image.tag=3.8.51
+  --set image.tag=3.8.56 \
+  --set config.requireApiKey=true \
+  --set containerSecurityContext.readOnlyRootFilesystem=true
 ```
+
+> **Note on `--reuse-values`:** Helm reuses the previous release's stored values
+> without merging newly changed defaults from `values.yaml`. Review new chart
+> defaults on upgrade — such as `config.requireApiKey=true` and
+> `containerSecurityContext.readOnlyRootFilesystem=true` — and pass them explicitly when
+> adopting them, with `--set` or with `-f` and a small file of your own that has only the keys
+> you are changing. Do not pass the chart's own `values.yaml`: values from `-f` win over the
+> reused ones, so it puts every value it sets back to the chart default, including the Secret,
+> the image tag and the storage.
+
+> **Note on Kustomize:** `kubectl set image` does not bring the new manifests. Run
+> `kubectl apply -k deploy/kubernetes/overlays/<your-overlay>` for that. It also puts the image
+> from the manifests back, so pin the tag in your overlay first.
+
+### Read-only root filesystem when upgrading
+
+The Kustomize base and the Helm chart now run the container with
+`readOnlyRootFilesystem: true`. Plugins, generated agent skills, CLI tool configs and the MiniMax
+Code sign-in move to `DATA_DIR` with the new manifests even if your root filesystem stays writable,
+as in a Helm upgrade with `--reuse-values` or in manifests from `omniroute deploy k8s`. Check
+these points before the upgrade:
+
+- **`OMNIROUTE_BASE_PATH` set at runtime.** On start the container rewrites the bundle
+  when the variable differs from the subpath the image was built with. That write fails on
+  a read-only root and the pod exits. Build the image with
+  `--build-arg OMNIROUTE_BASE_PATH=/your-subpath`, or keep `readOnlyRootFilesystem: false`
+  (Helm: `--set containerSecurityContext.readOnlyRootFilesystem=false`; Kustomize: a patch
+  in your overlay). That second option needs an image built without a subpath, like the
+  published one. An image built for a different subpath exits on start even with a writable
+  root, so rebuild it.
+- **Values you already set.** The ConfigMap now sets `npm_config_cache`,
+  `OMNIROUTE_SKILLS_OUTPUT_DIR`, `OMNIROUTE_PLUGINS_DIR`, `CLI_CONFIG_HOME` and
+  `MINIMAX_CODE_PROFILE_DIR`. Your own value wins when it comes from the Secret, from
+  `extraEnvFrom` or `extraEnv` in Helm, or from a Kustomize patch of `omniroute-config`; it must
+  point to a mounted volume. A patch keeps the other keys. If you replace the whole ConfigMap
+  with your own, these five are gone: add them to it. If you set `MINIMAX_CODE_AUTH_FILE`, it
+  wins over `MINIMAX_CODE_PROFILE_DIR`: point it to a file in a writable folder on a mounted
+  volume.
+- **A different `DATA_DIR` in Kustomize.** The four folders under `/app/data` in that ConfigMap
+  are fixed paths. If you patch `DATA_DIR`, patch them and the volume's `mountPath` too. In
+  Helm, the chart derives all of them from `config.dataDir`.
+- **Your own volume at `/home/node/.omniroute`, `/home/node/.codex` or `/home/node/.minimax`.**
+  Plugins, CLI tool configs and the MiniMax Code sign-in now go to `DATA_DIR`, not to that
+  volume. To keep the old paths, set `OMNIROUTE_PLUGINS_DIR=/home/node/.omniroute/plugins`,
+  `CLI_CONFIG_HOME=/home/node` (the parent of `.codex`, not `.codex` itself) or
+  `MINIMAX_CODE_PROFILE_DIR=/home/node/.minimax`. With that `CLI_CONFIG_HOME`, only the tools
+  whose folder is on a mounted volume can save.
+- **MiniMax Code requests that fail with `401` after the upgrade.** If the error says
+  `MiniMax Code auth profile not found`, there is no sign-in at the new path. Sign in again
+  from the MiniMax Code page in the dashboard. If the old folder is on a volume that is still
+  mounted, you can set `MINIMAX_CODE_PROFILE_DIR` to it instead, as above. If you move to the
+  new path, delete the old `.minimax` folder once requests work and nothing else uses it: it
+  still holds tokens in plain text.
+- **`DATA_DIR` on a path without a volume.** With a read-only root the app cannot create that
+  folder, and the pod is expected to fail on start. Mount a volume there first. In Helm,
+  `config.dataDir` moves the mount too.
+- **Plugins installed before the upgrade.** Plugins now live in `<DATA_DIR>/plugins`. The
+  earlier location was inside the container, so its files do not survive the new pod while
+  the plugin stays registered with the old path, and uninstalling or upgrading it then fails.
+  Uninstall your plugins before the upgrade and install them again after it. Local-path
+  installs now read from `<DATA_DIR>/plugin-sources`. If you already upgraded, follow the
+  steps below this list.
+- **Generated agent skills.** `POST /api/agent-skills/generate` with `dryRun: false` writes to
+  `<DATA_DIR>/agent-skills`. Treat that folder as an export: the dashboard keeps reading the
+  `SKILL.md` files bundled in the image, and the hand-written blocks of those files are not
+  copied into the export. With `prune: true` the generator deletes every directory there that
+  is not in the catalog, so keep nothing else in it. It refuses a folder that overlaps
+  `<DATA_DIR>/skills`.
+- **CLI tool screens that stop saving.** The Cline, Kilo, Letta and Omp screens write to the
+  home directory of the container user, which is now read-only, so saving there returns an
+  error. The Hermes Agent screen does too, unless `HERMES_HOME` points to a mounted volume.
+  Those files used to be lost with the pod. Configure these tools on your own machine.
+- **Embedded CLIProxyAPI accounts.** The service keeps its accounts in
+  `/home/node/.cli-proxy-api`, a temporary volume in these manifests. They are lost when the
+  pod is replaced, as before.
+- **Embedded OpenWA.** It downloads its browser to the home directory of the container user,
+  which is now read-only, so installing or starting it may fail. If you use it, keep
+  `readOnlyRootFilesystem: false`.
+- **Local memory embeddings with Transformers.js.** This option is off by default. The model is
+  downloaded inside `/app/node_modules`, so with a read-only root it is expected to fail. Keep
+  `readOnlyRootFilesystem: false` if you use it.
+- **Files that now outlive the pod.** `<DATA_DIR>/cli-home` holds the CLI tool configs
+  written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`, and
+  `<DATA_DIR>/minimax` holds the MiniMax Code sign-in. They contain API keys and OAuth tokens
+  in plain text: `STORAGE_ENCRYPTION_KEY` covers the database, not these files. Restrict access
+  to the volume and its snapshots as you do for the Secret. To remove the MiniMax Code sign-in,
+  delete `<DATA_DIR>/minimax`, its default place. If you set `MINIMAX_CODE_PROFILE_DIR` or
+  `MINIMAX_CODE_AUTH_FILE`, delete the folder or file it points to instead (the file wins when
+  both are set). Deleting the connection in the dashboard leaves the sign-in in place.
+  OmniRoute does not revoke the token at MiniMax: do that in your MiniMax account, if it
+  offers the option. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
+  first request after a start: to remove a plugin, uninstall it. Restarting the pod is not
+  enough.
+- **The `-web` image.** It was not tested with these manifests. The `/tmp` volume hides the
+  `/tmp/.X11-unix` directory that the image creates for Xvfb, so providers that need a headed
+  browser may fail. Test them before you rely on that image here.
+
+If you upgraded with plugins still installed, point the plugin root back at the old path,
+uninstall them, and restore it. Each `set env` restarts the pod:
+
+```bash
+kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR=/home/node/.omniroute/plugins
+kubectl -n omniroute rollout status deploy/omniroute
+kubectl -n omniroute port-forward svc/omniroute 20128:20128
+# Uninstall each old plugin at http://localhost:20128/dashboard/plugins, then stop the port-forward
+kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR-
+```
+
+These commands use the Kustomize names, which are also the Helm names when the release is
+called `omniroute`. The trailing `-` removes the override, so the value from the ConfigMap
+applies again. Then install the plugins again.
 
 **Every upgrade is a full outage.** Recreate terminates the only pod before
 starting its replacement:
@@ -409,6 +526,11 @@ can return `401` even when `REQUIRE_API_KEY` is `"false"`.
 | Managed k8s    | Cluster default (EBS/PD/etc.) | Must be RWO block storage                                              |
 
 Never put `DATA_DIR` on NFS or CIFS. SQLite WAL journaling corrupts there.
+
+Do not mount the data volume in another pod.
+[`ReadWriteOnce`](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
+limits it to one node, not to one pod, so a second pod on the same node can still mount it. A
+second writer can corrupt the database, and the volume also holds tokens in plain text.
 
 **Size the volume for telemetry growth, not just for configuration.** The control
 plane is small — provider connections, keys, combos are hundreds of rows — but

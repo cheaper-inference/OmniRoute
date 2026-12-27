@@ -164,38 +164,38 @@ Nke a na-enyere OmniRoute aka ịmụta ndị na-eweta ọrụ kacha arụ ọr�
 
 ---
 
-## Ajụjụ Ndị A Na-ajụkarị
+## Ajụjụ nkịtị
 
-### "Ọ ga-ahọrọ ụdị kachasị ọnụ mgbe niile?"
+### "Ọ ga - ahọrọ ihe nlereanya kachasị ọnụ mgbe niile?"
 
-**Mba.** N'ọnọdụ ndabara, ọnụ ahịa bụ naanị 15% nke akara ahụ. Onye na-eweta ọrụ dị ọnụ ala, dị ọsọ, ma na-arụ ọrụ nke ọma nwere ike ịka onye dị ọnụ karịa. Jiri `auto/cheap` ma ọ bụrụ na ịchọrọ ibute ọnụ ahịa ụzọ karịa.
+**Mba.** Ọnụ ahịa bụ naanị 15% nke akara na ndabara. Onye na-eweta ọnụ ala, ngwa ngwa, ahụike nwere ike imeri nke dị oke ọnụ. Jiri `auto/cheap` ma ọ bụrụ na ịchọrọ ibute ọnụ ahịa ụzọ karịa.
 
-### "Gịnị ga-eme ma ọ bụrụ na onye na-eweta ọrụ akwụsị ịrụ ọrụ?"
+### "Gịnị ma ọ bụrụ na onye na-eweta na-agbada?"
 
-OmniRoute ga-amafe ya ozugbo ma nwalee onye na-esote ya. Ọ bụrụ na onye na-eweta ọrụ na-adaghachi ugboro ugboro, a ga-ewepụ ya nwa oge (nkeji 5-30). Ọ dịghị ihe ị ga-eme.
+OmniRoute na-amali ya na-akpaghị aka wee nwaa nke ọzọ. Ọ bụrụ na onye na-eweta ya na-aga n'ihu, a ga-ewepụ ya nwa oge (nkeji 5-30). Ịkwesighi ime ihe ọ bụla.
 
-### "Enwere m ike ịhụ onye na-eweta ọrụ e ji mee ihe?"
+### "Enwere m ike ịhụ onye na-eweta ọrụ?"
 
-Lelee nkụnyeisi nzaghachi — OmniRoute na-etinye onye na-eweta ọrụ na ụdị e ji mee ihe na nzaghachi ọ bụla.
+Lelee isi okwu nzaghachi — OmniRoute gụnyere onye na-eweta na ihe nlereanya ejiri na nzaghachi ọ bụla.
 
-### "Ọ na-amụta site n'ojiji m?"
+### "Ọ na-amụta site na ojiji m?"
 
-Ee! Usoro inye akara na-eji data akụkọ gara aga (oge nzaghachi, ọnụego njehie, ọnụego ihe ịga nke ọma) iji mee mkpebi ndị ka mma ka oge na-aga.
+Ee! Usoro akara akara na-eji data akụkọ ihe mere eme (latency, ugwo njehie, ọnụego ihe ịga nke ọma) iji mee mkpebi ka mma karịa oge.
 
 ### "Kedu ihe dị iche n'etiti `auto` na `auto/smart`?"
 
-- `auto` — Haziri ahazi, nyocha 5%
-- `auto/smart` — Ogo na-ebute ụzọ (otu ibu akara dị ka `auto/coding`), nyocha 10%
+- `auto` — Balanced, 5% nyocha
+- `auto/smart` — Ogo-mbụ (otu nha dị ka `auto/coding`), nyocha 10%.
 
-Jiri `auto/smart` mgbe ịchọrọ ogo kachasị mma ma nabata nnyocha a na-eme mgbe ụfọdụ.
+Jiri `auto/smart` mgbe ịchọrọ ịdị mma kachasị mma ma dịkwa mma na nyocha oge ụfọdụ.
 
-### "Enwere m ike ịmanye ya iji otu onye na-eweta ọrụ kpọmkwem?"
+### "Enwere m ike ịmanye onye na-eweta ya?"
 
-Ee! Jiri ngwakọta nwere atụmatụ `priority` kama `auto`, wee ziga **aha kpọmkwem** nke ngwakọta ahụ dị ka mpaghara `model` (dịka ọmụmaatụ, `model: "my-combo"` — ọ bụghị `auto`). Lee [Ntụaka Nka na Ụzụ](../routing/AUTO-COMBO.md) maka nkọwa ndị ọzọ.
+Ee! Jiri ngwakọta nwere atụmatụ `priority` kama `auto`, wee zipu nke combo** aha kpọmkwem** dị ka ubi `model` (dịka `model: "my-combo"` — abụghị `auto`). Usoro echekwara bụ mmalite; [ndakọrịta arịrịọ](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) nwere ike ịgbanwe ebumnuche a nwara mbụ.
 
 ### "Olee otú nke a si dị iche na round-robin?"
 
-Round-robin na-agafe ndị na-eweta ọrụ n'usoro. Auto-combo na-**enye onye na-eweta ọrụ ọ bụla akara** ma họrọ nke kachasị mma. Ọ ma ihe karịa — ọ na-atụle ọnọdụ ọrụ, ọsọ, ọnụ ahịa, na ogo.
+Gburugburu-robin na-aga site na ndị na-eweta ya n'usoro. Ngwakọta akpaaka** akara onye ọ bụla na-eweta** ma họrọ nke kacha mma. Ọ ka mma — ọ tụlere ahụike, ọsọ, ọnụ ahịa na ịdịmma.
 
 ---
 

@@ -132,34 +132,34 @@ Az első egyezés érvényesül. Ez azt jelenti, hogy beállíthat egy globális
 
 ---
 
-## Proxyregiszter (CRUD)
+## Proxy Registry (CRUD)
 
-A proxyregiszter egy SQLite-tábla (`proxy_registry`), amely az összes proxyt tárolja. Minden proxy a következő mezőkkel rendelkezik:
+A proxy-nyilvántartás egy SQLite tábla (`proxy_registry`), amely az összes proxyt tárolja. Minden proxy rendelkezik:
 
-| Mező       | Típus   | Leírás                                           |
-| ---------- | ------- | ------------------------------------------------ |
-| `id`       | UUID    | Egyedi azonosító                                 |
-| `name`     | Sztring | Ember által olvasható címke                      |
-| `type`     | Sztring | Protokoll: `http`, `https`, `socks5`             |
-| `host`     | Sztring | A proxy gépneve vagy IP-címe                     |
-| `port`     | Egész   | Portszám                                         |
-| `username` | Sztring | Hitelesítési felhasználónév (titkosítva tárolva) |
-| `password` | Sztring | Hitelesítési jelszó (titkosítva tárolva)         |
-| `region`   | Sztring | Földrajzi régió címkéje                          |
-| `notes`    | Sztring | Szabad szöveges megjegyzések                     |
-| `status`   | Sztring | `active` vagy `inactive`                         |
-| `source`   | Sztring | `manual` vagy `oneproxy`                         |
+| Mező       | Írja be    | Leírás                                                      |
+| ---------- | ---------- | ----------------------------------------------------------- |
+| `id`       | UUID       | Egyedi azonosító                                            |
+| `name`     | Húr        | Ember által olvasható címke                                 |
+| `type`     | Húr        | Protokoll: `http`, `https`, `socks5`                        |
+| `host`     | Húr        | Proxy gazdagépnév vagy IP                                   |
+| `port`     | Egész szám | Port száma                                                  |
+| `username` | Húr        | Felhasználónév hitelesítés (nyugalmi állapotban titkosítva) |
+| `password` | Húr        | Hitelesítési jelszó (nyugalmi állapotban titkosítva)        |
+| `region`   | Húr        | Földrajzi régió címke                                       |
+| `notes`    | Húr        | Szabad szövegű jegyzetek                                    |
+| `status`   | Húr        | `active` vagy `inactive`                                    |
+| `source`   | Húr        | `manual` vagy `oneproxy`                                    |
 
 ### Proxy létrehozása
 
 **Az irányítópulton keresztül:**
 
-1. Lépjen a **Beállítások → Proxy** menüpontra
-2. Kattintson a **Proxy hozzáadása** lehetőségre
-3. Adja meg a típust, a gépnevet, a portot és az opcionális hitelesítési adatokat
-4. Mentse a beállításokat
+1. Menj ide** Beállítások → Proxy**
+2. Kattintson** Proxy hozzáadása**
+3. Adja meg a típust, a gazdagépet, a portot és az opcionális hitelesítési adatokat
+4. Megtakarítás
 
-**API-n keresztül:**
+**API keresztül:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Megjegyzés:** A hitelesítési adatok megmaradnak, hacsak nem küld kifejezetten nem üres helyettesítő értékeket. Ha üres sztringeket küld a `username`/`password` mezőkhöz, a tárolt értékek megmaradnak.
+HTTP, HTTPS és SOCKS5 esetén hagyja ki `username` és `password` karaktereket a tárolt hitelesítő adatok megőrzéséhez. Egy kifejezett üres karakterlánc törli a mezőt.
+
+### Relé szerkesztése
+
+Cloudflare, Vercel és Deno esetén csak a gazdagépet módosítsa egy megbízható végpontra ugyanannak a közvetítőnek. OmniRoute elküldi a relé hitelesítő adatait a konfigurált gazdagépnek. A közönséges szerkesztések megőrzik, beleértve a titkosított ábrázolását is. Az irányítópult külön szerkeszti az operátor megjegyzéseit. Az üres vagy nulla jegyzetek csak azt a szöveget tisztázzák. Az 1000 karakteres korlát minden privát metaadatot tartalmaz. A háttérprogramok közötti váltáshoz hozzon létre egy külön bejegyzést.
 
 ### Proxy törlése
 
 ```bash
-# Sikertelen, ha a proxy bármely hatókörhöz hozzá van rendelve
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Kényszerített törlés (a hozzárendeléseket is eltávolítja)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Proxyk listázása
+### Listázási proxyk
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Proxyk hozzárendelése hatókörökhöz
+### Proxyk hozzárendelése hatókörhöz
 
 ```bash
-# Hozzárendelés a globális hatókörhöz
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Hozzárendelés egy adott szolgáltatóhoz
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Hozzárendelés egy adott kapcsolathoz/kulcshoz
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### A tényleges proxy feloldása
+### A hatékony proxy feloldása
 
-Ellenőrizze, hogy egy adott kapcsolathoz melyik proxy lenne használva:
+Ellenőrizze, hogy egy adott kapcsolathoz melyik proxy kerül felhasználásra:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-A feloldott proxyt adja vissza annak szintjével (`account`, `provider` vagy `global`) és forrásával együtt.
+Visszaadja a feloldott proxyt a szintjével (`account`, `provider` vagy `global`) és a forrással együtt.
 
-### Tömeges hozzárendelés
+### Tömeges kiosztás
 
-Rendeljen hozzá egy proxyt egyszerre több szolgáltatóhoz vagy kapcsolathoz:
+Egy proxy hozzárendelése több szolgáltatóhoz vagy kapcsolathoz egyszerre:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importálás/exportálás
+### Import/Export
 
-A proxyk szerepelnek a **Biztonsági mentés/visszaállítás** rendszerben. Az OmniRoute-konfiguráció exportálásakor:
+A proxyk benne vannak a**Backup/Restore** rendszer. A OmniRoute konfiguráció exportálásakor:
 
-1. Lépjen az **Irányítópult → Beállítások → Biztonsági mentés** menüpontra
-2. Kattintson az **Exportálás** lehetőségre — a proxyregiszter és a hozzárendelések is bekerülnek
-3. A visszaállításhoz kattintson az **Importálás** lehetőségre, majd töltse fel a biztonsági mentési fájlt
+1. Menj ide** Irányítópult → Beállítások → Biztonsági mentés**
+2. Kattintson** Export** — proxy registry és hozzárendelések szerepelnek benne
+3. A visszaállításhoz kattintson a gombra** Importálás** és töltse fel a biztonsági másolatot
 
-A proxyregiszter támogatja a **host+port alapján történő upsert műveletet** is — ha olyan proxyt importál, amely már létezik (azonos gépnévvel és porttal), akkor új példány létrehozása helyett a meglévőt frissíti.
+A proxy registry is támogatja** a gazdagép + portja által feltöltve** — ha már létező proxyt importál (ugyanaz a gazdagép és port), akkor a duplikáció létrehozása helyett frissít.
 
-### Örökölt adatok migrációja
+### Örökségi migráció
 
-Ha egy régebbi (registry előtti) verzióban konfigurált proxykat, az OmniRoute automatikusan migrálja őket:
+Ha a proxykat egy régebbi verzióban (előzetes regisztrációs adatbázisban) konfigurálta, OmniRoute automatikusan migrálja őket:
 
 ```
-Korábbi key_value tároló → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Ez a frissítés utáni első indításkor egyszer történik meg. Az újbóli futtatáshoz használja a `migrateLegacyProxyConfigToRegistry({ force: true })` függvényt.
+Ez egyszer történik meg a frissítés utáni első indításkor. Használja `migrateLegacyProxyConfigToRegistry({ force: true })` az újrafutáshoz.
 
 ---
 

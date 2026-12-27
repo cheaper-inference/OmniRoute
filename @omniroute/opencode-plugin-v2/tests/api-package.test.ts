@@ -66,12 +66,16 @@ function apiPackageOf(m: Record<string, any> | undefined): string {
 describe("catalog api package (models + combos)", () => {
   it("every published entry carries a non-empty supported api.package", async () => {
     const { models, draft } = fakeDraft();
-    const res = await publishCatalog(draft, baseOpts, {
-      fetcher: async () => [{ id: "gpt-x", context_length: 128000, max_output_tokens: 4096 }],
-      combosFetcher: async () => [
-        { id: "combo-a", name: "Combo A", models: [{ kind: "model", model: "gpt-x" }] },
-      ],
-    });
+    const res = await publishCatalog(
+      draft,
+      { ...baseOpts },
+      {
+        fetcher: async () => [{ id: "gpt-x", context_length: 128000, max_output_tokens: 4096 }],
+        combosFetcher: async () => [
+          { id: "combo-a", name: "Combo A", models: [{ kind: "model", model: "gpt-x" }] },
+        ],
+      }
+    );
     assert.deepEqual(res, { models: 1, combos: 1 });
     for (const key of ["omniroute/gpt-x", "omniroute/Combo A"]) {
       const pkg = apiPackageOf(models.get(key));

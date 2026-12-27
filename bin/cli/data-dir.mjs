@@ -10,7 +10,7 @@ function normalizeConfiguredPath(value) {
   return trimmed ? path.resolve(trimmed) : null;
 }
 
-function safeHomeDir() {
+export function safeHomeDir() {
   try {
     return os.homedir();
   } catch {

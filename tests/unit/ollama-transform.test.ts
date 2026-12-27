@@ -40,7 +40,7 @@ test("transformToOllama coerces numeric tool_call id to string without crashing"
     headers: { "Content-Type": "text/event-stream" },
   });
 
-  const result = transformToOllama(mockResponse, "test-model");
+  const result = await transformToOllama(mockResponse, "test-model");
   const text = await result.text();
 
   // Should produce valid JSON lines without crashing
@@ -89,7 +89,7 @@ test("transformToOllama handles string tool_call id normally", async () => {
     headers: { "Content-Type": "text/event-stream" },
   });
 
-  const result = transformToOllama(mockResponse, "test-model");
+  const result = await transformToOllama(mockResponse, "test-model");
   const text = await result.text();
   const lines = text
     .trim()
@@ -116,7 +116,7 @@ test("transformToOllama passes through non-ok shared responses without rewriting
     },
   });
 
-  const result = transformToOllama(upstream, "llama3.2");
+  const result = await transformToOllama(upstream, "llama3.2");
   assert.equal(result.status, 503);
   assert.equal(result.headers.get("Retry-After"), "1");
   assert.match(String(result.headers.get("Content-Type") || ""), /application\/json/i);
@@ -137,7 +137,7 @@ test("transformToOllama leaves successful non-SSE responses untouched", async ()
     },
   });
 
-  const result = transformToOllama(upstream, "llama3.2");
+  const result = await transformToOllama(upstream, "llama3.2");
   assert.equal(result, upstream);
   assert.equal(result.status, 200);
   assert.equal(result.headers.get("X-Sentinel"), "preserved");
@@ -167,7 +167,8 @@ test("transformToOllama emits reasoning aliases as native thinking", async () =>
     { headers: { "Content-Type": "text/event-stream" } }
   );
 
-  const lines = (await transformToOllama(mockResponse, "gpt-oss:20b").text())
+  const response = await transformToOllama(mockResponse, "gpt-oss:20b");
+  const lines = (await response.text())
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -206,7 +207,8 @@ test("transformToOllama prefers reasoning_content without duplicating aliases", 
     { headers: { "Content-Type": "text/event-stream" } }
   );
 
-  const lines = (await transformToOllama(mockResponse, "test-model").text())
+  const response = await transformToOllama(mockResponse, "test-model");
+  const lines = (await response.text())
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
@@ -233,7 +235,7 @@ test("transformToOllama passes through non-ok shared responses without rewriting
     },
   });
 
-  const result = transformToOllama(upstream, "llama3.2");
+  const result = await transformToOllama(upstream, "llama3.2");
   assert.equal(result.status, 503);
   assert.equal(result.headers.get("Retry-After"), "1");
   assert.match(String(result.headers.get("Content-Type") || ""), /application\/json/i);
@@ -254,7 +256,7 @@ test("transformToOllama leaves successful non-SSE responses untouched", async ()
     },
   });
 
-  const result = transformToOllama(upstream, "llama3.2");
+  const result = await transformToOllama(upstream, "llama3.2");
   assert.equal(result, upstream);
   assert.equal(result.status, 200);
   assert.equal(result.headers.get("X-Sentinel"), "preserved");
@@ -296,7 +298,8 @@ test("transformToOllama preserves multi-byte UTF-8 content split across chunks",
     headers: { "Content-Type": "text/event-stream" },
   });
 
-  const text = await transformToOllama(mockResponse, "test-model").text();
+  const response = await transformToOllama(mockResponse, "test-model");
+  const text = await response.text();
   const lines = text
     .trim()
     .split("\n")
@@ -365,7 +368,7 @@ test("transformToOllama merges multi-chunk numeric tool_call id", async () => {
     headers: { "Content-Type": "text/event-stream" },
   });
 
-  const result = transformToOllama(mockResponse, "test-model");
+  const result = await transformToOllama(mockResponse, "test-model");
   const text = await result.text();
   const lines = text
     .trim()
@@ -395,7 +398,8 @@ function sseUpstream(chunks: Array<string | Uint8Array>): Response {
   );
 }
 
-async function readNdjson(response: Response) {
+async function readNdjson(result: Promise<Response>) {
+  const response = await result;
   return (await response.text())
     .split("\n")
     .filter(Boolean)
@@ -565,4 +569,58 @@ test("transformToOllama emits nothing after the terminal message", async () => {
       ["", true],
     ]
   );
+});
+
+test("transformToOllama delivers content sent after finish_reason before the single done:true", async () => {
+  const out = await readNdjson(
+    transformToOllama(
+      sseUpstream([
+        contentDelta("hi"),
+        finishChunk("stop"),
+        contentDelta(" there"),
+        "data: [DONE]\n",
+      ]),
+      "m"
+    )
+  );
+
+  assert.deepEqual(
+    out.map((m) => [m.message.content, m.done]),
+    [
+      ["hi", false],
+      [" there", false],
+      ["", true],
+    ]
+  );
+});
+
+test("transformToOllama keeps late tool-call content ahead of the terminal tool calls", async () => {
+  const out = await readNdjson(
+    transformToOllama(
+      sseUpstream([
+        sseLine({
+          choices: [
+            {
+              index: 0,
+              delta: {
+                tool_calls: [{ index: 0, id: "c1", function: { name: "f", arguments: "{}" } }],
+              },
+              finish_reason: "tool_calls",
+            },
+          ],
+        }),
+        contentDelta("late"),
+      ]),
+      "m"
+    )
+  );
+
+  assert.deepEqual(
+    out.map((m) => [m.message.content, m.done]),
+    [
+      ["late", false],
+      ["", true],
+    ]
+  );
+  assert.deepEqual(out.at(-1).message.tool_calls, [{ function: { name: "f", arguments: {} } }]);
 });

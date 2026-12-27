@@ -412,61 +412,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Niveluri de intensitate (v3.8.16+)
+## Niveluri de intensitate (v3.8.16 +)
 
-RTK acceptă **3 niveluri de intensitate** care fac compromis între **agresivitatea compresiei** și **siguranță**. Nivelul se setează prin `config.intensity` în configurația motorului.
+RTK suportă** 3 niveluri de intensitate** care schimbul între** agresivitatea compresiei** şi** siguranţă** . Nivelul este setat prin `config.intensity` în configurația motorului.
 
-### Cele 3 niveluri
+### Cele 3 Nivele
 
-| Nivel                 | Prag de trunchiere       | Economii de tokeni | Risc          | Ideal pentru                   |
-| --------------------- | ------------------------ | ------------------ | ------------- | ------------------------------ |
-| `minimal`             | 24 de linii per secțiune | ~20-40%            | Foarte scăzut | Producție cu context critic    |
-| `standard` (implicit) | 24 de linii per secțiune | ~50-70%            | Scăzut        | Sesiuni zilnice de programare  |
-| `aggressive`          | 16 linii per secțiune    | ~70-90%            | Mediu         | Sesiuni lungi, economii maxime |
+| Nivel                 | Bugetul de linie (`maxLinesPerResult` x) | Capul/coada păstrat | Economii de jetoane | Risc          | Cel mai bun pentru             |
+| --------------------- | ---------------------------------------- | ------------------- | ------------------- | ------------- | ------------------------------ |
+| `minimal`             | x1.5 (180 de linii la 120 implicit)      | 24 / 24             | ~20-40%             | Foarte scăzut | Producție cu context critic    |
+| `standard` (implicit) | x1 (120 de linii)                        | 24 / 24             | ~50-70%             | Scăzut        | Sesiuni zilnice de codare      |
+| `aggressive`          | x0,5 (60 de linii)                       | 16 / 16             | ~70-90%             | Mediu         | Sesiuni lungi, economii maxime |
 
-### Unde are loc trunchierea
+Intensitatea doar scalează** buget line/char** . Nu este un comutator de siguranță: fiecare treaptă a filtrului rulează la fiecare nivel, așa că `minimal` totuși scade liniile cu potrivirea `dropPatterns` a filtrului și își aplică în continuare `includePatterns`.
 
-Pragul de trunchiere afectează `lineFilter.ts`:
+### Unde se întâmplă trunchierea
+
+Bugetul este calculat în `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), scalat pe `maxLinesPerResult` / `maxCharsPerResult` la locul apelului (`index.ts:369-374`) și aplicat prin `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Din open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Atât **începutul**, cât și **sfârșitul** fiecărei secțiuni sunt păstrate; conținutul din mijloc este eliminat atunci când intervine trunchierea.
+Atât cele** cap** şi** coadă** ale fiecărei secțiuni sunt păstrate; conținutul de mijloc este eliminat atunci când trunchierea începe. Liniile de severitate și liniile care se potrivesc cu `preserve.*Patterns` ale filtrului sunt păstrate în afara acestor felii, iar marcatorul `[rtk:truncated N lines]` este renumărat după trecerea caracterului, astfel încât numărul din text se potrivește întotdeauna cu ceea ce lipsește.
 
-### Ce rămâne vs. ce este eliminat
+### Ce rămâne vs. Ce este tăiat
 
-| Conținut                       | minimal      | standard     | aggressive   |
-| ------------------------------ | ------------ | ------------ | ------------ |
-| Erori / stack trace-uri        | ✅ păstrate  | ✅ păstrate  | ✅ păstrate  |
-| Teste eșuate                   | ✅ păstrate  | ✅ păstrate  | ✅ păstrate  |
-| Erori de build                 | ✅ păstrate  | ✅ păstrate  | ✅ păstrate  |
-| Teste reușite (detaliate)      | ✅ păstrate  | 🟡 restrânse | 🟡 restrânse |
-| Ieșire de rutină (loguri info) | 🟡 restrânsă | 🟡 restrânsă | ❌ eliminată |
-| Bare de progres                | 🟡 restrânse | ❌ eliminate | ❌ eliminate |
-| Banner / artă ASCII            | 🟡 restrâns  | ❌ eliminat  | ❌ eliminat  |
+| Conţinut                                | minim         | standard      | agresiv       |
+| --------------------------------------- | ------------- | ------------- | ------------- |
+| Erori/urme de stivă                     | ✅ conservat  | ✅ conservat  | ✅ conservat  |
+| Eșecuri de testare                      | ✅ conservat  | ✅ conservat  | ✅ conservat  |
+| Erori de construcție                    | ✅ conservat  | ✅ conservat  | ✅ conservat  |
+| Admite test (verbos)                    | ✅ conservat  | 🟡 a prăbușit | 🟡 a prăbușit |
+| Ieșire de rutină (jurnal de informații) | 🟡 a prăbușit | 🟡 a prăbușit | ❌ a scăzut   |
+| Bare de progres                         | 🟡 a prăbușit | ❌ a scăzut   | ❌ a scăzut   |
+| Banner / ASCII art                      | 🟡 a prăbușit | ❌ a scăzut   | ❌ a scăzut   |
+
+### Garantii ale treptelor de linie
+
+- **Liniile de rezultat supraviețuiesc.** O linie de stare de ieșire (`exit code 0` / `exit code 1`), un simbol de stare majuscule, cum ar fi cele care sunt scripturile tipărite pe o verificare de trecere, și markerii proprii `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` ai conductei sunt scutiți de `dropPatterns`, păstrați întotdeauna de `includePatterns`, și niciodată restrânși de la `severityVocabulary.ts:isOutcomeLine`, apelați `lineFilter.ts`). Liniile per-test detaliate (o linie per-test care se termină în `ok`, sau o linie `PASS` care denumește un fișier de testare) sunt încă droppable: pentru asta sunt listele de includere jest/cargo.
+- **Un filtru poate șterge linii numai atunci când comanda sa este confirmată.** Selecția filtrului revine, de asemenea, la propriul `match.patterns` al filtrului, iar o accesare a conținutului este încrederea `0.25`. Etapele de ștergere a liniilor (`includePatterns` / `dropPatterns` / `collapsePatterns`) necesită, prin urmare, încrederea detectorului `>= 0.5` sau propriul model `commands` al filtrului care se potrivește cu comanda detectată (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Pe dovezi mai slabe, filtrul încă contribuie cu modelele sale preserve/priority, pur și simplu nu poate șterge nimic.
+- **Rezultatele cu mai multe fișiere sunt eliminate pe fișier.** Un rezultat al instrumentului care concatenează mai multe fișiere (`--- path ---`, `=== path ===`, `<file path=...>`) este împărțit în segmente și fiecare își păstrează propriul antet plus o porțiune din propriul conținut, fiecare cu propriul număr de picături (`smartTruncate.ts:splitFileSegments`). Mai puțin de două anteturi înseamnă că nu este împărțit, astfel încât o citire într-un singur fișier nu este niciodată remodelată.
+- **O citire non-shell nu este limitată la o accesare a detectorului de conținut.** Pentru instrumentele de stil `read`/`glob`/`grep`, o clasificare necesită două modele de conținut aliniate înainte de a se aplica limita generică line/char (`index.ts:isDocumentLikeRead`).
 
 ### Alegerea intensității potrivite
 
 ```
-                  Este catastrofală pierderea contextului?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     DA          NU         NESIGUR
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Cât de critic    Încearcă mai întâi `standard`
-      │      este debitul?    (funcționează în 80%
-      │           │           din cazuri)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    SCĂZUT   RIDICAT
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -476,7 +486,7 @@ Atât **începutul**, cât și **sfârșitul** fiecărei secțiuni sunt păstrat
 
 ### Configurarea intensității
 
-**Per combo** (în configurația combo):
+**Per-combo** (în configurația combo):
 
 ```json
 {
@@ -489,11 +499,9 @@ Atât **începutul**, cât și **sfârșitul** fiecărei secțiuni sunt păstrat
 }
 ```
 
-**Programatic**:
+**Din punct de vedere programatic** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) este un
-`CompressionEngine` și nu are o metodă `updateConfig`. Actualizați în schimb
-configurația unui motor prin helperul din registry:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) este un `CompressionEngine` și nu are nicio metodă `updateConfig`. În schimb, actualizați configurația unui motor prin ajutorul de registry:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,7 +511,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Verificarea efectului
 
-Utilizați **Verify Gate** (vezi mai jos) pentru a confirma că filtrul este sigur la intensitatea aleasă:
+Utilizați** Verificați poarta** (vezi mai jos) pentru a confirma că filtrul tău este sigur la intensitatea aleasă:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -516,63 +524,63 @@ if (!result.passed) {
 
 ---
 
-## Dezvoltarea filtrelor personalizate (v3.8.16+)
+## Dezvoltare de filtre personalizate (v3.8.16 +)
 
-Directorul `engines/rtk/filters/` conține **peste 49 de fișiere JSON cu filtre încorporate**. Puteți adăuga propriile filtre pentru a comprima rezultatele instrumentelor personalizate care nu sunt acoperite de setările implicite.
+Directorul `engines/rtk/filters/` conține** 49 de fișiere JSON cu filtru încorporat +** . Puteți adăuga propria dvs. pentru a comprima rezultatul din instrumente personalizate care nu sunt acoperite de valorile implicite.
 
-### Schema filtrului (Zod)
+### Schema de filtrare (Zod)
 
 ```ts
 {
-  "id": "string",                      // Obligatoriu. Identificatorul filtrului (kebab-case, de ex., "python-traceback")
-  "label": "string",                   // Obligatoriu. Numele lizibil al filtrului
-  "description": "string",             // Opțional (implicit: ""). Scurtă descriere a funcției filtrului
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Opțional (0-100, implicit: 50). Ordinea de execuție (mai mare = primul)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Numele comenzilor care trebuie identificate (de ex., "python", "pytest")
-    "patterns": ["string"],            // Expresii regulate pentru identificarea rezultatului
-    "outputTypes": ["string"]          // Clase de rezultat detectate (de ex., "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Opțional (implicit: false). Elimină codurile de culoare ANSI
-    "replace": [                       // Reguli de căutare și înlocuire (implicit: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Oprește procesarea la identificarea unui șablon (implicit: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Omite dacă acest șablon este identificat
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Liniile care trebuie păstrate (expresii regulate, implicit: [])
-    "dropPatterns": ["string"],        // Liniile care trebuie eliminate (expresii regulate, implicit: [])
-    "collapsePatterns": ["string"],    // Liniile care trebuie restrânse la o singură apariție (implicit: [])
-    "deduplicate": boolean,            // Opțional (implicit: false). Elimină liniile duplicate
-    "truncateLineAt": number,          // Opțional (implicit: 0). Trunchiază liniile la numărul maxim de caractere
-    "maxLines": number,                // Opțional (implicit: 0). Limită strictă pentru numărul total de linii
-    "headLines": number,               // Opțional (implicit: 20). Păstrează primele N linii ale rezultatului identificat
-    "tailLines": number,               // Opțional (implicit: 20). Păstrează ultimele N linii ale rezultatului identificat
-    "onEmpty": "string",               // Opțional (implicit: ""). Mesaj de rezervă dacă toate liniile sunt filtrate
-    "filterStderr": boolean            // Opțional (implicit: false). Filtrează și rezultatul stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Șabloane care trebuie păstrate întotdeauna (implicit: [])
-    "summaryPatterns": ["string"]      // Șabloane pentru linia finală de rezumat (implicit: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Teste inline pentru verificare (implicit: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Obligatoriu. Numele testului
-      "input": "sample output",        // Obligatoriu. Exemplu de text de intrare
-      "expected": "expected output",   // Obligatoriu. Rezultatul comprimat așteptat
-      "command": "optional command"    // Opțional. Contextul comenzii
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Exemplu: filtru pentru traceback Python
+### Exemplu: filtru Python Traceback
 
 ```json
 {
@@ -615,34 +623,34 @@ Directorul `engines/rtk/filters/` conține **peste 49 de fișiere JSON cu filtre
 }
 ```
 
-### Încărcarea filtrelor personalizate
+### Se încarcă filtre personalizate
 
 Plasați fișierul într-o locație recunoscută:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # La nivel de utilizator
-<project>/.rtk/filters/my-filter.json      # La nivel de proiect
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtrele sunt încărcate automat la pornire prin `loadRtkFilters()` din `open-sse/services/compression/engines/rtk/filterLoader.ts`. Modulul de încărcare descoperă filtrele din:
+Filtrele sunt încărcate automat la pornire prin `loadRtkFilters()` în `open-sse/services/compression/engines/rtk/filterLoader.ts`. Încărcătorul descoperă filtre din:
 
-- Catalogul încorporat: `open-sse/services/compression/engines/rtk/filters/`
-- Directorul utilizatorului: `~/.omniroute/rtk/filters/`
+- Catalog încorporat: `open-sse/services/compression/engines/rtk/filters/`
+- Director de utilizatori: `~/.omniroute/rtk/filters/`
 - Directorul proiectului: `<project>/.rtk/filters/`
 
-Pentru a încărca filtrele programatic:
+Pentru a încărca filtrele în mod programat:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Opțiuni: customFiltersEnabled (încarcă filtrele utilizatorului/proiectului, activat implicit),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validare
 
-Filtrele sunt validate la încărcare pe baza schemei Zod. Un filtru cu o structură incorectă nu va putea fi încărcat și va genera o eroare în jurnal:
+Filtrele sunt validate în funcție de schema Zod la încărcare. Un filtru cu structură proastă nu se va încărca și va înregistra o eroare:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -650,39 +658,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Pentru a valida toate filtrele instalate, apelați `runRtkFilterTests()`, care este exportată din `open-sse/services/compression/engines/rtk/verify.ts`.
+Pentru a valida toate filtrele instalate, apelați `runRtkFilterTests()` care este exportat din `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Bune practici
+### Cele mai bune practici
 
-1. **Includeți întotdeauna `tests[]`** — acestea demonstrează că filtrul funcționează și previn regresiile
-2. **Utilizați `matchOutput` pentru scurtcircuitări** — dacă un singur rând spune întreaga poveste, înlocuiți tot blocul
-3. **Preferați `keep` în loc de `strip`** — regulile explicite de tip „păstrează întotdeauna” sunt mai sigure decât cele de tip „elimină întotdeauna”
-4. **Testați la toate cele 3 niveluri de intensitate** — `minimal` nu ar trebui să facă nimic, iar `aggressive` ar trebui să păstreze în continuare erorile
-5. **Utilizați câmpul `unless`** — protejați scurtcircuitările cu regula „nu declanșa dacă X este prezent”
+1. **Includeți întotdeauna `tests[]`** — demonstrează că filtrul tău funcționează și previne regresiile
+2. **Utilizați `matchOutput` pentru scurtcircuite** — dacă o singură linie spune povestea, înlocuiți întregul bloc
+3. **Prefer `keep` peste `strip`** — regulile explicite „păstrați întotdeauna” sunt mai sigure decât „eliminați întotdeauna”
+4. **Testați la toate cele 3 niveluri de intensitate** — `minimal` doar mărește bugetul de linie, așa că un filtru care șterge prea mult este la fel de vizibil acolo; `aggressive` ar trebui să păstreze în continuare erorile
+5. **Utilizați câmpul `unless`** — garda scurtcircuite cu „nu declanșați dacă X este prezent”
 
 ---
 
-## Recuperarea ieșirii brute și poarta de verificare
+## Recuperarea ieșirii brute și verificarea porții
 
-Atunci când RTK comprimă agresiv ieșirea, puteți **recupera textul original** pentru depanare, auditare sau reluare.
+Când RTK comprimă ieșirea în mod agresiv, poți** recuperați textul original** pentru depanare, auditare sau reluare.
 
-### Cum funcționează recuperarea ieșirii brute
+### Cum funcționează Raw Output Recovery
 
 ```
-Ieșire originală (10K tokenuri)
+Original output (10K tokens)
         │
         ▼
-Comprimare RTK (cu rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Ieșire comprimată (2K tokenuri)  ──▶ către LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Ieșire originală (10K tokenuri)  ──▶ stocată în DB
-                                                  (asociată prin request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Activarea stocării ieșirii brute
+### Activarea stocării de ieșire brută
 
-**Pentru fiecare solicitare** (în configurația combo):
+**La cerere** (în configurația combo):
 
 ```json
 {
@@ -691,43 +699,42 @@ Comprimare RTK (cu rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // limită de 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Valoare implicită**: `rawOutput.enabled: false` (economisește spațiu de stocare).
+**Implicit** : `rawOutput.enabled: false` (economisește spațiu de stocare).
 
-### Costul stocării
+### Costul de stocare
 
-| Per solicitare          | Limită de 1MB | Limită de 10MB |
-| ----------------------- | ------------- | -------------- |
-| Ieșire comprimată medie | ~5KB          | ~5KB           |
-| Ieșire brută stocată    | ~50-500KB     | ~500KB-5MB     |
-| Cu 1000 solicitări/zi   | 50-500MB/zi   | 500MB-5GB/zi   |
+| La cerere               | Limită de 1 MB | Limită de 10 MB |
+| ----------------------- | -------------- | --------------- |
+| Ieșire medie comprimată | ~ 5KB          | ~ 5KB           |
+| Ieșire brută stocată    | ~ 50-500KB     | ~ 500KB-5MB     |
+| Cu 1000 requests/day    | 50-500MB/day   | 500MB-5GB/day   |
 
-> **Recomandare**: Activați ieșirea brută numai pentru **sesiuni de depanare** sau **auditare prin eșantionare**, nu în permanență.
+> **Recomandare** : Activați numai ieșirea brută pentru** sesiuni de depanare** sau** audit eșantionat** , nu mereu-pornit.
 
 ### Recuperarea originalului
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId din statisticile de comprimare
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` este returnat în `CompressionStats.rtkRawOutputPointers[]` după comprimare.
-Consultați `open-sse/services/compression/engines/rtk/rawOutput.ts:102` pentru semnătura funcției.
+`pointerId` este returnat în `CompressionStats.rtkRawOutputPointers[]` după comprimare. Consultați `open-sse/services/compression/engines/rtk/rawOutput.ts:102` pentru semnătura funcției.
 
 ### Poarta de verificare
 
-**Verificarea filtrelor RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) validează toate filtrele în raport cu propriile `tests[]` și se asigură că au un comportament corect la toate cele 3 niveluri de intensitate.
+The** Verificarea filtrului RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) validează toate filtrele în raport cu `tests[]` lor și se asigură că comportamentul este corect la toate cele 3 niveluri de intensitate.
 
-**Apelați `runRtkFilterTests()`** pentru a rula verificarea:
+**Sună `runRtkFilterTests()`** pentru a rula verificarea:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -747,26 +754,26 @@ if (!result.passed) {
 }
 ```
 
-**Ce validează**:
+**Ce validează** :
 
 1. Fiecare filtru se încarcă și trece validarea schemei
 2. Fiecare intrare `tests[]` produce rezultatul așteptat
-3. Intensitatea `minimal` nu efectuează nicio operațiune (păstrează originalul și aplică numai filtrele structurale)
-4. Intensitatea `aggressive` păstrează erorile, testele nereușite și urmele stivei
-5. Ieșirea comprimată nu este niciodată mai mare decât intrarea originală
+3. Intensitatea `minimal` mărește bugetul liniei (x1,5), dar aplică totuși fiecare etapă de filtru
+4. Intensitatea `aggressive` păstrează erorile, eșecurile testelor și urmele stivei
+5. Ieșirea comprimată nu este niciodată mai mare decât intrarea inițială
 
-- Sursă: `open-sse/services/compression/engines/rtk/` (63 de fișiere, ~70KB)
+- Sursa: `open-sse/services/compression/engines/rtk/` (module motor plus `filters/`)
 
-- **Înainte de îmbinarea unei modificări de filtru** — asigurați-vă întotdeauna că testele trec
-- **După actualizarea motorului RTK** — este posibil ca schema să se fi modificat
-- **Periodic, în cadrul monitorizării** — protejează împotriva divergențelor din datele de test
-- **La adăugarea unei noi familii de instrumente/comenzi** — demonstrează că noul filtru funcționează
+- **Înainte de îmbinare, o schimbare a filtrului** — asigurați-vă întotdeauna că testele trec
+- **După actualizarea motorului RTK** S-ar putea ca schema — să se fi schimbat
+- **Periodic în monitorizare** — protejează împotriva derivei în dispozitivele de testare
+- **Când adăugați o nouă familie tool/command** — demonstrează că noul filtru funcționează
 
 ---
 
-## Consultați și
+## Vezi De asemenea
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Prezentare generală completă a fluxului de compresie
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registrul motoarelor și motoarele încorporate
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Motoare personalizate, pachete lingvistice, fluxuri suprapuse
-- Sursă: `open-sse/services/compression/engines/rtk/` (63 de fișiere, ~70 KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Prezentare generală a conductei de compresie
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registrul motorului și motoarele încorporate
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Motoare personalizate, pachete lingvistice, conducte stivuite
+- Sursa: `open-sse/services/compression/engines/rtk/` (module motor plus `filters/`)

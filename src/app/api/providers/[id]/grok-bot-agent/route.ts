@@ -1,3 +1,4 @@
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { grokBotAgentSchema } from "@/shared/validation/grokBotSchemas";
 import { NextResponse } from "next/server";
@@ -106,7 +107,9 @@ async function run(
   }
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (denied) return denied;
   const { id } = await params;
   if (await isConnectionUnavailableToAuxiliaryActivity(id)) {
     return NextResponse.json({ error: "exclusive_lease_active" }, { status: 409 });
@@ -141,6 +144,8 @@ export async function postRoute(
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const denied = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (denied) return denied;
   const { id } = await context.params;
   if (await isConnectionUnavailableToAuxiliaryActivity(id)) {
     return NextResponse.json({ error: "exclusive_lease_active" }, { status: 409 });
@@ -149,6 +154,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (denied) return denied;
   const { id } = await params;
   if (await isConnectionUnavailableToAuxiliaryActivity(id)) {
     return NextResponse.json({ error: "exclusive_lease_active" }, { status: 409 });

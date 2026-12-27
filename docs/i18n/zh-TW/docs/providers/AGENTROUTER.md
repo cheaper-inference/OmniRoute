@@ -96,24 +96,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 線路映像詳細資訊
+## 電線影像細節
 
-供參考，cc-compatible 橋接器會在每個上游請求中傳送以下內容
-（請參閱 `open-sse/services/claudeCodeCompatible.ts`）：
+作為參考，cc 相容網橋在每個上游請求上發送以下內容（請參閱`open-sse/services/claudeCodeCompatible.ts`）：
 
-| 標頭                                        | 值                                                                       |
+| 標頭                                        | 價值                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------ |
 | `Authorization`                             | `Bearer <api-key>`                                                       |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                 |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                 |
 | `anthropic-version`                         | `2023-06-01`                                                             |
 | `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24` |
-| 各連線的隱去思考 beta 切換選項              | 針對明確要求隱去思考串流的上游新增 `redact-thinking-2026-02-12`          |
-| 各連線的摘要思考切換選項                    | 為尚未設定顯示模式的 CC Compatible 思考請求新增 `display: "summarized"`  |
+| 每個連結的編輯思維 beta 切換                | 為特別需要編輯思維流的上游添加`redact-thinking-2026-02-12`               |
+| 每個連結的總結思維切換                      | 將`display: "summarized"`加入CC相容尚未設定顯示模式的思維請求            |
 | `anthropic-dangerous-direct-browser-access` | `true`                                                                   |
 | `x-app`                                     | `cli`                                                                    |
-| `X-Stainless-*`                             | 各種 Stainless SDK 標頭（語言、套件版本、作業系統、架構等）              |
+| `X-Stainless-*`                             | 各種不銹鋼SDK標頭（lang、套件版本、 OS、arch 等）                        |
 
-這正是請求得以通過上游 WAF／用戶端白名單的原因。
+這就是允許請求通過上游WAF /客戶端白名單的原因。
 
 ---
 

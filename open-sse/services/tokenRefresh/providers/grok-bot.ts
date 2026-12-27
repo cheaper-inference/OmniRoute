@@ -5,6 +5,7 @@
  * Self-contained in open-sse (no import from src/).
  */
 
+import { readJwtExpiryMs } from "../../cursorApiKeyAuth.ts";
 import { resolvePublicCred } from "../../../utils/publicCreds.ts";
 import { runWithProxyContext } from "../../../utils/proxyFetch.ts";
 
@@ -48,7 +49,7 @@ export type RefreshGrokBotTokenOptions = {
 };
 
 /**
- * Adjudicated refresh contract (REFRESH-adjudication.md):
+ * The agent console and executor use the same refresh grant:
  * - The server may or may not rotate the refresh token in any given response.
  *   Both shapes must be handled: a new refresh_token replaces the stored one;
  *   an absent one keeps the old value (never persist an empty refresh token).
@@ -83,6 +84,7 @@ export async function refreshGrokBotToken(
             grant_type: "refresh_token",
             refresh_token: refreshToken,
           }),
+          redirect: "error",
           signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
         })
       );
@@ -129,7 +131,8 @@ async function readRefreshOutcome(
   const text = await response.text();
   let parsed: Record<string, unknown> = {};
   try {
-    parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    const body: unknown = text ? JSON.parse(text) : null;
+    if (body && typeof body === "object") parsed = body as Record<string, unknown>;
   } catch {
     /* Invalid JSON is handled as a missing access token or an HTTP error. */
   }
@@ -182,6 +185,18 @@ function validateRefreshedCredentials(
   return { result: refreshedCredentials(parsed, accessToken, refreshToken), retry: false };
 }
 
+function refreshedExpiry(accessToken: string, seconds: unknown): string {
+  const now = Date.now();
+  const fromJwt = readJwtExpiryMs(accessToken);
+  const fromLifetime = typeof seconds === "number" && seconds > 0 ? now + seconds * 1000 : null;
+  for (const ms of [fromJwt, fromLifetime]) {
+    if (ms !== null && ms > 0 && Number.isFinite(new Date(ms).getTime())) {
+      return new Date(ms).toISOString();
+    }
+  }
+  return new Date(now + FALLBACK_TTL_MS).toISOString();
+}
+
 function refreshedCredentials(
   parsed: Record<string, unknown>,
   accessToken: string,
@@ -191,12 +206,6 @@ function refreshedCredentials(
     typeof parsed.refresh_token === "string" && parsed.refresh_token.length > 0
       ? parsed.refresh_token
       : refreshToken;
-  const expiresIn =
-    typeof parsed.expires_in === "number" && Number.isFinite(parsed.expires_in)
-      ? parsed.expires_in
-      : null;
-  const expiresAt = expiresIn
-    ? new Date(Date.now() + expiresIn * 1000).toISOString()
-    : new Date(Date.now() + FALLBACK_TTL_MS).toISOString();
+  const expiresAt = refreshedExpiry(accessToken, parsed.expires_in);
   return { accessToken, refreshToken: newRefreshToken, expiresAt };
 }

@@ -16,12 +16,39 @@ test("httpError: 2xx is not an error", () => {
   assert.equal(httpError(299, "x"), null);
 });
 
-test("httpError: 401 and 403 are AuthFailed with a login hint", () => {
+test("httpError: 401 and 403 with a refused credential point at where the key came from", () => {
   for (const status of [401, 403]) {
-    const err = httpError(status, "session mint");
+    for (const err of [
+      httpError(status, "session mint"),
+      httpError(status, "session mint", { credentialSent: true }),
+    ]) {
+      assert.equal(err.code, "AuthFailed");
+      assert.equal(err.message, `session mint was refused (HTTP ${status})`);
+      assert.equal(
+        err.hint,
+        "check the API key from --api-key / --api-key-env / OMNIROUTE_API_KEY, or the active --context"
+      );
+    }
+  }
+});
+
+test("httpError: 401 and 403 without a credential say the gateway needs an API key (#23793)", () => {
+  for (const status of [401, 403]) {
+    const err = httpError(status, "launch capabilities", { credentialSent: false });
     assert.equal(err.code, "AuthFailed");
-    assert.equal(err.message, `session mint was refused (HTTP ${status})`);
-    assert.equal(err.hint, "check --api-key / --context, or log in with `omniroute login`");
+    assert.equal(err.message, `launch capabilities was refused (HTTP ${status})`);
+    assert.equal(
+      err.hint,
+      "this gateway requires an API key: create one on the dashboard's API Keys page and pass it " +
+        "with --api-key or the OMNIROUTE_API_KEY environment variable"
+    );
+  }
+});
+
+test("httpError: no AuthFailed hint sends the user to `omniroute login` (an Antigravity OAuth helper)", () => {
+  for (const credentialSent of [undefined, true, false]) {
+    const err = httpError(401, "launch capabilities", { credentialSent });
+    assert.doesNotMatch(err.hint, /omniroute login/);
   }
 });
 

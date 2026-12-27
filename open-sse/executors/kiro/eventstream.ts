@@ -188,3 +188,31 @@ export function parseEventFrame(data: Uint8Array): EventFrame | null {
     return null;
   }
 }
+
+export type FrameFailure = { code: string; message: string; status: number };
+
+const FAILURE_STATUS: ReadonlyArray<readonly [string, number]> = [
+  ["Throttl", 429],
+  ["Validation", 400],
+  ["ServiceUnavailable", 503],
+];
+
+/**
+ * AWS EventStream failure frames. An `exception` frame has `:exception-type` and a JSON
+ * payload with `message`; an `error` frame has `:error-code` and `:error-message`.
+ * Normal frames (`:message-type` event) carry `:event-type` and return null.
+ */
+export function readFrameFailure(frame: EventFrame): FrameFailure | null {
+  const kind = frame.headers[":message-type"];
+  if (kind !== "exception" && kind !== "error") return null;
+  const isException = kind === "exception";
+  const code =
+    (isException ? frame.headers[":exception-type"] : frame.headers[":error-code"]) ||
+    "kiro_stream_error";
+  const payloadMessage = frame.payload?.message ?? frame.payload?.Message;
+  const message =
+    (isException ? payloadMessage : (frame.headers[":error-message"] ?? payloadMessage)) ||
+    "Kiro stream failed";
+  const status = FAILURE_STATUS.find(([name]) => code.includes(name))?.[1] ?? 502;
+  return { code, message: String(message), status };
+}

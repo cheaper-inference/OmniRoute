@@ -46,7 +46,7 @@ function resetOverrides() {
 
 test("normalizeCliVersion accepts the version tokens a real CLI sends", () => {
   resetOverrides();
-  for (const value of ["2.1.259", "0.155.0", "1.0.81-6", "2026.07.08-0c04a8a", "a", "0.33.2"]) {
+  for (const value of ["2.1.259", "0.155.0", "1.0.81-6", "2026.12.04-3564be9", "a", "0.33.2"]) {
     assert.equal(normalizeCliVersion(value), value, `should accept ${value}`);
   }
   // Exactly 32 characters is still inside the bound.
@@ -144,7 +144,7 @@ test("Claude override moves the UA but NOT the pinned billing build revision", a
   await withEnv({ CLAUDE_CODE_CLIENT_VERSION: undefined }, () => {
     setCliVersionOverrides({ claude: "2.1.260" });
     assert.equal(claude.getClaudeCodeUserAgent("cli"), "claude-cli/2.1.260 (external, cli)");
-    assert.equal(claude.CLAUDE_CODE_CLIENT_BUILD_REVISION, "1e2");
+    assert.equal(claude.CLAUDE_CODE_CLIENT_BUILD_REVISION, "fc7");
     assert.equal(
       claude.getClaudeCodeClientBillingVersion(),
       "2.1.260." + claude.CLAUDE_CODE_CLIENT_BUILD_REVISION

@@ -81,15 +81,52 @@ function suppressBodyAndForceClose(res) {
   };
 }
 
+function isConnectionHeader(name) {
+  return typeof name === "string" && name.toLowerCase() === "connection";
+}
+
+/**
+ * Keeps the response's `Connection` header at `close` (#22476).
+ *
+ * Node starts a response with `shouldKeepAlive === false` when the client
+ * asked to close the connection (`Connection: close`, or HTTP/1.0 without
+ * keep-alive), and its parser then refuses any further request on that
+ * socket with an empty 400. Many streaming handlers set
+ * `Connection: keep-alive` on their SSE `Response`; Next copies it with
+ * `appendHeader`, and an explicit header overrides Node's own choice, so the
+ * reply advertised keep-alive on a socket that cannot be reused. A pooling
+ * proxy then sent another client's request on it and got that 400.
+ *
+ * @param {import("node:http").ServerResponse} res
+ */
+function keepConnectionClosed(res) {
+  const setHeader = res.setHeader;
+  const appendHeader = res.appendHeader;
+  res.setHeader = function closedConnectionSetHeader(name, value) {
+    return setHeader.call(this, name, isConnectionHeader(name) ? "close" : value);
+  };
+  res.appendHeader = function closedConnectionAppendHeader(name, value) {
+    if (isConnectionHeader(name)) return this.setHeader(name, "close");
+    return appendHeader.call(this, name, value);
+  };
+  // Setting it now also routes headers later passed to writeHead() through
+  // the setHeader()/appendHeader() above.
+  res.setHeader("Connection", "close");
+}
+
 /**
  * Wrap a Node request listener so every inbound HEAD request gets the
- * body-suppression + forced-close treatment before the wrapped listener
- * (eventually Next.js) runs.
+ * body-suppression + forced-close treatment, and every response to a client
+ * that asked to close the connection keeps `Connection: close`, before the
+ * wrapped listener (eventually Next.js) runs.
  *
  * @param {(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => unknown} listener
  */
 function wrapRequestListenerWithHeadResponseGuard(listener) {
   return function headResponseGuardRequestHandler(req, res) {
+    if (res.shouldKeepAlive === false) {
+      keepConnectionClosed(res);
+    }
     if (isHeadRequest(req)) {
       suppressBodyAndForceClose(res);
     }
@@ -99,6 +136,7 @@ function wrapRequestListenerWithHeadResponseGuard(listener) {
 
 module.exports = {
   isHeadRequest,
+  keepConnectionClosed,
   suppressBodyAndForceClose,
   wrapRequestListenerWithHeadResponseGuard,
 };

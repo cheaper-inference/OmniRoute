@@ -197,8 +197,9 @@ placeholder, so a screenshot or a pasted snippet cannot leak one. Paste your key
 Add `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under the same `env` block for any model whose real
 context window is not 200K — Claude Code assumes 200K for every id it does not recognize, so
 auto-compaction otherwise fires at the wrong point (see the warning in the previous section).
-The snippet builder accepts that value too, so a caller that knows the target model's window
-can emit it directly.
+To have the block write it for you, fill in **Auto-compact window (tokens, optional)** with a whole
+number above 0; the copied snippet then includes the variable. The field starts empty and only
+takes digits; 0 is flagged and left out of the snippet.
 
 Source: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure
 builder, unit-tested) rendered by `ClaudeGatewayOnboardingBlock`.
@@ -345,8 +346,10 @@ see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*`
 IDs to Claude Code instead. Explicit provider prefixes always win. With neither
 connected, a hyphenated id such as `claude-sonnet-4-6` also matches the dotted
 form other providers list (`claude-sonnet-4.6`): one active provider serving it
-gets the request, and when several do, Anthropic gets it if it is one of them
-([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
+gets the request. When several do, Anthropic gets it if it is one of them, and
+otherwise the provider you connected first gets it, with the others as failover
+targets ([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
+Connections created in the same millisecond keep the catalog order.
 
 **"auto mode … this session isn't eligible" (classifier requests billed)** — in
 auto mode Claude Code asks the server to review actions inside its own model

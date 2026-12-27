@@ -605,3 +605,10 @@ test("createProxy persists the IP family and reads it back (#3777)", async () =>
   });
   assert.equal(legacy?.family, "auto");
 });
+
+test("dashboard registry reads cannot be reused after a proxy write", async () => {
+  await resetStorage();
+  const response = await proxiesRoute.GET(new Request("http://localhost/api/settings/proxies"));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+});

@@ -36,6 +36,24 @@ describe("#15764 non-streaming OpenAI -> Claude placeholder text block", () => {
     assert.deepEqual(types(out), ["tool_use"]);
   });
 
+  it("emits only tool_use when content is null and tool_calls exist", () => {
+    const out = translateNonStreamingResponse(
+      openaiBody({ role: "assistant", content: null, tool_calls: [toolCall] }, "tool_calls"),
+      FORMATS.OPENAI,
+      FORMATS.CLAUDE
+    );
+    assert.deepEqual(types(out), ["tool_use"]);
+  });
+
+  it("emits only tool_use when content is missing and tool_calls exist", () => {
+    const out = translateNonStreamingResponse(
+      openaiBody({ role: "assistant", tool_calls: [toolCall] }, "tool_calls"),
+      FORMATS.OPENAI,
+      FORMATS.CLAUDE
+    );
+    assert.deepEqual(types(out), ["tool_use"]);
+  });
+
   it("keeps the placeholder when there is neither text nor tool calls", () => {
     const out = translateNonStreamingResponse(
       openaiBody({ role: "assistant", content: "" }),

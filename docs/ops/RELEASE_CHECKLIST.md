@@ -163,7 +163,7 @@ matrix automatically, without any label.
 - [ ] All open Linear/issue items for this version are closed or pushed to next milestone
 - [ ] CI green on `release/vX.Y.0` branch
 - [ ] No `TODO(release)` markers in code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
+- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Version & Changelog
 

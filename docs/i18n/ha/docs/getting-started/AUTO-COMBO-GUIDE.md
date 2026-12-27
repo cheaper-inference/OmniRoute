@@ -164,38 +164,38 @@ Wannan yana taimaka wa OmniRoute koyon waɗanne masu samar da sabis ne suka fi d
 
 ---
 
-## Tambayoyin da Aka Fi Yi
+## Tambayoyi gama gari
 
-### "Shin koyaushe zai zaɓi samfurin da ya fi tsada?"
+### "Shin koyaushe zai ɗauki samfurin mafi tsada?"
 
-**A'a.** A tsarin asali, farashi yana wakiltar 15% ne kawai na maki. Mai samar da sabis mai araha, sauri, kuma lafiyayye zai iya fin mai tsada. Yi amfani da `auto/cheap` idan kuna son ƙara fifita farashi.
+**A'a.** Farashin shine kawai 15% na maki ta tsohuwa. Mai arha, mai sauri, mai ba da lafiya na iya doke mai tsada. Yi amfani da `auto/cheap` idan kuna son ba da fifikon farashi har ma da ƙari.
 
-### "Me zai faru idan mai samar da sabis ya daina aiki?"
+### "Idan mai bada sabis ya sauka fa?"
 
-OmniRoute zai tsallake shi ta atomatik kuma ya gwada na gaba. Idan mai samar da sabis ya ci gaba da gazawa, za a cire shi na ɗan lokaci (mintuna 5-30). Ba kwa buƙatar yin komai.
+OmniRoute ta tsallake shi ta atomatik kuma ta gwada na gaba. Idan mai bayarwa ya ci gaba da gazawa, an cire shi na ɗan lokaci (minti 5-30). Ba kwa buƙatar yin komai.
 
-### "Zan iya ganin wane mai samar da sabis aka yi amfani da shi?"
+### "Zan iya ganin wane mai bayarwa aka yi amfani da shi?"
 
-Duba taken amsa — OmniRoute yana haɗa mai samar da sabis da samfurin da aka yi amfani da su a kowace amsa.
+Bincika taken amsa — OmniRoute ya haɗa da mai bayarwa da ƙirar da aka yi amfani da su a kowace amsa.
 
-### "Shin yana koyo daga yadda nake amfani da shi?"
+### "Shin yana koya daga amfani na?"
 
-Eh! Tsarin bayar da maki yana amfani da bayanan tarihi (jinkiri, adadin kurakurai, adadin nasara) don yanke shawarwari mafi kyau a tsawon lokaci.
+Ee! Tsarin maki yana amfani da bayanan tarihi (latency, ƙimar kuskure, ƙimar nasara) don yanke shawara mafi kyau akan lokaci.
 
 ### "Mene ne bambanci tsakanin `auto` da `auto/smart`?"
 
-- `auto` — Daidaitacce, gwaji na 5%
-- `auto/smart` — Inganci a gaba (ma'auni iri ɗaya da `auto/coding`), gwaji na 10%
+- `auto` — Madaidaici, 5% bincike
+- `auto/smart` — Quality-farko (ma'auni ɗaya da `auto/coding`), bincike 10%.
 
-Yi amfani da `auto/smart` idan kuna son mafi kyawun inganci kuma ba ku damu da gwaji na lokaci-lokaci ba.
+Yi amfani da `auto/smart` lokacin da kuke son mafi kyawun inganci kuma kuna lafiya tare da bincike lokaci-lokaci.
 
-### "Zan iya tilasta amfani da takamaiman mai samar da sabis?"
+### "Zan iya tilasta wani takamaiman mai bayarwa?"
 
-Eh! Yi amfani da haɗaka mai dabarar `priority` maimakon `auto`, sannan ku aika da **ainihin sunan** haɗakar a matsayin filin `model` (misali `model: "my-combo"` — ba `auto` ba). Duba [Bayanan Fasaha](../routing/AUTO-COMBO.md) don cikakkun bayanai.
+Ee! Yi amfani da haɗe-haɗe tare da dabarun `priority` maimakon `auto`, sannan aika da haɗin gwiwar** ainihin suna** a matsayin filin `model` (misali `model: "my-combo"` — ba `auto`). Oda da aka ajiye shine wurin farawa; [dacewa da nema](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) na iya canza wace manufa aka fara gwadawa.
 
-### "Ta yaya wannan ya bambanta da round-robin?"
+### "Yaya wannan ya bambanta da zagaye-robin?"
 
-Round-robin yana bi ta kan masu samar da sabis ɗaya bayan ɗaya bisa jeri. Auto-combo yana **ba kowane mai samar da sabis maki** sannan ya zaɓi mafi kyau. Ya fi wayo — yana la'akari da lafiya, sauri, farashi, da inganci.
+Zagaye-robin ta hanyar masu samarwa cikin tsari. Haɗa kai tsaye** maki kowane mai bayarwa** kuma ya zaɓi mafi kyau. Ya fi wayo — yana la'akari da lafiya, sauri, farashi, da inganci.
 
 ---
 

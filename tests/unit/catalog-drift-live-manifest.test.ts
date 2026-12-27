@@ -50,6 +50,10 @@ test("covers the remaining November providers and the largest pools", () => {
   ]) {
     assert.ok(providers.has(provider), `Missing probe for ${provider}`);
   }
+  assert.ok(
+    !manifest.probes.some((probe) => probe.provider === "logfare"),
+    "Logfare probes must be removed with the shut-down provider"
+  );
 });
 
 test("has the spec's public JSON assertions", () => {
@@ -59,10 +63,6 @@ test("has the spec's public JSON assertions", () => {
       `Missing JSON assertions for ${provider}`
     );
   }
-  assert.ok(
-    manifest.probes.some((probe) => probe.provider === "logfare" && probe.type === "model-list"),
-    "Missing Logfare model list"
-  );
 });
 
 test("each model-list provider of the scoreboard has exactly one stats probe", () => {

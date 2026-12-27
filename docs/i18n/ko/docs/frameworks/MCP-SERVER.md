@@ -4,9 +4,9 @@
 
 ---
 
-> 라우팅, 캐시, 압축, 메모리, 스킬, 프록시, 풀, Radar 및 컨텍스트 소스 작업 전반에 걸쳐 110개의 도구를 제공하는 Model Context Protocol 서버입니다.
+> 라우팅, 캐시, 압축, 메모리, 스킬, 프록시, 풀, Radar 및 컨텍스트 소스 작업 전반에 걸쳐 129개의 도구를 제공하는 Model Context Protocol 서버입니다.
 >
-> 기준 소스: `open-sse/mcp-server/server.ts`는 `countUniqueMcpTools()`를 사용하여 **110개의 고유 도구**를 계산합니다. 여기에는 45개의 표준 정의(6개의 CCR 수명 주기 도구, 에이전트 스킬 도구 3개, `omniroute_radar_catalog`, `omniroute_x_search` 포함)와 메모리(3), 스킬(4), GitHub 스킬(3), 풀(6), 게임화(8), 플러그인(8), Notion(6), Obsidian(22), 로컬 코퍼스(3), 그리고 RTK 전용 압축 도구 2개가 포함됩니다.
+> 진실의 근원: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` 사용하여 고유한 도구 이름을 계산합니다. 이는 메모리, 기술, 에이전트 기술, GitHub 기술, 풀, 게임화, 플러그인, Notion, Obsidian, 로컬 코퍼스, 압축 및 로즈버드 모듈을 사용하여 `schemas/tools.ts` 의 정식 정의를 결합합니다. 둘 이상의 모듈에 정의된 도구는 한 번 계산됩니다. 현재 번호를 보려면 소스 체크아웃에서 `npm run facts -- --key=code.mcpTools` 실행하세요.
 
 ## 설치
 
@@ -50,6 +50,8 @@ MCP 서버는 모두 동일한 `createMcpServer()` 팩토리에서 지원되는 
 활성 HTTP 전송(`sse` 또는 `streamable-http`)은 `mcpTransport` 설정에 의해 선택됩니다. 전송을 전환하면 다른 전송의 기존 세션이 닫힙니다.
 
 ### 원격 액세스(관리 범위 우회)
+
+[Rosebud 자산 및 게임 도구에는](../providers/ROSEBUD.md) 관리 자격 증명과 로컬 또는 LAN 호출자가 필요합니다. API 키 연결 제한 사항도 적용됩니다.
 
 `/api/mcp/*` LOCAL_ONLY 계층(`src/server/authz/routeGuard.ts`)에 있습니다. 경로 가드는 루프백과 신뢰할 수 있는 개인 LAN 피어를 인식합니다. 구성된 `/api/mcp/` 우회가 활성화되고 `mcp:connect`, `manage` 또는 `admin` 와 함께 `Authorization: Bearer <api-key>` 제공하는 경우 다른 클라이언트가 전송에 도달할 수 있습니다. 인증된 대시보드 세션도 이러한 우회를 충족할 수 있습니다.
 
@@ -237,9 +239,7 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ## 관련 프레임워크 (v3.8.0)
 
-위의 MCP 도구 인벤토리(`countUniqueMcpTools()`로 계산된 고유 도구 110개)는 의도적으로
-런타임 라우팅/캐시/압축/메모리/스킬/프록시/컨텍스트 소스 작업으로 범위가 한정되어 있습니다. 인접한 두
-프레임워크가 v3.8.0에서 MCP 서버와 함께 제공되며 별도로 문서화되어 있습니다.
+위의 MCP 도구 인벤토리( `countUniqueMcpTools()` 로 계산)는 의도적으로 런타임 routing/cache/compression/memory/skills/proxy/context-source 작업으로 범위가 지정되었습니다. 두 개의 인접한 프레임워크는 v3.8.0의 MCP 서버와 함께 제공되며 별도로 문서화됩니다.
 
 ### 클라우드 에이전트
 
@@ -433,7 +433,7 @@ MCP 도구, 프롬프트 및 리소스 레지스트리는 클라이언트에 노
 
 설명 압축은 각 도구의 메타데이터를 줄입니다. **도구 카디널리티 축소**는 여기서 한 단계 더 나아가 아예 공지되는 도구의 _개수_를 줄입니다. `tools/list` 매니페스트에 더 적은 도구를 게시하면 클라이언트 모델이 도구 카탈로그에 대해 부담하는 요청당 토큰 비용("계층 5" 압축)이 감소합니다. 구현은 `open-sse/mcp-server/toolCardinality.ts`의 순수 무상태 필터(`reduceToolManifest`)이며, `createMcpServer()`(`open-sse/mcp-server/server.ts`)의 등록 루프에 연결되어 있습니다.
 
-**옵트인이며, 기본적으로 비활성화됩니다.** 필터는 두 환경 변수 중 하나 이상이 설정된 경우에만 실행됩니다. 둘 다 설정되지 않으면 110개의 모든 도구가 변경 없이 공지됩니다.
+**옵트인이며, 기본적으로 비활성화됩니다.** 필터는 두 환경 변수 중 하나 이상이 설정된 경우에만 실행됩니다. 둘 다 설정되지 않으면 129개의 모든 도구가 변경 없이 공지됩니다.
 
 | 변수             | 모드                                                                                |
 | :--------------- | :---------------------------------------------------------------------------------- |

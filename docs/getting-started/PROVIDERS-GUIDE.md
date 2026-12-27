@@ -28,6 +28,48 @@ Think of a provider like a **phone carrier**. Just as you need a phone carrier t
 See **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** for general setup instructions, limitations, troubleshooting, and provider-specific authentication guidance.
 ---
 
+## Kimi API compatibility
+
+The Moonshot Open Platform API uses the provider ID and model prefix `kimi`,
+for example `kimi/k3`. Existing `moonshot/...` requests still work.
+Kimi Code, Kimi Code API-key and Kimi Web remain separate integrations.
+
+Kimi Code and Kimi Code API-key connections can also use Kimi's Responses endpoint. Edit the
+connection and set **API protocol** to **Responses-compatible**. Connections without that choice
+keep their current protocol.
+
+On upgrade, migration `20261115232030_canonical_kimi_provider` preserves connection
+IDs, credentials and custom base URLs while merging saved API provider settings,
+routing targets, access rules and provider budgets. Historical usage and call
+logs keep their recorded names.
+Explicit Kimi settings win ordinary conflicts; manual model overrides retain
+priority. Provider token budgets retain spent usage and the stricter enabled cap.
+Model token policies keep exact scope strings, IDs, caps, schedules, counters and
+reset logs independently. Incompatible enabled provider reset schedules, conflicting
+active Kimi quota windows, or a Chaos selector conflict that would broaden account
+selection stop the migration atomically; resolve those conflicts before retrying
+the upgrade. Unreadable legacy JSON remains preserved. A stored Chaos override
+named `kimi` or `moonshot` also stops migration when a connection ID matches that
+name and another pre-upgrade connection uses the same raw provider name, including disabled overrides
+and inactive connections; rename the colliding connection or resolve the override
+before retrying.
+
+Model discovery uses the selected connection's base URL, including CN endpoints.
+Both stream and nonstream clients use upstream SSE; nonstream clients receive
+buffered JSON.
+
+## Providers used by prefix
+
+These providers use an API key connection, and their chat models need the provider prefix:
+
+- **LunaRoute** (`lunaroute/` or `lr/`) covers chat, Responses, Messages, embeddings, reranking,
+  audio transcription, image generation and image editing with one key. For example,
+  `lunaroute/glm-5.3-flash` works on `/v1/chat/completions`. Image editing accepts up to 4 reference
+  images. Its decision models are listed under
+  [Typed Decisions](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) offers `scaledown/summarize` and `scaledown/extract` on
+  `/v1/chat/completions`.
+
 ## Quick Start: Connect Your First Provider
 
 ### Optional first-run free-provider setup

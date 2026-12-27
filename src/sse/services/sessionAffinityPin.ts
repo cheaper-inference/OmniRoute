@@ -37,12 +37,14 @@ import {
   resolveSessionAffinityConnection,
 } from "@/lib/db/sessionAffinity/accountIdentity";
 import { touchConnectionLastUsed } from "@/lib/db/providers";
+import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isAccountQuotaExhausted } from "@/domain/quotaCache";
 import {
   isAccountUnavailable,
   isModelLocked,
 } from "@omniroute/open-sse/services/accountFallback.ts";
+import { isChatGPTQuotaPause } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import * as log from "../utils/logger";
 import { readHeaderValue } from "./headerReader.ts";
 
@@ -194,6 +196,21 @@ function getFirstInputText(body: unknown): string | null {
 }
 
 /**
+ * Claude Code carries its chat id inside a JSON-encoded `metadata.user_id`.
+ * Account/device ids are not sessions, so only `session_id` counts; opaque user
+ * ids, oversized values and malformed JSON return null and keep the prompt
+ * fallback.
+ */
+function extractClaudeCodeSessionKey(userId: unknown): string | null {
+  if (typeof userId !== "string" || userId.length > SESSION_KEY_MAX_INPUT_LEN) return null;
+  try {
+    return normalizeSessionKey(asRecord(JSON.parse(userId)).session_id, "claude-session");
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Derives the stable connection-affinity key for a request.
  *
  * @param body - Parsed request body containing explicit session identifiers or recognized text.
@@ -226,6 +243,9 @@ export function extractSessionAffinityKey(
     normalizeSessionKey(record.prompt_cache_key, "prompt-cache");
   if (explicitKey) return explicitKey;
 
+  const claudeSession = extractClaudeCodeSessionKey(metadata.user_id);
+  if (claudeSession) return claudeSession;
+
   const inputText = getFirstInputText(body);
   if (!inputText) return null;
   return `input:sha256:${createHash("sha256").update(inputText).digest("hex")}`;
@@ -234,7 +254,9 @@ export function extractSessionAffinityKey(
 /** Minimal structural view of a provider connection this module reads. */
 export interface AffinityPinConnection {
   id: string;
+  provider?: string | null;
   testStatus?: string | null;
+  lastErrorType?: string | null;
   rateLimitedUntil?: string | null;
   providerSpecificData?: unknown;
 }
@@ -261,7 +283,10 @@ export function formatSessionKeyForLog(sessionKey: string): string {
   return `${sessionKey.slice(0, 18)}...`;
 }
 
-function compareLruConnections(a: SessionAffinityConnection, b: SessionAffinityConnection): number {
+export function compareLruConnections(
+  a: SessionAffinityConnection,
+  b: SessionAffinityConnection
+): number {
   if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
   if (!a.lastUsedAt) return -1;
   if (!b.lastUsedAt) return 1;
@@ -346,6 +371,25 @@ function logSharedSessionAffinitySelection(
       "AUTH",
       `shared affinity winner unavailable for session_key=${formatSessionKeyForLog(sessionKey)} provider=${provider}; keeping connection ${selected.id.slice(0, 8)} without changing the shared pin`
     );
+}
+
+/** Read an active binding for Auto-Combo ordering. Dispatch still checks eligibility. */
+export async function lookupSessionAffinityConnectionId(
+  provider: string,
+  sessionKey: string | null | undefined,
+  ttlMs: number
+): Promise<string | null> {
+  if (!sessionKey || ttlMs <= 0) return null;
+  const record = liveAffinitySnapshot(
+    await getSessionAffinityStore().get(sessionKey, provider, ttlMs, undefined, { readOnly: true })
+  );
+  if (!record) return null;
+  const connection = await getCachedProviderConnectionById(record.connectionId);
+  if (!connection?.isActive) return null;
+  return (
+    resolveSessionAffinityConnection(record, [{ ...connection, id: record.connectionId }], provider)
+      ?.id ?? null
+  );
 }
 
 /**
@@ -540,6 +584,11 @@ export interface ApplySessionAffinityPinParams extends AffinityPinPredicates {
   excludedConnectionIds: Set<string>;
 }
 
+/** `reopen`: a combo may use an account that is cooling down, but not one whose plan is spent. */
+export function isPauseBlocking(row: AffinityPinConnection, reopen: boolean): boolean {
+  return (!reopen || isChatGPTQuotaPause(row)) && isAccountUnavailable(row.rateLimitedUntil);
+}
+
 /**
  * Mirrors the eligibility predicates applied later in getProviderCredentials
  * (availableConnections filter + quota policy + quota exhaustion) but scoped to
@@ -560,7 +609,7 @@ function isConnectionEligibleForAffinityPin(
     return false;
   }
   if (!allowSuppressed) {
-    if (!allowRateLimited && isAccountUnavailable(connection.rateLimitedUntil)) return false;
+    if (isPauseBlocking(connection, allowRateLimited)) return false;
     if (params.isTerminalConnectionStatus(connection)) return false;
     if (provider === "codex" && params.isCodexScopeUnavailable(connection, requestedModel)) {
       return false;
@@ -610,6 +659,7 @@ export interface ResolveForcedConnectionForPoolParams {
   excludedConnectionIds: ReadonlySet<string>;
   connections: AffinityPinConnection[];
   allowRateLimitedConnections: boolean;
+  allowSuppressedConnections?: boolean; // explicit account test: any paused account may be used
   bypassQuotaPolicy: boolean;
   isQuotaExhausted: (connectionId: string) => boolean;
   isQuotaPolicyBlocked: (connection: AffinityPinConnection) => boolean;
@@ -634,7 +684,10 @@ export function resolveForcedConnectionForCredentialPool(
   const forcedConn = params.connections.find((conn) => conn.id === forced);
   if (!forcedConn) return null;
 
-  if (!params.allowRateLimitedConnections && isAccountUnavailable(forcedConn.rateLimitedUntil)) {
+  if (
+    !params.allowSuppressedConnections &&
+    isPauseBlocking(forcedConn, params.allowRateLimitedConnections)
+  ) {
     return null;
   }
   if (params.isQuotaExhausted(forced)) return null;

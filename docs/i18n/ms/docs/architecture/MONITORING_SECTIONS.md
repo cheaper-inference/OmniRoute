@@ -26,21 +26,19 @@ Pemantauan     ← DISUSUN SEMULA (Kumpulan B, pelan 16)
 
 ---
 
-## Bahagian Kos (baharu, tahap 1)
+## Bahagian kos (baharu, tahap 1)
 
 Awalan laluan: `/dashboard/costs/`
 
-| Item                 | URL                                  | Penerangan                                              |
-| -------------------- | ------------------------------------ | ------------------------------------------------------- |
-| Gambaran Keseluruhan | `/dashboard/costs`                   | Papan pemuka kos teragregat (dipindahkan dari Analitik) |
-| Harga                | `/dashboard/costs/pricing`           | Jadual harga bagi setiap model                          |
-| Belanjawan           | `/dashboard/costs/budget`            | Ambang belanjawan + makluman                            |
-| Perkongsian Kuota    | `/dashboard/costs/quota-share`       | Kumpulan Perkongsian Kuota + penggunaan                 |
-| Konfigurasi Pelan    | `/dashboard/costs/quota-share/plans` | Penggantian pelan bagi setiap penyedia                  |
+| item                  | URL                                  | Penerangan                                             |
+| --------------------- | ------------------------------------ | ------------------------------------------------------ |
+| Gambaran keseluruhan  | `/dashboard/costs`                   | Papan pemuka kos agregat (dialihkan daripada Analitis) |
+| penentuan harga       | `/dashboard/costs/pricing`           | Jadual harga setiap model                              |
+| Bajet                 | `/dashboard/costs/budget`            | Makluman + ambang belanjawan                           |
+| Perkongsian Kuota     | `/dashboard/costs/quota-share`       | Kongsi Kuota mengumpulkan penggunaan +                 |
+| Konfigurasi Rancangan | `/dashboard/costs/quota-share/plans` | Pelan per-pembekal mengatasi                           |
 
-**Rasional**: Harga, Belanjawan dan Perkongsian Kuota sebelum ini berada di bawah
-`Pemantauan > Parameter Kos`. Memindahkannya ke bahagian peringkat atas khusus
-memudahkan item tersebut ditemukan tanpa perlu menavigasi melalui alat kebolehcerapan.
+**Rasional** : Harga, Belanjawan dan Perkongsian Kuota sebelum ini berada di bawah `Monitoring > Costs Parameters`. Mengalihkannya ke bahagian peringkat atas yang berdedikasi menjadikan mereka boleh ditemui tanpa menavigasi melalui alatan kebolehmerhatian.
 
 ---
 
@@ -74,44 +72,38 @@ Pemantauan
 
 ---
 
-## Aktiviti berbanding Log Audit
+## Aktiviti lwn Log Audit
 
-Kedua-duanya kini berbeza:
+Kedua-dua ini kini berbeza:
 
-| Dimensi                  | Aktiviti (`/dashboard/activity`)                                           | Log Audit (`/dashboard/audit`)            |
-| ------------------------ | -------------------------------------------------------------------------- | ----------------------------------------- |
-| **Tujuan**               | Suapan peristiwa untuk pengguna ("perkara yang berlaku baru-baru ini")     | Log pematuhan / keselamatan               |
-| **Sumber data**          | `GET /api/compliance/audit-log?level=high`                                 | `GET /api/compliance/audit-log?level=all` |
-| **Format**               | Garis masa, dikumpulkan mengikut hari, kata kerja + ikon yang mudah dibaca | Jadual berhalaman padat, 50/halaman       |
-| **Penapis**              | Kategori jenis peristiwa                                                   | Tindakan, keterukan, pelaku, julat tarikh |
-| **Eksport**              | Tidak tersedia                                                             | Eksport JSON                              |
-| **Penapis pelaku**       | Tidak berkenaan                                                            | Boleh ditapis mengikut pelaku             |
-| **Peristiwa dipaparkan** | Tindakan peringkat tinggi sahaja (senarai dibenarkan)                      | Semua peristiwa audit                     |
+| Dimensi                        | Aktiviti (`/dashboard/activity`)                                              | Log Audit (`/dashboard/audit`)            |
+| ------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| **Tujuan**                     | Suapan acara yang dihadapi pengguna ("apa yang berlaku baru-baru ini")        | Log pematuhan / keselamatan               |
+| **Sumber data**                | `GET /api/compliance/audit-log?level=high`                                    | `GET /api/compliance/audit-log?level=all` |
+| **Format**                     | Garis masa, dikumpulkan mengikut hari, kata kerja boleh dibaca manusia ikon + | Jadual muka surat padat, 50/page          |
+| **Penapis**                    | Kategori jenis acara                                                          | Aksi, keterukan, pelakon, julat tarikh    |
+| **Eksport**                    | Tidak tersedia                                                                | JSON eksport                              |
+| **Penapis pelakon**            | Tidak berkenaan                                                               | Boleh ditapis oleh pelakon                |
+| **Peristiwa yang ditunjukkan** | Tindakan peringkat tinggi sahaja (senarai dibenarkan)                         | Semua acara audit                         |
 
-### Senarai tindakan peringkat tinggi yang dibenarkan
+### Senarai dibenarkan Tindakan Peringkat Tinggi
 
-Ditakrifkan dalam `src/lib/audit/highLevelActions.ts`. Mengawal peristiwa yang muncul dalam
-suapan Aktiviti. Senarai yang dibenarkan merangkumi:
+Ditakrifkan dalam `src/lib/audit/highLevelActions.ts`. Mengawal acara yang muncul dalam suapan Aktiviti. Senarai yang dibenarkan termasuk:
 
-- Peristiwa tambah/alih keluar/uji penyedia
-- Cipta/kemas kini/padam kombo
-- Kitaran hayat kunci API (cipta, batalkan, putar)
-- Ambang belanjawan dicapai
-- Log masuk/log keluar pengesahan
-- Penciptaan sesi ejen awan
-- Pendaftaran alat MCP
-- Cipta/padam webhook
-- Perubahan kumpulan/pelan kuota (tindakan `quota.*`, Kumpulan B)
-- Peristiwa platform (kemas kini, kerahkan)
-- Pasang/alih keluar kemahiran
+- Bukti kelayakan penyedia dibuat, digunakan, dikemas kini, dibatalkan, diimport atau dieksport dan cubaan SSRF disekat
+- kunci API dicipta, dijana semula, dipadamkan, diharamkan, dinyahlarang, diaktifkan atau dinyahaktifkan dan perubahan skop
+- Kombo yang hilang atau masih menggunakan model yang meninggalkan katalog pembekal, ditemui oleh penyegerakan model. Mencipta, mengedit dan memadam kombo tidak merekodkan acara
+- Log masuk kata laluan, kebanyakan percubaan yang gagal dan log keluar. Acara `auth.passkey.*`, `auth.mfa.*` dan `cli.connect.*` hanya dalam Log Audit
+- Kemas kini tetapan, termasuk yang gagal
+- Webhook create/update/delete
+- Kumpulan kuota, rancang dan perubahan stor ( tindakan `quota.*`, Kumpulan B)
+- Segerakkan token yang dibuat atau dibatalkan dan mendedahkan kunci API perkhidmatan
 
 Peristiwa yang tiada dalam senarai ini hanya muncul dalam Log Audit.
 
 ### Menambah tindakan peringkat tinggi baharu
 
-Edit `src/lib/audit/highLevelActions.ts` dan tambahkan rentetan tindakan pada
-`HIGH_LEVEL_ACTIONS`. Ini memerlukan PR (senarai tersebut ialah kod, bukan boleh dikonfigurasikan melalui DB).
-Ikon yang sepadan boleh ditambahkan pada `src/lib/audit/activityIcons.ts`.
+Edit `src/lib/audit/highLevelActions.ts` dan tambah rentetan tindakan pada `HIGH_LEVEL_ACTIONS`. Ini memerlukan PR (senarai adalah kod, bukan DB-configurable). Ikon yang sepadan boleh ditambah pada `src/lib/audit/activityIcons.ts`.
 
 ---
 

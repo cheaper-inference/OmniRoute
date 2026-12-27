@@ -1,4 +1,5 @@
 import type { FieldCategory } from "./sseTextTransform";
+import { IN_PLACE_METADATA_KEYS } from "./sseMetadataKeys";
 
 // A semantic category is not a wire identity: these two fields may coexist.
 export type BufferedField = FieldCategory | "reasoning_content";
@@ -13,6 +14,23 @@ export interface TextBufferStore {
 }
 
 type Choice = { index?: number; delta: Record<string, unknown> };
+
+/** Keep the end of a summary in the same detail, never in the answer or delta.reasoning. */
+function drainDetailTails(store: TextBufferStore, index: number, delta: Choice["delta"]): void {
+  const details: Array<Record<string, unknown>> = [];
+  for (const [key, buffers] of store.takeAll()) {
+    if (!buffers.reasoning || !key.startsWith(`${index}_0:detail:`)) continue;
+    const [, , recordIndex, field] = key.split(":");
+    const detail: Record<string, unknown> = {
+      type: "reasoning.summary",
+      [field]: buffers.reasoning,
+    };
+    if (recordIndex !== "") detail.index = Number(recordIndex);
+    details.push(detail);
+    buffers.reasoning = "";
+  }
+  if (details.length) delta.reasoning_details = details;
+}
 
 function drainChoice(store: TextBufferStore, choice: Choice): void {
   const choiceIndex = choice.index ?? 0;
@@ -29,6 +47,7 @@ function drainChoice(store: TextBufferStore, choice: Choice): void {
     buf.toolArgs = "";
   }
   if (calls.length) choice.delta.tool_calls = calls;
+  drainDetailTails(store, choiceIndex, choice.delta);
 }
 
 /** Emit only held-back tails, never a previously emitted delta or finish/usage frame. */
@@ -39,8 +58,10 @@ export function flushOpenAiTextBuffers(
   const finalJson = JSON.parse(JSON.stringify(lastJson)) as {
     choices: Array<{ index?: number }>;
     usage?: unknown;
+    [key: string]: unknown;
   };
   delete finalJson.usage;
+  for (const key of IN_PLACE_METADATA_KEYS) delete finalJson[key];
   const choices: Choice[] = finalJson.choices.map((c) =>
     typeof c.index === "number" ? { index: c.index, delta: {} } : { delta: {} }
   );

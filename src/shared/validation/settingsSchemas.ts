@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import { OIDC_REVALIDATION_MAX_MINUTES } from "@/shared/utils/oidcSession";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
@@ -19,6 +20,10 @@ import { HIDEABLE_SIDEBAR_GROUP_IDS } from "@/shared/constants/sidebarGroupVisib
 import { HIDEABLE_SIDEBAR_ITEM_IDS, SIDEBAR_SECTIONS } from "@/shared/constants/sidebarVisibility";
 import { ACCOUNT_FALLBACK_STRATEGY_VALUES } from "@/shared/constants/routingStrategies";
 import { RESPONSES_PREVIOUS_RESPONSE_ID_MODES } from "@/shared/constants/responsesPreviousResponseId";
+import {
+  REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES,
+  REVOKED_CREDENTIAL_FAILOVER_MODES,
+} from "@/shared/constants/revokedCredentialFailover";
 import {
   VIDEO_BRIDGE_TIMEOUT_MAX_MS,
   VIDEO_BRIDGE_TIMEOUT_MIN_MS,
@@ -167,6 +172,22 @@ const operatorErrorReasonSchema = z.enum([
   "unknown",
 ]);
 
+/**
+ * ACP custom agent definitions (settings key `customAgents`). /api/acp/agents writes them and a
+ * settings import restores them; PATCH /api/settings does not accept them.
+ */
+export const customAgentsSettingSchema = z.array(
+  z.object({
+    id: z.string().max(50),
+    name: z.string().max(100),
+    binary: z.string().max(200),
+    versionCommand: z.string().max(300),
+    providerAlias: z.string().max(50),
+    spawnArgs: z.array(z.string().max(200)),
+    protocol: z.enum(["stdio", "http"]),
+  })
+);
+
 export const updateSettingsSchema = z.object({
   connectionTestPrompt: z.string().trim().min(1).max(CONNECTION_TEST_PROMPT_MAX_LENGTH).optional(),
   /** #13917: per-request proxy bulk-import ceiling; resolved by resolveProxyBulkImportLimit. */
@@ -195,6 +216,13 @@ export const updateSettingsSchema = z.object({
   oidcRedirectPath: z.string().max(500).optional(),
   oidcAllowedSubjects: z.array(z.string().max(200)).optional(),
   oidcAdmissionClaim: oidcAdmissionClaimSchema.nullable().optional(),
+  /** Minutes between provider checks of an OIDC dashboard session. 0 (default) = never. */
+  oidcSessionRevalidationMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(OIDC_REVALIDATION_MAX_MINUTES)
+    .optional(),
   // Entra ID SSO for /v1/*. Separate from the oidc* block above: that gates the
   // dashboard with an id_token audienced to the client_id, this gates the API
   // with an access token audienced to a custom scope. See docs/security/ENTRA_SSO.md.
@@ -473,6 +501,32 @@ export const updateSettingsSchema = z.object({
     )
     .optional(),
   /**
+   * Opt-in: where a request may fail over after its account answers with a
+   * revocation-class 401 (token invalidated/revoked, refresh token rejected,
+   * account deactivated). Absent or "any-account" keeps the default failover;
+   * "other-workspace" skips accounts of the same workspaceId; "none" returns the
+   * 401 without trying another account of the provider. `providers` overrides
+   * `mode` per provider id. Kept out of `providerStrategies` because the routing
+   * card rewrites those entries with its own fields only.
+   * See src/shared/constants/revokedCredentialFailover.ts.
+   */
+  revokedCredentialFailover: z
+    .object({
+      mode: z.enum(REVOKED_CREDENTIAL_FAILOVER_MODES).optional(),
+      providers: z
+        .record(z.string().trim().min(1).max(100), z.enum(REVOKED_CREDENTIAL_FAILOVER_MODES))
+        .refine(
+          (providers) =>
+            Object.keys(providers).length <= REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES,
+          {
+            message: `revokedCredentialFailover.providers: at most ${REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES} entries`,
+          }
+        )
+        .optional(),
+    })
+    .strict()
+    .optional(),
+  /**
    * Operator-declared per-provider error rules. Consulted BEFORE the built-in
    * `providerRuleRegistry` in open-sse/config/providerErrorRules.ts so an
    * operator can add a scope/cooldown/reason override for a provider without
@@ -616,26 +670,15 @@ export const updateSettingsSchema = z.object({
   // Gemini through Antigravity only; default off and no explicit cache resources.
   geminiPromptCacheMode: z.enum(["off", "implicit"]).optional(),
   antigravitySignatureCacheMode: z.enum(signatureCacheModeValues).optional(),
+  semanticCacheEnabled: z.boolean().optional(),
   antigravityCreditsMode: z.enum(ANTIGRAVITY_CREDITS_MODES).optional(),
   // Adaptive Volume Routing
   adaptiveVolumeRouting: z.boolean().optional(),
   // Usage token buffer — safety margin added to reported prompt/input token counts.
   // Prevents CLI tools from overrunning context windows. Set to 0 to disable.
   usageTokenBuffer: z.number().int().min(0).max(50000).optional(),
-  // Custom CLI agent definitions for ACP
-  customAgents: z
-    .array(
-      z.object({
-        id: z.string().max(50),
-        name: z.string().max(100),
-        binary: z.string().max(200),
-        versionCommand: z.string().max(300),
-        providerAlias: z.string().max(50),
-        spawnArgs: z.array(z.string().max(200)),
-        protocol: z.enum(["stdio", "http"]),
-      })
-    )
-    .optional(),
+  // ACP custom agents (customAgents) are not a PATCH key: /api/acp/agents is their only writer,
+  // and a stored agent's binary runs when the ACP agents list is read.
   // SkillsMP marketplace API key
   skillsmpApiKey: z.string().max(200).optional(),
   // Active skills provider (single source of truth for skills page)

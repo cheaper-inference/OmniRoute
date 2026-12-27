@@ -8,11 +8,11 @@
 
 |                           |                                                                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Wụnye ( koodu VS )**    | [Ahịa → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
+| **Wụnye (koodu VS )**     | [Ahịa → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
 | **Wụnye (Mepee VSX)**     | [Mepee VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — chọrọ onye na-eweta ụdị asụsụ dakọtara yana APIs nkata |
 | **Isi mmalite / mbipụta** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **choro**                 | Koodu VS 1.104 + (1.122 + iji ya na-enweghị nbanye GitHub ma ọ bụ atụmatụ Copilot )                                           |
-| **Ntọhapụ dị ugbu a**     | OmniCopilot v1.5.3 na ụlọ ahịa abụọ ahụ (wepụtara 2026-11-29)                                                                 |
+| **Ntọhapụ dị ugbu a**     | OmniCopilot v1.5.5 na ụlọ ahịa abụọ ahụ (wepụtara 2026-12-13)                                                                 |
 
 Chekwaa nseta ihuenyo** 2026-12-02 (13:25 UTC)** , mwepụta ugbu a:** 54,469 nrụnye ebe ahịa** na** 23,856 Mepee nbudata VSX** . Ndị a bụ metrik ụlọ ahịa dị iche iche, ọ bụghị ọnụ ọgụgụ onye ọrụ jikọtara ọnụ. Isi mmalite: [Ebe ahịa](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) na [Mepee VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

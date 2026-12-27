@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 type AgentBinding = {
   agentId: string | null;
@@ -83,10 +84,10 @@ function useAgentLoad(editor: Editor) {
     const controller = new AbortController();
     const version = ++requestVersionRef.current;
     const ownsRequest = () => !controller.signal.aborted && requestVersionRef.current === version;
-    function applyResponse(response: Response, body: AgentBinding & { error?: string }) {
+    function applyResponse(response: Response, body: AgentBinding & { error?: unknown }) {
       if (!ownsRequest()) return;
       if (!response.ok) {
-        setError(body.error ?? "Request failed");
+        setError(extractApiErrorMessage(body, "Request failed"));
         return;
       }
       setError("");
@@ -98,7 +99,7 @@ function useAgentLoad(editor: Editor) {
 
     const request = fetch(endpoint, { signal: controller.signal }).then(async (response) => ({
       response,
-      body: (await response.json()) as AgentBinding & { error?: string },
+      body: (await response.json()) as AgentBinding & { error?: unknown },
     }));
     void request.then(
       ({ response, body }) => applyResponse(response, body),
@@ -141,10 +142,10 @@ async function send(
       headers: body ? { "content-type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
-    const next = (await response.json()) as AgentBinding & { error?: string };
+    const next = (await response.json()) as AgentBinding & { error?: unknown };
     if (!ownsRequest()) return;
     if (!response.ok) {
-      setError(next.error ?? "Request failed");
+      setError(extractApiErrorMessage(next, "Request failed"));
       return;
     }
     setError("");

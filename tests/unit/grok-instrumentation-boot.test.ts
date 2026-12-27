@@ -150,6 +150,7 @@ function bootHarness({
     getProviderNodes: () => [],
     getProviderConnections: () => [],
     clearStaleCrashCooldowns: () => ({ cleared: 0 }),
+    clearCoolingForOptedOutConnections: () => ({ cleared: 0 }),
     getProviderConnectionById: (id: string) => {
       assert.equal(id, "conn-1");
       events.push("resolved");

@@ -49,6 +49,11 @@ export interface ChatCoreErrorResult {
   originalError?: unknown;
   rawMessage?: string;
   upstreamHeaders?: Headers;
+  /**
+   * Raw headers of a streamed failure, for the Claude quota-scope decision only. A separate field:
+   * `upstreamHeaders` is read as proof that an upstream answered (customNodeReplayPolicy.ts).
+   */
+  rawUpstreamHeaders?: Headers;
   upstreamErrorBody?: unknown;
 }
 
@@ -149,7 +154,13 @@ export interface ToolCall {
 }
 
 export interface ExecutionContext {
+  /** The memory and skills owner; "local" when the request has no key or opts out of memory. */
   apiKeyId: string;
+  /**
+   * The API key that sent the request, or null for a keyless request. Unlike apiKeyId it is set
+   * even when the request opts out of memory, so hosted search scope and cost follow the key.
+   */
+  requestApiKeyId?: string | null;
   sessionId: string;
   requestId: string;
   requestIdentity?: string;
@@ -218,6 +229,12 @@ export interface NonStreamingClientTranslateInput {
   customToolNames?: ReadonlySet<string>;
   requestToolIdentityMap: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope: string | null;
+  /**
+   * Canonical requested model used by the read-side translation (before aliases or
+   * effort variants change the upstream model). Reasoning replay capture keys and
+   * validates entries against this value so writes and reads match. Defaults to `model`.
+   */
+  reasoningCacheModel?: string;
   /** Never retain reasoning from a response that may echo video transcript cues. */
   videoTranscriptSensitive?: boolean;
   clientHeaders: Headers | Record<string, unknown> | null;

@@ -196,7 +196,12 @@ it("supports dismissing a widget without a value", async () => {
 async function agentHarness(
   existing = true,
   leased = false,
-  opts: { tokenError?: boolean; tokenThrows?: string; manageError?: string } = {}
+  opts: {
+    tokenError?: boolean;
+    tokenThrows?: string;
+    manageError?: string;
+    denyManagement?: boolean;
+  } = {}
 ) {
   const admin = await import("../../src/lib/grokBotAgentAdmin.ts");
   // The real sanitizer, not a pass-through: a stub here would make the
@@ -207,8 +212,22 @@ async function agentHarness(
   const modules: Record<string, unknown> = {
     "next/server": { NextResponse },
     "@/shared/validation/grokBotSchemas": schemas,
+    "@/lib/api/requireManagementAuth": {
+      requireManagementAuth: async (request: Request, options: { alwaysRequireAuth?: boolean }) => {
+        assert.equal(options?.alwaysRequireAuth, true);
+        if (!opts.denyManagement) return null;
+        events.push("denied:" + request.method);
+        return NextResponse.json(
+          { error: { message: "Authentication required" } },
+          { status: 401 }
+        );
+      },
+    },
     "@/lib/exclusiveLeaseIsolation": {
-      isConnectionUnavailableToAuxiliaryActivity: async () => leased,
+      isConnectionUnavailableToAuxiliaryActivity: async () => {
+        if (opts.denyManagement) events.push("lease");
+        return leased;
+      },
     },
     "@/lib/db/readCache": {
       getCachedProviderConnectionById: async () => {
@@ -298,6 +317,29 @@ async function agentHarness(
         params: Promise.resolve({ id: "connection" }),
       }),
   };
+}
+
+it("requires management access for the agent even when login is optional", async () => {
+  const { isAlwaysProtectedPath } = await import("../../src/server/authz/routeGuard.ts");
+  const path = "/api/providers/account-1/grok-bot-agent";
+  assert.equal(isAlwaysProtectedPath(path), true);
+  assert.equal(isAlwaysProtectedPath(path + "/"), true);
+  assert.equal(isAlwaysProtectedPath(path + "-other"), false);
+  assert.equal(isAlwaysProtectedPath("/api/providers/account-1/models"), false);
+});
+
+for (const method of ["GET", "POST", "DELETE"]) {
+  it(method + " returns the management denial before lease or provider access", async () => {
+    const h = await agentHarness(true, true, { denyManagement: true });
+    const response = await (method === "GET"
+      ? h.get()
+      : method === "POST"
+        ? h.post("{}")
+        : h.remove());
+    assert.equal(response.status, 401);
+    assert.deepEqual(h.events, ["denied:" + method]);
+    assert.equal(h.calls.length, 0);
+  });
 }
 
 it("asks for re-auth instead of an opaque failure when the token is spent", async () => {

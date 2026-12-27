@@ -8,7 +8,7 @@
 
 OmniRoute na-ekpughere usoro nka nka nke na-enye ohere ka ụdị asụsụ (na ndị na-arụ ọrụ) mepụta ike reusable — site na faịlụ faịlụ na arịrịọ HTTP na mkpochapụ koodu igbe na njiri mara nka ahịa.
 
-Nkà bụ ngalaba arụrụ arụrụ arụrụ arụrụ. OmniRoute nwere ike igbanye nka dị ka nkọwa ngwá ọrụ n'ime arịrịọ ọpụpụ, gbochie oku ngwá ọrụ na-alọghachi site na ihe nlereanya ahụ, mee ka onye na-ahụ maka ihe dabara adaba, ma nyeghachi nsonaazụ ya na ihe nlereanya ka mkparịta ụka ahụ wee gaa n'ihu. Ihe nlereanya ahụ anaghị ahụ mmejuputa — naanị ngwa ngwa ngwa.
+Nkà bụ ngalaba arụrụ arụrụ arụrụ arụrụ. OmniRoute nwere ike ịgbanye nkà dị ka nkọwa ngwá ọrụ n'ime arịrịọ ndị na-apụ apụ, na-egbochi oku ngwá ọrụ na-alọghachi site na ihe nlereanya ahụ, na-agba ọsọ onye na-ahụ maka ya, na, na arịrịọ ndị na-abụghị nkwanye na ntinye aka nke ihe nkesa nwere agbanyere, nyeghachi nsonaazụ ya na ihe nlereanya ka mkparịta ụka ahụ nwee ike ịga n'ihu (lee [Streaming na Ngwongwo Ngwá Ọrụ nke Server nwe](#streaming-and-the-server-owned-tool-loop) ). Ihe nlereanya ahụ anaghị ahụ mmejuputa — naanị ngwa ngwa ngwa.
 
 ---
 
@@ -34,43 +34,44 @@ Maka katalọgụ nka onye nnọchi anya, generator, ngwaọrụ MCP, na nka A2A
 
 ---
 
-## Echiche ndị bụ isi
+## Echiche
 
-### Ebe Skills Si Abịa
+### Isi mmalite nka
 
-Ebe atọ skills si abịa na-ebikọ n’otu registry ahụ:
+Isi mmalite nka atọ dị n'otu ndekọ aha:
 
-1. **Skills arụnyere n’ime sistemụ** (`src/lib/skills/builtins.ts`) — na-eso OmniRoute abịa. Ha na-ekpuchi ọnọdụ ndị a na-ahụkarị:
-   - `file_read`, `file_write` — workspace sandbox maka API key ọ bụla n’okpuru `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP a na-ezipụ site na `safeOutboundFetch` nwere `guard: "public-only"`
-   - `web_search` — provider ọchụchọ enwere ike ịgbanwe, nwere caching (`executeWebSearch`)
-   - `eval_code` — mmejuputa `node` ma ọ bụ `python` n’ime sandbox Docker
-   - `execute_command` — iwu shell a na-eme n’ime sandbox Docker
-   - `browser` — ntọala scaffolding nke Playwright na-akwado, agbanyụrụ ya na ndabara (`builtin/browser.ts`)
-2. **SkillsMP** (Ahịa OmniRoute) — a na-eweta ya site na `https://skillsmp.com/api/v1/skills/search`. Ọ chọrọ `skillsmpApiKey` na Settings.
-3. **SkillsSH** (katalọgụ obodo `skills.sh`) — a na-eweta ya site na `https://skills.sh/api/search`. Ọ dịghị auth achọrọ; a na-adọta ọdịnaya SKILL.md site na GitHub raw.
+1. **Nka arụnyere** (`src/lib/skills/builtins.ts`) — jiri OmniRoute buo ya . Kpuchie ikpe ndị a na-ahụkarị:
+   - `file_read`, `file_write` — per-API-igodo ọrụ igbe n'okpuru `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — ọpụpụ HTTP site na `safeOutboundFetch` ya na `guard: "public-only"`
+   - `web_search` — onye na-eweta ihe nchọta nwere ike iji caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` or `python` execution
+   - `execute_command` — Docker-sandboxed shei iwu
+2. **SkillsMP** (ebe ahịa OmniRoute ) — ewepụtara na `https://skillsmp.com/api/v1/skills/search`. Achọrọ `skillsmpApiKey` na Ntọala.
+3. **SkillsSH** ( katalọgụ obodo `skills.sh` ) — ewepụtara na `https://skills.sh/api/search`. Enweghị nyocha achọrọ; ọdịnaya SKILL.md ewepụtara na GitHub raw.
 
-Otu "active provider" na-achịkwa katalọgụ dashboard na-esi wụnye (`src/lib/skills/providerSettings.ts`). Gbanwee ya n’okpuru **Settings → Memory & Skills**. Ndabara: `skillsmp`.
+Otu "onye na-eweta ọrụ" na-achịkwa nke na-edepụta dashboard site na (`src/lib/skills/providerSettings.ts`). Gbanwee ya n'okpuru** Ntọala → Ebe nchekwa & Nkà** . Emepụtara: `skillsmp`.
 
-### Njirimara Skill
+### Njirimara nka
 
-A na-eji `name@version` dịka key maka skills n’ime registry dị na memory (`src/lib/skills/registry.ts`). Version ga-abụrịrị semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` na-aghọta constraints `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, na exact-match.
+A na-eji `name@version` kpuchido nka na ndekọ ebe nchekwa (`src/lib/skills/registry.ts`). Ụdị ga-abụrịrị semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` ghọtara `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, na mmachi egwuregwu kpọmkwem.
 
-### Ụdị Skill
+### Ụdị nka
 
-Skill ọ bụla nwere runtime mode nke na-achịkwa mgbe a ga-etinye ya:
+Nkà ọ bụla nwere ụdị oge ịgba ọsọ na-achịkwa mgbe etinyere ya:
 
-| Mode   | Omume                                                                                                             |
-| ------ | ----------------------------------------------------------------------------------------------------------------- |
-| `on`   | A na-etinye ya mgbe niile dịka nkọwa ngwá ọrụ                                                                     |
-| `off`  | A naghị etinye ya ma ọlị, a pụghịkwa ime ya                                                                       |
-| `auto` | A na-enye ya akara megide arịrịọ na-abata; a na-etinye ya naanị ma ọ bụrụ na akara ≥ `AUTO_MIN_SCORE` (ndabara 3) |
+| Ụdị    | Omume                                                                                         |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `on`   | A na-agbanye ọgwụ mgbe niile dị ka nkọwa ngwaọrụ                                              |
+| `off`  | Agbanyeghi ya ogwu, enweghi ike ime ya                                                        |
+| `auto` | Akara akara megide arịrịọ mbata; ịgbanye naanị ma ọ bụrụ akara ≥ `AUTO_MIN_SCORE` (ndabara 3) |
 
-`auto` bụ ndabara maka skills ndị e si n’ahịa wụnye. `enabled=true` na `mode="off"` ọnụ pụtara "edebanyere aha mana ọ naghị arụ ọrụ" — ịgbanwe `enabled` site na kọlụm legacy na-akwalitekwa `mode` ka codepaths ochie wee nọgide na-arụkọ ọrụ n’otu ụzọ (`src/app/api/skills/[id]/route.ts`).
+`auto` bụ ndabara maka nka arụnyere n'ahịa. `enabled=true` na `mode="off"` ọnụ pụtara "edebanyere aha mana anaghị arụ ọrụ" — toggling `enabled` site na kọlụm nketa na-akụkwa `mode` ka ụzọ ndị okenye na-anọ na-agbanwe agbanwe (`src/app/api/skills/[id]/route.ts`).
 
-### Ọnọdụ (mmejuputa)
+A na-agbanye nkà naanị n'ime arịrịọ na OmniRoute na-agba ọsọ na-abụghị nkwanye, ya mere arịrịọ na `"stream": true` anaghị enweta nke ọ bụla, n'agbanyeghị ụdị ahụ. Hụ [gụgharia na loop ngwa ọrụ nwe nke nkesa](#streaming-and-the-server-owned-tool-loop).
 
-A na-esochi mmejuputa skill na tebụl `skill_executions` site na statuses ndị a (`src/lib/skills/types.ts`):
+### Ọnọdụ (mmegbu)
+
+A na-enyocha ogbugbu nka na tebụl `skill_executions` nwere ọnọdụ ndị a (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache Registry
+### Cache ndekọ
 
-`SkillRegistry` bụ singleton nwere cache TTL nke sekọnd 60 (`registry.ts:14`). `loadFromDatabase()` bụ idempotent ma na-ewepụ oku ndị na-eme n’otu oge ugboro abụọ site na `pendingLoad`. Edemede ọ bụla (`register`/`unregister`/`unregisterById`) na-eme ka cache ghara ịdị irè. Jiri `getSkillVersions(name)` na `resolveVersion(name, constraint)` chọọ versions.
+`SkillRegistry` bụ singleton nwere oghere TTL nke abụọ (`registry.ts:14`). `loadFromDatabase()` bụ onye nwere ike ma wepụ oku n'otu oge site na `pendingLoad`. Edemede ọ bụla (`register`/`unregister`/`unregisterById`) na-emebi cache ahụ. Chọta nsụgharị site na `getSkillVersions(name)` na `resolveVersion(name, constraint)`.
 
-### Ntinye Na-eburu Provider n’Uche
+### Ịgbanye onye na-ahụ maka ihe
 
-`injectSkills()` dị na `src/lib/skills/injection.ts` bụ ebe mbata nke na-agbanwe skills ndị edebanyere aha ka ha bụrụ nkọwa ngwá ọrụ dabara na provider:
+`injectSkills()` na `src/lib/skills/injection.ts` bụ ebe ntinye na-atụgharị nka edebanyere aha ka ọ bụrụ nkọwa ngwa ọrụ akọwapụtara nke ndị na-eweta:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-A na-edekọ aha ngwa ọrụ ahụ dịka `name@version` ka onye njikwa ahụ nwee ike ịhọrọ ụdị ziri ezi mgbe model ahụ kpọghachiri ya.
+A na-edobe aha ngwá ọrụ dị ka `name@version` ka onye na-ahụ maka ya nwee ike ịhọrọ ụdị ziri ezi mgbe ihe nlereanya na-akpọghachi ya.
 
-### Ntụnye Akara AUTO
+### AUTO akara
 
-Mgbe `mode="auto"`, a na-atụnyere akara nka ọ bụla a họpụtara na ọnọdụ arịrịọ ahụ (`scoreAutoSkill()` n'ime `injection.ts`):
+Mgbe `mode="auto"`, onye ọ bụla na-azọ ọkwa a na-enweta akara megide ọnọdụ arịrịọ (`scoreAutoSkill()` na `injection.ts`):
 
-| Ihe ngosi                                              | Akara        |
-| ------------------------------------------------------ | ------------ |
-| Aha nka pụtara kpọmkwem n'ime ọnọdụ ahụ                | +6           |
-| Token aha ọ bụla dabara na token ọnọdụ                 | +2           |
-| Mpekere tag ọ bụla dabara na ọnọdụ                     | +3           |
-| Token nkọwa ọ bụla dabara na ọnọdụ                     | +1           |
-| Ihe kpatara ndabere dabara na token aha                | +2 kwa token |
-| Ihe kpatara ndabere dabara na tag                      | +2 kwa token |
-| Ntuziaka provider dị na tags dabara na provider arịrịọ | +2 / −2      |
+| Signal                                                 | Isi ihe       |
+| ------------------------------------------------------ | ------------- |
+| Aha nka na-egosi okwu ọnụ na onodu ya                  | +6            |
+| Token aha ọ bụla dabara na akara okirikiri             | +2            |
+| eriri mkpado ọ bụla dabara na ọnọdụ                    | +3            |
+| Nkọwa nkọwa ọ bụla dabara na ọnọdụ                     | +1            |
+| Ihe ndabere ndabere dabara akara akara aha             | + 2 kwa token |
+| Ihe kpatara ndabere dabara na mkpado                   | + 2 kwa token |
+| Ntụnye ndị na-eweta na mkpado dakọtara na-eweta arịrịọ | +2 / −2       |
 
-A na-etinye nka `AUTO_MAX_SKILLS = 5` kachasị elu nwere `score >= AUTO_MIN_SCORE = 3`. A na-ekpebi ndị nwere otu akara site na `installCount` (site n'elu ruo n'ala), emesịa site n'usoro mkpụrụedemede nke aha (`injection.ts:225-235`).
+A na-agbanye nkà `AUTO_MAX_SKILLS = 5` kachasị na `score >= AUTO_MIN_SCORE = 3`. A na-agbaji njikọ site `installCount` (desc), emesia aha mkpụrụedemede (`injection.ts:225-235`).
 
-### Ịkwụsị Oku Ngwa Ọrụ N'etiti
+### Ntinye oku akụrụngwa
 
-Onye njikwa nkata na-akpọ `handleToolCallExecution()` dị na `src/lib/skills/interception.ts` mgbe upstream weghachiri nzaghachi na-akpọ ngwa ọrụ:
+`handleToolCallExecution()` na `src/lib/skills/interception.ts` bụ onye na-ahụ maka nkata na-akpọ oku mgbe igwe elu weghachiri nzaghachi ọkpụkpọ ọkpụkpọ:
 
-1. `extractToolCalls()` na-agụ usoro ndị metụtara provider ọ bụla (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. A na-ebu ụzọ dozie aha nnọchi nke ngwa ọrụ arụnyere n'ime sistemụ (dịka `omniroute_web_search` → `web_search`). Ndị njikwa arụnyere n'ime sistemụ na-arụ ọrụ ozugbo n'ime usoro ahụ.
+1. `extractToolCalls()` na-agụ ụdịdị nke ndị na-eweta ya (OpenAI `tool_calls` / Azịza `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. A na-ebu ụzọ dozie utu aha akụrụngwa arụnyere (dịka `omniroute_web_search` → `web_search`). Ndị njikwa arụnyere n'ime na-agba inline.
 3. Ihe ọ bụla ọzọ na-aga site na `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. A na-etinye nsonaazụ ndị ahụ azụ n'ime nzaghachi ahụ — ihe `tool_results`, `function_call_output`, ma ọ bụ blọk Anthropic `tool_result`, dịka o kwesịrị.
+4. A na-atụgharị rịzọlt a azụ na nzaghachi: usoro `tool_results` na mmecha nkata, ihe `function_call_output` na nzaghachi API, yana mgbochi ederede enyemaka dị larịị na ozi Anthropic, n'ihi na Anthropic na-anabata ngọngọ `tool_result` naanị na ozi onye ọrụ. Ewepụrụ bụ `omniroute_web_search`, nke na-aghọ ụzọ `server_tool_use` + `web_search_tool_result`.
 
-Enwere ike ịtọ `customSkillExecutionEnabled` dị n'ime ọnọdụ mmezu ka ọ bụrụ `false` iji kwe naanị nkwụsị nke ngwa ọrụ arụnyere n'ime sistemụ (ụzọ arịrịọ ndị na-agbanyụ ndị njikwa onye ọrụ kọwara n'ụzọ doro anya na-eji nke a).
+Enwere ike ịtọ `customSkillExecutionEnabled` n'ọnọdụ ogbugbu ka ọ bụrụ `false` ka ọ kwe ka naanị nbanye arụnyere n'ime ya (nke a na-eji ụzọ arịrịọ na-agbanyụ ndị njikwa akọwapụtara nke ọma).
+
+### gụgharia na ngwa ọrụ nwe nke sava
+
+A na-agbanye nkà na ngwaọrụ ebe nchekwa arụnyere naanị n'ime arịrịọ ndị OmniRoute na-agba ọsọ na-abụghị nkwanye (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute na-egbochi ngwá ọrụ na-akpọ naanị n'okporo ụzọ na-adịghị ebugharị, onye ahịa na-asọ asọ na-arụkwa ngwá ọrụ ya n'onwe ya, ya mere arịrịọ na `"stream": true` anaghị enweta ngwá ọrụ ịgbanye na ọ dịghị mgbe a na-enye ya ngwá ọrụ ọ na-ekwupụtaghị. Ewezuga bụ nzaghachi nzaghachi API ahịa, ma ọ bụ onye ahịa Claude chụpụrụ na Cursor, nke na-ekwupụta ngwá ọrụ `web_search` na OmniRoute anọchi anya ya: OmniRoute na-agba ọsọ na-arịọ na-abụghị nkwanye na replays ikpeazụ dị ka SSE (`open-sse/handlers/chatCore.ts`), ya mere ọ na-agbaso iwu na-abụghị nkwanye n'okpuru. Onye ọrụ mgbasa ozi nke chọrọ nkà ma ọ bụ ebe nchekwa nwere ike ịkpọ ha n'elu MCP kama, jiri ngwá ọrụ `omniroute_skills_*` (lee [MCP Tools](#mcp-tools) ) na ngwá ọrụ `omniroute_memory_*`.
+
+Na arịrịọ na-abụghị nkwanye, ihe na-eme mgbe ihe nlereanya ahụ kpọchara nkà ịgbanye na-adabere na ọkọlọtọ njirimara `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), nke na-apụ na ndabara:
+
+- **Gbanyụọ ọkọlọtọ (ndabere).** OmniRoute na-agba ọsọ nkà ma na-agbakwụnye nsonaazụ na nzaghachi, dị ka akọwara na [Ngwá Ọrụ Call Interception](#tool-call-interception), ma ọ dịghị akpọ ihe nlereanya ọzọ, ya mere ihe nlereanya ahụ adịghị ahụ nsonaazụ ya. Na mmecha nkata nzaghachi ka na-ejedebe na oku ngwaọrụ ihe nlereanya (`finish_reason: "tool_calls"`) ma na-ebu mmepụta na `tool_results`. Iji gaa n'ihu, onye ahịa ahụ ga-ezigaghachi nsonaazụ ya n'onwe ya.
+- **Tinye ọkọlọtọ.** Maka mmecha nkata (`/v1/chat/completions`) na ozi Anthropic (`/v1/messages`), OmniRoute na-eziga nsonaazụ nka azụ na ihe nlereanya wee weghachi azịza nke ọzọ nke ihe nlereanya (`src/lib/skills/serverOwnedToolLoop.ts`). Ọ na-akpọkarị oku nsonye 3 (`MAX_FOLLOW_UPS`) n'ime mmefu ego nkeji nkeji iri abụọ (`LOOP_BUDGET_MS`). Loop na-akwụsị n'isi ụtụtụ, nzaghachi na-eburu nsonaazụ nka gbakọtara ruo ugbu a, mgbe ihe nlereanya ahụ na-akpọkwa ngwá ọrụ onye ahịa ahụ kwupụtara, mgbe mmepụta ngwá ọrụ ruru oke nha ya, ma ọ bụ mgbe nleba anya ma ọ bụ oge mmefu ego na-agwụ.
+
+Loop na-agba naanị maka APIs abụọ ahụ. Ọ naghị agba ọsọ maka arịrịọ nkwanye ma ọ bụ maka azịza API (`/v1/responses`), ihe ọ bụla ọkọlọtọ kwuru (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). A na-enyocha ịgba ọsọ ya na arịrịọ nkwanye na [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Oyiyi ndị a na-ekwe na ndabara: `alpine:3.20`, `node:22-alpine`, `python:3.12-
 
 ---
 
-## Onye Mmezu Ngwakọ (nlele mbụ)
-
-`src/lib/skills/hybrid.ts` na-akọwa `HybridExecutor` nke na-ekpebi n'etiti mmezu `direct` (n'ime usoro) na `sandbox` maka oku ọ bụla, tinyere ụzọ nnwale ọzọ `autoUpgrade` mgbe njehie ngafe oge/nchekwa mere. Mmejuputa `directExecutor` / `sandboxRunner` ndị ejikọrọ bụ naanị ihe nnọchi (`executeDirect`, `executeInSandbox` na-eweghachi ihe nnọchi) — were modul a dị ka nkwekọrịta a ka na-ewu. Ezigbo mmezu ka na-aga site na `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Nchekwa
 
 Skima dị na mbugharị abụọ:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Ụdọ `handlerCode` bụ a** nyocha aha onye njikwa** koodu — anaghị arụ ọrụ. Onye mmebe ahụ na-ese ya site na `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Ihe nrụnye n'ahịa na-echekwa ederede SKILL.md n'ubi a dị ka akwụkwọ na mmezu ụzọ site na oku ngwaọrụ emepụtara ihe nlereanya. Ebe onye ọrụ wetara aka ike anaghị emebi emebi.
+Ụdọ `handlerCode` bụ a** nyocha aha onye njikwa** koodu — anaghị arụ ọrụ. Onye na-eme ihe na-ese ya site na `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Nrụnye ebe a na-ere ahịa na-echekwa ederede `SKILL.md` n'ubi a kama: mgbe ihe nlereanya na-akpọ ụdị ngwá ọrụ a, OmniRoute na-eweghachite ederede ahụ dị ka nsonaazụ ngwá ọrụ, ruo mkpụrụedemede 32,000 yana ọkwa mgbe a kwụsịrị ya. Agaghị emebi isi mmalite nke onye ọrụ wetara aka ike, ọ nweghị koodu sitere n'ahịa a na-eme.
 
 ---
 
@@ -257,20 +263,14 @@ Lee [MCP-SERVER.md](./MCP-SERVER.md) maka nhazi mbufe na ikenye scope.
 
 ---
 
-## Njikọta A2A
+## Na-agbakwụnye nka arụnyere ọhụrụ
 
-`src/lib/skills/a2a.ts` na-ebupụ descriptor nka A2A `memory_aware_routing` na enyemaka `registerA2ASkill(registry)`. Nka A2A ahaziri iche dị na `src/lib/a2a/skills/`, a na-eziga ha site na `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Lee [A2A-SERVER.md](./A2A-SERVER.md) maka usoro ndụ ọrụ zuru ezu.
-
----
-
-## Ịtinye Nka Ọhụrụ E Wuru N’ime Ya
-
-1. **Kọwaa handler ahụ** na `src/lib/skills/builtins.ts` (ma ọ bụ faịlụ ibe ya n’okpuru `src/lib/skills/builtin/`). Signature: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Ụzọ koodu e tinyere na sandbox?** Kpọọ `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Jiri `normalizeImage()` tụnyere allowlist.
-3. **Ụzọ filesystem?** Na-ebufe ya mgbe niile site na `resolveWorkspacePath(input, context)` tupu imetụ disk aka.
-4. **Oku netwọkụ?** Jiri `safeOutboundFetch` yana `guard: "public-only"`; jiri `sanitizeHeaders()` hichaa headers.
-5. **Debanye aha** site n’itinye entry ahụ na `builtinSkills` (ma ọ bụ ịkpọ ụdị `registerBrowserSkill(executor)` mgbe usoro ahụ na-amalite).
-6. **Jikọọ aliases nke ngwaọrụ e wuru n’ime ya** (nhọrọ) na `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ma ọ bụrụ na model upstream na-ewepụta aha dị iche.
+1. **Kọwaa onye njikwa** na `src/lib/skills/builtins.ts`. mbinye aka: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Ụzọ koodu n'ájá?** Kpọọ `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Jiri `normalizeImage()` megide ndetu ikike.
+3. **Ụzọ faịlụ faịlụ?** Na-agafe `resolveWorkspacePath(input, context)` mgbe niile tupu ịmetụ diski aka.
+4. **Oku netwọkụ?** Jiri `safeOutboundFetch` na `guard: "public-only"`; sachapụ nkụnye eji isi mee site `sanitizeHeaders()`.
+5. **Debanye aha** site n'ịgbakwunye ntinye na `builtinSkills`.
+6. **Aha aha arụnyere n'ime waya** (nhọrọ) na `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ma ọ bụrụ na ụdị elu na-ewepụta aha dị iche.
 7. **Nnwale** na `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,93 +297,89 @@ Lee [MCP-SERVER.md](./MCP-SERVER.md) maka nhazi mbufe na ikenye scope.
 
 ---
 
-## Usoro Ndụ Mmezu (v3.8.16+)
+## Ogologo ndụ igbu egbu (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) bụ **singleton** nke na-achịkwa kpọkuo nkà ọ bụla. Ịghọta usoro ndụ ya dị oke mkpa maka idozi nsogbu oge mmezu gafere, nnwale ọzọ, na ọnọdụ mmezu.
+`SkillExecutor` (`src/lib/skills/executor.ts`) bụ a** singleton** nke na-enyere aka ịza ajụjụ ọ bụla. Ịghọta usoro ndụ ya dị oke mkpa maka ịmegharị oge agwụla, nwughari, na ọnọdụ mmezu.
 
-### Usoro Ndụ Nwere Nzọụkwụ 5
+### Usoro ndụ nke 5-agba
 
 ```
-   a kpọrọ execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← nọ n'ahịrị, amalitebeghị (e kere ahịrị DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ malite handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← a kpọrọ handler nwere oke oge
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (ọ dịghị ụzọ ọzọ — parent kwụsịrị ya)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   E ji status, output, durationMs melite ahịrị DB
+   DB row updated with status, output, durationMs
 ```
 
-### Nhazi Ndabara
+### Nhazi izizi
 
-| Ntọala       | Ndabara       | Enwere ike ịhazi ya site na          |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Ịtọ ntọala | Ọdabara       | Enwere ike ịhazi ya site na    |
+| ---------- | ------------- | ------------------------------ |
+| `timeout`  | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Ihe dị mkpa**: Executor bụ singleton — ịkpọ `setTimeout()` na-emetụta kpọkuo niile sochirinụ n'ụwa niile. A naghị akwado oke oge pụrụ iche maka nkà ọ bụla ugbu a; ọ bụrụ na ịchọrọ oke oge dị iche iche maka nkà ọ bụla, zipụ usoro dị iche iche ma ọ bụ mepụta fork nke executor.
+> **Ihe dị mkpa** : Onye mmebe bụ singleton — na-akpọ `setTimeout()` na-emetụta arịrịọ niile na-esote n'ụwa niile. A naghị akwado oge ngwụcha nke nka ọ bụla ugbu a; Ọ bụrụ na ịchọrọ oge dị iche iche maka nka, nyefee usoro dị iche iche ma ọ bụ ndụdụ onye mmebe ahụ.
 
-### Uru Ọnọdụ
+### Ụkpụrụ Ọnọdụ
 
 Site na `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Nọ n'ahịrị, amalitebeghị
-  RUNNING = "running", // A kpọrọ handler
-  SUCCESS = "success", // Handler weghachiri output ziri ezi
-  ERROR = "error", // Handler tụbara exception
-  TIMEOUT = "timeout", // Gafere oke oge executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Ndetu**: A kọwara ọnọdụ `TIMEOUT` na enum mana mmejuputa executor dị ugbu a **anaghị ede ya n'ezie na DB** — ngafe oge na-apụta dị ka `ERROR` yana ozi `"Skill execution timed out"`. E debeela enum ọnọdụ ahụ maka ojiji n'ọdịnihu.
+> **Rịba ama** : A kọwapụtara ọkwa `TIMEOUT` na enum mana ọ bụ** edeghị DB n'ezie** site ugbu a executor mmejuputa — timeouts elu dị ka `ERROR` na ozi `"Skill execution timed out"`. Edebere ọnụọgụ ọkwa maka ojiji n'ọdịnihu.
 
-### Inyocha Mmezu
+### Inyocha ogbugbu
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Nweta otu mmezu kpọmkwem site na ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Depụta mmezu ndị na-adịbeghị anya maka API key
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Gụọ mkpokọta mmezu niile
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Omume Nnwale Ọzọ
+### Gbalịagharịa omume
 
-A na-echekwa ntọala `maxRetries` mana usoro `execute()` nke executor **anaghị eji ya ugbu a** — ọ na-eme naanị otu nnwale. E kpughere uru `maxRetries` maka mmejuputa n'ọdịnihu na maka hooks chọrọ ịgụ ya.
+Onye mmebe anaghị anwale ọzọ. Usoro `execute()` ya na-eme otu mgbalị. `maxRetries` ka bụ ubi nhazi nhazi (`SkillConfigSchema` na `src/lib/skills/schemas.ts`, ndabara `3`), mana onye ọrụ anaghị agụ ya.
 
-Maka ugbu a, a ga-emejuputa nnwale ọzọ n'ime skill handler n'onwe ya. A na-edebanye
-nkà ndị arụnyere n'ime sistemụ n'aka executor (dịka `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` na `src/lib/skills/builtin/`); handler ọ bụla
-ị debanyere nwere ike ịkechie loop nnwale ọzọ nke ya:
+Ka ọ dị ugbu a, a ga-emerịrị nnwale n'ime onye njikwa nka n'onwe ya. A na-edebanye aha nkà arụrụ arụ ọrụ megide onye mmebe (dịka `registerBuiltinSkills(executor)`); Onye njikwa ọ bụla ị debanyere aha nwere ike kechie loop nke ya ọzọ:
 
 ```ts
-// n'ime skill handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ akwụkwọ a; enweghị threshold float ụdị `0.6`, ọ dịghịkwa ntụle
 
 ---
 
-## Katalọgụ Skills E Wuru N'ime Ya
+## Katalọgụ nka arụrụ arụ
 
-OmniRoute na-abịa na nchịkọta skills e wuru n'ime ya nke a họọrọ nke ọma na `src/lib/skills/builtin/`. Ndị a kacha eji eme ihe:
+ụgbọ mmiri OmniRoute nwere usoro arụrụ arụ arụrụ arụ (`src/lib/skills/builtins.ts`). Ndị kachasị ewu ewu:
 
-### Skill Akpaaka Browser
+### Otu ndị ọzọ arụnyere n'ime ya
 
-Skill browser (`src/lib/skills/builtin/browser.ts`) na-enye akpaaka browser na-enweghị interface site na Playwright/Puppeteer. **E mejuputala ya mana ọ dịghị na katalọgụ skills ndabara** — iji ya, wụnye plugin ndọtị browser iche.
+| Otu        | Nkà                                          | Ụdị    |
+| ---------- | -------------------------------------------- | ------ |
+| Faịlụ I/O  | `file_read`, `file_write`                    | AUTO   |
+| HTTP       | `http_request`                               | AUTO   |
+| Chọọ       | `web_search`                                 | AUTO   |
+| Koodu Exec | `eval_code` (ajị anụ JavaScript/Python)      | HYBRID |
+| Sistemu    | `execute_command` (nzuzu CLI nwere igbe ájá) | MANUAL |
 
-```ts
-// Mee ka ọ rụọ ọrụ na config gị
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Chọọ oku doro anya mgbe niile
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s maka nbudata ibe
-  maxRetries: 1,
-};
-```
+### Na-agbakwụnye nka omenala
 
-### Ụdị Ndị Ọzọ E Wuru N'ime Ya
-
-| Ụdị        | Skills                                        | Mode   |
-| ---------- | --------------------------------------------- | ------ |
-| File I/O   | `file_read`, `file_write`                     | AUTO   |
-| HTTP       | `http_request`                                | AUTO   |
-| Ọchụchọ    | `web_search`                                  | AUTO   |
-| Mmezu Code | `eval_code` (JavaScript/Python dị na sandbox) | HYBRID |
-| Sistemụ    | `execute_command` (mmezu CLI dị na sandbox)   | MANUAL |
-
-### Ịgbakwunye Skill Nke Gị
-
-Lee [Plugin SDK & Njikọ Skills](./PLUGIN_SDK.md) maka otu esi agbakwunye skill nke gị site na sistemụ plugin.
+Hụ [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) maka otu esi etinye nka omenala site na sistemụ ngwa mgbakwunye.
 
 ---
 

@@ -76,37 +76,35 @@ Cursor executor ń pa ìbámu pípé pẹ̀lú katalogi tó wà láàyè mọ́;
 tàbí Vertex. Wíwà lárọwọ́tó ṣì sinmi lórí katalogi àti ẹ̀tọ́
 àkọọ́lẹ̀ Cursor tí a yàn.
 
-## Ìfiránṣẹ́-taara Cursor CLI
+## Lilo àmi ati cache àmi
 
-Ọ̀nà: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. A forúkọsílẹ̀ àfikún-ọ̀nà `/api/cursor-cli/`
-nínú `src/shared/constants/publicApiRoutes.ts` nítorí pé olùmúlò náà
-ń fipá mú ìfàṣẹsí tirẹ̀:
+Cursor ṣe ijabọ awọn iṣiro tokini deede, kaṣe kaṣe ati kaṣe kọ nikan ni imudojuiwọn `turn_ended` ti o tii titan kan, ati pe imudojuiwọn naa lapapọ gbogbo ṣiṣe. Apa kan ti o da duro lori `tool_calls` ti o tun bẹrẹ lori ṣiṣan kanna ko ni iru imudojuiwọn bẹ, nitorinaa OmniRoute ṣe iṣiro lilo rẹ: `usage.estimated` jẹ `true`, a ka itọsi lati ibeere naa, ati `prompt_tokens_details.cached_tokens` jẹ itọsi ti apakan ti tẹlẹ, ti a fi sinu itọsi apakan yii (apakan akọkọ ṣe ijabọ ko si awọn ami ti a fi pamọ). Apa ikẹhin ti iyipada ti o tun pada jẹ ifoju ni ọna kanna: o kọju lapapọ ṣiṣe Cursor o si ṣe ijabọ itọsi tirẹ (`buildCursorUsage` ni `open-sse/executors/cursor.ts`). Lapapọ ṣiṣe iyokuro ohun ti awọn apakan iṣaaju ti royin jẹ iyoku ìdíyelé, kii ṣe iwọn itọsi apakan yẹn, ati pe awọn alabara ṣe iwọn agbegbe wọn lati `prompt_tokens`. Ṣe itọju `cached_tokens` ni apa kan pẹlu `estimated: true` gẹgẹbi iṣiro, kii ṣe bi eeya ara ti Cursor.
 
-| Ọ̀nà                                                                                                                           | Ìfàṣẹsí tí a ń retí láti CLI | Ohun tí OmniRoute ń ṣe                                                                                                                                            |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                            | `Bearer <OmniRoute API key>` | Ó ń fìdí kọ́kọ́rọ́ náà múlẹ̀, ó ń ṣẹ̀dá JWT HS256 ọlọ́wọ́ wákàtí 1 (tí a fọwọ́ sí pẹ̀lú `JWT_SECRET`), ó sì ń dá a padà                                                    |
-| gbogbo ọ̀nà mìíràn (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Ó ń ṣàyẹ̀wò olùfúnni/olùgbà/àsìkò ìparí, ó ń yan àsopọ̀ `cursor-api` tó ń ṣiṣẹ́, ó ń fi token Cursor tí a pààrọ̀ sípò àkọlé Authorization, ó sì ń san ìdáhùn náà padà |
+## Cursor CLI passthrough
 
-CLI ń tú `exp` jáde láti inú èyíkéyìí token tí ó bá gbà, nítorí náà fífi token
-àìhàn sí i ń mú kí ó tún ṣe pàṣípààrọ̀ ṣáájú ó fẹ́rẹ̀ẹ́ jẹ́ gbogbo ìbéèrè; JWT tí
-a ṣẹ̀dá yìí ń dènà èyí. 401 láti OmniRoute ń mú kí CLI tún ṣe pàṣípààrọ̀.
+Ipa ọna: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. `/api/cursor-cli/` ìpele ti wa ni iforukọsilẹ ni `src/shared/constants/publicApiRoutes.ts` nitori oluṣakoso fi ipa mu ijẹrisi tirẹ:
 
-### Ìṣètò
+| Ona                                                                                                                          | Auth nireti lati CLI         | Kini OmniRoute ṣe                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API key>` | Ṣe afihan bọtini naa, mint a 1h HS256 JWT (fọwọsi pẹlu `JWT_SECRET`) o si da pada                                                        |
+| gbogbo ona miiran (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`,…) | `Bearer <that JWT>`          | Ṣe idaniloju issuer/audience/expiry, mu asopọ `cursor-api` ti nṣiṣe lọwọ, paarọ akọsori Aṣẹ fun ami Cursor ti o paarọ ati ṣiṣan esi pada |
 
-1. Ṣẹ̀dá kọ́kọ́rọ́ API OmniRoute kan (Dashboard → API keys) àti àsopọ̀ `cursor-api`
-   kan.
-2. Sọ fún CLI láti lo HTTP/1.1 fún ìṣàn agent náà. Nínú
-   `~/.cursor/cli-config.json`:
+`/aiserver.v1.*`, `/agent.v1.*` ati `/v1/traces` nikan ni a firanṣẹ siwaju. Ọna eyikeyi miiran dahun 404 ati pe ko firanṣẹ si Cursor rara. Asopọmọra ti mu lati awọn asopọ `cursor-api` bọtini OmniRoute API gba ọ laaye lati lo (akojọ `allowedConnections` rẹ, bi fun iwiregbe); bọtini laisi atokọ yẹn le lo eyikeyi ninu wọn.
+
+CLI naa ṣe ipinnu `exp` lati ami eyikeyi ti o gba, nitorinaa fifun ni ami ami aipe jẹ ki o tun paarọ ṣaaju fere gbogbo ibeere; awọn minted JWT yago fun pe. A 401 lati OmniRoute ṣe paṣipaarọ CLI lẹẹkansi.
+
+### Ṣeto
+
+1. Ṣẹda bọtini API OmniRoute Dashboard → API awọn bọtini) ati asopọ `cursor-api` kan.
+2. Sọ fun CLI lati lo HTTP/1.1 fun ṣiṣan aṣoju. Ninu `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Láìsí èyí, CLI yóò ṣí ìbánisọ̀rọ̀ agent náà lórí HTTP/2 sí host agent tí a
-   ṣètò lọ́tọ̀, àwọn RPC pẹ̀tẹ́lẹ̀-ìṣàkóso nìkan ni yóò sì gba endpoint náà kọjá.
+   Laisi eyi CLI ṣii oluranlowo tan HTTP/2 si ile-iṣẹ aṣoju ti a tunto lọtọ ati pe RPCs ọkọ ofurufu iṣakoso nikan lọ nipasẹ aaye ipari.
 
-3. Ṣiṣẹ́ CLI pẹ̀lú OmniRoute:
+3. Ṣiṣe CLI lodi si OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -114,19 +112,19 @@ a ṣẹ̀dá yìí ń dènà èyí. 401 láti OmniRoute ń mú kí CLI tún ṣ
    agent -p --trust "Reply with exactly OK"
    ```
 
-Gbogbo ìgbésẹ̀ ń dé inú Logs gẹ́gẹ́ bí olupèsè `cursor-api`, irú ìbéèrè
-`cursor-cli`, ọ̀nà `/api/cursor-cli/<rpc>`, tí a sì dá mọ́ kọ́kọ́rọ́ API OmniRoute
-àti àsopọ̀ tó ṣiṣẹ́ fún un.
+Gbogbo awọn ilẹ hop ni Awọn iforukọsilẹ bi olupese `cursor-api`, ibeere iru `cursor-cli`, ọna `/api/cursor-cli/<rpc>`, ti a da si bọtini OmniRoute API ati asopọ ti o ṣiṣẹ.
 
-### Àwọn ipò ìkùnà
+### Awọn ipo ikuna
 
-| Ipò                                                  | Ìdáhùn sí CLI                                   |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| Kọ́kọ́rọ́ OmniRoute àìmọ̀ àti `REQUIRE_API_KEY=true`     | 401 `unauthenticated` nígbà pàṣípààrọ̀           |
-| `REQUIRE_API_KEY=false`                              | session aláìlórúkọ (bí ìhùwàsí `/v1/*`)         |
-| JWT session tó ti parí / ti òkèèrè / tí a ti yí padà | 401, CLI yóò tún ṣe pàṣípààrọ̀                   |
-| A fagilé kọ́kọ́rọ́ API OmniRoute lẹ́yìn pàṣípààrọ̀        | 401 lórí RPC tó kàn                             |
-| Kò sí àsopọ̀ `cursor-api` tó ń ṣiṣẹ́                   | 503 `unavailable`                               |
-| Cursor kọ kọ́kọ́rọ́ àsopọ̀ náà                           | 401 `unauthenticated`, a yọ session inú cache   |
-| A kò lè dé upstream                                  | 502 `unavailable` (ìfiránṣẹ́ tí a ti sọ di mímọ́) |
-| A kò ṣètò `JWT_SECRET`                               | 503 nígbà pàṣípààrọ̀                             |
+| Ipo                                                    | Idahun si CLI                                |
+| ------------------------------------------------------ | -------------------------------------------- |
+| Bọtini OmniRoute ti a ko mọ ati `REQUIRE_API_KEY=true` | 401 `unauthenticated` lori paṣipaarọ         |
+| `REQUIRE_API_KEY=false`                                | igba ailorukọ (awọn digi `/v1/*` ihuwasi)    |
+| Ipari / ajeji / igba ifọwọyi JWT                       | 401, awọn CLI tun-paṣipaarọ                  |
+| bọtini OmniRoute API fagile lẹhin paṣipaarọ            | 401 lori RPC t’okan                          |
+| Ko si asopọ `cursor-api` lọwọ                          | 503 `unavailable`                            |
+| Bọtini laaye nikan awọn asopọ miiran                   | 403 `permission_denied`                      |
+| Ona ita awọn ìpilẹṣẹ siwaju                            | 404 `unimplemented`                          |
+| Cursor kọ bọtini asopọ naa                             | 401 `unauthenticated`, igba ipamọ silẹ       |
+| A ko le de ọdọ oke ṣiṣan                               | 502 `unavailable` (ifiranṣẹ ti a sọ di mimọ) |
+| `JWT_SECRET` unset                                     | 503 lori paṣipaarọ                           |

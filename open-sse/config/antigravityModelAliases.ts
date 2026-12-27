@@ -187,10 +187,11 @@ export function resolveAntigravityModelId(modelId: string): string {
 }
 
 // Opt-in (ANTIGRAVITY_EFFORT_TIER_SELECTION): let the client's reasoning_effort
-// pick the -high/-medium/-low sibling when the resolved upstream id is in a
+// pick the -xhigh/-high/-medium/-low sibling when the resolved upstream id is in a
 // tiered family. Default off: the id the dispatcher resolved is used unchanged.
 const ANTIGRAVITY_EFFORT_TIER_ENV = "ANTIGRAVITY_EFFORT_TIER_SELECTION";
-const ANTIGRAVITY_EFFORT_TIER_PATTERN = /^(.+)-(high|medium|low)$/;
+const ANTIGRAVITY_EFFORT_TIER_PATTERN = /^(.+)-(xhigh|high|medium|low)$/;
+const ANTIGRAVITY_EFFORT_TIERS: ReadonlySet<string> = new Set(["xhigh", "high", "medium", "low"]);
 const SHARED_MODEL_IDS: ReadonlySet<string> = new Set(
   ANTIGRAVITY_SHARED_MODELS.map((model) => model.id)
 );
@@ -200,27 +201,35 @@ export function isAntigravityEffortTierSelectionEnabled(): boolean {
   return raw === "true" || raw === "1";
 }
 
+export function isAntigravityEffortTier(reasoningEffort: unknown): boolean {
+  return typeof reasoningEffort === "string" && ANTIGRAVITY_EFFORT_TIERS.has(reasoningEffort);
+}
+
 /**
  * Honour the client's reasoning_effort when the opt-in flag is set. `upstreamId`
  * is an ALREADY-RESOLVED upstream id (the output of cleanModelName: account
  * catalog, MITM alias or static alias) and is never resolved again here: a
  * second pass would rewrite an account-catalog literal such as
  * gemini-3.7-flash-high to the shared -tiered id. If the id ends in
- * -high/-medium/-low and the shared catalog lists the effort's sibling, that
- * sibling wins. Anything else, and every call with the flag unset, returns
- * `upstreamId` unchanged.
+ * -xhigh/-high/-medium/-low and the selected account's fresh catalog (or the
+ * shared catalog when no account catalog is available) lists the effort's
+ * sibling, that sibling wins. Anything else, and every call with the flag
+ * unset, returns `upstreamId` unchanged.
  */
-export function selectAntigravityEffortTier(upstreamId: string, reasoningEffort: unknown): string {
+export function selectAntigravityEffortTier(
+  upstreamId: string,
+  reasoningEffort: unknown,
+  availableModelIds?: ReadonlySet<string>
+): string {
   if (!isAntigravityEffortTierSelectionEnabled()) return upstreamId;
-  const tier =
-    reasoningEffort === "high" || reasoningEffort === "medium" || reasoningEffort === "low"
-      ? reasoningEffort
-      : null;
-  if (!tier) return upstreamId;
+  if (!isAntigravityEffortTier(reasoningEffort)) return upstreamId;
   const match = ANTIGRAVITY_EFFORT_TIER_PATTERN.exec(upstreamId);
   if (!match) return upstreamId;
-  const sibling = `${match[1]}-${tier}`;
-  return SHARED_MODEL_IDS.has(sibling) ? sibling : upstreamId;
+  const sibling = `${match[1]}-${reasoningEffort}`;
+  const target = sibling === "gemini-3.1-pro-high" ? resolveAntigravityModelId(sibling) : sibling;
+  const catalog =
+    availableModelIds && availableModelIds.size > 0 ? availableModelIds : SHARED_MODEL_IDS;
+  return catalog.has(target) ? target : upstreamId;
 }
 
 export function toClientAntigravityModelId(modelId: string): string {

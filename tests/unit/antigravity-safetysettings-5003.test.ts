@@ -97,3 +97,14 @@ test("OpenAI Antigravity translation preserves caller-supplied safetySettings (#
     { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
   ]);
 });
+
+test("OpenAI Antigravity translation omits safetySettings for an empty internal field", () => {
+  const translated = openaiToAntigravityRequest(
+    "gemini-2.5-flash",
+    { messages: [{ role: "user", content: "hi" }], _omnirouteSafetySettings: null },
+    true,
+    { projectId: "project-1" }
+  );
+
+  assert.equal(translated.request.safetySettings, undefined);
+});

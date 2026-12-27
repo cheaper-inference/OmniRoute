@@ -58,3 +58,40 @@ test("matchesCron — invalid expression never matches (fail closed, no throw)",
   assert.equal(matchesCron("0 3 * *", now), false, "4 fields, missing one");
   assert.equal(matchesCron("", now), false);
 });
+
+// Day-of-week 7 is Sunday, as in Vixie cron and cronie. 2026-07-24 is a Friday,
+// 2026-07-25 a Saturday, 2026-07-26 a Sunday and 2026-07-27 a Monday.
+const fri = new Date(2026, 6, 24, 3, 0, 0);
+const sat = new Date(2026, 6, 25, 3, 0, 0);
+const sun = new Date(2026, 6, 26, 3, 0, 0);
+const mon = new Date(2026, 6, 27, 3, 0, 0);
+
+test("matchesCron — day-of-week 7 alone fires on Sunday", () => {
+  assert.equal(matchesCron("0 3 * * 7", sun), true);
+  assert.equal(matchesCron("0 3 * * 7", mon), false);
+});
+
+test("matchesCron — day-of-week range 5-7 fires on Friday", () => {
+  assert.equal(matchesCron("0 3 * * 5-7", fri), true);
+});
+
+test("matchesCron — day-of-week range 5-7 fires on Saturday", () => {
+  assert.equal(matchesCron("0 3 * * 5-7", sat), true);
+});
+
+test("matchesCron — day-of-week range 5-7 fires on Sunday", () => {
+  assert.equal(matchesCron("0 3 * * 5-7", sun), true);
+  assert.equal(matchesCron("0 3 * * 5-7", mon), false);
+});
+
+test("matchesCron — day-of-month OR day-of-week 7 fires on Sunday", () => {
+  assert.equal(matchesCron("0 3 1 * 7", sun), true);
+  assert.equal(matchesCron("0 3 1 * 7", sat), false);
+});
+
+test("matchesCron — 0-7 in day-of-week is every day, not a restriction", () => {
+  // Restricted day-of-month with an unrestricted day-of-week: only day-of-month decides.
+  const jul1 = new Date(2026, 6, 1, 3, 0, 0);
+  assert.equal(matchesCron("0 3 1 * 0-7", jul1), true);
+  assert.equal(matchesCron("0 3 1 * 0-7", sun), false);
+});

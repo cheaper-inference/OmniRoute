@@ -19,11 +19,8 @@ const {
 
 type TimerFn = () => void;
 
-type FakeClock = {
-  now: () => number;
+type FakeClock = import("../../open-sse/services/grokBotBridgeRegistry.ts").BridgeRegistryClock & {
   advance: (ms: number) => void;
-  setTimeout: (fn: TimerFn, ms: number) => number;
-  clearTimeout: (id: number) => void;
   pendingTimers: () => number;
 };
 
@@ -56,10 +53,11 @@ function makeFakeClock(start = 1_000_000_000): FakeClock {
     setTimeout: (fn: TimerFn, ms: number) => {
       const id = nextId++;
       timers.set(id, { due: now + ms, fn });
-      return id;
+      // Only this clock consumes the opaque handle. No native timers run.
+      return id as unknown as ReturnType<typeof setTimeout>;
     },
-    clearTimeout: (id: number) => {
-      timers.delete(id);
+    clearTimeout: (id) => {
+      if (typeof id === "number") timers.delete(id);
     },
     pendingTimers: () => timers.size,
   };
@@ -365,8 +363,9 @@ describe("bridge registry lifecycle", () => {
 
     // Renewed turn survives four 59-second hops (spec test 15's cadence).
     const renew = regInput(clock);
-    registry.register(renew);
-    const renewEntry = (registry.lookup(renew.nonce) as { entry: never }).entry;
+    const registration = registry.register(renew);
+    assert.ok(registration.ok);
+    const renewEntry = registration.entry;
     for (let i = 0; i < 4; i++) {
       clock.advance(BRIDGE_IDLE_TTL_MS - 1000);
       assert.equal(registry.reserveSlot(renewEntry), true);
@@ -449,26 +448,32 @@ describe("bridge registry lifecycle", () => {
   });
 
   it("reaper converts capped active-close entries to tombstones after removing capped tombstones", () => {
-    // One turn closes into the tombstone list, then ages past the cap.
-    const old = regInput(clock);
-    registry.register(old);
-    registry.close(old.nonce, "normal");
-    clock.advance(BRIDGE_ABSOLUTE_CAP_MS + 1);
-    // Fill the tombstone list with fresh entries so the old capped tombstone
-    // must be evicted by the sweep before any conversion needs room.
+    // The last close must wait for the sweep to make room.
     for (let i = 0; i < BRIDGE_MAX_TOMBSTONES; i++) {
       const input = regInput(clock);
-      registry.register(input);
-      registry.close(input.nonce, "normal");
-      clock.advance(1);
+      assert.equal(registry.register(input).ok, true);
+      assert.equal(registry.close(input.nonce, "normal"), true);
     }
-    assert.equal(registry.tombstoneCount, BRIDGE_MAX_TOMBSTONES);
+    const overflow = regInput(clock);
+    const turn = registry.register(overflow);
+    assert.ok(turn.ok);
+    assert.equal(registry.close(overflow.nonce, "normal"), true);
+    assert.equal(registry.activeCloseCount, 1);
+    assert.equal(turn.entry.state, "closing");
+    clock.advance(BRIDGE_ABSOLUTE_CAP_MS - 1);
     registry.sweep();
-    assert.equal(
-      registry.lookup(old.nonce).kind,
-      "unknown",
-      "capped tombstone swept after removal pass"
-    );
+    assert.equal(registry.activeCloseCount, 1);
+    assert.equal(registry.tombstoneCount, BRIDGE_MAX_TOMBSTONES);
+    clock.advance(1);
+    registry.sweep();
+    assert.equal(registry.activeCloseCount, 0);
+    assert.equal(registry.tombstoneCount, 1);
+    assert.equal(turn.entry.state, "tombstone");
+    const promoted = registry.lookup(overflow.nonce);
+    assert.equal(promoted.kind, "closed-replay");
+    assert.equal(promoted.entry, turn.entry);
+    registry.sweep();
+    assert.equal(registry.lookup(overflow.nonce).kind, "unknown");
   });
 
   it("stop switch clears all timers and state", () => {

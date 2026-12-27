@@ -76,6 +76,13 @@ test("QwenWork resolves a UUID-shaped public PKCE client ID", () => {
   assert.match(resolvePublicCred("qwenwork_id"), /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
 });
 
+test("resolvePublicCred('google_ai_ultra_id') returns a Google OAuth client ID format", () => {
+  assert.match(
+    resolvePublicCred("google_ai_ultra_id"),
+    /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/
+  );
+});
+
 test("encode/decode roundtrip is stable across arbitrary plaintexts", () => {
   for (const sample of [
     "hello world",

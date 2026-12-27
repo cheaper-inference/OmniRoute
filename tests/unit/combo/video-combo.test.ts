@@ -20,6 +20,7 @@ fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 
 const core = await import("@/lib/db/core.ts");
 const { createCombo } = await import("@/lib/db/combos");
+const { createProviderConnection } = await import("@/lib/db/providers");
 const { executeVideoCombo } = await import("@omniroute/open-sse/services/videoCombo");
 
 type LogEntry = { level: string; tag: unknown; msg: unknown };
@@ -146,4 +147,118 @@ test("fails cleanly when video targets exist but no provider connection does", a
   assert.ok(response.status >= 400, "Surfaces a failure rather than a fake success");
   const bodyStr = JSON.stringify(await response.json());
   assert.ok(!bodyStr.includes("at "), "Error response does not leak stack traces");
+});
+
+type GenerateVideo = NonNullable<Parameters<typeof executeVideoCombo>[2]["generateVideo"]>;
+type VideoResult = Awaited<ReturnType<GenerateVideo>>;
+
+const FIRST_TARGET = "agnes/agnes-video-v2.0";
+const SECOND_TARGET = "xai/grok-imagine-video";
+
+/** Seed a priority combo of two paid targets, each with its own connection. */
+async function seedTwoTargetCombo(name: string) {
+  for (const provider of ["agnes", "xai"]) {
+    await createProviderConnection({
+      provider,
+      authType: "apikey",
+      apiKey: `${provider}-test-key`,
+    });
+  }
+  await createCombo({ name, strategy: "priority", models: [FIRST_TARGET, SECOND_TARGET] });
+}
+
+/** Record the order targets start and end in, and how many are ever in flight together. */
+function trackDispatches(outcomes: Record<string, () => Promise<unknown>>) {
+  const events: string[] = [];
+  let inFlight = 0;
+  const stats = { events, maxInFlight: 0 };
+  const generateVideo = (async ({ body }: { body: { model: string } }) => {
+    events.push(`start ${body.model}`);
+    inFlight += 1;
+    stats.maxInFlight = Math.max(stats.maxInFlight, inFlight);
+    // Leave room for a concurrent sibling to start before this target answers.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    try {
+      return (await outcomes[body.model]()) as VideoResult;
+    } finally {
+      inFlight -= 1;
+      events.push(`end ${body.model}`);
+    }
+  }) as unknown as GenerateVideo;
+  return { stats, generateVideo };
+}
+
+const videoSuccess = async () => ({
+  success: true,
+  data: { created: 1, data: [{ url: "https://cdn.example.test/clip.mp4", format: "mp4" }] },
+});
+
+test("a priority combo never submits the second target when the first one succeeds", async () => {
+  await seedTwoTargetCombo("vid-first-wins");
+  const { stats, generateVideo } = trackDispatches({
+    [FIRST_TARGET]: videoSuccess,
+    [SECOND_TARGET]: videoSuccess,
+  });
+
+  const response = await executeVideoCombo(
+    "vid-first-wins",
+    { model: "vid-first-wins", prompt: "a red cube", duration: 5 },
+    { ...createMockAuth(), generateVideo },
+    Date.now(),
+    createLog()
+  );
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get("X-OmniRoute-Provider"), "agnes");
+  assert.deepEqual(stats.events, [`start ${FIRST_TARGET}`, `end ${FIRST_TARGET}`]);
+});
+
+test("a priority combo starts the next target only after the previous one failed", async () => {
+  await seedTwoTargetCombo("vid-failover");
+  const { stats, generateVideo } = trackDispatches({
+    [FIRST_TARGET]: async () => ({ success: false, status: 503, error: "provider down" }),
+    [SECOND_TARGET]: videoSuccess,
+  });
+
+  const response = await executeVideoCombo(
+    "vid-failover",
+    { model: "vid-failover", prompt: "a red cube", duration: 5 },
+    { ...createMockAuth(), generateVideo },
+    Date.now(),
+    createLog()
+  );
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get("X-OmniRoute-Provider"), "xai");
+  assert.equal(stats.maxInFlight, 1, "two paid targets must never run together");
+  assert.deepEqual(stats.events, [
+    `start ${FIRST_TARGET}`,
+    `end ${FIRST_TARGET}`,
+    `start ${SECOND_TARGET}`,
+    `end ${SECOND_TARGET}`,
+  ]);
+});
+
+test("a priority combo submits nothing more once the client disconnects", async () => {
+  await seedTwoTargetCombo("vid-client-gone");
+  const client = new AbortController();
+  const { stats, generateVideo } = trackDispatches({
+    [FIRST_TARGET]: async () => {
+      client.abort();
+      return { success: false, status: 499, error: "Request aborted" };
+    },
+    [SECOND_TARGET]: videoSuccess,
+  });
+  const auth = createMockAuth();
+
+  const response = await executeVideoCombo(
+    "vid-client-gone",
+    { model: "vid-client-gone", prompt: "a red cube" },
+    { ...auth, request: new Request(auth.request, { signal: client.signal }), generateVideo },
+    Date.now(),
+    createLog()
+  );
+
+  assert.equal(response.status, 499);
+  assert.deepEqual(stats.events, [`start ${FIRST_TARGET}`, `end ${FIRST_TARGET}`]);
 });

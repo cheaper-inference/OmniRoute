@@ -184,7 +184,9 @@
     "quota": {
       "description": "Vis leverandørens kvotebruk",
       "provider": "Filtrer etter leverandør-ID",
-      "check": "Vis om kvote er tilgjengelig for en ny forespørsel"
+      "check": "Vis om kvote er tilgjengelig for en ny forespørsel",
+      "subscriptionWindows": "Bufret abonnement Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (tilbakestill {resetAt})"
     },
     "agy": {
       "description": "Vis kvote for den lokalt påloggede Antigravity CLI kontoen",

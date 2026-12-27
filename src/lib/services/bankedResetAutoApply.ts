@@ -310,7 +310,11 @@ function isListingMemoised(
   if (!memo) return false;
   const age = ctx.nowMs - memo.at;
   if (candidate.windows.walled) {
-    return memo.credit === null && age < BANKED_RESET_EMPTY_LISTING_TTL_MS;
+    if (age >= BANKED_RESET_EMPTY_LISTING_TTL_MS) return false;
+    // A walled account in last-resort mode is listed even while the pool has headroom, so
+    // its credit expiry is known (#22706); re-list only once the remembered credit qualifies.
+    if (!memo.credit) return true;
+    return decide(ctx, candidate, history, memo.credit.expiresAt ?? null).action === "skip";
   }
   if (age >= BANKED_RESET_EXPIRY_SCAN_TTL_MS) return false;
   // Within the scan window: re-list only once the remembered credit would now qualify.
@@ -422,15 +426,10 @@ async function processCandidate(
     mode: settings.mode,
     now: nowMs,
   });
-  const walled = candidate.windows.walled !== null;
-  // Decide before any I/O. A non-walled account is probed with a credit expiring 1 ms from
-  // now: if even that would not qualify, its credits are never listed.
-  const probe = decide(
-    ctx,
-    candidate,
-    history,
-    walled ? undefined : new Date(nowMs + 1).toISOString()
-  );
+  // Decide before any I/O. Every account is probed with a credit expiring 1 ms from now: if
+  // even that would not qualify, its credits are never listed. A walled account needs the
+  // probe too, or last-resort mode skips it before its credit expiry is known (#22706).
+  const probe = decide(ctx, candidate, history, new Date(nowMs + 1).toISOString());
   if (probe.action === "skip") {
     log.debug(`${candidate.key}: skipped`, { reason: probe.reason });
     return false;
@@ -450,7 +449,7 @@ async function processCandidate(
     mode: settings.mode,
     now: nowMs,
   });
-  const decision = decide(ctx, candidate, fresh, walled ? undefined : (credit.expiresAt ?? null));
+  const decision = decide(ctx, candidate, fresh, credit.expiresAt ?? null);
   if (decision.action === "skip" || !decision.trigger) {
     log.debug(`${candidate.key}: skipped`, { reason: decision.reason });
     return false;

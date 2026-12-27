@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## 저장 데이터 암호화
+## 미사용 암호화
 
-민감한 필드(API 키, OAuth 토큰, 연결 문자열)는 **AES-256-GCM**을 사용하여 저장 시 암호화됩니다.
+민감한 필드(API 키, OAuth 토큰, 연결 문자열)는 다음을 사용하여 저장 시 암호화됩니다.**AES-256-GCM** .
 
 ### 작동 방식
 
 ```ts
-// src/lib/db/encryption.ts (단순화됨)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### 사용 위치
+### 사용되는 곳
 
-- `provider_connections.api_key` — 애플리케이션 수준에서 암호화됨
+- 애플리케이션 레벨에서 암호화된 `provider_connections.api_key` —
 - `provider_connections.access_token`, `refresh_token`, `id_token` — 애플리케이션 수준에서 암호화됨
-- `namespace = "secrets"`인 `key_value` 항목 — 애플리케이션 수준에서 암호화됨
-- `proxy_registry.auth` — 존재하는 경우 애플리케이션 수준에서 암호화됨
+- 애플리케이션 수준에서 암호화된 `namespace = "secrets"` — 가 있는 `key_value` 항목
+- 애플리케이션 레벨에서 암호화된 `proxy_registry.password` —
+- 애플리케이션 수준에서 암호화된 `webhooks.secret` — (웹훅 서명이 만들어지는 키)
+
+프록시 비밀번호와 웹훅 비밀번호는 `STORAGE_ENCRYPTION_KEY` 세트로 저장될 때 암호화됩니다. 키가 설정되기 전에 저장된 행은 시작 시 다시 작성되지 않습니다. 다시 편집하고 저장할 때까지 일반 텍스트로 유지되며 그 동안에는 계속 작동합니다. 이전 행을 암호화하려면 대시보드에서 프록시 또는 웹훅을 열고 다시 저장하세요.
 
 ### 암호화 키
 
-암호화 키는 **암호 문구**(`STORAGE_ENCRYPTION_KEY` 환경 변수를 통해 설정)와 **솔트**(DB에 저장됨)로부터 파생됩니다. 데이터를 복호화하려면 둘 다 필요합니다.
+암호화 키는 다음에서 파생됩니다.** 암호** ( `STORAGE_ENCRYPTION_KEY` env var를 통해 설정) 및** 소금** ( DB 에 저장됨) 데이터를 해독하려면 둘 다 필요합니다.
 
 ```bash
-# 안전한 암호 문구 생성
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env에 설정
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **중요**: 암호화 키를 분실하면 암호화된 모든 데이터에 접근할 수 없게 됩니다. **키를 데이터베이스와 별도로 백업하세요**.
+> **비판적인** : 암호화 키를 분실하면 암호화된 모든 데이터에 접근할 수 없게 됩니다.** 데이터베이스와 별도로 키 백업** .
 
-### 암호화되지 않는 항목
+### NOT 암호화란 무엇입니까?
 
-성능상의 이유로 다음 항목은 평문으로 저장됩니다.
+성능상의 이유로 다음은 일반 텍스트로 저장됩니다.
 
-- 제공자 표시 이름
-- 모델 정의(이미 공개된 정보)
+- 공급자 표시 이름
+- 모델 정의(이미 공개됨)
 - 라우팅 규칙
-- 사용량 기록(PII 없음)
+- 사용 기록( PII 없음)
 
 ---
 

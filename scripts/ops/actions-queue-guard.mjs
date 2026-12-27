@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 import { promisify } from "node:util";
 
 const DEFAULT_LIMIT = 10;
@@ -280,7 +280,7 @@ export async function runGuard(args, run, { stdout = console.log, stderr = conso
 }
 
 const isEntryPoint =
-  import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href);
+  import.meta.main ?? (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename);
 if (isEntryPoint) {
   const execFileAsync = promisify(execFile);
   process.exitCode = await runGuard(process.argv.slice(2), async (args) => {

@@ -4,9 +4,9 @@
 
 ---
 
-> Marshrutlash, kesh, siqish, xotira, ko‘nikmalar, proksi, pul, Radar va kontekst manbasi operatsiyalarini qamrab oluvchi 110 ta vositaga ega Model Context Protocol serveri.
+> Marshrutlash, kesh, siqish, xotira, ko‘nikmalar, proksi, pul, Radar va kontekst manbasi operatsiyalarini qamrab oluvchi 129 ta vositaga ega Model Context Protocol serveri.
 >
-> Ishonchli manba: `open-sse/mcp-server/server.ts` faylidagi `countUniqueMcpTools()` funksiyasi **110 ta noyob vosita**ni hisoblaydi: 45 ta kanonik ta’rif (jumladan, oltita CCR hayotiy sikl vositasi, agent ko‘nikmalarining uchligi, `omniroute_radar_catalog` va `omniroute_x_search`), shuningdek, xotira (3), ko‘nikmalar (4), GitHub ko‘nikmalari (3), pul (6), geymifikatsiya (8), plaginlar (8), Notion (6), Obsidian (22), mahalliy korpus (3) va faqat RTK uchun mo‘ljallangan ikkita siqish vositasi.
+> Haqiqat manbai: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` bilan alohida asbob nomlarini hisoblaydi. `schemas/tools.ts` -dagi kanonik ta'riflarga xotira, ko'nikmalar, agent qobiliyatlari, GitHub ko'nikmalari, hovuz, o'yinlashtirish, plagin, Notion, Obsidian, mahalliy korpus, siqish va Rosebud modullari bilan qo'shiladi. Bir nechta modulda aniqlangan vosita bir marta hisoblanadi. Joriy raqam uchun manba tekshiruvidan `npm run facts -- --key=code.mcpTools` ishga tushiring.
 
 ## O'rnatish
 
@@ -50,6 +50,8 @@ MCP serveri uchta transportni ochib beradi, ularning barchasi bir xil `createMcp
 Faol HTTP transporti (`sse` yoki `streamable-http`) `mcpTransport` sozlamasi bilan tanlanadi. Transportlarni almashtirish boshqa transportdagi mavjud seanslarni yopadi.
 
 ### Masofaviy kirish (ko'lamni aylanib o'tishni boshqarish)
+
+[Rosebud aktivi va oʻyin vositalari](../providers/ROSEBUD.md) boshqaruv hisobi va mahalliy yoki LAN qoʻngʻiroq qiluvchini talab qiladi. API kalitiga ulanish cheklovlari ham qo'llaniladi.
 
 `/api/mcp/*` LOCAL_ONLY darajasida (`src/server/authz/routeGuard.ts`) joylashgan. Marshrut qo'riqchisi loopback va ishonchli shaxsiy LAN tengdoshlarini taniydi. Boshqa mijozlar konfiguratsiya qilingan `/api/mcp/` bypass yoqilganda va `mcp:connect`, `manage` yoki `admin` bilan `Authorization: Bearer <api-key>` taqdim etganda transportlarga erishishlari mumkin. Autentifikatsiya qilingan asboblar paneli seansi ham ushbu chetlab o'tishni qondirishi mumkin.
 
@@ -237,9 +239,7 @@ To‘liq katalog va tashqi agentlar undan qanday foydalanishi haqida [AGENT-SKIL
 
 ## Bog‘liq freymvorklar (v3.8.0)
 
-Yuqoridagi MCP vositalari inventari (110 ta noyob vosita, `countUniqueMcpTools()` orqali hisoblangan) ataylab
-ish vaqtidagi marshrutlash/kesh/siqish/xotira/ko‘nikmalar/proksi/kontekst manbasi amallari bilan
-cheklangan. v3.8.0 versiyasida MCP serveri bilan birga ikkita yondosh freymvork taqdim etiladi va ular alohida hujjatlashtirilgan:
+Yuqoridagi MCP vositalari inventarizatsiyasi ( `countUniqueMcpTools()` tomonidan sanab o'tilgan) ataylab ish vaqti routing/cache/compression/memory/skills/proxy/context-source operatsiyalari uchun mo'ljallangan. Ikki qoʻshni ramka v3.8.0 da MCP serveri bilan birga keladi va alohida hujjatlashtiriladi:
 
 ### Bulut agentlari
 
@@ -433,7 +433,7 @@ MCP vositalari, ko‘rsatmalari va resurslari reyestrlari mijozlarga taqdim etil
 
 Tavsifni siqish har bir vositaning metamaʼlumotlarini qisqartiradi; **vositalar sonini kamaytirish** esa bundan ham oldinga borib, umuman eʼlon qilinadigan vositalar _sonini_ kamaytiradi. `tools/list` manifestida kamroq vositani ko‘rsatish mijoz modeli vositalar katalogi uchun har bir so‘rovda sarflaydigan tokenlar sonini kamaytiradi (“5-qatlam” siqilishi). Amalga oshirish `open-sse/mcp-server/toolCardinality.ts` faylidagi (`reduceToolManifest`) sof, holatsiz filtr bo‘lib, `createMcpServer()` ichidagi (`open-sse/mcp-server/server.ts`) ro‘yxatdan o‘tkazish sikliga ulangan.
 
-**Ixtiyoriy, standart holatda o‘chiq.** Filtr faqat ikkita muhit o‘zgaruvchisidan kamida bittasi o‘rnatilganda ishlaydi; ikkalasi ham o‘rnatilmagan bo‘lsa, barcha 110 ta vosita o‘zgarishsiz eʼlon qilinadi.
+**Ixtiyoriy, standart holatda o‘chiq.** Filtr faqat ikkita muhit o‘zgaruvchisidan kamida bittasi o‘rnatilganda ishlaydi; ikkalasi ham o‘rnatilmagan bo‘lsa, barcha 129 ta vosita o‘zgarishsiz eʼlon qilinadi.
 
 | O‘zgaruvchi      | Rejim                                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------- |

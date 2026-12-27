@@ -1,62 +1,51 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  REFRESH_SKEW_MS,
-  jwtExpiry,
   needsRefresh,
-  readRefreshResponse,
-  refreshBody,
+  REFRESH_SKEW_MS,
 } from "../../../src/app/(dashboard)/dashboard/grok-bot/token";
+import { refreshGrokBotToken } from "../../../open-sse/services/tokenRefresh/providers/grok-bot.ts";
 
-const jwt = (expSeconds: number) =>
-  `header.${Buffer.from(JSON.stringify({ exp: expSeconds })).toString("base64url")}.sig`;
-
-test("the refresh call names the grok-bot client", () => {
-  const body = JSON.parse(refreshBody("old-refresh")) as Record<string, string>;
-  assert.deepEqual(body, {
-    client_id: "grok-bot",
-    grant_type: "refresh_token",
-    refresh_token: "old-refresh",
+function refresh(body: unknown) {
+  return refreshGrokBotToken("previous", undefined, null, {
+    fetchImpl: async () => Response.json(body),
+    attempts: 1,
   });
+}
+
+test("a token expiry takes precedence over a reported lifetime", async () => {
+  const exp = Math.floor(Date.now() / 1000) + 1200;
+  const value = "fixture." + Buffer.from(JSON.stringify({ exp })).toString("base64url") + ".only";
+  const tokens = await refresh({ access_token: value, expires_in: 3600 });
+  assert.equal(tokens.expiresAt, new Date(exp * 1000).toISOString());
+  assert.equal(tokens.refreshToken, "previous");
 });
 
-test("a fresh access token is read with its expiry", () => {
-  const tokens = readRefreshResponse(
-    { access_token: jwt(1_800_000_000), shouldLogout: false },
-    "old-refresh"
-  );
-  assert.equal(tokens?.refreshToken, "old-refresh");
-  assert.equal(tokens?.expiresAt, new Date(1_800_000_000_000).toISOString());
-});
-
-test("a rotated refresh token is kept", () => {
-  const tokens = readRefreshResponse(
-    { access_token: jwt(1_800_000_000), refresh_token: "new" },
-    "old"
-  );
-  assert.equal(tokens?.refreshToken, "new");
-});
-
-test("an empty access token is not a refresh", () => {
-  assert.equal(readRefreshResponse({ access_token: "", shouldLogout: true }, "old"), null);
-  assert.equal(readRefreshResponse({ access_token: "" }, "old"), null);
-});
-
-test("shouldLogout means the grant is gone", () => {
+test("the shared exchange keeps a rotated grant and rejects a logout", async () => {
   assert.equal(
-    readRefreshResponse({ access_token: jwt(1_800_000_000), shouldLogout: true }, "old"),
-    null
+    (await refresh({ access_token: "opaque", refresh_token: "new" })).refreshToken,
+    "new"
   );
+  const logout = await refresh({ access_token: "opaque", shouldLogout: true });
+  assert.equal(logout.code, "account_should_logout");
+  assert.equal(logout.accessToken, undefined);
 });
 
-test("a malformed answer is not a refresh", () => {
-  assert.equal(readRefreshResponse(null, "old"), null);
-  assert.equal(readRefreshResponse("nonsense", "old"), null);
-});
+for (const input of [null, "nonsense", {}, { access_token: "" }]) {
+  test("the exchange rejects a malformed response: " + JSON.stringify(input), async () => {
+    const result = await refresh(input);
+    assert.equal(result.error, "refresh_malformed_response");
+    assert.equal(result.accessToken, undefined);
+  });
+}
 
-test("an unreadable token still yields a token without an expiry", () => {
-  assert.equal(jwtExpiry("not-a-jwt"), "");
-  assert.equal(readRefreshResponse({ access_token: "opaque" }, "old")?.expiresAt, "");
+test("an opaque access token uses expires_in or a finite fallback", async () => {
+  const start = Date.now();
+  const explicit = await refresh({ access_token: "opaque", expires_in: 1200 });
+  const deadline = Date.parse(explicit.expiresAt ?? "");
+  assert.ok(deadline >= start + 1200000 && deadline <= Date.now() + 1200000);
+  const fallback = await refresh({ access_token: "opaque" });
+  assert.ok(Date.parse(fallback.expiresAt ?? "") > start);
 });
 
 test("a missing access token always needs a refresh", () => {
@@ -104,12 +93,4 @@ test("the expiry column refreshed most recently wins", () => {
     ),
     true
   );
-});
-
-test("an opaque token still gets an expiry from expires_in", () => {
-  const tokens = readRefreshResponse({ access_token: "opaque", expires_in: 3600 }, "old");
-  const expiresAt = tokens?.expiresAt ?? "";
-  assert.notEqual(expiresAt, "");
-  const remaining = Date.parse(expiresAt) - Date.now();
-  assert.ok(remaining > 3_000_000 && remaining <= 3_600_000, String(remaining));
 });

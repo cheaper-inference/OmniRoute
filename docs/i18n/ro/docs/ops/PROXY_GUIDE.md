@@ -132,32 +132,32 @@ Prima potrivire are prioritate. Aceasta înseamnă că puteți configura un prox
 
 ---
 
-## Registrul de proxy-uri (CRUD)
+## Registrul proxy (CRUD)
 
-Registrul de proxy-uri este un tabel SQLite (`proxy_registry`) care stochează toate proxy-urile dvs. Fiecare proxy are:
+Registrul proxy este un tabel SQLite (`proxy_registry`) care stochează toate proxy-urile dvs. Fiecare proxy are:
 
-| Câmp       | Tip          | Descriere                                                     |
-| ---------- | ------------ | ------------------------------------------------------------- |
-| `id`       | UUID         | Identificator unic                                            |
-| `name`     | Șir          | Etichetă ușor de citit                                        |
-| `type`     | Șir          | Protocol: `http`, `https`, `socks5`                           |
-| `host`     | Șir          | Numele de gazdă sau IP-ul proxy-ului                          |
-| `port`     | Număr întreg | Numărul portului                                              |
-| `username` | Șir          | Numele de utilizator pentru autentificare (criptat în repaus) |
-| `password` | Șir          | Parola pentru autentificare (criptată în repaus)              |
-| `region`   | Șir          | Eticheta regiunii geografice                                  |
-| `notes`    | Șir          | Note în format liber                                          |
-| `status`   | Șir          | `active` sau `inactive`                                       |
-| `source`   | Șir          | `manual` sau `oneproxy`                                       |
+| Domeniu    | Tip    | Descriere                                               |
+| ---------- | ------ | ------------------------------------------------------- |
+| `id`       | UUID   | Identificator unic                                      |
+| `name`     | Şir    | Etichetă care poate fi citită de om                     |
+| `type`     | Şir    | Protocol: `http`, `https`, `socks5`                     |
+| `host`     | Şir    | Nume de gazdă proxy sau IP                              |
+| `port`     | Întreg | Numărul portului                                        |
+| `username` | Şir    | Nume de utilizator de autentificare (criptat în repaus) |
+| `password` | Şir    | Parola de autentificare (criptată în repaus)            |
+| `region`   | Şir    | Etichetă de regiune geografică                          |
+| `notes`    | Şir    | Note cu text liber                                      |
+| `status`   | Şir    | `active` sau `inactive`                                 |
+| `source`   | Şir    | `manual` sau `oneproxy`                                 |
 
 ### Crearea unui proxy
 
-**Prin panoul de control:**
+**Prin tabloul de bord:**
 
-1. Accesați **Setări → Proxy**
-2. Faceți clic pe **Adăugare proxy**
-3. Completați tipul, gazda, portul și, opțional, acreditările de autentificare
-4. Salvați
+1. Du-te la** Setări → Proxy**
+2. Clic** Adăugați proxy**
+3. Completați tipul, gazda, portul și acreditările de autentificare opționale
+4. Salva
 
 **Prin API:**
 
@@ -187,15 +187,19 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Notă:** Acreditările sunt păstrate dacă nu trimiteți în mod explicit valori de înlocuire care nu sunt goale. Trimiterea unor șiruri goale pentru `username`/`password` va păstra valorile stocate.
+Pentru HTTP, HTTPS și SOCKS5, omiteți `username` și `password` pentru a păstra acreditările stocate. Un șir gol explicit șterge acel câmp.
+
+### Editarea unui releu
+
+Pentru Cloudflare, Vercel și Deno, schimbați gazda numai la un punct final de încredere pentru același releu. OmniRoute trimite acreditările acelui releu gazdei configurate. Editările obișnuite îl păstrează, inclusiv reprezentarea sa criptată. Tabloul de bord editează separat notele operatorului. Notele goale sau nule clarifică doar acel text. Limita de 1.000 de caractere include orice metadate private. Pentru a comuta backend-uri, creați o intrare separată.
 
 ### Ștergerea unui proxy
 
 ```bash
-# Eșuează dacă proxy-ul este atribuit oricărui domeniu
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Ștergere forțată (elimină și atribuirile)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
@@ -205,26 +209,26 @@ curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&f
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Atribuirea proxy-urilor domeniilor
+### Atribuirea proxy-urilor pentru domenii
 
 ```bash
-# Atribuire domeniului global
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Atribuire unui anumit furnizor
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Atribuire unei anumite conexiuni/chei
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Determinarea proxy-ului efectiv
+### Rezolvarea proxy-ului eficient
 
 Verificați ce proxy ar fi utilizat pentru o anumită conexiune:
 
@@ -232,11 +236,11 @@ Verificați ce proxy ar fi utilizat pentru o anumită conexiune:
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Returnează proxy-ul determinat împreună cu nivelul său (`account`, `provider` sau `global`) și sursa.
+Returnează proxy-ul rezolvat cu nivelul său (`account`, `provider` sau `global`) și sursa.
 
 ### Atribuire în bloc
 
-Atribuiți simultan un proxy mai multor furnizori sau conexiuni:
+Atribuiți un proxy mai multor furnizori sau conexiuni simultan:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -250,23 +254,23 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
 
 ### Import/Export
 
-Proxy-urile sunt incluse în sistemul de **Copiere de rezervă/Restaurare**. Când exportați configurația OmniRoute:
+Proxy-urile sunt incluse în**Backup/Restore** sistem. Când exportați configurația OmniRoute :
 
-1. Accesați **Panou de control → Setări → Copie de rezervă**
-2. Faceți clic pe **Export** — registrul de proxy-uri și atribuirile sunt incluse
-3. Pentru restaurare, faceți clic pe **Import** și încărcați fișierul copiei de rezervă
+1. Du-te la** Tabloul de bord → Setări → Backup**
+2. Clic** Export** Registrul proxy — și atribuțiile sunt incluse
+3. Pentru a restabili, faceți clic** Import** și încărcați fișierul de rezervă
 
-Registrul de proxy-uri acceptă și operațiunea **upsert după gazdă+port** — dacă importați un proxy care există deja (aceeași gazdă și același port), acesta este actualizat în loc să fie creat un duplicat.
+Registrul proxy acceptă, de asemenea** upsert de portul gazdă +** — dacă importați un proxy care există deja (aceeași gazdă și același port), acesta se actualizează în loc să creeze un duplicat.
 
-### Migrare din versiunea anterioară
+### Migrație moștenită
 
-Dacă ați configurat proxy-uri într-o versiune mai veche (anterioară registrului), OmniRoute le migrează automat:
+Dacă ați configurat proxy-uri într-o versiune mai veche (pre-registry), OmniRoute le migrează automat:
 
 ```
-Stocare key_value moștenită → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Acest lucru se întâmplă o singură dată, la prima pornire după actualizare. Utilizați `migrateLegacyProxyConfigToRegistry({ force: true })` pentru a rula din nou migrarea.
+Acest lucru se întâmplă o dată la prima pornire după upgrade. Utilizați `migrateLegacyProxyConfigToRegistry({ force: true })` pentru a rula din nou.
 
 ---
 

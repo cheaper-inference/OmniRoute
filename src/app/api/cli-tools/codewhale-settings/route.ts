@@ -6,10 +6,12 @@ import path from "path";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import {
   ensureCliConfigWriteAllowed,
+  getCliConfigHome,
   getCliPrimaryConfigPath,
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -27,10 +29,11 @@ const TOOL_ID = "codewhale";
  */
 const getPrimaryConfigPath = (): string =>
   getCliPrimaryConfigPath(TOOL_ID) ??
-  path.join(/* turbopackIgnore: true */ process.env.HOME ?? "~", ".codewhale", "config.toml");
+  path.join(/* turbopackIgnore: true */ getCliConfigHome(), ".codewhale", "config.toml");
 
+// Same home as the primary path: Windows usually has no HOME, and CLI_CONFIG_HOME can move it.
 const getLegacyConfigPath = (): string =>
-  path.join(/* turbopackIgnore: true */ process.env.HOME ?? "~", ".deepseek", "config.toml");
+  path.join(/* turbopackIgnore: true */ getCliConfigHome(), ".deepseek", "config.toml");
 
 const getPrimaryConfigDir = () => path.dirname(getPrimaryConfigPath());
 
@@ -151,14 +154,14 @@ export async function POST(request: Request) {
     // Always write the primary (~/.codewhale) config.
     await fs.mkdir(getPrimaryConfigDir(), { recursive: true });
     await createBackup(TOOL_ID, primaryPath);
-    await fs.writeFile(primaryPath, content, "utf-8");
+    await writeOwnerOnlyFile(primaryPath, content);
 
     // Best-effort: keep the legacy (~/.deepseek) config in sync only if it
     // already exists — never create a fresh legacy directory for new users.
     try {
       await fs.access(legacyPath);
       await createBackup(TOOL_ID, legacyPath);
-      await fs.writeFile(legacyPath, content, "utf-8");
+      await writeOwnerOnlyFile(legacyPath, content);
     } catch {
       /* legacy config not present — nothing to sync */
     }

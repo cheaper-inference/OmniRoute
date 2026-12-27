@@ -36,8 +36,8 @@ export function bridgeMaxRequestsPerNonce(): number {
 }
 
 /**
- * 一轮的绝对上限，毫秒。等工具结果的窗口推到这里为止。
- * GROK_BOT_BRIDGE_ABSOLUTE_CAP_MS 覆盖；缺失或不是正整数时用默认 5 分钟。
+ * Hard deadline for a turn, including the wait for tool results. Use five minutes
+ * unless GROK_BOT_BRIDGE_ABSOLUTE_CAP_MS is a positive integer.
  */
 export function bridgeAbsoluteCapMs(): number {
   const raw = process.env.GROK_BOT_BRIDGE_ABSOLUTE_CAP_MS;
@@ -344,9 +344,9 @@ export class GrokBotBridgeRegistry {
   }
 
   /**
-   * 等工具结果的期间没有新请求进来，reserveSlot 不会被调，空闲窗口
-   * 会在 60 秒到期。这个续期不消耗请求额度，把窗口推到绝对上限，
-   * 不超过。已经到上限或已经关闭的不续。
+   * Pending tools make no calls to reserveSlot, so the idle window would expire
+   * after 60 seconds. Extend it to the turn deadline without consuming a slot.
+   * Do not extend a closed or expired turn.
    */
   holdUntilCap(entry: BridgeTurnEntry): boolean {
     if (entry.state !== "active") return false;

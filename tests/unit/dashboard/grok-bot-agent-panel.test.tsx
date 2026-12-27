@@ -37,6 +37,28 @@ function requests() {
   );
   return mutations;
 }
+it("shows the management error instead of rendering an error object on load", async () => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ error: { message: "Sign in to manage this agent" } }, { status: 401 })
+  );
+  mount();
+  expect(await screen.findByText("Sign in to manage this agent")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Create" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("keeps the current binding when the server refuses a change", async () => {
+  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) =>
+    init?.method
+      ? Response.json({ error: { message: "Management access required" } }, { status: 403 })
+      : Response.json(binding)
+  );
+  mount();
+  await screen.findByDisplayValue("Existing");
+  fireEvent.click(screen.getByRole("button", { name: "Unbind" }));
+  expect(await screen.findByText("Management access required")).toBeTruthy();
+  expect(screen.getByText("Agent: bot-1")).toBeTruthy();
+});
+
 it("loads the binding and preserves profile, memory and skill request payloads", async () => {
   const mutations = requests();
   mount();

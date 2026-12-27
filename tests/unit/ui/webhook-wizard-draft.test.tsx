@@ -141,6 +141,26 @@ it("deletes an unfinished draft with keepalive when the wizard unmounts", async 
   expect(deletes()).toEqual([[draftPath, expect.objectContaining({ keepalive: true })]]);
 });
 
+const closeTab = () => fireEvent(window, new Event("pagehide"));
+
+it("deletes an unfinished draft with keepalive when the tab is closed or reloaded", async () => {
+  await openDraft();
+  closeTab();
+  expect(deletes()).toEqual([[draftPath, expect.objectContaining({ keepalive: true })]]);
+});
+
+it("creates the draft again if the browser brings the page back from its cache", async () => {
+  const { onClose } = await openDraft();
+  closeTab();
+  expect(screen.getByLabelText<HTMLInputElement>(/^Endpoint URL/).value).toBe(endpoint);
+  await act(async () => fireEvent.click(button("Next")));
+  await screen.findByRole("button", { name: "Send Test" }, waitOptions);
+  expect(requests("/api/webhooks", "POST")).toHaveLength(2);
+  fireEvent.click(button("Close"));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), waitOptions);
+  expect(deletes()).toHaveLength(2);
+});
+
 it("deletes the draft when the response to Next arrives after navigation", async () => {
   const pending = Promise.withResolvers<Response>();
   fetchMock.mockImplementation((url, init) =>
@@ -215,6 +235,7 @@ it("keeps the existing webhook when closing the edit wizard", async () => {
   await act(async () => fireEvent.click(button("Next")));
   await screen.findByRole("button", { name: "Send Test" }, waitOptions);
   expect(requests("/api/webhooks/existing-id", "PUT")).toHaveLength(1);
+  closeTab();
   fireEvent.click(button("Close"));
   expect(onClose).toHaveBeenCalledTimes(1);
   unmount();

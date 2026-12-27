@@ -2,6 +2,7 @@
  * Pricing data — frontier-labs family (first-party frontier model labs).
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
+import { GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   GPT_6_2_ASTRA_PRICING,
   GPT_6_2_SOL_PRICING,
@@ -17,16 +18,16 @@ import {
   GPT_5_6_LUNA_PRICING,
   GPT_5_6_SOL_PRICING,
   GPT_5_6_TERRA_PRICING,
+  GPT_5_PRO_PRICING,
   CLAUDE_FABLE_5_2_PRICING,
   CLAUDE_FABLE_5_1_PRICING,
   CLAUDE_FABLE_5_PRICING,
   CLAUDE_OPUS_5_5_PRICING,
   CLAUDE_OPUS_5_PRICING,
-  CLAUDE_OPUS_4_PRICING,
-  CLAUDE_SONNET_4_PRICING,
   CLAUDE_OPUS_46_PRICING,
   CLAUDE_SONNET_46_PRICING,
   CLAUDE_SONNET_5_PRICING,
+  CLAUDE_SONNET_5_5_PRICING,
   CLAUDE_HAIKU_5_PRICING,
   withOpenAiLongContextTier,
 } from "./shared-tiers";
@@ -35,6 +36,8 @@ export const DEFAULT_PRICING_FRONTIER = {
   openai: {
     "gpt-6.2-sol": withOpenAiLongContextTier(GPT_6_2_SOL_PRICING),
     "gpt-6.2-astra": withOpenAiLongContextTier(GPT_6_2_ASTRA_PRICING),
+    // Same Standard and >272K rates: https://developers.openai.com/api/docs/models/gpt-6.3-astra
+    "gpt-6.3-astra": withOpenAiLongContextTier(GPT_6_2_ASTRA_PRICING),
     // Rows below that OpenAI prices with a >272K long-context tier carry it via
     // withOpenAiLongContextTier (see shared-tiers.ts for the source).
     "gpt-6-astra": withOpenAiLongContextTier(GPT_6_ASTRA_PRICING),
@@ -62,10 +65,9 @@ export const DEFAULT_PRICING_FRONTIER = {
     "gpt-5.6-terra": withOpenAiLongContextTier(GPT_5_6_TERRA_PRICING),
     "gpt-5.6-luna": withOpenAiLongContextTier(GPT_5_6_LUNA_PRICING),
     "gpt-5.5": withOpenAiLongContextTier(GPT_5_5_PRICING),
-    // The -pro tier mirrors its base family pricing until OpenAI publishes a
-    // distinct pro rate; without these rows the openai provider's gpt-5.x-pro
-    // models (in the registry) resolved to $0 and tripped the catalog pricing gate.
-    "gpt-5.5-pro": GPT_5_5_PRICING,
+    // Without the -pro rows the openai provider's gpt-5.x-pro models (in the registry)
+    // resolved to $0 and tripped the catalog pricing gate.
+    "gpt-5.5-pro": withOpenAiLongContextTier(GPT_5_PRO_PRICING),
     // gpt-5.4 family (public API tier, with a lower nano tier). Without these rows the openai
     // provider's gpt-5.4* models resolved to $0.
     // gpt-5.4 standard rates: https://developers.openai.com/api/docs/models/gpt-5.4
@@ -76,26 +78,22 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 15.0,
       cache_creation: 2.5,
     }),
-    "gpt-5.4-pro": {
-      input: 5.0,
-      output: 20.0,
-      cached: 2.5,
-      reasoning: 30.0,
-      cache_creation: 5.0,
-    },
+    "gpt-5.4-pro": withOpenAiLongContextTier(GPT_5_PRO_PRICING),
+    // https://developers.openai.com/api/docs/models/gpt-5.4-mini
     "gpt-5.4-mini": {
-      input: 1.5,
-      output: 6.0,
-      cached: 0.75,
-      reasoning: 9.0,
-      cache_creation: 1.5,
+      input: 0.75,
+      output: 4.5,
+      cached: 0.075,
+      reasoning: 4.5,
+      cache_creation: 0.75,
     },
+    // https://developers.openai.com/api/docs/models/gpt-5.4-nano
     "gpt-5.4-nano": {
-      input: 0.4,
-      output: 1.6,
-      cached: 0.2,
-      reasoning: 2.4,
-      cache_creation: 0.4,
+      input: 0.2,
+      output: 1.25,
+      cached: 0.02,
+      reasoning: 1.25,
+      cache_creation: 0.2,
     },
     "gpt-4.1": {
       input: 2.0,
@@ -181,8 +179,14 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 18.0,
       cache_creation: 3.0,
     },
+    // US$ 0.0045 per minute of audio and no token rate:
+    // https://developers.openai.com/api/docs/models/gpt-transcribe
+    "gpt-transcribe": { input_cost_per_second: 0.000075 },
   },
   anthropic: {
+    // Retired models stay priced for historical usage accounting: older
+    // usage_history rows may carry no stored cost snapshot, so deleting a
+    // rate would silently turn their archived cost into zero.
     "claude-sonnet-4-20250514": {
       input: 3.0,
       output: 15.0,
@@ -204,6 +208,34 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 15.0,
       cache_creation: 3.0,
     },
+    "claude-opus-4-5-20251101": {
+      input: 15.0,
+      output: 75.0,
+      cached: 7.5,
+      reasoning: 112.5,
+      cache_creation: 15.0,
+    },
+    "claude-sonnet-4-5-20250929": {
+      input: 3.0,
+      output: 15.0,
+      cached: 1.5,
+      reasoning: 15.0,
+      cache_creation: 3.0,
+    },
+    "claude-sonnet-4": {
+      input: 3.0,
+      output: 15.0,
+      cached: 1.5,
+      reasoning: 15.0,
+      cache_creation: 3.0,
+    },
+    "claude-opus-4": {
+      input: 15.0,
+      output: 75.0,
+      cached: 7.5,
+      reasoning: 112.5,
+      cache_creation: 15.0,
+    },
     // Claude 4.5 Haiku — modelo eco mais recente da Anthropic (2025-10)
     // Cache read $0.10 / 5-minute cache write $1.25 per MTok:
     // https://platform.claude.com/docs/en/about-claude/pricing
@@ -211,67 +243,39 @@ export const DEFAULT_PRICING_FRONTIER = {
       input: 1.0,
       output: 5.0,
       cached: 0.1,
-      reasoning: 7.5,
+      reasoning: 5.0,
       cache_creation: 1.25,
     },
     "claude-haiku-4.5": {
       input: 1.0,
       output: 5.0,
       cached: 0.1,
-      reasoning: 7.5,
+      reasoning: 5.0,
       cache_creation: 1.25,
     },
-    // Claude Sonnet 4.6 — maxOutput 64k tokens, $3/$15/M
-    "claude-sonnet-4-6-20251031": {
-      input: 3.0,
-      output: 15.0,
-      cached: 1.5,
-      reasoning: 22.5,
-      cache_creation: 3.0,
-    },
-    "claude-sonnet-4.6": {
-      input: 3.0,
-      output: 15.0,
-      cached: 1.5,
-      reasoning: 22.5,
-      cache_creation: 3.0,
-    },
-    // Claude Opus 4.6 — mais barato que Opus 4 ($5/$25 vs $15/$75)
-    "claude-opus-4-6-20251031": {
-      input: 5.0,
-      output: 25.0,
-      cached: 2.5,
-      reasoning: 37.5,
-      cache_creation: 5.0,
-    },
-    "claude-opus-4.6": {
-      input: 5.0,
-      output: 25.0,
-      cached: 2.5,
-      reasoning: 37.5,
-      cache_creation: 5.0,
-    },
+    "claude-sonnet-4-6-20251031": CLAUDE_SONNET_46_PRICING,
+    "claude-sonnet-4.6": CLAUDE_SONNET_46_PRICING,
+    "claude-opus-4-6-20251031": CLAUDE_OPUS_46_PRICING,
+    "claude-opus-4.6": CLAUDE_OPUS_46_PRICING,
     // Common model IDs (without dates) used across providers
     // Intentional duplicates of dot-notation variants (e.g. claude-opus-4.6)
     // to cover hyphen-notation IDs (claude-opus-4-6) used by some clients
     "claude-fable-5-2": CLAUDE_FABLE_5_2_PRICING,
     "claude-fable-5-1": CLAUDE_FABLE_5_1_PRICING,
     "claude-fable-5": CLAUDE_FABLE_5_PRICING,
+    "claude-opus-5-6": CLAUDE_OPUS_5_5_PRICING,
     "claude-opus-5-5": CLAUDE_OPUS_5_5_PRICING,
     "claude-opus-5": CLAUDE_OPUS_5_PRICING,
     "claude-sonnet-5": CLAUDE_SONNET_5_PRICING,
-    "claude-sonnet-5-5": CLAUDE_SONNET_5_PRICING,
+    "claude-sonnet-5-5": CLAUDE_SONNET_5_5_PRICING,
+    "claude-sonnet-5-6": CLAUDE_SONNET_5_5_PRICING,
     "claude-haiku-5-5": CLAUDE_HAIKU_5_PRICING,
     "claude-haiku-5.5": CLAUDE_HAIKU_5_PRICING,
-    "claude-opus-4.8": CLAUDE_OPUS_4_PRICING,
-    "claude-opus-4-8": CLAUDE_OPUS_4_PRICING,
-    "claude-opus-4-7": CLAUDE_OPUS_4_PRICING,
+    "claude-opus-4.8": CLAUDE_OPUS_46_PRICING,
+    "claude-opus-4-8": CLAUDE_OPUS_46_PRICING,
+    "claude-opus-4-7": CLAUDE_OPUS_46_PRICING,
     "claude-opus-4-6": CLAUDE_OPUS_46_PRICING,
     "claude-sonnet-4-6": CLAUDE_SONNET_46_PRICING,
-    "claude-opus-4-5-20251101": CLAUDE_OPUS_4_PRICING,
-    "claude-sonnet-4-5-20250929": CLAUDE_SONNET_4_PRICING,
-    "claude-sonnet-4": CLAUDE_SONNET_4_PRICING,
-    "claude-opus-4": CLAUDE_OPUS_4_PRICING,
   },
   gemini: {
     "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
@@ -279,8 +283,8 @@ export const DEFAULT_PRICING_FRONTIER = {
     "gemini-4-hydrogen": GEMINI_4_HYDROGEN_PRICING,
     "gemini-4-neon": GEMINI_4_NEON_PRICING,
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
-    // Gemini 3.1 Pro — novo flagship Google (2026-03-17)
-    // Context: 1.050.000 tokens | Max Output: 65.536
+    // Gemini 3.1 Pro — new Google flagship (2026-03-17)
+    // Context: 1,050,000 tokens | Max Output: 65,536
     "gemini-3.1-pro": {
       input: 2.0,
       output: 12.0,
@@ -330,6 +334,21 @@ export const DEFAULT_PRICING_FRONTIER = {
       cached: 0.025,
       reasoning: 0.6,
       cache_creation: 0.1,
+    },
+    // Gemini Decisions API — input-only billing ($0.10 / 1M input tokens, $0 output)
+    "gemini-decision-1": {
+      input: GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION,
+      output: 0,
+      cached: 0,
+      reasoning: 0,
+      cache_creation: 0,
+    },
+    "gemini-decision-2": {
+      input: GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION,
+      output: 0,
+      cached: 0,
+      reasoning: 0,
+      cache_creation: 0,
     },
   },
   vertex: {

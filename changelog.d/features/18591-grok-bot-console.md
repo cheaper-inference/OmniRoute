@@ -1,0 +1,1 @@
+- **feat(dashboard):** Add the Grok Bot console for account login, transcript updates, cards and messages. ([#18591](https://github.com/cheaper-inference/OmniRoute/pull/18591)) — thanks @HouMinXi

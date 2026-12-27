@@ -331,3 +331,61 @@ describe("FreePoolTab sync error surfacing (#5595)", () => {
     expect(errBox.textContent).not.toContain("1proxy");
   });
 });
+
+it("refreshes the free list and totals after a successful single add", async () => {
+  let inPool = false;
+  const fetcher = vi.fn((url: string) => {
+    if (url.endsWith("/add-to-pool")) {
+      inPool = true;
+      return okJson({ success: true, poolProxyId: "entry" });
+    }
+    if (url.endsWith("/stats"))
+      return okJson({ stats: { ...defaultStats, total: 1, inPool: Number(inPool) } });
+    return okJson({
+      data: {
+        total: 1,
+        proxies: [
+          {
+            id: "example",
+            host: "free.example",
+            port: 8080,
+            type: "http",
+            source: "fixture",
+            inPool,
+          },
+        ],
+      },
+    });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const el = renderTab();
+  const selector = '[aria-label="proxyFreePoolAddProxy"]';
+  await waitForCondition(() => !!el.querySelector(selector));
+  const statsReads = () => fetcher.mock.calls.filter(([url]) => url.endsWith("/stats")).length;
+  const beforeAdd = statsReads();
+  await act(async () => el.querySelector<HTMLButtonElement>(selector)!.click());
+  expect(el.querySelector(selector)).toBeNull();
+  expect(el.textContent).toContain("proxyFreePoolInPool");
+  expect(el.textContent).toContain("In pool: 1");
+  expect(statsReads()).toBe(beforeAdd + 1);
+});
+
+it("leaves a rejected free proxy available for another attempt", async () => {
+  const fetcher = setupFetch([
+    {
+      id: "retry",
+      host: "retry.example",
+      port: 8080,
+      type: "http",
+      source: "fixture",
+      inPool: false,
+    },
+  ]);
+  const el = renderTab();
+  const add = () => el.querySelector<HTMLButtonElement>('[aria-label="proxyFreePoolAddProxy"]');
+  await waitForCondition(() => !!add());
+  fetcher.mockImplementationOnce(() => okJson({ success: false }));
+  await act(async () => add()!.click());
+  expect(add()?.disabled).toBe(false);
+  expect(el.textContent).not.toContain("proxyFreePoolInPool");
+});

@@ -184,7 +184,9 @@
     "quota": {
       "description": "Прикажи коришћење квоте провајдера",
       "provider": "Филтрирај по ID-у провајдера",
-      "check": "Прикажи да ли је квота доступна за нови захтев"
+      "check": "Прикажи да ли је квота доступна за нови захтев",
+      "subscriptionWindows": "Кеширана претплата Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (ресетуј {resetAt})"
     },
     "agy": {
       "description": "Прикажи квоту за локално пријављен Антигравити CLI налог",

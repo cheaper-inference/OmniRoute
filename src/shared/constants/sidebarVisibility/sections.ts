@@ -259,7 +259,7 @@ const TOOLS_GROUP: SidebarItemGroup = {
       subtitleKey: "grokBotSubtitle",
       icon: "forum",
       labelFallback: "Grok Bot",
-      subtitleFallback: "Read-only view of signed-in bots",
+      subtitleFallback: "Chat with signed-in bots and respond to permission requests",
     },
     {
       id: "conductor",

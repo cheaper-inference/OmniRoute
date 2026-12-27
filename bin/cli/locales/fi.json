@@ -184,7 +184,9 @@
     "quota": {
       "description": "Näytä palveluntarjoajan kiintiön käyttö",
       "provider": "Suodata palveluntarjoajan tunnuksen mukaan",
-      "check": "Näytä, onko kiintiötä käytettävissä uudelle pyynnölle"
+      "check": "Näytä, onko kiintiötä käytettävissä uudelle pyynnölle",
+      "subscriptionWindows": "Välimuistissa oleva tilaus Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (nollaa {resetAt})"
     },
     "agy": {
       "description": "Näytä kiintiö paikallisesti sisäänkirjautuneelle Antigravity CLI -tilille",

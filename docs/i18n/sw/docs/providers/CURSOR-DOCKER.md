@@ -84,15 +84,9 @@ Madirisha kwa kawaida hujumuisha **Jumla**, **Otomatiki + Composer**, na **API**
 vikomo vinaonekana tupu, tekeleza tena **Ingia kwa Cursor** au ulete tena tokeni (uletaji kutoka IDE
 pekee hauhitajiki tena).
 
-## Zamu tupu / matumizi yamekwisha
+## Zamu tupu / nje ya matumizi
 
-Cursor inapokubali Run lakini hairudishi maandishi ya msaidizi (jambo la kawaida wakati matumizi ya
-kulipia yamekwisha), OmniRoute huonyesha hitilafu ya **429** inayoweza kufanyiwa kazi (viashiria vya kiasi cha matumizi) au
-**502** yenye mwongozo — si ujumbe usio na maelezo wa “Mtoa huduma amerudisha maudhui tupu”. Hitilafu za
-utiririshaji kama `not_found: AI Model Not Found` (dirisha la matumizi limekwisha) huainishwa kama
-**kikomo cha kasi cha Cursor / matumizi yamezidi** na huhifadhi ujumbe huo katika mtiririko wa
-SSE (kinga ya pamoja ya mtiririko tupu haibadilishi hitilafu ambayo tayari imetolewa).
-Angalia Vikomo vya Mtoa Huduma, jaribu muundo **`auto`**, au ongeza vikomo vya mpango wa Cursor.
+Wakati Cursor inakubali Run lakini hairejeshi maandishi ya msaidizi (ya kawaida wakati matumizi ya malipo yameisha, au mpango haujumuishi muundo), OmniRoute huleta kitu kinachoweza kutekelezeka.** 429** (viashiria vya upendeleo) au a** 404** kwa mwongozo — sio wazi "Mtoa huduma alirudisha yaliyomo tupu". 404 imewekwa kwa muunganisho huo na modeli (mfumo fupi wa kufuli), kwa hivyo mifano mingine Cursor huendelea kuelekeza na kivunja mzunguko wa mtoa huduma hakikatizwi. Hitilafu za utiririshaji kama vile `not_found: AI Model Not Found` (dirisha la utumiaji limeisha) zimeainishwa kama**Cursor kiwango cha juu / matumizi yamepitwa** na uhifadhi ujumbe huo kupitia bomba la SSE (kilinda cha mkondo tupu kilichoshirikiwa hakibatili makosa ambayo tayari yametolewa). Angalia Mipaka ya Watoa Huduma, jaribu mfano**`auto`** , au ongeza mipaka ya mpango Cursor.
 
 ## Toleo la kiteja (bila kiolesura)
 

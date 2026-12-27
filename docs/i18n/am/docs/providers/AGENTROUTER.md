@@ -106,24 +106,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## የwire image ዝርዝሮች
+## የሽቦ ምስል ዝርዝሮች
 
-ለማጣቀሻ፣ cc-compatible bridge በእያንዳንዱ ወደ upstream በሚላክ ጥያቄ ላይ
-የሚከተሉትን ይልካል (`open-sse/services/claudeCodeCompatible.ts`ን ይመልከቱ)፦
+ለማጣቀሻ፣ ከሲሲ ጋር ተኳሃኝ የሆነው ድልድይ በእያንዳንዱ የወራጅ ጥያቄ ላይ የሚከተለውን ይልካል ( `open-sse/services/claudeCodeCompatible.ts` ይመልከቱ)
 
-| ራስጌ                                         | እሴት                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `Authorization`                             | `Bearer <api-key>`                                                                         |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                   |
-| `anthropic-version`                         | `2023-06-01`                                                                               |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                   |
-| በየግንኙነቱ የredact-thinking beta መቀያየሪያ        | በተለይ redacted thinking streams ለሚፈልጉ upstreams `redact-thinking-2026-02-12`ን ያክላል          |
-| በየግንኙነቱ የsummarized thinking መቀያየሪያ         | አስቀድሞ display mode ላልተወሰነላቸው CC Compatible thinking requests `display: "summarized"`ን ያክላል |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                     |
-| `x-app`                                     | `cli`                                                                                      |
-| `X-Stainless-*`                             | የተለያዩ የStainless SDK ራስጌዎች (ቋንቋ፣ የpackage ስሪት፣ OS፣ አርክቴክቸር፣ ወዘተ)                           |
+| ራስጌ                                         | ዋጋ                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                           |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                     |
+| `anthropic-version`                         | `2023-06-01`                                                                 |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`     |
+| በግንኙነት ላይ ዳግም-አስተሳሰብ የቅድመ-ይሁንታ መቀያየር        | በተለይ የተስተካከሉ የአስተሳሰብ ዥረቶችን ለሚጠይቁ ለላይ ዥረቶች `redact-thinking-2026-02-12` ይጨምራል |
+| በግንኙነት የተጠቃለለ አስተሳሰብ መቀያየር                  | `display: "summarized"` ወደ CC ያክላል የማሳያ ሁነታን ያላዘጋጁ ተኳኋኝ የአስተሳሰብ ጥያቄዎች        |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                       |
+| `x-app`                                     | `cli`                                                                        |
+| `X-Stainless-*`                             | የተለያዩ የማይዝግ SDK ራስጌዎች (lang፣ የጥቅል ስሪት፣ OS፣ ቅስት፣ ወዘተ.)                        |
 
-ጥያቄዎች የupstream WAF / client whitelistን እንዲያልፉ የሚያስችላቸው ይህ ነው።
+ይህ ነው ጥያቄዎች ወደ ላይ ያለውን WAF /የደንበኛ የተፈቀደላቸው ዝርዝር እንዲያልፉ የሚፈቅደው።
 
 ---
 

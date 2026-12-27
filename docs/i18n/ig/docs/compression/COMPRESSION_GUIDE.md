@@ -358,13 +358,19 @@ mkpakọ na-ahụ maka cache bụ** mgbe niile na** — enweghị nhazi achọr�
 
 OpenRouter na-agụta dị ka onye na-eweta caching naanị maka ụdị `anthropic/*` : Arịrịọ koodu Claude na-edobe ebe nkwụsịtụ `cache_control` ha (4 na ọtụtụ) na onye nche na-echekwa prefix, ebe ezinụlọ OpenRouter ọ bụla ọzọ (`openai/`, `google/`, `qwen/`, ...) na-anọpụ iche na echeghị ya.
 
+#### Nkwụsi ike prefix (ebe nkwụsịtụ mpịakọta)
+
+Onye na-eweta dakọtara prefix cache site na ọdịnaya, ọ bụghị site na ebe nkwụsịtụ na-anọdụ — mana ebe nkwụsịtụ na-ekpebi prefix nke echekwara** ma ọlị** . Mgbe onye ahịa na-ebugharị ebe nkwụsị ya n'oge ọ bụla ( koodu Claude na-egosi ozi nke abụọ na nke ikpeazụ), mgbanwe nke na-eme omume dị iche iche na ngọngọ akara na-emepụta ahụ nke ozi mbụ na-agbanwe ka akara ngosi na-aga n'ihu. Onye na-eweta ya na-adakọ naanị ruo ebe nkwụsị ikpeazụ nke ka na-adakọ — na-emekarị usoro ahụ na-akpali — ma na-akwụghachi ụgwọ ihe niile ma emechaa ya.
+
+Ya mere mkpakọ ga-anọrịrị a** ọrụ dị ọcha nke ọdịnaya** : `cache_control` bụ metadata nke a na-ebufe site na emetụghị aka, ọ dịghị ihe kpatara ịwụpụ ngọngọ. Iwu ahụ na-ejikọ igwe igwe ozi ọ bụla; `session-dedup` (ọdịnaya ezipụlarị nnọkọ a), `read-lifecycle` (naanị mgbe emechara read/write metụrụ otu ụzọ ahụ aka) na ịka nká na-aga n'ihu (ntụgharị anya) abụghị ọrụ nke ozi ahụ naanị, nke mere ids ndị ahụ ji nọrọ n'èzí deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` na-echikota `tool_result` akara dị ka nke na-enweghị akara maka nke a (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), na mpaghara ndụ (`liveZone.ts`) na-akwado otu iwu ahụ n'otu ọkwa elu site na ijikwa prefix oyi kpọnwụrụ, byte-stable na machie naanị akara arịrịọ ugbu a.
+
 ### Ịka nká na-aga n'ihu
 
 Mkparịta ụka ogologo na-achịkọta ọtụtụ ntụgharị ozi, mana ntụgharị ndị okenye na-adịchaghị mkpa. Modul `progressiveAging.ts`** na-eweda ozi site n'ebe dị anya** (anya tụrụ site na njedebe nke mkparịta ụka). Site na ndabara mbupu (`verbatim: 2, light: 2, moderate: 3`):
 
 - **Ntụgharị 2 ikpeazụ (anya ≤ 2)** : Anọgidere n'okwu ọnụ
 - **Anya 3** : Caveman mkpakọ (mwepụ ihe ndozi)
-- **Anya 4 +** : Achịkọta ozi enyemaka; ozi ndị ọrụ belatara n'ahịrị nke mbụ ha, kpuchie na mkpụrụedemede 120; ọrụ ndị ọzọ emetụghị aka. A na-edobe mkpagharị sistemụ, ozi emegorolarị yana ozi onye ọrụ kachasị ọhụrụ na-ekwu okwu mgbe niile n'agbanyeghị ebe dị anya. Ọ dịghị ihe ọ bụla a kwụsịrị kpamkpam, na `light` band enweghị ike iru ya na ndabara mbupu (`light` nhata `verbatim`).
+- **Anya 4 +** : Achịkọta ozi enyemaka; ozi onye ọrụ belatara n'ahịrị mbụ ha, nke etinyere na mkpụrụedemede 120; ọrụ ndị ọzọ emetụghị aka. A na-edobe mkpagharị sistemụ, ozi emegorolarị yana ozi onye ọrụ kacha ọhụrụ na-edobe ọnụ mgbe niile n'agbanyeghị ebe dị anya. Ọ dịghị ihe ọ bụla a kwụsịrị kpamkpam, na `light` band enweghị ike iru ya na ndabara mbupu (`light` nhata `verbatim`).
 
 #### Ihe atụ koodu
 
@@ -451,16 +457,18 @@ Ngwakọta mkpakọ** Ụdị mmepụta** toggle (`outputMode`, larịị na `ou
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) na-edozi nhọrọ ahụ megide katalọgụ (ids amaghi ama na ụdị ndị na-emegiderịta onwe ya na-adaba, ọ dịghị mgbe ọ bụla njehie; nhọrọ nke na-ekpebi na ọ dịghị ụdị na-ahapụ ahụ adịghị agbanwe agbanwe, wụsara dị ka `no_styles`), na-ejikọta ntụziaka ndị ahọpụtara n'usoro katalọgụ, na-etinye aka na njedebe oke.** otu ugboro** (gbakwunyere nkebi nchekwa, `SAFETY_BOUNDARIES` ma ọ bụ ntụgharị ya, mgbe ahọpụtara `less-code` ma ọ bụ `ponytail` ), wee malite ngọngọ ahụ site na otu akara idempotency (`[OmniRoute Output Styles]`), ya mere itinyegharị ya bụ enweghị-op. Mgbe asụsụ edoziziri (lee nhọrọ Asụsụ dị n'okpuru) nwere ntụgharị asụsụ, a na-agbanye nkuzi mpaghara kama ịbụ Bekee.
 
-N'elu ahụ nke nwere ụdị `messages` na-adịghị efu, nlele idempotency na-agba ọsọ tupu ọdịnaya gafere: mgbe akara `[OmniRoute Output Styles]` abanyelarị n'ọhịa `system` dị elu (eriri ma ọ bụ ihe mgbochi ọdịnaya) ma ọ bụ na ozi sistemụ nwere ọdịnaya eriri, a na-ahapụ ahụ ahụ na-agbanweghị ka `already_applied` na enweghị nyocha isiokwu na-agba ọsọ. Ma ọ bụghị ya, ngafe ọdịnaya (`shouldBypassCavemanOutputMode()` na `open-sse/services/compression/outputMode.ts`) na-enyocha ederede nke ozi atọ ikpeazụ, ihe ọ bụla ọrụ ha na-arụ, ma na-awụpụ ụdị ahụ maka oge dum mgbe ederede ahụ dabara na nchekwa ya, ihe omume ma ọ bụ okwu nkọwa, ma ọ bụ usoro nwere mmetụta: `first`, `then`, `after that`, `before`, `rollback` n'ime `delete` agwa `backup` `drop`, `migrate` ma ọ bụ `deploy` `release` The bypass na-agba ọsọ mgbe** Gafefe doro anya na akpaaka** ngbanwe (`cavemanOutputMode.autoClarity`, na ndabara) dị; ịgbanyụ mgbanyụ ọkụ na-amapụ nlele isiokwu.
+Nyocha idempotency na-aga tupu ngafe ọdịnaya. Ọ bụrụ na akara `[OmniRoute Output Styles]` egosilarị n'ọkwa `system` dị n'elu, ozi sistemu nwere ọdịnaya eriri, ma ọ bụ mpaghara azịza `instructions` maka usoro arịrịọ kwekọrọ, ahụ agaghị agbanwe dịka `already_applied`. Nke** Gafefe doro anya na akpaaka** toggle (`cavemanOutputMode.autoClarity`, na ndabara) na-enyocha ederede onye ọrụ maka nchekwa, omume agaghị agbanwe agbanwe, nkọwa ma ọ bụ mkpụrụokwu ndị nwere mmetụta. Ọ na-amafe nzaghachi ndị enyemaka, mmepụta ngwá ọrụ, yana njide akụkụ `<system-reminder>` n'ime ederede onye ọrụ. Ederede ncheta mbụ ka na-eru ụdị ahụ. Site na ndabara, ederede mmadụ kacha ọhụrụ na-ekpebi oge ọ bụla. Na `cavemanOutputMode.cacheStableDecision` agbanyụrụ (gbanyụọ na ndabara; tọọ ya site na `PUT /api/settings/compression`), arịrịọ nke ebumnuche ya na-akwado caching ngwa ngwa ma ọ bụ nke na-ebu akara cache na-eme ka ngwa ngwa mmadụ nke mbụ guzobe nhọrọ maka mkparịta ụka ahụ. Ederede ma emechaa dowe otu prefix sistemu yana oke nchekwa nke ụdị ahụ dị. Ịgbanyụ onwe-doro anya na-amapụ nlele isiokwu. Arịrịọ na-ebu usoro mgbasa ozi ka na-awụli ụdị ịgba ọgwụ mgbochi iji chekwaa ntọala multimodal.
 
-Mgbe ngafe ahụ na-ahapụ ntụgharị ahụ, `placeSystemInstruction()` (otu faịlụ), nke na-emepụtaghị `messages[0]` ọhụrụ, na-etinye ngọngọ na nke mbụ n'ime ihe ndị a:
+Mgbe ngafe ahụ na-ahapụ ntụgharị na ozi site na ya, `placeSystemInstruction()` na-eji ọnọdụ dabara adaba nke mbụ:
 
 1. Ozi usoro na-eduga na ọdịnaya eriri: a na-agbakwunye ngọngọ ahụ mgbe ederede ya gasịrị.
 2. Ogige `system` dị elu: a na-agbakwunye ngọngọ ahụ mgbe ederede nke eriri, ma ọ bụ gbakwunyere dị ka ngọngọ ederede ọhụrụ na nhazi ihe mgbochi ọdịnaya.
 3. Ozi sistemụ izizi nke nwere ọdịnaya eriri: a na-agbakwunye ngọngọ mgbe ederede ya gasịrị.
-4. Ọ dịghị nke dị n'elu: ngọngọ na-abanye na ozi usoro ọhụrụ na njedebe nke `messages`.
+4. Arịrịọ ozi Claude nwere ike ịchekwa na-enweghị ngwa ngwa sistemụ, yana `cacheStableDecision` nyeere ya aka: ubi `system` ọkwa ọhụrụ na-edobe ngọngọ na prefix.
+5. Arịrịọ mmecha nkata nke nwere ike ịchekwa na-enweghị ngwa ngwa sistemụ, na-enyere aka `cacheStableDecision` : ozi sistemụ na-eduga na-edobe ngọngọ ahụ n'otu ọnọdụ ahụ.
+6. Ma ọ bụghị ya, tinye ozi sistemụ na-eso ụzọ. ntụgharị asụsụ Claude na-ejikwa ya dịka usoro ntụgharị usoro ụzọ si dị.
 
-N'anụ ahụ na-enweghị usoro `messages` (ma ọ bụ nke nwere ihe efu), ọ nweghị ihe ngafe ọ bụla na-agba ọsọ, a naghị elekwa mpaghara `system` ọkwa dị elu. A na-agbakwunye ngọngọ ahụ ka ederede nke eriri `instructions` ubi, ọ gwụla ma mpaghara ahụ enweelarị akara `[OmniRoute Output Styles]`, nke a na-ahapụ ahụ ahụ na-agbanweghị ka `already_applied`. Mgbe ahụ enweghị eriri `instructions` ubi ma na-ebu `input` (eriri ma ọ bụ n'usoro), ngọngọ ahụ na-aghọ `instructions`, dochie uru ọ bụla na-abụghị eriri nke ubi ahụ ejidere. Ahụ na-enweghị eriri `instructions` ubi ma ọ bụ eriri ma ọ bụ n'usoro `input` na-ahapụ agbanweghi agbanwe wee maafe dị ka `no_messages`.
+Maka otu nzaghachi, Auto-Clarity na-enyocha eriri `input` ma ọ bụ onye ọrụ mmadụ tụgharịrị n'usoro `input`. A na-agbakwunye ngọngọ ahụ na eriri `instructions`, ma ọ bụ bụrụ `instructions` ma ọ bụrụ na ahụ na-ebu `input` ma enweghị eriri `instructions`. Ahụ na-enweghị eriri `instructions` ubi ma ọ bụ eriri ma ọ bụ n'usoro `input` na-ahapụ agbanweghi agbanwe wee mafee dị ka `no_messages`.
 
 #### Otu esi eme ya
 
@@ -475,9 +483,9 @@ Na dashboard:** → mkpakọ ọnọdụ** (`/dashboard/context/settings`), ngal
 }
 ```
 
-Back-compat: mgbe `outputStyles` bụ ihe efu, ihe nketa `cavemanOutputMode.enabled` na-edobe maapụ na `terse-prose` na `cavemanOutputMode.intensity`. Ihe mgbochi ahụ ga-amalite na akara `[OmniRoute Output Styles]`, ebe ihe nketa `applyCavemanOutputMode()` injector dere `[OmniRoute Caveman Output Mode]`. N'okpuru akara ngosi ahụ, ederede dabara na ịgba ọgwụ ike na en, pt-BR, es, de, fr, it, ru, id na vi; na ja na zh ọ na-ebu otu oghere n'ihu nkebiokwu oke. `terse-prose` sụgharịrị n'asụsụ pt-BR, es, de, fr, it, ru, zh, ja, id na vi, yabụ arịrịọ nke asụsụ ya edoziziri bụ `hu` na-enweta ederede Bekee ebe onye injector nketa jiri nke Hungarian ya.
+Back-compat: mgbe `outputStyles` bụ ihe efu, ihe nketa `cavemanOutputMode.enabled` na-edobe maapụ na `terse-prose` na `cavemanOutputMode.intensity`. Ihe mgbochi ahụ ga-amalite na akara `[OmniRoute Output Styles]`, ebe ihe nketa `applyCavemanOutputMode()` injector dere `[OmniRoute Caveman Output Mode]`. N'okpuru akara ngosi ahụ, ederede dabara na ịgba ọgwụ ike na en, pt-BR, es, de, fr, it, ru, id na vi; na ja na zh ọ na-ebu otu oghere n'ihu nkebiokwu oke. `terse-prose` sụgharịrị n'asụsụ pt-BR, es, de, fr, it, ru, zh, ja, id na vi, yabụ arịrịọ nke asụsụ ya edoziri bụ `hu` na-enweta ederede Bekee ebe onye injector nketa jiri nke Hungarian ya.
 
-Nhọrọ asụsụ ụdị mmepụta (`resolveOutputStyleLanguage()` na `outputStyles/apply.ts`): na `languageConfig.enabled` na-agbanye, `autoDetect` na-enyocha ozi onye ọrụ kachasị ọhụrụ n'ụdị `messages` nke arịrịọ nke nwere ederede (ọdịnaya eriri, ma ọ bụ `text` nke akụkụ ọdịnaya ya) wee na-agbaba ihe nchọpụta Caveman (`detectCompressionLanguage()`) na ya. Ihe nchọta weghachiri `zh` maka ederede nwere mkpụrụedemede Han na enweghị kana; ma ọ bụghị ya, ọ na-eweghachi nke ọ bụla nke `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` na `id` nwere kacha hint ọkụ, na `en` mgbe ọ bụla — ederede ọ na-enweghị ike nkewa na-enweta English, mgbe `defaultLanguage`, na `vi` adịghị mgbe achọpụtara ọ bụ ezie na ụdị ụgbọ mmiri `vi` ederede. Azịza API ahụ na-edobe ntụgharị ya na `input`, nke na-adịghị atụpụta ya, ya mere ọ na-enweta `defaultLanguage`, wee bụrụ Bekee. Mgbe ọ nweghị ozi onye ọrụ na `messages` nwere ederede, ma ọ bụ na-ewepụ `autoDetect`, `defaultLanguage` na-emetụta, wee bekee. Na `languageConfig.enabled` gbanyụọ, asụsụ a bụ English — ma ọ bụrụ na ngwakọta mkpakọ emetụtara arịrịọ ahụ (nchịkọta nke e kenyere na nhazi nke arịrịọ ahụ, ma ọ bụ nke ndabara combo chatCore daa azụ maka pipeline arụnyere n'ime ya): itinye ngwakọta na-atụgharị `languageConfig.enabled` maka arịrịọ ahụ wee tọọ `defaultLanguage` site na ngwugwu asụsụ ahụ, ma ọ bụrụ na ọ bụ otu ngwugwu asụsụ ahụ. ngwugwu mbụ combo, nke na-adabara na `en`), ebe `autoDetect` echekwara (na ndabara) ka na-emetụta. Igwe ntinye Caveman na-ahọrọ asụsụ iwu-mkpọ ya dị iche iche — kwa akụkụ ederede yana, na-achọpụta onwe ya, gated na `enabledPacks`.
+Nhọrọ asụsụ ụdị mmepụta (`resolveOutputStyleLanguage()` na `outputStyles/apply.ts`): jiri `languageConfig.enabled` gbanye, `autoDetect` na-atụpụta ederede onye ọrụ site na `messages` ma ọ bụ nzaghachi `input` wee na-eme nchọpụta asụsụ engine Caveman (`detectCompressionLanguage()`). Ọ na-agụ ngwa ngwa onye na-ebu ederede kachasị ọhụrụ, ma ọ bụ nke mbụ na arịrịọ nwere ike ịchekwa mgbe `cavemanOutputMode.cacheStableDecision` dị. Ihe nchọta weghachiri `zh` maka ederede nwere mkpụrụedemede Han na enweghị kana; ma ọ bụghị ya, ọ na-eweghachi nke ọ bụla `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` na `id` nwere kacha hint egwuregwu, na `en` mgbe ọ dịghị nke dabara — ederede ọ na-enweghị ike nkewa na-enweta English, mgbe `defaultLanguage`, na `vi` adịghị achọpụta na ọ bụ ezie na ụdị ụgbọ mmiri `vi`. Mgbe arịrịọ ahụ enweghị ederede onye ọrụ, ma ọ bụ na-ewepụ `autoDetect`, `defaultLanguage` na-emetụta, wee bekee. Na `languageConfig.enabled` kwụsịrị, asụsụ a bụ English — ma ọ bụrụ na ngwakọta mkpakọ emetụtara arịrịọ ahụ (nchịkọta nke e kenyere na nhazi nke arịrịọ ahụ, ma ọ bụ nke ndabara combo chatCore na-adaghachi azụ maka pipeline arụnyere n'ime ya): itinye ngwakọta na-atụgharị `languageConfig.enabled` maka arịrịọ ahụ wee debe `defaultLanguage` site na nchịkọta asụsụ combo, ma ọ bụrụ na ọ bụ nke a zọpụtara (ọ bụrụ na ọ bụ ngwugwu nke nchịkọta asụsụ). ngwugwu mbụ combo, nke na-adabara na `en`), ebe `autoDetect` echekwara (na ndabara) ka na-emetụta. Igwe ntinye Caveman na-ahọrọ asụsụ iwu-mkpọ ya dị iche iche — kwa akụkụ ederede yana, na-achọpụta onwe ya, gated na `enabledPacks`.
 
 Ụdị matrix asụsụ × a na-atụnye ya site na `tests/unit/compression/output-styles-i18n-matrix.test.ts`: ụdị katalọgụ ọ bụla chọrọ ntinye na `BASELINE_LANGUAGES` ule; ụdị nke na-abụghị mpaghara-gated ga-ebuga ntụgharị pt-BR (nke a ga-ewepụ `terse-cjk` locale-gated na iwu a) ọ gwụla ma edepụtara ya na `KNOWN_ENGLISH_ONLY`, nke nwere ike ijide naanị ụdị na-enweghị ntụgharị ọ bụla — ụdị edepụtara nke nwere ntụgharị ọ bụla dara ule ahụ; na ụdị na-ada ule mgbe ọ tụfuru asụsụ nke ndenye `BASELINE_LANGUAGES` ya depụtara. Iji tinye ụdị, hụ [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
@@ -499,7 +507,7 @@ Mkpakọ nsonaazụ ngwaọrụ bụ nzọụkwụ 1 nke injin ike ike (`compres
 
 ### Pipeline tokọrọ
 
-Ụdị ekpokọtara na-agba ọsọ** otutu engines n'usoro** — na-emekarị RTK mbụ (60-90% ego na mmepụta ngwá ọrụ), mgbe ahụ Caveman na ederede fọdụrụ (~ 46% ntinye ego). Edere ya, ya bụ** 78-95% oke tozuru oke** (lee Mgbakọ Mgbakọ Ego Mgbago n'elu): nkezi `1 - (1 - 0.60..0.90) × (1 - 0.46)` ≈ 89%.
+Ụdị ekpokọtara na-agba ọsọ** otutu engines n'usoro** — na-emekarị RTK mbụ (60-90% ego na mmepụta ngwá ọrụ), mgbe ahụ Caveman na ederede fọdụrụ (~ 46% ntinye ego). Edere ya, ya bụ** 78-95% nke tozuru oke** (lee Mgbakọ Mgbakọ Ego Mgbago n'elu): nkezi `1 - (1 - 0.60..0.90) × (1 - 0.46)` ≈ 89%.
 
 #### Ka o si arụ ọrụ
 
@@ -512,7 +520,7 @@ Input (1000 tokens)
 
 #### Mgbe iji
 
-Jiri ụdị agbakọtara maka:
+Jiri ọnọdụ ekpokọbara maka:
 
 - Ngwá ọrụ na-arụ ọrụ dị arọ (ntụgharị koodu, nyocha)
 - Nhazi ogbe na-erite uru

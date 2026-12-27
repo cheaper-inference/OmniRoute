@@ -1,3 +1,8 @@
+import {
+  GPT_6_3_ASTRA,
+  GPT_6_3_ASTRA_EFFORTS,
+  ASTRA_CODEX_DEFAULT_CONTEXT,
+} from "../../../gpt62Models.ts";
 import type { RegistryEntry } from "../../shared.ts";
 import {
   GPT_5_6_CODEX_CAPABILITIES,
@@ -68,6 +73,19 @@ export const codexProvider: RegistryEntry = {
     },
     { id: "gpt-6-astra-medium", name: "GPT 6 Astra (Medium)", ...GPT_5_6_CODEX_CAPABILITIES },
     { id: "gpt-6-astra-low", name: "GPT 6 Astra (Low)", ...GPT_5_6_CODEX_CAPABILITIES },
+    // Reference catalog: openai/codex rust-v0.177.3. Account discovery controls access.
+    {
+      id: GPT_6_3_ASTRA,
+      name: "GPT 6.3 Astra",
+      targetFormat: "openai-responses",
+      toolCalling: true,
+      supportsReasoning: true,
+      supportsVision: true,
+      supportsXHighEffort: true,
+      contextLength: ASTRA_CODEX_DEFAULT_CONTEXT,
+      maxInputTokens: ASTRA_CODEX_DEFAULT_CONTEXT,
+      supportedThinkingEfforts: [...GPT_6_3_ASTRA_EFFORTS],
+    },
     // Sol and Luna report the same windows as Astra; the live catalog offers Sol at
     // low..ultra and Luna at low..max, like the GPT-5.6 Sol/Luna split.
     { id: "gpt-6-sol", name: "GPT 6 Sol", ...GPT_5_6_CODEX_CAPABILITIES },

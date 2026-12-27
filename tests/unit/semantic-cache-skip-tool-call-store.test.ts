@@ -15,6 +15,7 @@ const { storeSemanticCacheResponse } =
   await import("../../open-sse/handlers/chatCore/semanticCacheStore.ts");
 const { storeStreamingSemanticCacheResponse } =
   await import("../../open-sse/handlers/chatCore/streamingSemanticCacheStore.ts");
+const { resolveSemanticCacheConfig } = await import("../../open-sse/config/semanticCacheConfig.ts");
 
 // A response that carries client-visible tool calls must not enter the exact-match cache:
 // a later identical request would replay a stale argument list (and skip the tool round trip).
@@ -156,7 +157,12 @@ test("real cache: a tool_calls response is not served back, a text response is",
   const toolRequest = { messages: [{ role: "user", content: "tool turn" }], temperature: 0 };
   const textRequest = { messages: [{ role: "user", content: "text turn" }], temperature: 0 };
   const signature = (body: typeof REQUEST) =>
-    generateSignature("gpt-x", body.messages, body.temperature, undefined, undefined, null);
+    generateSignature("gpt-x", body.messages, body.temperature, undefined, undefined, null, {
+      // #22632: the writes above pass no provider, so production scopes their
+      // legacy key to the shared "*" bucket; the read must use the same key.
+      provider: undefined,
+      cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+    });
 
   storeSemanticCacheResponse({
     enabled: true,

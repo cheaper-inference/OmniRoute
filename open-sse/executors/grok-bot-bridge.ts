@@ -54,8 +54,7 @@ type BridgeToolState = {
   calls: number;
   tools: AdvertisedTool[];
   registry: GrokBotBridgeRegistry;
-  // tools/call 进来时留下的名字和参数。响应仍回 ok，这里只是接住，
-  // 还没有送回客户端。
+  // Acknowledge tools/call now and keep its name and arguments for later delivery.
   invocations: Array<{ name: string; arguments: unknown }>;
 };
 
@@ -215,7 +214,7 @@ type StartedBridgeTurn = {
    * throws on a wrong challenge or a repeat call, returns "ok" otherwise.
    */
   call: (challenge: string) => string;
-  /** tools/call 进来时留下的名字和参数，按到达顺序。 */
+  /** Names and arguments in arrival order. */
   invocations: Array<{ name: string; arguments: unknown }>;
   /** Registry close; "normal" drains (async, non-blocking), forced reasons tear down now. */
   close: (reason: BridgeCloseReason) => boolean;
@@ -236,7 +235,7 @@ type StartBridgeTurnOptions = {
   onForcedAbort?: () => void;
   /** Test seam for the drain budget. */
   drainBudgetMs?: number;
-  /** 客户端带来的工具。不传时桥只挂 bridge_value，和原来一样。 */
+  /** Without client tools, the bridge exposes only bridge_value. */
   tools?: AdvertisedTool[];
 };
 

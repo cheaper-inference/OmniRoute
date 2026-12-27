@@ -132,6 +132,9 @@ for (const [name, options] of [
     const { text, done } = await completionOf(options, [...claudeHead, claudeTail]);
     const body = JSON.stringify(done?.responseBody ?? "");
     assert.match(text, /tail/, "the client stream carries the last frame");
+    // The upstream tail-preserving policy keeps the observed bytes in the call
+    // log; the disconnect-aware handler still closes the stream with an honest
+    // max_tokens terminal instead of a clean end_turn.
     assert.match(body, /head tail/, `responseBody lacks 'tail': ${body.slice(0, 200)}`);
   });
 }

@@ -1,3 +1,4 @@
+import { GPT_6_3_ASTRA } from "../../../gpt62Models.ts";
 import type { RegistryEntry } from "../../shared.ts";
 import { codexProvider } from "../codex/index.ts";
 
@@ -18,7 +19,7 @@ import { codexProvider } from "../codex/index.ts";
  * documentation sentinel only.
  *
  * Models are shared with the `codex` provider (same underlying ChatGPT Codex
- * backend), imported from codexProvider so the two stay in lockstep.
+ * backend). Keep OAuth-only releases out until this transport supports them.
  */
 export const codexAppServerProvider: RegistryEntry = {
   id: "codex-app-server",
@@ -32,5 +33,5 @@ export const codexAppServerProvider: RegistryEntry = {
   authType: "none",
   authHeader: "none",
   defaultContextLength: 400000,
-  models: [...codexProvider.models],
+  models: codexProvider.models.filter(({ id }) => id !== GPT_6_3_ASTRA),
 };

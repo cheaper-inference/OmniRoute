@@ -23,12 +23,36 @@ Dağıtıcı her teslimatı HMAC-SHA256 ile imzalar, geçici arızaları yeniden
 | `proxy.pool.exhausted`    | Proxy havuzu kapsamının her üyesi bir kenara bırakılır                                                                            |
 | `provider.reset_redeemed` | Banka sıfırlamalarının otomatik olarak uygulanması, sıfırlama kredisi veya Claude haftalık oturum sıfırlaması ile sonuçlandırıldı |
 | `provider.exhausted`      | Bir sağlayıcının her hesabı soğuyor (sağlayıcı başına en fazla 10 dakikada bir)                                                   |
+| `connection.auth_failed`  | Bir hesabın kimlik doğrulaması başarısız oldu veya yeniden kimlik doğrulaması gerekiyor (açık abonelik gereklidir)                |
 | `token.refresh_failed`    | Sağlayıcı bağlantısı için OAuth belirteci yenilemesi başarısız oluyor (açık abonelik gereklidir)                                  |
 | `test.ping`               | Test uç noktası tarafından kullanılan sentetik olay                                                                               |
 
 Abonelikler standart etkinlikler için `"*"` kabul eder. `"*"` ile abone olurken OAuth yenileme uyarıları almak için `"token.refresh_failed"` açıkça ekleyin. Yenileme uyarıları sağlayıcıyı, bağlantı ID ve sabit `refresh_failed` sınıflandırmasını taşır. Kimlik bilgileri ve yukarı akış hata ayrıntıları hariçtir.
 
 > Not: dağıtıcı API kabloludur, ancak `test.ping` olmayan bazı olaylar için üretim çağrısı siteleri hala bağlantı halindedir. Sürümünüzde şu anda hangi yolların dağıtıcıyı çağırdığını görmek için `grep dispatchEvent` kontrol edin.
+
+### `connection.auth_failed`
+
+Kimlik doğrulaması başarısız olan bir sağlayıcı havuzunun bir hesabını (bağlantısını) adlandırır, böylece yönlendirici diğer hesaplardan müşterilere hizmet vermeye devam ederken operatör iptal edilen bir oturum açma bilgisini öğrenir. İki kaynak bunu gönderiyor:
+
+- `stage: "request"`: canlı bir istek bu hesap için 401/403 kimlik doğrulama kararı aldı ve yönlendirici yoluna devam etti. Hesap başına en fazla 10 dakikada bir. Belirteci zamanında yenilenen ve yeniden denemesi başarılı olan bir istek hiçbir şey göndermez.
+- `needsReauth: true`: hesabın durumu `expired` taşındı (reddedilen bir yenileme jetonu, eksik bir yenileme jetonu, iptal edilen bir giriş). Bölüm başına bir kez gönderilir, hiçbir zaman tekilleştirilmez; `stage` canlı bir istek hesabı park ettiğinde `"request"` ve arka plan yenilemeleri ve durum kontrolleri için `"refresh"`. Emekli bir sağlayıcı bildirilmez.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` bağlantının görünen adı veya maskelenmiş e-postasıdır. `code` kısa bir makine kodudur (bir yukarı akış hata kodu veya OmniRoute hata sınıfı); serbest metin bırakılır. Yük hiçbir zaman belirteçleri, yenileme belirteçlerini veya yukarı akış yanıt gövdelerini taşımaz.
+
+`token.refresh_failed` gibi, bu olay da bir `*` aboneliği kapsamında değildir: bir webhook bunu yalnızca olay listesi `connection.auth_failed` olarak adlandırdığında alır.
 
 ## Mimarlık
 

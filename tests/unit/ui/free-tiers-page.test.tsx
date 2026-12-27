@@ -112,8 +112,8 @@ it("keeps the signed copy after a failed refresh and places promotions next to t
     "Showing the last signed copy.",
     `${formatTokenHeadline(big)}*`,
     `${formatTokenHeadline(big + extra)} with active promotions`,
-    "Everything here is free. No paywall.",
-    "Like it? Star us on GitHub",
+    "Everything here is free. The live catalog asks for one GitHub star.",
+    "Unlock with GitHub",
     `reaches about ${formatTokenHeadline(real)} a month today`,
     `${formatTokenHeadline(real + extra)} with active promotions`,
     "Routing, /v1/models and auto",
@@ -122,7 +122,7 @@ it("keeps the signed copy after a failed refresh and places promotions next to t
   const positions = pieces.map((piece) => text.indexOf(piece));
   expect(positions.every((position) => position >= 0)).toBe(true);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
-  expect(screen.getAllByRole("link", { name: "Like it? Star us on GitHub" })).toHaveLength(1);
+  expect(screen.getAllByRole("link", { name: "Unlock with GitHub" })).toHaveLength(1);
 });
 
 it("reloads both inputs after opt-in and replaces the release with the synced catalog", async () => {

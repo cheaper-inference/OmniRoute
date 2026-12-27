@@ -21,11 +21,25 @@ function modelIds(): string[] {
 
 const DEPRECATED_MIMO_V2_MODELS = ["mimo-v2-pro", "mimo-v2-omni"];
 
-test("opencode-go advertises glm-5.2 (official Go endpoint addition)", () => {
+test("opencode-go advertises glm-5.3 (official Go endpoint addition)", () => {
   assert.ok(
-    modelIds().includes("glm-5.2"),
-    `expected glm-5.2 in opencode-go catalog, got: ${modelIds().join(", ")}`
+    modelIds().includes("glm-5.3"),
+    `expected glm-5.3 in opencode-go catalog, got: ${modelIds().join(", ")}`
   );
+});
+
+test("opencode-go lists glm-5.3 and glm-5.3-flash once", () => {
+  // Vendor: GET https://opencode.ai/zen/go/v1/models (glm-5.3-flash: image and video input).
+  // The rows come from OPENCODE_ZEN_GO_SHARED_MODELS.
+  const byId = new Map(
+    (opencode_goProvider.models ?? []).map((m) => [m.id, m as Record<string, unknown>])
+  );
+  for (const id of ["glm-5.3", "glm-5.3-flash"]) {
+    assert.ok(byId.get(id), `expected ${id} in opencode-go catalog, got: ${modelIds().join(", ")}`);
+    assert.equal(modelIds().filter((m) => m === id).length, 1, `${id} must be listed once`);
+  }
+  assert.equal(byId.get("glm-5.3-flash")?.supportsVision, true);
+  assert.notEqual(byId.get("glm-5.3")?.supportsVision, true);
 });
 
 test("opencode-go advertises kimi-k2.7-code (live API rejects plain kimi-k2.7 for chat)", () => {
