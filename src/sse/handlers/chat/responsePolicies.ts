@@ -22,7 +22,7 @@ import {
   markNoReplayResponse,
 } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
-import { inheritProviderProbeResponse } from "@/shared/utils/providerProbeResult";
+import { inheritProviderProbeResponse } from "@omniroute/open-sse/utils/providerProbeResult.ts";
 import {
   markAmbiguousCustomNodeFailure,
   type CustomNodeFailureResult,

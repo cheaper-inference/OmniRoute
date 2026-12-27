@@ -96,7 +96,7 @@ import { classify429FromError, type FailureKind } from "../../shared/utils/class
 import { resolveUseUpstream429BreakerHints } from "../../shared/utils/providerHints";
 import { resolveProviderId } from "../../shared/constants/providers";
 import { classifyProviderProbeResult } from "./providerProbeClassification";
-import { markProviderProbeResponse } from "../../shared/utils/providerProbeResult";
+import { markProviderProbeResponse } from "@omniroute/open-sse/utils/providerProbeResult.ts";
 import {
   isAutoRequestResolvedCapabilitiesEnabled,
   isFeatureFlagEnabled,

@@ -16,7 +16,7 @@ import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { inheritLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
 import { inheritNoReplayResponse } from "../../utils/noReplayResponse.ts";
-import { inheritProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
+import { inheritProviderProbeResponse } from "../../utils/providerProbeResult.ts";
 import { inheritTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
 import { readAttemptFailure } from "./attemptFailure.ts";
 import {

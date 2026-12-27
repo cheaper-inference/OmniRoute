@@ -171,7 +171,7 @@ import { releaseStickyPinOnFailure } from "./sessionStickiness.ts";
 import { clearStaleLKGP } from "./staleLkgpClear.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
-import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
+import { isProviderProbeResponse } from "../../utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { recordRoundRobinFailureTracking } from "./roundRobinBreaker.ts";
 

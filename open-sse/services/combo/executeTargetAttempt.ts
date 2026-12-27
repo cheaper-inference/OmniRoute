@@ -127,7 +127,7 @@ import { readAttemptFailure, resolveAttemptRetryAfter } from "./attemptFailure.t
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
-import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
+import { isProviderProbeResponse } from "../../utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
 import { markCheckpointResumeBody } from "./streamCheckpointAttempt.ts";

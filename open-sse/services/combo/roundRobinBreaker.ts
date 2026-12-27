@@ -1,7 +1,7 @@
 import { recordProviderFailure } from "../accountFallback.ts";
 import * as semaphore from "../rateLimitSemaphore.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
-import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
+import { isProviderProbeResponse } from "../../utils/providerProbeResult.ts";
 import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import {
   TRANSIENT_FOR_SEMAPHORE,

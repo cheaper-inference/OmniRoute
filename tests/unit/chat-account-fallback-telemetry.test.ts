@@ -77,7 +77,7 @@ test("Codex account plan diagnostics are off by default and allowlisted when ena
 
 test("immutable response clone retains trusted response policies alongside telemetry", async () => {
   const { markProviderProbeResponse, isProviderProbeResponse } =
-    await import("../../src/shared/utils/providerProbeResult.ts");
+    await import("../../open-sse/utils/providerProbeResult.ts");
   const original = Response.redirect("https://example.invalid/probe", 302);
   markProviderProbeResponse(original);
   const wrapped = withSelectedConnectionHeader(original, "id", {
