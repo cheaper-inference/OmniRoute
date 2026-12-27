@@ -67,7 +67,7 @@ const REASONING_REPLAY_MODEL_PATTERNS = [
   // the field echoed back on follow-up tool turns, so keep real captured or
   // translated reasoning instead of stripping it. The guest hosts (NVIDIA,
   // Inferway) do not require a placeholder on a miss.
-  /(?:^|\/)qwen[-/]?4(?!.*nothink)/i,
+  /(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i,
   /glm.*think/i,
   // MiMo (Xiaomi) thinking models — defensive match if a wildcard route
   // assigns a non-`xiaomi-mimo` provider ID to a mimo-* model alias.

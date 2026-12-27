@@ -74,9 +74,20 @@ test("#24293 qwen4 models require reasoning replay while nothink variants stay e
     "qwen/qwen4-35b-a3b-uncensored-nothink",
     "lunomi/qwen4-35b-a3b-uncensored-nothink",
     "qwen/qwen4-35b-a3b-nothink",
+    "qwen4-thinking-nothink",
+    "lunomi/qwen4-thinking-nothink",
   ]) {
     assert.equal(requiresReasoningReplay({ provider: "lunomi", model }), false, model);
   }
+
+  // The Qwen4 family id must end at a model-id boundary, not match a larger number.
+  for (const model of ["qwen4", "qwen4-max", "qwen/qwen4-max", "nvidia/qwen/qwen4-35b-a3b"]) {
+    assert.equal(requiresReasoningReplay({ provider: "unknown-provider", model }), true, model);
+  }
+  assert.equal(
+    requiresReasoningReplay({ provider: "unknown-provider", model: "qwen40-preview" }),
+    false
+  );
 
   // Existing qwen thinking models still match (nothink-aware think pattern).
   for (const model of ["qwen3-thinking-235b", "qwen3-235b-a22b-thinking-2507"]) {

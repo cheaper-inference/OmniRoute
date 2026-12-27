@@ -105,7 +105,7 @@ Replay is enabled when `requiresReasoningReplay(provider, model)` returns `true`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
 - `/qwen(?!.*nothink).*think/i`
-- `/(?:^|\/)qwen[-/]?4(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` variants stay excluded)
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` variants stay excluded)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
