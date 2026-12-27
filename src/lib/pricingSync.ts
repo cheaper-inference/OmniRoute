@@ -1,7 +1,7 @@
 /**
  * pricingSync.ts — External pricing sync engine.
  *
- * Fetches pricing data from external sources (LiteLLM) and stores it
+ * Fetches pricing data from LiteLLM and Cheaper Inference and stores it
  * in a separate namespace (`pricing_synced`) so user overrides are
  * never touched.
  *
@@ -10,6 +10,7 @@
  * Opt-in via PRICING_SYNC_ENABLED=true (default: false).
  */
 
+import { fetchCheaperInferencePricing } from "./cheaperInferencePricing";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import type { SyncedPricingRepository } from "@/domain/persistence/syncedPricingRepository";
 import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
@@ -19,11 +20,20 @@ import { syncedPricingRepositories } from "./db/repositories/syncedPricingReposi
 
 // ─── Types ───────────────────────────────────────────────
 
-type PricingEntry = {
+export type PricingEntry = {
   input: number;
   output: number;
+  reasoning?: number;
   cached?: number;
   cache_creation?: number;
+  long_context?: {
+    threshold: number;
+    input: number;
+    output: number;
+    reasoning?: number;
+    cached?: number;
+    cache_creation?: number;
+  };
   mode?: string;
   // Non-token pricing dimensions (absolute USD, NOT scaled ×1e6).
   input_cost_per_second?: number;
@@ -89,7 +99,7 @@ interface SyncResult {
 
 // ─── Configuration ───────────────────────────────────────
 
-const SUPPORTED_SOURCES = ["litellm"] as const;
+const SUPPORTED_SOURCES = ["litellm", "cheaperinference"] as const;
 type SupportedSource = (typeof SUPPORTED_SOURCES)[number];
 
 const parsedInterval = parseInt(process.env.PRICING_SYNC_INTERVAL || "86400", 10);
@@ -256,6 +266,9 @@ export function getSyncedPricing(): PricingByProvider {
 
   const synced = readStoredPricingRows();
   remapHistoricalLitellmRows(synced);
+  // Catalog enrichment looks up the public alias or the canonical provider ID
+  // directly. Mirror the native feed in memory only, never in stored counts.
+  if (synced.cinf) synced.cheaperinference = { ...synced.cheaperinference, ...synced.cinf };
   pricingMemo = synced;
   pricingMemoVersion = currentVersion;
   return synced;
@@ -275,8 +288,7 @@ function countPricingModels(map: PricingByProvider): number {
  * replace. Half the stored size still passes, so real removals sync. The stored side is
  * counted before the historical-alias remap, which would list some models twice.
  */
-function assertFetchedPriceMapNotTruncated(modelCount: number): void {
-  const storedCount = countPricingModels(readStoredPricingRows());
+function assertFetchedPriceMapNotTruncated(modelCount: number, storedCount: number): void {
   if (modelCount === 0 || modelCount * 2 < storedCount) {
     throw new Error(
       `Fetched price map rejected: ${modelCount} models, stored map has ${storedCount}`
@@ -324,6 +336,31 @@ function writePersistedSyncStatus(lastSync: string, modelCount: number): void {
 
 // ─── Main sync function ─────────────────────────────────
 
+function persistRefresh(
+  aggregated: PricingByProvider,
+  syncLiteLLM: boolean,
+  syncCheaperInference: boolean
+) {
+  // replaceAll covers both sources. Read after the fetches so a concurrent
+  // refresh of the other source is retained. Guard each feed independently.
+  const { cinf, ...storedLiteLLM } = readStoredPricingRows();
+  const directCount = Object.keys(aggregated.cinf ?? {}).length;
+  if (syncLiteLLM) {
+    assertFetchedPriceMapNotTruncated(
+      countPricingModels(aggregated) - directCount,
+      countPricingModels(storedLiteLLM)
+    );
+  }
+  if (syncCheaperInference) {
+    assertFetchedPriceMapNotTruncated(directCount, Object.keys(cinf ?? {}).length);
+  }
+  saveSyncedPricing({
+    ...(syncLiteLLM ? {} : storedLiteLLM),
+    ...(!syncCheaperInference && cinf ? { cinf } : {}),
+    ...aggregated,
+  });
+}
+
 /**
  * Fetch, transform, and save pricing from external sources.
  */
@@ -357,23 +394,22 @@ export async function syncPricingFromSources(opts?: {
   try {
     const aggregated: PricingByProvider = {};
 
-    for (const source of validSources) {
-      if (source === "litellm") {
-        const raw = await fetchLiteLLMPricing();
-        const transformed = transformToOmniRoute(raw);
-        for (const [provider, models] of Object.entries(transformed)) {
-          if (!aggregated[provider]) aggregated[provider] = {};
-          Object.assign(aggregated[provider], models);
-        }
-      }
+    const syncLiteLLM = validSources.includes("litellm");
+    const syncCheaperInference = validSources.includes("cheaperinference");
+    // Reserve the native alias for the direct catalog, independent of request order.
+    if (syncLiteLLM) {
+      Object.assign(aggregated, transformToOmniRoute(await fetchLiteLLMPricing()));
+      delete aggregated.cinf;
+    }
+    if (syncCheaperInference) {
+      aggregated.cinf = await fetchCheaperInferencePricing();
     }
 
     const modelCount = countPricingModels(aggregated);
     const providerCount = Object.keys(aggregated).length;
 
     if (!dryRun) {
-      assertFetchedPriceMapNotTruncated(modelCount);
-      saveSyncedPricing(aggregated);
+      persistRefresh(aggregated, syncLiteLLM, syncCheaperInference);
       lastSyncTime = new Date().toISOString();
       lastSyncModelCount = modelCount;
       writePersistedSyncStatus(lastSyncTime, modelCount);

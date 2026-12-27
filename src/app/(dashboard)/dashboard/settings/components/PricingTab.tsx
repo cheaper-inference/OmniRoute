@@ -25,6 +25,7 @@ import { FilterSelect, HeroStat, SyncMini } from "./PricingTabHelpers";
 import {
   fetchPricingBundle,
   hasPricingConfiguration,
+  pricingSourceLabel,
   type PricingBundle,
   type PricingCatalogModel,
   type PricingCatalogProvider,
@@ -792,7 +793,9 @@ export default function PricingTab() {
               onSave={() => void saveProvider(provider.alias, provider.pricingKey)}
               onReset={() => void resetProvider(provider.alias, provider.pricingKey)}
               saving={saving}
-              getSourceLabel={getSourceLabel}
+              getSourceLabel={(source) =>
+                pricingSourceLabel(provider.pricingKey || provider.alias, source, getSourceLabel)
+              }
             />
           ))}
 
