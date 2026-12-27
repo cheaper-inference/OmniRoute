@@ -23,6 +23,14 @@ export const MCP_FETCH_TIMEOUT_MS = 10_000;
  */
 export const MCP_UPSTREAM_FETCH_TIMEOUT_MS = 60_000;
 
+/**
+ * Web map discovery: `/v1/web/map` lets the upstream Firecrawl map request run
+ * for up to 120s before it gives up, so this hop needs its own budget that
+ * outlasts that wait instead of inheriting the 60s upstream default. The extra
+ * 10s covers the route's own auth, connection selection and response handling.
+ */
+export const MCP_WEB_MAP_FETCH_TIMEOUT_MS = 130_000;
+
 export const MCP_FETCH_TIMEOUT_ENV = "OMNIROUTE_MCP_FETCH_TIMEOUT_MS";
 export const MCP_UPSTREAM_FETCH_TIMEOUT_ENV = "OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS";
 
@@ -69,4 +77,9 @@ export function mcpFetchTimeoutSignal(
   env?: Record<string, string | undefined>
 ): AbortSignal {
   return AbortSignal.timeout(resolveMcpFetchTimeoutMs(kind, env));
+}
+
+/** `AbortSignal` for the web-map hop, sized to cover the route's 120s upstream map call. */
+export function mcpWebMapTimeoutSignal(): AbortSignal {
+  return AbortSignal.timeout(MCP_WEB_MAP_FETCH_TIMEOUT_MS);
 }

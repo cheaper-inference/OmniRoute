@@ -186,6 +186,7 @@ mistake metadata shrink estimates for provider token receipts.
 | `omniroute_tool_search` | `read:tools`     | Keyword search across the registered MCP tools; returns compact one-line signatures for token-efficient discovery                    |
 | `omniroute_web_fetch`   | `execute:search` | Fetch and extract a URL's content through the web-fetch gateway (Firecrawl, Jina Reader, Tavily, TinyFish) with automatic failover   |
 | `omniroute_web_search`  | `execute:search` | Web search through the search gateway (Serper, Brave, Perplexity, Exa, Tavily, Google PSE, Linkup, SearchAPI, SearXNG) with failover |
+| `omniroute_web_map`     | `execute:search` | Discover and map URLs on a website through the Firecrawl map gateway (`/v1/web/map`)                                                 |
 
 ### Skills & Catalog Tools
 
