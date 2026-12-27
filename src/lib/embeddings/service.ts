@@ -142,7 +142,10 @@ export async function createEmbeddingResponse(
   const requestedModel = options.requestedModel ?? modelStr;
   const startTime = Date.now();
 
-  if (!modelStr.includes("/") || modelStr.startsWith("combo/")) {
+  // A combo target that contains "/" is a `provider/model`: dispatch it as-is, so a combo
+  // named after its own target cannot call itself forever.
+  const isComboTarget = Boolean(options.comboName);
+  if (!isComboTarget || !modelStr.includes("/") || modelStr.startsWith("combo/")) {
     try {
       let combo = await getComboByName(modelStr);
       if (
@@ -226,7 +229,9 @@ export async function createEmbeddingResponse(
         });
       }
     } catch (err) {
+      // The key policy may have admitted this name as a combo, so never dispatch it directly.
       log.error("EMBED", `Combo resolution failed for ${modelStr}: ${err}`);
+      return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
     }
   }
   let dynamicProviders: ReturnType<typeof buildDynamicEmbeddingProvider>[] = [];

@@ -1005,43 +1005,41 @@ async function postHandler(request: Request, _context?: unknown) {
 
   const fullModel = model;
 
-  // #12547: a bare combo/alias name iterates the combo's edit-capable targets
+  // #12547: a stored combo name iterates the combo's edit-capable targets
   // (mirrors generations' #9239 diversion, which runs before resolveImageRouteModel).
   // Without this, resolveImageRouteModel flattens the combo to its first target, so a
   // combo whose first target isn't edit-capable hard-errors even when a later target is.
-  if (!fullModel.includes("/")) {
-    let combo: unknown = null;
-    try {
-      combo = await getComboByName(fullModel);
-    } catch {
-      combo = null;
-    }
-    if (combo) {
-      const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
-        comboRouting: "exact-bare",
-      });
-      if (comboPolicy.rejection) return comboPolicy.rejection;
-      const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
-      if (scope.rejection) return scope.rejection;
-      return executeImageEditCombo(fullModel, {
-        options: input.options,
-        controls: input.controls,
-        prompt,
-        size,
-        responseFormat,
-        images,
-        imageBytes,
-        imageMime,
-        imageInputCount,
-        hasMask,
-        keyScope: {
-          allowedConnections: scope.allowedConnections,
-          isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
-        },
-        request,
-        accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
-      });
-    }
+  let combo: unknown = null;
+  try {
+    combo = await getComboByName(fullModel);
+  } catch {
+    combo = null;
+  }
+  if (combo) {
+    const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
+      comboRouting: "exact",
+    });
+    if (comboPolicy.rejection) return comboPolicy.rejection;
+    const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
+    if (scope.rejection) return scope.rejection;
+    return executeImageEditCombo(fullModel, {
+      options: input.options,
+      controls: input.controls,
+      prompt,
+      size,
+      responseFormat,
+      images,
+      imageBytes,
+      imageMime,
+      imageInputCount,
+      hasMask,
+      keyScope: {
+        allowedConnections: scope.allowedConnections,
+        isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
+      },
+      request,
+      accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
+    });
   }
 
   // Resolve combo/alias, custom-provider prefix, and built-in ids consistently with
