@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 84,
-    "ciRuns": 86,
+    "batchSeq": 85,
+    "ciRuns": 87,
     "landedPrs": 222,
     "landedBatches": 73,
     "redBatches": 13,
@@ -108,24 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T02:27:39.178Z",
-      "type": "checks-green",
-      "batchId": "b36",
-      "prs": [
-        24101,
-        24139,
-        24009,
-        23740,
-        24155,
-        24113,
-        24114,
-        24134,
-        24110
-      ],
-      "sha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
-    },
     {
       "at": "2026-12-26T02:28:18.844Z",
       "type": "land-blessed",
@@ -2959,9 +2941,55 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52132269965"
+    },
+    {
+      "at": "2026-12-27T16:00:04.874Z",
+      "type": "batch-started",
+      "batchId": "b85",
+      "prs": [
+        24285
+      ],
+      "sha": "783c68a277fddbc2d9b97d679571395757101990",
+      "detail": "1 PR(s) on a1d9635a013f; window 11; stacked on b84, compared with cff96651e3c0",
+      "labeledAt": {
+        "24285": "2026-12-27T15:58:28Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52133948652"
     }
   ],
-  "updatedAt": "2026-12-27T15:52:29.571Z",
+  "updatedAt": "2026-12-27T16:00:06.461Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-27T15:52:23.892Z"
+  "lastFullReadAt": "2026-12-27T15:59:18.613Z",
+  "stack": [
+    {
+      "batchId": "b85",
+      "candidateRef": "omni-queue/release-v3.8.57/b85-783c68a277fd",
+      "candidateSha": "783c68a277fddbc2d9b97d679571395757101990",
+      "baseSha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
+      "compareSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
+      "treeSha": "d993f74f9751d3463f9f5a5e1ef8ea63cf3ebb59",
+      "prs": [
+        {
+          "n": 24285,
+          "head": "37092b64679251bb644d601b758614ba04040c57",
+          "title": "fix(dashboard): keep @ in credentials when bulk importing user:pass@host:port proxies",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-27T15:58:28Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24283,
+          "head": "b153687850b95f8b7bfceff9e284b05f60078bd6",
+          "title": "fix(i18n): show API routes untranslated in every locale",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-27T15:44:38Z"
+        }
+      ],
+      "startedAt": "2026-12-27T16:00:00.724Z",
+      "status": "testing"
+    }
+  ]
 }
