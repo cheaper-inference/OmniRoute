@@ -161,7 +161,8 @@ function buildFallbackTool(tool: JsonRecord, targetFormat?: string | null): Json
 // fallback — which these models accept as a normal function tool (#4481). GitHub
 // Copilot serves its claude-* models through an Anthropic-format /v1/messages endpoint,
 // which litellm's Copilot transformation marks as not running web_search natively (#20121).
-const CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS = new Set(["minimax", "github"]);
+// GitHub Copilot Enterprise (ghe-copilot) routes them to the same endpoint on its own host.
+const CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS = new Set(["minimax", "github", "ghe-copilot"]);
 
 export function supportsNativeWebSearchFallbackBypass({
   provider,

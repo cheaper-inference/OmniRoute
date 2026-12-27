@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import os from "node:os";
 import { applyEdits, modify, parse, printParseErrorCode, stripComments } from "jsonc-parser";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 import { resolveCrushTarget } from "./setup-crush.mjs";
 
@@ -226,8 +227,8 @@ export function registerSetupZed(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupZedCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupZedCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

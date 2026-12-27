@@ -82,10 +82,10 @@ test(
         `frame without \`type\` and reports "stream disconnected before completion" ` +
         `instead of surfacing the real upstream error.`
     );
-    assert.equal(lastPayload.type, "error");
+    assert.equal(lastPayload.type, "response.failed");
     assert.equal(typeof lastPayload.sequence_number, "number");
-    assert.equal(lastPayload.message, 'Unknown name "encrypted" ... Cannot find field.');
-    assert.equal(lastPayload.code, "bad_request");
+    assert.equal((lastPayload.response as { error?: { message?: string } })?.error?.message, 'Unknown name "encrypted" ... Cannot find field.');
+    assert.equal((lastPayload.response as { error?: { code?: string } })?.error?.code, "bad_request");
   }
 );
 
@@ -110,11 +110,11 @@ test(
 
     const lastPayload = lastDataPayload(await readAll(result));
 
-    assert.equal(lastPayload.type, "error");
+    assert.equal(lastPayload.type, "response.failed");
     assert.equal(typeof lastPayload.sequence_number, "number");
     assert.ok(
-      typeof lastPayload.message === "string" && lastPayload.message.length > 0,
-      `fallback frame must never be opaque/empty; got ${JSON.stringify(lastPayload)}`
+    typeof (lastPayload.response as { error?: { message?: string } })?.error?.message === "string" &&
+    ((lastPayload.response as { error?: { message?: string } })?.error?.message || "").length > 0,
     );
   }
 );

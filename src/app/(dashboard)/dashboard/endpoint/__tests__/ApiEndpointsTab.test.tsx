@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -186,6 +188,32 @@ describe("ApiEndpointsTab", () => {
     expect(document.body.textContent).toContain("1 endpoints across 1 categories");
     expect(document.body.textContent).toContain("/api/v1/vscode/sk-live-123/models");
     expect(document.body.textContent).toContain("/api/v1/chat/completions");
+  });
+
+  it("links the YAML download to a file that public/ serves", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      if (input === "/api/cli-tools/keys") {
+        return jsonResponse({ keys: [] });
+      }
+
+      return jsonResponse({
+        info: { title: "OmniRoute API", version: "3.7.6" },
+        servers: [],
+        tags: [],
+        endpoints: [],
+        schemas: [],
+      });
+    });
+
+    renderApiEndpointsTab();
+    await waitForText("OmniRoute API");
+
+    const yamlLink = Array.from(document.body.querySelectorAll("a[download]")).find((link) =>
+      link.textContent?.includes("YAML")
+    );
+    const href = yamlLink?.getAttribute("href");
+    expect(href).toBe("/openapi.yaml");
+    expect(existsSync(join(process.cwd(), "public", href!))).toBe(true);
   });
 
   it("renders curl example using window.location.origin when NEXT_PUBLIC_BASE_URL is unset", async () => {

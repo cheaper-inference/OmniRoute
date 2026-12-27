@@ -141,7 +141,9 @@ function finalizeCacheHit(
     providerRequest: null,
     providerResponse: null,
     clientResponse: response,
-    // The PII-exact hit type is exposed through the response header.
+    // The two log buckets distinguish cached replies from upstream calls.
+    // Use the existing cache bucket for accounting. The response header
+    // distinguishes exact hits from semantic hits.
     cacheSource: "semantic",
   });
   opts.finalizeHit(response);

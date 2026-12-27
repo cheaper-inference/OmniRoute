@@ -265,3 +265,40 @@ test("#3504 — non-Bearer Authorization with NO URL token still rejects as unau
   assert.equal(out.allow, false);
   if (!out.allow) assert.equal(out.message, "Authentication required");
 });
+
+test("fallback warning does not print the key of a path-token endpoint", async () => {
+  const { classifyRoute } = await import("../../../src/server/authz/classify.ts");
+  const originalWarn = console.warn;
+  const warnings: string[] = [];
+  console.warn = (msg: string) => warnings.push(String(msg));
+  try {
+    const policy = await loadPolicy();
+    const key = "sk-secretprefix-secretmiddle-XYZW";
+    for (const [path, printed] of [
+      [`/api/v1/vscode/${key}/chat/completions`, "/api/v1/vscode/[redacted]/chat/completions"],
+      [`/v1/vscode/${key}/chat/completions`, "/api/v1/vscode/[redacted]/chat/completions"],
+      [`/v1/vscode/raw/${key}/responses`, "/api/v1/vscode/raw/[redacted]/responses"],
+      [`/v1/vscode/combos/${key}/api/tags`, "/api/v1/vscode/combos/[redacted]/api/tags"],
+      [`/api/v1/vscode/secretprefix%2F${key}/models`, "/api/v1/vscode/[redacted]/models"],
+    ]) {
+      for (const headers of [
+        new Headers({ authorization: "Bearer client-token" }),
+        new Headers({ authorization: "Bearer vscode" }),
+        new Headers({ "x-api-key": "client-key" }),
+      ]) {
+        warnings.length = 0;
+        const { normalizedPath } = classifyRoute(path, "POST");
+        const context = ctx(headers, normalizedPath);
+        context.request.url = `http://localhost${path}`;
+        const out = await policy.evaluate(context);
+        assert.equal(out.allow, true);
+        const line = warnings.find((w) => w.includes("[clientApiPolicy]")) ?? "";
+        assert.ok(!line.includes("secretprefix"), `${path} printed the key`);
+        if (headers.get("authorization") !== "Bearer vscode")
+          assert.ok(line.includes(printed), line);
+      }
+    }
+  } finally {
+    console.warn = originalWarn;
+  }
+});

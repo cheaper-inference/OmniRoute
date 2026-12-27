@@ -127,3 +127,59 @@ test("#23329: a send_message_to_thread handoff without output does not throw and
     false
   );
 });
+
+const delegation =
+  "<codex_delegation>\n  <source_thread_id>parent</source_thread_id>\n  <input>Reply BLUE</input>\n</codex_delegation>";
+
+for (const namespace of ["codex_tui", "codex_app"]) {
+  test(`${namespace} create_thread delivers the initial task without a call_id`, () => {
+    const messages = translate([
+      { type: "message", role: "user", content: "Environment context" },
+      {
+        type: "function_call_output",
+        namespace,
+        name: "create_thread",
+        output: delegation,
+      },
+    ]);
+
+    assert.deepEqual(messages.slice(1), [
+      { role: "user", content: `[Cross-thread handoff (create_thread)]\n${delegation}` },
+    ]);
+  });
+
+  test(`${namespace} create_thread leaves a pending call available for its id-less output`, () => {
+    const messages = translate([
+      { type: "function_call", call_id: "c1", name: "lookup", arguments: "{}" },
+      {
+        type: "function_call_output",
+        namespace,
+        name: "create_thread",
+        call_id: "",
+        output: delegation,
+      },
+      { type: "function_call_output", output: "result" },
+    ]);
+
+    assert.deepEqual(
+      messages.filter((m) => m.role === "tool"),
+      [{ role: "tool", tool_call_id: "c1", content: "result" }]
+    );
+  });
+}
+
+test("ordinary create_thread results still pair with their call", () => {
+  for (const result of [
+    { namespace: "codex_tui", call_id: "c1", output: delegation },
+    { namespace: "codex_tui", output: '{"threadId":"child"}' },
+    { namespace: "codex_app", call_id: "c1", output: delegation },
+    { namespace: "codex_app", output: '{"threadId":"child"}' },
+    { namespace: "other", output: delegation },
+  ]) {
+    const messages = translate([
+      { type: "function_call", call_id: "c1", name: "create_thread", arguments: "{}" },
+      { type: "function_call_output", name: "create_thread", ...result },
+    ]);
+    assert.deepEqual(messages.at(-1), { role: "tool", tool_call_id: "c1", content: result.output });
+  }
+});

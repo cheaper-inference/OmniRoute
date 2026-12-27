@@ -177,3 +177,95 @@ describe("9536 - usage misreporting OpenAI->Claude (non-streaming)", () => {
     assert.ok(usage.prompt_tokens_details, "prompt_tokens_details should be preserved");
   });
 });
+
+describe("OpenAI->Claude (non-streaming): Responses-style usage names", () => {
+  const body = (usage: Record<string, unknown>) => ({
+    id: "chatcmpl-responses-usage",
+    object: "chat.completion",
+    model: "gpt-4o",
+    choices: [
+      { index: 0, message: { role: "assistant", content: "Hello." }, finish_reason: "stop" },
+    ],
+    usage,
+  });
+  const usageOf = (usage: Record<string, unknown>) =>
+    (translateNonStreamingResponse(body(usage), FORMATS.OPENAI, FORMATS.CLAUDE) as Record<
+      string,
+      unknown
+    >).usage as Record<string, unknown>;
+
+  it("reads input_tokens and output_tokens when the Chat names are absent", () => {
+    const usage = usageOf({ input_tokens: 120, output_tokens: 45, total_tokens: 165 });
+    assert.equal(usage.input_tokens, 120);
+    assert.equal(usage.output_tokens, 45);
+  });
+
+  it("subtracts input_tokens_details.cached_tokens from input_tokens", () => {
+    const usage = usageOf({
+      input_tokens: 120,
+      input_tokens_details: { cached_tokens: 100 },
+      output_tokens: 45,
+    });
+    assert.equal(usage.input_tokens, 20);
+    assert.equal(usage.cache_read_input_tokens, 100);
+  });
+
+  it("prefers the Chat names when both are present", () => {
+    const usage = usageOf({
+      prompt_tokens: 50,
+      completion_tokens: 10,
+      input_tokens: 999,
+      output_tokens: 999,
+    });
+    assert.equal(usage.input_tokens, 50);
+    assert.equal(usage.output_tokens, 10);
+  });
+
+  it("subtracts input_tokens_details.cache_creation_tokens from input_tokens", () => {
+    const tiers = { ephemeral_5m_input_tokens: 20, ephemeral_1h_input_tokens: 10 };
+    const usage = usageOf({
+      input_tokens: 120,
+      input_tokens_details: {
+        cached_tokens: 20,
+        cache_creation_tokens: 30,
+        cache_creation: tiers,
+      },
+      output_tokens: 45,
+    });
+    assert.equal(usage.input_tokens, 70);
+    assert.equal(usage.cache_read_input_tokens, 20);
+    assert.equal(usage.cache_creation_input_tokens, 30);
+    assert.deepEqual(usage.cache_creation, tiers);
+  });
+
+  it("does not subtract a cache write that input_tokens_details marks as outside the prompt", () => {
+    const usage = usageOf({
+      input_tokens: 120,
+      input_tokens_details: {
+        cached_tokens: 20,
+        cache_creation_tokens: 30,
+        cache_creation_in_prompt: false,
+      },
+      output_tokens: 45,
+    });
+    assert.equal(usage.input_tokens, 100);
+    assert.equal(usage.cache_creation_input_tokens, 30);
+  });
+
+  it("prefers the cache write in prompt_tokens_details when both details are present", () => {
+    const usage = usageOf({
+      prompt_tokens: 120,
+      prompt_tokens_details: { cache_creation_tokens: 30, cache_creation_in_prompt: true },
+      input_tokens_details: { cache_creation_tokens: 50, cache_creation_in_prompt: false },
+      completion_tokens: 45,
+    });
+    assert.equal(usage.input_tokens, 90);
+    assert.equal(usage.cache_creation_input_tokens, 30);
+  });
+
+  it("counts zero when neither name is reported", () => {
+    const usage = usageOf({ input_tokens: null, output_tokens: undefined });
+    assert.equal(usage.input_tokens, 0);
+    assert.equal(usage.output_tokens, 0);
+  });
+});

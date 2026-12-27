@@ -10,8 +10,8 @@
  *
  * Design constraints (owner decisions, 2026-11-08):
  * - One vault per client request, created in `handleChat` and handed to the masker
- *   explicitly through the guardrail context. There is no global singleton, so a request can
- *   never resolve another request's token.
+ *   explicitly through the guardrail context. Each request can resolve only tokens
+ *   in its own vault, even when two requests mint the same token.
  * - Legacy mode: a random per-request nonce of 8 uppercase letters (no built-in digit pattern).
  *   With PII_TOKEN_MODE=deterministic + PII_TOKEN_SECRET the body is instead derived from
  *   HMAC(secret, scope ‖ type ‖ retry ‖ value), which keeps the prompt prefix byte-stable;
@@ -39,13 +39,13 @@ import { z } from "zod";
  * A random per-request nonce makes every request's body differ, which destroys byte-level
  * prompt caching (measured: a single email in the system prompt dropped cache hits to ~4%).
  * With `PII_TOKEN_MODE=deterministic` and `PII_TOKEN_SECRET` set, the token body is derived
- * from HMAC(secret, scope ‖ type ‖ value), so the same value maps to the same surrogate on
+ * from the scope, type, retry counter and value, so the same value maps to the same surrogate on
  * every request and the prefix stays byte-stable. Without a secret the vault keeps the old
  * random behaviour, so existing deployments are unchanged.
  *
- * `PII_TOKEN_SCOPE` narrows who shares a surrogate: any stable string (session id, principal
- * id, ...). Default "global" means instance-wide stability, which is what prompt caching
- * needs; a session or principal scope trades hit rate for stronger unlinkability.
+ * `PII_TOKEN_SCOPE` is shared by every request in a deployment; it does not isolate
+ * principals sharing that deployment. Distinct values require separate deployment
+ * configurations. Use random mode if cross-request linkability is unacceptable.
  */
 export function getPiiTokenMode(): "deterministic" | "random" {
   try {
@@ -439,9 +439,8 @@ export function getActiveRequestTokenVault(): RequestTokenVault | undefined {
 }
 
 /**
- * True when the current request minted at least one token. chatCore reads this once per
- * attempt to skip memory extraction and the idempotency / semantic cache writes: those would
- * store tokens that no later request can resolve.
+ * True when this request minted tokens. The response handlers use this flag to
+ * decide which results they can store without a request-local mapping.
  */
 export function hasMintedPiiTokens(): boolean {
   // Use the lifetime count, not the live map size: dispose() clears the maps at response end,

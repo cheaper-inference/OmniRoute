@@ -12,9 +12,9 @@
 | **インストール ( VSXを開く)** | [オープンVSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) —には互換性のある言語モデル プロバイダーとチャットAPIsが必要です |
 | **ソース/問題点**             | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                      |
 | **必要**                      | VSコード 1.104 + ( GitHubサインインまたはCopilotプランなしで使用するには 1.122 + )                                                      |
-| **現在のリリース**            | 両方のストアでOmniCopilot v1.5.3 (2026 年 11 月 29 日にリリース)                                                                        |
+| **現在のリリース**            | 両方のストアでOmniCopilot v1.5.5 (2026 年 12 月 13 日にリリース)                                                                        |
 
-スナップショットを保存する場所**2026-12-02 (13:25 UTC)** 、現在のリリース:** 54,469 マーケットプレイス インストール**そして**23,856 VSXダウンロードを開く**。これらはストアのさまざまな指標であり、ユーザー数を合計したものではありません。 Sources: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) and [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+スナップショットを保存する場所**2026-12-02 (13:25 UTC)** 、現在のリリース:** 54,469 マーケットプレイス インストール**そして**23,856 VSXダウンロードを開く**。これらはストアのさまざまな指標であり、ユーザー数を合計したものではありません。出典:[マーケットプレイス](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)および[オープンVSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) 。
 
 Open VSX可用性自体は、そのレジストリを使用するすべてのエディタとの互換性を確立しません。エディターのチャットと言語モデルAPIサポートを確認してください。
 

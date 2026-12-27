@@ -30,6 +30,7 @@ import {
   AUTH_CREDENTIAL_ERROR_PATTERNS,
   isModelPermanentlyUnavailable,
   isProviderModelUnsupported400,
+  capErrorText,
   cooldownUntilMs,
 } from "../accountFallback.ts";
 import { isModelNotFound404 } from "../accountFallback/perModelFailureScope.ts";
@@ -50,8 +51,14 @@ import {
   type ComboOutcomeKind,
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
+import { isModelScoped400 } from "../modelAccessDenied.ts";
+import {
+  isChatGPTSubscriptionSharingQuota,
+  isChatGPTSubscriptionSharingQuotaCode,
+  isChatGPTSubscriptionSharingQuotaFailure,
+} from "../accountFallback/chatgptSubscriptionQuota.ts";
 
-export { isModelScoped400 } from "../modelAccessDenied.ts";
+export { isModelScoped400 };
 
 // Status codes that should mark round-robin target semaphores as cooling down.
 export const TRANSIENT_FOR_SEMAPHORE = [429, 502, 503, 504];
@@ -202,6 +209,9 @@ export function hasIdenticalModelErrorStreak(
   if (first.kind !== "model" || first.status !== 400) return false;
   // Media support varies by selected transport, even when several targets decline it.
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
+  // #23767: identical text from one gateway or model family can still be about the target, and
+  // the rest of the combo may serve the request.
+  if (isModelAvailability400(first.error) || isContextLimit400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -461,6 +471,10 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   return { status: upstream.status, kind, requestScoped: upstream.requestScoped };
 }
 
+function isAccountScopedAuthErrorCode(code: string): boolean {
+  return CREDENTIAL_AUTH_ERROR_CODES.has(code) || isChatGPTSubscriptionSharingQuotaCode(code);
+}
+
 export function isRequestScopedUpstreamFailure(error?: {
   code?: string | null;
   type?: string | null;
@@ -495,7 +509,9 @@ export function isRequestScopedUpstreamFailure(error?: {
   // connection-scoped auth failures: the current account must be excluded so
   // sibling-account fallback can continue. Letting the generic type win here
   // stops rotation after the first such account and leaks its 401 to the client.
-  if (CREDENTIAL_AUTH_ERROR_CODES.has(code)) return false;
+  // #23854: a ChatGPT quota-cap code is likewise account scoped even when OpenAI
+  // wraps it in the generic `invalid_request_error` type.
+  if (isAccountScopedAuthErrorCode(code)) return false;
 
   return type === "invalid_request_error";
 }
@@ -582,6 +598,9 @@ export function isComboRequestScopedFailure(
   errorText: string,
   error?: { code?: string | null; type?: string | null }
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuotaFailure(response.status, errorText, error)) {
+    return false;
+  }
   return (
     response.status === 413 ||
     isLocalModelPolicyResponse(response) ||
@@ -685,6 +704,7 @@ export function shouldSkipConnDisable(
       errorText = errObj.error;
     }
   }
+  errorText = capErrorText(errorText);
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
     isProviderWideUnsupported400(result.status, errorText, provider, result.errorCode) ||
@@ -729,7 +749,12 @@ export function shouldSkipConnDisable(
       ) &&
       // The codex ChatGPT-account refusal often arrives typed `invalid_request_error`; it is
       // still ACCOUNT-scoped, so it must not skip the rotation the text check above allows.
-      !isCodexChatgptUnsupportedModelText(errorText, provider)) ||
+      !isCodexChatgptUnsupportedModelText(errorText, provider) &&
+      // #23854: ChatGPT's Subscription Sharing usage limit is a connection quota window.
+      !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, {
+        code: result.errorCode,
+        type: result.errorType,
+      })) ||
     isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||
@@ -1077,5 +1102,32 @@ export function isParamValidation400(errorText: string | null | undefined): bool
     /\bparameter is illegal\b/i.test(text) ||
     /\bis illegal.*range\b/i.test(text) ||
     PARAM_VALIDATION_PATTERNS.some((p) => p.test(text))
+  );
+}
+
+/** The target does not serve this model. A rejected parameter that names the model is not that. */
+function isModelAvailability400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return (
+    isModelScoped400(text) &&
+    !/\b(?:parameters?|arguments?|fields?|propert(?:y|ies)|extra inputs?|invalid value)\b/i.test(
+      text
+    )
+  );
+}
+
+/**
+ * The request does not fit this target's context window. isContextOverflow400() also matches text
+ * that only names a token or context field ("Unknown field: max_tokens"), so that needs explicit
+ * context wording too.
+ */
+function isContextLimit400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return (
+    isContextOverflow400(text) &&
+    (/\bcontext (?:length|window|limit)\b|\bcontext_(?:length|window)_exceeded\b|\bexceed\w*\b.{0,80}\bcontext/i.test(
+      text
+    ) ||
+      !/\bmax[_\s-]?(?:(?:completion|output)[_\s-]?)?tokens|\bcontext_/i.test(text))
   );
 }

@@ -239,13 +239,11 @@ TTFT/ITL/中斷狀態會流入 `RoutingEvent`（`ttftMs`、`itlMs`），並由 O
 
 ## 5. 可解釋性
 
-- `GET /v1/explain/routing` 會傳回最近的 `RoutingEvent`（真實決策，最新者優先）
-  以及各提供者／模型的品質快照。
-- 驗證方式與 `/v1/combos` 一致（Bearer API 金鑰或儀表板工作階段；在
-  `REQUIRE_API_KEY=false` 的單一使用者本機部署中允許匿名存取）。
-- 每次組合呼叫層級的追蹤仍可透過現有的 `decisionTrace.ts`
-  取得（標頭 `X-OmniRoute-Combo-Trace`）。
-- 安全性：事件僅攜帶路由中繼資料，絕不包含提示詞、主體內容或認證資訊。
+- `GET /v1/explain/routing`返回最近的`RoutingEvent`（真正的決策，最新的在前）和per-provider/model品質快照。
+- 驗證鏡像`/v1/combos` （承載API金鑰或儀表板會話；使用`REQUIRE_API_KEY=false`在單一使用者本機部署上匿名）。
+- 事件屬於其請求的API鍵。普通鍵只能讀取其自身的事件。 `manage` -scope鑰和沒有金鑰的儀表板會話讀取所有事件。未知或已撤銷的密鑰會收到 401。使用`REQUIRE_API_KEY=false`時，匿名讀取會取得所有事件，因此此作用域僅在需要API金鑰時才保護事件。
+- 組合層級的每次呼叫追蹤仍然可以透過現有的`decisionTrace.ts` （標頭`X-OmniRoute-Combo-Trace`）獲得。
+- 安全性：事件僅攜帶路由元數據，從不攜帶prompts/bodies/credentials.
 
 ## 6. 評估平面整合（為 Future AGI 做好準備）
 
@@ -295,13 +293,15 @@ OmniRoute 將 Future AGI（或任何評估器）視為**潛在的智慧／評估
     - Rust `RoutingEvent` 結構 — 資料平面採用 TypeScript；TS 類型即為經調整的
       對應實作。
 
-## 8. 設定參考
+## 八、配置參考
 
-| 變數                          | 預設值      | 效果                                                                |
-| ----------------------------- | ----------- | ------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | 未設定      | 設定後會啟用 OTLP/HTTP 追蹤匯出器（例如 `http://collector:4318`）。 |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | 未設定      | OTLP 端點的備用別名。                                               |
-| `OTEL_SERVICE_NAME`           | `omniroute` | `service.name` 資源屬性。                                           |
+| 多變的                              | 預設        | 影響                                                                                                         |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | 未設定      | 設定後，啟用OTLP/HTTP追蹤導出器（例如`http://collector:4318`）。不遵循重定向。                               |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | 未設定      | OTLP端點的後備別名。                                                                                         |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | 未設定      | 追蹤導出器的標頭，作為`name=value`與百分比編碼值配對。                                                       |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | 未設定      | 追蹤標頭的後備。設定`OMNIROUTE_OTEL_ENDPOINT`時，僅當`OTEL_EXPORTER_OTLP_ENDPOINT`命名相同的收集器時才發送。 |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name`資源屬性。                                                                                     |
 
 ## 9. 測試
 

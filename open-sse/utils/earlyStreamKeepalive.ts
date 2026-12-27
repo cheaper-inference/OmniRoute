@@ -34,12 +34,14 @@
 import { recordEarlyKeepaliveBytes } from "./earlyKeepaliveByteBuffer.ts";
 import { classifyProviderSafetyError } from "./providerSafety.ts";
 import {
-  SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
   buildSyntheticResponsesFailedEvent,
   buildSyntheticResponsesFailureId,
+  withResponsesFailureContext,
 } from "./responsesSequence.ts";
+import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import { withUpstreamErrorDetail } from "./upstreamErrorDetail.ts";
 import { mergeAbortSignalsUnpinned } from "../executors/base/mergeAbortSignals.ts";
+import { FORMATS } from "../translator/formats.ts";
 
 const ENCODER = new TextEncoder();
 const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
@@ -100,24 +102,109 @@ export const OPENAI_CHAT_ERROR_FRAME = ENCODER.encode(
 // the `type` field INSIDE the JSON payload (matching every other Responses API
 // event — response.output_text.delta, response.completed, etc.), not an SSE
 // `event:` field.
+// The Responses error frame is a terminal `response.failed`, never a bare `error`:
+// the Responses wire protocol has no terminal `error` event, so a bare `error` frame
+// reads as a transport disconnect (see buildResponsesErrorDataLine). withEarlyStreamKeepalive
+// sends a per-stream copy of it, never these bytes as they are (createStreamFailureFrames).
 export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
-  `data: ${JSON.stringify({
-    type: "error",
-    code: null,
-    message: STREAM_FAILED_MESSAGE,
-    param: null,
-    error: {
-      type: "stream_error",
-      code: "stream_error",
-      message: STREAM_FAILED_MESSAGE,
-      param: null,
-    },
-    // #14330: was hardcoded to 0, colliding with the real per-stream emitter's
-    // first event (also numbered 1 from its own `state.seq` base of 0) — this
-    // frame is synthesized outside that counter, so it uses the shared seed.
-    sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
-  })}\n\n`
+  `data: ${JSON.stringify(
+    // RESPONSES_TERMINAL_ERROR_FRAME
+    buildSyntheticResponsesFailedEvent({
+      id: buildSyntheticResponsesFailureId(),
+      object: "response",
+      status: "failed",
+      error: {
+        type: "stream_error",
+        code: "stream_error",
+        message: STREAM_FAILED_MESSAGE,
+        param: null,
+      },
+    })
+  )}\n\n`
 );
+
+/** The `response.failed` event of a route's error frame; null for any other frame. */
+function readResponsesFailedEvent(decodedFrame: string): Record<string, unknown> | null {
+  const dataLine = decodedFrame.match(/^data: (.+)\n\n$/);
+  if (!dataLine) return null;
+  try {
+    const event: unknown = JSON.parse(dataLine[1]);
+    if (!event || typeof event !== "object") return null;
+    const { type, response } = event as Record<string, unknown>;
+    const isFailed = type === "response.failed" && !!response && typeof response === "object";
+    return isFailed ? (event as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+type StreamFailureFrames = {
+  /** Bytes this wrapper wrote itself: the startup frame and the keepalives. */
+  noteSynthetic(chunk: Uint8Array): void;
+  /** Bytes of the handler's response body, forwarded unchanged. */
+  noteUpstream(chunk: Uint8Array): void;
+  /** The terminal error frame to write now. */
+  frame(): Uint8Array;
+  /** Whether the forwarded upstream body already carried a terminal Responses event. */
+  upstreamTerminalSeen(): boolean;
+};
+
+const ignoreChunk = (_chunk: Uint8Array): void => undefined;
+
+/**
+ * Error frames for one stream (#23063). Chat and Anthropic frames go out as the route passed
+ * them. The Responses frame is encoded once at module load, so every stream would share its
+ * response id and seed sequence number: each failure gets a fresh id instead and, once the
+ * client has seen a response, names that response and continues after the highest sequence
+ * number the client received. Keepalive frames and the upstream body are watched apart, so
+ * the upstream's own response, once forwarded, takes the place of the keepalive's.
+ */
+function createStreamFailureFrames(
+  errorFrame: Uint8Array,
+  decodedErrorFrame: string
+): StreamFailureFrames {
+  const failed = readResponsesFailedEvent(decodedErrorFrame);
+  if (!failed) {
+    return {
+      noteSynthetic: ignoreChunk,
+      noteUpstream: ignoreChunk,
+      frame: () => errorFrame,
+      upstreamTerminalSeen: () => false,
+    };
+  }
+  const synthetic = createClientTerminalWatcher(FORMATS.OPENAI_RESPONSES);
+  const upstream = createClientTerminalWatcher(FORMATS.OPENAI_RESPONSES);
+  const syntheticDecoder = new TextDecoder();
+  const upstreamDecoder = new TextDecoder();
+  let upstreamTerminal = false;
+  return {
+    noteSynthetic(chunk) {
+      synthetic.note(syntheticDecoder.decode(chunk, { stream: true }));
+    },
+    noteUpstream(chunk) {
+      if (upstream.note(upstreamDecoder.decode(chunk, { stream: true }))) upstreamTerminal = true;
+    },
+    upstreamTerminalSeen: () => upstreamTerminal,
+    frame() {
+      const fromKeepalive = synthetic.responsesContext();
+      const fromUpstream = upstream.responsesContext();
+      const sequences = [fromKeepalive.lastSequenceNumber, fromUpstream.lastSequenceNumber].filter(
+        (value): value is number => value !== undefined
+      );
+      const context = {
+        ...(fromUpstream.id ? fromUpstream : fromKeepalive),
+        lastSequenceNumber: sequences.length > 0 ? Math.max(...sequences) : undefined,
+      };
+      const event = {
+        ...failed,
+        response: { ...(failed.response as object), id: buildSyntheticResponsesFailureId() },
+      };
+      return ENCODER.encode(
+        `data: ${JSON.stringify(withResponsesFailureContext(event, context))}\n\n`
+      );
+    },
+  };
+}
 
 const MAX_RETRY_AFTER_SECONDS = 3600;
 
@@ -216,20 +303,26 @@ function buildResponsesErrorDataLine(
       })
     );
   }
+  // RESPONSES_TERMINAL_ERROR_FRAME: the Responses wire protocol has no terminal
+  // `error` event — a bare `{"type":"error"}` frame reads as a transport disconnect
+  // to Codex (the finding already recorded for PROVIDER_SAFETY_STOPS_TERMINAL above),
+  // so the client reports "stream closed before response.completed" and replays the
+  // turn. A failed turn on this route must end with the format's terminal
+  // `response.failed` event, exactly as buildStreamErrorChunks() already does for a
+  // mid-stream failure on a Responses client.
   return JSON.stringify({
-    type: "error",
-    code,
-    message,
-    param,
-    error: {
-      type: errorType || "stream_error",
-      code: code || errorType || "stream_error",
-      message,
-      param,
-    },
-    // #14330: was hardcoded to 0 — see OPENAI_RESPONSES_ERROR_FRAME above.
-    sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
-    ...statusFields,
+    ...buildSyntheticResponsesFailedEvent({
+      id: buildSyntheticResponsesFailureId(),
+      object: "response",
+      status: "failed",
+      error: {
+        type: errorType || "stream_error",
+        code: code || errorType || "stream_error",
+        message,
+        param,
+        ...statusFields,
+      },
+    }),
     ...extras,
   });
 }
@@ -552,6 +645,7 @@ export async function withEarlyStreamKeepalive(
           return "chat";
         }
       })();
+  const failureFrames = createStreamFailureFrames(errorFrame, decodedErrorFrame);
   const correlationId = options.correlationId;
   const deadlineController = options.deadlineController ?? null;
   // Absolute last-resort bound, started at wrapper call time (not at slow-path
@@ -648,6 +742,7 @@ export async function withEarlyStreamKeepalive(
             nextApplicationKeepaliveAt = now + applicationKeepalive.intervalMs;
           }
           controller.enqueue(frame);
+          failureFrames.noteSynthetic(frame);
           recordClientBytes(frame);
         } catch {
           stopped = true;
@@ -662,6 +757,7 @@ export async function withEarlyStreamKeepalive(
       // sub-interval gap, defeating the keepalive for exactly the case it targets.
       try {
         controller.enqueue(startupFrame);
+        failureFrames.noteSynthetic(startupFrame);
         recordClientBytes(startupFrame);
       } catch {
         /* consumer already gone */
@@ -710,8 +806,9 @@ export async function withEarlyStreamKeepalive(
           /* abort must never throw */
         }
         try {
-          controller.enqueue(errorFrame);
-          recordClientBytes(errorFrame);
+          const failure = failureFrames.frame();
+          controller.enqueue(failure);
+          recordClientBytes(failure);
         } catch {
           /* consumer gone */
         }
@@ -761,8 +858,9 @@ export async function withEarlyStreamKeepalive(
 
           if (result.status === "rejected") {
             // Handler rejected — emit a generic error frame (never the raw error/stack).
-            controller.enqueue(errorFrame);
-            recordClientBytes(errorFrame);
+            const failure = failureFrames.frame();
+            controller.enqueue(failure);
+            recordClientBytes(failure);
           } else {
             const response = result.response;
             const contentType = (response.headers.get("content-type") || "").toLowerCase();
@@ -815,6 +913,7 @@ export async function withEarlyStreamKeepalive(
                   if (done) break;
                   if (value && value.byteLength > 0) {
                     controller.enqueue(value);
+                    failureFrames.noteUpstream(value);
                     bytesForwarded += value.byteLength;
                     noteTail(value);
                   }
@@ -827,9 +926,14 @@ export async function withEarlyStreamKeepalive(
                   // cleanly. controller.error() here is what Claude Code reports as
                   // "The response stream was malformed" after it has already shown
                   // the text (#18773), and a quiet close would pass a failed turn
-                  // off as complete.
-                  controller.enqueue(errorFrame);
-                  recordClientBytes(errorFrame);
+                  // off as complete. A Responses upstream that already sent its own
+                  // terminal event finished the turn: close cleanly without a second
+                  // terminal, as streamHandler does once the client terminal is seen.
+                  if (!failureFrames.upstreamTerminalSeen()) {
+                    const failure = failureFrames.frame();
+                    controller.enqueue(failure);
+                    recordClientBytes(failure);
+                  }
                 } else {
                   // The client already holds a cut frame. Reject the transport so
                   // that half line is not a clean EOF, and do not append another
@@ -897,8 +1001,9 @@ export async function withEarlyStreamKeepalive(
           // Defensive: never surface a raw error/stack to the client.
           if (!aborted) {
             try {
-              controller.enqueue(errorFrame);
-              recordClientBytes(errorFrame);
+              const failure = failureFrames.frame();
+              controller.enqueue(failure);
+              recordClientBytes(failure);
             } catch {
               /* consumer gone */
             }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCallLogRetentionDays } from "@/lib/logEnv";
+import { resolveCallLogRetentionDays } from "@/lib/usage/callLogRetention";
 import { deleteCallLogsBefore } from "@/lib/usage/callLogs";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 
@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const retentionMs = getCallLogRetentionDays() * 24 * 60 * 60 * 1000;
+    const retentionMs = resolveCallLogRetentionDays() * 24 * 60 * 60 * 1000;
     const cutoff = new Date(Date.now() - retentionMs).toISOString();
     const result = deleteCallLogsBefore(cutoff);
     return NextResponse.json({

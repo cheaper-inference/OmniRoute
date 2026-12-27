@@ -13,6 +13,7 @@ import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./openc
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { buildErrorBody } from "../utils/error.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getCodexModelScope,
   getCodexRateLimitKey,
@@ -835,6 +836,34 @@ function normalizeCodexWsHeaders(headers: Record<string, string>): Record<string
   return result;
 }
 
+/** Same audio detection as the combo media admission (requestMediaRequirements). */
+function requestCarriesAudio(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const { messages, input, contents, attachments } = body as Record<string, unknown>;
+  return containsMediaKind([{ content: [messages, input, contents, attachments] }], "audio");
+}
+
+/**
+ * Requests the app-server adapter cannot honor. It forwards neither service tiers nor
+ * inline audio (only text and input_image parts), so refuse instead of silently
+ * ignoring an API-key override (especially a cost-controlling Standard mode) or
+ * dropping the audio from the turn (#23657 review).
+ */
+function codexAppServerRefusal(input: { credentials?: unknown; body?: unknown }) {
+  const message = getApiKeyCodexServiceTier(input.credentials)
+    ? "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
+    : requestCarriesAudio(input.body)
+      ? "Inline audio input requires the HTTP or Responses WebSocket transport; the app-server transport cannot forward it"
+      : null;
+  if (!message) return null;
+  return {
+    response: Response.json(buildErrorBody(400, message), { status: 400 }),
+    url: "",
+    headers: {},
+    transformedBody: input.body,
+  };
+}
+
 /**
  * Codex Executor - handles OpenAI Codex API (Responses API format)
  * Automatically injects default instructions if missing.
@@ -931,22 +960,8 @@ export class CodexExecutor extends BaseExecutor {
         };
     }
     if (appServerRequired) {
-      // The app-server adapter does not forward service tiers. Never silently
-      // ignore an API-key override (especially a cost-controlling Standard mode).
-      if (getApiKeyCodexServiceTier(nextInput.credentials)) {
-        return {
-          response: Response.json(
-            buildErrorBody(
-              400,
-              "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
-            ),
-            { status: 400 }
-          ),
-          url: "",
-          headers: {},
-          transformedBody: nextInput.body,
-        };
-      }
+      const refusal = codexAppServerRefusal(nextInput);
+      if (refusal) return refusal;
       if (!this.appServer) {
         this.appServer = new CodexAppServerExecutor({
           websocketFn: getCodexAppServerWebsocketTransport(),

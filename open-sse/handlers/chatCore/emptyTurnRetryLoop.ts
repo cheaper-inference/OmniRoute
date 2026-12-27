@@ -13,6 +13,7 @@ import { getProviderCredentials as defaultGetProviderCredentials } from "@/sse/s
 import { convertJsonBodyWithinCap } from "./jsonBodyToSse.ts";
 import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
 import {
+  CHATGPT_QUOTA_RETRY_REASON,
   formatBufferedVerdictLog,
   judgeBufferedTurn,
   readBoundedResponseOutcome,
@@ -67,7 +68,11 @@ export interface EmptyTurnRetryDeps {
    * still excluded first).
    */
   routing?: RetryRouting;
+  /** Connections already marked failover-only in this request; never replay them (#23766). */
+  usedConnectionIds?: ReadonlySet<string> | readonly string[] | null;
   executeProviderRequest: (model: string, allowDedup: boolean) => Promise<unknown>;
+  /** Pauses the account in `credentials`, whose plan is spent, before the next one is picked (#23854). */
+  onAccountSpent?: (refused: Response) => unknown;
   noteOutcome?: typeof noteBufferedVerdictOutcome;
   logTargetRequest: (url: string, headers: Record<string, string>, body: unknown) => void;
   captureBody: (body: unknown) => unknown;
@@ -91,6 +96,7 @@ export async function runEmptyTurnRetryLoop(
   let upstreamHttpSelection = deps.upstreamHttpSelection ?? null;
   let finalBody: unknown = deps.finalBody;
   let adopted = false;
+  const spentAccounts = new Set<unknown>();
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const read = await readBoundedResponseOutcome(
@@ -117,12 +123,14 @@ export async function runEmptyTurnRetryLoop(
       noteBudgetExhausted(deps, note, verdict);
       break;
     }
+    if (isSpentAccount(verdict)) await pauseSpentAccount(deps, providerResponse, spentAccounts);
     const adoptedRetry = await attemptRetry(
       deps,
       providerResponse,
       getProviderCredentials,
       note,
-      verdict
+      verdict,
+      spentAccounts
     );
     if (!adoptedRetry) break;
     providerResponse = adoptedRetry.response;
@@ -138,6 +146,25 @@ export async function runEmptyTurnRetryLoop(
 function retryBudget(verdict: Verdict, maxRetries: number): number {
   const transient = verdict.kind === "retry" && verdict.reason === TRANSIENT_FINISH_RETRY_REASON;
   return transient ? Math.min(1, maxRetries) : maxRetries;
+}
+
+function isSpentAccount(verdict: Verdict): boolean {
+  return verdict.kind === "retry" && verdict.reason === CHATGPT_QUOTA_RETRY_REASON;
+}
+
+/** Records the pause first, so that the selection below and other requests skip the account. */
+async function pauseSpentAccount(
+  deps: EmptyTurnRetryDeps,
+  refused: Response,
+  spentAccounts: Set<unknown>
+): Promise<void> {
+  spentAccounts.add(deps.credentials.connectionId);
+  try {
+    await deps.onAccountSpent?.(refused);
+  } catch {
+    // The set above still keeps this request away from the account.
+    deps.log?.warn?.("FLUSH_EMPTY_RETRY", "could not record the pause of the spent account");
+  }
 }
 
 function notePass(
@@ -170,7 +197,8 @@ async function attemptRetry(
   currentResponse: Response,
   getProviderCredentials: typeof defaultGetProviderCredentials,
   note: typeof noteBufferedVerdictOutcome,
-  verdict: Verdict
+  verdict: Verdict,
+  spentAccounts: Set<unknown>
 ): Promise<AdoptedRetry | null> {
   deps.log?.warn?.(
     "FLUSH_EMPTY_RETRY",
@@ -188,15 +216,25 @@ async function attemptRetry(
     provider: string,
     excludeConnectionId: string | null,
     allowedConnections: string[] | null,
-    requestedModel: string | null
-  ) => getProviderCredentials(provider, excludeConnectionId, allowedConnections, requestedModel);
+    requestedModel: string | null,
+    options?: { excludeConnectionIds?: string[] | null }
+  ) =>
+    getProviderCredentials(
+      provider,
+      excludeConnectionId,
+      allowedConnections,
+      requestedModel,
+      options
+    );
   const nextCreds = (await pickEmptyTurnRetryCredentials(selectRetryCredentials, {
     ...(deps.routing ?? { leased: false, forcedConnectionId: null, apiKey: null }),
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
+    usedConnectionIds: deps.usedConnectionIds,
   })) as { connectionId?: string; providerSpecificData?: unknown } | null;
-  if (!nextCreds?.connectionId) return null;
+  // A spent account is never asked again: one account, a pinned one or a lease ends here.
+  if (!nextCreds?.connectionId || spentAccounts.has(nextCreds.connectionId)) return null;
   if (deps.automaticOpenAIResponses && !isPublicOpenAIConnection(nextCreds.providerSpecificData))
     return null;
 
@@ -207,11 +245,26 @@ async function attemptRetry(
   const retryConnectionId = String(nextCreds.connectionId);
   deps.log?.info?.("FLUSH_EMPTY_RETRY", `retrying on ${retryConnectionId}`);
 
-  const prepared = await runRetryRequest(deps, currentResponse);
+  const prepared = await sendRetry(deps, currentResponse, isSpentAccount(verdict));
   if (!prepared) {
     restoreCredentials(deps.credentials, snapshot);
     return null;
   }
+  return prepared;
+}
+
+/**
+ * Sends the retry and discards the response it replaces. A plan refusal is complete and small, so
+ * it is kept until the other account answers: it is what the client gets if that account fails.
+ */
+async function sendRetry(
+  deps: EmptyTurnRetryDeps,
+  currentResponse: Response,
+  keepUntilAnswered: boolean
+): Promise<AdoptedRetry | null> {
+  if (!keepUntilAnswered) await discardResponse(currentResponse);
+  const prepared = await runRetryRequest(deps);
+  if (keepUntilAnswered && prepared) await discardResponse(currentResponse);
   return prepared;
 }
 
@@ -225,13 +278,15 @@ function restoreCredentials(
   Object.assign(credentials, snapshot);
 }
 
-async function runRetryRequest(
-  deps: EmptyTurnRetryDeps,
-  currentResponse: Response
-): Promise<AdoptedRetry | null> {
-  // Cancel the response this iteration judged (the original on the first retry, the
-  // previously adopted retry afterwards), not always the original one.
-  await currentResponse.body?.cancel().catch(() => {});
+/**
+ * Cancel the response this iteration judged (the original on the first retry, the
+ * previously adopted retry afterwards), not always the original one.
+ */
+async function discardResponse(response: Response): Promise<void> {
+  await response.body?.cancel().catch(() => {});
+}
+
+async function runRetryRequest(deps: EmptyTurnRetryDeps): Promise<AdoptedRetry | null> {
   let retryResult: unknown = null;
   try {
     retryResult = await deps.executeProviderRequest(deps.currentModel, false);

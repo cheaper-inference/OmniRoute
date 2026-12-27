@@ -81,7 +81,7 @@ const DEFAULT_BODIES: Record<string, object> = {
     encoding_format: "float",
   },
   speech: {
-    model: "openai/tts-1",
+    model: "",
     input: "Hello, this is a test of the text-to-speech endpoint.",
     voice: "alloy",
     response_format: "mp3",

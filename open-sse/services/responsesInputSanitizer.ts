@@ -93,6 +93,12 @@ function imageUrlToText(value: unknown): string {
   return typeof record?.url === "string" ? record.url : "";
 }
 
+// An inline data: URI would copy the whole base64 payload into the prompt text.
+function imagePlaceholderText(url: string): string {
+  if (!url || /^data:/i.test(url.trim())) return "[Image]";
+  return `[Image: ${url}]`;
+}
+
 function sanitizeContentPart(part: unknown, role: string): unknown {
   const record = toRecord(part);
   if (!record) return part;
@@ -104,17 +110,20 @@ function sanitizeContentPart(part: unknown, role: string): unknown {
     // must use `input_image` -- otherwise the Codex/Responses backend rejects
     // the replayed history with "Invalid value: 'output_text'" (#8089).
     if (role !== "assistant") {
-      const next: JsonRecord = { type: "input_image", image_url: url };
+      // Responses API requires ResponseInputImageParam.detail; a replay shape that omits
+      // it would otherwise fail upstream validation. Default to "auto" and keep any
+      // explicit value supplied by the client.
+      const next: JsonRecord = { type: "input_image", image_url: url, detail: "auto" };
       const image = toRecord(record.image_url);
       if (image?.detail !== undefined) next.detail = image.detail;
       return next;
     }
-    return { type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" };
+    return { type: "output_text", text: imagePlaceholderText(url) };
   }
 
   if (role === "assistant" && record.type === "input_image") {
     const url = imageUrlToText(record.image_url);
-    return { type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" };
+    return { type: "output_text", text: imagePlaceholderText(url) };
   }
 
   return part;
@@ -285,11 +294,23 @@ function isGrokBuildReasoningItem(item: unknown): boolean {
 
 const CODEX_WEB_SEARCH_ACTIONS = new Set(["search", "open_page", "find_in_page"]);
 
-function sanitizeCodexWebSearchAction(item: unknown): unknown {
+/**
+ * Drops the parts of a replayed `web_search_call` that the OpenAI Responses backend rejects:
+ * an unsupported `action`, or the `sources` of a supported one.
+ * @param item - Responses input item.
+ * @returns The item itself, or a copy without the rejected part.
+ */
+export function sanitizeCodexWebSearchAction(item: unknown): unknown {
   const record = toRecord(item);
   if (record?.type !== "web_search_call" || record.action === undefined) return item;
   const action = toRecord(record.action);
-  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) return item;
+  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) {
+    if (!Object.hasOwn(action, "sources")) return item;
+    // `sources` describes the answer: the API can refuse a request that sends it back.
+    const replayed = { ...action };
+    delete replayed.sources;
+    return { ...record, action: replayed };
+  }
   // WebSearchCall.action is optional. Omit an unrecognized replay action rather
   // than inventing a search or discarding the item's encrypted history.
   const next = { ...record };

@@ -12,7 +12,7 @@
 | **Suiteáil (Oscail VSX)**    | Éilíonn [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — soláthraí samhail teanga comhoiriúnach agus APIs comhrá |
 | **Foinse / saincheisteanna** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                    |
 | **Éilíonn**                  | Cód VS 1.104 + (1.122 + chun é a úsáid gan síniú isteach GitHub nó plean Copilot )                                                    |
-| **Eisiúint reatha**          | OmniCopilot v1.5.3 ar an dá stór (scaoileadh 2026-11-29)                                                                              |
+| **Eisiúint reatha**          | OmniCopilot v1.5.5 ar an dá stór (scaoileadh 2026-12-13)                                                                              |
 
 Stóráil pictiúr ar** 2026-12-02 ( UTC)** , scaoileadh reatha:** 54,469 Suiteáil Margadh** agus** 23,856 íosluchtú oscailte VSX** . Is méadrachtaí stórais éagsúla iad seo, ní comhaireamh úsáideora comhcheangailte. Foinsí: [Margadh](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) agus [Oscailte VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

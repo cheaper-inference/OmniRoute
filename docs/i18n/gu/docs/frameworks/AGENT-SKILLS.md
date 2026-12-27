@@ -143,66 +143,66 @@ A2A સ્કિલ `list-capabilities` સંપૂર્ણ 45-સ્કિલ
 
 ---
 
-## કેટલોગ — 45 સ્કિલ IDs
+## કેટલોગ — 45 કૌશલ્ય IDs
 
-### API સ્કિલ્સ (23)
+### API કૌશલ્ય (23)
 
-| ID                     | ક્ષેત્ર         | પ્રવેશ બિંદુ                            |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | પ્રમાણીકરણ + સત્ર સંચાલન                |
-| `omni-providers`       | providers       | પ્રદાતા કનેક્શન સંચાલન                  |
-| `omni-models`          | models          | મોડેલ કેટલોગ અને ક્ષમતાઓ                |
-| `omni-combos-routing`  | combos-routing  | કોમ્બો રૂટિંગ વ્યૂહરચનાઓ                |
-| `omni-api-keys`        | api-keys        | API કી સંચાલન                           |
-| `omni-usage-logs`      | usage-logs      | ઉપયોગ અને ખર્ચ લોગ્સ                    |
-| `omni-budget`          | budget          | બજેટ સુરક્ષાઓ                           |
-| `omni-settings`        | settings        | વૈશ્વિક સેટિંગ્સ                        |
-| `omni-proxies`         | proxies         | પ્રોક્સી પૂલ સંચાલન                     |
-| `omni-cache`           | cache           | સિમેન્ટિક + પ્રોમ્પ્ટ કૅશ               |
-| `omni-compression`     | compression     | સંદર્ભ કમ્પ્રેશન એન્જિન્સ               |
-| `omni-context-rtk`     | context-rtk     | RTK કમ્પ્રેશન                           |
-| `omni-resilience`      | resilience      | સર્કિટ બ્રેકર્સ + કૂલડાઉન્સ             |
-| `omni-cli-tools`       | cli-tools       | CLI ટૂલ્સ REST પ્રોક્સી                 |
-| `omni-tunnels`         | tunnels         | ટનલ સંચાલન                              |
-| `omni-sync-cloud`      | sync-cloud      | ક્લાઉડ સિંક                             |
-| `omni-db-backups`      | db-backups      | ડેટાબેઝ બૅકઅપ્સ                         |
-| `omni-webhooks`        | webhooks        | વેબહૂક ઇવેન્ટ ડિસ્પેચર                  |
-| `omni-mcp`             | mcp             | MCP સર્વર (110 ટૂલ્સ, 3 ટ્રાન્સપોર્ટ્સ) |
-| `omni-agents-a2a`      | agents-a2a      | A2A એજન્ટ પ્રોટોકોલ                     |
-| `omni-version-manager` | version-manager | વર્ઝન અને અપડેટ સંચાલન                  |
-| `omni-inference`       | inference       | ડાયરેક્ટ ઇન્ફરન્સ / પૂર્ણતાઓ            |
+| ID                     | વિસ્તાર         | એન્ટ્રી પોઈન્ટ                  |
+| :--------------------- | :-------------- | :------------------------------ |
+| `omni-auth`            | પ્રમાણીકરણ      | ઓથ + સત્ર સંચાલન                |
+| `omni-providers`       | પ્રદાતાઓ        | પ્રદાતા કનેક્શન મેનેજમેન્ટ      |
+| `omni-models`          | મોડેલો          | મોડલ સૂચિ અને ક્ષમતાઓ           |
+| `omni-combos-routing`  | કોમ્બોઝ-રાઉટીંગ | કોમ્બો રૂટીંગ વ્યૂહરચના         |
+| `omni-api-keys`        | api-કીઓ         | API કી મેનેજમેન્ટ               |
+| `omni-usage-logs`      | વપરાશ-લોગ       | વપરાશ અને ખર્ચ લોગ              |
+| `omni-budget`          | બજેટ            | બજેટ રક્ષકો                     |
+| `omni-settings`        | સેટિંગ્સ        | વૈશ્વિક સેટિંગ્સ                |
+| `omni-proxies`         | પ્રોક્સીઓ       | પ્રોક્સી પૂલ મેનેજમેન્ટ         |
+| `omni-cache`           | કેશ             | સિમેન્ટીક + પ્રોમ્પ્ટ કેશ       |
+| `omni-compression`     | સંકોચન          | સંદર્ભ કમ્પ્રેશન એન્જિન         |
+| `omni-context-rtk`     | સંદર્ભ-RTK      | RTK કમ્પ્રેશન                   |
+| `omni-resilience`      | સ્થિતિસ્થાપકતા  | સર્કિટ બ્રેકર્સ + cooldowns     |
+| `omni-cli-tools`       | cli-ટૂલ્સ       | CLI ટૂલ્સ REST પ્રોક્સી         |
+| `omni-tunnels`         | ટનલ             | ટનલ મેનેજમેન્ટ                  |
+| `omni-sync-cloud`      | સિંક-ક્લાઉડ     | મેઘ સમન્વયન                     |
+| `omni-db-backups`      | ડીબી-બેકઅપ્સ    | ડેટાબેઝ બેકઅપ્સ                 |
+| `omni-webhooks`        | વેબહુક્સ        | વેબહૂક ઇવેન્ટ ડિસ્પેચર          |
+| `omni-mcp`             | mcp             | MCP સર્વર (110 સાધનો, 3 પરિવહન) |
+| `omni-agents-a2a`      | agents-a2a      | A2A એજન્ટ પ્રોટોકોલ             |
+| `omni-version-manager` | વર્ઝન મેનેજર    | સંસ્કરણ અને અપડેટ મેનેજમેન્ટ    |
+| `omni-inference`       | અનુમાન          | પ્રત્યક્ષ અનુમાન / પૂર્ણતાઓ     |
 
-### CLI સ્કિલ્સ (21)
+### CLI કૌશલ્ય (21)
 
-| ID                    | ક્ષેત્ર            | CLI કમાન્ડ રૂટ          |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | વિસ્તાર              | CLI આદેશ રુટ            |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-સર્વ             | `omniroute serve`       |
+| `cli-health`          | cli-સ્વાસ્થ્ય        | `omniroute health`      |
+| `cli-providers`       | cli-પ્રદાતાઓ         | `omniroute providers`   |
+| `cli-keys`            | cli-કીઓ              | `omniroute keys`        |
+| `cli-models`          | cli-મોડલ્સ           | `omniroute models`      |
+| `cli-chat`            | cli-chat             | `omniroute chat`        |
+| `cli-routing`         | ક્લાઇ-રાઉટીંગ        | `omniroute combo`       |
+| `cli-resilience`      | cli-સ્થિતિસ્થાપકતા   | `omniroute resilience`  |
+| `cli-compression`     | cli-સંકોચન           | `omniroute compression` |
+| `cli-contexts`        | cli-સંદર્ભ           | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ખર્ચ-ઉપયોગ       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-ટનલ              | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-બેકઅપ-સિંક       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-નીતિ-ઓડિટ        | `omniroute policy`      |
+| `cli-batches`         | cli-બેચ              | `omniroute batches`     |
+| `cli-eval`            | cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-પ્લગઇન્સ-કૌશલ્યો | `omniroute plugin`      |
+| `cli-setup`           | cli-સેટઅપ            | `omniroute setup`       |
+| `cli-skill-collector` | cli-સેટઅપ            | `omniroute skills`      |
 
-### કૉન્ફિગરેશન વર્કફ્લો (1)
+### રૂપરેખાંકન વર્કફ્લો (1)
 
-| ID                 | ક્ષેત્ર          | પ્રવેશ બિંદુ                     |
-| :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI રૂપરેખાંકન કાર્યપ્રવાહ |
+| ID                 | વિસ્તાર          | એન્ટ્રી પોઈન્ટ                |
+| :----------------- | :--------------- | :---------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI રૂપરેખાંકન વર્કફ્લો |
 
 ---
 

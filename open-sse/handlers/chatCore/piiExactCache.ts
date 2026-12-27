@@ -1,7 +1,6 @@
 /**
  * Dedicated PII exact response cache — single-process, non-streaming vertical slice.
  *
- * Design: docs/design/2026-12-15-pii-exact-response-cache-v2.md (v2.6, frozen).
  * Default OFF. Masked turns never enter the semantic/vector path; they use this
  * dedicated, caller-and-contract-bound, generation-scoped exact cache instead.
  *
@@ -444,9 +443,7 @@ export function attemptPiiCacheRead(
   const admission = classifyPiiRequest({
     piiTokensMinted: args.piiTokensMinted,
     reversibleTokensPresent: vault.size > 0,
-    // Irreversible downgrade is real when the vault rejected any value (limit/oversize), not a
-    // hardcoded false: a rejected value becomes an irreversible placeholder, so this request
-    // must bypass every response cache (spec §1) instead of being served.
+    // Rejected values cannot be restored, so this request must skip all response caches.
     irreversibleDowngrade: (vault.stats().rejected ?? 0) > 0,
     generation,
   });

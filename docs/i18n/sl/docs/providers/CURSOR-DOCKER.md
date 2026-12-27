@@ -84,16 +84,9 @@ Okna običajno vključujejo **Skupaj**, **Auto + Composer** in **API**. Če
 so omejitve videti prazne, znova izvedite **Prijava s Cursorjem** ali ponovno uvozite žetone (sam
 uvoz iz IDE-ja ni več potreben).
 
-## Prazni odgovori / izčrpana poraba
+## Prazni obrati / ni v uporabi
 
-Ko Cursor sprejme izvajanje, vendar ne vrne besedila pomočnika (kar je pogosto, ko je
-poraba premium storitev izčrpana), OmniRoute prikaže uporabno napako **429** (namigi glede kvote) ali
-**502** z navodili — ne zgolj »Ponudnik je vrnil prazno vsebino«. Napake pretakanja,
-kot je `not_found: AI Model Not Found` (izčrpano obdobje porabe), so
-razvrščene kot **Cursorjeva omejitev hitrosti / presežena poraba**, to sporočilo pa se ohrani
-skozi cevovod SSE (skupno varovalo pred praznim tokom ne prepiše že
-oddane napake). Preverite Omejitve ponudnika, poskusite model **`auto`** ali povečajte
-omejitve naročniškega paketa Cursor.
+Ko Cursor sprejme Run, vendar ne vrne besedila pomočnika (pogosto, ko je premijska uporaba izčrpana ali načrt ne vključuje modela), OmniRoute prikaže dejanje** 429** (kvotne oznake) ali a** 404** z navodili — ni golo »Ponudnik je vrnil prazno vsebino«. 404 je namenjen tej povezavi in modelu (kratka blokada modela), tako da drugi modeli Cursor nadaljujejo z usmerjanjem in se odklopnik ponudnika ne sproži. Napake pri pretakanju, kot je `not_found: AI Model Not Found` (izčrpano okno uporabe), so razvrščene kot** omejitev hitrosti Cursor /poraba presežena** in obdrži to sporočilo prek cevovoda SSE (zaščita praznega toka v skupni rabi ne prepiše že oddane napake). Preverite omejitve ponudnika, preizkusite model**`auto`** , ali zvišajte omejitve načrta Cursor.
 
 ## Različica odjemalca (brez grafičnega vmesnika)
 

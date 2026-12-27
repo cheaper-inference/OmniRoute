@@ -1,7 +1,5 @@
-// Vertical slice for the dedicated PII exact response cache (spec v2.6 §8).
-// Proves: fixed caller/route + inbound value echo + two independent vaults + dedicated
-// backend real hit + second zero upstream call + char-equal restore, plus the negative
-// boundaries (inbound attribution, generation read/write timing, shutdown commit points).
+// Two requests from the same caller use independent vaults. Only values
+// attributable to the new request can be restored from a cached response.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,7 +11,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pii-exac
 const { RequestTokenVault } = await import("../../open-sse/utils/piiTokenVault.ts");
 const cache = await import("../../open-sse/handlers/chatCore/piiExactCache.ts");
 
-const SECRET = "0123456789abcdef0123456789abcdef";
+const SECRET = "fixture-".repeat(4);
 const EMAIL = "minxi@example.com";
 
 function withEnv(env: Record<string, string | undefined>, fn: () => void): void {
@@ -43,8 +41,14 @@ function keyFor(generation: number): string {
   const k = cache.buildPiiCacheKey(
     {
       fingerprintSecret: SECRET,
-      preRedactionCanonical: JSON.stringify({ model: "m", messages: [{ role: "user", content: EMAIL }] }),
-      maskedCanonical: JSON.stringify({ model: "m", messages: [{ role: "user", content: "<<token>>" }] }),
+      preRedactionCanonical: JSON.stringify({
+        model: "m",
+        messages: [{ role: "user", content: EMAIL }],
+      }),
+      maskedCanonical: JSON.stringify({
+        model: "m",
+        messages: [{ role: "user", content: "<<token>>" }],
+      }),
       callerId: "caller-1",
       authScope: "scope-1",
       responseContract: "chat.completions.single-text",
@@ -73,7 +77,13 @@ test("vertical slice: two independent vaults, dedicated hit, second zero upstrea
     // Upstream echoes the masked token.
     upstreamCalls++;
     const maskedResponse = {
-      choices: [{ index: 0, message: { role: "assistant", content: `Contact ${token1} ok` }, finish_reason: "stop" }],
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content: `Contact ${token1} ok` },
+          finish_reason: "stop",
+        },
+      ],
     };
     // Every reversible token in the payload is inbound-minted → eligible to store.
     assert.ok(cache.allTokensInbound(maskedResponse.choices[0].message.content, inbound1));
@@ -112,7 +122,11 @@ test("inbound attribution: response-only newly generated value is NOT stored", (
     assert.equal(cache.allTokensInbound(content, inbound), false);
     const vault2 = new RequestTokenVault();
     vault2.tokenize("email", EMAIL); // only the inbound value
-    assert.equal(cache.restoreContent(content, vault2), null, "second vault cannot resolve the response-only token");
+    assert.equal(
+      cache.restoreContent(content, vault2),
+      null,
+      "second vault cannot resolve the response-only token"
+    );
   });
 });
 
@@ -125,7 +139,15 @@ test("read-side generation check: pause before read, reopen, old request must no
     const gen1 = backend.generation;
     const key = keyFor(gen1);
     backend.store(key, gen1, {
-      response: { choices: [{ index: 0, message: { role: "assistant", content: `hi ${token}` }, finish_reason: "stop" }] },
+      response: {
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: `hi ${token}` },
+            finish_reason: "stop",
+          },
+        ],
+      },
       inboundTokens: [...inbound],
     });
 
@@ -152,10 +174,22 @@ test("late write from an old generation is discarded", () => {
     backend.commitShutdownAndReopen();
     // A write captured under gen1 arrives late, after reopen.
     const stored = backend.store(keyFor(gen1), gen1, {
-      response: { choices: [{ index: 0, message: { role: "assistant", content: `hi ${token}` }, finish_reason: "stop" }] },
+      response: {
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: `hi ${token}` },
+            finish_reason: "stop",
+          },
+        ],
+      },
       inboundTokens: [...inbound],
     });
-    assert.equal(stored, false, "late write from the old generation must not enter the new generation");
+    assert.equal(
+      stored,
+      false,
+      "late write from the old generation must not enter the new generation"
+    );
   });
 });
 
@@ -168,7 +202,15 @@ test("shutdown commit points: pre-commit no promise; post-commit unreadable; new
     const gen1 = backend.generation;
     const key = keyFor(gen1);
     backend.store(key, gen1, {
-      response: { choices: [{ index: 0, message: { role: "assistant", content: `hi ${token}` }, finish_reason: "stop" }] },
+      response: {
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: `hi ${token}` },
+            finish_reason: "stop",
+          },
+        ],
+      },
       inboundTokens: [...inbound],
     });
 
@@ -181,12 +223,24 @@ test("shutdown commit points: pre-commit no promise; post-commit unreadable; new
     // Positive control: a NEW-generation entry is written and DOES hit.
     const gen2 = backend.generation;
     backend.store(keyFor(gen2), gen2, {
-      response: { choices: [{ index: 0, message: { role: "assistant", content: `hi ${token}` }, finish_reason: "stop" }] },
+      response: {
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: `hi ${token}` },
+            finish_reason: "stop",
+          },
+        ],
+      },
       inboundTokens: [...inbound],
     });
     const vault3 = new RequestTokenVault();
     vault3.tokenize("email", EMAIL);
-    assert.equal(backend.lookup(keyFor(gen2), vault3).status, "hit", "new-generation entry hits (not all-miss)");
+    assert.equal(
+      backend.lookup(keyFor(gen2), vault3).status,
+      "hit",
+      "new-generation entry hits (not all-miss)"
+    );
   });
 });
 
@@ -217,7 +271,15 @@ test("restore: quotes, backslashes, newlines restore char-equal without double-e
     const inbound = cache.freezeInboundTokens(vault1);
     const gen = backend.generation;
     backend.store(keyFor(gen), gen, {
-      response: { choices: [{ index: 0, message: { role: "assistant", content: `x ${token} y` }, finish_reason: "stop" }] },
+      response: {
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: `x ${token} y` },
+            finish_reason: "stop",
+          },
+        ],
+      },
       inboundTokens: [...inbound],
     });
     const vault2 = new RequestTokenVault();
@@ -230,17 +292,57 @@ test("restore: quotes, backslashes, newlines restore char-equal without double-e
 
 test("classification: irreversible downgrade bypasses all caches but keeps the lock; disabled switch bypasses", () => {
   withEnv(DETERMINISTIC, () => {
-    assert.equal(cache.classifyPiiRequest({ piiTokensMinted: true, reversibleTokensPresent: true, irreversibleDowngrade: true, generation: 1 }).kind, "bypass-all");
-    assert.equal(cache.classifyPiiRequest({ piiTokensMinted: false, reversibleTokensPresent: false, irreversibleDowngrade: false, generation: 1 }).kind, "not-masked");
-    assert.equal(cache.classifyPiiRequest({ piiTokensMinted: true, reversibleTokensPresent: true, irreversibleDowngrade: false, generation: 1 }).kind, "eligible");
+    assert.equal(
+      cache.classifyPiiRequest({
+        piiTokensMinted: true,
+        reversibleTokensPresent: true,
+        irreversibleDowngrade: true,
+        generation: 1,
+      }).kind,
+      "bypass-all"
+    );
+    assert.equal(
+      cache.classifyPiiRequest({
+        piiTokensMinted: false,
+        reversibleTokensPresent: false,
+        irreversibleDowngrade: false,
+        generation: 1,
+      }).kind,
+      "not-masked"
+    );
+    assert.equal(
+      cache.classifyPiiRequest({
+        piiTokensMinted: true,
+        reversibleTokensPresent: true,
+        irreversibleDowngrade: false,
+        generation: 1,
+      }).kind,
+      "eligible"
+    );
   });
   // Switch off: eligible request becomes bypass-all (no replay), lock semantics unaffected.
   withEnv({ ...DETERMINISTIC, PII_RESPONSE_CACHE_ENABLED: "0" }, () => {
-    assert.equal(cache.classifyPiiRequest({ piiTokensMinted: true, reversibleTokensPresent: true, irreversibleDowngrade: false, generation: 1 }).kind, "bypass-all");
+    assert.equal(
+      cache.classifyPiiRequest({
+        piiTokensMinted: true,
+        reversibleTokensPresent: true,
+        irreversibleDowngrade: false,
+        generation: 1,
+      }).kind,
+      "bypass-all"
+    );
   });
   // Random mode: masked turns are never replayable.
   withEnv({ ...DETERMINISTIC, PII_TOKEN_MODE: "random" }, () => {
-    assert.equal(cache.classifyPiiRequest({ piiTokensMinted: true, reversibleTokensPresent: true, irreversibleDowngrade: false, generation: 1 }).kind, "bypass-all");
+    assert.equal(
+      cache.classifyPiiRequest({
+        piiTokensMinted: true,
+        reversibleTokensPresent: true,
+        irreversibleDowngrade: false,
+        generation: 1,
+      }).kind,
+      "bypass-all"
+    );
   });
 });
 
@@ -252,19 +354,33 @@ test("lookupMasked: vault holding a DIFFERENT token cannot resolve the cached to
     const gen = backend.generation;
     const key = keyFor(gen);
     backend.store(key, gen, {
-      response: { choices: [{ index: 0, message: { role: "assistant", content: `echo ${token}` }, finish_reason: "stop" }] },
+      response: {
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: `echo ${token}` },
+            finish_reason: "stop",
+          },
+        ],
+      },
       inboundTokens: [token],
     });
     // Stranger vault HAS tokens (so it's "eligible") but not the cached one.
     const stranger = new RequestTokenVault();
     stranger.tokenize("email", "someone-else@example.com");
-    assert.equal(backend.lookupMasked(key, stranger), null, "unresolvable cached token must be a miss");
+    assert.equal(
+      backend.lookupMasked(key, stranger),
+      null,
+      "unresolvable cached token must be a miss"
+    );
   });
 });
 
 function fixtureEntry(content = "ok", inboundTokens: string[] = []) {
   return {
-    response: { choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] },
+    response: {
+      choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+    },
     inboundTokens,
   };
 }
@@ -295,10 +411,19 @@ test("age is measured from insert; a hit cannot extend expiry", () => {
 test("key does not expose caller or scope, even with delimiter-like identities", () => {
   const key = keyFor(1);
   assert.doesNotMatch(key, /caller-1|scope-1/);
-  const make = (callerId: string, authScope: string) => cache.buildPiiCacheKey({
-    fingerprintSecret: SECRET, preRedactionCanonical: "one", maskedCanonical: "two",
-    callerId, authScope, responseContract: "chat", policyVersion: "p",
-  }, 1);
+  const make = (callerId: string, authScope: string) =>
+    cache.buildPiiCacheKey(
+      {
+        fingerprintSecret: SECRET,
+        preRedactionCanonical: "one",
+        maskedCanonical: "two",
+        callerId,
+        authScope,
+        responseContract: "chat",
+        policyVersion: "p",
+      },
+      1
+    );
   assert.notEqual(make("a|scope=b", "c"), make("a", "b|scope=c"));
 });
 

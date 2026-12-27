@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Rezultat kuke je zakrpa sa fiksnim opsegom. `stream` uvijek zadržava vrijednost s kojom je zahtjev primljen, tako da zakačivanje ne može prebaciti poziv između streaminga i nestriminga. Zakačiva koja mijenja `model` ponovo se provjerava u odnosu na pravila modela API ključa: primjenjuje se model koji ključ može koristiti, a model koji ključ možda ne koristi blokira zahtjev sa oznakom 403 `plugin_block` (log dnevnik `plugin_body_patch_denied` ga bilježi). Zahtjev bez API ključa ili ključ bez pravila modela nije ograničen. Poruke i polja za uzorkovanje i dalje se mogu mijenjati.
+
 ### `addMetadata(metadata): PluginResult`
 
 Priložite metapodatke kontekstu zahtjeva.
@@ -164,9 +166,9 @@ Direktorij podataka dodatka je `plugin-data/<plugin-name>` pored korijena dodatk
 
 Uključivanje zastavice prekida dodatke koji čitaju datoteke izvan svog vlastitog direktorija (na primjer modul razriješen iz nadređenog `node_modules`), pišu bilo gdje osim u njihov direktorij podataka ili pokreću procese bez deklariranja `exec`. Čak i sa zastavicom na dodatku zadržava pristup mreži i radi kao OmniRoute korisnik, tako da instalirajte samo dodatke čiji izvor vjerujete.
 
-## Konfiguracijska shema
+## Config Schema
 
-Definirajte postavke koje se mogu konfigurirati u `configSchema`:
+Definirajte konfigurabilne postavke u `configSchema`:
 
 ```json
 {
@@ -183,7 +185,11 @@ Tipovi polja: `string`, `number`, `boolean`, `select`
 
 Opcije polja: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguracijske vrijednosti pohranjuju se u bazi podataka i dostupne su putem stranice za konfiguraciju na kontrolnoj ploči.
+Vrijednosti konfiguracije ostaju u bazi podataka i dostupne su preko konfiguracijske stranice nadzorne ploče.
+
+Dodatak instaliran na disk prima svoju vlastitu konfiguraciju kao `ctx.config` na svakom kuku: zadane vrijednosti `configSchema` nadjačavaju sačuvane vrijednosti, čitaju se u vrijeme poziva. `onResponse` se naziva `(ctx, response)` i `onError` kao `(ctx, error)`, sa `error` reduciranim na `{ name, message }`; obje vrijednosti su također dostupne kao `ctx.response` i `ctx.error`.
+
+Ono što `onRequest` zapiše u `ctx.metadata`, vraćeno ili ne, vidljivo je `onResponse` i `onError` istog zahtjeva klijenta, uključujući pokušaj nadilaženja greške koji preskače `onRequest`. Događaj završetka toka ne nosi metapodatke: korelirajte ga pomoću `requestId`.
 
 ## Ugrađeni događaji
 

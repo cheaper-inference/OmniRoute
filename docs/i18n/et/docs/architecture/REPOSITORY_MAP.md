@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Kohalikud, loodud või privaatsed teed (kõiki eiratud, kunagi sidumata, täpsemalt kirjeldamata):
+Kohalikud, loodud või privaatsed teed (kõiki eiratud, mitte kunagi sidumata, täpsemalt kirjeldamata):
 
 ```
 node_modules/            # npm dependencies
@@ -269,7 +269,7 @@ Tipptasemel moodulid, mida tasub teada:
 | `db/migrationRunner/` | Rändejooksja                                                                                                                     |
 | `db/adapters/`        | SQLite draiveri adapterid (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                      |
 | `db/repositories/`    | SQLite hoidla rakendused (kombinatsioonid, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                |
-| `db/<domain>.ts`      | Umbes 175 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
+| `db/<domain>.ts`      | Umbes 213 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Värava inventar ja eeskirjad: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` rakendas külmutatud ESLint -supressioonid                                                                 |
 | `quality/gate-manifest.json`             | Värava manifesti kontrollis `scripts/quality/gate-manifest.mjs`                                                          |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karantiinivaru                                                                             |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` kontrollis kanoonilisi SKILL.md malle                                         |
 | `quality/release-acceptance.schema.json` | Väljalaske-vastuvõtmise tõendite skeem — vt [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                 |
 | `release/`                               | Muudatuste logi kooskõlastused ja wreq-js-i loomulik manifest, litsentside loend ja teatised                             |
 

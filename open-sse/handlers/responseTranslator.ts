@@ -565,8 +565,8 @@ export function translateNonStreamingResponse(
               }
 
               const message: JsonRecord = { role: "assistant" };
-              if (contentParts.length === 1 && contentParts[0].type === "text") {
-                message.content = contentParts[0].text;
+              if (contentParts.length > 0 && contentParts.every((p) => p.type === "text")) {
+                message.content = contentParts.map((p) => p.text).join("");
               } else if (contentParts.length > 0) {
                 message.content = contentParts;
               } else if (textContent) {
@@ -973,17 +973,23 @@ function convertOpenAINonStreamingToClaude(
     hasToolCalls && mappedStopReason === "end_turn" ? "tool_use" : mappedStopReason;
 
   const usageSrc = toRecord(openaiResponse.usage);
-  const promptTokens = toFiniteNumber(usageSrc.prompt_tokens, 0);
-  const outputTokens = toFiniteNumber(usageSrc.completion_tokens, 0);
+  // Some OpenAI-compatible upstreams report the Responses names (input/output_tokens).
+  const promptTokens = toFiniteNumber(usageSrc.prompt_tokens ?? usageSrc.input_tokens, 0);
+  const outputTokens = toFiniteNumber(usageSrc.completion_tokens ?? usageSrc.output_tokens, 0);
 
   const promptDetails = toRecord(usageSrc.prompt_tokens_details);
+  const inputDetails = toRecord(usageSrc.input_tokens_details);
   const reportedCacheReadTokens = readChatCacheReadCounter(usageSrc);
   const cachedTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
   // Same rule as openai-to-claude.ts trackUsageFromChunk: a cache write reported outside the
   // prompt (cache_creation_in_prompt === false) is not part of prompt_tokens, so it is neither
   // bounded by it nor subtracted from it. A write inside the prompt cannot exceed the uncached part.
-  const writeInPrompt = promptDetails.cache_creation_in_prompt !== false;
-  const reportedCacheCreation = toFiniteNumber(promptDetails.cache_creation_tokens, 0);
+  const writeInPrompt =
+    (promptDetails.cache_creation_in_prompt ?? inputDetails.cache_creation_in_prompt) !== false;
+  const reportedCacheCreation = toFiniteNumber(
+    promptDetails.cache_creation_tokens ?? inputDetails.cache_creation_tokens,
+    0
+  );
   const cacheCreationTokens = Math.max(
     0,
     writeInPrompt

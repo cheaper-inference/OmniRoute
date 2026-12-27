@@ -1,7 +1,4 @@
-// TDD for the real-entry WIRING (not just the cache mechanism): the high-level helpers
-// attemptPiiCacheRead / attemptPiiCacheWrite and the idempotency skipReplay split. Each test
-// targets a behavior the wiring added, and is paired with a defect-injection check proving it
-// goes red when the guard is removed.
+// Check cache admission, storage and replay independently of idempotency.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -22,14 +19,18 @@ test.after(async () => {
   }
 });
 
-const { RequestTokenVault, runWithTokenVault } = await import("../../open-sse/utils/piiTokenVault.ts");
+const { RequestTokenVault, runWithTokenVault } =
+  await import("../../open-sse/utils/piiTokenVault.ts");
 const { captureHostPiiCacheInput } = await import("../../src/lib/pii/captureExactCacheInput.ts");
 const wiring = await import("../../open-sse/handlers/chatCore/piiExactCache.ts");
 
-const SECRET = "0123456789abcdef0123456789abcdef";
+const SECRET = "fixture-".repeat(4);
 const EMAIL = "minxi@example.com";
 
-function withEnv(env: Record<string, string | undefined>, fn: () => Promise<void> | void): Promise<void> {
+function withEnv(
+  env: Record<string, string | undefined>,
+  fn: () => Promise<void> | void
+): Promise<void> {
   const saved: Record<string, string | undefined> = {};
   for (const key of Object.keys(env)) {
     saved[key] = process.env[key];
@@ -59,9 +60,15 @@ const DETERMINISTIC = {
   PII_RESPONSE_SANITIZATION: "true",
 };
 
-const approved = [{
-  guardrail: "pii-masker", stage: "post" as const, blocked: false, skipped: false, modified: false,
-}];
+const approved = [
+  {
+    guardrail: "pii-masker",
+    stage: "post" as const,
+    blocked: false,
+    skipped: false,
+    modified: false,
+  },
+];
 
 function readArgs(overrides: Record<string, unknown> = {}) {
   const input = { model: "m", messages: [{ role: "user", content: `contact ${EMAIL}` }] };
@@ -71,14 +78,19 @@ function readArgs(overrides: Record<string, unknown> = {}) {
     piiTokensMinted: true,
     maskedBody: input,
     callerId: "caller-1",
-    provider: "openai", model: "m", endpoint: "/v1/chat/completions",
-    connectionId: "conn-1", lease: null,
+    provider: "openai",
+    model: "m",
+    endpoint: "/v1/chat/completions",
+    connectionId: "conn-1",
+    lease: null,
     ...overrides,
   };
 }
 
 function maskedResponse(content: string) {
-  return { choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] };
+  return {
+    choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+  };
 }
 
 test("wiring end-to-end: first request writes, second independent-vault request hits (masked body, resolvable)", async () => {
@@ -91,7 +103,11 @@ test("wiring end-to-end: first request writes, second independent-vault request 
       const miss = wiring.attemptPiiCacheRead(readArgs());
       assert.equal(miss, null, "first request misses (nothing cached yet)");
       // Upstream echoes the masked token; the write stores it.
-      const stored = wiring.attemptPiiCacheWrite({ stream: false, results: approved, translatedResponse: maskedResponse(`echo ${token1}`) });
+      const stored = wiring.attemptPiiCacheWrite({
+        stream: false,
+        results: approved,
+        translatedResponse: maskedResponse(`echo ${token1}`),
+      });
       assert.equal(stored, true, "eligible masked response is stored");
     });
 
@@ -108,7 +124,11 @@ test("wiring end-to-end: first request writes, second independent-vault request 
     assert.equal(second.response.headers.get("x-omniroute-pii-exact-cache"), "hit");
     const body = await second.response.json();
     const content = body.choices[0].message.content;
-    assert.match(content, /<<PII_/, "cache returns the MASKED body for the single exit to detokenize");
+    assert.match(
+      content,
+      /<<PII_/,
+      "cache returns the MASKED body for the single exit to detokenize"
+    );
     assert.ok(!content.includes(EMAIL), "masked body never carries the raw value");
     // The single exit would restore it with the CURRENT vault; verify restorability here.
     assert.equal(vault2.replaceTokens(content, "raw"), `echo ${EMAIL}`);
@@ -136,7 +156,8 @@ test("wiring: response carrying a non-inbound token is NOT stored", async () => 
       const newToken = vault2.tokenize("email", "response-only@example.com"); // minted at response time
       assert.ok(newToken && newToken !== in2);
       const stored = wiring.attemptPiiCacheWrite({
-        stream: false, results: approved,
+        stream: false,
+        results: approved,
         translatedResponse: maskedResponse(`echo ${in2} and ${newToken}`),
       });
       assert.equal(stored, false, "response with a response-only token is rejected");
@@ -156,7 +177,14 @@ test("wiring: explicit nonce overrides deterministic settings and skips backend 
       const args = readArgs({ callerId: "nonce-case" });
       assert.equal(wiring.attemptPiiCacheRead(args), null);
       assert.equal(reads.mock.callCount(), 0, "explicit nonce must not enter the backend");
-      assert.equal(wiring.attemptPiiCacheWrite({ stream: false, translatedResponse: maskedResponse(token), results: approved }), false);
+      assert.equal(
+        wiring.attemptPiiCacheWrite({
+          stream: false,
+          translatedResponse: maskedResponse(token),
+          results: approved,
+        }),
+        false
+      );
       assert.equal(writes.mock.callCount(), 0);
     });
   });
@@ -168,7 +196,14 @@ test("wiring: streaming requests are skipped on both read and write", async () =
     const token = vault.tokenize("email", EMAIL);
     runWithTokenVault(vault, () => {
       assert.equal(wiring.attemptPiiCacheRead(readArgs({ stream: true })), null);
-      assert.equal(wiring.attemptPiiCacheWrite({ stream: true, results: approved, translatedResponse: maskedResponse(`x ${token}`) }), false);
+      assert.equal(
+        wiring.attemptPiiCacheWrite({
+          stream: true,
+          results: approved,
+          translatedResponse: maskedResponse(`x ${token}`),
+        }),
+        false
+      );
     });
   });
 });
@@ -177,7 +212,9 @@ test("wiring: missing caller identity is not eligible (no dedicated read)", asyn
   await withEnv(DETERMINISTIC, () => {
     const vault = new RequestTokenVault();
     vault.tokenize("email", EMAIL);
-    const res = runWithTokenVault(vault, () => wiring.attemptPiiCacheRead(readArgs({ callerId: null })));
+    const res = runWithTokenVault(vault, () =>
+      wiring.attemptPiiCacheRead(readArgs({ callerId: null }))
+    );
     assert.equal(res, null, "shared key without trusted caller identity is not cached");
   });
 });
@@ -207,10 +244,13 @@ test("idempotency: skipReplay composes the key but does not read the replay", as
   const withoutReplay = await checkIdempotencyCache({ ...base, skipReplay: true });
   // Both compose the SAME key (the execution lock depends on it).
   assert.ok(withoutReplay.idempotencyKey, "key is still composed for the lock");
-  assert.equal(withoutReplay.idempotencyKey, withReplay.idempotencyKey, "skipReplay does not change the key");
+  assert.equal(
+    withoutReplay.idempotencyKey,
+    withReplay.idempotencyKey,
+    "skipReplay does not change the key"
+  );
   assert.equal(withoutReplay.hit, null, "skipReplay returns no replay hit");
 });
-
 
 test("idempotency: with a cached entry, skipReplay=true suppresses the hit that skipReplay=false returns", async () => {
   const { checkIdempotencyCache } = await import("../../open-sse/handlers/chatCore/idempotency.ts");
@@ -230,16 +270,34 @@ test("idempotency: with a cached entry, skipReplay=true suppresses the hit that 
   assert.ok(probe.idempotencyKey);
   saveIdempotency(probe.idempotencyKey, { choices: [{ message: { content: "cached" } }] }, 200);
   const withReplay = await checkIdempotencyCache({ ...base, skipReplay: false });
-  assert.ok(withReplay.hit, "without skipReplay the cached entry replays (sanity: the entry exists)");
+  assert.ok(
+    withReplay.hit,
+    "without skipReplay the cached entry replays (sanity: the entry exists)"
+  );
   const withoutReplay = await checkIdempotencyCache({ ...base, skipReplay: true });
-  assert.equal(withoutReplay.hit, null, "skipReplay suppresses the replay even though an entry exists");
-  assert.equal(withoutReplay.idempotencyKey, withReplay.idempotencyKey, "key is unchanged (lock preserved)");
+  assert.equal(
+    withoutReplay.hit,
+    null,
+    "skipReplay suppresses the replay even though an entry exists"
+  );
+  assert.equal(
+    withoutReplay.idempotencyKey,
+    withReplay.idempotencyKey,
+    "key is unchanged (lock preserved)"
+  );
 });
 
 for (const shape of [
-  "multiple", "duplicate zero indices", "tools", "legacy function",
-  "no policy result", "skipped", "failed", "modified",
-  "token in id", "token in model",
+  "multiple",
+  "duplicate zero indices",
+  "tools",
+  "legacy function",
+  "no policy result",
+  "skipped",
+  "failed",
+  "modified",
+  "token in id",
+  "token in model",
 ]) {
   test(`write refuses ${shape}`, async () => {
     await withEnv(DETERMINISTIC, () => {
@@ -256,13 +314,22 @@ for (const shape of [
         // Both choices are individually valid; only the number of choices should reject this.
         if (shape === "duplicate zero indices") reply.choices.push({ ...choice });
         const fn = { name: "example", arguments: "{}" };
-        if (shape === "tools") Object.assign(choice.message, { tool_calls: [{ type: "function", function: fn }] });
+        if (shape === "tools")
+          Object.assign(choice.message, { tool_calls: [{ type: "function", function: fn }] });
         if (shape === "legacy function") Object.assign(choice.message, { function_call: fn });
-        const results = shape === "no policy result" ? [] : [{
-          guardrail: "pii-masker", stage: "post" as const, blocked: false,
-          skipped: shape === "skipped", modified: shape === "modified",
-          error: shape === "failed" ? "failed open" : undefined,
-        }];
+        const results =
+          shape === "no policy result"
+            ? []
+            : [
+                {
+                  guardrail: "pii-masker",
+                  stage: "post" as const,
+                  blocked: false,
+                  skipped: shape === "skipped",
+                  modified: shape === "modified",
+                  error: shape === "failed" ? "failed open" : undefined,
+                },
+              ];
         const args = { stream: false, translatedResponse: reply, results };
         assert.equal(wiring.attemptPiiCacheWrite(args), false, `unexpected cache write: ${shape}`);
       });

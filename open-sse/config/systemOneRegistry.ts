@@ -49,6 +49,17 @@ export const OPENROUTER_DECISIONS_PROVIDER_ID = "openrouter";
 export const OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai";
 export const OPENROUTER_DECISIONS_URL = `${OPENROUTER_DECISIONS_BASE_URL}/api/alpha/decisions`;
 
+const OPENROUTER_EU_ORIGIN = "https://eu.openrouter.ai";
+const OPENROUTER_EU_API_BASE_URL = `${OPENROUTER_EU_ORIGIN}/api/v1`;
+export const OPENROUTER_EU_DECISIONS_URL = `${OPENROUTER_EU_ORIGIN}/api/alpha/decisions`;
+export const OPENROUTER_EU_DECISION_MODEL = "microsoft/microsoft-decision-1.1";
+
+export function isOpenRouterEuApiBaseUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const url = value.trim();
+  return url === OPENROUTER_EU_API_BASE_URL || url === `${OPENROUTER_EU_API_BASE_URL}/`;
+}
+
 /** Google Gemini Decisions API (`POST /v1beta/decisions`). */
 export const GEMINI_SYSTEMONE_PROVIDER_ID = "gemini";
 export const GEMINI_DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
@@ -96,6 +107,40 @@ const OLLAMA_LOCAL_SYSTEMONE_PREFIX = "ollama-local/";
 /** Plain Ollama model tags (`qwen3:8b`, `library/llama3.2:latest`); no whitespace or control chars. */
 const OLLAMA_LOCAL_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 
+export const LUNAROUTE_SYSTEM_ONE_PROVIDER_ID = "lunaroute";
+export const LUNAROUTE_SYSTEM_ONE_BASE_URL = "https://gw.lunaroute.com";
+export const LUNAROUTE_SYSTEM_ONE_URL = `${LUNAROUTE_SYSTEM_ONE_BASE_URL}/v1/systemone`;
+/** The catalog can publish synced decision models under the provider's short alias too. */
+const LUNAROUTE_SYSTEM_ONE_PREFIXES = [`${LUNAROUTE_SYSTEM_ONE_PROVIDER_ID}/`, "lr/"];
+
+export const LUNAROUTE_SYSTEM_ONE_MODELS = [
+  {
+    id: "clef-flash",
+    name: "Clef Flash",
+    contextLength: 8_192,
+    maxInputTokens: 8_192,
+    maxOutputTokens: 2_048,
+    supportsVision: true,
+  },
+  {
+    id: "djev",
+    name: "djev",
+    contextLength: 32_768,
+    maxInputTokens: 32_768,
+    maxOutputTokens: 1_024,
+    supportsVision: true,
+  },
+] as const;
+
+/** Return every statically discoverable System One model for the unified catalog. */
+export function getAllSystemOneModels() {
+  return LUNAROUTE_SYSTEM_ONE_MODELS.map((model) => ({
+    ...model,
+    id: `${LUNAROUTE_SYSTEM_ONE_PROVIDER_ID}/${model.id}`,
+    provider: LUNAROUTE_SYSTEM_ONE_PROVIDER_ID,
+  }));
+}
+
 /**
  * Alibaba DashScope decision models (System One protocol). The upstream is the
  * workspace's OpenAI-compatible surface — the general `dashscope.aliyuncs.com`
@@ -135,6 +180,7 @@ const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   SUBQ_SYSTEMONE_PROVIDER_ID,
   LIQUID_SYSTEMONE_PROVIDER_ID,
   NACE_SYSTEMONE_PROVIDER_ID,
+  ...LUNAROUTE_SYSTEM_ONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   GEMINI_SYSTEMONE_PROVIDER_ID,
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   ...ALIBABA_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
@@ -148,6 +194,7 @@ export function isSystemOneBuiltinPrefix(prefix: string): boolean {
 export type SystemOneBackend =
   | "typesafe"
   | "openrouter"
+  | "openrouter-eu"
   | "cloudflare"
   | "ollama-local"
   | "subq"
@@ -155,7 +202,8 @@ export type SystemOneBackend =
   | "nace"
   | "gemini"
   | "custom"
-  | "alibaba";
+  | "alibaba"
+  | "lunaroute";
 
 export interface SystemOneTarget {
   backend: SystemOneBackend;
@@ -223,6 +271,21 @@ function resolveLiquidTarget(model: string): SystemOneTarget | null | undefined 
   };
 }
 
+function resolveLunaRouteTarget(trimmed: string): SystemOneTarget | null | undefined {
+  const lunaroutePrefix = LUNAROUTE_SYSTEM_ONE_PREFIXES.find((p) => trimmed.startsWith(p));
+  if (lunaroutePrefix) {
+    const upstreamModel = trimmed.slice(lunaroutePrefix.length);
+    if (!LUNAROUTE_SYSTEM_ONE_MODELS.some((model) => model.id === upstreamModel)) return null;
+    return {
+      backend: "lunaroute",
+      provider: LUNAROUTE_SYSTEM_ONE_PROVIDER_ID,
+      upstreamModel,
+      upstreamUrl: LUNAROUTE_SYSTEM_ONE_URL,
+    };
+  }
+  return undefined;
+}
+
 function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined {
   const lower = model.toLowerCase();
   const prefix = `${GEMINI_SYSTEMONE_PROVIDER_ID}/`;
@@ -237,6 +300,11 @@ function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined 
     };
   }
   return hasPrefix ? null : undefined;
+}
+
+function resolveReservedPrefixTarget(trimmed: string): SystemOneTarget | null | undefined {
+  const lunaroute = resolveLunaRouteTarget(trimmed);
+  return lunaroute !== undefined ? lunaroute : resolveGeminiTarget(trimmed);
 }
 
 /**
@@ -281,8 +349,8 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   if (alibaba !== undefined) return alibaba;
   const ollamaLocal = resolveOllamaLocalTarget(trimmed);
   if (ollamaLocal !== undefined) return ollamaLocal;
-  const gemini = resolveGeminiTarget(trimmed);
-  if (gemini !== undefined) return gemini;
+  const reserved = resolveReservedPrefixTarget(trimmed);
+  if (reserved !== undefined) return reserved;
   if (trimmed === `${SUBQ_SYSTEMONE_PROVIDER_ID}/${SUBQ_SYSTEMONE_MODEL.id}`) {
     return {
       backend: "subq",

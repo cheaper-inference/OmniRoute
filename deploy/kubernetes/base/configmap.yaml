@@ -30,6 +30,24 @@ data:
   # checkpoint has no timeout, which is why terminationGracePeriodSeconds (300)
   # is far larger than the drain needs (300 - 15 preStop = 285s of headroom).
   SHUTDOWN_TIMEOUT_MS: "30000"
+  # Writable locations for the read-only root filesystem in deployment.yaml. They are
+  # here and not in the Deployment's `env`, which would override a value you already
+  # set in omniroute-secrets. Patch single keys: replacing this whole ConfigMap drops
+  # them, and the writes below then fail with EROFS.
+  # npm cache of the embedded service installers, on the /tmp emptyDir.
+  npm_config_cache: "/tmp/npm-cache"
+  # Output of `POST /api/agent-skills/generate` with dryRun=false. The bundled SKILL.md
+  # catalog is still read from /app/skills. Not /app/data/skills: that directory holds
+  # the file_read/file_write skill workspaces (#21014).
+  OMNIROUTE_SKILLS_OUTPUT_DIR: "/app/data/agent-skills"
+  # Runtime plugin scanner and installer. The default is under the home directory.
+  OMNIROUTE_PLUGINS_DIR: "/app/data/plugins"
+  # Config files written by the dashboard's CLI tool screens (Codex, Claude Code and
+  # the other tools resolved through this variable).
+  CLI_CONFIG_HOME: "/app/data/cli-home"
+  # Profile of the MiniMax Code provider: the dashboard sign-in keeps its credential only
+  # there. The default is under the home directory.
+  MINIMAX_CODE_PROFILE_DIR: "/app/data/minimax"
   # Keep in sync with resources.limits.memory in deployment.yaml: the V8 old
   # space must stay below the cgroup ceiling or the pod is OOMKilled instead of
   # throwing a recoverable heap error.

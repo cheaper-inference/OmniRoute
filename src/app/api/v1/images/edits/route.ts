@@ -7,6 +7,7 @@ import {
   handleOpenRouterImageEdit,
   handleSyntxImageGeneration,
 } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import { handleLunaRouteImageEdit } from "@omniroute/open-sse/handlers/imageGeneration/providers/lunaroute.ts";
 import {
   falImageEditBody,
   falImageEditMaxReferences,
@@ -150,7 +151,7 @@ function editAccounting(
   return { ...base, endpoint: "/v1/images/edits", provider, model, credentials, comboStrategy };
 }
 
-async function syntxEditPreflight(
+async function imageEditPreflight(
   provider: string,
   allowedConnections: string[] | null,
   resolvedModel: string
@@ -210,7 +211,7 @@ async function handleSyntxEditRequest(params: {
     accounting,
   } = params;
 
-  const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+  const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
   if (preflight instanceof Response) return preflight;
   const credentials = preflight.credentials;
 
@@ -325,7 +326,11 @@ function isSupportedBuiltinEditFormat(
   parsed: ReturnType<typeof parseImageModel>,
   providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
 ): boolean {
-  if (DIRECT_EDIT_FORMATS.has(providerConfig.format) || providerConfig.id === "openrouter") {
+  if (
+    DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
+    providerConfig.id === "openrouter" ||
+    providerConfig.id === "lunaroute"
+  ) {
     return true;
   }
   if (isGeminiImageEditTarget(parsed, providerConfig)) {
@@ -341,7 +346,7 @@ function isSupportedBuiltinEditFormat(
  * Decide whether a prefix-resolved combo target can service an image edit, and
  * return the credential key to resolve it with. Mirrors postHandler's provider
  * branches: codex-responses, fal-ai edit models, adobe-firefly, syntx, leonardo,
- * Antigravity/gemini-image, built-in OpenAI and OpenRouter, and custom
+ * Antigravity/gemini-image, built-in OpenAI, OpenRouter, LunaRoute, and custom
  * OpenAI-compatible nodes are edit-capable.
  */
 function classifyImageEditTarget(
@@ -518,6 +523,19 @@ async function dispatchImageEditTarget(
       },
       credentials: credentials as never,
       log,
+      signal: request.signal,
+    })) as ImageComboDispatchResult;
+  }
+
+  if (providerConfig?.id === "lunaroute") {
+    return (await handleLunaRouteImageEdit({
+      model: parsed.model,
+      prompt,
+      images,
+      credentials: credentials as { apiKey?: string; accessToken?: string },
+      size,
+      responseFormat,
+      options: ctx.options,
       signal: request.signal,
     })) as ImageComboDispatchResult;
   }
@@ -1060,10 +1078,7 @@ async function postHandler(request: Request, _context?: unknown) {
         rateLimitInfo.retryAfterHuman
       );
     }
-    const credentialDetails = credentials as {
-      connectionId?: unknown;
-      providerSpecificData?: unknown;
-    };
+    const credentialDetails = credentials as { providerSpecificData?: unknown };
     if (isCodexFreePlan(credentialDetails.providerSpecificData)) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -1071,54 +1086,58 @@ async function postHandler(request: Request, _context?: unknown) {
       );
     }
 
-    const connectionId =
-      typeof credentialDetails.connectionId === "string" ? credentialDetails.connectionId : null;
-    let proxyInfo = null;
-    if (connectionId) {
-      try {
-        proxyInfo = await resolveProxyForConnection(connectionId);
-      } catch {
-        log.debug("PROXY", `Failed to resolve proxy for image provider: ${parsed.provider}`);
-      }
-    }
-
-    const editImage = () =>
-      runImageRequestWithAccounting(
-        editAccounting(
-          accounting,
-          parsed.provider,
-          parsed.model,
-          credentials as { apiKey?: string; accessToken?: string }
-        ),
-        () =>
-          handleCodexImageEdit({
-            controls: input.controls,
-            provider: parsed.provider,
-            model: parsed.model,
-            providerConfig,
-            body: {
-              prompt,
-              n: input.options?.n,
-              size: size ?? undefined,
-              response_format: responseFormat ?? undefined,
-            },
-            referenceImages: images,
-            credentials,
-            log,
-            signal: request.signal,
-          })
-      );
-
-    const result = await (connectionId
-      ? runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
-          success: false as const,
-          status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-          error: "Image edit proxy error",
-        }))
-      : editImage());
+    const { credentials: finalCreds, result } = await executeImageWithCredentialFallback({
+      provider: parsed.provider,
+      requestedModel: resolvedModel,
+      credentials,
+      allowedConnections,
+      execute: async (attemptCredentials) => {
+        const connectionId =
+          typeof (attemptCredentials as { connectionId?: unknown } | null)?.connectionId ===
+          "string"
+            ? (attemptCredentials as { connectionId: string }).connectionId
+            : null;
+        let proxyInfo = null;
+        if (connectionId) {
+          try {
+            proxyInfo = await resolveProxyForConnection(connectionId);
+          } catch {
+            log.debug("PROXY", `Failed to resolve proxy for image provider: ${parsed.provider}`);
+          }
+        }
+        const editImage = () =>
+          runImageRequestWithAccounting(
+            editAccounting(accounting, parsed.provider, parsed.model, attemptCredentials),
+            () =>
+              handleCodexImageEdit({
+                controls: input.controls,
+                provider: parsed.provider,
+                model: parsed.model,
+                providerConfig,
+                body: {
+                  prompt,
+                  n: input.options?.n,
+                  size: size ?? undefined,
+                  response_format: responseFormat ?? undefined,
+                },
+                referenceImages: images,
+                credentials: attemptCredentials,
+                log,
+                signal: request.signal,
+              })
+          );
+        return connectionId
+          ? runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
+              success: false as const,
+              status: HTTP_STATUS.SERVICE_UNAVAILABLE,
+              error: "Image edit proxy error",
+            }))
+          : editImage();
+      },
+    });
 
     if (result.success === true) {
-      await clearRecoveredProviderState(credentials);
+      if (finalCreds) await clearRecoveredProviderState(finalCreds);
       return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
     }
     return jsonResponse(
@@ -1225,7 +1244,7 @@ async function postHandler(request: Request, _context?: unknown) {
 
   // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
   if (providerConfig?.format === "leonardo-image") {
-    const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
     if (preflight instanceof Response) return preflight;
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
@@ -1304,6 +1323,37 @@ async function postHandler(request: Request, _context?: unknown) {
     );
 
     if (result.success) {
+      await clearRecoveredProviderState(credentials);
+      return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
+    }
+    return jsonResponse(
+      toJsonErrorPayload(result.error, "Image edit provider error"),
+      result.status
+    );
+  }
+
+  // LunaRoute edits are stateful: upload the source bytes first, then send the
+  // resulting image ids to its JSON /v1/images/edits endpoint.
+  if (providerConfig?.id === "lunaroute") {
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const { credentials } = preflight;
+
+    const result = await runImageRequestWithAccounting(
+      editAccounting(accounting, parsed.provider, parsed.model, credentials),
+      () =>
+        handleLunaRouteImageEdit({
+          model: parsed.model,
+          prompt,
+          images,
+          credentials: credentials as { apiKey?: string; accessToken?: string },
+          size,
+          responseFormat,
+          options: input.options,
+          signal: request.signal,
+        })
+    );
+    if (result.success === true) {
       await clearRecoveredProviderState(credentials);
       return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
     }

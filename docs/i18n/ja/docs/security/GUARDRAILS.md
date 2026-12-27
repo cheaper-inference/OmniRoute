@@ -52,7 +52,7 @@ GLM 5.3 ベースモデルと `glm-5.3-{low,high,max}` には、レジストリ�
 2. `extractImageParts(messages)`（`visionBridgeHelpers.ts`）を通じて画像部分を抽出します。この関数は、コンボ互換性フィルターと共有する単一の信頼できる情報源である `open-sse/utils/mediaParts.ts` の**統合メディア検出器** `detectMediaParts()` に処理を委譲します。抽出対象は、`replaceImageParts` が元に戻して挿入できる形状（抽出と置換の契約）に許可リストで限定されます。対象は OpenAI の `image_url`、Anthropic の base64 `source.type:"base64"`、Anthropic の URL `source.type:"url"`、Responses API の `input_image` です。Claude Code の `tool_result.content` および Responses のツール出力内にネストされた一致画像も抽出され、元のパスに置換されます。インジケーターのみの形状はコンボフィルター用の素材であり、抽出されません。
    画像が見つからない場合はスキップします。
 3. `resolveVisionBridgeRuntimeSettings()`（`src/shared/constants/modalityBridgeDefaults.ts`）を通じてランタイム設定を解決します。新しい `modalityBridge*` 設定キーが優先され、従来の `visionBridge*` キーは**1サイクルのフォールバック**（ロールバック期間）として引き続き使用されます。ブリッジが無効な場合は、メディアの走査を行う前にスキップします。
-4. モードセレクター（`modalityBridgeVisionMode`、下表を参照）が、再ルーティングと説明のどちらを行うかを決定します。再ルーティングでは、`model` のみを差し替えた `modifiedPayload` と、`{ rerouted, fromModel, toModel, imagesKept }` のメタデータを返します。
+4. モード セレクター (`modalityBridgeVisionMode`、以下の表を参照) は、リルートか記述かを決定します。 Reroute は、 `model`のみがスワップされた`modifiedPayload`とメタ`{ rerouted, fromModel, toModel, imagesKept }`を返します。 `auto/vision`のリクエストが自動モードまたはリルート モードで`auto/vision`に解決されると、選択されたモデルは元のイメージを受け取ります。ルーターには、選択されたモデルおよびフォールバック (接続のデフォルトで選択されたモデルを含む) でのネイティブ イメージのサポートが必要です。リモート イメージURLの場合、ルーターはサードパーティのクロード形式トランスポートとMiniMaxコードをインライン専用として扱い、URL 対応フォールバックを試行できます。 Anthropic自身のAPI URL直接受信できます。明示的記述モードでは引き続きキャプション パスが使用されます。
 5. 説明パスでは、画像数を `maxImages` で制限し、タスクを考慮したプロンプトを構成し、説明キャッシュを参照して、ビジョンモデルを**並列**で呼び出します（`Promise.allSettled`）。その後、画像の位置に `[Image N]: <description>` テキスト部分を挿入します。説明に失敗した場合は `null` になります。未知の対象またはビジョン対応対象（#4012）では元の画像を保持しますが、**テキスト専用であることが確認された直接対象**またはビジョンプロバイダーがゼロのコンボでは、説明されなかったすべての画像（部分的な失敗や説明呼び出し上限を超えた画像を含む）に対して、明示的な `(unavailable — no vision-capable provider connected)` テキストスタブを挿入します（#17069）。既存の、すべての説明に失敗した場合のコンボ説明フォールバックも引き続き使用されます（#8430）。
 6. `modifiedPayload` とメタデータ（`imagesProcessed`、`descriptions`、`processingTimeMs`、`visionModel`）を返します。
 
@@ -127,12 +127,7 @@ wire-format ブランチには `detail` フィールドがないため、どち�
 
 #### 説明キャッシュ（`modalityBridge/bridgeCache.ts`）
 
-説明出力用の、プロセス全体で共有されるメモリ内 LRU + TTL キャッシュです。
-キーは、長さプレフィックス付きのフレーミング（フィールド境界の衝突なし）を使用した
-`sha256(imageRef + composedPrompt + configuredBridgeModel)` です。モデルの構成要素は、
-実際に応答したモデルではなく、**設定された**ブリッジモデルです。
-`callVisionModel` は内部でフォールバックする場合があり、試行ごとにキーを設定すると
-キャッシュが分断されるためです。失敗した説明はキャッシュされません。設定は次のとおりです。
+プロセス全体で共有される記述出力用のインメモリLRU + TTLキャッシュ。ビジョン キーは、シリアル化されたイメージ参照、ベース プロンプト、および設定されたブリッジ モデルをハッシュします。これには、タスク認識プロンプトや実際に応答したモデルは含まれておらず、フォールバック後に異なる可能性があるため、クライアントが後のターンで再送信する未変更のイメージではその説明が再利用されます。具体的な宛先に解決されるプロバイダー接頭辞のないモデル名は、同じ共有キャッシュを使用します。失敗した説明は決してキャッシュされません。設定：
 
 | キー                            | デフォルト | 範囲    |
 | ------------------------------- | ---------- | ------- |
@@ -388,7 +383,7 @@ Video オーバーライドは Vision 設定を継承します。両方が空の
 - **`preCall`** はペイロードをクローンし、`system`、`messages`、`input`、`prompt`（プレーン文字列のアイテムを含む）を走査し、`@/shared/utils/inputSanitizer` の `processPII()` を文字列型の `content`/`text` フィールドに適用します。`PII_REDACTION_ENABLED=true` の場合、検出された PII は送信ペイロード内で編集されます。これは `INPUT_SANITIZER_MODE` とは独立しています（`INPUT_SANITIZER_MODE` はプロンプトインジェクションポリシーのみを制御します）。編集が無効な場合、呼び出しでは検出件数が記録されますが、コンテンツは書き換えられません。
 - **`postCall`** はレスポンスをディープクローンし、`sanitizePIIResponse()` と Responses API 形式のマスカー（`output_text` と `output[].content[].text` を対象とする `maskResponsesOutput`）を実行します。編集が発生した場合は、変更後のレスポンスが元のレスポンスを置き換えます。
 
-ガードレールはブロックを行いません。アノテーション（`meta.detections`、`meta.redacted`）または書き換えのみを行います。
+ガードレールがリクエストをブロックすることはありません。注釈 (`meta.detections`、 `meta.redacted`) を付けるか書き換えるだけです。これは、非ストリーミング応答をブロックし、 `PII_RESPONSE_SANITIZATION_MODE=block`一致を見つけたとき、および応答をチェックできないときに`400`を取得します。このモードでは、セマンティック キャッシュからの応答は、再生される前に呼び出し後のフックを通過します。いずれかがブロックまたは変更すると、リクエストはプロバイダーに送られます。
 
 **可逆ボールト（`PII_REVERSIBLE_VAULT_ENABLED`、デフォルトは `false`）。** `PII_REDACTION_ENABLED` と
 `PII_REVERSIBLE_VAULT_ENABLED` の両方が有効な場合（DB の上書き >
@@ -492,12 +487,7 @@ nonce はリクエストごとにランダムな大文字 8 文字で、同じ�
 | モード           | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | インジェクションポリシー：`block`、`warn`、または `log`。（`redact` は後方互換性のために受け付けますが、インジェクションテキストは削除しません。リクエストの PII 書き換えは `PII_REDACTION_ENABLED` によって制御されます。） |
 | ブロックしきい値 | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | ブロックに必要な最小重大度。デフォルトでは Medium は監視のみです。                                                                                                                                                           |
 
-**モードの優先順位**（`getMode`）：呼び出し元の `options.mode` →
-`INJECTION_GUARD_MODE` **DB 機能フラグのオーバーライド**（ダッシュボード → 設定 →
-機能フラグ）→ `INJECTION_GUARD_MODE` 環境変数 → `INPUT_SANITIZER_MODE` 環境変数 →
-`warn`。したがって、ダッシュボードのオーバーライドは環境変数より優先され、機能
-フラグ UI によって実行中のガードを再起動なしで即時に制御できます。DB の読み取りはフェイルセーフです：
-エラーが発生した場合、ガードは環境変数ベースの動作にフォールバックし、オーバーライドが設定されていない場合の動作は環境変数のみの場合の解決方法と同一です。
+**モードの優先順位**(`resolveInjectionMode`): 呼び出し元`options.mode` → `INJECTION_GUARD_MODE`**DB機能フラグのオーバーライド**(ダッシュボード→設定→機能フラグ) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`。したがって、ダッシュボードのオーバーライドは環境変数よりも優先されるため、機能フラグUI実行中のガードをライブで制御します (再起動はありません)。 DB読み取りはフェイルセーフです。エラーが発生した場合、ガードは環境ベースの動作にフォールバックし、オーバーライドが設定されていない場合の動作は環境のみの解決と同じになります。
 
 検出元：
 
@@ -511,12 +501,7 @@ nonce はリクエストごとにランダムな大文字 8 文字で、同じ�
 `preCall` は `{ block: true, message: "Request rejected:
 suspicious content detected" }` を返します。`warn`/`log` モードでは、ガードレールはログを記録しますが呼び出しは許可します。共有ヘルパーの `evaluatePromptInjection()` もエクスポートされており、レジストリを経由せずにプロンプトを評価する必要がある呼び出し元が利用できます。
 
-**スキャン範囲（v3.8.20）：** 検出器は、結合されたプロンプトテキストの
-**最初の 16 KB** のみを検査します — `MAX_INJECTION_SCAN_BYTES = 16 * 1024`（16 384 バイト）は
-`src/shared/utils/inputSanitizer.ts` にあります。`detectInjection()` と
-`evaluatePromptInjection()` は、パターンループを実行する前に
-`slice(0, MAX_INJECTION_SCAN_BYTES)` を適用します。インジェクション指示は入力の上部付近にあるため、
-これにより数百 KB のペイロードに対する正規表現の CPU/GC 負荷を抑えながら、検出精度を低下させません（#3932、#4041 を参照）。
+**スキャンバウンド (v3.8.20):**検出器はせいぜい検査します**16 KB**結合されたプロンプト テキスト— `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 文字) の`src/shared/utils/inputSanitizer.ts`。長いテキストは、パターン ループの前に最初と最後の 8 KBに縮小されます。これにより、数百 KB のペイロードで正規表現CPU/GCが制限されます ( #3932、 #4041参照)。
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -542,8 +527,7 @@ suspicious content detected" }` を返します。`warn`/`log` モードでは�
   が対象です。ラベルと区切り文字はそのまま残り、値は
   `[REDACTED:secret]` になります。値は 12 文字以上である必要があるため、
   `password: required` のような文章は読みやすいまま残ります。`$` または `%` で始まる値（変数参照）はそのまま残されます。
-- ガードレールは決してブロックせず、書き換え（`modifiedPayload` /
-  `modifiedResponse`）と注釈付け（`meta.credentialsRedacted`、`meta.count`）のみを行います。
+- ガードレールは書き換え (`modifiedPayload` / `modifiedResponse`)、注釈を付けます (`meta.credentialsRedacted`、 `meta.count`)。ブロックされるのは 1 つの場合のみです。64 レベルより深くネストされたペイロードは資格情報をチェックできないため、マスクなしで転送されずに拒否されます。
 
 回帰ガード：`tests/unit/credential-masker-guardrail.test.ts`。
 
@@ -733,7 +717,7 @@ interface GuardrailContext {
 入力元は5つあり、次の順序で読み取られて1つのリストに統合されます
 （重複除去時は最初に出現したものが優先されます）。
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (読み取りましたが、現在は保存する設定はありません)
 2. リクエストボディの `disabledGuardrails`（トップレベル）
 3. リクエストボディの `metadata.disabledGuardrails`（`metadata` がオブジェクトの場合のみ）
 4. ヘッダー `x-omniroute-disabled-guardrails`
@@ -748,6 +732,8 @@ interface GuardrailContext {
 小文字の kebab-case に正規化されます（`pii_masker` → `pii-masker`）。空の要素は削除されます。
 結果は `context.disabledGuardrails` を通じてレジストリに渡され、一致するガードレールが
 スキップされます（`results` では `skipped: true`）。
+
+`block`モードでは、オペレーターの選択が優先されます。 `prompt-injection` 、リクエストで満たせるチャネル 2 ～ 5 からドロップされます。 As nothing stores channel 1 today, there is no exception per API key: a server that needs one uses `warn` or `log` mode. これらのモード、および 1 つおきのガードレールでは、チャネルは上記のように機能します。
 
 無効化リストが影響するのは**レジストリ**のみです。プロンプトインジェクションの `block` モードは
 必須の境界制御です。インジェクションガードミドルウェア
@@ -770,7 +756,7 @@ interface GuardrailContext {
 `src/sse/handlers/chat.ts` および
 `open-sse/handlers/chatCore.ts` を通過する各リクエスト（[対象範囲と制限](#coverage-and-limits) に記載されている chat ファミリーのルート）では、次の処理が行われます。
 
-1. `resolveDisabledGuardrails(...)` が API キー、ボディ、ヘッダーからスキップリストを構築します。
+1. `resolveDisabledGuardrails(...)` APIキー、本文、ヘッダーからスキップ リストを構築します ( `block`モードでは本文とヘッダーからの`prompt-injection`は使用しません)。
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` が、優先度の昇順でガードレールを実行します。
    - 無効化されたガードレールは `skipped` として記録されます。
    - 各ガードレールの `preCall` は、`modifiedPayload` を通じてペイロードを書き換えることができます。
@@ -792,7 +778,7 @@ interface GuardrailContext {
 | フック / 制御                                  | 実行対象                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                              | `handleChat`（`src/sse/handlers/chat.ts`）で処理されるリクエスト: `/v1/chat/completions`、`/v1/completions`、`/v1/messages`、`/v1/responses`（および `/v1/responses/*`）、`/v1/relay/chat/completions`、`/v1/providers/{provider}/chat/completions`、`/v1/api/chat`、`/v1/antigravity`、`/v1beta/models/*`、Telegram チャットプロキシ。また、ダッシュボードのテストエンドポイント `/api/guardrails/test`。pre-call ブロックは HTTP 400 を返します。 |
-| `runPostCallHooks`                             | **非ストリーミング**のチャットレスポンスのみ（`open-sse/handlers/chatCore/nonStreamingResponse.ts`）。ストリーミングレスポンスがこの処理に到達することはありません。                                                                                                                                                                                                                                                                                |
+| `runPostCallHooks`                             | **非ストリーミング**チャット応答のみ (`open-sse/handlers/chatCore/nonStreamingResponse.ts`)、およびPIIフィルターが`block`モード (`postCallGuardrailContext.ts`) の場合のセマンティック キャッシュ エントリ。ストリーミングされた応答は決して到達しません。                                                                                                                                                                                          |
 | ストリーミング PII                             | `createPiiSseTransform`（`src/lib/streamingPiiTransform.ts`）。`PII_RESPONSE_SANITIZATION` が有効な場合、`streamingPipeline.ts` でパイプされます。これはガードレールではないため、無効化チャンネルの影響を受けません。                                                                                                                                                                                                                              |
 | 可逆 PII ボールト                              | `PII_REDACTION_ENABLED` と `PII_REVERSIBLE_VAULT_ENABLED` が有効な場合に、`handleChat` で処理されるリクエストのみ。トークンは pre-call の `pii-masker` によって発行され、`handleChat` の終了時に復元されます（`src/lib/pii/requestTokenVaultScope.ts`）。リクエストに対して `pii-masker` を無効にすると、トークンは発行されません。                                                                                                                 |
 | インジェクションガードミドルウェア（レガシー） | チャットファミリーを含む、プロンプトを受け取るすべての `/v1` ルート（[ルートのカバレッジ](#injection-guard-route-coverage--red-team-phase-8--block-d) を参照）。プロンプトインジェクションのみ。                                                                                                                                                                                                                                                    |
@@ -921,7 +907,7 @@ Injection-guard（`createInjectionGuard` / `withInjectionGuard`）は、ユー�
 | 生成             | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn             |
 | データ           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn             |
 
-テキスト抽出（`extractMessageContents`）は、`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` を対象とします。
+テキスト抽出 (`extractMessageContents`) は、 `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`をカバーします。ツールの結果は、チャット`role: "tool"`メッセージ、 Claude `tool_result`ブロック、および応答アイテム ( `*_output`アイテムの`output`フィールド、 `mcp_call`、 `file_search_call`、 `code_interpreter_call`。 `src/shared/utils/responsesToolOutput.ts`を参照) の 3 つのリクエスト形式で読み取られます。
 
 **レッドチームテスト（毎晩、`nightly-llm-security.yml`）：** promptfoo は、`INJECTION_GUARD_MODE=block` において各ルートが OWASP-LLM コーパスをブロックすることを検証します。garak はプローブを実行します（シークレットがない場合はスキップ）。`moderations` は一貫性のために含まれています。ブロックモードは必須の境界です。`evaluatePromptInjection()` はミドルウェアが渡すリクエスト単位の無効化リストを無視するため、`disabledGuardrails` によってルートがこの検査の対象外になることはありません（[#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413)）。
 

@@ -1,5 +1,6 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { getDbInstance } from "../core";
+import { comboCoversProvider } from "./comboScope";
 
 export const PROXY_ALIVE_PREDICATE =
   "(p.status IS NULL OR LOWER(p.status) NOT IN ('inactive','error','disabled','dead','down'))";
@@ -25,6 +26,23 @@ export function isGlobalProxyEnabled(db: ReturnType<typeof getDbInstance>): bool
   } catch {
     return true;
   }
+}
+
+/** Whether an unavailable proxy is assigned to a combo that uses `provider`. */
+function hasUnavailableComboProxy(
+  db: ReturnType<typeof getDbInstance>,
+  provider: string | null
+): boolean {
+  if (!provider) return false;
+  const combos = db
+    .prepare(
+      `SELECT DISTINCT c.data FROM proxy_assignments a
+         JOIN proxy_registry p ON p.id = a.proxy_id
+         JOIN combos c ON c.id = a.scope_id
+        WHERE a.scope = 'combo' AND NOT ${PROXY_ALIVE_PREDICATE}`
+    )
+    .all() as Array<{ data?: unknown }>;
+  return combos.some((combo) => comboCoversProvider(combo.data, provider));
 }
 
 /**
@@ -58,7 +76,9 @@ export function hasBlockingProxyAssignment(
            LIMIT 1`
       )
       .get(connectionId, provider, comboName ?? null);
-    return !!dead;
+    // The proxy of a combo carries every request of a stored connection whose provider that combo
+    // uses, inside the combo or not (resolveProxyForConnection). The dashboard assigns it by id.
+    return !!dead || (!!conn && hasUnavailableComboProxy(db, provider));
   } catch {
     return false;
   }

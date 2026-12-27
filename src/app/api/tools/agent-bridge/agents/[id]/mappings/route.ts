@@ -3,6 +3,7 @@
  * PUT /api/tools/agent-bridge/agents/[id]/mappings   — replace all mappings
  * LOCAL_ONLY: registered in routeGuard.ts
  */
+import { ALL_TARGETS } from "@/mitm/targets/index";
 import { AgentBridgeMappingPutSchema } from "@/shared/schemas/agentBridge";
 import {
   getMappingsForAgent,
@@ -44,6 +45,9 @@ export async function PUT(request: Request, { params }: Params): Promise<Respons
 
   try {
     const { id } = await params;
+    if (!ALL_TARGETS.some((t) => t.id === id)) {
+      return createErrorResponse({ status: 404, message: `Agent not found: ${id}` });
+    }
     setMappings(id, parsed.data.mappings);
     // Fix #8656: Sync to mitmAlias in key_value table so the MITM proxy
     // (server.cjs) reads user-configured mappings during interception.

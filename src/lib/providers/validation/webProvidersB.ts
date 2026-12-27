@@ -33,6 +33,11 @@ import {
   META_AI_USER_AGENT,
   buildMetaAiValidationBody,
 } from "./metaAi";
+import { MUSE_SPARK_MISSING_CHROMIUM_ERROR } from "@omniroute/open-sse/executors/muse-spark-web/fresh-access-token.ts";
+import {
+  headlessBrowserAvailability,
+  type HeadlessBrowserAvailability,
+} from "@omniroute/open-sse/services/browserPool.ts";
 
 const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
 
@@ -80,6 +85,33 @@ function graphqlErrorMessages(frame: string): string[] {
 
 function collectMetaAiGraphqlErrors(responseText: string): string[] {
   return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
+}
+
+// The executor refreshes the WebSocket access token through a headless browser from the shared
+// pool (#10727). Probe whether that pool can launch one.
+let museSparkBrowserProbe: () => Promise<HeadlessBrowserAvailability> = headlessBrowserAvailability;
+
+export function __setMuseSparkBrowserProbeForTesting(
+  probe?: () => Promise<HeadlessBrowserAvailability>
+): void {
+  museSparkBrowserProbe = probe ?? headlessBrowserAvailability;
+}
+
+const MUSE_SPARK_POOL_DISABLED_ERROR =
+  "Muse Spark Web refreshes its access token through the browser pool, which is turned off. " +
+  "Unset OMNIROUTE_BROWSER_POOL (or set it to on) and restart OmniRoute.";
+
+// A working session is not enough: with no headless browser the executor cannot refresh the
+// token and every request reuses the stale static one, so report the host problem here too
+// (#22524). The credential health sweep runs this same validator through testSingleConnection().
+async function museSparkBrowserResult() {
+  const availability = await museSparkBrowserProbe();
+  if (availability === "available") return { valid: true, error: null };
+  const error =
+    availability === "pool_disabled"
+      ? MUSE_SPARK_POOL_DISABLED_ERROR
+      : MUSE_SPARK_MISSING_CHROMIUM_ERROR;
+  return { valid: false, error };
 }
 
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
@@ -144,9 +176,7 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       };
     }
 
-    if (response.ok) {
-      return { valid: true, error: null };
-    }
+    if (response.ok) return await museSparkBrowserResult();
 
     if (response.status >= 500) {
       return { valid: false, error: `Meta AI unavailable (${response.status})` };
@@ -279,6 +309,11 @@ export async function validateClaudeWebProvider({ apiKey, providerSpecificData =
 }
 
 // ── Gemini Web cookie validator ──
+// Same source WEB-COOKIE-GUIDE.md asks for: a live request, not the browser's cookie storage.
+// Keep the word "network" out of it: classifyFailure() would report a network_error.
+const GEMINI_COOKIE_SOURCE =
+  "full Cookie header from the request headers of a live gemini.google.com request";
+
 export async function validateGeminiWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
     const raw = String(apiKey || "").trim();
@@ -292,8 +327,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
     if (!cookieHeader) {
       return {
         valid: false,
-        error:
-          "No __Secure-1PSID cookie found — paste it from gemini.google.com DevTools → Cookies",
+        error: `No __Secure-1PSID cookie found — paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
 
@@ -309,11 +343,18 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
       ),
     });
 
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       return {
         valid: false,
-        error:
-          "Invalid or expired __Secure-1PSID cookie — re-paste from gemini.google.com DevTools → Cookies",
+        error: `Invalid or expired __Secure-1PSID cookie (401) — re-paste the ${GEMINI_COOKIE_SOURCE}`,
+      };
+    }
+
+    // #22589: a 403 does not say why Google refused, so do not call the cookie expired.
+    if (response.status === 403) {
+      return {
+        valid: false,
+        error: `Access denied by Google (403) — the cookie may not be the cause. Check that Gemini opens in your browser, then re-paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
 
@@ -324,8 +365,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
       if (/"SNlM0e"\s*:\s*"[^"]+"/.test(body)) return { valid: true, error: null };
       return {
         valid: false,
-        error:
-          "Not signed in — the cookie was not accepted by gemini.google.com. Re-paste __Secure-1PSID from DevTools → Cookies",
+        error: `Not signed in — the cookie was not accepted by gemini.google.com. Re-paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
     if (response.status < 500) {
@@ -358,8 +398,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
       if (/accounts\.google\.com\/.*ServiceLogin/i.test(location)) {
         return {
           valid: false,
-          error:
-            "Session expired — re-paste __Secure-1PSID from gemini.google.com DevTools → Cookies",
+          error: `Session expired — re-paste the ${GEMINI_COOKIE_SOURCE}`,
         };
       }
       if (/accounts\.google\.com/i.test(location)) {

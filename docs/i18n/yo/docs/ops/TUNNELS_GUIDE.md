@@ -124,51 +124,46 @@ Tàbí nípasẹ̀ dashboard: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` ń lo **`@ngrok/ngrok` SDK** (nínú ìlànà iṣẹ́ náà, láìsí ìlànà-abẹ́ CLI).
-A máa ń ṣàkójọ module abinibi náà nígbà tí a bá kọ́kọ́ bẹ̀rẹ̀ rẹ̀, kí àwọn platform
-tí kò ní binary tí a ti kọ́ tẹ́lẹ̀ má bàjẹ́ ìṣàfilọ́lẹ̀ náà nígbà ìbẹ̀rẹ̀.
+`src/lib/ngrokTunnel.ts` nlo awọn**`@ngrok/ngrok` SDK** (ninu ilana, ko si CLI subprocess). Module abinibi ti gbe wọle ni ọlẹ ni ibẹrẹ akọkọ nitorina awọn iru ẹrọ laisi awọn alakomeji ti a ti kọ tẹlẹ ko ba ohun elo naa jẹ ni bata.
 
-### Àwọn ohun tí a nílò ṣáájú
+### Awọn ibeere pataki
 
-1. Forúkọsílẹ̀ ní <https://ngrok.com>.
-2. Da authtoken rẹ̀ kọ láti dashboard ngrok.
-3. Pèsè rẹ̀ nípasẹ̀ ọ̀kan nínú àwọn ọ̀nà wọ̀nyí:
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, tàbí
-   - Dashboard: **Settings → Tunnels → ngrok**, tàbí
-   - Ara REST (lílò ẹ̀ẹ̀kan): `{"action":"enable","authToken":"<token>"}`.
+1. Forukọsilẹ ni <https://ngrok.com>.
+2. Da authtoken rẹ lati dasibodu ngrok.
+3. Pese boya nipasẹ:
+   - `.env`: `NGROK_AUTHTOKEN=<token>`, tabi
+   - Dasibodu:** Eto → Tunnels → ngrok** , tabi
+   - REST body (ọkan-shot): `{"action":"enable","authToken":"<token>"}`, gba nikan lati ẹrọ yi tabi nẹtiwọki agbegbe (loopback tabi ikọkọ LAN, ko nipasẹ kan yiyipada aṣoju). Dasibodu latọna jijin jẹ ki oju eefin ṣiṣẹ pẹlu `NGROK_AUTHTOKEN` olupin naa.
 
-Bí kò bá sí èyíkéyìí tí a ti ṣètò, ipò náà yóò dá `phase: "needs_auth"` padà.
+Ti ko ba tunto, ipo yoo pada `phase: "needs_auth"`.
 
-### Mú ṣiṣẹ́ / mú kúrò nípasẹ̀ REST
+### Mu ṣiṣẹ / mu ṣiṣẹ nipasẹ REST
 
 ```bash
-# Mú ṣiṣẹ́ (ń lo NGROK_AUTHTOKEN láti env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Mú ṣiṣẹ́ pẹ̀lú token inú ìbéèrè
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Ipò
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Mú kúrò
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Ìdáhùn náà ní `publicUrl` tí a yàn sí i (fún àpẹẹrẹ,
-`https://abcd-1234.ngrok-free.app`). Àwọn domain àdáni, àwọn agbègbè, àti àwọn òfin policy
-gbọdọ̀ jẹ́ ṣíṣe àtúnṣe wọn nínú dashboard ngrok — OmniRoute fúnra rẹ̀ kàn ń darí URL
-àfojúsùn agbègbè náà lọ sí SDK.
+Idahun naa pẹlu `publicUrl` ti a yàn (fun apẹẹrẹ `https://abcd-1234.ngrok-free.app`). Awọn ibugbe aṣa, awọn agbegbe, ati awọn ofin eto imulo gbọdọ wa ni tunto ni ngrok dashboard — OmniRoute funrararẹ nikan dari URL ibi-afẹde agbegbe si SDK.
 
 ## 3. Tailscale Funnel
 
@@ -228,24 +223,25 @@ Bí Funnel kò bá ṣiṣẹ́ nínú console alákóso, ìdáhùn náà yóò 
 | --------------- | ------------------------------- |
 | `TAILSCALE_BIN` | Ṣàtúnṣe path binary `tailscale` |
 
-## Àkótán endpoint
+## Ipari ipari
 
-| Endpoint                              | Ọ̀nà    | Body                                | Ìfàṣẹsí |
+| Opin ipari                            | Ọna    | Ara                                 | Òótọ́    |
 | ------------------------------------- | ------ | ----------------------------------- | ------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | ìṣàkóso |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ìṣàkóso |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | ìṣàkóso |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | ìṣàkóso |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | ìṣàkóso |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | ìṣàkóso |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | ìṣàkóso |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | ìṣàkóso |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | ìṣàkóso |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ìṣàkóso |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ìṣàkóso |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | isakoso |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | isakoso |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | isakoso |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | isakoso |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | isakoso |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | isakoso |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | isakoso |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | isakoso |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | isakoso |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | isakoso |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | isakoso |
 
-Kò sí endpoint àárín gbùngbùn `/api/settings/tunnels` — backend kọ̀ọ̀kan dúró
-lọ́tọ̀.
+Ko si aringbungbun `/api/settings/tunnels` opin — kọọkan backend ni ominira.
+
+ngrok `POST` gba `authToken` kan ninu ara nikan lati loopback tabi LAN ikọkọ; olupe latọna jijin gba `403` ati ki o mu oju eefin ṣiṣẹ pẹlu `NGROK_AUTHTOKEN` olupin naa.
 
 ## Àwọn ohun tó yẹ ká gbé yẹ̀ wò fún callback OAuth
 
@@ -283,37 +279,29 @@ Fún àbójútó pẹ̀lú ètò, máa poll àwọn endpoint `GET` fún backend 
 ọ̀kan lọ ní àkókò kan náà jẹ́ ìfàyègbà; OmniRoute yóò tọpinpin ọ̀kọ̀ọ̀kan
 lọ́tọ̀.
 
-## Yíyanjú ìṣòro
+## Laasigbotitusita
 
-### "cloudflared binary not found"
+### "A ko ri alakomeji awọsanma"
 
-OmniRoute máa ń gbìyànjú láti fi í sí ẹ̀rọ fúnra rẹ̀ ní ìgbà àkọ́kọ́ tí a bá lò ó. Tí a bá dí ìfísílẹ̀ náà
-(nẹ́tíwọ́ọ̀kì tí a ní ààlà, kò sí àyè sí GitHub), gba `cloudflared` sílẹ̀ fúnra rẹ
-láti <https://github.com/cloudflare/cloudflared/releases> kí o sì ṣètò
+OmniRoute igbiyanju lati fi sori ẹrọ laifọwọyi ni lilo akọkọ. Ti fifi sori ẹrọ ba dina (nẹtiwọọki ihamọ, ko si iwọle si GitHub ), ṣe igbasilẹ `cloudflared` pẹlu ọwọ lati
+<https://github.com/cloudflare/cloudflared/releases> ati ṣeto
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken required"
+### "ngrok: authtoken nilo"
 
-`phase: "needs_auth"` túmọ̀ sí pé a kò rí authtoken kankan. Ṣètò `NGROK_AUTHTOKEN` nínú
-`.env`, ṣètò rẹ̀ nípasẹ̀ dashboard, tàbí fi `authToken` ránṣẹ́ nínú body POST
-fún enable.
+`phase: "needs_auth"` tumo si wipe ko si authtoken ti a ri. Ṣeto `NGROK_AUTHTOKEN` ni `.env`, tunto rẹ nipasẹ dasibodu, tabi, lati ẹrọ yii tabi nẹtiwọọki agbegbe rẹ, kọja `authToken` ninu ara POST ṣiṣẹ.
 
-### "tailscale: funnel not enabled"
+### "tailscale: funnel ko ṣiṣẹ"
 
-Nígbà tí ìdáhùn enable bá ní `funnelNotEnabled: true`, Funnel kò ṣiṣẹ́
-fún tailnet rẹ. Ṣí `enableUrl` tí a dá padà (tàbí ojú-ewé feature nínú console
-admin) kí o sì tan Funnel.
+Nigbati idahun mu ṣiṣẹ pẹlu `funnelNotEnabled: true`, Funnel jẹ alaabo fun tailnet rẹ. Ṣii `enableUrl` ti o pada (tabi oju-iwe ẹya console abojuto) ki o yi Funnel tan.
 
-### Ìyípadà URL tunnel ń ba OAuth jẹ́
+### Eefin URL ayipada Bireki OAuth
 
-Lo ngrok pẹ̀lú domain tí a ti fi pamọ́ tàbí Tailscale Funnel (àwọn méjèèjì dúró ṣinṣin fún node kọ̀ọ̀kan).
-Cloudflare Quick Tunnels ń yí padà gẹ́gẹ́ bí a ṣe ṣe wọ́n, a kò sì dábàá wọn fún
-àwọn callback OAuth tí yóò wà fún ìgbà pípẹ́.
+Lo ngrok pẹlu aaye ti a fi pamọ tabi Tailscale Funnel (mejeeji iduroṣinṣin fun-ipade). Awọn ọna Tunnels Cloudflare jẹ ephemeral nipasẹ apẹrẹ ati pe ko ṣe iṣeduro fun awọn igbehin ipe OAuth gigun.
 
-### A kọ ìfàyè sílẹ̀ lórí Linux/macOS fún Tailscale
+### Ti kọ igbanilaaye lori Linux/macOS fun Tailscale
 
-`tailscaled` nílò root. Pèsè `sudoPassword` sí endpoint POST tó yẹ,
-tàbí ṣiṣẹ́ daemon náà fúnra rẹ (`sudo systemctl start tailscaled`).
+`tailscaled` nilo root. Pese `sudoPassword` si aaye ipari POST ti o yẹ, tabi ṣiṣe daemon funrararẹ (`sudo systemctl start tailscaled`).
 
 ## Wo pẹ̀lú
 

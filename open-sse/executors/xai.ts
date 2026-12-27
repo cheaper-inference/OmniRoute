@@ -9,6 +9,7 @@ import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
+import { flattenXaiRootUnions, sanitizeXaiToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -184,7 +185,7 @@ function toXaiCustomFunctionTool(tool: JsonRecord): JsonRecord | null {
 function normalizeXaiResponsesBodyShape(out: JsonRecord): void {
   if (Array.isArray(out.tools)) {
     const tools = normalizeXaiResponsesTools(out.tools) ?? [];
-    if (tools.length > 0) out.tools = tools;
+    if (tools.length > 0) out.tools = sanitizeXaiToolSchemas(tools);
     else delete out.tools;
   }
   if (!Array.isArray(out.tools) || out.tools.length === 0) {
@@ -423,6 +424,7 @@ export class XaiExecutor extends BaseExecutor {
       if (effort) out.reasoning_effort = effort;
     }
 
+    if (Array.isArray(out.tools)) out.tools = flattenXaiRootUnions(out.tools);
     // xAI only streams a usage chunk when asked (#8).
     const bodyDisablesStream = out.stream !== undefined && out.stream !== true;
     const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;

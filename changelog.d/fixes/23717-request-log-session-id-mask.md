@@ -1,1 +1,0 @@
-- **fix(api):** The detailed request log masks the session id headers (`session_id`, `session-id` and the client session headers) the same way it masks the other sensitive headers ([#23717](https://github.com/cheaper-inference/OmniRoute/pull/23717)).

@@ -18,6 +18,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -336,7 +337,7 @@ export default function EditConnectionModal({
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
     : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
-        ? t("localProviderApiKeyOptionalHint", {
+        ? t("localServerApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
           })
         : apiKeyOptional
@@ -560,7 +561,7 @@ export default function EditConnectionModal({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
         message: validationErrorMessage(data.error),
-        warning: provider === "byteplus" ? validationErrorMessage(data.warning) : null,
+        warning: surfacesValidationWarning(provider) ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -586,14 +587,16 @@ export default function EditConnectionModal({
     );
   const needsNewCredentialForCheck =
     (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
-  // Provider-specific feedback from /api/providers/validate: BytePlus reports a plan warning
-  // even on success, Vertex surfaces the failure reason next to the Save button.
+  // Provider-specific feedback from /api/providers/validate: the providers in
+  // `surfacesValidationWarning` report a plan warning even on success, and
+  // Vertex surfaces the failure reason next to the Save button.
   const applyValidationFeedback = (data: {
     valid?: boolean;
     warning?: unknown;
     error?: unknown;
   }) => {
-    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (surfacesValidationWarning(provider))
+      setValidationWarning(validationErrorMessage(data.warning));
     if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
   };
   const handleValidate = async () => {
@@ -723,7 +726,9 @@ export default function EditConnectionModal({
             const data = await res.json();
             isValid = !!data.valid;
             isUnsupported = !!data.unsupported;
-            warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
+            warning = surfacesValidationWarning(provider)
+              ? validationErrorMessage(data.warning)
+              : null;
             setValidationResult(validationResultState(data));
             if (
               isValid &&
@@ -1580,7 +1585,7 @@ export default function EditConnectionModal({
                 placeholder={
                   isAnthropicCompatibleProvider(provider)
                     ? "claude-3-5-sonnet-latest"
-                    : "gpt-4o-mini"
+                    : "gpt-6-luna"
                 }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"

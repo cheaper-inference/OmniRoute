@@ -210,40 +210,41 @@ Kaikki nämä vaativat hallinnan todennusta (loopback/JWT, `requireManagementAut
 
 ## CLI
 
-OmniRouten CLI tarjoaa kustannus-, käyttö- ja hinnoittelukomennot (rekisteröity tiedostossa
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI paljastaa kustannus-, käyttö- ja hinnoittelukomennot (rekisteröity [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) :ssä).
 
 ### `omniroute cost`
 
-Kustannusraportti, joka on koottu rajapinnasta `/api/usage/analytics`.
+Kustannusraportti, joka on koottu `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # viimeiset 30 päivää, ryhmiteltynä palveluntarjoajan mukaan
-omniroute cost --period 7d              # viimeiset 7 päivää
-omniroute cost --group-by model         # ryhmittely: provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Sarakkeet: ryhmä, pyynnöt, syöte-/tulostetunnisteet, kustannus (USD) ja osuus kokonaismäärästä prosentteina. Lopussa
-tulostetaan kokonaissummarivi (piilotetaan valinnalla `--quiet` tai `--output json`).
+Sarakkeet: ryhmä, pyynnöt, merkit in/out, hinta (USD) ja % kokonaismäärästä. Loppusumma tulostetaan rivillä (vähennettynä `--quiet` tai `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # palveluntarjoajakohtainen kustannusyhteenveto
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budjetit
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Suorita `omniroute usage agy` koneella, jolla kirjaudut sisään Antigravity CLI-palveluun. Se välittää [alkuperäisen kiintiöraportin](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage`. Sekä `--json` että `--output json` palauttavat alkuperäisen JSON vasteen. Raportti kuuluu tilille, johon olet kirjautunut paikalliseen CLI. Avaa natiivi [`/credits` paneeli](https://antigravity.google/docs/cli/commands/credits/) ostettujen luottosaldojen kohdalla. Luoton käyttö on vapaaehtoista. Ota [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) käyttöön Antigravity CLI -asetuksissa kelvolliseen henkilökohtaiseen tiliin, jotta voit käyttää hyvityksiä, kun suunnitelmasi kiintiö loppuu.
 
 ### `omniroute pricing`
 
@@ -256,8 +257,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` lukee rajapintaa `GET /api/pricing/defaults`. Jos haluat sen sijaan muokata yksittäisten mallien
-> hintoja, käytä hallintapaneelin **Pricing**-sivua tai `PATCH /api/pricing` -rajapintaa.
+> `pricing defaults show` lukee `GET /api/pricing/defaults`. Jos haluat sen sijaan muokata yksittäisten mallien hintoja, käytä** Hinnoittelu** kojelautasivu tai `PATCH /api/pricing`.
 
 ---
 

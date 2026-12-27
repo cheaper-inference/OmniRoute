@@ -8,9 +8,10 @@ import { getCombos } from "@/lib/db/combos";
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
 import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
-import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
 import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
+import { loadCatalogConnections } from "./catalogConnections";
+import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -38,6 +39,7 @@ import {
   getGeminiDecisionsEligibility,
   type GeminiDecisionEligibilityEntry,
 } from "./decisionsCatalog";
+import { getAllSystemOneModels } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
@@ -45,7 +47,6 @@ import {
   REGISTRY,
 } from "@omniroute/open-sse/config/providerRegistry";
 import { CODEX_NATIVE_UNPREFIXED_MODELS } from "@omniroute/open-sse/services/model";
-import { isModelSelectable } from "@omniroute/open-sse/services/modelLifecycle";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo";
 import { expandProviderWildcardsInCollection } from "@omniroute/open-sse/services/combo/providerWildcard";
 import {
@@ -66,8 +67,7 @@ import {
   type ActiveSyncedCatalog,
 } from "@/lib/db/models/activeSyncedCatalog";
 import { isAliasTargetMissingFromLiveCatalog } from "./catalogAliasTargets";
-import { getCachedRawProviderConnections, getCachedProviderNodes } from "@/lib/db/readCache";
-import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
   isDiscoveryImportedCustomSource,
@@ -78,11 +78,7 @@ import {
 import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCatalog";
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
 import { getOpenRouterCatalog } from "@/lib/catalog/openrouterCatalog";
-import {
-  getConnectionExcludedModels,
-  hasEligibleConnectionForModel,
-} from "@/domain/connectionModelRules";
-import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
+import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
 import {
   INTERNAL_PROXY_ERROR,
   getCanonicalModelMetadata,
@@ -178,17 +174,14 @@ import {
   overlayEndpoints,
 } from "./catalogNodeModality";
 import { createComboPricingTargetResolver } from "./catalogPricing";
-import {
-  collectTextOnlyTransportProviders,
-  connectionRelaysTextOnly,
-} from "./catalogTextOnlyTransport";
+import { collectTextOnlyTransportProviders } from "./catalogTextOnlyTransport";
 import {
   extractCatalogApiKey,
   getModelCatalogAuthRejection,
   isCcDiscoveryModelCatalogClient,
 } from "./catalogRequest";
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
-import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
+import { isCatalogModelServed, isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
@@ -455,44 +448,6 @@ type CatalogBase = CatalogBuildContext & {
   qoderImageEligibility: Array<{ id: string; modelIds: string[] }>;
   geminiDecisionsEligibility: GeminiDecisionEligibilityEntry[];
 };
-
-async function loadCatalogConnections(
-  providerIdToAlias: Record<string, string>,
-  includeModels: boolean
-) {
-  let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
-  try {
-    dashboardConnections = (await getCachedRawProviderConnections()).map(createLazyConnectionView);
-  } catch (e) {
-    // If the database is unavailable, keep the existing environment-key fallback.
-    console.log("[catalog] Could not fetch providers:", e);
-  }
-  const activeConnections = dashboardConnections.filter(
-    (connection) => connection.isActive !== false
-  );
-  const qoderProviderKeys = new Set(["qoder", providerIdToAlias.qoder]);
-  // Catalog contexts and their callbacks can outlive this build. Keep only routing inputs.
-  const connections = withEnvApiKeyCatalogConnections(activeConnections, dashboardConnections).map(
-    (connection) => {
-      const { id, provider, authType } = connection;
-      const alias = providerIdToAlias[provider] || provider;
-      return {
-        id,
-        provider,
-        authType,
-        providerSpecificData: {
-          excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
-        },
-        qoderImageEligible:
-          includeModels &&
-          (qoderProviderKeys.has(provider) || qoderProviderKeys.has(alias)) &&
-          canUseQoderImageCredentials(connection),
-        textOnlyTransport: connectionRelaysTextOnly(connection),
-      };
-    }
-  );
-  return { connections, totalConnectionCount: dashboardConnections.length };
-}
 
 function getQoderImageEligibility(
   connections: Awaited<ReturnType<typeof loadCatalogConnections>>["connections"],
@@ -764,6 +719,8 @@ async function prepareCatalogBuild(
   const providerSupportsModel = (providerKey: string, modelId: string) => {
     const providerId = aliasToProviderId[providerKey] || providerKey;
     const alias = providerIdToAlias[providerId] || providerKey;
+    // The chat, media and decision lists all ask here: a model leaves them on its shutdown date.
+    if (!isCatalogModelServed(providerId, modelId, getConnectionsForProvider)) return false;
     // noAuth providers have no connection rows — treat every model as eligible. (#2798)
     const isNoAuth = isNoAuthProviderKey(providerId, providerKey, alias);
     if (
@@ -1303,7 +1260,9 @@ async function prepareCatalogBuild(
       const models = syncedModelsByProvider[pid];
       return (
         Array.isArray(models) &&
-        models.some((model) => isUnifiedChatSourceModelSelectable(pid, model))
+        models.some((model) =>
+          isUnifiedChatSourceModelSelectable(pid, model, getConnectionsForProvider)
+        )
       );
     })
   );
@@ -1388,7 +1347,6 @@ async function prepareCatalogBuild(
           (!isRegisteredEffortVariant(providerModels, model.id) && !hasDeclaredEffortTiers))
       )
         continue;
-      if (!isModelSelectable(canonicalProviderId, model.id)) continue;
       if (!providerSupportsModel(canonicalProviderId, model.id)) continue;
       const aliasId = `${alias}/${model.id}`;
       if (isModelHiddenBulk(alias, model.id, canonicalProviderId)) continue;
@@ -1548,7 +1506,8 @@ async function prepareCatalogBuild(
           )
         : syncedModels) {
         await maybeYieldCatalogBuild();
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, sm)) continue;
+        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, sm, getConnectionsForProvider))
+          continue;
         if (!providerSupportsModel(canonicalProviderId, sm.id)) continue;
         if (canonicalProviderId === "codex" && isCodexDiscoveryModelExcluded(sm)) {
           continue;
@@ -2049,6 +2008,17 @@ async function prepareCatalogBuild(
     });
   }
 
+  for (const decisionModel of getAllSystemOneModels()) {
+    await maybeYieldCatalogBuild();
+    const { provider } = decisionModel;
+    const model = getSpecialtyModelRelativeId(decisionModel.id, provider);
+    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
+    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
+    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
+
+    upsertDecisionCatalogModel(models, decisionModel, model, timestamp);
+  }
+
   const storedGeminiApiKeyConnections = appendDecisionsCatalogModels({
     connections,
     models,
@@ -2127,7 +2097,13 @@ async function prepareCatalogBuild(
           canonicalProviderId,
         });
         if (curatedProvider && isDiscoveryImportedCustomSource(model.source)) continue;
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: bareModelId }))
+        if (
+          !isUnifiedChatSourceModelSelectable(
+            canonicalProviderId,
+            { ...model, id: bareModelId },
+            getConnectionsForProvider
+          )
+        )
           continue;
         if (model.isHidden === true && !revealHidden) continue;
         if (
@@ -2391,6 +2367,8 @@ async function prepareCatalogBuild(
         canonicalProviderId,
       });
 
+      if (!isCatalogModelServed(canonicalProviderId, bareModelId, getConnectionsForProvider))
+        continue;
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||
         (bareModelId !== modelId &&

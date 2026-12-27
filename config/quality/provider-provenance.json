@@ -1900,6 +1900,105 @@
       "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
       "checkedAt": "2026-12-09",
       "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
+    },
+    {
+      "providerId": "lunaroute",
+      "addedOn": "2026-11-10",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.lunaroute.com/api/",
+      "checkedAt": "2026-12-16",
+      "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "serpsearch-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpsearch.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The free tier includes 1,000 requests/month with no credit card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpsearch.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "outcrawl",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://outcrawl.ai/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "1,000 credits a month No card needed. Search: 5 credits per 10 results",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://outcrawl.ai/legal/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "wikipedia-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Unauthenticated bot requests with a compliant User-Agent header | 200",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "serpbase-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpbase.dev/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Every new account starts with 500 free credits, no card needed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpbase.dev/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "fastcrw",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.fastcrw.com/credit-costs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The FREE plan gives 1000 free credits once, for the lifetime of the account, not monthly, and they never reset: 500 at signup and up to 500 more from onboarding tasks.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://fastcrw.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "apiserpent-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apiserpent.com/docs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "New Web credit: $0.60/1K API calls Default",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://apiserpent.com/terms",
+        "checkedAt": "2026-12-24"
+      }
+    },
+    {
+      "providerId": "dataforseo-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://dataforseo.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "You can sign up for free and use your $1 trial credit available to new accounts for trying our APIs",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://dataforseo.com/terms-of-service",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12050,6 +12149,592 @@
           "source": "listing-api",
           "sourceUrl": "https://api.flex.ai/v1/models",
           "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "lunaroute": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/api/chat-completions/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/api/models/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/getting-started/authentication/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open-background",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.lunaroute.com/blog/meta-muse-spark-open-on-lunaroute/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open-background",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/concepts/lanes/#background-scheduling",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-granite",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/embeddings/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-nomic-code",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/embeddings/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-nomic-moe",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/embeddings/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-qwen3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/embeddings/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bge-rr-v2-m3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/lunaroute/lunaroute-pi-extension/blob/c80587d7801ad774d1b10c69c73adb653cc182a4/src/lunaroute.ts",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "whisper-large-v3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/api/audio-transcriptions/#quickstart",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "flux2-klein",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/images/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen-image-2.1",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/images/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen-image-2512",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/images/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen-image-edit-2511",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/images/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "clef-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "djev",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://gw.lunaroute.com/v1/models",
+          "checkedAt": "2026-12-16"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpsearch-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "outcrawl": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/legal/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "wikipedia-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpbase-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fastcrw": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fastcrw.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "apiserpent-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "dataforseo-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dataforseo.com/terms-of-service",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
         }
       ],
       "historicalGaps": []

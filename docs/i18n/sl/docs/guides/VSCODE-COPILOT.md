@@ -4,7 +4,7 @@
 
 ---
 
-**OmniCopilot** doda vaše modele klepeta OmniRoute in kombinacije v izvorni izbirnik modelov klepeta Copilot. Uporabite urejevalnik obstoječe poteke dela za klepet in agente s klicanjem orodij in vizijo, če to podpira izbrani model.
+**OmniCopilot** doda vaše modele klepeta OmniRoute in kombinacije v izvorni izbirnik modelov klepeta Copilot. Uporabite urejevalnik obstoječe poteke dela za klepet in agenta s klicanjem orodij in vizijo, če to podpira izbrani model.
 
 |                           |                                                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -12,7 +12,7 @@
 | **Namesti (odpri VSX)**   | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — zahteva združljivega ponudnika jezikovnega modela in chat APIs |
 | **Vir / težave**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
 | **Zahteva**               | koda VS 1.104 + (1.122 + za uporabo brez prijave GitHub ali načrta Copilot )                                                         |
-| **Trenutna izdaja**       | OmniCopilot v1.5.3 v obeh trgovinah (izdano 29.11.2026)                                                                              |
+| **Trenutna izdaja**       | OmniCopilot v1.5.5 v obeh trgovinah (izdano 2026-12-13)                                                                              |
 
 Shrani posnetek na** 2026-12-02 (13:25 UTC)** , trenutna izdaja:** 54.469 namestitev Marketplace** in** 23.856 odprtih prenosov VSX** . To so različne meritve trgovine, ne skupno število uporabnikov. Viri: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) in [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

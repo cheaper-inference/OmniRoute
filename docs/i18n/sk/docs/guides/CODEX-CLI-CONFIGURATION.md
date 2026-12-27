@@ -473,7 +473,7 @@ V interaktívnej relácii:
 
 ## Dlhodobé úlohy
 
-Dve predvolené hodnoty OmniRoute môžu ticho sabotovať viachodinové relácie Codex CLI. Ani nastavenie Codex CLI — je živé na strane OmniRoute. Používatelia, ktorí migrujú konfiguráciu z upstream serverov proxy, ktoré pripájajú účty a deaktivujú prerušenia nečinnosti, často zasiahnu oboje a dospejú k záveru, OmniRoute „nedokáže udržať dlhú reláciu“.
+Dve predvolené hodnoty OmniRoute môžu ticho sabotovať viachodinové relácie Codex CLI. Ani nastavenie Codex CLI — je živé na strane OmniRoute. Používatelia, ktorí migrujú konfiguráciu z upstream proxy serverov, ktoré pripínajú účty a deaktivujú prerušenia nečinnosti, často zasiahnu oboje a dospejú k záveru, OmniRoute „nemôže udržať dlhú reláciu“.
 
 | Symptóm                                                                                      | Pravdepodobná príčina                                                                          | Gombík                   |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------ |
@@ -492,6 +492,8 @@ Súvisiace diskusie: [#7126](https://github.com/cheaper-inference/OmniRoute/disc
 - Alebo nastavenia PATCH so vstupom `sessionAffinityTtlMs`** milisekúnd** ( rozsah Zod `0`–`86_400_000`, teda do 24 hodín)
 
 > Premenovaný v #7274 z kódexu `codexSessionAffinityTtlMs`. Starý kľúč je stále akceptovaný ako alias iba na čítanie; nové konfigurácie by mali používať `sessionAffinityTtlMs`. Afinita sa teraz vzťahuje na** akékoľvek** poskytovateľ, keď je TTL nad `0`, nielen Codex — pozri [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → afinitu relácie.
+
+> **Qoder a ďalších poskytovateľov.** Toto nastavenie je globálne a kód PIN sa uchováva pre každého poskytovateľa, takže TTL nad `0` tiež uchováva jeden účet Qoder pre jednu reláciu. OmniRoute preberá kľúč relácie z hlavičky relácie (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), z tela (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) alebo inak z hashu prvej správy používateľa. So TTL na `0` (predvolené nastavenie) môže combo poslať každé kolo na iný účet Qoder a otočenie, ktoré sa presunie na iný účet, stratí vyrovnávaciu pamäť prvého z nich. Na prenose PAT OmniRoute spustí nový proces `qodercli` pre každú požiadavku, takže afinita zachová účet, ale nie reláciu klienta Qoder. Pozrite si [Qoder v príručke pre poskytovateľov](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Čo sa zlomí, keď zostane na 0**
 

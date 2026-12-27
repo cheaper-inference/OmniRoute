@@ -109,7 +109,15 @@ export function claudeEffortRemap(
   return null;
 }
 
+// Explicit reasoning opt-outs. Omitting `thinking` is NOT "off" for a thinks-by-default
+// model, so the opt-out is sent as `thinking: disabled`; normalizeThinkingForModel()
+// drops it later for models that reject `disabled`.
+const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
 function effortThinkingConfig(requestedEffort: string, model: string): ClaudeThinkingConfig {
+  if (THINKING_OPT_OUT_EFFORTS.has(requestedEffort.trim())) {
+    return { thinking: { type: "disabled" } };
+  }
   const effort = supportedEffort(requestedEffort, model);
   if (isAdaptiveThinkingOnly(model)) {
     // Opus 4.7+/Fable 5 removed manual extended thinking: a fixed `budget_tokens`

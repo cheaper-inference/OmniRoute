@@ -282,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generic child-process supervisor with operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration and auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. See `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                      |
 | `agentSkills/`    | Olupilẹṣẹ Awọn ogbon Aṣoju + olupilẹṣẹ: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → kọ `skills/{id}/SKILL.md`), `openapiParser.ts` (awọn iyọkuro REST awọn aaye ipari lati OpenAPI spec), `cliRegistryParser.ts` (awọn iyọkuro CLI GenerateBodySchema aṣẹ abẹlẹ lati bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema)AgentSkill `types.ts` SkillCoverage, SkillMarkdownGeneratorReport. Ti jẹun nipasẹ awọn ọna REST (`/api/agent-skills/*`), awọn irinṣẹ MCP (`omniroute_agent_skills_*`), ati ọgbọn A2A `list-capabilities`. Wo [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Ilana ogbon: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `skills/`         | Ilana ogbon: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (kọ-lẹhin ifipamọ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Awọsanma Amuṣiṣẹpọ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `system/`         | Awọn oluranlọwọ ipele eto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -320,7 +320,7 @@ Singleton SQLite database (`getDbInstance()` ni `core.ts`, WAL akọọlẹ).** 
 
 Awọn tabili ti a ṣẹda kọja awọn iṣiwa (lapapọ 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets` `provider_connections` `domain_circuit_breakers` `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases` `usage_history` `eval_runs` `upstream_proxy_config` `mcp_tool_audit` `sync_tokens` `eval_suites` `tier_config` `files`, `hourly_usage_summary` `request_detail_logs` `provider_key_limits` `semantic_cache` `provider_nodes` `tier_assignments` `proxy_assignments` `skill_executions` `proxy_logs` `skills` `quota_snapshots`, `reasoning_cache` `key_value` `session_account_affinity` `registered_keys` FTS5 `version_manager` `webhooks` `model_combo_mappings` `memories` `routing_decisions` `proxy_registry`.
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets` `provider_connections` `domain_circuit_breakers` `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases` `usage_history` `eval_runs` `upstream_proxy_config` `mcp_tool_audit` `sync_tokens` `eval_suites` `tier_config` `files` `tier_assignments` `hourly_usage_summary` `request_detail_logs` `provider_key_limits`, `provider_nodes` `skill_executions` `proxy_assignments` `session_account_affinity` `proxy_logs` `skills` `quota_snapshots` `reasoning_cache` `key_value` `semantic_cache` `registered_keys` FTS5 `version_manager` `webhooks` `model_combo_mappings` `memories` `routing_decisions` `proxy_registry`.
 
 ### 3.3 `src/domain/` — ase Layer
 
@@ -334,7 +334,7 @@ Awọn aaye eto imulo laaye jẹ `src/shared/utils/apiKeyPolicy.ts` ati `src/sse
 | `fallbackPolicy.ts`                        | Fallback igi ipinnu                        |
 | `costRules.ts`                             | Awọn ofin iṣiro iye owo                    |
 | `lockoutPolicy.ts`                         | Awọn ipinnu titiipa awoṣe                  |
-| `tagRouter.ts`                             | afisona-orisun                             |
+| `tagRouter.ts`                             | afisona orisun-Tag                         |
 | `comboResolver.ts`                         | Ni ipamọ konbo-aṣayan guide                |
 | `connectionModelRules.ts`                  | Fun-asopọ awoṣe Ajọ                        |
 | `modelAvailability.ts`                     | Ayẹwo wiwa awoṣe                           |
@@ -368,7 +368,7 @@ server/
 
 Pin si awọn iwe-itọnisọna ti o dojukọ:
 
-- `constants/` — `providers.ts` (Olupese ti a fọwọsi `colors.ts`), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` `config.ts` denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts` `sidebarVisibility.ts` `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
+- `constants/` — `providers.ts` (Olupese ti a fọwọsi `colors.ts`), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` `config.ts` denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts` `sidebarVisibility.ts` `batchEndpoints.ts`, `bodySize.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
 - `validation/` — `schemas.ts` (~ 80 Zod schemas), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - `contracts/` — àkọsílẹ API siwe sowo si npm.
 - `types/` — pín TS orisi.
@@ -377,7 +377,7 @@ Pin si awọn iwe-itọnisọna ti o dojukọ:
 
 ---
 
-## 4. `open-sse/` — śiśanwọle engine aaye iṣẹ
+## 4. `open-sse/` — śiśanwọle engine workspace
 
 Aaye iṣẹ npm lọtọ ti a tẹjade bi `@omniroute/open-sse`. Ni ṣiṣe ṣiṣe ibeere, awọn alaṣẹ, awọn onitumọ, awọn iṣẹ, oluyipada, ati olupin MCP.
 
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -461,9 +461,9 @@ Awọn ifojusi (akojọ kikun labẹ `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 oto irinṣẹ** ti firanṣẹ ni `server.ts` (45 canonical ni `schemas/tools.ts` + iranti, ogbon, GitHub-ogbon, pool, gamification, itanna, Notion, Obsidian, agbegbe-korpus ati funmorawon modulu — union kà nipa `countUniqueMcpTools`).
+- **Awọn irinṣẹ** ti firanṣẹ ni `server.ts`: eto canonical ni `schemas/tools.ts` pẹlu iranti, awọn ọgbọn, awọn ọgbọn aṣoju, GitHub-ogbon, adagun-odo, gamification, itanna, Notion, Obsidian, agbegbe-corpus, funmorawon ati awọn modulu Rosebud. `countUniqueMcpTools` ka orukọ irinṣẹ kọọkan ni ẹẹkan.
 - **3 awọn gbigbe** : stdio, HTTP Streamable, SSE.
-- **33 dopin** fi agbara mu ni asiko asiko — akojọ ipilẹ ni `src/shared/constants/mcpScopes.ts`, ni kikun ṣeto ni awọn Euroopu ti awọn dopin kede nipa kọọkan ọpa module.
+- **Awọn aaye** ti fi agbara mu ni akoko asiko: atokọ ipilẹ wa ni `src/shared/constants/mcpScopes.ts`, ati pe eto kikun jẹ iṣọkan ti awọn iwọn ti a sọ nipasẹ module ọpa kọọkan.
 - Tabili iṣayẹwo: `mcp_tool_audit` (ti a gbejade nipasẹ `audit.ts`).
 - Awọn faili: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, pẹlu awọn idanwo labẹ `__tests__/`.
 - Wo [MCP-SERVER.md](../frameworks/MCP-SERVER.md) fun katalogi irinṣẹ ni kikun.

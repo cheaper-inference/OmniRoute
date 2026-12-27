@@ -481,6 +481,8 @@ Seotud arutelud: [#7126](https://github.com/cheaper-inference/OmniRoute/discussi
 
 > Nimetatud #7274 ümber ainult Codex-i jaoks mõeldud `codexSessionAffinityTtlMs`. Pärandvõtit aktsepteeritakse endiselt kirjutuskaitstud varjunimena; uued konfiguratsioonid peaksid kasutama `sessionAffinityTtlMs`. Afiinsus kehtib nüüd kohta** ükskõik milline** pakkuja, kui TTL on `0` kõrgem, mitte ainult Codex — vaadake [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → seansi afiinsust.
 
+> **Qoder and other providers.** The setting is global and the pin is kept per provider, so a TTL above `0` also keeps one Qoder account for one session. OmniRoute takes the session key from a session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), from the body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), or else from a hash of the first user message. With the TTL at `0` (the default), a combo can send each turn to a different Qoder account, and a turn that moves to another account loses the prompt cache of the first one. On the PAT transport OmniRoute starts a new `qodercli` process for each request, so affinity keeps the account but not a Qoder client session. See [Qoder in the Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Mis katkeb, kui see jääb 0-le**
 
 Mitme pöördega Codex vestluse iga pööre suunatakse iseseisvalt aktiivse kombineeritud strateegia abil ja see võib langeda** pöörde kohta erinev konto** . See katkestab ülesvoolu seansi / kiire vahemälu järjepidevuse. OmniRoute vaatab ainult Codex seansi päiseid (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) ja kehavälju, näiteks `prompt_cache_key` / `session_id` kui TTL on suurem kui `0` (`extractSessionAffinityKey` `src/sse/services/auth.ts`).
@@ -527,7 +529,7 @@ STREAM_IDLE_TIMEOUT_MS=7200000
 FETCH_BODY_TIMEOUT_MS=7200000
 ```
 
-Taaskäivitage OmniRoute pärast nende env variside muutmist.
+Pärast nende keskkonnamuutuste muutmist taaskäivitage OmniRoute.
 
 ### Konkreetne retsept — mitmetunnine Codex ülesanne
 

@@ -1,12 +1,17 @@
-import { z } from "zod";
+import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
+import { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
-import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
+import {
+  createComboCredentialPreflight,
+  type ComboAvailabilityTarget,
+} from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
   comboConnectionAdmissionOptions,
@@ -121,7 +126,6 @@ import { checkAndRefreshToken } from "../services/tokenRefresh";
 import {
   isCodexResponseCurrent,
   readCodexQuotaOwner,
-  runWithCodexResponseFence,
   STALE_CODEX_OPERATION_CODE,
   StaleCodexOperationError,
 } from "@/lib/db/codexConnectionFences";
@@ -157,7 +161,7 @@ import {
   settleAgentGuardCombo,
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
-import { recordGateRejection, recordQuotaParkedSkip } from "./quotaParkedSkipUsage";
+import { recordGateRejection, recordNoCredentialsRejection } from "./quotaParkedSkipUsage";
 import { getCombos } from "@/lib/db/combos";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
@@ -210,12 +214,10 @@ import {
   inheritProviderProbeResponse,
   inheritResponsePolicies,
   isNoReplayResponse,
-  markCustomJsonNoReplay,
+  markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
-import {
-  isCustomOpenAICompatibleProvider,
-  markAmbiguousCustomNodeFailure,
-} from "./chat/customNodeReplayPolicy.ts";
+import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
   extractReasoningIntent,
@@ -229,12 +231,14 @@ import {
 } from "./reasoningRouting";
 import { resolveAutoRoutingState } from "./autoRouting";
 import {
+  aliasedAutoRouteResolver,
   getChatEndpointMismatch,
   getRedirectComboPolicy,
   getSpecialtyOnlyChatRejection,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
+import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
 import {
   logAdmissionRejection,
@@ -253,7 +257,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
-import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
+import { noteFailedAnswer } from "./chat/failedAnswer.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
@@ -277,10 +281,7 @@ import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { handleInternalUsageCommand } from "@/lib/usage/internalUsageCommand";
-import {
-  applyTaskAwareRouting,
-  getTaskRoutingConfig,
-} from "@omniroute/open-sse/services/taskAwareRouter.ts";
+import { getTaskRoutingConfig } from "@omniroute/open-sse/services/taskAwareRouter.ts";
 import {
   hasNativeWebSearchTool,
   resolveWebSearchRouteOverride,
@@ -455,20 +456,6 @@ type ComboTargetSelectionFlags = {
   allowModelLockedConnection?: boolean;
 };
 
-/** The combo target fields the availability check reads. */
-type ComboAvailabilityTarget = {
-  allowRateLimitedConnection?: boolean;
-  ignoreCachedQuotaExhaustion?: boolean;
-  connectionId?: string | null;
-  expandedConnection?: boolean;
-  pinnedSessionAdmission?: boolean;
-  stickyConnection?: boolean;
-  allowedConnectionIds?: string[] | null;
-  executionKey?: string | null;
-  providerId?: string | null;
-  trafficType?: "production" | "shadow";
-};
-
 /**
  * Credential-selection allowances a combo target may carry: a transiently
  * rate-limited provider, and the last target's same-model retry past the model
@@ -504,6 +491,7 @@ function logBreakerStateChange(name: string, from: string, to: string): void {
 }
 
 export { shouldTripProviderBreakerForResult } from "./chatPredicates";
+export { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 
 async function handleChatImplementation(...args: Parameters<typeof handleAdmittedChat>) {
   const [request, , , , , signal = request?.signal ?? null] = args;
@@ -511,25 +499,6 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   if (peerRejection) return peerRejection;
 
   return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
-}
-
-const chatPromptSchema = z
-  .union([z.string(), z.array(z.string())])
-  .transform((prompt) => (Array.isArray(prompt) ? prompt.join("\n") : prompt))
-  .pipe(z.string().min(1));
-
-export function normalizeChatPrompt(
-  body: Record<string, unknown>
-): Record<string, unknown> | Response {
-  if (!("prompt" in body) || "messages" in body || "input" in body) return body;
-
-  const { prompt, ...rest } = body;
-  const parsed = chatPromptSchema.safeParse(prompt);
-  if (!parsed.success) {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "prompt: Expected a non-empty string");
-  }
-
-  return { ...rest, messages: [{ role: "user", content: parsed.data }] };
 }
 
 async function handleAdmittedChat(
@@ -1217,21 +1186,10 @@ async function handleAdmittedChat(
   // T05 — Task-Aware Smart Routing
   // Detect the semantic task type and optionally route to the optimal model
   let resolvedModelStr = modelStr;
-  let taskRouteInfo: { taskType: string; wasRouted: boolean } | null = null;
   if (getTaskRoutingConfig().enabled) {
     telemetry.startPhase("task-route");
-    const tr = applyTaskAwareRouting(modelStr, body);
-    if (tr.wasRouted) {
-      resolvedModelStr = tr.model;
-      body = { ...body, model: tr.model };
-      log.info(
-        "T05",
-        `Task-Aware: detected="${tr.taskType}" → model override: ${modelStr} → ${tr.model}`
-      );
-    } else if (tr.taskType !== "chat") {
-      log.debug("T05", `Task-Aware: detected="${tr.taskType}" (no override configured)`);
-    }
-    taskRouteInfo = { taskType: tr.taskType, wasRouted: tr.wasRouted };
+    const taskRoute = await resolveTaskAwareRoute(modelStr, body, apiKeyInfo);
+    ({ modelStr: resolvedModelStr, body } = taskRoute);
     telemetry.endPhase();
   }
 
@@ -1276,7 +1234,13 @@ async function handleAdmittedChat(
 
   // Check if model is a combo (has multiple models with fallback)
   telemetry.startPhase("resolve");
-  const comboRouting = await resolveChatCombo(request, apiKeyInfo, autoRouting, reasoningRouting);
+  const comboRouting = await resolveChatCombo(
+    request,
+    apiKeyInfo,
+    autoRouting,
+    reasoningRouting,
+    reqId
+  );
   if (comboRouting instanceof Response) return comboRouting;
   let { combo } = comboRouting;
   if (combo) {
@@ -1424,7 +1388,12 @@ async function handleAdmittedChat(
           ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(
             await museAdmissionTarget(
-              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, settings, body),
+              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, {
+                settings,
+                body,
+                sessionKey: sessionAffinityKey,
+                callerScope: apiKeyInfo?.id ?? null,
+              }),
               provider
             )
           ),
@@ -1887,8 +1856,9 @@ async function handleSingleModelChat(
     comboPinnedSessionAdmission?: boolean;
     notePinnedSessionAdmissionBlocked?: () => void;
     trackComboDispatch?: (sink: { upstreamDispatchedAt?: number | null }) => void;
-    /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+    /** The combo's session stickiness bound this conversation to an account (forced or preferred). */
     comboStickyConnection?: boolean;
+    stickyPreferredConnectionId?: string | null;
     allowedConnectionIds?: string[] | null;
     emptyTurnConnectionId?: string | null;
     comboStepId?: string | null;
@@ -1964,7 +1934,10 @@ async function handleSingleModelChat(
       (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
-    clientRawRequest?.headers
+    clientRawRequest?.headers,
+    isCombo
+      ? null
+      : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, body, runtimeOptions.correlationId)
   );
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(
@@ -2238,7 +2211,7 @@ async function handleSingleModelChat(
   // No restart is needed for newly dispatched chat requests.
   const preferredFailoverSettings =
     resolveResilienceSettings(cachedRuntimeSettings).preferredAccountFailover;
-  const retrySettings = disableCooldownAwareRetry(
+  let retrySettings = disableCooldownAwareRetry(
     baseRetrySettings,
     provider === "claude-web" ||
       isCombo ||
@@ -2280,6 +2253,7 @@ async function handleSingleModelChat(
   let earlyEofOriginal: Response | null = null;
   // Preferred connection start timeout is a single-hop routing hint, never a cooldown.
   let preferredTimeoutOriginal: Response | null = null;
+  const failoverOnly = createFailoverOnlyTracker(runtimeOptions.revokedCredentialFailoverGuard);
   let preferredFailoverUsed = false;
   const sameAccountTransportRetries = new Map<string, number>();
   // An obsolete Codex selection/response is not a fault of the current account. Reselect once
@@ -2354,10 +2328,13 @@ async function handleSingleModelChat(
     expandedConnection: runtimeOptions.comboExpandedConnection,
     pinnedSessionAdmission: runtimeOptions.comboPinnedSessionAdmission,
     stickyConnection: runtimeOptions.comboStickyConnection,
+    stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+    // A failover-only connection is never replayed, not even by the restart below (#23766).
+    for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2469,9 +2446,7 @@ async function handleSingleModelChat(
         if (leaseError) return leaseError;
       }
 
-      // #9467: also treat the auth layer's allExpired verdict as a no-credentials
-      // outcome (auth.ts produces it; without this check an all-expired pool fell
-      // through to a connectionless dispatch).
+      // #9467: an allExpired pool must not fall through to a connectionless dispatch.
       if (
         !credentials ||
         "allRateLimited" in credentials ||
@@ -2480,6 +2455,7 @@ async function handleSingleModelChat(
       ) {
         if (preferredTimeoutOriginal) return preferredTimeoutOriginal;
         if (earlyEofOriginal) return withRoutingTelemetry(earlyEofOriginal, null);
+        if (failoverOnly.response) return failoverOnly.response;
         if (!credentials?.allRateLimited && agy.earliestRetryHintAtMs !== null)
           return agyLease.buildAntigravityPoolBusyResponse(
             agy.earliestRetryHintAtMs,
@@ -2610,9 +2586,9 @@ async function handleSingleModelChat(
           runtimeOptions?.correlationId ?? null,
           requestRetryLastErrorCode
         );
-        // #14360: log the synthesized quota-parking refusal (never for combo targets).
-        const skip = { credentials, lastError, lastStatus, provider, model };
-        await recordQuotaParkedSkip(skip, rejectionScope);
+        // #14360, #24129: log synthesized pre-dispatch refusals (never for combo targets).
+        const skip = { credentials, lastError, lastStatus, provider, model, response: noCredsRes };
+        await recordNoCredentialsRejection(skip, rejectionScope, excludedConnectionIds.size > 0);
         const lastFailedConnectionId =
           excludedConnectionIds.size > 0
             ? Array.from(excludedConnectionIds)[excludedConnectionIds.size - 1]
@@ -2842,6 +2818,14 @@ async function handleSingleModelChat(
         (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
+      const accountFailoverAvailable = await agFailover.hasAlternateAntigravityAccount({
+        provider,
+        model: effectiveModel,
+        connectionId: credentials.connectionId,
+        excludedConnectionIds,
+        allowedConnections: effectiveAllowedConnections,
+        pinned: hasForcedConnection || Boolean(museOwner) || Boolean(runtimeOptions.managedLease),
+      });
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
       try {
         execution = await dispatchChatWithAffinityEviction(
@@ -2881,6 +2865,7 @@ async function handleSingleModelChat(
             providerProfile,
             cachedSettings: runtimeOptions.cachedSettings,
             skipUpstreamRetry: runtimeOptions.skipUpstreamRetry ?? false,
+            accountFailoverAvailable,
             nonReplayableRequest: customProviderNoReplay,
             correlationId: runtimeOptions?.correlationId ?? null,
             conversationId: runtimeOptions?.conversationId ?? null,
@@ -2915,11 +2900,10 @@ async function handleSingleModelChat(
       const upstreamScopeHeaders =
         ("rawUpstreamHeaders" in result ? result.rawUpstreamHeaders : undefined) ??
         ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
-      markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
-      markAmbiguousCustomNodeFailure(provider, result);
+      markCustomNodeResponsePolicies(provider, result, credentials?.providerSpecificData);
       if (!result.success) releaseOAuthSession();
-      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
-      if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
+      if (!result.success)
+        retrySettings = noteFailedAnswer(retrySettings, result, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -3041,6 +3025,8 @@ async function handleSingleModelChat(
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
 
+      // Failover-only: another key or combo target may serve it; this connection is not replayed.
+      failoverOnly.track(result.response, servedConnectionId, withRoutingTelemetry);
       // A trusted caller's deadline must not cool a shared connection.
       // A shorter *preferred* deadline may perform one in-request sibling hop,
       // without recording a connection failure or evicting session affinity.
@@ -3387,7 +3373,7 @@ async function handleSingleModelChat(
         appliedProxy: appliedProxySink.proxy,
         quotaText: String(result.rawMessage ?? result.error ?? ""),
         attempt: egressRetries,
-        aborted: requestSignal?.aborted === true || singleUpstreamAttempt,
+        aborted: requestSignal?.aborted === true || singleUpstreamAttempt || retrySettings.refused,
         triedKeys: egressTriedKeys,
         resolveNext: () =>
           safeResolveProxy(credentials.connectionId, apiKeyInfo?.id, provider, comboName),
@@ -3560,10 +3546,12 @@ async function handleSingleModelChat(
       // policy and can surface the wrong terminal status when a later hop throws.
       const transportAttempts = sameAccountTransportRetries.get(credentials.connectionId) || 0;
       if (
+        !failoverOnly.matches(result.response) &&
         !runtimeOptions.emergencyFallbackTried &&
         !runtimeOptions.providerFailoverPending &&
         !comboName &&
         !forceLiveComboTest &&
+        !agFailover.isCapacityFailover503(accountFailoverAvailable, result) &&
         shouldRetrySameAccountTransport({
           provider,
           status: result.status,
@@ -3616,7 +3604,7 @@ async function handleSingleModelChat(
 
       const { shouldFallback, cooldownMs } = skipConnectionDisable
         ? { shouldFallback: false, cooldownMs: 0 }
-        : await runWithCodexResponseFence(result.response, () =>
+        : await runWithResponseFences(result.response, () =>
             markAccountUnavailable(
               servedConnectionId,
               result.status,

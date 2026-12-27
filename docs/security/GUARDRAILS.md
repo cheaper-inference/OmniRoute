@@ -762,8 +762,13 @@ Runs on **both** stages.
   `output_text` and `output[].content[].text`). If any redaction occurs, the
   modified response replaces the original.
 
-The guardrail never blocks; it only annotates (`meta.detections`,
-`meta.redacted`) or rewrites.
+The guardrail never blocks a request; it only annotates (`meta.detections`,
+`meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
+`400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
+response cannot be checked. A streaming response ends with an error at a match in its
+text: what comes before the match may already have been sent, the match is not. In that mode
+a response from the semantic cache goes through the post-call hooks before it is replayed. If
+one of them blocks or changes it, the request goes to the provider.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
@@ -773,9 +778,9 @@ pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
 such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
 validated (GDPR/POPIA) and custom rules alike. By default the nonce is 8 random uppercase
 letters per request, and the same value gets the same token within the request.
-With `PII_TOKEN_MODE=deterministic` and `PII_TOKEN_SECRET` set, the token body is
-instead derived from `HMAC(secret, scope ‖ type ‖ retry ‖ value)`, so the same
-value maps to the same surrogate on every request (see the caching note below).
+Deterministic mode requires a usable `PII_TOKEN_SECRET`. After trimming, it must
+contain at least 16 characters and two distinct characters. Otherwise the vault
+uses a random nonce. See the caching note below.
 Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
 without a vault and keep the placeholders.
 
@@ -786,28 +791,33 @@ without a vault and keep the placeholders.
   with a recomputed `Content-Length`. Content and reasoning text and tool-call
   arguments are restored. Error bodies (4xx/5xx) keep the tokens.
 - Failures stay private: if minting fails or the vault refuses a value (1000
-  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  entries, 256 UTF-8 bytes per value, 64 KiB in total), the placeholder is written
   instead; a token the vault cannot resolve, or a restore that fails, stays
   literal and only a count is logged. The vault holds no timers and no global
   state; it is cleared when the response stream ends, is cancelled or errors.
-- When a request minted tokens, memory extraction, the idempotency save and both
-  semantic-cache writes are skipped, because no later request could resolve
-  those tokens. In call logs the provider request and response carry tokens; the
+- Requests that mint tokens skip memory extraction, the idempotency save and
+  both semantic-cache writes. The separate exact cache requires
+  `PII_RESPONSE_CACHE_ENABLED=1` and an eligible non-streaming text request.
+  The dashboard groups exact hits under the semantic cache label for
+  accounting. This does not mean a vector lookup ran. Use the response
+  header `X-OmniRoute-Pii-Exact-Cache: hit` to identify an exact hit.
+  In call logs the provider request and response carry tokens; the
   logged client request body is still the raw client input, as with plain
   redaction.
 - With the default random nonce, the prompt prefix changes on every turn, so
   provider-side prompt caching does not hit for masked turns, and a token that
   comes back in a later turn (for example via `previous_response_id`) belongs to
   an old request and stays literal.
-- With `PII_TOKEN_MODE=deterministic` and `PII_TOKEN_SECRET` set, the same value
-  maps to the same surrogate on every request, so the prefix stays byte-stable
-  and provider-side prompt caching keeps working. The trade-off is linkability
+- With `PII_TOKEN_MODE=deterministic` and a usable secret, the same value and
+  label can produce the same surrogate across requests. A stable prefix can
+  improve provider-side prompt caching. The trade-off is linkability
   inside `PII_TOKEN_SCOPE` (default `global`): the upstream can tell that two
   requests contain the same value, though not what the value is. The secret is a
   PII key — anyone holding it can confirm a guessed value against logged
   surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
-  deployment setting (read once per vault, not a per-request scope): set it to a
-  stable session or principal id when cross-request linkability is not acceptable.
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 
@@ -877,9 +887,8 @@ from loopback.
 Because the digit-only formats collide with order numbers, build numbers and
 timestamps, the weakest ones (`za_vat`, `za_tax_ref`) need the keyword cue, and
 a bare ten-digit `0..` number is not treated as a South African phone number.
-Spaced IBANs (`GB29 NWBK ...`) are not matched. On the streaming path the cue is
-looked up inside the current chunk only. The ids sit ahead of the generic phone
-patterns, so a validated identifier keeps its own placeholder
+Spaced IBANs (`GB29 NWBK ...`) are not matched. The ids sit ahead of the generic
+phone patterns, so a validated identifier keeps its own placeholder
 (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). The `gdpr` and `popia` templates
 select the EU and South African ids respectively. Masking itself stays opt-in
 (Hard Rule #20): nothing here changes a feature-flag default.
@@ -896,7 +905,7 @@ options:
 | Mode            | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | Injection policy: `block`, `warn`, or `log`. (`redact` is accepted for back-compat but does **not** strip injection text; request PII rewrite is controlled by `PII_REDACTION_ENABLED`.) |
 | Block threshold | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Minimum severity required to block. Medium is observe-only at default.                                                                                                                   |
 
-**Mode precedence** (`getMode`): caller `options.mode` →
+**Mode precedence** (`resolveInjectionMode`): caller `options.mode` →
 `INJECTION_GUARD_MODE` **DB feature-flag override** (Dashboard → Settings →
 Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env →
 `warn`. A dashboard override therefore wins over the env vars, so the Feature
@@ -919,13 +928,11 @@ suspicious content detected" }`. In `warn`/`log` modes the guardrail logs but
 allows the call. The shared helper `evaluatePromptInjection()` is also exported
 for callers that need to evaluate prompts without going through the registry.
 
-**Scan bound (v3.8.20):** the detector only inspects the **first 16 KB** of
-joined prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bytes) in
-`src/shared/utils/inputSanitizer.ts`. Both `detectInjection()` and
-`evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` before running
-the pattern loop. Injection directives sit near the top of an input, so this
-caps regex CPU/GC on multi-hundred-KB payloads without weakening detection (cf.
-#3932, #4041).
+**Scan bound (v3.8.20):** the detector inspects at most **16 KB** of joined
+prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 characters) in
+`src/shared/utils/inputSanitizer.ts`. A longer text is reduced to its first and
+last 8 KB before the pattern loop. This caps regex CPU/GC on multi-hundred-KB
+payloads (cf. #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -1205,7 +1212,7 @@ de-duplicated list of guardrail names that should be skipped for the current
 request. There are five channels, read in this order and merged into one list
 (first occurrence wins when de-duplicating):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (read, but no setting stores it today)
 2. Request body `disabledGuardrails` (top-level)
 3. Request body `metadata.disabledGuardrails` (only when `metadata` is an object)
 4. Header `x-omniroute-disabled-guardrails`
@@ -1221,6 +1228,11 @@ Values may be arrays of strings or a comma-separated string; names are trimmed
 and normalized to lowercase kebab-case (`pii_masker` → `pii-masker`), and empty
 entries are dropped. The result is passed through `context.disabledGuardrails`
 to the registry, which skips matching guardrails (`skipped: true` in `results`).
+
+In `block` mode the operator's choice wins: `prompt-injection` is dropped from
+channels 2 to 5, the ones a request can fill. As nothing stores channel 1 today, there
+is no exception per API key: a server that needs one uses `warn` or `log` mode. In those
+modes, and for every other guardrail, the channels work as described above.
 
 The disable list only affects the **registry**. Prompt-injection `block` mode is
 a mandatory boundary: the injection-guard middleware
@@ -1246,7 +1258,7 @@ For each request flowing through `src/sse/handlers/chat.ts` and
 [Coverage and limits](#coverage-and-limits)):
 
 1. `resolveDisabledGuardrails(...)` builds the skip list from API key, body,
-   and headers.
+   and headers (without `prompt-injection` from body and headers in `block` mode).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` runs guardrails in ascending
    priority order:
    - Disabled guardrails are recorded as `skipped`.
@@ -1278,7 +1290,7 @@ deliberately when the behavior changes.
 | Hook / control                      | Runs on                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                   | Requests handled by `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (and `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, and the Telegram chat proxy. Also the dashboard test endpoint `/api/guardrails/test`. A pre-call block returns HTTP 400. |
-| `runPostCallHooks`                  | **Non-streaming** chat responses only (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Streamed responses never reach it.                                                                                                                                                                                                                                                                                              |
+| `runPostCallHooks`                  | **Non-streaming** chat responses only (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), and semantic cache entries when the PII filter is in `block` mode (`postCallGuardrailContext.ts`). Streamed responses never reach it.                                                                                                                                                                                           |
 | Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), piped in `streamingPipeline.ts` when `PII_RESPONSE_SANITIZATION` is on. It is not a guardrail, so the disable channels don't affect it.                                                                                                                                                                                                                         |
 | Reversible PII vault                | Requests handled by `handleChat` only, when `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on. Tokens are minted by the `pii-masker` pre-call and restored at the `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Disabling `pii-masker` for a request means nothing is minted.                                                                                                                  |
 | Injection-guard middleware (legacy) | Every prompt-bearing `/v1` route, chat-family included (see [route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection only.                                                                                                                                                                                                                                                             |
@@ -1427,6 +1439,8 @@ that accept user prompts. It respects `INJECTION_GUARD_MODE` (default `warn` = l
 | Data            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
 
 Text extraction (`extractMessageContents`) covers `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Tool results are read in the three request formats: Chat `role: "tool"` messages, Claude `tool_result` blocks, and
+Responses items (the `output` field of `*_output` items, `mcp_call`, `file_search_call`, `code_interpreter_call`; see `src/shared/utils/responsesToolOutput.ts`).
 
 **Red-team (nightly, `nightly-llm-security.yml`):** promptfoo validates that each route blocks
 the OWASP-LLM corpus in `INJECTION_GUARD_MODE=block`; garak runs probes (skips without secret).

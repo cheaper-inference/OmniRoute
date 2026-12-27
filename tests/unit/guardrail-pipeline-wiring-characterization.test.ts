@@ -58,9 +58,10 @@ test("runPreCallHooks has exactly two production callers: the chat handler and t
   assert.equal(read("src/sse/handlers/chat.ts").match(/\.runPreCallHooks\s*\(/g)?.length, 1);
 });
 
-test("runPostCallHooks has exactly one production caller: the non-streaming response leaf", () => {
+test("runPostCallHooks has exactly two production callers: the non-streaming response leaf and the cache check", () => {
   assert.deepEqual(filesMatching(/\.runPostCallHooks\s*\(/), [
     "open-sse/handlers/chatCore/nonStreamingResponse.ts",
+    "open-sse/handlers/chatCore/postCallGuardrailContext.ts",
   ]);
   for (const streamingLeaf of [
     "open-sse/handlers/chatCore/streamingResponse.ts",

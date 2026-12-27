@@ -2847,3 +2847,69 @@ test("createSSEStream passthrough does not swallow false positive textual tool c
   assert.equal(choice.message.tool_calls, undefined);
   assert.match(text, /\[Tool call: terminal\] was skipped/);
 });
+
+const responsesEvent = (payload: Record<string, unknown>) => `data: ${JSON.stringify(payload)}\n\n`;
+const responsesText = responsesEvent({
+  type: "response.output_text.delta",
+  delta: "The first half",
+});
+const responsesHalfCall = [
+  responsesEvent({
+    type: "response.output_item.added",
+    output_index: 0,
+    item: { id: "fc_1", type: "function_call", call_id: "call_1", name: "lookup", arguments: "" },
+  }),
+  responsesEvent({
+    type: "response.function_call_arguments.delta",
+    item_id: "fc_1",
+    output_index: 0,
+    delta: '{"q":"hal',
+  }),
+];
+
+async function readChatFromResponses(events: string[]) {
+  const failures: Array<{ code?: string }> = [];
+  const text = await readTransformed(events, {
+    mode: "translate",
+    targetFormat: FORMATS.OPENAI_RESPONSES,
+    sourceFormat: FORMATS.OPENAI,
+    provider: "codex",
+    model: "gpt-5.4",
+    body: { messages: [{ role: "user", content: "hello" }] },
+    onFailure(failure: { code?: string }) {
+      failures.push(failure);
+    },
+  });
+  const finishReasons = [...text.matchAll(/"finish_reason":"([a-z_]+)"/g)].map((m) => m[1]);
+  return { text, failures, finishReasons };
+}
+
+for (const [cut, events] of [
+  ["after text", [responsesText]],
+  ["inside tool arguments", responsesHalfCall],
+] as const) {
+  test(`a Responses stream cut ${cut} gives a Chat client an error and no finish_reason`, async () => {
+    const { text, failures, finishReasons } = await readChatFromResponses([...events]);
+    assert.deepEqual(finishReasons, []);
+    assert.match(text, /"code":"stream_early_eof"/);
+    assert.ok(text.endsWith("data: [DONE]\n\n"), text.slice(-200));
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].code, "stream_early_eof");
+  });
+}
+
+test("a complete Responses stream still ends with its finish_reason for a Chat client", async () => {
+  const completed = responsesEvent({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", output: [] },
+  });
+  for (const [events, reason] of [
+    [[responsesText], "stop"],
+    [responsesHalfCall, "tool_calls"],
+  ] as const) {
+    const { text, failures, finishReasons } = await readChatFromResponses([...events, completed]);
+    assert.deepEqual(finishReasons, [reason]);
+    assert.doesNotMatch(text, /"error"/);
+    assert.equal(failures.length, 0);
+  }
+});

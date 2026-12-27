@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Hasil cangkuk ialah tampalan dengan skop tetap. `stream` sentiasa mengekalkan nilai permintaan yang diterima, jadi cangkuk tidak boleh menukar panggilan antara penstriman dan bukan penstriman. Cangkuk yang menukar `model` diperiksa sekali lagi terhadap peraturan model kunci API : model yang mungkin digunakan oleh kunci digunakan, dan model kunci mungkin tidak menggunakan menyekat permintaan dengan berlabel 403 `plugin_block` (garis log `plugin_body_patch_denied` merekodkannya). Permintaan tanpa kunci API, atau kunci tanpa peraturan model, tidak dihadkan. Mesej dan medan pensampelan masih boleh ditukar.
+
 ### `addMetadata(metadata): PluginResult`
 
 Lampirkan metadata pada konteks permintaan.
@@ -166,12 +168,12 @@ Menghidupkan bendera mematahkan pemalam yang membaca fail di luar direktori mere
 
 ## Skema Konfigurasi
 
-Takrifkan tetapan yang boleh dikonfigurasi dalam `configSchema`:
+Tentukan tetapan boleh dikonfigurasikan dalam `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Kunci API luaran" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Jenis medan: `string`, `number`, `boolean`, `select`
 
 Pilihan medan: `default`, `min`, `max`, `enum`, `description`
 
-Nilai konfigurasi disimpan secara berterusan dalam pangkalan data dan boleh diakses melalui halaman konfigurasi papan pemuka.
+Nilai konfigurasi dikekalkan dalam pangkalan data dan boleh diakses melalui halaman konfigurasi papan pemuka.
+
+Pemalam yang dipasang cakera menerima konfigurasinya sendiri sebagai `ctx.config` pada setiap cangkuk: lalai `configSchema` ditindih oleh nilai yang disimpan, dibaca pada masa panggilan. `onResponse` dipanggil sebagai `(ctx, response)` dan `onError` sebagai `(ctx, error)`, dengan `error` dikurangkan kepada `{ name, message }`; kedua-dua nilai juga tersedia sebagai `ctx.response` dan `ctx.error`.
+
+Perkara yang `onRequest` tulis kepada `ctx.metadata`, dikembalikan atau tidak, kelihatan kepada `onResponse` dan `onError` permintaan pelanggan yang sama, termasuk percubaan failover yang melangkau `onRequest`. Peristiwa penyiapan strim tidak membawa metadata: hubungkaitkannya dengan `requestId`.
 
 ## Peristiwa Terbina Dalam
 
@@ -206,7 +212,7 @@ Nilai konfigurasi disimpan secara berterusan dalam pangkalan data dan boleh diak
 
 ## Contoh
 
-### Minta Logger
+### Permintaan Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
