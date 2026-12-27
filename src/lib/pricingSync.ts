@@ -10,6 +10,7 @@
  * Opt-in via PRICING_SYNC_ENABLED=true (default: false).
  */
 
+import { z } from "zod";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import type { SyncedPricingRepository } from "@/domain/persistence/syncedPricingRepository";
 import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
@@ -89,7 +90,7 @@ interface SyncResult {
 
 // ─── Configuration ───────────────────────────────────────
 
-const SUPPORTED_SOURCES = ["litellm"] as const;
+const SUPPORTED_SOURCES = ["litellm", "freetheai"] as const;
 type SupportedSource = (typeof SUPPORTED_SOURCES)[number];
 
 const parsedInterval = parseInt(process.env.PRICING_SYNC_INTERVAL || "86400", 10);
@@ -217,6 +218,64 @@ export function transformToOmniRoute(raw: Record<string, LiteLLMModelInfo>): Pri
   }
 
   return result;
+}
+
+// ─── FreeTheAi (#24246) ──────────────────────────────────
+
+// Keyless public catalog; USD per 1M tokens, the same unit OmniRoute stores.
+// (`/v1/models` carries per-offer prices too, but answers 401 without an API key.)
+const FREETHEAI_PRICING_URL = "https://freetheai.org/api/public/prices";
+
+const freeTheAiPricesSchema = z.object({
+  models: z.array(z.unknown()),
+});
+
+const freeTheAiPriceRowSchema = z.object({
+  slug: z.string().trim().min(1),
+  input_usd_per_mtok: z.number().finite().nonnegative(),
+  output_usd_per_mtok: z.number().finite().nonnegative(),
+});
+
+/**
+ * Fetch the FreeTheAi public price list.
+ */
+export async function fetchFreeTheAiPrices(): Promise<unknown> {
+  const response = await fetch(FREETHEAI_PRICING_URL, {
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) {
+    throw new Error(`FreeTheAi fetch failed [${response.status}]: ${response.statusText}`);
+  }
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`FreeTheAi returned invalid JSON (${text.slice(0, 100)}...)`);
+  }
+}
+
+/**
+ * Validate the FreeTheAi price list and map it to `freetheai/<slug>` rows.
+ * Rows without finite, non-negative input and output prices are skipped:
+ * a price is never guessed. FreeTheAi publishes no cache price, so none is set.
+ * Sub-provider ids (`freetheai/<sub>/<model>`) resolve to the slug through the
+ * cost calculator's last-path-segment lookup.
+ */
+export function transformFreeTheAiPrices(raw: unknown): PricingByProvider {
+  const parsed = freeTheAiPricesSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error("FreeTheAi returned an unexpected price list shape");
+  }
+  const models: PricingModels = {};
+  for (const row of parsed.data.models) {
+    const price = freeTheAiPriceRowSchema.safeParse(row);
+    if (!price.success) continue;
+    models[price.data.slug] = {
+      input: Math.round(price.data.input_usd_per_mtok * 1000) / 1000,
+      output: Math.round(price.data.output_usd_per_mtok * 1000) / 1000,
+    };
+  }
+  return { freetheai: models };
 }
 
 // ─── DB: Synced pricing namespace ────────────────────────
@@ -358,13 +417,16 @@ export async function syncPricingFromSources(opts?: {
     const aggregated: PricingByProvider = {};
 
     for (const source of validSources) {
+      let transformed: PricingByProvider | null = null;
       if (source === "litellm") {
-        const raw = await fetchLiteLLMPricing();
-        const transformed = transformToOmniRoute(raw);
-        for (const [provider, models] of Object.entries(transformed)) {
-          if (!aggregated[provider]) aggregated[provider] = {};
-          Object.assign(aggregated[provider], models);
-        }
+        transformed = transformToOmniRoute(await fetchLiteLLMPricing());
+      } else if (source === "freetheai") {
+        transformed = transformFreeTheAiPrices(await fetchFreeTheAiPrices());
+      }
+      if (!transformed) continue;
+      for (const [provider, models] of Object.entries(transformed)) {
+        if (!aggregated[provider]) aggregated[provider] = {};
+        Object.assign(aggregated[provider], models);
       }
     }
 
