@@ -570,6 +570,10 @@ The response is the `DbHealthCheckResult` produced by `runDbHealthCheck()`
 
 The same payload is returned by the `omniroute_db_health_check` MCP tool.
 
+The check also runs at startup and every 6 hours. Except at startup on a database under 128 MiB,
+it runs in a child process and is stopped after 30 minutes. The log shows its start, database size,
+duration and any issue found. A backup restore is refused while a check is running.
+
 Run `PRAGMA integrity_check` to detect corruption:
 
 ```bash

@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 import { fork } from "node:child_process";
 import type { DbHealthCheckResult, PagerCorruptionNote } from "./healthCheck";
 
+/** The scan reads the whole file: minutes on a large database or a slow disk. */
+export const DB_WORKER_TIMEOUT_MS = 30 * 60_000;
+
 export interface DbHealthJob {
   filePath: string;
   autoRepair: boolean;
@@ -165,7 +168,7 @@ export async function runDbHealthInChild(
     const timer = setTimeout(() => {
       failure = new Error("Database health worker timed out");
       child.kill("SIGKILL");
-    }, options.timeoutMs ?? 120_000);
+    }, options.timeoutMs ?? DB_WORKER_TIMEOUT_MS);
     child.on("message", (message: unknown) => {
       if (isHealthResult(message) && message.autoRepair === job.autoRepair) result = message;
       else failure = new Error("Database health worker failed");

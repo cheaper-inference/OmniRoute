@@ -27,6 +27,7 @@ function loadCheck(skipEnv, authenticated = true) {
     AbortController,
     createDbHealthCoordinator,
     getPagerCorruption: () => null,
+    logDbHealthCheck: () => () => {},
     invalidateDbCache: () => {},
     path: { join: (...parts) => parts.join("/") },
     DB_BACKUPS_DIR: "/tmp/db_backups",

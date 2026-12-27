@@ -1,0 +1,1 @@
+- **fix(db):** The startup integrity check no longer freezes the server on a large SQLite database. From 128 MiB it runs in a child process after boot. Background health checks may take 30 minutes instead of 2, scan the file once instead of twice when they repair, and log their database size, duration and outcome.

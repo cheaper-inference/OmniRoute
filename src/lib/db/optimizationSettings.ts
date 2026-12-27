@@ -34,6 +34,24 @@ const AUTO_VACUUM_MODE_TO_PRAGMA: Record<AutoVacuumMode, number> = {
   INCREMENTAL: 2,
 };
 
+/** From this size on, a full-file scan can take minutes on a slow disk. */
+export const LARGE_DB_BYTES = 128 * 1024 * 1024;
+
+function getDbSizeBytes(db: SqliteDatabase): number {
+  return (
+    Number(db.pragma("page_count", { simple: true })) *
+    Number(db.pragma("page_size", { simple: true }))
+  );
+}
+
+export function isLargeDb(db: SqliteDatabase): boolean {
+  return getDbSizeBytes(db) >= LARGE_DB_BYTES;
+}
+
+export function formatDbSize(db: SqliteDatabase): string {
+  return `${(getDbSizeBytes(db) / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 const PRAGMA_TO_AUTO_VACUUM_MODE: Record<number, AutoVacuumMode> = {
   0: "NONE",
   1: "FULL",
