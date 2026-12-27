@@ -3,12 +3,12 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b88-r1",
+    "batchId": "b89",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b88-r1-dc32b3fce6cb",
-    "candidateSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
+    "candidateRef": "omni-queue/release-v3.8.57/b89-24c7dcf44ce6",
+    "candidateSha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
     "baseSha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
-    "treeSha": "9260fff11cb37a8ee5085e27f17406a56bbfdc8e",
+    "treeSha": "50a28e2a147b7bd06e3e1fd605d472ef23aa4de5",
     "prs": [
       {
         "n": 23424,
@@ -93,11 +93,95 @@
         "title": "refactor(dashboard): share translator label fallbacks across six components",
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T16:26:33Z"
+      },
+      {
+        "n": 23433,
+        "head": "d14270e5e2c4857f7f717214f840a956abbb8f16",
+        "title": "refactor(oauth): remove redundant regional provider default exports",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:26:40Z"
+      },
+      {
+        "n": 23435,
+        "head": "0f1e8105e7095ceefb8325323f63c9a44f3ca309",
+        "title": "refactor(dashboard): reuse the domain input for search filters",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:26:45Z"
+      },
+      {
+        "n": 23436,
+        "head": "fc682e4ff0cd615f932207c8057fd2b46b098c89",
+        "title": "refactor(oauth): remove unused callback timeout helper",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:26:51Z"
+      },
+      {
+        "n": 23437,
+        "head": "0ba2cb4f4e3ac47e6d1be9fc40cd453f5dd9b94c",
+        "title": "refactor(sse): share NanoGPT token and image quota parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:26:58Z"
+      },
+      {
+        "n": 23439,
+        "head": "d1a30efafa228b6922372f698ef73edb22491ad2",
+        "title": "refactor(memory): remove unused vault backend factory",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:08Z"
+      },
+      {
+        "n": 23440,
+        "head": "9955d549221d9b5c56fea774582a4fa7c04f73c4",
+        "title": "refactor: remove unused in-memory hook log reader",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:15Z"
+      },
+      {
+        "n": 23443,
+        "head": "b3eda00c46e16f86bbe85204a130d920324dbe77",
+        "title": "refactor(sse): share custom prompt suffix handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:21Z"
+      },
+      {
+        "n": 23445,
+        "head": "bb596352fb5f50b801f509dc6fee942e9e77fdfe",
+        "title": "refactor(dashboard): align batch file views and status handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:28Z"
+      },
+      {
+        "n": 23446,
+        "head": "74e1839752090ce6a1a6ac6bc38be05334027d29",
+        "title": "refactor: remove unused discovery network helper",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:33Z"
+      },
+      {
+        "n": 23447,
+        "head": "20fecd2e7d8ade6a295005a532a8e38e0440a5ce",
+        "title": "refactor(sse): simplify combo response text extraction",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:41Z"
+      },
+      {
+        "n": 23448,
+        "head": "41f2d3511b2604717769f5d34c75fa3ad3047967",
+        "title": "refactor(dashboard): reuse the webhook URL field in Slack and Discord forms",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:47Z"
+      },
+      {
+        "n": 23449,
+        "head": "da3c8b32ca4102abb3659222a3226a0ceeb8466e",
+        "title": "refactor: remove unused Telegram message editing helper",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:27:52Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-27T17:07:57.533Z",
-    "attempts": 1,
+    "startedAt": "2026-12-27T17:00:32.269Z",
+    "attempts": 0,
     "bisect": null,
     "stackBase": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
     "chainPrs": [
@@ -269,8 +353,7 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T16:16:45Z"
       }
-    ],
-    "timedOutRuns": 1
+    ]
   },
   "baseChecks": [
     {
@@ -3236,359 +3319,16 @@
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52142504413"
     }
   ],
-  "updatedAt": "2026-12-27T17:08:41.744Z",
+  "updatedAt": "2026-12-27T17:29:31.236Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T16:59:25.181Z",
-  "stack": [
+  "lastFullReadAt": "2026-12-27T17:28:54.263Z",
+  "abandoned": [
     {
-      "batchId": "b89",
-      "candidateRef": "omni-queue/release-v3.8.57/b89-24c7dcf44ce6",
-      "candidateSha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
-      "baseSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
-      "compareSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-      "treeSha": "50a28e2a147b7bd06e3e1fd605d472ef23aa4de5",
-      "prs": [
-        {
-          "n": 23433,
-          "head": "d14270e5e2c4857f7f717214f840a956abbb8f16",
-          "title": "refactor(oauth): remove redundant regional provider default exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:40Z"
-        },
-        {
-          "n": 23435,
-          "head": "0f1e8105e7095ceefb8325323f63c9a44f3ca309",
-          "title": "refactor(dashboard): reuse the domain input for search filters",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:45Z"
-        },
-        {
-          "n": 23436,
-          "head": "fc682e4ff0cd615f932207c8057fd2b46b098c89",
-          "title": "refactor(oauth): remove unused callback timeout helper",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:51Z"
-        },
-        {
-          "n": 23437,
-          "head": "0ba2cb4f4e3ac47e6d1be9fc40cd453f5dd9b94c",
-          "title": "refactor(sse): share NanoGPT token and image quota parsing",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:58Z"
-        },
-        {
-          "n": 23439,
-          "head": "d1a30efafa228b6922372f698ef73edb22491ad2",
-          "title": "refactor(memory): remove unused vault backend factory",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:08Z"
-        },
-        {
-          "n": 23440,
-          "head": "9955d549221d9b5c56fea774582a4fa7c04f73c4",
-          "title": "refactor: remove unused in-memory hook log reader",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:15Z"
-        },
-        {
-          "n": 23443,
-          "head": "b3eda00c46e16f86bbe85204a130d920324dbe77",
-          "title": "refactor(sse): share custom prompt suffix handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:21Z"
-        },
-        {
-          "n": 23445,
-          "head": "bb596352fb5f50b801f509dc6fee942e9e77fdfe",
-          "title": "refactor(dashboard): align batch file views and status handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:28Z"
-        },
-        {
-          "n": 23446,
-          "head": "74e1839752090ce6a1a6ac6bc38be05334027d29",
-          "title": "refactor: remove unused discovery network helper",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:33Z"
-        },
-        {
-          "n": 23447,
-          "head": "20fecd2e7d8ade6a295005a532a8e38e0440a5ce",
-          "title": "refactor(sse): simplify combo response text extraction",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:41Z"
-        },
-        {
-          "n": 23448,
-          "head": "41f2d3511b2604717769f5d34c75fa3ad3047967",
-          "title": "refactor(dashboard): reuse the webhook URL field in Slack and Discord forms",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:47Z"
-        },
-        {
-          "n": 23449,
-          "head": "da3c8b32ca4102abb3659222a3226a0ceeb8466e",
-          "title": "refactor: remove unused Telegram message editing helper",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:27:52Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 24283,
-          "head": "b153687850b95f8b7bfceff9e284b05f60078bd6",
-          "title": "fix(i18n): show API routes untranslated in every locale",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-27T15:44:38Z"
-        },
-        {
-          "n": 24285,
-          "head": "37092b64679251bb644d601b758614ba04040c57",
-          "title": "fix(dashboard): keep @ in credentials when bulk importing user:pass@host:port proxies",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-27T15:58:28Z"
-        },
-        {
-          "n": 24086,
-          "head": "0d509fa88bfc1d3d43c3b1a5fd9545cd684f9571",
-          "title": "fix(rerank): keep an explicit rerank provider_node baseUrl verbatim",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-27T16:03:28Z"
-        },
-        {
-          "n": 23384,
-          "head": "061239ffedd925aa91255d76f7794dac9508818c",
-          "title": "refactor(sse): simplify admission tool counting",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:09:33Z"
-        },
-        {
-          "n": 23385,
-          "head": "6db35513ad735f909a520fdb449bb3ab312c4d27",
-          "title": "refactor(api): reuse v1 JSON catch-all handlers for unknown API routes",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:09:44Z"
-        },
-        {
-          "n": 23386,
-          "head": "4ea1dc29bdd23e44ec7a17279fe4fcd67608dc8c",
-          "title": "refactor(api): remove unused Jina Reader and Search URL constants",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:09:53Z"
-        },
-        {
-          "n": 23387,
-          "head": "9253d64548b43345fbf2beec4f30b26cf457d99a",
-          "title": "refactor: remove unused Radar feed type aliases",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:10:05Z"
-        },
-        {
-          "n": 23388,
-          "head": "12424829919f08570ca735d0400ee610bf7f327e",
-          "title": "refactor(sse): separate file conversion from media dispatch",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:10:21Z"
-        },
-        {
-          "n": 23390,
-          "head": "9ad279728746c3a22ff808710bbab850ca8346b7",
-          "title": "refactor: drop unused log export destination predicate",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:10:32Z"
-        },
-        {
-          "n": 23392,
-          "head": "14c28135c7a86e8099184bcc6631d608234f12fc",
-          "title": "refactor: remove unused CodeGraph node interface",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:10:43Z"
-        },
-        {
-          "n": 23394,
-          "head": "1e0d740cd045ae564654b77f296798b84c05fee7",
-          "title": "refactor(dashboard): share backup controls for Cline and Kilo",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:10:53Z"
-        },
-        {
-          "n": 23399,
-          "head": "54a78aff8c478623417af36ac9392d06dddb7ab4",
-          "title": "refactor(sse): centralize token accounting for progressive aging",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:10:59Z"
-        },
-        {
-          "n": 23401,
-          "head": "fbbfe5291ca46f04e5047698c4385fa354cb2f5b",
-          "title": "refactor(skills): remove redundant catalog entry interface",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:11:10Z"
-        },
-        {
-          "n": 23402,
-          "head": "e813e4cf4bd1b19ac96a85043f6463a294723bf3",
-          "title": "refactor(dashboard): reuse CLI tool card configuration and trim exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:11:19Z"
-        },
-        {
-          "n": 23403,
-          "head": "4655dbe835d6a07c4427c0100f148b6f7fc68a79",
-          "title": "refactor(memory): remove duplicate embedding source union",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:11:31Z"
-        },
-        {
-          "n": 23404,
-          "head": "4793365f53e453f567cb6822e2658c8306e91957",
-          "title": "refactor(sse): isolate schema coverage in ionizer sampling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:15:00Z"
-        },
-        {
-          "n": 23405,
-          "head": "91186514c1e13c3e2b64614f955f637914e73007",
-          "title": "refactor(dashboard): reuse dismissal logic for three dashboard banners",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:15:13Z"
-        },
-        {
-          "n": 23407,
-          "head": "cd1300f6bdfef5d6edf523d6c9a2894ebdaf9817",
-          "title": "refactor(sse): simplify background task detection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:15:28Z"
-        },
-        {
-          "n": 23408,
-          "head": "8f0b63c015cf0aa9033046d667607239c05bbd94",
-          "title": "refactor: remove unused Obsidian client type aliases",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:15:42Z"
-        },
-        {
-          "n": 23409,
-          "head": "5bd5c5415ea6b33b07eb720433a11510ad6ebd9b",
-          "title": "refactor(dashboard): reuse the JSON request flow in six media examples",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:16:01Z"
-        },
-        {
-          "n": 23411,
-          "head": "d489ffccde52cd87966366dc21628d47ed57f47b",
-          "title": "refactor(sse): simplify transient retry decisions",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:16:13Z"
-        },
-        {
-          "n": 23412,
-          "head": "f5f3b01cfc6f83b097315433bece3abfa07ba636",
-          "title": "refactor(oauth): keep shared ZIP types in the JSON extractor",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:16:24Z"
-        },
-        {
-          "n": 23414,
-          "head": "4d9c8066e95900a4285cde076154b95422b855cc",
-          "title": "refactor(sse): simplify schema detection and CSV row decoding",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:16:34Z"
-        },
-        {
-          "n": 23418,
-          "head": "74bf6eb1cb7138a2ba82449f4562e8e24c83ef80",
-          "title": "refactor(sse): trim unused Video Bridge type exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:16:45Z"
-        },
-        {
-          "n": 23424,
-          "head": "c694dec6fe0e94a020441eecdcb8b81a721638e4",
-          "title": "refactor(sse): simplify quote-aware command segment selection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:17:03Z"
-        },
-        {
-          "n": 23425,
-          "head": "bfd2722094305ebcf805ed99f6efb524177734c9",
-          "title": "refactor: drop unused model discovery test helpers",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:17:14Z"
-        },
-        {
-          "n": 24264,
-          "head": "0d1e0ff4f4a4c58a81774e4d2b7a2f385f97b52d",
-          "title": "chore(lint): remove obsolete Adobe Firefly suppression",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-27T16:19:52Z"
-        },
-        {
-          "n": 24265,
-          "head": "be0d50766e3eb73d19e941601797cbe0b546f499",
-          "title": "fix(providers): drop MartLLM's Claude Sonnet 5 entry, no longer served",
-          "author": "al-global-tech",
-          "labeledAt": "2026-12-27T16:19:59Z"
-        },
-        {
-          "n": 24270,
-          "head": "ff987c523fba3c68915d5977275478d82fc66fd0",
-          "title": "feat(providers): use the prices FreeTheAi publishes in its model list",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-27T16:20:12Z"
-        },
-        {
-          "n": 24166,
-          "head": "e5a38a7b2b753398a8bd75b0715e816f08aab952",
-          "title": "feat(providers): minute-level expiry thresholds for banked reset auto-apply",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-27T16:20:22Z"
-        },
-        {
-          "n": 24106,
-          "head": "8a4020828011f80a08f6eb08bfcdbfaad21cecef",
-          "title": "fix(models): stop foreign provider-node prefixes leaking into a provider's catalog (#24104)",
-          "author": "mrnicholasbcarter-code",
-          "labeledAt": "2026-12-27T16:23:34Z"
-        },
-        {
-          "n": 24240,
-          "head": "adb08a2cb069cb6e95e16cb717fb1cb795bcffb2",
-          "title": "fix(codex): accept prerelease client versions for GPT-6.3 Astra",
-          "author": "drdixit",
-          "labeledAt": "2026-12-27T16:23:40Z"
-        },
-        {
-          "n": 24268,
-          "head": "1e72694f1c56f2f679657d443e470ebe947517e5",
-          "title": "fix(cli): apply capabilities.effort_tiers in Codex model catalog",
-          "author": "pcbeingused33",
-          "labeledAt": "2026-12-27T16:23:46Z"
-        },
-        {
-          "n": 23426,
-          "head": "bd5a0405768b4cacb683fbc9fd26b35aa2625ade",
-          "title": "refactor(sse): resolve model retirement from a single snapshot lookup",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:18Z"
-        },
-        {
-          "n": 23427,
-          "head": "44a1c1cdc8eac6e53db385b0ac4aabe6dfff5740",
-          "title": "refactor(dashboard): share feature flag update and reset handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:25Z"
-        },
-        {
-          "n": 23432,
-          "head": "639549c17b8a04a23077967732fee21d19d3748f",
-          "title": "refactor(dashboard): share translator label fallbacks across six components",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:33Z"
-        }
-      ],
-      "startedAt": "2026-12-27T17:00:32.269Z",
-      "status": "testing"
+      "batchId": "b88-r1",
+      "candidateRef": "omni-queue/release-v3.8.57/b88-r1-dc32b3fce6cb",
+      "candidateSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
+      "at": "2026-12-27T17:28:51.420Z",
+      "why": "b89 above it is green, it lands with it"
     }
   ]
 }
