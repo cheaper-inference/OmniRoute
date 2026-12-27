@@ -1079,7 +1079,7 @@ export class CodexExecutor extends BaseExecutor {
       if (collaborationAlias) {
         const respToRewrite = (httpResult as { response?: Response }).response;
         if (respToRewrite?.ok) {
-          (httpResult as { response: Response }).response = await rewriteCodexCollaborationResponse(
+          (httpResult as { response: Response }).response = rewriteCodexCollaborationResponse(
             respToRewrite,
             collaborationAlias,
             input.stream === true

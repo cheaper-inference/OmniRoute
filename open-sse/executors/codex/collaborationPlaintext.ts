@@ -17,6 +17,7 @@
 //      delivers the arguments in plain text (`ToolCall::direct_source`).
 
 import { plaintextCollaborationFields } from "../../translator/response/openai-responses/collaborationPlaintextMarker.ts";
+import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -32,6 +33,7 @@ const PLAINTEXT_COLLABORATION_TOOLS: ReadonlySet<string> = new Set([
 
 const ENABLED_ENV_VALUES: ReadonlySet<string> = new Set(["1", "true", "yes", "on"]);
 const SSE_BLOCK_SEP_RE = /\r?\n\r?\n/;
+const SSE_LINE_PREFIX_RE = /(^|\n)\s*(event|data):/m;
 
 function isPlainObject(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -94,6 +96,11 @@ function pickNonCollidingAlias(declaredNamespaces: ReadonlySet<string>): string 
   return `${FALLBACK_ALIAS_PREFIX}_${suffix}`;
 }
 
+function getRequestInputItems(input: unknown): unknown[] {
+  if (Array.isArray(input)) return input;
+  return isPlainObject(input) ? [input] : [];
+}
+
 /**
  * Determine the non-colliding wire alias namespace for a Codex request if the
  * opt-in flag is enabled and the request declares collaboration multi-agent
@@ -112,11 +119,9 @@ export function resolveCodexPlaintextCollaborationAlias(
   const state = { hasCollaborationTools: false };
 
   inspectToolList(body.tools, declaredNamespaces, state);
-  if (Array.isArray(body.input)) {
-    for (const item of body.input) {
-      if (isPlainObject(item) && item.type === "additional_tools") {
-        inspectToolList(item.tools, declaredNamespaces, state);
-      }
+  for (const item of getRequestInputItems(body.input)) {
+    if (isPlainObject(item) && item.type === "additional_tools") {
+      inspectToolList(item.tools, declaredNamespaces, state);
     }
   }
 
@@ -248,8 +253,10 @@ function rewriteInputItem(item: unknown, alias: string): unknown {
   return item;
 }
 
-function rewriteInputArray(input: unknown, alias: string): unknown {
-  if (!Array.isArray(input)) return input;
+function rewriteInput(input: unknown, alias: string): unknown {
+  if (!Array.isArray(input)) {
+    return rewriteInputItem(input, alias);
+  }
   let changed = false;
   const next = input.map((item) => {
     const rewritten = rewriteInputItem(item, alias);
@@ -274,7 +281,7 @@ export function rewriteCodexCollaborationRequest(
   const nextTools = rewriteToolDeclarations(body.tools, alias);
   if (nextTools !== body.tools) body.tools = nextTools;
 
-  const nextInput = rewriteInputArray(body.input, alias);
+  const nextInput = rewriteInput(body.input, alias);
   if (nextInput !== body.input) body.input = nextInput;
 
   if (body.tool_choice !== undefined) {
@@ -437,20 +444,63 @@ function rewriteSseResponseStream(response: Response, alias: string): Response {
   });
 }
 
-async function rewriteJsonResponseBody(response: Response, alias: string): Promise<Response> {
-  const rawText = await response.text();
-  let nextText = rawText;
+function rewriteBufferedSseText(rawText: string, alias: string): string {
+  if (!rawText.includes(alias)) return rawText;
+  const parts = rawText.split(/(\r?\n\r?\n)/);
+  let out = "";
+  for (let i = 0; i < parts.length; i += 2) {
+    const block = parts[i] + (parts[i + 1] ?? "");
+    if (block) out += rewriteSseBlock(block, alias);
+  }
+  return out;
+}
+
+function rewriteNonStreamingBodyText(rawText: string, alias: string): string {
   try {
     const rewritten = rewriteCodexCollaborationPayload(JSON.parse(rawText), alias);
-    if (rewritten.changed) {
-      nextText = JSON.stringify(rewritten.payload);
-    }
+    return rewritten.changed ? JSON.stringify(rewritten.payload) : rawText;
   } catch {
-    // Preserve non-JSON or malformed upstream bodies verbatim.
+    // Untyped non-streaming responses may carry buffered SSE frames (see
+    // nonStreamingResponseParse.ts); preserve non-JSON, non-SSE bodies verbatim.
+    return SSE_LINE_PREFIX_RE.test(rawText) ? rewriteBufferedSseText(rawText, alias) : rawText;
   }
+}
+
+function rewriteJsonResponseBody(response: Response, alias: string): Response {
+  const encoder = new TextEncoder();
+  const abort = new AbortController();
+  let started = false;
+  // Defer body consumption to pull() with highWaterMark=0 so the executor's
+  // response-start deadline only covers response arrival, native body handles
+  // (#7536) stay untouched until downstream reads, and OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES
+  // stays enforced before buffering/parsing JSON.
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        started = true;
+        try {
+          const rawText = await readResponseTextWithinCap(response, undefined, abort.signal);
+          const nextText = rewriteNonStreamingBodyText(rawText, alias);
+          if (nextText.length > 0) {
+            controller.enqueue(encoder.encode(nextText));
+          }
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
+      },
+      cancel(reason) {
+        abort.abort(reason);
+        if (!started) {
+          void response.body?.cancel(reason).catch(() => {});
+        }
+      },
+    },
+    { highWaterMark: 0 }
+  );
   const headers = new Headers(response.headers);
   headers.delete("content-length");
-  return new Response(nextText, {
+  return new Response(stream, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -462,20 +512,20 @@ async function rewriteJsonResponseBody(response: Response, alias: string): Promi
  * collaboration tool calls are restored to `namespace: "collaboration"` with
  * `encrypted_function_args: []` on the three plaintext-message tools.
  */
-export async function rewriteCodexCollaborationResponse(
+export function rewriteCodexCollaborationResponse(
   response: Response,
   alias: string | null,
   assumeSse = false
-): Promise<Response> {
+): Response {
   if (!alias || !response.ok) return response;
 
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   const isSse = contentType.includes("text/event-stream") || (assumeSse && contentType === "");
 
-  if (isSse && response.body) {
-    return rewriteSseResponseStream(response, alias);
+  if (isSse) {
+    return response.body ? rewriteSseResponseStream(response, alias) : response;
   }
-  if (contentType.includes("application/json")) {
+  if (contentType.includes("application/json") || (contentType === "" && !assumeSse)) {
     return rewriteJsonResponseBody(response, alias);
   }
   return response;

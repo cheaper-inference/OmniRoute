@@ -7,6 +7,10 @@ import assert from "node:assert/strict";
 
 const { CodexExecutor, __setCodexWebSocketTransportForTesting } =
   await import("../../open-sse/executors/codex.ts");
+const { NonStreamingResponseTooLargeError, readResponseTextWithinCap } =
+  await import("../../open-sse/utils/responseBodyCap.ts");
+const { rewriteCodexCollaborationRequest, rewriteCodexCollaborationResponse } =
+  await import("../../open-sse/executors/codex/collaborationPlaintext.ts");
 
 const ENV_KEY = "OMNIROUTE_CODEX_PLAINTEXT_COLLABORATION";
 
@@ -802,5 +806,275 @@ test("per-connection opt-out overrides global env var and allowed_tools tool_cho
     };
     assert.equal(choice.tools[0].namespace, "agents");
     assert.equal(choice.tools[1].namespace, "mcp__git");
+  });
+});
+
+test("object-valued input with additional_tools resolves alias and restores response (#24229)", async () => {
+  await withEnv("true", async () => {
+    const directBody: Record<string, unknown> = {
+      model: "gpt-6.1-sol",
+      input: {
+        type: "additional_tools",
+        tools: [makeCollaborationNamespace()],
+      },
+    };
+    assert.equal(rewriteCodexCollaborationRequest(directBody), "agents");
+    assert.equal(
+      ((directBody.input as Record<string, unknown>).tools as Array<Record<string, unknown>>)[0]
+        .name,
+      "agents"
+    );
+
+    const executor = new CodexExecutor();
+    const origFetch = globalThis.fetch;
+    let capturedBody: Record<string, unknown> | null = null;
+
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      capturedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      return new Response(
+        JSON.stringify({
+          id: "resp_obj_input",
+          object: "response",
+          status: "completed",
+          output: [
+            {
+              id: "fc_obj_1",
+              type: "function_call",
+              call_id: "call_obj_1",
+              namespace: "agents",
+              name: "spawn_agent",
+              arguments: '{"message":"from object input"}',
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }) as typeof fetch;
+
+    try {
+      const result = await executor.execute({
+        model: "gpt-6.1-sol",
+        body: {
+          _nativeCodexPassthrough: true,
+          model: "gpt-6.1-sol",
+          stream: false,
+          input: {
+            type: "additional_tools",
+            tools: [makeCollaborationNamespace()],
+          },
+        },
+        stream: false,
+        credentials: makeCodexCredentials(),
+      });
+
+      assert.ok(capturedBody);
+      const sentInput = capturedBody.input as Array<Record<string, unknown>>;
+      assert.equal((sentInput[0].tools as Array<Record<string, unknown>>)[0].name, "agents");
+
+      const json = (await result.response.json()) as {
+        output: Array<Record<string, unknown>>;
+      };
+      assert.equal(json.output[0].namespace, "collaboration");
+      assert.deepEqual(json.output[0].encrypted_function_args, []);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+});
+
+test("empty Content-Type non-streaming JSON and buffered SSE responses restore collaboration calls without touching body eagerly (#24229)", async () => {
+  await withEnv("true", async () => {
+    let bodyAccessed = 0;
+    const jsonPayload = JSON.stringify({
+      id: "resp_untyped_json",
+      object: "response",
+      status: "completed",
+      output: [
+        {
+          id: "fc_untyped",
+          type: "function_call",
+          call_id: "call_untyped",
+          namespace: "agents",
+          name: "send_message",
+          arguments: '{"target":"a1","message":"hello untyped"}',
+        },
+      ],
+    });
+    const encoder = new TextEncoder();
+    const nativeLikeResponse = {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers(),
+      bodyUsed: false,
+      get body() {
+        bodyAccessed += 1;
+        return new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(jsonPayload));
+            controller.close();
+          },
+        });
+      },
+      async text() {
+        throw new TypeError("Response body is already used");
+      },
+    } as unknown as Response;
+
+    const wrapped = rewriteCodexCollaborationResponse(nativeLikeResponse, "agents", false);
+    assert.equal(
+      bodyAccessed,
+      0,
+      "wrapping an empty-Content-Type non-streaming response must not touch response.body eagerly (#7536)"
+    );
+
+    const parsed = JSON.parse(await readResponseTextWithinCap(wrapped)) as {
+      output: Array<Record<string, unknown>>;
+    };
+    assert.equal(parsed.output[0].namespace, "collaboration");
+    assert.deepEqual(parsed.output[0].encrypted_function_args, []);
+
+    const untypedSse = new Response(
+      encoder.encode(
+        [
+          "event: response.output_item.done",
+          `data: ${JSON.stringify({
+            type: "response.output_item.done",
+            item: {
+              id: "fc_sse_untyped",
+              type: "function_call",
+              call_id: "call_sse_untyped",
+              namespace: "agents",
+              name: "followup_task",
+              arguments: '{"target":"a1","message":"untyped sse"}',
+            },
+          })}`,
+          "",
+          "",
+        ].join("\n")
+      ),
+      { status: 200 }
+    );
+    assert.equal(untypedSse.headers.get("content-type"), null);
+    const wrappedSse = rewriteCodexCollaborationResponse(untypedSse, "agents", false);
+    const sseText = await wrappedSse.text();
+    const dataLine = sseText.split("\n").find((line) => line.startsWith("data: "));
+    assert.ok(dataLine);
+    const event = JSON.parse(dataLine.slice("data: ".length)) as { item: Record<string, unknown> };
+    assert.equal(event.item.namespace, "collaboration");
+    assert.deepEqual(event.item.encrypted_function_args, []);
+  });
+});
+
+test("JSON response rewrite enforces OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES and cancels upstream (#24229)", async () => {
+  const prevCap = process.env.OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES;
+  process.env.OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES = "64";
+  try {
+    let upstreamCancelled = false;
+    const encoder = new TextEncoder();
+    const chunkedStream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(
+          encoder.encode(
+            JSON.stringify({
+              id: "resp_oversized",
+              output: [
+                {
+                  type: "function_call",
+                  namespace: "agents",
+                  name: "spawn_agent",
+                  arguments: JSON.stringify({ message: "x".repeat(200) }),
+                },
+              ],
+            })
+          )
+        );
+      },
+      cancel() {
+        upstreamCancelled = true;
+      },
+    });
+    const oversized = new Response(chunkedStream, {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const wrapped = rewriteCodexCollaborationResponse(oversized, "agents", false);
+    await assert.rejects(
+      () => readResponseTextWithinCap(wrapped),
+      (err: unknown) => err instanceof NonStreamingResponseTooLargeError
+    );
+    assert.equal(upstreamCancelled, true, "exceeding the byte cap must cancel the upstream stream");
+  } finally {
+    if (prevCap === undefined) delete process.env.OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES;
+    else process.env.OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES = prevCap;
+  }
+});
+
+test("execute() resolves on JSON headers without awaiting slow body download (#24229)", async () => {
+  await withEnv("true", async () => {
+    const executor = new CodexExecutor();
+    const origFetch = globalThis.fetch;
+    const encoder = new TextEncoder();
+    let releaseBody!: () => void;
+    const bodyGate = new Promise<void>((resolve) => {
+      releaseBody = resolve;
+    });
+
+    globalThis.fetch = (async () => {
+      const delayedStream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          await bodyGate;
+          controller.enqueue(
+            encoder.encode(
+              JSON.stringify({
+                id: "resp_delayed",
+                object: "response",
+                status: "completed",
+                output: [
+                  {
+                    id: "fc_delayed",
+                    type: "function_call",
+                    call_id: "call_delayed",
+                    namespace: "agents",
+                    name: "spawn_agent",
+                    arguments: '{"message":"delayed payload"}',
+                  },
+                ],
+              })
+            )
+          );
+          controller.close();
+        },
+      });
+      return new Response(delayedStream, {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    try {
+      const result = await Promise.race([
+        executor.execute({
+          model: "gpt-6.1-sol",
+          body: makeNativeRequest({ stream: false }),
+          stream: false,
+          credentials: makeCodexCredentials(),
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("execute() blocked waiting for JSON body")), 200)
+        ),
+      ]);
+
+      releaseBody();
+      const json = (await result.response.json()) as {
+        output: Array<Record<string, unknown>>;
+      };
+      assert.equal(json.output[0].namespace, "collaboration");
+      assert.deepEqual(json.output[0].encrypted_function_args, []);
+    } finally {
+      releaseBody?.();
+      globalThis.fetch = origFetch;
+    }
   });
 });
