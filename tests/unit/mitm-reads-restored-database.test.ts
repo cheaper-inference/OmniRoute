@@ -26,7 +26,19 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-mitm-restore-")
 const dbFile = path.join(dataDir, "storage.sqlite");
 const statsFile = path.join(dataDir, "mitm", "stats.json");
 const closedDnsFile = path.join(dataDir, "closed-dns.cjs");
-const TARGET_HOST = "daily-cloudcode-pa.googleapis.com";
+const ANTIGRAVITY = {
+  host: "daily-cloudcode-pa.googleapis.com",
+  path: "/v1beta/models/gemini-x:generateContent",
+  userAgent: "antigravity",
+  body: { model: "gemini-x", request: { contents: [{ role: "user" }] } },
+};
+// Without a mapping of its own, Claude Code uses the ones of Kiro: the proxy reads both agents.
+const CLAUDE_CODE = {
+  host: "api.anthropic.com",
+  path: "/v1/messages",
+  userAgent: "claude-cli/2.0",
+  body: { model: "claude-x", messages: [{ role: "user", content: "hi" }] },
+};
 
 const routedModels: string[] = [];
 let child: ChildProcess | null = null;
@@ -38,7 +50,7 @@ const router = http.createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on("data", (chunk: Buffer) => chunks.push(chunk));
   req.on("end", () => {
-    if (req.url === "/v1/antigravity") {
+    if (req.url === "/v1/antigravity" || req.url === "/v1/messages") {
       routedModels.push(JSON.parse(Buffer.concat(chunks).toString()).model);
     }
     res.writeHead(500).end("stub");
@@ -57,13 +69,25 @@ async function freePort(): Promise<number> {
   return port;
 }
 
+const TABLES = `
+  CREATE TABLE key_value (namespace TEXT, key TEXT, value TEXT);
+  CREATE TABLE agent_bridge_mappings (agent_id TEXT, source_model TEXT, target_model TEXT);`;
+
+function saveCopy(db: Database.Database, agent: string, model: string, target: string) {
+  const value = JSON.stringify({ [model]: target });
+  db.prepare("INSERT INTO key_value VALUES ('mitmAlias', ?, ?)").run(agent, value);
+}
+
+function saveOnScreen(db: Database.Database, agent: string, model: string, target: string) {
+  db.prepare("INSERT INTO agent_bridge_mappings VALUES (?, ?, ?)").run(agent, model, target);
+}
+
 function writeMapping(file: string, target: string) {
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
-  db.exec("CREATE TABLE key_value (namespace TEXT, key TEXT, value TEXT)");
-  db.prepare("INSERT INTO key_value VALUES ('mitmAlias', 'antigravity', ?)").run(
-    JSON.stringify({ "gemini-x": target })
-  );
+  db.exec(TABLES);
+  saveCopy(db, "antigravity", "gemini-x", target);
+  saveOnScreen(db, "kiro", "claude-x", target);
   db.close();
 }
 
@@ -99,23 +123,41 @@ async function startProxy(): Promise<number> {
   return proxyPort;
 }
 
-function chat(): Promise<void> {
+function chat(from = ANTIGRAVITY): Promise<void> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
         host: "127.0.0.1",
         port,
         method: "POST",
-        path: "/v1beta/models/gemini-x:generateContent",
-        headers: { host: TARGET_HOST, "content-type": "application/json" },
-        servername: TARGET_HOST,
+        path: from.path,
+        headers: {
+          host: from.host,
+          "content-type": "application/json",
+          "user-agent": from.userAgent,
+        },
+        servername: from.host,
         ca: fs.readFileSync(path.join(dataDir, "mitm", "ca.crt")),
         agent: false,
       },
       (res) => void res.resume().on("end", resolve)
     );
     req.on("error", reject);
-    req.end(JSON.stringify({ model: "gemini-x", request: { contents: [{ role: "user" }] } }));
+    req.end(JSON.stringify(from.body));
+  });
+}
+
+/** The database files that the proxy process has open now, also the ones already deleted. */
+function openDatabaseFiles(): string[] {
+  const fds = `/proc/${child!.pid}/fd`;
+  const databasePath = path.join(fs.realpathSync(dataDir), "storage.sqlite");
+  return fs.readdirSync(fds).flatMap((fd) => {
+    try {
+      const file = fs.readlinkSync(path.join(fds, fd));
+      return file.startsWith(databasePath) ? [path.basename(file)] : [];
+    } catch {
+      return []; // Closed between the two calls.
+    }
   });
 }
 
@@ -129,10 +171,11 @@ test.after(async () => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-// Reads the mappings the way the proxy does, from `rows`, until the test makes the database fail.
-function mappingReader(rows: Record<string, string>) {
+// Reads the mappings the way the proxy does, until the test makes the database fail.
+function databaseReader(db: unknown) {
   const lastMappings = new Map();
   const reader = {
+    db,
     readable: true,
     target: (model: string, agentId: string): string | undefined =>
       routing.resolveMappedOverride(model, agentId, {
@@ -142,18 +185,48 @@ function mappingReader(rows: Record<string, string>) {
         lastMappings,
         getSqliteDb: () => {
           if (!reader.readable) throw new Error("unable to open database file");
-          return { prepare: () => ({ get: (key: string) => rows[key] && { value: rows[key] } }) };
+          return reader.db;
         },
       })?.model,
   };
   return reader;
 }
 
+const mappingReader = (rows: Record<string, string>) =>
+  databaseReader({
+    prepare: () => ({ get: (key: string) => rows[key] && { value: rows[key] } }),
+  });
+
+function memoryDatabase(t: test.TestContext, tables = TABLES) {
+  const db = new Database(":memory:");
+  t.after(() => db.close());
+  db.exec(tables);
+  return db;
+}
+
 test.before(async () => {
   fs.mkdirSync(path.join(dataDir, "mitm"), { recursive: true });
   writeMapping(dbFile, "openai/before-restore");
+  const targets = [{ id: "kiro", hosts: [CLAUDE_CODE.host] }];
+  fs.writeFileSync(path.join(dataDir, "mitm", "targets.json"), JSON.stringify({ targets }));
   port = await startProxy();
 });
+
+test.beforeEach(() => {
+  routedModels.length = 0;
+});
+
+test(
+  "the proxy leaves no database file open after a chat",
+  { skip: process.platform !== "linux" && "reads /proc" },
+  async () => {
+    await chat();
+    assert.deepEqual(openDatabaseFiles(), []);
+    await chat(CLAUDE_CODE);
+    assert.deepEqual(openDatabaseFiles(), []);
+    assert.deepEqual(routedModels, Array(2).fill("openai/before-restore"));
+  }
+);
 
 test("the proxy uses the mappings of a database that was replaced under it", async () => {
   await chat();
@@ -170,18 +243,24 @@ test("the proxy uses the mappings of a database that was replaced under it", asy
 
 test("the proxy keeps the last mappings while the database cannot be opened", async () => {
   // If the last mappings were lost, this old file would answer, so no request leaves this machine.
-  const legacy = { mitmAlias: { antigravity: { "gemini-x": "openai/legacy-file" } } };
+  const legacy = {
+    mitmAlias: {
+      antigravity: { "gemini-x": "openai/legacy-file" },
+      kiro: { "claude-x": "openai/legacy-file" },
+    },
+  };
   fs.writeFileSync(path.join(dataDir, "db.json"), JSON.stringify(legacy));
-  routedModels.length = 0;
   await chat();
+  await chat(CLAUDE_CODE);
 
   // A folder in the place of the file makes every open fail.
   fs.renameSync(dbFile, `${dbFile}.away`);
   fs.mkdirSync(dbFile);
   await chat();
   await chat();
+  await chat(CLAUDE_CODE);
 
-  assert.deepEqual(routedModels, Array(3).fill("openai/after-restore"));
+  assert.deepEqual(routedModels, Array(5).fill("openai/after-restore"));
   const notices = proxyErrors.split("\n").filter((line) => line.includes("model mappings"));
   assert.equal(notices.length, 1, "one line for the whole failure, not one for each request");
   assert.equal(proxyErrors.includes(dataDir), false, "the log must not show the database path");
@@ -209,4 +288,49 @@ test("the last mappings of one agent or model are not used for another", () => {
   assert.equal(reader.target("gemini-x", "antigravity"), "openai/saved");
   assert.equal(reader.target("gemini-y", "antigravity"), undefined);
   assert.equal(reader.target("gemini-x", "kiro"), undefined);
+});
+
+test("the mappings saved on the Agent Bridge screen outlive a failed read too", (t) => {
+  const db = memoryDatabase(t);
+  saveCopy(db, "codex", "gpt-x", "openai/copy");
+  saveOnScreen(db, "codex", "gpt-x", "openai/screen");
+  saveOnScreen(db, "kiro", "claude-x", "openai/kiro-screen");
+  const reader = databaseReader(db);
+  const targets = () => [reader.target("gpt-x", "codex"), reader.target("claude-x", "claude-code")];
+  const saved = ["openai/screen", "openai/kiro-screen"];
+  assert.deepEqual(targets(), saved);
+
+  reader.readable = false;
+  assert.deepEqual(targets(), saved);
+
+  // A file that has no tables yet says nothing about the mappings.
+  reader.readable = true;
+  reader.db = memoryDatabase(t, "");
+  assert.deepEqual(targets(), saved);
+});
+
+test("a mapping deleted on the Agent Bridge screen is forgotten", (t) => {
+  const db = memoryDatabase(t);
+  saveCopy(db, "codex", "gpt-x", "openai/copy");
+  saveOnScreen(db, "codex", "gpt-x", "openai/screen");
+  const reader = databaseReader(db);
+  assert.equal(reader.target("gpt-x", "codex"), "openai/screen");
+
+  db.exec("DELETE FROM agent_bridge_mappings");
+  assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
+  reader.readable = false;
+  assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
+});
+
+test("a restored database from before the Agent Bridge has no mapping on that screen", (t) => {
+  const db = memoryDatabase(t);
+  saveCopy(db, "codex", "gpt-x", "openai/copy");
+  saveOnScreen(db, "codex", "gpt-x", "openai/screen");
+  const reader = databaseReader(db);
+  assert.equal(reader.target("gpt-x", "codex"), "openai/screen");
+
+  db.exec("DROP TABLE agent_bridge_mappings");
+  assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
+  reader.readable = false;
+  assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
 });

@@ -112,8 +112,9 @@ function resolveMappedOverride(model, agentId, deps) {
   if (!model) return null;
 
   const config = getAgentRouteConfig(agentId);
-  const saved = savedMappings(config.aliasKey, deps.getSqliteDb);
-  const copy = new Map(Object.entries(readAliasMappings(config, deps)));
+  const rows = readAgentRows(config.aliasKey, deps);
+  const saved = new Map(rows.saved.map((row) => [row.source_model, row.target_model]));
+  const copy = new Map(Object.entries(parseAliasMappings(rows.copy, config, deps)));
   // The Kiro card used to be the only one that worked for Claude Code. It still applies while the
   // Claude Code card has no mapping at all.
   const hasTarget = saved.size || [...copy.values()].some((alias) => alias.model);
@@ -125,67 +126,60 @@ function resolveMappedOverride(model, agentId, deps) {
   return target ? { ...alias, model: target } : alias;
 }
 
-// Without the rows that have no target yet: the setup wizard saves the models it detects that way.
-function savedMappings(agentId, getSqliteDb) {
-  try {
-    const rows = getSqliteDb()
-      ?.prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
-      .all(agentId)
-      .filter((row) => row.target_model.trim());
-    return new Map(rows?.map((row) => [row.source_model, row.target_model]));
-  } catch {
-    // A database from before migration 080 has no such table.
-    return new Map();
-  }
-}
-
-// The agent's saved row, null when there is none, or undefined when the database could not be opened
-// or read.
-function readAliasRow(getSqliteDb, aliasKey) {
+// What the database has for one agent: `copy`, its "mitmAlias" value ("" when it has none), and
+// `saved`, its rows from the Agent Bridge screen. A field that could not be read is left out.
+function queryAgentRows(agentId, getSqliteDb) {
+  const rows = {};
   try {
     const db = getSqliteDb();
-    if (!db) return undefined;
-    const row = db
+    if (!db) return rows;
+    const copy = db
       .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
-      .get(aliasKey);
-    return row || null;
+      .get(agentId);
+    rows.copy = copy?.value ?? "";
+    // A database from before migration 080 has no such table.
+    const hasTable = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE name = 'agent_bridge_mappings'")
+      .get();
+    const saved = hasTable
+      ? db
+          .prepare(
+            "SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?"
+          )
+          .all(agentId)
+      : [];
+    // Without the rows that have no target yet: the setup wizard saves the models it detects that way.
+    rows.saved = saved.filter((row) => row.target_model.trim());
   } catch {
-    return undefined;
+    // The caller uses the last rows it read.
   }
+  return rows;
 }
 
-// The agent's mappings from the database, or null when it has none there. While the database cannot
-// be read (a restore is replacing it, for example), these are the mappings of the last good read:
-// `lastMappings` keeps them for each agent. A row that is gone means the user deleted the mappings.
-function readSavedMappings(aliasKey, { getSqliteDb, aliasConfigShim, lastMappings }) {
-  const row = readAliasRow(getSqliteDb, aliasKey);
+let failureReported = false;
 
-  if (row === undefined) {
-    const last = lastMappings?.get(aliasKey);
-    if (!last) return null;
-    if (!last.reported) {
-      last.reported = true;
-      console.warn("[MITM] Could not read the saved model mappings. Using the last ones read.");
-    }
-    return last.mappings;
+// While the database cannot be read (a restore is replacing it, for example), these are the rows of
+// the last good read: `lastMappings` keeps them for each agent. Rows that are gone in a good read
+// were deleted by the user.
+function readAgentRows(agentId, { getSqliteDb, lastMappings }) {
+  const { saved, copy } = queryAgentRows(agentId, getSqliteDb);
+  const last = lastMappings?.get(agentId);
+  if (saved && copy !== undefined) {
+    failureReported = false;
+    lastMappings?.set(agentId, { saved, copy });
+  } else if (last && !failureReported) {
+    failureReported = true;
+    console.warn("[MITM] Could not read the saved model mappings. Using the last ones read.");
   }
+  return { saved: saved ?? last?.saved ?? [], copy: copy ?? last?.copy ?? "" };
+}
 
-  lastMappings?.delete(aliasKey);
-  if (!row) return null;
+function parseAliasMappings(copy, config, { fs, dbFile, aliasConfigShim }) {
   try {
-    const mappings = aliasConfigShim.normalizeAliasMappings(JSON.parse(row.value));
-    lastMappings?.set(aliasKey, { mappings, reported: false });
-    return mappings;
+    if (copy) return aliasConfigShim.normalizeAliasMappings(JSON.parse(copy));
   } catch {
-    return null; // Malformed value: fall through to the JSON fallback.
+    // Fall through to JSON fallback.
   }
-}
-
-function readAliasMappings(config, deps) {
-  const { fs, dbFile, aliasConfigShim } = deps;
-
-  const saved = readSavedMappings(config.aliasKey, deps);
-  if (saved) return saved;
 
   try {
     if (fs.existsSync(dbFile)) {

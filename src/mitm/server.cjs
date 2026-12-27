@@ -420,8 +420,8 @@ function openSqliteDb() {
   return null;
 }
 
-// Agent alias key -> the mappings of the last good read, for the moments when the database cannot
-// be opened. It stays empty in a process without better-sqlite3.
+// Agent alias key -> its rows of the last good read, for the moments when the database cannot be
+// opened. It stays empty in a process without better-sqlite3.
 const lastMappings = new Map();
 
 /**
@@ -434,12 +434,13 @@ const lastMappings = new Map();
  * on other systems it keeps reading the file that the restore replaced (#23817).
  */
 function getMappedOverride(model, agentId = "antigravity") {
-  let db = null;
+  let db;
   try {
     return standaloneRoutingShim.resolveMappedOverride(model, agentId, {
       fs,
       dbFile: DB_FILE,
-      getSqliteDb: () => (db = openSqliteDb()),
+      // One connection for the whole request: Claude Code can also need the mappings of Kiro.
+      getSqliteDb: () => (db === undefined ? (db = openSqliteDb()) : db),
       aliasConfigShim,
       lastMappings,
     });
