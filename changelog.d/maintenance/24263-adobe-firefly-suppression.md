@@ -1,0 +1,1 @@
+- **chore(lint):** Remove the obsolete Adobe Firefly unused-variable suppression so strict local lint passes ([#24263](https://github.com/cheaper-inference/OmniRoute/issues/24263)) — thanks @fabioKoruja00
