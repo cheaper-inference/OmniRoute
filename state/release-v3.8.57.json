@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-26T23:34:45Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-26T23:35:49.753Z",
     "attempts": 0,
     "bisect": null,
@@ -33,7 +33,8 @@
         "Gate / CI",
         "Unit Tests (5/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -120,26 +121,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T23:53:52.317Z",
-      "type": "checks-green",
-      "batchId": "b28",
-      "prs": [
-        24053,
-        23832,
-        24088,
-        24127,
-        24073,
-        24087,
-        24092,
-        24093,
-        24094,
-        24096,
-        24064
-      ],
-      "sha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51867007568"
-    },
     {
       "at": "2026-12-25T23:54:39.512Z",
       "type": "land-blessed",
@@ -3154,9 +3135,29 @@
       "sha": "0097aaba136878fa2e50ea8a44d9a58b9b8ec541",
       "detail": "re-running the failed jobs of b78 once (Gate / CI, Unit Tests (5/16)) before dequeuing #24252",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52028450169"
+    },
+    {
+      "at": "2026-12-27T00:20:57.325Z",
+      "type": "checks-green",
+      "batchId": "b78",
+      "prs": [
+        24252
+      ],
+      "sha": "0097aaba136878fa2e50ea8a44d9a58b9b8ec541",
+      "detail": "green after re-running Gate / CI, Unit Tests (5/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52030708670"
     }
   ],
-  "updatedAt": "2026-12-27T00:00:41.783Z",
+  "updatedAt": "2026-12-27T00:21:13.720Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-27T00:00:36.083Z"
+  "lastFullReadAt": "2026-12-27T00:00:36.083Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-27T00:21:13.720Z"
+  }
 }
