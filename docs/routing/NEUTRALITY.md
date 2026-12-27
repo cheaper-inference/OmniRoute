@@ -41,7 +41,7 @@ OmniRoute's sponsors are Kimi (Moonshot AI) and Cheaper Inference. Sponsorship c
 ## Cost ranking
 
 - The cost factor uses prices stored in the repository. The Cheaper Inference tables state their source and capture date in a comment (`src/shared/constants/pricing/inference-hosts.ts`).
-- Stored prices update automatically only when you set `PRICING_SYNC_ENABLED=true` (`src/lib/pricingSync.ts`).
+- Stored prices update automatically when you set `PRICING_SYNC_ENABLED=true` (`src/lib/pricingSync.ts`). A provider whose registry entry sets `catalogPricing` also updates its own prices with each model sync (`src/lib/db/models/syncedCatalogPricing.ts`).
 - Stored prices can be out of date, and capture dates differ between providers.
 - OmniRoute compares only the providers you connected. Routing inside the Cheaper Inference marketplace happens in that service, outside OmniRoute.
 

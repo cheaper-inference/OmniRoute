@@ -9,6 +9,7 @@ import {
   getResolvedModelContextOverride,
   isNonChatCatalogSurface,
 } from "@/lib/modelCapabilities";
+import { getSyncedCatalogModelPricing } from "@/lib/db/models/syncedCatalogPricing";
 import { getModelCapabilityOverride } from "@/lib/db/modelCapabilityOverrides";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import {
@@ -460,7 +461,15 @@ function resolveBaseCatalogPricing(
   model: string,
   snapshot?: CatalogEnrichmentSnapshot
 ): Record<string, number> | null {
-  // Prefer models.dev synced pricing when present; fall back to hardcoded defaults.
+  // The provider's own published price first, as in db/settings/pricing.ts::getPricing().
+  try {
+    const published = getSyncedCatalogModelPricing(provider, model);
+    if (published) return { ...published };
+  } catch {
+    // pricing lookup must never break catalog assembly
+  }
+
+  // Then models.dev synced pricing when present; fall back to hardcoded defaults.
   try {
     const modelsDev = (
       snapshot ? snapshot.modelsDevPricing || {} : getModelsDevPricing()

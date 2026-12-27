@@ -1,12 +1,14 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { mergeKimiPricingTables, normalizeKimiPricingLayer } from "../../kimiPricing";
 /**
- * db/settings/pricing.ts — Pricing data CRUD (user overrides, LiteLLM sync, models.dev sync).
+ * db/settings/pricing.ts — Pricing data CRUD (user overrides, LiteLLM sync, models.dev sync,
+ * prices from the providers' own model lists).
  */
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
 import { invalidateDbCache, pricingCache, registerDbReadCacheLoaders } from "../cacheInvalidation";
+import { getSyncedCatalogPricing } from "../models/syncedCatalogPricing";
 import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
@@ -19,7 +21,7 @@ import {
 
 type PricingModels = Record<string, JsonRecord>;
 type PricingByProvider = Record<string, PricingModels>;
-export type PricingSource = "default" | "litellm" | "modelsDev" | "user";
+export type PricingSource = "default" | "litellm" | "modelsDev" | "catalog" | "user";
 export type PricingSourceMap = Record<string, Record<string, PricingSource>>;
 
 async function touchPricing(): Promise<void> {
@@ -76,19 +78,28 @@ function mergePricingLayers(layers: PricingByProvider[]): PricingByProvider {
   return mergedPricing;
 }
 
-function buildPricingSourceMap(layers: {
+interface PricingLayers {
   defaults: PricingByProvider;
   litellm: PricingByProvider;
   modelsDev: PricingByProvider;
+  catalog: PricingByProvider;
   user: PricingByProvider;
-}): PricingSourceMap {
-  const sourceMap: PricingSourceMap = {};
-  const mergedPricing = mergePricingLayers([
+}
+
+/** defaults → LiteLLM → models.dev → provider catalog → user; each layer overrides the previous. */
+function mergeLayers(layers: PricingLayers): PricingByProvider {
+  return mergePricingLayers([
     layers.defaults,
     layers.litellm,
     layers.modelsDev,
+    layers.catalog,
     layers.user,
   ]);
+}
+
+function buildPricingSourceMap(layers: PricingLayers): PricingSourceMap {
+  const sourceMap: PricingSourceMap = {};
+  const mergedPricing = mergeLayers(layers);
 
   for (const [provider, models] of Object.entries(mergedPricing)) {
     sourceMap[provider] = {};
@@ -96,6 +107,8 @@ function buildPricingSourceMap(layers: {
     for (const model of Object.keys(models)) {
       if (layers.user[provider]?.[model]) {
         sourceMap[provider][model] = "user";
+      } else if (layers.catalog[provider]?.[model]) {
+        sourceMap[provider][model] = "catalog";
       } else if (layers.modelsDev[provider]?.[model]) {
         sourceMap[provider][model] = "modelsDev";
       } else if (layers.litellm[provider]?.[model]) {
@@ -109,7 +122,7 @@ function buildPricingSourceMap(layers: {
   return sourceMap;
 }
 
-async function getPricingLayers() {
+async function getPricingLayers(): Promise<PricingLayers> {
   const db = getDbInstance();
 
   // Layer 1: Hardcoded defaults (lowest priority)
@@ -120,6 +133,7 @@ async function getPricingLayers() {
     defaults: normalizeKimiPricingLayer(getDefaultPricing()),
     litellm: normalizeKimiPricingLayer(litellm),
     modelsDev: normalizeKimiPricingLayer(readPricingNamespace(db, "models_dev_pricing")),
+    catalog: getSyncedCatalogPricing() as unknown as PricingByProvider,
     user: normalizeKimiPricingLayer(readPricingNamespace(db, "pricing")),
   };
 }
@@ -130,9 +144,7 @@ registerDbReadCacheLoaders({
 });
 
 export async function getPricing() {
-  const layers = await getPricingLayers();
-  // Merge: defaults → LiteLLM → models.dev → user (each layer overrides the previous)
-  return mergePricingLayers([layers.defaults, layers.litellm, layers.modelsDev, layers.user]);
+  return mergeLayers(await getPricingLayers());
 }
 
 export async function getPricingWithSources(): Promise<{
@@ -141,7 +153,7 @@ export async function getPricingWithSources(): Promise<{
 }> {
   const layers = await getPricingLayers();
   return {
-    pricing: mergePricingLayers([layers.defaults, layers.litellm, layers.modelsDev, layers.user]),
+    pricing: mergeLayers(layers),
     sourceMap: buildPricingSourceMap(layers),
   };
 }
