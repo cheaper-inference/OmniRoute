@@ -310,10 +310,7 @@ describe("buildCodexModelCatalog", () => {
       ],
     });
     const catalogBundled: CodexModelCatalog = {
-      models: [
-        ...bundled.models.filter((m) => m.slug !== "gpt-5.5"),
-        templateWithLevels,
-      ],
+      models: [...bundled.models.filter((m) => m.slug !== "gpt-5.5"), templateWithLevels],
     };
     const inputs = readCatalogChatModels({
       data: [
@@ -343,7 +340,7 @@ describe("buildCodexModelCatalog", () => {
     );
     assert.equal(sonnetLevels.find((l) => l.effort === "medium")?.description, "Balanced");
     assert.ok(sonnetLevels.find((l) => l.effort === "max")?.description);
-    assert.equal(sonnet.default_reasoning_level, "medium");
+    assert.equal(sonnet.default_reasoning_level, "max");
 
     const noTiers = bySlug(catalog, "claude/claude-no-tiers");
     assert.deepEqual(
@@ -355,6 +352,55 @@ describe("buildCodexModelCatalog", () => {
     assert.deepEqual(
       (codexModel.supported_reasoning_levels as Array<{ effort: string }>).map((l) => l.effort),
       ["low", "medium", "high", "xhigh"]
+    );
+  });
+
+  it("picks the next level above template default, avoids none unless sole tier, and guards built-in description keys", () => {
+    const templateMedium = entry("gpt-5.5", {
+      priority: 12,
+      default_reasoning_level: "medium",
+      supported_reasoning_levels: [
+        { effort: "low", description: "Fast" },
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Deep" },
+      ],
+    });
+    const catalogBundled: CodexModelCatalog = {
+      models: [...bundled.models.filter((m) => m.slug !== "gpt-5.5"), templateMedium],
+    };
+    const inputs = readCatalogChatModels({
+      data: [
+        {
+          id: "deepseek/deepseek-v4-pro",
+          capabilities: { effort_tiers: ["none", "low", "high", "max"] },
+        },
+        {
+          id: "deepseek/no-medium",
+          capabilities: { effort_tiers: ["low", "high", "max"] },
+        },
+        {
+          id: "deepseek/none-only",
+          capabilities: { effort_tiers: ["none"] },
+        },
+        {
+          id: "deepseek/proto-tier",
+          capabilities: { effort_tiers: ["toString", "high"] },
+        },
+      ],
+    });
+    const catalog = buildCodexModelCatalog(catalogBundled, inputs);
+
+    assert.equal(bySlug(catalog, "deepseek/deepseek-v4-pro").default_reasoning_level, "high");
+    assert.equal(bySlug(catalog, "deepseek/no-medium").default_reasoning_level, "high");
+    assert.equal(bySlug(catalog, "deepseek/none-only").default_reasoning_level, "none");
+
+    const protoLevels = bySlug(catalog, "deepseek/proto-tier").supported_reasoning_levels as Array<{
+      effort: string;
+      description: string;
+    }>;
+    assert.equal(
+      protoLevels.find((l) => l.effort === "toString")?.description,
+      "toString reasoning effort"
     );
   });
 });

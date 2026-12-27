@@ -21,6 +21,8 @@ const CODE_MODE_OVERRIDES = {
   experimental_supported_tools: [],
 };
 
+const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
 const DEFAULT_EFFORT_DESCRIPTIONS: Record<string, string> = {
   none: "No additional reasoning",
   minimal: "Minimal reasoning for quick responses",
@@ -109,7 +111,8 @@ function applyCatalogProfile(
 ) {
   const { entry, matched, isAstra } = choice;
   const source = typeof raw === "object" ? raw : null;
-  if (!isAstra) return applyModelCapabilities(entry, matched, model.contextLength, source, override);
+  if (!isAstra)
+    return applyModelCapabilities(entry, matched, model.contextLength, source, override);
   applyAstraEfforts(entry, source);
   applyAstraSpeed(entry, source);
   applyAstraContext(entry, source, model, override);
@@ -132,6 +135,27 @@ function readEffortTiers(source: CatalogListEntry | null): string[] {
   return tiers;
 }
 
+function pickDefaultEffort(tiers: string[], templateDefault: string): string {
+  const nonNone = tiers.filter((tier) => tier !== "none");
+  if (!nonNone.length) return tiers[0];
+
+  const templateRank = EFFORT_ORDER.indexOf(templateDefault);
+  if (templateRank >= 0) {
+    let bestAbove: string | null = null;
+    let bestRank = Infinity;
+    for (const tier of nonNone) {
+      const rank = EFFORT_ORDER.indexOf(tier);
+      if (rank > templateRank && rank < bestRank) {
+        bestRank = rank;
+        bestAbove = tier;
+      }
+    }
+    if (bestAbove) return bestAbove;
+  }
+
+  return nonNone.includes("medium") ? "medium" : nonNone[0];
+}
+
 function applyModelEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
   const tiers = readEffortTiers(source);
   if (!tiers.length) return;
@@ -150,7 +174,9 @@ function applyModelEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | 
     (effort) =>
       existing.get(effort) ?? {
         effort,
-        description: DEFAULT_EFFORT_DESCRIPTIONS[effort] ?? `${effort} reasoning effort`,
+        description: Object.hasOwn(DEFAULT_EFFORT_DESCRIPTIONS, effort)
+          ? DEFAULT_EFFORT_DESCRIPTIONS[effort]
+          : `${effort} reasoning effort`,
       }
   );
 
@@ -158,7 +184,7 @@ function applyModelEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | 
     typeof entry.default_reasoning_level === "string" &&
     !tiers.includes(entry.default_reasoning_level)
   ) {
-    entry.default_reasoning_level = tiers.includes("medium") ? "medium" : tiers[0];
+    entry.default_reasoning_level = pickDefaultEffort(tiers, entry.default_reasoning_level);
   }
 }
 
