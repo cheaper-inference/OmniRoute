@@ -160,6 +160,24 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       apiKeyUrl: "https://lunomi.io/keys",
     },
   },
+  ainestra: {
+    id: "ainestra",
+    serviceKinds: ["llm"],
+    alias: "ainestra",
+    name: "Ainestra Cloud",
+    icon: "router",
+    color: "#0EA5E9",
+    textIcon: "AC",
+    website: "https://ainestracloud.com",
+    passthroughModels: true,
+    authHint:
+      "Create an API key at https://api.ainestracloud.com, then paste it here as a Bearer token.",
+    apiHint:
+      "Pay-as-you-go multi-model AI gateway at https://api.ainestracloud.com/v1 supporting /chat/completions, /responses, /messages, and authenticated /v1/models discovery (including multi-group <route_slug>/<model> IDs).",
+    notice: {
+      apiKeyUrl: "https://api.ainestracloud.com",
+    },
+  },
   "command-code": {
     id: "command-code",
     serviceKinds: ["llm"],

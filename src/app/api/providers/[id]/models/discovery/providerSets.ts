@@ -158,6 +158,10 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // Pareto Inference serves its catalog from a public /v1/models; live discovery picks up
   // new models without a release, and the registry seed stays as the offline fallback.
   "pareto",
+  // Ainestra Cloud exposes a key-scoped GET https://api.ainestracloud.com/v1/models catalog
+  // (401 without a valid key) returning single-group and multi-group `<route_slug>/<model>`
+  // IDs; the registry seed stays as the offline fallback.
+  "ainestra",
 ]);
 
 export function isNamedOpenAIStyleProvider(provider: string): boolean {

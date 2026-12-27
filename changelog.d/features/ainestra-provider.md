@@ -1,0 +1,1 @@
+- **feat(providers):** Add Ainestra Cloud as a built-in API-key gateway provider with OpenAI Chat, Responses, Anthropic Messages, and authenticated `/v1/models` discovery.
