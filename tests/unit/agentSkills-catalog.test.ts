@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import type { AgentSkill } from "../../src/lib/agentSkills/types.ts";
+
 // Dynamic imports to pick up ESM modules with tsx
 const {
   getCatalog,
@@ -127,6 +129,13 @@ test("cli skills have area matching CLI_SKILL_IDS derived IDs", () => {
 });
 
 // ─── getSkillById ─────────────────────────────────────────────────────────────
+
+test("lookup by ID preserves the full catalog entry for every skill", () => {
+  const catalog: AgentSkill[] = getCatalog();
+  for (const skill of catalog) {
+    assert.deepEqual(getSkillById(skill.id), skill, skill.id);
+  }
+});
 
 test("getSkillById('omni-providers') returns the omni-providers entry", () => {
   const skill = getSkillById("omni-providers");

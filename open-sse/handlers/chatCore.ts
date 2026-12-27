@@ -153,7 +153,10 @@ import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { claudeEffortRemap } from "../translator/request/openai-to-claude/thinkingConfig.ts";
-import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
+import {
+  collectCustomToolNamesForSourceFormat,
+  collectToolSearchToolNamesForSourceFormat,
+} from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
 import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
@@ -878,7 +881,8 @@ async function handleChatCoreInner({
         cpaAuthIndex: readCpaAuthIndex(providerResponse),
         agentContext,
         aggregate: aggregate ?? undefined,
-      })
+      }),
+      { deduplicate: false }
     ).catch(() => {});
   };
   // Key-health updater extracted to chatCore/keyHealth.ts (#3501); bind the per-request log once
@@ -985,6 +989,12 @@ async function handleChatCoreInner({
     body?.tools,
     responsesInputItems
   );
+  const toolSearchToolNames = collectToolSearchToolNamesForSourceFormat(
+    sourceFormat,
+    FORMATS.OPENAI_RESPONSES,
+    body?.tools,
+    responsesInputItems
+  );
 
   // A client error, not a server one: answer 400 as chat.ts does for a non-object message (#12643).
   const nullPartMessage = indexOfMessageWithNullContentPart(body);
@@ -1050,6 +1060,9 @@ async function handleChatCoreInner({
     body,
     headers: clientRawRequest?.headers,
     model,
+    provider,
+    baseUrl: credentials?.providerSpecificData?.baseUrl,
+    log,
   });
   if (bgRedirect) {
     const originalModel = model;
@@ -4245,6 +4258,7 @@ async function handleChatCoreInner({
       credentials,
       currentModel,
       customToolNames,
+      toolSearchToolNames,
       describeMalformedNonStream,
       detectMalformedNonStream,
       echoModel,
@@ -4399,6 +4413,7 @@ async function handleChatCoreInner({
     credentials,
     currentModel,
     customToolNames,
+    toolSearchToolNames,
     echoModel,
     effectiveModel,
     effectiveServiceTier,

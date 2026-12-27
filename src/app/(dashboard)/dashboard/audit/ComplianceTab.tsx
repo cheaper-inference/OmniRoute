@@ -31,6 +31,7 @@ import {
 import { Badge, Button, EmptyState, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { usePagerLabels } from "@/shared/components/Pager";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import AuditTableSkeletonRows from "./AuditTableSkeletonRows";
 
 type AuditEntry = {
@@ -125,7 +126,7 @@ export default function ComplianceTab() {
       const response = await fetch(`/api/compliance/audit-log?${params.toString()}`);
       const data = await response.json().catch(() => []);
       if (!response.ok) {
-        throw new Error(data.error || t("failedFetch"));
+        throw new Error(extractApiErrorMessage(data, t("failedFetch")));
       }
 
       setEntries(Array.isArray(data) ? data : []);

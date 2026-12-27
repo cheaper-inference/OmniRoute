@@ -316,7 +316,7 @@ Singleton база даних SQLite (`getDbInstance()` у `core.ts`, WAL жур
 
 Модулі домену (кожен володіє однією або кількома таблицями): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` містить 168 версійних файлів `.sql` (ідемпотентних, транзакційних) і виконується `migrationRunner.ts` під час завантаження.
+`migrations/` містить 281 версійних файлів `.sql` (ідемпотентних, транзакційних) і виконується `migrationRunner.ts` під час завантаження.
 
 Таблиці, створені під час міграцій (усього 123):
 

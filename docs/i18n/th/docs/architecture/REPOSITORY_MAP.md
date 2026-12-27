@@ -265,7 +265,7 @@ src/
 | เส้นทาง                | วัตถุประสงค์                                                                                                                  |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (การทำเจอร์นัล WAL )                                                                             |
-| `db/migrations/`      | การโยกย้าย `.sql` แบบกำหนดหมายเลขและ idempotent (236 ไฟล์ในขณะที่เขียน; การกำหนดหมายเลข `check-migration-numbering.mjs` guards) |
+| `db/migrations/`      | การโยกย้าย `.sql` แบบกำหนดหมายเลขและ idempotent (281 ไฟล์ในขณะที่เขียน; การกำหนดหมายเลข `check-migration-numbering.mjs` guards) |
 | `db/migrationRunner/` | นักวิ่งการอพยพ                                                                                                                |
 | `db/adapters/`        | อะแดปเตอร์ไดรเวอร์SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                                 |
 | `db/repositories/`    | การใช้งานพื้นที่เก็บข้อมูล SQLite (คอมโบ, ค่าที่ตั้งไว้ล่วงหน้าของ Playground, การกำหนดค่าการกำหนดเส้นทาง)                                   |

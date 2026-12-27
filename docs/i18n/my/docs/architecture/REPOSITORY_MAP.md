@@ -265,7 +265,7 @@ API လမ်းကြောင်းများသည် `Route → CORS → Z
 | မဂ်                    | ရည်ရွယ်ချက်                                                                                                    |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL ဂျာနယ်ထုတ်ခြင်း)                                                              |
-| `db/migrations/`      | နံပါတ်တပ်ထားသော `.sql` ရွှေ့ပြောင်းမှုများ (စာရေးချိန်တွင် 236 ဖိုင်၊ `check-migration-numbering.mjs` အစောင့်များနံပါတ်တပ်ခြင်း) |
+| `db/migrations/`      | နံပါတ်တပ်ထားသော `.sql` ရွှေ့ပြောင်းမှုများ (စာရေးချိန်တွင် 281 ဖိုင်၊ `check-migration-numbering.mjs` အစောင့်များနံပါတ်တပ်ခြင်း) |
 | `db/migrationRunner/` | ရွှေ့ပြောင်းအပြေးသမား                                                                                          |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3၊ node:sqlite၊ bun:sqlite၊ sql.js)                                   |
 | `db/repositories/`    | SQLite repository အကောင်အထည်ဖော်မှုများ (combos၊ playground presets၊ routing config)                            |
