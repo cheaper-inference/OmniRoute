@@ -132,6 +132,7 @@ const REPLY = {
   keys: [{ id: "x", name: "x" }],
   budgets: {},
   lockedIdentifiers: [],
+  providerBreakers: [{ provider: "x", state: "CLOSED" }],
   result: { content: [{ type: "text", text: "{}" }] },
 };
 

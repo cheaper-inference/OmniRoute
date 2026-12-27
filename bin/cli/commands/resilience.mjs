@@ -7,15 +7,19 @@ import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
 function fmtTs(v) {
-  if (!v) return "-";
-  return new Date(typeof v === "number" ? v * 1000 : v).toLocaleString();
+  return v ? new Date(v).toLocaleString() : "-";
 }
 
-function fmtBreaker(v) {
-  if (v === "closed") return "● closed";
-  if (v === "open") return "✗ open";
-  return "○ half-open";
+function fmtWait(ms) {
+  return ms ? `${Math.ceil(ms / 1000)}s` : "-";
 }
+
+const BREAKER_STATES = {
+  CLOSED: "● closed",
+  DEGRADED: "◐ degraded",
+  HALF_OPEN: "○ half-open",
+  OPEN: "✗ open",
+};
 
 const p2cLatencyWeightSchema = z
   .string()
@@ -45,11 +49,11 @@ async function confirm(q) {
 
 const breakerSchema = [
   { key: "provider", header: "Provider", width: 20 },
-  { key: "state", header: "State", formatter: fmtBreaker },
-  { key: "failures", header: "Failures" },
-  { key: "successesProbe", header: "Probes ✓" },
+  { key: "connectionId", header: "Connection", width: 28 },
+  { key: "state", header: "State", formatter: (v) => BREAKER_STATES[v] },
+  { key: "failureCount", header: "Failures" },
   { key: "lastFailure", header: "Last Failure", formatter: fmtTs },
-  { key: "resetAt", header: "Reset At", formatter: fmtTs },
+  { key: "retryAfterMs", header: "Retry In", formatter: fmtWait },
 ];
 
 const cooldownSchema = [
@@ -66,7 +70,7 @@ const lockoutSchema = [
   { key: "connectionId", header: "Connection", width: 24 },
   { key: "model", header: "Model", width: 30 },
   { key: "reason", header: "Reason" },
-  { key: "expiresAt", header: "Expires", formatter: fmtTs },
+  { key: "remainingMs", header: "Expires In", formatter: fmtWait },
 ];
 
 export function registerResilience(program) {
@@ -88,13 +92,21 @@ export function registerResilience(program) {
   r.command("breakers")
     .option("--provider <p>", t("resilience.breakers.provider"))
     .action(async (opts, cmd) => {
-      const res = await apiFetch("/api/resilience?include=breakers");
+      const res = await apiFetch("/api/monitoring/health");
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);
         process.exit(1);
       }
       const data = await res.json();
-      let rows = data.breakers ?? [];
+      if (!data.providerBreakers) {
+        process.stderr.write("Error: the server shows its breakers only to a signed-in caller\n");
+        process.exit(1);
+      }
+      let rows = data.providerBreakers.map((breaker) => {
+        // a breaker of one connection is named "<provider>::conn::<connection ID>"
+        const [provider, connectionId] = breaker.provider.split("::conn::");
+        return { ...breaker, provider, connectionId };
+      });
       if (opts.provider) rows = rows.filter((x) => x.provider === opts.provider);
       emit(rows, cmd.optsWithGlobals(), breakerSchema);
     });
@@ -103,13 +115,22 @@ export function registerResilience(program) {
     .option("--provider <p>", t("resilience.cooldowns.provider"))
     .option("--connection-id <id>", t("resilience.cooldowns.connectionId"))
     .action(async (opts, cmd) => {
-      const res = await apiFetch("/api/resilience?include=cooldowns");
+      const res = await apiFetch("/api/providers");
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);
         process.exit(1);
       }
       const data = await res.json();
-      let rows = data.cooldowns ?? [];
+      let rows = data.connections
+        .filter((conn) => new Date(conn.rateLimitedUntil) > new Date())
+        .map((conn) => ({
+          provider: conn.provider,
+          connectionId: conn.id,
+          testStatus: conn.testStatus,
+          rateLimitedUntil: conn.rateLimitedUntil,
+          backoffLevel: conn.backoffLevel,
+          lastErrorType: conn.lastErrorType,
+        }));
       if (opts.provider) rows = rows.filter((x) => x.provider === opts.provider);
       if (opts.connectionId) rows = rows.filter((x) => x.connectionId === opts.connectionId);
       emit(rows, cmd.optsWithGlobals(), cooldownSchema);
