@@ -885,7 +885,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 > loopback, so the same rule governs `rerankProviderModel` in the Memory settings.
 >
 > **Local server shapes:** the node is called at `<base>/v1/rerank` and, on 404, at `<base>/rerank`
-> (Infinity, TEI). The upstream body carries both the Cohere/OpenAI spelling (`documents`,
+> (Infinity, TEI). A base URL whose path already ends in `/rerank` or `/reranks` is called as-is —
+> appending `/v1/rerank` there would produce a doubled path (`…/v1/reranks/v1/rerank`) that 404s.
+> The upstream body carries both the Cohere/OpenAI spelling (`documents`,
 > `return_documents`) and the TEI spelling (`texts`, `return_text`), and the upstream response is
 > normalized to the Cohere envelope: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}`
 > from thin gateways, and Voyage-style `{data: [...]}` all come back to the client as
@@ -2007,7 +2009,7 @@ Without FFmpeg the request fails with 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Response:**
@@ -2015,18 +2017,23 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Example model ids:** `openai/whisper-1` (requires an OpenAI key),
-`openrouter/deepgram/nova-3` (requires an OpenRouter key),
-`deepgram/nova-3` (requires a native Deepgram key). A bare
-`deepgram/nova-3` request does **not** use OpenRouter.
+**Example model ids:** `openai/gpt-transcribe`, `deepgram/nova-3`,
+`openrouter/deepgram/nova-3`. The prefix picks the provider. When that provider
+has no key, the request goes to the first connected provider that lists the same
+model and that your API key does not block, so `deepgram/nova-3` goes through
+OpenRouter if only OpenRouter has a key. Audio for a custom provider stays with that
+provider.
 
 **Supported formats:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** use the `json` format with `gpt-transcribe`.
+It takes repeated `languages[]` and `keywords[]` form fields; a single `language` is forwarded as
+`languages[]`. For timestamps, `verbose_json`, `srt` or `vtt`, use `whisper-1`, which OpenAI
+shuts down on 2027-02-26 together with `/v1/audio/translations`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** file-mode transcription over the Gemini Live
 WebSocket (requires a Gemini API key). The upload is converted to 16 kHz mono PCM with `ffmpeg`

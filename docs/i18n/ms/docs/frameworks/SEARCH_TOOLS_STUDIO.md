@@ -100,6 +100,8 @@ Menjalankan query/URL yang sama melintasi sehingga** 4 pembekal secara selari** 
 
 ## Katalog Pembekal
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Cari dan Ambil
 
 The**DeepSeek Carian** kad berada di bawah** Penyedia Carian** di `/dashboard/providers`, dengan kedua-dua keupayaan Cari dan Ambil. Ia menggunakan alat DeepSeek kendiri APIs, secara bebas daripada model sembang DeepSeek. Tambahkan kekunci DeepSeek API pada `deepseek-search`, atau biarkan laluan carian dan ambil menggunakan semula sambungan sembang `deepseek` yang aktif. Sekatan sambungan kunci API masih dikenakan pada sandaran itu.

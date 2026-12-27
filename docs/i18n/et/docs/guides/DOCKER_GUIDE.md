@@ -318,6 +318,8 @@ Mälu käitumine Docker:
 - Sõlm kasutab viimast korduvat `--max-old-space-size` väärtust, seega juhib `OMNIROUTE_MEMORY_MB` seadistus efektiivset Docker kuhja piirangut.
 - Kuna pilt määrab selle alati, ei kehti käivitusprogrammi enda RAM-kalibreeritud varufunktsioon kunagi Docker all. Tõstke seda selgelt töökoormuse jaoks (tabel allpool). `2048` on kodeerimisagendi `/v1/responses` jaoks endiselt liiga väike.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Kodeerivate ainete käitusaegne RAM
 
 Vaikimisi 1 GiB Docker on dashboard/light-chat põrand, mitte tootmismaht. Pikad `POST /v1/responses` kehad (sadu teateid, kümneid tööriistu) säilitavad tihendamise ajal mitu mälus olevat graafikut. Kaks kattuvat ~ 3 MiB / ~ 750 000 märgi taotlust katkestasid V8** 12 GiB** vana tühik (`FATAL ERROR: Reached heap limit`) ja tabas ka 16 GiB cgruppi OOM. Vaadake [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Lõpp-punktide tunnelipaneele (Cloudflare, Tailscale, ngrok) saab lehel `Setting
 Samad pildid avaldatakse kolmes hoidlas, samade arhitektuuripõhiste kokkuvõtetega: `cheaperinference/omniroute` (Docker Hub, organisatsioon Cheaper Inference, alates 3.8.53), `ghcr.io/cheaper-inference/omniroute` ja pärand `diegosouzapw/omniroute`, mis säilitab oma tõmbeajaloo ja saab endiselt kõik väljalasked. Olemasolevaid `diegosouzapw/omniroute` juurutusi uuendatakse pidevalt; pildi nime vahetamine on valikuline. Allolev `:next` / `:next-web` väljalaskeeelne kanal avaldatakse ainult `diegosouzapw/omniroute` ja GHCR jaoks.
 
 Mitme platvormi manifest: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker valib sobiva arhitektuuri automaatselt; edastage `--platform linux/amd64`, kui peate ARM hostidel AMD64 emulatsiooni sundima.
+
+<a id="release-channels"></a>
 
 ### Väljalaskekanalid
 

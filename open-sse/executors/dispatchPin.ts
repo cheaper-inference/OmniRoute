@@ -69,7 +69,7 @@ export function canGuardDirectConnection(provider: string, url: string): boolean
   }
 }
 
-type DispatchCredentials = { providerSpecificData?: { baseUrl?: unknown } } | null;
+type DispatchCredentials = { providerSpecificData?: { baseUrl?: unknown } | null } | null;
 
 /**
  * `fetch(url, init)` for provider dispatch, with a connect-time DNS-rebinding guard

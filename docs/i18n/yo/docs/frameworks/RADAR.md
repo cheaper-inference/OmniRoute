@@ -98,6 +98,8 @@ Fáìlì v3 gbọ́dọ̀ pa àwọn ID àti ipò ìṣiṣẹ́ kan náà mọ�
   iye àwọn àkọsílẹ̀ kan náà, àwọn iye kan náà, gbogbo àkọsílẹ̀ sì ní àmì `origin: "baseline"` — kò sì ka kásì àkójọpọ̀ rí.
 - Módúlù ìmúṣiṣẹpọ̀ kọ̀ọ̀kan máa ń dá `{ status: "disabled" }` padà kí ó tó kan iṣẹ́ àkójọpọ̀.
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Amuṣiṣẹpọ data jẹ ìfọwọ́sí lọ́tọ̀ — ìlérí àṣírí
 
 A máa ń pamọ́ ìfọwọ́sí amuṣiṣẹpọ sínú `radar_settings.opt_in` (`src/lib/db/radar.ts`,

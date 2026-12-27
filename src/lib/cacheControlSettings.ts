@@ -7,6 +7,7 @@
 
 import { getSettings } from "./db/settings";
 import type { CacheControlMode } from "@omniroute/open-sse/utils/cacheControlPolicy";
+import { registerRuntimeSectionAppliers } from "./config/runtimeSectionBridge";
 
 let cachedSettings: CacheControlMode | null = null;
 
@@ -27,3 +28,5 @@ export async function getCacheControlSettings(): Promise<CacheControlMode> {
 export function invalidateCacheControlSettingsCache() {
   cachedSettings = null;
 }
+
+registerRuntimeSectionAppliers({ invalidateCacheControl: invalidateCacheControlSettingsCache });

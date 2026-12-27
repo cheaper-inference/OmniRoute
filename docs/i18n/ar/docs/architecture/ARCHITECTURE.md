@@ -33,7 +33,7 @@ OmniRoute هي بوابة توجيه محلية للذكاء الاصطناعي 
 - تنقية الاستجابات لضمان التوافق الصارم مع OpenAI SDK
 - توحيد الأدوار (developer→system، system→user) للتوافق بين الموفّرين
 - تحويل المخرجات المنظمة (json_schema → Gemini responseSchema)
-- التخزين المحلي للموفّرين، والمفاتيح، والأسماء المستعارة، والمجموعات، والإعدادات، والأسعار (122 وحدة DB)
+- التخزين المحلي للموفّرين، والمفاتيح، والأسماء المستعارة، والمجموعات، والإعدادات، والأسعار (213 وحدة DB)
 - تتبع الاستخدام/التكلفة وتسجيل الطلبات
 - مزامنة سحابية اختيارية لمزامنة الأجهزة/الحالة المتعددة
 - قائمة سماح/حظر لعناوين IP للتحكم في الوصول إلى API
@@ -874,14 +874,14 @@ flowchart LR
 | `ClaudeIdentityExecutor`  | Claude.ai (مسار CCH )                                                                                                                                   | القيد + أداة إعادة رسم خطوط الأنابيب، وتشكيل بصمات الأصابع              |
 | `CliProxyApiExecutor`     | مقدمو الخدمات المتوافقون مع CLIProxyAPI                                                                                                                 | المصادقة المخصصة ومعالجة البروتوكول                                     |
 | `CloudflareAiExecutor`    | Cloudflare العمال AI                                                                                                                                    | حقن ID للحساب، وتتبع الاستخدام القائم على الخلايا العصبية               |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                            | يحقن تعليمات النظام، ويفرض جهدًا منطقيًا                                |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                            | يحقن تعليمات النظام، ويفرض جهدًا منطقيًا                                  |
 | `ChatGptWebCodexExecutor` | ChatGPT ويب (Codex)                                                                                                                                     | استجابات جلسة المتصفح جسر API مع تثبيت thread/turn                      |
 | `CommandCodeExecutor`     | رمز الأمر                                                                                                                                               | OAuth + دوران الرأس لكل جلسة                                            |
 | `CursorExecutor`          | Cursor IDE                                                                                                                                              | بروتوكول ConnectRPC ، ترميز Protobuf، طلب التوقيع عبر المجموع الاختباري |
 | `DevinCliExecutor`        | Devin CLI                                                                                                                                               | جسر دورة حياة مهمة Devin عبر وحدة الوكيل السحابي                        |
 | `GithubExecutor`          | GitHub Copilot                                                                                                                                          | تحديث رمز Copilot ، ورؤوس محاكاة VSCode                                 |
 | `GitlabExecutor`          | GitLab الثنائي                                                                                                                                          | GitLab OAuth + التوجيه على نطاق المشروع                                 |
-| `GlmExecutor`             | AI GLM (بما في ذلك الإعداد المسبق `glmt` )                                                                                                              | تفكير مدرك للميزانية، GLMT محددة مسبقًا                                 |
+| `GlmExecutor`             | AI GLM (بما في ذلك الإعداد المسبق `glmt` )                                                                                                              | تفكير مدرك للميزانية، GLMT محددة مسبقًا                                  |
 | `GrokWebExecutor`         | xAI Grok ويب                                                                                                                                            | عكس جلسة الويب، اختيار الوضع (think/standard)                           |
 | `KieExecutor`             | KIE                                                                                                                                                     | إصدار رمز مميز مخصص مع مراسي الجلسة الدوارة                             |
 | `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                  | AWS EventStream تنسيق ثنائي → تحويل SSE                                 |
@@ -910,7 +910,7 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (مولَّدة تلقائيًا) أو مصدر
 > الحقيقة في `src/shared/constants/providers.ts` (يتم التحقق منه باستخدام Zod عند التحميل).
 
-| المزوّد             | التنسيق          | المصادقة                      | البث             | من دون بث | تجديد الرمز | واجهة استخدام API        |
+| المزوّد              | التنسيق          | المصادقة                      | البث             | من دون بث | تجديد الرمز | واجهة استخدام API        |
 | ------------------- | ---------------- | ----------------------------- | ---------------- | --------- | ----------- | ------------------------ |
 | Claude              | claude           | مفتاح API / OAuth             | ✅               | ✅        | ✅          | ⚠️ للمشرفين فقط          |
 | Gemini              | gemini           | مفتاح API / OAuth             | ✅               | ✅        | ✅          | ⚠️ وحدة تحكم السحابة     |
@@ -937,7 +937,7 @@ flowchart LR
 | Cerebras            | openai           | مفتاح API                     | ✅               | ✅        | ❌          | ❌                       |
 | Cohere              | openai           | مفتاح API                     | ✅               | ✅        | ❌          | ❌                       |
 | NVIDIA NIM          | openai           | مفتاح API                     | ✅               | ✅        | ❌          | ❌                       |
-| Cloudflare AI       | openai           | رمز API + معرّف الحساب        | ✅               | ✅        | ❌          | ❌                       |
+| Cloudflare AI       | openai           | رمز API + معرّف الحساب         | ✅               | ✅        | ❌          | ❌                       |
 | Pollinations        | openai           | لا شيء (من دون مفتاح)         | ✅               | ✅        | ❌          | ❌                       |
 | Scaleway AI         | openai           | مفتاح API                     | ✅               | ✅        | ❌          | ❌                       |
 | LongCat             | openai           | مفتاح API                     | ✅               | ✅        | ❌          | ❌                       |
@@ -1003,25 +1003,25 @@ flowchart LR
 
 ## نقاط نهاية API المدعومة
 
-| نقطة النهاية                                       | التنسيق            | المعالج                                                              |
-| -------------------------------------------------- | ------------------ | -------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | دردشة OpenAI       | `src/sse/handlers/chat.ts`                                           |
+| نقطة النهاية                                       | التنسيق            | المعالج                                                            |
+| -------------------------------------------------- | ------------------ | ------------------------------------------------------------------ |
+| `POST /v1/chat/completions`                        | دردشة OpenAI       | `src/sse/handlers/chat.ts`                                         |
 | `POST /v1/messages`                                | رسائل Claude       | المعالج نفسه (يُكتشف تلقائيًا)                                       |
-| `POST /v1/responses`                               | استجابات OpenAI    | `open-sse/handlers/responsesHandler.ts`                              |
-| `POST /v1/embeddings`                              | تضمينات OpenAI     | `open-sse/handlers/embeddings.ts`                                    |
-| `GET /v1/embeddings`                               | قائمة النماذج      | مسار API                                                             |
-| `POST /v1/images/generations`                      | صور OpenAI         | `open-sse/handlers/imageGeneration.ts`                               |
-| `GET /v1/images/generations`                       | قائمة النماذج      | مسار API                                                             |
+| `POST /v1/responses`                               | استجابات OpenAI    | `open-sse/handlers/responsesHandler.ts`                            |
+| `POST /v1/embeddings`                              | تضمينات OpenAI     | `open-sse/handlers/embeddings.ts`                                  |
+| `GET /v1/embeddings`                               | قائمة النماذج      | مسار API                                                           |
+| `POST /v1/images/generations`                      | صور OpenAI         | `open-sse/handlers/imageGeneration.ts`                             |
+| `GET /v1/images/generations`                       | قائمة النماذج      | مسار API                                                           |
 | `POST /v1/providers/{provider}/chat/completions`   | دردشة OpenAI       | مخصّصة لكل مزوّد مع التحقق من النموذج                                |
 | `POST /v1/providers/{provider}/embeddings`         | تضمينات OpenAI     | مخصّصة لكل مزوّد مع التحقق من النموذج                                |
 | `POST /v1/providers/{provider}/images/generations` | صور OpenAI         | مخصّصة لكل مزوّد مع التحقق من النموذج                                |
-| `POST /v1/messages/count_tokens`                   | عدد رموز Claude    | مسار API                                                             |
-| `GET /v1/models`                                   | قائمة نماذج OpenAI | مسار API (نماذج الدردشة + التضمين + الصور + النماذج المخصّصة)        |
+| `POST /v1/messages/count_tokens`                   | عدد رموز Claude    | مسار API                                                           |
+| `GET /v1/models`                                   | قائمة نماذج OpenAI | مسار API (نماذج الدردشة + التضمين + الصور + النماذج المخصّصة)       |
 | `GET /api/models/catalog`                          | الكتالوج           | جميع النماذج مجمّعة حسب المزوّد + النوع                              |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini الأصلي      | مسار API                                                             |
-| `GET/PUT/DELETE /api/settings/proxy`               | إعداد الوكيل       | إعداد وكيل الشبكة                                                    |
-| `POST /api/settings/proxy/test`                    | اتصال الوكيل       | نقطة نهاية لاختبار سلامة الوكيل/الاتصال به                           |
-| `GET/POST/DELETE /api/provider-models`             | نماذج المزوّد      | بيانات تعريف نماذج المزوّد الداعمة للنماذج المخصّصة والمدارة المتاحة |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini الأصلي      | مسار API                                                           |
+| `GET/PUT/DELETE /api/settings/proxy`               | إعداد الوكيل       | إعداد وكيل الشبكة                                                  |
+| `POST /api/settings/proxy/test`                    | اتصال الوكيل       | نقطة نهاية لاختبار سلامة الوكيل/الاتصال به                         |
+| `GET/POST/DELETE /api/provider-models`             | نماذج المزوّد       | بيانات تعريف نماذج المزوّد الداعمة للنماذج المخصّصة والمدارة المتاحة |
 
 ## معالج التجاوز
 

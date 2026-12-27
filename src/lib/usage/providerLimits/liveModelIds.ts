@@ -47,12 +47,3 @@ export async function refreshLiveModelIds(provider: string): Promise<ReadonlySet
     return cached?.ids ?? EMPTY_IDS;
   }
 }
-
-/** Test helper: drop every cached snapshot, or seed one for a provider. */
-export function __setLiveModelIdsForTests(provider?: string, ids?: Iterable<string>): void {
-  if (!provider) {
-    snapshots.clear();
-    return;
-  }
-  snapshots.set(provider, { ids: new Set(ids ?? []), at: Date.now() });
-}

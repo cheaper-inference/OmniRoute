@@ -153,7 +153,10 @@ import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { claudeEffortRemap } from "../translator/request/openai-to-claude/thinkingConfig.ts";
-import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
+import {
+  collectCustomToolNamesForSourceFormat,
+  collectToolSearchToolNamesForSourceFormat,
+} from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
 import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
@@ -271,6 +274,7 @@ import {
   capturePendingRequestOwner,
 } from "@/lib/usageDb";
 import { getPendingById } from "@/lib/usage/usageHistory";
+import { getCallLogRequestTypeContext } from "@/lib/usage/callLogRequestTypeContext";
 import {
   finalizePendingScope,
   initialPendingBody,
@@ -877,7 +881,8 @@ async function handleChatCoreInner({
         cpaAuthIndex: readCpaAuthIndex(providerResponse),
         agentContext,
         aggregate: aggregate ?? undefined,
-      })
+      }),
+      { deduplicate: false }
     ).catch(() => {});
   };
   // Key-health updater extracted to chatCore/keyHealth.ts (#3501); bind the per-request log once
@@ -984,6 +989,12 @@ async function handleChatCoreInner({
     body?.tools,
     responsesInputItems
   );
+  const toolSearchToolNames = collectToolSearchToolNamesForSourceFormat(
+    sourceFormat,
+    FORMATS.OPENAI_RESPONSES,
+    body?.tools,
+    responsesInputItems
+  );
 
   // A client error, not a server one: answer 400 as chat.ts does for a non-object message (#12643).
   const nullPartMessage = indexOfMessageWithNullContentPart(body);
@@ -1049,6 +1060,9 @@ async function handleChatCoreInner({
     body,
     headers: clientRawRequest?.headers,
     model,
+    provider,
+    baseUrl: credentials?.providerSpecificData?.baseUrl,
+    log,
   });
   if (bgRedirect) {
     const originalModel = model;
@@ -1175,6 +1189,9 @@ async function handleChatCoreInner({
     }) || generateRequestId();
   // Capture before any await: retries can reuse the public preview ID.
   const pendingRequestGeneration = getPendingById().get(pendingRequestId)?.attemptGeneration;
+  // Same tag the pending row just took. A client abort saves the call log from its own async
+  // context, after the disconnect already removed that row, so neither can be read then.
+  const internalRequestType = getCallLogRequestTypeContext();
   const pendingRequestOwner = pendingConnId
     ? capturePendingRequestOwner(pendingRequestId)
     : undefined;
@@ -1362,6 +1379,7 @@ async function handleChatCoreInner({
       reqLogger,
       pendingRequestId,
       pendingRequestGeneration,
+      internalRequestType,
       clientRawRequest,
       agentContext, // identifies the attempt whose session turn a failure drops (#14864)
       requestedModel,
@@ -1531,6 +1549,7 @@ async function handleChatCoreInner({
     noLogEnabled: Boolean(noLogEnabled),
     apiKeyInfo: apiKeyInfo ? { id: apiKeyInfo.id, name: apiKeyInfo.name } : null,
     comboName: typeof comboName === "string" ? comboName : null,
+    internalRequestType,
   });
   // 0. Log client raw request (before format conversion) — redacts video transcript
   // cues in the logged copy only; see videoBridgeSnapshotRedaction.ts.
@@ -4239,6 +4258,7 @@ async function handleChatCoreInner({
       credentials,
       currentModel,
       customToolNames,
+      toolSearchToolNames,
       describeMalformedNonStream,
       detectMalformedNonStream,
       echoModel,
@@ -4393,6 +4413,7 @@ async function handleChatCoreInner({
     credentials,
     currentModel,
     customToolNames,
+    toolSearchToolNames,
     echoModel,
     effectiveModel,
     effectiveServiceTier,

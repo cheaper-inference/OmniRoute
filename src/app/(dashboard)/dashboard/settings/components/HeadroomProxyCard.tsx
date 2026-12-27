@@ -49,6 +49,7 @@ function getProxyStatusKey(status: HeadroomStatus | null, managed: boolean) {
 
 export default function HeadroomProxyCard() {
   const t = useTranslations("settings");
+  const tServices = useTranslations("embeddedServices");
   const [url, setUrl] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,7 +98,7 @@ export default function HeadroomProxyCard() {
 
   const save = useCallback(async () => {
     if (!isValidHeadroomUrl(url)) {
-      setMsg({ ok: false, text: t("cliproxyapiInvalidUrl") });
+      setMsg({ ok: false, text: tServices("invalidUrl") });
       return;
     }
     saveAc.current?.abort();
@@ -136,7 +137,7 @@ export default function HeadroomProxyCard() {
     } catch {
       // PATCH already succeeded; status is best-effort.
     }
-  }, [url, t, refreshStatus]);
+  }, [url, t, tServices, refreshStatus]);
 
   const postLifecycle = useCallback(
     async (path: "/api/headroom/start" | "/api/headroom/stop") => {

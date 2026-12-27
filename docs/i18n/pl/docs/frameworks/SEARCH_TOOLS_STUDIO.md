@@ -100,6 +100,8 @@ Działa na tym samym query/URL aż do** 4 dostawców równolegle** (D22):
 
 ## Katalog dostawców
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Wyszukaj i pobierz
 
 The**DeepSeek** karta należy do** Dostawcy wyszukiwania** w `/dashboard/providers`, z funkcjami wyszukiwania i pobierania. Używa samodzielnych narzędzi DeepSeek APIs, niezależnie od modelu czatu DeepSeek. Dodaj klucz DeepSeek API do `deepseek-search` lub pozwól, aby trasy wyszukiwania i pobierania ponownie korzystały z aktywnego połączenia czatu `deepseek`. W przypadku tego rozwiązania zastępczego nadal obowiązują ograniczenia dotyczące połączeń z kluczem API.

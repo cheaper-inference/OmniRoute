@@ -265,11 +265,11 @@ Modúil ardleibhéil ar fiú iad a fhios:
 | Conair                | Cuspóir                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton ( iriseoireacht WAL )                                                                          |
-| `db/migrations/`      | Ascnaimh `.sql` uimhrithe, díspeamach (236 comhad tráth scríofa; uimhriú gardaí `check-migration-numbering.mjs` )          |
+| `db/migrations/`      | Ascnaimh `.sql` uimhrithe, díspeamach (281 comhad tráth scríofa; uimhriú gardaí `check-migration-numbering.mjs` )          |
 | `db/migrationRunner/` | Rásaí imirce                                                                                                               |
 | `db/adapters/`        | cuibheoirí tiománaí SQLite (better-sqlite3, nód: sqlite, bun: sqlite, sql.js)                                              |
 | `db/repositories/`    | feidhmithe stórtha SQLite (combos, réamhshocruithe clós súgartha, cumraíocht ródaithe)                                     |
-| `db/<domain>.ts`      | Timpeall 175 modúl fearainn (soláthróirí, combos, apiKeys, socruithe, úsáid, ...) iompórtáil — iad seo go díreach i gcónaí |
+| `db/<domain>.ts`      | Timpeall 213 modúl fearainn (soláthróirí, combos, apiKeys, socruithe, úsáid, ...) iompórtáil — iad seo go díreach i gcónaí |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -75,6 +75,8 @@ Upang taasan ang limitasyon, mag-save ng mas mataas na halaga sa `/dashboard/set
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Mga Babala sa npm install (ERESOLVE / peer / deprecated)
 
 Kapag pinatakbo mo ang `npm install -g omniroute`, maaaring makakita ka ng napakaraming babala gaya ng `npm warn ERESOLVE`, mga abiso tungkol sa peer dependency, at mga mensaheng `deprecated`. **Inaasahan ang mga ito at hindi nakapipinsala.** Matagumpay ang iyong pag-install kung makikita mo ang `added <N> packages` sa output.
@@ -141,6 +143,8 @@ npm run setup:dev
 Bina-block ng checkout ang mga lifecycle hook bilang default. Inihahanda `setup:dev` ang nasuri na mga tool sa dev, nagpapatunay ng mga native na dependency, nagsi-sync ng `.env` mula sa `.env.example`, at nag-i-install ng mga Git hook.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web at Playwright Chromium
 

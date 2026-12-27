@@ -9,7 +9,7 @@ import type {
   UpdateModelComboMappingInput,
 } from "@/domain/persistence/comboRepositories";
 import { routingConfigRepositories } from "./repositories/routingConfigRepositories";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache, registerDbReadCacheLoaders } from "./cacheInvalidation";
 
 export type { ModelComboMapping } from "@/domain/persistence/comboRepositories";
 
@@ -50,6 +50,10 @@ export async function deleteModelComboMapping(id: string): Promise<boolean> {
   if (deleted) invalidateDbCache("combos");
   return deleted;
 }
+
+registerDbReadCacheLoaders({
+  resolveComboForModel: (model) => resolveComboForModel(model),
+});
 
 export function resolveComboForModel(model: string): Promise<Record<string, unknown> | null> {
   return repository.resolveForModel(model);

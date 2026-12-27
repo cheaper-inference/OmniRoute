@@ -157,6 +157,15 @@ function checkCaps(
   return null;
 }
 
+/** Whole-minute precision for the expiring-credit window: hours + minutes (#24165). */
+function expiringCreditWindowMs(settings: BankedResetAutoApplySettings): number {
+  const minutes = typeof settings.expiringCreditMinutes === "number" &&
+    Number.isFinite(settings.expiringCreditMinutes)
+    ? settings.expiringCreditMinutes
+    : 0;
+  return settings.expiringCreditHours * HOUR_MS + minutes * MINUTE_MS;
+}
+
 function isExpiringCreditWithinWindow(
   settings: BankedResetAutoApplySettings,
   account: BankedResetAccountInput,
@@ -164,7 +173,7 @@ function isExpiringCreditWithinWindow(
 ): boolean {
   const expiresMs = parseMs(account.creditExpiresAt);
   if (expiresMs === null || expiresMs <= now) return false;
-  if (expiresMs - now > settings.expiringCreditHours * HOUR_MS) return false;
+  if (expiresMs - now > expiringCreditWindowMs(settings)) return false;
   if (account.walled !== null) return true;
   const used = [account.session?.usedPercentage, account.weekly?.usedPercentage]
     .map(knownPercent)
