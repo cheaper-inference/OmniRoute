@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createProgram } from "../../bin/cli/program.mjs";
 
 type MockResponse = Response & { exitCode: number };
 
@@ -53,6 +54,11 @@ const RUN = {
   duration: 42000,
   startedAt: "2026-05-14T10:00:00Z",
 };
+
+const SAMPLES = [
+  { id: "s1", score: 0.9, passed: true, input: "Hello", output: "Hi there" },
+  { id: "s2", score: 0.4, passed: false, input: "2+2=?", output: "5" },
+];
 
 async function captureStdout(fn: () => Promise<void>): Promise<string> {
   const chunks: string[] = [];
@@ -326,4 +332,152 @@ test("T9: runEvalScorecard renders scorecard in table mode", async () => {
   globalThis.fetch = origFetch;
   assert.ok(out.includes("87.0%") || out.includes("Scorecard"));
   assert.ok(out.includes("43/50") || out.includes("43"));
+});
+
+// T10-T13: suites get, results and cancel
+test("T10: runEvalSuitesGet fetches suite by id", async () => {
+  let capturedUrl = "";
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = ((url: string | URL | Request) => {
+    capturedUrl = getRequestUrl(url);
+    return Promise.resolve(makeResp(SUITE));
+  }) as typeof globalThis.fetch;
+
+  const { runEvalSuitesGet } = await import("../../bin/cli/commands/eval.mjs");
+  const out = await captureStdout(() => runEvalSuitesGet("suite-001", {}, makeCmd()));
+
+  globalThis.fetch = origFetch;
+  assert.ok(capturedUrl.includes("/api/evals/suites/suite-001"));
+  const parsed: Record<string, unknown> = JSON.parse(out);
+  assert.equal(parsed.id, "suite-001");
+});
+
+test("T11: runEvalResults shows the samples", async () => {
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (() =>
+    Promise.resolve(makeResp({ samples: SAMPLES }))) as typeof globalThis.fetch;
+
+  const { runEvalResults } = await import("../../bin/cli/commands/eval.mjs");
+  const out = await captureStdout(() => runEvalResults("run-001", {}, makeCmd()));
+
+  globalThis.fetch = origFetch;
+  const parsed: Record<string, unknown>[] = JSON.parse(out);
+  assert.ok(Array.isArray(parsed));
+  assert.equal(parsed.length, 2);
+});
+
+test("T12: runEvalResults with --failed sends filter=failed in the query", async () => {
+  let capturedUrl = "";
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = ((url: string | URL | Request) => {
+    capturedUrl = getRequestUrl(url);
+    return Promise.resolve(makeResp({ samples: SAMPLES.filter((s) => !s.passed) }));
+  }) as typeof globalThis.fetch;
+
+  const { runEvalResults } = await import("../../bin/cli/commands/eval.mjs");
+  await captureStdout(() => runEvalResults("run-001", { failed: true }, makeCmd()));
+
+  globalThis.fetch = origFetch;
+  assert.ok(capturedUrl.includes("filter=failed"));
+});
+
+test("T13: runEvalCancel with --yes sends op: cancel", async () => {
+  let capturedBody: EvalRunPayload | null = null;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = ((_url: string, opts: Record<string, unknown>) => {
+    if (typeof opts?.body === "string") capturedBody = JSON.parse(opts.body) as EvalRunPayload;
+    return Promise.resolve(makeResp({}));
+  }) as typeof globalThis.fetch;
+
+  const { runEvalCancel } = await import("../../bin/cli/commands/eval.mjs");
+  const out = await captureStdout(() => runEvalCancel("run-001", { yes: true }, makeCmd()));
+
+  globalThis.fetch = origFetch;
+  assert.ok(capturedBody !== null, "request body should be captured");
+  assert.equal(capturedBody.op, "cancel");
+  assert.ok(out.includes("Cancelled"));
+});
+
+/** Types `omniroute eval run suite-001 …` and collects what is sent and what is printed. */
+async function typeEvalRun(args: string[], answer: () => Promise<Response>) {
+  const requests: EvalRunPayload[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = ((_url: string, opts: Record<string, unknown>) => {
+    requests.push(JSON.parse(String(opts.body)) as EvalRunPayload);
+    return answer();
+  }) as typeof globalThis.fetch;
+  let stderr = "";
+  const origErr = process.stderr.write;
+  process.stderr.write = (chunk: string | Uint8Array) => {
+    stderr += String(chunk);
+    return true;
+  };
+  let exitCode: number | undefined;
+  const origExit = process.exit;
+  process.exit = makeExitMock((code) => {
+    exitCode = code;
+  });
+  let error: Error | undefined;
+  try {
+    const argv = ["--base-url", "http://localhost:20128", "--output", "json", "eval", "run"];
+    await captureStdout(async () => {
+      await createProgram().parseAsync([...argv, "suite-001", ...args], { from: "user" });
+    });
+  } catch (err) {
+    error = err as Error;
+  } finally {
+    globalThis.fetch = origFetch;
+    process.stderr.write = origErr;
+    process.exit = origExit;
+  }
+  return { requests, stderr, exitCode, error };
+}
+
+const finishedRun = () => Promise.resolve(makeResp({ suiteId: "suite-001", runs: [RUN] }));
+
+// T14: every request runs the whole suite and spends quota
+test("T14: eval run sends the suite once when the request fails", async () => {
+  const unavailable = await typeEvalRun([], () => Promise.resolve(makeResp({}, 503)));
+  assert.equal(unavailable.requests.length, 1);
+  assert.equal(unavailable.exitCode, 1);
+
+  const timeout = Object.assign(new Error("This operation was aborted"), {
+    name: "AbortError",
+    code: "ETIMEDOUT",
+  });
+  const late = await typeEvalRun([], () => Promise.reject(timeout));
+  assert.equal(late.requests.length, 1);
+  assert.ok(late.error, "the timeout reaches the caller");
+});
+
+// T15: a script written for an older version keeps working
+test("T15: eval run accepts the old options, says they are ignored and does not send them", async () => {
+  const old = await typeEvalRun(
+    ["--model", "gpt-4o", "--watch", "--concurrency", "8", "--tag", "nightly"],
+    finishedRun
+  );
+  assert.equal(old.error, undefined);
+  assert.deepEqual(old.requests, [
+    { suiteId: "suite-001", target: { type: "model", id: "gpt-4o" } },
+  ]);
+  for (const option of ["--watch", "--concurrency", "--tag"]) {
+    assert.ok(old.stderr.includes(`Warning: ${option} is ignored by eval run.\n`), option);
+  }
+
+  const plain = await typeEvalRun([], finishedRun);
+  assert.deepEqual(plain.requests, [{ suiteId: "suite-001" }]);
+  assert.ok(!plain.stderr.includes("Warning:"), "no warning without the old options");
+});
+
+// T16: one of the two would be dropped without a word
+test("T16: eval run refuses --model together with --combo before any request", async () => {
+  const both = await typeEvalRun(["--model", "gpt-4o", "--combo", "panel-a"], finishedRun);
+  assert.equal(both.exitCode, 2);
+  assert.match(both.stderr, /--model and --combo cannot be used together/);
+  assert.deepEqual(both.requests, []);
+
+  const combo = await typeEvalRun(["--combo", "panel-a"], finishedRun);
+  assert.deepEqual(combo.requests, [
+    { suiteId: "suite-001", target: { type: "combo", id: "panel-a" } },
+  ]);
 });

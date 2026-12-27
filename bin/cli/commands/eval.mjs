@@ -102,12 +102,25 @@ export async function runEvalSuitesCreate(opts, cmd) {
   emit(await res.json(), cmd.optsWithGlobals());
 }
 
+/** They never had an effect on the server. Still accepted, so that old scripts keep working. */
+const IGNORED_RUN_OPTIONS = ["concurrency", "tag", "watch"];
+
 export async function runEvalRun(suiteId, opts, cmd) {
   // Reject missing or blank suiteId before any network call
   const trimmedSuiteId = typeof suiteId === "string" ? suiteId.trim() : "";
   if (!trimmedSuiteId) {
     process.stderr.write("Error: suiteId is required\n");
     process.exit(1);
+  }
+
+  if (opts.model !== undefined && opts.combo !== undefined) {
+    process.stderr.write("Error: --model and --combo cannot be used together\n");
+    process.exit(2);
+  }
+  for (const name of IGNORED_RUN_OPTIONS) {
+    if (opts[name] !== undefined) {
+      process.stderr.write(`Warning: --${name} is ignored by eval run.\n`);
+    }
   }
 
   const globalOpts = cmd.optsWithGlobals();
@@ -125,7 +138,8 @@ export async function runEvalRun(suiteId, opts, cmd) {
     ...(target ? { target } : {}),
   };
 
-  const res = await apiFetch("/api/evals", { method: "POST", body });
+  // Every request runs the whole suite and spends quota, so a failed one is never sent again.
+  const res = await apiFetch("/api/evals", { method: "POST", body, retry: false });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
@@ -220,8 +234,11 @@ export function registerEval(program) {
   evalCmd
     .command("run <suiteId>")
     .description(t("eval.run.description"))
-    .option("-m, --model <id>", t("eval.run.model"), "auto")
+    .option("-m, --model <id>", t("eval.run.model"))
     .option("--combo <name>", t("eval.run.combo"))
+    .option("--concurrency <n>", t("eval.run.concurrency"))
+    .option("--tag <tag>", t("eval.run.tag"))
+    .option("--watch", t("eval.run.watch"))
     .action(runEvalRun);
 
   evalCmd
