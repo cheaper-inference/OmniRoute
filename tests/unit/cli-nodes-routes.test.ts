@@ -64,21 +64,29 @@ async function nodes(...args: string[]) {
 }
 
 test("nodes add creates a node that is reached by its prefix", async () => {
-  const { node } = await nodes(
+  const node = await nodes(
     ...["add", "--provider", "my-ollama", "--endpoint", "http://127.0.0.1:11434/v1"],
-    ...["--auth-header", "X-Team=blue"]
+    ...["--auth-header", "X-Team=blue=1"]
   );
+  assert.deepEqual(node.customHeaders, ["X-Team"], "the value is not printed");
   const saved = await getProviderNodeById(node.id);
   assert.equal(saved?.type, "openai-compatible");
   assert.equal(saved?.prefix, "my-ollama");
   assert.equal(saved?.name, "my-ollama");
   assert.equal(saved?.apiType, "chat");
   assert.equal(saved?.baseUrl, "http://127.0.0.1:11434/v1");
-  assert.deepEqual(saved?.customHeaders, { "X-Team": "blue" });
+  assert.deepEqual(saved?.customHeaders, { "X-Team": "blue=1" });
+});
+
+test("nodes add refuses an --auth-header without a name or a value", async () => {
+  const add = ["add", "--provider", "bad-header", "--endpoint", "http://127.0.0.1:11434/v1"];
+  for (const header of ["X-Team", "=blue"]) {
+    await assert.rejects(nodes(...add, "--auth-header", header), /Expected <name>=<value>/);
+  }
 });
 
 test("nodes add --type creates an Anthropic compatible node", async () => {
-  const { node } = await nodes(
+  const node = await nodes(
     ...["add", "--provider", "my-claude", "--type", "anthropic-compatible"],
     ...["--endpoint", "http://127.0.0.1:9000/v1", "--name", "Local"]
   );
@@ -87,7 +95,7 @@ test("nodes add --type creates an Anthropic compatible node", async () => {
 });
 
 test("nodes get prints the node with that ID", async () => {
-  const { node } = await nodes(
+  const node = await nodes(
     ...["add", "--provider", "get-node", "--endpoint", "http://127.0.0.1:11434/v1"]
   );
   assert.equal((await nodes("get", node.id)).prefix, "get-node");
@@ -95,7 +103,7 @@ test("nodes get prints the node with that ID", async () => {
 });
 
 test("nodes update changes one field and keeps the others", async () => {
-  const { node } = await nodes(
+  const node = await nodes(
     ...["add", "--provider", "kept-node", "--endpoint", "http://127.0.0.1:11434/v1"]
   );
   await updateProviderNode(node.id, { modelsPath: "/custom-models" });

@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline";
-import { Option } from "commander";
+import { InvalidArgumentError, Option } from "commander";
 import { apiFetch } from "../api.mjs";
 import { typedConnection } from "../connection.mjs";
 import { emit } from "../output.mjs";
@@ -22,7 +22,14 @@ async function confirm(q) {
 
 function addHeader(kv, headers = {}) {
   const [name, ...value] = kv.split("=");
+  if (!name || value.length === 0) throw new InvalidArgumentError("Expected <name>=<value>.");
   return { ...headers, [name]: value.join("=") };
+}
+
+/** Prints the names of the custom headers only, since the values are often credentials. */
+function emitNode(node, opts) {
+  const { customHeaders, ...rest } = node;
+  emit(customHeaders ? { ...rest, customHeaders: Object.keys(customHeaders) } : rest, opts);
 }
 
 /** The node's address and the request's options. With --endpoint, a --base-url is the server's. */
@@ -94,7 +101,7 @@ export function registerNodes(program) {
 
   nodes.command("get <nodeId>").action(async (id, opts, cmd) => {
     const globalOpts = cmd.optsWithGlobals();
-    emit(await findNode(id, globalOpts), globalOpts);
+    emitNode(await findNode(id, globalOpts), globalOpts);
   });
 
   nodes
@@ -135,7 +142,7 @@ export function registerNodes(program) {
         process.stderr.write(`Error: ${res.status}\n`);
         process.exit(1);
       }
-      emit(await res.json(), apiFetchOpts);
+      emitNode((await res.json()).node, apiFetchOpts);
     });
 
   nodes
@@ -160,7 +167,7 @@ export function registerNodes(program) {
         process.stderr.write(`Error: ${res.status}\n`);
         process.exit(1);
       }
-      emit(await res.json(), apiFetchOpts);
+      emitNode((await res.json()).node, apiFetchOpts);
     });
 
   nodes
