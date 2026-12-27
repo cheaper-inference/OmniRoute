@@ -285,6 +285,59 @@ test("#24293 Claude-target qwen4 replays cached reasoning as a thinking block", 
   }
 });
 
+test("#24293 Claude-target qwen4 empty client thinking block stays non-synthetic on a cache miss", () => {
+  for (const { provider, model } of QWEN4_CASES) {
+    clearReasoningCacheAll();
+    const callId = `toolu_qwen4_claude_empty_${provider}`;
+    const body = claudeToolHistory(callId);
+    const assistant = (body.messages as Array<Record<string, unknown>>)[1];
+    assistant.content = [{ type: "thinking", thinking: "" }, ...(assistant.content as unknown[])];
+    const translated = translateRequest(
+      FORMATS.CLAUDE,
+      FORMATS.CLAUDE,
+      model,
+      body,
+      false,
+      null,
+      provider
+    );
+    const thinking = assistantThinkingBlocks(translated);
+    assert.equal(thinking.length, 1, `${provider}/${model} must keep the client block`);
+    assert.equal(
+      thinking[0].thinking,
+      "",
+      `${provider}/${model} must not replace empty client thinking with a placeholder`
+    );
+  }
+});
+
+test("#24293 Claude-target qwen4 empty client thinking block replays cached reasoning", () => {
+  for (const { provider, model } of QWEN4_CASES) {
+    clearReasoningCacheAll();
+    const callId = `toolu_qwen4_claude_empty_replay_${provider}`;
+    cacheReasoning(callId, provider, model, "EMPTY-BLOCK-CACHED-QWEN4");
+    const body = claudeToolHistory(callId);
+    const assistant = (body.messages as Array<Record<string, unknown>>)[1];
+    assistant.content = [{ type: "thinking", thinking: "" }, ...(assistant.content as unknown[])];
+    const translated = translateRequest(
+      FORMATS.CLAUDE,
+      FORMATS.CLAUDE,
+      model,
+      body,
+      false,
+      null,
+      provider
+    );
+    const thinking = assistantThinkingBlocks(translated);
+    assert.equal(thinking.length, 1);
+    assert.equal(
+      thinking[0].thinking,
+      "EMPTY-BLOCK-CACHED-QWEN4",
+      `${provider}/${model} must fill the empty block with cached reasoning`
+    );
+  }
+});
+
 test("#24293 qwen4 cache miss leaves reasoning_content absent (no synthetic placeholder)", () => {
   clearReasoningCacheAll();
   for (const { provider, model } of QWEN4_CASES) {
@@ -335,7 +388,8 @@ test("#24293 qwen4 executors do not inject synthetic reasoning placeholders", ()
       false,
       { apiKey: "k" }
     ) as { messages?: Record<string, unknown>[] };
-    for (const message of output.messages ?? []) {
+    assert.ok(Array.isArray(output.messages), `${provider}/${model} output keeps messages`);
+    for (const message of output.messages) {
       assert.equal(
         Object.hasOwn(message, "reasoning_content"),
         false,

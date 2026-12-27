@@ -1074,7 +1074,11 @@ export function prepareClaudeRequest(
                   }
                 }
                 block.type = "thinking";
-                block.thinking = text || NON_ANTHROPIC_THINKING_PLACEHOLDER;
+                const placeholderAllowed =
+                  !isPreserveOnlyReasoningReplayModel(model) ||
+                  requiresReasoningContentPresence(provider, model);
+                block.thinking =
+                  text || (placeholderAllowed ? NON_ANTHROPIC_THINKING_PLACEHOLDER : "");
               } else {
                 // latestHasExistingThinking + non-empty text: preserve text, still clean up fields
                 block.type = "thinking";
