@@ -284,8 +284,6 @@ export class DefaultExecutor extends BaseExecutor {
         const chatUrl = customBaseUrl ? normalizeOpenAIChatUrl(customBaseUrl) : this.config.baseUrl;
         if (
           credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
-          (this.provider === "ainestra" &&
-            credentials?.providerSpecificData?.targetFormat === "openai-responses") ||
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
           return (

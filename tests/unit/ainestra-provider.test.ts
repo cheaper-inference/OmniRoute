@@ -4,11 +4,14 @@ import test from "node:test";
 
 import "../_setup/isolateDataDir.ts";
 import { getDefaultModel, getProviderModels } from "../../open-sse/config/providerModels.ts";
+import { resolveAlternateFormat } from "../../open-sse/config/providers/alternateFormats.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
 import { resolveExecutionCredentials } from "../../open-sse/handlers/chatCore/executionCredentials.ts";
+import { resolveChatCoreTargetFormat } from "../../open-sse/handlers/chatCore/targetFormat.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { getModelInfoCore, parseModel } from "../../open-sse/services/model.ts";
+import { getTargetFormat } from "../../open-sse/services/provider.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import {
   assertProviderFactCoverage,
@@ -79,6 +82,11 @@ test("Ainestra Cloud is registered as a built-in API-key gateway with live disco
   }
   assert.equal(getDefaultModel("ainestra"), DEFAULT_MODEL);
   assert.equal(isValidModel("ainestra", ROUTE_SLUG_MODEL), true);
+
+  const responsesAlt = reg.alternateFormats?.find((alt) => alt.format === "openai-responses");
+  assert.ok(responsesAlt);
+  assert.equal(responsesAlt.baseUrl, `${API_URL}/responses`);
+  assert.equal(responsesAlt.authHeader, "bearer");
 
   const anthropic = reg.alternateFormats?.find((alt) => alt.format === "claude");
   assert.ok(anthropic);
@@ -170,6 +178,52 @@ test("Ainestra Cloud routes Responses-format requests (including custom models w
     body: { model: customModel, input: "Hello" },
     stream: false,
     credentials: resolved,
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_URL}/responses`);
+  assert.equal(init?.method, "POST");
+  assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${API_KEY}`);
+});
+
+test("Ainestra Cloud declares openai-responses as a connection-level alternate format for wire translation and routing", async (t) => {
+  const connectionData = { targetFormat: "openai-responses" };
+  assert.equal(getTargetFormat("ainestra", null), "openai");
+  assert.equal(getTargetFormat("ainestra", connectionData), "openai-responses");
+  assert.equal(getTargetFormat("ainestra", { targetFormat: "claude" }), "claude");
+
+  const resolvedAlt = resolveAlternateFormat(REGISTRY.ainestra, connectionData);
+  assert.equal(resolvedAlt?.format, "openai-responses");
+  assert.equal(resolvedAlt?.baseUrl, `${API_URL}/responses`);
+  assert.equal(resolvedAlt?.authHeader, "bearer");
+
+  const chatCoreTarget = resolveChatCoreTargetFormat({
+    provider: "ainestra",
+    resolvedModel: DEFAULT_MODEL,
+    apiFormat: undefined,
+    sourceFormat: FORMATS.OPENAI,
+    customModelTargetFormat: undefined,
+    providerSpecificData: connectionData,
+  });
+  assert.equal(chatCoreTarget.alias, "ainestra");
+  assert.equal(chatCoreTarget.targetFormat, FORMATS.OPENAI_RESPONSES);
+
+  const fetchMock = t.mock.method(globalThis, "fetch", async (..._args: Parameters<typeof fetch>) =>
+    Response.json({ id: "resp_conn_1", output: [] })
+  );
+  const executor = await getExecutor("ainestra");
+  assert.ok(executor instanceof DefaultExecutor);
+
+  const result = await executor.execute({
+    model: DEFAULT_MODEL,
+    body: { model: DEFAULT_MODEL, input: "Hello" },
+    stream: false,
+    credentials: {
+      apiKey: API_KEY,
+      providerSpecificData: connectionData,
+    },
   });
 
   assert.equal(result.response.status, 200);

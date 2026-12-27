@@ -35,6 +35,12 @@ export const ainestraProvider: RegistryEntry = {
   models: AINESTRA_CHAT_MODELS,
   alternateFormats: [
     {
+      format: "openai-responses",
+      baseUrl: `${API_BASE_URL}/responses`,
+      authHeader: "bearer",
+      label: "Responses-compatible",
+    },
+    {
       format: "claude",
       baseUrl: `${API_BASE_URL}/messages`,
       authHeader: "x-api-key",
